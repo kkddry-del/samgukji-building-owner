@@ -74,6 +74,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
   const panelNames = {
     shop: "상점", staff: "직원 관리", hire: "직원 채용", bld: "건물 관리",
     estate: "부동산", market: "동네 상권", event: "행사·이벤트", catalog: "캐릭터 도감",
+    revenue: "매출 관리",
   };
   let panel = "";
   let faction = "전체";
@@ -189,6 +190,33 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     body.append(button("점장 배치", () => open("staff")));
   }
 
+  function renderRevenue(business) {
+    const stores = [
+      ...business.floors.map((floor, index) => ({store: floor, label: (index + 1) + "층 · " + floor.shop})),
+      ...business.lots.flatMap((lot, index) => lot?.shop ? [{store: lot, label: LOT_NAMES[index] + " · " + lot.shop}] : []),
+    ];
+    const staffedStores = [...business.floors, ...business.lots.filter(Boolean)].filter(store => store.manager).length;
+    const sales = staffedStores * ECONOMY.revenuePerManager;
+    body.append(node("p", "누적 매출 " + formatWon(business.revenue) + " · 이번 정산 " + formatWon(sales), "panel-status"));
+    for (const {store, label} of stores) {
+      row(label, store.manager
+        ? "점장 " + store.manager + " · 매출 " + formatWon(ECONOMY.revenuePerManager)
+        : "점장 미배치 · 매출 " + formatWon(0));
+    }
+    row("영업 정산", "점장 배치 매장당 " + formatWon(ECONOMY.revenuePerManager) + " · 15초 간격",
+      button("매출 받기", () => {
+        if (Date.now() - business.lastSale < ECONOMY.salesIntervalMs) {
+          update("직전 정산 후 15초가 지나면 다시 받을 수 있어요.");
+          return;
+        }
+        business.cash += sales;
+        business.revenue += sales;
+        business.lastSale = Date.now();
+        update(formatWon(sales) + " 정산 완료");
+      }, sales === 0));
+    body.append(button("점장 배치", () => open("staff")));
+  }
+
   function renderEstate(business) {
     body.append(node("p", "보유 현금 " + formatWon(business.cash) + " · 베타 테스트 가격", "panel-status"));
     for (const [index, lot] of business.lots.entries()) {
@@ -286,7 +314,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
 
   const renderers = {
     shop: () => body.append(node("p", "상점 상품은 준비 중입니다.", "panel-status")),
-    staff: renderStaff, hire: renderHiring, bld: renderBuilding, estate: renderEstate,
+    staff: renderStaff, hire: renderHiring, bld: renderBuilding, revenue: renderRevenue, estate: renderEstate,
     market: renderMarket, event: renderEvent, catalog: renderCatalog,
   };
 

@@ -467,6 +467,12 @@ img,svg{display:block;}
 
   <!-- ============ 5. 메인 ============ -->
   <section class="screen" id="s-main" aria-label="도시 경영 메인 화면">
+    <!-- 12730-2 확정 시안 화풍의 배경 일러스트 (UI 없이 그린 그림) -->
+    <picture class="scene-bg" aria-hidden="true">
+      <source media="(max-height:620px)" srcset="assets/main-bg-wide.webp">
+      <img src="assets/main-bg.webp" alt="">
+    </picture>
+
     <!-- 상단 바: 캐릭터·레벨 / 재화 3종 / 전화·설정 -->
     <header class="game-bar">
       <div class="gb-profile">
@@ -532,20 +538,23 @@ img,svg{display:block;}
         <button class="side-item press" data-soon="공지"><span class="side-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 10.2v3.8h3l6.2 4V6.2L6.8 10.2Z"/><path d="M17 9.2a4 4 0 0 1 0 5.6M19.4 6.6a8 8 0 0 1 0 10.8"/></svg></span><span class="side-lb">공지</span><i class="alert-dot" aria-hidden="true"></i></button>
       </div>
 
-      <!-- 오른쪽 세로 3버튼: 기존 하단의 직원 관리·건물 관리가 이쪽으로 이동 -->
+      <!-- 오른쪽 세로 4버튼: 기존 하단의 직원 관리·건물 관리가 이쪽으로 이동 -->
       <div class="side-menu right" role="group" aria-label="관리 메뉴">
         <button class="side-pill press" data-nav="staff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.6 19.4c.4-3.3 2.6-5.3 5.4-5.3s5 2 5.4 5.3"/><circle cx="17" cy="9.2" r="2.3"/><path d="M15.2 14.6c2.5-.5 4.7 1.3 5 4.2"/></svg><span>직원 관리</span></button>
         <button class="side-pill press" data-nav="bld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20.4V7l8-4 8 4v13.4"/><path d="M9.2 20.4v-5.6h5.6v5.6M8 10.4h2M14 10.4h2M8 13.4h2M14 13.4h2"/></svg><span>건물 관리</span></button>
-        <button class="side-pill press" data-soon="인플루언서"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.2" width="12.8" height="11.6" rx="2.6"/><path d="M15.8 11 21 7.8v8.4L15.8 13"/></svg><span>인플루언서</span></button>
+        <button class="side-pill influencer press" data-soon="인플루언서"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.2" width="12.8" height="11.6" rx="2.6"/><path d="M15.8 11 21 7.8v8.4L15.8 13"/></svg><span>인플루언서</span></button>
+        <button class="side-pill market press" data-nav="market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg><span>동네 상권</span></button>
       </div>
 
       <!-- 중앙 3층 상가(층을 누르면 건물 관리) -->
       <div class="my-bld">
         <button class="bld-roof press" data-nav="bld" aria-label="건물 관리 열기">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 20.4V7l8-4 8 4v13.4"/><path d="M9.2 20.4v-5.6h5.6v5.6"/></svg>
-          <span class="roof-tx"><b id="mainBldName">내 건물</b><small>내 건물 · MY BUILDING</small></span>
+          <span class="roof-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 20.4V7l8-4 8 4v13.4"/><path d="M9.2 20.4v-5.6h5.6v5.6"/></svg></span>
+          <span class="roof-tx"><b id="mainBldName">내 건물</b><small>MY BUILDING</small></span>
         </button>
-        <div class="bld-floors" id="mainFloors"></div>
+        <div class="bld-body">
+          <div class="bld-floors" id="mainFloors"></div>
+        </div>
         <div class="bld-revenue">누적 매출 <b id="mainRevenue"></b></div>
       </div>
 
@@ -584,7 +593,7 @@ img,svg{display:block;}
       <button class="nav4-item shop press" data-nav="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-1.4 11a2 2 0 0 1-2 1.8H7.4a2 2 0 0 1-2-1.8Z"/><path d="M9 8V6.4a3 3 0 0 1 6 0V8"/></svg><span>상점</span></button>
       <button class="nav4-item hire press" data-nav="hire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3"/><path d="M4 20c.4-3.4 2.8-5.4 6-5.4 1.6 0 3 .6 4.2 1.6"/><path d="M17.5 14v6M14.5 17h6"/></svg><span>직원 채용</span></button>
       <button class="nav4-item estate press" data-nav="estate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.6 12 4l8 6.6"/><path d="M6 9.6V20h12V9.6"/><path d="M10.4 20v-5h3.2v5"/></svg><span>부동산</span></button>
-      <button class="nav4-item market press" data-nav="market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg><span>동네 상권</span></button>
+      <button class="nav4-item revenue press" data-nav="revenue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 20.4h16.4"/><path d="M7 20.4v-5.6M12 20.4V9.6M17 20.4V4.4"/></svg><span>매출 관리</span></button>
     </nav>
   </section>
 
@@ -598,7 +607,7 @@ img,svg{display:block;}
       <p class="desc">화면 미리보기, 악수 다시 보기, 저장 초기화</p>
       <div class="jump" style="margin-bottom:7px">
         <button data-panel="catalog">캐릭터 도감</button>
-        <button data-panel="bld">영업·수익</button>
+        <button data-panel="revenue">매출 관리</button>
       </div>
       <div class="jump">
         <button data-jump="login">① 로그인</button>
@@ -1108,10 +1117,10 @@ img,svg{display:block;}
     const rows = business.floors.map((floor, index) => {
       const row = document.createElement("button");
       row.type = "button";
-      row.className = "floor-plate press";
+      row.className = "floor-plate press f" + Math.min(index + 1, 4);
       row.dataset.nav = "bld";
       row.setAttribute("aria-label", (index + 1) + "층 " + floor.shop + " · " + (floor.manager || "점장 미배치") + " · 건물 관리 열기");
-      row.innerHTML = '<span class="pl-tag"></span><span class="pl-body"><span class="pl-shop"></span><span class="pl-mgr"></span></span>';
+      row.innerHTML = '<span class="pl-badge"><span class="pl-tag"></span><span class="pl-body"><span class="pl-shop"></span><span class="pl-mgr"></span></span></span>';
       row.querySelector(".pl-tag").textContent = (index + 1) + "F";
       row.querySelector(".pl-shop").textContent = floor.shop;
       row.querySelector(".pl-mgr").textContent = floor.manager || "점장 미배치";
@@ -1119,6 +1128,7 @@ img,svg{display:block;}
     });
     $("mainFloors").replaceChildren(...rows.reverse());
     $("mainFloors").classList.toggle("tall", business.floors.length >= 5);
+    $("mainFloors").style.setProperty("--rows", String(business.floors.length));
 
     // 거리 NPC — 누르면 그 사장의 다음 대사를 말풍선에 보여 준다
     $("npcWalkers").innerHTML = NPCS.map(function(n){
