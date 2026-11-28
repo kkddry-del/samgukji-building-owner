@@ -467,58 +467,126 @@ img,svg{display:block;}
 
   <!-- ============ 5. 메인 ============ -->
   <section class="screen" id="s-main" aria-label="도시 경영 메인 화면">
-    <div class="main-head">
-      <div class="avatar" id="mainAvatar"></div>
-      <div class="who">
-        <div class="n"><span id="mainName">주인공</span><span>(건물주)</span></div>
-        <div class="b">건물주 베타</div>
+    <!-- 상단 바: 캐릭터·레벨 / 재화 3종 / 전화·설정 -->
+    <header class="game-bar">
+      <div class="gb-profile">
+        <div class="avatar" id="mainAvatar"></div>
+        <div class="who">
+          <div class="n"><span id="mainName">주인공</span><span>(건물주)</span></div>
+          <div class="lv-row">
+            <span class="lv">Lv.<b id="mainLevel">12</b></span>
+            <span class="exp" aria-hidden="true"><i></i></span>
+          </div>
+        </div>
       </div>
-      <div class="assets">
-        <div class="chip gold"><span class="dot"></span><span class="cl">자산 </span><span id="mainAssets"></span></div>
-        <div class="chip seal"><span class="dot"></span><span class="cl">현금 </span><span id="mainCash"></span></div>
+
+      <div class="gb-icons">
+        <button class="gb-ic press" data-soon="전화 알림" aria-label="전화 알림">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.8 3.6h2.5l1.6 4-2 1.3a11 11 0 0 0 5.2 5.2l1.3-2 4 1.6v2.5c0 1.2-1 2.2-2.2 2.2C10.6 18.4 4.6 12.4 4.6 5.8c0-1.2 1-2.2 2.2-2.2Z"/></svg>
+          <i class="alert-dot" aria-hidden="true"></i>
+        </button>
+        <button class="gb-ic press" id="menuBtn" aria-label="설정 · 프로토타입 메뉴">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></svg>
+        </button>
       </div>
-      <button class="round-btn press" id="menuBtn" aria-label="프로토타입 메뉴">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+
+      <!-- 재화: 화면 확인용 표시값(게임 상태에 골드·다이아·에너지 값이 아직 없음). 값은 index.html renderMain에서 채운다. -->
+      <div class="gb-res" role="group" aria-label="보유 재화">
+        <button class="res res-gold press" data-soon="골드 충전">
+          <svg class="res-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="7.6"/><path d="M12 7.4v9.2M9.4 9.9h5.2M9.4 14.1h5.2"/></svg>
+          <b id="resGold">3,420,000,000</b><i class="plus" aria-hidden="true">+</i>
+        </button>
+        <button class="res res-dia press" data-soon="다이아 충전">
+          <svg class="res-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M8 4.5h8l3.6 4.4L12 20 4.4 8.9Z"/><path d="M4.6 8.9h14.8M9.4 4.7 8 8.9l4 10.6 4-10.6-1.4-4.2"/></svg>
+          <b id="resDia">7,530</b><i class="plus" aria-hidden="true">+</i>
+        </button>
+        <button class="res res-energy press" data-soon="에너지 충전">
+          <svg class="res-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M13.2 2.5 5.5 13.4h5.6l-1.1 8.1 8.5-11.3h-6l.7-7.7Z"/></svg>
+          <b id="resEnergy">120/120</b><i class="plus" aria-hidden="true">+</i>
+        </button>
+      </div>
+    </header>
+
+    <!-- 도시 무대: 3층 상가·부지·행사·이웃 그룹·거리 -->
+    <div class="scene" id="sceneRoot">
+      <div class="sky" aria-hidden="true"></div>
+      <div class="horizon" aria-hidden="true">
+        <svg viewBox="0 0 400 90" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.1">
+          <path d="M0 90V62h16v28M16 62V46h12v44M28 90V54h14v36M42 90V34h10v56M52 34l5-8 5 8M62 90V58h14v32M76 90V42h12v48M88 90V66h20v24M108 66V50h10v40M118 90V60h16v30M134 90V30h14v60M148 90V46h12v44M160 90V64h18v26M178 90V38h16v52M194 90V54h12v36M206 90V44h18v46M224 90V60h14v30M238 90V32h12v58M250 90V50h20v40M270 90V64h16v26M286 90V40h14v50M300 90V56h18v34M318 90V46h12v44M330 90V66h20v24M350 90V52h16v38M366 90V60h14v30M380 90V44h20v46"/>
+        </svg>
+      </div>
+      <div class="horizon far" aria-hidden="true">
+        <svg viewBox="0 0 400 90" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M0 90V62h16v28M16 62V46h12v44M28 90V54h14v36M42 90V34h10v56M52 34l5-8 5 8M62 90V58h14v32M76 90V42h12v48M88 90V66h20v24M108 66V50h10v40M118 90V60h16v30M134 90V30h14v60M148 90V46h12v44M160 90V64h18v26M178 90V38h16v52M194 90V54h12v36M206 90V44h18v46M224 90V60h14v30M238 90V32h12v58M250 90V50h20v40M270 90V64h16v26M286 90V40h14v50M300 90V56h18v34M318 90V46h12v44M330 90V66h20v24M350 90V52h16v38M366 90V60h14v30M380 90V44h20v46"/>
+        </svg>
+      </div>
+
+      <!-- 배경 라이벌 4그룹: 군웅·촉·위·오 (기존 프로토타입의 라이벌 그대로) -->
+      <div class="rival-row" id="rivalRow" role="group" aria-label="이웃 그룹"></div>
+      <div class="sky-gap" aria-hidden="true"></div>
+
+      <!-- 왼쪽 세로 3버튼 -->
+      <div class="side-menu left" role="group" aria-label="생활 메뉴">
+        <button class="side-item press" data-soon="출석"><span class="side-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.6" y="5" width="16.8" height="15.4" rx="2.6"/><path d="M3.6 10h16.8M8 3v4M16 3v4M8.4 14.4l2.6 2.6 4.6-4.6"/></svg></span><span class="side-lb">출석</span><i class="alert-dot" aria-hidden="true"></i></button>
+        <button class="side-item press" data-soon="업적"><span class="side-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.8h8v5.4a4 4 0 0 1-8 0Z"/><path d="M8 5.6H5.6A2.6 2.6 0 0 0 8.4 10M16 5.6h2.4A2.6 2.6 0 0 1 15.6 10M12 13.2v3.6M9.2 20.2h5.6M10 16.8h4"/></svg></span><span class="side-lb">업적</span><i class="alert-dot" aria-hidden="true"></i></button>
+        <button class="side-item press" data-soon="공지"><span class="side-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 10.2v3.8h3l6.2 4V6.2L6.8 10.2Z"/><path d="M17 9.2a4 4 0 0 1 0 5.6M19.4 6.6a8 8 0 0 1 0 10.8"/></svg></span><span class="side-lb">공지</span><i class="alert-dot" aria-hidden="true"></i></button>
+      </div>
+
+      <!-- 오른쪽 세로 3버튼: 기존 하단의 직원 관리·건물 관리가 이쪽으로 이동 -->
+      <div class="side-menu right" role="group" aria-label="관리 메뉴">
+        <button class="side-pill press" data-nav="staff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.6 19.4c.4-3.3 2.6-5.3 5.4-5.3s5 2 5.4 5.3"/><circle cx="17" cy="9.2" r="2.3"/><path d="M15.2 14.6c2.5-.5 4.7 1.3 5 4.2"/></svg><span>직원 관리</span></button>
+        <button class="side-pill press" data-nav="bld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20.4V7l8-4 8 4v13.4"/><path d="M9.2 20.4v-5.6h5.6v5.6M8 10.4h2M14 10.4h2M8 13.4h2M14 13.4h2"/></svg><span>건물 관리</span></button>
+        <button class="side-pill press" data-soon="인플루언서"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.2" width="12.8" height="11.6" rx="2.6"/><path d="M15.8 11 21 7.8v8.4L15.8 13"/></svg><span>인플루언서</span></button>
+      </div>
+
+      <!-- 중앙 3층 상가(층을 누르면 건물 관리) -->
+      <div class="my-bld">
+        <button class="bld-roof press" data-nav="bld" aria-label="건물 관리 열기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 20.4V7l8-4 8 4v13.4"/><path d="M9.2 20.4v-5.6h5.6v5.6"/></svg>
+          <b id="mainBldName">내 건물</b>
+          <small>MY BUILDING</small>
+        </button>
+        <div class="bld-floors" id="mainFloors"></div>
+        <div class="bld-revenue">누적 매출 <b id="mainRevenue"></b></div>
+      </div>
+
+      <!-- 좌우 부지 표지판 -->
+      <button class="lot-sign left press" id="leftLot" data-nav="estate" aria-label="왼쪽 부지 매입">
+        <svg class="lot-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 21s6.6-6.2 6.6-10.6a6.6 6.6 0 1 0-13.2 0C5.4 14.8 12 21 12 21Z"/><circle cx="12" cy="10.2" r="2.3"/></svg>
+        <span class="lot-tx"><b>부지 매입 가능</b><small>눌러서 부동산</small></span>
+        <i class="lot-plus" aria-hidden="true">+</i>
       </button>
+      <button class="lot-sign right press" id="rightLot" data-nav="estate" aria-label="오른쪽 부지 매입">
+        <svg class="lot-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 21s6.6-6.2 6.6-10.6a6.6 6.6 0 1 0-13.2 0C5.4 14.8 12 21 12 21Z"/><circle cx="12" cy="10.2" r="2.3"/></svg>
+        <span class="lot-tx"><b>부지 매입 가능</b><small>눌러서 부동산</small></span>
+        <i class="lot-plus" aria-hidden="true">+</i>
+      </button>
+
+      <!-- 오른쪽 광장 행사 버튼 -->
+      <button class="event-sign press" id="eventSign" data-nav="event">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 10.2h16v9.4H4Z"/><path d="M3 7h18v3.2H3Z"/><path d="M12 7v12.6M12 7c-1.6 0-3.6-.4-3.6-2.2C8.4 3 10 2.6 11 3.2c1.1.7 1 2.4 1 3.8Zm0 0c1.6 0 3.6-.4 3.6-2.2C15.6 3 14 2.6 13 3.2c-1.1.7-1 2.4-1 3.8Z"/></svg>
+        <span>행사·이벤트 설치</span><i aria-hidden="true">+</i>
+      </button>
+
+      <!-- 오른쪽 버스정류장 -->
+      <div class="bus-stop" aria-label="버스정류장">
+        <span class="bus-pole" aria-hidden="true"></span>
+        <span class="bus-plate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="4.2" y="4" width="15.6" height="11.6" rx="2.4"/><path d="M4.2 10h15.6M8 15.6v3.2M16 15.6v3.2"/></svg><small>버스</small></span>
+      </div>
+
+      <!-- 거리·NPC 말풍선 -->
+      <div class="street" aria-hidden="true"></div>
+      <div class="walkers" id="npcWalkers" role="group" aria-label="사장님들 근황"></div>
+      <div class="bubble" id="npcBubble" role="status"></div>
     </div>
 
-    <div class="main-scroll">
-      <div class="art city-art">
-        <div class="review-skyline" aria-hidden="true">
-      <svg viewBox="0 0 400 70" fill="none" stroke="currentColor" stroke-width="1.1">
-        <path d="M0 70V48h18v22M18 48V34h12v36M30 70V40h16v30M46 70V26h10v44M56 26l5-7 5 7M66 70V44h14v26M80 70V32h12v38M92 70V52h20v18M112 52V38h10v32M122 70V46h16v24M138 70V22h14v48M152 70V36h12v34M164 70V50h18v20M182 70V28h16v42M198 70V42h12v28M210 70V34h18v36M228 70V48h14v22M242 70V24h12v46M254 70V38h20v32M274 70V50h16v20M290 70V30h14v40M304 70V44h18v26M322 70V36h12v34M334 70V52h20v18M354 70V40h16v30M370 70V46h14v24M384 70V34h16v36M400 70V50h0"/>
-        <path d="M52 34h6M140 30h8M246 32h6M358 48h6" opacity=".7"/>
-      </svg>
-    </div>
-        <button class="city-building" data-panel="bld">내 건물</button>
-        <button class="city-rival shu" data-panel="market">촉</button>
-        <button class="city-rival wei" data-panel="market">위</button>
-        <button class="city-rival wu" data-panel="market">오</button>
-        <button class="city-lot left" id="leftLot" data-panel="estate">+ 왼쪽 부지</button>
-        <button class="city-lot right" id="rightLot" data-panel="estate">+ 오른쪽 부지</button>
-        <button class="city-event" data-panel="event">행사·이벤트 +</button>
-      </div>
-      <div class="main-tools">
-        <button class="beta-action" data-panel="catalog">캐릭터 도감</button>
-        <button class="beta-action" data-panel="bld">영업·수익</button>
-      </div>
-      <div class="card bld-card">
-        <div class="bld-top"><div class="nm"><b id="mainBldName"></b><span>상업용 상가</span></div></div>
-        <div id="mainFloors"></div>
-        <div class="bld-foot"><span class="k">누적 매출</span><span class="v" id="mainRevenue"></span></div>
-      </div>
-
-      <div class="sec-title">
-        <h3>사장님들 근황</h3>
-        <span class="more">눌러서 다음 대사</span>
-      </div>
-      <div class="card" id="npcRoot"></div>
-
-      <div style="height:6px"></div>
-      <div class="tiny" style="text-align:center;padding:2px 0 6px;letter-spacing:.1em">삼국지 건물주 베타</div>
-    </div>
-
-    <nav class="main-nav" id="mainNav"></nav>
+    <!-- 하단 4버튼 -->
+    <nav class="nav4" aria-label="주요 메뉴">
+      <button class="nav4-item shop press" data-nav="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-1.4 11a2 2 0 0 1-2 1.8H7.4a2 2 0 0 1-2-1.8Z"/><path d="M9 8V6.4a3 3 0 0 1 6 0V8"/></svg><span>상점</span></button>
+      <button class="nav4-item hire press" data-nav="hire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3"/><path d="M4 20c.4-3.4 2.8-5.4 6-5.4 1.6 0 3 .6 4.2 1.6"/><path d="M17.5 14v6M14.5 17h6"/></svg><span>직원 채용</span></button>
+      <button class="nav4-item estate press" data-nav="estate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.6 12 4l8 6.6"/><path d="M6 9.6V20h12V9.6"/><path d="M10.4 20v-5h3.2v5"/></svg><span>부동산</span></button>
+      <button class="nav4-item market press" data-nav="market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg><span>동네 상권</span></button>
+    </nav>
   </section>
 
   <div class="toast" id="toast" role="status"></div>
@@ -529,6 +597,10 @@ img,svg{display:block;}
     <div class="sheet">
       <h4>프로토타입 메뉴</h4>
       <p class="desc">화면 미리보기, 악수 다시 보기, 저장 초기화</p>
+      <div class="jump" style="margin-bottom:7px">
+        <button data-panel="catalog">캐릭터 도감</button>
+        <button data-panel="bld">영업·수익</button>
+      </div>
       <div class="jump">
         <button data-jump="login">① 로그인</button>
         <button data-jump="create">② 캐릭터 생성</button>
@@ -983,14 +1055,21 @@ img,svg{display:block;}
      ]}
   ];
 
-  var NAV = [
-    {k:"shop", label:"상점", icon:'<path d="M4 8h16l-1.4 11a2 2 0 0 1-2 1.8H7.4a2 2 0 0 1-2-1.8Z"/><path d="M9 8V6.4a3 3 0 0 1 6 0V8"/>'},
-    {k:"staff", label:"직원 관리", icon:'<circle cx="9" cy="8" r="3"/><path d="M3 20c.4-3.4 2.8-5.4 6-5.4s5.6 2 6 5.4"/><path d="M16.5 11.5a2.6 2.6 0 1 0 0-5.2"/><path d="M16 20c0-2.4.8-4.2 2.4-5.2"/>'},
-    {k:"hire", label:"직원 채용", icon:'<circle cx="10" cy="8" r="3"/><path d="M4 20c.4-3.4 2.8-5.4 6-5.4 1.6 0 3 .6 4.2 1.6"/><path d="M17.5 14v6M14.5 17h6"/>'},
-    {k:"bld", label:"건물 관리", icon:'<path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-6h6v6M8 11h2M14 11h2"/>'},
-    {k:"estate", label:"부동산", icon:'<path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>'},
-    {k:"market", label:"동네 상권", icon:'<path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/>'}
+  /* 확정 시안(work/shots/12730.png)에 적힌 표시값.
+     게임 상태에는 레벨·경험치·골드·다이아·에너지 값이 아직 없어 화면 확인용 고정값으로 둔다.
+     매출·건물가·채용비 같은 경제 수치는 management.js 계산값을 그대로 쓴다. */
+  const DISPLAY = {level:"12", exp:"62%", gold:"3,420,000,000", dia:"7,530", energy:"120/120"};
+
+  /* 배경 라이벌 4그룹 — 기존 프로토타입의 군웅·촉·위·오 그대로. 이름을 누르면 동네 상권 패널. */
+  const RIVAL_GROUPS = [
+    {key:"gun", label:"군웅", color:"#6b5b4b"},
+    {key:"shu", label:"촉", color:"#3f6b4f"},
+    {key:"wei", label:"위", color:"#3a4356"},
+    {key:"wu",  label:"오", color:"#8a4a2a"}
   ];
+  const RIVAL_NAMES = {shu:"유비", wei:"조조", wu:"손권"};
+
+  var activeNpc = "cao";
 
   const management = createManagement({
     getBusiness: () => state.business,
@@ -1004,54 +1083,78 @@ img,svg{display:block;}
     $("mainName").textContent = state.charName.trim() || "주인공";
     $("mainBldName").textContent = state.buildingName.trim() || "내 건물";
     $("mainAvatar").innerHTML = charSVG(state.char);
-    $("mainAssets").textContent = shortWon(buildingValue(business) + business.cash);
-    $("mainCash").textContent = shortWon(business.cash);
-    $("mainRevenue").textContent = formatWon(business.revenue);
-    $("leftLot").textContent = business.lots[0] ? (business.lots[0].shop || "왼쪽 부지 ✓") : "+ 왼쪽 부지";
-    $("rightLot").textContent = business.lots[1] ? (business.lots[1].shop || "오른쪽 부지 ✓") : "+ 오른쪽 부지";
-    document.querySelector(".city-event").textContent = business.eventActive ? "홍보 매대 운영 중" : "행사·이벤트 +";
+    $("mainLevel").textContent = DISPLAY.level;
+    $("resGold").textContent = DISPLAY.gold;
+    $("resDia").textContent = DISPLAY.dia;
+    $("resEnergy").textContent = DISPLAY.energy;
+    $("mainRevenue").textContent = business.revenue ? shortWon(business.revenue) : "0원";
+
+    // 좌우 부지 표지판: 매입 전이면 '부지 매입 가능', 매입 뒤에는 그 자리의 매장 이름
+    [["leftLot", 0], ["rightLot", 1]].forEach(([id, index]) => {
+      const lot = business.lots[index];
+      $(id).querySelector(".lot-tx b").textContent = lot ? (lot.shop || "부지 매입 완료") : "부지 매입 가능";
+      $(id).querySelector(".lot-tx small").textContent = lot ? (lot.shop ? "매장 운영 중" : "눌러서 매장 건설") : "눌러서 부동산";
+    });
+    $("eventSign").querySelector("span").textContent = business.eventActive ? "홍보 매대 운영 중" : "행사·이벤트 설치";
+
+    // 라이벌 4그룹 (군웅은 저장된 무작위 라이벌 이름을 쓴다)
+    $("rivalRow").innerHTML = RIVAL_GROUPS.map(function(g){
+      const name = g.key === "gun" ? (business.rivals[0] || "동탁") : RIVAL_NAMES[g.key];
+      return '<button class="rival-banner press" data-nav="market" type="button" style="--fc:' + g.color + '" ' +
+        'aria-label="' + g.label + ' 그룹 ' + name + ' · 동네 상권 열기">' +
+        '<i aria-hidden="true"></i><span class="rv-lb">' + g.label + '</span><span class="rv-nm">' + name + '</span></button>';
+    }).join("");
+
+    // 중앙 상가 층 (높은 층이 위로) — 누르면 건물 관리
     const rows = business.floors.map((floor, index) => {
       const row = document.createElement("button");
       row.type = "button";
-      row.className = "floor";
-      row.dataset.panel = "bld";
-      row.innerHTML = '<span class="f"></span><span class="what"><b></b><span></span></span>';
-      row.querySelector(".f").textContent = (index + 1) + "F";
-      row.querySelector(".what b").textContent = floor.shop;
-      row.querySelector(".what span").textContent = floor.manager || "점장 미배치";
+      row.className = "floor-plate press";
+      row.dataset.nav = "bld";
+      row.setAttribute("aria-label", (index + 1) + "층 " + floor.shop + " · " + (floor.manager || "점장 미배치") + " · 건물 관리 열기");
+      row.innerHTML = '<span class="pl-tag"></span><span class="pl-body"><span class="pl-shop"></span><span class="pl-mgr"></span></span>';
+      row.querySelector(".pl-tag").textContent = (index + 1) + "F";
+      row.querySelector(".pl-shop").textContent = floor.shop;
+      row.querySelector(".pl-mgr").textContent = floor.manager || "점장 미배치";
       return row;
     });
     $("mainFloors").replaceChildren(...rows.reverse());
+    $("mainFloors").classList.toggle("tall", business.floors.length >= 5);
 
-    $("npcRoot").innerHTML = NPCS.map(function(n){
-      var line = n.lines[state.npcIndex[n.key] % n.lines.length];
+    // 거리 NPC — 누르면 그 사장의 다음 대사를 말풍선에 보여 준다
+    $("npcWalkers").innerHTML = NPCS.map(function(n){
       const face = portraitPath(n.name);
       const portrait = face ? '<img src="' + face + '" alt="">' : charSVG(n.cfg);
-      return '<button class="npc" data-npc="' + n.key + '" type="button">' +
-        '<span class="npc-face">' + portrait + '</span>' +
-        '<span class="npc-body">' +
-          '<span class="top"><b>' + n.name + '</b><span>' + n.role + '</span></span>' +
-          '<span class="npc-line">' + line + '</span>' +
-          '<span class="hint">눌러서 다음 대사 →</span>' +
-        '</span></button>';
+      return '<button class="walker press' + (n.key === activeNpc ? ' on' : '') + '" data-npc="' + n.key + '" type="button" ' +
+        'aria-label="' + n.name + ' 대사 보기">' + portrait + '</button>';
     }).join("");
-
-    $("mainNav").innerHTML = NAV.map(function(n){
-      return '<button class="nav-item press" data-nav="' + n.k + '" aria-label="' + n.label + '">' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + n.icon + '</svg>' +
-        '<span>' + n.label + '</span></button>';
-    }).join("");
+    renderBubble();
   }
 
-  $("npcRoot").addEventListener("click", function(e){
-    var el = e.target.closest(".npc");
+  function renderBubble(){
+    const npc = NPCS.filter(function(n){ return n.key === activeNpc; })[0] || NPCS[0];
+    const line = npc.lines[state.npcIndex[npc.key] % npc.lines.length];
+    const bubble = $("npcBubble");
+    bubble.innerHTML = '<b></b><span class="bb-line"></span><span class="bb-hint">눌러서 다음 대사 →</span>';
+    bubble.querySelector("b").textContent = npc.name + " · " + npc.role.split(" · ")[0];
+    bubble.querySelector(".bb-line").textContent = line;
+  }
+
+  $("npcWalkers").addEventListener("click", function(e){
+    var el = e.target.closest(".walker");
     if(!el) return;
     var key = el.getAttribute("data-npc");
-    state.npcIndex[key] = (state.npcIndex[key] || 0) + 1;
+    if(key === activeNpc) state.npcIndex[key] = (state.npcIndex[key] || 0) + 1;
+    activeNpc = key;
     renderMain();
   });
 
   $("s-main").addEventListener("click", function(e){
+    const soon = e.target.closest("[data-soon]");
+    if (soon) {
+      toast(soon.getAttribute("data-soon") + " — 다음 단계에서 구현합니다");
+      return;
+    }
     const trigger = e.target.closest("[data-panel], [data-nav]");
     if (trigger) management.open(trigger.dataset.panel || trigger.dataset.nav);
   });
@@ -1071,6 +1174,14 @@ img,svg{display:block;}
   function closeSheet(){ $("sheetWrap").classList.remove("on"); }
   $("menuBtn").addEventListener("click", function(){ $("sheetWrap").classList.add("on"); });
   $("sheetBg").addEventListener("click", closeSheet);
+
+  document.querySelectorAll("#sheetWrap [data-panel]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      const key = btn.getAttribute("data-panel");
+      closeSheet();
+      management.open(key);
+    });
+  });
 
   document.querySelectorAll("[data-jump]").forEach(function(btn){
     btn.addEventListener("click", function(){
