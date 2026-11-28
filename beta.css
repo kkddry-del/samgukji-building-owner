@@ -233,11 +233,12 @@
   background:linear-gradient(180deg,#3d3226,#231b14);border:1px solid #7b5f38;color:#f3dcae;
 }
 .bld-roof svg{width:13px;height:13px;flex:none;color:#e8c877;}
+.roof-tx{display:flex;flex-direction:column;align-items:center;min-width:0;}
 .bld-roof b{
   font-family:var(--font-serif);font-size:12px;font-weight:800;color:#fff3d2;
-  max-width:132px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;
 }
-.bld-roof small{font-size:6.5px;letter-spacing:.2em;color:#c9a86c;}
+.bld-roof small{font-size:6.5px;letter-spacing:.14em;color:#c9a86c;white-space:nowrap;line-height:1.2;}
 .bld-floors{display:flex;flex-direction:column;gap:3px;margin-top:3px;}
 .floor-plate{
   position:relative;display:flex;align-items:center;gap:5px;min-height:clamp(52px,12.5vh,96px);padding:4px 5px;border-radius:4px;
