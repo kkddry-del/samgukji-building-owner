@@ -69,6 +69,12 @@
 .beta-action[aria-pressed="true"] { background: var(--ink); color: white; }
 .beta-action:disabled { opacity: .55; cursor: default; }
 .panel-status { margin: 12px 0; line-height: 1.55; font-size: 13px; }
+/* 패널 맨 위 내 직원·점장 요약 줄 — 좁은 화면에서도 숫자가 한눈에 읽히게 */
+.panel-status.panel-summary {
+  margin: 10px 0 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: #f4e6ca; font-weight: 700; font-size: 13px; line-height: 1.45;
+  overflow-wrap: anywhere;
+}
 .panel-row {
   display: flex; align-items: center; justify-content: space-between;
   gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line-soft);

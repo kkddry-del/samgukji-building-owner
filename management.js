@@ -133,10 +133,29 @@ function influencerSecondsLeft(influencer) {
   return Math.max(0, Math.ceil((influencer.expiresAt - Date.now()) / 1000));
 }
 
+/* 매장 목록 — 층 + 매장이 선 부지. 점장 배치 화면과 같은 기준. */
+function storeList(business) {
+  const floors = Array.isArray(business?.floors) ? business.floors : [];
+  const lots = Array.isArray(business?.lots) ? business.lots.filter(lot => lot?.shop) : [];
+  return [...floors, ...lots];
+}
+
 function staffedStoreCount(business) {
   const floors = Array.isArray(business?.floors) ? business.floors : [];
   const lots = Array.isArray(business?.lots) ? business.lots.filter(Boolean) : [];
   return [...floors, ...lots].filter(store => store && store.manager).length;
+}
+
+/* 패널 맨 위 요약 줄 — 내 직원 몇 명 · 점장 몇 곳 배치 · 대기 몇 명.
+   예) "내 직원 4명 · 점장 3/3곳 · 대기 1명", 직원이 없으면 "내 직원 0명 · 점장 0/3곳". */
+function staffSummary(business) {
+  const storeCount = storeList(business).length;
+  const employeeCount = Array.isArray(business?.employees) ? business.employees.length : 0;
+  const managerCount = storeList(business).filter(store => store && store.manager).length;
+  const waitingCount = Math.max(0, employeeCount - managerCount);
+  const text = "내 직원 " + employeeCount + "명 · 점장 " + managerCount + "/" + storeCount + "곳"
+    + (employeeCount || managerCount ? " · 대기 " + waitingCount + "명" : "");
+  return {storeCount, employeeCount, managerCount, waitingCount, text};
 }
 
 function settlementAmount(business) {
@@ -250,11 +269,20 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     return " · 인플루언서 " + influencer.name + " " + formatMultiplier(influencerMultiplier(business));
   }
 
+  /* 내 직원 · 점장 수 요약 — 상점·직원 관리·채용·건물 관리 패널 맨 위에 붙인다. */
+  const SUMMARY_PANELS = new Set(["shop", "staff", "hire", "bld"]);
+
+  function staffSummaryLine(business) {
+    const line = node("p", staffSummary(business).text, "panel-status panel-summary");
+    line.setAttribute("data-staff-summary", "");
+    return line;
+  }
+
   function renderHiring(business) {
     body.append(node("p", "채용비 " + formatWon(ECONOMY.hireCost) + " · 보유 현금 " + formatWon(business.cash), "panel-status"));
     for (const person of CHARACTERS.filter(person => person.role && !PRIMARY_RIVALS.some(([name]) => name === person.name))) {
       const hired = business.employees.includes(person.name);
-      row(person.name, person.faction + " · " + person.role, button(hired ? "채용 완료" : "채용", () => {
+      personRow(person, [person.faction + " · " + person.role], button(hired ? "채용 완료" : "채용", () => {
         if (business.employees.includes(person.name)) return;
         buy(ECONOMY.hireCost, () => business.employees.push(person.name), person.name + " 채용 완료");
       }, hired));
@@ -424,7 +452,8 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     return element;
   }
 
-  function influencerRow(person, lines, action) {
+  /* 초상 + 이름/설명 행 — 채용 목록과 인플루언서 목록이 같은 모양을 쓴다. */
+  function personRow(person, lines, action) {
     const item = node("div", "", "panel-row");
     const text = node("div", "", "influencer-person");
     text.append(avatar(person.name));
@@ -527,7 +556,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     if (influencer) {
       body.append(node("p", influencer.name + " 활동 중 · 매출 " + formatMultiplier(influencerMultiplier(business))
         + " · 남은 " + influencerSecondsLeft(influencer) + "초", "panel-status"));
-      influencerRow(personOf(influencer.name), ["인터뷰는 계약당 1회 · 방송 결과가 매출 배율을 바꿉니다"],
+      personRow(personOf(influencer.name), ["인터뷰는 계약당 1회 · 방송 결과가 매출 배율을 바꿉니다"],
         button(influencer.interviewed ? "인터뷰 완료" : "인터뷰 받기", () => {
           influencerQuestion = createInterviewQuestion();
           influencerView = "question";
@@ -546,7 +575,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     for (const candidate of INFLUENCER_CANDIDATES) {
       const person = personOf(candidate.name);
       const affordable = business.cash >= candidate.cost;
-      influencerRow(person, [
+      personRow(person, [
         [person.faction, person.role || "직업 미정"].filter(Boolean).join(" · "),
         "매출 +" + Math.round(candidate.bonus * 100) + "% · " + Math.round(candidate.durationMs / 1000) + "초 · " + formatWon(candidate.cost),
       ], button(influencer ? "활동 중" : affordable ? "섭외" : "현금 부족", () => {
@@ -574,6 +603,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
   function render() {
     title.textContent = panelNames[panel];
     body.replaceChildren();
+    if (SUMMARY_PANELS.has(panel)) body.append(staffSummaryLine(getBusiness()));
     if (message) {
       const status = node("p", message, "panel-status");
       status.setAttribute("role", "status");
