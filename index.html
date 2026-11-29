@@ -381,6 +381,7 @@ img,svg{display:block;}
 .sheet .note{margin:12px 0 0;font-size:10.5px;color:var(--ink-mute);line-height:1.65;}
 </style>
 <link rel="stylesheet" href="beta.css">
+<link rel="stylesheet" href="profile-plus.css">
 </head>
 <body>
 <div id="app">
@@ -497,10 +498,20 @@ img,svg{display:block;}
         <button class="hs side-achieve press" data-soon="업적" aria-label="업적"></button>
         <button class="hs side-notice press" data-soon="공지" aria-label="공지"></button>
 
-        <!-- 오른쪽 세로: 직원 관리 · 건물 관리 · 인플루언서 · 동네 상권(맨 아래 추가) -->
-        <button class="hs pill-staff press" data-nav="staff" aria-label="직원 관리"></button>
-        <button class="hs pill-bld press" data-nav="bld" aria-label="건물 관리"></button>
-        <button class="hs pill-influencer press" data-nav="influencer" aria-label="인플루언서"></button>
+        <!-- 오른쪽 세로: 직원 관리 · 명물 관리 · 건물 관리 · 인플루언서 · 동네 상권(맨 아래)
+             글자는 profile-plus.css가 그리고, 아이콘만 여기에 둔다. -->
+        <button class="hs pill-staff press" data-nav="staff" aria-label="직원 관리">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.2" cy="8" r="3.2"/><path d="M3.4 19.4c0-3.2 2.6-5.3 5.8-5.3s5.8 2.1 5.8 5.3"/><path d="M16.2 5.2a3 3 0 0 1 0 5.8M17.6 14.6c2 .5 3.4 2.2 3.4 4.8"/></svg>
+        </button>
+        <button class="hs pill-myeongmul press" data-nav="myeongmul" aria-label="명물 관리">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.4 9.6h17.2v9.2a1.8 1.8 0 0 1-1.8 1.8H5.2a1.8 1.8 0 0 1-1.8-1.8Z"/><path d="M2.4 5.6h19.2v4H2.4z"/><path d="M12 9.6v11"/><path d="M12 5.6c-1.2-2.6-3-3.4-4.2-2.6-1.2.8-.6 2.6 2.2 2.6Zm0 0c1.2-2.6 3-3.4 4.2-2.6 1.2.8.6 2.6-2.2 2.6Z"/></svg>
+        </button>
+        <button class="hs pill-bld press" data-nav="bld" aria-label="건물 관리">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 20.4V7.2L12 3.6l7.4 3.6v12.8"/><path d="M3 20.4h18"/><path d="M9.4 20.4v-4.8h5.2v4.8"/><path d="M9.4 10h1.8M12.8 10h1.8"/></svg>
+        </button>
+        <button class="hs pill-influencer press" data-nav="influencer" aria-label="인플루언서">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.8" y="5.4" width="18.4" height="13.2" rx="3"/><path d="M10.6 9.6l4.4 2.6-4.4 2.6Z"/><path d="M6.6 9.4v5.2"/></svg>
+        </button>
 
         <!-- 중앙: 옥상 간판 · 층 표시 · 부지 표지판 · 행사 버튼 -->
         <button class="hs roof press" data-nav="bld" aria-label="내 건물 · 건물 관리 열기"></button>
@@ -580,6 +591,8 @@ img,svg{display:block;}
   <div id="panelBody"></div>
 </dialog>
 <script src="characters.js"></script>
+<script src="items.js"></script>
+<script src="myeongmul.js"></script>
 <script src="management.js"></script>
 <script src="ambient.js"></script>
 <script>

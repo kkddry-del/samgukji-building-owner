@@ -21,6 +21,28 @@ const STAT_ROWS = [
   ["chemistry", "직원과의 케미"],
   ["reputation", "평판"],
 ];
+const STAT_LABELS = Object.fromEntries(STAT_ROWS.map(([key, label]) => [key, label]));
+
+/* 명물 아이템(보물) — 장수마다 하나씩, 데이터는 items.js의 FAMOUS_ITEMS에 있다.
+   business.famousItems = { "장수이름": "명물 주인 이름" } 한 칸씩만 두고,
+   능력치 계산은 건드리지 않고 화면에서만 보너스를 얹는다. */
+function famousEquipped(business, owner) {
+  const itemOwner = business?.famousItems?.[owner];
+  return famousItemOf(itemOwner);
+}
+
+function famousGradeClass(grade) {
+  return grade === "전설" ? "legend" : grade === "희귀" ? "rare" : "normal";
+}
+
+/* 「직원과의 케미 +8 · 평판 +6」 — 장착 카드·아이템 셀·스크린리더 이름에 같이 쓴다. */
+function famousBonusText(item) {
+  const parts = [];
+  for (const [key, value] of Object.entries(item?.stats || {})) {
+    if (Number(value) > 0) parts.push((STAT_LABELS[key] || key) + " +" + value);
+  }
+  return parts.join(" · ");
+}
 
 const DEFAULT_SHOPS = ["편의점", "카페", "사무실"];
 
@@ -108,6 +130,7 @@ function newBusiness() {
     rivals: OTHER_RIVALS.filter((_, index) => index !== excludedRival).map(([name]) => name),
     eventActive: false,
     influencer: null,
+    famousItems: {},
   };
 }
 
@@ -202,6 +225,21 @@ function normalizeStaffModel(business) {
     store.staffAssigned -= cut;
     assigned -= cut;
   }
+  normalizeFamousItems(business);
+  return business;
+}
+
+/* 명물 장착 상태 다듬기 — 예전 저장본에는 famousItems가 없으므로 빈 객체로 만들고,
+   모르는 장수·명물 이름은 버린다. 두 번 불러도 결과가 같다. */
+function normalizeFamousItems(business) {
+  if (!business || typeof business !== "object") return business;
+  const saved = business.famousItems && typeof business.famousItems === "object" && !Array.isArray(business.famousItems)
+    ? business.famousItems : {};
+  const clean = {};
+  for (const [owner, itemOwner] of Object.entries(saved)) {
+    if (typeof owner === "string" && owner && famousItemOf(itemOwner)) clean[owner] = itemOwner;
+  }
+  business.famousItems = clean;
   return business;
 }
 
@@ -266,7 +304,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
   const panelNames = {
     shop: "상점", staff: "직원 관리", hire: "점장 채용", staffHire: "직원 채용", bld: "건물 관리",
     estate: "부동산", market: "동네 상권", event: "행사·이벤트", catalog: "캐릭터 도감",
-    revenue: "매출 관리", influencer: "인플루언서",
+    revenue: "매출 관리", influencer: "인플루언서", myeongmul: "명물 관리",
   };
   let panel = "";
   let faction = "전체";
@@ -277,6 +315,10 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
   let influencerResult = null;
   let profileName = "";
   let profileReturnFocus = null;
+  let profileFocus = "";      // 다시 그린 뒤 초점을 돌려놓을 요소 선택자
+  let famousSheetOpen = false; // 명물 아이템 목록이 펼쳐졌는지
+  let famousGrade = "전체";
+  let famousNotice = "";
 
   /* ---------------------------------------------------------
      프로필 팝업 — 채용 목록·도감에서 인물을 누르면 뜬다.
@@ -314,9 +356,20 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
 
   function closeProfile() {
     if (profileModal.hidden) return;
+    const returnName = profileName;
     profileModal.hidden = true;
     profileName = "";
-    if (profileReturnFocus && document.contains(profileReturnFocus)) profileReturnFocus.focus();
+    profileFocus = "";
+    famousSheetOpen = false;
+    famousNotice = "";
+    if (profileReturnFocus && document.contains(profileReturnFocus)) {
+      profileReturnFocus.focus();
+    } else if (returnName) {
+      // 명물을 장착하면 패널을 다시 그리면서 원래 버튼이 사라진다 — 같은 장수 줄로 초점을 돌린다.
+      const sameRow = body.querySelector('[data-owner="' + returnName + '"]')
+        || body.querySelector('[data-hire="' + returnName + '"]');
+      if (sameRow) sameRow.focus();
+    }
     profileReturnFocus = null;
   }
 
@@ -654,21 +707,34 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     return frame;
   }
 
-  /* 능력치 네 줄 — 항목마다 가로 막대 한 줄 + 숫자. */
-  function statBars(person) {
+  /* 능력치 네 줄 — 항목마다 가로 막대 한 줄 + 숫자.
+     보통은 원래 값만 그리고, 명물(bonus)을 주면 그만큼 막대를 더 채운 뒤
+     늘어난 구간을 금색으로 칠하고 오른쪽에 +n을 붙인다. 실제 스탯 값은 바꾸지 않는 표시용이다. */
+  function statBars(person, bonus) {
     const list = node("div", "", "profile-stats");
+    const extra = bonus && typeof bonus === "object" ? bonus : null;
+    if (extra) list.classList.add("has-bonus");
     for (const [key, label] of STAT_ROWS) {
       const raw = person?.stats ? Number(person.stats[key]) : NaN;
       const value = Number.isFinite(raw) ? Math.max(1, Math.min(100, Math.round(raw))) : 0;
+      const add = extra ? Math.max(0, Math.round(Number(extra[key]) || 0)) : 0;
       const line = node("div", "", "profile-stat");
       line.setAttribute("data-stat", key);
-      const bar = node("span", "", "profile-bar");
+      const bar = node("span", "", "profile-bar" + (add ? " has-bonus" : ""));
       const fill = node("i");
-      fill.style.width = value + "%";
+      fill.style.width = (value ? Math.min(100, value + add) : 0) + "%";
       bar.append(fill);
+      if (add && value) {
+        // 보너스로 늘어난 구간 — 기존 값에서 100까지 채운 폭만큼 금색으로 덧칠한다.
+        const grown = node("i", "", "item-bonus");
+        grown.style.left = value + "%";
+        grown.style.width = (Math.min(100, value + add) - value) + "%";
+        bar.append(grown);
+      }
       const number = node("b", value ? String(value) : "-", "profile-stat-value");
-      number.setAttribute("aria-label", label + " " + (value ? value + "점" : "미정"));
+      number.setAttribute("aria-label", label + " " + (value ? value + "점" : "미정") + (add ? " · 명물 +" + add : ""));
       line.append(node("span", label, "profile-stat-label"), bar, number);
+      if (extra) line.append(node("span", add ? "+" + add : "", "profile-stat-bonus"));
       list.append(line);
     }
     return list;
@@ -692,15 +758,203 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     renderProfile();
   }
 
+  /* 사진 우하단의 작은 슬롯 — 미장착이면 조그만 +, 장착 중이면 그 명물의 썸네일.
+     사진 틀(.profile-portrait) 바깥 래퍼에 얹어 둥근 테두리에 가려지지 않는다.
+     누르면 아래로 명물 목록이 열리고, 다시 누르면 닫힌다. */
+  function famousSlot(person, equipped) {
+    const slot = node("button", equipped ? "" : "+",
+      "profile-item-slot" + (equipped ? " is-equipped g-" + famousGradeClass(equipped.grade) : ""));
+    slot.type = "button";
+    slot.setAttribute("data-action", "famous-slot");
+    slot.setAttribute("aria-expanded", String(famousSheetOpen));
+    if (equipped) {
+      const image = document.createElement("img");
+      image.src = famousItemImage(equipped);
+      image.alt = "";
+      image.loading = "lazy";
+      image.decoding = "async";
+      slot.append(image);
+      slot.setAttribute("aria-label", equipped.name + " · " + equipped.grade + " · 눌러서 명물 바꾸기");
+      slot.title = equipped.name + " · " + equipped.grade;
+    } else {
+      slot.setAttribute("aria-label", person.name + "에게 명물 아이템 장착");
+      slot.title = "명물 아이템 장착";
+    }
+    slot.addEventListener("click", () => {
+      famousSheetOpen = !famousSheetOpen;
+      famousNotice = "";
+      profileFocus = famousSheetOpen ? ".famous-cell" : '[data-action="famous-slot"]';
+      renderProfile();
+    });
+    return slot;
+  }
+
+  /* 프로필 아래 한 줄 — 지금 장착한 명물(아이콘 · 이름 · 등급 · 오르는 능력치). 눌러서 바꾼다. */
+  function famousCard(person, equipped) {
+    const card = node("button", "", "profile-famous" + (equipped ? " has-item" : ""));
+    card.type = "button";
+    card.setAttribute("data-action", "famous-card");
+    const thumb = node("span", "", "famous-thumb" + (equipped ? " g-" + famousGradeClass(equipped.grade) : ""));
+    if (equipped) {
+      const image = document.createElement("img");
+      image.src = famousItemImage(equipped);
+      image.alt = "";
+      image.loading = "lazy";
+      image.decoding = "async";
+      thumb.append(image);
+    } else {
+      thumb.textContent = "+";
+    }
+
+    const info = node("span", "", "famous-info");
+    const title = node("span", "", "famous-title");
+    if (equipped) {
+      title.append(node("b", equipped.name));
+      title.append(node("em", equipped.grade, "item-grade g-" + famousGradeClass(equipped.grade)));
+      info.append(title);
+      info.append(node("small", famousBonusText(equipped) + " · " + equipped.desc, "famous-sub"));
+    } else {
+      title.append(node("b", "명물 미장착"));
+      info.append(title);
+      info.append(node("small", "사진 오른쪽 아래 + 를 눌러 명물을 골라 주세요.", "famous-sub"));
+    }
+    card.append(thumb, info, node("span", equipped ? "바꾸기" : "고르기", "famous-more"));
+    card.setAttribute("aria-label", equipped
+      ? "명물 " + equipped.name + " · " + equipped.grade + " · " + famousBonusText(equipped) + " · 눌러서 바꾸기"
+      : person.name + "에게 명물 아이템 장착 · 목록 열기");
+    card.addEventListener("click", () => {
+      famousSheetOpen = true;
+      famousNotice = "";
+      profileFocus = ".famous-cell";
+      renderProfile();
+    });
+    return card;
+  }
+
+  /* 명물 아이템 목록 — 프로필 팝업 안에서 아래로 펼쳐지는 시트(모달 위 모달을 만들지 않는다).
+     등급 필터 · 장착 해제 · 66개 썸네일 격자. 장수 한 명에게 한 개만 장착된다. */
+  function famousSheet(person, equipped) {
+    const sheet = node("div", "", "famous-sheet");
+    sheet.setAttribute("role", "group");
+    sheet.setAttribute("aria-label", "명물 아이템 목록");
+
+    const head = node("div", "", "famous-sheet-head");
+    const title = node("span", "", "famous-sheet-title");
+    title.append(node("b", "명물 아이템"));
+    title.append(node("small", FAMOUS_ITEMS.length + "개 · " + person.name + "에게 장착할 하나를 고르세요"));
+    const close = node("button", "닫기", "famous-sheet-close");
+    close.type = "button";
+    close.addEventListener("click", () => {
+      famousSheetOpen = false;
+      profileFocus = '[data-action="famous-slot"]';
+      renderProfile();
+    });
+    head.append(title, close);
+    sheet.append(head);
+
+    const filters = node("div", "", "famous-filters");
+    filters.setAttribute("role", "group");
+    filters.setAttribute("aria-label", "명물 등급");
+    for (const grade of ["전체", ...FAMOUS_GRADES]) {
+      const chip = node("button", grade, "famous-filter");
+      chip.type = "button";
+      chip.setAttribute("data-grade", grade);
+      chip.setAttribute("aria-pressed", String(famousGrade === grade));
+      chip.addEventListener("click", () => {
+        famousGrade = grade;
+        profileFocus = '.famous-filter[data-grade="' + grade + '"]';
+        renderProfile();
+      });
+      filters.append(chip);
+    }
+    sheet.append(filters);
+
+    if (equipped) {
+      const off = node("button", "", "famous-unequip");
+      off.type = "button";
+      off.setAttribute("aria-label", equipped.name + " 장착 해제");
+      off.append(node("b", "장착 해제"));
+      off.append(node("small", equipped.name + " · " + equipped.grade));
+      off.addEventListener("click", () => unequipFamous(person));
+      sheet.append(off);
+    }
+
+    const grid = node("div", "", "famous-grid");
+    const list = FAMOUS_ITEMS.filter(item => famousGrade === "전체" || item.grade === famousGrade);
+    for (const item of list) {
+      const on = Boolean(equipped && equipped.owner === item.owner);
+      const cell = node("button", "", "famous-cell" + (on ? " on" : ""));
+      cell.type = "button";
+      cell.setAttribute("data-item", item.owner);
+      cell.setAttribute("aria-pressed", String(on));
+      cell.setAttribute("aria-label", item.name + " · " + item.grade + " · " + famousBonusText(item) + (on ? " · 장착 중" : ""));
+      cell.title = item.name + " · " + item.grade;
+      const image = document.createElement("img");
+      image.src = famousItemImage(item);
+      image.alt = "";
+      image.loading = "lazy";
+      image.decoding = "async";
+      cell.append(image, node("span", item.name, "famous-cell-name"),
+        node("em", item.grade, "item-grade g-" + famousGradeClass(item.grade)));
+      cell.addEventListener("click", () => equipFamous(person, item));
+      grid.append(cell);
+    }
+    sheet.append(grid);
+    sheet.append(node("p", list.length + "개 표시 · 지금 장착한 명물을 다시 누르면 그대로 둘 수 있습니다.", "famous-sheet-note"));
+    return sheet;
+  }
+
+  /* 장착 — 장수 한 명에게 한 개만. 다른 아이템을 고르면 기존 것은 그대로 교체된다.
+     FAMOUS_OWNER_ONLY(items.js)를 켜면 그 명물의 원래 주인에게만 붙는다. */
+  function equipFamous(person, item) {
+    const business = getBusiness();
+    normalizeFamousItems(business);
+    if (typeof FAMOUS_OWNER_ONLY !== "undefined" && FAMOUS_OWNER_ONLY && item.owner !== person.name) {
+      famousNotice = item.name + " 은(는) " + item.owner + " 님의 명물입니다.";
+      renderProfile();
+      return;
+    }
+    const before = famousEquipped(business, person.name);
+    if (before && before.owner === item.owner) {
+      famousNotice = "이미 " + item.name + " 을(를) 장착하고 있습니다.";
+      renderProfile();
+      return;
+    }
+    business.famousItems[person.name] = item.owner;
+    famousSheetOpen = false;
+    famousNotice = item.name + " 장착 · " + famousBonusText(item);
+    message = person.name + " — " + item.name + " 장착";
+    profileFocus = '[data-action="famous-slot"]';
+    onChange();
+    render();
+    renderProfile();
+  }
+
+  function unequipFamous(person) {
+    const business = getBusiness();
+    normalizeFamousItems(business);
+    delete business.famousItems[person.name];
+    famousSheetOpen = false;
+    famousNotice = person.name + " 명물을 장착 해제했습니다.";
+    message = person.name + " 명물 장착 해제";
+    profileFocus = '[data-action="famous-slot"]';
+    onChange();
+    render();
+    renderProfile();
+  }
+
   function renderProfile() {
     const person = personOf(profileName);
     if (!person || !person.name) { closeProfile(); return; }
     const business = getBusiness();
+    const equipped = famousEquipped(business, person.name);
     profileContent.replaceChildren();
 
     const grid = node("div", "", "profile-body");
     const left = node("div", "", "profile-left");
-    left.append(fullPortrait(person));
+    const photo = node("div", "", "profile-photo");
+    photo.append(fullPortrait(person), famousSlot(person, equipped));
+    left.append(photo);
     left.append(node("b", person.name, "profile-name"));
     left.append(node("small", [person.faction, person.role].filter(Boolean).join(" · "), "profile-meta"));
 
@@ -715,12 +969,25 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
 
     const right = node("div", "", "profile-right");
     right.append(node("p", person.bio || "프로필 준비 중입니다.", "profile-bio"));
-    right.append(statBars(person));
+    right.append(statBars(person, equipped ? equipped.stats : null));
+    if (equipped) {
+      right.append(node("p", "명물 보정 포함 · " + famousBonusText(equipped), "profile-bonus-note"));
+    }
 
     grid.append(left, right);
     profileContent.append(grid);
-    // 채용 직후처럼 내용을 다시 그렸을 때 키보드 초점이 사라지지 않게 닫기 버튼으로 돌려둔다.
-    if (!profileModal.hidden) profileClose.focus();
+    profileContent.append(famousCard(person, equipped));
+    if (famousNotice) {
+      const notice = node("p", famousNotice, "famous-notice");
+      notice.setAttribute("role", "status");
+      profileContent.append(notice);
+    }
+    if (famousSheetOpen) profileContent.append(famousSheet(person, equipped));
+
+    // 다시 그린 뒤 키보드 초점을 잃지 않게 — 요청한 요소가 있으면 거기로, 없으면 닫기 버튼으로.
+    const target = profileFocus ? profileContent.querySelector(profileFocus) : null;
+    profileFocus = "";
+    if (!profileModal.hidden) (target || profileClose).focus();
   }
 
   function openProfile(name, trigger) {
@@ -728,6 +995,10 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     if (!person || !person.name) return;
     profileName = person.name;
     profileReturnFocus = trigger || null;
+    profileFocus = "";
+    famousSheetOpen = false;
+    famousGrade = "전체";
+    famousNotice = "";
     renderProfile();
     profileModal.hidden = false;
     profileSheet.scrollTop = 0;
@@ -945,11 +1216,22 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     body.append(node("p", "보유 현금 " + formatWon(business.cash), "panel-status"));
   }
 
+  /* 명물 관리 — 본문은 items.js 데이터를 쓰는 myeongmul.js가 그린다.
+     이 패널은 보기 전용이고, 줄을 누르면 그 장수 프로필로 넘겨 거기서 장착·교체한다. */
+  function renderMyeongmul(business) {
+    if (typeof renderFamousPanel !== "function") {
+      body.append(node("p", "명물 목록을 불러오지 못했습니다.", "panel-status"));
+      return;
+    }
+    renderFamousPanel({business, body, node, openProfile});
+  }
+
   const renderers = {
     shop: () => body.append(node("p", "상점 상품은 준비 중입니다.", "panel-status")),
     staff: renderStaff, hire: renderHiring, staffHire: renderStaffHire, bld: renderBuilding,
     revenue: renderRevenue, estate: renderEstate,
     market: renderMarket, event: renderEvent, catalog: renderCatalog, influencer: renderInfluencer,
+    myeongmul: renderMyeongmul,
   };
 
   function render() {
@@ -973,6 +1255,10 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     profileModal.hidden = true;
     profileName = "";
     profileReturnFocus = null;
+    profileFocus = "";
+    famousSheetOpen = false;
+    famousGrade = "전체";
+    famousNotice = "";
     influencerView = "";
     influencerQuestion = null;
     influencerResult = null;

@@ -8,15 +8,23 @@
    · 레이어 전체가 pointer-events:none 이라 버튼·층·부지 클릭을 가로막지 않는다.
    · 좌표는 모두 그림(1670×941) 기준 % — .frame 비율이 바뀌어도 같이 따라간다.
      스프라이트 크기는 '그림에서의 높이(px)'로 정하고, 종횡비로 너비 %를 계산한다.
-   · 좌표 기준
-       도로(2차선)   : 78.0% ~ 89.2%   (먼 차선 바퀴 84.6% / 가까운 차선 87.3%)
+   · 좌표 기준(모두 그림에서 잰 값)
+       도로           : 78.8% ~ 97.2%   (연석 78.8% · 인도 쪽 점선 82.1% · 노란 중앙선 85.6%
+                                      · 카메라 쪽 점선 89.2%)
+       정류장 차선     : 바퀴 81.5%      인도에 붙은 차선 — 728 버스가 서는 자리
+       인도 쪽 안쪽 차선: 바퀴 84.6%
+       카메라 쪽 차선  : 바퀴 87.3%
        보도블록      : 63% ~ 78.8%     (앞줄·가운데줄·뒷줄 세 줄로 걷는다.
                                      앞줄은 화단(74%부터)에 걸리지 않게 73.3%에 둔다)
        버스정류장     : 부스 가로 80.5~91.3%(x 1345~1525px), 지붕 57.9%, 바닥 72.2%
-       정류장 대기 자리: x 83.6%, 발 74.4%  (부스 벤치 바로 앞 인도)
-       버스 문 앞      : x 87.0%, 발 75.9%  (728 버스가 서면 문이 오는 인도)
-     먼 차선은 오른쪽→왼쪽, 가까운 차선은 왼쪽→오른쪽. 같은 차선 차량은 앞차와
-     간격을 지키며 달려 순서가 뒤집히거나 겹치지 않는다(버스가 정차하면 뒤차도 선다).
+       정류장 대기 자리: x 83.9%, 발 74.4%  (부스 벤치 바로 앞 인도)
+       버스 문 앞      : x 86.1%, 발 74.7%  (728 버스 앞문이 오는 인도)
+     우측통행이라 인도(화면 위)에 붙은 두 차선은 오른쪽→왼쪽, 노란 중앙선을 건너
+     카메라 쪽 차선은 왼쪽→오른쪽으로 달린다. 그래서 728 버스는 화면 오른쪽에서
+     들어와 정류장 차선을 따라 왼쪽으로 달리다 정류장에 서고, 문은 인도 쪽을 향한다
+     (스프라이트를 뒤집어 왼쪽을 보게 한다). 승하차 뒤 다시 왼쪽으로 떠난다.
+     같은 차선 차량은 앞차와 간격을 지켜 순서가 뒤집히거나 겹치지 않는다
+     (버스가 정차하면 뒤차도 그 뒤에 선다).
    ========================================================================= */
 (function () {
   "use strict";
@@ -42,29 +50,38 @@
   /* ---------------------------------------------------------------
      0. 버스정류장 — 기다리는 자리·버스 문 앞 자리
         부스는 오른쪽(80.5~91.3%), 바닥은 72.2%. 인도는 그 아래 74~76%다.
-        728 버스가 서면 스프라이트 도어(전체 폭의 79.1%)가 문 앞 자리에 온다.
+        728 버스는 인도에 붙은 정류장 차선(바퀴 81.5%)에 서고, 왼쪽을 보게
+        뒤집으면 앞문이 전체 폭의 16%(왼쪽 끝에서)에 온다.
      --------------------------------------------------------------- */
-  var STOP_WAIT = { x: 85.2, base: 74.4 };   /* 부스 벤치 앞 — 기다리는 자리 */
-  var STOP_DOOR = { x: 88.3, base: 75.9 };   /* 버스 문 앞 — 내리는 자리 */
+  var STOP_WAIT = { x: 83.9, base: 74.4 };   /* 부스 벤치 앞 — 기다리는 자리 */
+  var STOP_DOOR = { x: 86.1, base: 74.7 };   /* 버스 앞문 앞 — 타고 내리는 자리 */
   var STOP_H = 100;                          /* 그림 속 키(px) — 보도 앞줄과 같은 크기 */
 
-  var BUS_STOP_X = 82.1;     /* 정차할 때 버스 중심 x(%) — 도어가 88.3%에 온다 */
-  var BUS_BRAKE = 14;        /* 정차 지점 앞 이만큼(%)에서부터 감속 */
+  var BUS_STOP_X = 91.1;     /* 정차할 때 버스 중심 x(%) — 앞문이 86.1%에 온다 */
+  var BUS_BRAKE = 10;        /* 정차 지점 앞 이만큼(%)에서부터 감속 */
   var BUS_DWELL = 2.2;       /* 정차 시간(초) */
-  var LANE_LOOP = 130;       /* 가까운 차선 순환 길이(%) — 화면 밖에서 다시 들어온다 */
-  var MIN_GAP = 24;          /* 같은 차선 앞차와 최소 중심 간격(%) — 범퍼 사이 6%가 남는다 */
+  var LANE_LOOP = 130;       /* 차선 순환 길이(%) — 화면 밖에서 다시 들어온다 */
+  var MIN_GAP = 17;          /* 같은 차선 앞차와 최소 중심 간격(%) — 버스·승용차 범퍼 사이 6%가 남는다 */
+
+  /* 차선별 바퀴 높이(%) — 그림에서 잰 도로 표시(연석 78.8 · 점선 82.1 · 중앙선 85.6) */
+  var LANE_STOP = 81.5;      /* 인도에 붙은 정류장 차선 */
+  var LANE_FAR = 84.6;       /* 인도 쪽 안쪽 차선 */
+  var LANE_NEAR = 87.3;      /* 노란 중앙선 건너 카메라 쪽 차선 */
 
   /* ---------------------------------------------------------------
-     1. 차량 4종 — 오른쪽을 보고 달리는 측면 스프라이트
-        반대 차선은 .flip(scaleX(-1))으로 뒤집어 왼쪽을 보게 한다.
+     1. 차량 5종 — 오른쪽을 보고 달리는 측면 스프라이트
+        인도 쪽 차선(오른쪽→왼쪽)은 .flip(scaleX(-1))으로 뒤집어 왼쪽을 보게 한다.
+        DOM 순서 = 먼 차선부터 → 가까운 차선 차량이 앞 차선 차량을 덮는다.
      --------------------------------------------------------------- */
   var VEHICLES = [
-    /* 먼 차선 — 오른쪽에서 왼쪽으로 (조금 작고 높게: 원근) */
-    { src: "taxi.webp",      aspect: 2.500, h: 48, x: 64, dir: -1, speed: 9.2, lane: 84.6 },
-    { src: "car-white.webp", aspect: 2.721, h: 48, x: 18, dir: -1, speed: 9.2, lane: 84.6 },
-    /* 가까운 차선 — 왼쪽에서 오른쪽으로 */
-    { src: "car-grey.webp",  aspect: 2.469, h: 58, x: -6, dir: 1, speed: 6.4, lane: 87.3, kind: "car" },
-    { src: "bus.webp",       aspect: 3.793, h: 94, x: 52, dir: 1, speed: 6.4, lane: 87.3, kind: "bus", stop: true }
+    /* 정류장 차선(인도 쪽) — 오른쪽에서 왼쪽으로. 정차한 버스 뒤에 승용차가 줄을 선다. */
+    { src: "bus.webp",       aspect: 3.793, h: 66, x: 94,  dir: -1, speed: 6.0, lane: LANE_STOP, kind: "bus", stop: true },
+    { src: "car-white.webp", aspect: 2.721, h: 44, x: 30,  dir: -1, speed: 6.8, lane: LANE_STOP, kind: "car" },
+    /* 인도 쪽 안쪽 차선 — 오른쪽에서 왼쪽으로 (조금 작고 높게: 원근) */
+    { src: "taxi.webp",      aspect: 2.500, h: 48, x: 58,  dir: -1, speed: 7.2, lane: LANE_FAR },
+    { src: "car-white.webp", aspect: 2.721, h: 48, x: 104, dir: -1, speed: 7.2, lane: LANE_FAR },
+    /* 카메라 쪽 차선 — 왼쪽에서 오른쪽으로 */
+    { src: "car-grey.webp",  aspect: 2.469, h: 58, x: -6,  dir: 1,  speed: 8.0, lane: LANE_NEAR, kind: "car" }
   ];
 
   /* 시민 스프라이트 — 이름과 종횡비(그림 속 키를 맞출 때 쓴다) */
@@ -142,14 +159,24 @@
     var actor = {
       el: el, x: v.x, dir: v.dir, speed: v.speed, v: v.speed,
       cruise: v.speed, half: w / 2, kind: "vehicle", bus: !!v.stop,
-      state: "run", dwellT: 0
+      lane: v.lane, state: "run", dwellT: 0
     };
     actors.push(actor);
     vehicles.push(actor);
     if (v.stop) busActor = actor;
   });
 
-  var nearLane = vehicles.filter(function (a) { return a.dir > 0; });
+  /* 차선 묶음 — 같은 차선 차량끼리만 간격을 맞춘다. */
+  var laneGroups = [];
+  vehicles.forEach(function (a) {
+    var g = null;
+    for (var i = 0; i < laneGroups.length; i++) if (laneGroups[i].lane === a.lane) g = laneGroups[i];
+    if (!g) {
+      g = { lane: a.lane, dir: a.dir, members: [] };
+      laneGroups.push(g);
+    }
+    g.members.push(a);
+  });
 
   var bubblePeds = [];
 
@@ -220,7 +247,7 @@
 
   function resetStopPed() {
     stopPed.el.classList.remove("moving");
-    stopPed.el.classList.add("flip");          /* 버스가 오는 왼쪽을 바라본다 */
+    stopPed.el.classList.remove("flip");      /* 버스가 오는 오른쪽을 바라본다 */
     stopPed.el.style.opacity = "1";
     setStopPos(STOP_WAIT.x, STOP_WAIT.base);
     stopPed.swapped = false;
@@ -249,10 +276,12 @@
     resetStopPed();
   }
 
-  /* 정차 중 승하차 연출 — 버스가 서 있는 2.2초 동안 한 번만 흐른다. */
+  /* 정차 중 승하차 연출 — 버스가 서 있는 2.2초 동안 한 번만 흐른다.
+     버스는 오른쪽에서 와서 정류장 차선에 서므로, 기다리던 사람은 오른쪽(버스 앞문
+     쪽)으로 걸어가 타고, 문에서 내린 사람은 왼쪽 대기 자리로 걸어온다. */
   function applyStopSeq(e) {
     if (e < 0.5) {
-      /* ① 기다리던 사람이 버스 문 쪽으로 걸어가 탑승 */
+      /* ① 기다리던 사람이 오른쪽 버스 앞문 쪽으로 걸어가 탑승 */
       var t = dirEase(e / 0.5);
       setStopPos(lerp(STOP_WAIT.x, STOP_DOOR.x, t), lerp(STOP_WAIT.base, STOP_DOOR.base, t));
       setStopLook(true, false, 1);
@@ -269,13 +298,13 @@
         if (stopBubble.on) { stopPed.bubble.classList.remove("show"); stopBubble.on = false; }
       }
       setStopPos(STOP_DOOR.x, STOP_DOOR.base);
-      setStopLook(false, true, 0);
+      setStopLook(false, true, 0);          /* 문 앞에서 대기 자리(왼쪽)를 본다 */
     } else if (e < 1.16) {
       /* ④ 버스 문에서 내려 인도로 나온다 */
       setStopPos(STOP_DOOR.x, STOP_DOOR.base);
       setStopLook(false, true, (e - 0.98) / 0.18);
     } else {
-      /* ⑤ 정류장 대기 자리로 걸어가 다음 버스를 기다린다 */
+      /* ⑤ 문 앞에서 왼쪽 대기 자리로 걸어가 다음 버스를 기다린다 */
       var k = dirEase((e - 1.16) / (BUS_DWELL - 1.16));
       setStopPos(lerp(STOP_DOOR.x, STOP_WAIT.x, k), lerp(STOP_DOOR.base, STOP_WAIT.base, k));
       setStopLook(true, true, 1);
@@ -354,10 +383,10 @@
   }
 
   function pickStopLine() {
-    /* 버스가 정류장을 막 떠난 직후에는 '안 와' 투정을 고르지 않는다 */
-    var near = busActor && busActor.x > 55 && busActor.x < 104;
+    /* 버스가 정류장에 있고 막 떠난 직후에는 '안 와' 투정을 고르지 않는다 */
+    var near = busActor && busActor.x > 70 && busActor.x < 106;
     var pool = STOP_LINES.filter(function (l) {
-      return !(near && l.indexOf("안 와") >= 0);
+      return !(near && (l.indexOf("안 와") >= 0 || l.indexOf("안 왔") >= 0));
     });
     if (!pool.length) pool = STOP_LINES;
     var line = pool[Math.floor(Math.random() * pool.length)];
@@ -382,11 +411,11 @@
   var lastT = 0;
   var started = false;
 
-  /* 728 버스 — 달리다가 정류장 앞에서 감속해 서고, 승하차 뒤 다시 가속한다. */
+  /* 728 버스 — 오른쪽에서 달려와 정류장 앞에서 감속해 서고, 승하차 뒤 다시 왼쪽으로 간다. */
   function driveBus(dt) {
     var b = busActor;
     if (!b) return;
-    var d = BUS_STOP_X - b.x;
+    var d = (BUS_STOP_X - b.x) * b.dir;   /* 정차 지점까지 남은 거리 — 진행 방향이 + */
     if (b.state === "run") {
       b.v = Math.min(b.cruise, b.v + 6 * dt);
       /* 정차 지점을 이미 지났으면(d<0) 다시 감속하지 않는다 */
@@ -404,20 +433,28 @@
       if (busStopT >= BUS_DWELL) b.state = "go";
     } else {  /* go */
       b.v = Math.min(b.cruise, b.v + 5 * dt);
-      if (b.x > BUS_STOP_X + BUS_BRAKE) b.state = "run";
+      if (d < -BUS_BRAKE) b.state = "run";
     }
   }
 
-  /* 같은 차선 앞차와 간격 유지 — 정차한 버스를 뒤차가 들이받지 않는다. */
+  /* 같은 차선 앞차와 간격 유지 — 정차한 버스 뒤차도 그 뒤에 선다.
+     차선의 진행 방향으로 가장 가까운 앞차까지의 거리를 순환 길이(LANE_LOOP)로 잰다. */
   function holdGap(dt) {
-    if (nearLane.length < 2) return;
-    nearLane.forEach(function (a) {
-      if (a === busActor) return;       /* 버스 속도는 정차 상태 머신이 정한다 */
-      var lead = nearLane[0] === a ? nearLane[1] : nearLane[0];
-      var gap = ((lead.x - a.x) % LANE_LOOP + LANE_LOOP) % LANE_LOOP;
-      var want = clamp((gap - MIN_GAP) / 1.4, 0, a.cruise);
-      if (want < a.v) a.v = Math.max(want, a.v - 16 * dt);
-      else a.v = Math.min(want, a.v + 6 * dt);
+    laneGroups.forEach(function (g) {
+      if (g.members.length < 2) return;
+      g.members.forEach(function (a) {
+        if (a.bus) return;               /* 버스 속도는 정차 상태 머신이 정한다 */
+        var ahead = Infinity;
+        g.members.forEach(function (b) {
+          if (b === a) return;
+          var gap = ((b.x - a.x) * g.dir % LANE_LOOP + LANE_LOOP) % LANE_LOOP;
+          if (gap < ahead) ahead = gap;
+        });
+        if (ahead === Infinity) return;
+        var want = clamp((ahead - MIN_GAP) / 1.4, 0, a.cruise);
+        if (want < a.v) a.v = Math.max(want, a.v - 16 * dt);
+        else a.v = Math.min(want, a.v + 6 * dt);
+      });
     });
   }
 
@@ -441,9 +478,9 @@
     holdGap(dt);
     actors.forEach(function (a) {
       a.x += a.dir * a.v * dt;
-      /* 가까운 차선은 같은 순환 길이(LANE_LOOP)로 되돌려 차간 거리가 유지된다 */
+      /* 화면 밖으로 나가면 순환 길이(LANE_LOOP)만큼 되돌려 반대쪽에서 들어온다 */
       if (a.dir > 0 && a.x - a.half > 106) a.x -= LANE_LOOP;
-      else if (a.dir < 0 && a.x + a.half < -6) a.x = 106 + a.half;
+      else if (a.dir < 0 && a.x + a.half < -6) a.x += LANE_LOOP;
       a.el.style.left = a.x + "%";
     });
     tickStop(dt);
@@ -540,7 +577,7 @@
       return {
         running: isRunning(),
         actors: actors.map(function (a) {
-          return { kind: a.kind, x: +a.x.toFixed(3), dir: a.dir, v: +a.v.toFixed(2) };
+          return { kind: a.kind, lane: a.lane, x: +a.x.toFixed(3), dir: a.dir, v: +a.v.toFixed(2), half: +a.half.toFixed(2) };
         }),
         bubble: bubble ? {
           actor: bubble.actor.el.getAttribute("data-amb"),
