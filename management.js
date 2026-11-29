@@ -348,10 +348,19 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     event.preventDefault();
     closeProfile();
   });
+  /* 팝업 바깥(어두운 배경)을 누르면 닫는다 — 패널 안쪽·여백 클릭은 그대로 둔다. */
+  dialog.addEventListener("click", event => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    const outside = event.clientX < rect.left || event.clientX > rect.right
+      || event.clientY < rect.top || event.clientY > rect.bottom;
+    if (outside) dialog.close();
+  });
   dialog.addEventListener("close", () => {
     profileModal.hidden = true;
     profileName = "";
     profileReturnFocus = null;
+    dialog.classList.remove("panel-hire-wide");
   });
 
   function closeProfile() {
@@ -458,18 +467,54 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     return line;
   }
 
+  /* 점장 채용 — 후보 63명을 한 줄에 3명씩 놓는다.
+     카드 위: 얼굴 사진(왼쪽) + 그 옆의 작은 채용 버튼.
+     카드 아래: 이름과 ‘세력 · 예전 직업’.
+     사진·이름을 누르면 프로필 팝업, 작은 채용 버튼은 팝업 없이 바로 채용한다. */
   function renderHiring(business) {
     const candidates = CHARACTERS.filter(person => person.role && !PRIMARY_RIVALS.some(([name]) => name === person.name));
     body.append(node("p", "점장 후보 장수 " + candidates.length + "명 · 채용비 " + formatWon(ECONOMY.hireCost)
       + " · 보유 현금 " + formatWon(business.cash), "panel-status"));
     body.append(node("p", "채용한 장수는 직원 관리에서 매장마다 점장으로 배치합니다.", "panel-section-note"));
+    const grid = node("div", "", "hire-grid");
     for (const person of candidates) {
-      const hired = business.employees.includes(person.name);
-      personRow(person, [person.faction + " · " + person.role], button(hired ? "채용 완료" : "채용", () => {
-        if (business.employees.includes(person.name)) return;
-        buy(ECONOMY.hireCost, () => business.employees.push(person.name), person.name + " 채용 완료");
-      }, hired), true);
+      grid.append(hireCard(person, business.employees.includes(person.name)));
     }
+    body.append(grid);
+  }
+
+  function hireCard(person, hired) {
+    const card = node("div", "", "hire-card");
+    const top = node("div", "", "hire-top");
+
+    const face = node("button", "", "hire-face");
+    face.type = "button";
+    face.setAttribute("aria-label", person.name + " 프로필 보기");
+    face.append(portrait(person));
+    face.addEventListener("click", () => openProfile(person.name, face));
+
+    const mini = node("button", hired ? "채용됨" : "채용", "hire-mini");
+    mini.type = "button";
+    mini.disabled = hired;
+    mini.setAttribute("data-hire", person.name);
+    mini.setAttribute("aria-label", hired
+      ? person.name + " 채용 완료"
+      : person.name + " 채용 · " + formatWon(ECONOMY.hireCost));
+    mini.addEventListener("click", () => {
+      if (getBusiness().employees.includes(person.name)) return;
+      buy(ECONOMY.hireCost, () => getBusiness().employees.push(person.name), person.name + " 채용 완료");
+    });
+
+    top.append(face, mini);
+
+    const meta = node("button", "", "hire-meta");
+    meta.type = "button";
+    meta.setAttribute("aria-label", person.name + " 프로필 보기");
+    meta.append(node("strong", person.name), node("small", [person.faction, person.role].filter(Boolean).join(" · ")));
+    meta.addEventListener("click", () => openProfile(person.name, meta));
+
+    card.append(top, meta);
+    return card;
   }
 
   /* 직원 관리 — 점장 관리(매장별 점장 + 그 밑 알바 배치)와 내 직원 두 구역으로 나눈다.
@@ -1250,6 +1295,8 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     if (!renderers[key]) return;
     normalizeStaffModel(getBusiness());
     panel = key;
+    // 점장 채용만 패널을 옆으로 넓힌다 — 다른 패널 너비는 그대로 둔다.
+    dialog.classList.toggle("panel-hire-wide", key === "hire");
     characterName = "";
     message = "";
     profileModal.hidden = true;

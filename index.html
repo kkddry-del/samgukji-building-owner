@@ -493,12 +493,30 @@ img,svg{display:block;}
           <span class="l2" id="hudManagerCount">점장 0/3</span>
         </button>
 
-        <!-- 왼쪽 세로 3버튼 -->
-        <button class="hs side-attend press" data-soon="출석" aria-label="출석"></button>
-        <button class="hs side-achieve press" data-soon="업적" aria-label="업적"></button>
-        <button class="hs side-notice press" data-soon="공지" aria-label="공지"></button>
+        <!-- 왼쪽 세로 3버튼 (오른쪽과 똑같이 20초 뒤 접히고, 공지 아래 토글이 여닫는다) -->
+        <button class="hs side-attend press" data-soon="출석" aria-label="출석">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.6" y="5.2" width="16.8" height="15" rx="2.6"/><path d="M3.6 9.6h16.8"/><path d="M8 3.4v3.6M16 3.4v3.6"/><path d="M7.8 13.3l2 2 1.9-2M14 13.3l2 2"/></svg>
+          <span class="lbl">출석</span>
+        </button>
+        <button class="hs side-achieve press" data-soon="업적" aria-label="업적">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.2h8v4.4a4 4 0 0 1-8 0Z"/><path d="M8 5.4H5.7a2.5 2.5 0 0 0 2.5 2.5M16 5.4h2.3a2.5 2.5 0 0 1-2.5 2.5"/><path d="M12 12.6v3.1"/><path d="M9.4 19.4h5.2M10.4 15.7h3.2v3.7h-3.2z"/></svg>
+          <span class="lbl">업적</span>
+          <i class="side-badge" aria-hidden="true"></i>
+        </button>
+        <button class="hs side-notice press" data-soon="공지" aria-label="공지">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 10.1v3.8l2.4 1.1 1.2 4.3h2.5l-1-3.9 9.7 4.1V4.5L6.3 9.4Z"/><path d="M18.7 9.2a2.6 2.6 0 0 1 0 5"/></svg>
+          <span class="lbl">공지</span>
+        </button>
 
-        <!-- 오른쪽 세로: 직원 관리 · 명물 관리 · 건물 관리 · 인플루언서 · 동네 상권(맨 아래)
+        <!-- 공지 바로 밑 — 왼쪽 버튼들을 접고 펴는 반투명 토글.
+             접히면 이 버튼도 맨 위 출석 자리로 함께 올라간다. -->
+        <button class="left-menu-toggle menu-toggle press" id="leftMenuToggle"
+                aria-expanded="true" aria-label="왼쪽 메뉴 접기" title="왼쪽 메뉴 접기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 14.5 12 8.5l6.5 6"/></svg>
+          <span class="rmt-text">메뉴</span>
+        </button>
+
+        <!-- 오른쪽 세로: 직원 관리 · 명물 관리 · 건물 관리 · 인플루언서 · 매출 관리(맨 아래)
              글자는 profile-plus.css가 그리고, 아이콘만 여기에 둔다. -->
         <button class="hs pill-staff press" data-nav="staff" aria-label="직원 관리">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.2" cy="8" r="3.2"/><path d="M3.4 19.4c0-3.2 2.6-5.3 5.8-5.3s5.8 2.1 5.8 5.3"/><path d="M16.2 5.2a3 3 0 0 1 0 5.8M17.6 14.6c2 .5 3.4 2.2 3.4 4.8"/></svg>
@@ -522,7 +540,7 @@ img,svg{display:block;}
         <button class="hs lot-right press" id="rightLot" data-nav="estate" aria-label="오른쪽 부지 매입 · 부동산"></button>
         <button class="hs event press" id="eventSign" data-nav="event" aria-label="행사·이벤트 설치"></button>
 
-        <!-- 하단 5버튼: 상점 · 직원 채용 · 점장 채용 · 부동산 · 매출 관리
+        <!-- 하단 5버튼: 상점 · 직원 채용 · 점장 채용 · 부동산 · 동네 상권
              현민 님 지시대로 직원 채용은 점장 채용 바로 왼쪽에 둔다. 그림에 그려진 4버튼을
              다섯 칸이 틈 없이 덮도록 .nav-row 안에서 같은 폭으로 나눠 앉힌다. -->
         <div class="nav-row">
@@ -542,16 +560,25 @@ img,svg{display:block;}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 20.2h16.8"/><path d="M5.4 20.2V8.6l6.6-3.4 6.6 3.4v11.6"/><path d="M9.4 20.2v-4.6h5.2v4.6"/><path d="M9.4 11.4h1.6M13 11.4h1.6"/></svg>
             <span>부동산</span>
           </button>
-          <button class="nav-btn nav-revenue press" data-nav="revenue" aria-label="매출 관리">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 20.4h16.4"/><path d="M7 20.4v-5.6M12 20.4V9.6M17 20.4V4.4"/></svg>
-            <span>매출 관리</span>
+          <button class="nav-btn nav-market press" data-nav="market" aria-label="동네 상권">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+            <span>동네 상권</span>
           </button>
         </div>
 
-        <!-- 오른쪽 세로 맨 아래: 동네 상권 -->
-        <button class="pill-market press" data-nav="market" aria-label="동네 상권">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
-          <span>동네 상권</span>
+        <!-- 오른쪽 세로 맨 아래: 매출 관리 (하단 5번째는 동네 상권이 맡는다) -->
+        <button class="pill-sales press" data-nav="revenue" aria-label="매출 관리">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 20.4h16.4"/><path d="M7 20.4v-5.6M12 20.4V9.6M17 20.4V4.4"/></svg>
+          <span>매출 관리</span>
+        </button>
+
+        <!-- 매출 관리 바로 밑 — 오른쪽 버튼들을 접고 펴는 반투명 토글.
+             메인에 들어온 지 20초가 지나면 좌우 버튼이 스스로 접히고,
+             이 버튼은 맨 위 첫 버튼 자리로 올라가 남아서 다시 열고 닫는다. -->
+        <button class="right-menu-toggle menu-toggle press" id="rightMenuToggle"
+                aria-expanded="true" aria-label="오른쪽 메뉴 접기" title="오른쪽 메뉴 접기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 14.5 12 8.5l6.5 6"/></svg>
+          <span class="rmt-text">메뉴</span>
         </button>
       </div>
       <p class="rotate-hint" aria-hidden="true">가로로 돌리면 화면이 더 크게 보여요</p>
@@ -891,7 +918,8 @@ img,svg{display:block;}
       el.classList.toggle("is-active", k === name);
     });
     if(name === "contract") syncContract();
-    if(name === "main") renderMain();
+    if(name === "main"){ renderMain(); armSideMenusAutoHide(); }
+    else { clearTimeout(rightMenuTimer); clearTimeout(leftMenuTimer); }
     window.scrollTo(0,0);
   }
 
@@ -1046,6 +1074,56 @@ img,svg{display:block;}
     const trigger = e.target.closest("[data-panel], [data-nav]");
     if (trigger) management.open(trigger.dataset.panel || trigger.dataset.nav);
   });
+
+  /* ---------------------------------------------------------
+     좌·우 세로 메뉴 — 메인에 들어오고 20초가 지나면 양쪽 다 스스로 접힌다.
+     왼쪽은 공지 밑, 오른쪽은 매출 관리 밑의 반투명 토글이 각각 다시 열고 닫는다.
+     접히면 토글도 맨 위 첫 버튼 자리로 올라가 아래 풍경을 가리지 않는다.
+     --------------------------------------------------------- */
+  var SIDE_MENU_HIDE_MS = 20000;
+  var rightMenuFrame = document.querySelector("#s-main .frame");
+  var rightMenuToggle = $("rightMenuToggle");
+  var leftMenuToggle = $("leftMenuToggle");
+  var rightMenuTimer = 0;
+  var leftMenuTimer = 0;
+
+  function setRightMenuCollapsed(collapsed){
+    if(!rightMenuFrame || !rightMenuToggle) return;
+    rightMenuFrame.classList.toggle("right-menu-collapsed", collapsed);
+    rightMenuToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    rightMenuToggle.setAttribute("aria-label", collapsed ? "오른쪽 메뉴 열기" : "오른쪽 메뉴 접기");
+    rightMenuToggle.title = collapsed ? "오른쪽 메뉴 열기" : "오른쪽 메뉴 접기";
+  }
+
+  function setLeftMenuCollapsed(collapsed){
+    if(!rightMenuFrame || !leftMenuToggle) return;
+    rightMenuFrame.classList.toggle("left-menu-collapsed", collapsed);
+    leftMenuToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    leftMenuToggle.setAttribute("aria-label", collapsed ? "왼쪽 메뉴 열기" : "왼쪽 메뉴 접기");
+    leftMenuToggle.title = collapsed ? "왼쪽 메뉴 열기" : "왼쪽 메뉴 접기";
+  }
+
+  function armSideMenusAutoHide(){
+    clearTimeout(rightMenuTimer);
+    clearTimeout(leftMenuTimer);
+    setRightMenuCollapsed(false);
+    setLeftMenuCollapsed(false);
+    rightMenuTimer = setTimeout(function(){ setRightMenuCollapsed(true); }, SIDE_MENU_HIDE_MS);
+    leftMenuTimer = setTimeout(function(){ setLeftMenuCollapsed(true); }, SIDE_MENU_HIDE_MS);
+  }
+
+  if(rightMenuToggle){
+    rightMenuToggle.addEventListener("click", function(){
+      clearTimeout(rightMenuTimer);
+      setRightMenuCollapsed(!rightMenuFrame.classList.contains("right-menu-collapsed"));
+    });
+  }
+  if(leftMenuToggle){
+    leftMenuToggle.addEventListener("click", function(){
+      clearTimeout(leftMenuTimer);
+      setLeftMenuCollapsed(!rightMenuFrame.classList.contains("left-menu-collapsed"));
+    });
+  }
 
   var toastTimer;
   function toast(msg){
