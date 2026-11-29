@@ -506,23 +506,33 @@ img,svg{display:block;}
         <button class="hs lot-right press" id="rightLot" data-nav="estate" aria-label="오른쪽 부지 매입 · 부동산"></button>
         <button class="hs event press" id="eventSign" data-nav="event" aria-label="행사·이벤트 설치"></button>
 
-        <!-- 하단 4버튼: 2번째는 점장 채용, 4번째는 현민 님 지시대로 매출 관리로 바꿔 얹는다 -->
-        <button class="hs nav-shop press" data-nav="shop" aria-label="상점"></button>
-        <button class="nav-hire-mgr press" data-nav="hire" aria-label="점장 채용">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 18.2h17.2"/><path d="M4.6 18.2 3 7.6l5.3 3.2L12 4.8l3.7 6 5.3-3.2-1.6 10.6"/><path d="M9.4 14.4h5.2"/></svg>
-          <span>점장 채용</span>
-        </button>
-        <button class="hs nav-estate press" data-nav="estate" aria-label="부동산"></button>
-        <button class="nav-revenue press" data-nav="revenue" aria-label="매출 관리">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 20.4h16.4"/><path d="M7 20.4v-5.6M12 20.4V9.6M17 20.4V4.4"/></svg>
-          <span>매출 관리</span>
-        </button>
+        <!-- 하단 5버튼: 상점 · 직원 채용 · 점장 채용 · 부동산 · 매출 관리
+             현민 님 지시대로 직원 채용은 점장 채용 바로 왼쪽에 둔다. 그림에 그려진 4버튼을
+             다섯 칸이 틈 없이 덮도록 .nav-row 안에서 같은 폭으로 나눠 앉힌다. -->
+        <div class="nav-row">
+          <button class="nav-btn nav-shop press" data-nav="shop" aria-label="상점">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 9.2h17.2l-1.5 9.8a2 2 0 0 1-2 1.7H6.9a2 2 0 0 1-2-1.7Z"/><path d="M8.6 9.2V6.9a3.4 3.4 0 0 1 6.8 0v2.3"/><path d="M9.4 13v3.6M14.6 13v3.6"/></svg>
+            <span>상점</span>
+          </button>
+          <button class="nav-btn nav-staffhire press" data-nav="staffHire" aria-label="직원 채용">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.6" cy="8.2" r="3.4"/><path d="M3.4 19.4c0-3.3 2.7-5.5 6.2-5.5 1.1 0 2.1.2 3 .6"/><path d="M17.8 14.4v5.4M15.1 17.1h5.4"/></svg>
+            <span>직원 채용</span>
+          </button>
+          <button class="nav-btn nav-hire-mgr press" data-nav="hire" aria-label="점장 채용">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 18.2h17.2"/><path d="M4.6 18.2 3 7.6l5.3 3.2L12 4.8l3.7 6 5.3-3.2-1.6 10.6"/><path d="M9.4 14.4h5.2"/></svg>
+            <span>점장 채용</span>
+          </button>
+          <button class="nav-btn nav-estate press" data-nav="estate" aria-label="부동산">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 20.2h16.8"/><path d="M5.4 20.2V8.6l6.6-3.4 6.6 3.4v11.6"/><path d="M9.4 20.2v-4.6h5.2v4.6"/><path d="M9.4 11.4h1.6M13 11.4h1.6"/></svg>
+            <span>부동산</span>
+          </button>
+          <button class="nav-btn nav-revenue press" data-nav="revenue" aria-label="매출 관리">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 20.4h16.4"/><path d="M7 20.4v-5.6M12 20.4V9.6M17 20.4V4.4"/></svg>
+            <span>매출 관리</span>
+          </button>
+        </div>
 
-        <!-- 오른쪽 세로 맨 아래: 직원 채용 · 동네 상권 -->
-        <button class="pill-staffhire press" data-nav="staffHire" aria-label="직원 채용">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.6" cy="8.2" r="3.4"/><path d="M3.4 19.4c0-3.3 2.7-5.5 6.2-5.5 1.1 0 2.1.2 3 .6"/><path d="M17.8 14.4v5.4M15.1 17.1h5.4"/></svg>
-          <span>직원 채용</span>
-        </button>
+        <!-- 오른쪽 세로 맨 아래: 동네 상권 -->
         <button class="pill-market press" data-nav="market" aria-label="동네 상권">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
           <span>동네 상권</span>
@@ -768,7 +778,8 @@ img,svg{display:block;}
       state.charName = saved.charName;
       state.buildingName = saved.buildingName;
       state.onboardingDone = true;
-      state.business = saved.business;
+      // 예전 저장본의 generalStaff 배열을 알바 숫자(staffCount)로 옮긴다.
+      state.business = normalizeStaffModel(saved.business);
     } catch {
       // A saved profile from another beta format cannot advance onboarding.
     }

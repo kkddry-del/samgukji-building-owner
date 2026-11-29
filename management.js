@@ -4,6 +4,7 @@ const ECONOMY = {
   cash: 5_000_000,
   buildingValue: 320_000_000,
   hireCost: 500_000,
+  staffHireCost: 100_000,
   lotCost: 3_000_000,
   buildCost: 2_000_000,
   expansionCost: 4_000_000,
@@ -23,15 +24,10 @@ const STAT_ROWS = [
 
 const DEFAULT_SHOPS = ["편의점", "카페", "사무실"];
 
-/* 일반 직원 — 삼국지 장수(점장 후보)가 아닌 매장 스태프. id로 저장하고 채용비는 15만~30만 원대다. */
-const GENERAL_STAFF = [
-  {id: "hall", name: "김서연", role: "홀 매장 매니저", cost: 300_000, note: "홀 동선과 대기 줄을 정리합니다."},
-  {id: "barista", name: "박준호", role: "바리스타", cost: 260_000, note: "카페 음료와 시즌 메뉴를 맡습니다."},
-  {id: "clerk", name: "이하늘", role: "판매 사원", cost: 180_000, note: "진열·계산·재고 확인을 합니다."},
-  {id: "delivery", name: "최민석", role: "배달 담당", cost: 150_000, note: "배달 주문 포장과 이동을 맡습니다."},
-  {id: "facility", name: "정다은", role: "시설 관리", cost: 220_000, note: "전기·수도·냉난방을 점검합니다."},
-  {id: "marketing", name: "한지우", role: "마케팅 스태프", cost: 300_000, note: "SNS 홍보와 이벤트 문구를 만듭니다."},
-];
+/* 알바(일반 직원) — 현민 님 지시대로 이름 목록 없이 숫자로만 모집한다.
+   business.staffCount = 총 보유 알바 수, 매장(층·부지)마다 그 점장 밑에 붙은 수는
+   매장 객체의 staffAssigned에 둔다. 예전 저장본의 generalStaff 배열은
+   normalizeStaffModel이 길이만 staffCount로 합쳐 옮긴다. */
 const NEW_SHOPS = ["편의점", "배달 전문점", "카페", "뷰티·헬스 스토어", "약국"];
 const LOT_NAMES = ["왼쪽 부지", "오른쪽 부지"];
 const PRIMARY_RIVALS = [
@@ -106,8 +102,8 @@ function newBusiness() {
     revenue: 0,
     lastSale: 0,
     employees: [],
-    generalStaff: [],
-    floors: DEFAULT_SHOPS.map(shop => ({shop, manager: ""})),
+    staffCount: 0,
+    floors: DEFAULT_SHOPS.map(shop => ({shop, manager: "", staffAssigned: 0})),
     lots: [null, null],
     rivals: OTHER_RIVALS.filter((_, index) => index !== excludedRival).map(([name]) => name),
     eventActive: false,
@@ -166,26 +162,67 @@ function staffedStoreCount(business) {
   return [...floors, ...lots].filter(store => store && store.manager).length;
 }
 
-/* 일반 직원 목록 — 예전 저장본에는 generalStaff가 없으므로 undefined 가드를 둔다. */
-function generalStaffList(business) {
-  const ids = Array.isArray(business?.generalStaff) ? business.generalStaff : [];
-  return ids.map(id => GENERAL_STAFF.find(staff => staff.id === id)).filter(Boolean);
+/* 알바 숫자 모델 — 총 보유 수와 매장별 배치 수. 예전 저장본(배열) 호환을 위해 가드를 둔다. */
+function staffTotalOf(business) {
+  const value = Number(business?.staffCount);
+  return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+function storeStaffOf(store) {
+  const value = Number(store?.staffAssigned);
+  return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+/* 총 보유 · 매장 배치 · 대기 — 저장본이 어긋나 배치가 총보다 많으면 대기를 0으로 막는다. */
+function staffTotals(business) {
+  const total = staffTotalOf(business);
+  let assigned = 0;
+  for (const store of storeList(business)) assigned += storeStaffOf(store);
+  const capped = Math.min(assigned, total);
+  return {total, assigned: capped, waiting: Math.max(0, total - capped)};
+}
+
+/* 저장본 다듬기 — 예전 generalStaff 배열의 길이를 staffCount로 합치고,
+   매장마다 staffAssigned를 정수로 맞춘다. 두 번 불러도 숫자가 불지 않는다. */
+function normalizeStaffModel(business) {
+  if (!business || typeof business !== "object") return business;
+  const legacy = Array.isArray(business.generalStaff) ? business.generalStaff.length : 0;
+  if (Array.isArray(business.generalStaff)) delete business.generalStaff;
+  const current = staffTotalOf(business);
+  business.staffCount = current + legacy;
+  let assigned = 0;
+  const stores = storeList(business);
+  for (const store of stores) {
+    store.staffAssigned = storeStaffOf(store);
+    assigned += store.staffAssigned;
+  }
+  for (let index = stores.length - 1; index >= 0 && assigned > business.staffCount; index -= 1) {
+    const store = stores[index];
+    const cut = Math.min(store.staffAssigned, assigned - business.staffCount);
+    store.staffAssigned -= cut;
+    assigned -= cut;
+  }
+  return business;
 }
 
 /* 패널 맨 위 요약 줄 — 내 직원 몇 명 · 점장 몇 곳 배치 · 대기 몇 명.
-   내 직원 = 점장 후보(장수) + 일반 직원. 대기는 점장 후보 중 아직 배치되지 않은 사람.
-   예) "내 직원 4명 · 점장 3/3곳 · 대기 1명", 일반 직원이 있으면 " · 일반 직원 2명"이 뒤에 붙는다. */
+   내 직원 = 점장 후보(장수) + 알바(staffCount). 대기는 점장 후보 중 아직 배치되지 않은 사람.
+   예) "내 직원 4명 · 점장 3/3곳 · 점장 대기 1명 · 알바 5명(배치 2 · 대기 3)" */
 function staffSummary(business) {
   const storeCount = storeList(business).length;
   const managerCandidates = Array.isArray(business?.employees) ? business.employees.length : 0;
-  const generalCount = generalStaffList(business).length;
-  const employeeCount = managerCandidates + generalCount;
+  const staff = staffTotals(business);
+  const employeeCount = managerCandidates + staff.total;
   const managerCount = storeList(business).filter(store => store && store.manager).length;
   const waitingCount = Math.max(0, managerCandidates - managerCount);
   const text = "내 직원 " + employeeCount + "명 · 점장 " + managerCount + "/" + storeCount + "곳"
-    + (managerCandidates || managerCount ? " · 대기 " + waitingCount + "명" : "")
-    + (generalCount ? " · 일반 직원 " + generalCount + "명" : "");
-  return {storeCount, employeeCount, managerCandidates, generalCount, managerCount, waitingCount, text};
+    + (managerCandidates || managerCount ? " · 점장 대기 " + waitingCount + "명" : "")
+    + (staff.total ? " · 알바 " + staff.total + "명(배치 " + staff.assigned + " · 대기 " + staff.waiting + ")" : "");
+  return {
+    storeCount, employeeCount, managerCandidates, managerCount, waitingCount,
+    staffCount: staff.total, staffAssigned: staff.assigned, staffWaiting: staff.waiting,
+    generalCount: staff.total, text,
+  };
 }
 
 /* 메인 화면 상단 배지 — 건물주 프로필과 골드 바 사이에 직원·점장 수를 두 줄로 보여 준다.
@@ -199,7 +236,8 @@ function updateStaffBadge(business) {
   employeeLine.textContent = "직원 " + summary.employeeCount + "명";
   managerLine.textContent = "점장 " + summary.managerCount + "/" + summary.storeCount;
   badge.setAttribute("aria-label", "직원 관리 — 직원 " + summary.employeeCount + "명 · 점장 "
-    + summary.managerCount + "/" + summary.storeCount + "곳 · 대기 " + summary.waitingCount + "명");
+    + summary.managerCount + "/" + summary.storeCount + "곳 · 알바 배치 " + summary.staffAssigned
+    + "명 · 알바 대기 " + summary.staffWaiting + "명");
 }
 
 function settlementAmount(business) {
@@ -381,12 +419,12 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     }
   }
 
-  /* 직원 관리 — 점장 관리(매장별 배치)와 내 직원 목록 두 구역으로 나눈다.
-     목록의 직원을 누르면 프로필 팝업이 뜬다. */
+  /* 직원 관리 — 점장 관리(매장별 점장 + 그 밑 알바 배치)와 내 직원 두 구역으로 나눈다.
+     점장 후보 목록의 인물을 누르면 프로필 팝업이 뜬다. */
   function renderStaff(business) {
-    const generalStaff = generalStaffList(business);
-    if (!business.employees.length && !generalStaff.length) {
-      body.append(node("p", "점장 채용에서 점장 후보를, 직원 채용에서 매장 스태프를 채용할 수 있습니다.", "panel-status"));
+    const staff = staffTotals(business);
+    if (!business.employees.length && !staff.total) {
+      body.append(node("p", "점장 채용에서 점장 후보를, 직원 채용에서 알바를 숫자로 모집할 수 있습니다.", "panel-status"));
       const empty = node("div", "", "actions");
       empty.append(button("점장 채용 열기", () => open("hire")), button("직원 채용 열기", () => open("staffHire")));
       body.append(empty);
@@ -398,17 +436,9 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     ];
 
     body.append(node("h3", "점장 관리", "panel-section-title"));
-    body.append(node("p", "매장마다 점장을 한 명씩 배치합니다. 한 명이 두 곳을 맡을 수는 없습니다.", "panel-section-note"));
-    for (const {store, label} of stores) {
-      const options = [["", "미배치"], ...business.employees.map(name => [name, name])];
-      row(label, store.manager || "점장 미배치", dropdown(label + " 점장", options, store.manager, name => {
-        for (const other of stores) {
-          if (name && other.store.manager === name) other.store.manager = "";
-        }
-        store.manager = name;
-        update(name ? name + " 배치 완료" : "배치를 해제했습니다.");
-      }));
-    }
+    body.append(node("p", "매장마다 점장 한 명을 배치하고, 그 아래에 알바를 숫자로 붙입니다. 한 점장이 두 곳을 맡을 수는 없고, 지금 붙일 수 있는 대기 알바 "
+      + staffTotals(business).waiting + "명.", "panel-section-note"));
+    for (const {store, label} of stores) body.append(storeStaffRow(store, label, business, stores));
 
     if (business.employees.length) {
       body.append(node("h3", "점장 후보 " + business.employees.length + "명", "panel-section-title"));
@@ -423,44 +453,99 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
       }
     }
 
-    if (generalStaff.length) {
-      body.append(node("h3", "일반 직원 " + generalStaff.length + "명", "panel-section-title"));
-      body.append(node("p", "점장이 아닌 매장 스태프입니다.", "panel-section-note"));
-      for (const staff of generalStaff) generalStaffRow(staff);
-    }
+    const now = staffTotals(business);
+    body.append(node("h3", "일반 직원(알바)", "panel-section-title"));
+    body.append(node("p", "점장이 아닌 매장 알바입니다. 이름 없이 숫자로만 관리합니다.", "panel-section-note"));
+    const countLine = node("p", "총 " + now.total + "명 · 매장 배치 " + now.assigned + "명 · 대기 "
+      + now.waiting + "명", "panel-status staff-count-line");
+    countLine.setAttribute("data-staff-count", "");
+    body.append(countLine);
     body.append(button("직원 채용 열기", () => open("staffHire")));
   }
 
-  /* 일반 직원 한 줄 — 초상이 없는 스태프라 이름 첫 글자를 아이콘 대신 쓴다. */
-  function generalStaffRow(staff) {
-    const item = node("div", "", "panel-row");
-    const text = node("div", "", "influencer-person");
-    text.append(node("span", staff.name.slice(0, 1), "influencer-avatar general-avatar"));
-    const info = node("div", "", "influencer-info");
-    info.append(node("strong", staff.name));
-    info.append(node("small", staff.role + " · " + staff.note));
-    text.append(info);
-    item.append(text);
-    body.append(item);
+  /* 한 매장 줄 — 윗줄은 매장 이름과 점장 드롭다운, 아랫줄은 배치 알바 수와 − / + 버튼. */
+  function storeStaffRow(store, label, business, stores) {
+    const item = node("div", "", "panel-row store-row");
+    const head = node("div", "", "store-head");
+    const text = node("div", "", "store-title");
+    text.append(node("strong", label));
+    text.append(node("small", store.manager ? "점장 " + store.manager : "점장 미배치"));
+    head.append(text);
+    const options = [["", "미배치"], ...business.employees.map(name => [name, name])];
+    head.append(dropdown(label + " 점장", options, store.manager || "", name => {
+      for (const other of stores) {
+        if (name && other.store.manager === name) other.store.manager = "";
+      }
+      store.manager = name;
+      update(name ? name + " 배치 완료" : "배치를 해제했습니다.");
+    }));
+    item.append(head);
+
+    const assigned = storeStaffOf(store);
+    const waiting = staffTotals(business).waiting;
+    const assign = node("div", "", "staff-assign");
+    assign.append(node("span", "배치 직원(알바) " + assigned + "명", "staff-assign-label"));
+
+    const minus = node("button", "−", "staff-step");
+    minus.type = "button";
+    minus.setAttribute("aria-label", label + " 배치 알바 줄이기");
+    minus.disabled = assigned <= 0;
+    minus.addEventListener("click", () => {
+      if (storeStaffOf(store) <= 0) return;
+      store.staffAssigned = storeStaffOf(store) - 1;
+      update(label + " 알바 1명을 대기로 뺐습니다.");
+    });
+
+    const plus = node("button", "+", "staff-step");
+    plus.type = "button";
+    plus.setAttribute("aria-label", label + " 배치 알바 늘리기");
+    plus.disabled = waiting <= 0;
+    plus.addEventListener("click", () => {
+      if (staffTotals(business).waiting <= 0) return;
+      store.staffAssigned = storeStaffOf(store) + 1;
+      update(label + "에 알바 1명을 배치했습니다.");
+    });
+
+    assign.append(minus, plus);
+    item.append(assign);
+    return item;
   }
 
-  /* 직원 채용 — 장수(점장 후보)가 아닌 일반 매장 직원. business.generalStaff에 id로 저장한다. */
+  /* 직원 채용 — 현민 님 지시대로 알바를 이름 없이 숫자로만 모집한다.
+     누르면 staffCount만 늘고 현금이 빠지며, 상단 직원 N명이 바로 올라간다. */
   function renderStaffHire(business) {
-    const hired = generalStaffList(business);
-    body.append(node("p", "점장 후보가 아닌 매장 스태프를 채용합니다. 채용비 15만~30만 원 · 보유 현금 "
-      + formatWon(business.cash), "panel-status"));
-    for (const staff of GENERAL_STAFF) {
-      const owned = hired.some(entry => entry.id === staff.id);
-      const affordable = business.cash >= staff.cost;
-      personRow({name: staff.name, faction: "", role: staff.role}, [staff.role + " · " + formatWon(staff.cost), staff.note],
-        button(owned ? "채용 완료" : affordable ? "채용" : "현금 부족", () => {
-          if (generalStaffList(business).some(entry => entry.id === staff.id)) return;
-          buy(staff.cost, () => {
-            if (!Array.isArray(business.generalStaff)) business.generalStaff = [];
-            if (!business.generalStaff.includes(staff.id)) business.generalStaff.push(staff.id);
-          }, staff.name + " " + staff.role + " 채용 완료");
-        }, owned || !affordable));
+    const staff = staffTotals(business);
+    const cost = ECONOMY.staffHireCost;
+    body.append(node("p", "알바(일반 직원)는 이름 없이 숫자로 모집합니다. 1명당 " + formatWon(cost)
+      + " · 보유 현금 " + formatWon(business.cash), "panel-status"));
+    const summaryLine = node("p", "보유 알바 " + staff.total + "명 · 배치 중 " + staff.assigned
+      + "명 · 대기 중 " + staff.waiting + "명", "panel-status staff-count-line");
+    summaryLine.setAttribute("data-staff-count", "");
+    body.append(summaryLine);
+
+    const actions = node("div", "", "actions staff-hire-actions");
+    const one = button("알바 1명 모집", () => hireStaff(business, 1), business.cash < cost);
+    one.setAttribute("aria-label", "알바 1명 모집 · " + formatWon(cost));
+    one.setAttribute("data-staff-hire", "1");
+    const five = button("알바 5명 모집", () => hireStaff(business, 5), business.cash < cost * 5);
+    five.setAttribute("aria-label", "알바 5명 모집 · " + formatWon(cost * 5));
+    five.setAttribute("data-staff-hire", "5");
+    actions.append(one, five);
+    body.append(actions);
+    body.append(node("p", "모집한 알바는 직원 관리에서 매장 점장 밑에 숫자로 붙입니다.", "panel-section-note"));
+  }
+
+  /* 알바 모집 — 1명당 ECONOMY.staffHireCost. 숫자만 늘리는 게 전부다. */
+  function hireStaff(business, count) {
+    const cost = ECONOMY.staffHireCost * count;
+    if (business.cash < cost) {
+      update("현금이 부족합니다.");
+      return;
     }
+    business.cash -= cost;
+    business.staffCount = staffTotalOf(business) + count;
+    const now = staffTotals(business);
+    update("알바 " + count + "명 모집 완료 · 대기 " + now.waiting + "명 · 현금 " + formatWon(business.cash));
   }
 
   function renderBuilding(business) {
@@ -502,7 +587,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
       if (!lot) {
         row(LOT_NAMES[index], formatWon(ECONOMY.lotCost), button("부지 매입", () => {
           if (business.lots[index]) return;
-          buy(ECONOMY.lotCost, () => { business.lots[index] = {shop: "", manager: ""}; }, LOT_NAMES[index] + " 매입 완료");
+          buy(ECONOMY.lotCost, () => { business.lots[index] = {shop: "", manager: "", staffAssigned: 0}; }, LOT_NAMES[index] + " 매입 완료");
         }));
         continue;
       }
@@ -881,6 +966,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
 
   function open(key) {
     if (!renderers[key]) return;
+    normalizeStaffModel(getBusiness());
     panel = key;
     characterName = "";
     message = "";
