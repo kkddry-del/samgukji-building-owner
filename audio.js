@@ -4,7 +4,7 @@
    · 화면(로그인·계약서·메인)과 매장 내부·이벤트 패널을 0.4초마다 살펴
      지금 장면에 맞는 소리를 고른다. 장면이 바뀌면 2초 크로스페이드.
    · 브라우저 정책 때문에 소리는 첫 탭(포인터·키보드)에서 열린다.
-   · 볼륨: 배경음악 -10dB · 환경음 -16dB · 효과음 -7dB (마스터 100% = 2.0배)
+   · 볼륨: 배경음악 -6dB · 환경음 -10dB · 효과음 -4dB (마스터 100% = 2.0배, 리미터 통과)
    · 음소거 버튼과 볼륨은 오른쪽 아래 구석(메인에서는 오른쪽 세로 메뉴 아래)에 있고,
      설정(톱니) 메뉴 안에도 같은 조절기가 있다. 설정은 localStorage에 남는다.
 
@@ -15,7 +15,7 @@
 
   var BASE = "assets/audio/";
   var PREF_KEY = "sgb_audio_v1";
-  var CAT = { bgm: 0.316, amb: 0.158, sfx: 0.447 };   /* -10dB · -16dB · -7dB */
+  var CAT = { bgm: 0.501, amb: 0.316, sfx: 0.631 };   /* -6dB · -10dB · -4dB */
   var MASTER_MAX = 2.0;
   var FADE = 2.0;
 
@@ -75,7 +75,7 @@
   }
 
   /* ---------- 오디오 그래프 ---------- */
-  var ctx = null, master = null, unlocked = false;
+  var ctx = null, master = null, limiter = null, unlocked = false;
   var buffers = {}, pending = {};
   var layers = [];
   var sceneName = null;
@@ -276,7 +276,20 @@
     try { ctx = new AC(); } catch (e) { return; }
     master = ctx.createGain();
     master.gain.value = masterLevel();
-    master.connect(ctx.destination);
+    /* 소리를 키우면서 찢어지지 않게 마지막에 리미터를 둔다 */
+    try {
+      var lim = ctx.createDynamicsCompressor();
+      lim.threshold.value = -3;
+      lim.knee.value = 0;
+      lim.ratio.value = 20;
+      lim.attack.value = 0.003;
+      lim.release.value = 0.25;
+      master.connect(lim);
+      lim.connect(ctx.destination);
+      limiter = lim;
+    } catch (e) {
+      master.connect(ctx.destination);
+    }
     unlocked = true;
     applyScene(sceneName || currentScene());
     /* 열리자마자 계약서 화면이면 종이 넘기는 소리 */
