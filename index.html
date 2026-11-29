@@ -481,6 +481,12 @@ img,svg{display:block;}
         <button class="hs phone press" data-soon="전화 알림" aria-label="전화 알림"></button>
         <button class="hs gear press" id="menuBtn" aria-label="설정 · 프로토타입 메뉴"></button>
 
+        <!-- 상단 HUD 배지: 건물주 프로필과 골드 바 사이 하늘 공간에 직원·점장 수 -->
+        <button class="hud-staff press" id="hudStaff" data-nav="staff" aria-label="직원 관리">
+          <span class="l1" id="hudStaffCount">직원 0명</span>
+          <span class="l2" id="hudManagerCount">점장 0/3</span>
+        </button>
+
         <!-- 왼쪽 세로 3버튼 -->
         <button class="hs side-attend press" data-soon="출석" aria-label="출석"></button>
         <button class="hs side-achieve press" data-soon="업적" aria-label="업적"></button>
@@ -500,16 +506,23 @@ img,svg{display:block;}
         <button class="hs lot-right press" id="rightLot" data-nav="estate" aria-label="오른쪽 부지 매입 · 부동산"></button>
         <button class="hs event press" id="eventSign" data-nav="event" aria-label="행사·이벤트 설치"></button>
 
-        <!-- 하단 4버튼: 4번째만 현민 님 지시대로 매출 관리로 바꿔 얹는다 -->
+        <!-- 하단 4버튼: 2번째는 점장 채용, 4번째는 현민 님 지시대로 매출 관리로 바꿔 얹는다 -->
         <button class="hs nav-shop press" data-nav="shop" aria-label="상점"></button>
-        <button class="hs nav-hire press" data-nav="hire" aria-label="직원 채용"></button>
+        <button class="nav-hire-mgr press" data-nav="hire" aria-label="점장 채용">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 18.2h17.2"/><path d="M4.6 18.2 3 7.6l5.3 3.2L12 4.8l3.7 6 5.3-3.2-1.6 10.6"/><path d="M9.4 14.4h5.2"/></svg>
+          <span>점장 채용</span>
+        </button>
         <button class="hs nav-estate press" data-nav="estate" aria-label="부동산"></button>
         <button class="nav-revenue press" data-nav="revenue" aria-label="매출 관리">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 20.4h16.4"/><path d="M7 20.4v-5.6M12 20.4V9.6M17 20.4V4.4"/></svg>
           <span>매출 관리</span>
         </button>
 
-        <!-- 오른쪽 세로 맨 아래: 동네 상권 (시안에는 하단에 있던 버튼) -->
+        <!-- 오른쪽 세로 맨 아래: 직원 채용 · 동네 상권 -->
+        <button class="pill-staffhire press" data-nav="staffHire" aria-label="직원 채용">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.6" cy="8.2" r="3.4"/><path d="M3.4 19.4c0-3.3 2.7-5.5 6.2-5.5 1.1 0 2.1.2 3 .6"/><path d="M17.8 14.4v5.4M15.1 17.1h5.4"/></svg>
+          <span>직원 채용</span>
+        </button>
         <button class="pill-market press" data-nav="market" aria-label="동네 상권">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
           <span>동네 상권</span>
@@ -989,6 +1002,9 @@ img,svg{display:block;}
     if (event) {
       event.setAttribute("aria-label", business.eventActive ? "홍보 매대 운영 중 · 행사 관리" : "행사·이벤트 설치");
     }
+
+    // 상단 HUD 배지 — 직원·점장 수는 상태가 바뀔 때마다 renderMain에서 다시 센다.
+    updateStaffBadge(business);
   }
 
   $("s-main").addEventListener("click", function(e){

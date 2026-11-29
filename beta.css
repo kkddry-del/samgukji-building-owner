@@ -75,6 +75,16 @@
   background: #f4e6ca; font-weight: 700; font-size: 13px; line-height: 1.45;
   overflow-wrap: anywhere;
 }
+/* 직원 관리의 두 구역 — 점장 관리 / 내 직원 목록 */
+.panel-section-title {
+  display: flex; align-items: center; gap: 8px;
+  margin: 16px 0 4px; font-size: 14px; line-height: 1.3;
+}
+.panel-section-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.panel-section-note {
+  margin: 0 0 6px; color: var(--ink-soft); font-size: 12px; line-height: 1.45;
+  word-break: keep-all;
+}
 .panel-row {
   display: flex; align-items: center; justify-content: space-between;
   gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line-soft);
@@ -151,7 +161,7 @@
   position:absolute;display:block;padding:0;border:0;background:none;
   border-radius:8px;
 }
-.hs:focus-visible,.nav-revenue:focus-visible,.pill-market:focus-visible{
+.hs:focus-visible,.nav-revenue:focus-visible,.nav-hire-mgr:focus-visible,.pill-market:focus-visible,.pill-staffhire:focus-visible{
   outline:3px solid #ffe066;outline-offset:2px;
   background:rgba(255,240,180,.22);
 }
@@ -163,6 +173,25 @@
 .hs.res-energy{left:68.7%;top:2.3%;width:15%;height:5.2%}
 .hs.phone{left:87.4%;top:1.6%;width:5.7%;height:7.8%}
 .hs.gear{left:93.6%;top:1.7%;width:5.8%;height:7.6%}
+
+/* 프로필(그림 오른쪽 끝 26.3%)과 골드 동전(34.0%) 사이 하늘 공간에 얹는
+   직원·점장 배지. 그림 속 글자와 같은 비율로 커지도록 cqw 단위를 쓴다. */
+.hud-staff{
+  position:absolute;left:26.6%;top:2.9%;width:6.6%;height:9.3%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:.4cqh;padding:.5cqh .15cqw;overflow:hidden;
+  border-radius:1.15cqw;
+  border:.16cqw solid rgba(252,196,86,.92);
+  background:linear-gradient(180deg,rgba(32,46,80,.88),rgba(10,18,38,.92));
+  box-shadow:0 .35cqh .9cqh rgba(0,8,24,.45),inset 0 .12cqh 0 rgba(255,255,255,.22);
+  color:#fff6e2;text-shadow:0 .12cqh .3cqh rgba(0,0,0,.75);
+}
+.hud-staff .l1,.hud-staff .l2{
+  display:block;width:100%;white-space:nowrap;overflow:hidden;text-align:center;
+  font-size:clamp(5px,1.24cqw,12.5px);line-height:1.1;font-weight:800;letter-spacing:-.045em;
+}
+.hud-staff .l2{color:#ffd574;}
+.hud-staff:focus-visible{outline:3px solid #ffe066;outline-offset:2px;}
 
 /* 왼쪽 세로 3버튼 */
 .hs.side-attend{left:1%;top:21.2%;width:7.1%;height:11.4%}
@@ -210,9 +239,53 @@
 .nav-revenue span{position:relative;z-index:1;white-space:nowrap;}
 .nav-revenue:active{transform:translateY(3px);}
 
+/* 하단 4번째 자리를 매출 관리가 덮은 것처럼, 2번째 '직원 채용'(시안) 자리는
+   점장 채용 버튼이 금색 테두리의 보라 글로시 버튼으로 덮는다. */
+.nav-hire-mgr{
+  position:absolute;left:28.6%;top:88.8%;width:20.7%;height:8.8%;
+  display:flex;align-items:center;justify-content:center;gap:6px;gap:.9cqw;overflow:hidden;
+  border-radius:24px;
+  border:2.5px solid rgba(255,236,178,.95);border:.32cqw solid rgba(255,236,178,.95);
+  background:linear-gradient(180deg,#a273f8 0%,#7434d8 46%,#42128c 100%);
+  color:#fff;font-size:15px;font-size:2.3cqw;font-weight:900;letter-spacing:-.03em;
+  text-shadow:0 2px 3px rgba(38,0,74,.6);
+  box-shadow:
+    0 5px 0 rgba(32,6,74,.55),0 10px 16px -8px rgba(0,0,0,.75),
+    inset 0 3px 0 rgba(255,255,255,.5),inset 0 -10px 16px rgba(50,0,90,.35);
+}
+.nav-hire-mgr::before{
+  content:"";position:absolute;left:4%;right:4%;top:3px;height:40%;
+  border-radius:22px 22px 60% 60%/22px 22px 100% 100%;
+  background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.02));pointer-events:none;
+}
+.nav-hire-mgr svg{
+  width:24px;height:24px;width:3.4cqw;height:3.4cqw;flex:none;position:relative;z-index:1;
+  color:#ffd574;filter:drop-shadow(0 1px 1px rgba(40,0,60,.55));
+}
+.nav-hire-mgr span{position:relative;z-index:1;white-space:nowrap;}
+.nav-hire-mgr:active{transform:translateY(3px);}
+
+/* 오른쪽 세로: 인플루언서 아래 = 직원 채용 · 동네 상권 */
+.pill-staffhire{
+  position:absolute;left:87.6%;top:43.8%;width:11.9%;height:6.2%;
+  display:flex;align-items:center;justify-content:center;gap:4px;gap:.5cqw;overflow:hidden;
+  border-radius:999px;border:2.5px solid rgba(249,231,255,.95);border:.32cqw solid rgba(249,231,255,.95);
+  background:linear-gradient(180deg,#c07bf7 0%,#8b3fd6 52%,#4a147f 100%);
+  color:#fff;font-size:10.5px;font-size:1.55cqw;font-weight:900;letter-spacing:-.03em;
+  text-shadow:0 1px 2px rgba(40,0,60,.6);
+  box-shadow:0 3px 0 rgba(32,6,60,.5),0 6px 10px -5px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.5);
+}
+.pill-staffhire::before{
+  content:"";position:absolute;left:5%;right:5%;top:2px;height:42%;
+  border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0));pointer-events:none;
+}
+.pill-staffhire svg{width:13px;height:13px;width:2cqw;height:2cqw;flex:none;position:relative;z-index:1;color:#ffe3fe;}
+.pill-staffhire span{position:relative;z-index:1;white-space:nowrap;}
+.pill-staffhire:active{transform:translateY(2px);}
+
 /* 오른쪽 세로 맨 아래 = 동네 상권 */
 .pill-market{
-  position:absolute;left:87.6%;top:37.4%;width:11.9%;height:6.8%;
+  position:absolute;left:87.6%;top:36.9%;width:11.9%;height:6.4%;
   display:flex;align-items:center;justify-content:center;gap:4px;gap:.55cqw;overflow:hidden;
   border-radius:999px;border:2.5px solid #f2f8ff;border:.34cqw solid #f2f8ff;
   background:linear-gradient(180deg,#63b2ff 0%,#2e7fd8 52%,#114a92 100%);
@@ -231,6 +304,9 @@
 /* 세로 화면: 그림 전체가 보이게 폭에 맞춘다 (위아래는 흐린 그림으로 채움) */
 @media (max-aspect-ratio: 13/10){
   .frame{width:100%;}
+  /* 세로 화면에서는 폭이 좁아 우측 세로 버튼 글자가 잘리지 않게 아이콘을 빼고 글자만 남긴다. */
+  .pill-staffhire svg{display:none;}
+  .pill-staffhire{font-size:1.75cqw;}
   .rotate-hint{
     position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);
     margin:0;text-align:center;color:rgba(255,246,225,.82);
@@ -253,6 +329,11 @@
 }
 .influencer-info { min-width: 0; }
 .influencer-info small { word-break: keep-all; }
+/* 일반 직원(초상 없음)은 이름 첫 글자를 아이콘 자리에 둔다. */
+.general-avatar {
+  display: grid; place-items: center; font-size: 16px; font-weight: 800;
+  color: #5a4320; background: linear-gradient(#f2e4c8, #e2d2b1);
+}
 .influencer-art {
   aspect-ratio: 16 / 9; margin: 12px 0; border-radius: 12px;
   overflow: hidden; border: 1px solid var(--line); background: #1a1208;
@@ -262,6 +343,84 @@
 .influencer-question { margin: 2px 0 10px; font-size: 16px; line-height: 1.45; }
 .influencer-answers { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
 .influencer-answers .beta-action { min-height: 46px; padding: 9px 12px; text-align: left; line-height: 1.4; }
+
+/* =========================================================
+   프로필 팝업 — 좌측 전신 초상(이름·직업·채용 버튼), 우측 설명 + 능력치 4줄 막대
+   채용 목록에서 초상·이름을 누르면 뜨고, 도감 상세도 같은 골격을 쓴다.
+   ========================================================= */
+.person-open {
+  flex: 1 1 auto; min-width: 0; padding: 6px 8px; margin: -6px 0;
+  border: 1px solid transparent; border-radius: 10px;
+  background: none; color: inherit; font: inherit; text-align: left;
+  cursor: pointer;
+}
+.person-open:hover { background: #f4e6ca; border-color: var(--line); }
+.person-open:active { opacity: .9; }
+.profile-modal {
+  position: fixed; inset: 0; z-index: 5; padding: 10px;
+  display: flex; align-items: center; justify-content: center;
+}
+.profile-modal[hidden] { display: none; }
+.profile-backdrop { position: absolute; inset: 0; background: #1d160cd6; }
+.profile-sheet {
+  position: relative; box-sizing: border-box;
+  width: min(100%, 540px); max-height: min(92dvh, 660px); overflow: auto;
+  padding: 14px; border: 2px solid #c9a55f; border-radius: 16px;
+  background: var(--paper-hi); color: var(--ink);
+  box-shadow: 0 0 0 3px rgba(255,255,255,.35), 0 18px 46px -12px rgba(20,12,4,.85);
+}
+.profile-close {
+  position: absolute; top: 6px; right: 6px; z-index: 1;
+  display: grid; place-items: center; width: 30px; height: 30px; min-height: 0; padding: 0;
+  border: 1px solid var(--line); border-radius: 50%; cursor: pointer;
+  background: #f4e6ca; color: var(--ink); font: 800 17px/1 var(--font-sans);
+}
+.profile-close:hover { background: #ead7b3; }
+.profile-body {
+  display: grid; grid-template-columns: minmax(92px, 108px) minmax(0, 1fr);
+  gap: 12px; align-items: start;
+}
+.profile-left { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.profile-portrait {
+  aspect-ratio: 2 / 3; border: 1px solid var(--line); border-radius: 10px;
+  overflow: hidden; background: linear-gradient(#f2e4c8, #e2d2b1);
+}
+.profile-portrait img {
+  display: block; width: 100%; height: 100%; margin: 0; border-radius: 0;
+  object-fit: cover; object-position: center 20%;
+}
+.profile-name { display: block; font-size: 15px; line-height: 1.25; word-break: keep-all; }
+.profile-meta { color: var(--ink-soft); font-size: 11px; line-height: 1.35; word-break: keep-all; }
+.profile-hire { width: 100%; min-height: 34px; padding: 4px 6px; font-size: 12px; font-weight: 700; }
+.profile-right { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.profile-bio { margin: 0; padding-right: 22px; font-size: 12px; line-height: 1.55; word-break: keep-all; }
+.profile-detail-title { margin: 0; padding-right: 22px; font-size: 16px; line-height: 1.3; }
+.profile-stats { display: flex; flex-direction: column; gap: 7px; }
+.profile-stat {
+  display: grid; grid-template-columns: 76px minmax(0, 1fr) 24px;
+  align-items: center; gap: 6px; font-size: 11px;
+}
+.profile-stat-label {
+  color: var(--ink-soft); font-weight: 700; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.profile-bar {
+  display: block; height: 8px; border-radius: 999px; overflow: hidden;
+  background: #ded0b3; box-shadow: inset 0 1px 2px rgba(80,50,10,.28);
+}
+.profile-bar > i {
+  display: block; height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #e6b45c, #b3261e);
+}
+.profile-stat[data-stat="diligence"] .profile-bar > i { background: linear-gradient(90deg, #7cc46a, #2f7a3a); }
+.profile-stat[data-stat="skill"] .profile-bar > i { background: linear-gradient(90deg, #7ab6ec, #2a5fa8); }
+.profile-stat[data-stat="chemistry"] .profile-bar > i { background: linear-gradient(90deg, #f0a6c2, #b34570); }
+.profile-stat[data-stat="reputation"] .profile-bar > i { background: linear-gradient(90deg, #f2cd70, #b07c1f); }
+.profile-stat-value { text-align: right; font-size: 11px; font-variant-numeric: tabular-nums; }
+@media (max-width: 359px) {
+  .profile-body { grid-template-columns: 92px minmax(0, 1fr); gap: 10px; }
+  .profile-stat { grid-template-columns: 66px minmax(0, 1fr) 22px; }
+}
 
 @media (prefers-reduced-motion: reduce){
   .press{transition:none;}

@@ -12,7 +12,26 @@ const ECONOMY = {
   maxFloors: 6,
 };
 
+/* 프로필 팝업·도감 상세의 능력치 줄 — 순서와 이름을 한 곳에서 정한다.
+   characters.js의 stats 키(diligence·skill·chemistry·reputation)와 짝을 이룬다. */
+const STAT_ROWS = [
+  ["diligence", "성실성"],
+  ["skill", "기술"],
+  ["chemistry", "직원과의 케미"],
+  ["reputation", "평판"],
+];
+
 const DEFAULT_SHOPS = ["편의점", "카페", "사무실"];
+
+/* 일반 직원 — 삼국지 장수(점장 후보)가 아닌 매장 스태프. id로 저장하고 채용비는 15만~30만 원대다. */
+const GENERAL_STAFF = [
+  {id: "hall", name: "김서연", role: "홀 매장 매니저", cost: 300_000, note: "홀 동선과 대기 줄을 정리합니다."},
+  {id: "barista", name: "박준호", role: "바리스타", cost: 260_000, note: "카페 음료와 시즌 메뉴를 맡습니다."},
+  {id: "clerk", name: "이하늘", role: "판매 사원", cost: 180_000, note: "진열·계산·재고 확인을 합니다."},
+  {id: "delivery", name: "최민석", role: "배달 담당", cost: 150_000, note: "배달 주문 포장과 이동을 맡습니다."},
+  {id: "facility", name: "정다은", role: "시설 관리", cost: 220_000, note: "전기·수도·냉난방을 점검합니다."},
+  {id: "marketing", name: "한지우", role: "마케팅 스태프", cost: 300_000, note: "SNS 홍보와 이벤트 문구를 만듭니다."},
+];
 const NEW_SHOPS = ["편의점", "배달 전문점", "카페", "뷰티·헬스 스토어", "약국"];
 const LOT_NAMES = ["왼쪽 부지", "오른쪽 부지"];
 const PRIMARY_RIVALS = [
@@ -87,6 +106,7 @@ function newBusiness() {
     revenue: 0,
     lastSale: 0,
     employees: [],
+    generalStaff: [],
     floors: DEFAULT_SHOPS.map(shop => ({shop, manager: ""})),
     lots: [null, null],
     rivals: OTHER_RIVALS.filter((_, index) => index !== excludedRival).map(([name]) => name),
@@ -146,16 +166,40 @@ function staffedStoreCount(business) {
   return [...floors, ...lots].filter(store => store && store.manager).length;
 }
 
+/* 일반 직원 목록 — 예전 저장본에는 generalStaff가 없으므로 undefined 가드를 둔다. */
+function generalStaffList(business) {
+  const ids = Array.isArray(business?.generalStaff) ? business.generalStaff : [];
+  return ids.map(id => GENERAL_STAFF.find(staff => staff.id === id)).filter(Boolean);
+}
+
 /* 패널 맨 위 요약 줄 — 내 직원 몇 명 · 점장 몇 곳 배치 · 대기 몇 명.
-   예) "내 직원 4명 · 점장 3/3곳 · 대기 1명", 직원이 없으면 "내 직원 0명 · 점장 0/3곳". */
+   내 직원 = 점장 후보(장수) + 일반 직원. 대기는 점장 후보 중 아직 배치되지 않은 사람.
+   예) "내 직원 4명 · 점장 3/3곳 · 대기 1명", 일반 직원이 있으면 " · 일반 직원 2명"이 뒤에 붙는다. */
 function staffSummary(business) {
   const storeCount = storeList(business).length;
-  const employeeCount = Array.isArray(business?.employees) ? business.employees.length : 0;
+  const managerCandidates = Array.isArray(business?.employees) ? business.employees.length : 0;
+  const generalCount = generalStaffList(business).length;
+  const employeeCount = managerCandidates + generalCount;
   const managerCount = storeList(business).filter(store => store && store.manager).length;
-  const waitingCount = Math.max(0, employeeCount - managerCount);
+  const waitingCount = Math.max(0, managerCandidates - managerCount);
   const text = "내 직원 " + employeeCount + "명 · 점장 " + managerCount + "/" + storeCount + "곳"
-    + (employeeCount || managerCount ? " · 대기 " + waitingCount + "명" : "");
-  return {storeCount, employeeCount, managerCount, waitingCount, text};
+    + (managerCandidates || managerCount ? " · 대기 " + waitingCount + "명" : "")
+    + (generalCount ? " · 일반 직원 " + generalCount + "명" : "");
+  return {storeCount, employeeCount, managerCandidates, generalCount, managerCount, waitingCount, text};
+}
+
+/* 메인 화면 상단 배지 — 건물주 프로필과 골드 바 사이에 직원·점장 수를 두 줄로 보여 준다.
+   게임 시작·저장본 불러오기·채용·점장 배치·부지 건설·증축 등 renderMain이 불릴 때마다 갱신된다. */
+function updateStaffBadge(business) {
+  const badge = document.getElementById("hudStaff");
+  const employeeLine = document.getElementById("hudStaffCount");
+  const managerLine = document.getElementById("hudManagerCount");
+  if (!badge || !employeeLine || !managerLine) return;
+  const summary = staffSummary(business);
+  employeeLine.textContent = "직원 " + summary.employeeCount + "명";
+  managerLine.textContent = "점장 " + summary.managerCount + "/" + summary.storeCount;
+  badge.setAttribute("aria-label", "직원 관리 — 직원 " + summary.employeeCount + "명 · 점장 "
+    + summary.managerCount + "/" + summary.storeCount + "곳 · 대기 " + summary.waitingCount + "명");
 }
 
 function settlementAmount(business) {
@@ -182,7 +226,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
   const title = document.getElementById("panelTitle");
   const body = document.getElementById("panelBody");
   const panelNames = {
-    shop: "상점", staff: "직원 관리", hire: "직원 채용", bld: "건물 관리",
+    shop: "상점", staff: "직원 관리", hire: "점장 채용", staffHire: "직원 채용", bld: "건물 관리",
     estate: "부동산", market: "동네 상권", event: "행사·이벤트", catalog: "캐릭터 도감",
     revenue: "매출 관리", influencer: "인플루언서",
   };
@@ -193,6 +237,50 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
   let influencerView = "";
   let influencerQuestion = null;
   let influencerResult = null;
+  let profileName = "";
+  let profileReturnFocus = null;
+
+  /* ---------------------------------------------------------
+     프로필 팝업 — 채용 목록·도감에서 인물을 누르면 뜬다.
+     betaPanel(dialog)은 이미 최상위 레이어라 body에 붙이면 패널에 가리므로
+     dialog 안쪽 자식으로 얹고 position:fixed로 화면 전체를 덮는다.
+     --------------------------------------------------------- */
+  const profileModal = node("div", "", "profile-modal");
+  profileModal.hidden = true;
+  const profileBackdrop = node("div", "", "profile-backdrop");
+  const profileSheet = node("div", "", "profile-sheet");
+  profileSheet.setAttribute("role", "dialog");
+  profileSheet.setAttribute("aria-modal", "true");
+  profileSheet.setAttribute("aria-label", "직원 프로필");
+  const profileClose = node("button", "×", "profile-close");
+  profileClose.type = "button";
+  profileClose.setAttribute("aria-label", "프로필 닫기");
+  profileClose.addEventListener("click", closeProfile);
+  const profileContent = node("div", "", "profile-content");
+  profileSheet.append(profileClose, profileContent);
+  profileModal.append(profileBackdrop, profileSheet);
+  dialog.append(profileModal);
+  profileBackdrop.addEventListener("click", closeProfile);
+
+  /* Esc는 프로필 팝업만 닫고 패널은 남긴다. */
+  dialog.addEventListener("cancel", event => {
+    if (profileModal.hidden) return;
+    event.preventDefault();
+    closeProfile();
+  });
+  dialog.addEventListener("close", () => {
+    profileModal.hidden = true;
+    profileName = "";
+    profileReturnFocus = null;
+  });
+
+  function closeProfile() {
+    if (profileModal.hidden) return;
+    profileModal.hidden = true;
+    profileName = "";
+    if (profileReturnFocus && document.contains(profileReturnFocus)) profileReturnFocus.focus();
+    profileReturnFocus = null;
+  }
 
   function node(tag, value = "", className = "") {
     const element = document.createElement(tag);
@@ -269,8 +357,9 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     return " · 인플루언서 " + influencer.name + " " + formatMultiplier(influencerMultiplier(business));
   }
 
-  /* 내 직원 · 점장 수 요약 — 상점·직원 관리·채용·건물 관리 패널 맨 위에 붙인다. */
-  const SUMMARY_PANELS = new Set(["shop", "staff", "hire", "bld"]);
+  /* 내 직원 · 점장 수 요약 — 직원 관리·채용·건물 관리 패널 맨 위에 붙인다.
+     (메인 상단 HUD 배지와 같은 숫자다. 상점 패널에서는 현민 님 지시로 뺐다.) */
+  const SUMMARY_PANELS = new Set(["staff", "hire", "staffHire", "bld"]);
 
   function staffSummaryLine(business) {
     const line = node("p", staffSummary(business).text, "panel-status panel-summary");
@@ -279,26 +368,37 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
   }
 
   function renderHiring(business) {
-    body.append(node("p", "채용비 " + formatWon(ECONOMY.hireCost) + " · 보유 현금 " + formatWon(business.cash), "panel-status"));
-    for (const person of CHARACTERS.filter(person => person.role && !PRIMARY_RIVALS.some(([name]) => name === person.name))) {
+    const candidates = CHARACTERS.filter(person => person.role && !PRIMARY_RIVALS.some(([name]) => name === person.name));
+    body.append(node("p", "점장 후보 장수 " + candidates.length + "명 · 채용비 " + formatWon(ECONOMY.hireCost)
+      + " · 보유 현금 " + formatWon(business.cash), "panel-status"));
+    body.append(node("p", "채용한 장수는 직원 관리에서 매장마다 점장으로 배치합니다.", "panel-section-note"));
+    for (const person of candidates) {
       const hired = business.employees.includes(person.name);
       personRow(person, [person.faction + " · " + person.role], button(hired ? "채용 완료" : "채용", () => {
         if (business.employees.includes(person.name)) return;
         buy(ECONOMY.hireCost, () => business.employees.push(person.name), person.name + " 채용 완료");
-      }, hired));
+      }, hired), true);
     }
   }
 
+  /* 직원 관리 — 점장 관리(매장별 배치)와 내 직원 목록 두 구역으로 나눈다.
+     목록의 직원을 누르면 프로필 팝업이 뜬다. */
   function renderStaff(business) {
-    if (!business.employees.length) {
-      body.append(node("p", "직원 채용에서 점장을 먼저 채용해 주세요.", "panel-status"));
-      body.append(button("직원 채용 열기", () => open("hire")));
+    const generalStaff = generalStaffList(business);
+    if (!business.employees.length && !generalStaff.length) {
+      body.append(node("p", "점장 채용에서 점장 후보를, 직원 채용에서 매장 스태프를 채용할 수 있습니다.", "panel-status"));
+      const empty = node("div", "", "actions");
+      empty.append(button("점장 채용 열기", () => open("hire")), button("직원 채용 열기", () => open("staffHire")));
+      body.append(empty);
       return;
     }
     const stores = [
       ...business.floors.map((floor, index) => ({store: floor, label: (index + 1) + "층 · " + floor.shop})),
       ...business.lots.flatMap((lot, index) => lot?.shop ? [{store: lot, label: LOT_NAMES[index] + " · " + lot.shop}] : []),
     ];
+
+    body.append(node("h3", "점장 관리", "panel-section-title"));
+    body.append(node("p", "매장마다 점장을 한 명씩 배치합니다. 한 명이 두 곳을 맡을 수는 없습니다.", "panel-section-note"));
     for (const {store, label} of stores) {
       const options = [["", "미배치"], ...business.employees.map(name => [name, name])];
       row(label, store.manager || "점장 미배치", dropdown(label + " 점장", options, store.manager, name => {
@@ -308,6 +408,58 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
         store.manager = name;
         update(name ? name + " 배치 완료" : "배치를 해제했습니다.");
       }));
+    }
+
+    if (business.employees.length) {
+      body.append(node("h3", "점장 후보 " + business.employees.length + "명", "panel-section-title"));
+      body.append(node("p", "점장으로 배치할 수 있는 장수입니다. 누르면 프로필과 능력치를 볼 수 있습니다.", "panel-section-note"));
+      const statusOf = name => {
+        const post = stores.find(({store}) => store.manager === name);
+        return post ? post.label + " 점장" : "대기 중";
+      };
+      for (const name of business.employees) {
+        const person = personOf(name);
+        personRow(person, [[person.role || "직업 미정", statusOf(name)].filter(Boolean).join(" · ")], null, true);
+      }
+    }
+
+    if (generalStaff.length) {
+      body.append(node("h3", "일반 직원 " + generalStaff.length + "명", "panel-section-title"));
+      body.append(node("p", "점장이 아닌 매장 스태프입니다.", "panel-section-note"));
+      for (const staff of generalStaff) generalStaffRow(staff);
+    }
+    body.append(button("직원 채용 열기", () => open("staffHire")));
+  }
+
+  /* 일반 직원 한 줄 — 초상이 없는 스태프라 이름 첫 글자를 아이콘 대신 쓴다. */
+  function generalStaffRow(staff) {
+    const item = node("div", "", "panel-row");
+    const text = node("div", "", "influencer-person");
+    text.append(node("span", staff.name.slice(0, 1), "influencer-avatar general-avatar"));
+    const info = node("div", "", "influencer-info");
+    info.append(node("strong", staff.name));
+    info.append(node("small", staff.role + " · " + staff.note));
+    text.append(info);
+    item.append(text);
+    body.append(item);
+  }
+
+  /* 직원 채용 — 장수(점장 후보)가 아닌 일반 매장 직원. business.generalStaff에 id로 저장한다. */
+  function renderStaffHire(business) {
+    const hired = generalStaffList(business);
+    body.append(node("p", "점장 후보가 아닌 매장 스태프를 채용합니다. 채용비 15만~30만 원 · 보유 현금 "
+      + formatWon(business.cash), "panel-status"));
+    for (const staff of GENERAL_STAFF) {
+      const owned = hired.some(entry => entry.id === staff.id);
+      const affordable = business.cash >= staff.cost;
+      personRow({name: staff.name, faction: "", role: staff.role}, [staff.role + " · " + formatWon(staff.cost), staff.note],
+        button(owned ? "채용 완료" : affordable ? "채용" : "현금 부족", () => {
+          if (generalStaffList(business).some(entry => entry.id === staff.id)) return;
+          buy(staff.cost, () => {
+            if (!Array.isArray(business.generalStaff)) business.generalStaff = [];
+            if (!business.generalStaff.includes(staff.id)) business.generalStaff.push(staff.id);
+          }, staff.name + " " + staff.role + " 채용 완료");
+        }, owned || !affordable));
     }
   }
 
@@ -387,7 +539,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
 
   function portrait(person) {
     const src = portraitPath(person.name);
-    if (!src) return node("span", person.name.slice(0, 1), "catalog-placeholder");
+    if (!src) return node("span", person.name.slice(0, 1), "catalog-placeholder general-avatar");
     const image = document.createElement("img");
     image.src = src;
     image.alt = "";
@@ -395,15 +547,123 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     return image;
   }
 
+  /* 전신 프로필 — assets/full/{이름}.webp 를 먼저 시도하고, 아직 없으면
+     기존 초상(assets/{이름}.webp)으로 조용히 넘어간다. (목록 썸네일은 그대로 기존 초상)
+     한 번 없는 것으로 확인된 인물은 다시 요청하지 않는다. */
+  const missingFullPortraits = new Set();
+  function fullPortrait(person) {
+    const frame = node("div", "", "profile-portrait");
+    const image = document.createElement("img");
+    const encoded = encodeURIComponent(person.name);
+    const fallback = "assets/" + encoded + ".webp";
+    image.alt = person.name + " 프로필";
+    image.decoding = "async";
+    image.addEventListener("error", () => {
+      if (image.dataset.fallback === "1") return;
+      image.dataset.fallback = "1";
+      missingFullPortraits.add(person.name);
+      image.src = fallback;
+    });
+    image.src = missingFullPortraits.has(person.name) ? fallback : "assets/full/" + encoded + ".webp";
+    frame.append(image);
+    return frame;
+  }
+
+  /* 능력치 네 줄 — 항목마다 가로 막대 한 줄 + 숫자. */
+  function statBars(person) {
+    const list = node("div", "", "profile-stats");
+    for (const [key, label] of STAT_ROWS) {
+      const raw = person?.stats ? Number(person.stats[key]) : NaN;
+      const value = Number.isFinite(raw) ? Math.max(1, Math.min(100, Math.round(raw))) : 0;
+      const line = node("div", "", "profile-stat");
+      line.setAttribute("data-stat", key);
+      const bar = node("span", "", "profile-bar");
+      const fill = node("i");
+      fill.style.width = value + "%";
+      bar.append(fill);
+      const number = node("b", value ? String(value) : "-", "profile-stat-value");
+      number.setAttribute("aria-label", label + " " + (value ? value + "점" : "미정"));
+      line.append(node("span", label, "profile-stat-label"), bar, number);
+      list.append(line);
+    }
+    return list;
+  }
+
+  function hireFromProfile(person) {
+    const business = getBusiness();
+    if (!person || PRIMARY_RIVALS.some(([name]) => name === person.name)) return;
+    if (business.employees.includes(person.name)) return;
+    if (business.cash < ECONOMY.hireCost) {
+      message = "현금이 부족합니다.";
+      render();
+      renderProfile();
+      return;
+    }
+    business.cash -= ECONOMY.hireCost;
+    business.employees.push(person.name);
+    message = person.name + " 채용 완료";
+    onChange();
+    render();
+    renderProfile();
+  }
+
+  function renderProfile() {
+    const person = personOf(profileName);
+    if (!person || !person.name) { closeProfile(); return; }
+    const business = getBusiness();
+    profileContent.replaceChildren();
+
+    const grid = node("div", "", "profile-body");
+    const left = node("div", "", "profile-left");
+    left.append(fullPortrait(person));
+    left.append(node("b", person.name, "profile-name"));
+    left.append(node("small", [person.faction, person.role].filter(Boolean).join(" · "), "profile-meta"));
+
+    const hired = business.employees.includes(person.name);
+    const isRival = PRIMARY_RIVALS.some(([name]) => name === person.name);
+    const affordable = business.cash >= ECONOMY.hireCost;
+    const label = isRival ? "채용 불가" : hired ? "채용 완료" : affordable ? "채용하기" : "현금 부족";
+    const hire = button(label, () => hireFromProfile(person), isRival || hired || !affordable);
+    hire.classList.add("profile-hire");
+    hire.setAttribute("data-hire", person.name);
+    left.append(hire);
+
+    const right = node("div", "", "profile-right");
+    right.append(node("p", person.bio || "프로필 준비 중입니다.", "profile-bio"));
+    right.append(statBars(person));
+
+    grid.append(left, right);
+    profileContent.append(grid);
+    // 채용 직후처럼 내용을 다시 그렸을 때 키보드 초점이 사라지지 않게 닫기 버튼으로 돌려둔다.
+    if (!profileModal.hidden) profileClose.focus();
+  }
+
+  function openProfile(name, trigger) {
+    const person = personOf(name);
+    if (!person || !person.name) return;
+    profileName = person.name;
+    profileReturnFocus = trigger || null;
+    renderProfile();
+    profileModal.hidden = false;
+    profileSheet.scrollTop = 0;
+    profileClose.focus();
+  }
+
   function renderCatalog() {
     if (characterName) {
       const person = CHARACTERS.find(entry => entry.name === characterName);
       body.append(button("← 도감 목록", () => { characterName = ""; render(); }));
       const detail = node("div", "", "catalog-detail");
-      if (person.portrait) detail.append(portrait(person));
-      detail.append(node("h3", person.name + " · " + person.faction));
-      detail.append(node("p", person.role || "설정 미정"));
-      detail.append(node("p", "성향 미정 · 스킬 미정"));
+      const grid = node("div", "", "profile-body");
+      const left = node("div", "", "profile-left");
+      left.append(fullPortrait(person));
+      const right = node("div", "", "profile-right");
+      right.append(node("h3", person.name + " · " + person.faction, "profile-detail-title"));
+      right.append(node("small", person.role || "직업 미정", "profile-meta"));
+      right.append(node("p", person.bio || "프로필 준비 중입니다.", "profile-bio"));
+      right.append(statBars(person));
+      grid.append(left, right);
+      detail.append(grid);
       body.append(detail);
       return;
     }
@@ -452,10 +712,16 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     return element;
   }
 
-  /* 초상 + 이름/설명 행 — 채용 목록과 인플루언서 목록이 같은 모양을 쓴다. */
-  function personRow(person, lines, action) {
+  /* 초상 + 이름/설명 행 — 채용 목록과 인플루언서 목록이 같은 모양을 쓴다.
+     onOpen을 주면 좌측 초상·이름 영역이 프로필 팝업을 여는 버튼이 된다. */
+  function personRow(person, lines, action, onOpen) {
     const item = node("div", "", "panel-row");
-    const text = node("div", "", "influencer-person");
+    const text = node(onOpen ? "button" : "div", "", "influencer-person" + (onOpen ? " person-open" : ""));
+    if (onOpen) {
+      text.type = "button";
+      text.setAttribute("aria-label", person.name + " 프로필 보기");
+      text.addEventListener("click", () => openProfile(person.name, text));
+    }
     text.append(avatar(person.name));
     const info = node("div", "", "influencer-info");
     info.append(node("strong", person.name));
@@ -596,7 +862,8 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
 
   const renderers = {
     shop: () => body.append(node("p", "상점 상품은 준비 중입니다.", "panel-status")),
-    staff: renderStaff, hire: renderHiring, bld: renderBuilding, revenue: renderRevenue, estate: renderEstate,
+    staff: renderStaff, hire: renderHiring, staffHire: renderStaffHire, bld: renderBuilding,
+    revenue: renderRevenue, estate: renderEstate,
     market: renderMarket, event: renderEvent, catalog: renderCatalog, influencer: renderInfluencer,
   };
 
@@ -617,6 +884,9 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     panel = key;
     characterName = "";
     message = "";
+    profileModal.hidden = true;
+    profileName = "";
+    profileReturnFocus = null;
     influencerView = "";
     influencerQuestion = null;
     influencerResult = null;
