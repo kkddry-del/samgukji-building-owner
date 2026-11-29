@@ -1,0 +1,1795 @@
+/* =========================================================================
+   매장 내부 · 건물주 사무실 — 층별 팝업 뷰
+   -------------------------------------------------------------------------
+   메인의 1·2·3층 간판을 누르면 그 층 하나만 이 팝업이 열린다.
+   꼭대기 간판(옥상)은 건물주 사무실, 오른쪽 [건물 관리]는 기존 betaPanel 요약.
+
+   · 배경: assets/interiors/{업종}.webp — 6개 업종 + 미분양 + 사무실, 모두 다른 그림
+   · 점장: assets/full/{이름}.webp 전신 그림을 타원 마스크로 오려 매장 한켠 구역을
+           걸어 다니며 일하고, 주기적으로 말풍선을 띄운다.
+   · 알바: assets/ambient/citizen-*.webp 에 [직원] 태그를 달고 매장 안을 걸어 다닌다.
+   · 손님: 같은 시민 스프라이트를 태그 없이, 매장 인기도에 따라 1~9명.
+   · 사무실: index.html의 캐릭터 SVG(charSVG)를 그대로 받아 내 캐릭터가 방 안을 돈다.
+   ========================================================================= */
+(function () {
+  "use strict";
+
+  /* ---------- 업종별 배경 파일 ---------- */
+  var SHOP_ART = {
+    "편의점": "convenience",
+    "카페": "cafe",
+    "사무실": "office",
+    "배달 전문점": "delivery",
+    "뷰티·헬스 스토어": "beauty-health",
+    "약국": "pharmacy"
+  };
+  var VACANT_ART = "vacant";
+  var OFFICE_ART = "owner-office";
+
+  /* 카운터·입구·테이블 자리 — 좌표는 모두 무대(배경 그림) 기준 %.
+     x는 가로, y는 발이 닿는 높이(아래로 갈수록 앞).
+     · counter.clip: 배경에서 카운터 실루엣만 오려 내는 다각형. 이 레이어가 부점장
+       앞(z-index 위)에 서서 카운터 뒤 상체만 보이게 한다.
+     · counter.base: 카운터가 바닥에 닿는 높이(z-index 기준).
+     · counter.vice: 그 뒤에 서는 부점장의 x·발높이·그림 키(무대 높이 %).
+     · greet: 점장이 서서 손님을 맞이하는 입구 자리. door: 손님이 드나드는 문 앞.
+     · tables: 고급 테이블 소품이 놓이는 자리 — 같은 줄에 같은 간격으로 정렬한다.
+     · racks/lanes: 편의점 진열대와 손님이 오가는 통행로(뒤·사이·앞). */
+  var TABLE_ART = {
+    wood: "assets/interiors/props/table-wood-oak.webp",
+    walnut: "assets/interiors/props/table-wood.webp",
+    marble: "assets/interiors/props/table-marble.webp"
+  };
+  var RACK_ART = "assets/interiors/props/rack-gondola.webp";
+
+  var SHOPS = {
+    "편의점": {
+      counter: {
+        clip: [[66,46],[88,40.5],[88,60],[64.5,63]],
+        base: 61,
+        vice: {x: 75.5, y: 52, h: 26}
+      },
+      greet: {x: 20, y: 90},
+      door: {x: 10, y: 96},
+      tables: [],
+      racks: [{x: 57, y: 68, w: 44}, {x: 57, y: 87, w: 52}],
+      lanes: [
+        {y: 62, x0: 34, x1: 82},
+        {y: 77.5, x0: 34, x1: 82},
+        {y: 94, x0: 22, x1: 88}
+      ],
+      staff: {x0: 26, y0: 88, x1: 88, y1: 96},
+      guest: {x0: 20, y0: 78, x1: 88, y1: 96},
+      capacity: 5,
+      greetLines: ["어서 오세요!", "안녕하세요!", "뭐 찾으시는 물건 있으세요?", "천천히 둘러보세요~"],
+      viceLines: ["재고 좀 채워 주세요!", "계산대 도와주세요!", "진열 정리합시다~", "유통기한 확인해 주세요!", "발주 확인해 주세요!"],
+      staffLines: ["진열 다시 해 볼게요", "삼각김밥 채워야지", "유통기한 확인할게요", "새 상품 들어왔어요"],
+      guestLines: ["과자 어디 있지?", "원플러스원이다!", "삼각김밥 하나 주세요", "이거 얼마예요?", "컵라면 익혀 갈까", "할인 붙었네!"]
+    },
+    "카페": {
+      counter: {
+        clip: [[54,48.5],[78,47.5],[78,64.5],[52.5,65]],
+        base: 65,
+        vice: {x: 62, y: 55, h: 26}
+      },
+      greet: {x: 22, y: 90},
+      door: {x: 11, y: 95},
+      tables: [
+        {x: 38, y: 88, art: "walnut"},
+        {x: 60, y: 88, art: "walnut"},
+        {x: 82, y: 88, art: "walnut"}
+      ],
+      staff: {x0: 24, y0: 72, x1: 88, y1: 94},
+      guest: {x0: 20, y0: 76, x1: 92, y1: 96},
+      capacity: 4,
+      greetLines: ["어서 오세요!", "안녕하세요!", "뭐 찾으시는 물건 있으세요?", "천천히 둘러보세요~"],
+      viceLines: ["주문 확인해 주세요!", "카운터 정리합시다~", "디저트 채워 주세요!", "직원분들 힘내요~"],
+      staffLines: ["라떼 하나 나갑니다~", "원두 갈고 있을게요", "디저트 정리 중이에요", "아이스 아메리카노요!"],
+      guestLines: ["아메리카노 하나요", "여기 자리 있네", "케이크도 주세요", "창가 자리 좋다~"]
+    },
+    "사무실": {
+      counter: {
+        clip: [[55,41.5],[85,41],[85,50],[55,50.5]],
+        base: 51,
+        vice: {x: 65, y: 48, h: 24}
+      },
+      greet: {x: 27, y: 90},
+      door: {x: 12, y: 94},
+      tables: [
+        {x: 42, y: 89, art: "marble"},
+        {x: 63, y: 89, art: "marble"},
+        {x: 84, y: 89, art: "marble"}
+      ],
+      staff: {x0: 30, y0: 64, x1: 90, y1: 92},
+      guest: {x0: 26, y0: 66, x1: 92, y1: 95},
+      capacity: 4,
+      greetLines: ["어서 오세요!", "안녕하세요!", "무엇을 도와드릴까요?", "편하게 오세요~"],
+      viceLines: ["보고서 마감요!", "회의실 비워 주세요!", "메일 회신 부탁해요!", "새 직원 자리 챙겨 주세요!"],
+      staffLines: ["보고서 마저 쓸게요", "회의실 예약했어요", "메일 확인 중입니다", "프린터 종이 떨어졌어요"],
+      guestLines: ["약속한 미팅 왔습니다", "계약서 검토 부탁드려요", "면접 보러 왔어요", "사무실 분위기 좋네요"]
+    },
+    "배달 전문점": {
+      counter: {
+        clip: [[68.5,50],[100,49.5],[100,57],[68.5,57]],
+        base: 58,
+        vice: {x: 82, y: 57, h: 26}
+      },
+      greet: {x: 22, y: 92},
+      door: {x: 10, y: 96},
+      tables: [
+        {x: 28, y: 89, art: "wood"},
+        {x: 48, y: 89, art: "wood"},
+        {x: 68, y: 89, art: "wood"}
+      ],
+      staff: {x0: 20, y0: 70, x1: 88, y1: 94},
+      guest: {x0: 18, y0: 74, x1: 88, y1: 96},
+      capacity: 4,
+      greetLines: ["어서 오세요!", "안녕하세요!", "주문 도와드릴까요?", "잠시만 기다려 주세요~"],
+      viceLines: ["포장 꼼꼼히 해요!", "조리 순서 확인해 주세요!", "라이더님 오셨어요!", "재료 발주해 주세요!"],
+      staffLines: ["주문 들어왔어요!", "포장 마무리할게요", "조리 12분 남았어요", "라이더님 오셨어요"],
+      guestLines: ["픽업 주문 왔어요", "짜장면 두 개요", "리뷰 남기고 갈게요", "포장 돼 있나요?"]
+    },
+    "뷰티·헬스 스토어": {
+      counter: {
+        clip: [[0,51.5],[22,51.5],[23.5,57],[22,76],[0,76]],
+        base: 76,
+        vice: {x: 12, y: 62, h: 26}
+      },
+      greet: {x: 80, y: 90},
+      door: {x: 92, y: 95},
+      tables: [
+        {x: 24, y: 90, art: "marble"},
+        {x: 44, y: 90, art: "marble"},
+        {x: 64, y: 90, art: "marble"}
+      ],
+      staff: {x0: 22, y0: 64, x1: 88, y1: 94},
+      guest: {x0: 20, y0: 68, x1: 92, y1: 96},
+      capacity: 4,
+      greetLines: ["어서 오세요!", "안녕하세요!", "뭐 찾으시는 물건 있으세요?", "천천히 둘러보세요~"],
+      viceLines: ["재고 정리 부탁해요!", "시술 준비 도와주세요!", "화장품 채워 주세요~", "거울 닦아 주세요!"],
+      staffLines: ["재고 정리 중이에요", "오늘 신제품 왔어요", "거울 닦아 둘게요", "시술 준비할게요"],
+      guestLines: ["립밤 추천해 주세요", "여기 체험해도 돼요?", "회원 가입할게요", "향이 정말 좋네요"]
+    },
+    "약국": {
+      counter: {
+        clip: [[58,47],[100,46.5],[100,71],[59,71],[56.5,60]],
+        base: 71,
+        vice: {x: 80, y: 60, h: 26}
+      },
+      greet: {x: 25, y: 91},
+      door: {x: 12, y: 95},
+      tables: [
+        {x: 30, y: 90, art: "marble"},
+        {x: 50, y: 90, art: "marble"}
+      ],
+      staff: {x0: 24, y0: 72, x1: 88, y1: 94},
+      guest: {x0: 22, y0: 74, x1: 92, y1: 96},
+      capacity: 4,
+      greetLines: ["어서 오세요!", "안녕하세요!", "뭐 찾으시는 약 있으세요?", "천천히 둘러보세요~"],
+      viceLines: ["약 정리해 주세요!", "손님 안내 부탁해요!", "처방전 확인해요!", "영양제 채워 주세요~"],
+      staffLines: ["처방전 확인할게요", "이 약은 식후 30분이에요", "재고 채워 넣을게요", "영양제 정리 중이에요"],
+      guestLines: ["감기약 주세요", "하루 몇 번 먹어요?", "처방전 가져왔어요", "비타민 추천해 주세요"]
+    }
+  };
+
+  /* 건물주 사무실 — 중앙 큰 인터뷰 테이블.
+     · tableClip: 배경 그림의 타원 테이블 실루엣. 이 레이어를 앉은 사람들 위(z 위)에
+       겹쳐 하체를 가리면 테이블 너머에 앉은 것처럼 보인다.
+     · bossSeat: 사장 자리(테이블 건너편 가운데).
+     · seats: 점장·부점장이 앉는 자리. side가 "far"면 테이블 실루엣에 가려진다.
+     · door/exit: 왼쪽 벽 사무실 문 — 여기로 드나든다. */
+  var OFFICE = {
+    tableClip: [[34,63],[36,59],[42,57],[52,56.5],[62,57],[69,58.6],[72,63.2],[71,68],[66,71.5],[56,73],[45,72.5],[38,70.5],[35,67]],
+    tableBase: 73,
+    bossSeat: {x: 55, y: 68, h: 30},
+    seats: [
+      {x: 38.5, y: 69, side: "far"},
+      {x: 65.5, y: 69, side: "far"}
+    ],
+    door: {x: 17, y: 71},
+    exit: {x: 9, y: 74}
+  };
+  var OFFICE_LINES = [
+    "오늘 매출 괜찮겠는데~",
+    "새로 2층에 뭐 차릴까?",
+    "앉아서 편하게 이야기해요",
+    "창밖 뷰 좋네~",
+    "다음 달엔 옥상도 손볼까",
+    "점장들 고생 많지"
+  ];
+  /* 점장실 테이블에 앉은 점장·부점장이 하는 보고 */
+  var REPORT_LINES = {
+    manager: ["{n}층 매출 보고드립니다!", "{n}층 손님이 북적여요~", "{n}층 오늘 장사 잘 됩니다!", "사장님 결재 부탁드립니다!", "{n}층 발주 넣었습니다!"],
+    vice: ["{n}층 재고 채웠습니다!", "{n}층 직원 교육 마쳤습니다!", "{n}층 청소 완료했습니다!", "사장님, {n}층 점검 마쳤습니다!"],
+    secretary: ["비서입니다, 사장님!", "오늘 일정 정리해 뒀습니다.", "명함 정리해 두겠습니다.", "차 준비해 두겠습니다."]
+  };
+
+  var CITIZEN_ASPECT = [0.613, 0.567, 0.563, 0.547, 0.540, 0.607, 0.587, 0.600];
+  var OUTFIT_BODY = {
+    suit: {body: "#2f3646", leg: "#2f3646"},
+    shirt: {body: "#dccbaa", leg: "#5d6675"},
+    train: {body: "#797e86", leg: "#797e86"},
+    robe: {body: "#3a3227", leg: "#3a3227"}
+  };
+
+  function clamp(value, low, high) {
+    return value < low ? low : (value > high ? high : value);
+  }
+  function pick(list) {
+    return list[Math.floor(Math.random() * list.length)];
+  }
+  function rand(low, high) {
+    return low + Math.random() * (high - low);
+  }
+  function node(tag, className, text) {
+    var el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  /* ---------- 인기 지수 ----------
+     개업 기본 28 + 알바 1명당 6(최대 3명) + 점장(배치 12 + 평판·케미·기술)
+     + 명물 등급 보너스 + 인플루언서 + 시간대 자연 변동(±7) + 천천히 흔들리는 값(±3) */
+  function floorPopularity(business, store, drift) {
+    if (!store || !store.shop) return 0;
+    var person = null;
+    for (var i = 0; i < CHARACTERS.length; i += 1) {
+      if (CHARACTERS[i].name === store.manager) { person = CHARACTERS[i]; break; }
+    }
+    var stats = (person && person.stats) || {};
+    var staff = Math.max(0, Number(store.staffAssigned) || 0);
+    var value = 28 + Math.min(3, staff) * 6;
+    if (store.manager) {
+      value += 12
+        + (Number(stats.reputation) || 0) * 0.14
+        + (Number(stats.chemistry) || 0) * 0.07
+        + (Number(stats.skill) || 0) * 0.05;
+      var item = famousEquipped(business, store.manager);
+      if (item) value += item.grade === "전설" ? 10 : item.grade === "희귀" ? 7 : 4;
+    } else {
+      value -= 8;
+    }
+    /* 부점장 — 매장을 하나 더 챙기는 사람이라 인기가 8 오른다(능력치 조금 반영). */
+    var vice = viceManagerOf(store);
+    if (vice) {
+      var vicePerson = null;
+      for (var v = 0; v < CHARACTERS.length; v += 1) {
+        if (CHARACTERS[v].name === vice) { vicePerson = CHARACTERS[v]; break; }
+      }
+      var viceStats = (vicePerson && vicePerson.stats) || {};
+      value += 8 + (Number(viceStats.reputation) || 0) * 0.06 + (Number(viceStats.chemistry) || 0) * 0.04;
+    }
+    if (activeInfluencer(business)) value += 22 * (influencerMultiplier(business) - 1);
+    var now = new Date();
+    var hour = now.getHours() + now.getMinutes() / 60;
+    value += 7 * Math.sin(((hour - 8) / 24) * Math.PI * 2);
+    value += drift;
+    return clamp(Math.round(value), 0, 100);
+  }
+
+  var GRADE = [
+    {max: 24, label: "한산함", tier: 1},
+    {max: 49, label: "보통", tier: 2},
+    {max: 74, label: "북적북적", tier: 3},
+    {max: 100, label: "인기 핫플", tier: 4}
+  ];
+  function gradeOf(popularity) {
+    for (var i = 0; i < GRADE.length; i += 1) if (popularity <= GRADE[i].max) return GRADE[i];
+    return GRADE[GRADE.length - 1];
+  }
+  function guestsOf(popularity) {
+    if (popularity <= 0) return 0;
+    return clamp(Math.round(1 + (popularity / 100) * 5), 1, 6);
+  }
+
+  function createInterior(config) {
+    var getBusiness = config.getBusiness;
+    var onChange = config.onChange || function () {};
+    var charSVG = config.charSVG || null;
+    var getPlayer = config.getPlayer || function () { return {char: {}, charName: "", buildingName: ""}; };
+    var openPanel = config.openPanel || function () {};
+
+    /* ---------- 껍데기 ---------- */
+    var dialog = node("dialog", "int-dialog");
+    dialog.setAttribute("aria-label", "매장 내부");
+    var panel = node("div", "int-panel");
+    var head = node("header", "int-head");
+    var heading = node("div", "int-heading");
+    var lvBadge = node("span", "int-lv", "1F");
+    var titleBox = node("div", "");
+    titleBox.style.minWidth = "0";
+    var titleText = node("h2", "", "1층 · 편의점");
+    var subText = node("small", "", "");
+    titleBox.append(titleText, subText);
+    heading.append(lvBadge, titleBox);
+    var closeForm = document.createElement("form");
+    closeForm.method = "dialog";
+    var closeButton = node("button", "int-close", "닫기");
+    closeButton.type = "submit";
+    closeForm.append(closeButton);
+    head.append(heading, closeForm);
+
+    var body = node("div", "int-body");
+    panel.append(head, body);
+    dialog.append(panel);
+    document.body.append(dialog);
+
+    /* 상태 */
+    var mode = "floor";        // "floor" | "office"
+    var level = 1;
+    var actors = [];
+    var frameId = 0;
+    var lastTime = 0;
+    var drift = 0;
+    var driftSeed = Math.random() * 10;
+    var status = null;         // {text, bad}
+    var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    var pendingFloor = 0;      // 점장·직원 패널을 다녀오면 다시 열 층
+    var goingToPanel = false;  // 이 닫힘은 패널로 가는 길 — 다시 열지 않는다
+    var stageEl = null;
+    var figuresEl = null;
+    var popEls = null;
+    var cardsEl = null;
+    var refreshTimer = 0;
+    var seats = [];            // 이번 무대의 테이블 자리(손님 앉기)
+    var greetActor = null;     // 입구에서 맞이하는 점장
+    var laneTick = 0;          // 편의점 통행로 배정 순서
+    var officeSeats = [];      // 점장실 인터뷰 테이블 둘레 자리
+    var currentProfile = null;
+    var currentArt = "";
+    var visitorPool = [];
+    var nextVisitorAt = 0;
+    var lastVisitor = "";
+    var pickerEl = null;
+
+    dialog.addEventListener("close", function () {
+      stopLoop();
+      closePostPicker();
+      actors = [];
+      if (stageEl) { stageEl = null; figuresEl = null; }
+      /* 그냥 닫았으면 대기 상태를 지운다(패널로 가는 길이면 유지) */
+      if (!goingToPanel) pendingFloor = 0;
+      goingToPanel = false;
+    });
+
+    /* betaPanel(점장·직원 배치)이 닫히면 원래 보던 층을 다시 연다 */
+    document.addEventListener("close", function (event) {
+      var target = event.target;
+      if (!target || target.id !== "betaPanel") return;
+      if (!pendingFloor) return;
+      var floorToOpen = pendingFloor;
+      pendingFloor = 0;
+      window.setTimeout(function () {
+        if (!dialog.open) open(floorToOpen);
+      }, 40);
+    }, true);
+
+    function stopLoop() {
+      if (frameId) window.cancelAnimationFrame(frameId);
+      frameId = 0;
+      lastTime = 0;
+      if (refreshTimer) window.clearInterval(refreshTimer);
+      refreshTimer = 0;
+    }
+
+    function startLoop() {
+      stopLoop();
+      lastTime = 0;
+      frameId = window.requestAnimationFrame(frame);
+    }
+
+    /* ---------- 열기 ---------- */
+    function open(target) {
+      var business = getBusiness();
+      if (!business) return;
+      normalizeStaffModel(business);
+      if (target === "office") {
+        mode = "office";
+        level = 0;
+      } else {
+        mode = "floor";
+        level = clamp(Number(target) || 1, 1, business.floors.length);
+      }
+      status = null;
+      build();
+      if (!dialog.open) dialog.showModal();
+      startLoop();
+    }
+
+    function reopen(target) {
+      open(target);
+    }
+
+    function close() {
+      if (dialog.open) dialog.close();
+    }
+
+    /* ---------- 머리 ---------- */
+    function headFor(business, store) {
+      var buildingName = config.getBuildingName ? config.getBuildingName() : "내 건물";
+      if (mode === "office") {
+        var player = getPlayer();
+        var bossName = (player.charName || "사장") + " 사장실";
+        lvBadge.textContent = "사장";
+        titleText.textContent = buildingName + " · 건물주 사무실";
+        subText.textContent = bossName + " · 창밖으로 도시가 보이는 내 사무실";
+        dialog.setAttribute("aria-label", buildingName + " 건물주 사무실");
+        return;
+      }
+      var shopName = store && store.shop ? store.shop : "미분양";
+      lvBadge.textContent = level + "F";
+      titleText.textContent = level + "층 · " + shopName;
+      subText.textContent = store && store.shop
+        ? (store.manager
+          ? "영업 중 · 점장 " + store.manager + (viceManagerOf(store) ? " · 부점장 " + viceManagerOf(store) : "")
+          : "영업 중 · 점장 미배치")
+        : buildingName + " · 아직 개업하지 않은 층";
+      dialog.setAttribute("aria-label", level + "층 " + shopName + " 매장 내부");
+    }
+
+    /* ---------- 전체 그리기 ---------- */
+    function build() {
+      var business = getBusiness();
+      var store = mode === "floor" ? business.floors[level - 1] : null;
+      actors = [];
+      stageEl = null;
+      figuresEl = null;
+      popEls = null;
+      cardsEl = null;
+      body.replaceChildren();
+      headFor(business, store);
+
+      if (status) {
+        var statusEl = node("p", "int-status" + (status.bad ? " bad" : ""), status.text);
+        statusEl.setAttribute("role", "status");
+        body.append(statusEl);
+      }
+
+      if (mode === "office") {
+        currentProfile = null;
+        buildOffice(business);
+        startLoop();
+        return;
+      }
+
+      var open = !!(store && store.shop);
+      var profile = open ? (SHOPS[store.shop] || SHOPS["편의점"]) : null;
+      var popularity = open ? floorPopularity(business, store, drift) : 0;
+      var artName = open ? (SHOP_ART[store.shop] || "convenience") : VACANT_ART;
+      currentProfile = profile;
+      currentArt = artName;
+      seats = [];
+
+      /* 인기 줄 */
+      popEls = buildPopRow(popularity, open);
+      body.append(popEls.row);
+
+      /* 무대 */
+      var stage = node("div", "int-stage" + (open ? "" : " is-vacant"));
+      stage.style.backgroundImage = "url('assets/interiors/" + artName + ".webp')";
+      var figures = node("div", "int-figures");
+      stage.append(figures);
+      body.append(stage);
+      stageEl = stage;
+      figuresEl = figures;
+
+      if (open) {
+        buildFloorActors(business, store, profile, popularity, artName);
+      } else {
+        stage.append(buildVacantOverlay(business, store));
+      }
+
+      /* 아래 카드 */
+      cardsEl = node("div", "int-cards");
+      body.append(cardsEl);
+      renderCards(business, store, profile, popularity);
+
+      startLoop();
+    }
+
+    /* ---------- 인기 줄 ---------- */
+    function buildPopRow(popularity, open) {
+      var row = node("div", "int-pop");
+      var grade = gradeOf(popularity);
+      var label = node("span", "", "인기 ");
+      var num = node("b", "", String(popularity));
+      label.append(num);
+      var gradeEl = node("span", "int-pop-grade t" + grade.tier, grade.label);
+      var meter = node("span", "int-meter");
+      var fill = node("i");
+      fill.style.width = popularity + "%";
+      meter.append(fill);
+      var guests = node("span", "int-guests");
+      var guestNum = node("b", "", String(guestsOf(popularity)));
+      guests.append(guestNum, document.createTextNode("명 구경 중"));
+      if (!open) {
+        row.textContent = "아직 영업 전 — 업종을 고르면 인기와 손님이 생깁니다";
+        row.style.fontWeight = "700";
+        return {row: row, num: null, grade: null, fill: null, guestNum: null, guests: null};
+      }
+      row.append(label, gradeEl, meter, guests);
+      return {row: row, num: num, grade: gradeEl, fill: fill, guestNum: guestNum, guests: guests};
+    }
+
+    /* ---------- 인물 만들기 ---------- */
+    function citizenSprite(index) {
+      return "assets/ambient/citizen-" + ((index % 8) + 1) + ".webp";
+    }
+
+    function sdPath(name) {
+      return "assets/sd/" + encodeURIComponent(name) + ".webp";
+    }
+
+    function makeFigure(kind, options) {
+      var el = node("div", "ia " + kind + (options.sd ? " sd" : ""));
+      var art = node("div", "ia-art");
+      var img = document.createElement("img");
+      img.alt = "";
+      img.draggable = false;
+      img.decoding = "async";
+      img.src = options.src;
+      art.append(img);
+      el.append(art);
+
+      var bubble = node("div", "ia-bubble");
+      el.append(bubble);
+
+      if (kind === "manager" || kind === "boss") {
+        var tag = node("div", "ia-tag manager");
+        tag.append(node("span", "dot"), document.createTextNode(options.label || "점장"));
+        el.append(tag);
+      } else if (kind === "vice") {
+        var viceTag = node("div", "ia-tag vice");
+        viceTag.append(node("span", "dot"), document.createTextNode(options.label || "부점장"));
+        el.append(viceTag);
+      } else if (kind === "visitor") {
+        var visitTag = node("div", "ia-tag " + (options.tagClass || "manager"));
+        visitTag.append(node("span", "dot"), document.createTextNode(options.label || "보고"));
+        el.append(visitTag);
+      } else if (kind === "staff") {
+        var staffTag = node("div", "ia-tag staff" + (options.alt ? " alt" : ""));
+        staffTag.append(node("span", "dot"), document.createTextNode("직원"));
+        el.append(staffTag);
+      } else if (options.label) {
+        el.append(node("div", "ia-tag", options.label));
+      }
+      return {el: el, art: art, img: img, bubble: bubble};
+    }
+
+    function addActor(kind, zone, options) {
+      var figure = makeFigure(kind, options);
+      figuresEl.append(figure.el);
+      var x = typeof options.x === "number" ? options.x : rand(zone.x0, zone.x1);
+      var y = typeof options.y === "number" ? options.y : rand(zone.y0, zone.y1);
+      var actor = {
+        kind: kind,
+        el: figure.el,
+        bubble: figure.bubble,
+        sprite: options.src,
+        base: options.base || 26,
+        fixed: !!options.fixed,
+        x: x, y: y, tx: x, ty: y,
+        state: "pause",
+        until: performance.now() + rand(300, 1400),
+        nextBubble: performance.now() + rand(900, 4200),
+        bubbleUntil: 0,
+        zone: zone,
+        lines: options.lines || [],
+        seed: Math.random() * 100
+      };
+      placeActor(actor, true);
+      actor.el.classList.add("idle");
+      actors.push(actor);
+      return actor;
+    }
+
+    function figureHeight(actor) {
+      if (actor.fixed) return actor.base * (actor.sitScale || 1);
+      var depth = clamp((actor.y - 70) / 26, 0, 1);
+      return actor.base * (0.92 + depth * 0.16) * (actor.sitScale || 1);
+    }
+
+    function placeActor(actor, immediate) {
+      actor.el.style.left = actor.x.toFixed(2) + "%";
+      actor.el.style.bottom = (100 - actor.y).toFixed(2) + "%";
+      actor.el.style.height = figureHeight(actor).toFixed(2) + "%";
+      actor.el.style.zIndex = String(Math.round(actor.y * 10) + (actor.lift || 0));
+      if (immediate) {
+        void actor.el.offsetWidth;
+      }
+    }
+
+    /* ---------- 카운터 앞판 ----------
+       배경 그림에서 카운터 실루엣만 clip-path로 오려 낸 레이어. 무대와 같은 그림을
+       100%로 깔고 그 위에 점장·부점장을 그리므로, 잘린 자리가 배경과 이어진다. */
+    function buildClipLayer(points, artName, zIndex) {
+      var layer = node("div", "int-counter");
+      layer.style.backgroundImage = "url('assets/interiors/" + artName + ".webp')";
+      layer.style.clipPath = "polygon(" + points.map(function (point) {
+        return point[0] + "% " + point[1] + "%";
+      }).join(", ") + ")";
+      layer.style.zIndex = String(zIndex);
+      return layer;
+    }
+
+    function buildCounterFront(counter, artName) {
+      return buildClipLayer(counter.clip, artName, Math.round(counter.base * 10) + 5);
+    }
+
+    /* ---------- 고급 테이블 소품 ----------
+       그림 한 장(테이블 + 양옆 의자)을 통째로 놓고, 손님은 의자 자리에 앉힌다. */
+    function buildTables(profile) {
+      (profile.tables || []).forEach(function (spot) {
+        var table = node("div", "int-table");
+        table.style.left = spot.x + "%";
+        table.style.bottom = (100 - spot.y) + "%";
+        table.style.width = "24%";
+        table.style.aspectRatio = spot.art === "marble" ? "1.751" : "1.852";
+        table.style.backgroundImage = "url('" + (TABLE_ART[spot.art] || TABLE_ART.wood) + "')";
+        table.style.zIndex = String(Math.round(spot.y * 10) + 2);
+        figuresEl.append(table);
+      });
+    }
+
+    /* ---------- 편의점 마트 진열대(곤돌라 렉) ----------
+       통행로 가운데에 길게 놓아 손님이 앞·뒤로 지나다니며 구경한다. */
+    function buildRacks(profile) {
+      (profile.racks || []).forEach(function (rack) {
+        var el = node("div", "int-rack");
+        el.style.left = rack.x + "%";
+        el.style.bottom = (100 - rack.y) + "%";
+        el.style.width = rack.w + "%";
+        el.style.zIndex = String(Math.round(rack.y * 10));
+        figuresEl.append(el);
+      });
+    }
+
+    function buildFloorActors(business, store, profile, popularity, artName) {
+      var staffCount = Math.min(3, Math.max(0, Number(store.staffAssigned) || 0));
+      var guestCount = Math.min(guestsOf(popularity), profile.capacity || 4);
+      var used = [];
+      function nextSprite() {
+        var index = Math.floor(Math.random() * 8);
+        var guard = 0;
+        while (used.indexOf(index) >= 0 && guard < 12) { index = (index + 3) % 8; guard += 1; }
+        used.push(index);
+        return citizenSprite(index);
+      }
+
+      /* 카운터 앞판 — 부점장보다 위에 서서 하체를 가린다 */
+      if (profile.counter) figuresEl.append(buildCounterFront(profile.counter, artName));
+
+      /* 진열대·테이블 — 사람보다 먼저 깔아 z-index로 앞뒤가 갈리게 한다 */
+      buildRacks(profile);
+      buildTables(profile);
+      seats = [];
+      (profile.tables || []).forEach(function (spot) {
+        seats.push({
+          x: clamp(spot.x, 6, 94),
+          y: spot.y - 4,
+          z: Math.round(spot.y * 10),
+          taken: false
+        });
+      });
+
+      /* 점장 — 카운터가 아니라 가게 입구에 서서 들어오는 손님을 맞이한다 */
+      if (store.manager) {
+        addGreetActor(store.manager, profile);
+      } else {
+        figuresEl.append(buildManagerSlot(business, store, profile, "manager"));
+      }
+
+      /* 부점장 — 카운터 뒤에서 상체만 내밀고 직원에게 일을 지시한다 */
+      var vice = viceManagerOf(store);
+      if (vice) {
+        addCounterActor("vice", vice, profile.counter.vice, profile.viceLines, "부점장");
+      } else if (store.manager) {
+        figuresEl.append(buildManagerSlot(business, store, profile, "vice"));
+      }
+
+      /* 알바 — 초록/주황 [직원] 태그 */
+      for (var i = 0; i < staffCount; i += 1) {
+        var staffActor = addActor("staff", profile.staff, {
+          src: nextSprite(),
+          base: 27,
+          alt: i % 2 === 1,
+          lines: profile.staffLines
+        });
+        staffActor.speed = rand(7, 9.4);
+        staffActor.pauseRange = [900, 2400];
+      }
+
+      /* 손님 — 인기만큼 1~9명, 빈 테이블 자리로 걸어가 앉는다 */
+      for (var j = 0; j < guestCount; j += 1) {
+        spawnGuest(profile, nextSprite());
+      }
+      updateBubbleBudget();
+    }
+
+    /* 입구 점장 — 문가에 서서 손님을 맞이한다. 첫 말풍선은 1초 안에 인사말. */
+    function addGreetActor(name, profile) {
+      var spot = profile.greet || {x: 16, y: 90};
+      var actor = addActor("manager", {x0: spot.x, y0: spot.y, x1: spot.x, y1: spot.y}, {
+        src: sdPath(name), base: 27, fixed: true, x: spot.x, y: spot.y, sd: true,
+        label: "점장 · " + name, lines: profile.greetLines || ["어서 오세요!"]
+      });
+      actor.greet = true;
+      actor.standing = true;
+      actor.firstLine = true;
+      greetActor = actor;
+      actor.el.classList.add("greet");
+      actor.homeX = spot.x;
+      actor.sway = 0.7;
+      actor.nextBubble = performance.now() + 260;
+      actor.pauseRange = [3200, 6200];
+      return actor;
+    }
+
+    /* 손님이 문 앞에 들어오면 점장이 먼저 인사한다 */
+    function greetArrival() {
+      if (!greetActor || greetActor.bubble.classList.contains("show")) return;
+      greetActor.nextBubble = performance.now();
+    }
+
+    /* 카운터 뒤 부점장 — 걷지 않고 제자리에서 좌우로 살짝 움직이며 일한다 */
+    function addCounterActor(kind, name, spot, lines, roleLabel) {
+      var actor = addActor(kind, {x0: spot.x, y0: spot.y, x1: spot.x, y1: spot.y}, {
+        src: sdPath(name), base: spot.h, fixed: true, x: spot.x, y: spot.y, sd: true,
+        label: roleLabel + " · " + name, lines: lines
+      });
+      actor.counter = true;
+      actor.el.classList.add("counter");
+      actor.homeX = spot.x;
+      actor.sway = kind === "vice" ? 0.9 : 1.15;
+      actor.nextBubble = performance.now() + rand(700, 2400);
+      actor.pauseRange = [3200, 6200];
+      return actor;
+    }
+
+    function stepCounter(actor, now) {
+      actor.x = actor.homeX + Math.sin(now / 1900 + actor.seed) * actor.sway;
+      placeActor(actor);
+      stepBubble(actor, now);
+    }
+
+    /* ---------- 손님 동선 ----------
+       · 진열대가 있는 매장(편의점): 문 → 통행로(뒤·사이·앞) → 구경 → 다른 통행로 → 나가기
+       · 테이블이 있는 매장: 문 → 빈 의자에 앉기 → 이야기 → 일어나 나가기            */
+    function freeSeat() {
+      var free = seats.filter(function (seat) { return !seat.taken; });
+      if (!free.length) return null;
+      return free[Math.floor(Math.random() * free.length)];
+    }
+
+    function pickLane(profile, avoid) {
+      var lanes = profile.lanes || [];
+      var pool = lanes.filter(function (lane) { return lane !== avoid; });
+      if (!pool.length) pool = lanes;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function spawnGuest(profile, sprite) {
+      var door = profile.door || {x: 6, y: 94};
+      var actor = addActor("guest", profile.guest, {
+        src: sprite, base: 26,
+        x: clamp(door.x + rand(-2.2, 2.2), 3, 96),
+        y: clamp(door.y + rand(-1.2, 1.2), 76, 97),
+        lines: profile.guestLines
+      });
+      actor.speed = rand(6, 8.6);
+      actor.pauseRange = [1200, 3000];
+      actor.phase = "enter";
+      actor.el.style.opacity = "0";
+      actor.el.style.transition = "opacity .35s ease";
+      window.requestAnimationFrame(function () { actor.el.style.opacity = "1"; });
+      greetArrival();
+
+      if (profile.lanes && profile.lanes.length) {
+        /* 편의점 — 진열대 사이 통행로로 들어가 구경한다 */
+        actor.mode = "browse";
+        actor.lane = profile.lanes[laneTick % profile.lanes.length];
+        laneTick += 1;
+        actor.maxVisits = 2 + Math.floor(Math.random() * 3);
+        actor.visits = 0;
+        actor.tx = rand(actor.lane.x0, actor.lane.x1);
+        actor.ty = actor.lane.y;
+      } else {
+        var seat = freeSeat();
+        if (seat) {
+          seat.taken = true;
+          actor.seat = seat;
+          actor.legs = [];
+          /* 문에서 곧장 자리로 가면 테이블을 지나므로, 앞줄로 한 번 나왔다가 들어간다 */
+          if (Math.abs(seat.x - actor.x) > 4) {
+            actor.legs.push({x: seat.x, y: Math.min(actor.y, seat.y + 9)});
+          }
+          actor.legs.push({x: seat.x, y: seat.y});
+          var firstLeg = actor.legs.shift();
+          actor.tx = firstLeg.x;
+          actor.ty = firstLeg.y;
+        } else {
+          actor.tx = rand(profile.guest.x0, profile.guest.x1);
+          actor.ty = rand(profile.guest.y0, profile.guest.y1);
+        }
+      }
+      startWalk(actor);
+      return actor;
+    }
+
+    function sitDown(actor, now) {
+      actor.phase = "sit";
+      actor.state = "pause";
+      actor.sitting = true;
+      actor.sitScale = 0.92;
+      actor.el.classList.remove("walk");
+      actor.el.classList.add("sit", "seated");
+      placeActor(actor);
+      actor.until = now + rand(7000, 14000);
+      actor.nextBubble = now + rand(250, 900);
+    }
+
+    function leaveShop(actor) {
+      var door = (currentProfile && currentProfile.door) || {x: 6, y: 94};
+      actor.phase = "leaving";
+      actor.sitting = false;
+      actor.sitScale = 1;
+      actor.el.classList.remove("sit", "seated");
+      if (actor.seat) {
+        actor.seat.taken = false;
+        actor.seat = null;
+      }
+      actor.tx = door.x;
+      actor.ty = door.y;
+      placeActor(actor);
+      startWalk(actor);
+    }
+
+    function fadeOutActor(actor) {
+      actors = actors.filter(function (other) { return other !== actor; });
+      if (actor.seat) actor.seat.taken = false;
+      actor.el.style.transition = "opacity .45s ease";
+      actor.el.style.opacity = "0";
+      window.setTimeout(function () {
+        if (actor.el.parentNode) actor.el.parentNode.removeChild(actor.el);
+      }, 470);
+    }
+
+    function nextBrowse(actor) {
+      var profile = currentProfile;
+      if (!profile || !profile.lanes) return;
+      /* 가끔 옆 통행로로 옮겨 간다 — 진열대 끝을 돌아서 */
+      if (profile.lanes.length > 1 && Math.random() < 0.45) {
+        var lane = pickLane(profile, actor.lane);
+        var mid = (actor.lane.x0 + actor.lane.x1) / 2;
+        actor.pendingLane = lane;
+        actor.tx = clamp(actor.x < mid ? actor.lane.x0 - 3 : actor.lane.x1 + 3, 5, 95);
+        actor.ty = actor.lane.y;
+      } else {
+        actor.tx = rand(actor.lane.x0, actor.lane.x1);
+        actor.ty = actor.lane.y;
+      }
+      startWalk(actor);
+    }
+
+    function stepGuest(actor, dt, now) {
+      if (reduceMotion.matches) {
+        stepBubble(actor, now);
+        return;
+      }
+      if (actor.phase === "sit") {
+        if (now >= actor.until) leaveShop(actor);
+        stepBubble(actor, now);
+        return;
+      }
+      if (actor.phase === "leaving") {
+        if (moveActor(actor, dt)) fadeOutActor(actor);
+        stepBubble(actor, now);
+        return;
+      }
+      if (moveActor(actor, dt)) {
+        if (actor.legs && actor.legs.length) {
+          var leg = actor.legs.shift();
+          actor.tx = leg.x;
+          actor.ty = leg.y;
+          startWalk(actor);
+        } else if (actor.pendingLane) {
+          actor.lane = actor.pendingLane;
+          actor.pendingLane = null;
+          actor.tx = rand(actor.lane.x0, actor.lane.x1);
+          actor.ty = actor.lane.y;
+          startWalk(actor);
+        } else if (actor.seat) {
+          sitDown(actor, now);
+        } else if (actor.mode === "browse") {
+          actor.visits += 1;
+          if (actor.visits >= actor.maxVisits) leaveShop(actor);
+          else actor.until = now + rand(1500, 3600);
+        }
+      } else if (actor.state !== "walk" && now >= actor.until) {
+        if (actor.mode === "browse") nextBrowse(actor);
+        else { pickTarget(actor); startWalk(actor); }
+      }
+      stepBubble(actor, now);
+    }
+
+    function moveActor(actor, dt) {
+      if (actor.state !== "walk") return false;
+      var dx = actor.tx - actor.x;
+      var dy = actor.ty - actor.y;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      var step = (actor.speed || 7) * dt;
+      if (dist <= step || dist < 0.4) {
+        actor.x = actor.tx;
+        actor.y = actor.ty;
+        actor.state = "pause";
+        actor.until = performance.now() + rand(actor.pauseRange ? actor.pauseRange[0] : 1000,
+          actor.pauseRange ? actor.pauseRange[1] : 2800);
+        actor.el.classList.remove("walk");
+        actor.el.classList.add("idle");
+        placeActor(actor);
+        return true;
+      }
+      actor.x += (dx / dist) * step;
+      actor.y += (dy / dist) * step;
+      actor.el.classList.toggle("flip", dx < 0);
+      placeActor(actor);
+      return false;
+    }
+
+    function startWalk(actor) {
+      actor.state = "walk";
+      actor.el.classList.remove("idle");
+      actor.el.classList.add("walk");
+      actor.el.classList.toggle("flip", actor.tx < actor.x);
+    }
+
+    /* ---------- 점장·부점장 자리 슬롯 ---------- */
+    function buildManagerSlot(business, store, profile, role) {
+      var isViceRole = role === "vice";
+      var spot = isViceRole ? profile.counter.vice : (profile.greet || profile.counter.vice);
+      var baseY = isViceRole ? profile.counter.base + 1 : (profile.greet ? profile.greet.y : profile.counter.base);
+      var slot = node("div", "int-manager-slot" + (isViceRole ? " vice" : " greet"));
+      slot.style.left = clamp(isViceRole ? spot.x : spot.x + 5, 12, 86) + "%";
+      slot.style.bottom = (100 - baseY) + "%";
+      slot.style.zIndex = String(Math.round(baseY * 10) + 7);
+      slot.append(node("b", "", role === "vice" ? "부점장 자리" : "점장 자리"));
+      slot.append(node("small", "", business.employees.length ? "아직 비어 있어요" : "후보를 모집해 주세요"));
+      var btn = node("button", "int-slot-btn", business.employees.length
+        ? (role === "vice" ? "부점장 배치" : "점장 배치") : "채용");
+      btn.type = "button";
+      btn.addEventListener("click", function () {
+        if (!business.employees.length) { goStaffPanel("hire", level); return; }
+        openPostPicker(role);
+      });
+      slot.append(btn);
+      return slot;
+    }
+
+    /* ---------- 미분양 안내 ---------- */
+    function buildVacantOverlay(business, store) {
+      var wrap = node("div", "int-vacant");
+      wrap.append(node("b", "", "아직 미분양 상태예요"));
+      wrap.append(node("p", "", "업종을 고르면 이 층에 매장이 열리고, 점장·직원·손님이 들어옵니다."));
+
+      var row = node("div", "int-vacant-row");
+      var select = document.createElement("select");
+      select.setAttribute("aria-label", level + "층 업종");
+      FLOOR_SHOPS.forEach(function (shop) {
+        var option = document.createElement("option");
+        option.value = shop;
+        option.textContent = shop;
+        select.append(option);
+      });
+      select.value = FLOOR_DEFAULT_SHOP[level] || FLOOR_SHOPS[0];
+      var openButton = node("button", "int-open-btn", "상점에서 개업하기 · " + formatWon(ECONOMY.buildCost));
+      openButton.type = "button";
+      openButton.disabled = business.cash < ECONOMY.buildCost;
+      openButton.addEventListener("click", function () {
+        openBusiness(select.value);
+      });
+      row.append(select, openButton);
+      wrap.append(row);
+      wrap.append(node("p", "int-vacant-note", "보유 현금 " + formatWon(business.cash)
+        + (business.cash < ECONOMY.buildCost ? " · 개업비가 부족합니다" : "")));
+      return wrap;
+    }
+
+    function openBusiness(shop) {
+      var business = getBusiness();
+      var store = business.floors[level - 1];
+      if (!store || store.shop) return;
+      if (business.cash < ECONOMY.buildCost) {
+        status = {text: "현금이 부족합니다. 필요 " + formatWon(ECONOMY.buildCost) + " · 보유 " + formatWon(business.cash), bad: true};
+        build();
+        return;
+      }
+      business.cash -= ECONOMY.buildCost;
+      store.shop = shop;
+      store.manager = "";
+      store.viceManager = "";
+      store.staffAssigned = 0;
+      status = {text: level + "층 " + shop + " 개업 완료 · 간판이 바뀌고 현수막이 내려갔습니다."};
+      onChange();
+      build();
+    }
+
+    /* ---------- 점장·부점장 자리 ---------- */
+    function postOf(store, role) {
+      return role === "vice" ? viceManagerOf(store) : (store.manager || "");
+    }
+
+    function postWhere(business, name) {
+      if (!name) return "";
+      for (var i = 0; i < business.floors.length; i += 1) {
+        var floor = business.floors[i];
+        if (floor.manager === name) return (i + 1) + "층 점장";
+        if (viceManagerOf(floor) === name) return (i + 1) + "층 부점장";
+      }
+      return "";
+    }
+
+    function appendPostCard(business, store, role) {
+      var isVice = role === "vice";
+      var name = postOf(store, role);
+      var card = node("div", "int-card int-post" + (isVice ? " vice" : " manager"));
+      var face = node("div", "int-face" + (name ? "" : " empty"));
+      if (name) {
+        var src = portraitPath(name);
+        if (src) {
+          var img = document.createElement("img");
+          img.src = src;
+          img.alt = "";
+          img.decoding = "async";
+          face.append(img);
+        } else {
+          face.textContent = name.slice(0, 1);
+        }
+      } else {
+        face.textContent = "빈자리";
+      }
+      var textBox = node("div", "int-card-text");
+      textBox.append(node("b", "", name
+        ? (isVice ? "부점장 · " : "점장 · ") + name
+        : (isVice ? "부점장 미배치" : "점장 미배치")));
+      if (name) {
+        var person = null;
+        for (var i = 0; i < CHARACTERS.length; i += 1) {
+          if (CHARACTERS[i].name === name) { person = CHARACTERS[i]; break; }
+        }
+        var stats = (person && person.stats) || {};
+        var item = famousEquipped(business, name);
+        textBox.append(node("small", "", "평판 " + (stats.reputation || "-")
+          + " · 케미 " + (stats.chemistry || "-")
+          + " · 기술 " + (stats.skill || "-")
+          + (isVice ? " · 매출 +15%" : "")
+          + (item ? " · 명물 " + item.name : "")));
+      } else {
+        textBox.append(node("small", "", business.employees.length
+          ? (isVice ? "부점장을 두면 인기 +8 · 매출 +15%" : "대기 중인 후보 " + business.employees.length + "명")
+          : "점장 채용에서 후보를 모집할 수 있어요"));
+      }
+      var label = name ? "변경" : (business.employees.length
+        ? (isVice ? "부점장 배치" : "점장 배치") : "채용");
+      var postButton = node("button", "int-btn", label);
+      postButton.type = "button";
+      postButton.addEventListener("click", function () {
+        if (!business.employees.length) { goStaffPanel("hire", level); return; }
+        openPostPicker(role);
+      });
+      card.append(face, textBox, postButton);
+      cardsEl.append(card);
+    }
+
+    /* 자리 선택 시트 — 팝업 위에 겹쳐 목록을 보여 주고, 누르면 바로 배치·해제된다. */
+    function openPostPicker(role) {
+      closePostPicker();
+      var business = getBusiness();
+      var store = business.floors[level - 1];
+      if (!store || !store.shop) return;
+      var isVice = role === "vice";
+      pickerEl = node("div", "int-picker");
+      var sheet = node("div", "int-picker-sheet");
+      sheet.append(node("b", "int-picker-title", level + "층 " + (isVice ? "부점장" : "점장") + " 선택"));
+      sheet.append(node("small", "int-picker-note", isVice
+        ? "부점장을 두면 인기 +8, 이 층 매출 +15%. 다른 층 사람을 고르면 원래 자리는 비워집니다."
+        : "한 사람이 두 자리를 겸할 수 없습니다. 다른 곳에 있는 사람을 고르면 원래 자리는 비워집니다."));
+      var list = node("div", "int-picker-list");
+
+      var clear = node("button", "int-picker-row clear" + (postOf(store, role) ? "" : " current"));
+      clear.type = "button";
+      clear.append(node("span", "pick-name", "미배치 (자리 비우기)"));
+      clear.addEventListener("click", function () { applyPost(store, role, ""); });
+      list.append(clear);
+
+      business.employees.forEach(function (name) {
+        var row = node("button", "int-picker-row" + (name === postOf(store, role) ? " current" : ""));
+        row.type = "button";
+        var thumb = node("span", "pick-face");
+        var src = portraitPath(name);
+        if (src) {
+          var img = document.createElement("img");
+          img.src = src;
+          img.alt = "";
+          img.decoding = "async";
+          thumb.append(img);
+        } else {
+          thumb.textContent = name.slice(0, 1);
+        }
+        var labelBox = node("span", "pick-label");
+        labelBox.append(node("b", "", name));
+        var where = postWhere(business, name);
+        labelBox.append(node("small", "", where ? where + " 근무 중" : "대기 중"));
+        row.append(thumb, labelBox);
+        row.addEventListener("click", function () { applyPost(store, role, name); });
+        list.append(row);
+      });
+      sheet.append(list);
+
+      var cancel = node("button", "int-picker-cancel", "닫기");
+      cancel.type = "button";
+      cancel.addEventListener("click", closePostPicker);
+      sheet.append(cancel);
+
+      pickerEl.append(sheet);
+      pickerEl.addEventListener("click", function (event) {
+        if (event.target === pickerEl) closePostPicker();
+      });
+      panel.append(pickerEl);
+      window.requestAnimationFrame(function () { if (pickerEl) pickerEl.classList.add("show"); });
+    }
+
+    function closePostPicker() {
+      if (!pickerEl) return;
+      var dead = pickerEl;
+      pickerEl = null;
+      if (dead.parentNode) dead.parentNode.removeChild(dead);
+    }
+
+    function applyPost(store, role, name) {
+      var business = getBusiness();
+      var isVice = role === "vice";
+      if (name) {
+        var stores = storeList(business);
+        for (var i = 0; i < stores.length; i += 1) {
+          var other = stores[i];
+          if (other === store) continue;
+          if (other.manager === name) other.manager = "";
+          if (viceManagerOf(other) === name) other.viceManager = "";
+        }
+        if (isVice && store.manager === name) store.manager = "";
+        if (!isVice && viceManagerOf(store) === name) store.viceManager = "";
+      }
+      if (isVice) store.viceManager = name;
+      else store.manager = name;
+      closePostPicker();
+      status = {text: name
+        ? (isVice ? "부점장 " + name + " 배치 완료 · 이 층 인기와 매출이 올랐습니다" : "점장 " + name + " 배치 완료")
+        : (isVice ? "부점장 자리를 비웠습니다." : "점장 자리를 비웠습니다.")};
+      onChange();
+      build();
+    }
+
+    /* ---------- 카드(점장·직원·매출) ---------- */
+    function renderCards(business, store, profile, popularity) {
+      if (!cardsEl) return;
+      cardsEl.replaceChildren();
+
+      if (mode === "office") {
+        renderOfficeCards(business);
+        return;
+      }
+      if (!store || !store.shop) {
+        var vacantCard = node("div", "int-card");
+        var text = node("div", "int-card-text");
+        text.append(node("b", "", "미분양 층"));
+        text.append(node("small", "", "개업비 " + formatWon(ECONOMY.buildCost)
+          + " · 위 안내에서 업종을 골라 바로 개업할 수 있어요"));
+        vacantCard.append(text);
+        cardsEl.append(vacantCard);
+        appendFoot(business, store);
+        return;
+      }
+
+      /* 점장·부점장 카드 — 각각 [배치]/[변경]으로 바로 고른다 */
+      appendPostCard(business, store, "manager");
+      appendPostCard(business, store, "vice");
+
+      /* 직원 카드 */
+      var staffTotalsNow = staffTotals(business);
+      var staffCard = node("div", "int-card");
+      var staffText = node("div", "int-card-text");
+      staffText.append(node("b", "", "일하는 알바 · " + (Number(store.staffAssigned) || 0) + "명"));
+      staffText.append(node("small", "", "대기 " + staffTotalsNow.waiting + "명 · 총 알바 " + staffTotalsNow.total + "명"));
+      var steps = node("div", "int-steps");
+      var minus = node("button", "int-btn", "−");
+      minus.type = "button";
+      minus.setAttribute("aria-label", "이 층 알바 줄이기");
+      minus.disabled = (Number(store.staffAssigned) || 0) <= 0;
+      minus.addEventListener("click", function () {
+        if ((Number(store.staffAssigned) || 0) <= 0) return;
+        store.staffAssigned = (Number(store.staffAssigned) || 0) - 1;
+        onChange();
+        status = null;
+        build();
+      });
+      var plus = node("button", "int-btn", "+");
+      plus.type = "button";
+      plus.setAttribute("aria-label", "이 층 알바 늘리기");
+      plus.disabled = staffTotalsNow.waiting <= 0;
+      plus.addEventListener("click", function () {
+        if (staffTotals(business).waiting <= 0) {
+          status = {text: "대기 중인 알바가 없습니다. 직원 채용에서 모집해 주세요.", bad: true};
+          build();
+          return;
+        }
+        store.staffAssigned = (Number(store.staffAssigned) || 0) + 1;
+        onChange();
+        status = null;
+        build();
+      });
+      steps.append(minus, plus);
+      staffCard.append(staffText, steps);
+      cardsEl.append(staffCard);
+
+      /* 매출 카드 */
+      var sales = store.manager ? storeSalesAmount(business, store) : 0;
+      var moneyCard = node("div", "int-card int-money");
+      var gain = node("span", "int-gain");
+      var moneyText = node("div", "int-card-text");
+      moneyText.append(node("b", "", "이 층 매출 " + formatWon(sales)));
+      moneyText.append(node("small", "", "누적 매출 " + formatWon(business.revenue)
+        + " · 보유 현금 " + formatWon(business.cash)));
+      var settleButton = node("button", "int-btn primary", "매출 받기");
+      settleButton.type = "button";
+      settleButton.disabled = !store.manager;
+      settleButton.addEventListener("click", function () {
+        var result = settleSales(business, store);
+        if (!result.ok) {
+          status = {text: result.reason === "interval"
+            ? "직전 정산 후 15초가 지나면 다시 받을 수 있어요."
+            : "점장을 배치해야 매출이 잡힙니다.", bad: true};
+          build();
+          return;
+        }
+        status = {text: formatWon(result.sales) + " 정산 완료 · 보유 현금 " + formatWon(business.cash)};
+        onChange();
+        showGain(gain, result.sales);
+        refreshMoney(business, store);
+      });
+      moneyCard.append(gain, moneyText, settleButton);
+      cardsEl.append(moneyCard);
+
+      appendFoot(business, store);
+    }
+
+    function refreshMoney(business, store) {
+      if (!cardsEl) return;
+      var card = cardsEl.querySelector(".int-money");
+      if (!card) return;
+      var small = card.querySelector("small");
+      var b = card.querySelector("b");
+      var sales = store && store.manager ? storeSalesAmount(business, store) : 0;
+      if (b) b.textContent = "이 층 매출 " + formatWon(sales);
+      if (small) small.textContent = "누적 매출 " + formatWon(business.revenue) + " · 보유 현금 " + formatWon(business.cash);
+      var button = card.querySelector("button");
+      if (button) button.disabled = !(store && store.manager);
+      var statusEl = body.querySelector(".int-status");
+      if (status && statusEl) {
+        statusEl.textContent = status.text;
+        statusEl.classList.toggle("bad", !!status.bad);
+      }
+    }
+
+    function showGain(el, amount) {
+      if (!el) return;
+      el.textContent = "+" + formatWon(amount);
+      el.classList.remove("show");
+      void el.offsetWidth;
+      el.classList.add("show");
+    }
+
+    function appendFoot(business, store) {
+      var foot = node("div", "int-foot");
+      foot.append(node("div", "int-foot-line", "건물 가치 " + formatWon(buildingValue(business))
+        + " · 누적 매출 " + formatWon(business.revenue)));
+      var bldButton = node("button", "int-btn", "건물 관리");
+      bldButton.type = "button";
+      bldButton.addEventListener("click", function () {
+        close();
+        openPanel("bld");
+      });
+      var staffButton = node("button", "int-btn", "직원 배치");
+      staffButton.type = "button";
+      staffButton.addEventListener("click", function () {
+        goStaffPanel("staff", level);
+      });
+      foot.append(bldButton);
+      if (store && store.shop) foot.append(staffButton);
+      cardsEl.append(foot);
+    }
+
+    /* 점장·직원 배치 화면은 기존 betaPanel을 쓴다. 그 패널이 닫히면 이 층으로 돌아온다. */
+    function goStaffPanel(key, floorLevel) {
+      pendingFloor = floorLevel;
+      goingToPanel = true;
+      if (dialog.open) dialog.close();
+      openPanel(key);
+    }
+
+    /* ---------- 건물주 사무실 ---------- */
+    function officeVisitorPool(business) {
+      var pool = [];
+      business.floors.forEach(function (floor, index) {
+        if (!floor || !floor.shop) return;
+        if (floor.manager) pool.push({name: floor.manager, role: "manager", level: index + 1});
+        if (viceManagerOf(floor)) pool.push({name: viceManagerOf(floor), role: "vice", level: index + 1});
+      });
+      if (!pool.length) {
+        /* 아직 어느 층에도 점장이 없으면 기본 비서 두 명이 보고하러 올라온다 */
+        pool.push({name: "순욱", role: "secretary", level: 0});
+        pool.push({name: "강유", role: "secretary", level: 0});
+      }
+      return pool;
+    }
+
+    function buildOffice(business) {
+      var stage = node("div", "int-stage office");
+      stage.style.backgroundImage = "url('assets/interiors/" + OFFICE_ART + ".webp')";
+      stage.style.aspectRatio = "3 / 2";
+      var figures = node("div", "int-figures");
+      stage.append(figures);
+      body.append(stage);
+      stageEl = stage;
+      figuresEl = figures;
+
+      /* 테이블 실루엣 — 앉은 사람들 위에 겹쳐 하체를 가린다(테이블 너머로 보이게) */
+      figures.append(buildClipLayer(OFFICE.tableClip, OFFICE_ART,
+        Math.round(OFFICE.tableBase * 10) + 5));
+
+      /* 사장 — 인터뷰 테이블 건너편 가운데에 앉아 있다 */
+      var player = getPlayer();
+      var figure = makeBossFigure(player);
+      figures.append(figure.el);
+      var seat = OFFICE.bossSeat;
+      var boss = {
+        kind: "boss",
+        el: figure.el,
+        bubble: figure.bubble,
+        base: seat.h,
+        fixed: true,
+        still: true,
+        x: seat.x, y: seat.y, tx: seat.x, ty: seat.y,
+        state: "pause",
+        until: performance.now() + 1200,
+        nextBubble: performance.now() + 900,
+        bubbleUntil: 0,
+        zone: {x0: 16, y0: 76, x1: 88, y1: 94},
+        lines: OFFICE_LINES,
+        speed: 5.6,
+        pauseRange: [1800, 4200],
+        seed: Math.random() * 100
+      };
+      placeActor(boss, true);
+      boss.el.classList.add("idle", "seated");
+      actors.push(boss);
+
+      /* 1·2·3층 점장·점장 대행이 문으로 들어와 테이블에 앉아 보고하고 내려간다 */
+      visitorPool = officeVisitorPool(business);
+      lastVisitor = "";
+      officeSeats = OFFICE.seats.map(function (spot) {
+        return {x: spot.x, y: spot.y, side: spot.side, taken: false};
+      });
+      nextVisitorAt = performance.now() + 700;
+      window.setTimeout(function () {
+        if (dialog.open && mode === "office" && !actors.some(function (a) { return a.kind === "visitor"; })) {
+          spawnVisitor();
+        }
+      }, 900);
+
+      cardsEl = node("div", "int-cards");
+      body.append(cardsEl);
+      renderOfficeCards(business);
+    }
+
+    function freeOfficeSeat() {
+      var free = officeSeats.filter(function (seat) { return !seat.taken; });
+      if (!free.length) return null;
+      return free[Math.floor(Math.random() * free.length)];
+    }
+
+    function spawnVisitor() {
+      if (!figuresEl || !visitorPool.length) return;
+      var active = actors.filter(function (a) { return a.kind === "visitor"; });
+      if (active.length >= 2) { nextVisitorAt = performance.now() + 2600; return; }
+      var options = visitorPool.filter(function (entry) { return entry.name !== lastVisitor; });
+      if (!options.length) options = visitorPool;
+      var entry = options[Math.floor(Math.random() * options.length)];
+      lastVisitor = entry.name;
+
+      var isSecretary = entry.role === "secretary";
+      var tag = isSecretary ? "비서 · " + entry.name
+        : entry.level + "층 " + (entry.role === "vice" ? "부점장" : "점장") + " · " + entry.name;
+      var lines = (REPORT_LINES[entry.role] || REPORT_LINES.manager).map(function (line) {
+        return line.replace("{n}", String(entry.level || level || 1));
+      });
+      var seat = freeOfficeSeat();
+      if (seat) seat.taken = true;
+      var actor = addActor("visitor",
+        {x0: OFFICE.door.x, y0: OFFICE.door.y, x1: OFFICE.door.x, y1: OFFICE.door.y}, {
+        src: entry.name ? sdPath(entry.name) : citizenSprite(Math.floor(Math.random() * 8)),
+        base: 24,
+        fixed: true,
+        x: OFFICE.door.x, y: OFFICE.door.y,
+        sd: !!entry.name,
+        tagClass: entry.role === "vice" ? "vice" : "manager",
+        label: tag,
+        lines: []
+      });
+      actor.phase = "in";
+      actor.speed = rand(8, 10.5);
+      actor.reportLines = lines;
+      actor.seat = seat;
+      if (seat) {
+        actor.tx = seat.x;
+        actor.ty = seat.y;
+      } else {
+        actor.tx = rand(30, 50);
+        actor.ty = rand(80, 88);
+      }
+      startWalk(actor);
+      actor.el.style.opacity = "0";
+      actor.el.style.transition = "opacity .4s ease";
+      window.requestAnimationFrame(function () { actor.el.style.opacity = "1"; });
+      return actor;
+    }
+
+    function stepVisitor(actor, dt, now) {
+      if (reduceMotion.matches) {
+        stepBubble(actor, now);
+        return;
+      }
+      if (actor.phase === "in") {
+        if (moveActor(actor, dt)) {
+          actor.phase = "report";
+          actor.until = now + rand(3600, 6200);
+          if (actor.seat) {
+            actor.sitting = true;
+            actor.el.classList.add("seated", "sit");
+            placeActor(actor);
+          }
+          actor.bubble.textContent = actor.reportLines[(actor.reportLines.indexOf(actor.lastLine) + 1) % actor.reportLines.length] || "보고드립니다!";
+          actor.lastLine = actor.bubble.textContent;
+          actor.bubble.classList.add("show");
+          actor.bubbleUntil = now + rand(3200, 4600);
+          actor.nextBubble = actor.bubbleUntil + 500;
+        }
+        return;
+      }
+      if (actor.phase === "report") {
+        if (now >= actor.until) {
+          actor.phase = "out";
+          if (actor.seat) {
+            actor.seat.taken = false;
+            actor.seat = null;
+          }
+          actor.sitting = false;
+          actor.el.classList.remove("seated", "sit");
+          actor.tx = OFFICE.exit.x;
+          actor.ty = OFFICE.exit.y;
+          placeActor(actor);
+          startWalk(actor);
+        }
+        stepBubble(actor, now);
+        return;
+      }
+      if (moveActor(actor, dt)) fadeOutActor(actor);
+    }
+
+    function makeBossFigure(player) {
+      var el = node("div", "oa idle");
+      var art = node("div", "oa-art");
+      var head = node("div", "oa-head");
+      if (charSVG && player && player.char) {
+        head.innerHTML = charSVG(player.char);
+      }
+      var outfit = (player && player.char && player.char.outfit) || "suit";
+      var colors = OUTFIT_BODY[outfit] || OUTFIT_BODY.suit;
+      var bodyEl = node("div", "oa-body");
+      bodyEl.style.background = "linear-gradient(180deg, " + colors.body + " 0 72%, "
+        + colors.leg + " 72% 88%, #241d17 88% 100%)";
+      art.append(head, bodyEl);
+      el.append(art);
+      var bubble = node("div", "ia-bubble");
+      el.append(bubble);
+      var tag = node("div", "ia-tag manager");
+      tag.append(node("span", "dot"), document.createTextNode("사장 · " + ((player && player.charName) || "나")));
+      el.append(tag);
+      return {el: el, art: art, bubble: bubble};
+    }
+
+    function renderOfficeCards(business) {
+      if (!cardsEl) return;
+      cardsEl.replaceChildren();
+      var summary = staffTotals(business);
+      var stores = storeList(business);
+      var managed = stores.filter(function (store) { return store.manager; }).length;
+
+      var summaryCard = node("div", "int-card");
+      var text = node("div", "int-card-text");
+      var viceCount = stores.filter(function (store) { return viceManagerOf(store); }).length;
+      text.append(node("b", "", "매장 " + stores.length + "곳 · 점장 " + managed + "곳"
+        + (viceCount ? " · 부점장 " + viceCount + "곳" : "") + " 배치"));
+      text.append(node("small", "", "알바 " + summary.total + "명(배치 " + summary.assigned
+        + " · 대기 " + summary.waiting + ") · 건물 가치 " + formatWon(buildingValue(business))));
+      summaryCard.append(text);
+      cardsEl.append(summaryCard);
+
+      var sales = settlementAmount(business);
+      var moneyCard = node("div", "int-card int-money");
+      var gain = node("span", "int-gain");
+      var moneyText = node("div", "int-card-text");
+      moneyText.append(node("b", "", "보유 현금 " + formatWon(business.cash)));
+      moneyText.append(node("small", "", "누적 매출 " + formatWon(business.revenue)
+        + " · 이번 정산 " + formatWon(sales)));
+      var settleButton = node("button", "int-btn primary", "매출 받기");
+      settleButton.type = "button";
+      settleButton.disabled = sales === 0;
+      settleButton.addEventListener("click", function () {
+        var result = settleSales(business);
+        if (!result.ok) {
+          status = {text: "직전 정산 후 15초가 지나면 다시 받을 수 있어요.", bad: true};
+          var statusEl = body.querySelector(".int-status");
+          if (statusEl) statusEl.textContent = status.text;
+          return;
+        }
+        status = {text: formatWon(result.sales) + " 정산 완료 · 보유 현금 " + formatWon(business.cash)};
+        var statusEl2 = body.querySelector(".int-status");
+        if (statusEl2) statusEl2.textContent = status.text;
+        onChange();
+        showGain(gain, result.sales);
+        var b = moneyCard.querySelector("b");
+        var small = moneyCard.querySelector("small");
+        if (b) b.textContent = "보유 현금 " + formatWon(business.cash);
+        if (small) small.textContent = "누적 매출 " + formatWon(business.revenue)
+          + " · 이번 정산 " + formatWon(settlementAmount(business));
+      });
+      moneyCard.append(gain, moneyText, settleButton);
+      cardsEl.append(moneyCard);
+
+      var foot = node("div", "int-foot");
+      foot.append(node("div", "int-foot-line", "옥상 너머 도시가 한눈에 — 오늘도 건물주 파이팅!"));
+      var bldButton = node("button", "int-btn", "건물 관리");
+      bldButton.type = "button";
+      bldButton.addEventListener("click", function () {
+        close();
+        openPanel("bld");
+      });
+      var revenueButton = node("button", "int-btn", "매출 관리");
+      revenueButton.type = "button";
+      revenueButton.addEventListener("click", function () {
+        close();
+        openPanel("revenue");
+      });
+      foot.append(bldButton, revenueButton);
+      cardsEl.append(foot);
+    }
+
+    /* ---------- 움직임 ---------- */
+    function updateBubbleBudget() {
+      /* 말풍선은 한 번에 세 개까지만 — 매장이 시끄럽지 않게 */
+      var shown = actors.filter(function (a) {
+        return a.bubble.classList.contains("show");
+      });
+      for (var i = 3; i < shown.length; i += 1) shown[i].bubble.classList.remove("show");
+    }
+
+    function pickTarget(actor) {
+      var zone = actor.zone;
+      /* 앉을 자리가 비면 한 번씩 가서 앉는다 — 앉았다 일어났다 하는 매장 풍경 */
+      if (actor.kind === "guest" && !actor.seat && Math.random() < 0.7) {
+        var empty = freeSeat();
+        if (empty) {
+          empty.taken = true;
+          actor.seat = empty;
+          actor.tx = empty.x;
+          actor.ty = empty.y;
+          return;
+        }
+      }
+      actor.tx = rand(zone.x0, zone.x1);
+      actor.ty = rand(zone.y0, zone.y1);
+      /* 테이블 위를 지나 걷지 않게 — 겹치면 몇 번 다시 고른다 */
+      var profile = currentProfile;
+      if (actor.kind === "guest" && profile && profile.tables) {
+        var guard = 0;
+        while (blockedAt(profile, actor.tx, actor.ty) && guard < 8) {
+          actor.tx = rand(zone.x0, zone.x1);
+          actor.ty = rand(zone.y0, zone.y1);
+          guard += 1;
+        }
+      }
+    }
+
+    function blockedAt(profile, x, y) {
+      var tables = profile.tables || [];
+      for (var i = 0; i < tables.length; i += 1) {
+        if (Math.abs(tables[i].x - x) < 9 && Math.abs(tables[i].y - y) < 7) return true;
+      }
+      return false;
+    }
+
+    function stepActor(actor, dt, now) {
+      if (actor.still) { stepBubble(actor, now); return; }
+      if (actor.counter || actor.standing) { stepCounter(actor, now); return; }
+      if (actor.kind === "visitor") { stepVisitor(actor, dt, now); return; }
+      if (actor.kind === "guest") { stepGuest(actor, dt, now); return; }
+      if (reduceMotion.matches) {
+        if (actor.state === "walk") {
+          actor.state = "pause";
+          actor.el.classList.remove("walk");
+          actor.el.classList.add("idle");
+        }
+        stepBubble(actor, now);
+        return;
+      }
+      if (actor.state === "walk") {
+        if (moveActor(actor, dt)) return;
+      } else if (now >= actor.until) {
+        pickTarget(actor);
+        startWalk(actor);
+      }
+      stepBubble(actor, now);
+    }
+
+    /* 말풍선 — 서서 일하는 동안 가끔 한마디 */
+    function stepBubble(actor, now) {
+      if (actor.bubble.classList.contains("show")) {
+        if (now >= actor.bubbleUntil) {
+          actor.bubble.classList.remove("show");
+          actor.nextBubble = now + rand(4200, 9000);
+        }
+        return;
+      }
+      if (now >= actor.nextBubble && actor.state !== "walk" && actor.lines && actor.lines.length) {
+        speak(actor, now);
+      }
+    }
+
+    /* 말풍선이 무대 밖으로 잘리지 않게 좌우로 밀어 준다 */
+    function clampBubble(actor) {
+      if (!stageEl) return;
+      actor.bubble.style.marginLeft = "0px";
+      var stageRect = stageEl.getBoundingClientRect();
+      var rect = actor.bubble.getBoundingClientRect();
+      if (!rect.width) return;
+      var shift = 0;
+      if (rect.left < stageRect.left + 3) shift = stageRect.left + 3 - rect.left;
+      else if (rect.right > stageRect.right - 3) shift = stageRect.right - 3 - rect.right;
+      if (shift) actor.bubble.style.marginLeft = shift.toFixed(1) + "px";
+    }
+
+    function speak(actor, now) {
+      var shownCount = 0;
+      for (var i = 0; i < actors.length; i += 1) {
+        if (actors[i] !== actor && actors[i].bubble.classList.contains("show")) shownCount += 1;
+      }
+      if (shownCount >= 3) {
+        actor.nextBubble = now + 1200;
+        return;
+      }
+      if (actor.counter) {
+        var talking = actors.some(function (other) {
+          return other !== actor && other.counter && other.bubble.classList.contains("show");
+        });
+        if (talking) { actor.nextBubble = now + 900; return; }
+      }
+      var line;
+      if (actor.firstLine) {
+        /* 첫 마디는 정해 둔 첫 인사말 — 등장하자마자 "어서 오세요!" */
+        line = actor.lines[0];
+        actor.firstLine = false;
+      } else {
+        line = pick(actor.lines);
+      }
+      if (actor.lastLine === line && actor.lines.length > 1) {
+        line = actor.lines[(actor.lines.indexOf(line) + 1) % actor.lines.length];
+      }
+      actor.lastLine = line;
+      actor.bubble.textContent = line;
+      actor.bubble.classList.add("show");
+      actor.bubbleUntil = now + rand(2600, 3800);
+      actor.nextBubble = actor.bubbleUntil + rand(3800, 8000);
+      clampBubble(actor);
+    }
+
+    function frame(now) {
+      if (!dialog.open || document.hidden) {
+        lastTime = now;
+        frameId = window.requestAnimationFrame(frame);
+        return;
+      }
+      var dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 0;
+      lastTime = now;
+      if (mode === "office" && now >= nextVisitorAt) {
+        spawnVisitor();
+        nextVisitorAt = now + rand(5200, 9400);
+      }
+      for (var i = 0; i < actors.length; i += 1) stepActor(actors[i], dt, now);
+      frameId = window.requestAnimationFrame(frame);
+    }
+
+    /* ---------- 인기·손님 수 실시간 갱신 ---------- */
+    function refreshPopularity() {
+      if (!dialog.open || mode !== "floor" || !popEls || !popEls.num) return;
+      var business = getBusiness();
+      var store = business.floors[level - 1];
+      if (!store || !store.shop) return;
+      drift = 3 * Math.sin((performance.now() / 6000) + driftSeed);
+      var popularity = floorPopularity(business, store, drift);
+      popEls.num.textContent = String(popularity);
+      var grade = gradeOf(popularity);
+      popEls.grade.textContent = grade.label;
+      popEls.grade.className = "int-pop-grade t" + grade.tier;
+      popEls.fill.style.width = popularity + "%";
+      var guests = guestsOf(popularity);
+      popEls.guestNum.textContent = String(guests);
+      syncGuestCount(store, guests);
+      syncStaffCount(store);
+    }
+
+    /* 손님 수가 바뀌면 한 명씩 늘리고 줄인다 */
+    function syncGuestCount(store, target) {
+      if (!figuresEl) return;
+      var guests = actors.filter(function (a) { return a.kind === "guest"; });
+      var profile = SHOPS[store.shop] || SHOPS["편의점"];
+      if (guests.length < target) {
+        spawnGuest(profile, citizenSprite(Math.floor(Math.random() * 8)));
+      } else if (guests.length > target) {
+        fadeOutActor(guests[guests.length - 1]);
+      }
+    }
+
+    /* 알바 수가 바뀌면(다른 패널에서 배치) 인물 수를 맞춘다 */
+    function syncStaffCount(store) {
+      if (!figuresEl || mode !== "floor") return;
+      var want = Math.min(3, Math.max(0, Number(store.staffAssigned) || 0));
+      var staff = actors.filter(function (a) { return a.kind === "staff"; });
+      var profile = SHOPS[store.shop] || SHOPS["편의점"];
+      while (staff.length < want) {
+        var added = addActor("staff", profile.staff, {
+          src: citizenSprite(Math.floor(Math.random() * 8)),
+          base: 27,
+          alt: staff.length % 2 === 1,
+          lines: profile.staffLines
+        });
+        added.speed = rand(7, 9.4);
+        added.pauseRange = [900, 2400];
+        staff.push(added);
+      }
+      while (staff.length > want) {
+        var leaving = staff.pop();
+        actors = actors.filter(function (a) { return a !== leaving; });
+        if (leaving.el.parentNode) leaving.el.parentNode.removeChild(leaving.el);
+      }
+    }
+
+    /* 주기 갱신 — 무대가 뜬 뒤 1.1초마다 인기·손님 수를 다시 센다 */
+    var originalBuild = build;
+    build = function () {
+      originalBuild();
+      if (refreshTimer) window.clearInterval(refreshTimer);
+      refreshTimer = window.setInterval(refreshPopularity, 1100);
+    };
+
+    document.addEventListener("visibilitychange", function () {
+      lastTime = 0;
+    });
+
+    var api = {open: open, close: close, reopen: reopen, isOpen: function () { return dialog.open; }};
+    window.SGBInterior = api;
+    return api;
+  }
+
+  window.createInterior = createInterior;
+})();

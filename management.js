@@ -184,7 +184,7 @@ function newBusiness() {
     lastSale: 0,
     employees: [],
     staffCount: 0,
-    floors: START_FLOOR_SHOPS.map(shop => ({shop, manager: "", staffAssigned: 0})),
+    floors: START_FLOOR_SHOPS.map(shop => ({shop, manager: "", viceManager: "", staffAssigned: 0})),
     lots: [null, null],
     rivals: OTHER_RIVALS.filter((_, index) => index !== excludedRival).map(([name]) => name),
     eventActive: false,
@@ -259,6 +259,44 @@ function storeStaffOf(store) {
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
 }
 
+/* 부점장 — 예전 저장본에는 없는 칸이라 없으면 빈 문자열로 본다. */
+function viceManagerOf(store) {
+  return typeof store?.viceManager === "string" ? store.viceManager : "";
+}
+
+/* 부점장이 있으면 그 매장 매출이 15% 오른다(점장 매출 ×1.15). 인기 점수는 interior.js가 따로 더한다. */
+const VICE_SALES_BOOST = 1.15;
+function storeSalesAmount(business, store) {
+  const base = ECONOMY.revenuePerManager * (viceManagerOf(store) ? VICE_SALES_BOOST : 1);
+  return Math.round(base * influencerMultiplier(business));
+}
+
+/* 한 사람이 점장·부점장 두 자리를 겸하지 않도록 저장본을 다듬는다.
+   점장 자리를 먼저 확정하고, 남은 사람만 부점장으로 인정한다. 두 번 불러도 같다. */
+function sanitizePosts(business) {
+  if (!business || !Array.isArray(business.floors)) return business;
+  const employees = Array.isArray(business.employees) ? business.employees : [];
+  const stores = storeList(business);
+  const taken = new Set();
+  for (const store of stores) {
+    if (typeof store.manager !== "string") store.manager = "";
+    if (!store.manager) continue;
+    if (taken.has(store.manager)) store.manager = "";
+    else taken.add(store.manager);
+  }
+  for (const store of stores) {
+    if (typeof store.viceManager !== "string") store.viceManager = "";
+    const name = store.viceManager;
+    if (!name) continue;
+    if (taken.has(name) || name === store.manager || (employees.length && !employees.includes(name))) {
+      store.viceManager = "";
+      continue;
+    }
+    taken.add(name);
+  }
+  return business;
+}
+
 /* 총 보유 · 매장 배치 · 대기 — 저장본이 어긋나 배치가 총보다 많으면 대기를 0으로 막는다. */
 function staffTotals(business) {
   const total = staffTotalOf(business);
@@ -288,6 +326,7 @@ function normalizeStaffModel(business) {
     store.staffAssigned -= cut;
     assigned -= cut;
   }
+  sanitizePosts(business);
   normalizeFamousItems(business);
   return business;
 }
@@ -315,12 +354,14 @@ function staffSummary(business) {
   const staff = staffTotals(business);
   const employeeCount = managerCandidates + staff.total;
   const managerCount = storeList(business).filter(store => store && store.manager).length;
-  const waitingCount = Math.max(0, managerCandidates - managerCount);
+  const viceCount = storeList(business).filter(store => viceManagerOf(store)).length;
+  const waitingCount = Math.max(0, managerCandidates - managerCount - viceCount);
   const text = "내 직원 " + employeeCount + "명 · 점장 " + managerCount + "/" + storeCount + "곳"
-    + (managerCandidates || managerCount ? " · 점장 대기 " + waitingCount + "명" : "")
+    + (viceCount ? " · 부점장 " + viceCount + "곳" : "")
+    + (managerCandidates || managerCount ? " · 점장 대기 " + Math.max(0, waitingCount) + "명" : "")
     + (staff.total ? " · 알바 " + staff.total + "명(배치 " + staff.assigned + " · 대기 " + staff.waiting + ")" : "");
   return {
-    storeCount, employeeCount, managerCandidates, managerCount, waitingCount,
+    storeCount, employeeCount, managerCandidates, managerCount, viceCount, waitingCount,
     staffCount: staff.total, staffAssigned: staff.assigned, staffWaiting: staff.waiting,
     generalCount: staff.total, text,
   };
@@ -341,8 +382,30 @@ function updateStaffBadge(business) {
     + "명 · 알바 대기 " + summary.staffWaiting + "명");
 }
 
+/* 건물 전체 정산 — 매장마다 점장 매출(+부점장 15%)을 더한다. */
 function settlementAmount(business) {
-  return Math.round(staffedStoreCount(business) * ECONOMY.revenuePerManager * influencerMultiplier(business));
+  let total = 0;
+  for (const store of storeList(business)) {
+    if (!store.manager) continue;
+    total += storeSalesAmount(business, store);
+  }
+  return total;
+}
+
+/* 영업 정산 — 건물 전체(store 없이) 또는 한 매장만(store).
+   어느 쪽이든 business.lastSale 하나를 같이 쓰므로 15초 안에 두 번 받히지 않는다.
+   매장 내부(interior.js)의 [매출 받기]도 이 함수를 그대로 쓴다. */
+function settleSales(business, store = null) {
+  const lastSale = Number.isFinite(business.lastSale) ? business.lastSale : 0;
+  if (Date.now() - lastSale < ECONOMY.salesIntervalMs) return {ok: false, sales: 0, reason: "interval"};
+  if (store && !store.manager) return {ok: false, sales: 0, reason: "nomanager"};
+  const sales = store
+    ? storeSalesAmount(business, store)
+    : settlementAmount(business);
+  business.cash += sales;
+  business.revenue += sales;
+  business.lastSale = Date.now();
+  return {ok: true, sales};
 }
 
 function shortWon(amount) {
@@ -504,16 +567,12 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
 
   /* 정산 — 인플루언서 배율까지 포함한 금액을 한 번에 계산한다. */
   function settle(business) {
-    const lastSale = Number.isFinite(business.lastSale) ? business.lastSale : 0;
-    if (Date.now() - lastSale < ECONOMY.salesIntervalMs) {
+    const result = settleSales(business);
+    if (!result.ok) {
       update("직전 정산 후 15초가 지나면 다시 받을 수 있어요.");
       return;
     }
-    const sales = settlementAmount(business);
-    business.cash += sales;
-    business.revenue += sales;
-    business.lastSale = Date.now();
-    update(formatWon(sales) + " 정산 완료");
+    update(formatWon(result.sales) + " 정산 완료");
   }
 
   function salesNote(business) {
@@ -641,7 +700,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     ];
 
     body.append(node("h3", "점장 관리", "panel-section-title"));
-    body.append(node("p", "매장마다 점장 한 명을 배치하고, 그 아래에 알바를 숫자로 붙입니다. 한 점장이 두 곳을 맡을 수는 없고, 지금 붙일 수 있는 대기 알바 "
+    body.append(node("p", "매장마다 점장과 부점장을 한 명씩 배치하고, 그 아래에 알바를 숫자로 붙입니다. 한 사람이 점장·부점장 두 자리를 겸하거나 두 매장을 맡을 수는 없고, 부점장을 두면 인기와 매출이 오릅니다. 지금 붙일 수 있는 대기 알바 "
       + staffTotals(business).waiting + "명.", "panel-section-note"));
     for (const {store, label} of stores) body.append(storeStaffRow(store, label, business, stores));
     if (vacantFloors.length) {
@@ -654,7 +713,10 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
       body.append(node("p", "점장으로 배치할 수 있는 장수입니다. 누르면 프로필과 능력치를 볼 수 있습니다.", "panel-section-note"));
       const statusOf = name => {
         const post = stores.find(({store}) => store.manager === name);
-        return post ? post.label + " 점장" : "대기 중";
+        if (post) return post.label + " 점장";
+        const vice = stores.find(({store}) => viceManagerOf(store) === name);
+        if (vice) return vice.label + " 부점장";
+        return "대기 중";
       };
       for (const name of business.employees) {
         const person = personOf(name);
@@ -672,22 +734,48 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     body.append(button("직원 채용 열기", () => open("staffHire")));
   }
 
-  /* 한 매장 줄 — 윗줄은 매장 이름과 점장 드롭다운, 아랫줄은 배치 알바 수와 − / + 버튼. */
+  /* 한 매장 줄 — 윗줄은 매장 이름과 점장·부점장 드롭다운, 아랫줄은 배치 알바 수와 − / + 버튼.
+     한 사람이 다른 매장의 점장·부점장을 겸하면 그 자리를 먼저 비운 뒤 이 자리에 앉힌다. */
   function storeStaffRow(store, label, business, stores) {
     const item = node("div", "", "panel-row store-row");
     const head = node("div", "", "store-head");
     const text = node("div", "", "store-title");
     text.append(node("strong", label));
-    text.append(node("small", store.manager ? "점장 " + store.manager : "점장 미배치"));
+    text.append(node("small", [store.manager ? "점장 " + store.manager : "점장 미배치",
+      viceManagerOf(store) ? "부점장 " + viceManagerOf(store) : "부점장 미배치"].join(" · ")));
     head.append(text);
     const options = [["", "미배치"], ...business.employees.map(name => [name, name])];
-    head.append(dropdown(label + " 점장", options, store.manager || "", name => {
+
+    const clearOtherPost = (name, keep) => {
+      if (!name) return;
       for (const other of stores) {
-        if (name && other.store.manager === name) other.store.manager = "";
+        if (other.store === keep) continue;
+        if (other.store.manager === name) other.store.manager = "";
+        if (viceManagerOf(other.store) === name) other.store.viceManager = "";
+      }
+    };
+
+    const managerSelect = dropdown(label + " 점장", options, store.manager || "", name => {
+      if (name) {
+        clearOtherPost(name, store);
+        if (name === viceManagerOf(store)) store.viceManager = "";
       }
       store.manager = name;
-      update(name ? name + " 배치 완료" : "배치를 해제했습니다.");
-    }));
+      update(name ? name + " 점장 배치 완료" : "점장 배치를 해제했습니다.");
+    });
+    managerSelect.classList.add("post-select");
+    head.append(managerSelect);
+
+    const viceSelect = dropdown(label + " 부점장", options, viceManagerOf(store) || "", name => {
+      if (name) {
+        clearOtherPost(name, store);
+        if (name === store.manager) store.manager = "";
+      }
+      store.viceManager = name;
+      update(name ? name + " 부점장 배치 완료 · 이 층 인기와 매출이 올랐습니다" : "부점장 배치를 해제했습니다.");
+    });
+    viceSelect.classList.add("post-select", "vice-select");
+    head.append(viceSelect);
     item.append(head);
 
     const assigned = storeStaffOf(store);
@@ -807,7 +895,8 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     for (const [index, floor] of business.floors.entries()) {
       const level = index + 1;
       if (storeIsOpen(floor)) {
-        row(level + "층 · " + floor.shop, floor.manager ? "점장 " + floor.manager : "점장 미배치");
+        row(level + "층 · " + floor.shop, floor.manager ? "점장 " + floor.manager : "점장 미배치",
+          window.SGBInterior ? button("매장 보기", () => { dialog.close(); window.SGBInterior.open(level); }) : null);
       } else {
         row(level + "층 · 미분양", "상점에서 업종을 골라 개업하면 매출이 잡힙니다.",
           button("상점에서 개업", () => open("shop", {floor: level})));
@@ -815,7 +904,12 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     }
     row("영업 정산", "점장 배치 매장당 " + formatWon(ECONOMY.revenuePerManager) + " · 15초 간격" + salesNote(business),
       button("매출 받기", () => settle(business), sales === 0));
-    body.append(button("점장 배치", () => open("staff")));
+    const actions = node("div", "", "actions");
+    actions.append(button("점장 배치", () => open("staff")));
+    if (window.SGBInterior) {
+      actions.append(button("건물주 사무실", () => { dialog.close(); window.SGBInterior.open("office"); }));
+    }
+    body.append(actions);
   }
 
   function renderRevenue(business) {

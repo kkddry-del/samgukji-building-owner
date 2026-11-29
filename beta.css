@@ -338,15 +338,18 @@
   flex: 1 1 130px; min-height: 46px; font-size: 15px; font-weight: 800;
   background: linear-gradient(#f7ecd4, #ecdcb8);
 }
-/* 매장 한 줄: 윗줄 = 매장명·점장 드롭다운, 아랫줄 = 배치 알바 수와 − / + */
+/* 매장 한 줄: 윗줄 = 매장명(+점장·부점장 상태), 아랫줄 = 점장·부점장 드롭다운 / 알바 수와 − / + */
 .panel-row.store-row {
   display: block; padding: 9px 0;
 }
 .store-head {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  align-items: center; gap: 6px 8px;
 }
-.store-head > :first-child { min-width: 0; }
-.store-head select { max-width: 46%; flex: none; }
+.store-head > :first-child { min-width: 0; grid-column: 1 / -1; }
+.store-head select { max-width: none; width: 100%; flex: none; }
+.store-head .post-select { font-weight: 700; }
+.store-head .vice-select { background: #fff3d6; }
 .store-title strong { display: block; font-size: 13px; line-height: 1.3; }
 .store-title small { display: block; color: var(--ink-soft); font-size: 11px; margin-top: 2px; }
 .staff-assign {

@@ -1,0 +1,59 @@
+/* =========================================================================
+   메인 상단 보유 현금 HUD + 정산 수익 팝업
+   -------------------------------------------------------------------------
+   메인 배경 그림(main-design-clean.webp)의 금화 바에는 3,420,000,000 이
+   그림으로 박혀 있다. 그 숫자 자리만 같은 그림에서 뽑아 만든 판
+   (assets/hud-cash-plate.png)으로 덮고, 그 위에 실제 보유 현금을 그린다.
+   매출이 들어오면 금액이 카운트업되고, 바 위로 +750,000 이 떠올랐다 사라진다.
+   ========================================================================= */
+.hud-cash{
+  position:absolute; left:38.92%; top:2.55%; width:13.65%; height:4.57%;
+  display:flex; align-items:center; justify-content:flex-end;
+  padding-right:1.6%;
+  background:url("assets/hud-cash-plate.png") center / 100% 100% no-repeat;
+  pointer-events:none;
+  z-index:1;
+  overflow:visible;
+}
+.hud-cash-num{
+  display:block;
+  color:#fff; font-weight:900; white-space:nowrap;
+  font-size:3.4cqh; line-height:1; letter-spacing:-.012em;
+  font-family:var(--font-sans);
+  text-shadow:
+    0 .14cqh .28cqh rgba(0,8,36,.65),
+    0 0 .7cqh rgba(150,205,255,.35);
+  transform:translateY(-1.5%);
+}
+.hud-cash-num.bump{ animation:hud-bump .62s ease-out; }
+@keyframes hud-bump{
+  0%{ transform:translateY(-1.5%) scale(1); color:#fff; }
+  32%{ transform:translateY(-1.5%) scale(1.14); color:#ffe066; }
+  100%{ transform:translateY(-1.5%) scale(1); color:#fff; }
+}
+
+/* 바 위로 떠오르는 +금액 */
+.hud-cash-gain{
+  position:absolute; right:2%; bottom:112%;
+  transform:translateY(0) scale(.8);
+  font-size:5.4cqh; font-weight:900; line-height:1.1; white-space:nowrap;
+  color:#ffe066;
+  text-shadow:
+    0 .12cqh 0 #7a3c00,
+    0 0 .45cqh #8a3c00,
+    0 0 1.4cqh rgba(255,214,80,.95);
+  opacity:0; pointer-events:none;
+}
+.hud-cash-gain.show{ animation:hud-gain 1.9s cubic-bezier(.22,.7,.3,1) forwards; }
+@keyframes hud-gain{
+  0%{ opacity:0; transform:translateY(18%) scale(.7); }
+  14%{ opacity:1; transform:translateY(-14%) scale(1.16); }
+  30%{ transform:translateY(-26%) scale(1); }
+  70%{ opacity:1; }
+  100%{ opacity:0; transform:translateY(-115%) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce){
+  .hud-cash-num.bump{ animation:none; }
+  .hud-cash-gain.show{ animation-duration:.01s; }
+}

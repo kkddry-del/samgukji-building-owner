@@ -382,6 +382,8 @@ img,svg{display:block;}
 </style>
 <link rel="stylesheet" href="beta.css">
 <link rel="stylesheet" href="profile-plus.css">
+<link rel="stylesheet" href="interior.css">
+<link rel="stylesheet" href="hud.css">
 </head>
 <body>
 <!-- 세력 엠블럼 그라데이션 — 점장 채용 카드의 작은 세력 마크가 참조한다.
@@ -550,18 +552,20 @@ img,svg{display:block;}
         </button>
 
         <!-- 중앙: 옥상 간판 · 층 표시 · 부지 표지판 · 행사 버튼 -->
-        <button class="hs roof press" data-nav="bld" aria-label="내 건물 · 건물 관리 열기"></button>
+        <button class="hs roof press" data-interior="office" aria-label="내 건물 · 건물주 사무실 열기"></button>
 
         <!-- 2·3층 간판 — 배경 그림에 그려진 '3F 사무실'·'2F 카페' 판을 그대로 덮는
              살아 있는 간판. 미분양이면 '3F 미분양'이 되고, 상점에서 개업하면
              그 층 업종 이름이 걸린다. (renderFloorBoard가 상태에 맞춰 바꾼다) -->
-        <button class="hs floor3 press" data-nav="bld" aria-label="3층 미분양 · 상점에서 개업">
+        <!-- 2·3층 간판 — 누르면 그 층 매장 내부만 따로 연다.
+             1층 간판도 같은 식으로 1층 매장 내부를 연다. -->
+        <button class="hs floor3 press" data-interior="3" aria-label="3층 미분양 · 매장 내부 열기">
           <b class="fp-lv">3F</b><span class="fp-name">미분양</span>
         </button>
-        <button class="hs floor2 press" data-nav="bld" aria-label="2층 미분양 · 상점에서 개업">
+        <button class="hs floor2 press" data-interior="2" aria-label="2층 미분양 · 매장 내부 열기">
           <b class="fp-lv">2F</b><span class="fp-name">미분양</span>
         </button>
-        <button class="hs floor1 press" data-nav="bld" aria-label="1층 건물 관리 열기"></button>
+        <button class="hs floor1 press" data-interior="1" aria-label="1층 매장 내부 열기"></button>
 
         <!-- 미분양 층 유리창에 붙는 상가 분양 현수막 — 실제 상가 현수막처럼 노랑 바탕에
              붉은 글씨. 누르면 상점(개업) 패널이 그 층으로 열리고, 그 층을 개업하면
@@ -659,6 +663,8 @@ img,svg{display:block;}
 <script src="items.js"></script>
 <script src="myeongmul.js"></script>
 <script src="management.js"></script>
+<script src="interior.js"></script>
+<script src="hud.js"></script>
 <script src="ambient.js"></script>
 <script>
 (function(){
@@ -1075,6 +1081,17 @@ img,svg{display:block;}
     onChange: () => { saveProfile(); renderMain(); },
   });
 
+  /* 층별 매장 내부·건물주 사무실 — 메인의 층 간판·옥상 간판이 연다.
+     배경·점장·직원·손님·인기 지수는 interior.js가 그린다. */
+  const interior = createInterior({
+    getBusiness: () => state.business,
+    getBuildingName: () => state.buildingName.trim() || "내 건물",
+    getPlayer: () => ({char: state.char, charName: state.charName.trim(), buildingName: state.buildingName.trim()}),
+    charSVG: charSVG,
+    openPanel: (key) => management.open(key),
+    onChange: () => { saveProfile(); renderMain(); },
+  });
+
   /* 메인 화면은 현민 님 시안 그림 한 장이다. 그림 속 글자는 손대지 않고,
      그림이 말하는 상태(부지·행사)만 스크린리더용 이름으로 바꿔 준다. */
   function renderMain(){
@@ -1082,7 +1099,7 @@ img,svg{display:block;}
     const business = state.business;
     const buildingName = state.buildingName.trim() || "내 건물";
     const roof = document.querySelector("#s-main .roof");
-    if (roof) roof.setAttribute("aria-label", buildingName + " · 건물 관리 열기");
+    if (roof) roof.setAttribute("aria-label", buildingName + " · 건물주 사무실 열기");
 
     [["leftLot", 0], ["rightLot", 1]].forEach(([id, index]) => {
       const lot = business.lots[index];
@@ -1101,6 +1118,8 @@ img,svg{display:block;}
 
     // 상단 HUD 배지 — 직원·점장 수는 상태가 바뀔 때마다 renderMain에서 다시 센다.
     updateStaffBadge(business);
+    // 상단 보유 현금 — 금액이 바뀌면 카운트업하고, 늘었을 때는 +수익이 떠오른다.
+    if (window.SGBHud) window.SGBHud.render(business);
     renderFloorBoard(business);
   }
 
@@ -1121,8 +1140,7 @@ img,svg{display:block;}
         plate.classList.toggle("is-vacant", !shop);
         const name = plate.querySelector(".fp-name");
         if(name) name.textContent = shop || "미분양";
-        plate.setAttribute("aria-label", level + "층 " + (shop || "미분양")
-          + (shop ? " · 건물 관리 열기" : " · 상점에서 개업"));
+        plate.setAttribute("aria-label", level + "층 " + (shop || "미분양") + " · 매장 내부 열기");
       }
       const banner = frame.querySelector(".hs.floor" + level + "-banner");
       if(!banner) continue;
@@ -1145,8 +1163,13 @@ img,svg{display:block;}
       toast(soon.getAttribute("data-soon") + " — 다음 단계에서 구현합니다");
       return;
     }
-    const trigger = e.target.closest("[data-panel], [data-nav]");
+    const trigger = e.target.closest("[data-panel], [data-nav], [data-interior]");
     if (trigger) {
+      const layer = trigger.getAttribute("data-interior");
+      if (layer) {
+        interior.open(layer === "office" ? "office" : Number(layer));
+        return;
+      }
       management.open(trigger.dataset.panel || trigger.dataset.nav,
         {floor: Number(trigger.dataset.shopFloor) || 0});
     }
