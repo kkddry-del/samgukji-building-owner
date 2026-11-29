@@ -1,0 +1,496 @@
+/* =========================================================================
+   《삼국지 건물주》 소리 — 배경음악 · 환경음 · 효과음 (audio.js)
+   -------------------------------------------------------------------------
+   · 화면(로그인·계약서·메인)과 매장 내부·이벤트 패널을 0.4초마다 살펴
+     지금 장면에 맞는 소리를 고른다. 장면이 바뀌면 2초 크로스페이드.
+   · 브라우저 정책 때문에 소리는 첫 탭(포인터·키보드)에서 열린다.
+   · 볼륨: 배경음악 -18dB · 환경음 -24dB · 효과음 -12dB (마스터에서 한 번 더 증폭)
+   · 음소거 버튼과 볼륨은 오른쪽 아래 구석(메인에서는 오른쪽 세로 메뉴 아래)에 있고,
+     설정(톱니) 메뉴 안에도 같은 조절기가 있다. 설정은 localStorage에 남는다.
+
+   파일은 assets/audio/ 아래에 있고, 브라우저가 ogg를 못 읽으면 mp3로 받는다.
+   ========================================================================= */
+(function () {
+  "use strict";
+
+  var BASE = "assets/audio/";
+  var PREF_KEY = "sgb_audio_v1";
+  var CAT = { bgm: 0.126, amb: 0.063, sfx: 0.251 };   /* -18dB · -24dB · -12dB */
+  var MASTER_MAX = 2.0;
+  var FADE = 2.0;
+
+  /* ---------- 장면별 소리 목록 ----------
+     bgm: 배경음악 파일 하나
+     amb: [파일, 이 장면에서의 상대 크기] 여러 겹
+     sfx: 가끔씩 터뜨릴 효과음, gap: [최소초, 최대초] 간격 */
+  var SCENES = {
+    title: {                                   /* 로그인 · 사장 생성 · 계약서 */
+      bgm: "bgm-title"
+    },
+    main: {                                    /* 도심 거리 */
+      bgm: "bgm-main",
+      amb: [["amb-crowd", 0.55], ["amb-birds", 0.40], ["amb-traffic", 0.80]],
+      sfx: ["sfx-horn"], gap: [16, 38]
+    },
+    store: {                                   /* 1층 편의점 */
+      bgm: "bgm-store",
+      amb: [["amb-store", 0.80], ["amb-fridge", 0.55]],
+      sfx: ["sfx-beep", "sfx-bag", "sfx-door", "sfx-beep", "sfx-kettle"], gap: [6, 13]
+    },
+    cafe: {                                    /* 2층 카페 */
+      bgm: "bgm-cafe",
+      amb: [["amb-cafe", 0.90]],
+      sfx: ["sfx-espresso", "sfx-cup", "sfx-frother"], gap: [7, 15]
+    },
+    office: {                                  /* 3층 사무실 · 건물주실 */
+      bgm: "bgm-office",
+      amb: [["amb-office", 0.80]],
+      sfx: ["sfx-keyboard", "sfx-paper"], gap: [8, 17]
+    },
+    restaurant: {                              /* 배달 전문점(식당) — 주방 */
+      bgm: "bgm-restaurant",
+      amb: [["amb-kitchen", 0.85], ["amb-crowd", 0.35]],
+      sfx: ["sfx-fry", "sfx-water", "sfx-dishes", "sfx-knife", "sfx-ding"], gap: [5, 11]
+    },
+    event: {                                   /* 삼국 페스티벌 · 인터뷰 */
+      bgm: "bgm-event",
+      amb: [["amb-cheer", 0.90]],
+      sfx: [], gap: [10, 20]
+    }
+  };
+
+  /* ---------- 설정 ---------- */
+  var prefs = readPrefs();
+
+  function readPrefs() {
+    var p = {};
+    try { p = JSON.parse(localStorage.getItem(PREF_KEY) || "{}") || {}; } catch (e) { p = {}; }
+    return {
+      muted: !!p.muted,
+      vol: (typeof p.vol === "number" && isFinite(p.vol)) ? Math.max(0, Math.min(100, Math.round(p.vol))) : 80
+    };
+  }
+  function savePrefs() {
+    try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {}
+  }
+
+  /* ---------- 오디오 그래프 ---------- */
+  var ctx = null, master = null, unlocked = false;
+  var buffers = {}, pending = {};
+  var layers = [];
+  var sceneName = null;
+  var sfxTimer = 0, busTimer = 0, busState = "", busAt = 0;
+
+  var oggOk = (function () {
+    try {
+      var a = document.createElement("audio");
+      return !!(a.canPlayType && a.canPlayType('audio/ogg; codecs="vorbis"'));
+    } catch (e) { return false; }
+  })();
+
+  function masterLevel() {
+    return prefs.muted ? 0 : (prefs.vol / 100) * MASTER_MAX;
+  }
+
+  function loadBuffer(name) {
+    if (buffers[name]) return Promise.resolve(buffers[name]);
+    if (pending[name]) return pending[name];
+    if (!ctx) return Promise.resolve(null);
+    var url = BASE + name + (oggOk ? ".ogg" : ".mp3");
+    pending[name] = fetch(url, { cache: "force-cache" })
+      .then(function (r) {
+        if (!r.ok) throw new Error(url + " " + r.status);
+        return r.arrayBuffer();
+      })
+      .then(function (ab) {
+        return new Promise(function (res, rej) { ctx.decodeAudioData(ab, res, rej); });
+      })
+      .then(function (buf) {
+        buffers[name] = buf;
+        delete pending[name];
+        return buf;
+      })
+      .catch(function (err) {
+        delete pending[name];
+        if (window.console) console.warn("[audio] " + name + " 불러오기 실패:", err && err.message);
+        return null;
+      });
+    return pending[name];
+  }
+
+  /* 겹 하나(배경음악 또는 환경음)를 띄운다 */
+  function startLayer(name, cat, level, fade) {
+    var layer = { name: name, gain: ctx.createGain(), src: null, dead: false };
+    layer.gain.gain.value = 0;
+    layer.gain.connect(master);
+    var target = CAT[cat] * level;
+    loadBuffer(name).then(function (buf) {
+      if (!buf || layer.dead || !ctx) return;
+      var s = ctx.createBufferSource();
+      s.buffer = buf;
+      s.loop = true;
+      s.connect(layer.gain);
+      s.start();
+      layer.src = s;
+      var now = ctx.currentTime;
+      layer.gain.gain.cancelScheduledValues(now);
+      layer.gain.gain.setValueAtTime(layer.gain.gain.value, now);
+      layer.gain.gain.linearRampToValueAtTime(target, now + fade);
+    });
+    return layer;
+  }
+
+  function fadeOutLayer(layer) {
+    if (!layer || layer.dead) return;
+    layer.dead = true;
+    if (!ctx) return;
+    var now = ctx.currentTime;
+    var g = layer.gain.gain;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.value, now);
+    g.linearRampToValueAtTime(0, now + FADE);
+    var src = layer.src;
+    window.setTimeout(function () {
+      try { if (src) src.stop(); } catch (e) {}
+      try { layer.gain.disconnect(); } catch (e) {}
+    }, (FADE + 0.2) * 1000);
+  }
+
+  /* 효과음 한 번 */
+  function playSfx(name, opts) {
+    if (!ctx || prefs.muted || document.hidden) return;
+    var extra = (opts && opts.gain) || 1;
+    loadBuffer(name).then(function (buf) {
+      if (!buf || !ctx) return;
+      var s = ctx.createBufferSource();
+      s.buffer = buf;
+      var g = ctx.createGain();
+      g.gain.value = CAT.sfx * extra * (0.85 + Math.random() * 0.3);
+      s.connect(g);
+      g.connect(master);
+      s.start();
+      s.onended = function () { try { g.disconnect(); } catch (e) {} };
+    });
+  }
+
+  /* ---------- 장면 ---------- */
+  function applyScene(name) {
+    var def = SCENES[name] || SCENES.title;
+    window.clearTimeout(sfxTimer);
+    layers.forEach(fadeOutLayer);
+    layers = [];
+    if (def.bgm) layers.push(startLayer(def.bgm, "bgm", 1, FADE));
+    (def.amb || []).forEach(function (p) { layers.push(startLayer(p[0], "amb", p[1], FADE)); });
+    if (def.sfx && def.sfx.length) scheduleSfx(def.sfx, def.gap || [8, 16]);
+    if (name === "main") startBusWatch(); else stopBusWatch();
+  }
+
+  function scheduleSfx(list, gap) {
+    var lo = Math.max(2, gap[0]), hi = Math.max(lo + 1, gap[1]);
+    sfxTimer = window.setTimeout(function () {
+      if (!sceneName || document.hidden) { scheduleSfx(list, gap); return; }
+      playSfx(list[Math.floor(Math.random() * list.length)]);
+      scheduleSfx(list, gap);
+    }, (lo + Math.random() * (hi - lo)) * 1000);
+  }
+
+  function setScene(name) {
+    name = name || "title";
+    if (name === sceneName) return;
+    sceneName = name;
+    if (!ctx) return;                 /* 첫 탭에서 unlocked 뒤 applyScene이 돈다 */
+    applyScene(name);
+  }
+
+  /* 버스가 정류장에 들어올 때 지나가는 소리 — ambient.js의 버스 상태를 본다 */
+  function startBusWatch() {
+    if (busTimer) return;
+    busTimer = window.setInterval(function () {
+      var s = null;
+      try { s = window.SGBAmbient && window.SGBAmbient.snapshot && window.SGBAmbient.snapshot(); } catch (e) {}
+      if (!s || !s.bus) return;
+      var st = s.bus.state;
+      if (st === busState) return;
+      busState = st;
+      if ((st === "brake" || st === "run") && s.bus.x > 85 && Date.now() - busAt > 20000) {
+        busAt = Date.now();
+        playSfx("sfx-bus", { gain: 0.9 });
+      }
+    }, 500);
+  }
+  function stopBusWatch() {
+    if (busTimer) { window.clearInterval(busTimer); busTimer = 0; }
+    busState = "";
+  }
+
+  /* ---------- 지금 장면 판별 ---------- */
+  function activeScreen() {
+    var ids = ["s-login", "s-create", "s-contract", "s-main"];
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (el && el.classList.contains("is-active")) return ids[i].slice(2);
+    }
+    return "login";
+  }
+
+  function interiorScene() {
+    var d = document.querySelector("dialog.int-dialog") || document.getElementById("int-dialog");
+    if (!d || !d.open) return null;
+    var h = d.querySelector(".int-head h2");
+    var txt = h ? h.textContent : "";
+    if (/사무실/.test(txt)) return "office";
+    if (/카페/.test(txt)) return "cafe";
+    if (/편의점/.test(txt)) return "store";
+    if (/배달|식당/.test(txt)) return "restaurant";
+    if (/미분양|비어/.test(txt)) return null;   /* 아직 개업하지 않은 층 — 거리 소리를 그대로 둔다 */
+    if (/약국/.test(txt)) return "store";
+    if (/뷰티/.test(txt)) return "store";
+    return "store";
+  }
+
+  function panelScene() {
+    var p = document.getElementById("betaPanel");
+    if (!p || !p.open) return null;
+    var t = document.getElementById("panelTitle");
+    var txt = t ? t.textContent : "";
+    if (txt.indexOf("행사") >= 0 || txt.indexOf("인플루언서") >= 0) return "event";
+    return null;
+  }
+
+  function currentScene() {
+    var i = interiorScene();
+    if (i) return i;
+    var p = panelScene();
+    if (p) return p;
+    return activeScreen() === "main" ? "main" : "title";
+  }
+
+  /* ---------- 첫 탭에서 소리 열기 ---------- */
+  function unlock() {
+    if (ctx) {
+      if (ctx.state === "suspended") { try { ctx.resume(); } catch (e) {} }
+      return;
+    }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { ctx = new AC(); } catch (e) { return; }
+    master = ctx.createGain();
+    master.gain.value = masterLevel();
+    master.connect(ctx.destination);
+    unlocked = true;
+    applyScene(sceneName || currentScene());
+    /* 열리자마자 계약서 화면이면 종이 넘기는 소리 */
+    if (activeScreen() === "contract") playSfx("sfx-paper");
+  }
+
+  ["pointerdown", "touchstart", "keydown"].forEach(function (ev) {
+    document.addEventListener(ev, function once(e) {
+      if (unlocked) return;
+      /* 로그인 버튼처럼 앱이 직접 누르는 곳에서도 열리도록 캡처 단계에서 받는다 */
+      if (e && e.type === "keydown" && (e.key === "Tab" || e.key === "Shift")) return;
+      unlock();
+    }, { capture: true, passive: true });
+  });
+
+  document.addEventListener("visibilitychange", function () {
+    if (!ctx) return;
+    if (document.hidden) { try { ctx.suspend(); } catch (e) {} }
+    else { try { ctx.resume(); } catch (e) {} }
+  });
+
+  /* ---------- 음소거 버튼 ---------- */
+  var btn = null;
+
+  function iconSVG(muted) {
+    if (muted) {
+      return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.4h3.4L12 5.4v13.2L7.4 14.6H4z"/><path d="M16 9.6l4.6 4.8M20.6 9.6L16 14.4"/></svg>';
+    }
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.4h3.4L12 5.4v13.2L7.4 14.6H4z"/><path d="M15.2 9.1a4 4 0 0 1 0 5.8"/><path d="M17.8 6.6a7.4 7.4 0 0 1 0 10.8"/></svg>';
+  }
+
+  function syncButton() {
+    if (!btn) return;
+    btn.innerHTML = iconSVG(prefs.muted);
+    btn.setAttribute("aria-pressed", prefs.muted ? "true" : "false");
+    btn.setAttribute("aria-label", prefs.muted ? "소리 켜기" : "소리 끄기");
+    btn.setAttribute("title", prefs.muted ? "소리 켜기" : "소리 끄기");
+    btn.classList.toggle("is-muted", prefs.muted);
+    var t = document.getElementById("sgbSoundToggle");
+    if (t) {
+      t.textContent = prefs.muted ? "소리 꺼짐" : "소리 켜짐";
+      t.setAttribute("aria-pressed", prefs.muted ? "true" : "false");
+      t.classList.toggle("is-muted", prefs.muted);
+    }
+  }
+
+  function toggleMute() {
+    prefs.muted = !prefs.muted;
+    savePrefs();
+    if (!unlocked) unlock();
+    applyMaster();
+    syncButton();
+  }
+
+  function applyMaster() {
+    if (!ctx || !master) return;
+    var now = ctx.currentTime;
+    var g = master.gain;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.value, now);
+    g.linearRampToValueAtTime(masterLevel(), now + 0.25);
+  }
+
+  function setVolume(v) {
+    prefs.vol = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+    savePrefs();
+    if (prefs.muted && prefs.vol > 0) prefs.muted = false;
+    applyMaster();
+    syncButton();
+    var r = document.getElementById("sgbVolume");
+    if (r && Number(r.value) !== prefs.vol) r.value = String(prefs.vol);
+  }
+
+  function makeButton() {
+    if (btn) return;
+    btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "sgbMute";
+    btn.className = "sgb-mute";
+    btn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleMute();
+    });
+    document.body.appendChild(btn);
+    syncButton();
+  }
+
+  /* 팝업(매장 내부·관리 패널)이 열려 있으면 그 대화상자 안으로 옮겨 맨 위 층에 둔다 */
+  function hostDialog() {
+    var d = document.querySelector("dialog.int-dialog");
+    if (d && d.open) return d;
+    var p = document.getElementById("betaPanel");
+    if (p && p.open) return p;
+    return null;
+  }
+
+  /* 메인 화면에서는 오른쪽 세로 메뉴 아래 빈 자리, 다른 화면에서는 오른쪽 위 구석 */
+  function placeButton() {
+    if (!btn) return;
+    var host = hostDialog();
+    var parent = host || document.body;
+    if (btn.parentNode !== parent) parent.appendChild(btn);
+    if (host) {
+      var vw0 = window.innerWidth || 360, vh0 = window.innerHeight || 640;
+      var s0 = Math.max(32, Math.min(52, Math.round(vw0 * 0.045)));
+      btn.style.left = "auto";
+      btn.style.right = Math.round(Math.max(10, vw0 * 0.02)) + "px";
+      btn.style.top = Math.round(Math.max(10, vh0 * 0.02)) + "px";
+      btn.style.width = s0 + "px";
+      btn.style.height = s0 + "px";
+      return;
+    }
+    var vw = window.innerWidth || 360, vh = window.innerHeight || 640;
+    var size = Math.max(34, Math.min(52, Math.round(vw * 0.045)));
+    var frame = document.querySelector("#s-main .frame");
+    var onMain = frame && document.getElementById("s-main") &&
+      document.getElementById("s-main").classList.contains("is-active");
+    if (onMain && frame) {
+      var r = frame.getBoundingClientRect();
+      /* 세로처럼 그림이 작게 들어가는 화면에서는 게임 화면 밖(위 구석)에 둔다 */
+      if (r.width > 200 && r.height >= 320) {
+        size = Math.max(32, Math.min(56, Math.round(r.width * 0.05)));
+        btn.style.left = Math.round(r.right - size - r.width * 0.018) + "px";
+        btn.style.top = Math.round(r.bottom - r.height * 0.13 - size) + "px";
+        btn.style.width = size + "px";
+        btn.style.height = size + "px";
+        return;
+      }
+    }
+    btn.style.left = "auto";
+    btn.style.right = Math.round(Math.max(10, vw * 0.02)) + "px";
+    btn.style.top = Math.round(Math.max(10, vh * 0.02)) + "px";
+    btn.style.width = size + "px";
+    btn.style.height = size + "px";
+  }
+
+  /* ---------- 설정(톱니) 메뉴 안의 소리 조절기 ---------- */
+  function makeSheetRow() {
+    var sheet = document.querySelector("#sheetWrap .sheet");
+    if (!sheet || sheet.querySelector(".sgb-sound")) return;
+    var box = document.createElement("div");
+    box.className = "sgb-sound";
+    box.innerHTML =
+      '<h5>소리</h5>' +
+      '<div class="sgb-sound-row">' +
+        '<button type="button" id="sgbSoundToggle" class="sgb-sound-toggle" aria-pressed="false">소리 켜짐</button>' +
+        '<input id="sgbVolume" class="sgb-sound-range" type="range" min="0" max="100" step="1" aria-label="소리 크기">' +
+        '<span class="sgb-sound-val" id="sgbVolumeVal">80</span>' +
+      '</div>' +
+      '<p class="sgb-sound-note">배경음악 · 환경음 · 효과음이 함께 조절됩니다. 설정은 이 기기에 저장됩니다.</p>';
+    var note = sheet.querySelector(".note");
+    if (note && note.parentNode === sheet) sheet.insertBefore(box, note);
+    else sheet.appendChild(box);
+
+    var t = box.querySelector("#sgbSoundToggle");
+    var r = box.querySelector("#sgbVolume");
+    var v = box.querySelector("#sgbVolumeVal");
+    r.value = String(prefs.vol);
+    v.textContent = String(prefs.vol);
+    t.addEventListener("click", function () { if (!unlocked) unlock(); toggleMute(); });
+    r.addEventListener("input", function () {
+      setVolume(r.value);
+      v.textContent = String(prefs.vol);
+    });
+    r.addEventListener("change", function () { v.textContent = String(prefs.vol); });
+    syncButton();
+  }
+
+  /* ---------- 화면을 따라가며 장면 맞추기 ---------- */
+  var lastScreen = null;
+
+  function refresh() {
+    makeButton();
+    makeSheetRow();
+    var scr = activeScreen();
+    if (scr !== lastScreen) {
+      /* 계약서 화면에 들어오면 종이 넘기는 소리 */
+      if (scr === "contract" && lastScreen !== null) playSfx("sfx-paper");
+      lastScreen = scr;
+    }
+    var name = currentScene();
+    setScene(name);
+    placeButton();   /* 손님 유무·악수 연출로 그림 크기가 바뀌어도 따라간다 */
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t && t.closest && t.closest("#startBtn")) {
+      playSfx("sfx-pen");
+    }
+  }, true);
+
+  window.addEventListener("resize", placeButton);
+  window.addEventListener("orientationchange", function () { window.setTimeout(placeButton, 250); });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      refresh();
+      window.setInterval(refresh, 400);
+    });
+  } else {
+    refresh();
+    window.setInterval(refresh, 400);
+  }
+
+  /* ---------- 바깥에서 쓸 수 있게 ---------- */
+  window.SGBAudio = {
+    scene: function () { return sceneName; },
+    setScene: setScene,
+    sfx: playSfx,
+    toggleMute: toggleMute,
+    setVolume: setVolume,
+    prefs: function () { return { muted: prefs.muted, vol: prefs.vol, unlocked: unlocked, context: ctx ? ctx.state : "none" }; },
+    ogg: oggOk
+  };
+})();

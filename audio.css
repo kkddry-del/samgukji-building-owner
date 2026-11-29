@@ -1,0 +1,96 @@
+/* =========================================================================
+   소리 UI — 음소거 버튼(모든 화면) 과 설정 메뉴 안의 소리 조절기
+   ========================================================================= */
+
+.sgb-mute {
+  position: fixed;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .45);
+  background: radial-gradient(120% 120% at 30% 20%, rgba(96, 62, 160, .92), rgba(28, 20, 48, .92));
+  color: #f4ecff;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .35);
+  transition: transform .16s ease, opacity .2s ease, background .2s ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.sgb-mute svg {
+  width: 62%;
+  height: 62%;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+.sgb-mute svg path:first-child { stroke: none; }
+.sgb-mute:hover { transform: scale(1.06); }
+.sgb-mute:active { transform: scale(.94); }
+.sgb-mute:focus-visible { outline: 3px solid #ffe066; outline-offset: 2px; }
+.sgb-mute.is-muted {
+  color: #ffb4c4;
+  background: radial-gradient(120% 120% at 30% 20%, rgba(70, 30, 46, .92), rgba(24, 14, 22, .92));
+}
+@media (max-width: 760px) {
+  .sgb-mute { box-shadow: 0 3px 10px rgba(0, 0, 0, .5); }
+}
+
+/* ---------- 설정(톱니) 메뉴 안의 소리 칸 ---------- */
+.sgb-sound {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, .16);
+}
+.sgb-sound h5 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: #f1e9ff;
+}
+.sgb-sound-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sgb-sound-toggle {
+  flex: none;
+  min-width: 84px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .35);
+  background: linear-gradient(180deg, #8a5cf0, #5c2bb8);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.sgb-sound-toggle.is-muted {
+  background: linear-gradient(180deg, #5a4450, #33222c);
+  color: #ffc9d5;
+}
+.sgb-sound-range {
+  flex: 1 1 auto;
+  min-width: 90px;
+  accent-color: #b98cff;
+}
+.sgb-sound-val {
+  flex: none;
+  min-width: 28px;
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #d9ccf5;
+}
+.sgb-sound-note {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: rgba(235, 228, 255, .66);
+}
