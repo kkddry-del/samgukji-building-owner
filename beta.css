@@ -235,6 +235,28 @@
   .rotate-hint{display:none;}
 }
 
+/* =========================================================
+   인플루언서 패널 — 섭외 목록 · 인터뷰 질문 · 결과 화면
+   (기존 .panel-row / .beta-action 위에 필요한 만큼만 덮는다)
+   ========================================================= */
+.influencer-person { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.influencer-avatar {
+  width: 42px; height: 42px; flex: none; border-radius: 9px;
+  object-fit: cover; object-position: center 22%; background: #e5d8bc;
+  font-size: 16px;
+}
+.influencer-info { min-width: 0; }
+.influencer-info small { word-break: keep-all; }
+.influencer-art {
+  aspect-ratio: 16 / 9; margin: 12px 0; border-radius: 12px;
+  overflow: hidden; border: 1px solid var(--line); background: #1a1208;
+}
+.influencer-art img { display: block; width: 100%; height: auto; }
+.influencer-verdict { margin: 2px 0 6px; font-size: 20px; }
+.influencer-question { margin: 2px 0 10px; font-size: 16px; line-height: 1.45; }
+.influencer-answers { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.influencer-answers .beta-action { min-height: 46px; padding: 9px 12px; text-align: left; line-height: 1.4; }
+
 @media (prefers-reduced-motion: reduce){
   .press{transition:none;}
 }
