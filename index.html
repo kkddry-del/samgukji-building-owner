@@ -384,6 +384,24 @@ img,svg{display:block;}
 <link rel="stylesheet" href="profile-plus.css">
 </head>
 <body>
+<!-- 세력 엠블럼 그라데이션 — 점장 채용 카드의 작은 세력 마크가 참조한다.
+     카드마다 그라데이션을 다시 만들지 않도록 여기 한 번만 정의한다. -->
+<svg class="faction-mark-defs" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="fm-wei" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5f8dff"/><stop offset=".52" stop-color="#2a4bb6"/><stop offset="1" stop-color="#0c1b45"/>
+    </linearGradient>
+    <linearGradient id="fm-shu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#59d99a"/><stop offset=".52" stop-color="#1d8a56"/><stop offset="1" stop-color="#08331f"/>
+    </linearGradient>
+    <linearGradient id="fm-wu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff7a52"/><stop offset=".52" stop-color="#c02a20"/><stop offset="1" stop-color="#6a0c0e"/>
+    </linearGradient>
+    <linearGradient id="fm-hero" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a678f5"/><stop offset=".52" stop-color="#5b2f9e"/><stop offset="1" stop-color="#22102f"/>
+    </linearGradient>
+  </defs>
+</svg>
 <div id="app">
 
   <!-- ============ 1. 로그인 ============ -->
@@ -533,9 +551,29 @@ img,svg{display:block;}
 
         <!-- 중앙: 옥상 간판 · 층 표시 · 부지 표지판 · 행사 버튼 -->
         <button class="hs roof press" data-nav="bld" aria-label="내 건물 · 건물 관리 열기"></button>
-        <button class="hs floor3 press" data-nav="bld" aria-label="3층 건물 관리 열기"></button>
-        <button class="hs floor2 press" data-nav="bld" aria-label="2층 건물 관리 열기"></button>
+
+        <!-- 2·3층 간판 — 배경 그림에 그려진 '3F 사무실'·'2F 카페' 판을 그대로 덮는
+             살아 있는 간판. 미분양이면 '3F 미분양'이 되고, 상점에서 개업하면
+             그 층 업종 이름이 걸린다. (renderFloorBoard가 상태에 맞춰 바꾼다) -->
+        <button class="hs floor3 press" data-nav="bld" aria-label="3층 미분양 · 상점에서 개업">
+          <b class="fp-lv">3F</b><span class="fp-name">미분양</span>
+        </button>
+        <button class="hs floor2 press" data-nav="bld" aria-label="2층 미분양 · 상점에서 개업">
+          <b class="fp-lv">2F</b><span class="fp-name">미분양</span>
+        </button>
         <button class="hs floor1 press" data-nav="bld" aria-label="1층 건물 관리 열기"></button>
+
+        <!-- 미분양 층 유리창에 붙는 상가 분양 현수막 — 실제 상가 현수막처럼 노랑 바탕에
+             붉은 글씨. 누르면 상점(개업) 패널이 그 층으로 열리고, 그 층을 개업하면
+             그 층 현수막만 사라진다. -->
+        <button class="hs sale-banner floor3-banner press" data-panel="shop" data-shop-floor="3"
+                aria-label="3층 상가 분양 현수막 · 상점에서 개업">
+          <span class="sb-line sb1"></span><span class="sb-line sb2"></span><span class="sb-line sb3"></span>
+        </button>
+        <button class="hs sale-banner floor2-banner press" data-panel="shop" data-shop-floor="2"
+                aria-label="2층 상가 분양 현수막 · 상점에서 개업">
+          <span class="sb-line sb1"></span><span class="sb-line sb2"></span><span class="sb-line sb3"></span>
+        </button>
         <button class="hs lot-left press" id="leftLot" data-nav="estate" aria-label="왼쪽 부지 매입 · 부동산"></button>
         <button class="hs lot-right press" id="rightLot" data-nav="estate" aria-label="오른쪽 부지 매입 · 부동산"></button>
         <button class="hs event press" id="eventSign" data-nav="event" aria-label="행사·이벤트 설치"></button>
@@ -1063,6 +1101,42 @@ img,svg{display:block;}
 
     // 상단 HUD 배지 — 직원·점장 수는 상태가 바뀔 때마다 renderMain에서 다시 센다.
     updateStaffBadge(business);
+    renderFloorBoard(business);
+  }
+
+  /* 메인 건물의 층 간판·분양 현수막 — business.floors 상태를 그대로 비춘다.
+     1층은 그림에 그린 '1F 편의점' 간판을 그대로 두고, 2·3층만 이 간판이 덮는다.
+     미분양인 층만 현수막이 붙고, 상점에서 개업하면 그 층만 현수막이 내려간다. */
+  function renderFloorBoard(business){
+    const frame = document.querySelector("#s-main .frame");
+    if(!frame) return;
+    const floors = Array.isArray(business.floors) ? business.floors : [];
+    // 2·3층이 함께 비어 있으면 두 현수막 모두 '2·3층 상가분양'으로 묶어 부른다.
+    const bothVacant = [1, 2].every(index => !(floors[index] && floors[index].shop));
+    for(const level of [3, 2]){
+      const floor = floors[level - 1];
+      const shop = floor && floor.shop ? floor.shop : "";
+      const plate = frame.querySelector(".hs.floor" + level);
+      if(plate){
+        plate.classList.toggle("is-vacant", !shop);
+        const name = plate.querySelector(".fp-name");
+        if(name) name.textContent = shop || "미분양";
+        plate.setAttribute("aria-label", level + "층 " + (shop || "미분양")
+          + (shop ? " · 건물 관리 열기" : " · 상점에서 개업"));
+      }
+      const banner = frame.querySelector(".hs.floor" + level + "-banner");
+      if(!banner) continue;
+      banner.hidden = Boolean(shop);
+      if(shop) continue;
+      const lines = banner.querySelectorAll(".sb-line");
+      const head = bothVacant ? "2·3층 상가분양" : level + "층 상가분양";
+      if(lines[0]) lines[0].textContent = head;
+      if(lines[1]) lines[1].textContent = "우량상권 · 즉시입주";
+      if(lines[2]) lines[2].textContent = "☎ 1588-삼국지";
+      banner.title = head + " · 우량상권 · 즉시입주 · 분양문의 1588-삼국지";
+      banner.setAttribute("aria-label", level + "층 상가 분양 현수막 — " + head
+        + " · 우량상권 · 즉시입주 · 분양문의 1588-삼국지 · 상점에서 개업");
+    }
   }
 
   $("s-main").addEventListener("click", function(e){
@@ -1072,7 +1146,10 @@ img,svg{display:block;}
       return;
     }
     const trigger = e.target.closest("[data-panel], [data-nav]");
-    if (trigger) management.open(trigger.dataset.panel || trigger.dataset.nav);
+    if (trigger) {
+      management.open(trigger.dataset.panel || trigger.dataset.nav,
+        {floor: Number(trigger.dataset.shopFloor) || 0});
+    }
   });
 
   /* ---------------------------------------------------------
