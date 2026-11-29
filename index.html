@@ -471,7 +471,12 @@ img,svg{display:block;}
          그림에 그려진 버튼 자리에 투명한 클릭 영역만 얹는다. -->
     <div class="stage">
       <div class="frame">
-        <img class="design" src="assets/main-design.webp" alt="삼국지 건물주 도시 경영 메인 화면 — 내 3층 상가와 거리, 좌우 메뉴와 하단 4버튼">
+        <img class="design" src="assets/main-design-clean.webp" alt="삼국지 건물주 도시 경영 메인 화면 — 내 3층 상가와 거리, 좌우 메뉴와 하단 4버튼">
+
+        <!-- 움직이는 차량·시민·랜덤 말풍선 레이어 — 그림 위, 버튼 아래.
+             ambient.js가 이 안에 액터를 만들고, 통째로 pointer-events:none이라
+             어떤 차·시민·말풍선도 아래 버튼 클릭을 가로막지 않는다. -->
+        <div class="ambient-layer" id="ambientLayer" aria-hidden="true"></div>
 
         <!-- 상단 바: 프로필 · 재화 3종 · 전화 · 설정 -->
         <button class="hs profile press" data-soon="프로필" aria-label="프로필"></button>
@@ -576,6 +581,7 @@ img,svg{display:block;}
 </dialog>
 <script src="characters.js"></script>
 <script src="management.js"></script>
+<script src="ambient.js"></script>
 <script>
 (function(){
   "use strict";

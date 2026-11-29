@@ -140,7 +140,7 @@
 /* 세로처럼 그림보다 좁은 화면에서는 그림만 한 번 더 흐리게 깔아 여백을 채운다 */
 .stage::before{
   content:"";position:absolute;inset:-6%;
-  background:url(assets/main-design.webp) center/cover no-repeat;
+  background:url(assets/main-design-clean.webp) center/cover no-repeat;
   filter:blur(22px) brightness(.55) saturate(.9);
   transform:scale(1.06);
 }
@@ -467,4 +467,114 @@
 
 @media (prefers-reduced-motion: reduce){
   .press{transition:none;}
+}
+
+/* =========================================================
+   메인 화면 앰비언트 레이어 — 움직이는 차량·시민·랜덤 말풍선
+   배경 그림(main-design-clean.webp) 위, 클릭 영역(.hs/.nav-row) 아래.
+   레이어 전체가 pointer-events:none이라 버튼 클릭은 그대로 통과한다.
+   위치·크기는 모두 그림(1670×941) 기준 %이고, .frame의 컨테이너 쿼리
+   단위(cqw/cqh)로 글자·테두리가 그림과 같은 비율로 커진다.
+   ========================================================= */
+.ambient-layer{
+  position:absolute;inset:0;overflow:hidden;
+  pointer-events:none;-webkit-user-select:none;user-select:none;
+  z-index:0;
+}
+.amb{
+  position:absolute;margin:0;padding:0;
+  transform:translateX(-50%);
+  pointer-events:none;
+}
+.amb img{display:block;width:100%;height:auto;-webkit-user-drag:none;user-select:none;}
+.amb.car,.amb.bus,.amb.ped{will-change:left;}
+
+/* 바닥 그림자 — 스프라이트가 길 위에 붙어 있게 해 준다(배경 그림에는 그림자를 지운 자리만 남아 있다). */
+.amb::after{
+  content:"";position:absolute;left:50%;bottom:-1.6%;width:80%;height:11%;
+  transform:translateX(-50%);pointer-events:none;
+  background:radial-gradient(50% 50% at 50% 50%,rgba(24,13,38,.45),rgba(24,13,38,0) 72%);
+}
+.amb.ped::after{width:60%;height:11%;bottom:-3%;background:radial-gradient(50% 50% at 50% 50%,rgba(24,13,38,.32),rgba(24,13,38,0) 70%);}
+
+/* 차량 — 좌우 방향은 .car-art에서 뒤집고, 살아 있는 느낌은 img의 미세한
+   서스펜션 진동(아주 작은 상하 흔들림·기울기)이 맡는다. */
+.car-art{transform-origin:50% 100%;}
+.amb.flip .car-art{transform:scaleX(-1);}
+.amb.car img,.amb.bus img{animation:amb-suspend .62s ease-in-out infinite;}
+@keyframes amb-suspend{
+  0%,100%{transform:translateY(0) rotate(0deg);}
+  30%{transform:translateY(-.5px) rotate(-.16deg);}
+  62%{transform:translateY(.32px) rotate(.13deg);}
+  84%{transform:translateY(-.12px) rotate(-.06deg);}
+}
+
+/* 사람 — 좌우 방향은 .ped-art에서 뒤집고, 통통 튀는 보폭과 좌우 흔들림은
+   .ped-inner가 맡는다. (스프라이트가 걷는 자세라 상하 바운스만으로 걸음이 산다) */
+.ped-art{transform-origin:50% 100%;}
+.amb.ped.flip .ped-art{transform:scaleX(-1);}
+.ped-inner{transform-origin:50% 100%;animation:amb-bob .84s ease-in-out infinite;}
+@keyframes amb-bob{
+  0%{transform:translateY(0) rotate(-1.5deg);}
+  25%{transform:translateY(-1.7%) rotate(-.5deg);}
+  50%{transform:translateY(0) rotate(1.5deg);}
+  75%{transform:translateY(-1.7%) rotate(.5deg);}
+  100%{transform:translateY(0) rotate(-1.5deg);}
+}
+
+/* 버스정류장에서 기다리는 시민 — 걷지 않고 서서 기다리므로 통통 튀는 대신
+   몸을 좌우로 살짝 흔들고, 가끔 발을 구르듯 아주 작게 까딱인다.
+   승하차할 때만 .moving 이 붙어 걷는 리듬(amb-bob)으로 돌아간다. */
+.amb.ped.stop .ped-art{transition:transform .18s ease;}
+.amb.ped.stop .ped-inner{animation:amb-idle 4.6s ease-in-out infinite;}
+.amb.ped.stop .ped-inner img{animation:amb-wait-tap 2.3s ease-in-out infinite;}
+.amb.ped.stop.moving .ped-inner{animation:amb-bob .62s ease-in-out infinite;}
+@keyframes amb-idle{
+  0%{transform:rotate(-1.1deg) translateY(0);}
+  24%{transform:rotate(.15deg) translateY(-.35%);}
+  48%{transform:rotate(1.1deg) translateY(0);}
+  62%{transform:rotate(.5deg) translateY(-.15%);}
+  78%{transform:rotate(-.35deg) translateY(0);}
+  100%{transform:rotate(-1.1deg) translateY(0);}
+}
+@keyframes amb-wait-tap{
+  0%,70%{transform:translateY(0);}
+  76%{transform:translateY(-.9%);}
+  82%{transform:translateY(.3%);}
+  88%,100%{transform:translateY(0);}
+}
+
+/* 랜덤 말풍선 — 시민 머리 위에 톡 튀어나왔다가 3~4초 뒤 사라진다. */
+.ped .bubble{
+  position:absolute;left:50%;bottom:calc(100% + .9cqh);
+  transform:translateX(-50%) translateY(.6cqh) scale(.55);
+  transform-origin:50% 100%;
+  padding:.55cqh 1.2cqw;
+  border:max(1px,.16cqw) solid #2a211a;
+  border-radius:1.5cqw;
+  background:#fffdf5;
+  color:#2a211a;font-weight:800;line-height:1.24;
+  font-size:clamp(8px,1.72cqw,25px);letter-spacing:-.02em;
+  white-space:nowrap;
+  box-shadow:0 .5cqh 1.1cqh rgba(20,12,0,.22);
+  opacity:0;visibility:hidden;
+  transition:opacity .16s ease,transform .22s cubic-bezier(.34,1.56,.64,1),visibility .16s;
+}
+.ped .bubble::after{
+  content:"";position:absolute;left:50%;bottom:-.42cqh;
+  width:.95cqw;height:.95cqw;margin-left:-.48cqw;
+  background:#fffdf5;
+  border-right:max(1px,.16cqw) solid #2a211a;
+  border-bottom:max(1px,.16cqw) solid #2a211a;
+  transform:rotate(45deg);
+}
+.ped .bubble.show{
+  opacity:1;visibility:visible;
+  transform:translateX(-50%) translateY(0) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce){
+  .ped-inner,.amb.car img,.amb.bus img,.amb.ped.stop .ped-inner img{animation:none;}
+  .amb.ped.stop .ped-art{transition:none;}
+  .ped .bubble{transition:opacity .12s linear;}
 }
