@@ -122,13 +122,72 @@ const OTHER_RIVALS = [
   ["원소", "군웅", "Yuan 빌딩", 365_000_000, 10_000_000],
 ];
 
-/* 인플루언서 — 초상이 있는 인물만 섭외 후보로 쓴다. bonus는 매출 증가율(0.15 = +15%). */
-const INFLUENCER_CANDIDATES = [
-  {name: "초선", bonus: 0.15, cost: 800_000, durationMs: 60_000},
-  {name: "주유", bonus: 0.25, cost: 1_500_000, durationMs: 90_000},
-  {name: "손권", bonus: 0.35, cost: 2_500_000, durationMs: 120_000},
-  {name: "조조", bonus: 0.50, cost: 4_000_000, durationMs: 150_000},
-];
+/* 인플루언서 — 섭외 후보는 삼국지 장수가 아니라 실제 인플루언서·연예인 캐릭터에서 모은다.
+   normal-characters.js(NORMAL_CHARACTERS) · promo-girls.js(PROMO_GIRLS) ·
+   blogger-character.js(BLOGGER_CHARACTERS) 중 eventGroup이 "인플루언서"·"연예인"인 사람만 쓰고,
+   악성 크리에이터(bad-creators.js, side:"악성")는 섭외 후보에서 뺀다.
+   등급은 4단계 — 탑클래스(연예인 가수·배우) > 스타 크리에이터(유명 유튜버·패션 크리에이터)
+   > 라이징 스타(신인 유튜버·기자·아이돌 지망생) > 로컬 크리에이터(블로거).
+   bonus는 매출 증가율(0.15 = +15%). */
+const INFLUENCER_TIERS = {
+  top: {label: "탑클래스", bonus: 0.50, cost: 4_000_000, durationMs: 150_000},
+  star: {label: "스타 크리에이터", bonus: 0.35, cost: 2_500_000, durationMs: 120_000},
+  rising: {label: "라이징 스타", bonus: 0.25, cost: 1_500_000, durationMs: 90_000},
+  local: {label: "로컬 크리에이터", bonus: 0.15, cost: 800_000, durationMs: 60_000},
+};
+
+/* 캐릭터 하나에 붙는 등급 — 연예인은 탑클래스 가수·배우만 top, 나머지 연예인(지망생)은 rising.
+   인플루언서는 블로거가 local, 유명 채널·패션 크리에이터가 star, 그 밖(유튜버·기자)이 rising. */
+function influencerTierKey(entry) {
+  const group = entry.eventGroup || "";
+  const sub = entry.subCategory || "";
+  const category = (entry.category || "") + " " + sub;
+  if (group === "연예인") return /탑클래스/.test(category) ? "top" : "rising";
+  if (sub === "블로거") return "local";
+  if (/유명/.test(category) || /크리에이터/.test(sub)) return "star";
+  return "rising";
+}
+
+/* 섭외 후보 목록 — 처음 부를 때 한 번만 모아 두고, 비용이 싼 순으로 세운다.
+   이름이 겹치면 먼저 나온 쪽만 남긴다. */
+let influencerRosterCache = null;
+function influencerRoster() {
+  if (influencerRosterCache) return influencerRosterCache;
+  const sources = [];
+  const collect = list => { if (Array.isArray(list)) sources.push(...list); };
+  /* 캐릭터 파일마다 내보내는 방식이 달라 둘 다 본다 — promo-girls·blogger-character는
+     window에 붙이고, normal-characters는 전역 const로만 있어 typeof로 확인해야 한다. */
+  if (typeof window !== "undefined") {
+    collect(window.NORMAL_CHARACTERS);
+    collect(window.PROMO_GIRLS);
+    collect(window.BLOGGER_CHARACTERS);
+  }
+  if (typeof NORMAL_CHARACTERS !== "undefined") collect(NORMAL_CHARACTERS);
+  if (typeof PROMO_GIRLS !== "undefined") collect(PROMO_GIRLS);
+  if (typeof BLOGGER_CHARACTERS !== "undefined") collect(BLOGGER_CHARACTERS);
+  const seen = new Set();
+  const roster = [];
+  for (const entry of sources) {
+    if (!entry || !entry.name || seen.has(entry.name)) continue;
+    if (entry.eventGroup !== "인플루언서" && entry.eventGroup !== "연예인") continue;
+    if (entry.side === "악성") continue;
+    seen.add(entry.name);
+    const tierKey = influencerTierKey(entry);
+    const tier = INFLUENCER_TIERS[tierKey];
+    roster.push({
+      ...entry,
+      tierKey,
+      tierLabel: tier.label,
+      bonus: tier.bonus,
+      cost: tier.cost,
+      durationMs: tier.durationMs,
+    });
+  }
+  roster.sort((a, b) => a.cost - b.cost || String(a.name).localeCompare(String(b.name), "ko"));
+  if (roster.length) influencerRosterCache = roster;
+  return roster;
+}
+
 const INFLUENCER_MAX_MULTIPLIER = 4;
 const INFLUENCER_MIN_MULTIPLIER = 0.2;
 
@@ -451,6 +510,15 @@ function shortWon(amount) {
 function portraitPath(name) {
   const character = CHARACTERS.find(person => person.name === name);
   return character?.portrait ? "assets/" + encodeURIComponent(name) + ".webp" : "";
+}
+
+/* 인물 그림 경로 — 인플루언서·연예인 캐릭터는 자기 초상(portraitImage, 3:4)을 먼저 쓰고,
+   없으면 SD(sdImage)로 넘어간다. 장수는 기존 초상(assets/{이름}.webp). */
+function personImagePath(person) {
+  if (!person) return "";
+  if (person.portraitImage) return person.portraitImage;
+  if (person.sdImage) return person.sdImage;
+  return portraitPath(person.name);
 }
 
 function createManagement({getBusiness, getBuildingName, onChange}) {
@@ -1211,7 +1279,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
   }
 
   function portrait(person) {
-    const src = portraitPath(person.name);
+    const src = personImagePath(person);
     if (!src) return node("span", person.name.slice(0, 1), "catalog-placeholder general-avatar");
     const image = document.createElement("img");
     image.src = src;
@@ -1593,14 +1661,31 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
   /* ---------------------------------------------------------
      인플루언서 — 섭외 · 활동 중 · 인터뷰
      --------------------------------------------------------- */
+  /* 이름 하나로 장수·인플루언서·연예인을 모두 찾는다. 섭외 후보와 계약 중인 인물이
+     장수 목록(CHARACTERS)에 없어도 초상과 부제가 제대로 나오게 하는 통로다. */
   function personOf(name) {
-    return CHARACTERS.find(entry => entry.name === name) || {name, faction: "", role: ""};
+    const general = CHARACTERS.find(entry => entry.name === name);
+    if (general) return general;
+    const talent = influencerRoster().find(entry => entry.name === name);
+    if (talent) return talent;
+    return {name, faction: "", role: ""};
   }
 
   function avatar(name) {
-    const element = portrait(personOf(name));
+    const person = personOf(name);
+    const element = portrait(person);
     element.classList.add("influencer-avatar");
     return element;
+  }
+
+  /* 인플루언서 부제 — 인플루언서 · 유명 유튜버 · 발명 실험 채널 처럼 세토막으로 보여 준다.
+     예전 저장본의 장수 계약은 기존처럼 세력 · 직업으로 넘긴다. */
+  function influencerSubtitle(person) {
+    const group = person.eventGroup || "";
+    const parts = group
+      ? [group, person.subCategory, person.job]
+      : [person.faction, roleText(person.role)];
+    return parts.filter(Boolean).join(" · ") || "직업 미정";
   }
 
   /* 초상 + 이름/설명 행 — 채용 목록과 인플루언서 목록이 같은 모양을 쓴다.
@@ -1711,9 +1796,10 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
 
     const influencer = activeInfluencer(business);
     if (influencer) {
+      const talent = personOf(influencer.name);
       body.append(node("p", influencer.name + " 활동 중 · 매출 " + formatMultiplier(influencerMultiplier(business))
         + " · 남은 " + influencerSecondsLeft(influencer) + "초", "panel-status"));
-      personRow(personOf(influencer.name), ["인터뷰는 계약당 1회 · 방송 결과가 매출 배율을 바꿉니다"],
+      personRow(talent, [influencerSubtitle(talent), "인터뷰는 계약당 1회 · 방송 결과가 매출 배율을 바꿉니다"],
         button(influencer.interviewed ? "인터뷰 완료" : "인터뷰 받기", () => {
           influencerQuestion = createInterviewQuestion();
           influencerView = "question";
@@ -1729,12 +1815,16 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
       body.append(node("p", "섭외 중인 인플루언서가 없습니다. 아래 후보 중 한 명을 섭외하면 방송에 나가 매출을 올립니다.", "panel-status"));
     }
 
-    for (const candidate of INFLUENCER_CANDIDATES) {
-      const person = personOf(candidate.name);
+    const candidates = influencerRoster();
+    if (!candidates.length) {
+      body.append(node("p", "섭외 후보를 불러오지 못했습니다.", "panel-status"));
+    }
+    for (const candidate of candidates) {
       const affordable = business.cash >= candidate.cost;
-      personRow(person, [
-        [person.faction, roleText(person.role) || "직업 미정"].filter(Boolean).join(" · "),
-        "매출 +" + Math.round(candidate.bonus * 100) + "% · " + Math.round(candidate.durationMs / 1000) + "초 · " + formatWon(candidate.cost),
+      personRow(candidate, [
+        influencerSubtitle(candidate),
+        candidate.tierLabel + " · 매출 +" + Math.round(candidate.bonus * 100) + "% · "
+          + Math.round(candidate.durationMs / 1000) + "초 · " + formatWon(candidate.cost),
       ], button(influencer ? "활동 중" : affordable ? "섭외" : "현금 부족", () => {
         if (activeInfluencer(business)) return;
         buy(candidate.cost, () => {
