@@ -999,7 +999,9 @@
   }
 
   function render(info, note) {
-    ensureCard();
+    var host = ensureCard().parentElement;
+    var inStaffHiring = host.id === "betaPanel" && host.querySelector(".panel-head--staff-hire");
+    var displayText = inStaffHiring ? staffHiringText : String;
     while (peekInner.firstChild) peekInner.removeChild(peekInner.firstChild);
 
     var art = document.createElement("div");
@@ -1024,7 +1026,7 @@
     info.badges.forEach(function (b) {
       var span = document.createElement("span");
       span.className = "sgb-peek-badge " + (b.cls || "");
-      span.textContent = b.text;
+      span.textContent = displayText(b.text);
       badges.appendChild(span);
     });
     body.appendChild(badges);
@@ -1036,13 +1038,13 @@
 
     var job = document.createElement("span");
     job.className = "sgb-peek-job";
-    job.textContent = info.job || "";
+    job.textContent = displayText(info.job || "");
     body.appendChild(job);
 
     if (info.bio) {
       var bio = document.createElement("p");
       bio.className = "sgb-peek-bio";
-      bio.textContent = info.bio;
+      bio.textContent = displayText(info.bio);
       body.appendChild(bio);
     }
 
@@ -1073,13 +1075,13 @@
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "sgb-peek-btn " + (state.cls || "");
-    btn.textContent = state.label;
+    btn.textContent = displayText(state.label);
     btn.disabled = !!state.disabled;
     actions.appendChild(btn);
     if (note) {
       var noteEl = document.createElement("span");
       noteEl.className = "sgb-peek-note";
-      noteEl.textContent = note;
+      noteEl.textContent = displayText(note);
       actions.appendChild(noteEl);
     }
     body.appendChild(actions);
