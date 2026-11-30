@@ -4,7 +4,7 @@
    · 화면(로그인·계약서·메인)과 매장 내부·이벤트 패널을 0.4초마다 살펴
      지금 장면에 맞는 소리를 고른다. 장면이 바뀌면 2초 크로스페이드.
    · 브라우저 정책 때문에 소리는 첫 탭(포인터·키보드)에서 열린다.
-   · 볼륨: 배경음악 -0.4dB · 환경음 -8dB · 효과음 -3.3dB (마스터 100% = 2.0배, -2dB 리미터 통과)
+   · 볼륨: 배경음악 -0.4dB · 환경음 -4.7dB · 효과음 -2.9dB (마스터 100% = 2.0배, -2dB 리미터 통과)
    · 음소거 버튼과 볼륨은 오른쪽 아래 구석(메인에서는 오른쪽 세로 메뉴 아래)에 있고,
      설정(톱니) 메뉴 안에도 같은 조절기가 있다. 설정은 localStorage에 남는다.
 
@@ -15,7 +15,7 @@
 
   var BASE = "assets/audio/";
   var PREF_KEY = "sgb_audio_v1";
-  var CAT = { bgm: 0.95, amb: 0.40, sfx: 0.68 };      /* -0.4dB · -8dB · -3.3dB */
+  var CAT = { bgm: 0.95, amb: 0.58, sfx: 0.72 };      /* -0.4dB · -4.7dB · -2.9dB */
   var MASTER_MAX = 2.0;
   var FADE = 2.0;
 
@@ -32,24 +32,24 @@
       amb: [["amb-crowd", 0.55], ["amb-birds", 0.40], ["amb-traffic", 0.80]],
       sfx: ["sfx-horn"], gap: [16, 38]
     },
-    store: {                                   /* 1층 편의점 */
+    store: {                                   /* 1층 편의점 — 손님 웅성거림 포함 */
       bgm: "bgm-store",
-      amb: [["amb-store", 0.80], ["amb-fridge", 0.55]],
+      amb: [["amb-store", 0.85], ["amb-fridge", 0.55], ["amb-crowd", 0.70]],
       sfx: ["sfx-beep", "sfx-bag", "sfx-door", "sfx-beep", "sfx-kettle"], gap: [6, 13]
     },
-    cafe: {                                    /* 2층 카페 */
+    cafe: {                                    /* 2층 카페 — 손님 웅성거림 포함 */
       bgm: "bgm-cafe",
-      amb: [["amb-cafe", 0.90]],
+      amb: [["amb-cafe", 0.90], ["amb-crowd", 0.60]],
       sfx: ["sfx-espresso", "sfx-cup", "sfx-frother"], gap: [7, 15]
     },
-    office: {                                  /* 3층 사무실 · 건물주실 */
+    office: {                                  /* 3층 사무실 · 건물주실 — 은은한 웅성거림 */
       bgm: "bgm-office",
-      amb: [["amb-office", 0.80]],
+      amb: [["amb-office", 0.80], ["amb-crowd", 0.35]],
       sfx: ["sfx-keyboard", "sfx-paper"], gap: [8, 17]
     },
-    restaurant: {                              /* 배달 전문점(식당) — 주방 */
+    restaurant: {                              /* 배달 전문점(식당) — 주방 + 손님 웅성거림 */
       bgm: "bgm-restaurant",
-      amb: [["amb-kitchen", 0.85], ["amb-crowd", 0.35]],
+      amb: [["amb-kitchen", 0.85], ["amb-crowd", 0.70]],
       sfx: ["sfx-fry", "sfx-water", "sfx-dishes", "sfx-knife", "sfx-ding"], gap: [5, 11]
     },
     event: {                                   /* 삼국 페스티벌 · 인터뷰 */
