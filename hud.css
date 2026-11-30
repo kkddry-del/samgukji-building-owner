@@ -78,7 +78,7 @@
     0 0 .9cqh rgba(255,190,60,.4);
   opacity:0; transition:opacity .5s ease;
 }
-.hud-floor-income.is-on{ opacity:.78; }
+.hud-floor-income.is-on{ opacity:.8; }
 
 /* 글씨 뒤의 옅은 먹구름 — 유리창처럼 밝은 바탕에서도 금빛 숫자가 읽히게.
    테두리 없는 방사형 그림자라 표식처럼 보이지 않고 배경이 살짝 가라앉는다. */
@@ -95,7 +95,7 @@
   animation:hud-floor-drift 3.6s ease-in-out infinite;
 }
 @keyframes hud-floor-drift{
-  0%,100%{ transform:translateY(9%);  opacity:.74; }
+  0%,100%{ transform:translateY(9%);  opacity:.82; }
   45%    { transform:translateY(-9%); opacity:1; }
 }
 
