@@ -116,6 +116,7 @@
   var targetCash = null;
   var rafId = 0;
   var pendingGain = 0;
+  var gainTimeout = 0;
 
   function paint(value) {
     var rounded = Math.max(0, Math.round(value));
@@ -155,6 +156,7 @@
 
   function showGain(amount) {
     if (!(amount > 0)) return;
+    window.clearTimeout(gainTimeout);
     gainEl.textContent = "+" + moneyFormat.format(Math.round(amount));
     gainEl.classList.remove("show");
     void gainEl.offsetWidth;
@@ -162,7 +164,7 @@
     num.classList.remove("bump");
     void num.offsetWidth;
     num.classList.add("bump");
-    window.setTimeout(function () { gainEl.classList.remove("show"); }, 1950);
+    gainTimeout = window.setTimeout(function () { gainEl.classList.remove("show"); }, 1950);
   }
 
   function gain(amount) {

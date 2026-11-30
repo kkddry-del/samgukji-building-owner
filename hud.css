@@ -32,25 +32,21 @@
   100%{ transform:translateY(-1.5%) scale(1); color:#fff; }
 }
 
-/* 바 위로 떠오르는 +금액 */
+/* 프레임 위쪽 안에서 골드 표시 위로 뜨는 정산 금액 */
 .hud-cash-gain{
-  position:absolute; right:2%; bottom:112%;
-  transform:translateY(0) scale(.8);
-  font-size:5.4cqh; font-weight:900; line-height:1.1; white-space:nowrap;
-  color:#ffe066;
-  text-shadow:
-    0 .12cqh 0 #7a3c00,
-    0 0 .45cqh #8a3c00,
-    0 0 1.4cqh rgba(255,214,80,.95);
+  position:absolute; left:50%; top:calc(1px - 2.55cqh);
+  display:block; padding:0 .45em; border-radius:999px;
+  background:rgba(35,21,6,.93);
+  font-size:clamp(11px,2.3cqh,28px); font-weight:900; line-height:1.1;
+  white-space:nowrap; font-variant-numeric:tabular-nums;
+  color:#ffe066; text-shadow:0 1px 2px #351b00;
   opacity:0; pointer-events:none;
 }
-.hud-cash-gain.show{ animation:hud-gain 1.9s cubic-bezier(.22,.7,.3,1) forwards; }
+.hud-cash-gain.show{ animation:hud-gain 1.9s ease-out forwards; }
 @keyframes hud-gain{
-  0%{ opacity:0; transform:translateY(18%) scale(.7); }
-  14%{ opacity:1; transform:translateY(-14%) scale(1.16); }
-  30%{ transform:translateY(-26%) scale(1); }
-  70%{ opacity:1; }
-  100%{ opacity:0; transform:translateY(-115%) scale(1); }
+  0%{ opacity:0; transform:translate(-50%,28%); }
+  14%,72%{ opacity:1; transform:translate(-50%,0); }
+  100%{ opacity:0; transform:translate(-50%,0); }
 }
 
 /* =========================================================================
@@ -127,7 +123,7 @@
 
 @media (prefers-reduced-motion: reduce){
   .hud-cash-num.bump{ animation:none; }
-  .hud-cash-gain.show{ animation-duration:.01s; }
+  .hud-cash-gain.show{ animation:none; opacity:1; transform:translateX(-50%); }
   .hud-floor-income .fi-base{ animation:none; opacity:.9; }
   .hud-floor-income .fi-rise{ animation:none; opacity:0; }
   .hud-floor-income.is-on{ opacity:.8; }
