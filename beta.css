@@ -31,13 +31,17 @@
 .contract-content { padding: 12px 0; margin: auto 0; overflow-y: auto; }
 .contract-art { aspect-ratio: 1779 / 884; }
 .art-start {
-  position: absolute; left: 34%; top: 70%; width: 33%; height: 19%;
-  min-height: 38px; border-radius: 22px;
-  background: linear-gradient(#d93a2a, #9f231d);
-  border: 2px solid #ffe3a7; color: #fff9ee;
-  font: 800 clamp(16px, 4vw, 32px)/1 var(--font-sans);
-  box-shadow: 0 2px 4px #48291e;
+  position: absolute;
+  left: 31%;
+  top: 70%;
+  width: 36%;
+  height: 20%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
 }
+.art-start:active { background: rgb(53 10 0 / 18%); }
 .contract-data { margin-top: 12px; padding: 10px 12px; }
 .contract-data .deed-table { width: 100%; }
 .contract-controls { margin-top: 12px; }

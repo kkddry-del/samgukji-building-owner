@@ -411,6 +411,16 @@ function influencerSecondsLeft(influencer) {
   return Math.max(0, Math.ceil((influencer.expiresAt - Date.now()) / 1000));
 }
 
+function openVacantFloor(business, level, shop) {
+  const floor = business.floors[level - 1];
+  if (!floor || storeIsOpen(floor) || !FLOOR_SHOPS.includes(shop)) return "unavailable";
+  if (business.cash < ECONOMY.buildCost) return "cash";
+
+  business.cash -= ECONOMY.buildCost;
+  Object.assign(floor, {shop, manager: "", viceManager: "", staffAssigned: 0});
+  return "opened";
+}
+
 /* 매장이 선 곳 — 층은 업종(shop)이 있어야 매장이고, 미분양 층은 빈 칸이다.
    점장 배치·매출·요약은 모두 영업 중인 칸만 센다. */
 function storeIsOpen(store) {
@@ -674,6 +684,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
   let profileName = "";
   let profileReturnFocus = null;
   let profileFocus = "";      // 다시 그린 뒤 초점을 돌려놓을 요소 선택자
+  const selectedFloorShops = new Map();
   let shopFocusFloor = 0;      // 상점 패널을 열 때 가운데로 데려올 층 (현수막·건물 관리에서 넘어올 때)
   let famousSheetOpen = false; // 명물 아이템 목록이 펼쳐졌는지
   let famousGrade = "전체";
@@ -1344,16 +1355,18 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
         continue;
       }
       const defaultShop = FLOOR_DEFAULT_SHOP[level] || FLOOR_SHOPS[0];
-      const select = dropdown(level + "층 업종", FLOOR_SHOPS.map(shop => [shop, shop]), defaultShop, () => {});
+      const select = dropdown(level + "층 업종", FLOOR_SHOPS.map(shop => [shop, shop]),
+        selectedFloorShops.get(level) || defaultShop, shop => selectedFloorShops.set(level, shop));
       const actions = node("div", "", "actions");
       actions.append(select, button("개업", () => {
-        if (storeIsOpen(floor)) return;
         const shop = select.value;
-        buy(ECONOMY.buildCost, () => {
-          floor.shop = shop;
-          floor.manager = "";
-          floor.staffAssigned = 0;
-        }, level + "층 " + shop + " 개업 완료 · 현수막을 내렸습니다.");
+        const result = openVacantFloor(getBusiness(), level, shop);
+        if (result === "cash") {
+          update("현금이 부족합니다.");
+        } else if (result === "opened") {
+          selectedFloorShops.delete(level);
+          update(level + "층 " + shop + " 개업 완료 · 현수막을 내렸습니다.");
+        }
       }, business.cash < ECONOMY.buildCost));
       const item = row(level + "층 · 미분양",
         "개업비 " + formatWon(ECONOMY.buildCost) + " · 업종을 고르면 그 층 간판이 바뀝니다.", actions);
@@ -2250,6 +2263,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     if (!renderers[key]) return;
     normalizeStaffModel(getBusiness());
     panel = key;
+    selectedFloorShops.clear();
     staffHireRoster.replaceChildren();
     shopFocusFloor = Number(options && options.floor) || 0;
     // 점장 채용·직원 채용만 패널을 옆으로 넓힌다 — 얼굴 카드 3열이 들어가야 해서.

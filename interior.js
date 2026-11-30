@@ -101,12 +101,10 @@
         {x: 84, y: 89, art: "marble"}
       ],
       staff: {x0: 30, y0: 64, x1: 90, y1: 92},
-      guest: {x0: 26, y0: 66, x1: 92, y1: 95},
-      capacity: 10,
-      greetLines: ["어서 오세요!", "안녕하세요!", "무엇을 도와드릴까요?", "편하게 오세요~"],
+      capacity: 0,
+      greetLines: ["오늘 회의 준비해 주세요", "자료 확인 부탁해요", "오늘 일정 공유합니다"],
       viceLines: ["보고서 마감요!", "회의실 비워 주세요!", "메일 회신 부탁해요!", "새 직원 자리 챙겨 주세요!"],
-      staffLines: ["보고서 마저 쓸게요", "회의실 예약했어요", "메일 확인 중입니다", "프린터 종이 떨어졌어요"],
-      guestLines: ["약속한 미팅 왔습니다", "계약서 검토 부탁드려요", "면접 보러 왔어요", "사무실 분위기 좋네요"]
+      staffLines: ["보고서 마저 쓸게요", "회의실 예약했어요", "메일 확인 중입니다", "프린터 종이 떨어졌어요"]
     },
     "배달 전문점": {
       counter: {
@@ -479,6 +477,8 @@
       var artName = open ? (SHOP_ART[store.shop] || "convenience") : VACANT_ART;
       currentProfile = profile;
       currentArt = artName;
+      guestGoal = guestTarget(profile, popularity);
+      guestGoalPending = 0;
       seats = [];
 
       /* 인기 줄 */
@@ -521,10 +521,15 @@
       fill.style.width = popularity + "%";
       meter.append(fill);
       var guests = node("span", "int-guests");
-      var guestNum = node("b", "", String(guestTarget(currentProfile, popularity)));
-      guests.append(guestNum, document.createTextNode("명 구경 중"));
+      var guestNum = null;
+      if (currentProfile?.capacity === 0) {
+        guests.textContent = "직원 전용";
+      } else {
+        guestNum = node("b", "", String(guestGoal));
+        guests.append(guestNum, document.createTextNode("명 구경 중"));
+      }
       if (!open) {
-        row.textContent = "아직 영업 전 — 업종을 고르면 인기와 손님이 생깁니다";
+        row.textContent = "아직 영업 전 — 이 층의 업종을 선택해 주세요";
         row.style.fontWeight = "700";
         return {row: row, num: null, grade: null, fill: null, guestNum: null, guests: null};
       }
@@ -606,8 +611,8 @@
     /* 인기 단계별 손님 수 — 영업 전 0, 평소 3~4명, 오르면 6명, 북적이면 8~10명.
        업종 정원(capacity: 좌석·통행로 자리)을 넘지 않는다. */
     function guestTarget(profile, popularity) {
-      if (!(popularity > 0)) return 0;
-      var cap = Math.max(1, Number(profile && profile.capacity) || 10);
+      if (!profile || profile.capacity === 0 || !(popularity > 0)) return 0;
+      var cap = Math.max(1, Number(profile.capacity) || 10);
       var p = clamp(popularity, 1, 100);
       var n;
       if (p < 25) n = 3;
@@ -1073,7 +1078,7 @@
     function buildVacantOverlay(business, store) {
       var wrap = node("div", "int-vacant");
       wrap.append(node("b", "", "아직 미분양 상태예요"));
-      wrap.append(node("p", "", "업종을 고르면 이 층에 매장이 열리고, 점장·직원·손님이 들어옵니다."));
+      wrap.append(node("p", "", "이 층에 열 업종을 선택해 주세요."));
 
       var row = node("div", "int-vacant-row");
       var select = document.createElement("select");
@@ -1100,18 +1105,13 @@
 
     function openBusiness(shop) {
       var business = getBusiness();
-      var store = business.floors[level - 1];
-      if (!store || store.shop) return;
-      if (business.cash < ECONOMY.buildCost) {
+      var result = openVacantFloor(business, level, shop);
+      if (result === "cash") {
         status = {text: "현금이 부족합니다. 필요 " + formatWon(ECONOMY.buildCost) + " · 보유 " + formatWon(business.cash), bad: true};
         build();
         return;
       }
-      business.cash -= ECONOMY.buildCost;
-      store.shop = shop;
-      store.manager = "";
-      store.viceManager = "";
-      store.staffAssigned = 0;
+      if (result !== "opened") return;
       status = {text: level + "층 " + shop + " 개업 완료 · 간판이 바뀌고 현수막이 내려갔습니다."};
       onChange();
       build();
@@ -2317,16 +2317,18 @@
       popEls.grade.textContent = grade.label;
       popEls.grade.className = "int-pop-grade t" + grade.tier;
       popEls.fill.style.width = popularity + "%";
-      var guests = guestTarget(currentProfile, popularity);
-      /* 값이 바로 바뀔 때는 잠시 지켜보고, 2.5초 이상 유지되면 반영한다 */
-      if (guests !== guestGoal) {
-        if (guestGoalPending !== guests) { guestGoalPending = guests; guestGoalSince = performance.now(); }
-        else if (performance.now() - guestGoalSince > 2500) { guestGoal = guests; guestGoalPending = 0; }
-      } else {
-        guestGoalPending = 0;
+      if (popEls.guestNum) {
+        var guests = guestTarget(currentProfile, popularity);
+        /* 값이 바로 바뀔 때는 잠시 지켜보고, 2.5초 이상 유지되면 반영한다 */
+        if (guests !== guestGoal) {
+          if (guestGoalPending !== guests) { guestGoalPending = guests; guestGoalSince = performance.now(); }
+          else if (performance.now() - guestGoalSince > 2500) { guestGoal = guests; guestGoalPending = 0; }
+        } else {
+          guestGoalPending = 0;
+        }
+        popEls.guestNum.textContent = String(guestGoal);
+        syncGuestCount(store, guestGoal);
       }
-      popEls.guestNum.textContent = String(guestGoal || guests);
-      syncGuestCount(store, guestGoal || guests);
       syncStaffCount(store);
     }
 
