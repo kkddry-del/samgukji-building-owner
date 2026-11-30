@@ -109,11 +109,11 @@
   animation:hud-floor-rise 3.6s cubic-bezier(.3,.08,.5,1) infinite;
 }
 @keyframes hud-floor-rise{
-  0%  { opacity:0;    transform:translateY(34%)  scale(.9); }
-  9%  { opacity:.6;   transform:translateY(16%)  scale(.94); }
-  28% { opacity:.42;  transform:translateY(-34%) scale(.97); }
-  62% { opacity:.16;  transform:translateY(-84%) scale(1); }
-  100%{ opacity:0;    transform:translateY(-128%) scale(1.02); }
+  0%  { opacity:0;    transform:translateY(30%)  scale(.72); }
+  12% { opacity:.62;  transform:translateY(4%)   scale(1.06); }
+  34% { opacity:.42;  transform:translateY(-38%) scale(1); }
+  70% { opacity:.16;  transform:translateY(-92%) scale(1); }
+  100%{ opacity:0;    transform:translateY(-135%) scale(1); }
 }
 
 /* 정산이 들어온 순간 — 그 층 숫자가 한 번 반짝인다 */
