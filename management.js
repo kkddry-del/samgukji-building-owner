@@ -642,6 +642,13 @@ function personImagePath(person) {
   return portraitPath(person.name);
 }
 
+function staffHiringText(text) {
+  const particles = {"는": "은", "가": "이", "를": "을", "와": "과", "로": "으로", "야": "아"};
+  return text.replace(/알바생/g, "직원")
+    .replace(/알바([는가를와로야])/g, (_, particle) => "직원" + particles[particle])
+    .replace(/알바/g, "직원");
+}
+
 function createManagement({getBusiness, getBuildingName, onChange}) {
   const dialog = document.getElementById("betaPanel");
   const title = document.getElementById("panelTitle");
@@ -813,7 +820,8 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
   const SUMMARY_PANELS = new Set(["staff", "hire", "staffHire", "bld"]);
 
   function staffSummaryLine(business) {
-    const line = node("p", staffSummary(business).text, "panel-status panel-summary");
+    const summary = staffSummary(business).text;
+    const line = node("p", panel === "staffHire" ? staffHiringText(summary) : summary, "panel-status panel-summary");
     line.setAttribute("data-staff-summary", "");
     return line;
   }
@@ -1149,26 +1157,26 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     const previousRow = staffHireRoster.querySelector(".hired-row");
     const previousCount = previousRow?.childElementCount || 0;
     const previousScroll = previousRow?.scrollLeft || 0;
-    const strip = hiredPortraits("채용한 알바", [...hiredPeople.values()], "data-hired-staff",
+    const strip = hiredPortraits("채용한 직원", [...hiredPeople.values()], "data-hired-staff",
       staffFace, openStaffProfile);
     staffHireRoster.replaceChildren(strip);
     const hiredRow = strip.querySelector(".hired-row");
     if (hiredRow && previousRow) {
       hiredRow.scrollLeft = hiredPeople.size > previousCount ? hiredRow.scrollWidth : previousScroll;
     }
-    body.append(node("p", "알바 후보 " + remaining.length + "명 · 1명당 " + formatWon(cost)
+    body.append(node("p", "직원 후보 " + remaining.length + "명 · 1명당 " + formatWon(cost)
       + " · 보유 현금 " + formatWon(business.cash), "panel-status"));
-    const summaryLine = node("p", "보유 알바 " + staff.total + "명 · 배치 " + staff.assigned
+    const summaryLine = node("p", "보유 직원 " + staff.total + "명 · 배치 " + staff.assigned
       + "명 · 대기 " + staff.waiting + "명", "panel-status staff-count-line");
     summaryLine.setAttribute("data-staff-count", "");
     body.append(summaryLine);
-    body.append(node("p", "얼굴을 누르면 프로필, 카드의 [채용]을 누르면 바로 채용합니다. 채용한 알바는 매장 안에 그 사람이 서고, 직원 관리에서 매장 배치를 바꿀 수 있습니다.",
+    body.append(node("p", "얼굴을 누르면 프로필, 카드의 [채용]을 누르면 바로 채용합니다. 채용한 직원은 매장 안에 그 사람이 서고, 직원 관리에서 매장 배치를 바꿀 수 있습니다.",
       "panel-section-note"));
 
     if (!candidates.length) {
-      body.append(node("p", "알바 후보 목록을 불러오지 못했습니다. 아래에서 이름 없는 알바로 모집할 수 있습니다.", "panel-status"));
+      body.append(node("p", "직원 후보 목록을 불러오지 못했습니다. 아래에서 이름 없는 직원로 모집할 수 있습니다.", "panel-status"));
     } else if (!remaining.length) {
-      body.append(node("p", "모든 알바 후보를 채용했습니다.", "panel-section-note"));
+      body.append(node("p", "모든 직원 후보를 채용했습니다.", "panel-section-note"));
     } else {
       const grid = node("div", "", "hire-grid staff-hire-grid");
       grid.setAttribute("data-staff-grid", "");
@@ -1177,15 +1185,15 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     }
 
     /* 예전 방식(이름 없이 숫자로 모집)은 그리드 아래에 작게 남긴다 — 저장본·플레이 습관 보호. */
-    body.append(node("h3", "이름 없는 알바", "panel-section-title"));
+    body.append(node("h3", "이름 없는 직원", "panel-section-title"));
     body.append(node("p", "얼굴 없이 숫자로만 모집합니다. 1명당 " + formatWon(cost)
-      + " · 모집한 알바는 직원 관리에서 점장 밑에 숫자로 붙습니다.", "panel-section-note"));
+      + " · 모집한 직원은 직원 관리에서 점장 밑에 숫자로 붙습니다.", "panel-section-note"));
     const actions = node("div", "", "actions staff-hire-actions");
-    const one = button("이름 없는 알바 1명 모집", () => hireStaff(business, 1), business.cash < cost);
-    one.setAttribute("aria-label", "이름 없는 알바 1명 모집 · " + formatWon(cost));
+    const one = button("이름 없는 직원 1명 모집", () => hireStaff(business, 1), business.cash < cost);
+    one.setAttribute("aria-label", "이름 없는 직원 1명 모집 · " + formatWon(cost));
     one.setAttribute("data-staff-hire", "1");
-    const five = button("이름 없는 알바 5명 모집", () => hireStaff(business, 5), business.cash < cost * 5);
-    five.setAttribute("aria-label", "이름 없는 알바 5명 모집 · " + formatWon(cost * 5));
+    const five = button("이름 없는 직원 5명 모집", () => hireStaff(business, 5), business.cash < cost * 5);
+    five.setAttribute("aria-label", "이름 없는 직원 5명 모집 · " + formatWon(cost * 5));
     five.setAttribute("data-staff-hire", "5");
     actions.append(one, five);
     body.append(actions);
@@ -1219,7 +1227,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     const mini = node("button", "채용", "hire-mini");
     mini.type = "button";
     mini.setAttribute("data-hire", candidate.name);
-    mini.setAttribute("aria-label", candidate.name + " 알바 채용 · " + formatWon(cost) + (affordable ? "" : " · 현금 부족"));
+    mini.setAttribute("aria-label", candidate.name + " 직원 채용 · " + formatWon(cost) + (affordable ? "" : " · 현금 부족"));
     mini.addEventListener("click", () => {
       if (hireNamedStaff(candidate.name, candidate.sprite, candidate.lines).ok) return;
       if (getBusiness().cash < cost) update("현금이 부족합니다.");
@@ -1232,7 +1240,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     meta.setAttribute("aria-label", candidate.name + " 프로필 보기");
     meta.append(node("strong", candidate.name));
     const sub = node("small", "", "hire-sub");
-    sub.append(node("span", candidate.job || candidate.tag || "일반인", "hire-role"));
+    sub.append(node("span", staffHiringText(candidate.job || candidate.tag || "일반인"), "hire-role"));
     meta.append(sub);
     meta.addEventListener("click", () => openStaffProfile(candidate, meta));
 
@@ -1281,7 +1289,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     photo.append(frame);
     left.append(photo);
     left.append(node("b", candidate.name, "profile-name"));
-    left.append(node("small", [candidate.tag, candidate.job].filter(Boolean).join(" · "), "profile-meta"));
+    left.append(node("small", staffHiringText([candidate.tag, candidate.job].filter(Boolean).join(" · ")), "profile-meta"));
 
     const hire = button(hired ? "채용 완료" : affordable ? "채용하기" : "현금 부족", () => {
       if (hireNamedStaff(candidate.name, candidate.sprite, candidate.lines).ok) {
@@ -1295,14 +1303,14 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     left.append(hire);
 
     const right = node("div", "", "profile-right");
-    right.append(node("p", candidate.bio || "소개가 아직 없습니다.", "profile-bio"));
-    right.append(node("p", "알바 급여 " + formatWon(ECONOMY.staffHireCost) + " · 직원 채용 카드에서 바로 채용할 수 있습니다.", "profile-meta"));
+    right.append(node("p", staffHiringText(candidate.bio || "소개가 아직 없습니다."), "profile-bio"));
+    right.append(node("p", "직원 급여 " + formatWon(ECONOMY.staffHireCost) + " · 직원 채용 카드에서 바로 채용할 수 있습니다.", "profile-meta"));
     grid.append(left, right);
     profileContent.append(grid);
     if (!profileModal.hidden) profileClose.focus();
   }
 
-  /* 알바 모집 — 1명당 ECONOMY.staffHireCost. 숫자만 늘리는 게 전부다. */
+  /* 직원 모집 — 1명당 ECONOMY.staffHireCost. 숫자만 늘리는 게 전부다. */
   function hireStaff(business, count) {
     const cost = ECONOMY.staffHireCost * count;
     if (business.cash < cost) {
@@ -1312,7 +1320,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     business.cash -= cost;
     business.staffCount = staffTotalOf(business) + count;
     const now = staffTotals(business);
-    update("알바 " + count + "명 모집 완료 · 대기 " + now.waiting + "명 · 현금 " + formatWon(business.cash));
+    update("직원 " + count + "명 모집 완료 · 대기 " + now.waiting + "명 · 현금 " + formatWon(business.cash));
   }
 
   /* 상점 — 층마다 영업 중이면 업종과 점장을, 미분양이면 업종 고르기와 개업 버튼을 보여 준다.
@@ -2231,7 +2239,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     body.replaceChildren();
     if (SUMMARY_PANELS.has(panel)) body.append(staffSummaryLine(getBusiness()));
     if (message) {
-      const status = node("p", message, "panel-status");
+      const status = node("p", showStaffRoster ? staffHiringText(message) : message, "panel-status");
       status.setAttribute("role", "status");
       body.append(status);
     }
