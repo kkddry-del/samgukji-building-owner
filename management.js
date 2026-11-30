@@ -188,6 +188,114 @@ function influencerRoster() {
   return roster;
 }
 
+/* 오늘의 시청자수 — 등급마다 그럴듯한 범위를 두고 하루에 한 번만 훌아 준다.
+   뽑은 값은 날짜와 함께 localStorage에 남겨, 같은 날 다시 열어도 순위가 바뀌지 않는다. */
+const INFLUENCER_RANK_KEY = "sgb_influencer_ranking";
+const INFLUENCER_VIEWERS = {
+  top: [500_000, 1_500_000],
+  star: [200_000, 800_000],
+  rising: [40_000, 350_000],
+  local: [5_000, 80_000],
+};
+
+/* 로컬 날짜 키 — 순위를 하루 단위로 가르는 기준이다. */
+function todayKey(date = new Date()) {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return date.getFullYear() + "-" + month + "-" + day;
+}
+
+function readViewerStore() {
+  try {
+    const raw = window.localStorage.getItem(INFLUENCER_RANK_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === "object" && parsed.viewers && typeof parsed.viewers === "object" ? parsed : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+/* 저장이 막힌 환경(사생활 보호 모드 등)에서도 패널은 그대로 열리게 오류를 삼킨다. */
+function saveViewerStore(store) {
+  try {
+    window.localStorage.setItem(INFLUENCER_RANK_KEY, JSON.stringify(store));
+  } catch (error) {
+    /* 저장소가 막혀 있으면 이번 화면의 추첨값만 쓰고 넘어간다. */
+  }
+}
+
+/* 시청자수 순위 — 오늘 날짜의 저장본이 있고 후보 전원의 값이 들어 있으면 그대로 쓰고,
+   날짜가 바뀌었거나 새 후보가 생겼으면 오늘 몫을 새로 뽑는다. 1위가 맨 위.
+   저장소가 막힌 화면에서도 같은 날 순위가 흘들지 않도록 메모리에도 한 번 보관해 둔다. */
+let influencerViewerCache = null;
+function influencerRanking() {
+  const roster = influencerRoster();
+  if (!roster.length) return [];
+  const date = todayKey();
+  const finished = source => Boolean(source) && source.date === date
+    && roster.every(person => Number.isFinite(source.viewers[person.name]));
+  const store = readViewerStore();
+  const viewers = finished(store) ? store.viewers
+    : finished(influencerViewerCache) ? influencerViewerCache.viewers
+      : {};
+  if (!finished(store) && !finished(influencerViewerCache)) {
+    for (const person of roster) {
+      const [low, high] = INFLUENCER_VIEWERS[person.tierKey] || INFLUENCER_VIEWERS.rising;
+      viewers[person.name] = Math.round((low + Math.random() * (high - low)) / 100) * 100;
+    }
+    influencerViewerCache = {date, viewers};
+    saveViewerStore({date, viewers});
+  } else if (finished(influencerViewerCache) && !finished(store)) {
+    saveViewerStore({date, viewers});
+  }
+  const rows = roster.map(person => ({...person, viewers: viewers[person.name]}));
+  rows.sort((a, b) => b.viewers - a.viewers || String(a.name).localeCompare(String(b.name), "ko"));
+  rows.forEach((person, index) => { person.rank = index + 1; });
+  return rows;
+}
+
+/* 시청자수 표기 — 1만 명 이상은 “42.5만명”, 그 아래는 “8,400명”처럼. */
+function formatViewers(count) {
+  if (!Number.isFinite(count)) return "";
+  if (count >= 100_000_000) return "시청자 " + Number((count / 100_000_000).toFixed(1)) + "억명";
+  if (count >= 10_000) {
+    const man = count / 10_000;
+    return "시청자 " + (man >= 100 ? Math.round(man).toLocaleString("ko-KR") : man.toFixed(1)) + "만명";
+  }
+  return "시청자 " + new Intl.NumberFormat("ko-KR").format(count) + "명";
+}
+
+/* 광고 협찬 — 광고료는 오늘의 시청자수로 매기고(1명당 2.5원, 1만원 단위, 최소 20만원),
+   결과는 인터뷰 네 컷(대박·좋아요·떡락·나락)을 그대로 쓴다. 결과는 일정 시간 매출 배율로 남는다. */
+const AD_RESULTS = {
+  great: {key: "great", image: "assets/events/interview-great.png", title: "광고 대박", multiplier: 1.6, durationMs: 300_000},
+  good: {key: "good", image: "assets/events/interview-good.png", title: "광고 좋았어요", multiplier: 1.25, durationMs: 180_000},
+  fail: {key: "fail", image: "assets/events/interview-fail.png", title: "광고 떡락", multiplier: 0.8, durationMs: 120_000},
+  ruin: {key: "ruin", image: "assets/events/interview-ruin.png", title: "광고 나락", multiplier: 0.55, durationMs: 120_000},
+};
+const AD_WEIGHTS = [["great", 15], ["good", 35], ["fail", 35], ["ruin", 15]];
+const AD_MIN_MULTIPLIER = 0.5;
+const AD_MAX_MULTIPLIER = 3;
+
+function adRateOf(person) {
+  const viewers = Number(person && person.viewers) || 0;
+  return Math.max(200_000, Math.round((viewers * 2.5) / 10_000) * 10_000);
+}
+
+function pickAdResult() {
+  const total = AD_WEIGHTS.reduce((sum, [, weight]) => sum + weight, 0);
+  let roll = Math.random() * total;
+  for (const [key, weight] of AD_WEIGHTS) {
+    if (roll < weight) return AD_RESULTS[key];
+    roll -= weight;
+  }
+  return AD_RESULTS.good;
+}
+
+function clampAdMultiplier(value) {
+  return Math.round(Math.min(AD_MAX_MULTIPLIER, Math.max(AD_MIN_MULTIPLIER, value)) * 100) / 100;
+}
+
 const INFLUENCER_MAX_MULTIPLIER = 4;
 const INFLUENCER_MIN_MULTIPLIER = 0.2;
 
@@ -278,6 +386,19 @@ function influencerMultiplier(business) {
   return Math.min(INFLUENCER_MAX_MULTIPLIER, Math.max(INFLUENCER_MIN_MULTIPLIER, influencer.multiplier));
 }
 
+/* 광고 캠페인 — 협찬 결과로 붙는 매출 배율. 끝난 캠페인은 없는 것으로 본다(예전 저장본은 필드가 없다). */
+function activeAdCampaign(business) {
+  const campaign = business?.adCampaign;
+  if (!campaign || typeof campaign !== "object") return null;
+  if (!Number.isFinite(campaign.expiresAt) || !Number.isFinite(campaign.multiplier)) return null;
+  return campaign.expiresAt > Date.now() ? campaign : null;
+}
+
+function adMultiplier(business) {
+  const campaign = activeAdCampaign(business);
+  return campaign ? clampAdMultiplier(campaign.multiplier) : 1;
+}
+
 function clampMultiplier(value) {
   return Math.round(Math.min(INFLUENCER_MAX_MULTIPLIER, Math.max(INFLUENCER_MIN_MULTIPLIER, value)) * 100) / 100;
 }
@@ -327,7 +448,7 @@ function viceManagerOf(store) {
 const VICE_SALES_BOOST = 1.15;
 function storeSalesAmount(business, store) {
   const base = ECONOMY.revenuePerManager * (viceManagerOf(store) ? VICE_SALES_BOOST : 1);
-  return Math.round(base * influencerMultiplier(business));
+  return Math.round(base * influencerMultiplier(business) * adMultiplier(business));
 }
 
 /* 한 사람이 점장·부점장 두 자리를 겸하지 않도록 저장본을 다듬는다.
@@ -537,6 +658,8 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
   let influencerView = "";
   let influencerQuestion = null;
   let influencerResult = null;
+  let adTarget = null;
+  let adResult = null;
   let profileName = "";
   let profileReturnFocus = null;
   let profileFocus = "";      // 다시 그린 뒤 초점을 돌려놓을 요소 선택자
@@ -1755,6 +1878,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
 
   function renderInterviewQuestion(business) {
     const influencer = activeInfluencer(business);
+    dialog.scrollTop = 0;
     if (!influencer || influencer.interviewed || !influencerQuestion) {
       influencerView = "";
       renderInfluencer(business);
@@ -1771,6 +1895,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
   }
 
   function renderInterviewResult() {
+    dialog.scrollTop = 0;
     const result = influencerResult;
     if (!result) {
       influencerView = "";
@@ -1790,53 +1915,242 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     body.append(button("확인", () => { influencerResult = null; influencerView = ""; render(); }));
   }
 
+  /* 인플루언서 패널 전용 스타일 — 칸 제목과 순위 뱃지. beta.css를 건드리지 않도록
+     여기서 한 번만 <style>을 넣고, 이미 있으면 다시 넣지 않는다. */
+  function ensureInfluencerStyles() {
+    if (document.getElementById("sgb-influencer-styles")) return;
+    const style = document.createElement("style");
+    style.id = "sgb-influencer-styles";
+    style.textContent = [
+      "#betaPanel .influencer-section-title { display: flex; align-items: center; gap: 7px; margin: 15px 0 2px; font-size: 15px; font-weight: 800; color: #4a3618; }",
+      "#betaPanel .influencer-section-title::before { content: ''; flex: none; width: 3px; height: 15px; border-radius: 2px; background: linear-gradient(#e8bf63, #b8862c); }",
+      "#betaPanel .influencer-section-note { margin: 2px 0 6px 10px; font-size: 12px; color: var(--ink-soft); }",
+      "#betaPanel .influencer-rank-row { justify-content: flex-start; gap: 10px; }",
+      "#betaPanel .influencer-rank-row > .beta-action { margin-left: auto; }",
+      "#betaPanel .influencer-rank { flex: none; width: 36px; height: 34px; display: grid; place-items: center; border-radius: 10px; font-size: 12px; font-weight: 800; letter-spacing: -0.3px; color: #7a5a22; background: linear-gradient(#f6ead0, #e7d5b1); border: 1px solid #dcc49a; }",
+      "#betaPanel .influencer-rank.rank-1 { color: #5a3d04; background: linear-gradient(#ffeaa6, #e6b32f); border-color: #c1911c; box-shadow: inset 0 0 0 1px #fff6d8; }",
+      "#betaPanel .influencer-rank.rank-2 { color: #454c58; background: linear-gradient(#f5f7fa, #c8d0db); border-color: #a8b2c0; box-shadow: inset 0 0 0 1px #ffffff; }",
+      "#betaPanel .influencer-rank.rank-3 { color: #5c3a22; background: linear-gradient(#f7ddc4, #d9a273); border-color: #bd8352; box-shadow: inset 0 0 0 1px #ffe9d6; }",
+      "#betaPanel .influencer-actions { flex: none; display: flex; flex-direction: column; gap: 4px; }",
+      "#betaPanel .influencer-actions .beta-action { min-height: 30px; padding: 3px 9px; font-size: 12px; white-space: nowrap; }",
+      "#betaPanel .influencer-actions .beta-action.is-ad { background: #e9dfc6; color: #5f4a1f; }",
+      "#betaPanel .influencer-ad-profile { display: flex; align-items: center; gap: 12px; margin: 6px 0 4px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 12px; background: #f6ead0; }",
+      "#betaPanel .influencer-ad-figure { flex: none; }",
+      "#betaPanel .influencer-ad-figure img, #betaPanel .influencer-ad-figure .general-avatar { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 10px; object-fit: cover; object-position: center 22%; background: #e5d8bc; font-size: 22px; font-weight: 800; color: #5a4320; }",
+      "#betaPanel .influencer-ad-info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }",
+      "#betaPanel .influencer-ad-info strong { font-size: 16px; }",
+      "#betaPanel .influencer-ad-info small { color: var(--ink-soft); word-break: keep-all; line-height: 1.4; font-size: 12.5px; }",
+      "#betaPanel .influencer-ad-trait { margin: 2px 0 0; font-size: 12.5px; line-height: 1.45; color: #6b5124; word-break: keep-all; }",
+      "#betaPanel .influencer-ad-bio { margin: 2px 0 6px; font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all; }",
+      "#betaPanel .influencer-ad-rate { margin: 4px 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: #f6ead0; line-height: 1.45; font-size: 13px; }",
+      "#betaPanel .influencer-ad-rate b { font-size: 16px; margin-left: 2px; }",
+      "#betaPanel .influencer-ad-rate small { display: block; margin-top: 3px; color: var(--ink-soft); font-size: 12px; line-height: 1.4; word-break: keep-all; }",
+      "#betaPanel .influencer-ad-rate div small { display: inline; margin: 0 0 0 6px; }",
+      "#betaPanel .influencer-ad-actions { display: flex; gap: 8px; margin: 4px 0 2px; }",
+      "#betaPanel .influencer-ad-actions .beta-action { flex: 1 1 auto; min-height: 38px; }",
+      "#betaPanel .influencer-art { max-height: 42vh; margin: 12px auto; }",
+      "#betaPanel .influencer-art img { width: 100%; height: 100%; object-fit: contain; }",
+    ].join("\n");
+    document.head.append(style);
+  }
+
+  /* 순위 뱃지 — 1·2·3위는 금·은·동 색으로 구분한다. */
+  function rankBadge(rank) {
+    const badge = node("span", rank + "위", "influencer-rank rank-" + (rank <= 3 ? rank : "plain"));
+    badge.setAttribute("aria-label", "오늘의 시청자수 " + rank + "위");
+    return badge;
+  }
+
+  /* 순위 있는 후보 줄 — 맨 왼쪽 순위, 그 옆에 초상·이름·오늘 시청자수·조건, 맨 오른쪽 섭외·광고 문의 버튼. */
+  function influencerRankRow(person, actions) {
+    const item = node("div", "", "panel-row influencer-rank-row");
+    item.append(rankBadge(person.rank));
+    const text = node("div", "", "influencer-person");
+    text.append(avatar(person.name));
+    const info = node("div", "", "influencer-info");
+    info.append(node("strong", person.name));
+    info.append(node("small", influencerSubtitle(person)));
+    info.append(node("small", formatViewers(person.viewers) + " · " + person.tierLabel + " · 매출 +"
+      + Math.round(person.bonus * 100) + "% · " + Math.round(person.durationMs / 1000) + "초 · "
+      + formatWon(person.cost)));
+    text.append(info);
+    item.append(text);
+    if (actions) item.append(actions);
+    body.append(item);
+  }
+
+  /* 섭외·광고 문의 두 버튼을 한 칸에 세로로 쌓는다. 현금이 모자라면 그 버튼만 비활성. */
+  function candidateActions(person, influencer, affordable) {
+    const wrap = node("div", "", "influencer-actions");
+    wrap.append(button(influencer ? "활동 중" : affordable ? "섭외" : "현금 부족", () => {
+      if (activeInfluencer(getBusiness())) return;
+      buy(person.cost, () => {
+        getBusiness().influencer = {
+          name: person.name,
+          multiplier: clampMultiplier(1 + person.bonus),
+          expiresAt: Date.now() + person.durationMs,
+          cost: person.cost,
+          interviewed: false,
+        };
+      }, person.name + " 섭외 완료 · 매출 +" + Math.round(person.bonus * 100) + "% · " + Math.round(person.durationMs / 1000) + "초");
+    }, Boolean(influencer) || !affordable));
+    const ad = button("광고 문의", () => {
+      adTarget = person;
+      adResult = null;
+      influencerView = "ad";
+      message = "";
+      render();
+    });
+    ad.classList.add("is-ad");
+    wrap.append(ad);
+    return wrap;
+  }
+
+  /* 광고 문의 화면 맨 위 프로필 — 초상·이름·나이·분류·오늘 순위와 시청자수,
+     그리고 캐릭터의 성향(concept)과 소개(bio)를 그대로 보여 준다. */
+  function renderAdProfile(person, target) {
+    const card = node("div", "", "influencer-ad-profile");
+    const figure = node("div", "", "influencer-ad-figure");
+    figure.append(portrait(person));
+    card.append(figure);
+    const info = node("div", "", "influencer-ad-info");
+    info.append(node("strong", person.name));
+    info.append(node("small", influencerSubtitle(person)));
+    const meta = [
+      person.age ? person.age + "세" : "",
+      person.nationality || "",
+      "오늘 " + target.rank + "위 · " + formatViewers(target.viewers),
+    ].filter(Boolean).join(" · ");
+    info.append(node("small", meta));
+    card.append(info);
+    body.append(card);
+    if (person.concept) body.append(node("p", "성향 · " + person.concept, "influencer-ad-trait"));
+    if (person.bio) body.append(node("p", person.bio, "influencer-ad-bio"));
+  }
+
+  /* 광고 문의 화면 — 프로필(성향·소개)에 이어 오늘 순위·시청자수·광고료를 보여 주고,
+     그 자리에서 협찬을 진행한다. */
+  function renderAdInquiry(business) {
+    dialog.scrollTop = 0;
+    const target = adTarget;
+    if (!target) { influencerView = ""; render(); return; }
+    const person = personOf(target.name);
+    const rate = adRateOf(target);
+    const affordable = business.cash >= rate;
+    const campaign = activeAdCampaign(business);
+
+    body.append(node("h3", "광고 문의 · " + target.name, "influencer-section-title"));
+    renderAdProfile(person, target);
+    const box = node("div", "", "influencer-ad-rate");
+    const rateLine = node("div", "광고료 ");
+    rateLine.append(node("b", formatWon(rate)));
+    rateLine.append(node("small", "오늘 " + target.rank + "위 · " + formatViewers(target.viewers) + " 기준 · 매일 다시 정해집니다"));
+    box.append(rateLine);
+    box.append(node("small", "결과는 대박·좋았어요·떡락·나락 중 하나 · 그만큼 매출 배율이 바뀝니다"));
+    body.append(box);
+    if (campaign) {
+      body.append(node("p", "지금 " + campaign.name + " 광고 캠페인 진행 중 · 매출 " + formatMultiplier(adMultiplier(business))
+        + " · 남은 " + Math.ceil((campaign.expiresAt - Date.now()) / 1000) + "초 · 새로 협찬하면 이 캠페인을 대신합니다.", "panel-status"));
+    }
+    const actions = node("div", "", "influencer-ad-actions");
+    actions.append(button(affordable ? "광고 협찬 · " + formatWon(rate) : "현금 부족 · " + formatWon(rate), () => runAdCampaign(target, rate), !affordable));
+    actions.append(button("← 돌아가기", () => { adTarget = null; influencerView = ""; render(); }));
+    body.append(actions);
+    body.append(node("p", "보유 현금 " + formatWon(business.cash), "panel-status"));
+  }
+
+  /* 광고 협찬 실행 — 광고료를 바로 빼고, 네 가지 결과 중 하나를 뽑아 매출 배율로 남긴다. */
+  function runAdCampaign(target, rate) {
+    const business = getBusiness();
+    if (business.cash < rate) {
+      message = "현금이 부족합니다.";
+      render();
+      return;
+    }
+    const result = pickAdResult();
+    const before = adMultiplier(business);
+    business.cash -= rate;
+    const after = clampAdMultiplier(result.multiplier);
+    business.adCampaign = {
+      name: target.name,
+      rank: target.rank,
+      viewers: target.viewers,
+      rate: rate,
+      multiplier: after,
+      expiresAt: Date.now() + result.durationMs,
+    };
+    adResult = {config: result, before: before, after: after, name: target.name, rate: rate, rank: target.rank, viewers: target.viewers};
+    influencerView = "adResult";
+    message = "";
+    onChange();
+    render();
+  }
+
+  /* 광고 결과 — 인터뷰 결과와 같은 그림·구조를 쓰고, 제목만 광고로 바꿔 보여 준다. */
+  function renderAdResult() {
+    dialog.scrollTop = 0;
+    const result = adResult;
+    if (!result) { influencerView = ""; render(); return; }
+    const art = node("div", "", "influencer-art");
+    const image = document.createElement("img");
+    image.src = result.config.image;
+    image.alt = result.config.title;
+    art.append(image);
+    body.append(art);
+    body.append(node("h3", result.config.title, "influencer-verdict"));
+    body.append(node("p", result.name + " 광고 협찬 · 오늘 " + result.rank + "위 · " + formatViewers(result.viewers)
+      + " · 광고료 " + formatWon(result.rate) + " 차감", "panel-status"));
+    body.append(node("p", "매출 배율 " + formatMultiplier(result.before) + " → " + formatMultiplier(result.after)
+      + " · " + Math.round(result.config.durationMs / 1000) + "초 동안", "panel-status"));
+    body.append(button("확인", () => { adResult = null; adTarget = null; influencerView = ""; render(); }));
+    body.append(node("p", "보유 현금 " + formatWon(getBusiness().cash), "panel-status"));
+  }
+
   function renderInfluencer(business) {
     if (influencerView === "question") { renderInterviewQuestion(business); return; }
     if (influencerView === "result") { renderInterviewResult(); return; }
+    if (influencerView === "ad") { renderAdInquiry(business); return; }
+    if (influencerView === "adResult") { renderAdResult(); return; }
+    ensureInfluencerStyles();
 
     const influencer = activeInfluencer(business);
+    const campaign = activeAdCampaign(business);
+    body.append(node("h3", "내가 고용한 인플루언서", "influencer-section-title"));
     if (influencer) {
       const talent = personOf(influencer.name);
-      body.append(node("p", influencer.name + " 활동 중 · 매출 " + formatMultiplier(influencerMultiplier(business))
-        + " · 남은 " + influencerSecondsLeft(influencer) + "초", "panel-status"));
-      personRow(talent, [influencerSubtitle(talent), "인터뷰는 계약당 1회 · 방송 결과가 매출 배율을 바꿉니다"],
-        button(influencer.interviewed ? "인터뷰 완료" : "인터뷰 받기", () => {
-          influencerQuestion = createInterviewQuestion();
-          influencerView = "question";
-          message = "";
-          render();
-        }, Boolean(influencer.interviewed)));
+      personRow(talent, [
+        influencerSubtitle(talent),
+        "매출 " + formatMultiplier(influencerMultiplier(business)) + " · 남은 " + influencerSecondsLeft(influencer)
+          + "초 · 인터뷰는 계약당 1회",
+      ], button(influencer.interviewed ? "인터뷰 완료" : "인터뷰 받기", () => {
+        influencerQuestion = createInterviewQuestion();
+        influencerView = "question";
+        message = "";
+        render();
+      }, Boolean(influencer.interviewed)));
       row("계약 해지", "해지하면 남은 시간의 매출 배율이 바로 사라집니다.", button("해지", () => {
         business.influencer = null;
-        update(influencer.name + " 계약을 해지했습니니다.");
+        update(influencer.name + " 계약을 해지했습니다.");
       }));
       body.append(node("p", "진행 중인 계약이 끝나거나 해지한 뒤에 다른 후보를 섭외할 수 있습니다.", "panel-status"));
     } else {
-      body.append(node("p", "섭외 중인 인플루언서가 없습니다. 아래 후보 중 한 명을 섭외하면 방송에 나가 매출을 올립니다.", "panel-status"));
+      body.append(node("p", "고용한 인플루언서가 없습니다. 아래 순위에서 한 명을 섭외하면 방송에 나가 매출을 올립니다.", "panel-status"));
+    }
+    if (campaign) {
+      body.append(node("p", "광고 캠페인 진행 중 · " + campaign.name + " · 매출 " + formatMultiplier(adMultiplier(business))
+        + " · 남은 " + Math.ceil((campaign.expiresAt - Date.now()) / 1000) + "초", "panel-status"));
     }
 
-    const candidates = influencerRoster();
-    if (!candidates.length) {
+    body.append(node("h3", "전체 인플루언서 · 오늘의 시청자수 순위", "influencer-section-title"));
+    body.append(node("p", "시청자수 순위는 하루에 한 번 새로 매겨집니다 · " + todayKey() + " 기준 · 광고료는 오늘 순위로 정해집니다", "influencer-section-note"));
+
+    const ranking = influencerRanking();
+    if (!ranking.length) {
       body.append(node("p", "섭외 후보를 불러오지 못했습니다.", "panel-status"));
     }
-    for (const candidate of candidates) {
+    for (const candidate of ranking) {
       const affordable = business.cash >= candidate.cost;
-      personRow(candidate, [
-        influencerSubtitle(candidate),
-        candidate.tierLabel + " · 매출 +" + Math.round(candidate.bonus * 100) + "% · "
-          + Math.round(candidate.durationMs / 1000) + "초 · " + formatWon(candidate.cost),
-      ], button(influencer ? "활동 중" : affordable ? "섭외" : "현금 부족", () => {
-        if (activeInfluencer(business)) return;
-        buy(candidate.cost, () => {
-          business.influencer = {
-            name: candidate.name,
-            multiplier: clampMultiplier(1 + candidate.bonus),
-            expiresAt: Date.now() + candidate.durationMs,
-            cost: candidate.cost,
-            interviewed: false,
-          };
-        }, candidate.name + " 섭외 완료 · 매출 +" + Math.round(candidate.bonus * 100) + "% · " + Math.round(candidate.durationMs / 1000) + "초");
-      }, Boolean(influencer) || !affordable));
+      influencerRankRow(candidate, candidateActions(candidate, influencer, affordable));
     }
     body.append(node("p", "보유 현금 " + formatWon(business.cash), "panel-status"));
   }
@@ -1890,6 +2204,8 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     influencerView = "";
     influencerQuestion = null;
     influencerResult = null;
+    adTarget = null;
+    adResult = null;
     render();
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
