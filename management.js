@@ -328,6 +328,36 @@ function normalizeStaffModel(business) {
   }
   sanitizePosts(business);
   normalizeFamousItems(business);
+  normalizeSecretary(business);
+  return business;
+}
+
+/* 비서 다듬기 — business.secretary = {name, kind:"general"|"normal", sprite}.
+   사무실(interior.js)이 이 값을 읽어 무대에 세우므로, 예전 저장본에 필드가 없거나
+   이름 문자열만 있어도 여기서 한 모양으로 맞춰 둔다. 없으면 null. 두 번 불러도 같다. */
+function normalizeSecretary(business) {
+  if (!business || typeof business !== "object") return business;
+  const raw = business.secretary;
+  if (!raw) { business.secretary = null; return business; }
+  const name = (typeof raw === "string" ? raw : String(raw.name || "")).trim();
+  if (!name) { business.secretary = null; return business; }
+  const person = CHARACTERS.find(entry => entry.name === name);
+  let kind = (typeof raw === "object" && raw.kind) || (person ? "general" : "normal");
+  if (kind !== "general" && kind !== "normal") kind = person ? "general" : "normal";
+  if (kind === "general" && !person) kind = "normal";
+  let sprite = kind === "normal" ? String((typeof raw === "object" && raw.sprite) || "") : "";
+  if (kind === "normal" && !sprite) {
+    const peds = window.SGBPed && Array.isArray(window.SGBPed.characters) ? window.SGBPed.characters : [];
+    const found = peds.find(entry => entry.name === name);
+    if (found) sprite = found.sprite || "";
+  }
+  if (kind === "normal" && !sprite) {
+    const staff = Array.isArray(business.namedStaff)
+      ? business.namedStaff.find(entry => entry && entry.name === name) : null;
+    if (staff && staff.sprite) sprite = staff.sprite;
+  }
+  /* 그림을 찾지 못한 일반인 비서는 무대에 세울 수 없으니 비운다. */
+  business.secretary = kind === "normal" && !sprite ? null : {name, kind, sprite};
   return business;
 }
 
@@ -808,28 +838,227 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     return item;
   }
 
-  /* 직원 채용 — 현민 님 지시대로 알바를 이름 없이 숫자로만 모집한다.
-     누르면 staffCount만 늘고 현금이 빠지며, 상단 직원 N명이 바로 올라간다. */
+  /* ---------------------------------------------------------
+     직원 채용 — 점장 채용과 같은 얼굴 카드 그리드.
+     (현민 님: "직원 채용에서, 직원 채용도 점장 채용처럼 하면 얼굴 쭉 나와서 거기서 채용할 수 있게끔.")
+     후보는 길거리·매장에서 보는 일반인(SD 스프라이트) 전체다. 카드에서 채용하면
+     아래 window.SGBHire.hireStaff와 같은 함수로 들어가 business.namedStaff에 기록되고,
+     staffCount·staffAssigned가 함께 올라가 매장 안에 그 사람이 실제로 선다.
+     --------------------------------------------------------- */
+
+  /* 일반인 목록 — ambient.js가 내보내는 window.SGBPed(길거리 일반인 16명)를 먼저 쓰고,
+     다른 일반인 파일(normal-characters.js·promo-girls.js·student-girls.js·sd-citizens-extra.js)이
+     이 페이지에 실려 있으면 eventGroup이 "일반인"인 사람만 이름이 겹치지 않게 합친다.
+     아직 실리지 않은 파일은 조용히 건너뛴다(에러 없음). */
+  const STAFF_EXTRA_POOLS = [
+    () => (typeof NORMAL_CHARACTERS !== "undefined" ? NORMAL_CHARACTERS : null),
+    () => (typeof PROMO_GIRLS !== "undefined" ? PROMO_GIRLS : window.PROMO_GIRLS || null),
+    () => (typeof STUDENT_GIRLS !== "undefined" ? STUDENT_GIRLS : window.STUDENT_GIRLS || null),
+    () => window.CITIZENS_EXTRA || null,
+  ];
+
+  function staffCandidates() {
+    const list = [];
+    const seen = new Set();
+    const add = candidate => {
+      if (!candidate || !candidate.name || seen.has(candidate.name)) return;
+      seen.add(candidate.name);
+      list.push(candidate);
+    };
+    /* 1) 길거리 일반인 — sprite는 파일명이라 매장 안(interior.js)이 assets/ambient/를 앞에 붙인다 */
+    const peds = window.SGBPed && Array.isArray(window.SGBPed.characters) ? window.SGBPed.characters : [];
+    for (const person of peds) {
+      add({
+        name: person.name,
+        job: person.job || "",
+        tag: person.tag || "일반인",
+        bio: person.bio || "",
+        sprite: person.sprite || "",
+        image: person.sprite ? "assets/ambient/" + person.sprite : "",
+        lines: Array.isArray(person.lines) ? person.lines : null,
+      });
+    }
+    /* 2) 다른 일반인 목록 — sprite는 SD 이미지 전체 경로(assets/sd-…/이름.webp) */
+    for (const poolOf of STAFF_EXTRA_POOLS) {
+      let pool = null;
+      try { pool = poolOf(); } catch { pool = null; }
+      if (!Array.isArray(pool)) continue;
+      for (const person of pool) {
+        if (!person || !person.name) continue;
+        if (person.eventGroup && person.eventGroup !== "일반인") continue;
+        const sd = person.sdImage || person.portraitImage || "";
+        add({
+          name: person.name,
+          job: person.job || person.subCategory || "",
+          tag: person.eventGroup || person.subCategory || "일반인",
+          bio: person.bio || "",
+          sprite: sd,
+          image: sd,
+          lines: null,
+        });
+      }
+    }
+    return list;
+  }
+
+  function hiredStaffNames(business) {
+    return new Set(namedStaffList(business).map(person => person.name));
+  }
+
   function renderStaffHire(business) {
     const staff = staffTotals(business);
     const cost = ECONOMY.staffHireCost;
-    body.append(node("p", "알바(일반 직원)는 이름 없이 숫자로 모집합니다. 1명당 " + formatWon(cost)
+    const candidates = staffCandidates();
+    const hired = hiredStaffNames(business);
+
+    body.append(node("p", "알바 후보 " + candidates.length + "명 · 1명당 " + formatWon(cost)
       + " · 보유 현금 " + formatWon(business.cash), "panel-status"));
-    const summaryLine = node("p", "보유 알바 " + staff.total + "명 · 배치 중 " + staff.assigned
-      + "명 · 대기 중 " + staff.waiting + "명", "panel-status staff-count-line");
+    const summaryLine = node("p", "보유 알바 " + staff.total + "명 · 배치 " + staff.assigned
+      + "명 · 대기 " + staff.waiting + "명", "panel-status staff-count-line");
     summaryLine.setAttribute("data-staff-count", "");
     body.append(summaryLine);
+    body.append(node("p", "얼굴을 누르면 프로필, 카드의 [채용]을 누르면 바로 채용합니다. 채용한 알바는 매장 안에 그 사람이 서고, 직원 관리에서 매장 배치를 바꿀 수 있습니다.",
+      "panel-section-note"));
 
+    if (!candidates.length) {
+      body.append(node("p", "알바 후보 목록을 불러오지 못했습니다. 아래에서 이름 없는 알바로 모집할 수 있습니다.", "panel-status"));
+    } else {
+      // 아직 채용 안 된 사람이 앞, 채용된 사람은 뒤 — 그 안에서는 이름 가나다순.
+      const sorted = candidates.slice().sort((a, b) => {
+        const hiredA = hired.has(a.name) ? 1 : 0;
+        const hiredB = hired.has(b.name) ? 1 : 0;
+        if (hiredA !== hiredB) return hiredA - hiredB;
+        return a.name.localeCompare(b.name, "ko");
+      });
+      const grid = node("div", "", "hire-grid staff-hire-grid");
+      grid.setAttribute("data-staff-grid", "");
+      for (const candidate of sorted) grid.append(staffHireCard(candidate, business, hired.has(candidate.name)));
+      body.append(grid);
+    }
+
+    /* 예전 방식(이름 없이 숫자로 모집)은 그리드 아래에 작게 남긴다 — 저장본·플레이 습관 보호. */
+    body.append(node("h3", "이름 없는 알바", "panel-section-title"));
+    body.append(node("p", "얼굴 없이 숫자로만 모집합니다. 1명당 " + formatWon(cost)
+      + " · 모집한 알바는 직원 관리에서 점장 밑에 숫자로 붙습니다.", "panel-section-note"));
     const actions = node("div", "", "actions staff-hire-actions");
-    const one = button("알바 1명 모집", () => hireStaff(business, 1), business.cash < cost);
-    one.setAttribute("aria-label", "알바 1명 모집 · " + formatWon(cost));
+    const one = button("이름 없는 알바 1명 모집", () => hireStaff(business, 1), business.cash < cost);
+    one.setAttribute("aria-label", "이름 없는 알바 1명 모집 · " + formatWon(cost));
     one.setAttribute("data-staff-hire", "1");
-    const five = button("알바 5명 모집", () => hireStaff(business, 5), business.cash < cost * 5);
-    five.setAttribute("aria-label", "알바 5명 모집 · " + formatWon(cost * 5));
+    const five = button("이름 없는 알바 5명 모집", () => hireStaff(business, 5), business.cash < cost * 5);
+    five.setAttribute("aria-label", "이름 없는 알바 5명 모집 · " + formatWon(cost * 5));
     five.setAttribute("data-staff-hire", "5");
     actions.append(one, five);
     body.append(actions);
-    body.append(node("p", "모집한 알바는 직원 관리에서 매장 점장 밑에 숫자로 붙입니다.", "panel-section-note"));
+  }
+
+  /* 직원 채용 카드 한 장 — 왼쪽 SD 얼굴, 오른쪽 위 작은 [채용], 아래 이름·직업.
+     점장 채용(hireCard)과 같은 hire-card 클래스·구조를 그대로 쓴다. */
+  function staffHireCard(candidate, business, hired) {
+    const cost = ECONOMY.staffHireCost;
+    const affordable = business.cash >= cost;
+    const card = node("div", "", "hire-card staff-card" + (hired ? " is-hired" : ""));
+    card.setAttribute("data-staff-card", candidate.name);
+
+    const top = node("div", "", "hire-top");
+    const face = node("button", "", "hire-face staff-face");
+    face.type = "button";
+    face.setAttribute("aria-label", candidate.name + " 프로필 보기");
+    if (candidate.image) {
+      const image = document.createElement("img");
+      image.src = candidate.image;
+      image.alt = "";
+      image.loading = "lazy";
+      image.decoding = "async";
+      face.append(image);
+    } else {
+      face.append(node("span", candidate.name.slice(0, 1), "catalog-placeholder"));
+    }
+    face.addEventListener("click", () => openStaffProfile(candidate, face));
+
+    const mini = node("button", hired ? "채용됨" : "채용", "hire-mini");
+    mini.type = "button";
+    mini.disabled = hired;
+    mini.setAttribute("data-hire", candidate.name);
+    mini.setAttribute("aria-label", hired
+      ? candidate.name + " 알바 채용 완료"
+      : candidate.name + " 알바 채용 · " + formatWon(cost) + (affordable ? "" : " · 현금 부족"));
+    mini.addEventListener("click", () => {
+      if (hireNamedStaff(candidate.name, candidate.sprite, candidate.lines).ok) return;
+      if (getBusiness().cash < cost) update("현금이 부족합니다.");
+    });
+
+    top.append(face, mini);
+
+    const meta = node("button", "", "hire-meta");
+    meta.type = "button";
+    meta.setAttribute("aria-label", candidate.name + " 프로필 보기");
+    meta.append(node("strong", candidate.name));
+    const sub = node("small", "", "hire-sub");
+    sub.append(node("span", candidate.job || candidate.tag || "일반인", "hire-role"));
+    meta.append(sub);
+    meta.addEventListener("click", () => openStaffProfile(candidate, meta));
+
+    card.append(top, meta);
+    return card;
+  }
+
+  /* 직원 프로필 — 머리 위 카드(window.SGBPeek)가 이 사람을 알고 있으면 그것으로,
+     모르는 목록(나중에 실릴 일반인 파일 등)이면 패널 안 프로필로 대신 보여 준다. */
+  function openStaffProfile(candidate, trigger) {
+    if (window.SGBPeek && typeof window.SGBPeek.show === "function"
+      && window.SGBPeek.show(candidate.name, trigger)) return;
+    openSimpleProfile(candidate, trigger);
+  }
+
+  /* 머리 위 카드가 모르는 일반인용 — 패널 안 프로필 팝업(장수 프로필과 같은 틀)에
+     SD 얼굴·이름·직업·소개와 [채용] 버튼만 채운다. */
+  function openSimpleProfile(candidate, trigger) {
+    profileName = candidate.name;
+    profileReturnFocus = trigger || null;
+    profileFocus = "";
+    famousSheetOpen = false;
+    famousNotice = "";
+    renderSimpleProfile(candidate);
+    profileModal.hidden = false;
+    profileSheet.scrollTop = 0;
+    profileClose.focus();
+  }
+
+  function renderSimpleProfile(candidate) {
+    const business = getBusiness();
+    const hired = hiredStaffNames(business).has(candidate.name);
+    const affordable = business.cash >= ECONOMY.staffHireCost;
+    profileContent.replaceChildren();
+
+    const grid = node("div", "", "profile-body");
+    const left = node("div", "", "profile-left");
+    const photo = node("div", "", "profile-photo");
+    const frame = node("div", "", "profile-portrait staff-portrait");
+    if (candidate.image) {
+      const image = document.createElement("img");
+      image.src = candidate.image;
+      image.alt = candidate.name + " 프로필";
+      frame.append(image);
+    }
+    photo.append(frame);
+    left.append(photo);
+    left.append(node("b", candidate.name, "profile-name"));
+    left.append(node("small", [candidate.tag, candidate.job].filter(Boolean).join(" · "), "profile-meta"));
+
+    const hire = button(hired ? "채용 완료" : affordable ? "채용하기" : "현금 부족", () => {
+      if (hireNamedStaff(candidate.name, candidate.sprite, candidate.lines).ok) return;
+      if (getBusiness().cash < ECONOMY.staffHireCost) update("현금이 부족합니다.");
+    }, hired || !affordable);
+    hire.classList.add("profile-hire");
+    hire.setAttribute("data-hire", candidate.name);
+    left.append(hire);
+
+    const right = node("div", "", "profile-right");
+    right.append(node("p", candidate.bio || "소개가 아직 없습니다.", "profile-bio"));
+    right.append(node("p", "알바 급여 " + formatWon(ECONOMY.staffHireCost) + " · 직원 채용 카드에서 바로 채용할 수 있습니다.", "profile-meta"));
+    grid.append(left, right);
+    profileContent.append(grid);
+    if (!profileModal.hidden) profileClose.focus();
   }
 
   /* 알바 모집 — 1명당 ECONOMY.staffHireCost. 숫자만 늘리는 게 전부다. */
@@ -1557,8 +1786,8 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     normalizeStaffModel(getBusiness());
     panel = key;
     shopFocusFloor = Number(options && options.floor) || 0;
-    // 점장 채용만 패널을 옆으로 넓힌다 — 다른 패널 너비는 그대로 둔다.
-    dialog.classList.toggle("panel-hire-wide", key === "hire");
+    // 점장 채용·직원 채용만 패널을 옆으로 넓힌다 — 얼굴 카드 3열이 들어가야 해서.
+    dialog.classList.toggle("panel-hire-wide", key === "hire" || key === "staffHire");
     characterName = "";
     message = "";
     profileModal.hidden = true;
@@ -1578,6 +1807,111 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     const focusRow = shopFocusFloor ? body.querySelector(".panel-row.is-focus") : null;
     if (focusRow) focusRow.scrollIntoView({block: "center"});
   }
+
+  /* ---------------------------------------------------------
+     캐릭터 카드용 최소 훅 — ambient.js가 화면 위에 띄우는 작은 프로필 카드에서
+     '알바 채용 · 스카우트 · 채용'을 바로 실행하기 위한 통로.
+     index.html을 건드리지 않도록 여기서 window.SGBHire로 노출한다.
+     · 일반인 → 이름 있는 알바: business.namedStaff[{name, sprite, floor}] (새 필드, 없으면 [])로
+       기록하고 staffCount·staffAssigned를 기존 알바 숫자 체계에 맞춰 함께 올린다.
+     · 인플루언서·연예인 → 기존 influencer 계약(매출 배율·기간)을 그대로 쓴다.
+     · 장수 → hireFromProfile과 같은 비용·중복 검사를 쓴다.
+     --------------------------------------------------------- */
+  const NAMED_STAFF_COST = ECONOMY.staffHireCost;
+
+  function namedStaffList(business) {
+    if (!Array.isArray(business.namedStaff)) business.namedStaff = [];
+    return business.namedStaff;
+  }
+
+  function refreshOpenPanel() {
+    onChange();
+    if (panel && renderers[panel]) render();
+  }
+
+  function hireNamedStaff(name, sprite, lines) {
+    const business = getBusiness();
+    const list = namedStaffList(business);
+    if (!name) return {ok: false, reason: "unknown"};
+    if (list.some(person => person.name === name)) return {ok: false, reason: "hired"};
+    if (business.cash < NAMED_STAFF_COST) return {ok: false, reason: "cash"};
+    business.cash -= NAMED_STAFF_COST;
+    business.staffCount = staffTotalOf(business) + 1;
+    /* 점장이 있는 매장부터 3명까지 차례로 배치하고, 자리가 없으면 대기로 둔다 */
+    let floor = 0;
+    for (const [index, store] of business.floors.entries()) {
+      if (!storeIsOpen(store)) continue;
+      if (storeStaffOf(store) >= 3) continue;
+      store.staffAssigned = storeStaffOf(store) + 1;
+      floor = index + 1;
+      break;
+    }
+    list.push({name: name, sprite: sprite || "", floor: floor, lines: Array.isArray(lines) ? lines.slice(0, 4) : []});
+    message = name + " 알바 채용 완료 · " + formatWon(NAMED_STAFF_COST) + (floor ? " · " + floor + "층 배치" : " · 대기");
+    refreshOpenPanel();
+    return {ok: true, message: message, floor: floor};
+  }
+
+  function scoutInfluencer(name, tier) {
+    const business = getBusiness();
+    if (!name) return {ok: false, reason: "unknown"};
+    if (activeInfluencer(business)) return {ok: false, reason: "busy", name: business.influencer.name};
+    const celebrity = tier === "연예인";
+    const cost = celebrity ? 2_500_000 : 1_500_000;
+    const bonus = celebrity ? 0.35 : 0.25;
+    const duration = celebrity ? 120_000 : 90_000;
+    if (business.cash < cost) return {ok: false, reason: "cash"};
+    business.cash -= cost;
+    business.influencer = {
+      name: name,
+      multiplier: clampMultiplier(1 + bonus),
+      expiresAt: Date.now() + duration,
+      cost: cost,
+      interviewed: false,
+    };
+    message = name + " 섭외 완료 · 매출 +" + Math.round(bonus * 100) + "% · " + Math.round(duration / 1000) + "초";
+    refreshOpenPanel();
+    return {ok: true, message: message, multiplier: business.influencer.multiplier};
+  }
+
+  function hireCharacterCard(name) {
+    const business = getBusiness();
+    const person = CHARACTERS.find(entry => entry.name === name);
+    if (!person) return {ok: false, reason: "unknown"};
+    if (PRIMARY_RIVALS.some(([rival]) => rival === name)) return {ok: false, reason: "rival"};
+    if (business.employees.includes(name)) return {ok: false, reason: "hired"};
+    if (business.cash < ECONOMY.hireCost) return {ok: false, reason: "cash"};
+    business.cash -= ECONOMY.hireCost;
+    business.employees.push(name);
+    message = name + " 채용 완료";
+    refreshOpenPanel();
+    return {ok: true, message: message};
+  }
+
+  /* 카드가 버튼 상태를 그릴 때 쓰는 현재 상태 */
+  function hireState(name) {
+    const business = getBusiness();
+    const influencer = activeInfluencer(business);
+    return {
+      cash: business.cash,
+      hiredCharacter: business.employees.includes(name),
+      hiredStaff: namedStaffList(business).some(person => person.name === name),
+      activeInfluencer: influencer ? influencer.name : "",
+      influencerSeconds: influencer ? influencerSecondsLeft(influencer) : 0,
+      albaCost: NAMED_STAFF_COST,
+      characterCost: ECONOMY.hireCost,
+      celebrityCost: 2_500_000,
+      influencerCost: 1_500_000,
+    };
+  }
+
+  window.SGBHire = {
+    state: hireState,
+    hireCharacter: hireCharacterCard,
+    hireStaff: hireNamedStaff,
+    scout: scoutInfluencer,
+    openPanel: function (key) { open(key); },
+  };
 
   return {open};
 }

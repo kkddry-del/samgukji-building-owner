@@ -547,39 +547,49 @@
   88%,100%{transform:translateY(0);}
 }
 
-/* 랜덤 말풍선 — 시민 머리 위에 톡 튀어나왔다가 3~4초 뒤 사라진다. */
+/* 랜덤 말풍선 — 시민 머리 위에 톡 튀어나왔다가 3~4초 뒤 사라진다.
+   새 행인 스프라이트(2~2.5등신 셀 애니)에 맞춰 둥글고 도톰한 스티커 풍:
+   크림 바탕 · 캐릭터 선과 같은 진한 갈색 굵은 외곽선 · 둥근 모서리 · 단단한 아래 그림자. */
 .ped .bubble{
   position:absolute;left:50%;bottom:calc(100% + .9cqh);
   transform:translateX(-50%) translateY(.6cqh) scale(.55);
   transform-origin:50% 100%;
-  padding:.55cqh 1.2cqw;
-  border:max(1px,.16cqw) solid #2a211a;
-  border-radius:1.5cqw;
-  background:#fffdf5;
-  color:#2a211a;font-weight:800;line-height:1.24;
+  padding:.6cqh 1.5cqw .62cqh;
+  border:max(1.5px,.26cqw) solid #3a2a1a;
+  border-radius:2.4cqw / 2.2cqh;
+  background:#fff6e2;
+  color:#2a211a;font-weight:800;line-height:1.26;
   font-size:clamp(8px,1.72cqw,25px);letter-spacing:-.02em;
   white-space:nowrap;
-  box-shadow:0 .5cqh 1.1cqh rgba(20,12,0,.22);
+  box-shadow:0 .34cqh 0 rgba(58,42,26,.22), 0 .85cqh 1.3cqh rgba(20,12,0,.22);
   opacity:0;visibility:hidden;
   transition:opacity .16s ease,transform .22s cubic-bezier(.34,1.56,.64,1),visibility .16s;
 }
 .ped .bubble::after{
-  content:"";position:absolute;left:50%;bottom:-.42cqh;
-  width:.95cqw;height:.95cqw;margin-left:-.48cqw;
-  background:#fffdf5;
-  border-right:max(1px,.16cqw) solid #2a211a;
-  border-bottom:max(1px,.16cqw) solid #2a211a;
+  content:"";position:absolute;left:50%;bottom:-.5cqh;
+  width:1.05cqw;height:1.05cqw;margin-left:-.56cqw;
+  background:#fff6e2;
+  border-right:max(1.5px,.26cqw) solid #3a2a1a;
+  border-bottom:max(1.5px,.26cqw) solid #3a2a1a;
+  border-bottom-right-radius:.85cqw;
   transform:rotate(45deg);
 }
 .ped .bubble.show{
   opacity:1;visibility:visible;
   transform:translateX(-50%) translateY(0) scale(1);
+  animation:ped-bubble-breathe 3.4s ease-in-out .24s infinite;
+}
+/* 살짝 위아래로 흔들리는 숨쉬기 — 등장 바운스가 끝난 뒤에 붙는다 */
+@keyframes ped-bubble-breathe{
+  0%,100%{transform:translateX(-50%) translateY(0) scale(1);}
+  50%{transform:translateX(-50%) translateY(-.28cqh) scale(1.015);}
 }
 
 @media (prefers-reduced-motion: reduce){
   .ped-inner,.amb.car img,.amb.bus img,.amb.ped.stop .ped-inner img{animation:none;}
   .amb.ped.stop .ped-art{transition:none;}
   .ped .bubble{transition:opacity .12s linear;}
+  .ped .bubble.show{animation:none;}
 }
 
 /* =========================================================
@@ -622,6 +632,21 @@
 }
 .hire-face .catalog-placeholder { font-size: 18px; }
 .hire-face:hover { border-color: #b98f45; }
+/* 직원 채용 카드의 얼굴 — 일반인은 전신 SD 스프라이트라 잘라 내지 않고 통째로 보여 준다.
+   (점장 얼굴은 4:3 목록 썸네일을 얼굴 위주로 잘라 쓰지만, 알바는 매장에 서는 모습 그대로) */
+.staff-face img {
+  object-fit: contain; object-position: 50% 100%;
+  background: linear-gradient(#fdf3e0, #f0e0c4);
+}
+/* 프로필 팝업의 직원 초상도 같은 규칙(전신 SD는 잘라 내지 않는다) */
+.staff-portrait img { object-fit: contain; object-position: 50% 100%; }
+/* 채용 버튼은 카드 오른쪽 위에 — 얼굴이 길어 가운데 정렬이면 손이 아래로 내려간다 */
+.staff-card .hire-top { align-items: flex-start; }
+.staff-card .hire-mini { min-height: 24px; }
+.staff-card.is-hired { background: #efe4cf; }
+.staff-card.is-hired .staff-face img { filter: saturate(.75) brightness(.99); }
+.staff-hire-actions { margin-top: 6px; }
+.staff-hire-actions .beta-action { font-size: 12px; }
 .hire-mini {
   flex: 1 1 auto; min-width: 0; min-height: 0;
   margin: 0; padding: 3px 2px;
@@ -677,3 +702,156 @@
   .hire-meta strong { font-size: 12px; }
   .hire-meta small { font-size: 10px; }
 }
+
+
+/* =========================================================
+   캐릭터 프로필 카드 — 누른 캐릭터 머리 위에 떠 있는 스티커 카드
+   (ambient.js가 DOM을 만들고 위치를 잡는다. 여기서는 모양·등장 연출만)
+   바깥 .sgb-peek = 위치(transform), 안쪽 .sgb-peek-inner = 모양+애니메이션
+   ========================================================= */
+.sgb-peek{
+  position:fixed; left:0; top:0;
+  z-index:9400;
+  width:min(66vw, 400px);
+  pointer-events:auto;
+  will-change:transform;
+}
+.sgb-peek-inner{
+  position:relative;
+  display:flex; align-items:stretch; gap:9px;
+  padding:9px 11px 10px;
+  max-height:min(62vh, 360px);
+  border:max(2px,.4cqw) solid #3a2a1a;
+  border-radius:16px;
+  background:#fff8ea;
+  box-shadow:0 3px 0 rgba(58,42,26,.3), 0 12px 22px rgba(20,12,0,.3);
+  color:#2a211a;
+  overflow:hidden;
+  transform-origin:50% calc(100% + 10px);
+  animation:sgb-card-pop .28s cubic-bezier(.34,1.56,.64,1) both;
+}
+/* 살짝 기울었다가 제자리로 — 한 바퀴는 돌지 않는다 */
+@keyframes sgb-card-pop{
+  0%{ opacity:0; transform:translateY(9px) scale(.9) rotate(-6deg); }
+  55%{ opacity:1; }
+  100%{ opacity:1; transform:translateY(0) scale(1) rotate(0deg); }
+}
+.sgb-peek.below .sgb-peek-inner{ transform-origin:50% -10px; }
+.sgb-peek.out .sgb-peek-inner{ animation:sgb-card-out .16s ease forwards; }
+@keyframes sgb-card-out{
+  to{ opacity:0; transform:translateY(4px) scale(.94); }
+}
+
+/* 꼬리 — 카드 아래(또는 위)에서 캐릭터 머리를 가리킨다 */
+.sgb-peek-tail{
+  position:absolute; left:var(--tail-x, 50%); bottom:-8px;
+  width:13px; height:13px; margin-left:-6.5px;
+  background:#fff8ea;
+  border-right:max(2px,.4cqw) solid #3a2a1a;
+  border-bottom:max(2px,.4cqw) solid #3a2a1a;
+  border-bottom-right-radius:5px;
+  transform:rotate(45deg);
+  pointer-events:none;
+}
+.sgb-peek.below .sgb-peek-tail{
+  bottom:auto; top:-8px;
+  border-right:0; border-bottom:0;
+  border-left:max(2px,.4cqw) solid #3a2a1a;
+  border-top:max(2px,.4cqw) solid #3a2a1a;
+  border-bottom-right-radius:0; border-top-left-radius:5px;
+}
+
+/* 반짝임 — 등장할 때 한 번만, 0.5초 안에 전부 사라진다 */
+.sgb-peek-sparks{
+  position:absolute; inset:-9px;
+  pointer-events:none; overflow:visible; z-index:3;
+}
+.sgb-spark{
+  position:absolute;
+  color:#f4b63f; text-shadow:0 0 4px rgba(255,225,150,.85);
+  opacity:0;
+  animation:sgb-spark-fly .46s ease-out both;
+}
+.sgb-spark:nth-child(2n){ color:#ffe6a8; text-shadow:0 0 4px rgba(255,240,200,.9); }
+@keyframes sgb-spark-fly{
+  0%{ opacity:0; transform:scale(.2) rotate(0deg) translateY(3px); }
+  35%{ opacity:1; transform:scale(1.05) rotate(35deg) translateY(0); }
+  100%{ opacity:0; transform:scale(.35) rotate(80deg) translateY(-7px); }
+}
+
+.sgb-peek-art{
+  flex:0 0 32%; max-width:118px; min-height:64px;
+  align-self:center;
+  display:flex; align-items:center; justify-content:center;
+  border-radius:11px;
+  background:radial-gradient(80% 60% at 50% 88%, #ffe9c2 0%, #fff4dd 70%);
+  border:max(1.5px,.3cqw) solid #3a2a1a;
+  overflow:hidden;
+}
+/* 초상은 틀 높이에 맞춰 늘리지 않고 그림 비율대로 세운다.
+   전에는height:100% + object-fit:contain이라 세로 틀이 카드 높이만큼 길어지고
+   가로로 긴 목록 썸네일(4:3)이 가운데 얇은 띠로만 보였다(장수 카드 초상화 잘림). */
+.sgb-peek-art img{ display:block; width:100%; height:auto; object-fit:contain; object-position:50% 50%; }
+.sgb-peek-body{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px; overflow-y:auto; }
+.sgb-peek-badges{ display:flex; flex-wrap:wrap; gap:4px; }
+.sgb-peek-badge{
+  display:inline-block; padding:1px 7px; border-radius:999px;
+  border:max(1px,.2cqw) solid rgba(58,42,26,.65);
+  background:#ffe9bf; color:#6b4a10;
+  font-size:clamp(8px,2.3cqw,12px); font-weight:800; letter-spacing:-.01em; white-space:nowrap;
+}
+.sgb-peek-badge.b-influencer{ background:#ece0ff; color:#5b3a8f; }
+.sgb-peek-badge.b-celebrity{ background:#ffdfe9; color:#9b2f52; }
+.sgb-peek-badge.b-wei{ background:#e2eaff; color:#2c4b8f; }
+.sgb-peek-badge.b-shu{ background:#d8f3e3; color:#1c7047; }
+.sgb-peek-badge.b-wu{ background:#ffe4d2; color:#96431b; }
+.sgb-peek-badge.b-hero{ background:#efe4ff; color:#5c3a8f; }
+.sgb-peek-badge.b-role{ background:#fff2cc; color:#7a5a1f; }
+.sgb-peek-name{
+  font-size:clamp(14px,4cqw,19px); font-weight:900; letter-spacing:-.03em; line-height:1.15;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.sgb-peek-job{
+  font-size:clamp(10px,2.7cqw,12.5px); font-weight:700; color:#7b6448; line-height:1.25;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.sgb-peek-bio{
+  margin:2px 0 0; font-size:clamp(9px,2.6cqw,12px); font-weight:600; line-height:1.34; color:#4a3a29;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.sgb-peek-stats{ display:flex; flex-direction:column; gap:3px; margin-top:3px; }
+.sgb-peek-stat{ display:grid; grid-template-columns:auto 1fr 20px; gap:6px; align-items:center; font-size:clamp(8px,2.4cqw,11px); font-weight:800; color:#5a4630; }
+.sgb-peek-stat i{ display:block; height:5px; border-radius:999px; background:#e6d6b8; overflow:hidden; }
+.sgb-peek-stat i b{ display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#f0b64b,#e2703a); }
+.sgb-peek-stat em{ font-style:normal; text-align:right; font-size:clamp(8px,2.3cqw,11px); }
+.sgb-peek-actions{ display:flex; flex-direction:column; gap:4px; margin-top:6px; }
+.sgb-peek-btn{
+  width:100%; padding:5px 8px; border-radius:10px;
+  border:max(1.5px,.3cqw) solid #3a2a1a;
+  background:linear-gradient(180deg,#ffd977,#f3b53d);
+  color:#3a2a1a; font-size:clamp(10px,2.9cqw,13px); font-weight:900; letter-spacing:-.02em;
+  box-shadow:0 2px 0 rgba(58,42,26,.28);
+  cursor:pointer;
+}
+.sgb-peek-btn:active{ transform:translateY(1px); box-shadow:0 1px 0 rgba(58,42,26,.3); }
+.sgb-peek-btn:disabled{ background:#e8e0cf; color:#9c8d78; box-shadow:none; }
+.sgb-peek-btn.scout{ background:linear-gradient(180deg,#d9c6ff,#a98cf0); }
+.sgb-peek-btn.hire{ background:linear-gradient(180deg,#bfe8c8,#6fc98b); }
+.sgb-peek-close{
+  position:absolute; right:4px; top:4px; width:20px; height:20px; border-radius:50%;
+  border:max(1.5px,.28cqw) solid #3a2a1a; background:#fff8ea; color:#3a2a1a;
+  font-size:12px; font-weight:900; line-height:1; cursor:pointer; padding:0;
+}
+.sgb-peek-note{ font-size:clamp(8px,2.3cqw,11px); font-weight:800; color:#8a6a3a; text-align:center; }
+@media (orientation:landscape) and (max-height:560px){
+  .sgb-peek{ width:min(60vw, 400px); }
+  .sgb-peek-inner{ max-height:64vh; }
+}
+@media (prefers-reduced-motion: reduce){
+  .sgb-peek-inner, .sgb-peek.out .sgb-peek-inner{ animation:none; }
+  .sgb-spark{ display:none; }
+}
+
+/* 행인은 눌러서 프로필 카드를 열 수 있게 — 스프라이트가 작아 탭 영역만 살짝 넓힌다 */
+.amb.ped{ pointer-events:auto; cursor:pointer; }
+.amb.ped::before{ content:""; position:absolute; inset:-10% -18%; }

@@ -114,6 +114,8 @@
   transform-origin:50% 100%;
   pointer-events:none;
 }
+/* 매장 안 인물도 눌러서 프로필 카드를 연다 — 카드가 뜰 때만 위 클릭을 막는다 */
+.ia{ pointer-events:auto; cursor:pointer; }
 .ia-art{ height:100%; transform-origin:50% 100%; }
 .ia.flip .ia-art{ transform:scaleX(-1); }
 .ia img{ display:block; height:100%; width:auto; -webkit-user-drag:none; user-select:none; }
@@ -174,22 +176,23 @@
   position:absolute; left:50%; bottom:calc(100% + .4cqh);
   transform:translateX(-50%) translateY(.5cqh) scale(.6);
   transform-origin:50% 100%;
-  max-width:46cqw; padding:.5cqh 1.1cqw;
-  border:max(1px, .18cqw) solid #2a211a; border-radius:1.4cqw;
-  background:#fffdf5; color:#2a211a;
-  font-size:clamp(8px, 3cqw, 14px); font-weight:800; line-height:1.28; letter-spacing:-.02em;
+  max-width:46cqw; padding:.52cqh 1.2cqw .54cqh;
+  border:max(1.5px, .24cqw) solid #3a2a1a; border-radius:2cqw / 1.8cqh;
+  background:#fff6e2; color:#2a211a;
+  font-size:clamp(9px, 3cqw, 15px); font-weight:800; line-height:1.3; letter-spacing:-.02em;
   text-align:center; word-break:keep-all;
-  box-shadow:0 .4cqh 1cqh rgba(20,12,0,.22);
+  box-shadow:0 .32cqh 0 rgba(58,42,26,.22), 0 .8cqh 1.1cqh rgba(20,12,0,.22);
   opacity:0; visibility:hidden;
   transition:opacity .16s ease, transform .22s cubic-bezier(.34,1.56,.64,1), visibility .16s;
   pointer-events:none;
 }
 .ia-bubble::after{
-  content:""; position:absolute; left:50%; bottom:-.4cqh;
-  width:.9cqw; height:.9cqw; margin-left:-.45cqw;
-  background:#fffdf5;
-  border-right:max(1px,.18cqw) solid #2a211a;
-  border-bottom:max(1px,.18cqw) solid #2a211a;
+  content:""; position:absolute; left:50%; bottom:-.48cqh;
+  width:1cqw; height:1cqw; margin-left:-.53cqw;
+  background:#fff6e2;
+  border-right:max(1.5px,.24cqw) solid #3a2a1a;
+  border-bottom:max(1.5px,.24cqw) solid #3a2a1a;
+  border-bottom-right-radius:.8cqw;
   transform:rotate(45deg);
 }
 .ia-bubble.show{ opacity:1; visibility:visible; transform:translateX(-50%) translateY(0) scale(1); }
@@ -396,14 +399,19 @@
 /* 점장실 방문객 이름표는 한 단계 작게 — 여러 명이 모여도 서로 가리지 않게 */
 .ia.visitor .ia-tag{ font-size:clamp(6px, 2.2cqw, 10px); padding:0 4px; }
 
+/* 사무실 말풍선 — 인물 상자(.ia·.oa) 폭이 좁아 글자가 한 단어씩 꺾이므로
+   내용 폭만큼 넓히고 무대 폭의 40%까지만 쓴다. */
+.int-stage.office .ia-bubble{ width:max-content; max-width:40cqw; }
+
 /* ---------- 점장·부점장 카드 ---------- */
 .int-card.int-post .int-face{ border-color:#c9a55f; }
 .int-card.int-post.vice .int-face{ border-color:#6f8cbf; }
 .int-card.int-post.vice{ background:#f2f0e2; }
 
-/* ---------- 자리 선택 시트 ---------- */
+/* 자리·비서 선택 시트 — 무대 인물(.ia·.oa)은 z-index가 y*10(최대 ~950)이라
+   시트를 2000으로 올려 인물·말풍선이 목록 위로 비치지 않게 한다. */
 .int-picker{
-  position:fixed; inset:0; z-index:30;
+  position:fixed; inset:0; z-index:2000;
   display:flex; align-items:flex-end; justify-content:center;
   padding:10px;
   background:rgba(26,18,8,.48);
@@ -438,7 +446,7 @@
   color:#8a7357; border:1px solid #b99457;
 }
 .pick-face img{ width:100%; height:100%; object-fit:cover; object-position:center 22%; }
-.pick-label{ display:flex; flex-direction:column; min-width:0; }
+.pick-label{ display:flex; flex-direction:column; min-width:0; flex:1; }
 .pick-label b{ font-size:13px; }
 .pick-label small{ color:var(--ink-soft); font-size:11px; font-weight:700; }
 .int-picker-cancel{
@@ -446,6 +454,48 @@
   border:1px solid var(--line); background:#f1e3c4; color:var(--ink);
   font:inherit; font-size:13px; font-weight:800; cursor:pointer;
 }
+
+/* ---------- 사무실 비서 ----------
+   카드와 무대 이름표는 점장(노랑)과 구분되게 차분한 청록·파랑 계열을 썼다. */
+.ia-tag.secretary{ background:#e3f0ff; border-color:#3f6f9a; color:#1e466b; }
+.int-card.int-post.secretary{ background:#eef4ea; }
+.int-card.int-post.secretary .int-face{ border-color:#6f9a7a; }
+
+/* 비서 선택 시트 — 그룹 제목·비용 알약·더 보기 */
+.int-picker-group{ display:flex; flex-direction:column; gap:1px; margin-top:8px; }
+.int-picker-group b{ color:#4a3722; font-size:12.5px; font-weight:900; }
+.int-picker-group small{ color:var(--ink-soft); font-size:10.5px; font-weight:700; }
+.int-picker-row:disabled{ opacity:.6; cursor:default; }
+.int-picker-row .pick-cost{
+  margin-left:auto; flex:none; padding:2px 7px; border-radius:999px;
+  border:1px solid #b99457; background:#f6e6bd; color:#6b4a12;
+  font-size:10.5px; font-weight:900; white-space:nowrap;
+}
+.int-picker-row .pick-cost.deny{ border-color:#c0785a; background:#f8d9cc; color:#8a3413; }
+.int-picker-empty{
+  margin:0; padding:9px 8px; text-align:center;
+  color:var(--ink-soft); font-size:11.5px; font-weight:700;
+}
+.int-picker-more{
+  min-height:32px; border:1px dashed #b99457; border-radius:8px;
+  background:#fff9ea; color:#6b4a12; font:inherit; font-size:11.5px; font-weight:800; cursor:pointer;
+}
+.int-picker-release{
+  margin-top:4px; min-height:34px; border-radius:9px;
+  border:1px solid #c0785a; background:#fbe6da; color:#8a3413;
+  font:inherit; font-size:12.5px; font-weight:800; cursor:pointer;
+}
+.int-picker-cash{ text-align:right; color:var(--ink-soft); font-size:10.5px; font-weight:700; }
+
+/* 비서 시트 — 목록만 스크롤하고 [비서 해제]·[닫기]는 아래에 고정 */
+.int-picker-sheet.has-body{ overflow:hidden; gap:6px; }
+.int-picker-scroll{
+  display:flex; flex-direction:column; gap:7px; min-height:0;
+  overflow:auto; -webkit-overflow-scrolling:touch; padding-right:2px;
+}
+.int-picker-scroll::-webkit-scrollbar{ width:5px; }
+.int-picker-scroll::-webkit-scrollbar-thumb{ background:#d8c49c; border-radius:3px; }
+.int-picker-foot{ display:flex; flex-direction:column; gap:6px; flex:none; }
 
 /* ---------- 가로 화면(844×390 등) — 무대를 왼쪽, 카드를 오른쪽에 ---------- */
 @media (orientation:landscape) and (min-width:640px){
@@ -460,6 +510,8 @@
   .int-stage{ grid-area:stage; }
   .int-cards{ grid-area:cards; margin-top:0; }
   .int-foot .int-btn{ flex:1 1 0; }
+  /* 가로 화면은 높이가 짧아 선택 시트를 조금 더 높게 편다 */
+  .int-picker-sheet{ max-height:88dvh; }
 }
 
 @media (prefers-reduced-motion: reduce){

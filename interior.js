@@ -60,7 +60,7 @@
       ],
       staff: {x0: 26, y0: 88, x1: 88, y1: 96},
       guest: {x0: 20, y0: 78, x1: 88, y1: 96},
-      capacity: 5,
+      capacity: 10,
       greetLines: ["어서 오세요!", "안녕하세요!", "뭐 찾으시는 물건 있으세요?", "천천히 둘러보세요~"],
       viceLines: ["재고 좀 채워 주세요!", "계산대 도와주세요!", "진열 정리합시다~", "유통기한 확인해 주세요!", "발주 확인해 주세요!"],
       staffLines: ["진열 다시 해 볼게요", "삼각김밥 채워야지", "유통기한 확인할게요", "새 상품 들어왔어요"],
@@ -81,7 +81,7 @@
       ],
       staff: {x0: 24, y0: 72, x1: 88, y1: 94},
       guest: {x0: 20, y0: 76, x1: 92, y1: 96},
-      capacity: 4,
+      capacity: 10,
       greetLines: ["어서 오세요!", "안녕하세요!", "뭐 찾으시는 물건 있으세요?", "천천히 둘러보세요~"],
       viceLines: ["주문 확인해 주세요!", "카운터 정리합시다~", "디저트 채워 주세요!", "직원분들 힘내요~"],
       staffLines: ["라떼 하나 나갑니다~", "원두 갈고 있을게요", "디저트 정리 중이에요", "아이스 아메리카노요!"],
@@ -102,7 +102,7 @@
       ],
       staff: {x0: 30, y0: 64, x1: 90, y1: 92},
       guest: {x0: 26, y0: 66, x1: 92, y1: 95},
-      capacity: 4,
+      capacity: 10,
       greetLines: ["어서 오세요!", "안녕하세요!", "무엇을 도와드릴까요?", "편하게 오세요~"],
       viceLines: ["보고서 마감요!", "회의실 비워 주세요!", "메일 회신 부탁해요!", "새 직원 자리 챙겨 주세요!"],
       staffLines: ["보고서 마저 쓸게요", "회의실 예약했어요", "메일 확인 중입니다", "프린터 종이 떨어졌어요"],
@@ -123,7 +123,7 @@
       ],
       staff: {x0: 20, y0: 70, x1: 88, y1: 94},
       guest: {x0: 18, y0: 74, x1: 88, y1: 96},
-      capacity: 4,
+      capacity: 10,
       greetLines: ["어서 오세요!", "안녕하세요!", "주문 도와드릴까요?", "잠시만 기다려 주세요~"],
       viceLines: ["포장 꼼꼼히 해요!", "조리 순서 확인해 주세요!", "라이더님 오셨어요!", "재료 발주해 주세요!"],
       staffLines: ["주문 들어왔어요!", "포장 마무리할게요", "조리 12분 남았어요", "라이더님 오셨어요"],
@@ -144,7 +144,7 @@
       ],
       staff: {x0: 22, y0: 64, x1: 88, y1: 94},
       guest: {x0: 20, y0: 68, x1: 92, y1: 96},
-      capacity: 4,
+      capacity: 10,
       greetLines: ["어서 오세요!", "안녕하세요!", "뭐 찾으시는 물건 있으세요?", "천천히 둘러보세요~"],
       viceLines: ["재고 정리 부탁해요!", "시술 준비 도와주세요!", "화장품 채워 주세요~", "거울 닦아 주세요!"],
       staffLines: ["재고 정리 중이에요", "오늘 신제품 왔어요", "거울 닦아 둘게요", "시술 준비할게요"],
@@ -164,7 +164,7 @@
       ],
       staff: {x0: 24, y0: 72, x1: 88, y1: 94},
       guest: {x0: 22, y0: 74, x1: 92, y1: 96},
-      capacity: 4,
+      capacity: 10,
       greetLines: ["어서 오세요!", "안녕하세요!", "뭐 찾으시는 약 있으세요?", "천천히 둘러보세요~"],
       viceLines: ["약 정리해 주세요!", "손님 안내 부탁해요!", "처방전 확인해요!", "영양제 채워 주세요~"],
       staffLines: ["처방전 확인할게요", "이 약은 식후 30분이에요", "재고 채워 넣을게요", "영양제 정리 중이에요"],
@@ -187,7 +187,10 @@
       {x: 65.5, y: 69, side: "far"}
     ],
     door: {x: 17, y: 71},
-    exit: {x: 9, y: 74}
+    exit: {x: 9, y: 74},
+    /* 비서 — 문으로 들어와 테이블 앞을 걷거나 서서 보고한다 */
+    secretarySpot: {x: 30, y: 85},
+    secretaryZone: {x0: 22, y0: 79, x1: 84, y1: 92}
   };
   var OFFICE_LINES = [
     "오늘 매출 괜찮겠는데~",
@@ -203,6 +206,16 @@
     vice: ["{n}층 재고 채웠습니다!", "{n}층 직원 교육 마쳤습니다!", "{n}층 청소 완료했습니다!", "사장님, {n}층 점검 마쳤습니다!"],
     secretary: ["비서입니다, 사장님!", "오늘 일정 정리해 뒀습니다.", "명함 정리해 두겠습니다.", "차 준비해 두겠습니다."]
   };
+  /* 사무실에 계속 앉아 있는 비서의 잡담 — 장수·일반인 모두 같은 말투로 쓴다 */
+  var SECRETARY_LINES = [
+    "사장님, 오늘 일정 정리해 뒀습니다.",
+    "전화 온 곳 메모해 뒀습니다.",
+    "보고서 여기 올려 둘게요.",
+    "차 준비해 두겠습니다.",
+    "잠깐 쉬세요, 사장님.",
+    "면접 온 분 대기실에 모셨어요.",
+    "오늘 매출 보실까요?"
+  ];
 
   var CITIZEN_ASPECT = [0.613, 0.567, 0.563, 0.547, 0.540, 0.607, 0.587, 0.600];
   var OUTFIT_BODY = {
@@ -338,10 +351,15 @@
     var officeSeats = [];      // 점장실 인터뷰 테이블 둘레 자리
     var currentProfile = null;
     var currentArt = "";
+    /* 손님 수 목표 — 인기가 오르내릴 때마다 들렴거리지 않게 2.5초 유지된 값만 반영 */
+    var guestGoal = 0;
+    var guestGoalSince = 0;
+    var guestGoalPending = 0;
     var visitorPool = [];
     var nextVisitorAt = 0;
     var lastVisitor = "";
     var pickerEl = null;
+    var secretaryMore = {owned: 5, normal: 6, general: 6};  // 비서 피커에서 처음 보여 줄 후보 수
 
     dialog.addEventListener("close", function () {
       stopLoop();
@@ -411,9 +429,11 @@
       if (mode === "office") {
         var player = getPlayer();
         var bossName = (player.charName || "사장") + " 사장실";
+        var secretary = readSecretary(business);
         lvBadge.textContent = "사장";
         titleText.textContent = buildingName + " · 건물주 사무실";
-        subText.textContent = bossName + " · 창밖으로 도시가 보이는 내 사무실";
+        subText.textContent = bossName + (secretary ? " · 비서 " + secretary.name : "")
+          + " · 창밖으로 도시가 보이는 내 사무실";
         dialog.setAttribute("aria-label", buildingName + " 건물주 사무실");
         return;
       }
@@ -501,7 +521,7 @@
       fill.style.width = popularity + "%";
       meter.append(fill);
       var guests = node("span", "int-guests");
-      var guestNum = node("b", "", String(guestsOf(popularity)));
+      var guestNum = node("b", "", String(guestTarget(currentProfile, popularity)));
       guests.append(guestNum, document.createTextNode("명 구경 중"));
       if (!open) {
         row.textContent = "아직 영업 전 — 업종을 고르면 인기와 손님이 생깁니다";
@@ -513,8 +533,88 @@
     }
 
     /* ---------- 인물 만들기 ---------- */
+    /* 카드에서 알바로 채용한 이름 있는 직원 — 그 층에 배치된 사람부터 세운다 */
+    function namedStaffFor(level) {
+      var business = getBusiness();
+      var list = business && Array.isArray(business.namedStaff) ? business.namedStaff : [];
+      return list.filter(function (person) { return Number(person.floor) === Number(level); });
+    }
+    function staffOptions(named, i, profile) {
+      if (named) {
+        /* sprite — 길거리 일반인은 파일명(ped-…webp, assets/ambient/ 아래),
+           다른 일반인은 SD 전체 경로(assets/sd-…/이름.webp)라 둘 다 받는다. */
+        var path = String(named.sprite || "");
+        var src = path
+          ? (/^(assets\/|https?:)/.test(path) ? path : "assets/ambient/" + path)
+          : randomCitizenSprite();
+        var lines = (window.SGBPed && window.SGBPed.linesFor(named.sprite)) || named.lines;
+        return {
+          src: src,
+          base: 27,
+          alt: i % 2 === 1,
+          tagLabel: named.name || "직원",
+          lines: (lines && lines.length) ? lines : profile.staffLines
+        };
+      }
+      return { src: randomCitizenSprite(), base: 27, alt: i % 2 === 1, lines: profile.staffLines };
+    }
+
     function citizenSprite(index) {
-      return "assets/ambient/citizen-" + ((index % 8) + 1) + ".webp";
+      return "assets/ambient/citizen-" + ((index % CITIZEN_COUNT) + 1) + ".webp";
+    }
+    /* 예전 시민 스프라이트 8종 — 알바·비서 등 이름 없는 배우가 쓴다 */
+    var CITIZEN_COUNT = 8;
+    function randomCitizenSprite() {
+      return citizenSprite(Math.floor(Math.random() * CITIZEN_COUNT));
+    }
+
+    /* ---------- 손님 얼굴 풀 ----------
+       이번에 만든 일반인 ped 스프라이트 16종(ambient.js의 window.SGBPed)을 쓴다.
+       같은 손님이 연달아 나오지 않게 최근에 쓴 스프라이트를 비켜 간다. */
+    var recentGuestSprites = [];
+    function guestSpritePool() {
+      if (window.SGBPed && window.SGBPed.sprites && window.SGBPed.sprites.length) {
+        return window.SGBPed.sprites.map(function (s) { return "assets/ambient/" + s; });
+      }
+      var fallback = [];
+      for (var i = 0; i < 8; i += 1) fallback.push(citizenSprite(i));
+      return fallback;
+    }
+    function nextGuestSprite() {
+      var pool = guestSpritePool();
+      /* 지금 매장에 있는 손님과는 다른 얼굴을 우선 고른다 */
+      var inStore = actors.filter(function (a) { return a.kind === "guest"; })
+        .map(function (a) { return a.sprite; });
+      var open = pool.filter(function (src) { return inStore.indexOf(src) < 0; });
+      if (!open.length) open = pool.filter(function (src) { return recentGuestSprites.indexOf(src) < 0; });
+      if (!open.length) open = pool;
+      var src = open[Math.floor(Math.random() * open.length)];
+      recentGuestSprites.push(src);
+      while (recentGuestSprites.length > 7) recentGuestSprites.shift();
+      return src;
+    }
+    /* 손님 대사 — 그 캐릭터 대사가 있으면 그것을, 없으면 업종 공용 대사 */
+    function guestLines(sprite, profile) {
+      var file = String(sprite || "").split("/").pop();
+      if (window.SGBPed && window.SGBPed.linesFor) {
+        var lines = window.SGBPed.linesFor(file);
+        if (lines && lines.length) return lines;
+      }
+      return profile.guestLines;
+    }
+
+    /* 인기 단계별 손님 수 — 영업 전 0, 평소 3~4명, 오르면 6명, 북적이면 8~10명.
+       업종 정원(capacity: 좌석·통행로 자리)을 넘지 않는다. */
+    function guestTarget(profile, popularity) {
+      if (!(popularity > 0)) return 0;
+      var cap = Math.max(1, Number(profile && profile.capacity) || 10);
+      var p = clamp(popularity, 1, 100);
+      var n;
+      if (p < 25) n = 3;
+      else if (p < 50) n = 4;
+      else if (p < 75) n = 6;
+      else n = Math.round(6 + ((p - 75) / 25) * 4);   /* 75~100 → 6~10 */
+      return Math.min(cap, Math.max(3, n));
     }
 
     function sdPath(name) {
@@ -543,13 +643,17 @@
         var viceTag = node("div", "ia-tag vice");
         viceTag.append(node("span", "dot"), document.createTextNode(options.label || "부점장"));
         el.append(viceTag);
+      } else if (kind === "secretary") {
+        var secretaryTag = node("div", "ia-tag secretary");
+        secretaryTag.append(node("span", "dot"), document.createTextNode(options.label || "비서"));
+        el.append(secretaryTag);
       } else if (kind === "visitor") {
         var visitTag = node("div", "ia-tag " + (options.tagClass || "manager"));
         visitTag.append(node("span", "dot"), document.createTextNode(options.label || "보고"));
         el.append(visitTag);
       } else if (kind === "staff") {
         var staffTag = node("div", "ia-tag staff" + (options.alt ? " alt" : ""));
-        staffTag.append(node("span", "dot"), document.createTextNode("직원"));
+        staffTag.append(node("span", "dot"), document.createTextNode(options.tagLabel || "직원"));
         el.append(staffTag);
       } else if (options.label) {
         el.append(node("div", "ia-tag", options.label));
@@ -647,12 +751,12 @@
 
     function buildFloorActors(business, store, profile, popularity, artName) {
       var staffCount = Math.min(3, Math.max(0, Number(store.staffAssigned) || 0));
-      var guestCount = Math.min(guestsOf(popularity), profile.capacity || 4);
+      var guestCount = guestTarget(profile, popularity);
       var used = [];
       function nextSprite() {
-        var index = Math.floor(Math.random() * 8);
+        var index = Math.floor(Math.random() * CITIZEN_COUNT);
         var guard = 0;
-        while (used.indexOf(index) >= 0 && guard < 12) { index = (index + 3) % 8; guard += 1; }
+        while (used.indexOf(index) >= 0 && guard < 12) { index = (index + 3) % CITIZEN_COUNT; guard += 1; }
         used.push(index);
         return citizenSprite(index);
       }
@@ -688,21 +792,17 @@
         figuresEl.append(buildManagerSlot(business, store, profile, "vice"));
       }
 
-      /* 알바 — 초록/주황 [직원] 태그 */
+      /* 알바 — 초록/주황 [직원] 태그. 카드로 채용한 이름 있는 알바가 먼저 선다. */
+      var namedStaff = namedStaffFor(level);
       for (var i = 0; i < staffCount; i += 1) {
-        var staffActor = addActor("staff", profile.staff, {
-          src: nextSprite(),
-          base: 27,
-          alt: i % 2 === 1,
-          lines: profile.staffLines
-        });
+        var staffActor = addActor("staff", profile.staff, staffOptions(namedStaff[i], i, profile));
         staffActor.speed = rand(7, 9.4);
         staffActor.pauseRange = [900, 2400];
       }
 
-      /* 손님 — 인기만큼 1~9명, 빈 테이블 자리로 걸어가 앉는다 */
+      /* 손님 — 인기 단계에 따라 3~10명, 빈 테이블 자리로 걸어가 앉거나 서서 둘러본다 */
       for (var j = 0; j < guestCount; j += 1) {
-        spawnGuest(profile, nextSprite());
+        spawnGuest(profile, nextGuestSprite());
       }
       updateBubbleBudget();
     }
@@ -775,8 +875,9 @@
         src: sprite, base: 26,
         x: clamp(door.x + rand(-2.2, 2.2), 3, 96),
         y: clamp(door.y + rand(-1.2, 1.2), 76, 97),
-        lines: profile.guestLines
+        lines: guestLines(sprite, profile)
       });
+      actor.pedSprite = sprite;
       actor.speed = rand(6, 8.6);
       actor.pauseRange = [1200, 3000];
       actor.phase = "enter";
@@ -809,8 +910,10 @@
           actor.tx = firstLeg.x;
           actor.ty = firstLeg.y;
         } else {
-          actor.tx = rand(profile.guest.x0, profile.guest.x1);
-          actor.ty = rand(profile.guest.y0, profile.guest.y1);
+          /* 자리가 없으면 통행로에 서서 둘러본다 — 다른 손님과 겹치지 않는 자리로 */
+          var standing = freeGuestSpot(profile, actor);
+          actor.tx = standing.x;
+          actor.ty = standing.y;
         }
       }
       startWalk(actor);
@@ -1019,13 +1122,22 @@
       return role === "vice" ? viceManagerOf(store) : (store.manager || "");
     }
 
-    function postWhere(business, name) {
+    function storePostOf(business, name) {
       if (!name) return "";
       for (var i = 0; i < business.floors.length; i += 1) {
         var floor = business.floors[i];
         if (floor.manager === name) return (i + 1) + "층 점장";
         if (viceManagerOf(floor) === name) return (i + 1) + "층 부점장";
       }
+      return "";
+    }
+
+    function postWhere(business, name) {
+      if (!name) return "";
+      var storePost = storePostOf(business, name);
+      if (storePost) return storePost;
+      var secretary = readSecretary(business);
+      if (secretary && secretary.name === name) return "사무실 비서";
       return "";
     }
 
@@ -1162,9 +1274,19 @@
       }
       if (isVice) store.viceManager = name;
       else store.manager = name;
+      /* 비서를 매장 점장·부점장으로 앉히면 비서 자리는 비운다 — 한 사람이 두 자리를 겸하지 않는다 */
+      var releasedSecretary = false;
+      if (name) {
+        var secretaryNow = readSecretary(business);
+        if (secretaryNow && secretaryNow.name === name) {
+          business.secretary = null;
+          releasedSecretary = true;
+        }
+      }
       closePostPicker();
       status = {text: name
         ? (isVice ? "부점장 " + name + " 배치 완료 · 이 층 인기와 매출이 올랐습니다" : "점장 " + name + " 배치 완료")
+          + (releasedSecretary ? " · 사무실 비서 자리는 비웠습니다" : "")
         : (isVice ? "부점장 자리를 비웠습니다." : "점장 자리를 비웠습니다.")};
       onChange();
       build();
@@ -1318,6 +1440,150 @@
     }
 
     /* ---------- 건물주 사무실 ---------- */
+    /* ---------- 비서 (사장실 상주) ----------
+       business.secretary = {name, kind:"general"|"normal", sprite}
+       · 장수(general)는 assets/sd/{이름}.webp SD로, 일반인(normal)은 ambient 파일명이나
+         SD 경로를 그대로 써서 무대에 세운다.
+       · 예전 저장본처럼 값이 문자열이거나 필드가 없어도 오류 없이 읽힌다. */
+    function characterOf(name) {
+      for (var i = 0; i < CHARACTERS.length; i += 1) {
+        if (CHARACTERS[i].name === name) return CHARACTERS[i];
+      }
+      return null;
+    }
+
+    /* 일반인 후보 풀 — 직원 채용(management.js)과 같은 목록을 쓴다. */
+    var normalPoolCache = null;
+    function normalPeople() {
+      if (normalPoolCache) return normalPoolCache;
+      var out = [];
+      var seen = {};
+      function add(entry) {
+        if (!entry || !entry.name || seen[entry.name]) return;
+        seen[entry.name] = 1;
+        out.push(entry);
+      }
+      var peds = (window.SGBPed && Array.isArray(window.SGBPed.characters)) ? window.SGBPed.characters : [];
+      peds.forEach(function (person) {
+        add({
+          name: person.name,
+          job: person.job || "",
+          tag: person.tag || "일반인",
+          sprite: person.sprite || "",
+          image: person.sprite ? "assets/ambient/" + person.sprite : "",
+          lines: Array.isArray(person.lines) ? person.lines : null
+        });
+      });
+      [
+        (typeof NORMAL_CHARACTERS !== "undefined" ? NORMAL_CHARACTERS : null),
+        (typeof PROMO_GIRLS !== "undefined" ? PROMO_GIRLS : (window.PROMO_GIRLS || null)),
+        (typeof STUDENT_GIRLS !== "undefined" ? STUDENT_GIRLS : (window.STUDENT_GIRLS || null)),
+        window.CITIZENS_EXTRA || null
+      ].forEach(function (pool) {
+        if (!Array.isArray(pool)) return;
+        pool.forEach(function (person) {
+          if (!person || !person.name) return;
+          if (person.eventGroup && person.eventGroup !== "일반인") return;
+          var sd = person.sdImage || person.portraitImage || "";
+          add({
+            name: person.name,
+            job: person.job || person.subCategory || "",
+            tag: person.eventGroup || person.subCategory || "일반인",
+            sprite: sd,
+            image: sd,
+            lines: null
+          });
+        });
+      });
+      normalPoolCache = out;
+      return out;
+    }
+
+    function normalPersonOf(nameOrSprite) {
+      var key = String(nameOrSprite || "");
+      if (!key) return null;
+      var file = key.split("/").pop();
+      var pool = normalPeople();
+      for (var i = 0; i < pool.length; i += 1) if (pool[i].name === key) return pool[i];
+      for (var j = 0; j < pool.length; j += 1) {
+        if (pool[j].sprite && pool[j].sprite.split("/").pop() === file) return pool[j];
+      }
+      return null;
+    }
+
+    function readSecretary(business) {
+      if (!business) return null;
+      var raw = business.secretary;
+      if (!raw) return null;
+      var name = (typeof raw === "string" ? raw : String(raw.name || "")).trim();
+      if (!name) return null;
+      var person = characterOf(name);
+      var kind = (typeof raw === "object" && raw.kind) || (person ? "general" : "normal");
+      if (kind !== "general" && kind !== "normal") kind = person ? "general" : "normal";
+      if (kind === "general" && !person) kind = "normal";
+      var sprite = kind === "normal" ? String((typeof raw === "object" && raw.sprite) || "") : "";
+      if (kind === "normal" && !sprite) {
+        var found = normalPersonOf(name);
+        if (found) sprite = found.sprite;
+      }
+      if (kind === "normal" && !sprite) return null;
+      if (typeof raw === "string" || raw.kind !== kind || raw.name !== name) {
+        business.secretary = {name: name, kind: kind, sprite: sprite};
+      }
+      return {name: name, kind: kind, sprite: sprite};
+    }
+
+    function secretarySpritePath(sec) {
+      if (!sec) return randomCitizenSprite();
+      if (sec.kind === "general") return sdPath(sec.name);
+      var path = String(sec.sprite || "");
+      if (!path) {
+        var found = normalPersonOf(sec.name);
+        path = found ? found.sprite : "";
+      }
+      if (!path) return randomCitizenSprite();
+      return /^(assets\/|https?:|data:)/.test(path) ? path : "assets/ambient/" + path;
+    }
+
+    /* 카드 얼굴 — 장수는 초상(assets/{이름}.webp), 일반인은 SD/스프라이트를 그대로 */
+    function secretaryPortrait(sec) {
+      if (!sec) return "";
+      if (sec.kind === "general") return portraitPath(sec.name) || sdPath(sec.name);
+      return secretarySpritePath(sec);
+    }
+
+    function secretaryDesc(sec) {
+      if (!sec) return "";
+      if (sec.kind === "general") {
+        var person = characterOf(sec.name);
+        return person ? roleText(person.role) + " · " + person.faction + " 세력" : "장수 비서";
+      }
+      var normal = normalPersonOf(sec.sprite) || normalPersonOf(sec.name);
+      if (!normal) return "일반인 비서 · 사장실 보좌 중";
+      return [normal.job, normal.tag].filter(Boolean).join(" · ") || "일반인 비서";
+    }
+
+    function spawnSecretary(sec) {
+      if (!figuresEl || !sec) return null;
+      var actor = addActor("secretary", OFFICE.secretaryZone, {
+        src: secretarySpritePath(sec),
+        base: 25,
+        x: OFFICE.door.x,
+        y: OFFICE.door.y,
+        sd: sec.kind === "general",
+        label: "비서 · " + sec.name,
+        lines: SECRETARY_LINES.slice()
+      });
+      actor.secretaryName = sec.name;
+      actor.speed = rand(7.4, 9.2);
+      actor.pauseRange = [2400, 5200];
+      /* 문으로 들어와 테이블 앞 자리로 걸어간다 */
+      actor.tx = OFFICE.secretarySpot.x;
+      actor.ty = OFFICE.secretarySpot.y;
+      startWalk(actor);
+      return actor;
+    }
+
     function officeVisitorPool(business) {
       var pool = [];
       business.floors.forEach(function (floor, index) {
@@ -1325,8 +1591,8 @@
         if (floor.manager) pool.push({name: floor.manager, role: "manager", level: index + 1});
         if (viceManagerOf(floor)) pool.push({name: viceManagerOf(floor), role: "vice", level: index + 1});
       });
-      if (!pool.length) {
-        /* 아직 어느 층에도 점장이 없으면 기본 비서 두 명이 보고하러 올라온다 */
+      /* 비서가 없고 어느 층에도 점장이 없으면 기본 비서 두 명이 보고하러 올라온다 */
+      if (!pool.length && !readSecretary(business)) {
         pool.push({name: "순욱", role: "secretary", level: 0});
         pool.push({name: "강유", role: "secretary", level: 0});
       }
@@ -1374,6 +1640,9 @@
       boss.el.classList.add("idle", "seated");
       actors.push(boss);
 
+      /* 비서 — 배치되어 있으면 층 점장이 있든 없든 늘 사무실에 출근해 있다 */
+      spawnSecretary(readSecretary(business));
+
       /* 1·2·3층 점장·점장 대행이 문으로 들어와 테이블에 앉아 보고하고 내려간다 */
       visitorPool = officeVisitorPool(business);
       lastVisitor = "";
@@ -1417,7 +1686,7 @@
       if (seat) seat.taken = true;
       var actor = addActor("visitor",
         {x0: OFFICE.door.x, y0: OFFICE.door.y, x1: OFFICE.door.x, y1: OFFICE.door.y}, {
-        src: entry.name ? sdPath(entry.name) : citizenSprite(Math.floor(Math.random() * 8)),
+        src: entry.name ? sdPath(entry.name) : randomCitizenSprite(),
         base: 24,
         fixed: true,
         x: OFFICE.door.x, y: OFFICE.door.y,
@@ -1508,6 +1777,289 @@
       return {el: el, art: art, bubble: bubble};
     }
 
+    /* ---------- 사무실 비서 카드 · 비서 선택 시트 ---------- */
+    function appendSecretaryCard(business) {
+      var sec = readSecretary(business);
+      var card = node("div", "int-card int-post secretary" + (sec ? "" : " empty"));
+      card.setAttribute("data-secretary-card", sec ? sec.name + ":" + sec.kind : "empty");
+      var face = node("div", "int-face" + (sec ? "" : " empty"));
+      if (sec) {
+        var src = secretaryPortrait(sec);
+        if (src) {
+          var img = document.createElement("img");
+          img.src = src;
+          img.alt = "";
+          img.decoding = "async";
+          face.append(img);
+        } else {
+          face.textContent = sec.name.slice(0, 1);
+        }
+      } else {
+        face.textContent = "빈자리";
+      }
+      var textBox = node("div", "int-card-text");
+      textBox.append(node("b", "", sec ? "비서 · " + sec.name : "비서 미배치"));
+      textBox.append(node("small", "", sec
+        ? secretaryDesc(sec) + " · 사장실 보좌 중"
+        : "직접 비서를 뽑거나 보유 인재를 배치할 수 있어요"));
+      var pick = node("button", "int-btn" + (sec ? "" : " primary"), sec ? "교체" : "비서 배치");
+      pick.type = "button";
+      pick.setAttribute("data-secretary-open", "");
+      pick.addEventListener("click", openSecretaryPicker);
+      card.append(face, textBox, pick);
+      cardsEl.append(card);
+    }
+
+    function costLabel(amount) {
+      return shortWon(amount) + "원";
+    }
+
+    function rivalNameSet() {
+      var names = {};
+      try {
+        PRIMARY_RIVALS.forEach(function (row) { names[row[0]] = 1; });
+        OTHER_RIVALS.forEach(function (row) { names[row[0]] = 1; });
+      } catch (e) { /* 목록이 없으면 라이벌 제외만 건너뛴다 */ }
+      return names;
+    }
+
+    /* 이미 채용한 인재 — 장수(employees) + 일반인 알바(namedStaff) */
+    function ownedSecretaryList(business) {
+      var list = [];
+      var sec = readSecretary(business);
+      (Array.isArray(business.employees) ? business.employees : []).forEach(function (name) {
+        var person = characterOf(name);
+        list.push({
+          name: name, kind: "general", sprite: "", owned: true,
+          where: postWhere(business, name) || "대기 중",
+          desc: person ? roleText(person.role) + " · " + person.faction + " 세력" : "장수",
+          image: portraitPath(name),
+          current: !!sec && sec.name === name
+        });
+      });
+      (Array.isArray(business.namedStaff) ? business.namedStaff : []).forEach(function (person) {
+        if (!person || !person.name) return;
+        var floor = Number(person.floor) || 0;
+        var normal = normalPersonOf(person.sprite) || normalPersonOf(person.name) || {};
+        list.push({
+          name: person.name, kind: "normal", sprite: person.sprite || "", owned: true,
+          where: floor ? floor + "층 근무 중" : "대기 중",
+          desc: [normal.job, normal.tag].filter(Boolean).join(" · ") || "일반인",
+          image: normal.image || "",
+          current: !!sec && sec.name === person.name
+        });
+      });
+      return list;
+    }
+
+    function newNormalSecretaries(business) {
+      var hired = {};
+      (Array.isArray(business.namedStaff) ? business.namedStaff : []).forEach(function (person) {
+        if (person && person.name) hired[person.name] = 1;
+      });
+      return normalPeople().filter(function (person) { return !hired[person.name]; }).map(function (person) {
+        return {
+          name: person.name, kind: "normal", sprite: person.sprite, owned: false,
+          desc: [person.job, person.tag].filter(Boolean).join(" · "),
+          image: person.image, cost: ECONOMY.staffHireCost, current: false
+        };
+      });
+    }
+
+    function newGeneralSecretaries(business) {
+      var hired = {};
+      (Array.isArray(business.employees) ? business.employees : []).forEach(function (name) { hired[name] = 1; });
+      var rivals = rivalNameSet();
+      return CHARACTERS.filter(function (person) {
+        return person && person.name && !hired[person.name] && !rivals[person.name];
+      }).map(function (person) {
+        return {
+          name: person.name, kind: "general", sprite: "", owned: false,
+          desc: roleText(person.role) + " · " + person.faction + " 세력",
+          image: portraitPath(person.name), cost: ECONOMY.hireCost, current: false
+        };
+      });
+    }
+
+    function secretaryRow(cand, business) {
+      var affordable = cand.owned || business.cash >= cand.cost;
+      var row = node("button", "int-picker-row" + (cand.current ? " current" : ""));
+      row.type = "button";
+      row.disabled = !affordable;
+      row.setAttribute("data-secretary", (cand.owned ? "owned" : (cand.kind === "general" ? "general" : "normal"))
+        + ":" + cand.name);
+      var thumb = node("span", "pick-face");
+      var src = cand.image || (cand.kind === "general" ? portraitPath(cand.name) : secretarySpritePath(cand));
+      if (src) {
+        var img = document.createElement("img");
+        img.src = src;
+        img.alt = "";
+        img.decoding = "async";
+        thumb.append(img);
+      } else {
+        thumb.textContent = cand.name.slice(0, 1);
+      }
+      var labelBox = node("span", "pick-label");
+      labelBox.append(node("b", "", cand.name));
+      labelBox.append(node("small", "", cand.owned
+        ? (cand.current ? "비서로 배치 중" : cand.desc + " · " + cand.where)
+        : cand.desc));
+      row.append(thumb, labelBox);
+      if (!cand.owned) {
+        row.append(node("span", "pick-cost" + (affordable ? "" : " deny"),
+          affordable ? "채용 · " + costLabel(cand.cost) : "현금 부족"));
+      }
+      row.addEventListener("click", function () { chooseSecretary(cand); });
+      return row;
+    }
+
+    function secretaryGroup(title, note) {
+      var box = node("div", "int-picker-group");
+      box.append(node("b", "", title));
+      if (note) box.append(node("small", "", note));
+      return box;
+    }
+
+    function appendSecretaryMore(key, rest) {
+      if (rest <= 0) return;
+      var more = node("button", "int-picker-more", "남은 후보 " + rest + "명 더 보기");
+      more.type = "button";
+      more.addEventListener("click", function () {
+        secretaryMore[key] += 20;
+        fillSecretaryPicker();
+      });
+      pickerEl.querySelector(".int-picker-scroll").append(more);
+    }
+
+    function fillSecretaryPicker() {
+      if (!pickerEl) return;
+      var sheet = pickerEl.querySelector(".int-picker-sheet");
+      if (!sheet) return;
+      var business = getBusiness();
+      var sec = readSecretary(business);
+      sheet.classList.add("has-body");
+      sheet.replaceChildren();
+      /* 목록은 스크롤하고 [비서 해제]·[닫기]는 아래에 고정 — 장수 후보가 많아도 버튼을 찾지 않아도 된다 */
+      var scroll = node("div", "int-picker-scroll");
+      var foot = node("div", "int-picker-foot");
+      scroll.append(node("b", "int-picker-title", "사무실 비서 선택"));
+      scroll.append(node("small", "int-picker-note",
+        "보유 인재는 무료로 바로 앉히고, 새 인재는 채용비를 내고 뽑아 비서로 앉힙니다. 다른 매장의 점장·부점장을 고르면 그 자리는 비워집니다."));
+
+      var owned = ownedSecretaryList(business);
+      scroll.append(secretaryGroup("보유 인재 · 바로 배치 (무료)", owned.length ? "총 " + owned.length + "명" : ""));
+      var ownedList = node("div", "int-picker-list");
+      if (!owned.length) {
+        ownedList.append(node("p", "int-picker-empty", "아직 보유 인재가 없습니다. 아래에서 새 비서를 뽑아 보세요."));
+      }
+      owned.slice(0, secretaryMore.owned).forEach(function (cand) { ownedList.append(secretaryRow(cand, business)); });
+      scroll.append(ownedList);
+      sheet.append(scroll);
+      appendSecretaryMore("owned", owned.length - secretaryMore.owned);
+
+      var normals = newNormalSecretaries(business);
+      scroll.append(secretaryGroup("새 비서 뽑기 · 일반인 · 채용 " + costLabel(ECONOMY.staffHireCost),
+        "아직 채용하지 않은 일반인 후보 " + normals.length + "명"));
+      var normalList = node("div", "int-picker-list");
+      normals.slice(0, secretaryMore.normal).forEach(function (cand) { normalList.append(secretaryRow(cand, business)); });
+      scroll.append(normalList);
+      appendSecretaryMore("normal", normals.length - secretaryMore.normal);
+
+      var generals = newGeneralSecretaries(business);
+      scroll.append(secretaryGroup("새 비서 뽑기 · 장수 · 채용 " + costLabel(ECONOMY.hireCost),
+        "라이벌 제외 · 아직 채용하지 않은 장수 " + generals.length + "명"));
+      var generalList = node("div", "int-picker-list");
+      generals.slice(0, secretaryMore.general).forEach(function (cand) { generalList.append(secretaryRow(cand, business)); });
+      scroll.append(generalList);
+      appendSecretaryMore("general", generals.length - secretaryMore.general);
+
+      if (sec) {
+        var release = node("button", "int-picker-release", "비서 해제 · " + sec.name);
+        release.type = "button";
+        release.addEventListener("click", function () {
+          applySecretary(null, sec.name + " 비서를 해제했습니다. 사장실 비서 자리가 비었습니다.");
+        });
+        foot.append(release);
+      }
+      var cancel = node("button", "int-picker-cancel", "닫기");
+      cancel.type = "button";
+      cancel.addEventListener("click", closePostPicker);
+      foot.append(cancel);
+      foot.append(node("small", "int-picker-cash", "보유 현금 " + formatWon(business.cash)));
+      sheet.append(foot);
+    }
+
+    function openSecretaryPicker() {
+      closePostPicker();
+      secretaryMore = {owned: 5, normal: 6, general: 6};
+      pickerEl = node("div", "int-picker");
+      pickerEl.append(node("div", "int-picker-sheet"));
+      fillSecretaryPicker();
+      pickerEl.addEventListener("click", function (event) {
+        if (event.target === pickerEl) closePostPicker();
+      });
+      panel.append(pickerEl);
+      window.requestAnimationFrame(function () { if (pickerEl) pickerEl.classList.add("show"); });
+    }
+
+    /* 비서로 앉히면 그 사람의 매장 자리(점장·부점장)와 매장 근무는 비운다 —
+       한 사람이 두 자리를 겸하지 않는다는 점장·부점장 규칙과 같다. */
+    function vacateForSecretary(business, name) {
+      var where = storePostOf(business, name);
+      business.floors.forEach(function (floor) {
+        if (!floor) return;
+        if (floor.manager === name) floor.manager = "";
+        if (viceManagerOf(floor) === name) floor.viceManager = "";
+      });
+      (Array.isArray(business.lots) ? business.lots : []).forEach(function (lot) {
+        if (!lot) return;
+        if (lot.manager === name) lot.manager = "";
+        if (viceManagerOf(lot) === name) lot.viceManager = "";
+      });
+      (Array.isArray(business.namedStaff) ? business.namedStaff : []).forEach(function (person) {
+        if (person && person.name === name) person.floor = 0;
+      });
+      return where;
+    }
+
+    function chooseSecretary(cand) {
+      var business = getBusiness();
+      if (!cand.owned) {
+        if (business.cash < cand.cost) {
+          status = {text: "현금이 부족합니다. 필요 " + formatWon(cand.cost) + " · 보유 " + formatWon(business.cash), bad: true};
+          closePostPicker();
+          build();
+          return;
+        }
+        business.cash -= cand.cost;
+        if (cand.kind === "general") {
+          if (!Array.isArray(business.employees)) business.employees = [];
+          if (business.employees.indexOf(cand.name) < 0) business.employees.push(cand.name);
+        } else {
+          if (!Array.isArray(business.namedStaff)) business.namedStaff = [];
+          if (!business.namedStaff.some(function (person) { return person && person.name === cand.name; })) {
+            business.namedStaff.push({name: cand.name, sprite: cand.sprite || "", floor: 0, lines: []});
+            business.staffCount = (Number(staffTotalOf(business)) || 0) + 1;
+          }
+        }
+      }
+      var vacated = vacateForSecretary(business, cand.name);
+      var suffix = vacated ? " · " + vacated + " 자리는 비웠습니다" : "";
+      applySecretary({name: cand.name, kind: cand.kind, sprite: cand.sprite || ""},
+        cand.owned
+          ? "비서 " + cand.name + " 배치 완료 · 사장실로 불렀습니다" + suffix
+          : cand.name + " 채용 완료 · " + formatWon(cand.cost) + " · 비서로 앉혔습니다" + suffix);
+    }
+
+    function applySecretary(sec, text) {
+      var business = getBusiness();
+      business.secretary = sec ? {name: sec.name, kind: sec.kind, sprite: sec.sprite || ""} : null;
+      closePostPicker();
+      status = {text: text};
+      onChange();
+      build();
+    }
+
     function renderOfficeCards(business) {
       if (!cardsEl) return;
       cardsEl.replaceChildren();
@@ -1524,6 +2076,9 @@
         + " · 대기 " + summary.waiting + ") · 건물 가치 " + formatWon(buildingValue(business))));
       summaryCard.append(text);
       cardsEl.append(summaryCard);
+
+      /* 비서 카드 — 요약 카드 아래, 정산 카드 위 */
+      appendSecretaryCard(business);
 
       var sales = settlementAmount(business);
       var moneyCard = node("div", "int-card int-money");
@@ -1608,7 +2163,37 @@
           actor.ty = rand(zone.y0, zone.y1);
           guard += 1;
         }
+        /* 자리 없이 서 있는 손님은 다른 손님과 겹치지 않는 곳으로 */
+        if (!actor.seat && profile.guest) {
+          var spot = freeGuestSpot(profile, actor);
+          actor.tx = spot.x;
+          actor.ty = spot.y;
+        }
       }
+    }
+
+    /* 서서 둘러볼 자리 — 테이블을 피하고 다른 손님과 가장 먼 후보를 고른다 */
+    function freeGuestSpot(profile, self) {
+      var zone = (profile && profile.guest) || {x0: 20, y0: 76, x1: 90, y1: 96};
+      var best = null;
+      var bestD = -1;
+      for (var t = 0; t < 14; t += 1) {
+        var x = rand(zone.x0, zone.x1);
+        var y = rand(zone.y0, zone.y1);
+        if (profile && blockedAt(profile, x, y)) continue;
+        var near = 999;
+        for (var i = 0; i < actors.length; i += 1) {
+          var other = actors[i];
+          if (other === self || other.kind !== "guest") continue;
+          var dx = other.x - x;
+          var dy = (other.y - y) * 1.8;
+          var dd = Math.sqrt(dx * dx + dy * dy);
+          if (dd < near) near = dd;
+        }
+        if (near > bestD) { bestD = near; best = {x: x, y: y}; }
+      }
+      if (!best) best = {x: rand(zone.x0, zone.x1), y: rand(zone.y0, zone.y1)};
+      return best;
     }
 
     function blockedAt(profile, x, y) {
@@ -1732,19 +2317,26 @@
       popEls.grade.textContent = grade.label;
       popEls.grade.className = "int-pop-grade t" + grade.tier;
       popEls.fill.style.width = popularity + "%";
-      var guests = guestsOf(popularity);
-      popEls.guestNum.textContent = String(guests);
-      syncGuestCount(store, guests);
+      var guests = guestTarget(currentProfile, popularity);
+      /* 값이 바로 바뀔 때는 잠시 지켜보고, 2.5초 이상 유지되면 반영한다 */
+      if (guests !== guestGoal) {
+        if (guestGoalPending !== guests) { guestGoalPending = guests; guestGoalSince = performance.now(); }
+        else if (performance.now() - guestGoalSince > 2500) { guestGoal = guests; guestGoalPending = 0; }
+      } else {
+        guestGoalPending = 0;
+      }
+      popEls.guestNum.textContent = String(guestGoal || guests);
+      syncGuestCount(store, guestGoal || guests);
       syncStaffCount(store);
     }
 
-    /* 손님 수가 바뀌면 한 명씩 늘리고 줄인다 */
+    /* 손님 수가 바뀌면 한 명씩 늘리고 줄인다 (10명까지는 상한 초과 없이 한 명씩) */
     function syncGuestCount(store, target) {
       if (!figuresEl) return;
       var guests = actors.filter(function (a) { return a.kind === "guest"; });
       var profile = SHOPS[store.shop] || SHOPS["편의점"];
       if (guests.length < target) {
-        spawnGuest(profile, citizenSprite(Math.floor(Math.random() * 8)));
+        spawnGuest(profile, nextGuestSprite());
       } else if (guests.length > target) {
         fadeOutActor(guests[guests.length - 1]);
       }
@@ -1757,12 +2349,8 @@
       var staff = actors.filter(function (a) { return a.kind === "staff"; });
       var profile = SHOPS[store.shop] || SHOPS["편의점"];
       while (staff.length < want) {
-        var added = addActor("staff", profile.staff, {
-          src: citizenSprite(Math.floor(Math.random() * 8)),
-          base: 27,
-          alt: staff.length % 2 === 1,
-          lines: profile.staffLines
-        });
+        var namedNow = namedStaffFor(level);
+        var added = addActor("staff", profile.staff, staffOptions(namedNow[staff.length], staff.length, profile));
         added.speed = rand(7, 9.4);
         added.pauseRange = [900, 2400];
         staff.push(added);

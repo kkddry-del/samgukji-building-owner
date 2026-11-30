@@ -384,6 +384,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="profile-plus.css">
 <link rel="stylesheet" href="interior.css">
 <link rel="stylesheet" href="hud.css">
+<link rel="stylesheet" href="create.css">
 <link rel="stylesheet" href="audio.css">
 </head>
 <body>
@@ -419,44 +420,76 @@ img,svg{display:block;}
     <p class="login-foot" id="loginStatus" role="status">게스트 진행은 이 브라우저에 저장됩니다.</p>
   </section>
 
-  <!-- ============ 2. 캐릭터 생성 ============ -->
-  <section class="screen" id="s-create" aria-label="캐릭터 생성 화면">
-    <div class="screen-head">
-      <button class="icon-btn press" id="backToLogin" aria-label="뒤로">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+  <!-- ============ 2. 사장 생성 (2026-11-30 새 디자인) ============ -->
+  <section class="screen" id="s-create" aria-label="사장 생성 화면">
+    <div class="cr-bg" aria-hidden="true"><img src="assets/create/office-bg.webp" alt=""></div>
+
+    <header class="cr-head">
+      <button class="cr-back press" id="backToLogin" aria-label="뒤로">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
-      <div>
+      <div class="cr-brand">
+        <strong>삼국지 건물주</strong>
+        <span>현대 도시 경영 시뮬레이션</span>
+      </div>
+      <div class="cr-titles">
         <h2>사장 생성</h2>
-        <div class="sub tiny">나만의 사장을 만들어 주세요</div>
+        <p>나만의 사장을 만들어 주세요!</p>
+      </div>
+      <div class="cr-head-tail" aria-hidden="true"></div>
+    </header>
+
+    <div class="cr-stage">
+      <div class="cr-glow" aria-hidden="true"></div>
+      <div class="cr-figure" id="previewSVG" role="img" aria-label="사장 캐릭터 미리보기"></div>
+      <div class="cr-plate">
+        <span class="cr-name" id="previewName">이름 없음</span>
+        <span class="cr-job" id="previewJob">편의점 사장</span>
+        <span class="cr-bld" id="previewBld">건물 이름 미정 · 3층 상가</span>
       </div>
     </div>
 
-    <div class="scroll-body">
-      <div class="art creator-art"><img src="assets/creator.webp" alt=""></div>
-      <div class="preview-wrap">
-        <div class="preview-card"><svg id="previewSVG" viewBox="0 0 100 100" aria-label="캐릭터 미리보기"></svg></div>
-        <div class="preview-meta">
-          <div class="name" id="previewName">이름 없음</div>
-          <div class="bld" id="previewBld">건물 이름 미정 · 3층 상가</div>
-          <div class="tag">외형만 고르면 됩니다</div>
+    <div class="cr-panel cr-panel--look">
+      <h3 class="cr-ptitle"><span class="cr-num" aria-hidden="true">1</span> 외형 커스터마이즈</h3>
+      <div class="cr-rows" id="optRoot"></div>
+      <p class="cr-locknote">
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg>
+        자물쇠 표시된 외형은 현질(과금)로 열 수 있어요 · 이번 빌드에서는 결제 없이 보기만 됩니다
+      </p>
+    </div>
+
+    <div class="cr-panel cr-panel--info">
+      <h3 class="cr-ptitle"><span class="cr-num" aria-hidden="true">2</span> 기본 정보 입력</h3>
+      <div class="cr-field">
+        <label for="inpName"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-5 0-9 2.6-9 5.8V22h18v-2.2C21 16.6 17 14 12 14Z"/></svg>사장 이름 (닉네임)</label>
+        <div class="cr-input">
+          <input id="inpName" type="text" maxlength="10" placeholder="사장 이름을 입력하세요" autocomplete="off">
+          <span class="cr-pen" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10-10-4-4L4 16v4Z"/><path d="M14 6l4 4"/></svg>
+          </span>
         </div>
       </div>
-
-      <div id="optRoot"></div>
-
-      <div class="field">
-        <label for="inpName">캐릭터 이름</label>
-        <input id="inpName" type="text" maxlength="10" placeholder="예: 주인공" autocomplete="off">
+      <div class="cr-field">
+        <label for="inpBld"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 21V7l7-4v6l7-3v5h4v10H3Zm4-3h2v-2H7v2Zm0-4h2v-2H7v2Zm4 4h2v-2h-2v2Zm0-4h2v-2h-2v2Zm6 4h2v-2h-2v2Z"/></svg>건물 이름</label>
+        <div class="cr-input">
+          <input id="inpBld" type="text" maxlength="14" placeholder="건물(상가) 이름을 입력하세요" autocomplete="off">
+          <span class="cr-pen" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10-10-4-4L4 16v4Z"/><path d="M14 6l4 4"/></svg>
+          </span>
+        </div>
       </div>
-      <div class="field">
-        <label for="inpBld">건물 이름</label>
-        <input id="inpBld" type="text" maxlength="14" placeholder="예: 고등마을 상가" autocomplete="off">
+      <div class="cr-field cr-field--job">
+        <label id="jobLabel">사장 직업</label>
+        <div class="cr-jobs" id="jobRoot" role="group" aria-labelledby="jobLabel"></div>
+        <p class="cr-jobnote">직업 효과는 추후 적용됩니다. 지금은 선택값만 저장돼요.</p>
       </div>
-      <div class="form-hint" id="formHint">캐릭터 이름과 건물 이름을 적어 주세요.</div>
+      <p class="form-hint" id="formHint">사장 이름과 건물 이름을 적어 주세요.</p>
     </div>
 
-    <div class="screen-foot">
-      <button class="btn btn-primary press" id="btnToContract">계약서 작성하기</button>
+    <div class="cr-foot">
+      <button class="cr-start press" id="btnToContract">게임 시작하기
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
     </div>
   </section>
 
@@ -642,7 +675,7 @@ img,svg{display:block;}
       </div>
       <div class="jump">
         <button data-jump="login">① 로그인</button>
-        <button data-jump="create">② 캐릭터 생성</button>
+        <button data-jump="create">② 사장 생성</button>
         <button data-jump="contract">③ 계약서</button>
         <button data-jump="handshake">④ 악수 연출</button>
         <button data-jump="main">⑤ 메인</button>
@@ -663,6 +696,13 @@ img,svg{display:block;}
 <script src="characters.js"></script>
 <script src="items.js"></script>
 <script src="myeongmul.js"></script>
+<script src="normal-characters.js"></script>
+<script src="promo-girls.js"></script>
+<script src="student-girls.js"></script>
+<script src="staff-characters.js"></script>
+<script src="sd-citizens-extra.js"></script>
+<script src="blogger-character.js"></script>
+<script src="bad-creators.js"></script>
 <script src="management.js"></script>
 <script src="interior.js"></script>
 <script src="hud.js"></script>
@@ -673,154 +713,101 @@ img,svg{display:block;}
   "use strict";
 
   /* ---------------------------------------------------------
-     캐릭터 SVG 생성기 — 머리·얼굴·수염·안경·의상
+     사장 캐릭터 합성 — 게임 안 SD 원화와 같은 AI 그림 부품을 겹쳐 쓴다.
+     부품은 assets/create/parts/cut/ 에 투명 WebP 로 있고,
+     항목을 바꾸면 해당 레이어 <img> 의 src 만 갈아 끼운다(즉시 반영).
      --------------------------------------------------------- */
-  var C = {
-    skin:"#f3cda6", skinD:"#e2b78d", hair:"#241c15", ink:"#2a211a",
-    white:"#fffaf0", seal:"#b3261e"
+  var PART_DIR = "assets/create/parts/cut/";
+  var PART_DIR_T = PART_DIR + "t/";
+
+  /* 피부 톤 — 얼굴·몸 레이어에만 거는 색 보정 (옷에는 영향 없음) */
+  var SKIN_TONES = [
+    {id:"light",     name:"밝은 톤",   filter:""},
+    {id:"tan",       name:"중간 톤",   filter:"sepia(.42) saturate(1.24) brightness(.965)"},
+    {id:"bronze",    name:"구릿빛",    filter:"sepia(.66) saturate(1.34) brightness(.885)"},
+    {id:"jade",      name:"백옥 톤",   filter:"saturate(.7) brightness(1.06)"},
+    {id:"ebony",     name:"흑단 톤",   filter:"sepia(.78) saturate(1.02) brightness(.55) contrast(1.06)"},
+    {id:"porcelain", name:"서리 톤",   filter:"saturate(.72) brightness(1.1) hue-rotate(-4deg)"},
+    {id:"olive",     name:"올리브 톤", filter:"sepia(.5) hue-rotate(18deg) saturate(.95) brightness(.9)"},
+    {id:"honey",     name:"꿀 톤",     filter:"sepia(.55) saturate(1.3) brightness(1.0)"},
+    {id:"cocoa",     name:"카카오 톤", filter:"sepia(.8) saturate(1.05) brightness(.68) contrast(1.04)"}
+  ];
+
+  /* 썸네일이 보여 줄 영역 — 640x960 캔버스 기준 (x, y, w, h) */
+  var CROPS = {
+    hair:  [148, 6, 344, 344],
+    face:  [170, 40, 300, 300],
+    skin:  [214, 132, 212, 212],
+    beard: [196, 210, 248, 248],
+    top:   [140, 336, 360, 360],
+    bottom:[150, 556, 340, 340],
+    shoes: [160, 706, 320, 320],
+    bust:  [150, 4, 340, 340]
   };
 
-  var OUTFITS = {
-    suit:  {fill:"#333a4d", name:"정장"},
-    shirt: {fill:"#e3d3b2", name:"셔츠"},
-    train: {fill:"#7d8188", name:"트레이닝"},
-    robe:  {fill:"#3d352b", name:"두루마기"}
-  };
-
-  function outfitShape(id){
-    if(id === "shirt"){
-      return '<path d="M10 100C10 79 28 70 50 70s40 9 40 30Z" fill="'+OUTFITS.shirt.fill+'" stroke="'+C.ink+'" stroke-width="1.6"/>' +
-             '<path d="M41 70.5 50 82l9-11.5" fill="none" stroke="'+C.ink+'" stroke-width="1.5"/>' +
-             '<path d="M50 82v18" stroke="'+C.ink+'" stroke-width="1" opacity=".35"/>' +
-             '<circle cx="50" cy="88" r="1.3" fill="'+C.ink+'" opacity=".5"/><circle cx="50" cy="95" r="1.3" fill="'+C.ink+'" opacity=".5"/>';
-    }
-    if(id === "train"){
-      return '<path d="M10 100C10 79 28 70 50 70s40 9 40 30Z" fill="'+OUTFITS.train.fill+'" stroke="'+C.ink+'" stroke-width="1.6"/>' +
-             '<path d="M31 74c5-8 13-11 19-11s14 3 19 11c-6 5-12 7-19 7s-13-2-19-7Z" fill="#6b6f76" stroke="'+C.ink+'" stroke-width="1.4"/>' +
-             '<path d="M45 80v9M55 80v9" stroke="'+C.white+'" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>';
-    }
-    if(id === "robe"){
-      return '<path d="M10 100C10 79 28 70 50 70s40 9 40 30Z" fill="'+OUTFITS.robe.fill+'" stroke="'+C.ink+'" stroke-width="1.6"/>' +
-             '<path d="M36 70.5 50 88l14-17.5" fill="none" stroke="#a08e6f" stroke-width="1.8"/>' +
-             '<path d="M50 88v12" stroke="#a08e6f" stroke-width="1.2" opacity=".6"/>' +
-             '<rect x="16" y="91" width="68" height="5" rx="1.5" fill="#b3261e" opacity=".85"/>';
-    }
-    return '<path d="M10 100C10 79 28 70 50 70s40 9 40 30Z" fill="'+OUTFITS.suit.fill+'" stroke="'+C.ink+'" stroke-width="1.6"/>' +
-           '<path d="M41 70.5 50 83l9-12.5" fill="'+C.white+'" stroke="'+C.ink+'" stroke-width="1.3"/>' +
-           '<path d="M50 79.5 53.5 85 50 96l-3.5-11Z" fill="#b3261e" stroke="#7e1a13" stroke-width=".8"/>' +
-           '<path d="M30 74 41 70.5M70 74 59 70.5" stroke="'+C.ink+'" stroke-width="1.3" opacity=".55"/>';
+  function skinFilter(id){
+    var t = SKIN_TONES.filter(function(s){ return s.id === id; })[0] || SKIN_TONES[0];
+    return t.filter ? "filter:" + t.filter + ";" : "";
   }
 
-  function hairShape(id, rx, ry){
-    var L = 50 - rx - 1.2, R = 50 + rx + 1.2, H = 46 - ry;
-    var st = ' stroke="' + C.ink + '" stroke-width="1.25"';
-
-    function cap(hy, puff){
-      return 'M' + L + ' 44 C' + (L - 4) + ' ' + (H - puff) + ' ' + (R + 4) + ' ' + (H - puff) + ' ' + R + ' 44' +
-        ' L ' + (R - 2) + ' ' + (hy + 2) +
-        ' C' + (R - 7) + ' ' + (hy - 1) + ' 55 ' + (hy - 3) + ' 50 ' + (hy - 2) +
-        ' C 45 ' + (hy - 3) + ' ' + (L + 7) + ' ' + (hy - 1) + ' ' + (L + 2) + ' ' + (hy + 2) + ' Z';
-    }
-
-    if(id === "pomade"){
-      return '<path d="' + cap(34, 8) + '" fill="' + C.hair + '"' + st + '/>' +
-        '<path d="M' + (50 - 6) + ' 29c2-4 6-6.4 10-6.8" fill="none" stroke="#5b4735" stroke-width="1.4" opacity=".7" stroke-linecap="round"/>' +
-        '<path d="M' + (50 + 4) + ' 22.5c4 .6 7 3 8.6 6.6" fill="none" stroke="#5b4735" stroke-width="1.1" opacity=".45" stroke-linecap="round"/>' +
-        '<path d="M' + (R - 13) + ' 19c-3-2.6-7-2.6-10-.6" fill="none" stroke="#3b2c20" stroke-width="1.6" opacity=".45" stroke-linecap="round"/>';
-    }
-    if(id === "long"){
-      return '<path d="' + cap(35, 9) + '" fill="' + C.hair + '"' + st + '/>' +
-        '<path d="M' + (L + 2) + ' 32c-5 12-6 28-4 40 1.4 4.4 6 4.4 7.2.6 1.4-13 1.2-27 2.2-39Z" fill="' + C.hair + '"' + st + '/>' +
-        '<path d="M' + (R - 2) + ' 32c5 12 6 28 4 40-1.4 4.4-6 4.4-7.2.6-1.4-13-1.2-27-2.2-39Z" fill="' + C.hair + '"' + st + '/>' +
-        '<path d="M' + (L + 7) + ' 33c6-3 11-3 14 0" fill="none" stroke="#5b4735" stroke-width="1.2" opacity=".45"/>';
-    }
-    if(id === "topknot"){
-      return '<path d="' + cap(33, 9) + '" fill="' + C.hair + '"' + st + '/>' +
-        '<circle cx="50" cy="' + (H - 7) + '" r="6.8" fill="' + C.hair + '" stroke="' + C.ink + '" stroke-width="1.2"/>' +
-        '<path d="M43.4 ' + (H - 3.4) + 'h13.2" stroke="#b78a3c" stroke-width="2.2" stroke-linecap="round"/>' +
-        '<path d="M45 31c3-1.8 6-1.8 9 0" fill="none" stroke="#5b4735" stroke-width="1.3" opacity=".6" stroke-linecap="round"/>';
-    }
-    // 스포츠(짧은 머리)
-    return '<path d="' + cap(38, 5) + '" fill="#3b2e24"' + st + '/>' +
-      '<path d="M' + (L + 5) + ' 36c8-3.4 16-3.4 24 0" fill="none" stroke="#6a5440" stroke-width="1" opacity=".3"/>';
+  function partFile(kind, id, thumb, tone){
+    var name = (kind === "body") ? "body" : (kind + "_" + id);
+    if ((kind === "face" || kind === "body") && tone && tone !== "light") name += "__" + tone;
+    return (thumb ? PART_DIR_T : PART_DIR) + name + ".webp";
   }
 
-  function beardShape(id, rx, ry){
-    if(id === "mustache"){
-      return '<path d="M41.5 50.4c3 2.4 5.5 2.2 8.5 0 3 2.2 5.5 2.4 8.5 0-1 3.4-3.8 5.2-8.5 5.2s-7.5-1.8-8.5-5.2Z" fill="' + C.hair + '" stroke="' + C.ink + '" stroke-width="1"/>';
-    }
-    if(id === "chin"){
-      return '<path d="M44.6 52.4c0 5.6 2.2 9 5.4 9s5.4-3.4 5.4-9c-1.4 3-3.2 4.4-5.4 4.4s-4-1.4-5.4-4.4Z" fill="' + C.hair + '" stroke="' + C.ink + '" stroke-width="1"/>' +
-        '<path d="M41.5 50.2c3 2.4 5.5 2.2 8.5 0 3 2.2 5.5 2.4 8.5 0-.8 3-3.4 4.6-8.5 4.6s-7.7-1.6-8.5-4.6Z" fill="' + C.hair + '" stroke="' + C.ink + '" stroke-width=".9"/>';
-    }
-    if(id === "long"){
-      return '<path d="M42 50c2.6 2.4 5.4 2.2 8 0 2.6 2.2 5.4 2.4 8 0-.4 5-1.4 9-1.4 13 0 8-2.2 15.5-6.6 20-4.4-4.5-6.6-12-6.6-20 0-4-1-8-1.4-13Z" fill="' + C.hair + '" stroke="' + C.ink + '" stroke-width="1.05"/>' +
-        '<path d="M50 58v20" stroke="#5b4735" stroke-width="1" opacity=".45"/>';
-    }
-    return "";
+  /* 레이어 한 장 (없는 부품은 그리지 않는다) */
+  function partImg(kind, id, thumb, tone){
+    if (kind === "beard" && id === "none")
+      return '<img class="cc-l" data-layer="beard" data-thumb="' + (thumb ? 1 : 0) + '" src="" alt="" draggable="false" style="display:none">';
+    if (!id) return "";
+    return '<img class="cc-l" data-layer="' + kind + '" data-thumb="' + (thumb ? 1 : 0) + '" src="' +
+      partFile(kind, id, thumb, tone) + '" alt="" draggable="false">';
   }
 
-  function glassesShape(id){
-    if(id === "round"){
-      return '<g fill="rgba(255,255,255,.18)" stroke="' + C.ink + '" stroke-width="1.5">' +
-        '<circle cx="42" cy="44.5" r="6.4"/><circle cx="58" cy="44.5" r="6.4"/></g>' +
-        '<path d="M48.4 44.5h3.2M35.6 44.5c-2 0-3-1-4-2M64.4 44.5c2 0 3-1 4-2" stroke="' + C.ink + '" stroke-width="1.4" fill="none" stroke-linecap="round"/>';
-    }
-    if(id === "sun"){
-      return '<g fill="#1d1a17"><rect x="34.6" y="39" width="13.6" height="10" rx="4.4"/><rect x="51.8" y="39" width="13.6" height="10" rx="4.4"/></g>' +
-        '<path d="M48.2 43h3.6M34.6 43c-2 0-3 -.6-4.4-1.6M65.4 43c2 0 3-.6 4.4-1.6" stroke="' + C.ink + '" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
-        '<path d="M38 42.4c1.6-1.4 3.4-1.6 5-1" stroke="rgba(255,255,255,.55)" stroke-width="1.2" fill="none" stroke-linecap="round"/>';
-    }
-    if(id === "eye"){
-      return '<ellipse cx="41.4" cy="45" rx="6.6" ry="6" fill="#1d1a17" stroke="' + C.ink + '" stroke-width=".8"/>' +
-        '<path d="M35.4 41.6 28 33.6" stroke="' + C.ink + '" stroke-width="1.7" stroke-linecap="round"/>' +
-        '<path d="M61 41.4l4.4-3" stroke="' + C.ink + '" stroke-width="1.5" stroke-linecap="round" opacity=".45"/>';
-    }
-    return "";
+  /* 접히는 순서: 몸 → 하의 → 상의 → 신발 → 얼굴 → 수염 → 머리 */
+  function charStack(cfg, opts){
+    opts = opts || {};
+    var thumb = !!opts.thumb, tone = cfg.skin;
+    var s = [];
+    s.push('<div class="cc">');
+    s.push('<img class="cc-l" data-layer="body" data-thumb="' + (thumb ? 1 : 0) + '" src="' +
+      partFile("body", "", thumb, tone) + '" alt="" draggable="false">');
+    s.push(partImg("bottom", cfg.bottom, thumb, tone));
+    s.push(partImg("top", cfg.top, thumb, tone));
+    s.push(partImg("shoes", cfg.shoes, thumb, tone));
+    s.push(partImg("face", cfg.face, thumb, tone));
+    s.push(partImg("beard", cfg.beard, thumb, tone));
+    s.push(partImg("hair", cfg.hair, thumb, tone));
+    s.push('</div>');
+    return s.join("");
   }
 
+  function cropWrap(cropKey, inner){
+    var c = CROPS[cropKey];
+    if (!c) return inner;
+    return '<div class="cc-crop" style="--cw:640;--ch:960;--cx:' + c[0] + ';--cy:' + c[1] +
+      ';--cropw:' + c[2] + ';--croph:' + c[3] + '">' + inner + '</div>';
+  }
+
+  /* charSVG(cfg)            → 사무실 미니 캐릭터(머리 반신)
+     charSVG(cfg,{frame:"full"}) → 사장 생성 화면 전신
+     charSVG(cfg,{crop:"top"})   → 항목 썸네일 */
   function charSVG(cfg, opts){
     opts = opts || {};
-    var rx = {round:23, oval:20.5, square:22.5}[cfg.face] || 22;
-    var ry = {round:24.5, oval:26.5, square:23.5}[cfg.face] || 24.5;
-    var vb = opts.viewBox || (opts.crop && {
-      hair:"22 2 56 46", face:"22 12 56 58", beard:"24 36 52 50", glasses:"25 30 50 30", outfit:"4 62 92 38"
-    }[opts.crop]) || "0 0 100 100";
+    cfg = normChar(cfg);
+    if (opts.crop) return cropWrap(opts.crop, charStack(cfg, {thumb: true}));
+    if (opts.frame === "full") return charStack(cfg, {});
+    return '<div class="cc-bust">' + cropWrap("bust", charStack(cfg, {})) + '</div>';
+  }
 
-    var s = [];
-    s.push('<svg viewBox="' + vb + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="캐릭터" style="width:100%;height:100%;display:block">');
-
-    s.push(outfitShape(cfg.outfit));
-    if(cfg.hair === "long"){
-      s.push('<path d="M' + (50-rx-2) + ' 34c0-10 4-14 ' + (rx+2) + '-14s' + (rx+2) + ' 4 ' + (rx+2) + ' 14v30c0 7-5 10-6 4-1-6-1-22-1-30h-' + (rx*2-2) + 'c0 8 0 24-1 30-1 6-6 3-6-4Z" fill="' + C.hair + '"/>');
-    }
-    s.push('<rect x="43.5" y="57" width="13" height="15" rx="5.5" fill="' + C.skinD + '"/>');
-    // 귀
-    s.push('<ellipse cx="' + (50-rx) + '" cy="46" rx="4.1" ry="5.4" fill="' + C.skin + '" stroke="' + C.ink + '" stroke-width="1.3"/>');
-    s.push('<ellipse cx="' + (50+rx) + '" cy="46" rx="4.1" ry="5.4" fill="' + C.skin + '" stroke="' + C.ink + '" stroke-width="1.3"/>');
-    // 얼굴
-    s.push('<ellipse cx="50" cy="44" rx="' + rx + '" ry="' + ry + '" fill="' + C.skin + '" stroke="' + C.ink + '" stroke-width="1.5"/>');
-    // 볼
-    s.push('<ellipse cx="' + (50-rx+7) + '" cy="50" rx="4" ry="2.6" fill="#e79a86" opacity=".22"/>');
-    s.push('<ellipse cx="' + (50+rx-7) + '" cy="50" rx="4" ry="2.6" fill="#e79a86" opacity=".22"/>');
-    // 눈썹
-    s.push('<path d="M' + (44) + ' 38.6c2.4-1.8 5-1.6 6.6.2" fill="none" stroke="' + C.ink + '" stroke-width="1.9" stroke-linecap="round"/>');
-    s.push('<path d="M' + (56) + ' 38.6c-2.4-1.8-5-1.6-6.6.2" fill="none" stroke="' + C.ink + '" stroke-width="1.9" stroke-linecap="round" transform="translate(' + (100-100) + ',0)"/>');
-    // 눈
-    s.push('<ellipse cx="41.6" cy="44.4" rx="2.3" ry="2.9" fill="' + C.ink + '"/>');
-    s.push('<ellipse cx="58.4" cy="44.4" rx="2.3" ry="2.9" fill="' + C.ink + '"/>');
-    s.push('<circle cx="42.4" cy="43.4" r=".8" fill="#fff" opacity=".85"/><circle cx="59.2" cy="43.4" r=".8" fill="#fff" opacity=".85"/>');
-    // 코·입
-    s.push('<path d="M50 47.6v3.2" stroke="' + C.skinD + '" stroke-width="1.4" stroke-linecap="round"/>');
-    s.push('<path d="M46.6 53.4c2.2 1.9 4.6 1.9 6.8 0" fill="none" stroke="' + C.ink + '" stroke-width="1.5" stroke-linecap="round"/>');
-    // 머리
-    s.push(hairShape(cfg.hair, rx, ry));
-    // 수염
-    s.push(beardShape(cfg.beard, rx, ry));
-    // 안경
-    s.push(glassesShape(cfg.glasses));
-    s.push('</svg>');
-    return s.join("");
+  function normChar(cfg){
+    var c = Object.assign({}, DEFAULT_CHARACTER, cfg || {});
+    GROUPS.forEach(function(g){
+      var ok = g.items.some(function(it){ return it.id === c[g.key]; });
+      if (!ok) c[g.key] = DEFAULT_CHARACTER[g.key];
+    });
+    return c;
   }
 
   /* ---------------------------------------------------------
@@ -828,10 +815,15 @@ img,svg{display:block;}
      --------------------------------------------------------- */
   const SAVE_KEY = "sgb_beta_profile";
   const AUTO_LOGIN_KEY = "sgb_beta_auto_login";
-  const DEFAULT_CHARACTER = {hair:"pomade", face:"round", beard:"chin", glasses:"none", outfit:"suit"};
+  var DEFAULT_CHARACTER = {
+    hair:"pomade", face:"round", skin:"light", beard:"chin", glasses:"none",
+    top:"suit", bottom:"slacks", shoes:"derby",
+    outfit:"suit" /* 사무실 미니 캐릭터가 쓰는 예전 값 — top과 같이 맞춘다 */
+  };
   var state = {
     screen: "login",
     char: {...DEFAULT_CHARACTER},
+    job: "cvs",
     charName: "",
     buildingName: "",
     onboardingDone: false,
@@ -863,10 +855,15 @@ img,svg{display:block;}
         || !Array.isArray(business.lots) || business.lots.length !== 2
         || !Array.isArray(business.employees) || !Array.isArray(business.rivals)) return;
       state.char = {...DEFAULT_CHARACTER};
+      // 예전 저장본은 의상 한 벌(outfit)만 골랐다 — 상의로 옮겨 준다.
+      const legacyOutfit = saved.char && saved.char.outfit;
+      if (legacyOutfit && GROUPS[4].items.some(function(it){ return it.id === legacyOutfit; })) state.char.top = legacyOutfit;
       for (const group of GROUPS) {
         const id = saved.char?.[group.key];
         if (group.items.some(item => item.id === id)) state.char[group.key] = id;
       }
+      state.char.outfit = state.char.top;
+      state.job = JOBS.some(job => job.id === saved.job && !job.locked) ? saved.job : JOBS[0].id;
       state.charName = saved.charName;
       state.buildingName = saved.buildingName;
       state.onboardingDone = true;
@@ -880,65 +877,287 @@ img,svg{display:block;}
   function saveProfile() {
     if (!state.onboardingDone) return;
     const {char, charName, buildingName, business} = state;
-    if (!setStorage(SAVE_KEY, JSON.stringify({version: 1, char, charName, buildingName, business}))) {
+    const job = state.job;
+    if (!setStorage(SAVE_KEY, JSON.stringify({version: 1, char, job, charName, buildingName, business}))) {
       toast("이 브라우저에서 진행 정보를 저장할 수 없습니다.");
     }
   }
 
+  /* 외형 7항목 — 무료 3개 + 잠금 6~7개 (기존 id·이름·순서는 그대로, 새 항목은 뒤에) */
   var GROUPS = [
     {key:"hair", label:"헤어 스타일", crop:"hair", items:[
-      {id:"pomade", name:"포마드"}, {id:"long", name:"장발"}, {id:"topknot", name:"상투"}, {id:"buzz", name:"스포츠"}
+      {id:"pomade", name:"포마드"}, {id:"long", name:"장발"}, {id:"topknot", name:"상투"},
+      {id:"buzz", name:"스포츠", locked:true}, {id:"curl", name:"곱슬", locked:true},
+      {id:"part", name:"가르마", locked:true}, {id:"slick", name:"올백", locked:true},
+      {id:"undercut", name:"언더컷", locked:true}, {id:"ponytail", name:"묶은 머리", locked:true}
     ]},
     {key:"face", label:"얼굴형", crop:"face", items:[
-      {id:"round", name:"둥근"}, {id:"oval", name:"갸름한"}, {id:"square", name:"각진"}
+      {id:"round", name:"둥근"}, {id:"oval", name:"갸름한"}, {id:"square", name:"각진"},
+      {id:"wide", name:"넓적", locked:true}, {id:"long", name:"긴 얼굴", locked:true},
+      {id:"sharp", name:"칼턱", locked:true}, {id:"heart", name:"하트형", locked:true},
+      {id:"heavy", name:"두툼한 턱", locked:true}, {id:"diamond", name:"다이아몬드", locked:true}
+    ]},
+    {key:"skin", label:"피부", crop:"skin", items:[
+      {id:"light", name:"밝은 톤"}, {id:"tan", name:"중간 톤"}, {id:"bronze", name:"구릿빛"},
+      {id:"jade", name:"백옥 톤", locked:true}, {id:"ebony", name:"흑단 톤", locked:true},
+      {id:"porcelain", name:"서리 톤", locked:true}, {id:"olive", name:"올리브 톤", locked:true},
+      {id:"honey", name:"꿀 톤", locked:true}, {id:"cocoa", name:"카카오 톤", locked:true}
     ]},
     {key:"beard", label:"수염", crop:"beard", items:[
-      {id:"none", name:"없음"}, {id:"mustache", name:"콧수염"}, {id:"chin", name:"턱수염"}, {id:"long", name:"장수염"}
+      {id:"none", name:"없음"}, {id:"mustache", name:"콧수염"}, {id:"chin", name:"턱수염"},
+      {id:"long", name:"장수염", locked:true}, {id:"full", name:"구레나룻", locked:true},
+      {id:"goatee", name:"염소수염", locked:true}, {id:"box", name:"박스 수염", locked:true},
+      {id:"chinstrap", name:"턱선 수염", locked:true}, {id:"handlebar", name:"끝말림 콧수염", locked:true},
+      {id:"stubble", name:"수염 자국", locked:true}
     ]},
-    {key:"glasses", label:"액세서리", crop:"glasses", items:[
-      {id:"none", name:"없음"}, {id:"round", name:"둥근 안경"}, {id:"sun", name:"선글라스"}, {id:"eye", name:"안대"}
+    {key:"top", label:"상의", crop:"top", items:[
+      {id:"suit", name:"정장"}, {id:"shirt", name:"셔츠"}, {id:"train", name:"트레이닝 집업"},
+      {id:"hoodie", name:"오버핏 후드", locked:true}, {id:"robe", name:"두루마기", locked:true},
+      {id:"knit", name:"니트", locked:true}, {id:"leather", name:"가죽 재킷", locked:true},
+      {id:"polo", name:"폴로 셔츠", locked:true}, {id:"varsity", name:"바시티 재킷", locked:true},
+      {id:"padding", name:"패딩 조끼", locked:true}
     ]},
-    {key:"outfit", label:"의상", crop:"outfit", items:[
-      {id:"suit", name:"정장"}, {id:"shirt", name:"셔츠"}, {id:"train", name:"트레이닝"}, {id:"robe", name:"두루마기"}
+    {key:"bottom", label:"하의", crop:"bottom", items:[
+      {id:"slacks", name:"슬랙스"}, {id:"jeans", name:"청바지"}, {id:"jogger", name:"트레이닝 팬츠"},
+      {id:"cargo", name:"카고 팬츠", locked:true}, {id:"hanbok", name:"한복 바지", locked:true},
+      {id:"chino", name:"치노 팬츠", locked:true}, {id:"check", name:"체크 팬츠", locked:true},
+      {id:"wide", name:"와이드 팬츠", locked:true}, {id:"train", name:"트랙 팬츠", locked:true}
+    ]},
+    {key:"shoes", label:"신발", crop:"shoes", items:[
+      {id:"derby", name:"더비 구두"}, {id:"sneaker", name:"스니커즈"}, {id:"run", name:"러닝화"},
+      {id:"boot", name:"워커", locked:true}, {id:"slipper", name:"슬리퍼", locked:true},
+      {id:"loafer", name:"로퍼", locked:true}, {id:"chelsea", name:"첼시 부츠", locked:true},
+      {id:"hightop", name:"하이탑", locked:true}, {id:"dress", name:"옥스퍼드", locked:true},
+      {id:"sandal", name:"샌들", locked:true}
     ]}
   ];
 
+  /* 사장 직업 — 무료 3개 + 잠금 2개. 효과는 아직 없다. */
+  var JOBS = [
+    {id:"cvs", name:"편의점 사장"},
+    {id:"cafe", name:"카페 사장"},
+    {id:"invest", name:"부동산 투자자"},
+    {id:"franchise", name:"프랜차이즈 본부장", locked:true},
+    {id:"wealth", name:"자산관리사", locked:true}
+  ];
+
+  var LOCK_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg>';
+
   var $ = function(id){ return document.getElementById(id); };
   var optRoot = $("optRoot");
+  var jobRoot = $("jobRoot");
+
+  function renderJobs(){
+    jobRoot.innerHTML = JOBS.map(function(j){
+      var on = !j.locked && state.job === j.id;
+      return '<button type="button" class="cr-job-chip' + (on ? ' on' : '') + (j.locked ? ' locked' : '') + '"' +
+        ' data-job="' + j.id + '" aria-pressed="' + on + '"' + (j.locked ? ' aria-disabled="true"' : '') + '>' +
+        '<span>' + j.name + '</span>' +
+        (j.locked ? '<span class="cr-lock" aria-hidden="true">' + LOCK_ICON + '</span>' : '') +
+        '</button>';
+    }).join("");
+  }
 
   function renderOptions(){
     optRoot.innerHTML = GROUPS.map(function(g){
       var items = g.items.map(function(it){
         var cfg = Object.assign({}, state.char);
         cfg[g.key] = it.id;
-        var on = state.char[g.key] === it.id;
-        return '<button class="opt' + (on ? ' on' : '') + '" data-group="' + g.key + '" data-id="' + it.id + '" ' +
-          'aria-pressed="' + on + '" aria-label="' + g.label + ' ' + it.name + '">' +
-          charSVG(cfg, {crop:g.crop}) + '<span>' + it.name + '</span></button>';
+        var on = !it.locked && state.char[g.key] === it.id;
+        return '<button type="button" class="cr-opt' + (on ? ' on' : '') + (it.locked ? ' locked' : '') + '"' +
+          ' data-group="' + g.key + '" data-id="' + it.id + '" aria-pressed="' + on + '"' +
+          (it.locked ? ' aria-disabled="true"' : '') +
+          ' aria-label="' + g.label + ' ' + it.name + (it.locked ? ' · 현질 잠금' : '') + '">' +
+          '<span class="cr-thumb" aria-hidden="true">' + charSVG(cfg, {crop: g.crop}) + '</span>' +
+          (it.locked ? '<span class="cr-lock" aria-hidden="true">' + LOCK_ICON + '</span><span class="cr-tag" aria-hidden="true">현질</span>' : '') +
+          '</button>';
       }).join("");
       var cur = g.items.filter(function(i){ return i.id === state.char[g.key]; })[0] || g.items[0];
-      return '<div class="opt-group"><div class="opt-head"><span class="label">' + g.label +
-        '</span><span class="val">' + cur.name + '</span></div><div class="opt-row">' + items + '</div></div>';
+      return '<div class="cr-opt-group" data-group="' + g.key + '">' +
+        '<div class="cr-row-label"><span>' + g.label + '</span><b id="val-' + g.key + '">' + cur.name + '</b></div>' +
+        '<div class="cr-opt-row" role="group" aria-label="' + g.label + '">' +
+          '<div class="cr-opt-track">' + items + '</div>' +
+          '<button type="button" class="cr-arrow prev" aria-label="' + g.label + ' 이전 항목" tabindex="-1">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></button>' +
+          '<button type="button" class="cr-arrow next" aria-label="' + g.label + ' 다음 항목" tabindex="-1">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>' +
+          '<div class="cr-bar" aria-hidden="true"><i></i></div>' +
+        '</div></div>';
     }).join("");
+    [].forEach.call(optRoot.querySelectorAll(".cr-opt-row"), wireRow);
+  }
+
+  /* ---------- 옵션 줄 가로 넘김 ----------
+     · 손가락으로 그 줄을 직접 끌 때만 움직인다(휠·자동 이동 없음)
+     · 끈 방향 그대로 1:1 로 따라오고, 놓으면 관성으로 미끄러진다
+     · 양 끝에서는 더 가지 않고 멈춘다 */
+  function rowParts(row){
+    return {track: row.querySelector(".cr-opt-track"), prev: row.querySelector(".prev"),
+            next: row.querySelector(".next"), bar: row.querySelector(".cr-bar i")};
+  }
+
+  function updateRow(row){
+    var p = rowParts(row);
+    if (!p.track) return;
+    var max = p.track.scrollWidth - p.track.clientWidth;
+    var x = p.track.scrollLeft;
+    if (p.prev) p.prev.disabled = x <= 1;
+    if (p.next) p.next.disabled = x >= max - 1;
+    if (p.bar){
+      var vis = p.track.clientWidth / Math.max(1, p.track.scrollWidth);
+      var w = Math.max(12, Math.min(100, vis * 100));
+      p.bar.style.width = w + "%";
+      p.bar.style.left = (max > 0 ? (x / max) * (100 - w) : 0) + "%";
+    }
+  }
+
+  function wireRow(row){
+    var p = rowParts(row);
+    if (!p.track) return;
+    p.track.addEventListener("scroll", function(){ updateRow(row); }, {passive: true});
+    updateRow(row);
+    // 화살표: 누를 때만 한 번에 두 칸씩
+    if (p.prev) p.prev.addEventListener("click", function(e){
+      e.preventDefault();
+      p.track.scrollBy({left: -p.track.clientWidth * 0.72, behavior: "smooth"});
+    });
+    if (p.next) p.next.addEventListener("click", function(e){
+      e.preventDefault();
+      p.track.scrollBy({left: p.track.clientWidth * 0.72, behavior: "smooth"});
+    });
+    // 데스크톱 확인용 마우스 드래그 (손가락 터치는 브라우저 기본 스크롤을 그대로 쓴다)
+    var drag = null;
+    p.track.addEventListener("pointerdown", function(e){
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      drag = {x: e.clientX, left: p.track.scrollLeft, moved: 0};
+      p.track.style.scrollBehavior = "auto";
+    });
+    window.addEventListener("pointermove", function(e){
+      if (!drag) return;
+      var dx = e.clientX - drag.x;
+      drag.moved = Math.max(drag.moved, Math.abs(dx));
+      p.track.scrollLeft = drag.left - dx;
+      if (drag.moved > 8) row.dataset.dragged = "1";
+    });
+    window.addEventListener("pointerup", function(){
+      if (!drag) return;
+      var wasDrag = drag.moved > 8;
+      drag = null;
+      p.track.style.scrollBehavior = "";
+      if (wasDrag) setTimeout(function(){ row.dataset.dragged = ""; }, 0);
+    });
+    // 휠·트랙패드로 옆으로 넘기는 동작은 쓰지 않는다(세로 휠은 화면 스크롤로 넘긴다)
+    p.track.addEventListener("wheel", function(e){
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) e.preventDefault();
+    }, {passive: false});
+    // 창 크기가 바뀌면 표시 길이도 갱신
+    window.addEventListener("resize", function(){ updateRow(row); });
+  }
+
+  /* 고른 카드가 줄 밖에 있으면 그 줄만 부드럽게 따라 이동 (사용자가 눌렀을 때만) */
+  function revealCard(card){
+    var row = card.closest(".cr-opt-row");
+    if (!row) return;
+    var p = rowParts(row);
+    var track = p.track;
+    var left = card.offsetLeft;
+    var right = left + card.offsetWidth;
+    var viewL = track.scrollLeft;
+    var viewR = viewL + track.clientWidth;
+    var pad = 8;
+    if (left < viewL + pad) track.scrollTo({left: Math.max(0, left - pad), behavior: "smooth"});
+    else if (right > viewR - pad) track.scrollTo({left: right - track.clientWidth + pad, behavior: "smooth"});
+  }
+
+  function refreshChar(group){
+    var tone = state.char.skin;
+    [optRoot, $("previewSVG")].forEach(function(root){
+      if (!root) return;
+      [].forEach.call(root.querySelectorAll('img[data-layer]'), function(img){
+        var layer = img.getAttribute("data-layer");
+        var toneHit = group === "skin" && (layer === "face" || layer === "body");
+        if (group && layer !== group && !toneHit) return;
+        if (layer === "beard" && state.char.beard === "none"){
+          if (img.style.display !== "none"){ img.style.display = "none"; img.removeAttribute("src"); }
+          return;
+        }
+        if (img.style.display === "none") img.style.display = "";
+        var thumb = img.getAttribute("data-thumb") === "1";
+        var src = partFile(layer, layer === "body" ? "" : state.char[layer], thumb, tone);
+        if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+      });
+    });
   }
 
   function renderPreview(){
-    $("previewSVG").outerHTML = charSVG(state.char).replace("<svg ", "<svg id=\"previewSVG\" ");
+    var box = $("previewSVG");
+    if(box) box.innerHTML = charSVG(state.char, {frame: "full"});
     var n = state.charName.trim();
     $("previewName").textContent = n || "이름 없음";
     var b = state.buildingName.trim();
     $("previewBld").textContent = b ? (b + " · 3층 상가") : "건물 이름 미정 · 3층 상가";
+    var job = JOBS.filter(function(j){ return j.id === state.job; })[0];
+    $("previewJob").textContent = job ? job.name : JOBS[0].name;
+  }
+
+  function shakeEl(el){
+    if(!el) return;
+    el.classList.remove("shake");
+    void el.offsetWidth;
+    el.classList.add("shake");
   }
 
   optRoot.addEventListener("click", function(e){
-    var btn = e.target.closest(".opt");
+    var btn = e.target.closest(".cr-opt");
     if(!btn) return;
+    var row = btn.closest(".cr-opt-row");
+    if(row && row.dataset.dragged === "1"){ return; }   // 끌고 난 뒤의 클릭은 무시
+    if(btn.classList.contains("locked")){
+      shakeEl(btn);
+      toast("현질(과금)로 열 수 있는 외형이에요.");
+      return;
+    }
     var g = btn.getAttribute("data-group");
     var id = btn.getAttribute("data-id");
     if(state.char[g] === id) return;
     state.char[g] = id;
-    renderOptions();
+    if(g === "top") state.char.outfit = id;
+    // 고른 카드·다른 줄 카드의 해당 레이어만 갈아 끼운다(전체 다시 그리지 않음)
+    refreshChar(g);
+    var groupEl = optRoot.querySelector('.cr-opt-group[data-group="' + g + '"]');
+    if(groupEl){
+      [].forEach.call(groupEl.querySelectorAll(".cr-opt"), function(b){
+        var on = b.getAttribute("data-id") === id && !b.classList.contains("locked");
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-pressed", String(on));
+        if(on) revealCard(b);
+      });
+      var val = $("val-" + g);
+      var item = (GROUPS.filter(function(x){ return x.key === g; })[0].items.filter(function(x){ return x.id === id; })[0]);
+      if(val && item) val.textContent = item.name;
+    }
     renderPreview();
+    if(state.onboardingDone) saveProfile();
+  });
+
+  jobRoot.addEventListener("click", function(e){
+    var btn = e.target.closest(".cr-job-chip");
+    if(!btn) return;
+    if(btn.classList.contains("locked")){
+      shakeEl(btn);
+      toast("현질(과금)로 열 수 있는 직업이에요.");
+      return;
+    }
+    var id = btn.getAttribute("data-job");
+    if(state.job === id) return;
+    state.job = id;
+    jobRoot.querySelectorAll(".cr-job-chip").forEach(function(b){
+      var on = !b.classList.contains("locked") && b.getAttribute("data-job") === id;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    renderPreview();
+    if(state.onboardingDone) saveProfile();
   });
 
   $("inpName").addEventListener("input", function(e){
@@ -957,8 +1176,19 @@ img,svg{display:block;}
      --------------------------------------------------------- */
   var SCREENS = {login:"s-login", create:"s-create", contract:"s-contract", main:"s-main"};
 
+  var createModeTimer = null;
+
   function go(name){
     state.screen = name;
+    var app = $("app");
+    if(app){
+      clearTimeout(createModeTimer);
+      if(name === "create"){ app.classList.add("create-mode", "create-wide"); }
+      else {
+        app.classList.remove("create-mode");
+        createModeTimer = setTimeout(function(){ app.classList.remove("create-wide"); }, 340);
+      }
+    }
     Object.keys(SCREENS).forEach(function(k){
       var el = $(SCREENS[k]);
       el.classList.toggle("is-active", k === name);
@@ -1004,7 +1234,7 @@ img,svg{display:block;}
   $("btnToContract").addEventListener("click", function(){
     var n = state.charName.trim(), b = state.buildingName.trim();
     if(!n || !b){
-      $("formHint").textContent = !n ? "캐릭터 이름을 적어 주세요." : "건물 이름을 적어 주세요.";
+      $("formHint").textContent = !n ? "사장 이름을 적어 주세요." : "건물 이름을 적어 주세요.";
       $("formHint").classList.add("show");
       $("formHint").classList.remove("shake");
       void $("formHint").offsetWidth;
@@ -1282,6 +1512,7 @@ img,svg{display:block;}
     $("keepLogin").checked = true;
     $("loginStatus").textContent = "게스트 진행은 이 브라우저에 저장됩니다.";
     renderOptions();
+    renderJobs();
     renderPreview();
     closeSheet();
     go("login");
@@ -1292,6 +1523,7 @@ img,svg{display:block;}
   $("inpBld").value = state.buildingName;
   $("keepLogin").checked = readStorage(AUTO_LOGIN_KEY) !== "0";
   renderOptions();
+  renderJobs();
   renderPreview();
   syncContract();
   if (state.onboardingDone && $("keepLogin").checked) go("main");

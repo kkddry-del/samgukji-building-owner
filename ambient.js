@@ -84,17 +84,78 @@
     { src: "car-grey.webp",  aspect: 2.469, h: 58, x: -6,  dir: 1,  speed: 8.0, lane: LANE_NEAR, kind: "car" }
   ];
 
-  /* 시민 스프라이트 — 이름과 종횡비(그림 속 키를 맞출 때 쓴다) */
-  var CITIZENS = [
-    { sprite: "citizen-1.webp", aspect: 0.613 },
-    { sprite: "citizen-2.webp", aspect: 0.567 },
-    { sprite: "citizen-3.webp", aspect: 0.563 },
-    { sprite: "citizen-4.webp", aspect: 0.547 },
-    { sprite: "citizen-5.webp", aspect: 0.540 },
-    { sprite: "citizen-6.webp", aspect: 0.607 },
-    { sprite: "citizen-7.webp", aspect: 0.587 },
-    { sprite: "citizen-8.webp", aspect: 0.600 }
+  /* ---------------------------------------------------------------
+     1.5 거리 행인 16명 — 현민 님이 직접 만든 일반인 캐릭터
+        normal-characters.js의 일반인 10명 + student-girls.js 3명 + promo-girls.js 3명을
+        각자의 SD 원본(헤어·옷 색·소품 그대로)을 3/4 측면 걷는 자세로 다시 그려
+        assets/ambient/ped-*.webp (높이 300px, 투명 배경)로 저장했다.
+        aspect = 폭/높이 비율 — 그림 속 키를 맞출 때 쓴다.
+        name/job/bio/tag/lines 는 프로필 카드와 말풍선 대사에 그대로 쓰인다.
+     --------------------------------------------------------------- */
+  var PED_CHARACTERS = [
+    { sprite: "ped-normal-01.webp", aspect: 0.500, name: "세종대왕", job: "IT 스타트업 기획팀 대리", tag: "회사원",
+      bio: "야근 중에도 새 프로젝트 이름을 직접 지어 주는 기획팀 대리. 보고서보다 발표가 빠르다.",
+      lines: ["이 기능 이름부터 다시 짜 보죠", "회의는 30분 안에 끝냅시다", "보고서보다 발표가 빠르네요", "새 프로젝트 이름 떠올랐어요"] },
+    { sprite: "ped-normal-02.webp", aspect: 0.553, name: "사카모토 료마", job: "영업팀 과장", tag: "회사원",
+      bio: "계약서 한 장을 바꾸는 영업팀 과장. 회식 자리에서 회사 두 개를 합쳐 놓는다.",
+      lines: ["계약서 한 장이면 됩니다", "회사 두 개 합치는 건 자신 있어요", "오늘 영업은 여기까지!", "회식 한 번이면 다 풀려요"] },
+    { sprite: "ped-normal-03.webp", aspect: 0.557, name: "허난설헌", job: "문예창작과 대학생", tag: "대학생",
+      bio: "과제와 카페 알바 사이에서 시를 쓰는 문예창작과 2학년. 아이스커피는 항상 두 잔이다.",
+      lines: ["시 한 줄이 안 써지네", "아이스커피는 두 잔이 기본이죠", "과제는 밤에 해야 맛이 있죠", "이 문장, 어디에 쓸까"] },
+    { sprite: "ped-normal-04.webp", aspect: 0.607, name: "윌버 라이트", job: "공대생 · 드론 동아리", tag: "학생",
+      bio: "과제로 만든 드론이 진짜 하늘을 나는 공대 4학년. 동아리방에서 밤을 새운다.",
+      lines: ["드론이 또 바람에 밀렸어", "동아리방에서 밤 새웠어요", "오늘은 진짜 하늘을 납니다", "이 프로펠러, 내가 만들었어요"] },
+    { sprite: "ped-normal-05.webp", aspect: 0.483, name: "김홍도", job: "카페 바리스타", tag: "알바",
+      bio: "옆집 카페 바리스타. 라떼아트가 그림처럼 나와서 손님이 마시기 전에 사진부터 찍는다.",
+      lines: ["라떼아트 사진부터 찍으세요", "오늘 원두 컨디션 좋아요", "그림 그리듯 따라 드릴게요", "한 잔 더 뽑아 볼까"] },
+    { sprite: "ped-normal-06.webp", aspect: 0.537, name: "미야모토 무사시", job: "치킨집 배달", tag: "알바",
+      bio: "치킨집 배달 알바. 자전거로 30분 거리를 15분에 끊고 치킨은 흔들리지 않는다.",
+      lines: ["30분 거리, 15분이면 충분해", "치킨은 흔들리지 않습니다", "자전거가 제 검입니다", "이번 주문도 최단 기록!"] },
+    { sprite: "ped-normal-07.webp", aspect: 0.630, name: "신사임당", job: "웹툰 어시스턴트", tag: "특수직",
+      bio: "숏폼 웹툰 어시스턴트. 잉어와 오이가 나오는 배경 컷은 전부 그녀 손끝에서 나온다.",
+      lines: ["배경 컷은 제가 다 그렸어요", "잉어부터 오이까지 다 됩니다", "마감은 오늘 밤이에요", "이 장면, 붓으로 그리면 예뻐요"] },
+    { sprite: "ped-normal-08.webp", aspect: 0.663, name: "오노노 코마치", job: "타로 상담사", tag: "특수직",
+      bio: "백인일수 카드로 보는 타로 상담사. 오늘 뽑아 주는 카드는 늘 '기다림'이다.",
+      lines: ["오늘 카드는 '기다림'이네요", "한 장 뽑아 보실래요?", "별이 움직이는 게 보여요", "급하게 가지 마세요"] },
+    { sprite: "ped-normal-09.webp", aspect: 0.480, name: "링컨", job: "심야 대리운전 기사", tag: "특수직",
+      bio: "키 193cm 심야 대리운전 기사. 접이식 자전거를 톱햇 옆에 나란히 세워 둔다.",
+      lines: ["차 맡기세요, 집까지 모셔 드려요", "톱햇은 제 트레이드마크죠", "새벽엔 길이 다 비어요", "안전운전이 제일입니다"] },
+    { sprite: "ped-normal-10.webp", aspect: 0.587, name: "마크 트웨인", job: "반려동물 미용사", tag: "특수직",
+      bio: "고양이 전문 반려동물 미용사. 흰 정장에 털이 묻는 건 전혀 개의치 않는다.",
+      lines: ["강아지 컷은 맡겨 주세요", "흰 정장에 털 묻어도 괜찮아요", "고양이는 원래 제 말을 안 듣죠", "오늘 미용 예약 있으세요?"] },
+    { sprite: "ped-student-01.webp", aspect: 0.503, name: "고은채", job: "중학교 2학년", tag: "학생",
+      bio: "하교 종이 울리면 제일 먼저 교문을 나서는 중2. 사물함에는 만화책이 교과서보다 많다.",
+      lines: ["내일 시험인데 만화책부터…", "급식 뭐 나오지?", "하교하면 제일 먼저 나가요", "백팩에 만화책 넣었어요"] },
+    { sprite: "ped-student-02.webp", aspect: 0.490, name: "류가온", job: "고등학교 2학년", tag: "학생",
+      bio: "내신과 모의고사를 같이 챙기는 이과 지망 고2. 자습실에서 제일 늦게 나간다.",
+      lines: ["형광펜 세 자루면 충분해요", "모의고사 또 봤어…", "자습실 마지막까지 있을게요", "이번엔 등급 올라갈 거예요"] },
+    { sprite: "ped-student-03.webp", aspect: 0.463, name: "오세림", job: "사학과 3학년", tag: "대학생",
+      bio: "고서 연구실과 도서관을 오가는 사학과 3학년. 책 세 권을 늘 들고 다닌다.",
+      lines: ["조선시대 이야기 좀 해도 돼요?", "도서관 책 세 권이 기본이죠", "이 골목, 옛날엔 시장이었대요", "연필 하나만 더 있으면…"] },
+    { sprite: "ped-promo-01.webp", aspect: 0.633, name: "다은", job: "플로리스트", tag: "플라워숍",
+      bio: "골목 꽃집 '다은플라워'의 주인. 손님 얼굴보다 꽃을 먼저 보고 어울리는 꽃다발을 골라 준다.",
+      lines: ["튤립이 오늘 제일 예뻐요", "꽃은 얼굴 보고 고르는 거죠", "다은플라워 놀러 오세요", "이 꽃다발, 향이 좋아요"] },
+    { sprite: "ped-promo-02.webp", aspect: 0.427, name: "지안", job: "마케팅 팀장", tag: "커리어 우먼",
+      bio: "대기업 마케팅팀 팀장. 아이스 아메리카노 한 잔으로 하루를 열고 회의실보다 매장 현장을 좋아한다.",
+      lines: ["아이스 아메리카노로 하루 시작!", "매장 현장이 더 정확해요", "이 캠페인, 반응 좋아요", "회의는 현장에서 합시다"] },
+    { sprite: "ped-promo-03.webp", aspect: 0.423, name: "유진", job: "변호사", tag: "커리어 우먼",
+      bio: "상가·부동산 계약 전문 변호사. 말수는 적지만 계약서의 작은 글씨 하나도 그냥 넘기지 않는다.",
+      lines: ["계약서 작은 글씨까지 봅니다", "상가 계약은 미리 상담하세요", "구두 약속보다 문서로 남기죠", "이 조항은 다시 봐야겠네요"] }
   ];
+
+  var PED_BY_SPRITE = {};
+  PED_CHARACTERS.forEach(function (c) { PED_BY_SPRITE[c.sprite] = c; });
+
+  function pedOf(sprite) {
+    if (!sprite) return null;
+    var name = String(sprite).split("/").pop();
+    return PED_BY_SPRITE[name] || null;
+  }
+
+  /* 시민 스프라이트 — 이름과 종횡비(그림 속 키를 맞출 때 쓴다) */
+  var CITIZENS = PED_CHARACTERS.map(function (c) {
+    return { sprite: c.sprite, aspect: c.aspect };
+  });
 
   /* ---------------------------------------------------------------
      2. 보도블록 세 줄 — 뒷줄은 작고 느리게(먼 느낌), 앞줄은 크고 조금 빠르게.
@@ -107,18 +168,31 @@
     3: { dir: 1, speed: 1.62 }
   };
 
-  /* 스프라이트마다 종횡비가 조금씩 달라도 '그림 속 키'는 같게 맞춘다. */
+  /* 스프라이트마다 종횡비가 조금씩 달라도 '그림 속 키'는 같게 맞춘다.
+     뒷줄 5명 · 가운데줄 6명 · 앞줄 5명 = 16명. 같은 줄끼리는 속도가 같아
+     간격이 벌어지거나 좁혀지지 않으므로 초기 x만 고르게 두면 된다. */
   var PEOPLE = [
-    { sprite: "citizen-5.webp", x: 7,  row: 1 },
-    { sprite: "citizen-4.webp", x: 41, row: 1 },
-    { sprite: "citizen-2.webp", x: 75, row: 1 },
+    /* 뒷줄(작고 느리게) — 5명 */
+    { sprite: "ped-normal-03.webp",   x: 4,  row: 1 },
+    { sprite: "ped-normal-09.webp",   x: 26, row: 1 },
+    { sprite: "ped-student-01.webp",  x: 48, row: 1 },
+    { sprite: "ped-promo-02.webp",    x: 70, row: 1 },
+    { sprite: "ped-normal-06.webp",   x: 92, row: 1 },
 
-    { sprite: "citizen-1.webp", x: 18, row: 2 },
-    { sprite: "citizen-6.webp", x: 54, row: 2 },
-    { sprite: "citizen-7.webp", x: 90, row: 2 },
+    /* 가운데줄(마주 오는 줄) — 6명 */
+    { sprite: "ped-normal-01.webp",   x: 8,  row: 2 },
+    { sprite: "ped-normal-07.webp",   x: 26, row: 2 },
+    { sprite: "ped-student-02.webp",  x: 44, row: 2 },
+    { sprite: "ped-promo-01.webp",    x: 62, row: 2 },
+    { sprite: "ped-normal-05.webp",   x: 80, row: 2 },
+    { sprite: "ped-student-03.webp",  x: 98, row: 2 },
 
-    { sprite: "citizen-3.webp", x: 30, row: 3 },
-    { sprite: "citizen-8.webp", x: 66, row: 3 }
+    /* 앞줄(크고 빠르게) — 5명 */
+    { sprite: "ped-normal-02.webp",   x: 14, row: 3 },
+    { sprite: "ped-normal-04.webp",   x: 34, row: 3 },
+    { sprite: "ped-normal-08.webp",   x: 54, row: 3 },
+    { sprite: "ped-promo-03.webp",    x: 74, row: 3 },
+    { sprite: "ped-normal-10.webp",   x: 94, row: 3 }
   ];
 
   function aspectOf(sprite) {
@@ -200,7 +274,9 @@
     place(el, p.x, w, row.base);
     var actor = {
       el: el, x: p.x, dir: motion.dir, speed: motion.speed, v: motion.speed,
-      half: w / 2, kind: "ped"
+      half: w / 2, kind: "ped",
+      ped: pedOf(p.sprite),                   /* 말풍선·프로필 카드가 쓰는 원본 캐릭터 */
+      lines: pedOf(p.sprite) ? pedOf(p.sprite).lines : null
     };
     actors.push(actor);
     bubblePeds.push(actor);
@@ -240,6 +316,7 @@
     var c = CITIZENS[stopPed.index];
     stopPed.img.setAttribute("src", SPRITE + c.sprite);
     stopPed.el.style.width = widthPct(STOP_H, c.aspect) + "%";
+    stopPed.ped = pedOf(c.sprite);
     /* 최근 두 명은 다시 서지 않게 기억한다 */
     stopHistory.push(stopPed.index);
     if (stopHistory.length > 2) stopHistory.shift();
@@ -268,6 +345,7 @@
       bubble: el.querySelector(".bubble"),
       inner: el.querySelector(".ped-inner"),
       index: idx,
+      ped: pedOf(CITIZENS[idx].sprite),
       swapped: false
     };
     stopPed.inner.style.animationDelay = (-rand(0, 4.6)).toFixed(2) + "s";
@@ -372,8 +450,10 @@
   /* 정류장 말풍선 자리 — 이 오른쪽에서 지나가는 시민의 말풍선이 겹치지 않게 비켜 둔다 */
   var STOP_ZONE_X = 62;
 
-  function pickLine() {
-    var pool = BASIC_LINES.concat(openShopLines());
+  function pickLine(actor) {
+    /* 그 사람의 대사가 있으면 80%는 그 캐릭터 말투로, 가끔은 공용 대사로 */
+    var own = actor && actor.lines && actor.lines.length ? actor.lines : null;
+    var pool = (own && Math.random() < 0.8) ? own.slice() : BASIC_LINES.concat(openShopLines());
     var line = pool[Math.floor(Math.random() * pool.length)];
     if (pool.length > 1 && line === lastLine) {
       line = pool[(pool.indexOf(line) + 1) % pool.length];
@@ -383,6 +463,14 @@
   }
 
   function pickStopLine() {
+    /* 기다리는 사람도 자기 캐릭터 대사를 60% 확률로 한다 */
+    var own = stopPed && stopPed.ped && stopPed.ped.lines ? stopPed.ped.lines : null;
+    if (own && own.length && Math.random() < 0.6) {
+      var mine = own[Math.floor(Math.random() * own.length)];
+      if (own.length > 1 && mine === lastLine) mine = own[(own.indexOf(mine) + 1) % own.length];
+      lastLine = mine;
+      return mine;
+    }
     /* 버스가 정류장에 있고 막 떠난 직후에는 '안 와' 투정을 고르지 않는다 */
     var near = busActor && busActor.x > 70 && busActor.x < 106;
     var pool = STOP_LINES.filter(function (l) {
@@ -501,7 +589,7 @@
       if (candidates.length) {
         var actor = candidates[Math.floor(Math.random() * candidates.length)];
         var el = actor.el.querySelector(".bubble");
-        el.textContent = pickLine();
+        el.textContent = pickLine(actor);
         el.classList.add("show");
         bubble = { actor: actor, until: now + 3200 + Math.random() * 900 };
       } else {
@@ -569,6 +657,23 @@
   /* 화면 전환·창 전환에서 멈추지 않도록 상태만 계속 본다. */
   document.addEventListener("visibilitychange", function () { lastT = 0; });
 
+  /* 다른 스크립트(매장 내부 손님·프로필 카드)가 함께 쓰는 행인 목록 */
+  window.SGBPed = {
+    characters: PED_CHARACTERS,
+    sprites: PED_CHARACTERS.map(function (c) { return c.sprite; }),
+    of: pedOf,
+    linesFor: function (sprite) {
+      var c = pedOf(sprite);
+      return c ? c.lines.slice() : null;
+    },
+    /* 최근에 쓴 스프라이트(avoid)를 비켜 가며 한 명 고른다 */
+    randomSprite: function (avoid) {
+      var pool = PED_CHARACTERS.filter(function (c) { return (avoid || []).indexOf(c.sprite) < 0; });
+      if (!pool.length) pool = PED_CHARACTERS;
+      return pool[Math.floor(Math.random() * pool.length)].sprite;
+    }
+  };
+
   /* 테스트·디버그용 — 지금 배우들의 위치와 말풍선 상태 */
   window.SGBAmbient = {
     lines: function () { return BASIC_LINES.concat(openShopLines()); },
@@ -605,5 +710,578 @@
         } : null
       };
     }
+  };
+})();
+
+/* =========================================================================
+   캐릭터 프로필 카드 — 길거리 행인 · 매장 사람 · 장수를 누르면
+   그 캐릭터 **머리 위에 살짝 떠 있는** 작은 카드가 뜬다.
+   (현민 님: "어디서든 누르면 위에 조그만 카드로 프로필이 보이게",
+            "머리 위에 살짝 뜰 때 좀 예쁘게 뜰 수 있게")
+   · ped 스프라이트(assets/ambient/ped-*.webp) → ambient.js의 PED_CHARACTERS
+   · 장수 SD(assets/sd/{이름}.webp, 목록 썸네일 assets/{이름}.webp) → characters.js
+   · 일반인 SD(assets/sd-normal|student|promo/...) → 각 데이터 파일
+   · 채용·스카우트는 management.js가 노출한 window.SGBHire로 실행한다.
+   ========================================================================= */
+(function () {
+  "use strict";
+
+  var PED = window.SGBPed;
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  var peekEl = null;        /* 바깥 틀 — 위치(transform)만 담당 */
+  var peekInner = null;     /* 보이는 카드 — 등장 연출 담당 */
+  var peekAnchor = null;    /* 카드를 붙일 캐릭터 요소 */
+  var peekInfo = null;
+  var peekKey = "";
+  var hideTimer = 0;
+  var rafId = 0;
+  var pos = {x: 0, y: 0};
+  var havePos = false;
+
+  function esc(text) {
+    return String(text == null ? "" : text).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function fileName(src) {
+    return String(src || "").split("/").pop().split("?")[0];
+  }
+  function decodeName(name) {
+    try { return decodeURIComponent(name); } catch (e) { return name; }
+  }
+  function list(name) {
+    try {
+      if (name === "CHARACTERS") return typeof CHARACTERS !== "undefined" ? CHARACTERS : null;
+      if (name === "NORMAL_CHARACTERS") return typeof NORMAL_CHARACTERS !== "undefined" ? NORMAL_CHARACTERS : null;
+      if (name === "STUDENT_GIRLS") return typeof STUDENT_GIRLS !== "undefined" ? STUDENT_GIRLS : null;
+      if (name === "PROMO_GIRLS") return typeof PROMO_GIRLS !== "undefined" ? PROMO_GIRLS : null;
+      if (name === "CITIZENS_EXTRA") return typeof window.CITIZENS_EXTRA !== "undefined" ? window.CITIZENS_EXTRA : null;
+      return window[name] || null;
+    } catch (e) { return null; }
+  }
+
+  /* ---------- 이미지에서 원본 캐릭터 찾기 ---------- */
+  function pedCharacter(src) {
+    if (!PED) return null;
+    var file = fileName(src);
+    for (var i = 0; i < PED.characters.length; i += 1) {
+      if (PED.characters[i].sprite === file) return PED.characters[i];
+    }
+    return null;
+  }
+
+  function generalCharacter(src) {
+    /* assets/sd/{이름}.webp (매장 안 장수) 또는 assets/{이름}.webp (목록 썸네일) */
+    var m = String(src || "").match(/assets\/(?:sd\/)?([^/]+)\.webp/);
+    var chars = list("CHARACTERS");
+    if (!m || !chars) return null;
+    var name = decodeName(m[1]);
+    for (var i = 0; i < chars.length; i += 1) if (chars[i].name === name) return chars[i];
+    return null;
+  }
+
+  function squadPerson(src) {
+    var m = String(src || "").match(/assets\/sd-(normal|student|promo|citizens-extra)\/([^/]+)\.webp/);
+    if (!m) return null;
+    var file = decodeName(m[2]);
+    var groups = [["NORMAL_CHARACTERS", "normal"], ["STUDENT_GIRLS", "student"],
+      ["PROMO_GIRLS", "promo"], ["CITIZENS_EXTRA", "citizens-extra"]];
+    for (var g = 0; g < groups.length; g += 1) {
+      var arr = list(groups[g][0]);
+      if (!arr) continue;
+      for (var i = 0; i < arr.length; i += 1) {
+        var person = arr[i];
+        if (person.name === file) return { person: person, source: m[1] };
+        var image = person.sdImage || person.portraitImage || "";
+        if (fileName(image).indexOf(file) === 0 || String(image).indexOf(m[2]) >= 0) {
+          return { person: person, source: m[1] };
+        }
+      }
+    }
+    return null;
+  }
+
+  function currentRoleOf(name) {
+    try {
+      var save = JSON.parse(localStorage.getItem("sgb_beta_profile") || "null");
+      var floors = save && save.business && save.business.floors;
+      if (!floors) return "";
+      for (var i = 0; i < floors.length; i += 1) {
+        if (floors[i].manager === name) return (i + 1) + "층 매장 점장";
+        if (floors[i].viceManager === name) return (i + 1) + "층 부점장";
+      }
+    } catch (e) { /* 저장본이 없으면 표시하지 않는다 */ }
+    return "";
+  }
+
+  /* ---------- 카드 내용 만들기 ---------- */
+  var FACTION_CLASS = { "위": "b-wei", "촉": "b-shu", "오": "b-wu", "군웅": "b-hero" };
+
+  function pedCard(ch) {
+    return {
+      key: "ped:" + ch.sprite,
+      image: "assets/ambient/" + ch.sprite,
+      badges: [{ text: ch.tag || "일반인", cls: "b-role" }, { text: "길거리", cls: "" }],
+      name: ch.name,
+      job: ch.job,
+      bio: ch.bio,
+      stats: null,
+      action: { type: "staff", name: ch.name, sprite: ch.sprite, lines: ch.lines }
+    };
+  }
+
+  function generalCard(person) {
+    var role = currentRoleOf(person.name);
+    var badges = [{ text: person.faction + " 세력", cls: FACTION_CLASS[person.faction] || "" }];
+    if (role) badges.push({ text: role, cls: "b-role" });
+    /* 초상 — 매장 안에서 서 있는 모습과 같은 SD(세로 3:4)를 쓴다.
+       목록 썸네일(assets/{이름}.webp, 4:3 가로)은 세로 틀에 넣으면 얇은 띠로만 보여서
+       SD가 없을 때만 대신 쓴다. */
+    var sd = "assets/sd/" + encodeURIComponent(person.name) + ".webp";
+    var thumb = "assets/" + encodeURIComponent(person.name) + ".webp";
+    return {
+      key: "general:" + person.name,
+      image: sd,
+      imageFallback: thumb,
+      badges: badges,
+      name: person.name,
+      job: String(person.role || "").replace(/^예전\s+/, "전 ") || "직업 미정",
+      bio: person.bio || "",
+      stats: person.stats || null,
+      action: { type: "character", name: person.name }
+    };
+  }
+
+  function squadCard(entry) {
+    var person = entry.person;
+    var group = person.eventGroup || (entry.source === "student" ? "일반인" : "");
+    var badges = [];
+    var cls = group === "인플루언서" ? "b-influencer" : group === "연예인" ? "b-celebrity" : "b-role";
+    badges.push({ text: group || (person.subCategory || "일반인"), cls: cls });
+    if (person.subCategory && person.subCategory !== group) badges.push({ text: person.subCategory, cls: "" });
+    var school = [person.schoolLevel, person.grade].filter(Boolean).join(" ");
+    if (person.age) badges.push({ text: person.age + "세", cls: "" });
+    return {
+      key: "squad:" + (person.id || person.name),
+      image: person.sdImage || person.portraitImage || "",
+      badges: badges,
+      name: person.name,
+      job: [school || person.job, person.prop ? "· " + person.prop : ""].join(" ").trim(),
+      bio: person.bio || "",
+      stats: null,
+      action: group === "일반인" || !group
+        ? { type: "staff", name: person.name, sprite: person.sdImage || person.portraitImage || "", lines: null }
+        : { type: "scout", name: person.name, tier: group }
+    };
+  }
+
+  function cardFromSprite(src) {
+    if (!src) return null;
+    if (src.indexOf("assets/ambient/ped-") >= 0) {
+      var ch = pedCharacter(src);
+      return ch ? pedCard(ch) : null;
+    }
+    var general = generalCharacter(src);
+    if (general) return generalCard(general);
+    var squad = squadPerson(src);
+    if (squad) return squadCard(squad);
+    return null;
+  }
+
+  /* ---------- 버튼 상태 ---------- */
+  function won(n) {
+    return (n / 10000) + "만원";
+  }
+
+  function actionState(action) {
+    var hire = window.SGBHire;
+    if (!hire) return { label: "잠시 후 다시 시도해 주세요", disabled: true };
+    var st = hire.state(action.name);
+    if (action.type === "staff") {
+      if (st.hiredStaff) return { label: "알바 채용됨", disabled: true, cls: "" };
+      if (st.cash < st.albaCost) return { label: "현금 부족 · 알바 " + won(st.albaCost), disabled: true, cls: "" };
+      return { label: "알바 채용 · " + won(st.albaCost), disabled: false, cls: "hire" };
+    }
+    if (action.type === "scout") {
+      if (st.activeInfluencer) {
+        return {
+          label: st.activeInfluencer === action.name ? "섭외 중 · " + st.influencerSeconds + "초" : "다른 섭외 진행 중",
+          disabled: true, cls: "scout"
+        };
+      }
+      var cost = action.tier === "연예인" ? st.celebrityCost : st.influencerCost;
+      if (st.cash < cost) return { label: "현금 부족 · 스카우트 " + won(cost), disabled: true, cls: "scout" };
+      return { label: "스카우트 · " + won(cost), disabled: false, cls: "scout" };
+    }
+    if (st.hiredCharacter) return { label: "채용됨", disabled: true, cls: "" };
+    if (st.cash < st.characterCost) return { label: "현금 부족 · " + won(st.characterCost), disabled: true, cls: "" };
+    return { label: "채용 · " + won(st.characterCost), disabled: false, cls: "" };
+  }
+
+  function runAction(info) {
+    var hire = window.SGBHire;
+    if (!hire || !info || !info.action) return;
+    var a = info.action;
+    var result = a.type === "staff" ? hire.hireStaff(a.name, a.sprite, a.lines)
+      : a.type === "scout" ? hire.scout(a.name, a.tier)
+        : hire.hireCharacter(a.name);
+    if (result && result.ok) {
+      render(info, result.message || "완료되었습니다.");
+      restartTimer(3400);
+    } else if (result && result.reason === "cash") {
+      render(info, "현금이 부족합니다.");
+      restartTimer(3000);
+    } else if (result && result.reason === "busy") {
+      render(info, result.name + " 님 섭외가 진행 중입니다.");
+      restartTimer(3000);
+    } else {
+      render(info, "이미 채용된 캐릭터입니다.");
+      restartTimer(3000);
+    }
+  }
+
+  /* ---------- 카드 DOM ---------- */
+  function cardHost() {
+    /* 열려 있는 <dialog>는 항상 최상위 레이어라, 그 안에 넣어야 카드가 가려지지 않는다 */
+    var dialogs = document.querySelectorAll("dialog[open]");
+    return dialogs.length ? dialogs[dialogs.length - 1] : document.body;
+  }
+
+  function ensureCard() {
+    var host = cardHost();
+    if (peekEl) {
+      if (peekEl.parentNode !== host) host.appendChild(peekEl);
+      return peekEl;
+    }
+    peekEl = document.createElement("div");
+    peekEl.className = "sgb-peek";
+    peekEl.setAttribute("aria-label", "캐릭터 프로필");
+    peekInner = document.createElement("div");
+    peekInner.className = "sgb-peek-inner";
+    peekInner.setAttribute("role", "dialog");
+    peekEl.appendChild(peekInner);
+    peekEl.addEventListener("pointerdown", function (e) { e.stopPropagation(); }, true);
+    peekInner.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var btn = e.target.closest(".sgb-peek-btn");
+      if (btn && !btn.disabled) { runAction(peekInfo); return; }
+      if (e.target.closest(".sgb-peek-close")) { closePeek(); return; }
+      restartTimer(2600);
+    });
+    host.appendChild(peekEl);
+    return peekEl;
+  }
+
+  /* 반짝임 — 등장할 때 한 번만, 0.5초 안에 사라진다 */
+  function spawnSparkles() {
+    if (reduceMotion.matches) return;
+    var box = document.createElement("div");
+    box.className = "sgb-peek-sparks";
+    var place = [
+      [6, -2], [24, -5], [46, -3], [68, -5], [90, -1],
+      [-3, 26], [101, 40], [4, 88], [94, 82], [58, 101]
+    ];
+    for (var i = 0; i < place.length; i += 1) {
+      var star = document.createElement("span");
+      star.className = "sgb-spark";
+      star.textContent = i % 2 ? "✦" : "✧";
+      star.style.left = place[i][0] + "%";
+      star.style.top = place[i][1] + "%";
+      star.style.animationDelay = (i * 18) + "ms";
+      star.style.fontSize = (7 + (i % 3) * 2) + "px";
+      box.appendChild(star);
+    }
+    peekInner.appendChild(box);
+    window.setTimeout(function () {
+      if (box.parentNode) box.parentNode.removeChild(box);
+    }, 560);
+  }
+
+  function render(info, note) {
+    ensureCard();
+    while (peekInner.firstChild) peekInner.removeChild(peekInner.firstChild);
+
+    var art = document.createElement("div");
+    art.className = "sgb-peek-art" + (info.stats ? " is-general" : "");
+    var img = document.createElement("img");
+    img.src = info.image;
+    img.alt = "";
+    img.draggable = false;
+    if (info.imageFallback) {
+      img.addEventListener("error", function onError() {
+        img.removeEventListener("error", onError);
+        img.src = info.imageFallback;
+      });
+    }
+    art.appendChild(img);
+
+    var body = document.createElement("div");
+    body.className = "sgb-peek-body";
+
+    var badges = document.createElement("div");
+    badges.className = "sgb-peek-badges";
+    info.badges.forEach(function (b) {
+      var span = document.createElement("span");
+      span.className = "sgb-peek-badge " + (b.cls || "");
+      span.textContent = b.text;
+      badges.appendChild(span);
+    });
+    body.appendChild(badges);
+
+    var name = document.createElement("b");
+    name.className = "sgb-peek-name";
+    name.textContent = info.name;
+    body.appendChild(name);
+
+    var job = document.createElement("span");
+    job.className = "sgb-peek-job";
+    job.textContent = info.job || "";
+    body.appendChild(job);
+
+    if (info.bio) {
+      var bio = document.createElement("p");
+      bio.className = "sgb-peek-bio";
+      bio.textContent = info.bio;
+      body.appendChild(bio);
+    }
+
+    if (info.stats) {
+      var stats = document.createElement("div");
+      stats.className = "sgb-peek-stats";
+      [["diligence", "성실성"], ["skill", "기술"], ["chemistry", "케미"], ["reputation", "평판"]].forEach(function (row) {
+        var value = Number(info.stats[row[0]]) || 0;
+        var line = document.createElement("div");
+        line.className = "sgb-peek-stat";
+        var label = document.createElement("span");
+        label.textContent = row[1];
+        var bar = document.createElement("i");
+        var fill = document.createElement("b");
+        fill.style.width = Math.max(4, Math.min(100, value)) + "%";
+        bar.appendChild(fill);
+        var num = document.createElement("em");
+        num.textContent = String(value);
+        line.append(label, bar, num);
+        stats.appendChild(line);
+      });
+      body.appendChild(stats);
+    }
+
+    var actions = document.createElement("div");
+    actions.className = "sgb-peek-actions";
+    var state = actionState(info.action);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "sgb-peek-btn " + (state.cls || "");
+    btn.textContent = state.label;
+    btn.disabled = !!state.disabled;
+    actions.appendChild(btn);
+    if (note) {
+      var noteEl = document.createElement("span");
+      noteEl.className = "sgb-peek-note";
+      noteEl.textContent = note;
+      actions.appendChild(noteEl);
+    }
+    body.appendChild(actions);
+
+    var close = document.createElement("button");
+    close.type = "button";
+    close.className = "sgb-peek-close";
+    close.setAttribute("aria-label", "프로필 닫기");
+    close.textContent = "×";
+
+    peekInner.append(art, body, close);
+
+    var tail = peekEl.querySelector(".sgb-peek-tail");
+    if (!tail) {
+      tail = document.createElement("div");
+      tail.className = "sgb-peek-tail";
+      peekEl.appendChild(tail);
+    }
+    layout(true);
+  }
+
+  /* ---------- 머리 위에 붙이기 ---------- */
+  function layout(instant) {
+    if (!peekEl) return;
+    var rect;
+    if (!peekAnchor || !peekAnchor.isConnected) {
+      /* 붙일 캐릭터가 사라졌을 때(패널을 다시 그리며 카드가 새로 만들어지는 등)
+         이미 떠 있던 자리를 그대로 둔다 — 위쪽으로 튀어 올라가지 않게.
+         처음 띄우는 카드만 화면 위쪽 가운데에 둔다. */
+      if (havePos) {
+        peekEl.style.transform = "translate3d(" + pos.x.toFixed(1) + "px," + pos.y.toFixed(1) + "px,0)";
+        return;
+      }
+      rect = { left: window.innerWidth / 2 - 1, top: 70, width: 2, height: 2, bottom: 72 };
+    } else {
+      rect = peekAnchor.getBoundingClientRect();
+      if (!rect.width && !rect.height) { closePeek(); return; }
+    }
+    var vw = window.innerWidth;
+    var vh = window.innerHeight;
+    var cw = peekEl.offsetWidth;
+    var ch = peekEl.offsetHeight;
+    var cx = rect.left + rect.width / 2;
+    var gap = 10;
+
+    var top = rect.top - ch - gap;
+    var below = false;
+    if (top < 8) {                        /* 머리 위가 좁으면 아래로 뒤집는다 */
+      top = rect.bottom + gap;
+      below = true;
+    }
+    if (top + ch > vh - 6) top = Math.max(8, vh - 6 - ch);
+    var left = Math.min(Math.max(cx - cw / 2, 8), Math.max(8, vw - cw - 8));
+    var tailX = Math.min(Math.max(cx - left, 20), cw - 20);
+
+    if (peekEl.classList.contains("below") !== below) peekEl.classList.toggle("below", below);
+    peekEl.style.setProperty("--tail-x", tailX + "px");
+
+    if (!havePos || instant) {
+      pos.x = left;
+      pos.y = top;
+      havePos = true;
+    } else if (reduceMotion.matches) {
+      pos.x = left;
+      pos.y = top;
+    } else {
+      if (Math.abs(left - pos.x) > 220) pos.x = left;
+      if (Math.abs(top - pos.y) > 220) pos.y = top;
+      pos.x += (left - pos.x) * 0.3;
+      pos.y += (top - pos.y) * 0.3;
+    }
+    peekEl.style.transform = "translate3d(" + pos.x.toFixed(1) + "px," + pos.y.toFixed(1) + "px,0)";
+  }
+
+  function loop() {
+    if (!peekEl) return;
+    layout(false);
+    rafId = window.requestAnimationFrame(loop);
+  }
+
+  function restartTimer(ms) {
+    if (hideTimer) clearTimeout(hideTimer);
+    hideTimer = window.setTimeout(closePeek, ms || 4400);
+  }
+
+  function closePeek() {
+    if (!peekEl) return;
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = 0; }
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    var el = peekEl;
+    peekEl = null;
+    peekInner = null;
+    peekAnchor = null;
+    peekInfo = null;
+    peekKey = "";
+    havePos = false;
+    el.classList.add("out");
+    window.setTimeout(function () {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }, 180);
+  }
+
+  function openPeek(info, anchor) {
+    if (!info) return;
+    if (peekKey === info.key && peekEl) { closePeek(); return; }   /* 같은 사람을 다시 누르면 닫힌다 */
+    peekKey = info.key;
+    peekInfo = info;
+    peekAnchor = anchor || null;
+    render(info, "");
+    if (!reduceMotion.matches) spawnSparkles();
+    restartTimer(4400);
+    if (rafId) cancelAnimationFrame(rafId);
+    if (!reduceMotion.matches) rafId = window.requestAnimationFrame(loop);
+  }
+
+  /* ---------- 창 크기·스크롤이 바뀌면 자리 다시 잡기 ---------- */
+  window.addEventListener("resize", function () { if (peekEl) layout(true); });
+
+  /* ---------- 탭 판정 ---------- */
+  var downX = 0, downY = 0, downT = 0, downOk = false;
+  var swallowClickAt = 0;
+
+  function onDown(e) {
+    downX = e.clientX; downY = e.clientY; downT = Date.now(); downOk = true;
+  }
+  function onUp(e) {
+    if (!downOk) return;
+    downOk = false;
+    var dx = Math.abs(e.clientX - downX);
+    var dy = Math.abs(e.clientY - downY);
+    if (dx > 9 || dy > 9 || Date.now() - downT > 550) return;   /* 드래그·길게 누르기는 무시 */
+    var target = e.target;
+    if (!target || !target.closest) return;
+    if (target.closest(".sgb-peek")) return;                    /* 카드 안은 카드가 처리 */
+
+    var info = null;
+    var anchor = null;
+    var pedEl = target.closest(".amb.ped");
+    if (pedEl) {
+      var pedImg = pedEl.querySelector("img");
+      info = cardFromSprite(pedImg && pedImg.getAttribute("src"));
+      anchor = pedEl;
+    } else {
+      var actorEl = target.closest(".ia");
+      if (actorEl) {
+        var actorImg = actorEl.querySelector("img");
+        if (actorImg) { info = cardFromSprite(actorImg.getAttribute("src")); anchor = actorEl; }
+      } else if (target.tagName === "IMG") {
+        info = cardFromSprite(target.getAttribute("src"));
+        anchor = target;
+      }
+    }
+    if (info) {
+      e.stopPropagation();
+      e.preventDefault();
+      swallowClickAt = Date.now();     /* 이어서 오는 click이 버튼 동작까지 실행하지 않게 */
+      openPeek(info, anchor);
+    } else if (peekEl) {
+      closePeek();
+    }
+  }
+
+  document.addEventListener("pointerdown", onDown, true);
+  document.addEventListener("pointerup", onUp, true);
+  document.addEventListener("click", function (e) {
+    if (!swallowClickAt || Date.now() - swallowClickAt > 500) return;
+    swallowClickAt = 0;
+    if (e.target && e.target.closest && e.target.closest(".sgb-peek")) return;
+    e.stopPropagation();
+    e.preventDefault();
+  }, true);
+
+  /* 테스트용 */
+  window.SGBPeek = {
+    current: function () {
+      if (!peekInfo) return null;
+      var r = peekEl ? peekEl.getBoundingClientRect() : null;
+      return {
+        key: peekInfo.key, name: peekInfo.name, job: peekInfo.job,
+        rect: r ? {x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height)} : null,
+        below: peekEl ? peekEl.classList.contains("below") : false
+      };
+    },
+    show: function (name, anchor) {
+      var chars = list("CHARACTERS") || [];
+      for (var i = 0; i < chars.length; i += 1) {
+        if (chars[i].name === name) { openPeek(generalCard(chars[i]), anchor); return true; }
+      }
+      if (PED) {
+        for (var j = 0; j < PED.characters.length; j += 1) {
+          if (PED.characters[j].name === name) { openPeek(pedCard(PED.characters[j]), anchor); return true; }
+        }
+      }
+      var squads = [list("NORMAL_CHARACTERS"), list("STUDENT_GIRLS"), list("PROMO_GIRLS"), list("CITIZENS_EXTRA")];
+      for (var s = 0; s < squads.length; s += 1) {
+        var arr = squads[s] || [];
+        for (var k = 0; k < arr.length; k += 1) {
+          if (arr[k].name === name) { openPeek(squadCard({person: arr[k], source: "promo"}), anchor); return true; }
+        }
+      }
+      return false;
+    },
+    close: closePeek
   };
 })();
