@@ -725,7 +725,8 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
       // 명물을 장착하면 패널을 다시 그리면서 원래 버튼이 사라진다 — 같은 장수 줄로 초점을 돌린다.
       const sameRow = body.querySelector('[data-owner="' + returnName + '"]')
         || body.querySelector('[data-hire="' + returnName + '"]')
-        || body.querySelector('[data-hired-manager="' + returnName + '"]');
+        || body.querySelector('[data-hired-manager="' + returnName + '"]')
+        || body.querySelector('[data-hired-staff="' + returnName + '"]');
       if (sameRow) sameRow.focus();
     }
     profileReturnFocus = null;
@@ -813,6 +814,29 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     return line;
   }
 
+  function hiredPortraits(label, people, nameAttribute, getPortrait, showProfile) {
+    const strip = node("div", "", "hired-strip");
+    const countLabel = label + " " + people.length + "명";
+    strip.append(node("p", countLabel, "hired-count"));
+    if (!people.length) return strip;
+
+    const row = node("div", "", "hired-row");
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", countLabel);
+    for (const person of people) {
+      const thumb = node("button", "", "hired-thumb");
+      thumb.type = "button";
+      thumb.setAttribute(nameAttribute, person.name);
+      thumb.setAttribute("aria-label", person.name + " 프로필 보기");
+      thumb.title = person.name;
+      thumb.append(getPortrait(person));
+      thumb.addEventListener("click", () => showProfile(person, thumb));
+      row.append(thumb);
+    }
+    strip.append(row);
+    return strip;
+  }
+
   /* 채용한 점장은 상단 썸네일 줄에, 아직 채용하지 않은 점장은 지원 카드에 표시한다. */
   function renderHiring(business) {
     const hiredNames = new Set(business.employees);
@@ -820,26 +844,8 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     const hiredPeople = [...hiredNames].map(personOf);
     const remaining = candidates.filter(person => !hiredNames.has(person.name));
 
-    const strip = node("div", "", "hired-strip");
-    const hiredLabel = "채용한 점장 " + hiredPeople.length + "명";
-    strip.append(node("p", hiredLabel, "hired-count"));
-    if (hiredPeople.length) {
-      const row = node("div", "", "hired-row");
-      row.setAttribute("role", "group");
-      row.setAttribute("aria-label", hiredLabel);
-      for (const person of hiredPeople) {
-        const thumb = node("button", "", "hired-thumb");
-        thumb.type = "button";
-        thumb.setAttribute("data-hired-manager", person.name);
-        thumb.setAttribute("aria-label", person.name + " 프로필 보기");
-        thumb.title = person.name;
-        thumb.append(portrait(person));
-        thumb.addEventListener("click", () => openProfile(person.name, thumb));
-        row.append(thumb);
-      }
-      strip.append(row);
-    }
-    body.append(strip);
+    body.append(hiredPortraits("채용한 점장", hiredPeople, "data-hired-manager", portrait,
+      (person, thumb) => openProfile(person.name, thumb)));
 
     body.append(node("p", "점장 후보 장수 " + remaining.length + "명 · 채용비 " + formatWon(ECONOMY.hireCost)
       + " · 보유 현금 " + formatWon(business.cash), "panel-status"));
@@ -1124,9 +1130,21 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     const staff = staffTotals(business);
     const cost = ECONOMY.staffHireCost;
     const candidates = staffCandidates();
-    const hired = hiredStaffNames(business);
+    const byName = new Map(candidates.map(candidate => [candidate.name, candidate]));
+    const hiredPeople = new Map();
+    for (const person of namedStaffList(business)) {
+      if (!person?.name || hiredPeople.has(person.name)) continue;
+      const candidate = byName.get(person.name);
+      const sprite = person.sprite || "";
+      const savedImage = sprite && (/^(\.?\/)?assets\//.test(sprite) ? sprite : "assets/ambient/" + sprite);
+      hiredPeople.set(person.name, {...person, ...candidate, image: candidate?.image || savedImage});
+    }
+    const remaining = candidates.filter(candidate => !hiredPeople.has(candidate.name));
+    remaining.sort((a, b) => a.name.localeCompare(b.name, "ko"));
 
-    body.append(node("p", "알바 후보 " + candidates.length + "명 · 1명당 " + formatWon(cost)
+    body.append(hiredPortraits("채용한 알바", [...hiredPeople.values()], "data-hired-staff",
+      staffFace, openStaffProfile));
+    body.append(node("p", "알바 후보 " + remaining.length + "명 · 1명당 " + formatWon(cost)
       + " · 보유 현금 " + formatWon(business.cash), "panel-status"));
     const summaryLine = node("p", "보유 알바 " + staff.total + "명 · 배치 " + staff.assigned
       + "명 · 대기 " + staff.waiting + "명", "panel-status staff-count-line");
@@ -1137,17 +1155,12 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
 
     if (!candidates.length) {
       body.append(node("p", "알바 후보 목록을 불러오지 못했습니다. 아래에서 이름 없는 알바로 모집할 수 있습니다.", "panel-status"));
+    } else if (!remaining.length) {
+      body.append(node("p", "모든 알바 후보를 채용했습니다.", "panel-section-note"));
     } else {
-      // 아직 채용 안 된 사람이 앞, 채용된 사람은 뒤 — 그 안에서는 이름 가나다순.
-      const sorted = candidates.slice().sort((a, b) => {
-        const hiredA = hired.has(a.name) ? 1 : 0;
-        const hiredB = hired.has(b.name) ? 1 : 0;
-        if (hiredA !== hiredB) return hiredA - hiredB;
-        return a.name.localeCompare(b.name, "ko");
-      });
       const grid = node("div", "", "hire-grid staff-hire-grid");
       grid.setAttribute("data-staff-grid", "");
-      for (const candidate of sorted) grid.append(staffHireCard(candidate, business, hired.has(candidate.name)));
+      for (const candidate of remaining) grid.append(staffHireCard(candidate, business));
       body.append(grid);
     }
 
@@ -1166,37 +1179,35 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     body.append(actions);
   }
 
+  function staffFace(candidate) {
+    if (!candidate.image) return node("span", candidate.name.slice(0, 1), "catalog-placeholder");
+    const image = document.createElement("img");
+    image.src = candidate.image;
+    image.alt = "";
+    image.loading = "lazy";
+    image.decoding = "async";
+    return image;
+  }
+
   /* 직원 채용 카드 한 장 — 왼쪽 SD 얼굴, 오른쪽 위 작은 [채용], 아래 이름·직업.
      점장 채용(hireCard)과 같은 hire-card 클래스·구조를 그대로 쓴다. */
-  function staffHireCard(candidate, business, hired) {
+  function staffHireCard(candidate, business) {
     const cost = ECONOMY.staffHireCost;
     const affordable = business.cash >= cost;
-    const card = node("div", "", "hire-card staff-card" + (hired ? " is-hired" : ""));
+    const card = node("div", "", "hire-card staff-card");
     card.setAttribute("data-staff-card", candidate.name);
 
     const top = node("div", "", "hire-top");
     const face = node("button", "", "hire-face staff-face");
     face.type = "button";
     face.setAttribute("aria-label", candidate.name + " 프로필 보기");
-    if (candidate.image) {
-      const image = document.createElement("img");
-      image.src = candidate.image;
-      image.alt = "";
-      image.loading = "lazy";
-      image.decoding = "async";
-      face.append(image);
-    } else {
-      face.append(node("span", candidate.name.slice(0, 1), "catalog-placeholder"));
-    }
+    face.append(staffFace(candidate));
     face.addEventListener("click", () => openStaffProfile(candidate, face));
 
-    const mini = node("button", hired ? "채용됨" : "채용", "hire-mini");
+    const mini = node("button", "채용", "hire-mini");
     mini.type = "button";
-    mini.disabled = hired;
     mini.setAttribute("data-hire", candidate.name);
-    mini.setAttribute("aria-label", hired
-      ? candidate.name + " 알바 채용 완료"
-      : candidate.name + " 알바 채용 · " + formatWon(cost) + (affordable ? "" : " · 현금 부족"));
+    mini.setAttribute("aria-label", candidate.name + " 알바 채용 · " + formatWon(cost) + (affordable ? "" : " · 현금 부족"));
     mini.addEventListener("click", () => {
       if (hireNamedStaff(candidate.name, candidate.sprite, candidate.lines).ok) return;
       if (getBusiness().cash < cost) update("현금이 부족합니다.");
@@ -1261,7 +1272,10 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     left.append(node("small", [candidate.tag, candidate.job].filter(Boolean).join(" · "), "profile-meta"));
 
     const hire = button(hired ? "채용 완료" : affordable ? "채용하기" : "현금 부족", () => {
-      if (hireNamedStaff(candidate.name, candidate.sprite, candidate.lines).ok) return;
+      if (hireNamedStaff(candidate.name, candidate.sprite, candidate.lines).ok) {
+        renderSimpleProfile(candidate);
+        return;
+      }
       if (getBusiness().cash < ECONOMY.staffHireCost) update("현금이 부족합니다.");
     }, hired || !affordable);
     hire.classList.add("profile-hire");
