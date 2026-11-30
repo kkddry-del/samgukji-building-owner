@@ -34,6 +34,83 @@
   else frame.append(box);
 
   var moneyFormat = new Intl.NumberFormat("ko-KR");
+
+  /* =======================================================================
+     층별 수입 — 건물 각 층 간판 바로 오른쪽에 작고 희미한 금빛 글씨로
+     그 층의 정산 수입(+750,000)을 계속 띄운다. 숫자는 늘 은은히 읽히고,
+     그 뒤로 같은 금액의 옅은 잔상이 위로 떠오르며 돈이 들어오는 느낌을 준다.
+     · 위치: 간판 오른쪽 끝(2·3층 판 48.8% · 1층 그림 간판 47.1%)에서
+       살짝 띄운 49.2% 한 줄로 맞추고, 세로는 각 층 간판 높이에 맞춘다.
+       3층 38.75% · 2층 48.45%는 간판 한가운데 유리창 위,
+       1층은 간판 한가운데가 초록·노랑 천막 띠라 숫자가 묻히므로
+       그 바로 위 흰 처마 띠(55.4%)에 앉혔다.
+     · 표시 조건: 그 층이 개업(shop)했고 점장이 있어 실제 수입이 0보다 클 때만.
+       미분양·점장 미배치(0원)면 숨긴다.
+     · 금액은 매출 관리·매장 내부와 같은 storeSalesAmount(부점장 1.15배·
+       인플루언서·광고 배율 포함)라서 어디서 보든 같은 숫자다.
+     ======================================================================= */
+  var FLOOR_SPOTS = [
+    {level: 1, top: "55.4%"},
+    {level: 2, top: "48.45%"},
+    {level: 3, top: "38.75%"},
+  ];
+  var floorLabels = [];
+  FLOOR_SPOTS.forEach(function (spot, index) {
+    var el = document.createElement("span");
+    el.className = "hud-floor-income fi-" + spot.level;
+    el.setAttribute("aria-hidden", "true");
+    el.style.top = spot.top;
+    /* 잔상이 본 숫자보다 먼저 그려져야 본 숫자가 위에 남는다 */
+    var rise = document.createElement("i");
+    rise.className = "fi-rise";
+    var base = document.createElement("b");
+    base.className = "fi-base";
+    rise.style.animationDelay = (index * 0.9) + "s";
+    base.style.animationDelay = (index * 0.45) + "s";
+    el.append(rise, base);
+    frame.append(el);
+    floorLabels.push({el: el, base: base, rise: rise, level: spot.level, shown: "", amount: 0});
+  });
+
+  /* 그 층의 정산 수입 — 개업 + 점장 배치 + 금액 > 0 일 때만 숫자, 아니면 0. */
+  function floorIncome(business, level) {
+    if (!business || !Array.isArray(business.floors)) return 0;
+    var store = business.floors[level - 1];
+    if (!store || !store.shop || !store.manager) return 0;
+    if (typeof storeSalesAmount !== "function") return 0;
+    var amount = storeSalesAmount(business, store);
+    return Number.isFinite(amount) && amount > 0 ? Math.round(amount) : 0;
+  }
+
+  /* 점장 배치·해제, 업종 개업, 인플루언서·광고 배율이 바뀌면 renderMain이
+     다시 부르고, 배율 만료처럼 화면 갱신 없이 숫자만 바뀌는 경우는
+     아래 2초 시계와 탭 복귀가 따라잡는다. */
+  function paintFloors(business) {
+    for (var i = 0; i < floorLabels.length; i += 1) {
+      var item = floorLabels[i];
+      var amount = floorIncome(business, item.level);
+      item.amount = amount;
+      var text = amount > 0 ? "+" + moneyFormat.format(amount) : "";
+      if (text === item.shown) continue;
+      item.shown = text;
+      item.base.textContent = text;
+      item.rise.textContent = text;
+      item.el.classList.toggle("is-on", text !== "");
+    }
+  }
+
+  /* 정산이 들어온 순간 그 층 숫자가 아주 잠깐 밝아진다(잔상이 한 번 더 떠오른다). */
+  function flashFloors() {
+    for (var i = 0; i < floorLabels.length; i += 1) {
+      var item = floorLabels[i];
+      if (!item.amount) continue;
+      item.el.classList.remove("is-gain");
+      void item.el.offsetWidth;
+      item.el.classList.add("is-gain");
+    }
+  }
+
+  var lastBusiness = null;   /* 마지막으로 받은 사업 상태 — 2초 시계가 다시 그린다 */
   var lastCash = null;       // 마지막으로 확인한 실제 현금
   var shownCash = null;      // 화면에 그려진 값(카운트업 중간값)
   var targetCash = null;
@@ -107,6 +184,8 @@
 
   /* 실제 현금이 바뀐 만큼만 그린다 — 늘었을 때만 +팝업 */
   function render(business) {
+    lastBusiness = business || null;
+    paintFloors(business);
     if (!business || !Number.isFinite(business.cash)) return;
     var cash = Math.round(business.cash);
     if (lastCash === null) {
@@ -120,7 +199,10 @@
     var diff = cash - lastCash;
     lastCash = cash;
     animateTo(cash);
-    if (diff > 0) gain(diff);
+    if (diff > 0) {
+      gain(diff);
+      flashFloors();
+    }
   }
 
   document.addEventListener("close", function (event) {
@@ -132,5 +214,20 @@
   /* 모달 없이 화면만 바뀌는 경우(메인 진입)에도 보류분을 흘려보낸다 */
   window.setInterval(flush, 1200);
 
-  window.SGBHud = {render: render, gain: gain, flush: flush, value: function () { return lastCash; }};
+  /* 인플루언서 배율 만료·광고 종료처럼 상태는 그대로인데 금액만 바뀌는 경우 */
+  window.setInterval(function () {
+    if (lastBusiness) paintFloors(lastBusiness);
+  }, 2000);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && lastBusiness) paintFloors(lastBusiness);
+  });
+
+  window.SGBHud = {
+    render: render,
+    gain: gain,
+    flush: flush,
+    value: function () { return lastCash; },
+    floorIncome: floorIncome,
+    syncFloors: function () { if (lastBusiness) paintFloors(lastBusiness); },
+  };
 })();

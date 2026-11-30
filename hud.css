@@ -53,7 +53,83 @@
   100%{ opacity:0; transform:translateY(-115%) scale(1); }
 }
 
+/* =========================================================================
+   층별 수입 — 건물 각 층 간판 오른쪽 옆에 작고 희미한 금빛 글씨
+   -------------------------------------------------------------------------
+   설계도(1670×941) 기준 위치는 .hud-floor-income 의 left/top 이고,
+   hud.js가 층마다 top(1층 55.4% · 2층 48.45% · 3층 38.75%)만 바꿔 앉힌다.
+   본 숫자(.fi-base)는 늘 은은히 읽히도록 0.66~0.9 사이에서만 출렁이고,
+   그 뒤로 같은 금액의 잔상(.fi-rise)이 위로 떠올랐다 사라져
+   상단 현금 팝업처럼 '돈이 계속 올라오는' 느낌을 준다.
+   ========================================================================= */
+.hud-floor-income{
+  position:absolute; left:49.2%;
+  transform:translateY(-50%);
+  display:block; width:max-content; max-width:20cqw;
+  pointer-events:none; user-select:none; z-index:1;
+  font-family:var(--font-sans);
+  font-size:clamp(7px,3.0cqh,40px);
+  font-weight:800; line-height:1; letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  color:rgba(255,231,158,.95);
+  text-shadow:
+    0 .1cqh .3cqh rgba(46,20,0,.8),
+    0 0 .9cqh rgba(255,190,60,.4);
+  opacity:0; transition:opacity .5s ease;
+}
+.hud-floor-income.is-on{ opacity:.78; }
+
+/* 글씨 뒤의 옅은 먹구름 — 유리창처럼 밝은 바탕에서도 금빛 숫자가 읽히게.
+   테두리 없는 방사형 그림자라 표식처럼 보이지 않고 배경이 살짝 가라앉는다. */
+.hud-floor-income::before{
+  content:""; position:absolute; z-index:-1; pointer-events:none;
+  left:-12%; right:-10%; top:-48%; bottom:-48%;
+  background:radial-gradient(52% 54% at 50% 50%,
+    rgba(6,10,24,.46) 0%, rgba(6,10,24,.26) 46%, rgba(6,10,24,0) 80%);
+}
+
+/* 본 숫자 — 아주 천천히 떠올랐다 가라앉으며 밝기가 은은히 바뀐다(사라지지 않는다) */
+.hud-floor-income .fi-base{
+  display:block;
+  animation:hud-floor-drift 3.6s ease-in-out infinite;
+}
+@keyframes hud-floor-drift{
+  0%,100%{ transform:translateY(9%);  opacity:.74; }
+  45%    { transform:translateY(-9%); opacity:1; }
+}
+
+/* 잔상 — 같은 금액이 살짝 떠올라 사라지며 돈이 쌓이는 느낌 */
+.hud-floor-income .fi-rise{
+  position:absolute; left:0; top:0; display:block;
+  font-style:normal; font-weight:700;
+  opacity:0;   /* 첫 시작 전(지연 시간)에 본 숫자 위에 겹쳐 보이지 않게 */
+  color:rgba(255,236,178,.95);
+  text-shadow:0 .1cqh .3cqh rgba(70,34,0,.55), 0 0 1.1cqh rgba(255,206,90,.45);
+  animation:hud-floor-rise 3.6s cubic-bezier(.3,.08,.5,1) infinite;
+}
+@keyframes hud-floor-rise{
+  0%  { opacity:0;    transform:translateY(34%)  scale(.9); }
+  9%  { opacity:.6;   transform:translateY(16%)  scale(.94); }
+  28% { opacity:.42;  transform:translateY(-34%) scale(.97); }
+  62% { opacity:.16;  transform:translateY(-84%) scale(1); }
+  100%{ opacity:0;    transform:translateY(-128%) scale(1.02); }
+}
+
+/* 정산이 들어온 순간 — 그 층 숫자가 한 번 반짝인다 */
+.hud-floor-income.is-gain .fi-base{
+  animation:hud-floor-drift 3.6s ease-in-out infinite, hud-floor-flash .9s ease-out;
+}
+@keyframes hud-floor-flash{
+  0%{ opacity:1; text-shadow:0 .1cqh .3cqh rgba(58,28,0,.7), 0 0 1.8cqh rgba(255,214,80,.95); }
+  100%{ opacity:.8; }
+}
+
 @media (prefers-reduced-motion: reduce){
   .hud-cash-num.bump{ animation:none; }
   .hud-cash-gain.show{ animation-duration:.01s; }
+  .hud-floor-income .fi-base{ animation:none; opacity:.9; }
+  .hud-floor-income .fi-rise{ animation:none; opacity:0; }
+  .hud-floor-income.is-on{ opacity:.8; }
+  .hud-floor-income.is-gain .fi-base{ animation:none; }
 }
