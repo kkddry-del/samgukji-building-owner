@@ -724,7 +724,8 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     } else if (returnName) {
       // 명물을 장착하면 패널을 다시 그리면서 원래 버튼이 사라진다 — 같은 장수 줄로 초점을 돌린다.
       const sameRow = body.querySelector('[data-owner="' + returnName + '"]')
-        || body.querySelector('[data-hire="' + returnName + '"]');
+        || body.querySelector('[data-hire="' + returnName + '"]')
+        || body.querySelector('[data-hired-manager="' + returnName + '"]');
       if (sameRow) sameRow.focus();
     }
     profileReturnFocus = null;
@@ -812,23 +813,49 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     return line;
   }
 
-  /* 점장 채용 — 후보 63명을 한 줄에 3명씩 놓는다.
-     카드 위: 얼굴 사진(왼쪽) + 그 옆의 작은 채용 버튼.
-     카드 아래: 이름과 ‘세력 · 예전 직업’.
-     사진·이름을 누르면 프로필 팝업, 작은 채용 버튼은 팝업 없이 바로 채용한다. */
+  /* 채용한 점장은 상단 썸네일 줄에, 아직 채용하지 않은 점장은 지원 카드에 표시한다. */
   function renderHiring(business) {
+    const hiredNames = new Set(business.employees);
     const candidates = CHARACTERS.filter(person => person.role && !PRIMARY_RIVALS.some(([name]) => name === person.name));
-    body.append(node("p", "점장 후보 장수 " + candidates.length + "명 · 채용비 " + formatWon(ECONOMY.hireCost)
+    const hiredPeople = [...hiredNames].map(personOf);
+    const remaining = candidates.filter(person => !hiredNames.has(person.name));
+
+    const strip = node("div", "", "hired-strip");
+    const hiredLabel = "채용한 점장 " + hiredPeople.length + "명";
+    strip.append(node("p", hiredLabel, "hired-count"));
+    if (hiredPeople.length) {
+      const row = node("div", "", "hired-row");
+      row.setAttribute("role", "group");
+      row.setAttribute("aria-label", hiredLabel);
+      for (const person of hiredPeople) {
+        const thumb = node("button", "", "hired-thumb");
+        thumb.type = "button";
+        thumb.setAttribute("data-hired-manager", person.name);
+        thumb.setAttribute("aria-label", person.name + " 프로필 보기");
+        thumb.title = person.name;
+        thumb.append(portrait(person));
+        thumb.addEventListener("click", () => openProfile(person.name, thumb));
+        row.append(thumb);
+      }
+      strip.append(row);
+    }
+    body.append(strip);
+
+    body.append(node("p", "점장 후보 장수 " + remaining.length + "명 · 채용비 " + formatWon(ECONOMY.hireCost)
       + " · 보유 현금 " + formatWon(business.cash), "panel-status"));
     body.append(node("p", "채용한 장수는 직원 관리에서 매장마다 점장으로 배치합니다.", "panel-section-note"));
+    if (!remaining.length) {
+      body.append(node("p", "모든 점장 후보를 채용했습니다.", "panel-section-note"));
+      return;
+    }
     const grid = node("div", "", "hire-grid");
-    for (const person of candidates) {
-      grid.append(hireCard(person, business.employees.includes(person.name)));
+    for (const person of remaining) {
+      grid.append(hireCard(person));
     }
     body.append(grid);
   }
 
-  function hireCard(person, hired) {
+  function hireCard(person) {
     const card = node("div", "", "hire-card");
     const top = node("div", "", "hire-top");
 
@@ -838,13 +865,10 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     face.append(portrait(person));
     face.addEventListener("click", () => openProfile(person.name, face));
 
-    const mini = node("button", hired ? "채용됨" : "채용", "hire-mini");
+    const mini = node("button", "채용", "hire-mini");
     mini.type = "button";
-    mini.disabled = hired;
     mini.setAttribute("data-hire", person.name);
-    mini.setAttribute("aria-label", hired
-      ? person.name + " 채용 완료"
-      : person.name + " 채용 · " + formatWon(ECONOMY.hireCost));
+    mini.setAttribute("aria-label", person.name + " 채용 · " + formatWon(ECONOMY.hireCost));
     mini.addEventListener("click", () => {
       if (getBusiness().employees.includes(person.name)) return;
       buy(ECONOMY.hireCost, () => getBusiness().employees.push(person.name), person.name + " 채용 완료");
