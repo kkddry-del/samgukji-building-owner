@@ -379,6 +379,24 @@ img,svg{display:block;}
 .jump button.wide{grid-column:span 2;}
 .jump .danger{border-color:rgba(179,38,30,.35);color:var(--seal);background:rgba(179,38,30,.06);}
 .sheet .note{margin:12px 0 0;font-size:10.5px;color:var(--ink-mute);line-height:1.65;}
+/* 옥상 간판은 계약서에 저장한 건물 이름을 표시한다. */
+#s-main .roof .roof-name {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 4%;
+  border: 1px solid #ad8d51;
+  border-radius: 4px;
+  background: #30251b;
+  color: #fff2cd;
+  font-size: clamp(8px, 1.55vw, 18px);
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 </style>
 <link rel="stylesheet" href="beta.css?v=contract-floor">
 <link rel="stylesheet" href="profile-plus.css?v=store-visit">
@@ -586,7 +604,9 @@ img,svg{display:block;}
         </button>
 
         <!-- 중앙: 옥상 간판 · 층 표시 · 부지 표지판 · 행사 버튼 -->
-        <button class="hs roof press" data-interior="office" aria-label="내 건물 · 건물주 사무실 열기"></button>
+        <button class="hs roof press" id="roofSign" data-interior="office" aria-label="내 건물 · 건물주 사무실 열기">
+          <span class="roof-name" id="roofName">내 건물</span>
+        </button>
 
         <!-- 층 간판은 저장된 업종이나 미분양 상태를 표시한다. -->
         <button class="hs floor3 floor-plate press" data-interior="3" aria-label="3층 미분양 · 매장 내부 열기">
@@ -1326,14 +1346,13 @@ img,svg{display:block;}
     onChange: () => { saveProfile(); renderMain(); },
   });
 
-  /* 메인 화면은 현민 님 시안 그림 한 장이다. 그림 속 글자는 손대지 않고,
-     그림이 말하는 상태(부지·행사)만 스크린리더용 이름으로 바꿔 준다. */
+  /* 메인 화면에 저장된 건물 이름과 현재 영업 상태를 표시한다. */
   function renderMain(){
     state.business ||= newBusiness();
     const business = state.business;
     const buildingName = state.buildingName.trim() || "내 건물";
-    const roof = document.querySelector("#s-main .roof");
-    if (roof) roof.setAttribute("aria-label", buildingName + " · 건물주 사무실 열기");
+    $("roofName").textContent = buildingName;
+    $("roofSign").setAttribute("aria-label", buildingName + " · 건물주 사무실 열기");
 
     [["leftLot", 0], ["rightLot", 1]].forEach(([id, index]) => {
       const lot = business.lots[index];
