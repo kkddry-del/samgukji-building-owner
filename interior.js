@@ -538,20 +538,15 @@
     }
 
     /* ---------- 인물 만들기 ---------- */
-    /* 카드에서 알바로 채용한 이름 있는 직원 — 그 층에 배치된 사람부터 세운다 */
-    function namedStaffFor(level) {
-      var business = getBusiness();
-      var list = business && Array.isArray(business.namedStaff) ? business.namedStaff : [];
-      return list.filter(function (person) { return Number(person.floor) === Number(level); });
+    function staffSprite(person, fallback) {
+      var path = String(person?.sprite || "");
+      if (!path) return fallback;
+      return /^(\.?\/)?assets\//.test(path) || /^https?:/.test(path) ? path : "assets/ambient/" + path;
     }
+
     function staffOptions(named, i, profile) {
       if (named) {
-        /* sprite — 길거리 일반인은 파일명(ped-…webp, assets/ambient/ 아래),
-           다른 일반인은 SD 전체 경로(assets/sd-…/이름.webp)라 둘 다 받는다. */
-        var path = String(named.sprite || "");
-        var src = path
-          ? (/^(assets\/|https?:)/.test(path) ? path : "assets/ambient/" + path)
-          : randomCitizenSprite();
+        var src = staffSprite(named, citizenSprite(level + i));
         var lines = (window.SGBPed && window.SGBPed.linesFor(named.sprite)) || named.lines;
         return {
           src: src,
@@ -561,7 +556,7 @@
           lines: (lines && lines.length) ? lines : profile.staffLines
         };
       }
-      return { src: randomCitizenSprite(), base: 27, alt: i % 2 === 1, lines: profile.staffLines };
+      return { src: citizenSprite(level + i), base: 27, alt: i % 2 === 1, lines: profile.staffLines };
     }
 
     function citizenSprite(index) {
@@ -798,7 +793,7 @@
       }
 
       /* 알바 — 초록/주황 [직원] 태그. 카드로 채용한 이름 있는 알바가 먼저 선다. */
-      var namedStaff = namedStaffFor(level);
+      var namedStaff = staffOnFloor(business, level);
       for (var i = 0; i < staffCount; i += 1) {
         var staffActor = addActor("staff", profile.staff, staffOptions(namedStaff[i], i, profile));
         staffActor.speed = rand(7, 9.4);
@@ -1292,6 +1287,93 @@
       build();
     }
 
+    function staffThumbnail(person, fallback) {
+      var image = document.createElement("img");
+      image.src = staffSprite(person, fallback);
+      image.alt = "";
+      image.decoding = "async";
+      return image;
+    }
+
+    function appendStaffRoster(business, store) {
+      var roster = node("div", "int-card int-staff-roster");
+      var header = node("div", "int-staff-roster-head");
+      var open = node("button", "int-btn primary", "직원 배치");
+      open.type = "button";
+      open.addEventListener("click", openStaffPicker);
+      header.append(node("b", "", "배치된 직원"), open);
+      roster.append(header);
+
+      var assigned = storeStaffOf(store);
+      var named = staffOnFloor(business, level);
+      if (assigned) {
+        var row = node("div", "hired-row int-staff-faces");
+        row.setAttribute("role", "group");
+        row.setAttribute("aria-label", "배치된 직원 " + assigned + "명");
+        for (var i = 0; i < assigned; i += 1) {
+          var person = named[i];
+          var name = person?.name || "이름 없는 직원 " + (i - named.length + 1);
+          var face = node("span", "hired-thumb");
+          face.title = name;
+          face.setAttribute("role", "img");
+          face.setAttribute("aria-label", name);
+          face.append(staffThumbnail(person, citizenSprite(level + i)));
+          row.append(face);
+        }
+        roster.append(row);
+      } else {
+        roster.append(node("small", "", "배치된 직원이 없어요."));
+      }
+      cardsEl.append(roster);
+    }
+
+    function openStaffPicker() {
+      closePostPicker();
+      var business = getBusiness();
+      var floor = level;
+      var people = namedStaffList(business).filter(function (person) {
+        return person?.name && person.name !== business.secretary?.name;
+      });
+      pickerEl = node("div", "int-picker");
+      var sheet = node("div", "int-picker-sheet");
+      sheet.append(node("b", "int-picker-title", floor + "층 직원 배치"));
+      var list = node("div", "int-picker-list");
+      people.forEach(function (person, index) {
+        var previous = Number(person.floor) || 0;
+        var here = previous === floor;
+        var label = here ? "배치 해제" : (previous ? previous + "층에서 이동" : "대기 중 · 배치");
+        var item = node("button", "int-picker-row" + (here ? " current" : ""));
+        item.type = "button";
+        var face = node("span", "pick-face");
+        face.append(staffThumbnail(person, citizenSprite(floor + index)));
+        var text = node("span", "pick-label");
+        text.append(node("b", "", person.name), node("small", "", label));
+        item.append(face, text);
+        item.addEventListener("click", function () {
+          var release = Number(person.floor) === floor;
+          if (!moveNamedStaff(business, person, release ? 0 : floor)) return;
+          closePostPicker();
+          status = {text: person.name + (release ? " 직원을 대기로 이동했습니다." : " 직원을 " + floor + "층에 배치했습니다.")};
+          onChange();
+          build();
+          cardsEl.querySelector(".int-staff-roster button").focus({preventScroll: true});
+        });
+        list.append(item);
+      });
+      if (!people.length) sheet.append(node("small", "int-picker-note", "직원 채용에서 직원 카드를 채용하면 여기서 배치할 수 있어요."));
+      sheet.append(list);
+      var cancel = node("button", "int-picker-cancel", "닫기");
+      cancel.type = "button";
+      cancel.addEventListener("click", closePostPicker);
+      sheet.append(cancel);
+      pickerEl.append(sheet);
+      pickerEl.addEventListener("click", function (event) {
+        if (event.target === pickerEl) closePostPicker();
+      });
+      panel.append(pickerEl);
+      window.requestAnimationFrame(function () { if (pickerEl) pickerEl.classList.add("show"); });
+    }
+
     /* ---------- 카드(점장·직원·매출) ---------- */
     function renderCards(business, store, profile, popularity) {
       if (!cardsEl) return;
@@ -1317,35 +1399,31 @@
       appendPostCard(business, store, "manager");
       appendPostCard(business, store, "vice");
 
+      appendStaffRoster(business, store);
+
       /* 직원 카드 */
       var staffTotalsNow = staffTotals(business);
       var staffCard = node("div", "int-card");
       var staffText = node("div", "int-card-text");
-      staffText.append(node("b", "", "일하는 알바 · " + (Number(store.staffAssigned) || 0) + "명"));
-      staffText.append(node("small", "", "대기 " + staffTotalsNow.waiting + "명 · 총 알바 " + staffTotalsNow.total + "명"));
+      staffText.append(node("b", "", "일하는 직원 · " + storeStaffOf(store) + "명"));
+      staffText.append(node("small", "", "대기 " + staffTotalsNow.waiting + "명 · 총 직원 " + staffTotalsNow.total + "명"));
       var steps = node("div", "int-steps");
       var minus = node("button", "int-btn", "−");
       minus.type = "button";
-      minus.setAttribute("aria-label", "이 층 알바 줄이기");
-      minus.disabled = (Number(store.staffAssigned) || 0) <= 0;
+      minus.setAttribute("aria-label", "이 층 직원 줄이기");
+      minus.disabled = storeStaffOf(store) <= 0;
       minus.addEventListener("click", function () {
-        if ((Number(store.staffAssigned) || 0) <= 0) return;
-        store.staffAssigned = (Number(store.staffAssigned) || 0) - 1;
+        if (!adjustStoreStaff(business, store, -1)) return;
         onChange();
         status = null;
         build();
       });
       var plus = node("button", "int-btn", "+");
       plus.type = "button";
-      plus.setAttribute("aria-label", "이 층 알바 늘리기");
+      plus.setAttribute("aria-label", "이 층 직원 늘리기");
       plus.disabled = staffTotalsNow.waiting <= 0;
       plus.addEventListener("click", function () {
-        if (staffTotals(business).waiting <= 0) {
-          status = {text: "대기 중인 알바가 없습니다. 직원 채용에서 모집해 주세요.", bad: true};
-          build();
-          return;
-        }
-        store.staffAssigned = (Number(store.staffAssigned) || 0) + 1;
+        if (!adjustStoreStaff(business, store, 1)) return;
         onChange();
         status = null;
         build();
@@ -1421,13 +1499,7 @@
         close();
         openPanel("bld");
       });
-      var staffButton = node("button", "int-btn", "직원 배치");
-      staffButton.type = "button";
-      staffButton.addEventListener("click", function () {
-        goStaffPanel("staff", level);
-      });
       foot.append(bldButton);
-      if (store && store.shop) foot.append(staffButton);
       cardsEl.append(foot);
     }
 
@@ -2016,8 +2088,8 @@
         if (lot.manager === name) lot.manager = "";
         if (viceManagerOf(lot) === name) lot.viceManager = "";
       });
-      (Array.isArray(business.namedStaff) ? business.namedStaff : []).forEach(function (person) {
-        if (person && person.name === name) person.floor = 0;
+      namedStaffList(business).forEach(function (person) {
+        if (person?.name === name) moveNamedStaff(business, person, 0);
       });
       return where;
     }
@@ -2351,7 +2423,7 @@
       var staff = actors.filter(function (a) { return a.kind === "staff"; });
       var profile = SHOPS[store.shop] || SHOPS["편의점"];
       while (staff.length < want) {
-        var namedNow = namedStaffFor(level);
+        var namedNow = staffOnFloor(getBusiness(), level);
         var added = addActor("staff", profile.staff, staffOptions(namedNow[staff.length], staff.length, profile));
         added.speed = rand(7, 9.4);
         added.pauseRange = [900, 2400];

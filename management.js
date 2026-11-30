@@ -449,6 +449,54 @@ function storeStaffOf(store) {
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
 }
 
+function namedStaffList(business) {
+  if (!Array.isArray(business.namedStaff)) business.namedStaff = [];
+  return business.namedStaff;
+}
+
+function staffOnFloor(business, level) {
+  return namedStaffList(business).filter(person => person?.name && Number(person.floor) === level);
+}
+
+function waitingNamedStaff(business) {
+  return namedStaffList(business).filter(person => person?.name && !Number(person.floor)
+    && person.name !== business.secretary?.name);
+}
+
+function moveNamedStaff(business, person, level) {
+  const previous = Number(person.floor) || 0;
+  const source = business.floors[previous - 1];
+  const target = business.floors[level - 1];
+  if (previous === level || (level && (!storeIsOpen(target) || person.name === business.secretary?.name))) return false;
+  if (level && !previous && !staffTotals(business).waiting) return false;
+
+  if (source) source.staffAssigned = Math.max(0, storeStaffOf(source) - 1);
+  if (target) target.staffAssigned = storeStaffOf(target) + 1;
+  person.floor = level;
+  return true;
+}
+
+function availableStaffFor(business, store) {
+  const waiting = staffTotals(business).waiting;
+  return business.floors.includes(store) ? waiting : Math.max(0, waiting - waitingNamedStaff(business).length);
+}
+
+function adjustStoreStaff(business, store, change) {
+  const count = storeStaffOf(store);
+  const level = business.floors.indexOf(store) + 1;
+  if (change > 0) {
+    if (!availableStaffFor(business, store)) return false;
+    const waiting = waitingNamedStaff(business);
+    if (level && waiting.length >= staffTotals(business).waiting) return moveNamedStaff(business, waiting[0], level);
+  } else {
+    if (!count) return false;
+    const named = level ? staffOnFloor(business, level) : [];
+    if (named.length >= count) return moveNamedStaff(business, named.at(-1), 0);
+  }
+  store.staffAssigned = count + change;
+  return true;
+}
+
 /* 부점장 — 예전 저장본에는 없는 칸이라 없으면 빈 문자열로 본다. */
 function viceManagerOf(store) {
   return typeof store?.viceManager === "string" ? store.viceManager : "";
@@ -493,7 +541,9 @@ function staffTotals(business) {
   let assigned = 0;
   for (const store of storeList(business)) assigned += storeStaffOf(store);
   const capped = Math.min(assigned, total);
-  return {total, assigned: capped, waiting: Math.max(0, total - capped)};
+  const secretary = business.secretary?.name;
+  const secretaryCount = secretary && namedStaffList(business).some(person => person?.name === secretary) ? 1 : 0;
+  return {total, assigned: capped, waiting: Math.max(0, total - capped - secretaryCount)};
 }
 
 /* 저장본 다듬기 — 예전 generalStaff 배열의 길이를 staffCount로 합치고,
@@ -519,6 +569,10 @@ function normalizeStaffModel(business) {
   sanitizePosts(business);
   normalizeFamousItems(business);
   normalizeSecretary(business);
+  for (const [index, store] of business.floors.entries()) {
+    const allowed = storeIsOpen(store) ? storeStaffOf(store) : 0;
+    staffOnFloor(business, index + 1).slice(allowed).forEach(person => { person.floor = 0; });
+  }
   return business;
 }
 
@@ -1053,7 +1107,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     item.append(head);
 
     const assigned = storeStaffOf(store);
-    const waiting = staffTotals(business).waiting;
+    const waiting = availableStaffFor(business, store);
     const assign = node("div", "", "staff-assign");
     assign.append(node("span", "배치 직원(알바) " + assigned + "명", "staff-assign-label"));
 
@@ -1062,8 +1116,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     minus.setAttribute("aria-label", label + " 배치 알바 줄이기");
     minus.disabled = assigned <= 0;
     minus.addEventListener("click", () => {
-      if (storeStaffOf(store) <= 0) return;
-      store.staffAssigned = storeStaffOf(store) - 1;
+      if (!adjustStoreStaff(business, store, -1)) return;
       update(label + " 알바 1명을 대기로 뺐습니다.");
     });
 
@@ -1072,8 +1125,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     plus.setAttribute("aria-label", label + " 배치 알바 늘리기");
     plus.disabled = waiting <= 0;
     plus.addEventListener("click", () => {
-      if (staffTotals(business).waiting <= 0) return;
-      store.staffAssigned = storeStaffOf(store) + 1;
+      if (!adjustStoreStaff(business, store, 1)) return;
       update(label + "에 알바 1명을 배치했습니다.");
     });
 
@@ -2300,11 +2352,6 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
      · 장수 → hireFromProfile과 같은 비용·중복 검사를 쓴다.
      --------------------------------------------------------- */
   const NAMED_STAFF_COST = ECONOMY.staffHireCost;
-
-  function namedStaffList(business) {
-    if (!Array.isArray(business.namedStaff)) business.namedStaff = [];
-    return business.namedStaff;
-  }
 
   function refreshOpenPanel() {
     onChange();

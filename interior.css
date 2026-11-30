@@ -276,6 +276,10 @@
 }
 .int-card .int-face img{ width:100%; height:100%; object-fit:cover; object-position:center 22%; }
 .int-card .int-face.empty{ display:grid; place-items:center; font-size:11px; font-weight:900; color:#8a7357; }
+.int-staff-roster{ flex-direction:column; align-items:stretch; gap:2px; min-width:0; }
+.int-staff-roster-head{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.int-staff-faces{ padding:4px 0; }
+.int-staff-faces .hired-thumb{ flex-basis:30px; width:30px; height:30px; }
 .int-btn{
   flex-shrink:0; min-height:32px; padding:3px 10px;
   border:1px solid var(--line); border-radius:8px;
