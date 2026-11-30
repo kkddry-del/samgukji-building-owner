@@ -31,8 +31,8 @@
      · counter.clip: 배경에서 카운터 실루엣만 오려 내는 다각형. 이 레이어가 부점장
        앞(z-index 위)에 서서 카운터 뒤 상체만 보이게 한다.
      · counter.base: 카운터가 바닥에 닿는 높이(z-index 기준).
-     · counter.vice: 그 뒤에 서는 부점장의 x·발높이·그림 키(무대 높이 %).
-     · greet: 점장이 서서 손님을 맞이하는 입구 자리. door: 손님이 드나드는 문 앞.
+     · counter.manager: 그 뒤에 서는 점장의 x·발높이·그림 키(무대 높이 %).
+     · door: 손님과 건물주가 드나드는 입구.
      · tables: 고급 테이블 소품이 놓이는 자리 — 같은 줄에 같은 간격으로 정렬한다.
      · racks/lanes: 편의점 진열대와 손님이 오가는 통행로(뒤·사이·앞). */
   var TABLE_ART = {
@@ -56,9 +56,8 @@
       counter: {
         clip: [[66,46],[88,40.5],[88,60],[64.5,63]],
         base: 61,
-        vice: {x: 75.5, y: 52, h: 26}
+        manager: {x: 75.5, y: 52, h: 26}
       },
-      greet: {x: 20, y: 90},
       door: {x: 10, y: 96},
       tables: [],
       racks: [{x: 57, y: 68, w: 44}, {x: 57, y: 87, w: 52}],
@@ -79,9 +78,8 @@
       counter: {
         clip: [[54,48.5],[78,47.5],[78,64.5],[52.5,65]],
         base: 65,
-        vice: {x: 62, y: 55, h: 26}
+        manager: {x: 62, y: 55, h: 26}
       },
-      greet: {x: 22, y: 90},
       door: {x: 11, y: 95},
       tables: [
         {x: 38, y: 88, art: "walnut"},
@@ -101,7 +99,7 @@
       reception: {x: 24, y: 87},
       desks: {
         manager: {x: 39, y: 64},
-        vice: {x: 72, y: 64},
+        vice: {x: 9, y: 77},
         staff: [{x: 42, y: 86}, {x: 63, y: 86}, {x: 84, y: 86}]
       },
       guest: {x0: 12, y0: 87, x1: 24, y1: 94},
@@ -114,9 +112,8 @@
       counter: {
         clip: [[68.5,50],[100,49.5],[100,57],[68.5,57]],
         base: 58,
-        vice: {x: 82, y: 57, h: 26}
+        manager: {x: 82, y: 57, h: 26}
       },
-      greet: {x: 22, y: 92},
       door: {x: 10, y: 96},
       tables: [
         {x: 28, y: 89, art: "wood"},
@@ -135,9 +132,8 @@
       counter: {
         clip: [[0,51.5],[22,51.5],[23.5,57],[22,76],[0,76]],
         base: 76,
-        vice: {x: 12, y: 62, h: 26}
+        manager: {x: 12, y: 62, h: 26}
       },
-      greet: {x: 80, y: 90},
       door: {x: 92, y: 95},
       tables: [
         {x: 24, y: 90, art: "marble"},
@@ -156,9 +152,8 @@
       counter: {
         clip: [[58,47],[100,46.5],[100,71],[59,71],[56.5,60]],
         base: 71,
-        vice: {x: 80, y: 60, h: 26}
+        manager: {x: 80, y: 60, h: 26}
       },
-      greet: {x: 25, y: 91},
       door: {x: 12, y: 95},
       tables: [
         {x: 30, y: 90, art: "marble"},
@@ -220,13 +215,6 @@
   ];
 
   var CITIZEN_ASPECT = [0.613, 0.567, 0.563, 0.547, 0.540, 0.607, 0.587, 0.600];
-  var OUTFIT_BODY = {
-    suit: {body: "#2f3646", leg: "#2f3646"},
-    shirt: {body: "#dccbaa", leg: "#5d6675"},
-    train: {body: "#797e86", leg: "#797e86"},
-    robe: {body: "#3a3227", leg: "#3a3227"}
-  };
-
   function clamp(value, low, high) {
     return value < low ? low : (value > high ? high : value);
   }
@@ -348,7 +336,7 @@
     var cardsEl = null;
     var refreshTimer = 0;
     var seats = [];            // 이번 무대의 테이블 자리(손님 앉기)
-    var greetActor = null;     // 입구에서 맞이하는 점장
+    var greetActor = null;     // 입구에서 맞이하는 부점장
     var laneTick = 0;          // 편의점 통행로 배정 순서
     var officeSeats = [];      // 점장실 인터뷰 테이블 둘레 자리
     var currentProfile = null;
@@ -361,6 +349,7 @@
     var nextVisitorAt = 0;
     var nextAppointmentAt = 0;
     var floorOwner = null;
+    var floorManager = null;
     var lastVisitor = "";
     var pickerEl = null;
     var secretaryMore = {owned: 5, normal: 6, general: 6};  // 비서 피커에서 처음 보여 줄 후보 수
@@ -459,6 +448,7 @@
       var ownerVisiting = floorOwner && !floorOwner.leaving;
       floorOwner = null;
       greetActor = null;
+      floorManager = null;
       actors = [];
       stageEl = null;
       figuresEl = null;
@@ -768,13 +758,13 @@
       var namedStaff = staffOnFloor(business, level);
       if (profile.desks) {
         var vice = viceManagerOf(store);
-        if (store.manager) seatOfficeLead("manager", store.manager, profile.desks.manager, profile.greetLines, "점장");
-        if (vice) seatOfficeLead("vice", vice, profile.desks.vice, profile.viceLines, "부점장");
+        if (store.manager) floorManager = seatOfficeLead("manager", store.manager, profile.desks.manager, profile.viceLines, "점장");
+        if (vice) greetActor = seatOfficeLead("vice", vice, profile.desks.vice, profile.greetLines, "부점장");
         for (var i = 0; i < staffCount; i += 1) addFloorStaff(profile, namedStaff[i], i);
         return;
       }
 
-      /* 카운터 앞판 — 부점장보다 위에 서서 하체를 가린다 */
+      /* 카운터 앞판 — 점장의 하체를 가린다. */
       if (profile.counter) figuresEl.append(buildCounterFront(profile.counter, artName));
 
       /* 진열대·테이블 — 사람보다 먼저 깔아 z-index로 앞뒤가 갈리게 한다 */
@@ -790,20 +780,15 @@
         });
       });
 
-      /* 점장 — 카운터가 아니라 가게 입구에 서서 들어오는 손님을 맞이한다 */
       if (store.manager) {
-        addGreetActor(store.manager, profile);
+        floorManager = addCounterActor("manager", store.manager, profile.counter.manager, profile.viceLines, "점장");
       } else {
-        figuresEl.append(buildManagerSlot(business, store, profile, "manager"));
+        figuresEl.append(buildManagerSlot(business, profile, "manager"));
       }
 
-      /* 부점장 — 카운터 뒤에서 상체만 내밀고 직원에게 일을 지시한다 */
       var vice = viceManagerOf(store);
-      if (vice) {
-        addCounterActor("vice", vice, profile.counter.vice, profile.viceLines, "부점장");
-      } else if (store.manager) {
-        figuresEl.append(buildManagerSlot(business, store, profile, "vice"));
-      }
+      if (vice) addGreetActor(vice, profile);
+      else if (store.manager) figuresEl.append(buildManagerSlot(business, profile, "vice"));
 
       /* 알바 — 초록/주황 [직원] 태그. 카드로 채용한 이름 있는 알바가 먼저 선다. */
       for (var i = 0; i < staffCount; i += 1) addFloorStaff(profile, namedStaff[i], i);
@@ -848,7 +833,7 @@
     }
 
     function seatOfficeLead(kind, name, spot, lines, role) {
-      seatOfficeWorker(kind, spot, {src: sdPath(name), sd: true, label: role + " · " + name, lines: lines});
+      return seatOfficeWorker(kind, spot, {src: sdPath(name), sd: true, label: role + " · " + name, lines: lines});
     }
 
     function addFloorStaff(profile, person, index) {
@@ -863,18 +848,23 @@
       return actor;
     }
 
-    /* 입구 점장 — 문가에 서서 손님을 맞이한다. 첫 말풍선은 1초 안에 인사말. */
+    function entranceStaffSpot(profile) {
+      var door = profile.door;
+      var side = door.x < 50 ? 1 : -1;
+      return {x: clamp(door.x - side * 4, 6, 94), y: door.y - 7};
+    }
+
+    /* 부점장은 입구 바깥쪽에 서서 손님을 맞이한다. */
     function addGreetActor(name, profile) {
-      var spot = profile.greet || {x: 16, y: 90};
-      var actor = addActor("manager", {x0: spot.x, y0: spot.y, x1: spot.x, y1: spot.y}, {
+      var spot = entranceStaffSpot(profile);
+      var actor = addActor("vice", null, {
         src: sdPath(name), base: 27, fixed: true, x: spot.x, y: spot.y, sd: true,
-        label: "점장 · " + name, lines: profile.greetLines || ["어서 오세요!"]
+        label: "부점장 · " + name, lines: profile.greetLines
       });
-      actor.greet = true;
       actor.standing = true;
       actor.firstLine = true;
       greetActor = actor;
-      actor.el.classList.add("greet");
+      actor.el.classList.add("greet", spot.x < 50 ? "near-left-door" : "near-right-door");
       actor.homeX = spot.x;
       actor.sway = 0.7;
       actor.nextBubble = performance.now() + 260;
@@ -882,13 +872,13 @@
       return actor;
     }
 
-    /* 손님이 문 앞에 들어오면 점장이 먼저 인사한다 */
+    /* 손님이 문 앞에 들어오면 부점장이 먼저 인사한다. */
     function greetArrival() {
       if (!greetActor || greetActor.bubble.classList.contains("show")) return;
       greetActor.nextBubble = performance.now();
     }
 
-    /* 카운터 뒤 부점장 — 걷지 않고 제자리에서 좌우로 살짝 움직이며 일한다 */
+    /* 카운터 뒤 점장 — 걷지 않고 제자리에서 좌우로 살짝 움직이며 일한다 */
     function addCounterActor(kind, name, spot, lines, roleLabel) {
       var actor = addActor(kind, {x0: spot.x, y0: spot.y, x1: spot.x, y1: spot.y}, {
         src: sdPath(name), base: spot.h, fixed: true, x: spot.x, y: spot.y, sd: true,
@@ -1129,12 +1119,12 @@
     }
 
     /* ---------- 점장·부점장 자리 슬롯 ---------- */
-    function buildManagerSlot(business, store, profile, role) {
+    function buildManagerSlot(business, profile, role) {
       var isViceRole = role === "vice";
-      var spot = isViceRole ? profile.counter.vice : (profile.greet || profile.counter.vice);
-      var baseY = isViceRole ? profile.counter.base + 1 : (profile.greet ? profile.greet.y : profile.counter.base);
-      var slot = node("div", "int-manager-slot" + (isViceRole ? " vice" : " greet"));
-      slot.style.left = clamp(isViceRole ? spot.x : spot.x + 5, 12, 86) + "%";
+      var spot = isViceRole ? entranceStaffSpot(profile) : profile.counter.manager;
+      var baseY = isViceRole ? spot.y : profile.counter.base + 1;
+      var slot = node("div", "int-manager-slot" + (isViceRole ? " greet" : " vice"));
+      slot.style.left = clamp(spot.x, 12, 86) + "%";
       slot.style.bottom = (100 - baseY) + "%";
       slot.style.zIndex = String(Math.round(baseY * 10) + 7);
       slot.append(node("b", "", role === "vice" ? "부점장 자리" : "점장 자리"));
@@ -1610,24 +1600,76 @@
       window.requestAnimationFrame(function () { if (pickerEl) pickerEl.classList.add("show"); });
     }
 
+    function ownerVisitStops(profile) {
+      var door = profile.door;
+      var side = door.x < 50 ? 1 : -1;
+      var manager = profile.desks ? profile.desks.manager : profile.counter.manager;
+      var counterFront = profile.desks ? manager.y + 10 : profile.counter.base + 8;
+      return {
+        entry: {x: door.x + side * 8, y: door.y},
+        greet: {x: door.x + side * 11, y: Math.min(97, door.y + 1)},
+        counter: {x: clamp(manager.x - side * 14, 12, 88), y: clamp(counterFront, 72, 92)}
+      };
+    }
+
     function showFloorOwner(alreadyInside) {
-      var door = currentProfile.door;
-      var reception = currentProfile.reception;
-      var x = reception ? 26 : clamp(door.x + (door.x < 50 ? 12 : -12), 12, 88);
-      var y = reception ? 96 : clamp(door.y - 3, 86, 94);
-      var atDestination = alreadyInside || reduceMotion.matches;
-      var figure = makeBossFigure(getPlayer());
+      var player = getPlayer();
+      var stops = ownerVisitStops(currentProfile);
+      var start = alreadyInside ? stops.counter : stops.entry;
+      var figure = makeBossFigure(player);
       figure.el.classList.add("int-floor-owner");
+      var action = node("button", "int-owner-hit");
+      action.type = "button";
+      action.setAttribute("aria-label", (player.charName || "건물주") + " 메뉴");
+      action.setAttribute("aria-expanded", "false");
+      var bonus = node("button", "int-owner-bonus", "보너스 지급 · " + formatWon(ECONOMY.visitBonus));
+      bonus.type = "button";
+      bonus.hidden = true;
+      bonus.addEventListener("click", function () {
+        var business = getBusiness();
+        var store = business.floors[level - 1];
+        var result = payStoreBonus(business, store);
+        var message = result === "paid" ? level + "층 근무팀에 " + formatWon(ECONOMY.visitBonus) + " 보너스를 지급했어요."
+          : result === "cash" ? "보너스를 지급할 현금이 부족해요." : "이 층에 배치된 직원이 없어요.";
+        cardsEl.querySelector(".int-visit-note").textContent = message;
+        if (result === "paid") {
+          bonus.hidden = true;
+          action.setAttribute("aria-expanded", "false");
+          action.focus({preventScroll: true});
+          onChange();
+          refreshMoney(business, store);
+        }
+        showVisitLine(floorOwner, result === "paid" ? "오늘도 수고 많았어요!" : message, performance.now(), 2600);
+      });
+      action.addEventListener("click", function () {
+        bonus.hidden = !bonus.hidden;
+        bonus.classList.toggle("on-left", floorOwner.x > 56);
+        action.setAttribute("aria-expanded", String(!bonus.hidden));
+      });
+      figure.el.append(action, bonus);
       figuresEl.append(figure.el);
       floorOwner = {
-        kind: "floorOwner", el: figure.el, bubble: figure.bubble, base: 28,
-        x: atDestination ? x : door.x, y: atDestination ? y : door.y, tx: x, ty: y,
-        state: "pause", speed: 19, lift: 18, nextBubble: performance.now() + 1600,
-        lines: ["매장 한번 둘러볼게요."], pauseRange: [1400, 2200]
+        kind: "floorOwner", el: figure.el, bubble: figure.bubble, action: action, bonus: bonus, base: 28,
+        x: start.x, y: start.y, tx: start.x, ty: start.y, stops: stops,
+        state: "pause", phase: "waiting", speed: 23, lift: 1000, pauseRange: [0, 0]
       };
       actors.push(floorOwner);
       placeActor(floorOwner, true);
-      if (!atDestination) startWalk(floorOwner);
+      if (!alreadyInside) moveFloorOwner(floorOwner, stops.greet, "entry");
+    }
+
+    function moveFloorOwner(actor, point, phase) {
+      actor.tx = point.x;
+      actor.ty = point.y;
+      actor.phase = phase;
+      startWalk(actor);
+    }
+
+    function showVisitLine(actor, line, now, duration) {
+      actor.bubble.textContent = line;
+      actor.bubble.classList.add("show");
+      actor.bubbleUntil = now + duration;
+      clampBubble(actor);
     }
 
     function stepFloorOwner(actor, dt, now) {
@@ -1635,14 +1677,36 @@
         actor.x = actor.tx;
         actor.y = actor.ty;
       }
-      if (moveActor(actor, dt) && actor.leaving) {
-        fadeOutActor(actor);
-        if (floorOwner === actor) {
+      if (moveActor(actor, dt)) {
+        if (actor.phase === "leaving") {
+          fadeOutActor(actor);
           floorOwner = null;
           var button = cardsEl.querySelector(".int-floor-actions .primary");
           if (button) button.disabled = false;
+          return;
         }
-        return;
+        if (actor.phase === "entry" && greetActor) {
+          showVisitLine(greetActor, "어서 오세요, 사장님!", now, 1150);
+          actor.phase = "greeting";
+          actor.nextVisitBeat = now + 1150;
+        } else if (actor.phase === "entry") {
+          moveFloorOwner(actor, actor.stops.counter, "counter");
+        } else if (actor.phase === "counter") {
+          showVisitLine(actor, floorManager ? "오늘 매장 상황은 어때요?" : "매장 상태를 둘러볼게요.", now, 1600);
+          actor.phase = floorManager ? "report" : "waiting";
+          actor.nextVisitBeat = now + 1600;
+        }
+      } else if (actor.state === "pause" && now >= actor.nextVisitBeat) {
+        if (actor.phase === "greeting") {
+          showVisitLine(actor, "안녕하세요. 점장님께 들를게요.", now, 1350);
+          actor.phase = "greeted";
+          actor.nextVisitBeat = now + 1350;
+        } else if (actor.phase === "greeted") {
+          moveFloorOwner(actor, actor.stops.counter, "counter");
+        } else if (actor.phase === "report") {
+          showVisitLine(floorManager, "사장님, 오늘 운영 상황 보고드릴게요.", now, 3000);
+          actor.phase = "waiting";
+        }
       }
       stepBubble(actor, now);
     }
@@ -1658,9 +1722,9 @@
       visit.addEventListener("click", function () {
         if (floorOwner) {
           floorOwner.leaving = true;
-          floorOwner.tx = currentProfile.door.x;
-          floorOwner.ty = currentProfile.door.y;
-          startWalk(floorOwner);
+          floorOwner.action.disabled = true;
+          floorOwner.bonus.hidden = true;
+          moveFloorOwner(floorOwner, floorOwner.stops.entry, "leaving");
           visit.textContent = "영업점 내방";
           visit.disabled = true;
         } else {
@@ -1669,7 +1733,9 @@
         }
         stageEl.scrollIntoView({block: "nearest"});
       });
-      foot.append(interiorButton, visit);
+      var note = node("span", "int-visit-note");
+      note.setAttribute("role", "status");
+      foot.append(interiorButton, visit, note);
       cardsEl.append(foot);
     }
 
@@ -2000,16 +2066,9 @@
     function makeBossFigure(player) {
       var el = node("div", "oa idle");
       var art = node("div", "oa-art");
-      var head = node("div", "oa-head");
       if (charSVG && player && player.char) {
-        head.innerHTML = charSVG(player.char);
+        art.innerHTML = charSVG(player.char, {frame: "full", thumb: true});
       }
-      var outfit = (player && player.char && player.char.outfit) || "suit";
-      var colors = OUTFIT_BODY[outfit] || OUTFIT_BODY.suit;
-      var bodyEl = node("div", "oa-body");
-      bodyEl.style.background = "linear-gradient(180deg, " + colors.body + " 0 72%, "
-        + colors.leg + " 72% 88%, #241d17 88% 100%)";
-      art.append(head, bodyEl);
       el.append(art);
       var bubble = node("div", "ia-bubble");
       el.append(bubble);

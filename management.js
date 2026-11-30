@@ -10,6 +10,7 @@ const ECONOMY = {
   expansionCost: 4_000_000,
   revenuePerManager: 750_000,
   salesIntervalMs: 15_000,
+  visitBonus: 100_000,
   maxFloors: 6,
 };
 
@@ -669,6 +670,14 @@ function settlementAmount(business) {
 /* 영업 정산 — 건물 전체(store 없이) 또는 한 매장만(store).
    어느 쪽이든 business.lastSale 하나를 같이 쓰므로 15초 안에 두 번 받히지 않는다.
    매장 내부(interior.js)의 [매출 받기]도 이 함수를 그대로 쓴다. */
+function payStoreBonus(business, store) {
+  if (!storeIsOpen(store) || (!store.manager && !viceManagerOf(store) && !storeStaffOf(store))) return "empty";
+  if (business.cash < ECONOMY.visitBonus) return "cash";
+  business.cash -= ECONOMY.visitBonus;
+  store.staffBonusesPaid = (Number(store.staffBonusesPaid) || 0) + ECONOMY.visitBonus;
+  return "paid";
+}
+
 function settleSales(business, store = null) {
   const lastSale = Number.isFinite(business.lastSale) ? business.lastSale : 0;
   if (Date.now() - lastSale < ECONOMY.salesIntervalMs) return {ok: false, sales: 0, reason: "interval"};
