@@ -330,7 +330,7 @@
    컨테이너 쿼리 단위(cqw/cqh)라 그림과 같은 비율로 커진다.
    (beta.css의 .hs.floor* 좌표를 덮어 그림 속 판과 정확히 겹치게 한다)
    ========================================================= */
-.hs.floor2, .hs.floor3 {
+.hs.floor-plate {
   left: 38.1%; width: 10.7%;
   display: flex; align-items: center; justify-content: center; gap: .45cqw;
   padding: 0 .5cqw; overflow: hidden; white-space: nowrap;
@@ -343,18 +343,19 @@
   font-size: clamp(7px, 1.72cqw, 21px); font-weight: 900; letter-spacing: -.035em; line-height: 1;
   text-shadow: 0 .14cqh .2cqh rgba(0, 0, 0, .8);
 }
+.hs.floor1 { top: 55.8%; height: 6.2%; }
 .hs.floor3 { top: 36.2%; height: 5.1%; }
 .hs.floor2 { top: 45.9%; height: 5.1%; }
-.hs.floor2 .fp-lv, .hs.floor3 .fp-lv { font-weight: 900; color: #dde6f8; letter-spacing: -.02em; }
+.hs.floor-plate .fp-lv { font-weight: 900; color: #dde6f8; letter-spacing: -.02em; }
 
 /* 미분양 층 — 간판이 붉은 판이 되고 '미분양' 한 마디가 인주빛 꼬리표로 걸린다. */
-.hs.floor2.is-vacant, .hs.floor3.is-vacant {
+.hs.floor-plate.is-vacant {
   border-color: #e07a62;
   background: linear-gradient(180deg, #3c2b2e 0%, #251b21 46%, #0d0810 100%);
   box-shadow: 0 .32cqh .55cqh rgba(30, 10, 0, .5),
     inset 0 .16cqh 0 rgba(255, 210, 190, .22), inset 0 -.55cqh .8cqh rgba(0, 0, 0, .42);
 }
-.hs.floor2.is-vacant .fp-name, .hs.floor3.is-vacant .fp-name {
+.hs.floor-plate.is-vacant .fp-name {
   display: inline-block; padding: .1cqh .5cqw; border-radius: .65cqw;
   background: rgba(198, 40, 28, .88); color: #ffe4d9;
   border: .13cqw solid rgba(255, 190, 170, .8);
@@ -382,6 +383,7 @@
 .hs.sale-banner .sb3 { font-size: clamp(3px, .76cqw, 11px); color: #8f1d06; font-weight: 800; }
 .hs.floor3-banner { left: 48.9%; top: 37.5%; width: 12.4%; height: 5.9%; }
 .hs.floor2-banner { left: 48.9%; top: 47.4%; width: 12.4%; height: 6.4%; }
+.hs.floor1-banner { left: 48.9%; top: 62.7%; width: 12.4%; height: 6.4%; }
 
 /* =========================================================
    점장 채용 카드 아래줄 — 세력 마크 + "전 ○○" (왼쪽) / 명물 썸네일 (오른쪽)

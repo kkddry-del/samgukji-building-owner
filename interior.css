@@ -524,3 +524,76 @@
   .int-meter i{ transition:none; }
   .int-gain.show{ animation-duration:.01s; }
 }
+
+/* 영업점 소품과 조명 */
+.int-interior-light{
+  position:absolute; inset:0;
+  background:radial-gradient(ellipse at 50% 22%, #fff4c32b, transparent 68%),
+    linear-gradient(180deg, transparent 68%, #3c241c20);
+}
+[data-lighting="warm"] .int-interior-light{
+  background:radial-gradient(ellipse at 56% 32%, #ffce7547, transparent 72%),
+    linear-gradient(180deg, #b76a1e24, #53291224);
+}
+[data-lighting="daylight"] .int-interior-light{
+  background:linear-gradient(145deg, #eaf6ff59, #ffffff12 60%, #bfdcf429);
+}
+.int-decor{
+  position:absolute; transform:translateX(-50%); pointer-events:none;
+}
+.int-decor-plant{
+  width:3.6cqw; height:4.2cqw; border-radius:12% 12% 36% 36%;
+  background:linear-gradient(95deg, #553f30, #bc8458 43%, #815538);
+  box-shadow:0 .55cqw .8cqw #24160c50, inset 0 .45cqw #423729;
+}
+.int-decor-plant::before{
+  content:""; position:absolute; left:-80%; bottom:63%; width:260%; height:225%;
+  background:radial-gradient(ellipse at 53% 30%, #769c55 0 14%, transparent 17%),
+    radial-gradient(ellipse at 30% 46%, #426b44 0 18%, transparent 21%),
+    radial-gradient(ellipse at 70% 48%, #527f4d 0 18%, transparent 21%),
+    radial-gradient(ellipse at 48% 72%, #32583b 0 24%, transparent 27%);
+}
+.int-decor-pendant{
+  width:5cqw; height:1.7cqw; border-radius:90% 90% 23% 23%;
+  background:linear-gradient(#715035, #473323 64%, #ffe0a0 85%);
+  box-shadow:0 .9cqw 2.6cqw .3cqw #ffe29b90;
+}
+.int-decor-pendant::before{
+  content:""; position:absolute; left:50%; bottom:100%; width:.23cqw; height:7cqw; background:#523a28;
+}
+.int-decor-display{
+  width:8.8cqw; height:4cqw; border:.38cqw solid #37353a; border-radius:.42cqw;
+  background:repeating-linear-gradient(180deg, #c6e4ea 0 .4cqw, transparent .4cqw 1cqw),
+    linear-gradient(135deg, #476f7d, #234352);
+  box-shadow:0 .4cqw .7cqw #1c100e50;
+}
+.int-decor-cabinet{
+  width:10cqw; height:9.5cqw; border-radius:.4cqw;
+  background:repeating-linear-gradient(180deg, #7a6856 0 .24cqw, transparent .24cqw 2.3cqw),
+    linear-gradient(90deg, #9e8f7e, #d1c2ab 48%, #b8a791);
+  box-shadow:inset -.8cqw 0 #2c231b29, .5cqw .6cqw .7cqw #2c211b40;
+}
+.int-decor-chair{
+  width:6.7cqw; height:9cqw; border-radius:32% 32% 18% 18%;
+  background:linear-gradient(90deg, #293f45, #52666a 48%, #2b3d42);
+  box-shadow:0 .65cqw .8cqw #37281850;
+}
+.int-decor-desk{
+  width:17.2cqw; height:5.3cqw; border-radius:.65cqw .65cqw .28cqw .28cqw;
+  background:linear-gradient(180deg, #e3b482 0 31%, #986b47 33% 47%, #78553c 50% 95%);
+  box-shadow:inset 0 .22cqw #f7d7ac, 0 .65cqw .7cqw #291e164a;
+}
+.int-desk-screen{
+  position:absolute; left:57%; bottom:68%; width:5.3cqw; height:3.5cqw;
+  border:.28cqw solid #292f33; border-radius:.36cqw;
+  background:linear-gradient(135deg, #a7cdd9, #668f9e 52%, #416877);
+  box-shadow:0 .55cqw 0 -.19cqw #393f42;
+}
+.int-desk-files{
+  position:absolute; left:11%; top:4%; width:3.5cqw; height:1.15cqw;
+  transform:skewX(-15deg); background:#fcf2d6; box-shadow:.1cqw .32cqw #557473;
+}
+.ia.desk-worker .ia-art{
+  animation:none; transform:scaleY(.82); transform-origin:50% 100%;
+}
+.int-floor-actions .int-btn{ min-height:38px; }

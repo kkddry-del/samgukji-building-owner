@@ -41,6 +41,15 @@
     marble: "assets/interiors/props/table-marble.webp"
   };
   var RACK_ART = "assets/interiors/props/rack-gondola.webp";
+  var INTERIOR_STYLES = {original: "기본 조명", warm: "따뜻한 조명", daylight: "밝은 조명"};
+  var SHOP_DECOR = {
+    convenience: [["plant", 6, 79], ["display", 49, 48]],
+    cafe: [["plant", 92, 80], ["pendant", 44, 27], ["pendant", 70, 25]],
+    office: [["plant", 94, 77], ["cabinet", 9, 69]],
+    delivery: [["plant", 94, 83], ["display", 55, 53]],
+    "beauty-health": [["plant", 9, 86], ["pendant", 44, 28], ["pendant", 69, 28]],
+    pharmacy: [["plant", 92, 85], ["display", 51, 47]]
+  };
 
   var SHOPS = {
     "편의점": {
@@ -88,23 +97,18 @@
       guestLines: ["아메리카노 하나요", "여기 자리 있네", "케이크도 주세요", "창가 자리 좋다~"]
     },
     "사무실": {
-      counter: {
-        clip: [[55,41.5],[85,41],[85,50],[55,50.5]],
-        base: 51,
-        vice: {x: 65, y: 48, h: 24}
-      },
-      greet: {x: 27, y: 90},
       door: {x: 12, y: 94},
-      tables: [
-        {x: 42, y: 89, art: "marble"},
-        {x: 63, y: 89, art: "marble"},
-        {x: 84, y: 89, art: "marble"}
-      ],
-      staff: {x0: 30, y0: 64, x1: 90, y1: 92},
-      capacity: 0,
+      reception: {x: 24, y: 87},
+      desks: {
+        manager: {x: 39, y: 64},
+        vice: {x: 72, y: 64},
+        staff: [{x: 42, y: 86}, {x: 63, y: 86}, {x: 84, y: 86}]
+      },
+      guest: {x0: 12, y0: 87, x1: 24, y1: 94},
       greetLines: ["오늘 회의 준비해 주세요", "자료 확인 부탁해요", "오늘 일정 공유합니다"],
-      viceLines: ["보고서 마감요!", "회의실 비워 주세요!", "메일 회신 부탁해요!", "새 직원 자리 챙겨 주세요!"],
-      staffLines: ["보고서 마저 쓸게요", "회의실 예약했어요", "메일 확인 중입니다", "프린터 종이 떨어졌어요"]
+      viceLines: ["보고서 검토 중입니다", "메일 회신 부탁해요", "회의실 예약할게요"],
+      staffLines: ["자료 정리 중이에요", "회의 자료 확인할게요", "메일 보냈어요"],
+      guestLines: ["예약한 미팅 때문에 왔어요", "서류 전달하러 들렀어요", "확인 감사합니다"]
     },
     "배달 전문점": {
       counter: {
@@ -355,6 +359,8 @@
     var guestGoalPending = 0;
     var visitorPool = [];
     var nextVisitorAt = 0;
+    var nextAppointmentAt = 0;
+    var floorOwner = null;
     var lastVisitor = "";
     var pickerEl = null;
     var secretaryMore = {owned: 5, normal: 6, general: 6};  // 비서 피커에서 처음 보여 줄 후보 수
@@ -408,9 +414,9 @@
         level = clamp(Number(target) || 1, 1, business.floors.length);
       }
       status = null;
+      floorOwner = null;
       build();
       if (!dialog.open) dialog.showModal();
-      startLoop();
     }
 
     function reopen(target) {
@@ -450,6 +456,9 @@
     function build() {
       var business = getBusiness();
       var store = mode === "floor" ? business.floors[level - 1] : null;
+      var ownerVisiting = floorOwner && !floorOwner.leaving;
+      floorOwner = null;
+      greetActor = null;
       actors = [];
       stageEl = null;
       figuresEl = null;
@@ -479,6 +488,7 @@
       currentArt = artName;
       guestGoal = guestTarget(profile, popularity);
       guestGoalPending = 0;
+      nextAppointmentAt = performance.now() + rand(4500, 7500);
       seats = [];
 
       /* 인기 줄 */
@@ -495,7 +505,10 @@
       figuresEl = figures;
 
       if (open) {
+        applyInteriorStyle(store);
+        decorateShop(artName, profile);
         buildFloorActors(business, store, profile, popularity, artName);
+        if (ownerVisiting) showFloorOwner(true);
       } else {
         stage.append(buildVacantOverlay(business, store));
       }
@@ -522,8 +535,8 @@
       meter.append(fill);
       var guests = node("span", "int-guests");
       var guestNum = null;
-      if (currentProfile?.capacity === 0) {
-        guests.textContent = "직원 전용";
+      if (currentProfile?.reception) {
+        guests.textContent = "업무 중 · 방문 1명씩";
       } else {
         guestNum = node("b", "", String(guestGoal));
         guests.append(guestNum, document.createTextNode("명 구경 중"));
@@ -606,7 +619,7 @@
     /* 인기 단계별 손님 수 — 영업 전 0, 평소 3~4명, 오르면 6명, 북적이면 8~10명.
        업종 정원(capacity: 좌석·통행로 자리)을 넘지 않는다. */
     function guestTarget(profile, popularity) {
-      if (!profile || profile.capacity === 0 || !(popularity > 0)) return 0;
+      if (!profile || profile.reception || !(popularity > 0)) return 0;
       var cap = Math.max(1, Number(profile.capacity) || 10);
       var p = clamp(popularity, 1, 100);
       var n;
@@ -752,13 +765,13 @@
     function buildFloorActors(business, store, profile, popularity, artName) {
       var staffCount = Math.min(3, Math.max(0, Number(store.staffAssigned) || 0));
       var guestCount = guestTarget(profile, popularity);
-      var used = [];
-      function nextSprite() {
-        var index = Math.floor(Math.random() * CITIZEN_COUNT);
-        var guard = 0;
-        while (used.indexOf(index) >= 0 && guard < 12) { index = (index + 3) % CITIZEN_COUNT; guard += 1; }
-        used.push(index);
-        return citizenSprite(index);
+      var namedStaff = staffOnFloor(business, level);
+      if (profile.desks) {
+        var vice = viceManagerOf(store);
+        if (store.manager) seatOfficeLead("manager", store.manager, profile.desks.manager, profile.greetLines, "점장");
+        if (vice) seatOfficeLead("vice", vice, profile.desks.vice, profile.viceLines, "부점장");
+        for (var i = 0; i < staffCount; i += 1) addFloorStaff(profile, namedStaff[i], i);
+        return;
       }
 
       /* 카운터 앞판 — 부점장보다 위에 서서 하체를 가린다 */
@@ -793,18 +806,61 @@
       }
 
       /* 알바 — 초록/주황 [직원] 태그. 카드로 채용한 이름 있는 알바가 먼저 선다. */
-      var namedStaff = staffOnFloor(business, level);
-      for (var i = 0; i < staffCount; i += 1) {
-        var staffActor = addActor("staff", profile.staff, staffOptions(namedStaff[i], i, profile));
-        staffActor.speed = rand(7, 9.4);
-        staffActor.pauseRange = [900, 2400];
-      }
+      for (var i = 0; i < staffCount; i += 1) addFloorStaff(profile, namedStaff[i], i);
 
       /* 손님 — 인기 단계에 따라 3~10명, 빈 테이블 자리로 걸어가 앉거나 서서 둘러본다 */
       for (var j = 0; j < guestCount; j += 1) {
         spawnGuest(profile, nextGuestSprite());
       }
       updateBubbleBudget();
+    }
+
+    function putDecor(type, x, y, depth) {
+      var piece = node("div", "int-decor int-decor-" + type);
+      piece.style.left = x + "%";
+      piece.style.bottom = (100 - y) + "%";
+      piece.style.zIndex = String(Math.round(y * 10) + (depth || 0));
+      figuresEl.append(piece);
+      return piece;
+    }
+
+    function decorateShop(artName, profile) {
+      figuresEl.append(node("div", "int-interior-light"));
+      (SHOP_DECOR[artName] || []).forEach(function (item) {
+        putDecor(item[0], item[1], item[2]);
+      });
+      if (!profile.desks) return;
+
+      var desks = [profile.desks.manager, profile.desks.vice].concat(profile.desks.staff);
+      desks.forEach(function (spot) {
+        putDecor("chair", spot.x, spot.y, -3);
+        var desk = putDecor("desk", spot.x, spot.y, 6);
+        desk.append(node("span", "int-desk-screen"), node("span", "int-desk-files"));
+      });
+      putDecor("chair", profile.reception.x, profile.reception.y, -3);
+    }
+
+    function seatOfficeWorker(kind, spot, options) {
+      var actor = addActor(kind, null, Object.assign(options, {x: spot.x, y: spot.y, base: 28, fixed: true}));
+      actor.still = true;
+      actor.el.classList.add("seated", "desk-worker");
+      return actor;
+    }
+
+    function seatOfficeLead(kind, name, spot, lines, role) {
+      seatOfficeWorker(kind, spot, {src: sdPath(name), sd: true, label: role + " · " + name, lines: lines});
+    }
+
+    function addFloorStaff(profile, person, index) {
+      var options = staffOptions(person, index, profile);
+      if (profile.desks) {
+        options.lines = profile.staffLines;
+        return seatOfficeWorker("staff", profile.desks.staff[index], options);
+      }
+      var actor = addActor("staff", profile.staff, options);
+      actor.speed = rand(7, 9.4);
+      actor.pauseRange = [900, 2400];
+      return actor;
     }
 
     /* 입구 점장 — 문가에 서서 손님을 맞이한다. 첫 말풍선은 1초 안에 인사말. */
@@ -875,7 +931,7 @@
         src: sprite, base: 26,
         x: clamp(door.x + rand(-2.2, 2.2), 3, 96),
         y: clamp(door.y + rand(-1.2, 1.2), 76, 97),
-        lines: guestLines(sprite, profile)
+        lines: profile.reception ? profile.guestLines : guestLines(sprite, profile)
       });
       actor.pedSprite = sprite;
       actor.speed = rand(6, 8.6);
@@ -886,7 +942,19 @@
       window.requestAnimationFrame(function () { actor.el.style.opacity = "1"; });
       greetArrival();
 
-      if (profile.lanes && profile.lanes.length) {
+      if (profile.reception) {
+        actor.mode = "appointment";
+        actor.speed = 12;
+        actor.seat = {x: profile.reception.x, y: profile.reception.y, taken: true};
+        actor.tx = actor.seat.x;
+        actor.ty = actor.seat.y;
+        if (reduceMotion.matches) {
+          actor.x = actor.tx;
+          actor.y = actor.ty;
+          sitDown(actor, performance.now());
+          return actor;
+        }
+      } else if (profile.lanes && profile.lanes.length) {
         /* 편의점 — 진열대 사이 통행로로 들어가 구경한다 */
         actor.mode = "browse";
         actor.lane = profile.lanes[laneTick % profile.lanes.length];
@@ -928,7 +996,7 @@
       actor.el.classList.remove("walk");
       actor.el.classList.add("sit", "seated");
       placeActor(actor);
-      actor.until = now + rand(7000, 14000);
+      actor.until = now + (actor.mode === "appointment" ? rand(3600, 6200) : rand(7000, 14000));
       actor.nextBubble = now + rand(250, 900);
     }
 
@@ -950,6 +1018,7 @@
 
     function fadeOutActor(actor) {
       actors = actors.filter(function (other) { return other !== actor; });
+      if (actor.mode === "appointment") nextAppointmentAt = performance.now() + rand(5500, 9500);
       if (actor.seat) actor.seat.taken = false;
       actor.el.style.transition = "opacity .45s ease";
       actor.el.style.opacity = "0";
@@ -976,6 +1045,18 @@
     }
 
     function stepGuest(actor, dt, now) {
+      if (actor.mode === "appointment" && reduceMotion.matches) {
+        if (actor.phase === "enter") {
+          actor.x = actor.tx;
+          actor.y = actor.ty;
+          sitDown(actor, now);
+        } else if (actor.phase === "leaving" || now >= actor.until) {
+          fadeOutActor(actor);
+          return;
+        }
+        stepBubble(actor, now);
+        return;
+      }
       if (reduceMotion.matches) {
         stepBubble(actor, now);
         return;
@@ -1391,7 +1472,6 @@
           + " · 위 안내에서 업종을 골라 바로 개업할 수 있어요"));
         vacantCard.append(text);
         cardsEl.append(vacantCard);
-        appendFoot(business, store);
         return;
       }
 
@@ -1460,7 +1540,7 @@
       moneyCard.append(gain, moneyText, settleButton);
       cardsEl.append(moneyCard);
 
-      appendFoot(business, store);
+      appendFoot(store);
     }
 
     function refreshMoney(business, store) {
@@ -1489,17 +1569,107 @@
       el.classList.add("show");
     }
 
-    function appendFoot(business, store) {
-      var foot = node("div", "int-foot");
-      foot.append(node("div", "int-foot-line", "건물 가치 " + formatWon(buildingValue(business))
-        + " · 누적 매출 " + formatWon(business.revenue)));
-      var bldButton = node("button", "int-btn", "건물 관리");
-      bldButton.type = "button";
-      bldButton.addEventListener("click", function () {
-        close();
-        openPanel("bld");
+    function applyInteriorStyle(store) {
+      var style = store.interiorStyle;
+      stageEl.dataset.lighting = Object.hasOwn(INTERIOR_STYLES, style) ? style : "original";
+    }
+
+    function openInteriorPicker(store) {
+      closePostPicker();
+      pickerEl = node("div", "int-picker");
+      var sheet = node("div", "int-picker-sheet");
+      sheet.append(node("b", "int-picker-title", level + "층 인테리어"));
+      var list = node("div", "int-picker-list");
+      var selected = stageEl.dataset.lighting;
+      Object.entries(INTERIOR_STYLES).forEach(function (entry) {
+        var key = entry[0];
+        var choice = node("button", "int-picker-row" + (selected === key ? " current" : ""), entry[1]);
+        choice.type = "button";
+        choice.setAttribute("aria-pressed", String(selected === key));
+        choice.addEventListener("click", function () {
+          store.interiorStyle = key;
+          applyInteriorStyle(store);
+          onChange();
+          list.querySelectorAll("button").forEach(function (button) {
+            button.classList.toggle("current", button === choice);
+            button.setAttribute("aria-pressed", String(button === choice));
+          });
+        });
+        list.append(choice);
       });
-      foot.append(bldButton);
+      var cancel = node("button", "int-picker-cancel", "닫기");
+      cancel.type = "button";
+      cancel.addEventListener("click", function () {
+        closePostPicker();
+        cardsEl.querySelector(".int-floor-actions button").focus();
+      });
+      sheet.append(list, cancel);
+      pickerEl.append(sheet);
+      panel.append(pickerEl);
+      cancel.focus();
+      window.requestAnimationFrame(function () { if (pickerEl) pickerEl.classList.add("show"); });
+    }
+
+    function showFloorOwner(alreadyInside) {
+      var door = currentProfile.door;
+      var reception = currentProfile.reception;
+      var x = reception ? 26 : clamp(door.x + (door.x < 50 ? 12 : -12), 12, 88);
+      var y = reception ? 96 : clamp(door.y - 3, 86, 94);
+      var atDestination = alreadyInside || reduceMotion.matches;
+      var figure = makeBossFigure(getPlayer());
+      figure.el.classList.add("int-floor-owner");
+      figuresEl.append(figure.el);
+      floorOwner = {
+        kind: "floorOwner", el: figure.el, bubble: figure.bubble, base: 28,
+        x: atDestination ? x : door.x, y: atDestination ? y : door.y, tx: x, ty: y,
+        state: "pause", speed: 19, lift: 18, nextBubble: performance.now() + 1600,
+        lines: ["매장 한번 둘러볼게요."], pauseRange: [1400, 2200]
+      };
+      actors.push(floorOwner);
+      placeActor(floorOwner, true);
+      if (!atDestination) startWalk(floorOwner);
+    }
+
+    function stepFloorOwner(actor, dt, now) {
+      if (reduceMotion.matches && actor.state === "walk") {
+        actor.x = actor.tx;
+        actor.y = actor.ty;
+      }
+      if (moveActor(actor, dt) && actor.leaving) {
+        fadeOutActor(actor);
+        if (floorOwner === actor) {
+          floorOwner = null;
+          var button = cardsEl.querySelector(".int-floor-actions .primary");
+          if (button) button.disabled = false;
+        }
+        return;
+      }
+      stepBubble(actor, now);
+    }
+
+    function appendFoot(store) {
+      if (!store?.shop) return;
+      var foot = node("div", "int-foot int-floor-actions");
+      var interiorButton = node("button", "int-btn", "인테리어");
+      interiorButton.type = "button";
+      interiorButton.addEventListener("click", function () { openInteriorPicker(store); });
+      var visit = node("button", "int-btn primary", floorOwner ? "사장실로 돌아가기" : "영업점 내방");
+      visit.type = "button";
+      visit.addEventListener("click", function () {
+        if (floorOwner) {
+          floorOwner.leaving = true;
+          floorOwner.tx = currentProfile.door.x;
+          floorOwner.ty = currentProfile.door.y;
+          startWalk(floorOwner);
+          visit.textContent = "영업점 내방";
+          visit.disabled = true;
+        } else {
+          showFloorOwner(false);
+          visit.textContent = "사장실로 돌아가기";
+        }
+        stageEl.scrollIntoView({block: "nearest"});
+      });
+      foot.append(interiorButton, visit);
       cardsEl.append(foot);
     }
 
@@ -2277,6 +2447,7 @@
     }
 
     function stepActor(actor, dt, now) {
+      if (actor.kind === "floorOwner") { stepFloorOwner(actor, dt, now); return; }
       if (actor.still) { stepBubble(actor, now); return; }
       if (actor.counter || actor.standing) { stepCounter(actor, now); return; }
       if (actor.kind === "visitor") { stepVisitor(actor, dt, now); return; }
@@ -2372,6 +2543,10 @@
         spawnVisitor();
         nextVisitorAt = now + rand(5200, 9400);
       }
+      if (mode === "floor" && currentProfile?.reception && now >= nextAppointmentAt
+          && !actors.some(function (actor) { return actor.mode === "appointment"; })) {
+        spawnGuest(currentProfile, nextGuestSprite());
+      }
       for (var i = 0; i < actors.length; i += 1) stepActor(actors[i], dt, now);
       frameId = window.requestAnimationFrame(frame);
     }
@@ -2424,10 +2599,7 @@
       var profile = SHOPS[store.shop] || SHOPS["편의점"];
       while (staff.length < want) {
         var namedNow = staffOnFloor(getBusiness(), level);
-        var added = addActor("staff", profile.staff, staffOptions(namedNow[staff.length], staff.length, profile));
-        added.speed = rand(7, 9.4);
-        added.pauseRange = [900, 2400];
-        staff.push(added);
+        staff.push(addFloorStaff(profile, namedNow[staff.length], staff.length));
       }
       while (staff.length > want) {
         var leaving = staff.pop();
