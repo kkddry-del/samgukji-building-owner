@@ -646,6 +646,10 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
   const dialog = document.getElementById("betaPanel");
   const title = document.getElementById("panelTitle");
   const body = document.getElementById("panelBody");
+  const head = title.parentElement;
+  const staffHireRoster = node("div", "", "staff-hire-roster");
+  staffHireRoster.hidden = true;
+  head.append(staffHireRoster);
   const panelNames = {
     shop: "상점", staff: "직원 관리", hire: "점장 채용", staffHire: "직원 채용", bld: "건물 관리",
     estate: "부동산", market: "동네 상권", event: "행사·이벤트", catalog: "캐릭터 도감",
@@ -726,7 +730,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
       const sameRow = body.querySelector('[data-owner="' + returnName + '"]')
         || body.querySelector('[data-hire="' + returnName + '"]')
         || body.querySelector('[data-hired-manager="' + returnName + '"]')
-        || body.querySelector('[data-hired-staff="' + returnName + '"]');
+        || staffHireRoster.querySelector('[data-hired-staff="' + returnName + '"]');
       if (sameRow) sameRow.focus();
     }
     profileReturnFocus = null;
@@ -1142,8 +1146,16 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     const remaining = candidates.filter(candidate => !hiredPeople.has(candidate.name));
     remaining.sort((a, b) => a.name.localeCompare(b.name, "ko"));
 
-    body.append(hiredPortraits("채용한 알바", [...hiredPeople.values()], "data-hired-staff",
-      staffFace, openStaffProfile));
+    const previousRow = staffHireRoster.querySelector(".hired-row");
+    const previousCount = previousRow?.childElementCount || 0;
+    const previousScroll = previousRow?.scrollLeft || 0;
+    const strip = hiredPortraits("채용한 알바", [...hiredPeople.values()], "data-hired-staff",
+      staffFace, openStaffProfile);
+    staffHireRoster.replaceChildren(strip);
+    const hiredRow = strip.querySelector(".hired-row");
+    if (hiredRow && previousRow) {
+      hiredRow.scrollLeft = hiredPeople.size > previousCount ? hiredRow.scrollWidth : previousScroll;
+    }
     body.append(node("p", "알바 후보 " + remaining.length + "명 · 1명당 " + formatWon(cost)
       + " · 보유 현금 " + formatWon(business.cash), "panel-status"));
     const summaryLine = node("p", "보유 알바 " + staff.total + "명 · 배치 " + staff.assigned
@@ -2213,6 +2225,9 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
 
   function render() {
     title.textContent = panelNames[panel];
+    const showStaffRoster = panel === "staffHire";
+    head.classList.toggle("panel-head--staff-hire", showStaffRoster);
+    staffHireRoster.hidden = !showStaffRoster;
     body.replaceChildren();
     if (SUMMARY_PANELS.has(panel)) body.append(staffSummaryLine(getBusiness()));
     if (message) {
@@ -2227,6 +2242,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     if (!renderers[key]) return;
     normalizeStaffModel(getBusiness());
     panel = key;
+    staffHireRoster.replaceChildren();
     shopFocusFloor = Number(options && options.floor) || 0;
     // 점장 채용·직원 채용만 패널을 옆으로 넓힌다 — 얼굴 카드 3열이 들어가야 해서.
     dialog.classList.toggle("panel-hire-wide", key === "hire" || key === "staffHire");
