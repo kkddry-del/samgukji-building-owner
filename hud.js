@@ -224,9 +224,7 @@
     lastCash = cash;
     animateTo(cash);
     if (diff > 0) {
-      /* 자동 정산 틱은 매장 자리마다 자기 +금액을 띄우므로(income.js),
-         상단 큰 +팝업은 건너뛰고 숫자만 올린다 — 폰 화면에서 합계를 가리지 않게. */
-      if (!(window.SGBIncome && window.SGBIncome.ticking)) gain(diff);
+      gain(diff);
       flashFloors();
     }
   }

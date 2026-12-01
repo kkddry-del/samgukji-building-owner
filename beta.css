@@ -499,11 +499,17 @@
    레이어 전체가 pointer-events:none이라 버튼 클릭은 그대로 통과한다.
    위치·크기는 모두 그림(1670×941) 기준 %이고, .frame의 컨테이너 쿼리
    단위(cqw/cqh)로 글자·테두리가 그림과 같은 비율로 커진다.
+
+   앞뒤 순서(2026-12-01 정리) — 가까운 것일수록 위에 그린다.
+     배경 그림 0 < 부지 건물 .lot-site 1 < 부지 손님·라이더 .lot-people-layer 2
+     < 거리 행인·차량 .ambient-layer 3 < 말풍선 6 < HUD·버튼 5
+   보도·차도에 서 있는 행인과 차는 모두 부지 건물(잔디·부지 위)보다 앞에 있으므로
+   부지 건물을 지나갈 때 건물에 가리지 않는다.
    ========================================================= */
 .ambient-layer{
   position:absolute;inset:0;overflow:hidden;
   pointer-events:none;-webkit-user-select:none;user-select:none;
-  z-index:0;
+  z-index:3;
 }
 .amb{
   position:absolute;margin:0;padding:0;
@@ -922,7 +928,7 @@
 /* 인쇄된 초록 간판(왼쪽 14.5~24.1% · 오른쪽 79.5~88.4%) 자리에 정확히 겹치도록
    .lot-site가 그 자리를 덮고, 그 안에서 건물 그림·표찰·이름이 앉는다. */
 .lot-site{
-  position:absolute;padding:0;border:0;background:none;cursor:pointer;z-index:2;
+  position:absolute;padding:0;border:0;background:none;cursor:pointer;z-index:1;
   -webkit-tap-highlight-color:transparent;
 }
 .lot-site[hidden],.lot-site [hidden]{display:none!important;}
@@ -934,9 +940,13 @@
   background:radial-gradient(closest-side, rgba(18,28,12,.42), rgba(18,28,12,0) 78%);
 }
 .lot-site-pad{
-  position:absolute;left:-6%;right:-6%;bottom:-1%;height:30%;z-index:0;
-  background:radial-gradient(ellipse 58% 64% at 50% 68%,
-    rgba(126,160,78,.99) 0%, rgba(96,132,56,.99) 46%, rgba(96,132,56,.7) 74%, rgba(96,132,56,0) 100%);
+  position:absolute;left:-12%;right:-12%;bottom:-1%;height:30%;z-index:0;
+  background:linear-gradient(180deg,
+    rgba(108,142,64,1) 0%, rgba(130,160,62,1) 36%,
+    rgba(168,186,64,1) 70%, rgba(200,203,74,1) 92%, rgba(212,211,77,1) 100%);
+  /* 좌우만 부드럽게 풀어 인쇄된 잔디에 녹아들게 — 아래끝은 잔디 색과 같게 맞춰 둔다. */
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 7%,#000 93%,transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0%,#000 7%,#000 93%,transparent 100%);
 }
 .lot-site-photo{
   position:absolute;left:50%;bottom:0;transform:translateX(-50%);
@@ -1019,7 +1029,7 @@
    레이어는 통째로 pointer-events:none — 부지·버튼 클릭을 가로막지 않는다.
    스프라이트 시트는 4프레임 가로 배열(assets/sd/lot/*-sheet.webp). */
 .lot-people-layer{
-  position:absolute;inset:0;pointer-events:none;z-index:0;overflow:visible;
+  position:absolute;inset:0;pointer-events:none;z-index:2;overflow:visible;
 }
 .lot-actor{
   position:absolute;pointer-events:none;transform-origin:50% 100%;
@@ -1044,12 +1054,27 @@
   .lot-actor.walking .lot-actor-strip{animation:none;}
 }
 
+/* ---------- 앞뒤 레이어 정리 ----------
+   거리 행인·차량(.ambient-layer, z-index 3)이 부지 건물(z-index 1)보다 앞에 그려지도록
+   바꿨으므로, 화면에 직접 그려 보이는 HUD는 그보다 위로 올린다.
+   투명 클릭 영역인 부지 매입용 .hs.lot-left/.hs.lot-right 만 아래에 두어
+   지은 건물의 아래쪽을 눌러 매장 내부를 여는 클릭을 가로막지 않게 한다. */
+#s-main .frame > .hs,
+#s-main .frame > .hud-staff,
+#s-main .frame > .hud-cash,
+#s-main .frame > .hud-floor-income,
+#s-main .frame > .nav-row,
+#s-main .frame > .pill-sales,
+#s-main .frame > .menu-toggle{ z-index:5; }
+#s-main .frame > .hs.lot-left,
+#s-main .frame > .hs.lot-right{ z-index:0; }
+
 /* ---------- 건물 창문 안쪽 말풍선 ---------- */
 /* 2026-12-01 현민 님: "건물 안에 있는 손님들이 얘기하는 게 밖에서 들리는 것처럼",
    "일반 말풍선이랑 좀 다르게", "약간 살짝 희미하게".
    → 크림색 종이에 갈색 삐뚤 외곽선, 살짝 기울고 아주 옅게(불투명도 .62),
      꼬리는 창문 쪽으로 짧게. 6~12초에 한 번 1.2~2초만 떠 있다. */
-.lot-bubble-layer{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:visible;}
+.lot-bubble-layer{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:visible;}
 .lot-bubble{
   position:absolute;transform-origin:50% 100%;opacity:0;
   padding:.5em .78em .46em;

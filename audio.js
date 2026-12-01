@@ -387,28 +387,25 @@
     return null;
   }
 
-  /* 메인 화면에서는 오른쪽 세로 메뉴 아래 빈 자리, 다른 화면에서는 오른쪽 위 구석 */
+  /* 메인 화면에서만 오른쪽 세로 메뉴 아래 빈 자리에 표시하고, 매장 내부·관리 패널·다른 화면에서는 숨긴다 */
   function placeButton() {
     if (!btn) return;
     var host = hostDialog();
-    var parent = host || document.body;
-    if (btn.parentNode !== parent) parent.appendChild(btn);
-    if (host) {
-      var vw0 = window.innerWidth || 360, vh0 = window.innerHeight || 640;
-      var s0 = Math.max(32, Math.min(52, Math.round(vw0 * 0.045)));
-      btn.style.left = "auto";
-      btn.style.right = Math.round(Math.max(10, vw0 * 0.02)) + "px";
-      btn.style.top = Math.round(Math.max(10, vh0 * 0.02)) + "px";
-      btn.style.width = s0 + "px";
-      btn.style.height = s0 + "px";
-      return;
-    }
-    var vw = window.innerWidth || 360, vh = window.innerHeight || 640;
-    var size = Math.max(34, Math.min(52, Math.round(vw * 0.045)));
     var frame = document.querySelector("#s-main .frame");
     var onMain = frame && document.getElementById("s-main") &&
       document.getElementById("s-main").classList.contains("is-active");
-    if (onMain && frame) {
+    if (host || !onMain) {
+      btn.hidden = true;
+      btn.style.display = "none";
+      if (btn.parentNode !== document.body) document.body.appendChild(btn);
+      return;
+    }
+    btn.hidden = false;
+    btn.style.display = "";
+    if (btn.parentNode !== document.body) document.body.appendChild(btn);
+    var vw = window.innerWidth || 360, vh = window.innerHeight || 640;
+    var size = Math.max(34, Math.min(52, Math.round(vw * 0.045)));
+    if (frame) {
       var r = frame.getBoundingClientRect();
       /* 세로처럼 그림이 작게 들어가는 화면에서는 게임 화면 밖(위 구석)에 둔다 */
       if (r.width > 200 && r.height >= 320) {

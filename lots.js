@@ -21,12 +21,37 @@
 
   /* 부지 자리 — 인쇄된 간판(왼쪽 14.5~24.1% · 오른쪽 79.5~88.4%)을 덮고,
      그 위로 작은 건물이 올라갈 만큼 위쪽을 비워 둔 상자.
+     2026-12-01 현민 님 "증축된 작은 건물이 … 앞에 있는 걸 다 가리는 것 같아
+     좀 뒤로 빼줘" → 건물 바닥을 4%p 위(뒤)로 올렸다.
+       · 왼쪽 바닥 59.3 → 55.1%  · 오른쪽 바닥 58.6 → 54.6%
+       · 오른쪽 건물은 버스정류장 지붕(그림 58%대)보다 뒤에 서고,
+         왼쪽 건물도 앞 인도·배달 동선보다 뒤에 선다.
+     padBottom은 인쇄된 초록 간판 아래끝을 잔디 패드로 덮는 선(그림 %)이다.
      상자 비율은 예전 건물 그림(224×244)과 같게 잡아 두어 위치가 흔들리지 않는다. */
   var SITES = [
+    {left: 14.0, width: 10.3, top: 35.2, height: 19.9, padBottom: 60.2},
+    /* 오른쪽은 버스정류장 지붕(58.3~58.5%)이 앞이라, 지붕 위로는 잔디가 내려가지 않게
+       오른쪽 아래를 파낸다(padNotch = 파낸 자리의 꼭짓점). */
+    {left: 79.1, width: 9.8, top: 35.7, height: 18.9, padBottom: 59.25, padNotch: {x: 82.6, y: 58.3}},
+  ];
+  /* 매입만 한 상태의 "빈 땅 · ＋ 건설" 표찰은 그림에 인쇄된 간판 자리에 고정한다.
+     건물을 뒤로 올려도 표찰은 제자리(예전 부지 상자 기준 1.5/52.5/99/48.5%)다. */
+  var EMPTY_BOX = {left: 1.5, top: 52.5, width: 99, height: 48.5}; // 인쇄된 간판 자리(살짝 넘겨 덮는다)
+  var BOARD_BASE = [
     {left: 14.0, width: 10.3, top: 39.4, height: 19.9},
     {left: 79.1, width: 9.8, top: 39.7, height: 18.9},
   ];
-  var EMPTY_BOX = {left: 1.5, top: 52.5, width: 99, height: 48.5}; // 인쇄된 간판 자리(살짝 넘겨 덮는다)
+
+  /* 인쇄된 간판 자리(그림 %) — 표찰과 클릭 영역을 이 자리에 맞춘다. */
+  function boardBox(i) {
+    var b = BOARD_BASE[i];
+    return {
+      left: b.left + EMPTY_BOX.left / 100 * b.width,
+      top: b.top + EMPTY_BOX.top / 100 * b.height,
+      width: EMPTY_BOX.width / 100 * b.width,
+      height: EMPTY_BOX.height / 100 * b.height,
+    };
+  }
 
   var defs = (typeof SMALL_LOT_BUILDINGS !== "undefined" && Array.isArray(SMALL_LOT_BUILDINGS))
     ? SMALL_LOT_BUILDINGS : [];
@@ -84,10 +109,12 @@
 
     var empty = document.createElement("span");
     empty.className = "lot-site-empty";
-    empty.style.left = EMPTY_BOX.left + "%";
-    empty.style.top = EMPTY_BOX.top + "%";
-    empty.style.width = EMPTY_BOX.width + "%";
-    empty.style.height = EMPTY_BOX.height + "%";
+    /* 부지 상자(건물)와 무관하게 인쇄된 간판 자리에 앉힌다 — 상자 밖으로 내려와도 된다. */
+    var bb = boardBox(i);
+    empty.style.left = ((bb.left - site.left) / site.width * 100) + "%";
+    empty.style.top = ((bb.top - site.top) / site.height * 100) + "%";
+    empty.style.width = (bb.width / site.width * 100) + "%";
+    empty.style.height = (bb.height / site.height * 100) + "%";
     empty.innerHTML = '<span class="ls-board"><b>빈 땅</b><i>＋ 건설</i></span>';
 
     /* 그림 + 발밑 그림자 + 옥상 간판 */
@@ -98,9 +125,24 @@
     photo.alt = "";
     photo.decoding = "async";
     photo.draggable = false;
-    /* 인쇄된 초록 간판이 그림 틈으로 비치지 않게 깔아 두는 잔디 자리 */
+    /* 인쇄된 초록 간판이 그림 틈으로 비치지 않게 깔아 두는 잔디 자리.
+       건물을 뒤로 올린 만큼 패드를 간판 아래끝(padBottom)까지 늘려 준다. */
     var pad = document.createElement("span");
     pad.className = "lot-site-pad";
+    var padTop = site.top + site.height * 0.70;      /* 건물 바닥에서 위로 30% */
+    pad.style.top = ((padTop - site.top) / site.height * 100) + "%";
+    pad.style.height = ((site.padBottom - padTop) / site.height * 100) + "%";
+    pad.style.bottom = "auto";
+    if (site.padNotch) {
+      /* 오른쪽 아래를 파내 앞의 버스정류장 지붕을 덮지 않는다. */
+      var padL = site.left - site.width * 0.12;
+      var padR = site.left + site.width * 1.12;
+      var nx = (site.padNotch.x - padL) / (padR - padL) * 100;
+      var ny = (site.padNotch.y - padTop) / (site.padBottom - padTop) * 100;
+      pad.style.clipPath = "polygon(0 0, 100% 0, 100% " + ny.toFixed(1) + "%, "
+        + nx.toFixed(1) + "% " + ny.toFixed(1) + "%, " + nx.toFixed(1) + "% 100%, 0 100%)";
+      pad.style.webkitClipPath = pad.style.clipPath;
+    }
     art.append(pad, photo);
 
     var sign = document.createElement("span");
