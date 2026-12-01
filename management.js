@@ -959,7 +959,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
   let profileReturnFocus = null;
   let profileFocus = "";      // 다시 그린 뒤 초점을 돌려놓을 요소 선택자
   const selectedFloorShops = new Map();
-  let shopFocusFloor = 0;      // 상점 패널을 열 때 가운데로 데려올 층 (현수막·건물 관리에서 넘어올 때)
+  let buildingFocusFloor = 0;      // 다른 화면에서 건물 관리로 넘어올 때 강조할 층
   let famousSheetOpen = false; // 명물 아이템 목록이 펼쳐졌는지
   let famousGrade = "전체";
   let famousNotice = "";
@@ -1007,7 +1007,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     profileModal.hidden = true;
     profileName = "";
     profileReturnFocus = null;
-    dialog.classList.remove("panel-hire-wide");
+    dialog.classList.remove("panel-hire-wide", "panel-shop");
   });
 
   function closeProfile() {
@@ -1240,7 +1240,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
       const empty = node("div", "", "actions");
       empty.append(button("점장 채용 열기", () => open("hire")), button("직원 채용 열기", () => open("staffHire")));
       if (vacantFloors.length) {
-        empty.append(button("상점에서 개업", () => open("shop", {floor: vacantFloors[0].level})));
+        empty.append(button("건물 관리에서 개업", () => open("bld", {floor: vacantFloors[0].level})));
       }
       body.append(empty);
       return;
@@ -1261,8 +1261,8 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
       body.append(node("p", "부지 소형 건물 " + smallCount + "채는 점장·알바 없이 스스로 돌아갑니다. 인원을 붙이지 않아도 수익이 나옵니다.", "panel-section-note"));
     }
     if (vacantFloors.length) {
-      body.append(button("미분양 " + vacantFloors.length + "칸 상점에서 개업",
-        () => open("shop", {floor: vacantFloors[0].level})));
+      body.append(button("미분양 " + vacantFloors.length + "칸 건물 관리에서 개업",
+        () => open("bld", {floor: vacantFloors[0].level})));
     }
 
     if (business.employees.length) {
@@ -1615,50 +1615,63 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     update("직원 " + count + "명 모집 완료 · 대기 " + now.waiting + "명 · 현금 " + formatWon(business.cash));
   }
 
-  /* 상점 — 층마다 영업 중이면 업종과 점장을, 미분양이면 업종 고르기와 개업 버튼을 보여 준다.
-     개업하면 그 층 간판이 업종으로 바뀌고 메인 분양 현수막이 그 층만 내려간다. */
-  function renderShop(business) {
-    const vacant = business.floors.filter(floor => !storeIsOpen(floor)).length;
-    body.append(node("p", "보유 현금 " + formatWon(business.cash) + " · 층 개업비 " + formatWon(ECONOMY.buildCost)
-      + (vacant ? " · 미분양 " + vacant + "칸" : " · 모든 층 영업 중"), "panel-status"));
-    body.append(node("h3", "내 건물 층", "panel-section-title"));
-    body.append(node("p", "미분양 층은 업종을 골라 개업하면 그 층 간판이 업종으로 바뀌고 분양 현수막이 내려갑니다.",
-      "panel-section-note"));
+  function renderShop() {
+    const categories = ["전체", "특수 캐릭터", "명물", "인테리어 소품"];
+    const products = [
+      {category: categories[1], name: "제갈량 · 백우선 에디션", image: portraitPath("제갈량"),
+        description: "백우선을 테마로 한 특별 캐릭터 에디션."},
+      {category: categories[2], name: "조조의 청홍 로스터", image: famousItemImage({owner: "조조"}),
+        description: "조조의 커피 로스터를 모티브로 한 수집형 명물."},
+      {category: categories[3], name: "대리석 테이블", image: "assets/interiors/props/table-marble.webp",
+        description: "밝은 대리석 상판으로 매장에 포인트를 주는 테이블."},
+      {category: categories[1], name: "초선 · 무대 에디션", image: portraitPath("초선"),
+        description: "무대 위 초선을 테마로 한 특별 캐릭터 에디션."},
+      {category: categories[2], name: "견희의 시그니처 향수", image: famousItemImage({owner: "견희"}),
+        description: "향과 비단에서 영감을 받은 수집형 명물."},
+      {category: categories[3], name: "오크 원목 테이블", image: "assets/interiors/props/table-wood-oak.webp",
+        description: "따뜻한 나뭇결로 매장 분위기를 바꿔 주는 테이블."},
+    ];
 
-    for (const [index, floor] of business.floors.entries()) {
-      const level = index + 1;
-      if (storeIsOpen(floor)) {
-        const item = row(level + "층 · " + floor.shop,
-          floor.manager ? "점장 " + floor.manager + " · 매출 " + formatWon(storeSalesAmount(business, floor))
-            : "점장 미배치 · 매출 없음",
-          button("건물 관리", () => open("bld")));
-        if (level === shopFocusFloor) item.classList.add("is-focus");
-        continue;
-      }
-      const defaultShop = FLOOR_DEFAULT_SHOP[level] || FLOOR_SHOPS[0];
-      const select = dropdown(level + "층 업종", FLOOR_SHOPS.map(shop => [shop, shop]),
-        selectedFloorShops.get(level) || defaultShop, shop => selectedFloorShops.set(level, shop));
-      const actions = node("div", "", "actions");
-      actions.append(select, button("개업", () => {
-        const shop = select.value;
-        const result = openVacantFloor(getBusiness(), level, shop);
-        if (result === "cash") {
-          update("현금이 부족합니다.");
-        } else if (result === "opened") {
-          selectedFloorShops.delete(level);
-          update(level + "층 " + shop + " 개업 완료 · 현수막을 내렸습니다.");
-        }
-      }, business.cash < ECONOMY.buildCost));
-      const item = row(level + "층 · 미분양",
-        "개업비 " + formatWon(ECONOMY.buildCost) + " · 업종을 고르면 그 층 간판이 바뀝니다.", actions);
-      if (level === shopFocusFloor) item.classList.add("is-focus");
+    const hero = node("div", "", "shop-hero");
+    hero.append(
+      node("h3", "스페셜 컬렉션"),
+      node("p", "특수 캐릭터와 명물, 매장을 꾸밀 소품을 미리 둘러보세요."),
+    );
+    const filters = node("div", "", "shop-filters");
+    filters.setAttribute("role", "group");
+    filters.setAttribute("aria-label", "상품 분류");
+    const grid = node("ul", "", "shop-products");
+    grid.setAttribute("aria-label", "상품 목록");
+
+    function showProducts(category) {
+      const visible = category === categories[0] ? products : products.filter(product => product.category === category);
+      grid.replaceChildren(...visible.map(product => {
+        const card = node("li", "", "shop-product");
+        const art = node("img", "", "shop-product-art");
+        art.src = product.image;
+        art.alt = "";
+        const info = node("div", "", "shop-product-info");
+        info.append(
+          node("span", product.category, "shop-product-category"),
+          node("h4", product.name),
+          node("p", product.description),
+          node("span", "출시 예정", "shop-product-status"),
+        );
+        card.append(art, info);
+        return card;
+      }));
     }
 
-    const lotPending = business.lots.filter(lot => lot && !lot.shop).length;
-    if (lotPending) {
-      row("부지 " + lotPending + "칸", "부지에 소형 건물을 올리는 곳은 부동산입니다.",
-        button("부동산", () => open("estate")));
+    for (const category of categories) {
+      const filter = button(category, () => {
+        for (const other of filters.children) other.setAttribute("aria-pressed", String(other === filter));
+        showProducts(category);
+      });
+      filter.setAttribute("aria-pressed", String(category === categories[0]));
+      filters.append(filter);
     }
+    showProducts(categories[0]);
+    body.append(hero, filters, grid);
   }
 
   /* ---------------------------------------------------------
@@ -1728,6 +1741,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     const openStore = storeIsOpen(floor);
     const card = node("div", "", "bld-floor-card" + (openStore ? " is-open" : " is-vacant"));
     card.setAttribute("data-bld-floor", String(level));
+    card.classList.toggle("is-focus", level === buildingFocusFloor);
     /* 인테리어 단계별 카드 톤 — beta.css가 이 값으로 모던·프리미엄 색을 고른다 */
     card.setAttribute("data-bld-tier", String(openStore ? interiorLevelOf(floor) : 1));
 
@@ -1757,7 +1771,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     return card;
   }
 
-  /* 미분양 층 — 업종을 고르고 [개업]. 상점 패널과 같은 개업비·같은 함수를 쓴다. */
+  /* 미분양 층 — 업종을 고르고 [개업]. */
   function openFloorRow(business, level) {
     const wrap = node("div", "", "bld-floor-row");
     const defaultShop = FLOOR_DEFAULT_SHOP[level] || FLOOR_SHOPS[0];
@@ -1873,8 +1887,8 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     body.append(node("p", "누적 매출 " + formatWon(business.revenue) + " · 이번 정산 " + formatWon(sales) + salesNote(business), "panel-status"));
     for (const entry of entries) {
       if (!storeIsOpen(entry.store)) {
-        row(entry.label, "매출 없음 · 상점에서 개업하면 매출에 잡힙니다.",
-          button("상점에서 개업", () => open("shop", {floor: entry.level})));
+        row(entry.label, "매출 없음 · 건물 관리에서 개업하면 매출에 잡힙니다.",
+          button("건물 관리에서 개업", () => open("bld", {floor: entry.level})));
         continue;
       }
       if (lotIsSmallBuilding(entry.store)) {
@@ -3005,7 +3019,8 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     panel = key;
     selectedFloorShops.clear();
     staffHireRoster.replaceChildren();
-    shopFocusFloor = Number(options && options.floor) || 0;
+    buildingFocusFloor = key === "bld" ? Number(options.floor) || 0 : 0;
+    dialog.classList.toggle("panel-shop", key === "shop");
     // 점장 채용·직원 채용만 패널을 옆으로 넓힌다 — 얼굴 카드 3열이 들어가야 해서.
     dialog.classList.toggle("panel-hire-wide", key === "hire" || key === "staffHire");
     characterName = "";
@@ -3031,7 +3046,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
     // 현수막·다른 패널에서 '그 층 개업'으로 들어오면 그 줄을 화면 가운데로 데려온다.
-    const focusRow = shopFocusFloor ? body.querySelector(".panel-row.is-focus") : null;
+    const focusRow = buildingFocusFloor ? body.querySelector(".bld-floor-card.is-focus") : null;
     if (focusRow) focusRow.scrollIntoView({block: "center"});
     // 부지 그림을 눌러 열었으면 그 부지 칸으로 내려간다.
     const focusLot = lotFocus >= 0 ? body.querySelector(".lot-block.is-focus") : null;
