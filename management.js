@@ -3761,6 +3761,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      그대로 읽어 기본 정보 · 운영 업종 · 매출 · 직원 · 과거 이력을 한 장의 명패처럼 보여 준다.
      패널이 열려 있는 동안에는 1초마다 돈 숫자를 다시 맞춘다(자동 정산이 계속 돌기 때문).
      --------------------------------------------------------- */
+  let ownerLiveTimer = 0;
+  let ownerLiveTick = null;
   const OWNER_LEVEL = 12;            // 시안 그림 초상화에 인쇄된 Lv.12와 같은 값
   const OWNER_SAVE_KEY = "sgb_beta_profile";
   /* 저장본에서 내 이름·건물 이름·캐릭터만 꺼낸다. management.js는 index.html의 state를
