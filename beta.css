@@ -1417,3 +1417,24 @@
 @media (min-width: 590px) {
   .shop-products { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* 메인 원화와 같은 좌표계를 사용해 버튼과 메뉴의 위치를 유지한다. */
+.night-city { display: none; }
+#s-main.is-night .night-city { display: block; position: absolute; inset: 0; pointer-events: none; }
+#s-main.is-night .frame .design,
+#s-main.is-night .wu-group-front { filter: brightness(.63) saturate(.8) hue-rotate(8deg); }
+#s-main.is-night .stage::before { filter: blur(22px) brightness(.29) saturate(.7) hue-rotate(15deg); }
+#s-main.is-night .stage { background: #09152a; }
+#s-main.is-night .sky-plane,
+#s-main.is-night .sky-cloud { display: none; }
+#s-main.is-night .amb img { filter: brightness(.79) saturate(.87); }
+.night-city-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.night-sign {
+  position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%);
+  padding: .22cqw .42cqw; border: .12cqw solid var(--neon); border-radius: .34cqw;
+  color: var(--neon); background: #211630ee; font-size: 1.13cqw; line-height: 1.06;
+  font-weight: 900; white-space: nowrap;
+  box-shadow: 0 0 .8cqw var(--neon), inset 0 0 .35cqw #7e5593;
+  text-shadow: 0 0 .4cqw var(--neon);
+}
+.night-sign.is-vertical { writing-mode: vertical-rl; padding: .37cqw .22cqw; }
