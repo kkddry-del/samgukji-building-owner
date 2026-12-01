@@ -559,7 +559,7 @@ img,svg{display:block;}
   border: 1px solid #d0b98e; border-radius: 3px; background: #efe0bf; font-size: 11px;
 }
 </style>
-<link rel="stylesheet" href="beta.css?v=roof-sign">
+<link rel="stylesheet" href="beta.css?v=shop-preview">
 <link rel="stylesheet" href="profile-plus.css?v=store-visit">
 <link rel="stylesheet" href="interior.css?v=bld-tier">
 <link rel="stylesheet" href="hud.css?v=5s-tick">
@@ -814,18 +814,18 @@ img,svg{display:block;}
         </button>
 
         <!-- 미분양 층 유리창에 붙는 상가 분양 현수막 — 실제 상가 현수막처럼 노랑 바탕에
-             붉은 글씨. 누르면 상점(개업) 패널이 그 층으로 열리고, 그 층을 개업하면
+             붉은 글씨. 누르면 건물 관리에서 그 층이 강조되고, 그 층을 개업하면
              그 층 현수막만 사라진다. -->
-        <button class="hs sale-banner floor3-banner press" data-panel="shop" data-shop-floor="3"
-                aria-label="3층 상가 분양 현수막 · 상점에서 개업">
+        <button class="hs sale-banner floor3-banner press" data-panel="bld" data-building-floor="3"
+                aria-label="3층 상가 분양 현수막 · 건물 관리에서 개업">
           <span class="sb-line sb1"></span><span class="sb-line sb2"></span><span class="sb-line sb3"></span>
         </button>
-        <button class="hs sale-banner floor2-banner press" data-panel="shop" data-shop-floor="2"
-                aria-label="2층 상가 분양 현수막 · 상점에서 개업">
+        <button class="hs sale-banner floor2-banner press" data-panel="bld" data-building-floor="2"
+                aria-label="2층 상가 분양 현수막 · 건물 관리에서 개업">
           <span class="sb-line sb1"></span><span class="sb-line sb2"></span><span class="sb-line sb3"></span>
         </button>
-        <button class="hs sale-banner floor1-banner press" data-panel="shop" data-shop-floor="1"
-                aria-label="1층 상가 분양 현수막 · 상점에서 개업">
+        <button class="hs sale-banner floor1-banner press" data-panel="bld" data-building-floor="1"
+                aria-label="1층 상가 분양 현수막 · 건물 관리에서 개업">
           <span class="sb-line sb1"></span><span class="sb-line sb2"></span><span class="sb-line sb3"></span>
         </button>
         <button class="hs lot-left press" id="leftLot" data-nav="estate" data-lot="0" aria-label="왼쪽 부지 매입 · 부동산"></button>
@@ -919,8 +919,8 @@ img,svg{display:block;}
 <script src="sd-citizens-extra.js"></script>
 <script src="blogger-character.js"></script>
 <script src="bad-creators.js"></script>
-<script src="management.js?v=bld-tier"></script>
-<script src="interior.js?v=bld-tier2"></script>
+<script src="management.js?v=shop-preview"></script>
+<script src="interior.js?v=shop-preview"></script>
 <script src="hud.js?v=bld-tier"></script>
 <script src="ambient.js?v=sky-plane-3"></script>
 <script src="lots.js?v=lot-depth"></script>
@@ -1690,7 +1690,7 @@ img,svg{display:block;}
       if(lines[2]) lines[2].textContent = "☎ 1588-삼국지";
       banner.title = head + " · 우량상권 · 즉시입주 · 분양문의 1588-삼국지";
       banner.setAttribute("aria-label", level + "층 상가 분양 현수막 — " + head
-        + " · 우량상권 · 즉시입주 · 분양문의 1588-삼국지 · 상점에서 개업");
+        + " · 우량상권 · 즉시입주 · 분양문의 1588-삼국지 · 건물 관리에서 개업");
     }
   }
 
@@ -1714,7 +1714,7 @@ img,svg{display:block;}
         lotInterior.open(lotIndex);
         return;
       }
-      const openOptions = {floor: Number(trigger.dataset.shopFloor) || 0};
+      const openOptions = {floor: Number(trigger.dataset.buildingFloor) || 0};
       if (trigger.dataset.lot !== undefined) openOptions.lot = Number(trigger.dataset.lot) || 0;
       management.open(trigger.dataset.panel || trigger.dataset.nav, openOptions);
     }

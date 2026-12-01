@@ -1341,7 +1341,7 @@
         select.append(option);
       });
       select.value = FLOOR_DEFAULT_SHOP[level] || FLOOR_SHOPS[0];
-      var openButton = node("button", "int-open-btn", "상점에서 개업하기 · " + formatWon(ECONOMY.buildCost));
+      var openButton = node("button", "int-open-btn", "개업하기 · " + formatWon(ECONOMY.buildCost));
       openButton.type = "button";
       openButton.disabled = business.cash < ECONOMY.buildCost;
       openButton.addEventListener("click", function () {

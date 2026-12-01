@@ -1334,3 +1334,86 @@
   border-color:#b98d2a; color:#5a3f08;
   background:linear-gradient(180deg,#fff8e2,#f0dba8);
 }
+
+.bld-floor-card.is-focus {
+  outline: 2px solid #b27d36;
+  outline-offset: 2px;
+  scroll-margin-block: 54px 12px;
+}
+
+.beta-panel.panel-shop {
+  width: min(calc(100% - 22px), 754px);
+  max-height: min(92dvh, 840px);
+  color: #281d35;
+  background: #faf5ec;
+}
+.panel-shop .panel-head { background: #faf5ec; }
+.shop-hero {
+  display: grid;
+  align-content: end;
+  min-height: clamp(108px, 23vw, 158px);
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid #ac8c58;
+  border-radius: 13px;
+  color: #fff8e8;
+  background: linear-gradient(90deg, #271b36 4%, #271b36ed 47%, #271b3666),
+    url(assets/interiors/cafe-t3.webp) center 44% / cover no-repeat #271b36;
+}
+.shop-hero h3 { margin: 0; color: #ffe2a4; font-size: clamp(21px, 4.4vw, 29px); }
+.shop-hero p { max-width: 29ch; margin: 6px 0 0; font-size: 13px; line-height: 1.4; word-break: keep-all; }
+.shop-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.shop-filters .beta-action {
+  flex: 1 0 auto;
+  min-height: 38px;
+  border-color: #d6c5af;
+  border-radius: 999px;
+  background: #fffaf3;
+  color: #43324f;
+  font-size: 12px;
+  font-weight: 800;
+}
+.shop-filters .beta-action[aria-pressed="true"] { border-color: #4d345f; background: #4d345f; color: #fff; }
+.shop-products {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(125px, 100%), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shop-product {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #dccbb2;
+  border-radius: 12px;
+  background: #fffdf8;
+}
+.shop-product-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.5;
+  object-fit: cover;
+  object-position: center 28%;
+  background: radial-gradient(ellipse at center, #f3e5cf, #d6c9bb);
+}
+.shop-product-art[src*="/props/"] { object-fit: contain; object-position: center; padding: 9px; }
+.shop-product-info { display: flex; flex: 1; flex-direction: column; gap: 5px; padding: 10px; }
+.shop-product-category { color: #6a4e7a; font-size: 11px; font-weight: 800; }
+.shop-product-info h4 { margin: 0; font-size: 14px; line-height: 1.32; word-break: keep-all; }
+.shop-product-info p { margin: 0 0 5px; color: #66586a; font-size: 12px; line-height: 1.4; word-break: keep-all; }
+.shop-product-status {
+  margin-top: auto;
+  padding: 6px 4px;
+  border-radius: 7px;
+  background: #f0e9f4;
+  color: #5a4268;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+}
+@media (min-width: 590px) {
+  .shop-products { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
