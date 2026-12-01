@@ -338,13 +338,64 @@
   position:absolute; z-index:1; inset:4% 9% 0; border:0; border-radius:10px;
   background:transparent; cursor:pointer; pointer-events:auto;
 }
-.int-owner-bonus{
-  position:absolute; z-index:2; top:52%; left:82%; min-height:30px;
-  padding:4px 7px; border:1px solid #9b7537; border-radius:7px;
-  background:#fff1bf; color:#4e351b; white-space:nowrap; font:inherit;
-  font-size:clamp(10px, 2.6cqw, 13px); font-weight:800; pointer-events:auto; cursor:pointer;
+/* 건물주 플로팅 메뉴 — 캐릭터를 누르면 크림톤 카드에 두 버튼이 세로로 뜬다.
+   카드는 캐릭터(.oa) 안에 붙어 있어 걸어도 따라가고, 무대 오른쪽 절반에 서면
+   .on-left로 왼쪽에 펼쳐져 무대 밖으로 잘리지 않는다. 크기는 무대(cq)를 따라간다. */
+.int-owner-menu{
+  position:absolute; z-index:3; bottom:44%; left:64%;
+  display:flex; flex-direction:column; gap:.7cqh;
+  width:30cqw; min-width:78px; max-width:178px;
+  padding:.9cqh 1.1cqw 1cqh;
+  border:max(1px, .2cqw) solid #b89254; border-radius:1.6cqw;
+  background:
+    repeating-linear-gradient(118deg, rgba(255,255,255,.34) 0 .5cqw, rgba(240,225,196,.22) .5cqw 1cqw),
+    linear-gradient(#fffbf1, #f6e9cd);
+  box-shadow:0 .3cqh 0 rgba(126,90,42,.18), 0 .9cqh 1.5cqh rgba(26,15,4,.3), inset 0 .12cqh 0 rgba(255,255,255,.85);
+  pointer-events:auto;
 }
-.int-owner-bonus.on-left{ left:auto; right:82%; }
+.int-owner-menu[hidden]{ display:none; }
+.int-owner-menu:not([hidden]){ animation:int-owner-pop .17s cubic-bezier(.34,1.4,.64,1) both; }
+@keyframes int-owner-pop{
+  from{ opacity:0; transform:translateY(.7cqh) scale(.93); }
+  to{ opacity:1; transform:none; }
+}
+/* 종이 말풍선 꼬리 — 캐릭터 쪽을 가리킨다 */
+.int-owner-menu::after{
+  content:""; position:absolute; bottom:2.2cqh; left:-.7cqw;
+  width:1.3cqw; height:1.3cqw; border-radius:0 0 0 .34cqw;
+  border-left:max(1px, .2cqw) solid #b89254; border-bottom:max(1px, .2cqw) solid #b89254;
+  background:#fbf1de; transform:rotate(45deg);
+}
+.int-owner-menu.on-left{ left:auto; right:64%; }
+.int-owner-menu.on-left::after{
+  left:auto; right:-.7cqw; border-left:0; border-bottom:0; border-radius:.34cqw 0 0 0;
+  border-right:max(1px, .2cqw) solid #b89254; border-top:max(1px, .2cqw) solid #b89254;
+}
+.int-owner-menu .int-owner-btn{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.1cqh;
+  min-height:clamp(21px, 5.6cqh, 32px); padding:.5cqh .5cqw;
+  border:1px solid #b0822f; border-radius:1cqw;
+  background:linear-gradient(#ffeec4, #f2d492); color:#573c0d;
+  font:inherit; font-size:clamp(8px, 2.7cqw, 13px); font-weight:900; line-height:1.15;
+  letter-spacing:-.01em; white-space:nowrap; cursor:pointer;
+  box-shadow:0 .16cqh 0 rgba(124,84,22,.32), inset 0 .1cqh 0 rgba(255,255,255,.7);
+  transition:transform .1s ease, filter .1s ease, box-shadow .1s ease;
+}
+.int-owner-menu .int-owner-btn:hover{ filter:brightness(1.04); }
+.int-owner-menu .int-owner-btn:active{
+  transform:translateY(.16cqh); filter:brightness(.97);
+  box-shadow:0 .04cqh 0 rgba(124,84,22,.36), inset 0 .1cqh .3cqh rgba(120,80,20,.24);
+}
+.int-owner-menu .int-owner-btn:focus-visible{
+  outline:max(1.5px, .22cqw) solid #8a5d12; outline-offset:max(1px, .12cqw);
+}
+.int-owner-btn-sub{ font-size:clamp(8px, 2.45cqw, 12px); font-weight:800; color:#8a5f22; letter-spacing:0; }
+/* 사무실 복귀 — 보조 동작이라 크림색 종이 버튼으로 둔다 */
+.int-owner-menu .int-owner-btn.home{
+  border-color:#c29f66; color:#4a3620;
+  background:linear-gradient(#fffdf7, #f2e4c8);
+  box-shadow:0 .16cqh 0 rgba(120,94,54,.24), inset 0 .1cqh 0 rgba(255,255,255,.85);
+}
 .int-visit-note{ flex:1 1 100%; font-size:12px; font-weight:700; }
 .int-visit-note:empty{ display:none; }
 .oa::after{
@@ -529,6 +580,7 @@
   .ia-bubble{ transition:opacity .12s linear; }
   .int-meter i{ transition:none; }
   .int-gain.show{ animation-duration:.01s; }
+  .int-owner-menu:not([hidden]){ animation:none; }
 }
 
 /* 영업점 소품과 조명 */

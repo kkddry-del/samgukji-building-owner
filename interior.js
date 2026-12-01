@@ -384,6 +384,13 @@
       refreshTimer = 0;
     }
 
+    /* 건물주 플로팅 메뉴 밖을 누르면 메뉴만 닫는다(다른 조작은 그대로 지나간다) */
+    document.addEventListener("pointerdown", function (event) {
+      if (!dialog.open || !floorOwner || !floorOwner.menu || floorOwner.menu.hidden) return;
+      if (floorOwner.menu.contains(event.target) || floorOwner.el.contains(event.target)) return;
+      setOwnerMenu(floorOwner, false);
+    }, true);
+
     function startLoop() {
       stopLoop();
       lastTime = 0;
@@ -1613,6 +1620,53 @@
       };
     }
 
+    /* ---------- 건물주 플로팅 메뉴 ----------
+       캐릭터를 누르면 [보너스 지급]·[사무실 복귀] 두 버튼이 크림톤 카드에 세로로 뜬다.
+       카드는 캐릭터(.oa) 안에 붙어 있어 매장을 둘러보며 걸어도 함께 따라가고,
+       무대 오른쪽 절반에 서면 .on-left로 왼쪽에 펼쳐져 무대 밖으로 잘리지 않는다. */
+    function placeOwnerMenu(actor) {
+      if (!actor || !actor.menu) return;
+      actor.menu.classList.toggle("on-left", actor.x > 56);
+    }
+
+    function setOwnerMenu(actor, open) {
+      if (!actor || !actor.menu) return;
+      var show = !!open && !actor.leaving;
+      if (show === !actor.menu.hidden) {
+        if (show) placeOwnerMenu(actor);
+        return;
+      }
+      if (!show && actor.menu.contains(document.activeElement)) {
+        actor.action.focus({preventScroll: true});
+      }
+      actor.menu.hidden = !show;
+      actor.action.setAttribute("aria-expanded", String(show));
+      if (show) placeOwnerMenu(actor);
+    }
+
+    /* 사무실 복귀 — 인사 한마디 뒤 입구로 걸어 나가 사라지고,
+       아래 [영업점 내방] 버튼은 퇴장이 끝날 때 다시 눌린다. */
+    function sendFloorOwnerHome(actor) {
+      if (!actor || actor.leaving) return;
+      setOwnerMenu(actor, false);
+      actor.leaving = true;
+      actor.action.disabled = true;
+      actor.companion = null;
+      var foot = cardsEl.querySelector(".int-floor-actions .primary");
+      if (foot) {
+        foot.textContent = "영업점 내방";
+        foot.disabled = true;
+      }
+      if (actor.state === "walk") {
+        moveFloorOwner(actor, actor.stops.entry, "leaving");
+      } else {
+        /* 서 있는 자리에서 인사를 마칠 때까지 기다렸다가 걷는다 */
+        actor.phase = "farewell";
+        actor.nextVisitBeat = performance.now() + 1150;
+      }
+      if (stageEl) stageEl.scrollIntoView({block: "nearest"});
+    }
+
     function showFloorOwner(alreadyInside) {
       var player = getPlayer();
       var stops = ownerVisitStops(currentProfile);
@@ -1623,10 +1677,20 @@
       action.type = "button";
       action.setAttribute("aria-label", (player.charName || "건물주") + " 메뉴");
       action.setAttribute("aria-expanded", "false");
-      var bonus = node("button", "int-owner-bonus", "보너스 지급 · " + formatWon(ECONOMY.visitBonus));
+
+      var menu = node("div", "int-owner-menu");
+      menu.setAttribute("role", "menu");
+      menu.setAttribute("aria-label", (player.charName || "건물주") + " 메뉴");
+      menu.hidden = true;
+
+      var bonus = node("button", "int-owner-btn bonus");
       bonus.type = "button";
-      bonus.hidden = true;
+      bonus.setAttribute("role", "menuitem");
+      bonus.append(node("span", "int-owner-btn-label", "보너스 지급"));
+      bonus.append(node("span", "int-owner-btn-sub", formatWon(ECONOMY.visitBonus)));
       bonus.addEventListener("click", function () {
+        var actor = floorOwner;
+        if (!actor || actor.leaving) return;
         var business = getBusiness();
         var store = business.floors[level - 1];
         var result = payStoreBonus(business, store);
@@ -1634,23 +1698,44 @@
           : result === "cash" ? "보너스를 지급할 현금이 부족해요." : "이 층에 배치된 직원이 없어요.";
         cardsEl.querySelector(".int-visit-note").textContent = message;
         if (result === "paid") {
-          bonus.hidden = true;
-          action.setAttribute("aria-expanded", "false");
-          action.focus({preventScroll: true});
+          setOwnerMenu(actor, false);
           onChange();
           refreshMoney(business, store);
         }
-        showVisitLine(floorOwner, result === "paid" ? "오늘도 수고 많았어요!" : message, performance.now(), 2600);
+        showVisitLine(actor, result === "paid" ? "오늘도 수고 많았어요!" : message, performance.now(), 2600);
       });
+
+      var home = node("button", "int-owner-btn home");
+      home.type = "button";
+      home.setAttribute("role", "menuitem");
+      home.append(node("span", "int-owner-btn-label", "사무실 복귀"));
+      home.addEventListener("click", function () {
+        var actor = floorOwner;
+        if (!actor || actor.leaving) return;
+        showVisitLine(actor, "그럼 사무실에서 봐요, 사장님!", performance.now(), 1300);
+        sendFloorOwnerHome(actor);
+      });
+
+      menu.append(bonus, home);
+      menu.addEventListener("keydown", function (event) {
+        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+        var items = [bonus, home];
+        var at = items.indexOf(document.activeElement);
+        event.preventDefault();
+        var next = event.key === "ArrowDown" ? (at + 1) % items.length : (at - 1 + items.length) % items.length;
+        items[next].focus({preventScroll: true});
+      });
+
       action.addEventListener("click", function () {
-        bonus.hidden = !bonus.hidden;
-        bonus.classList.toggle("on-left", floorOwner.x > 56);
-        action.setAttribute("aria-expanded", String(!bonus.hidden));
+        var actor = floorOwner;
+        if (!actor || actor.leaving) return;
+        setOwnerMenu(actor, actor.menu.hidden);
       });
-      figure.el.append(action, bonus);
+
+      figure.el.append(action, menu);
       figuresEl.append(figure.el);
       floorOwner = {
-        kind: "floorOwner", el: figure.el, bubble: figure.bubble, action: action, bonus: bonus, base: 28,
+        kind: "floorOwner", el: figure.el, bubble: figure.bubble, action: action, menu: menu, base: 36,
         x: start.x, y: start.y, tx: start.x, ty: start.y, stops: stops,
         state: "pause", phase: "tour-break", speed: 23, lift: 1000, pauseRange: [0, 0],
         nextVisitBeat: performance.now() + 900, nextConversation: {staff: 0, guest: 0}
@@ -1765,7 +1850,13 @@
         actor.x = actor.tx;
         actor.y = actor.ty;
       }
-      if (!actor.bonus.hidden) actor.bonus.classList.toggle("on-left", actor.x > 56);
+      if (actor.menu && !actor.menu.hidden) {
+        placeOwnerMenu(actor);
+        /* 메뉴가 떠 있는 동안은 매장 순회를 잠시 멈추고 그 자리에 서서 기다린다 */
+        if (actor.state === "pause" && !actor.leaving) {
+          actor.nextVisitBeat = Math.max(actor.nextVisitBeat, now + 700);
+        }
+      }
       if (moveActor(actor, dt)) {
         if (actor.visitRoute.length) {
           walkVisitLeg(actor);
@@ -1818,6 +1909,9 @@
           actor.nextVisitBeat = now + 2300;
         } else if (actor.phase === "chat-question" || actor.phase === "chat-answer") {
           pauseFloorTour(actor, now, 900);
+        } else if (actor.phase === "farewell") {
+          actor.companion = null;
+          moveFloorOwner(actor, actor.stops.entry, "leaving");
         } else if (actor.phase === "reported" || actor.phase === "tour-break") {
           actor.phase = "tour-break";
           tourFloor(actor, now);
@@ -1836,13 +1930,7 @@
       visit.type = "button";
       visit.addEventListener("click", function () {
         if (floorOwner) {
-          floorOwner.leaving = true;
-          floorOwner.action.disabled = true;
-          floorOwner.bonus.hidden = true;
-          floorOwner.companion = null;
-          moveFloorOwner(floorOwner, floorOwner.stops.entry, "leaving");
-          visit.textContent = "영업점 내방";
-          visit.disabled = true;
+          sendFloorOwnerHome(floorOwner);
         } else {
           showFloorOwner(false);
           visit.textContent = "사장실로 돌아가기";
