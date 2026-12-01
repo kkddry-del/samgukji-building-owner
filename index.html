@@ -397,6 +397,28 @@ img,svg{display:block;}
   text-align: center;
   overflow-wrap: anywhere;
 }
+/* 오른쪽 메뉴가 접히면 배경 원본에서 잘린 오그룹 건물의 외벽과 간판을 이어 그린다. */
+.wu-group-front { display: none; }
+.frame.right-menu-collapsed .wu-group-front {
+  display: block; position: absolute; inset: 0; pointer-events: none;
+}
+.wu-group-front::before {
+  content: ""; position: absolute;
+  left: 88.02%; top: 21.15%; width: 5.33%; height: 6.06%;
+  background: url(assets/main-design-clean.webp) no-repeat -82.69cqw -21.15cqh / 100cqw 100cqh;
+  clip-path: polygon(0 13%, 19% 13%, 19% 8%, 100% 8%, 100% 100%, 0 100%);
+  transform: scaleX(-1);
+}
+.wu-group-front span {
+  position: absolute; left: 85.85%; top: 18.14%; width: 6.72%; height: 3.66%;
+  display: flex; align-items: center; padding-left: .45cqw;
+  border-radius: 0 .65cqw .35cqw 0;
+  border-top: .13cqw solid #6c6c7c;
+  border-bottom: .22cqw solid #35273d;
+  background: linear-gradient(#211e36, #11182c);
+  color: #fff8ef; font-size: 1.66cqw; font-weight: 900; line-height: 1;
+  white-space: nowrap; text-shadow: 0 .12cqw .12cqw #090e1a;
+}
 </style>
 <link rel="stylesheet" href="beta.css?v=lot-depth">
 <link rel="stylesheet" href="profile-plus.css?v=store-visit">
@@ -545,6 +567,7 @@ img,svg{display:block;}
     <div class="stage">
       <div class="frame">
         <img class="design" src="assets/main-design-clean.webp" alt="삼국지 건물주 도시 경영 메인 화면 — 내 3층 상가와 거리, 좌우 메뉴와 하단 4버튼">
+        <div class="wu-group-front"><span>오그룹</span></div>
 
         <!-- 움직이는 차량·시민·랜덤 말풍선 레이어 — 그림 위, 버튼 아래.
              ambient.js가 이 안에 액터를 만들고, 통째로 pointer-events:none이라
