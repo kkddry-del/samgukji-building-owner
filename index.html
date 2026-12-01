@@ -398,7 +398,7 @@ img,svg{display:block;}
   overflow-wrap: anywhere;
 }
 </style>
-<link rel="stylesheet" href="beta.css?v=contract-floor">
+<link rel="stylesheet" href="beta.css?v=lot-buildings">
 <link rel="stylesheet" href="profile-plus.css?v=store-visit">
 <link rel="stylesheet" href="interior.css?v=owner-visit">
 <link rel="stylesheet" href="hud.css">
@@ -552,7 +552,11 @@ img,svg{display:block;}
         <div class="ambient-layer" id="ambientLayer" aria-hidden="true"></div>
 
         <!-- 상단 바: 프로필 · 재화 3종 · 전화 · 설정 -->
-        <button class="hs profile press" data-soon="프로필" aria-label="프로필"></button>
+        <!-- 좌측 상단 프로필 — 시안 그림에 인쇄된 "주인공 (건물주)" 위에
+             저장된 내 이름(state.charName)을 같은 자리·같은 톤으로 덮어 쓴다. -->
+        <button class="hs profile press" data-soon="프로필" aria-label="프로필">
+          <span class="hs-profile-name" id="profileName">주인공 (건물주)</span>
+        </button>
         <button class="hs res-gold press" data-soon="골드 충전" aria-label="골드 충전"></button>
         <button class="hs res-dia press" data-soon="다이아 충전" aria-label="다이아 충전"></button>
         <button class="hs res-energy press" data-soon="에너지 충전" aria-label="에너지 충전"></button>
@@ -634,8 +638,8 @@ img,svg{display:block;}
                 aria-label="1층 상가 분양 현수막 · 상점에서 개업">
           <span class="sb-line sb1"></span><span class="sb-line sb2"></span><span class="sb-line sb3"></span>
         </button>
-        <button class="hs lot-left press" id="leftLot" data-nav="estate" aria-label="왼쪽 부지 매입 · 부동산"></button>
-        <button class="hs lot-right press" id="rightLot" data-nav="estate" aria-label="오른쪽 부지 매입 · 부동산"></button>
+        <button class="hs lot-left press" id="leftLot" data-nav="estate" data-lot="0" aria-label="왼쪽 부지 매입 · 부동산"></button>
+        <button class="hs lot-right press" id="rightLot" data-nav="estate" data-lot="1" aria-label="오른쪽 부지 매입 · 부동산"></button>
         <button class="hs event press" id="eventSign" data-nav="event" aria-label="행사·이벤트 설치"></button>
 
         <!-- 하단 5버튼: 상점 · 직원 채용 · 점장 채용 · 부동산 · 동네 상권
@@ -729,6 +733,9 @@ img,svg{display:block;}
 <script src="interior.js?v=owner-visit"></script>
 <script src="hud.js"></script>
 <script src="ambient.js?v=staff-wording"></script>
+<script src="lots.js?v=lot-art"></script>
+<script src="lot-people.js?v=lot-people"></script>
+<script src="lot-interior.js?v=lot-interior"></script>
 <script src="audio.js"></script>
 <script>
 (function(){
@@ -1346,12 +1353,26 @@ img,svg{display:block;}
     onChange: () => { saveProfile(); renderMain(); },
   });
 
+  /* 부지 소형 건물 내부 — 메인에서 건물을 누르면 그 가게 안이 열린다.
+     점장·직원이 없는 무인 매장이라 무인 운영 표시와 정산 수익만 보여 준다. */
+  const lotInterior = createLotInterior({
+    getBusiness: () => state.business,
+    getBuildingName: () => state.buildingName.trim() || "내 건물",
+    openEstate: (index) => management.open("estate", {lot: index}),
+  });
+
   /* 메인 화면에 저장된 건물 이름과 현재 영업 상태를 표시한다. */
   function renderMain(){
     state.business ||= newBusiness();
     const business = state.business;
     const buildingName = state.buildingName.trim() || "내 건물";
     $("roofName").textContent = buildingName;
+    /* 내 이름 — 첫 화면에서 지은 이름을 그대로 보여 준다(비어 있으면 "주인공"). */
+    const ownerName = (state.charName || "").trim() || "주인공";
+    const profileNameEl = $("profileName");
+    if (profileNameEl) profileNameEl.textContent = ownerName + " (건물주)";
+    const profileBtn = document.querySelector("#s-main .hs.profile");
+    if (profileBtn) profileBtn.setAttribute("aria-label", "프로필 · " + ownerName);
     $("roofSign").setAttribute("aria-label", buildingName + " · 건물주 사무실 열기");
 
     [["leftLot", 0], ["rightLot", 1]].forEach(([id, index]) => {
@@ -1359,8 +1380,11 @@ img,svg{display:block;}
       const el = $(id);
       if (!el) return;
       const side = index === 0 ? "왼쪽" : "오른쪽";
+      /* 소형 건물이 서 있으면 그 부지를 누를 때 매장 내부가 열린다(lot-interior.js). */
+      const built = lot ? (typeof lotBuildingDef === "function" ? lotBuildingDef(lot) : null) : null;
       el.setAttribute("aria-label", lot
-        ? side + " 부지 " + (lot.shop || "매입 완료") + " · 부동산 열기"
+        ? side + " 부지 " + (built ? built.name : (lot.shop || "매입 완료"))
+          + (built ? " · 매장 내부 열기" : " · 부동산 열기")
         : side + " 부지 매입 가능 · 부동산 열기");
     });
 
@@ -1374,6 +1398,8 @@ img,svg{display:block;}
     // 상단 보유 현금 — 금액이 바뀌면 카운트업하고, 늘었을 때는 +수익이 떠오른다.
     if (window.SGBHud) window.SGBHud.render(business);
     renderFloorBoard(business);
+    // 좌·우 부지 — 매입·건설 상태에 따라 시안 그림 위에 빈 땅 표찰이나 소형 건물을 얹는다.
+    if (window.SGBLotSites) window.SGBLotSites.render(business);
   }
 
   /* 메인 건물의 층 간판과 분양 현수막은 저장된 층별 업종을 표시한다. */
@@ -1419,8 +1445,16 @@ img,svg{display:block;}
         interior.open(layer === "office" ? "office" : Number(layer));
         return;
       }
-      management.open(trigger.dataset.panel || trigger.dataset.nav,
-        {floor: Number(trigger.dataset.shopFloor) || 0});
+      /* 부지 — 건물이 서 있으면 그 건물 내부를 열고, 빈 땅·미매입이면 부동산 패널.
+         (2026-12-01 현민 님: 소형 건물 내부 화면을 눌러 들어가게) */
+      const lotIndex = trigger.dataset.lot !== undefined ? Number(trigger.dataset.lot) : -1;
+      if (lotIndex >= 0 && lotInterior.has(lotIndex)) {
+        lotInterior.open(lotIndex);
+        return;
+      }
+      const openOptions = {floor: Number(trigger.dataset.shopFloor) || 0};
+      if (trigger.dataset.lot !== undefined) openOptions.lot = Number(trigger.dataset.lot) || 0;
+      management.open(trigger.dataset.panel || trigger.dataset.nav, openOptions);
     }
   });
 
