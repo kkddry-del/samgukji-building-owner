@@ -509,6 +509,22 @@ img,svg{display:block;}
   white-space: nowrap; text-shadow: 0 .12cqw .12cqw #090e1a;
 }
 
+#s-main.is-night .wu-group-front span {background:radial-gradient(ellipse at 50% 0%,#716044,transparent 72%),#1c2133;color:#fff0cd;}
+
+.hs-profile-face {position:absolute;left:0;top:-8%;width:31%;aspect-ratio:1;overflow:hidden;border-radius:50%;background:#c5b7a0;border:.25cqw solid #18223b;pointer-events:none;}
+.call-badge {position:absolute;top:0;right:0;background:#a82721;color:white;border:1px solid #fff4cf;border-radius:50%;min-width:1.25em;font:800 clamp(10px,1.3cqw,16px)/1.25 sans-serif;text-align:center;}
+
+#s-main.is-night .sky-twinkle {opacity:0;animation:sky-twinkle 12s linear infinite;}
+#s-main.is-night .sky-twinkle-late {animation-delay:6s;}
+@keyframes sky-twinkle {
+  0%, 32%, 100% {opacity:0;}
+  5% {opacity:1;}
+  13% {opacity:.72;}
+}
+@media (prefers-reduced-motion: reduce) {
+  #s-main.is-night .sky-twinkle {animation:none;opacity:.55;}
+}
+
 /* 홍대 일대 상권 약도 */
 #betaPanel:has(.market-overview) { width: min(calc(100% - 20px), 800px); max-height: min(92dvh, 900px); }
 .market-overview { display: grid; gap: 10px; }
@@ -560,7 +576,7 @@ img,svg{display:block;}
 }
 </style>
 <link rel="stylesheet" href="beta.css?v=lot-signs">
-<link rel="stylesheet" href="profile-plus.css?v=revenue-dash">
+<link rel="stylesheet" href="profile-plus.css?v=revenue-columns-1">
 <link rel="stylesheet" href="interior.css?v=bld-tier">
 <link rel="stylesheet" href="hud.css?v=5s-tick">
 <link rel="stylesheet" href="create.css">
@@ -736,8 +752,9 @@ img,svg{display:block;}
             <defs>
               <linearGradient id="nightSky" x2="0" y2="1">
                 <stop stop-color="#08152f"/><stop offset=".54" stop-color="#17294f"/>
-                <stop offset="1" stop-color="#485579"/>
+                <stop offset="1" stop-color="#637998"/>
               </linearGradient>
+              <radialGradient id="signWash" cx=".5" cy="0" r=".78"><stop stop-color="#ffebbe" stop-opacity=".6"/><stop offset="1" stop-color="#ffdf99" stop-opacity="0"/></radialGradient>
               <radialGradient id="nightLamp">
                 <stop stop-color="#fff0bb" stop-opacity=".95"/>
                 <stop offset=".2" stop-color="#ffd589" stop-opacity=".55"/>
@@ -752,9 +769,12 @@ img,svg{display:block;}
                 <stop offset="1" stop-color="#56dce8" stop-opacity="0"/>
               </radialGradient>
               <!-- 원화의 스카이라인을 따르고 상단에 인쇄된 HUD 자리를 비운다. -->
-              <clipPath id="nightSkyClip">
-                <path clip-rule="evenodd" d="
-                  M0 0H850V117L835 119 824 139 804 149 788 143 775 136 757 130 750 129
+              <filter id="softSkyEdge" x="-5%" y="-10%" width="110%" height="125%" color-interpolation-filters="sRGB">
+                <feGaussianBlur stdDeviation="2.2"/>
+              </filter>
+              <mask id="nightSkyClip" maskUnits="userSpaceOnUse" x="0" y="0" width="850" height="479">
+                <path fill="white" fill-rule="evenodd" filter="url(#softSkyEdge)" d="
+                  M-12 -12H862V117L835 119 824 139 804 149 788 143 775 136 757 130 750 129
                   V86H711V104L686 111 687 96 674 88 667 88 665 86H608L604 104 587 110 578 104
                   572 106 564 104 559 94 557 71 554 60 552 71 550 98 545 109 536 107
                   524 98 522 106 514 104V86H500L497 109 486 109 472 103 458 101 447 97
@@ -770,18 +790,18 @@ img,svg{display:block;}
                   M634 23L643 7 659 11H734Q746 11 746 23Q746 35 734 35H652L637 39Z
                   M756 22Q757 3 772 3H789Q802 4 802 21Q802 42 782 44Q757 43 756 22Z
                   M805 22A20 20 0 1 1 845 22A20 20 0 1 1 805 22Z"/>
-              </clipPath>
+              </mask>
               <mask id="nightMoon"><rect width="850" height="479" fill="white"/><circle cx="690" cy="60" r="12" fill="black"/></mask>
             </defs>
-            <g clip-path="url(#nightSkyClip)">
+            <g mask="url(#nightSkyClip)">
               <rect width="850" height="158" fill="url(#nightSky)"/>
               <g fill="#e0eaff" opacity=".8">
                 <circle cx="62" cy="77" r="1"/><circle cx="119" cy="70" r=".7"/><circle cx="162" cy="7" r=".8"/>
                 <circle cx="199" cy="75" r="1"/><circle cx="247" cy="46" r="1.1"/><circle cx="270" cy="68" r=".8"/>
-                <circle cx="318" cy="55" r="1"/><circle cx="371" cy="46" r=".8"/><circle cx="404" cy="65" r=".9"/>
+                <circle cx="318" cy="55" r="1"/><circle class="sky-twinkle" cx="371" cy="46" r="1.1"/><circle cx="404" cy="65" r=".9"/>
                 <circle cx="441" cy="48" r="1"/><circle cx="468" cy="73" r=".6"/><circle cx="512" cy="61" r="1"/>
                 <circle cx="531" cy="47" r=".7"/><circle cx="579" cy="82" r=".8"/><circle cx="606" cy="54" r="1"/>
-                <circle cx="632" cy="76" r=".7"/><circle cx="724" cy="61" r="1"/><circle cx="757" cy="52" r=".9"/>
+                <circle cx="632" cy="76" r=".7"/><circle class="sky-twinkle sky-twinkle-late" cx="724" cy="61" r="1.2"/><circle cx="757" cy="52" r=".9"/>
                 <circle cx="792" cy="76" r=".8"/><circle cx="824" cy="61" r="1.1"/>
                 <path d="M273 34v8m-4-4h8m251 19v6m-3-3h6m259-10v8m-4-4h8" stroke="#e0eaff" stroke-width=".8"/>
               </g>
@@ -795,6 +815,11 @@ img,svg{display:block;}
               <ellipse cx="423" cy="311" rx="104" ry="27" opacity=".62"/>
               <ellipse cx="425" cy="337" rx="117" ry="29" opacity=".36"/>
             </g>
+            <g opacity=".85">
+              <path fill="#ffd893" d="M85 106h2.5v2.9h-2.5Z M110 106h2.5v2.9h-2.5Z M100 111h2.5v2.9h-2.5Z M130 116h2.5v2.9h-2.5Z M206 107h2.5v2.9h-2.5Z M216 107h2.5v2.9h-2.5Z M221 107h2.5v2.9h-2.5Z M231 107h2.5v2.9h-2.5Z M241 107h2.5v2.9h-2.5Z M201 112h2.5v2.9h-2.5Z M231 112h2.5v2.9h-2.5Z M211 117h2.5v2.9h-2.5Z M221 117h2.5v2.9h-2.5Z M251 117h2.5v2.9h-2.5Z M627 107h2.5v2.9h-2.5Z M632 107h2.5v2.9h-2.5Z M642 107h2.5v2.9h-2.5Z M647 107h2.5v2.9h-2.5Z M617 112h2.5v2.9h-2.5Z M632 112h2.5v2.9h-2.5Z M722 106h2.5v2.9h-2.5Z M737 106h2.5v2.9h-2.5Z M722 111h2.5v2.9h-2.5Z M727 111h2.5v2.9h-2.5Z M712 116h2.5v2.9h-2.5Z M732 116h2.5v2.9h-2.5Z M742 116h2.5v2.9h-2.5Z M297 101h2.5v2.9h-2.5Z M320 99h2.5v2.9h-2.5Z M338 85h2.5v2.9h-2.5Z M343 90h2.5v2.9h-2.5Z M507 93h2.5v2.9h-2.5Z"/>
+              <path fill="#becfdc" d="M115 106h2.5v2.9h-2.5Z M120 106h2.5v2.9h-2.5Z M90 111h2.5v2.9h-2.5Z M115 111h2.5v2.9h-2.5Z M120 111h2.5v2.9h-2.5Z M135 111h2.5v2.9h-2.5Z M100 116h2.5v2.9h-2.5Z M135 116h2.5v2.9h-2.5Z M211 112h2.5v2.9h-2.5Z M251 112h2.5v2.9h-2.5Z M226 117h2.5v2.9h-2.5Z M231 117h2.5v2.9h-2.5Z M246 117h2.5v2.9h-2.5Z M617 107h2.5v2.9h-2.5Z M622 107h2.5v2.9h-2.5Z M637 107h2.5v2.9h-2.5Z M652 107h2.5v2.9h-2.5Z M657 107h2.5v2.9h-2.5Z M612 112h2.5v2.9h-2.5Z M622 112h2.5v2.9h-2.5Z M637 112h2.5v2.9h-2.5Z M632 117h2.5v2.9h-2.5Z M637 117h2.5v2.9h-2.5Z M652 117h2.5v2.9h-2.5Z M657 117h2.5v2.9h-2.5Z M727 106h2.5v2.9h-2.5Z M742 111h2.5v2.9h-2.5Z M737 116h2.5v2.9h-2.5Z M282 91h2.5v2.9h-2.5Z M287 91h2.5v2.9h-2.5Z M292 91h2.5v2.9h-2.5Z M282 96h2.5v2.9h-2.5Z M297 96h2.5v2.9h-2.5Z M310 94h2.5v2.9h-2.5Z M320 94h2.5v2.9h-2.5Z M310 104h2.5v2.9h-2.5Z M338 80h2.5v2.9h-2.5Z M348 80h2.5v2.9h-2.5Z M348 85h2.5v2.9h-2.5Z M497 103h2.5v2.9h-2.5Z M502 103h2.5v2.9h-2.5Z"/>
+            </g>
+            <g transform="translate(112 84)"><path d="M-4 0H4L20 14H-20Z" fill="url(#signWash)"/><rect x="-3" width="6" height="1" rx=".5" fill="#ffebc0"/></g><g transform="translate(230 86)"><path d="M-4 0H4L20 14H-20Z" fill="url(#signWash)"/><rect x="-3" width="6" height="1" rx=".5" fill="#ffebc0"/></g><g transform="translate(638 87)"><path d="M-4 0H4L20 14H-20Z" fill="url(#signWash)"/><rect x="-3" width="6" height="1" rx=".5" fill="#ffebc0"/></g><g transform="translate(730 87)"><path d="M-4 0H4L20 14H-20Z" fill="url(#signWash)"/><rect x="-3" width="6" height="1" rx=".5" fill="#ffebc0"/></g>
             <g fill="#ffe0a4" opacity=".58">
               <path d="M79 156h3v3h-3zm8 0h3v3h-3zm16 9h3v4h-3zm16-12h3v4h-3zm14 24h3v3h-3zm31-9h3v4h-3zm24-9h3v4h-3zm20 25h3v3h-3zm38-18h4v4h-4zm351 4h4v3h-4zm21-14h4v4h-4zm32 5h3v4h-3zm27 4h4v3h-4zm19-10h3v4h-3zm29 15h3v4h-3zm11-8h3v4h-3zm29 10h3v4h-3z"/>
             </g>
@@ -823,12 +848,13 @@ img,svg{display:block;}
              저장된 내 이름(state.charName)을 같은 자리·같은 톤으로 덮어 쓴다.
              누르면 내 프로필(명패 · 매출 · 직원 · 과거 이력)이 열린다. -->
         <button class="hs profile press" data-nav="owner-profile" aria-label="내 프로필 열기">
+          <span class="hs-profile-face" id="ownerFace" aria-hidden="true"></span>
           <span class="hs-profile-name" id="profileName">주인공 (건물주)</span>
         </button>
         <button class="hs res-gold press" data-soon="골드 충전" aria-label="골드 충전"></button>
         <button class="hs res-dia press" data-soon="다이아 충전" aria-label="다이아 충전"></button>
         <button class="hs res-energy press" data-soon="에너지 충전" aria-label="에너지 충전"></button>
-        <button class="hs phone press" data-soon="전화 알림" aria-label="전화 알림"></button>
+        <button class="hs phone press" id="interviewPhone" data-nav="interview" aria-label="인터뷰 전화"><b class="call-badge" hidden>1</b></button>
         <button class="hs gear press" id="menuBtn" aria-label="설정 · 프로토타입 메뉴"></button>
 
         <!-- 상단 HUD 배지: 건물주 프로필과 골드 바 사이 하늘 공간에 직원·점장 수 -->
@@ -1014,8 +1040,8 @@ img,svg{display:block;}
 <script src="sd-citizens-extra.js"></script>
 <script src="blogger-character.js"></script>
 <script src="bad-creators.js"></script>
-<script src="management.js?v=revenue-dash"></script>
-<script src="interior.js?v=random-rivals"></script>
+<script src="management.js?v=owner-portrait"></script>
+<script src="interior.js?v=owner-portrait"></script>
 <script src="hud.js?v=bld-tier"></script>
 <script src="ambient.js?v=night-rivals"></script>
 <script src="lots.js?v=lot-signs"></script>
@@ -1509,7 +1535,16 @@ img,svg{display:block;}
       el.classList.toggle("is-active", k === name);
     });
     if(name === "contract") syncContract();
-    if(name === "main"){ renderMain(); armSideMenusAutoHide(); }
+    if(name === "main"){
+      renderMain();
+      armSideMenusAutoHide();
+      if (!state.business.pressCall) {
+        state.business.pressCall = "pending";
+        saveProfile();
+        renderMain();
+        toast("비서 · 사장님, 인터뷰 요청이 왔습니다.");
+      }
+    }
     else { clearTimeout(rightMenuTimer); clearTimeout(leftMenuTimer); }
     window.scrollTo(0,0);
   }
@@ -1646,6 +1681,7 @@ img,svg{display:block;}
      메인 화면
      --------------------------------------------------------- */
   const management = createManagement({
+    renderOwnerFace: () => charSVG(state.char),
     getBusiness: () => state.business,
     getBuildingName: () => state.buildingName.trim() || "내 건물",
     onChange: () => { saveProfile(); renderMain(); },
@@ -1722,12 +1758,22 @@ img,svg{display:block;}
     state.business ||= newBusiness();
     const business = state.business;
     const buildingName = state.buildingName.trim() || "내 건물";
+    const phone = $("interviewPhone");
+    const pendingCall = business.pressCall === "pending";
+    phone.firstElementChild.hidden = !pendingCall;
+    phone.setAttribute("aria-label", pendingCall ? "인터뷰 요청 1건 · 전화 받기" : "인터뷰 전화");
     $("roofName").textContent = buildingName;
     fitRoofName();
     /* 내 이름 — 첫 화면에서 지은 이름을 그대로 보여 준다(비어 있으면 "주인공"). */
     const ownerName = (state.charName || "").trim() || "주인공";
     const profileNameEl = $("profileName");
     if (profileNameEl) profileNameEl.textContent = ownerName + " (건물주)";
+    const face = $("ownerFace");
+    const appearance = JSON.stringify(state.char);
+    if (face.dataset.appearance !== appearance) {
+      face.innerHTML = charSVG(state.char);
+      face.dataset.appearance = appearance;
+    }
     const profileBtn = document.querySelector("#s-main .hs.profile");
     if (profileBtn) profileBtn.setAttribute("aria-label", "프로필 · " + ownerName);
     $("roofSign").setAttribute("aria-label", buildingName + " · 건물주 사무실 열기");
