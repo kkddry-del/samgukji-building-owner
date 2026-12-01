@@ -145,15 +145,31 @@
     }
     art.append(pad, photo);
 
+    /* 옥상 간판 — 업종별 판(색·테두리·장식은 beta.css가 data-kind로 고른다).
+       · ls-deco : 판 위쪽 띠(어닝 무늬·네온·안전 줄무늬) + 밤의 작은 전구
+       · ls-icon : 업종 선 그림(부동산 카드와 같은 def.icon). 좁은 화면에서는 CSS가 숨긴다.
+       · ls-txt  : 이름 + 정산 금액. 넘치면 fitSign이 글자를 줄인다. */
     var sign = document.createElement("span");
     sign.className = "lot-site-sign";
+    var deco = document.createElement("span");
+    deco.className = "ls-deco";
+    deco.setAttribute("aria-hidden", "true");
+    var icon = document.createElement("span");
+    icon.className = "ls-icon";
+    icon.setAttribute("aria-hidden", "true");
+    var txt = document.createElement("span");
+    txt.className = "ls-txt";
     var nameB = document.createElement("b");
+    nameB.className = "ls-name";
     var nameI = document.createElement("i");
-    sign.append(nameB, nameI);
+    nameI.className = "ls-money";
+    txt.append(nameB, nameI);
+    sign.append(deco, icon, txt);
 
     btn.append(empty, art, sign);
     frame.append(btn);
-    roots.push({btn: btn, empty: empty, art: art, photo: photo, sign: sign, nameB: nameB, nameI: nameI, key: ""});
+    roots.push({btn: btn, empty: empty, art: art, photo: photo, sign: sign, deco: deco,
+      icon: icon, txt: txt, nameB: nameB, nameI: nameI, key: "", fitKey: ""});
   }
 
   /* 손님·라이더 레이어 — 그림 위, 버튼 아래. 통째로 pointer-events:none. */
@@ -166,6 +182,53 @@
 
   var ART_W = 1670, ART_H_FRAME = 941;
   var people = window.SGBLotPeople = window.SGBLotPeople || {};
+
+  /* ---------------- 간판 글씨가 판 밖으로 나가지 않게 ----------------
+     CSS의 clamp 기본 크기로 먼저 놓고, .ls-txt 폭을 넘는 글자만 폭 비율만큼 줄인다.
+     (예전에는 판 높이가 17.5%로 고정이라 두 줄이 판 위로 삐져나왔다.)
+     overflow:hidden으로 깎지 않고, 실제 글자 폭(scrollWidth)을 재서 맞춘다.
+     화면 폭이 바뀌면 ResizeObserver·resize가 다시 맞춘다. */
+  function fitText(el, minPx) {
+    if (!el) return;
+    el.style.fontSize = "";
+    var guard = 0;
+    var cw = el.clientWidth;
+    if (!cw) return;
+    var sw = el.scrollWidth;
+    while (sw > cw && guard < 8) {
+      var size = parseFloat(getComputedStyle(el).fontSize);
+      if (!(size > minPx)) break;
+      var next = Math.max(minPx, size * (cw / sw) * 0.98);
+      if (!(next < size)) next = size - 0.2;
+      el.style.fontSize = next.toFixed(2) + "px";
+      cw = el.clientWidth;
+      sw = el.scrollWidth;
+      guard += 1;
+    }
+  }
+
+  function fitSign(root) {
+    if (!root || !root.sign || root.sign.hidden) return;
+    if (!root.sign.clientWidth) return;
+    fitText(root.nameB, 4.6);
+    fitText(root.nameI, 4.2);
+  }
+
+  var refitQueued = false;
+  function queueRefit() {
+    if (refitQueued) return;
+    refitQueued = true;
+    requestAnimationFrame(function () {
+      refitQueued = false;
+      for (var i = 0; i < roots.length; i += 1) fitSign(roots[i]);
+    });
+  }
+
+  if (typeof ResizeObserver === "function") {
+    var signObserver = new ResizeObserver(function () { queueRefit(); });
+    for (var r = 0; r < roots.length; r += 1) signObserver.observe(roots[r].sign);
+  }
+  window.addEventListener("resize", queueRefit);
 
   function pctWidth(hPct, aspect) {
     return hPct * (ART_H_FRAME / ART_W) * aspect;
@@ -200,7 +263,14 @@
           root.photo.src = art.src;
           root.photo.width = art.w;
           root.photo.height = ART_H;
+          /* 업종별 간판 — CSS가 data-kind로 색·테두리·장식을 고른다. */
+          root.btn.setAttribute("data-lot-kind", def.id);
+          root.sign.setAttribute("data-kind", def.id);
+          root.icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+            + ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
+            + ' focusable="false" aria-hidden="true">' + (def.icon || "") + "</svg>";
           root.nameB.textContent = def.short || def.name;
+          root.fitKey = "";
           root.btn.classList.remove("just-built");
           if (wasEmpty) {
             /* 빈 땅에서 건물이 올라간 순간 — 살짝 솟아오르는 연출 한 번 */
@@ -209,13 +279,22 @@
           }
         } else {
           root.photo.removeAttribute("src");
+          root.btn.removeAttribute("data-lot-kind");
+          root.sign.removeAttribute("data-kind");
+          root.icon.innerHTML = "";
           root.nameB.textContent = "";
           root.nameI.textContent = "";
+          root.fitKey = "";
         }
       }
 
       if (def) {
         root.nameI.textContent = "정산 +" + won(lotIncomeAmount(business, lot));
+        var fitKey = root.nameB.textContent + "|" + root.nameI.textContent;
+        if (root.fitKey !== fitKey) {
+          root.fitKey = fitKey;
+          fitSign(root);
+        }
         root.btn.setAttribute("aria-label", (i === 0 ? "왼쪽" : "오른쪽") + " 부지 · " + def.name
           + " · 정산 " + won(lotIncomeAmount(business, lot)) + " · 매장 내부 열기");
       } else if (key === "empty") {

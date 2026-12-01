@@ -993,6 +993,305 @@ function settlementAmount(business) {
   return total + lotIncomeTotal(business);
 }
 
+/* ── 매출 관리 그래프의 기록 ──────────────────────────────────────
+   현민 님 2026-12-01: "매출관리버튼 누르면 매출현황 일별 주별 층수별 그래프랑
+   수치로 환산해서 나오게 해줘"
+   · business.salesHistory.days { "2026-12-01": 23120000 }  확정된 지난 날 매출
+   · business.salesHistory.dayStart { date, revenue }        오늘 시작 시점의 누적 매출
+   · 오늘 매출 = business.revenue - dayStart.revenue 라서 자동 정산(income.js)이든
+     [매출 받기]든 돈이 들어올 때마다 저절로 올라간다 — income.js를 고치지 않아도 된다.
+   · 기록이 없는 지난 날은 지금 건물 규모(settlementAmount)에 맞춰 채운다.
+   · 일 환산은 '게임 하루 = 영업 30분'으로 잡았다. 5초 정산 360회가 하루치이고,
+     층수별 표의 5초·분·일 환산과 일별·주별 막대가 모두 같은 기준을 쓴다.
+     (3층 상가 하루 매출 700만원대 — 실제 상가 규모와도 맞고, 한 번 접속해
+      30분쯤 돌리면 오늘 몫이 다 차서 매일 그래프가 비어 보이지 않는다.) */
+const REVENUE_DAY_MINUTES = 30;
+const REVENUE_DAY_TICKS = Math.round(REVENUE_DAY_MINUTES * 60 * 1000 / ECONOMY.salesIntervalMs);
+const REVENUE_DAY_LABEL = REVENUE_DAY_MINUTES >= 60
+  ? (REVENUE_DAY_MINUTES / 60) + "시간" : REVENUE_DAY_MINUTES + "분";
+const REVENUE_MINUTE_TICKS = Math.max(1, Math.round(60_000 / ECONOMY.salesIntervalMs));
+const SALES_HISTORY_DAYS = 35;
+const SALES_WEEKDAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
+
+/* 그날 0시 — 날짜 비교·주 단위 묶기의 기준. */
+function salesMidnight(value) {
+  const date = value === undefined ? new Date() : new Date(value);
+  date.setHours(0, 0, 0, 0);
+  return date;
+}
+
+/* "2026-12-01" — 저장 키이자 날짜 비교용. 로컬 시간대 기준. */
+function salesDateKey(value) {
+  const date = value === undefined ? new Date() : new Date(value);
+  return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0")
+    + "-" + String(date.getDate()).padStart(2, "0");
+}
+
+/* 오늘에서 days일 떨어진 날의 0시. */
+function salesDayOffset(days, base) {
+  const date = salesMidnight(base);
+  date.setDate(date.getDate() + days);
+  return date;
+}
+
+/* "12/01" — 막대·표에 붙는 짧은 날짜. */
+function salesDateShort(value) {
+  const date = new Date(value);
+  return (date.getMonth() + 1) + "/" + String(date.getDate()).padStart(2, "0");
+}
+
+/* 지금 건물이 하루(게임 하루 30분) 벌어들이는 금액 — 기록이 없는 지난 날을 채우는 기준. */
+function salesDailyBaseline(business) {
+  return Math.max(0, Math.round(settlementAmount(business) * REVENUE_DAY_TICKS));
+}
+
+/* 지난 날 하나를 채울 금액 — 날짜로 정해지는 흔들림 + 주말 가산 + 완만한 성장.
+   같은 날짜는 언제 계산해도 같은 값이라 화면을 다시 열어도 그래프가 흔들리지 않는다. */
+function salesSeedAmount(baseline, key, daysAgo) {
+  if (!baseline) return 0;
+  const date = new Date(key + "T00:00:00");
+  const weekday = date.getDay();
+  const weekend = weekday === 0 || weekday === 6 ? 1.06 : 1;
+  let hash = 0;
+  for (let index = 0; index < key.length; index += 1) hash = (hash * 31 + key.charCodeAt(index)) % 9973;
+  const jitter = 0.94 + (hash % 11) * 0.012;
+  const ramp = 0.94 + 0.06 * (1 - Math.min(SALES_HISTORY_DAYS, daysAgo) / SALES_HISTORY_DAYS);
+  const amount = baseline * weekend * jitter * ramp;
+  const unit = baseline >= 1_000_000 ? 10_000 : 1_000;
+  return Math.round(amount / unit) * unit;
+}
+
+/* 저장본 다듬기 — 오늘 시작점을 잡고, 날짜가 바뀌었으면 어제까지를 확정하고,
+   비어 있는 지난 날을 채운다. 두 번 불러도 결과가 같다. */
+function normalizeSalesHistory(business) {
+  if (!business || typeof business !== "object") return business;
+  let history = business.salesHistory;
+  if (!history || typeof history !== "object" || Array.isArray(history)) {
+    history = business.salesHistory = { days: {} };
+  }
+  if (!history.days || typeof history.days !== "object" || Array.isArray(history.days)) history.days = {};
+  if (!history.dayStart || typeof history.dayStart !== "object" || Array.isArray(history.dayStart)) {
+    history.dayStart = { date: "", revenue: 0 };
+  }
+  const today = salesDateKey();
+  const revenue = Math.max(0, Number(business.revenue) || 0);
+  /* 처음 보는 저장본 — 오늘부터 기록을 시작한다. 이미 쌓인 누적 매출은 오늘 몫으로 둔다. */
+  if (!history.dayStart.date) history.dayStart = { date: today, revenue: 0 };
+  if (history.dayStart.date !== today) {
+    const previous = history.dayStart.date;
+    const startRevenue = Math.max(0, Number(history.dayStart.revenue) || 0);
+    if (previous && !Object.prototype.hasOwnProperty.call(history.days, previous)) {
+      history.days[previous] = Math.max(0, revenue - startRevenue);
+    }
+    history.dayStart = { date: today, revenue: revenue };
+  }
+  const baseline = salesDailyBaseline(business);
+  for (let daysAgo = SALES_HISTORY_DAYS; daysAgo >= 1; daysAgo -= 1) {
+    const key = salesDateKey(salesDayOffset(-daysAgo));
+    if (Object.prototype.hasOwnProperty.call(history.days, key)) continue;
+    history.days[key] = salesSeedAmount(baseline, key, daysAgo);
+  }
+  const oldest = salesDateKey(salesDayOffset(-SALES_HISTORY_DAYS));
+  for (const key of Object.keys(history.days)) {
+    if (key < oldest || key === today) delete history.days[key];
+  }
+  return business;
+}
+
+/* 오늘 매출 — 오늘 시작 시점의 누적 매출에서 지금까지 늘어난 만큼. */
+function salesTodayAmount(business) {
+  const start = Math.max(0, Number(business?.salesHistory?.dayStart?.revenue) || 0);
+  const revenue = Math.max(0, Number(business?.revenue) || 0);
+  return Math.max(0, revenue - start);
+}
+
+/* 하루 매출 — 오늘이면 실시간 값, 지난 날이면 기록값(없으면 0). */
+function salesDayAmount(business, key) {
+  if (!key) return 0;
+  if (key === salesDateKey()) return salesTodayAmount(business);
+  const value = Number(business?.salesHistory?.days?.[key]);
+  return Number.isFinite(value) ? Math.max(0, value) : 0;
+}
+
+/* 최근 7일 — 막대에 바로 쓸 수 있는 모양으로. 오래된 날이 왼쪽. */
+function salesDailySeries(business) {
+  const series = [];
+  for (let daysAgo = 6; daysAgo >= 0; daysAgo -= 1) {
+    const date = salesDayOffset(-daysAgo);
+    const key = salesDateKey(date);
+    const isToday = daysAgo === 0;
+    series.push({
+      key,
+      date,
+      amount: salesDayAmount(business, key),
+      today: isToday,
+      barLabel: isToday ? "오늘" : SALES_WEEKDAY_NAMES[date.getDay()],
+      rowLabel: isToday ? "오늘" : SALES_WEEKDAY_NAMES[date.getDay()] + "요일",
+      subLabel: salesDateShort(date),
+    });
+  }
+  return series;
+}
+
+/* 최근 4주 — 오늘에서 거꾸로 7일씩 묶는다(가장 최근 칸에 오늘이 들어간다). */
+function salesWeeklySeries(business) {
+  const series = [];
+  for (let weeksAgo = 3; weeksAgo >= 0; weeksAgo -= 1) {
+    const end = salesDayOffset(-weeksAgo * 7);
+    const start = salesDayOffset(-(weeksAgo * 7 + 6));
+    let total = 0;
+    let previous = 0;
+    for (let day = 0; day < 7; day += 1) {
+      const date = new Date(start);
+      date.setDate(date.getDate() + day);
+      total += salesDayAmount(business, salesDateKey(date));
+      const before = new Date(date);
+      before.setDate(before.getDate() - 7);
+      previous += salesDayAmount(business, salesDateKey(before));
+    }
+    series.push({
+      start, end, total, previous, amount: total,
+      current: weeksAgo === 0,
+      barLabel: weeksAgo === 0 ? "이번 주" : weeksAgo === 1 ? "지난주" : (weeksAgo + 1) + "주 전",
+      rowLabel: weeksAgo === 0 ? "이번 주" : weeksAgo === 1 ? "지난주" : (weeksAgo + 1) + "주 전",
+      subLabel: salesDateShort(start) + "~" + salesDateShort(end),
+    });
+  }
+  return series;
+}
+
+/* 전일 대비 — 이전 값이 0이면 비교하지 않는다(0으로 나누지 않음). */
+function salesGrowth(current, previous) {
+  if (!Number.isFinite(current) || !Number.isFinite(previous) || previous <= 0) return null;
+  return current / previous - 1;
+}
+
+/* 오늘 페이스 — 어제 하루를 같은 시간대만큼 나눠 오늘과 견준다.
+   아직 끝나지 않은 오늘을 어제 하루 전체와 그냥 비교하면 늘 큰 하락으로 보이기 때문이다. */
+function salesTodayPace(business) {
+  const yesterday = salesDayAmount(business, salesDateKey(salesDayOffset(-1)));
+  if (yesterday <= 0) return null;
+  const now = new Date();
+  const elapsed = Math.max(0.02, Math.min(1, (now - salesMidnight(now)) / 86_400_000));
+  return salesGrowth(salesTodayAmount(business), yesterday * elapsed);
+}
+
+/* 이번 주 증감 — 오늘이 아직 진행 중이라 끝난 6일끼리 같은 요일로 견준다. */
+function salesWeekProgressGrowth(business) {
+  const todayKey = salesDateKey();
+  let current = 0;
+  let previous = 0;
+  for (let daysAgo = 6; daysAgo >= 1; daysAgo -= 1) {
+    const key = salesDateKey(salesDayOffset(-daysAgo));
+    if (key === todayKey) continue;
+    current += salesDayAmount(business, key);
+    previous += salesDayAmount(business, salesDateKey(salesDayOffset(-daysAgo - 7)));
+  }
+  return salesGrowth(current, previous);
+}
+
+/* 매장 하나의 5초당 수익 — 층은 점장이 있어야 돌고, 부지 소형 건물은 무인으로 돈다. */
+function revenueStoreTick(business, store) {
+  if (!storeIsOpen(store)) return 0;
+  if (lotIsSmallBuilding(store)) return lotIncomeAmount(business, store);
+  if (!store.manager) return 0;
+  return storeSalesAmount(business, store);
+}
+
+/* 층수·부지별 매출 한 줄 — 업종·인테리어·점장·5초 수익을 한곳에서 만든다. */
+function revenueBreakdown(business) {
+  const rows = [];
+  const floors = Array.isArray(business?.floors) ? business.floors : [];
+  for (let index = 0; index < Math.min(floors.length, ECONOMY.maxFloors); index += 1) {
+    const floor = floors[index];
+    const open = storeIsOpen(floor);
+    const stage = interiorStageOf(floor);
+    let note = "건물 관리에서 업종을 고르면 매출이 잡힙니다";
+    let badge = "";
+    if (open) {
+      note = (floor.manager ? "점장 " + floor.manager : "점장 미배치 · 수입 0")
+        + (viceManagerOf(floor) ? " · 부점장 " + viceManagerOf(floor) : "");
+      badge = "인테리어 " + stage.level + "단계 · " + stage.name;
+    }
+    rows.push({
+      key: "floor" + (index + 1),
+      tag: (index + 1) + "F",
+      name: open ? floor.shop : "미분양",
+      note,
+      badge,
+      tick: open && floor.manager ? storeSalesAmount(business, floor) : 0,
+      vacant: !open,
+      where: "floor",
+      floor: index + 1,
+      lotIndex: -1,
+    });
+  }
+  const lots = Array.isArray(business?.lots) ? business.lots : [];
+  for (let index = 0; index < lots.length; index += 1) {
+    const lot = lots[index];
+    const def = lotBuildingDef(lot);
+    const open = Boolean(lot && lot.shop);
+    let name = "미매입";
+    let note = "부동산에서 부지를 사고 건물을 올릴 수 있습니다";
+    let badge = "";
+    if (open) {
+      name = def ? def.name : lot.shop;
+      note = def ? def.trait : (lot.manager ? "점장 " + lot.manager : "점장 미배치 · 수입 0");
+      badge = def ? "무인 운영" : "점장 운영";
+    } else if (lot) {
+      name = "빈 땅";
+      note = "부동산에서 올릴 건물을 고르면 매출이 잡힙니다";
+    }
+    rows.push({
+      key: "lot" + index,
+      tag: LOT_NAMES[index] || "부지",
+      name,
+      note,
+      badge,
+      tick: open ? revenueStoreTick(business, lot) : 0,
+      vacant: !open,
+      where: "lot",
+      floor: 0,
+      lotIndex: index,
+    });
+  }
+  return rows;
+}
+
+/* 막대 위 금액 — 좁은 화면에서도 한 줄에 들어가는 짧은 표기. */
+function revenueWonShort(amount) {
+  const value = Math.max(0, Math.round(Number(amount) || 0));
+  if (value >= 100_000_000) {
+    return (value / 100_000_000).toFixed(value >= 1_000_000_000 ? 1 : 2).replace(/\.0+$/, "") + "억";
+  }
+  if (value >= 10_000) return Math.floor(value / 10_000).toLocaleString("ko-KR") + "만";
+  return value.toLocaleString("ko-KR");
+}
+
+/* KPI 타일 값 — 억 단위만 줄여 쓰고, 그 아래는 원 단위 그대로(2만원으로 뭉개지 않게). */
+function revenueWonKpi(amount) {
+  const value = Math.max(0, Math.round(Number(amount) || 0));
+  return value >= 100_000_000 ? revenueWonShort(value) : formatWon(value);
+}
+
+/* 남은 시간 — 게임이 오래 켜져 있어도 "2303875887초"처럼 읽기 어렵지 않게 나눠 쓴다. */
+function revenueDurationText(seconds) {
+  const value = Math.max(0, Math.round(Number(seconds) || 0));
+  if (value < 60) return value + "초";
+  if (value < 3600) return Math.round(value / 60) + "분";
+  if (value < 86_400) return Math.round(value / 3600) + "시간";
+  const days = Math.round(value / 86_400);
+  return days > 30 ? "한 달 이상" : days + "일";
+}
+
+/* 증감 문구 — +12.4% / −3.1% / — */
+function revenuePercentText(value) {
+  if (!Number.isFinite(value)) return "—";
+  const percent = Math.round(value * 1000) / 10;
+  if (percent === 0) return "0.0%";
+  return (percent > 0 ? "+" : "−") + Math.abs(percent).toFixed(1) + "%";
+}
+
 /* 영업 정산 — 건물 전체(store 없이) 또는 한 매장만(store).
    어느 쪽이든 business.lastSale 하나를 같이 쓰므로 한 주기(5초) 안에 두 번 받히지 않는다.
    매장 내부(interior.js)의 [매출 받기]도 이 함수를 그대로 쓴다.
@@ -1062,6 +1361,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     shop: "상점", staff: "직원 관리", hire: "점장 채용", staffHire: "직원 채용", bld: "건물 관리",
     estate: "부동산", market: "동네 상권", event: "행사·이벤트", catalog: "캐릭터 도감",
     revenue: "매출 관리", influencer: "인플루언서", myeongmul: "명물 관리",
+    "owner-profile": "내 프로필",
   };
   let panel = "";
   let faction = "전체";
@@ -1083,6 +1383,9 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
   let lotFocus = 0;            // 부동산 패널을 특정 부지로 열 때 (0 = 왼쪽, 1 = 오른쪽)
   let lotTeardown = -1;        // 철거 확인 중인 부지
   const lotBuildOpen = new Map(); // 부지별로 교체할 건물 목록을 펼혔는지
+  let revenueView = "day";     // 매출 관리 — 일별/주별 탭 (패널을 닫아도 마지막 본 탭을 기억)
+  let revenueLiveTimer = 0;    // 매출 관리가 열려 있는 동안 도는 1초 시계
+  let revenueLiveTick = null;
 
   /* ---------------------------------------------------------
      프로필 팝업 — 채용 목록·도감에서 인물을 누르면 뜬다.
@@ -1124,7 +1427,9 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     profileModal.hidden = true;
     profileName = "";
     profileReturnFocus = null;
-    dialog.classList.remove("panel-hire-wide", "panel-shop");
+    stopOwnerLive();
+    stopRevenueLive();
+    dialog.classList.remove("panel-hire-wide", "panel-shop", "panel-owner", "panel-revenue");
   });
 
   function closeProfile() {
@@ -2020,40 +2325,307 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     return "이 층 매출 ×" + (1 + stage.boost).toFixed(2) + " · 손님 +" + stage.guest;
   }
 
+  /* ---------------------------------------------------------
+     매출 관리 — KPI 4장 + [일별 | 주별] 막대 그래프 + 층수·부지별 비중.
+     현민 님 2026-12-01: "매출관리버튼 누르면 매출현황 일별 주별 층수별 그래프랑
+     수치로 환산해서 나오게 해줘"
+     · 그래프는 CSS 막대만 쓴다(차트 라이브러리 없음).
+     · 정산 버튼·인플루언서 배율 안내는 맨 아래에 그대로 남긴다.
+     · 열려 있는 동안에는 1초마다 숫자만 다시 쓴다 — 패널을 다시 그리지 않아
+       스크롤과 초점이 흔들리지 않는다(건물주 프로필의 startOwnerLive와 같은 방식).
+     --------------------------------------------------------- */
   function renderRevenue(business) {
-    const entries = [
-      ...business.floors.map((floor, index) => ({store: floor, label: (index + 1) + "층 · " + (floor.shop || "미분양"), level: index + 1})),
-      ...business.lots.flatMap((lot, index) => lot?.shop
-        ? [{store: lot, label: LOT_NAMES[index] + " · " + lot.shop, lotIndex: index}] : []),
-    ];
-    const sales = settlementAmount(business);
+    normalizeSalesHistory(business);
+    const breakdown = revenueBreakdown(business);
+    const tickTotal = breakdown.reduce((sum, item) => sum + item.tick, 0);
     const influencer = activeInfluencer(business);
-    body.append(node("p", "누적 매출 " + formatWon(business.revenue) + " · 이번 정산 " + formatWon(sales) + salesNote(business), "panel-status"));
-    for (const entry of entries) {
-      if (!storeIsOpen(entry.store)) {
-        row(entry.label, "매출 없음 · 건물 관리에서 개업하면 매출에 잡힙니다.",
-          button("건물 관리에서 개업", () => open("bld", {floor: entry.level})));
-        continue;
-      }
-      if (lotIsSmallBuilding(entry.store)) {
-        const def = lotBuildingDef(entry.store);
-        row(entry.label, def.name + " · 무인 운영 · 정산 " + formatWon(lotIncomeAmount(business, entry.store)),
-          button("부동산", () => open("estate", {lot: entry.lotIndex})));
-        continue;
-      }
-      const store = entry.store;
-      row(entry.label, store.manager
-        ? "점장 " + store.manager + " · 매출 " + formatWon(storeSalesAmount(business, store))
-          + (interiorLevelOf(store) > 1 ? " · 인테리어 " + interiorLevelOf(store) + "단계" : "")
-        : "점장 미배치 · 매출 " + formatWon(0));
+    const root = node("div", "", "rev-root");
+
+    /* ---------- 1. KPI 4장 ---------- */
+    const kpis = node("div", "", "rev-kpis");
+    function kpiTile(label, noteText, extraClass) {
+      const tile = node("div", "", "rev-kpi" + (extraClass ? " " + extraClass : ""));
+      tile.append(node("span", label, "rev-kpi-label"));
+      const value = node("b", "", "rev-kpi-value");
+      const note = node("small", noteText, "rev-kpi-note");
+      tile.append(value, note);
+      kpis.append(tile);
+      return {tile, value, note};
     }
-    if (influencer) {
-      row("인플루언서 보정", influencer.name + " 활동 중 · 매출 " + formatMultiplier(influencerMultiplier(business))
-        + " · 남은 " + influencerSecondsLeft(influencer) + "초", button("인플루언서", () => open("influencer")));
+    const kpiTotal = kpiTile("누적 매출", "", "");
+    const kpiToday = kpiTile("오늘 매출", "", "is-today");
+    const kpiTick = kpiTile("이번 정산", "", "is-tick");
+    const kpiCash = kpiTile("보유 현금", "", "");
+    root.append(kpis);
+    /* 새 게임처럼 아직 매출이 없을 때 — 무엇을 하면 숫자가 생기는지 한 줄로 알려 준다. */
+    if (tickTotal === 0) {
+      const empty = node("div", "", "rev-empty");
+      empty.append(node("b", "아직 매출이 없습니다"));
+      empty.append(node("span", "건물 관리에서 업종을 고르고 점장을 배치하면 5초마다 매출이 쌓입니다."));
+      const go = node("button", "건물 관리", "rev-empty-go");
+      go.type = "button";
+      go.addEventListener("click", () => open("bld"));
+      empty.append(go);
+      root.append(empty);
     }
-    row("영업 정산", "점장 배치 매장당 " + formatWon(ECONOMY.revenuePerManager) + " · " + salesIntervalText() + " 간격" + salesNote(business),
-      button("매출 받기", () => settle(business), sales === 0));
-    body.append(button("점장 배치", () => open("staff")));
+
+    /* ---------- 2. 매출 추이 — [일별 | 주별] 막대 + 금액·증감 표 ---------- */
+    const chartCard = node("section", "", "rev-card");
+    const chartHead = node("header", "", "rev-card-head");
+    chartHead.append(node("h3", "매출 추이", "rev-card-title"));
+    const tabs = node("div", "", "rev-tabs");
+    tabs.setAttribute("role", "tablist");
+    tabs.setAttribute("aria-label", "매출 추이 보기");
+    const tabButtons = {};
+    for (const [view, label] of [["day", "일별"], ["week", "주별"]]) {
+      const tab = node("button", label, "rev-tab");
+      tab.type = "button";
+      tab.dataset.revView = view;
+      tab.setAttribute("role", "tab");
+      tab.addEventListener("click", () => setRevenueView(view));
+      tabs.append(tab);
+      tabButtons[view] = tab;
+    }
+    chartHead.append(tabs);
+    chartCard.append(chartHead);
+
+    /* 막대 하나 — 금액(위) · 기둥 · 요일/기간(아래). */
+    function barNode(now) {
+      const bar = node("div", "", "rev-bar" + (now ? " is-now" : ""));
+      const value = node("span", "", "rev-bar-val");
+      const track = node("div", "", "rev-bar-track");
+      const fill = node("i", "", "rev-bar-fill");
+      track.append(fill);
+      const axis = node("span", "", "rev-bar-x");
+      const axisLabel = node("b", "", "rev-bar-x-label");
+      const axisDate = node("small", "", "rev-bar-x-date");
+      axis.append(axisLabel, axisDate);
+      bar.append(value, track, axis);
+      return {bar, value, fill, axisLabel, axisDate};
+    }
+
+    /* 표 한 줄 — 요일/기간 · 금액 · 증감. */
+    function listNode(now) {
+      const item = node("li", "", "rev-list-row" + (now ? " is-now" : ""));
+      const day = node("span", "", "rev-list-day");
+      const dayLabel = node("b", "", "rev-list-day-label");
+      const dayDate = node("i", "", "rev-list-day-date");
+      day.append(dayLabel, dayDate);
+      const amount = node("b", "", "rev-list-won");
+      const delta = node("em", "", "rev-list-delta");
+      item.append(day, amount, delta);
+      return {item, dayLabel, dayDate, amount, delta};
+    }
+
+    /* 한 벌(막대 + 표) — 처음 한 번 만들고, 값은 paint가 갈아 끼운다. */
+    function buildSeriesView(pane, series, noteText) {
+      const bars = node("div", "", "rev-bars");
+      bars.setAttribute("aria-hidden", "true");
+      const barNodes = series.map(point => barNode(Boolean(point.today || point.current)));
+      for (const entry of barNodes) bars.append(entry.bar);
+      pane.append(bars);
+      const list = node("ul", "", "rev-list");
+      const listNodes = series.map(point => listNode(Boolean(point.today || point.current)));
+      for (const entry of listNodes) list.append(entry.item);
+      pane.append(list);
+      if (noteText) pane.append(node("p", noteText, "rev-note"));
+      return {bars, barNodes, list, listNodes};
+    }
+
+    const daySeries = salesDailySeries(business);
+    const weekSeries = salesWeeklySeries(business);
+    const dayPane = node("div", "", "rev-pane");
+    dayPane.dataset.revPane = "day";
+    const dayView = buildSeriesView(dayPane, daySeries,
+      "지난 날은 지금 건물 규모로 게임 하루(" + REVENUE_DAY_LABEL + ") 영업한 기준입니다. 오늘 막대는 정산이 들어올 때마다 자랍니다.");
+    const weekPane = node("div", "", "rev-pane");
+    weekPane.dataset.revPane = "week";
+    weekPane.hidden = true;
+    const weekView = buildSeriesView(weekPane, weekSeries,
+      "오늘부터 거꾸로 7일씩 묶은 4주입니다. 이번 주는 오늘까지만 들어 있어 아직 진행 중입니다.");
+    chartCard.append(dayPane, weekPane);
+    root.append(chartCard);
+
+    /* ---------- 3. 층수·부지별 매출 — 비중 막대 + 5초·분·일 환산 ---------- */
+    const storeCard = node("section", "", "rev-card");
+    const storeHead = node("header", "", "rev-card-head");
+    storeHead.append(node("h3", "층수·부지별 매출", "rev-card-title"));
+    const storeSub = node("span", "", "rev-card-sub");
+    storeHead.append(storeSub);
+    storeCard.append(storeHead);
+
+    const storeWrap = node("div", "", "rev-stores");
+    const storeNodes = [];
+    for (const item of breakdown) {
+      const rowEl = node("div", "", "rev-store" + (item.vacant ? " is-vacant" : ""));
+      rowEl.dataset.revStore = item.key;
+      const head = node("div", "", "rev-store-head");
+      head.append(node("span", item.tag, "rev-store-tag"));
+      head.append(node("b", item.name, "rev-store-name"));
+      if (item.badge) head.append(node("span", item.badge, "rev-store-badge"));
+      const share = node("span", "", "rev-store-share");
+      head.append(share);
+      const track = node("div", "", "rev-share-track");
+      const fill = node("i", "", "rev-share-fill");
+      track.append(fill);
+      const nums = node("div", "", "rev-store-nums");
+      function numCell(label) {
+        const cell = node("span", "", "rev-num");
+        cell.append(node("i", label, "rev-num-label"));
+        const value = node("b", "", "rev-num-value");
+        cell.append(value);
+        nums.append(cell);
+        return value;
+      }
+      const tickValue = numCell("5초");
+      const minuteValue = numCell("분당");
+      const dayValue = numCell("일 환산");
+      const noteLine = node("p", item.note, "rev-store-note");
+      rowEl.append(head, track, nums, noteLine);
+      /* 매출이 안 잡히는 칸은 그 자리에서 바로 고칠 수 있게 작은 버튼을 둔다. */
+      if (item.vacant) {
+        const fix = node("button", item.where === "floor" ? "개업" : "부동산", "rev-store-fix");
+        fix.type = "button";
+        fix.addEventListener("click", () => {
+          if (item.where === "floor") open("bld", {floor: item.floor});
+          else open("estate", {lot: item.lotIndex});
+        });
+        head.append(fix);
+      }
+      storeWrap.append(rowEl);
+      storeNodes.push({item, share, fill, tickValue, minuteValue, dayValue, noteLine, rowEl});
+    }
+    storeCard.append(storeWrap);
+    storeCard.append(node("p", "비중은 건물 전체 " + salesIntervalText() + " 정산에서 이 칸이 차지하는 몫입니다."
+      + " 일 환산은 게임 하루 " + REVENUE_DAY_LABEL + "(정산 " + REVENUE_DAY_TICKS.toLocaleString("ko-KR") + "회) 기준.", "rev-note"));
+    if (business.floors.length < ECONOMY.maxFloors) {
+      storeCard.append(node("p", (business.floors.length + 1) + "층부터 " + ECONOMY.maxFloors + "층까지는 증축하면 여기에 함께 잡힙니다.", "rev-note"));
+    }
+    root.append(storeCard);
+
+    /* ---------- 4. 영업 정산 · 배율 안내 (기존 기능 유지) ---------- */
+    const foot = node("div", "", "rev-settle");
+    const footText = node("div", "", "rev-settle-text");
+    footText.append(node("b", "영업 정산", "rev-settle-title"));
+    const settleNote = node("small", "", "rev-settle-note");
+    footText.append(settleNote);
+    const boostRow = node("span", "", "rev-settle-boost");
+    boostRow.hidden = !influencer;
+    footText.append(boostRow);
+    const footActions = node("div", "", "rev-settle-actions");
+    const pull = button("매출 받기", () => settle(business), tickTotal === 0);
+    pull.classList.add("rev-settle-btn");
+    const hire = button("점장 배치", () => open("staff"));
+    footActions.append(pull, hire);
+    foot.append(footText, footActions);
+    root.append(foot);
+
+    body.append(root);
+
+    /* ---------- 값 채우기 ---------- */
+    function setDelta(element, value) {
+      element.textContent = revenuePercentText(value);
+      element.classList.toggle("is-up", Number.isFinite(value) && value > 0);
+      element.classList.toggle("is-down", Number.isFinite(value) && value < 0);
+    }
+    function barHeight(amount, max) {
+      if (!(amount > 0)) return 2;
+      return Math.max(4, Math.min(100, Math.round(amount / max * 1000) / 10));
+    }
+    function paintSeries(view, series, growthList) {
+      const max = Math.max(1, ...series.map(point => point.amount));
+      view.barNodes.forEach((entry, index) => {
+        const point = series[index];
+        entry.value.textContent = revenueWonShort(point.amount);
+        entry.fill.style.height = barHeight(point.amount, max) + "%";
+        entry.axisLabel.textContent = point.barLabel;
+        entry.axisDate.textContent = point.subLabel;
+      });
+      view.listNodes.forEach((entry, index) => {
+        const point = series[index];
+        entry.amount.textContent = formatWon(point.amount);
+        entry.dayLabel.textContent = point.rowLabel;
+        entry.dayDate.textContent = point.subLabel;
+        setDelta(entry.delta, growthList[index]);
+      });
+    }
+    function paintSummary(live, items) {
+      const total = items.reduce((sum, item) => sum + item.tick, 0);
+      const today = salesTodayAmount(live);
+      kpiTotal.value.textContent = revenueWonKpi(live.revenue);
+      kpiTotal.note.textContent = "오늘 +" + formatWon(today);
+      kpiToday.value.textContent = revenueWonKpi(today);
+      const pace = salesTodayPace(live);
+      kpiToday.note.textContent = "전일 페이스 " + revenuePercentText(pace) + " · " + salesDateShort(live.salesHistory.dayStart.date);
+      kpiTick.value.textContent = revenueWonKpi(total);
+      kpiTick.note.textContent = "분 " + formatWon(total * REVENUE_MINUTE_TICKS)
+        + " · 일 " + revenueWonShort(total * REVENUE_DAY_TICKS) + "원";
+      kpiCash.value.textContent = revenueWonKpi(live.cash);
+      const lastWeek = salesDailySeries(live).reduce((sum, point) => sum + point.amount, 0);
+      kpiCash.note.textContent = "최근 7일 " + revenueWonShort(lastWeek) + "원 벌기";
+      storeSub.textContent = formatWon(total) + " / " + salesIntervalText();
+      settleNote.textContent = "점장 배치 매장당 " + formatWon(ECONOMY.revenuePerManager) + " · "
+        + salesIntervalText() + "마다 자동";
+      /* 섭외가 끝나면 배율 줄도 그 자리에서 사라진다. */
+      const liveInfluencer = activeInfluencer(live);
+      boostRow.hidden = !liveInfluencer;
+      boostRow.replaceChildren();
+      if (liveInfluencer) {
+        boostRow.append(node("b", liveInfluencer.name), node("i", "인플루언서 "
+          + formatMultiplier(influencerMultiplier(live)) + " · "
+          + revenueDurationText(influencerSecondsLeft(liveInfluencer)) + " 남음"));
+      }
+      pull.disabled = total === 0;
+      items.forEach((item, index) => {
+        const entry = storeNodes[index];
+        if (!entry) return;
+        const share = total > 0 ? item.tick / total : 0;
+        entry.share.textContent = item.tick > 0 ? (share * 100).toFixed(1) + "%" : "—";
+        entry.fill.style.width = Math.max(0, Math.min(100, share * 100)) + "%";
+        entry.tickValue.textContent = formatWon(item.tick);
+        entry.minuteValue.textContent = formatWon(item.tick * REVENUE_MINUTE_TICKS);
+        entry.dayValue.textContent = formatWon(item.tick * REVENUE_DAY_TICKS);
+        entry.noteLine.textContent = item.note;
+      });
+    }
+
+    function paintAll(live) {
+      const days = salesDailySeries(live);
+      const dayGrowth = days.map((point, index) => {
+        if (point.today) return salesTodayPace(live);
+        const previous = index > 0 ? days[index - 1].amount
+          : salesDayAmount(live, salesDateKey(salesDayOffset(-7)));
+        return salesGrowth(point.amount, previous);
+      });
+      paintSeries(dayView, days, dayGrowth);
+      const weeks = salesWeeklySeries(live);
+      const weekGrowth = weeks.map(point => point.current
+        ? salesWeekProgressGrowth(live) : salesGrowth(point.total, point.previous));
+      paintSeries(weekView, weeks, weekGrowth);
+      paintSummary(live, revenueBreakdown(live));
+    }
+
+    paintAll(business);
+    setRevenueView(revenueView);
+
+    /* 열려 있는 동안 1초마다 — 자정을 넘기면 한 번만 다시 그린다. */
+    const dayKey = salesDateKey();
+    startRevenueLive(live => {
+      if (salesDateKey() !== dayKey) { render(); return; }
+      paintAll(live);
+    });
+
+    /* 탭 — 패널을 다시 그리지 않고 두 벌 중 하나만 보여 준다. */
+    function setRevenueView(view) {
+      revenueView = view === "week" ? "week" : "day";
+      dayPane.hidden = revenueView !== "day";
+      weekPane.hidden = revenueView !== "week";
+      for (const [key, tab] of Object.entries(tabButtons)) {
+        const on = key === revenueView;
+        tab.classList.toggle("is-on", on);
+        tab.setAttribute("aria-selected", on ? "true" : "false");
+      }
+    }
   }
 
   /* ---------------------------------------------------------
@@ -3156,15 +3728,387 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     renderFamousPanel({business, body, node, openProfile});
   }
 
+  /* ---------------------------------------------------------
+     내 프로필 — 좌측 상단 초상화(.hs.profile)를 누르면 열린다 (현민 님 2026-12-01).
+     저장본(sgb_beta_profile)의 내 캐릭터·이름과 실제 운영 데이터(층·부지·매출·직원)를
+     그대로 읽어 기본 정보 · 운영 업종 · 매출 · 직원 · 과거 이력을 한 장의 명패처럼 보여 준다.
+     패널이 열려 있는 동안에는 1초마다 돈 숫자를 다시 맞춘다(자동 정산이 계속 돌기 때문).
+     --------------------------------------------------------- */
+  const OWNER_LEVEL = 12;            // 시안 그림 초상화에 인쇄된 Lv.12와 같은 값
+  const OWNER_SAVE_KEY = "sgb_beta_profile";
+  const OWNER_PORTRAIT_DIR = "assets/create/parts/cut/";
+  /* 저장본에 캐릭터가 없을 때의 기본 건물주 — 사장 생성 화면의 기본값과 같은 조합. */
+  const OWNER_DEFAULT_CHAR = {
+    hair: "pomade", face: "round", skin: "light", beard: "chin", glasses: "none",
+    top: "suit", bottom: "slacks", shoes: "derby",
+  };
+  let ownerLiveTimer = 0;
+  let ownerLiveTick = null;
+
+  /* 저장본에서 내 이름·건물 이름·캐릭터만 꺼낸다. management.js는 index.html의 state를
+     볼 수 없으므로, saveProfile()이 같은 localStorage 키로 남기는 값을 그대로 읽는다. */
+  function savedOwnerProfile() {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(OWNER_SAVE_KEY) || "null");
+      if (!saved || typeof saved !== "object") return null;
+      return {
+        char: saved.char && typeof saved.char === "object" ? saved.char : null,
+        charName: typeof saved.charName === "string" ? saved.charName.trim() : "",
+        buildingName: typeof saved.buildingName === "string" ? saved.buildingName.trim() : "",
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  /* 캐릭터 합성 — index.html의 charSVG와 같은 부품을 같은 순서(몸→하의→상의→신발→얼굴→수염→머리)로
+     겹친다. 초상화는 머리·어깨(옷깃·넥타이)까지 들어오는 380px 정사각 크롭을 쓴다. */
+  function ownerPortrait(char) {
+    const cfg = Object.assign({}, OWNER_DEFAULT_CHAR, char || {});
+    const tone = cfg.skin || "light";
+    const partFile = (kind, id) => {
+      const base = kind === "body" ? "body" : kind + "_" + id;
+      const name = (kind === "face" || kind === "body") && tone !== "light" ? base + "__" + tone : base;
+      return OWNER_PORTRAIT_DIR + name + ".webp";
+    };
+    const layers = [
+      partFile("body"),
+      cfg.bottom ? partFile("bottom", cfg.bottom) : "",
+      cfg.top ? partFile("top", cfg.top) : "",
+      cfg.shoes ? partFile("shoes", cfg.shoes) : "",
+      cfg.face ? partFile("face", cfg.face) : "",
+      cfg.beard && cfg.beard !== "none" ? partFile("beard", cfg.beard) : "",
+      cfg.hair ? partFile("hair", cfg.hair) : "",
+    ].filter(Boolean);
+
+    const face = node("div", "", "op-face");
+    const bust = node("div", "", "cc-bust");
+    const crop = node("div", "", "cc-crop");
+    crop.style.setProperty("--cw", "640");
+    crop.style.setProperty("--ch", "960");
+    crop.style.setProperty("--cx", "130");
+    crop.style.setProperty("--cy", "30");
+    crop.style.setProperty("--cropw", "380");
+    crop.style.setProperty("--croph", "380");
+    const stack = node("div", "", "cc");
+    for (const src of layers) {
+      const image = document.createElement("img");
+      image.className = "cc-l";
+      image.src = src;
+      image.alt = "";
+      image.draggable = false;
+      stack.append(image);
+    }
+    crop.append(stack);
+    bust.append(crop);
+    face.append(bust);
+    return face;
+  }
+
+  /* 운영 중인 업종 — 본 건물에서 실제 개업한 층 + 부지에 세운 소형 건물(예전 부지 매장 포함).
+     미분양 층과 빈 땅은 세지 않는다. */
+  function ownerOperations(business) {
+    const floors = [];
+    for (const [index, store] of (Array.isArray(business?.floors) ? business.floors : []).entries()) {
+      if (!storeIsOpen(store)) continue;
+      floors.push({floor: index + 1, name: store.shop});
+    }
+    const lots = [];
+    for (const lot of (Array.isArray(business?.lots) ? business.lots : [])) {
+      if (!lot || typeof lot !== "object") continue;
+      const def = lotBuildingDef(lot);
+      const name = def ? def.name : (typeof lot.shop === "string" ? lot.shop : "");
+      if (!name) continue;
+      lots.push({name, short: def ? def.short : name});
+    }
+    return {floors, lots, total: floors.length + lots.length};
+  }
+
+  /* 억·만 단위로 줄인 금액 — 좁은 타일에서도 한 줄로 읽히게. 정확한 금액은 옆에 함께 적는다. */
+  function ownerWonShort(amount) {
+    const value = Math.max(0, Math.round(Number(amount) || 0));
+    if (value >= 100_000_000) {
+      const eok = value / 100_000_000;
+      return (Number.isInteger(eok) ? String(eok) : eok.toFixed(1)) + "억 원";
+    }
+    if (value >= 10_000) return Math.round(value / 10_000).toLocaleString("ko-KR") + "만 원";
+    return new Intl.NumberFormat("ko-KR").format(value) + "원";
+  }
+
+  /* 건물주가 되기 전의 이력 — 지금(Lv.12 건물주)이 맨 위, 그 아래로 첫 상가 인수까지 거슬러 올라간다. */
+  function ownerCareer(business, operations) {
+    const revenue = Math.max(0, Number(business.revenue) || 0);
+    const nowLine = operations.total
+      ? operations.total + "곳 운영 · 누적 매출 " + formatWon(revenue)
+      : "빈 층을 채우는 중 · 누적 매출 " + formatWon(revenue);
+    return [
+      {
+        era: "지금", now: true,
+        title: "한지 명패를 건 건물주",
+        meta: "Lv." + OWNER_LEVEL + " · " + nowLine,
+        desc: "층마다 점장을 세우고 점포를 하나씩 채워 왔다. 이제는 점장과 직원이 불을 밝히는 동안 다음 층을 본다.",
+      },
+      {
+        era: "첫 계약",
+        title: "3층 상가 인수",
+        meta: "빈 상가 한 채",
+        desc: "은행 서류를 세 번 고쳐 쓰고 마지막 날 인주를 찍었다. 1층 가게 하나로 시작한 빈 상가가 지금의 터다.",
+      },
+      {
+        era: "현장 경영",
+        title: "편의점·카페 매장 매니저",
+        meta: "발주 · 재고 · 인건비",
+        desc: "발주와 재고, 인건비와 손님 응대까지 혼자 봤다. 남의 가게 숫자를 맞춘 세월이 내 건물 숫자를 맞추는 법이 되었다.",
+      },
+      {
+        era: "실무",
+        title: "인테리어·철거 현장",
+        meta: "마감 · 배선 · 견적",
+        desc: "먼지 묻은 장갑으로 마감과 배선을 익혔다. 견적서에서 무엇이 빠졌는지 알아보는 눈도 여기서 생겼다.",
+      },
+      {
+        era: "맨손",
+        title: "성실한 저축과 종잇돈",
+        meta: "원 단위 가계부",
+        desc: "월급의 절반을 통장에 남기고 하루 지출을 원 단위까지 적었다. 그 종잇돈이 첫 계약금이 되었다.",
+      },
+    ];
+  }
+
+  /* 명물 — 내 캐릭터가 장착한 것이 있으면 그 이름을, 없으면 없다고 적는다. */
+  function ownerFamousLine(business, name) {
+    const equipped = typeof famousEquippedList === "function" ? famousEquippedList(business) : [];
+    const mine = equipped.find(entry => entry.character === name);
+    if (!mine) return {text: "장착한 명물 없음", grade: "none", note: ""};
+    return {
+      text: mine.item.name,
+      grade: typeof famousGradeClass === "function" ? famousGradeClass(mine.item.grade) : "normal",
+      note: typeof famousBonusText === "function" ? famousBonusText(mine.item) : "",
+    };
+  }
+
+  function stopOwnerLive() {
+    if (ownerLiveTimer) window.clearInterval(ownerLiveTimer);
+    ownerLiveTimer = 0;
+    ownerLiveTick = null;
+  }
+
+  /* 매출 관리의 1초 시계 — 오늘 매출·막대만 다시 쓰고 패널은 그대로 둔다. */
+  function stopRevenueLive() {
+    if (revenueLiveTimer) window.clearInterval(revenueLiveTimer);
+    revenueLiveTimer = 0;
+    revenueLiveTick = null;
+  }
+
+  function startRevenueLive(tick) {
+    stopRevenueLive();
+    revenueLiveTick = tick;
+    revenueLiveTimer = window.setInterval(() => {
+      if (panel !== "revenue" || !dialog.open) { stopRevenueLive(); return; }
+      if (revenueLiveTick) revenueLiveTick(getBusiness());
+    }, 1000);
+  }
+
+  /* 자정이 지나면 어제까지의 매출을 확정해 저장한다 — 매출 관리를 열지 않아도 하루 기록이 남는다. */
+  window.setInterval(() => {
+    const business = getBusiness();
+    if (!business) return;
+    const seen = business.salesHistory?.dayStart?.date || "";
+    if (seen === salesDateKey()) return;
+    normalizeSalesHistory(business);
+    onChange();
+  }, 60_000);
+
+  /* 1초마다 매출·현금 타일만 다시 쓴다 — 패널을 다시 그리지 않아 스크롤·초점이 흔들리지 않는다. */
+  function startOwnerLive(tick) {
+    stopOwnerLive();
+    ownerLiveTick = tick;
+    ownerLiveTimer = window.setInterval(() => {
+      if (panel !== "owner-profile" || !dialog.open) { stopOwnerLive(); return; }
+      if (ownerLiveTick) ownerLiveTick(getBusiness());
+    }, 1000);
+  }
+
+  function renderOwnerProfile(business) {
+    const saved = savedOwnerProfile();
+    const hudName = document.getElementById("profileName")?.textContent || "";
+    const name = (saved?.charName || hudName.replace(/\s*\(건물주\)\s*$/, "")).trim() || "건물주";
+    const building = (getBuildingName() || saved?.buildingName || "내 건물").trim();
+    const operations = ownerOperations(business);
+    const famous = ownerFamousLine(business, name);
+
+    const wrap = node("div", "", "op-root");
+
+    /* ---------- 1. 명패 ---------- */
+    const hero = node("div", "", "op-hero");
+    hero.append(ownerPortrait(saved?.char));
+    const id = node("div", "", "op-id");
+    id.append(node("h3", name, "op-name"));
+    const tags = node("div", "", "op-tags");
+    const level = node("span", "Lv." + OWNER_LEVEL + " 건물주", "op-lv");
+    tags.append(level);
+    /* 내 캐릭터가 명물을 장착하고 있으면 이름표 옆에 그 이름을 붙인다(없으면 생략). */
+    if (famous.grade !== "none") {
+      const famousChip = node("span", famous.text, "op-famous is-" + famous.grade);
+      famousChip.title = famous.note ? famous.text + " · " + famous.note : famous.text;
+      tags.append(famousChip);
+    }
+    const bldLine = node("p", "", "op-bld");
+    const bldIcon = node("span", "", "op-bld-icon");
+    bldIcon.setAttribute("aria-hidden", "true");
+    bldIcon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+      + 'stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 20.4V6.2l7-2.6v16.8"/>'
+      + '<path d="M11.6 20.4V9.6l7.8 2.4v8.4"/><path d="M3.4 20.4h17.2"/>'
+      + '<path d="M7.2 9.2h1.2M7.2 12.4h1.2M7.2 15.6h1.2M14.6 13.4h1.2M14.6 16.4h1.2"/></svg>';
+    bldLine.append(bldIcon, node("span", building));
+    id.append(tags, bldLine);
+    const seal = node("span", "主", "op-seal");
+    seal.setAttribute("aria-hidden", "true");
+    hero.append(id, seal);
+    wrap.append(hero);
+
+    /* ---------- 2. 두 칸 — 왼쪽: 업종·매출·직원 / 오른쪽: 과거 이력 ---------- */
+    const cols = node("div", "", "op-cols");
+    const left = node("div", "", "op-col");
+    const right = node("div", "", "op-col");
+
+    const stats = node("div", "", "op-stats");
+    const stat = (label, value, note) => {
+      const tile = node("div", "", "op-stat");
+      tile.append(node("small", label, "op-stat-label"));
+      const amount = node("b", value, "op-stat-value");
+      tile.append(amount);
+      if (note) tile.append(node("span", note, "op-stat-note"));
+      return {tile, amount};
+    };
+    const split = [];
+    if (operations.floors.length) split.push("본 건물 " + operations.floors.length + "곳");
+    if (operations.lots.length) split.push("부지 " + operations.lots.length + "곳");
+    const opsTile = stat("운영 중인 업종", operations.total + "곳", split.join(" · ") || "아직 없음");
+    const income = stat("5초당 정산 수익", formatWon(settlementAmount(business)), "본 건물 + 부지 합산");
+    const revenue = stat("누적 총 매출", ownerWonShort(business.revenue), formatWon(business.revenue));
+    const cash = stat("보유 현금", ownerWonShort(business.cash), formatWon(business.cash));
+    stats.append(opsTile.tile, income.tile, revenue.tile, cash.tile);
+    left.append(stats);
+
+    const summary = staffSummary(business);
+    const alba = staffTotals(business).total;
+    const crew = (Array.isArray(business.employees) ? business.employees.length : 0);
+    const secretary = business.secretary && business.secretary.kind === "general" ? 1 : 0;
+    const waiting = Math.max(0, crew - summary.managerCount - summary.viceCount - secretary);
+    const staffTotal = summary.managerCount + summary.viceCount + alba + waiting;
+    const staffCard = node("div", "", "op-staff");
+    const staffHead = node("div", "", "op-staff-head");
+    staffHead.append(node("b", "총 " + staffTotal + "명", "op-staff-total"));
+    staffHead.append(node("small", waiting ? "대기 " + waiting + "명 포함"
+      : (staffTotal ? "전원 배치 완료" : "아직 채용 없음"), "op-staff-note"));
+    staffCard.append(staffHead);
+    const staffGrid = node("div", "", "op-staff-grid" + (waiting ? " is-four" : ""));
+    const mini = (label, count) => {
+      const cell = node("div", "", "op-mini");
+      cell.append(node("b", String(count)), node("small", label));
+      staffGrid.append(cell);
+    };
+    mini("점장", summary.managerCount);
+    mini("부점장", summary.viceCount);
+    mini("일반 직원", alba);
+    if (waiting) mini("대기", waiting);
+    staffCard.append(staffGrid);
+    left.append(staffCard);
+
+    /* 명물(보물) — 장수들에게 장착해 둔 내 명물. 한 줄 썸네일로만 보여 주고
+       장착·교체는 각 장수 프로필에서 한다(명물 관리 패널과 같은 규칙). */
+    const owned = typeof famousEquippedList === "function" ? famousEquippedList(business) : [];
+    const relics = node("section", "", "op-sec");
+    const relicTitle = node("h4", "", "op-sec-title");
+    relicTitle.append(node("span", "장착한 명물"), node("small", owned.length ? owned.length + "종" : "없음", "op-sec-count"));
+    relics.append(relicTitle);
+    if (owned.length) {
+      const strip = node("div", "", "op-relics");
+      for (const entry of owned.slice(0, 3)) {
+        const thumb = node("span", "", "op-relic g-" + (typeof famousGradeClass === "function" ? famousGradeClass(entry.item.grade) : "normal"));
+        thumb.title = entry.item.name + " · " + entry.item.grade + " · " + entry.character + " 장착";
+        const image = document.createElement("img");
+        image.src = typeof famousItemImage === "function" ? famousItemImage(entry.item) : "";
+        image.alt = "";
+        image.loading = "lazy";
+        image.decoding = "async";
+        thumb.append(image);
+        strip.append(thumb);
+      }
+      if (owned.length > 3) strip.append(node("span", "+" + (owned.length - 3), "op-relic-more"));
+      const who = owned.slice(0, 3).map(entry => entry.character).join(" · ")
+        + (owned.length > 3 ? " 외 " + (owned.length - 3) + "명" : "");
+      relics.append(strip);
+      relics.append(node("p", who + "에게 장착", "op-relic-note"));
+    } else {
+      relics.append(node("p", "아직 장착한 명물이 없습니다. 명물 관리에서 장수에게 장착할 수 있습니다.", "op-empty"));
+    }
+    left.append(relics);
+
+    /* 운영 업종 — 업종 이름 뱃지를 한 줄로 */
+    const ops = node("section", "", "op-sec");
+    const opsTitle = node("h4", "", "op-sec-title");
+    opsTitle.append(node("span", "지금 하는 장사"), node("small", "총 " + operations.total + "곳", "op-sec-count"));
+    ops.append(opsTitle);
+    const chips = node("div", "", "op-chips");
+    for (const floor of operations.floors) {
+      const chip = node("span", "", "op-chip");
+      chip.append(node("i", floor.floor + "F"), node("span", floor.name));
+      chips.append(chip);
+    }
+    for (const lot of operations.lots) {
+      const chip = node("span", "", "op-chip is-lot");
+      chip.append(node("i", "부지"), node("span", lot.short));
+      chips.append(chip);
+    }
+    if (chips.childElementCount) ops.append(chips);
+    else ops.append(node("p", "아직 개업한 매장이 없습니다 — 건물 관리에서 빈 층을 채워 보세요.", "op-empty"));
+    /* 업종 뱃지는 왼쪽 칸(매출 타일 아래, 직원 위)에 둔다 — 오른쪽은 이력이 차지한다. */
+    left.insertBefore(ops, staffCard);
+
+    /* 과거 이력 — 지금이 맨 위, 아래로 거슬러 올라가는 연대기 */
+    const cv = node("section", "", "op-sec");
+    const cvTitle = node("h4", "", "op-sec-title");
+    cvTitle.append(node("span", "건물주가 되기까지"), node("small", "과거 이력", "op-sec-count"));
+    cv.append(cvTitle);
+    const list = node("ol", "", "op-cv");
+    for (const entry of ownerCareer(business, operations)) {
+      const item = node("li", "", "op-cv-item" + (entry.now ? " is-now" : ""));
+      const card = node("div", "", "op-cv-card");
+      const top = node("div", "", "op-cv-top");
+      top.append(node("span", entry.era, "op-cv-era"), node("span", entry.meta, "op-cv-meta"));
+      card.append(top, node("p", entry.title, "op-cv-title"), node("p", entry.desc, "op-cv-desc"));
+      item.append(card);
+      list.append(item);
+    }
+    cv.append(list);
+    right.append(cv);
+
+    cols.append(left, right);
+    wrap.append(cols);
+    body.append(wrap);
+
+    /* 열려 있는 동안 숫자만 갱신 — 그리는 순서·높이는 그대로 둔다. */
+    startOwnerLive(live => {
+      income.amount.textContent = formatWon(settlementAmount(live));
+      revenue.amount.textContent = ownerWonShort(live.revenue);
+      revenue.tile.lastElementChild.textContent = formatWon(live.revenue);
+      cash.amount.textContent = ownerWonShort(live.cash);
+      cash.tile.lastElementChild.textContent = formatWon(live.cash);
+    });
+  }
+
   const renderers = {
     shop: renderShop,
     staff: renderStaff, hire: renderHiring, staffHire: renderStaffHire, bld: renderBuilding,
     revenue: renderRevenue, estate: renderEstate,
     market: renderMarket, event: renderEvent, catalog: renderCatalog, influencer: renderInfluencer,
-    myeongmul: renderMyeongmul,
+    myeongmul: renderMyeongmul, "owner-profile": renderOwnerProfile,
   };
 
   function render() {
+    stopRevenueLive();
     title.textContent = panelNames[panel];
     const showStaffRoster = panel === "staffHire";
     head.classList.toggle("panel-head--staff-hire", showStaffRoster);
@@ -3182,11 +4126,17 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
   function open(key, options = {}) {
     if (!renderers[key]) return;
     normalizeStaffModel(getBusiness());
+    stopOwnerLive();
+    stopRevenueLive();
     panel = key;
     selectedFloorShops.clear();
     staffHireRoster.replaceChildren();
     buildingFocusFloor = key === "bld" ? Number(options.floor) || 0 : 0;
     dialog.classList.toggle("panel-shop", key === "shop");
+    // 내 프로필은 좌우 두 칸(왼쪽 업종·매출·직원·명물 / 오른쪽 과거 이력)으로 펼친다.
+    dialog.classList.toggle("panel-owner", key === "owner-profile");
+    // 매출 관리는 그래프·표가 들어가야 해서 조금 넓게 연다(좁은 화면은 그대로 꽉 차게).
+    dialog.classList.toggle("panel-revenue", key === "revenue");
     // 점장 채용·직원 채용만 패널을 옆으로 넓힌다 — 얼굴 카드 3열이 들어가야 해서.
     dialog.classList.toggle("panel-hire-wide", key === "hire" || key === "staffHire");
     characterName = "";

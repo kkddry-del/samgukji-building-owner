@@ -959,21 +959,153 @@
 .lot-site.just-built .lot-site-art{animation:lot-rise .5s cubic-bezier(.2,1.35,.45,1) both;}
 @keyframes lot-rise{from{transform:translateY(16%) scale(.88);opacity:0}to{transform:none;opacity:1}}
 
-/* 옥상 간판 — 인쇄된 초록 간판과 같은 결의 판에 이름과 정산 수익을 얹는다 */
+/* ---------- 옥상 간판 — 업종별 판 + 밤 조명 ----------
+   2026-12-01 현민 님 "업종에 어울리는 간판 · 글씨가 잘리지 않게 · 밤에는 불빛".
+   · 판은 건물 그림의 지붕 선(아래에서 --roof% — 그림 높이)에 앉고, 내용만큼 위로 자란다.
+     예전에는 높이가 17.5%로 고정이라 두 줄 글씨가 판 위로 삐져나왔다.
+   · 폭은 부지 상자보다 조금 넓게(128%) 잡아 좁은 부지에서도 글자가 눌리지 않는다.
+   · 업종별 차이는 --ls-* 변수로만 준다 → 아래 밤 조명 규칙 하나가 6종에 모두 걸린다.
+     foodtruck 레드·오렌지 어닝 / icecream 스카이블루·크림 / cafe 딥그린·우드골드
+     photo 라벤더·핑크 네온 / locker 다크 슬레이트·앰버 / delivery 딥네이비·옐로
+   · overflow:hidden은 쓰지 않는다. 넘칠 조짐이 보이면 lots.js의 fitSign이 글자를 줄인다. */
 .lot-site-sign{
-  position:absolute;left:3.5%;width:93%;top:0;height:17.5%;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1cqh;
-  border-radius:.95cqw;border:max(1px,.2cqw) solid #fffdf3;
-  background:linear-gradient(180deg,#2f8449 0%,#1d5f33 100%);
-  box-shadow:0 .45cqh .9cqh rgba(10,20,8,.38), inset 0 .16cqh 0 rgba(255,255,255,.28);
-  pointer-events:none;color:#f7ffe9;text-align:center;
-  text-shadow:0 .13cqh .24cqh rgba(0,0,0,.5);
+  --roof:74%;
+  --ls-bg1:#2f8449; --ls-bg2:#1d5f33;
+  --ls-edge:#fffdf3; --ls-ink:#f7ffe9; --ls-money:#ffe07a; --ls-accent:#b6e6a0;
+  --ls-neon:rgba(160,255,190,.8); --ls-halo:rgba(105,255,160,.42);
+  --ls-band:linear-gradient(90deg,#fffdf3 0 100%);
+  position:absolute;left:-14%;width:128%;bottom:var(--roof);
+  display:flex;align-items:center;justify-content:center;gap:.42cqw;
+  padding:.72cqh .5cqw .5cqh;
+  border:max(1px,.16cqw) solid var(--ls-edge);border-radius:.8cqw;
+  background:linear-gradient(180deg,var(--ls-bg1) 0%,var(--ls-bg2) 100%);
+  box-shadow:0 .5cqh .85cqh rgba(10,20,8,.4),inset 0 .13cqh 0 rgba(255,255,255,.28),
+    inset 0 -.18cqh 0 rgba(0,0,0,.22);
+  color:var(--ls-ink);text-align:center;pointer-events:none;z-index:1;
 }
-.lot-site-sign b{
-  font-size:clamp(6px,1.02cqw,15px);font-weight:900;letter-spacing:-.04em;white-space:nowrap;
+/* 판 위쪽 띠 — 업종마다 어닝·네온·안전 줄무늬. 밤에는 이 띠가 전구처럼 빛난다. */
+.lot-site-sign .ls-deco{
+  position:absolute;left:0;right:0;top:0;height:clamp(1.5px,.62cqh,4px);
+  border-radius:.8cqw .8cqw 0 0;background:var(--ls-band);opacity:.95;
 }
-.lot-site-sign i{
-  font-style:normal;font-size:clamp(5px,.76cqw,11.5px);font-weight:800;color:#ffe07a;letter-spacing:-.02em;
+.lot-site-sign .ls-icon{
+  flex:none;width:1.45cqw;height:1.45cqw;min-width:7px;min-height:7px;max-width:16px;max-height:16px;
+  display:grid;place-items:center;color:var(--ls-accent);
+  filter:drop-shadow(0 .12cqh .14cqh rgba(0,0,0,.45));
+}
+.lot-site-sign .ls-icon svg{display:block;width:100%;height:100%;}
+.lot-site-sign .ls-txt{
+  min-width:0;flex:1 1 auto;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:.08cqh;
+}
+.lot-site-sign b.ls-name{
+  display:block;width:100%;
+  font-size:clamp(6.5px,1.5cqw,17px);font-weight:900;letter-spacing:-.045em;line-height:1.04;
+  white-space:nowrap;text-shadow:0 .1cqh .16cqh rgba(0,0,0,.55);
+}
+.lot-site-sign i.ls-money{
+  display:block;width:100%;font-style:normal;
+  font-size:clamp(5.5px,1.12cqw,13px);font-weight:800;letter-spacing:-.02em;line-height:1.05;
+  white-space:nowrap;color:var(--ls-money);text-shadow:0 .08cqh .14cqh rgba(0,0,0,.5);
+}
+/* 좁은 화면(모바일)에서는 업종 아이콘을 빼서 그만큼 글자 폭을 남긴다. */
+@container (max-width: 760px){
+  .lot-site-sign .ls-icon{display:none;}
+}
+/* 오른쪽 부지 간판은 오른쪽 메뉴 기둥(그림 87.6%부터) 아래로 들어가지 않게
+   폭을 줄이고 왼쪽으로 밀어 둔다 — 이름·금액이 메뉴에 가려지면 안 된다. */
+.lot-site[data-lot="1"] .lot-site-sign{left:-26%;width:107%;}
+.lot-site[data-lot="1"] .lot-site-sign .ls-icon{width:1.2cqw;height:1.2cqw;}
+
+/* 업종 6종 — 지붕 높이(--roof)는 그림 높이(640px 기준)에서 계산한 값이다. */
+/* 가판대 · 푸드트럭 — 빨간 판 + 크림 어닝 줄무늬 */
+.lot-site-sign[data-kind="foodtruck"]{
+  --roof:72%; --ls-bg1:#c9542e; --ls-bg2:#8b2a16;
+  --ls-edge:#ffe8c6; --ls-ink:#fff6e6; --ls-money:#ffd489; --ls-accent:#ffd7a3;
+  --ls-neon:rgba(255,176,96,.88); --ls-halo:rgba(255,140,70,.5);
+  --ls-band:repeating-linear-gradient(90deg,#c9542e 0 15%,#fff1dc 15% 30%);
+}
+/* 아이스크림 — 스카이블루 판 + 크림·핑크 캔디 줄무늬 */
+.lot-site-sign[data-kind="icecream"]{
+  --roof:73%; --ls-bg1:#8ed4f0; --ls-bg2:#3b93c6;
+  --ls-edge:#fffaf0; --ls-ink:#ffffff; --ls-money:#fff4c6; --ls-accent:#ffffff;
+  --ls-neon:rgba(198,242,255,.92); --ls-halo:rgba(140,220,255,.46);
+  --ls-band:repeating-linear-gradient(90deg,#fffaf0 0 50%,#ffd3e2 50% 100%);
+}
+/* 텃밭카페 — 딥그린 판 + 우드 골드 테두리·띠 */
+.lot-site-sign[data-kind="cafe"]{
+  --roof:81%; --ls-bg1:#2d5633; --ls-bg2:#16301b;
+  --ls-edge:#cfab68; --ls-ink:#fff8e6; --ls-money:#ffd98a; --ls-accent:#bce08d;
+  --ls-neon:rgba(255,216,142,.86); --ls-halo:rgba(150,220,140,.42);
+  --ls-band:linear-gradient(90deg,#8d6c37 0 5%,#d2ae6b 5% 95%,#8d6c37 95% 100%);
+}
+/* 셀프사진관 — 라벤더 판 + 핑크 네온 */
+.lot-site-sign[data-kind="photo"]{
+  --roof:85%; --ls-bg1:#4b2b68; --ls-bg2:#231136;
+  --ls-edge:#ffb3da; --ls-ink:#fff5ff; --ls-money:#cfbcff; --ls-accent:#ffb3da;
+  --ls-neon:rgba(255,138,208,.95); --ls-halo:rgba(200,130,255,.52);
+  --ls-band:linear-gradient(90deg,#ff8cc4 0 50%,#c9a5ff 50% 100%);
+  box-shadow:0 .5cqh .85cqh rgba(20,8,30,.45),inset 0 .13cqh 0 rgba(255,255,255,.22),
+    inset 0 0 .9cqw rgba(255,150,220,.28);
+}
+/* 미니창고 — 다크 슬레이트 판 + 앰버 안전 줄무늬 */
+.lot-site-sign[data-kind="locker"]{
+  --roof:63%; --ls-bg1:#474e5a; --ls-bg2:#21252c;
+  --ls-edge:#7c848f; --ls-ink:#eef1f5; --ls-money:#ffc061; --ls-accent:#ffc061;
+  --ls-neon:rgba(255,194,96,.86); --ls-halo:rgba(255,170,60,.4);
+  --ls-band:repeating-linear-gradient(45deg,#eda23c 0 8%,#3a404a 8% 16%);
+}
+/* 배달전문 — 딥네이비 판 + 옐로 포인트 */
+.lot-site-sign[data-kind="delivery"]{
+  --roof:88%; --ls-bg1:#263c6d; --ls-bg2:#0f1b36;
+  --ls-edge:#ffd34a; --ls-ink:#f2f7ff; --ls-money:#ffd34a; --ls-accent:#ffd34a;
+  --ls-neon:rgba(255,214,96,.72); --ls-halo:rgba(255,196,60,.32);
+  --ls-band:linear-gradient(90deg,#ffd34a 0 100%);
+}
+
+/* ---------- 부지 간판의 밤 조명 (#s-main.is-night) ----------
+   업종 테마색(--ls-halo/--ls-neon)을 그대로 써서 6종이 각자 다른 빛을 낸다.
+   위쪽 띠가 전구처럼 밝아지고, 판 뒤로 후광이 번지고, 지붕에 옅은 빛이 떨어진다. */
+#s-main.is-night .lot-site-sign{
+  box-shadow:
+    0 0 .55cqw var(--ls-halo),
+    0 0 1.5cqw var(--ls-halo),
+    0 .5cqh .9cqh rgba(4,10,6,.5),
+    inset 0 .13cqh 0 rgba(255,255,255,.22),
+    inset 0 -.18cqh 0 rgba(0,0,0,.28);
+  animation:lot-sign-breathe 5.4s ease-in-out infinite;
+}
+@keyframes lot-sign-breathe{
+  0%,100%{filter:brightness(1.03) saturate(1.05);}
+  46%{filter:brightness(1.14) saturate(1.15);}
+}
+/* 위쪽 띠가 밝아지고 가운데 작은 전구가 켜진다 */
+#s-main.is-night .lot-site-sign .ls-deco{
+  filter:brightness(1.3) saturate(1.15);
+  box-shadow:0 0 .35cqw var(--ls-neon),0 0 .9cqw var(--ls-halo);
+}
+#s-main.is-night .lot-site-sign .ls-deco::after{
+  content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:clamp(2px,.42cqw,5px);height:clamp(2px,.42cqw,5px);border-radius:50%;
+  background:#fff7dc;box-shadow:0 0 .28cqw #fff3c8,0 0 .8cqw var(--ls-halo);
+}
+/* 글자는 네온처럼 — 이름은 밝게, 정산 금액은 업종 포인트 색 그대로 */
+#s-main.is-night .lot-site-sign b.ls-name{
+  color:#fffaf0;
+  text-shadow:0 0 .2cqw var(--ls-neon),0 0 .55cqw var(--ls-neon),
+    0 .1cqh .16cqh rgba(0,0,0,.6);
+}
+#s-main.is-night .lot-site-sign i.ls-money{
+  text-shadow:0 0 .18cqw var(--ls-neon),0 .08cqh .14cqh rgba(0,0,0,.55);
+}
+/* 간판 불빛이 지붕으로 떨어지는 자리 — 판 바로 아래 옅은 빛 웅덩이 */
+#s-main.is-night .lot-site-sign::after{
+  content:"";position:absolute;left:-18%;right:-18%;top:96%;height:190%;
+  pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(58% 76% at 50% 0%,var(--ls-halo) 0%,rgba(255,255,255,0) 74%);
+}
+@media (prefers-reduced-motion: reduce){
+  #s-main.is-night .lot-site-sign{animation:none;}
 }
 
 /* 매입만 하고 아직 건물이 없을 때 — 인쇄된 초록 간판 자리에 그대로 얹는 표찰 */
@@ -990,6 +1122,17 @@
 }
 .ls-board b{font-size:clamp(6px,1.02cqw,15px);font-weight:900;letter-spacing:-.03em;}
 .ls-board i{font-style:normal;font-size:clamp(5px,.78cqw,12px);font-weight:800;color:#ffe07a;}
+/* 밤에는 빈 땅 표칠도 가로등에 은은하게 받은 정도로만 밝힌다(안개처럼 빛나지 않게). */
+#s-main.is-night .ls-board{
+  border-color:#e9f4dd;
+  background:linear-gradient(180deg,#2c7a46 0%,#1b5430 100%);
+  box-shadow:0 .5cqh 1.1cqh rgba(0,0,0,.38),0 0 .5cqh rgba(120,225,160,.2),
+    inset 0 .18cqh 0 rgba(255,255,255,.2);
+}
+#s-main.is-night .ls-board b{
+  text-shadow:0 0 .28cqw rgba(170,255,198,.5),0 .12cqh .16cqh rgba(0,0,0,.55);
+}
+#s-main.is-night .ls-board::after{border-color:rgba(224,255,232,.55);}
 
 /* ---------- 부동산 패널 ---------- */
 .lot-block{
