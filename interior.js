@@ -1652,21 +1652,108 @@
       floorOwner = {
         kind: "floorOwner", el: figure.el, bubble: figure.bubble, action: action, bonus: bonus, base: 28,
         x: start.x, y: start.y, tx: start.x, ty: start.y, stops: stops,
-        state: "pause", phase: "waiting", speed: 23, lift: 1000, pauseRange: [0, 0]
+        state: "pause", phase: "tour-break", speed: 23, lift: 1000, pauseRange: [0, 0],
+        nextVisitBeat: performance.now() + 900, nextConversation: {staff: 0, guest: 0}
       };
       actors.push(floorOwner);
       placeActor(floorOwner, true);
       if (!alreadyInside) moveFloorOwner(floorOwner, stops.greet, "entry");
     }
 
-    function moveFloorOwner(actor, point, phase) {
+    function moveFloorOwner(actor, point, phase, route) {
+      actor.phase = phase;
+      actor.visitRoute = route || floorVisitRoute(actor, point) || [point];
+      walkVisitLeg(actor);
+    }
+
+    function walkVisitLeg(actor) {
+      var point = actor.visitRoute.shift();
       actor.tx = point.x;
       actor.ty = point.y;
-      actor.phase = phase;
       startWalk(actor);
     }
 
+    function visitPathClear(from, to) {
+      var profile = currentProfile;
+      var racks = profile.racks || [];
+      var desks = profile.desks ? [profile.desks.manager, profile.desks.vice].concat(profile.desks.staff) : [];
+      var steps = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 2);
+      for (var i = 1; i <= steps; i += 1) {
+        var x = from.x + (to.x - from.x) * i / steps;
+        var y = from.y + (to.y - from.y) * i / steps;
+        if (blockedAt(profile, x, y)
+          || racks.some(function (rack) { return Math.abs(x - rack.x) < rack.w / 2 + 2 && Math.abs(y - rack.y) < 4; })
+          || desks.some(function (desk) { return Math.abs(x - desk.x) < 8 && Math.abs(y - desk.y) < 5; })) return false;
+      }
+      return true;
+    }
+
+    function floorVisitRoute(actor, point) {
+      var routes = [
+        [point],
+        [{x: actor.x, y: 98}, {x: point.x, y: 98}, point]
+      ];
+      // 양쪽 통로를 후보로 두고 진열대나 테이블을 피해 돌아간다.
+      for (var x of [14, 92]) {
+        routes.push([{x: x, y: actor.y}, {x: x, y: point.y}, point]);
+      }
+      return routes.find(function (route) {
+        return route.every(function (to, i) { return visitPathClear(i ? route[i - 1] : actor, to); });
+      });
+    }
+
+    var VISIT_CHATS = {
+      staff: [
+        ["일하면서 불편한 점 있어요?", "필요한 물품은 정리해서 말씀드릴게요."],
+        ["오늘도 수고 많아요!", "감사합니다, 사장님!"]
+      ],
+      guest: [
+        ["이용하시면서 불편한 점은 없으세요?", "직원분이 친절하게 안내해 주셨어요."],
+        ["들러 주셔서 감사합니다!", "편하게 이용하고 있어요. 또 올게요!"]
+      ]
+    };
+
+    function tourFloor(actor, now) {
+      var people = actors.filter(function (other) {
+        if (other.state !== "pause") return false;
+        return other.kind === "staff" || (other.kind === "guest" && !currentProfile.desks
+          && other.phase !== "leaving" && (other.mode !== "browse" || other.visits > 0));
+      }).sort(function (a, b) {
+        return (a.lastOwnerChat || 0) - (b.lastOwnerChat || 0);
+      });
+      for (var other of people) {
+        var direction = other.x > actor.x ? -1 : 1;
+        for (var offset of [direction * 13, -direction * 13, 0]) {
+          var point = {x: clamp(other.x + offset, 10, 90), y: Math.min(98, other.y + (offset ? 5 : 10))};
+          if (actors.some(function (person) {
+            return person !== actor && Math.hypot(person.x - point.x, (person.y - point.y) * 1.8) < 11;
+          })) continue;
+          var route = floorVisitRoute(actor, point);
+          if (!route) continue;
+          actor.companion = other;
+          moveFloorOwner(actor, point, "approach", route);
+          return;
+        }
+      }
+
+      var aisle = currentProfile.door.x < 50 ? 22 : 84;
+      var point = {x: actor.x < 50 ? 78 : aisle, y: 98};
+      var route = floorVisitRoute(actor, point);
+      if (route) moveFloorOwner(actor, point, "patrol", route);
+      else actor.nextVisitBeat = now + 1200;
+    }
+
+    function pauseFloorTour(actor, now, duration) {
+      actor.companion = null;
+      actor.phase = "tour-break";
+      actor.nextVisitBeat = now + duration;
+    }
+
     function showVisitLine(actor, line, now, duration) {
+      var background = actors.filter(function (other) {
+        return other !== actor && other.bubble.classList.contains("show");
+      });
+      if (background.length >= 3) background[background.length - 1].bubble.classList.remove("show");
       actor.bubble.textContent = line;
       actor.bubble.classList.add("show");
       actor.bubbleUntil = now + duration;
@@ -1678,7 +1765,12 @@
         actor.x = actor.tx;
         actor.y = actor.ty;
       }
+      if (!actor.bonus.hidden) actor.bonus.classList.toggle("on-left", actor.x > 56);
       if (moveActor(actor, dt)) {
+        if (actor.visitRoute.length) {
+          walkVisitLeg(actor);
+          return;
+        }
         if (actor.phase === "leaving") {
           fadeOutActor(actor);
           floorOwner = null;
@@ -1694,8 +1786,19 @@
           moveFloorOwner(actor, actor.stops.counter, "counter");
         } else if (actor.phase === "counter") {
           showVisitLine(actor, floorManager ? "오늘 매장 상황은 어때요?" : "매장 상태를 둘러볼게요.", now, 1600);
-          actor.phase = floorManager ? "report" : "waiting";
+          actor.phase = floorManager ? "report" : "tour-break";
           actor.nextVisitBeat = now + 1600;
+        } else if (actor.phase === "approach" && actors.includes(actor.companion)) {
+          var kind = actor.companion.kind;
+          var lines = VISIT_CHATS[kind];
+          actor.conversation = lines[actor.nextConversation[kind] % lines.length];
+          actor.nextConversation[kind] += 1;
+          actor.el.classList.toggle("flip", actor.companion.x < actor.x);
+          showVisitLine(actor, actor.conversation[0], now, 1800);
+          actor.phase = "chat-question";
+          actor.nextVisitBeat = now + 1800;
+        } else {
+          pauseFloorTour(actor, now, 1000);
         }
       } else if (actor.state === "pause" && now >= actor.nextVisitBeat) {
         if (actor.phase === "greeting") {
@@ -1706,7 +1809,18 @@
           moveFloorOwner(actor, actor.stops.counter, "counter");
         } else if (actor.phase === "report") {
           showVisitLine(floorManager, "사장님, 오늘 운영 상황 보고드릴게요.", now, 3000);
-          actor.phase = "waiting";
+          actor.phase = "reported";
+          actor.nextVisitBeat = now + 3000;
+        } else if (actor.phase === "chat-question" && actors.includes(actor.companion)) {
+          showVisitLine(actor.companion, actor.conversation[1], now, 2300);
+          actor.companion.lastOwnerChat = now;
+          actor.phase = "chat-answer";
+          actor.nextVisitBeat = now + 2300;
+        } else if (actor.phase === "chat-question" || actor.phase === "chat-answer") {
+          pauseFloorTour(actor, now, 900);
+        } else if (actor.phase === "reported" || actor.phase === "tour-break") {
+          actor.phase = "tour-break";
+          tourFloor(actor, now);
         }
       }
       stepBubble(actor, now);
@@ -1725,6 +1839,7 @@
           floorOwner.leaving = true;
           floorOwner.action.disabled = true;
           floorOwner.bonus.hidden = true;
+          floorOwner.companion = null;
           moveFloorOwner(floorOwner, floorOwner.stops.entry, "leaving");
           visit.textContent = "영업점 내방";
           visit.disabled = true;
@@ -2509,6 +2624,10 @@
 
     function stepActor(actor, dt, now) {
       if (actor.kind === "floorOwner") { stepFloorOwner(actor, dt, now); return; }
+      if (floorOwner?.companion === actor) {
+        if (actor.bubble.classList.contains("show")) stepBubble(actor, now);
+        return;
+      }
       if (actor.still) { stepBubble(actor, now); return; }
       if (actor.counter || actor.standing) { stepCounter(actor, now); return; }
       if (actor.kind === "visitor") { stepVisitor(actor, dt, now); return; }
