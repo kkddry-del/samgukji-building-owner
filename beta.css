@@ -225,7 +225,9 @@
 .hs.pill-influencer{left:87.6%;top:28.5%;width:11.9%;height:8.0%}
 
 /* 중앙 상가 */
-.hs.roof{left:43.2%;top:26.6%;width:19.2%;height:6.8%}
+/* 옥상 간판 — 배경 그림에 인쇄된 판(x 713~1002, y 250~329)과 그 금테·번짐을
+   다 덮도록 넓히고 아래로 조금 내렸다(index.html의 간판 디자인과 짝). */
+.hs.roof{left:42.35%;top:25.8%;width:18.05%;height:9.7%}
 .hs.floor3{left:38.4%;top:36.5%;width:8.7%;height:5.0%}
 .hs.floor2{left:38.4%;top:46.4%;width:8.7%;height:5.0%}
 .hs.floor1{left:38.3%;top:56.4%;width:8.8%;height:4.9%}
