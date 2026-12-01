@@ -401,7 +401,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="beta.css?v=lot-buildings">
 <link rel="stylesheet" href="profile-plus.css?v=store-visit">
 <link rel="stylesheet" href="interior.css?v=owner-visit">
-<link rel="stylesheet" href="hud.css">
+<link rel="stylesheet" href="hud.css?v=5s-tick">
 <link rel="stylesheet" href="create.css">
 <link rel="stylesheet" href="audio.css">
 </head>
@@ -729,13 +729,14 @@ img,svg{display:block;}
 <script src="sd-citizens-extra.js"></script>
 <script src="blogger-character.js"></script>
 <script src="bad-creators.js"></script>
-<script src="management.js?v=owner-visit"></script>
-<script src="interior.js?v=owner-visit"></script>
-<script src="hud.js"></script>
+<script src="management.js?v=5s-tick"></script>
+<script src="interior.js?v=5s-tick"></script>
+<script src="hud.js?v=5s-tick"></script>
 <script src="ambient.js?v=staff-wording"></script>
 <script src="lots.js?v=lot-art"></script>
 <script src="lot-people.js?v=lot-people"></script>
-<script src="lot-interior.js?v=lot-interior"></script>
+<script src="lot-interior.js?v=5s-tick"></script>
+<script src="income.js?v=5s-tick"></script>
 <script src="audio.js"></script>
 <script>
 (function(){
@@ -1360,6 +1361,15 @@ img,svg{display:block;}
     getBuildingName: () => state.buildingName.trim() || "내 건물",
     openEstate: (index) => management.open("estate", {lot: index}),
   });
+
+  /* 자동 정산 — 5초마다 매장마다 작은 수익이 자기 자리에서 따로 찍힌다(income.js).
+     금액·주기는 management.js의 ECONOMY가 기준이고, 틱마다 저장하고 HUD를 다시 그린다. */
+  if (window.SGBIncome) {
+    window.SGBIncome.start({
+      getBusiness: () => state.business,
+      onChange: () => { saveProfile(); renderMain(); },
+    });
+  }
 
   /* 메인 화면에 저장된 건물 이름과 현재 영업 상태를 표시한다. */
   function renderMain(){

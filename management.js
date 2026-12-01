@@ -1,15 +1,18 @@
 "use strict";
 
 const ECONOMY = {
-  cash: 5_000_000,
+  /* 시작 현금 — 현민 님 2026-12-01: "시작금액 좀 올려줄래? 지금 이 금액으로 뭐 할 수 있는지
+     아무것도 없어" → 5천만 원으로는 증축·업종 변경·인테리어까지 붙이면 금방 바닥나고,
+     이어 "5억으로 해줘, 5억"으로 확정해 5억 원으로 올렸다. */
+  cash: 500_000_000,
   buildingValue: 320_000_000,
   hireCost: 500_000,
   staffHireCost: 100_000,
   lotCost: 3_000_000,
   buildCost: 2_000_000,
   expansionCost: 4_000_000,
-  revenuePerManager: 750_000,
-  salesIntervalMs: 15_000,
+  revenuePerManager: 5_000,
+  salesIntervalMs: 5_000,
   visitBonus: 100_000,
   maxFloors: 6,
 };
@@ -115,56 +118,56 @@ const LOT_NAMES = ["왼쪽 부지", "오른쪽 부지"];
 
 /* 부지 소형 건물 — 상가 층 업종과 달리 부지 한 칸에 한 채만 올리는 작은 건물이다.
    층을 더 올릴 수 없고, 철거하거나 다른 건물로 바꿀 수 있다.
-   점장을 두지 않고 스스로 돌아가므로 층 매장(정산 75만 원)보다 적게 벌고,
+   점장을 두지 않고 스스로 돌아가므로 층 매장(정산 5천 원)보다 적게 벌고,
    대신 건설비가 가볍고 점장·직원을 붙이지 않아도 된다.
    · cost    건설비(철거해도 돌려받지 않는다)
-   · income  정산 한 번(15초)에 들어오는 수익
+   · income  정산 한 번(5초)에 들어오는 수익
    · mult    인플루언서·광고 배율을 몇 배로 받는지 (1 = 다른 매장과 같음)
    · fixed   홍보 배율을 아예 받지 않는 고정 수입
    · icon    부동산 카드에 쓰는 24×24 선 그림 (채움 없이 stroke로 그린다) */
 const SMALL_LOT_BUILDINGS = [
   {
     id: "foodtruck", name: "푸드트럭 가판대", short: "가판대",
-    cost: 900_000, income: 95_000, mult: 1,
+    cost: 900_000, income: 1_000, mult: 1,
     trait: "가장 싸게 세우는 1인 매대 · 홍보 배율은 그대로",
     wall: "#f9e9c9", roof: "#b8472f", accent: "#e2623f", sign: "#a33a26",
     icon: '<path d="M3 8.4h9V16H3z"/><path d="M12 11h3.6l2.4 2.6V16h-6z"/><circle cx="7" cy="17.6" r="1.7"/><circle cx="16" cy="17.6" r="1.7"/>',
   },
   {
     id: "icecream", name: "무인 아이스크림점", short: "아이스크림",
-    cost: 1_500_000, income: 160_000, mult: 1,
+    cost: 1_500_000, income: 1_500, mult: 1,
     trait: "점장 없이 24시간 · 홍보 배율은 그대로",
     wall: "#f4faff", roof: "#3f7fae", accent: "#6cb6e4", sign: "#2b6a99",
     icon: '<path d="M8.8 10.6h6.4L12 20.6z"/><path d="M10.2 12.8 12 15.6l1.8-2.8"/><circle cx="12" cy="7.8" r="3"/>',
   },
   {
     id: "cafe", name: "텃밭 테이크아웃 카페", short: "텃밭카페",
-    cost: 2_000_000, income: 215_000, mult: 1,
+    cost: 2_000_000, income: 2_000, mult: 1,
     trait: "홍보 배율을 고스란히 받는 무난한 수익",
     wall: "#f7edd8", roof: "#3d6a37", accent: "#6aa85a", sign: "#33603a",
     icon: '<path d="M5.4 8h10v6.4a3.6 3.6 0 0 1-3.6 3.6H9a3.6 3.6 0 0 1-3.6-3.6z"/><path d="M15.4 9.2h1.8a2.4 2.4 0 0 1 0 4.8h-1.8"/><path d="M5.4 20.2h11.4"/>',
   },
   {
     id: "photo", name: "셀프 사진관", short: "사진관",
-    cost: 2_400_000, income: 210_000, mult: 1.5,
+    cost: 2_400_000, income: 2_000, mult: 1.5,
     trait: "인플루언서·광고 배율을 1.5배로 받음",
     wall: "#faecf7", roof: "#8f4a86", accent: "#ff8cb8", sign: "#7f3b78",
     icon: '<rect x="3.4" y="7" width="17.2" height="12" rx="2.4"/><circle cx="12" cy="13" r="3.2"/><path d="M9 7V5.2h6V7"/>',
   },
   {
     id: "locker", name: "미니 창고·개인 락커", short: "미니창고",
-    cost: 2_900_000, income: 300_000, mult: 0, fixed: true,
+    cost: 2_900_000, income: 2_500, mult: 0, fixed: true,
     trait: "홍보와 상관없는 고정 수입 · 손님이 없어도 그대로",
     wall: "#edebe0", roof: "#59606b", accent: "#eda23c", sign: "#48505b",
     icon: '<rect x="4.6" y="10.4" width="14.8" height="9.2" rx="2.2"/><path d="M8.4 10.4V7.8a3.6 3.6 0 0 1 7.2 0v2.6"/><path d="M12 14v2"/>',
   },
   /* 현민 님 2026-12-01 통화 "배달 전문점." 으로 정식 추가한 6번째 소형 건물.
      홀 없이 주방·포장·배달만 하는 작은 점포다. 정산 수익은 라인업에서 가장 높은
-     축(락커 30만 원)에 맞추고, 대신 광고·인플루언서 배율을 0.8배만 받게 해
+     축(락커)에 맞추고, 대신 광고·인플루언서 배율을 0.8배만 받게 해
      "홍보를 덜 받는 대신 기본 수익이 센" 성격으로 차별화했다. 수치는 컨펌 대기 초안. */
   {
     id: "delivery", name: "배달 전문점", short: "배달전문",
-    cost: 2_300_000, income: 310_000, mult: 0.8,
+    cost: 2_300_000, income: 2_500, mult: 0.8,
     trait: "배달 주문이 끊이지 않는 포장 전용점 · 홍보 배율은 0.8배",
     wall: "#f8e6cd", roof: "#a8412c", accent: "#e0743f", sign: "#9c3524",
     icon: '<rect x="3.4" y="7.6" width="8.6" height="7.4" rx="1.6"/><path d="M12 9.8h3.2l2.4 2.8v2.4h-5.6"/><circle cx="6.6" cy="17.8" r="1.9"/><circle cx="16.2" cy="17.8" r="1.9"/><path d="M5.4 7.6V5.2h4.6"/>',
@@ -777,6 +780,12 @@ function updateStaffBadge(business) {
     + "명 · 알바 대기 " + summary.staffWaiting + "명");
 }
 
+/* 정산 주기 문구 — 화면 곳곳의 "5초"를 ECONOMY.salesIntervalMs 한 값에서 꺼내 쓴다.
+   주기를 바꾸면 패널·매장 내부·부지 안내 문구가 같이 따라온다. */
+function salesIntervalText() {
+  return Math.max(1, Math.round(ECONOMY.salesIntervalMs / 1000)) + "초";
+}
+
 /* 건물 전체 정산 — 매장마다 점장 매출(+부점장 15%)을 더하고, 부지 소형 건물 수익을 보탠다. */
 function settlementAmount(business) {
   let total = 0;
@@ -788,8 +797,10 @@ function settlementAmount(business) {
 }
 
 /* 영업 정산 — 건물 전체(store 없이) 또는 한 매장만(store).
-   어느 쪽이든 business.lastSale 하나를 같이 쓰므로 15초 안에 두 번 받히지 않는다.
-   매장 내부(interior.js)의 [매출 받기]도 이 함수를 그대로 쓴다. */
+   어느 쪽이든 business.lastSale 하나를 같이 쓰므로 한 주기(5초) 안에 두 번 받히지 않는다.
+   매장 내부(interior.js)의 [매출 받기]도 이 함수를 그대로 쓴다.
+   자동 정산(income.js)은 이 함수를 거치지 않고 매장별로 바로 적립하고,
+   [매출 받기]를 누르면 income.pullForward로 자동 정산 주기를 그 시점부터 다시 센다. */
 function payStoreBonus(business, store) {
   if (!storeIsOpen(store) || (!store.manager && !viceManagerOf(store) && !storeStaffOf(store))) return "empty";
   if (business.cash < ECONOMY.visitBonus) return "cash";
@@ -1000,10 +1011,11 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
   function settle(business) {
     const result = settleSales(business);
     if (!result.ok) {
-      update("직전 정산 후 15초가 지나면 다시 받을 수 있어요.");
+      update("직전 정산 후 " + salesIntervalText() + "가 지나면 다시 받을 수 있어요.");
       return;
     }
     update(formatWon(result.sales) + " 정산 완료");
+    if (window.SGBIncome) window.SGBIncome.pullForward();
   }
 
   function salesNote(business) {
@@ -1582,7 +1594,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
           button("상점에서 개업", () => open("shop", {floor: level})));
       }
     }
-    row("영업 정산", "점장 배치 매장당 " + formatWon(ECONOMY.revenuePerManager) + " · 15초 간격" + salesNote(business),
+    row("영업 정산", "점장 배치 매장당 " + formatWon(ECONOMY.revenuePerManager) + " · " + salesIntervalText() + " 간격" + salesNote(business),
       button("매출 받기", () => settle(business), sales === 0));
     const actions = node("div", "", "actions");
     actions.append(button("점장 배치", () => open("staff")));
@@ -1622,7 +1634,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
       row("인플루언서 보정", influencer.name + " 활동 중 · 매출 " + formatMultiplier(influencerMultiplier(business))
         + " · 남은 " + influencerSecondsLeft(influencer) + "초", button("인플루언서", () => open("influencer")));
     }
-    row("영업 정산", "점장 배치 매장당 " + formatWon(ECONOMY.revenuePerManager) + " · 15초 간격" + salesNote(business),
+    row("영업 정산", "점장 배치 매장당 " + formatWon(ECONOMY.revenuePerManager) + " · " + salesIntervalText() + " 간격" + salesNote(business),
       button("매출 받기", () => settle(business), sales === 0));
     body.append(button("점장 배치", () => open("staff")));
   }

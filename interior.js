@@ -1517,12 +1517,13 @@
         var result = settleSales(business, store);
         if (!result.ok) {
           status = {text: result.reason === "interval"
-            ? "직전 정산 후 15초가 지나면 다시 받을 수 있어요."
+            ? "직전 정산 후 " + salesIntervalText() + "가 지나면 다시 받을 수 있어요."
             : "점장을 배치해야 매출이 잡힙니다.", bad: true};
           build();
           return;
         }
         status = {text: formatWon(result.sales) + " 정산 완료 · 보유 현금 " + formatWon(business.cash)};
+        if (window.SGBIncome) window.SGBIncome.pullForward();
         onChange();
         showGain(gain, result.sales);
         refreshMoney(business, store);
@@ -2394,12 +2395,13 @@
       settleButton.addEventListener("click", function () {
         var result = settleSales(business);
         if (!result.ok) {
-          status = {text: "직전 정산 후 15초가 지나면 다시 받을 수 있어요.", bad: true};
+          status = {text: "직전 정산 후 " + salesIntervalText() + "가 지나면 다시 받을 수 있어요.", bad: true};
           var statusEl = body.querySelector(".int-status");
           if (statusEl) statusEl.textContent = status.text;
           return;
         }
         status = {text: formatWon(result.sales) + " 정산 완료 · 보유 현금 " + formatWon(business.cash)};
+        if (window.SGBIncome) window.SGBIncome.pullForward();
         var statusEl2 = body.querySelector(".int-status");
         if (statusEl2) statusEl2.textContent = status.text;
         onChange();

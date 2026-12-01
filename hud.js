@@ -2,7 +2,7 @@
    메인 상단 보유 현금 HUD — 살아 있는 금액 + 정산 수익 팝업
    -------------------------------------------------------------------------
    · 그림에 박힌 3,420,000,000 위를 같은 그림에서 뽑은 판으로 덮고
-     business.cash 를 그린다. 현금이 늘면 카운트업 + "+750,000" 팝업.
+     business.cash 를 그린다. 현금이 늘면 카운트업하고, [매출 받기] 같은 한 번짜리 입금이면 위로 +금액 팝업.
    · 팝업이 모달(매장 내부·사장실·관리 패널) 뒤에 가려질 때는 보류했다가
      모달이 닫히면 그때 띄운다.
    ========================================================================= */
@@ -37,7 +37,7 @@
 
   /* =======================================================================
      층별 수입 — 건물 각 층 간판 바로 오른쪽에 작고 희미한 금빛 글씨로
-     그 층의 정산 수입(+750,000)을 계속 띄운다. 숫자는 늘 은은히 읽히고,
+     그 층의 정산 수입(+5,000)을 계속 띄운다. 숫자는 늘 은은히 읽히고,
      그 뒤로 같은 금액의 옅은 잔상이 위로 떠오르며 돈이 들어오는 느낌을 준다.
      · 위치: 간판 오른쪽 끝(2·3층 판 48.8% · 1층 그림 간판 47.1%)에서
        살짝 띄운 49.2% 한 줄로 맞추고, 세로는 각 층 간판 높이에 맞춘다.
@@ -122,7 +122,29 @@
     var rounded = Math.max(0, Math.round(value));
     num.textContent = moneyFormat.format(rounded);
     box.setAttribute("aria-label", "보유 현금 " + moneyFormat.format(rounded) + "원");
+    fitNumber();
   }
+
+  /* 금액 자릿수가 늘어도 금화 판 안에 한 줄로 들어가게 — 판보다 넓으면 글씨만 살짝 줄인다.
+     같은 자릿수에서는 다시 재지 않으므로 카운트업 중에도 부담이 없다. */
+  var fittedFor = -1;
+  function fitNumber() {
+    var length = num.textContent.length;
+    if (length === fittedFor) return;
+    fittedFor = length;
+    num.style.fontSize = "";
+    var limit = box.clientWidth * 0.93;
+    if (!limit) return;
+    var size = parseFloat(window.getComputedStyle(num).fontSize) || 24;
+    for (var guard = 0; guard < 60 && size > 8; guard += 1) {
+      if (num.getBoundingClientRect().width <= limit) break;
+      size *= 0.97;
+      num.style.fontSize = size + "px";
+    }
+  }
+
+  /* 화면 크기가 바뀌면 글씨 크기를 다시 맞춘다 */
+  window.addEventListener("resize", function () { fittedFor = -1; });
 
   function animateTo(next) {
     var from = shownCash == null ? next : shownCash;
@@ -202,7 +224,9 @@
     lastCash = cash;
     animateTo(cash);
     if (diff > 0) {
-      gain(diff);
+      /* 자동 정산 틱은 매장 자리마다 자기 +금액을 띄우므로(income.js),
+         상단 큰 +팝업은 건너뛰고 숫자만 올린다 — 폰 화면에서 합계를 가리지 않게. */
+      if (!(window.SGBIncome && window.SGBIncome.ticking)) gain(diff);
       flashFloors();
     }
   }

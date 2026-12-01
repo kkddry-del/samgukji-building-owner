@@ -145,7 +145,8 @@
       var row = node("div", "int-pop lot-int-pop");
       var chip = node("span", "lot-chip", "무인 운영 중");
       var pay = node("span", "lot-pay");
-      pay.append(node("b", "", "정산 +" + won(income)), node("i", "", " / 회 · 15초마다"));
+      pay.append(node("b", "", "정산 +" + won(income)),
+        node("i", "", " / 회 · " + (typeof salesIntervalText === "function" ? salesIntervalText() : "5초") + "마다"));
       var note = node("span", "lot-auto", "점장·직원 없이 스스로 돌아갑니다");
       row.append(chip, pay, note);
       body.append(row);

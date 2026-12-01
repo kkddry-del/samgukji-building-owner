@@ -4,7 +4,7 @@
    메인 배경 그림(main-design-clean.webp)의 금화 바에는 3,420,000,000 이
    그림으로 박혀 있다. 그 숫자 자리만 같은 그림에서 뽑아 만든 판
    (assets/hud-cash-plate.png)으로 덮고, 그 위에 실제 보유 현금을 그린다.
-   매출이 들어오면 금액이 카운트업되고, 바 위로 +750,000 이 떠올랐다 사라진다.
+   매출이 들어오면 금액이 카운트업되고, 바 위로는 [매출 받기] 같은 한 번짜리 입금 때만 +금액이 떠올랐다 사라진다.
    ========================================================================= */
 .hud-cash{
   position:absolute; left:38.92%; top:2.55%; width:13.65%; height:4.57%;
@@ -128,4 +128,43 @@
   .hud-floor-income .fi-rise{ animation:none; opacity:0; }
   .hud-floor-income.is-on{ opacity:.8; }
   .hud-floor-income.is-gain .fi-base{ animation:none; }
+}
+
+/* =========================================================================
+   매장별 수익 틱 — 5초마다 그 매장 자리에서 +5,000 이 따로 떠오른다
+   -------------------------------------------------------------------------
+   income.js가 층 간판·부지 표지판의 화면 좌표를 그림 위 %로 옮겨 앉힌다.
+   상단 HUD(합계)는 카운트업만 하고, 여기서는 매장마다 자기 금액만 보인다.
+   레이어는 pointer-events:none이라 아래 버튼 클릭을 가로막지 않는다.
+   ========================================================================= */
+.income-tick-layer{
+  position:absolute; inset:0; pointer-events:none;
+  overflow:visible; z-index:6;
+}
+.store-gain{
+  position:absolute; display:block;
+  padding:.14em .45em; border-radius:999px;
+  background:rgba(28,18,6,.9);
+  font-family:var(--font-sans); font-variant-numeric:tabular-nums;
+  font-size:clamp(8px,2.4cqh,26px); font-weight:900; line-height:1.05;
+  color:#ffe066; white-space:nowrap;
+  text-shadow:0 1px 2px #351b00;
+  box-shadow:0 0 0 1px rgba(255,214,80,.22), 0 2px 8px rgba(0,0,0,.35);
+  transform:translate(-50%,-50%);
+  animation:store-gain-rise 1.6s cubic-bezier(.2,.7,.3,1) forwards;
+}
+@keyframes store-gain-rise{
+  0%  { opacity:0; transform:translate(-50%,-30%)  scale(.8); }
+  18% { opacity:1; transform:translate(-50%,-62%)  scale(1.06); }
+  64% { opacity:1; transform:translate(-50%,-104%) scale(1); }
+  100%{ opacity:0; transform:translate(-50%,-158%) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce){
+  .store-gain{ animation:store-gain-fade 1.6s ease-out forwards; }
+}
+@keyframes store-gain-fade{
+  0%  { opacity:1; }
+  70% { opacity:1; }
+  100%{ opacity:0; }
 }
