@@ -1267,6 +1267,7 @@
       if (st.cash < cost) return { label: "현금 부족 · 스카우트 " + won(cost), disabled: true, cls: "scout" };
       return { label: "스카우트 · " + won(cost), disabled: false, cls: "scout" };
     }
+    if (st.rival) return { label: "경쟁 상대 건물주", disabled: true, cls: "" };
     if (st.hiredCharacter) return { label: "채용됨", disabled: true, cls: "" };
     if (st.cash < st.characterCost) return { label: "현금 부족 · " + won(st.characterCost), disabled: true, cls: "" };
     return { label: "채용 · " + won(st.characterCost), disabled: false, cls: "" };
@@ -1284,6 +1285,9 @@
       restartTimer(3400);
     } else if (result && result.reason === "cash") {
       render(info, "현금이 부족합니다.");
+      restartTimer(3000);
+    } else if (result && result.reason === "rival") {
+      render(info, a.name + " 님은 이번 회차 경쟁 상대 건물주입니다.");
       restartTimer(3000);
     } else if (result && result.reason === "busy") {
       render(info, result.name + " 님 섭외가 진행 중입니다.");

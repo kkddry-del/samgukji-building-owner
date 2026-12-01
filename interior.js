@@ -127,9 +127,12 @@
     "사무실": {
       door: {x: 12, y: 94},
       reception: {x: 24, y: 87},
+      /* 점장·부점장 책상은 같은 줄에 나란히 붙여 놓는다.
+         부점장은 입구를 비우고 점장 책상 바로 오른쪽 옆자리에 앉는다
+         (1·2·3단계 배경 모두 가운데 바닥이 비어 있어 벽·가구와 겹치지 않는다). */
       desks: {
         manager: {x: 39, y: 64},
-        vice: {x: 9, y: 77},
+        vice: {x: 56.5, y: 64},
         staff: [{x: 42, y: 86}, {x: 63, y: 86}, {x: 84, y: 86}]
       },
       guest: {x0: 12, y0: 87, x1: 24, y1: 94},
@@ -2497,11 +2500,13 @@
       return shortWon(amount) + "원";
     }
 
-    function rivalNameSet() {
+    /* 이번 회차 건물주 이름 — management.js가 뽑아 둔 목록을 그대로 쓴다. */
+    function rivalNameSet(business) {
       var names = {};
       try {
-        PRIMARY_RIVALS.forEach(function (row) { names[row[0]] = 1; });
-        OTHER_RIVALS.forEach(function (row) { names[row[0]] = 1; });
+        if (typeof rivalOwnerSet === "function") {
+          rivalOwnerSet(business).forEach(function (name) { names[name] = 1; });
+        }
       } catch (e) { /* 목록이 없으면 라이벌 제외만 건너뛴다 */ }
       return names;
     }
@@ -2552,7 +2557,7 @@
     function newGeneralSecretaries(business) {
       var hired = {};
       (Array.isArray(business.employees) ? business.employees : []).forEach(function (name) { hired[name] = 1; });
-      var rivals = rivalNameSet();
+      var rivals = rivalNameSet(business);
       return CHARACTERS.filter(function (person) {
         return person && person.name && !hired[person.name] && !rivals[person.name];
       }).map(function (person) {

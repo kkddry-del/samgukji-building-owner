@@ -237,16 +237,132 @@ function normalizeLots(business) {
   return business;
 }
 
-const PRIMARY_RIVALS = [
-  ["유비", "촉", "Shu 빌딩", 390_000_000, 12_000_000],
-  ["조조", "위", "Wei 타워", 450_000_000, 15_000_000],
-  ["손권", "오", "Wu 센터", 410_000_000, 13_000_000],
+/* ── 라이벌 건물주 ─────────────────────────────────────────────
+   건물 슬롯(이름·자산·매출)은 고정이고, 그 건물의 주인만 게임을 새로 시작할 때마다
+   그 세력 장수(CHARACTERS 중 role이 있는 사람) 가운데서 랜덤으로 뽑는다.
+   · 촉 Shu 빌딩 3억9천만 / 1,200만 · 위 Wei 타워 4억5천만 / 1,500만
+   · 오 Wu 센터 4억1천만 / 1,300만 · 군웅 세 채 3억5천만·3억3,500만·3억6,500만
+   뽑힌 사람만 그 회차의 건물주라 점장 채용에서 빠지고, 안 뽑힌 유비·조조·손권·동탁을
+   포함한 나머지 장수는 그대로 채용할 수 있다. 회차는 newBusiness()가 새로 시작한다. */
+const RIVAL_SLOTS = [
+  {key: "shu", faction: "촉", name: "Shu 빌딩", value: 390_000_000, sales: 12_000_000, landmark: true},
+  {key: "wei", faction: "위", name: "Wei 타워", value: 450_000_000, sales: 15_000_000, landmark: true},
+  {key: "wu", faction: "오", name: "Wu 센터", value: 410_000_000, sales: 13_000_000, landmark: true},
+  {key: "warlord", faction: "군웅", name: "", suffix: "빌딩", value: 350_000_000, sales: 9_000_000, landmark: true},
+  {key: "warlord2", faction: "군웅", name: "", suffix: "타워", value: 335_000_000, sales: 8_000_000, landmark: false},
+  {key: "warlord3", faction: "군웅", name: "", suffix: "센터", value: 365_000_000, sales: 10_000_000, landmark: false},
 ];
-const OTHER_RIVALS = [
-  ["동탁", "군웅", "Dong 빌딩", 350_000_000, 9_000_000],
-  ["여포", "군웅", "Lu 타워", 335_000_000, 8_000_000],
-  ["원소", "군웅", "Yuan 빌딩", 365_000_000, 10_000_000],
-];
+
+/* 군웅 건물 이름 — 뽑힌 주인 이름을 로마자로 옮겨 붙인다(여포 → Lu 타워). 표에 없는
+   이름은 슬롯의 기본 이름을 쓴다. 촉·위·오는 슬롯 이름(Shu 빌딩 등)을 그대로 쓴다. */
+const RIVAL_ROMAN = {
+  여포: "Lu", 원술: "Won", 초선: "Cho", 동탁: "Dong", 원소: "Yuan", 공손찬: "Gong",
+  장각: "Jang", 유표: "Yu", 장로: "Jang", 마등: "Ma", 화웅: "Hwa", 진궁: "Jin",
+  맹획: "Maeng", 축융부인: "Chuk", 한복: "Han",
+};
+const RIVAL_DEFAULT_NAMES = {warlord: "Warlord 빌딩", warlord2: "Hero 타워", warlord3: "Legend 센터"};
+
+function rivalBuildingName(slot, owner) {
+  if (slot.name) return slot.name;
+  const roman = RIVAL_ROMAN[owner];
+  if (roman) return roman + " " + slot.suffix;
+  return RIVAL_DEFAULT_NAMES[slot.key] || "군웅 빌딩";
+}
+
+/* 그 세력의 건물주 후보 — CHARACTERS에서 세력이 같고 직업(role)이 있는 장수. */
+function rivalCandidates(faction) {
+  const list = typeof CHARACTERS === "undefined" ? [] : CHARACTERS;
+  return list.filter(person => person && person.name && person.faction === faction && person.role)
+    .map(person => person.name);
+}
+
+function shuffled(list) {
+  const copy = list.slice();
+  for (let index = copy.length - 1; index > 0; index -= 1) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [copy[index], copy[other]] = [copy[other], copy[index]];
+  }
+  return copy;
+}
+
+/* 한 회차의 건물주 목록 — 세력마다 후보를 섞어 아직 쓰지 않은 사람을 하나씩 뽑는다.
+   군웅은 건물이 세 채라 서로 다른 세 명이 들어간다. */
+function randomRivalBoard() {
+  const pools = new Map();
+  const used = new Set();
+  const pick = faction => {
+    if (!pools.has(faction)) pools.set(faction, shuffled(rivalCandidates(faction)));
+    const pool = pools.get(faction);
+    while (pool.length) {
+      const name = pool.pop();
+      if (!used.has(name)) { used.add(name); return name; }
+    }
+    return "";
+  };
+  return RIVAL_SLOTS.map(slot => {
+    const owner = pick(slot.faction);
+    return {
+      key: slot.key, faction: slot.faction, owner, name: rivalBuildingName(slot, owner),
+      value: slot.value, sales: slot.sales, landmark: slot.landmark,
+    };
+  });
+}
+
+/* 저장본의 건물주 목록. 예전 저장본의 이름 문자열 배열도 이 함수로 거른다. */
+function rivalBoard(business) {
+  return business && Array.isArray(business.rivals) ? business.rivals : [];
+}
+
+/* 이번 회차 건물주 이름 — 점장 채용에서 빼고 프로필에 "경쟁 상대 건물주"로 표시한다. */
+function rivalOwnerSet(business) {
+  const names = new Set();
+  for (const rival of rivalBoard(business)) {
+    if (rival && typeof rival === "object" && rival.owner) names.add(rival.owner);
+  }
+  return names;
+}
+
+function isRivalOwner(business, name) {
+  if (!name) return false;
+  return rivalOwnerSet(business).has(name);
+}
+
+/* 저장본 다듬기 — 슬롯 수·세력·이름을 맞추고, 주인이 사라졌거나 겹치면 그 세력 후보에서
+   다시 뽑는다. 이미 맞는 값은 건드리지 않으므로 새로고침해도 같은 회차가 유지된다.
+   예전 저장본(이름만 든 배열)은 회차를 하나 새로 뽑는다. 두 번 불러도 결과가 같다. */
+function normalizeRivals(business) {
+  if (!business || typeof business !== "object") return business;
+  const saved = Array.isArray(business.rivals) ? business.rivals : null;
+  if (!saved || saved.some(entry => !entry || typeof entry !== "object" || Array.isArray(entry))) {
+    business.rivals = randomRivalBoard();
+    return business;
+  }
+  const used = new Set();
+  const pools = new Map();
+  const pickOther = faction => {
+    if (!pools.has(faction)) pools.set(faction, shuffled(rivalCandidates(faction)));
+    const pool = pools.get(faction);
+    while (pool.length) {
+      const name = pool.pop();
+      if (!used.has(name)) return name;
+    }
+    return "";
+  };
+  business.rivals = RIVAL_SLOTS.map((slot, index) => {
+    const entry = saved.find(item => item && item.key === slot.key)
+      || (saved[index] && saved[index].faction === slot.faction ? saved[index] : null);
+    const owner = entry && typeof entry.owner === "string" ? entry.owner : "";
+    const valid = owner && rivalCandidates(slot.faction).includes(owner) && !used.has(owner);
+    const picked = valid ? owner : pickOther(slot.faction);
+    used.add(picked);
+    return {
+      key: slot.key, faction: slot.faction, owner: picked,
+      name: rivalBuildingName(slot, picked),
+      value: slot.value, sales: slot.sales, landmark: slot.landmark,
+    };
+  });
+  return business;
+}
 
 /* 인플루언서 — 섭외 후보는 삼국지 장수가 아니라 실제 인플루언서·연예인 캐릭터에서 모은다.
    normal-characters.js(NORMAL_CHARACTERS) · promo-girls.js(PROMO_GIRLS) ·
@@ -470,7 +586,6 @@ const INTERVIEW_RESULTS = {
 };
 
 function newBusiness() {
-  const excludedRival = Math.floor(Math.random() * OTHER_RIVALS.length);
   return {
     cash: ECONOMY.cash,
     revenue: 0,
@@ -479,7 +594,8 @@ function newBusiness() {
     staffCount: 0,
     floors: START_FLOOR_SHOPS.map(shop => ({shop, manager: "", viceManager: "", staffAssigned: 0})),
     lots: [null, null],
-    rivals: OTHER_RIVALS.filter((_, index) => index !== excludedRival).map(([name]) => name),
+    /* 새 게임(초기화)마다 위·촉·오·군웅 건물주를 다시 뽑는다. */
+    rivals: randomRivalBoard(),
     eventActive: false,
     influencer: null,
     famousItems: {},
@@ -773,6 +889,7 @@ function normalizeStaffModel(business) {
   normalizeFloorInteriors(business);
   normalizeFamousItems(business);
   normalizeSecretary(business);
+  normalizeRivals(business);
   for (const [index, store] of business.floors.entries()) {
     const allowed = storeIsOpen(store) ? storeStaffOf(store) : 0;
     staffOnFloor(business, index + 1).slice(allowed).forEach(person => { person.floor = 0; });
@@ -1141,7 +1258,10 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
   /* 채용한 점장은 상단 썸네일 줄에, 아직 채용하지 않은 점장은 지원 카드에 표시한다. */
   function renderHiring(business) {
     const hiredNames = new Set(business.employees);
-    const candidates = CHARACTERS.filter(person => person.role && !PRIMARY_RIVALS.some(([name]) => name === person.name));
+    /* 이번 회차에 건물주로 뽑힌 사람만 채용 풀에서 빠진다 — 나머지 장수(유비·조조·손권·동탁 포함)는
+       건물주가 아닌 한 그대로 채용할 수 있다. */
+    const rivals = rivalOwnerSet(business);
+    const candidates = CHARACTERS.filter(person => person.role && !rivals.has(person.name));
     const hiredPeople = [...hiredNames].map(personOf);
     const remaining = candidates.filter(person => !hiredNames.has(person.name));
 
@@ -1172,6 +1292,11 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     face.append(portrait(person));
     face.addEventListener("click", () => openProfile(person.name, face));
 
+    top.append(face);
+
+    /* 카드 아래줄 — [채용]과 [이력서 보기]를 나란히 둔다(좁은 화면은 위아래로 쌓임).
+       채용은 예전처럼 바로 채용, 이력서 보기는 그 사람 프로필 팝업을 연다. */
+    const actions = node("div", "", "hire-actions");
     const mini = node("button", "채용", "hire-mini");
     mini.type = "button";
     mini.setAttribute("data-hire", person.name);
@@ -1181,7 +1306,9 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
       buy(ECONOMY.hireCost, () => getBusiness().employees.push(person.name), person.name + " 채용 완료");
     });
 
-    top.append(face, mini);
+    const resume = resumeButton(person.name, person.name + " 이력서 보기 · 프로필과 능력치",
+      trigger => openProfile(person.name, trigger));
+    actions.append(mini, resume);
 
     const meta = node("button", "", "hire-meta");
     meta.type = "button";
@@ -1203,11 +1330,22 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     if (equipped) {
       const foot = node("div", "", "hire-foot");
       foot.append(meta, hireItemBadge(person, equipped));
-      card.append(top, foot);
+      card.append(top, foot, actions);
     } else {
-      card.append(top, meta);
+      card.append(top, meta, actions);
     }
     return card;
+  }
+
+  /* 카드마다 붙는 [이력서 보기] — 누르면 그 사람 프로필 팝업이 열린다.
+     점장 카드는 openProfile, 직원 카드는 openStaffProfile로 연결해 넘긴다. */
+  function resumeButton(name, label, onOpen) {
+    const resume = node("button", "이력서 보기", "hire-resume");
+    resume.type = "button";
+    resume.setAttribute("data-resume", name);
+    resume.setAttribute("aria-label", label);
+    resume.addEventListener("click", () => onOpen(resume));
+    return resume;
   }
 
   /* 카드 이름·설명 오른쪽의 작은 명물 썸네일 — 장착한 명물이 있을 때만 그린다.
@@ -1501,7 +1639,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     return image;
   }
 
-  /* 직원 채용 카드 한 장 — 왼쪽 SD 얼굴, 오른쪽 위 작은 [채용], 아래 이름·직업.
+  /* 직원 채용 카드 한 장 — 위 SD 얼굴, 아래 이름·직업, 맨 아래 [채용]·[이력서 보기] 두 버튼.
      점장 채용(hireCard)과 같은 hire-card 클래스·구조를 그대로 쓴다. */
   function staffHireCard(candidate, business) {
     const cost = ECONOMY.staffHireCost;
@@ -1516,6 +1654,10 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     face.append(staffFace(candidate));
     face.addEventListener("click", () => openStaffProfile(candidate, face));
 
+    top.append(face);
+
+    /* 아래줄 — 점장 카드와 같이 [채용] 옆에 [이력서 보기]를 둔다. */
+    const actions = node("div", "", "hire-actions");
     const mini = node("button", "채용", "hire-mini");
     mini.type = "button";
     mini.setAttribute("data-hire", candidate.name);
@@ -1525,7 +1667,9 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
       if (getBusiness().cash < cost) update("현금이 부족합니다.");
     });
 
-    top.append(face, mini);
+    const resume = resumeButton(candidate.name, candidate.name + " 이력서 보기 · 직원 프로필",
+      trigger => openStaffProfile(candidate, trigger));
+    actions.append(mini, resume);
 
     const meta = node("button", "", "hire-meta");
     meta.type = "button";
@@ -1536,7 +1680,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     meta.append(sub);
     meta.addEventListener("click", () => openStaffProfile(candidate, meta));
 
-    card.append(top, meta);
+    card.append(top, meta, actions);
     return card;
   }
 
@@ -2052,8 +2196,10 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
 
   function renderMarket(business) {
     const ownValue = buildingValue(business);
-    const localRivals = OTHER_RIVALS.filter(([name]) => business.rivals.includes(name));
-    const [independent, ...otherRivals] = localRivals.length ? localRivals : OTHER_RIVALS.slice(0, 1);
+    /* 이번 회차에 뽑힌 건물주 목록 — 랜드마크(위·촉·오·군웅)와 군웅 소형 건물로 나뉜다. */
+    const board = rivalBoard(business).filter(rival => rival && typeof rival === "object" && rival.owner);
+    const landmarkRivals = board.filter(rival => rival.landmark);
+    const smallRivals = board.filter(rival => !rival.landmark);
     const districts = [
       {name: "홍대", feature: "거리 공연", icon: "♫", x: 58, y: 38},
       {name: "연남", feature: "숲길 산책", icon: "♧", x: 72, y: 12},
@@ -2072,31 +2218,45 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
       "편의점": ["계산대", "상품 진열", "냉장고", "창고"],
       "미분양": ["출입구", "빈 임대 공간"],
     };
-    const rankEntry = ([owner, faction, name, value, sales]) => ({owner, faction, name, value, sales, assets: value});
+    const rankEntry = rival => ({
+      owner: rival.owner, faction: rival.faction, name: rival.name,
+      value: rival.value, sales: rival.sales, assets: rival.value,
+    });
     const rivalLocations = {
       "위": {district: "홍대", x: 75, y: 36, tint: "#355973", shops: ["카페", "사무실"]},
       "촉": {district: "연남", x: 51, y: 21, tint: "#526349", shops: ["신발가게", "사무실"]},
       "오": {district: "상수", x: 64, y: 81, tint: "#994634", shops: ["횟집", "사무실"]},
       "군웅": {district: "합정", x: 25, y: 72, tint: "#665277"},
     };
+    /* 이름 기반 업종 — 원래부터 정해 둔 장수는 그 업종을 쓰고, 랜덤으로 뽑힌 장수는
+       세력에 어울리는 업종(군웅은 이름을 해시해 다섯 중 하나)으로 자연스럽게 둔다. */
     const rivalShops = {"동탁": "치킨집", "여포": "배달 전문점", "원소": "치과"};
+    const fallbackShops = {"위": ["카페", "사무실"], "촉": ["신발가게", "사무실"], "오": ["횟집", "사무실"]};
+    const warlordShops = ["분식집", "치킨집", "작업실", "공연장", "카페"];
+    const rivalShopOf = rival => {
+      if (rivalShops[rival.owner]) return rivalShops[rival.owner];
+      if (rival.faction !== "군웅") return (fallbackShops[rival.faction] || ["사무실"])[0];
+      let hash = 0;
+      for (const letter of String(rival.owner)) hash = (hash * 31 + letter.charCodeAt(0)) % 9973;
+      return warlordShops[hash % warlordShops.length];
+    };
     const player = {
       name: getBuildingName(), faction: "내 건물", district: "홍대", x: 47, y: 53, tint: "#8a5929",
       shops: business.floors.map(floor => floor.shop || "미분양"),
       value: ownValue, sales: business.revenue, assets: ownValue + business.cash,
     };
-    const landmarks = [player, ...[...PRIMARY_RIVALS, independent].map(rival => {
+    const landmarks = [player, ...landmarkRivals.map(rival => {
       const entry = rankEntry(rival);
-      const location = rivalLocations[entry.faction];
-      return {...entry, ...location, shops: location.shops || [rivalShops[entry.owner], "사무실"]};
+      const location = rivalLocations[entry.faction] || {district: "합정", x: 25, y: 72};
+      return {...entry, ...location, shops: location.shops || [rivalShopOf(rival), "사무실"]};
     })];
     const smallBuildings = [
       {name: "골목 공연장", district: "홍대", x: 60, y: 58, shops: ["공연장"]},
       {name: "숲길 카페", district: "연남", x: 88, y: 21, shops: ["카페"]},
       {name: "모퉁이 분식", district: "합정", x: 12, y: 66, shops: ["분식집"]},
       {name: "창가 작업실", district: "상수", x: 88, y: 83, shops: ["작업실"]},
-      ...otherRivals.map((rival, index) => ({
-        ...rankEntry(rival), district: "합정", x: 37 + index * 12, y: 81, shops: [rivalShops[rival[0]]],
+      ...smallRivals.map((rival, index) => ({
+        ...rankEntry(rival), district: "합정", x: 37 + index * 12, y: 81, shops: [rivalShopOf(rival)],
       })),
     ];
     const overview = node("section", "", "market-overview");
@@ -2216,7 +2376,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     body.append(overview);
     showSelection();
 
-    const entries = [player, ...[...PRIMARY_RIVALS, independent, ...otherRivals].map(rankEntry)]
+    const entries = [player, ...board.map(rankEntry)]
       .sort((a, b) => b.assets - a.assets);
     body.append(node("h3", "총자산 순위", "panel-section-title"));
     body.append(node("p", "라이벌 매출은 게임 내 예시 수치입니다.", "market-hint"));
@@ -2293,7 +2453,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
 
   function hireFromProfile(person) {
     const business = getBusiness();
-    if (!person || PRIMARY_RIVALS.some(([name]) => name === person.name)) return;
+    if (!person || isRivalOwner(business, person.name)) return;
     if (business.employees.includes(person.name)) return;
     if (business.cash < ECONOMY.hireCost) {
       message = "현금이 부족합니다.";
@@ -2499,6 +2659,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     if (!person || !person.name) { closeProfile(); return; }
     const business = getBusiness();
     const equipped = famousEquipped(business, person.name);
+    const isRival = isRivalOwner(business, person.name);
     profileContent.replaceChildren();
 
     const grid = node("div", "", "profile-body");
@@ -2507,12 +2668,12 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     photo.append(fullPortrait(person), famousSlot(person, equipped));
     left.append(photo);
     left.append(node("b", person.name, "profile-name"));
-    left.append(node("small", [person.faction, roleText(person.role)].filter(Boolean).join(" · "), "profile-meta"));
+    left.append(node("small", [person.faction, roleText(person.role), isRival ? "경쟁 상대 건물주" : ""]
+      .filter(Boolean).join(" · "), "profile-meta"));
 
     const hired = business.employees.includes(person.name);
-    const isRival = PRIMARY_RIVALS.some(([name]) => name === person.name);
     const affordable = business.cash >= ECONOMY.hireCost;
-    const label = isRival ? "채용 불가" : hired ? "채용 완료" : affordable ? "채용하기" : "현금 부족";
+    const label = isRival ? "경쟁 상대 건물주" : hired ? "채용 완료" : affordable ? "채용하기" : "현금 부족";
     const hire = button(label, () => hireFromProfile(person), isRival || hired || !affordable);
     hire.classList.add("profile-hire");
     hire.setAttribute("data-hire", person.name);
@@ -2567,6 +2728,11 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
       const right = node("div", "", "profile-right");
       right.append(node("h3", person.name + " · " + person.faction, "profile-detail-title"));
       right.append(node("small", roleText(person.role) || "직업 미정", "profile-meta"));
+      /* 이번 회차 건물주로 뽑힌 사람은 도감에서도 경쟁 상대 건물주로 알려 준다. */
+      const rival = rivalBoard(getBusiness()).find(entry => entry && entry.owner === person.name);
+      if (rival) {
+        right.append(node("p", "경쟁 상대 건물주 · " + rival.name, "profile-meta"));
+      }
       right.append(node("p", person.bio || "프로필 준비 중입니다.", "profile-bio"));
       right.append(statBars(person));
       grid.append(left, right);
@@ -3118,7 +3284,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     const business = getBusiness();
     const person = CHARACTERS.find(entry => entry.name === name);
     if (!person) return {ok: false, reason: "unknown"};
-    if (PRIMARY_RIVALS.some(([rival]) => rival === name)) return {ok: false, reason: "rival"};
+    if (isRivalOwner(business, name)) return {ok: false, reason: "rival"};
     if (business.employees.includes(name)) return {ok: false, reason: "hired"};
     if (business.cash < ECONOMY.hireCost) return {ok: false, reason: "cash"};
     business.cash -= ECONOMY.hireCost;
@@ -3135,6 +3301,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     return {
       cash: business.cash,
       hiredCharacter: business.employees.includes(name),
+      rival: isRivalOwner(business, name),
       hiredStaff: namedStaffList(business).some(person => person.name === name),
       activeInfluencer: influencer ? influencer.name : "",
       influencerSeconds: influencer ? influencerSecondsLeft(influencer) : 0,

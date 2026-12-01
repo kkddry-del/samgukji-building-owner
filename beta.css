@@ -1071,6 +1071,327 @@
 #s-main .frame > .hs.lot-left,
 #s-main .frame > .hs.lot-right{ z-index:0; }
 
+/* =========================================================
+   메인 야경 — 내 건물 옥상 간판 · 1·2·3층 창문 불빛
+   (2026-12-01 현민 님: "야경일 때 내 건물 간판과 창문에 따뜻한 불빛")
+
+   · 전부 #s-main.is-night 일 때만 켜진다(ambient.js가 서울 시간 18시~6시에
+     #s-main에 is-night를 붙인다). 낮 화면은 한 픽셀도 바뀌지 않는다.
+   · 좌표는 모두 그림(1670×941) 기준 %이고, 원화의 창틀 칸·간판 자리에 맞춰
+     계산했다. 글자·테두리는 .frame의 컨테이너 쿼리 단위(cqw/cqh).
+   · 빛 레이어는 pointer-events:none, z-index 2(그림 위, 버튼 5 아래).
+     클릭 영역(.hs)과 반사유리·미분양 현수막 글자를 절대 가리지 않는다.
+   · 미분양(is-vacant)인 층은 --lit를 낮춰 불을 끄고 약한 보안등만 남긴다.
+   ========================================================= */
+
+/* ---------- 1) 옥상 간판 — 따뜻한 금빛 백라이트와 숨 쉬는 빛 ---------- */
+/* 간판 뒤로 번지는 금빛 후광. z-index:-1이라 금테·글자 위로는 올라오지 않고
+   간판 바깥으로만 번진다(버튼 배경보다 뒤, 판·글자보다도 뒤). */
+#s-main.is-night .hs.roof::after{
+  content:"";position:absolute;inset:-16% -9%;border-radius:1.4cqw;
+  pointer-events:none;z-index:-1;
+  background:radial-gradient(56% 60% at 50% 52%,
+    rgba(255,206,124,.62) 0%,rgba(255,184,86,.34) 44%,
+    rgba(255,168,66,.14) 70%,rgba(255,158,58,0) 100%);
+  filter:blur(.3cqw);
+  animation:night-roof-halo 4.6s ease-in-out infinite;
+}
+@keyframes night-roof-halo{
+  0%,100%{opacity:.68;transform:scale(.985);}
+  42%{opacity:1;transform:scale(1.015);}
+}
+/* 판 자체가 은은하게 밝아졌다 어두워진다 — 번쩍이지 않고 천천히 숨 쉬듯. */
+#s-main.is-night .hs.roof .roof-board{
+  animation:night-roof-board 4.6s ease-in-out infinite;
+}
+@keyframes night-roof-board{
+  0%,100%{filter:brightness(1.04) saturate(1.06);}
+  44%{filter:brightness(1.16) saturate(1.16);}
+}
+/* 글자는 야경에서도 또렷하게 읽히도록 금빛 네온을 두른다. */
+#s-main.is-night .hs.roof .roof-name{
+  color:#fff1c8;
+  text-shadow:
+    0 0 .22cqw rgba(255,214,140,.92),
+    0 0 .62cqw rgba(255,184,84,.72),
+    0 0 1.15cqw rgba(255,152,44,.4),
+    0 -.1cqh 0 rgba(255,249,226,.55),
+    0 .11cqh 0 rgba(84,44,4,.8),
+    0 .3cqh .34cqh rgba(0,0,0,.55);
+}
+#s-main.is-night .hs.roof .roof-sub{
+  color:#ffe2a6;
+  text-shadow:0 0 .34cqw rgba(255,190,96,.85),0 .1cqh .16cqh rgba(0,0,0,.6);
+}
+
+/* ---------- 2) 3층 창문 (그림 x 646~1032px · y 348~413px) ----------
+   창틀 칸 네 개에만 불이 들어온다. 왼쪽 두 칸은 층 간판 뒤라 아래쪽만 보인다.
+   유리에 겹치는 따뜻한 실내등은 screen이 아니라 보통 합성으로 깔아야
+   낮에 하늘을 반사한 밝은 유리가 하얗게 타지 않고 노란 불빛으로 남는다. */
+#s-main.is-night .frame::before{
+  content:"";position:absolute;left:38.68%;top:36.98%;width:23.11%;height:6.91%;
+  z-index:2;pointer-events:none;
+  background-image:
+    linear-gradient(180deg,rgba(255,226,158,calc(.26*var(--lit,1))) 0%,rgba(255,214,140,calc(.1*var(--lit,1))) 20%,rgba(255,208,130,0) 42%),
+    radial-gradient(124% 130% at 50% 38%,rgba(255,204,116,calc(.58*var(--lit,1))) 0%,rgba(255,180,86,calc(.45*var(--lit,1))) 40%,rgba(234,140,52,calc(.24*var(--lit,1))) 74%,rgba(224,128,44,0) 100%),
+    radial-gradient(124% 130% at 50% 36%,rgba(255,206,120,calc(.88*var(--lit,1))) 0%,rgba(255,182,88,calc(.69*var(--lit,1))) 40%,rgba(236,142,54,calc(.37*var(--lit,1))) 74%,rgba(224,128,44,0) 100%),
+    radial-gradient(124% 130% at 50% 40%,rgba(255,198,110,calc(.48*var(--lit,1))) 0%,rgba(255,176,84,calc(.37*var(--lit,1))) 40%,rgba(232,138,52,calc(.2*var(--lit,1))) 74%,rgba(224,128,44,0) 100%),
+    radial-gradient(124% 130% at 50% 37%,rgba(255,204,116,calc(.76*var(--lit,1))) 0%,rgba(255,180,86,calc(.59*var(--lit,1))) 40%,rgba(234,140,52,calc(.32*var(--lit,1))) 74%,rgba(224,128,44,0) 100%);
+  background-size:100% 100%,48.19% 100%,26.17% 100%,8.81% 100%,10.88% 100%;
+  background-position:0 0,2% 50%,68.77% 50%,85.8% 50%,98.84% 50%;
+  background-repeat:no-repeat;
+  animation:night-win-a 7.4s ease-in-out infinite;
+}
+
+/* ---------- 2-2) 2층 창문 (그림 x 646~1032px · y 440~511px) ---------- */
+#s-main.is-night .frame::after{
+  content:"";position:absolute;left:38.68%;top:46.76%;width:23.11%;height:7.55%;
+  z-index:2;pointer-events:none;
+  background-image:
+    linear-gradient(180deg,rgba(255,224,154,calc(.24*var(--lit,1))) 0%,rgba(255,212,138,calc(.09*var(--lit,1))) 20%,rgba(255,206,128,0) 42%),
+    radial-gradient(124% 130% at 50% 39%,rgba(255,202,114,calc(.55*var(--lit,1))) 0%,rgba(255,178,84,calc(.43*var(--lit,1))) 40%,rgba(234,138,50,calc(.22*var(--lit,1))) 74%,rgba(224,128,44,0) 100%),
+    radial-gradient(124% 130% at 50% 36%,rgba(255,204,118,calc(.82*var(--lit,1))) 0%,rgba(255,180,86,calc(.64*var(--lit,1))) 40%,rgba(236,140,52,calc(.34*var(--lit,1))) 74%,rgba(224,128,44,0) 100%),
+    radial-gradient(124% 130% at 50% 37%,rgba(255,200,112,calc(.68*var(--lit,1))) 0%,rgba(255,178,84,calc(.53*var(--lit,1))) 40%,rgba(234,138,50,calc(.28*var(--lit,1))) 74%,rgba(224,128,44,0) 100%);
+  background-size:100% 100%,47.93% 100%,36.79% 100%,11.14% 100%;
+  background-position:0 0,1.99% 50%,79.1% 50%,98.83% 50%;
+  background-repeat:no-repeat;
+  animation:night-win-b 6.2s ease-in-out infinite .8s;
+}
+
+/* ---------- 2-3) 1층 편의점 앞면 (그림 x 652~1042px · y 560~656px) ----------
+   24시간 매장이라 가장 환하고, 숨 쉬는 폭도 가장 작다. */
+#s-main.is-night .ambient-layer::before{
+  content:"";position:absolute;left:39.04%;top:59.51%;width:23.35%;height:10.2%;
+  pointer-events:none;
+  background-image:
+    linear-gradient(180deg,rgba(255,232,170,calc(.34*var(--lit,1))) 0%,rgba(255,222,150,calc(.13*var(--lit,1))) 22%,rgba(255,216,140,0) 46%),
+    radial-gradient(132% 126% at 50% 44%,rgba(255,206,120,calc(.78*var(--lit,1))) 0%,rgba(255,182,88,calc(.61*var(--lit,1))) 42%,rgba(236,142,54,calc(.3*var(--lit,1))) 76%,rgba(224,128,44,0) 100%),
+    radial-gradient(132% 126% at 50% 44%,rgba(255,210,126,calc(.86*var(--lit,1))) 0%,rgba(255,186,92,calc(.67*var(--lit,1))) 42%,rgba(238,146,56,calc(.34*var(--lit,1))) 76%,rgba(224,128,44,0) 100%),
+    radial-gradient(132% 126% at 50% 44%,rgba(255,208,122,calc(.8*var(--lit,1))) 0%,rgba(255,184,90,calc(.62*var(--lit,1))) 42%,rgba(236,142,54,calc(.31*var(--lit,1))) 76%,rgba(224,128,44,0) 100%);
+  background-size:100% 100%,30.26% 100%,19.49% 100%,44.1% 100%;
+  background-position:0 0,1.47% 50%,41.08% 50%,97.25% 50%;
+  background-repeat:no-repeat;
+  animation:night-win-c 5.2s ease-in-out infinite .4s;
+}
+/* 1층 불빛이 인도로 떨어지는 자리 — 매장 앞 보도에 옅은 노란 웅덩이. */
+#s-main.is-night .ambient-layer::after{
+  content:"";position:absolute;left:36.5%;top:69.2%;width:28.5%;height:8.6%;
+  pointer-events:none;
+  background:radial-gradient(58% 100% at 50% 0%,
+    rgba(255,206,132,calc(.3*var(--lit,1))) 0%,rgba(255,190,110,calc(.14*var(--lit,1))) 46%,
+    rgba(255,178,100,0) 82%);
+  mix-blend-mode:screen;
+  animation:night-win-c 5.2s ease-in-out infinite .4s;
+}
+
+/* 층별로 살짝 시차를 두고 숨 쉬는 불빛 — 켜졌다 꺼지지 않고 밝기만 오간다. */
+@keyframes night-win-a{
+  0%,100%{opacity:.9;}
+  38%{opacity:1;}
+  63%{opacity:.94;}
+}
+@keyframes night-win-b{
+  0%,100%{opacity:.84;}
+  47%{opacity:1;}
+  72%{opacity:.9;}
+}
+@keyframes night-win-c{
+  0%,100%{opacity:.92;}
+  52%{opacity:1;}
+}
+
+/* 미분양 층은 불을 끄고 약한 보안등만 남긴다(입점한 층만 환하게). */
+#s-main.is-night .frame:has(.hs.floor3.is-vacant)::before{--lit:.13;animation-duration:12s;}
+#s-main.is-night .frame:has(.hs.floor2.is-vacant)::after{--lit:.13;animation-duration:12s;}
+#s-main.is-night .frame:has(.hs.floor1.is-vacant) .ambient-layer::before{--lit:.1;animation-duration:12s;}
+#s-main.is-night .frame:has(.hs.floor1.is-vacant) .ambient-layer::after{--lit:.06;animation-duration:12s;}
+
+/* ---------- 3) 건물 우측 벽면 세로 현수막 — OPEN SALE + 위쪽 벽등 ----------
+   원화에 인쇄된 보라 현수막(x 1051~1108px, y 322~497px)을 통째로 덮는다.
+   바탕은 원화와 같은 보라+금테 톤, 위쪽 노란 리본도 그대로 살렸다. */
+.promo-banner{
+  position:absolute;left:62.63%;top:33.9%;width:3.95%;height:19.45%;
+  pointer-events:none;z-index:2;
+}
+.pb-cloth{
+  position:absolute;inset:0;border-radius:.16cqw .16cqw .05cqw .05cqw;overflow:hidden;
+  background:linear-gradient(180deg,#ab31b2 0%,#95209c 26%,#7d1686 62%,#5c0a66 100%);
+  box-shadow:
+    inset .15cqw 0 0 rgba(255,214,120,.62),
+    inset -.15cqw 0 0 rgba(255,214,120,.5),
+    inset 0 0 .45cqw rgba(56,0,66,.5),
+    0 .18cqh .5cqh rgba(22,4,28,.45);
+}
+/* 위쪽 노란 리본 — 원화의 노란 천과 같은 결. */
+.pb-ribbon{
+  position:absolute;left:0;right:0;top:0;height:9.6%;
+  background:linear-gradient(180deg,#ffe071 0%,#f5b52f 58%,#cf8a12 100%);
+  box-shadow:inset 0 -.12cqh 0 rgba(150,86,0,.5),0 .08cqh .16cqh rgba(120,64,0,.32);
+}
+/* 문구 — 두 줄로 큼직하게. */
+.pb-word{
+  position:absolute;left:0;right:0;top:26%;text-align:center;
+  color:#fff6fb;font-size:clamp(5.5px,1.02cqw,15px);font-weight:900;
+  letter-spacing:.03em;line-height:1;
+  text-shadow:0 .07cqh .16cqh rgba(58,0,68,.6),0 0 .3cqw rgba(255,196,246,.45);
+}
+.pb-word-2{top:47%;letter-spacing:.035em;}
+/* 아래 노란 깃 — 가운데가 파인 깃발 끝. */
+.pb-tail{
+  position:absolute;left:0;right:0;bottom:0;height:18%;
+  background:linear-gradient(180deg,#c8890f 0 7%,#ffd75e 7%,#f0ae26 62%,#c9820c 100%);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 56%,0 100%);
+}
+/* 벽등 — 현수막 위에 조그맣게 다는 금빛 갓. 낮에도 기구는 보이고 불은 밤에만. */
+.pb-lamp{
+  position:absolute;left:50%;bottom:100%;width:1.55cqw;height:2.3cqh;
+  transform:translateX(-50%);pointer-events:none;
+}
+.pb-lamp::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:60%;
+  background:linear-gradient(180deg,#f6dcae 0%,#d3a95c 26%,#8d6420 66%,#3f2a06 100%);
+  clip-path:polygon(22% 0,78% 0,100% 100%,0 100%);
+  box-shadow:inset 0 .05cqh .09cqh rgba(255,244,214,.7),0 .06cqh .1cqh rgba(40,24,0,.45);
+}
+
+.pb-lamp::after{
+  content:"";position:absolute;left:50%;top:56%;width:46%;height:30%;
+  transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(closest-side,#fffaea,#ffdd9c 56%,rgba(255,198,112,0));
+  opacity:.35;
+}
+#s-main.is-night .pb-lamp::after{
+  opacity:1;
+  box-shadow:0 0 .55cqw .1cqw rgba(255,208,128,.8);
+  animation:pb-bulb 4.8s ease-in-out infinite;
+}
+@keyframes pb-bulb{
+  0%,100%{opacity:.86;}
+  50%{opacity:1;}
+}
+/* 벽등에서 현수막으로 내리쬐는 따뜻한 빛 원뿔 — 밤에만 은은하게. */
+.pb-beam{
+  position:absolute;left:-15%;right:-15%;top:-10%;height:104%;
+  pointer-events:none;opacity:0;
+  background:linear-gradient(180deg,
+    rgba(255,234,184,.5) 0%,rgba(255,222,152,.3) 24%,
+    rgba(255,208,128,.14) 58%,rgba(255,200,120,.04) 84%,rgba(255,200,120,0) 100%);
+  clip-path:polygon(43% 0,57% 0,100% 100%,0 100%);
+  mix-blend-mode:screen;
+}
+#s-main.is-night .pb-beam{opacity:1;animation:pb-beam-breathe 4.8s ease-in-out infinite;}
+@keyframes pb-beam-breathe{
+  0%,100%{opacity:.72;}
+  46%{opacity:1;}
+}
+
+/* ---------- 4) 차량 헤드라이트 · 미등 ----------
+   ambient.js가 만드는 .amb.car/.amb.bus > .car-art > img 구조를 그대로 쓴다.
+   스프라이트는 모두 앞이 오른쪽이라, 왼쪽으로 가는 차(.flip)는 car-art가
+   좌우 반전되면서 불빛 위치도 함께 뒤집힌다 — 방향별로 따로 만들 필요가 없다.
+   ::before(그림 아래)는 차 앞으로 뻗는 빛 원뿔, ::after(그림 위)는 차체에
+   앉는 헤드라이트·미등 빛무리다. 그래서 램프가 차 앞코에 딱 붙어 빛난다. */
+#s-main.is-night .amb.car .car-art::before{
+  content:"";position:absolute;left:90%;top:36%;width:62%;height:26%;
+  pointer-events:none;
+  background:linear-gradient(90deg,
+    rgba(255,244,206,0) 0%,rgba(255,243,200,.6) 7%,rgba(255,236,178,.44) 30%,
+    rgba(255,230,160,.24) 62%,rgba(255,224,148,.08) 86%,rgba(255,220,140,0) 100%);
+  clip-path:polygon(0 34%,100% 0,100% 100%,0 66%);
+  mix-blend-mode:screen;filter:blur(.35px);
+  animation:night-headlight 5.6s ease-in-out infinite;
+}
+#s-main.is-night .amb.car .car-art::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:
+    radial-gradient(10% 18% at 91.5% 46%,rgba(255,251,236,.95) 0%,rgba(255,240,196,.6) 42%,rgba(255,228,158,.2) 72%,rgba(255,222,146,0) 100%),
+    radial-gradient(9% 16% at 5.5% 50%,rgba(255,112,88,.92) 0%,rgba(255,62,42,.48) 50%,rgba(255,42,28,0) 100%);
+  mix-blend-mode:screen;
+  animation:night-lamps 4.6s ease-in-out infinite;
+}
+#s-main.is-night .amb.bus .car-art::before{
+  content:"";position:absolute;left:94%;top:66%;width:34%;height:17%;
+  pointer-events:none;
+  background:linear-gradient(90deg,
+    rgba(255,244,206,0) 0%,rgba(255,242,198,.55) 8%,rgba(255,234,176,.4) 34%,
+    rgba(255,228,158,.2) 66%,rgba(255,222,146,.06) 88%,rgba(255,220,140,0) 100%);
+  clip-path:polygon(0 34%,100% 0,100% 100%,0 66%);
+  mix-blend-mode:screen;filter:blur(.35px);
+  animation:night-headlight 6.4s ease-in-out infinite;
+}
+#s-main.is-night .amb.bus .car-art::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:
+    radial-gradient(5% 11% at 95.5% 79%,rgba(255,251,236,.92) 0%,rgba(255,240,196,.55) 44%,rgba(255,228,158,.18) 74%,rgba(255,222,146,0) 100%),
+    radial-gradient(4.5% 9% at 4% 81%,rgba(255,112,88,.9) 0%,rgba(255,62,42,.46) 50%,rgba(255,42,28,0) 100%);
+  mix-blend-mode:screen;
+  animation:night-lamps 4.6s ease-in-out infinite;
+}
+@keyframes night-headlight{
+  0%,100%{opacity:.82;}
+  44%{opacity:1;}
+}
+@keyframes night-lamps{
+  0%,100%{opacity:.84;}
+  55%{opacity:1;}
+}
+
+/* ---------- 5) 밤하늘과 뒷배경 건물의 경계 ----------
+   night-city의 스카이라인 클립이 칼로 자른 듯 보이지 않도록 두 겹으로 처리한다.
+   ① .night-city::before — 스카이라인 아래 먼 도시를 밤빛으로 가라앉히는 베일
+      (낮 그림의 밝은 하늘색 건물이 밤하늘과 부딪치던 것을 없앤다)
+   ② .night-city::after — 스카이라인 위쪽 지평선 발광과 안개(screen)
+   좌우 끝까지 같은 비율로 얹어 어느 화면비에서도 경계가 이어진다. */
+#s-main.is-night .night-city::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:linear-gradient(180deg,
+    rgba(18,30,64,0) 13%,
+    rgba(18,30,64,.24) 18.5%,
+    rgba(17,29,62,.5) 22.4%,
+    rgba(16,28,60,.68) 25.2%,
+    rgba(16,28,60,.66) 29%,
+    rgba(17,29,62,.5) 33.5%,
+    rgba(18,31,66,.3) 39%,
+    rgba(20,34,72,.12) 45%,
+    rgba(22,38,80,0) 52%);
+}
+#s-main.is-night .night-city::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    linear-gradient(180deg,
+      rgba(126,154,210,0) 11%,
+      rgba(134,162,216,.05) 16.5%,
+      rgba(160,184,230,.12) 20.5%,
+      rgba(190,204,238,.19) 23.6%,
+      rgba(212,220,244,.24) 25.6%,
+      rgba(192,206,240,.13) 28.6%,
+      rgba(152,172,214,.04) 32%,
+      rgba(140,166,212,0) 36%),
+    linear-gradient(90deg,
+      rgba(255,186,120,0) 20%,
+      rgba(255,196,138,.06) 40%,
+      rgba(255,202,152,.08) 52%,
+      rgba(255,190,132,.05) 66%,
+      rgba(255,186,120,0) 86%);
+  mix-blend-mode:screen;
+}
+
+/* 움직임을 줄여 달라고 한 사용자에게는 애니메이션만 끈다(불빛은 그대로). */
+@media (prefers-reduced-motion: reduce){
+  #s-main.is-night .hs.roof::after,
+  #s-main.is-night .hs.roof .roof-board,
+  #s-main.is-night .frame::before,
+  #s-main.is-night .frame::after,
+  #s-main.is-night .ambient-layer::before,
+  #s-main.is-night .ambient-layer::after,
+  #s-main.is-night .pb-lamp::after,
+  #s-main.is-night .pb-beam,
+  #s-main.is-night .amb.car .car-art::before,
+  #s-main.is-night .amb.car .car-art::after,
+  #s-main.is-night .amb.bus .car-art::before,
+  #s-main.is-night .amb.bus .car-art::after{animation:none;}
+}
+
 /* ---------- 건물 창문 안쪽 말풍선 ---------- */
 /* 2026-12-01 현민 님: "건물 안에 있는 손님들이 얘기하는 게 밖에서 들리는 것처럼",
    "일반 말풍선이랑 좀 다르게", "약간 살짝 희미하게".

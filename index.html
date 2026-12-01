@@ -559,8 +559,8 @@ img,svg{display:block;}
   border: 1px solid #d0b98e; border-radius: 3px; background: #efe0bf; font-size: 11px;
 }
 </style>
-<link rel="stylesheet" href="beta.css?v=seoul-night-1">
-<link rel="stylesheet" href="profile-plus.css?v=store-visit">
+<link rel="stylesheet" href="beta.css?v=night-rivals">
+<link rel="stylesheet" href="profile-plus.css?v=night-rivals">
 <link rel="stylesheet" href="interior.css?v=bld-tier">
 <link rel="stylesheet" href="hud.css?v=5s-tick">
 <link rel="stylesheet" href="create.css">
@@ -912,6 +912,20 @@ img,svg{display:block;}
         <button class="hs lot-right press" id="rightLot" data-nav="estate" data-lot="1" aria-label="오른쪽 부지 매입 · 부동산"></button>
         <button class="hs event press" id="eventSign" data-nav="event" aria-label="행사·이벤트 설치"></button>
 
+        <!-- 건물 우측 벽면 세로 현수막 — 그림에 인쇄된 '특별 앱포' 판을 덮고
+             OPEN SALE 문구를 얹는다. 위쪽 벽등은 밤에만 현수막을 비춘다
+             (beta.css의 #s-main.is-night 규칙). 누르는 영역이 아니라 pointer-events:none. -->
+        <div class="promo-banner" aria-hidden="true">
+          <span class="pb-lamp"></span>
+          <span class="pb-cloth">
+            <span class="pb-ribbon"></span>
+            <span class="pb-word">OPEN</span>
+            <span class="pb-word pb-word-2">SALE</span>
+            <span class="pb-tail"></span>
+          </span>
+          <span class="pb-beam"></span>
+        </div>
+
         <!-- 하단 5버튼: 상점 · 직원 채용 · 점장 채용 · 부동산 · 동네 상권
              현민 님 지시대로 직원 채용은 점장 채용 바로 왼쪽에 둔다. 그림에 그려진 4버튼을
              다섯 칸이 틈 없이 덮도록 .nav-row 안에서 같은 폭으로 나눠 앉힌다. -->
@@ -999,10 +1013,10 @@ img,svg{display:block;}
 <script src="sd-citizens-extra.js"></script>
 <script src="blogger-character.js"></script>
 <script src="bad-creators.js"></script>
-<script src="management.js?v=shop-preview"></script>
-<script src="interior.js?v=shop-preview"></script>
+<script src="management.js?v=random-rivals"></script>
+<script src="interior.js?v=random-rivals"></script>
 <script src="hud.js?v=bld-tier"></script>
-<script src="ambient.js?v=seoul-night-1"></script>
+<script src="ambient.js?v=night-rivals"></script>
 <script src="lots.js?v=lot-depth"></script>
 <script src="lot-people.js?v=lot-depth"></script>
 <script src="lot-interior.js?v=5s-tick"></script>

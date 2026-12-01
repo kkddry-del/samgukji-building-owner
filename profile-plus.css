@@ -507,3 +507,80 @@
 .fim-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
 .fim-equip { font-size: 10px; font-weight: 800; color: var(--ink-mute); white-space: nowrap; }
 .fim-equip.on { color: var(--seal); }
+
+/* =========================================================
+   채용 카드 4열 + [채용]·[이력서 보기] 두 버튼
+   (beta.css의 3열 규칙을 이 파일에서 덮어쓴다 — beta.css 다음에 로드됨)
+   ========================================================= */
+/* 한 줄에 점장·직원 카드 4장 */
+.hire-grid,
+.hire-grid.staff-hire-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin: 8px 0 4px;
+}
+.hire-card { padding: 3px; border-radius: 7px; }
+/* 얼굴은 카드 폭을 그대로 — 오른쪽 작은 채용 버튼 자리는 아래 버튼줄로 옮겼다. */
+.hire-top { gap: 0; justify-content: stretch; align-items: stretch; }
+.hire-top .hire-face { flex: 1 1 auto; width: 100%; min-width: 0; }
+.hire-meta strong { font-size: 10.5px; }
+.hire-role { font-size: 8.5px; line-height: 1.22; }
+.hire-meta { margin-top: 3px; }
+
+/* 카드 아래 버튼줄 — 좁은 카드에서는 [채용] 위, [이력서 보기] 아래로 쌓는다. */
+.hire-actions { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
+.hire-actions .hire-mini,
+.hire-actions .hire-resume {
+  flex: 1 1 auto; width: 100%; height: auto; min-width: 0; min-height: 21px;
+  margin: 0; padding: 3px 1px; border-radius: 5px;
+  font: 800 9px/1.15 var(--font-sans); word-break: keep-all;
+}
+.hire-resume {
+  border: 1px solid #b98f45;
+  background: linear-gradient(#fdf5e4, #efdfbe);
+  color: #6b4a17; cursor: pointer; touch-action: manipulation;
+}
+.hire-resume:hover { background: linear-gradient(#fffaf0, #f5e8cc); border-color: #96702f; }
+.hire-resume:active { transform: translateY(1px); }
+.hire-resume:focus-visible { outline: 2px solid #397bc6; outline-offset: 1px; }
+
+@media (min-width: 560px) {
+  .hire-grid,
+  .hire-grid.staff-hire-grid { gap: 8px; }
+  .hire-card { padding: 5px; }
+  .hire-meta strong { font-size: 12.5px; }
+  .hire-role { font-size: 10.5px; }
+  .hire-actions { gap: 4px; margin-top: 6px; }
+  .hire-actions .hire-mini,
+  .hire-actions .hire-resume { min-height: 26px; padding: 4px 2px; font-size: 10.5px; }
+}
+/* 넓은 화면에서는 두 버튼을 나란히 */
+@media (min-width: 760px) {
+  .hire-grid,
+  .hire-grid.staff-hire-grid { gap: 10px; }
+  .hire-card { padding: 6px; }
+  /* 사진 높이만 묶는다 — 카드가 세로로 길어지면 한 화면에 한 줄 반밖에 안 보인다. */
+  .hire-top .hire-face { height: 168px; }
+  .hire-meta strong { font-size: 13px; }
+  .hire-role { font-size: 11px; }
+  .hire-actions { flex-direction: row; gap: 5px; }
+  .hire-actions .hire-mini,
+  .hire-actions .hire-resume { flex: 1 1 0; width: auto; min-height: 28px; font-size: 11px; }
+}
+@media (min-width: 1100px) {
+  .hire-top .hire-face { height: 184px; }
+  .hire-meta strong { font-size: 14px; }
+  .hire-role { font-size: 11.5px; }
+  .hire-actions .hire-mini,
+  .hire-actions .hire-resume { font-size: 11.5px; }
+}
+/* 가로로 짧은 화면은 사진 높이를 묶어 카드가 화면을 다 먹지 않게 */
+@media (max-height: 560px) {
+  .hire-top .hire-face { flex: 0 0 auto; width: 100%; height: 96px; aspect-ratio: auto; }
+  .hire-actions { margin-top: 3px; }
+  .hire-actions .hire-mini,
+  .hire-actions .hire-resume { min-height: 20px; font-size: 9.5px; padding: 2px 1px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hire-resume:active { transform: none; }
+}
