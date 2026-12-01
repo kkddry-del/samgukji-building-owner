@@ -201,26 +201,30 @@ img,svg{display:block;}
 
 .screen-foot{padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 14px);background:linear-gradient(180deg,rgba(245,233,209,0),rgba(245,233,209,.92) 40%);}
 
-/* 악수 연출 */
-.handshake{
-  position:absolute;inset:0;pointer-events:none;
-  opacity:0;transition:opacity .25s;
-  background:radial-gradient(75% 60% at 50% 50%, rgba(40,28,16,.14), rgba(40,28,16,.5) 100%);
-  backdrop-filter:blur(1.5px);
-  z-index:20;
-  display:flex;align-items:center;justify-content:center;
-  overflow:hidden;
+/* 계약서 서명 연출 */
+.signing-scene {
+  position: absolute; inset: 0; z-index: 20; display: grid; place-items: center;
+  padding: 16px; visibility: hidden; opacity: 0; background: #292014a6;
+  transition: opacity .18s; pointer-events: none;
 }
-.handshake.on{opacity:1;}
-.hs-stage{position:relative;width:100%;max-width:330px;}
-.hs-caption{
-  margin-top:-4px;padding:7px 14px;border-radius:20px;background:rgba(34,27,21,.86);
-  text-align:center;font-family:var(--font-serif);font-size:11.5px;letter-spacing:.05em;
-  color:#fbf1dd;opacity:0;transform:translateY(6px);transition:opacity .4s, transform .4s;
-  box-shadow:0 8px 18px -10px rgba(0,0,0,.7);white-space:nowrap;
+.signing-scene.on { visibility: visible; opacity: 1; pointer-events: auto; }
+.signing-paper {
+  box-sizing: border-box; width: min(100%, 500px); padding: clamp(12px, 4vw, 26px);
+  border: 1px solid #a78658; border-radius: 14px; color: #37291c;
+  background: linear-gradient(145deg, #fffaf0, #f2dfba);
+  box-shadow: 0 20px 60px #21170b73, inset 0 0 0 4px #fff8e8;
 }
-.handshake{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;}
-.handshake.on .hs-caption{opacity:1;transform:none;transition-delay:.9s;}
+.signing-paper h2 { text-align: center; font: 700 20px var(--font-serif); margin: 0 0 12px; }
+.signing-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.signing-field { margin: 0; padding: 8px; min-width: 0; border: 1px solid #cbb186; border-radius: 7px; }
+.signing-field svg { display: block; width: 100%; overflow: visible; }
+.signing-field figcaption { display: grid; gap: 3px; overflow-wrap: anywhere; font-size: 13px; }
+.signing-field figcaption small { font-size: 11px; color: #705c45; }
+.signing-line { stroke: #b99a6e; stroke-width: 1; }
+.signing-stroke { fill: none; stroke: #3b2920; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+.signing-pen { opacity: 0; }
+.signing-status { margin: 12px 0 0; min-height: 1.5em; text-align: center; font-size: 12px; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .signing-scene { transition: none; } }
 
 @media (max-width: 390px) {
   .main-head { gap: 8px; padding-inline: 10px; }
@@ -419,6 +423,56 @@ img,svg{display:block;}
   color: #fff8ef; font-size: 1.66cqw; font-weight: 900; line-height: 1;
   white-space: nowrap; text-shadow: 0 .12cqw .12cqw #090e1a;
 }
+
+/* 홍대 일대 상권 약도 */
+#betaPanel:has(.market-overview) { width: min(calc(100% - 20px), 800px); max-height: min(92dvh, 900px); }
+.market-overview { display: grid; gap: 10px; }
+.market-hint { margin: 8px 0 0; color: #685039; font-size: 13px; }
+.market-filters, .market-choices { display: flex; gap: 6px; flex-wrap: wrap; }
+.market-map {
+  position: relative; isolation: isolate; height: clamp(245px, 58vw, 450px); overflow: hidden;
+  border: 1px solid #c6ab7f; border-radius: 12px; background: #f0e1bf;
+}
+.market-terrain, .market-terrain svg { width: 100%; height: 100%; }
+.market-terrain { position: absolute; inset: 0; pointer-events: none; }
+.market-river { fill: #9ac1ca; }
+.market-green { fill: #b4c294; }
+.market-roads { stroke: #cbb792; stroke-width: 8; fill: none; }
+.market-road-centers { stroke: #fff8e7; stroke-width: 5; fill: none; }
+.market-place, .market-marker {
+  position: absolute; display: grid; place-items: center; min-width: 40px; min-height: 40px;
+  transform: translate(-50%, -50%); font: inherit; cursor: pointer; color: #34261b;
+}
+.market-place {
+  z-index: 1; padding: 3px 5px; border: 1px solid #bca37d; border-radius: 7px;
+  background: #fff7e5; line-height: 1.1; white-space: nowrap; font-size: 12px;
+}
+.market-place small { display: block; margin-top: 3px; font-size: 10px; color: #664e36; }
+.market-place[aria-pressed="true"] { border-color: #785132; box-shadow: 0 0 0 2px #785132; }
+.market-marker { z-index: 2; border: 0; background: none; padding: 0; }
+.market-marker--large { min-width: 46px; min-height: 48px; }
+.market-roof {
+  box-sizing: border-box; display: grid; place-items: center; width: 15px; height: 15px;
+  border: 2px solid #fff8e9; border-radius: 4px; background: var(--building-tint);
+  box-shadow: 2px 3px 0 #56463170; color: white; font-size: 12px; font-weight: 800;
+}
+.market-marker--large .market-roof {
+  width: 35px; height: 37px; border-radius: 6px 6px 3px 3px;
+  box-shadow: inset 0 -7px #0002, 3px 4px 0 #56463170;
+}
+.market-marker.is-muted .market-roof { opacity: .42; }
+.market-marker[aria-pressed="true"] .market-roof { outline: 2px solid #462f21; outline-offset: 2px; }
+.market-details { min-width: 0; padding: 12px; border: 1px solid #d6be98; border-radius: 10px; background: #fffbf0; }
+.market-details h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; scroll-margin-top: 60px; }
+.market-details h4 { margin: 0 0 6px; font-size: 13px; }
+.market-choices, .market-floors { margin: 8px 0; }
+.market-floors { display: grid; gap: 7px; }
+.market-floor { padding: 8px; border: 1px solid #cfb997; border-radius: 7px; background: #faf2df; }
+.market-rooms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.market-rooms span {
+  display: grid; place-items: center; min-height: 31px; padding: 2px; text-align: center;
+  border: 1px solid #d0b98e; border-radius: 3px; background: #efe0bf; font-size: 11px;
+}
 </style>
 <link rel="stylesheet" href="beta.css?v=lot-depth">
 <link rel="stylesheet" href="profile-plus.css?v=store-visit">
@@ -533,7 +587,7 @@ img,svg{display:block;}
     </div>
   </section>
 
-  <!-- ============ 3~4. 계약서 + 악수 ============ -->
+  <!-- ============ 3~4. 계약서 + 서명 ============ -->
   <section class="screen" id="s-contract" aria-label="계약서 시작 화면">
     <div class="contract-content">
       <div class="art contract-art">
@@ -551,12 +605,37 @@ img,svg{display:block;}
       <div class="contract-controls"><button class="btn btn-ghost press" id="backToCreate">← 이전</button></div>
     </div>
 
-    <div class="handshake" id="handshake" aria-hidden="true">
-      <div class="hs-stage">
-        <video id="handshakeVideo" muted playsinline preload="none" poster="assets/handshake-poster.webp"></video>
-        <img class="hs-backdrop" src="assets/handshake-poster.webp" alt="">
+    <div class="signing-scene" id="signingScene" aria-hidden="true">
+      <div class="signing-paper" role="group" aria-labelledby="signingTitle">
+        <h2 id="signingTitle">부동산 매매계약서</h2>
+        <div class="signing-pair">
+          <figure class="signing-field">
+            <figcaption><small>매도인</small><b>매도인 서명</b></figcaption>
+            <svg viewBox="0 0 164 78" aria-hidden="true">
+              <path class="signing-line" d="M6 67H158"/>
+              <path class="signing-stroke" d="M18 57 C33 46 51 18 43 21 C33 24 20 69 34 67 C46 65 66 32 64 40 C61 51 57 63 63 60 C72 54 75 42 83 43 C93 44 75 64 88 61 C103 56 119 46 134 47 C148 49 118 71 84 73 C60 74 47 70 38 68"/>
+              <g class="signing-pen">
+                <path d="M0 0L5 -13 36 -44 43 -37 12 -6Z" fill="#613f2c" stroke="#32221b" stroke-width="1"/>
+                <path d="M0 0L5 -13 12 -6Z" fill="#c59b51"/>
+                <path d="M30 -38L37 -31" stroke="#e7c077" stroke-width="3"/>
+              </g>
+            </svg>
+          </figure>
+          <figure class="signing-field">
+            <figcaption><small>매수인</small><b id="signingBuyer"></b></figcaption>
+            <svg viewBox="0 0 164 78" aria-hidden="true">
+              <path class="signing-line" d="M6 67H158"/>
+              <path class="signing-stroke" d="M17 60 C29 53 61 15 64 21 C69 30 44 49 41 57 C39 65 52 67 62 58 C70 50 73 37 78 39 C87 42 65 67 79 65 C90 62 101 42 107 45 C114 49 93 64 112 60 C128 56 142 52 149 54 C132 67 95 75 52 72"/>
+              <g class="signing-pen">
+                <path d="M0 0L5 -13 36 -44 43 -37 12 -6Z" fill="#613f2c" stroke="#32221b" stroke-width="1"/>
+                <path d="M0 0L5 -13 12 -6Z" fill="#c59b51"/>
+                <path d="M30 -38L37 -31" stroke="#e7c077" stroke-width="3"/>
+              </g>
+            </svg>
+          </figure>
+        </div>
+        <p class="signing-status" id="signingStatus" role="status"></p>
       </div>
-      <div class="hs-caption" id="handshakeCaption">계약 성립</div>
     </div>
   </section>
 
@@ -717,7 +796,7 @@ img,svg{display:block;}
     <div class="sheet-bg" id="sheetBg"></div>
     <div class="sheet">
       <h4>프로토타입 메뉴</h4>
-      <p class="desc">화면 미리보기, 악수 다시 보기, 저장 초기화</p>
+      <p class="desc">화면 미리보기, 서명 다시 보기, 저장 초기화</p>
       <div class="jump" style="margin-bottom:7px">
         <button data-panel="catalog">캐릭터 도감</button>
         <button data-panel="revenue">매출 관리</button>
@@ -726,11 +805,11 @@ img,svg{display:block;}
         <button data-jump="login">① 로그인</button>
         <button data-jump="create">② 사장 생성</button>
         <button data-jump="contract">③ 계약서</button>
-        <button data-jump="handshake">④ 악수 연출</button>
+        <button data-jump="signing">④ 계약서 서명</button>
         <button data-jump="main">⑤ 메인</button>
         <button class="danger" id="resetAll">처음부터 다시</button>
       </div>
-      <p class="note">④를 누르면 악수 연출이 다시 재생됩니다. 악수는 원래 처음 START에서 한 번만 나옵니다.</p>
+      <p class="note">④를 누르면 첫 계약 때의 서명 연출을 볼 수 있습니다.</p>
     </div>
   </div>
 </div>
@@ -752,7 +831,7 @@ img,svg{display:block;}
 <script src="sd-citizens-extra.js"></script>
 <script src="blogger-character.js"></script>
 <script src="bad-creators.js"></script>
-<script src="management.js?v=character-staff-wording"></script>
+<script src="management.js?v=hongdae-market"></script>
 <script src="interior.js?v=owner-menu"></script>
 <script src="hud.js?v=5s-tick"></script>
 <script src="ambient.js?v=sky-plane-3"></script>
@@ -1298,50 +1377,73 @@ img,svg{display:block;}
     go("contract");
   });
 
-  /* ---------------------------------------------------------
-     악수 연출
-     --------------------------------------------------------- */
-  let playingHandshake = false;
+  /* 계약서에 매도인과 매수인이 차례로 서명한다. */
+  let playingSigning = false;
 
-  function playHandshake(onFinish) {
-    if (playingHandshake) return;
-    playingHandshake = true;
-    const overlay = $("handshake");
-    const video = $("handshakeVideo");
+  function playSigning(onFinish) {
+    if (playingSigning) return;
+    playingSigning = true;
+    const scene = $("signingScene");
+    const status = $("signingStatus");
     const buttons = [$("startBtn"), $("backToCreate")];
-    buttons.forEach(button => { button.disabled = true; });
-    $("handshakeCaption").textContent = "계약 성립 · " + (state.charName.trim() || "매수인") + " 서명";
-    overlay.classList.add("on");
-    overlay.setAttribute("aria-hidden", "false");
-    let timeout;
-    let finished = false;
-    function finish() {
-      if (finished) return;
-      finished = true;
-      clearTimeout(timeout);
-      video.removeEventListener("ended", finish);
-      video.removeEventListener("error", finish);
-      video.pause();
-      overlay.classList.remove("on");
-      overlay.setAttribute("aria-hidden", "true");
-      buttons.forEach(button => { button.disabled = false; });
-      playingHandshake = false;
-      onFinish();
-    }
-    video.addEventListener("ended", finish);
-    video.addEventListener("error", finish);
-    timeout = setTimeout(finish, 12_000);
-    if (!video.hasAttribute("src")) video.src = "assets/handshake.mp4";
-    else video.currentTime = 0;
-    video.play().catch(() => {
-      if (finished) return;
-      clearTimeout(timeout);
-      timeout = setTimeout(finish, 1_500);
+    const signatures = Array.from(scene.querySelectorAll(".signing-field"), field => {
+      const stroke = field.querySelector(".signing-stroke");
+      const length = stroke.getTotalLength();
+      stroke.style.strokeDasharray = length;
+      stroke.style.strokeDashoffset = length;
+      return {stroke, length, pen: field.querySelector(".signing-pen")};
     });
+    buttons.forEach(button => { button.disabled = true; });
+    $("signingBuyer").textContent = state.charName.trim() || "매수인 서명";
+    status.textContent = "계약서 서명 중";
+    scene.classList.add("on");
+    scene.setAttribute("aria-hidden", "false");
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const signingDuration = 820;
+    const pause = 130;
+    const endTime = signingDuration * signatures.length + pause;
+    let startedAt;
+
+    function draw(signature, progress) {
+      const distance = signature.length * progress;
+      const point = signature.stroke.getPointAtLength(distance);
+      signature.stroke.style.strokeDashoffset = signature.length - distance;
+      signature.pen.setAttribute("transform", "translate(" + point.x + " " + point.y + ")");
+      signature.pen.style.opacity = progress > 0 && progress < 1 ? "1" : "0";
+    }
+
+    function finish() {
+      status.textContent = "계약 성립";
+      setTimeout(() => {
+        scene.classList.remove("on");
+        scene.setAttribute("aria-hidden", "true");
+        buttons.forEach(button => { button.disabled = false; });
+        playingSigning = false;
+        onFinish();
+      }, 450);
+    }
+
+    function frame(now) {
+      startedAt ??= now;
+      const elapsed = now - startedAt;
+      signatures.forEach((signature, index) => {
+        const time = (elapsed - index * (signingDuration + pause)) / signingDuration;
+        const progress = Math.max(0, Math.min(1, time));
+        draw(signature, progress * progress * (3 - 2 * progress));
+      });
+      if (elapsed < endTime) requestAnimationFrame(frame);
+      else finish();
+    }
+
+    if (reducedMotion) {
+      signatures.forEach(signature => draw(signature, 1));
+      finish();
+    } else requestAnimationFrame(frame);
   }
 
   $("startBtn").addEventListener("click", function(){
-    if (playingHandshake) return;
+    if (playingSigning) return;
     if (!state.charName.trim() || !state.buildingName.trim()) {
       go("create");
       $("inpName").focus();
@@ -1354,7 +1456,7 @@ img,svg{display:block;}
       go("main");
     }
     if (state.onboardingDone) complete();
-    else playHandshake(complete);
+    else playSigning(complete);
   });
 
   /* ---------------------------------------------------------
@@ -1569,9 +1671,9 @@ img,svg{display:block;}
     btn.addEventListener("click", function(){
       var to = btn.getAttribute("data-jump");
       closeSheet();
-      if(to === "handshake"){
+      if(to === "signing"){
         go("contract");
-        playHandshake(function(){ go("main"); });
+        playSigning(function(){});
         return;
       }
       if(to === "main"){ go("main"); return; }

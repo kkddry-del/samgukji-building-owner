@@ -1777,14 +1777,177 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
 
   function renderMarket(business) {
     const ownValue = buildingValue(business);
-    const rivals = [...PRIMARY_RIVALS, ...OTHER_RIVALS.filter(([name]) => business.rivals.includes(name))];
-    const entries = [
-      {label: getBuildingName() + " · 내 건물", value: ownValue, sales: business.revenue, assets: ownValue + business.cash},
-      ...rivals.map(([name, group, building, value, sales]) => ({label: building + " · " + name + "(" + group + ")", value, sales, assets: value})),
-    ].sort((a, b) => b.assets - a.assets);
-    body.append(node("p", "총자산 순위 · 라이벌 매출은 베타 예시 수치입니다.", "panel-status"));
+    const localRivals = OTHER_RIVALS.filter(([name]) => business.rivals.includes(name));
+    const [independent, ...otherRivals] = localRivals.length ? localRivals : OTHER_RIVALS.slice(0, 1);
+    const districts = [
+      {name: "홍대", feature: "거리 공연", icon: "♫", x: 58, y: 38},
+      {name: "연남", feature: "숲길 산책", icon: "♧", x: 72, y: 12},
+      {name: "합정", feature: "먹자골목", icon: "♨", x: 23, y: 54},
+      {name: "상수", feature: "작업실 골목", icon: "✎", x: 77, y: 77},
+    ];
+    const layouts = {
+      "카페": ["주문대", "바리스타 바", "손님 좌석", "창가 좌석"],
+      "사무실": ["접수대", "회의실", "업무 공간", "휴게실"],
+      "분식집": ["주문대", "조리실", "테이블", "식재료 창고"],
+      "공연장": ["매표소", "무대", "관객석", "대기실"],
+      "작업실": ["전시 선반", "작업대", "재료 보관", "휴게 공간"],
+      "치킨집": ["주문대", "주방", "테이블", "포장대"],
+      "횟집": ["입구", "주방", "테이블", "수족관"],
+      "신발가게": ["진열대", "피팅 공간", "계산대", "창고"],
+      "편의점": ["계산대", "상품 진열", "냉장고", "창고"],
+      "미분양": ["출입구", "빈 임대 공간"],
+    };
+    const rankEntry = ([owner, faction, name, value, sales]) => ({owner, faction, name, value, sales, assets: value});
+    const rivalLocations = {
+      "위": {district: "홍대", x: 75, y: 36, tint: "#355973", shops: ["카페", "사무실"]},
+      "촉": {district: "연남", x: 51, y: 21, tint: "#526349", shops: ["신발가게", "사무실"]},
+      "오": {district: "상수", x: 64, y: 81, tint: "#994634", shops: ["횟집", "사무실"]},
+      "군웅": {district: "합정", x: 25, y: 72, tint: "#665277"},
+    };
+    const rivalShops = {"동탁": "치킨집", "여포": "배달 전문점", "원소": "치과"};
+    const player = {
+      name: getBuildingName(), faction: "내 건물", district: "홍대", x: 47, y: 53, tint: "#8a5929",
+      shops: business.floors.map(floor => floor.shop || "미분양"),
+      value: ownValue, sales: business.revenue, assets: ownValue + business.cash,
+    };
+    const landmarks = [player, ...[...PRIMARY_RIVALS, independent].map(rival => {
+      const entry = rankEntry(rival);
+      const location = rivalLocations[entry.faction];
+      return {...entry, ...location, shops: location.shops || [rivalShops[entry.owner], "사무실"]};
+    })];
+    const smallBuildings = [
+      {name: "골목 공연장", district: "홍대", x: 60, y: 58, shops: ["공연장"]},
+      {name: "숲길 카페", district: "연남", x: 88, y: 21, shops: ["카페"]},
+      {name: "모퉁이 분식", district: "합정", x: 12, y: 66, shops: ["분식집"]},
+      {name: "창가 작업실", district: "상수", x: 88, y: 83, shops: ["작업실"]},
+      ...otherRivals.map((rival, index) => ({
+        ...rankEntry(rival), district: "합정", x: 37 + index * 12, y: 81, shops: [rivalShops[rival[0]]],
+      })),
+    ];
+    const overview = node("section", "", "market-overview");
+    overview.append(node("p", "상권이나 건물을 누르면 자세히 볼 수 있어요.", "market-hint"));
+    const map = node("div", "", "market-map");
+    map.setAttribute("role", "group");
+    map.setAttribute("aria-label", "홍대·연남·합정·상수 약도");
+    const terrain = node("div", "", "market-terrain");
+    terrain.setAttribute("aria-hidden", "true");
+    terrain.innerHTML = '<svg viewBox="0 0 600 400" preserveAspectRatio="none">'
+      + '<path class="market-river" d="M0 321C113 349 140 393 299 400H0Z"/>'
+      + '<path class="market-green" d="M290 116Q366 79 440 68T591 22L600 40Q493 99 442 94T307 140Z"/>'
+      + '<path class="market-roads" d="M-12 239Q116 269 210 229T614 54M63 406Q111 293 241 186L386 -10M292 410Q341 327 375 278T593 231"/>'
+      + '<path class="market-road-centers" d="M-12 239Q116 269 210 229T614 54M63 406Q111 293 241 186L386 -10M292 410Q341 327 375 278T593 231"/>'
+      + '</svg>';
+    map.append(terrain);
+    const info = node("section", "", "market-details");
+    const filters = node("div", "", "market-filters");
+    filters.setAttribute("role", "group");
+    filters.setAttribute("aria-label", "상권 선택");
+    const districtButtons = new Map();
+    const markers = new Map();
+    let selectedDistrict = "전체";
+    let selectedBuilding = null;
+
+    function position(element, {x, y}) {
+      element.style.left = x + "%";
+      element.style.top = y + "%";
+    }
+
+    function selectDistrict(name) {
+      selectedDistrict = name;
+      selectedBuilding = null;
+      showSelection();
+    }
+
+    function openBuilding(building) {
+      selectedDistrict = building.district;
+      selectedBuilding = building;
+      showSelection();
+      info.querySelector("h3").focus();
+    }
+
+    function showSelection() {
+      const area = districts.find(district => district.name === selectedDistrict);
+      for (const [name, controls] of districtButtons) {
+        for (const control of controls) control.setAttribute("aria-pressed", String(name === selectedDistrict));
+      }
+      for (const [building, marker] of markers) {
+        marker.classList.toggle("is-muted", Boolean(area && area.name !== building.district));
+        marker.setAttribute("aria-pressed", String(building === selectedBuilding));
+      }
+      info.replaceChildren();
+      const heading = node("h3", selectedBuilding?.name || area?.name || "홍대 일대 상권");
+      heading.tabIndex = -1;
+      info.append(heading);
+      if (selectedBuilding) {
+        const building = selectedBuilding;
+        info.append(node("p", building.district + " · " + (building.faction || building.shops[0]) + " · 내부 약도", "market-hint"));
+        const floors = node("div", "", "market-floors");
+        for (const [index, shop] of [...building.shops].reverse().entries()) {
+          const floor = node("section", "", "market-floor");
+          floor.append(node("h4", (building.shops.length - index) + "층 · " + shop));
+          const rooms = node("div", "", "market-rooms");
+          for (const room of layouts[shop] || ["출입구", "영업 공간", "준비 공간", "보관실"]) {
+            rooms.append(node("span", room));
+          }
+          floor.append(rooms);
+          floors.append(floor);
+        }
+        info.append(floors);
+        const back = button(building.district + " 건물 목록", () => {
+          selectDistrict(building.district);
+          info.querySelector("h3").focus();
+        });
+        info.append(back);
+        return;
+      }
+      if (area) info.append(node("p", area.feature, "market-hint"));
+      const choices = node("div", "", "market-choices");
+      for (const building of [...landmarks, ...smallBuildings]) {
+        if (area && building.district !== area.name) continue;
+        const label = building.faction ? building.faction + " · " + building.name : building.name;
+        choices.append(button(label, () => openBuilding(building)));
+      }
+      info.append(choices);
+    }
+
+    for (const name of ["전체", ...districts.map(district => district.name)]) {
+      const filter = button(name, () => selectDistrict(name));
+      districtButtons.set(name, [filter]);
+      filters.append(filter);
+    }
+    for (const district of districts) {
+      const label = node("button", "", "market-place");
+      label.type = "button";
+      label.append(node("b", district.icon + " " + district.name), node("small", district.feature));
+      label.addEventListener("click", () => selectDistrict(district.name));
+      districtButtons.get(district.name).push(label);
+      position(label, district);
+      map.append(label);
+    }
+    for (const building of [...landmarks, ...smallBuildings]) {
+      const isLandmark = landmarks.includes(building);
+      const marker = node("button", "", "market-marker" + (isLandmark ? " market-marker--large" : ""));
+      marker.type = "button";
+      marker.setAttribute("aria-label", [building.district, building.faction, building.name, "내부 보기"].filter(Boolean).join(" · "));
+      marker.title = building.name;
+      marker.style.setProperty("--building-tint", building.tint || "#7c6b55");
+      marker.append(node("span", isLandmark ? building.faction.replace(" 건물", "") : "", "market-roof"));
+      marker.addEventListener("click", () => openBuilding(building));
+      position(marker, building);
+      markers.set(building, marker);
+      map.append(marker);
+    }
+    overview.append(filters, map, info);
+    body.append(overview);
+    showSelection();
+
+    const entries = [player, ...[...PRIMARY_RIVALS, independent, ...otherRivals].map(rankEntry)]
+      .sort((a, b) => b.assets - a.assets);
+    body.append(node("h3", "총자산 순위", "panel-section-title"));
+    body.append(node("p", "라이벌 매출은 게임 내 예시 수치입니다.", "market-hint"));
     for (const [index, item] of entries.entries()) {
-      row((index + 1) + "위 · " + item.label, "건물 가치 " + formatWon(item.value) + " / 매출 " + formatWon(item.sales));
+      const label = item.owner ? item.owner + "(" + item.faction + ")" : item.faction;
+      row((index + 1) + "위 · " + item.name + " · " + label, "건물 가치 " + formatWon(item.value) + " / 매출 " + formatWon(item.sales));
     }
   }
 
