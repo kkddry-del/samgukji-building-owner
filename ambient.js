@@ -916,7 +916,7 @@
   function updateSky() {
     var now = Date.now();
     var hour = Number(seoulHour.format(now));
-    var isNight = hour >= 19 || hour < 6;
+    var isNight = hour >= 18 || hour < 6;
     nextSkyCheck = now - now % 60000 + 60000;
     if (night === isNight) return;
     night = isNight;
