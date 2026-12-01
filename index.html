@@ -559,7 +559,7 @@ img,svg{display:block;}
   border: 1px solid #d0b98e; border-radius: 3px; background: #efe0bf; font-size: 11px;
 }
 </style>
-<link rel="stylesheet" href="beta.css?v=shop-preview">
+<link rel="stylesheet" href="beta.css?v=seoul-night-1">
 <link rel="stylesheet" href="profile-plus.css?v=store-visit">
 <link rel="stylesheet" href="interior.css?v=bld-tier">
 <link rel="stylesheet" href="hud.css?v=5s-tick">
@@ -731,6 +731,86 @@ img,svg{display:block;}
     <div class="stage">
       <div class="frame">
         <img class="design" src="assets/main-design-clean.webp" alt="삼국지 건물주 도시 경영 메인 화면 — 내 3층 상가와 거리, 좌우 메뉴와 하단 4버튼">
+        <div class="night-city" aria-hidden="true">
+          <svg class="night-city-art" viewBox="0 0 850 479" preserveAspectRatio="none" focusable="false">
+            <defs>
+              <linearGradient id="nightSky" x2="0" y2="1">
+                <stop stop-color="#08152f"/><stop offset=".54" stop-color="#17294f"/>
+                <stop offset="1" stop-color="#485579"/>
+              </linearGradient>
+              <radialGradient id="nightLamp">
+                <stop stop-color="#fff0bb" stop-opacity=".95"/>
+                <stop offset=".2" stop-color="#ffd589" stop-opacity=".55"/>
+                <stop offset="1" stop-color="#f5a85c" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="nightRose">
+                <stop stop-color="#ff77b5" stop-opacity=".45"/>
+                <stop offset="1" stop-color="#ff77b5" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="nightBlue">
+                <stop stop-color="#56dce8" stop-opacity=".45"/>
+                <stop offset="1" stop-color="#56dce8" stop-opacity="0"/>
+              </radialGradient>
+              <!-- 원화의 스카이라인을 따르고 상단에 인쇄된 HUD 자리를 비운다. -->
+              <clipPath id="nightSkyClip">
+                <path clip-rule="evenodd" d="
+                  M0 0H850V117L835 119 824 139 804 149 788 143 775 136 757 130 750 129
+                  V86H711V104L686 111 687 96 674 88 667 88 665 86H608L604 104 587 110 578 104
+                  572 106 564 104 559 94 557 71 554 60 552 71 550 98 545 109 536 107
+                  524 98 522 106 514 104V86H500L497 109 486 109 472 103 458 101 447 97
+                  434 93 421 97 408 90 392 95 379 99 359 104 358 76 352 67 344 66 340 71 336 96
+                  330 102 324 105 319 103 313 106 309 98 302 96V83H287L282 91 278 116
+                  270 105 270 93 262 91 257 85H207L201 89 200 112 182 112 176 105 166 112
+                  158 97 150 90 142 90 139 84 84 83 79 103 65 103 61 89 54 85 48 86
+                  41 90 34 89 28 97 22 88 15 86 12 80 0 77Z
+                  M5 37A34 34 0 0 1 61 11L74 15H216Q225 15 225 22V52Q225 60 217 60H68
+                  A34 34 0 0 1 5 37Z
+                  M287 23A16 16 0 0 1 313 11H462Q476 11 476 23Q476 35 462 35H313A16 16 0 0 1 287 23Z
+                  M490 21L505 7 522 11H609Q622 11 622 23Q622 35 610 35H522L507 39Z
+                  M634 23L643 7 659 11H734Q746 11 746 23Q746 35 734 35H652L637 39Z
+                  M756 22Q757 3 772 3H789Q802 4 802 21Q802 42 782 44Q757 43 756 22Z
+                  M805 22A20 20 0 1 1 845 22A20 20 0 1 1 805 22Z"/>
+              </clipPath>
+              <mask id="nightMoon"><rect width="850" height="479" fill="white"/><circle cx="690" cy="60" r="12" fill="black"/></mask>
+            </defs>
+            <g clip-path="url(#nightSkyClip)">
+              <rect width="850" height="158" fill="url(#nightSky)"/>
+              <g fill="#e0eaff" opacity=".8">
+                <circle cx="62" cy="77" r="1"/><circle cx="119" cy="70" r=".7"/><circle cx="162" cy="7" r=".8"/>
+                <circle cx="199" cy="75" r="1"/><circle cx="247" cy="46" r="1.1"/><circle cx="270" cy="68" r=".8"/>
+                <circle cx="318" cy="55" r="1"/><circle cx="371" cy="46" r=".8"/><circle cx="404" cy="65" r=".9"/>
+                <circle cx="441" cy="48" r="1"/><circle cx="468" cy="73" r=".6"/><circle cx="512" cy="61" r="1"/>
+                <circle cx="531" cy="47" r=".7"/><circle cx="579" cy="82" r=".8"/><circle cx="606" cy="54" r="1"/>
+                <circle cx="632" cy="76" r=".7"/><circle cx="724" cy="61" r="1"/><circle cx="757" cy="52" r=".9"/>
+                <circle cx="792" cy="76" r=".8"/><circle cx="824" cy="61" r="1.1"/>
+                <path d="M273 34v8m-4-4h8m251 19v6m-3-3h6m259-10v8m-4-4h8" stroke="#e0eaff" stroke-width=".8"/>
+              </g>
+              <circle cx="682" cy="64" r="23" fill="url(#nightLamp)"/>
+              <circle cx="682" cy="64" r="11.5" fill="#ffedc0" mask="url(#nightMoon)"/>
+            </g>
+            <g fill="url(#nightLamp)">
+              <circle cx="87" cy="234" r="25"/><circle cx="217" cy="211" r="22"/>
+              <circle cx="235" cy="237" r="23"/><circle cx="645" cy="209" r="22"/>
+              <circle cx="657" cy="240" r="24"/><circle cx="799" cy="244" r="26"/>
+              <ellipse cx="423" cy="311" rx="104" ry="27" opacity=".62"/>
+              <ellipse cx="425" cy="337" rx="117" ry="29" opacity=".36"/>
+            </g>
+            <g fill="#ffe0a4" opacity=".58">
+              <path d="M79 156h3v3h-3zm8 0h3v3h-3zm16 9h3v4h-3zm16-12h3v4h-3zm14 24h3v3h-3zm31-9h3v4h-3zm24-9h3v4h-3zm20 25h3v3h-3zm38-18h4v4h-4zm351 4h4v3h-4zm21-14h4v4h-4zm32 5h3v4h-3zm27 4h4v3h-4zm19-10h3v4h-3zm29 15h3v4h-3zm11-8h3v4h-3zm29 10h3v4h-3z"/>
+            </g>
+            <ellipse cx="175" cy="197" rx="93" ry="24" fill="url(#nightRose)"/>
+            <ellipse cx="687" cy="199" rx="95" ry="22" fill="url(#nightBlue)"/>
+          </svg>
+          <span class="night-sign" style="--x:13%;--y:36%;--neon:#ff9ebd">분식</span>
+          <span class="night-sign is-vertical" style="--x:16.1%;--y:43%;--neon:#8df3ff">노래방</span>
+          <span class="night-sign" style="--x:23%;--y:37%;--neon:#feca8b">포차</span>
+          <span class="night-sign" style="--x:28.8%;--y:40%;--neon:#dbbbff">카페</span>
+          <span class="night-sign is-vertical" style="--x:72%;--y:39%;--neon:#ffb0d9">치킨</span>
+          <span class="night-sign" style="--x:78%;--y:35.5%;--neon:#9effd6">한식</span>
+          <span class="night-sign" style="--x:82%;--y:42%;--neon:#fede95">호프</span>
+          <span class="night-sign is-vertical" style="--x:87%;--y:38%;--neon:#89e5ff">사진관</span>
+          <span class="night-sign" style="--x:91.4%;--y:41.5%;--neon:#ffacd0">다방</span>
+        </div>
         <div class="wu-group-front"><span>오그룹</span></div>
 
         <!-- 움직이는 차량·시민·랜덤 말풍선 레이어 — 그림 위, 버튼 아래.
@@ -922,7 +1002,7 @@ img,svg{display:block;}
 <script src="management.js?v=shop-preview"></script>
 <script src="interior.js?v=shop-preview"></script>
 <script src="hud.js?v=bld-tier"></script>
-<script src="ambient.js?v=sky-plane-3"></script>
+<script src="ambient.js?v=seoul-night-1"></script>
 <script src="lots.js?v=lot-depth"></script>
 <script src="lot-people.js?v=lot-depth"></script>
 <script src="lot-interior.js?v=5s-tick"></script>

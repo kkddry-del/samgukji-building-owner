@@ -218,7 +218,7 @@
   var PLANE_W = 2.15;                       /* 그림 폭 대비 비행기 길이(%) */
   var PLANE_Y = { min: 14.1, max: 15.3 };   /* 비행기 중심 높이(%) */
   var PLANE_BOB = 0.16;                     /* 천천히 오르내리는 폭(%) */
-  var PLANE_FLIGHT = [26000, 34000];        /* 한 번 지나가는 시간(ms) — 천천히 미끄러지듯 */
+  var PLANE_FLIGHT = [42000, 54000];        /* 한 번 지나가는 시간(ms) — 천천히 미끄러지듯 */
   var PLANE_REST = [10000, 20000];          /* 지나간 뒤 쉬는 시간(ms) */
   var PLANE_FIRST = 2200;                   /* 첫 등장까지(ms) */
 
@@ -244,11 +244,12 @@
       /* 수직 꼬리 날개 — 뒤로 쓸린 붉은 깃 */
       '<path d="M37 14 C34.4 10.4 30.2 5.4 27.6 2.6 C27 1.9 26.1 1.6 25.1 1.8 L20.6 2.9 C19.6 3.2 19.3 4.4 20.2 5.2 C22.6 7.5 24.6 10.9 25.7 13.8 Z" fill="#c8323a" stroke="#42332c" stroke-width="1.5" stroke-linejoin="round"/>' +
       /* 동체 — 뾰족한 기수, 뒤로 가늘어지며 살짝 들린 꼬리 */
-      '<path d="M100.4 19.6 C96.8 16.2 90.4 14.3 81.4 14 L36 13.9 C26 13.9 17.4 15.4 9.4 18.3 C16.4 21.6 25.4 23.2 36 23.3 L80.2 23.4 C89.8 23.4 96.4 22.2 100.4 19.6 Z" fill="url(#skyPlaneBody)" stroke="#42332c" stroke-width="1.6" stroke-linejoin="round"/>' +
-      /* 창문 띠 + 반사광 + 조종석 창 + 붉은 치트라인 */
-      '<path d="M30.4 17.9 H84" stroke="#2c4c78" stroke-width="2.8" stroke-linecap="round"/>' +
+      '<path d="M101.2 19.5 C99.5 16.9 93.1 14 83.7 13.8 L36 13.9 C25.8 13.9 15.9 15.5 9.4 17.8 C16.1 21.7 24.8 23.2 36 23.3 L82.1 23.4 C91.2 23.4 99.5 22.7 101.2 19.5 Z" fill="url(#skyPlaneBody)" stroke="#42332c" stroke-width="1.6" stroke-linejoin="round"/>' +
+      /* 수평 꼬리날개와 객실 창, 조종석 창 */
+      '<path d="M28 20 L12 22.8 L8.8 25.3 L26.5 23.8 L34.3 21.2 Z" fill="#efe9db" stroke="#42332c" stroke-width="1.1" stroke-linejoin="round"/>' +
+      '<path d="M34 17.7 H82" stroke="#254263" stroke-width="2.5" stroke-dasharray="2.3 2.5" stroke-linecap="round"/>' +
       '<path d="M31.6 16.8 H82.6" stroke="#ffffff" stroke-width=".9" stroke-linecap="round" opacity=".55"/>' +
-      '<path d="M86.2 15.4 C89.6 15.7 92.6 16.6 94.8 17.9 L86.4 18.5 Z" fill="#2c4c78" stroke="#33281f" stroke-width=".9" stroke-linejoin="round"/>' +
+      '<path d="M86.6 15.3 C90 15.5 93.6 16.6 95.7 18 L87.1 18.4 Z" fill="#2c4c78" stroke="#33281f" stroke-width=".9" stroke-linejoin="round"/>' +
       '<path d="M27.6 21.6 H88" stroke="#c8323a" stroke-width="1.1" stroke-linecap="round" opacity=".95"/>' +
       /* 엔진 — 날개 뒤에 그려 날개 아래로만 불룩하게 내려온 나셀 */
       '<path d="M71 25.2 C73.6 25.4 75 27 75 29.2 C75 31.4 73.4 32.8 70.8 32.8 L62.6 32.8 C60.9 32.8 59.9 31.7 59.9 30 L59.9 27.4 C59.9 25.9 60.8 25.3 62.2 25.2 Z" fill="url(#skyPlaneEngine)" stroke="#3a2c23" stroke-width="1.2" stroke-linejoin="round"/>' +
@@ -908,11 +909,29 @@
     stopBubble.until = now + rand(3000, 3900);
   }
 
+  var seoulHour = new Intl.DateTimeFormat("en-GB", {timeZone: "Asia/Seoul", hour: "numeric", hourCycle: "h23"});
+  var nextSkyCheck = 0;
+  var night = false;
+
+  function updateSky() {
+    var now = Date.now();
+    var hour = Number(seoulHour.format(now));
+    var isNight = hour >= 19 || hour < 6;
+    nextSkyCheck = now - now % 60000 + 60000;
+    if (night === isNight) return;
+    night = isNight;
+    mainScreen.classList.toggle("is-night", night);
+    plane.phase = "wait";
+    plane.nextAt = performance.now() + PLANE_FIRST;
+    showPlane(false);
+  }
+
   function frame(now) {
     var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0;
     lastT = now;
 
     if (isRunning()) {
+      if (Date.now() >= nextSkyCheck) updateSky();
       if (!started) {
         started = true;
         nextBubbleAt = now + 1500;
@@ -922,8 +941,11 @@
         plane.nextAt = now + PLANE_FIRST;
         showPlane(false);
       }
-      if (!reduceMotion.matches && dt > 0) { step(dt); tickClouds(dt); }
-      tickPlane(now);
+      if (!reduceMotion.matches && dt > 0) {
+        step(dt);
+        if (!night) tickClouds(dt);
+      }
+      if (!night) tickPlane(now);
       tickBubbles(now);
       tickStopBubble(now);
     } else {
@@ -944,10 +966,15 @@
   makeStopPed();
   makePlane();
   makeClouds();
+  updateSky();
   requestAnimationFrame(frame);
 
   /* 화면 전환·창 전환에서 멈추지 않도록 상태만 계속 본다. */
-  document.addEventListener("visibilitychange", function () { lastT = 0; });
+  document.addEventListener("visibilitychange", function () {
+    lastT = 0;
+    if (!document.hidden) updateSky();
+  });
+  window.addEventListener("pageshow", updateSky);
 
   /* 다른 스크립트(매장 내부 손님·프로필 카드)가 함께 쓰는 행인 목록 */
   window.SGBPed = {
@@ -988,7 +1015,7 @@
       });
     },
     fly: function () {
-      startFlight(performance.now());
+      if (!night) startFlight(performance.now());
       return this.state();
     }
   };
