@@ -2616,10 +2616,10 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
 
   /* ---------------------------------------------------------
      캐릭터 카드용 최소 훅 — ambient.js가 화면 위에 띄우는 작은 프로필 카드에서
-     '알바 채용 · 스카우트 · 채용'을 바로 실행하기 위한 통로.
+     '직원 채용 · 스카우트 · 채용'을 바로 실행하기 위한 통로.
      index.html을 건드리지 않도록 여기서 window.SGBHire로 노출한다.
-     · 일반인 → 이름 있는 알바: business.namedStaff[{name, sprite, floor}] (새 필드, 없으면 [])로
-       기록하고 staffCount·staffAssigned를 기존 알바 숫자 체계에 맞춰 함께 올린다.
+     · 일반인 → 이름 있는 직원: business.namedStaff[{name, sprite, floor}] (새 필드, 없으면 [])로
+       기록하고 staffCount·staffAssigned를 기존 직원 집계에 맞춰 함께 올린다.
      · 인플루언서·연예인 → 기존 influencer 계약(매출 배율·기간)을 그대로 쓴다.
      · 장수 → hireFromProfile과 같은 비용·중복 검사를 쓴다.
      --------------------------------------------------------- */
@@ -2648,7 +2648,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
       break;
     }
     list.push({name: name, sprite: sprite || "", floor: floor, lines: Array.isArray(lines) ? lines.slice(0, 4) : []});
-    message = name + " 알바 채용 완료 · " + formatWon(NAMED_STAFF_COST) + (floor ? " · " + floor + "층 배치" : " · 대기");
+    message = name + " 직원 채용 완료 · " + formatWon(NAMED_STAFF_COST) + (floor ? " · " + floor + "층 배치" : " · 대기");
     refreshOpenPanel();
     return {ok: true, message: message, floor: floor};
   }

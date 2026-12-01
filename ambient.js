@@ -100,16 +100,16 @@
       bio: "계약서 한 장을 바꾸는 영업팀 과장. 회식 자리에서 회사 두 개를 합쳐 놓는다.",
       lines: ["계약서 한 장이면 됩니다", "회사 두 개 합치는 건 자신 있어요", "오늘 영업은 여기까지!", "회식 한 번이면 다 풀려요"] },
     { sprite: "ped-normal-03.webp", aspect: 0.557, name: "허난설헌", job: "문예창작과 대학생", tag: "대학생",
-      bio: "과제와 카페 알바 사이에서 시를 쓰는 문예창작과 2학년. 아이스커피는 항상 두 잔이다.",
+      bio: "과제와 카페 근무 사이에서 시를 쓰는 문예창작과 2학년. 아이스커피는 항상 두 잔이다.",
       lines: ["시 한 줄이 안 써지네", "아이스커피는 두 잔이 기본이죠", "과제는 밤에 해야 맛이 있죠", "이 문장, 어디에 쓸까"] },
     { sprite: "ped-normal-04.webp", aspect: 0.607, name: "윌버 라이트", job: "공대생 · 드론 동아리", tag: "학생",
       bio: "과제로 만든 드론이 진짜 하늘을 나는 공대 4학년. 동아리방에서 밤을 새운다.",
       lines: ["드론이 또 바람에 밀렸어", "동아리방에서 밤 새웠어요", "오늘은 진짜 하늘을 납니다", "이 프로펠러, 내가 만들었어요"] },
-    { sprite: "ped-normal-05.webp", aspect: 0.483, name: "김홍도", job: "카페 바리스타", tag: "알바",
+    { sprite: "ped-normal-05.webp", aspect: 0.483, name: "김홍도", job: "카페 바리스타", tag: "직원",
       bio: "옆집 카페 바리스타. 라떼아트가 그림처럼 나와서 손님이 마시기 전에 사진부터 찍는다.",
       lines: ["라떼아트 사진부터 찍으세요", "오늘 원두 컨디션 좋아요", "그림 그리듯 따라 드릴게요", "한 잔 더 뽑아 볼까"] },
-    { sprite: "ped-normal-06.webp", aspect: 0.537, name: "미야모토 무사시", job: "치킨집 배달", tag: "알바",
-      bio: "치킨집 배달 알바. 자전거로 30분 거리를 15분에 끊고 치킨은 흔들리지 않는다.",
+    { sprite: "ped-normal-06.webp", aspect: 0.537, name: "미야모토 무사시", job: "치킨집 배달", tag: "직원",
+      bio: "치킨집 배달 직원. 자전거로 30분 거리를 15분에 끊고 치킨은 흔들리지 않는다.",
       lines: ["30분 거리, 15분이면 충분해", "치킨은 흔들리지 않습니다", "자전거가 제 검입니다", "이번 주문도 최단 기록!"] },
     { sprite: "ped-normal-07.webp", aspect: 0.630, name: "신사임당", job: "웹툰 어시스턴트", tag: "특수직",
       bio: "숏폼 웹툰 어시스턴트. 잉어와 오이가 나오는 배경 컷은 전부 그녀 손끝에서 나온다.",
@@ -899,9 +899,9 @@
     if (!hire) return { label: "잠시 후 다시 시도해 주세요", disabled: true };
     var st = hire.state(action.name);
     if (action.type === "staff") {
-      if (st.hiredStaff) return { label: "알바 채용됨", disabled: true, cls: "" };
-      if (st.cash < st.albaCost) return { label: "현금 부족 · 알바 " + won(st.albaCost), disabled: true, cls: "" };
-      return { label: "알바 채용 · " + won(st.albaCost), disabled: false, cls: "hire" };
+      if (st.hiredStaff) return { label: "직원 채용됨", disabled: true, cls: "" };
+      if (st.cash < st.albaCost) return { label: "현금 부족 · 직원 채용 " + won(st.albaCost), disabled: true, cls: "" };
+      return { label: "직원 채용 · " + won(st.albaCost), disabled: false, cls: "hire" };
     }
     if (action.type === "scout") {
       if (st.activeInfluencer) {
