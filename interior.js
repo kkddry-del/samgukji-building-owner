@@ -5,6 +5,8 @@
    꼭대기 간판(옥상)은 건물주 사무실, 오른쪽 [건물 관리]는 기존 betaPanel 요약.
 
    · 배경: assets/interiors/{업종}.webp — 6개 업종 + 미분양 + 사무실, 모두 다른 그림
+           인테리어 2·3단계는 그림 자체를 새로 그린 {업종}-t2/-t3.webp로 갈아 끼운다
+           (지금은 편의점·카페만 있고, 나머지 업종은 기존 그림 + 장식 레이어로 폴백).
    · 점장: assets/full/{이름}.webp 전신 그림을 타원 마스크로 오려 매장 한켠 구역을
            걸어 다니며 일하고, 주기적으로 말풍선을 띄운다.
    · 알바: assets/ambient/citizen-*.webp 에 [직원] 태그를 달고 매장 안을 걸어 다닌다.
@@ -25,6 +27,30 @@
   };
   var VACANT_ART = "vacant";
   var OFFICE_ART = "owner-office";
+
+  /* ---------- 인테리어 단계별 배경 그림 ----------
+     인테리어 세트를 한 단계 올리면 배경 그림 자체를 새로 그린 것으로 바꾼다.
+     1단계는 {업종}.webp 그대로, 2·3단계는 {업종}-t2.webp · {업종}-t3.webp.
+     아래 목록에 없는 업종·단계는 새 그림이 아직 없다는 뜻이므로 기존 그림을 쓴다.
+     (지금은 편의점·카페만 2·3단계 그림이 있고, 나머지 업종은 1차 오버레이 장식으로 간다.) */
+  var TIER_ART = {
+    convenience: [2, 3],
+    cafe: [2, 3]
+  };
+  /* 그림 파일이 실제로 없어 로드에 실패한 단계 그림 — 그 뒤로는 기존 그림으로 폴백한다. */
+  var TIER_ART_FAILED = {};
+
+  function tierArtPath(name) {
+    return "assets/interiors/" + name + ".webp";
+  }
+
+  /* 그 업종·단계에 새로 그린 배경이 있으면 파일 이름(-t2/-t3)을, 없으면 null을 준다. */
+  function tierArtOf(artName, tier) {
+    var list = TIER_ART[artName];
+    if (!(tier > 1) || !list || list.indexOf(tier) < 0) return null;
+    var name = artName + "-t" + tier;
+    return TIER_ART_FAILED[name] ? null : name;
+  }
 
   /* 카운터·입구·테이블 자리 — 좌표는 모두 무대(배경 그림) 기준 %.
      x는 가로, y는 발이 닿는 높이(아래로 갈수록 앞).
@@ -264,6 +290,8 @@
       value += 8 + (Number(viceStats.reputation) || 0) * 0.06 + (Number(viceStats.chemistry) || 0) * 0.04;
     }
     if (activeInfluencer(business)) value += 22 * (influencerMultiplier(business) - 1);
+    /* 인테리어 세트 단계 — 2단계 +8 · 3단계 +16 만큼 손님이 늘어난다(건물 관리에서 올린다). */
+    if (typeof interiorGuestBonus === "function") value += interiorGuestBonus(store);
     var now = new Date();
     var hour = now.getHours() + now.getMinutes() / 60;
     value += 7 * Math.sin(((hour - 8) / 24) * Math.PI * 2);
@@ -440,10 +468,12 @@
       var shopName = store && store.shop ? store.shop : "미분양";
       lvBadge.textContent = level + "F";
       titleText.textContent = level + "층 · " + shopName;
+      var stage = store && store.shop && typeof interiorStageOf === "function" ? interiorStageOf(store) : null;
       subText.textContent = store && store.shop
         ? (store.manager
           ? "영업 중 · 점장 " + store.manager + (viceManagerOf(store) ? " · 부점장 " + viceManagerOf(store) : "")
           : "영업 중 · 점장 미배치")
+          + (stage && stage.level > 1 ? " · 인테리어 " + stage.level + "단계 " + stage.name : "")
         : buildingName + " · 아직 개업하지 않은 층";
       dialog.setAttribute("aria-label", level + "층 " + shopName + " 매장 내부");
     }
@@ -492,20 +522,31 @@
       popEls = buildPopRow(popularity, open);
       body.append(popEls.row);
 
-      /* 무대 */
+      /* 무대 — 인테리어 세트 단계(1 기본·2 모던·3 프리미엄).
+         2·3단계에 새로 그린 배경이 있으면 그 그림을 깔고(painted), 없으면 기존
+         그림 위에 덧그리는 장식 레이어를 얹는다(아래 applyTierLayers). */
+      var tier = open && typeof interiorLevelOf === "function" ? interiorLevelOf(store) : 1;
+      var tierArt = open ? tierArtOf(artName, tier) : null;
+      var bgArt = tierArt || artName;
       var stage = node("div", "int-stage" + (open ? "" : " is-vacant"));
-      stage.style.backgroundImage = "url('assets/interiors/" + artName + ".webp')";
+      stage.style.backgroundImage = "url('" + tierArtPath(bgArt) + "')";
+      stage.dataset.tier = String(tier);
+      stage.dataset.tierArt = tierArt ? "1" : "0";
       var figures = node("div", "int-figures");
+      /* 장식 소품·빛망울은 모두 인물 뒤 — 둘 다 pointer-events:none */
+      var tierAir = applyTierLayers(stage, tier, open, !!tierArt);
       stage.append(figures);
+      if (tierAir) stage.append(tierAir);
       body.append(stage);
       stageEl = stage;
       figuresEl = figures;
 
       if (open) {
         applyInteriorStyle(store);
-        decorateShop(artName, profile);
-        buildFloorActors(business, store, profile, popularity, artName);
+        decorateShop(artName, profile, !!tierArt);
+        buildFloorActors(business, store, profile, popularity, bgArt);
         if (ownerVisiting) showFloorOwner(true);
+        if (tierArt) probeTierArt(stage, tierArt);
       } else {
         stage.append(buildVacantOverlay(business, store));
       }
@@ -816,11 +857,16 @@
       return piece;
     }
 
-    function decorateShop(artName, profile) {
+    function decorateShop(artName, profile, painted) {
       figuresEl.append(node("div", "int-interior-light"));
-      (SHOP_DECOR[artName] || []).forEach(function (item) {
-        putDecor(item[0], item[1], item[2]);
-      });
+      /* 1단계 그림의 빈자리에 맞춰 둔 소품(진열장·화분·펜던트)은 새로 그린 단계 그림
+         에는 자리가 없다(벽·냉장고·조명이 이미 그려져 있다). 그림을 새로 쓴 단계에서는
+         얹지 않아 가구가 벽 위에 겹치는 일을 막는다. */
+      if (!painted) {
+        (SHOP_DECOR[artName] || []).forEach(function (item) {
+          putDecor(item[0], item[1], item[2]);
+        });
+      }
       if (!profile.desks) return;
 
       var desks = [profile.desks.manager, profile.desks.vice].concat(profile.desks.staff);
@@ -830,6 +876,134 @@
         desk.append(node("span", "int-desk-screen"), node("span", "int-desk-files"));
       });
       putDecor("chair", profile.reception.x, profile.reception.y, -3);
+    }
+
+    /* ---------- 인테리어 단계 장식 ----------
+       건물 관리의 인테리어 세트(1 기본 · 2 모던 · 3 프리미엄)가 매장 무대에도 그대로
+       보이게 단계마다 장식 레이어를 얹는다.
+       1단계는 지금 화면 그대로, 2단계는 모던 펜던트 조명 · 골드/우드 프레임 · 좌우 화분,
+       3단계는 크리스탈 샹들리에 · 꽃장식 가랜드 · PREMIUM 명패 · 대리석 광택 · 골드 스파클.
+       레이어는 모두 pointer-events:none 이라 손님·직원·점장·카운터 클릭을 가리지 않는다.
+       · .int-tier-decor — 인물 뒤 소품 (figures 앞에 깔린다)
+       · .int-tier-air   — 소품 위·인물 뒤 빛망울 (z-index 2, figures 다음에 붙인다) */
+    var TIER_PENDANTS = {2: [21, 50, 79], 3: [17, 83]};
+
+    function applyTierLayers(stage, tier, open, painted) {
+      if (!open || !(tier > 1)) return null;
+      /* 배경 그림을 새로 그린 단계에서는 몰딩·샹들리에·꽃가랜드·화분·명패가 그림 안에
+         이미 들어 있으므로 덧그리는 소품 레이어를 얹지 않는다(같은 것이 두 번 보이지 않게).
+         그림에 없는 움직임인 골드 스파클만 3단계에서 그대로 남긴다. */
+      if (!painted) stage.append(buildTierDecor(tier));
+      return tier >= 3 ? buildTierAir() : null;
+    }
+
+    /* 단계 그림이 실제로 있는지 한 번 찔러 보고, 없으면(404) 기존 그림으로 되돌린다.
+       목록(TIER_ART)에 적어 둔 것과 파일이 어긋나도 화면이 깨지지 않게 하는 안전망이다.
+       실패는 기억해 두고, 작은 그림으로 고치지 않고 처음부터(기존 그림 + 덧그리는
+       장식 + 소품) 다시 그린다. 세트가 어긋나지 않는다. */
+    function probeTierArt(stage, tierArt) {
+      var probe = new Image();
+      probe.onerror = function () {
+        TIER_ART_FAILED[tierArt] = true;
+        if (stage.isConnected && dialog.open && stageEl === stage) build();
+      };
+      probe.src = tierArtPath(tierArt);
+    }
+
+    function buildTierDecor(tier) {
+      var layer = node("div", "int-tier-decor t" + tier);
+      layer.setAttribute("aria-hidden", "true");
+
+      /* 천장 골드 몰딩 + 무대 테두리 골드 프레임 */
+      layer.append(node("div", "tier-molding"));
+      layer.append(node("div", "tier-frame"));
+
+      if (tier >= 3) layer.append(buildTierChandelier());
+
+      (TIER_PENDANTS[tier] || []).forEach(function (x, i) {
+        var pendant = node("div", "tier-pendant" + (tier >= 3 ? " mood" : ""));
+        pendant.style.left = x + "%";
+        pendant.append(node("i", "pd-glow"), node("i", "pd-shade"));
+        layer.append(pendant);
+      });
+
+      if (tier >= 3) layer.append(buildTierGarland());
+
+      layer.append(node("div", "tier-plant left" + (tier >= 3 ? "" : " small")));
+      layer.append(node("div", "tier-plant right" + (tier >= 3 ? "" : " small")));
+
+      if (tier >= 3) {
+        layer.append(node("div", "tier-floor"));
+        layer.append(node("div", "tier-badge", "★ PREMIUM ★"));
+      } else {
+        layer.append(node("div", "tier-light-wash"));
+      }
+      return layer;
+    }
+
+    /* 크리스탈·골드 샹들리에 — 천장 중앙에서 3단 고리와 크리스탈 방울이 내려온다 */
+    function buildTierChandelier() {
+      var chandelier = node("div", "tier-chandelier");
+      chandelier.append(node("i", "ch-halo"), node("i", "ch-chain"), node("i", "ch-crown"));
+      var body = node("div", "ch-body");
+      [30, 40, 50, 60, 70].forEach(function (x) {
+        var candle = node("i", "ch-candle");
+        candle.style.left = x + "%";
+        body.append(candle);
+      });
+      body.append(node("i", "ch-stem"),
+        node("i", "ch-rod r1"), node("i", "ch-rod r2"),
+        node("i", "ch-tier ch-1"), node("i", "ch-tier ch-2"), node("i", "ch-tier ch-3"));
+      var drops = node("div", "ch-drops");
+      for (var d = 0; d < 9; d += 1) {
+        var drop = node("i", "ch-drop");
+        drop.style.left = (5 + d * 11.25) + "%";
+        var reach = 1 - Math.abs(d - 4) / 4;          // 가운데가 가장 길게
+        drop.style.setProperty("--drop", (2 + reach * 2.6).toFixed(2) + "cqh");
+        drops.append(drop);
+      }
+      body.append(drops);
+      chandelier.append(body);
+      return chandelier;
+    }
+
+    /* 웰컴 꽃장식 가랜드 — 천장 좌우로 살짝 처지는 꽃·잎 다발.
+       가운데는 샹들리에 자리라 비워 둔다(좌우 두 줄). */
+    function buildTierGarland() {
+      var garland = node("div", "tier-garland");
+      [[3.5, 37], [63, 96.5]].forEach(function (span, side) {
+        for (var g = 0; g < 6; g += 1) {
+          var t = g / 5;
+          var cluster = node("i", "garland-cluster c" + ((g + side) % 4));
+          cluster.style.left = (span[0] + t * (span[1] - span[0])).toFixed(2) + "%";
+          cluster.style.top = (4.6 + Math.sin(Math.PI * t) * 2.4).toFixed(2) + "cqh";
+          cluster.style.setProperty("--tilt", ((g % 2 ? -1 : 1) * (7 + g * 3)) + "deg");
+          garland.append(cluster);
+        }
+      });
+      return garland;
+    }
+
+    /* 공기 중 골드 스파클 — 은은하게 반짝이는 빛망울 (소품 위, 인물 뒤) */
+    function buildTierAir() {
+      var air = node("div", "int-tier-air");
+      air.setAttribute("aria-hidden", "true");
+      air.append(node("div", "tier-beam"));
+      var sparks = node("div", "tier-sparkles");
+      var spots = [
+        [8, 27], [17, 41], [26, 18], [35, 34], [44, 16], [53, 39], [62, 21],
+        [71, 43], [80, 25], [89, 37], [13, 59], [32, 55], [57, 61], [78, 57], [91, 63]
+      ];
+      spots.forEach(function (spot, i) {
+        var spark = node("i", "tier-spark");
+        spark.style.left = spot[0] + "%";
+        spark.style.top = spot[1] + "%";
+        spark.style.setProperty("--d", (i * 0.42).toFixed(2) + "s");
+        spark.style.setProperty("--sz", (0.62 + (i % 4) * 0.16).toFixed(2));
+        sparks.append(spark);
+      });
+      air.append(sparks);
+      return air;
     }
 
     function seatOfficeWorker(kind, spot, options) {
@@ -1576,7 +1750,7 @@
       closePostPicker();
       pickerEl = node("div", "int-picker");
       var sheet = node("div", "int-picker-sheet");
-      sheet.append(node("b", "int-picker-title", level + "층 인테리어"));
+      sheet.append(node("b", "int-picker-title", level + "층 인테리어 · 조명"));
       var list = node("div", "int-picker-list");
       var selected = stageEl.dataset.lighting;
       Object.entries(INTERIOR_STYLES).forEach(function (entry) {

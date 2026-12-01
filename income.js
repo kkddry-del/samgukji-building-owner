@@ -68,7 +68,10 @@
     var spot = spotOf(floorPlate(level), 1.3);   /* 간판 아래 매장 앞면 */
     if (spot) return spot;
     var top = FLOOR_GAIN_TOP[level];
-    return top === undefined ? null : {left: 42.8, top: top};
+    if (top !== undefined) return {left: 42.8, top: top};
+    /* 그림에 층이 그려지지 않은 증축 층(4층 이상) — 옥상 간판 위에 띄운다.
+       자리를 못 잡아도 수익은 아래 incomeTargets에서 그대로 넣는다(돈이 새지 않게). */
+    return spotOf(document.getElementById("roofSign"), 0.55);
   }
 
   function spotOf(element, ratio) {
@@ -85,7 +88,7 @@
 
   /* 이번 회차에 돈을 버는 매장 — 점장이 배치된 층 매장과 부지 소형 건물.
      금액은 매출 관리·매장 내부와 같은 storeSalesAmount·lotIncomeAmount라서
-     화면 어디서 보든 같은 숫자다. */
+     화면 어디서 보든 같은 숫자다. storeSalesAmount가 인테리어 세트 배율까지 넣는다. */
   function incomeTargets(business) {
     var list = [];
     if (!business) return list;
@@ -96,7 +99,8 @@
       if (!store || !store.shop || !store.manager) continue;
       var amount = salesOf(business, store);
       var spot = amount > 0 ? floorSpot(i + 1) : null;
-      if (amount > 0 && spot) list.push({amount: amount, spot: spot});
+      /* 자리(spot)를 못 찾아도 수익은 넣는다 — 증축 층이 정산에서 빠지면 안 된다. */
+      if (amount > 0) list.push({amount: amount, spot: spot});
     }
 
     var lots = Array.isArray(business.lots) ? business.lots : [];
@@ -111,7 +115,7 @@
         lotAmount = salesOf(business, lot);
       }
       var lotSpot = lotAmount > 0 ? spotOf(lotPlate(j), 0.95) : null;
-      if (lotAmount > 0 && lotSpot) list.push({amount: Math.round(lotAmount), spot: lotSpot});
+      if (lotAmount > 0) list.push({amount: Math.round(lotAmount), spot: lotSpot});
     }
     return list;
   }

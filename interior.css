@@ -655,3 +655,294 @@
   animation:none; transform:scaleY(.82); transform-origin:50% 100%;
 }
 .int-floor-actions .int-btn{ min-height:38px; }
+
+/* =========================================================================
+   인테리어 세트 단계 — 매장 무대 장식 (1 기본 · 2 모던 · 3 프리미엄)
+   -------------------------------------------------------------------------
+   · .int-tier-decor : 인물 뒤 소품(몰딩·프레임·샹들리에·가랜드·화분·광택)
+           — 배경 그림을 새로 그린 단계(편의점·카페 t2/t3)에서는 같은 것이 그림에
+             이미 있어 이 레이어를 아예 얹지 않는다(interior.js applyTierLayers).
+   · .int-tier-air   : 소품 위·인물 뒤 빛망울(골드 스파클·빛줄기), z-index 2
+           — 그림에 없는 움직임이라 새 그림에서도 3단계면 그대로 얹는다.
+   · 둘 다 pointer-events:none — 손님·직원·점장·카운터 클릭을 가리지 않는다.
+   · 크기·위치는 모두 cq 단위라 1280×800과 390×844에서 같은 구도로 스케일된다.
+   ========================================================================= */
+.int-stage[data-tier="2"]{ filter:saturate(1.07) contrast(1.03) brightness(1.015); }
+.int-stage[data-tier="3"]{ filter:saturate(1.1) contrast(1.045) brightness(1.03); }
+
+.int-tier-decor{ position:absolute; inset:0; pointer-events:none; z-index:1; }
+
+/* ---------- 천장 골드 몰딩 + 무대 테두리 골드 프레임 ---------- */
+.tier-molding{
+  position:absolute; left:0; right:0; top:0; height:2.4cqh;
+  background:linear-gradient(180deg,#fff7dc 0%,#f0d292 26%,#c69a44 62%,#8d6520 100%);
+  box-shadow:0 .32cqh .5cqh -.1cqh rgba(58,36,8,.5), inset 0 -.1cqh 0 rgba(255,246,214,.7);
+}
+.tier-molding::after{
+  content:""; position:absolute; left:0; right:0; bottom:-.8cqh; height:.9cqh;
+  background:repeating-linear-gradient(90deg,#e8c87e 0 1.05cqw,transparent 1.05cqw 1.5cqw);
+  -webkit-mask:linear-gradient(180deg,#000,transparent);
+  mask:linear-gradient(180deg,#000,transparent);
+  opacity:.75;
+}
+.tier-frame{
+  position:absolute; inset:1.4cqh 1.2cqw; border-radius:.9cqw; padding:.3cqw;
+  background:linear-gradient(135deg,#f9efc9,#d3ab55 20%,#a87b26 38%,#f7ecc0 54%,#c1932f 72%,#f2e2b0 88%,#b98b2c);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  opacity:.88;
+  filter:drop-shadow(0 0 .4cqw rgba(255,226,152,.55));
+}
+
+/* ---------- 프리미엄 크리스탈 샹들리에 ---------- */
+.tier-chandelier{
+  position:absolute; left:50%; top:0; width:18cqw; height:20cqh;
+  transform:translateX(-50%);
+  filter:drop-shadow(0 .35cqw .6cqw rgba(70,44,8,.4));
+}
+.tier-chandelier .ch-halo{
+  position:absolute; left:50%; top:56%; width:50cqw; height:46cqh;
+  transform:translate(-50%,-50%);
+  background:
+    radial-gradient(ellipse at 50% 46%,rgba(84,56,14,.2) 0 30%,rgba(120,82,26,.08) 52%,transparent 70%),
+    radial-gradient(ellipse at 50% 54%,rgba(255,236,178,.26),rgba(255,205,112,.08) 48%,transparent 74%);
+  filter:blur(.55cqw);
+}
+.tier-chandelier .ch-chain{
+  position:absolute; left:50%; top:0; width:.26cqw; height:2.6cqh;
+  margin-left:-.13cqw;
+  background:linear-gradient(180deg,#fff3c8,#cb9c3f 42%,#8d6320);
+  box-shadow:0 0 .35cqw rgba(255,230,164,.8);
+}
+.tier-chandelier .ch-crown{
+  position:absolute; left:50%; top:2.3cqh; width:2.2cqw; height:1.7cqh;
+  transform:translateX(-50%);
+  border-radius:14% 14% 50% 50%;
+  background:linear-gradient(100deg,#8d6320,#f7e3ac 42%,#c69a3d 62%,#6f4b12);
+  box-shadow:inset 0 .18cqh 0 rgba(255,250,226,.8), 0 .2cqh .3cqh rgba(60,38,6,.45);
+}
+.tier-chandelier .ch-stem{
+  position:absolute; left:50%; top:2.9cqh; width:.46cqw; height:8.6cqh;
+  margin-left:-.23cqw; border-radius:.23cqw;
+  background:linear-gradient(90deg,#7a5414,#f0d69a 40%,#b98c33 62%,#6a470f);
+  box-shadow:0 0 .4cqw rgba(255,230,164,.6);
+}
+.tier-chandelier .ch-rod{
+  position:absolute; top:3.8cqh; width:.16cqw; height:8cqh;
+  background:linear-gradient(180deg,#7a5414,#f0d69a 45%,#b98c33);
+  box-shadow:0 0 .25cqw rgba(255,230,164,.45);
+}
+.tier-chandelier .ch-rod.r1{ left:33%; }
+.tier-chandelier .ch-rod.r2{ right:33%; }
+.tier-chandelier .ch-body{
+  position:absolute; left:0; top:0; width:100%; height:20cqh;
+  transform-origin:50% 0;
+  animation:ch-sway 7s ease-in-out infinite;
+}
+@keyframes ch-sway{
+  0%,100%{ transform:rotate(-.5deg); }
+  50%{ transform:rotate(.5deg); }
+}
+.ch-tier{
+  position:absolute; left:50%; transform:translateX(-50%);
+  border-radius:50%; border:.09cqw solid #f6e2ae;
+  background:
+    radial-gradient(ellipse at 26% 18%,#fffdf4 0 5%,transparent 22%),
+    radial-gradient(ellipse at 64% 24%,#fffbee 0 4%,transparent 20%),
+    repeating-linear-gradient(90deg,rgba(255,246,214,.85) 0 .11cqw,transparent .11cqw .56cqw),
+    linear-gradient(180deg,#fff3c9 0%,#e8c273 10%,#c1922f 30%,#8c621a 56%,#4f3407 82%,#c69c46 100%);
+  box-shadow:
+    0 0 .5cqw rgba(255,228,158,.7),
+    0 .28cqh .22cqh rgba(40,24,2,.72),
+    inset 0 .14cqh 0 rgba(255,250,226,.85);
+}
+.ch-tier.ch-1{ top:3.4cqh; width:8.6cqw; height:1.7cqh; }
+.ch-tier.ch-2{ top:6.5cqh; width:12.6cqw; height:2.1cqh; }
+.ch-tier.ch-3{ top:9.6cqh; width:16.8cqw; height:2.6cqh; }
+.ch-drops{ position:absolute; left:7%; right:7%; top:11.8cqh; height:8.4cqh; }
+.ch-drop{
+  position:absolute; top:0; width:.68cqw; height:var(--drop,2.2cqh);
+  transform:translateX(-50%);
+  clip-path:polygon(50% 0,72% 24%,88% 62%,50% 100%,12% 62%,28% 24%);
+  background:
+    linear-gradient(100deg,rgba(255,255,255,.98) 0 20%,rgba(255,255,255,.15) 34%,transparent 44%),
+    linear-gradient(180deg,#fffaea 0%,#ffe6b0 22%,#d5a34a 58%,#a0741d 84%,#593c0b 100%);
+  filter:drop-shadow(0 0 .3cqw rgba(255,224,150,.75));
+}
+.ch-drop::before{
+  content:""; position:absolute; left:50%; top:-.5cqh; width:.5cqw; height:.6cqh;
+  transform:translateX(-50%); border-radius:50%;
+  background:radial-gradient(circle,#fffdf4 0 34%,#f0cb7c 60%,#a87a26 100%);
+  box-shadow:0 0 .3cqw rgba(255,232,170,.9);
+}
+.ch-candle{
+  position:absolute; top:3.4cqh; width:1.15cqw; height:1.55cqh;
+  transform:translate(-50%,-100%);
+  border-radius:50% 50% 42% 42% / 62% 62% 38% 38%;
+  background:
+    radial-gradient(ellipse at 50% 66%,#fffefc 0 30%,#ffe9ac 54%,rgba(255,196,96,.45) 78%,transparent 88%);
+  box-shadow:0 0 1.2cqw rgba(255,228,158,.95), 0 0 .4cqw rgba(255,255,240,.9);
+}
+
+/* ---------- 2·3단계 펜던트 무드등 ---------- */
+.tier-pendant{
+  position:absolute; top:0; width:5.6cqw; height:12cqh; transform:translateX(-50%);
+}
+.tier-pendant .pd-glow{
+  position:absolute; left:50%; top:3.2cqh; width:17cqw; height:15cqh;
+  transform:translateX(-50%);
+  background:radial-gradient(ellipse at 50% 28%,rgba(255,228,164,.34),rgba(255,206,122,.12) 46%,transparent 74%);
+  filter:blur(.35cqw);
+  mix-blend-mode:screen;
+}
+.tier-pendant .pd-shade{
+  position:absolute; left:50%; top:2.4cqh; width:5.8cqw; height:3.3cqw;
+  transform:translateX(-50%);
+  border-radius:52% 52% 46% 46% / 24% 24% 92% 92%;
+  background:
+    radial-gradient(ellipse at 50% 88%,#fff7d6 0 19%,rgba(255,212,120,.62) 40%,transparent 68%),
+    radial-gradient(ellipse at 40% 24%,#fffdf0 0 12%,#f4d89a 32%,#cf9f45 56%,#8f6520 80%,#553a0d 100%);
+  box-shadow:
+    0 .8cqw 1.5cqw rgba(255,214,130,.62),
+    0 .32cqw .5cqw rgba(46,28,4,.5),
+    inset 0 .22cqw .08cqw rgba(255,252,234,.9);
+}
+.tier-pendant .pd-shade::before{
+  content:""; position:absolute; left:50%; bottom:100%; width:.2cqw; height:2.5cqh;
+  margin-left:-.1cqw;
+  background:linear-gradient(180deg,#6b4a22,#c39a4c 40%,#6b4a22);
+  box-shadow:0 0 .25cqw rgba(255,230,170,.45);
+}
+.tier-pendant.mood{ width:4.8cqw; }
+.tier-pendant.mood .pd-shade{
+  width:5cqw; height:3cqw;
+  background:
+    radial-gradient(ellipse at 50% 86%,#fffdf0 0 24%,rgba(255,226,152,.66) 44%,transparent 70%),
+    radial-gradient(ellipse at 42% 24%,#fffef8 0 14%,#f6e0a8 30%,#d3a445 58%,#8f6520 82%,#4e3410 100%);
+  box-shadow:
+    0 1.1cqw 2cqw rgba(255,226,150,.68),
+    0 .34cqw .5cqw rgba(46,28,4,.5),
+    inset 0 .22cqw .08cqw rgba(255,253,242,.92);
+}
+.tier-pendant.mood .pd-glow{
+  width:20cqw; height:17cqh;
+  background:radial-gradient(ellipse at 50% 26%,rgba(255,234,176,.4),rgba(255,210,128,.14) 46%,transparent 74%);
+}
+
+/* ---------- 웰컴 꽃장식 가랜드 ---------- */
+.tier-garland{ position:absolute; inset:0; pointer-events:none; }
+.garland-cluster{
+  position:absolute; width:5cqw; height:3.8cqh;
+  transform:translate(-50%,-50%) rotate(var(--tilt,0deg));
+}
+.garland-cluster::before{
+  content:""; position:absolute; inset:0;
+  background:
+    radial-gradient(ellipse 1.8cqw .58cqh at 26% 60%,#4d7a45 0 62%,transparent 68%),
+    radial-gradient(ellipse 1.55cqw .52cqh at 70% 66%,#5f8d4e 0 62%,transparent 68%),
+    radial-gradient(ellipse 1.25cqw .46cqh at 48% 32%,#3f6a3c 0 62%,transparent 68%);
+  filter:drop-shadow(0 .2cqw .3cqw rgba(20,30,12,.3));
+}
+.garland-cluster::after{
+  content:""; position:absolute; left:50%; top:46%; width:2.5cqw; height:2.5cqh;
+  transform:translate(-50%,-50%) rotate(var(--tilt,0deg));
+  background:
+    radial-gradient(circle at 50% 14%,var(--flower,#f3c96a) 0 21%,transparent 24%),
+    radial-gradient(circle at 84% 38%,var(--flower,#f3c96a) 0 21%,transparent 24%),
+    radial-gradient(circle at 70% 82%,var(--flower,#f3c96a) 0 21%,transparent 24%),
+    radial-gradient(circle at 30% 82%,var(--flower,#f3c96a) 0 21%,transparent 24%),
+    radial-gradient(circle at 16% 38%,var(--flower,#f3c96a) 0 21%,transparent 24%),
+    radial-gradient(circle at 50% 50%,#fff8e2 0 15%,#f2c463 16% 24%,transparent 27%);
+  filter:drop-shadow(0 0 .4cqw rgba(255,226,160,.6));
+}
+.garland-cluster.c0{ --flower:#f4d27f; }
+.garland-cluster.c1{ --flower:#f2adbc; }
+.garland-cluster.c2{ --flower:#fff0c8; }
+.garland-cluster.c3{ --flower:#e9b7d4; }
+
+/* ---------- 좌우 화분 ---------- */
+.tier-plant{ position:absolute; bottom:4.4%; width:5.2cqw; height:5.4cqw; }
+.tier-plant.left{ left:1.6%; }
+.tier-plant.right{ right:1.6%; }
+.tier-plant.small{ transform:scale(.8); transform-origin:50% 100%; }
+.tier-plant::before{
+  content:""; position:absolute; left:50%; bottom:0; width:3.5cqw; height:3.2cqw;
+  transform:translateX(-50%);
+  border-radius:12% 12% 40% 40%;
+  background:linear-gradient(100deg,#8c5f2d,#e2b96c 44%,#a9762f);
+  box-shadow:inset 0 -.4cqw 0 rgba(74,45,10,.35), inset 0 .3cqw 0 rgba(255,236,186,.55), 0 .4cqw .6cqw rgba(30,18,4,.45);
+}
+.tier-plant::after{
+  content:""; position:absolute; left:50%; bottom:2.7cqw; width:7.2cqw; height:5.8cqw;
+  transform:translateX(-50%);
+  background:
+    radial-gradient(ellipse 42% 30% at 50% 88%,#4d7a45 0 62%,transparent 68%),
+    radial-gradient(ellipse 34% 26% at 22% 60%,#5f8d4e 0 62%,transparent 68%),
+    radial-gradient(ellipse 30% 24% at 80% 58%,#3f6a3c 0 62%,transparent 68%),
+    radial-gradient(ellipse 26% 22% at 50% 34%,#6c9c5a 0 62%,transparent 70%);
+  filter:drop-shadow(0 .3cqw .4cqw rgba(20,12,4,.35));
+}
+
+/* ---------- 바닥 대리석 광택 / 모던 간접광 ---------- */
+.tier-floor{
+  position:absolute; left:0; right:0; bottom:0; height:34cqh;
+  background:
+    repeating-linear-gradient(101deg,rgba(255,255,255,0) 0 5.2cqw,rgba(255,255,255,.11) 5.2cqw 5.9cqw),
+    radial-gradient(ellipse 72% 62% at 50% 110%,rgba(255,237,187,.42),rgba(255,222,150,.13) 54%,transparent 76%);
+  mix-blend-mode:screen;
+  opacity:.9;
+}
+.tier-light-wash{
+  position:absolute; inset:0;
+  background:
+    radial-gradient(ellipse 58% 38% at 50% 8%,rgba(255,232,172,.3),transparent 72%),
+    radial-gradient(ellipse 78% 44% at 50% 34%,rgba(255,214,140,.1),transparent 74%);
+  mix-blend-mode:screen;
+}
+
+/* ---------- VIP 골드 명패 ---------- */
+.tier-badge{
+  position:absolute; right:2.6cqw; top:8.4cqh;
+  padding:.4cqh 1cqw .44cqh;
+  border-radius:999px;
+  border:max(1px,.14cqw) solid #f2d183;
+  background:linear-gradient(135deg,#3b2b13,#211708 55%,#4a3413);
+  color:#ffe9a8; font-size:clamp(6px,1.72cqw,10px); font-weight:900; letter-spacing:.16em;
+  text-shadow:0 0 .5cqw rgba(255,214,122,.85);
+  box-shadow:0 0 .9cqw rgba(255,208,120,.45), inset 0 0 .4cqw rgba(255,226,150,.28);
+  white-space:nowrap;
+}
+
+/* ---------- 골드 스파클 (소품 위, 캐릭터 뒤) ---------- */
+.int-tier-air{ position:absolute; inset:0; pointer-events:none; z-index:2; }
+.tier-beam{
+  position:absolute; left:50%; top:0; width:54cqw; height:72cqh; transform:translateX(-50%);
+  background:linear-gradient(180deg,rgba(255,232,172,.2),rgba(255,214,140,.06) 42%,transparent 78%);
+  clip-path:polygon(39% 0,61% 0,97% 100%,3% 100%);
+  filter:blur(.7cqw);
+  mix-blend-mode:screen;
+}
+.tier-sparkles{ position:absolute; inset:0; }
+.tier-spark{
+  position:absolute;
+  width:calc(var(--sz,.9) * 2.3cqw); height:calc(var(--sz,.9) * 2.3cqw);
+  transform:translate(-50%,-50%);
+  background:radial-gradient(circle at 50% 50%,#fffdf4 0 30%,#ffe9b0 52%,#ffd076 74%,#ffd076 100%);
+  clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%);
+  filter:drop-shadow(0 0 .45cqw rgba(255,226,160,.95));
+  opacity:0;
+  animation:tier-twinkle 3.8s ease-in-out infinite;
+  animation-delay:var(--d,0s);
+}
+@keyframes tier-twinkle{
+  0%,100%{ opacity:0; transform:translate(-50%,-50%) scale(.45); }
+  38%{ opacity:.95; transform:translate(-50%,-50%) scale(1.1); }
+  70%{ opacity:.32; transform:translate(-50%,-56%) scale(.8); }
+}
+
+@media (prefers-reduced-motion: reduce){
+  .tier-spark{ animation:none; opacity:.6; transform:translate(-50%,-50%) scale(.9); }
+  .tier-chandelier .ch-body{ animation:none; }
+}

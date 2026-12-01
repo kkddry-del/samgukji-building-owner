@@ -11,10 +11,21 @@ const ECONOMY = {
   lotCost: 3_000_000,
   buildCost: 2_000_000,
   expansionCost: 4_000_000,
+  /* 업종 변경비 — 영업 중인 층의 간판·업종만 바꾸는 값(개업비와 별도). */
+  renovationCost: 1_000_000,
   revenuePerManager: 5_000,
   salesIntervalMs: 5_000,
   visitBonus: 100_000,
   maxFloors: 6,
+  /* 인테리어 세트 3단계 — 가구 하나하나 배치 대신 바닥·조명·가구를 세트로 올린다.
+     · cost  그 단계로 올릴 때 내는 값(1단계는 기본 제공)
+     · boost 이 층 매출에 더해지는 비율(0.25 = +25%)
+     · guest 이 층 인기(손님 수)에 더해지는 점수 */
+  interiorLevels: [
+    {level: 1, key: "basic", name: "기본", cost: 0, boost: 0, guest: 0},
+    {level: 2, key: "modern", name: "모던", cost: 1_500_000, boost: 0.25, guest: 8},
+    {level: 3, key: "premium", name: "프리미엄", cost: 3_000_000, boost: 0.6, guest: 16},
+  ],
 };
 
 /* 프로필 팝업·도감 상세의 능력치 줄 — 순서와 이름을 한 곳에서 정한다.
@@ -538,8 +549,44 @@ function openVacantFloor(business, level, shop) {
   if (business.cash < ECONOMY.buildCost) return "cash";
 
   business.cash -= ECONOMY.buildCost;
-  Object.assign(floor, {shop, manager: "", viceManager: "", staffAssigned: 0});
+  Object.assign(floor, {shop, manager: "", viceManager: "", staffAssigned: 0, interiorLevel: 1});
   return "opened";
+}
+
+/* 업종 변경 — 영업 중인 층의 업종만 바꾼다(개업비와 다른 변경비).
+   점장·부점장·직원·인테리어 단계는 그대로 두고 간판과 매장 그림만 갈아 끼운다. */
+function changeFloorShop(business, level, shop) {
+  const floor = business.floors[level - 1];
+  if (!floor || !storeIsOpen(floor) || !FLOOR_SHOPS.includes(shop)) return "unavailable";
+  if (floor.shop === shop) return "same";
+  if (business.cash < ECONOMY.renovationCost) return "cash";
+  business.cash -= ECONOMY.renovationCost;
+  floor.shop = shop;
+  return "changed";
+}
+
+/* 인테리어 세트 한 단계 올리기 — 1단계 기본에서 2단계 모던, 3단계 프리미엄까지. */
+function upgradeFloorInterior(business, level) {
+  const floor = business.floors[level - 1];
+  if (!floor || !storeIsOpen(floor)) return "unavailable";
+  const current = interiorLevelOf(floor);
+  if (current >= ECONOMY.interiorLevels.length) return "max";
+  const next = interiorStage(current + 1);
+  if (business.cash < next.cost) return "cash";
+  business.cash -= next.cost;
+  floor.interiorLevel = next.level;
+  return "upgraded";
+}
+
+/* 저장본 다듬기 — 층마다 인테리어 단계를 1~3 사이 정수로 맞춘다.
+   미분양 층은 단계가 의미 없으므로 1로 되돌리고, 두 번 불러도 결과가 같다. */
+function normalizeFloorInteriors(business) {
+  if (!business || !Array.isArray(business.floors)) return business;
+  for (const floor of business.floors) {
+    if (!floor || typeof floor !== "object") continue;
+    floor.interiorLevel = storeIsOpen(floor) ? interiorLevelOf(floor) : 1;
+  }
+  return business;
 }
 
 /* 매장이 선 곳 — 층은 업종(shop)이 있어야 매장이고, 미분양 층은 빈 칸이다.
@@ -625,11 +672,43 @@ function viceManagerOf(store) {
   return typeof store?.viceManager === "string" ? store.viceManager : "";
 }
 
-/* 부점장이 있으면 그 매장 매출이 15% 오른다(점장 매출 ×1.15). 인기 점수는 interior.js가 따로 더한다. */
+/* 인테리어 세트 단계 — 층마다 floor.interiorLevel(기본 1) 하나로 관리한다.
+   interior.js의 조명(store.interiorStyle)과는 다른 칸이라 서로 덮어쓰지 않는다.
+   예전 저장본에는 없는 칸이라 없으면 1단계(기본)로 본다. */
+function interiorLevelOf(store) {
+  const value = Number(store && store.interiorLevel);
+  if (!Number.isFinite(value)) return 1;
+  return Math.min(ECONOMY.interiorLevels.length, Math.max(1, Math.floor(value)));
+}
+
+/* 그 단계의 정의(이름·값·매출 배율·손님 보너스). */
+function interiorStage(level) {
+  const stages = ECONOMY.interiorLevels;
+  return stages[Math.min(stages.length, Math.max(1, Number(level) || 1)) - 1];
+}
+
+function interiorStageOf(store) {
+  return interiorStage(interiorLevelOf(store));
+}
+
+/* 이 층 매출에 곱하는 인테리어 배율 — 1단계 1.00 · 2단계 1.25 · 3단계 1.60. */
+function interiorSalesMultiplier(store) {
+  return 1 + interiorStageOf(store).boost;
+}
+
+/* 이 층 인기(손님 수)에 더하는 인테리어 점수 — 1단계 0 · 2단계 +8 · 3단계 +16. */
+function interiorGuestBonus(store) {
+  return interiorStageOf(store).guest;
+}
+
+/* 부점장이 있으면 그 매장 매출이 15% 오른다(점장 매출 ×1.15). 인기 점수는 interior.js가 따로 더한다.
+   인테리어 세트 단계도 여기서 한 번에 곱한다 — 매출 관리·층별 수입 HUD·5초 자동 정산·
+   매장 내부가 모두 이 함수 하나를 쓰므로 어디서 보든 같은 금액이 나온다. */
 const VICE_SALES_BOOST = 1.15;
 function storeSalesAmount(business, store) {
   const base = ECONOMY.revenuePerManager * (viceManagerOf(store) ? VICE_SALES_BOOST : 1);
-  return Math.round(base * influencerMultiplier(business) * adMultiplier(business));
+  return Math.round(base * interiorSalesMultiplier(store)
+    * influencerMultiplier(business) * adMultiplier(business));
 }
 
 /* 한 사람이 점장·부점장 두 자리를 겸하지 않도록 저장본을 다듬는다.
@@ -691,6 +770,7 @@ function normalizeStaffModel(business) {
     assigned -= cut;
   }
   sanitizePosts(business);
+  normalizeFloorInteriors(business);
   normalizeFamousItems(business);
   normalizeSecretary(business);
   for (const [index, store] of business.floors.entries()) {
@@ -1549,7 +1629,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
       const level = index + 1;
       if (storeIsOpen(floor)) {
         const item = row(level + "층 · " + floor.shop,
-          floor.manager ? "점장 " + floor.manager + " · 매출 " + formatWon(ECONOMY.revenuePerManager)
+          floor.manager ? "점장 " + floor.manager + " · 매출 " + formatWon(storeSalesAmount(business, floor))
             : "점장 미배치 · 매출 없음",
           button("건물 관리", () => open("bld")));
         if (level === shopFocusFloor) item.classList.add("is-focus");
@@ -1581,27 +1661,205 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     }
   }
 
+  /* ---------------------------------------------------------
+     건물 관리 — 현민 님 2026-12-01 통화: "건물 관리를 바꾸는 걸로. 아예." +
+     "층 증축하는 것도 넣고 싶고, 매장 업종을 변경하는 것도, 인테리어 관리도"
+     ("아, 건물 관리니까 점장 관리는 아니겠다").
+     · 증축: 지금 층/최대 6층과 [1개 층 증축]
+     · 층 카드: 업종 고르기 → 개업(미분양) / 업종 변경(영업 중)
+     · 인테리어 세트: 1 기본 → 2 모던(+25%) → 3 프리미엄(+60%) — 그 층 매출에 바로 반영
+     점장 배치·관리 버튼은 이 화면에서 뺐다(직원 관리에서 한다).
+     --------------------------------------------------------- */
   function renderBuilding(business) {
     const sales = settlementAmount(business);
-    body.append(node("p", "건물 가치 " + formatWon(buildingValue(business)) + " · 누적 매출 " + formatWon(business.revenue) + salesNote(business), "panel-status"));
+    const openFloors = business.floors.filter(storeIsOpen).length;
+    body.append(node("p", "건물 가치 " + formatWon(buildingValue(business)) + " · " + business.floors.length
+      + "층(영업 " + openFloors + ") · 누적 매출 " + formatWon(business.revenue)
+      + salesNote(business), "panel-status bld-status"));
+
+    body.append(extensionBlock(business));
+
+    body.append(node("h3", "내 층", "panel-section-title"));
+    body.append(node("p", "층마다 업종을 고쳐 개업하거나 업종을 바꾸고, 인테리어 세트를 한 단계씩 올릴 수 있습니다.",
+      "panel-section-note"));
     for (const [index, floor] of business.floors.entries()) {
-      const level = index + 1;
-      if (storeIsOpen(floor)) {
-        row(level + "층 · " + floor.shop, floor.manager ? "점장 " + floor.manager : "점장 미배치",
-          window.SGBInterior ? button("매장 보기", () => { dialog.close(); window.SGBInterior.open(level); }) : null);
-      } else {
-        row(level + "층 · 미분양", "상점에서 업종을 골라 개업하면 매출이 잡힙니다.",
-          button("상점에서 개업", () => open("shop", {floor: level})));
-      }
+      body.append(buildingFloorCard(business, index + 1, floor));
     }
+
     row("영업 정산", "점장 배치 매장당 " + formatWon(ECONOMY.revenuePerManager) + " · " + salesIntervalText() + " 간격" + salesNote(business),
       button("매출 받기", () => settle(business), sales === 0));
-    const actions = node("div", "", "actions");
-    actions.append(button("점장 배치", () => open("staff")));
     if (window.SGBInterior) {
-      actions.append(button("건물주 사무실", () => { dialog.close(); window.SGBInterior.open("office"); }));
+      body.append(button("건물주 사무실", () => { dialog.close(); window.SGBInterior.open("office"); }));
     }
-    body.append(actions);
+  }
+
+  /* 증축 줄 — 지금 몇 층인지 점으로 보여 주고 [1개 층 증축]을 둔다.
+     증축한 층은 미분양(shop:"")으로 붙어 위 층 카드에서 바로 업종을 고를 수 있다. */
+  function extensionBlock(business) {
+    const block = node("div", "", "bld-extend");
+    const floors = business.floors.length;
+    const max = ECONOMY.maxFloors;
+    const full = floors >= max;
+    const text = node("div", "", "bld-extend-text");
+    text.append(node("b", "층 증축"));
+    text.append(node("small", "지금 " + floors + "층 · 최대 " + max + "층 · 한 층 " + formatWon(ECONOMY.expansionCost)));
+    block.append(text);
+
+    const pips = node("div", "", "bld-pips");
+    pips.setAttribute("aria-hidden", "true");
+    for (let level = 1; level <= max; level += 1) {
+      const pip = node("i", "", level <= floors ? "is-on" : "");
+      pips.append(pip);
+    }
+    block.append(pips);
+
+    block.append(button(full ? "최고 " + max + "층" : "1개 층 증축 · " + formatWon(ECONOMY.expansionCost), () => {
+      const now = getBusiness();
+      if (now.floors.length >= ECONOMY.maxFloors) return;
+      buy(ECONOMY.expansionCost, () => {
+        now.floors.push({shop: "", manager: "", viceManager: "", staffAssigned: 0, interiorLevel: 1});
+      }, (business.floors.length + 1) + "층으로 증축 완료 · 아래에서 업종을 고르면 개업할 수 있습니다");
+    }, full || business.cash < ECONOMY.expansionCost));
+    return block;
+  }
+
+  /* 층 카드 한 장 — 머리(층·업종·인테리어 단계) / 업종 줄 / 인테리어 세트 줄. */
+  function buildingFloorCard(business, level, floor) {
+    const openStore = storeIsOpen(floor);
+    const card = node("div", "", "bld-floor-card" + (openStore ? " is-open" : " is-vacant"));
+    card.setAttribute("data-bld-floor", String(level));
+    /* 인테리어 단계별 카드 톤 — beta.css가 이 값으로 모던·프리미엄 색을 고른다 */
+    card.setAttribute("data-bld-tier", String(openStore ? interiorLevelOf(floor) : 1));
+
+    const head = node("div", "", "bld-floor-head");
+    const lv = node("span", level + "F", "bld-floor-lv");
+    lv.setAttribute("aria-hidden", "true");
+    const title = node("div", "", "bld-floor-title");
+    title.append(node("b", openStore ? floor.shop : "미분양"));
+    if (openStore) {
+      const stage = interiorStageOf(floor);
+      const income = floor.manager ? "이 층 +" + formatWon(storeSalesAmount(business, floor)) + " · " + salesIntervalText() + "마다"
+        : "점장 미배치 · 수입 0";
+      title.append(node("small", income + " · 인테리어 " + stage.level + "단계 " + stage.name));
+    } else {
+      title.append(node("small", "개업비 " + formatWon(ECONOMY.buildCost) + " · 업종을 고르면 간판이 바뀝니다"));
+    }
+    head.append(lv, title);
+    if (openStore && window.SGBInterior) {
+      const view = button("매장 보기", () => { dialog.close(); window.SGBInterior.open(level); });
+      view.classList.add("bld-floor-view");
+      head.append(view);
+    }
+    card.append(head);
+
+    card.append(openStore ? changeShopRow(business, level, floor) : openFloorRow(business, level));
+    if (openStore) card.append(interiorRow(business, level, floor));
+    return card;
+  }
+
+  /* 미분양 층 — 업종을 고르고 [개업]. 상점 패널과 같은 개업비·같은 함수를 쓴다. */
+  function openFloorRow(business, level) {
+    const wrap = node("div", "", "bld-floor-row");
+    const defaultShop = FLOOR_DEFAULT_SHOP[level] || FLOOR_SHOPS[0];
+    const select = dropdown(level + "층 업종", FLOOR_SHOPS.map(shop => [shop, shop]),
+      selectedFloorShops.get(level) || defaultShop, shop => selectedFloorShops.set(level, shop));
+    select.setAttribute("data-floor-shop", String(level));
+    const label = node("label", "업종", "bld-field-label");
+    label.append(select);
+    wrap.append(label);
+    wrap.append(button("개업 · " + formatWon(ECONOMY.buildCost), () => {
+      const result = openVacantFloor(getBusiness(), level, select.value);
+      if (result === "cash") {
+        update("현금이 부족합니다.");
+        return;
+      }
+      if (result !== "opened") return;
+      selectedFloorShops.delete(level);
+      update(level + "층 " + select.value + " 개업 완료 · 간판과 분양 현수막이 바뀌었습니다");
+    }, business.cash < ECONOMY.buildCost));
+    return wrap;
+  }
+
+  /* 영업 중인 층 — 다른 업종을 고르면 [업종 변경]. 같은 업종이면 버튼을 꺼 둔다. */
+  function changeShopRow(business, level, floor) {
+    const wrap = node("div", "", "bld-floor-row");
+    const selected = selectedFloorShops.get(level) || floor.shop;
+    const same = selected === floor.shop;
+    const select = dropdown(level + "층 업종 변경", FLOOR_SHOPS.map(shop => [shop, shop]), selected, shop => {
+      selectedFloorShops.set(level, shop);
+      render();
+      const again = body.querySelector('[data-floor-shop="' + level + '"]');
+      if (again) again.focus();
+    });
+    select.setAttribute("data-floor-shop", String(level));
+    const label = node("label", "업종", "bld-field-label");
+    label.append(select);
+    wrap.append(label);
+    const change = button(same ? "같은 업종" : "업종 변경 · " + formatWon(ECONOMY.renovationCost), () => {
+      const result = changeFloorShop(getBusiness(), level, select.value);
+      if (result === "cash") {
+        update("현금이 부족합니다.");
+        return;
+      }
+      if (result !== "changed") return;
+      selectedFloorShops.delete(level);
+      update(level + "층 업종을 " + select.value + "로 바꿨습니다 · 간판이 바뀌었습니다");
+    }, same || business.cash < ECONOMY.renovationCost);
+    if (same) change.classList.add("is-same");
+    wrap.append(change);
+    return wrap;
+  }
+
+  /* 인테리어 세트 줄 — 1 기본 → 2 모던 → 3 프리미엄. 지금 단계를 켜 두고
+     다음 단계 값과 효과(매출 배율·손님)를 보여 준다. 최고 단계면 버튼을 꺼 둔다. */
+  function interiorRow(business, level, floor) {
+    const current = interiorLevelOf(floor);
+    const stages = ECONOMY.interiorLevels;
+    const wrap = node("div", "", "bld-interior");
+    const top = node("div", "", "bld-interior-top");
+    top.append(node("b", "인테리어 세트"));
+    top.append(node("small", interiorEffectText(stages[current - 1])));
+    wrap.append(top);
+
+    const steps = node("ol", "", "bld-steps");
+    steps.setAttribute("aria-label", level + "층 인테리어 단계");
+    for (const stage of stages) {
+      const state = stage.level === current ? " is-now" : stage.level < current ? " is-done" : "";
+      const item = node("li", "", "bld-step" + state);
+      item.append(node("b", stage.level + "단계"), node("span", stage.name));
+      if (stage.level === current) item.setAttribute("aria-current", "step");
+      steps.append(item);
+    }
+    wrap.append(steps);
+
+    if (current >= stages.length) {
+      const done = button("최고 단계", () => {}, true);
+      done.classList.add("bld-interior-max");
+      wrap.append(done);
+      return wrap;
+    }
+    const next = stages[current];
+    const up = button((current + 1) + "단계 " + next.name + " · " + formatWon(next.cost), () => {
+      const result = upgradeFloorInterior(getBusiness(), level);
+      if (result === "cash") {
+        update("현금이 부족합니다.");
+        return;
+      }
+      if (result !== "upgraded") return;
+      const stage = interiorStageOf(getBusiness().floors[level - 1]);
+      const floorNow = getBusiness().floors[level - 1];
+      update(level + "층 인테리어 " + stage.level + "단계 " + stage.name + " 완료 · " + interiorEffectText(stage)
+        + (floorNow.manager ? " (이 층 " + formatWon(storeSalesAmount(getBusiness(), floorNow)) + "/" + salesIntervalText() + ")" : ""));
+    }, business.cash < next.cost);
+    up.classList.add("bld-interior-up");
+    wrap.append(up);
+    return wrap;
+  }
+
+  /* "이 층 매출 ×1.25 · 손님 +8" — 단계 정의에서 문구를 만든다. */
+  function interiorEffectText(stage) {
+    if (!stage || !stage.boost) return "기본 제공 · 추가 매출 없음";
+    return "이 층 매출 ×" + (1 + stage.boost).toFixed(2) + " · 손님 +" + stage.guest;
   }
 
   function renderRevenue(business) {
@@ -1627,7 +1885,8 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
       }
       const store = entry.store;
       row(entry.label, store.manager
-        ? "점장 " + store.manager + " · 매출 " + formatWon(ECONOMY.revenuePerManager)
+        ? "점장 " + store.manager + " · 매출 " + formatWon(storeSalesAmount(business, store))
+          + (interiorLevelOf(store) > 1 ? " · 인테리어 " + interiorLevelOf(store) + "단계" : "")
         : "점장 미배치 · 매출 " + formatWon(0));
     }
     if (influencer) {
@@ -1654,10 +1913,12 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
 
     for (const [index, lot] of business.lots.entries()) body.append(lotBlock(business, index, lot));
 
-    row("내 상가 증축", business.floors.length + "층 · " + formatWon(ECONOMY.expansionCost), button("1개 층 증축", () => {
+    /* 증축 — 건물 관리와 같은 규칙(미분양 층으로 붙는다)을 쓴다. */
+    row("내 상가 증축", business.floors.length + "층 / " + ECONOMY.maxFloors + "층 · " + formatWon(ECONOMY.expansionCost), button("1개 층 증축", () => {
       if (business.floors.length >= ECONOMY.maxFloors) return;
-      buy(ECONOMY.expansionCost, () => business.floors.push({shop: "사무실", manager: ""}), "상가 증축 완료");
-    }, business.floors.length >= ECONOMY.maxFloors));
+      buy(ECONOMY.expansionCost, () => business.floors.push({shop: "", manager: "", viceManager: "", staffAssigned: 0, interiorLevel: 1}),
+        (business.floors.length + 1) + "층으로 증축 완료 · 건물 관리에서 업종을 고르세요");
+    }, business.floors.length >= ECONOMY.maxFloors || business.cash < ECONOMY.expansionCost));
   }
 
   /* 부지 한 칸 — 제목줄(상태·수익)과 그 아래 건설 카드 또는 철거·교체 버튼. */

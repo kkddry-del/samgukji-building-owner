@@ -1156,3 +1156,179 @@
 @media (prefers-reduced-motion: reduce){
   .lot-int-actor.walking .lot-int-strip{animation:none;}
 }
+
+/* =========================================================
+   건물 관리 패널 — 층 증축 · 업종 개업/변경 · 인테리어 세트 3단계
+   (2026-12-01 현민 님: "건물 관리를 바꾸는 걸로. 아예." — 점장 관리는 뺐다)
+   모바일 390과 데스크톱 1280 모두에서 층 카드 한 장이 한눈에 들어오게:
+   머리(층·업종·단계) → 업종 줄 → 인테리어 세트 줄, 세로로만 쌓는다.
+   ========================================================= */
+.bld-extend{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;align-items:center;
+  margin:10px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;
+  background:linear-gradient(180deg,rgba(255,250,240,.94),rgba(243,229,201,.9));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+}
+.bld-extend-text{min-width:0;}
+.bld-extend-text b{display:block;font-family:var(--font-serif);font-size:14px;line-height:1.25;}
+.bld-extend-text small{display:block;margin-top:2px;color:var(--ink-soft);font-size:11.5px;line-height:1.4;word-break:keep-all;}
+.bld-extend .beta-action{grid-column:1 / -1;width:100%;font-weight:700;}
+.bld-pips{display:flex;gap:3px;align-items:center;justify-self:end;}
+.bld-pips i{
+  display:block;width:9px;height:9px;border-radius:3px;
+  border:1px solid var(--line);background:rgba(201,178,139,.22);
+}
+.bld-pips i.is-on{
+  background:linear-gradient(180deg,#d9ab54,#b78a3c);border-color:#8d6828;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
+}
+
+.bld-floor-card{
+  display:flex;flex-direction:column;gap:8px;
+  margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;
+  background:linear-gradient(180deg,rgba(255,252,244,.94),rgba(247,236,214,.88));
+}
+.bld-floor-card.is-vacant{
+  border-style:dashed;background:rgba(244,233,210,.55);
+}
+.bld-floor-head{display:flex;align-items:center;gap:9px;}
+.bld-floor-lv{
+  flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:10px;
+  background:var(--ink);color:var(--paper-hi);
+  font-family:var(--font-serif);font-size:13px;font-weight:800;letter-spacing:-.02em;
+}
+.bld-floor-card.is-vacant .bld-floor-lv{
+  background:#fffaf0;color:var(--ink-soft);border:1.5px dashed var(--line);
+}
+.bld-floor-title{flex:1 1 auto;min-width:0;}
+.bld-floor-title b{
+  display:block;font-family:var(--font-serif);font-size:14.5px;line-height:1.25;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.bld-floor-title small{
+  display:block;margin-top:3px;color:var(--ink-soft);font-size:11.5px;line-height:1.4;
+  word-break:keep-all;
+}
+.bld-floor-view{flex:none;min-height:32px;padding:4px 9px;font-size:12px;}
+
+.bld-floor-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.bld-field-label{flex:1 1 130px;min-width:0;display:block;}
+.bld-field-label select{width:100%;max-width:none;}
+.bld-floor-row .beta-action{flex:0 0 auto;white-space:nowrap;}
+.bld-floor-row .beta-action.is-same{opacity:.5;}
+
+.bld-interior{border-top:1px dashed var(--line-soft);padding-top:8px;}
+.bld-interior-top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
+.bld-interior-top b{font-size:12.5px;font-family:var(--font-serif);}
+.bld-interior-top small{color:var(--ink-soft);font-size:11px;line-height:1.35;word-break:keep-all;}
+.bld-steps{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+  margin:7px 0 0;padding:0;list-style:none;
+}
+.bld-step{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  padding:5px 3px;border:1px solid var(--line-soft);border-radius:8px;
+  background:rgba(255,252,244,.72);color:var(--ink-soft);font-size:10.5px;line-height:1.2;
+  text-align:center;
+}
+.bld-step b{font-size:11px;color:var(--ink);letter-spacing:-.01em;}
+.bld-step.is-done{background:rgba(232,200,119,.3);border-color:var(--gold-hi);}
+.bld-step.is-done b{color:#7b5a18;}
+.bld-step.is-now{background:var(--ink);border-color:var(--ink);color:#f3e3c6;}
+.bld-step.is-now b{color:#ffe9b8;}
+.bld-interior-up{width:100%;margin-top:7px;font-weight:700;}
+.bld-interior-max{width:100%;margin-top:7px;}
+
+@media (max-width:420px){
+  .bld-extend{padding:9px 10px;}
+  .bld-floor-card{padding:9px 10px;}
+  .bld-floor-lv{width:34px;height:34px;font-size:12px;border-radius:9px;}
+  .bld-floor-title b{font-size:13.5px;}
+  .bld-floor-title small{font-size:11px;}
+  .bld-floor-view{min-height:30px;padding:3px 8px;font-size:11.5px;}
+  .bld-field-label{flex:1 1 100%;}
+  .bld-floor-row .beta-action{flex:1 1 100%;}
+  .bld-step{padding:4px 2px;font-size:10px;}
+  .bld-step b{font-size:10.5px;}
+}
+
+/* 건물 관리 맨 위 요약 줄 — 숫자와 "원"이 줄바꿈으로 갈라지지 않게 */
+#betaPanel .bld-status{word-break:keep-all;overflow-wrap:anywhere;}
+
+/* =========================================================
+   인테리어 단계별 층 카드 톤 (management.js의 data-bld-tier)
+   · 1단계: 지금까지의 종이 카드 그대로
+   · 2단계 모던: 차분한 슬레이트·틸 톤, 선명한 경계
+   · 3단계 프리미엄: 금빛 그라데이션·테두리·별 표식으로 화려하게
+   ========================================================= */
+.bld-floor-card[data-bld-tier="2"]{
+  border-color:#b6c4ca;
+  background:linear-gradient(180deg,rgba(255,255,252,.97),rgba(232,240,241,.92));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 1px 0 rgba(110,132,140,.14);
+}
+.bld-floor-card[data-bld-tier="2"] .bld-floor-lv{
+  background:linear-gradient(160deg,#42545f,#1f2d35); color:#eaf4f6;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 1px 2px rgba(24,40,48,.28);
+}
+.bld-floor-card[data-bld-tier="2"] .bld-floor-title small{ color:#5a7078; }
+.bld-floor-card[data-bld-tier="2"] .bld-interior{ border-top-color:#c3d1d6; }
+.bld-floor-card[data-bld-tier="2"] .bld-step.is-done{
+  background:rgba(150,172,180,.26); border-color:#b4c4ca;
+}
+.bld-floor-card[data-bld-tier="2"] .bld-step.is-done b{ color:#3d545e; }
+.bld-floor-card[data-bld-tier="2"] .bld-step.is-now{
+  background:linear-gradient(160deg,#40525d,#1d2a32); border-color:#1d2a32; color:#e4eff2;
+  box-shadow:0 1px 0 rgba(255,255,255,.16) inset, 0 2px 5px -2px rgba(24,40,48,.5);
+}
+.bld-floor-card[data-bld-tier="2"] .bld-step.is-now b{ color:#ffffff; }
+.bld-floor-card[data-bld-tier="2"] .bld-interior-up{
+  border-color:#63808c; background:linear-gradient(180deg,#f5fbfd,#dbe8ec); color:#26404b;
+}
+
+.bld-floor-card[data-bld-tier="3"]{
+  position:relative;
+  border:1.5px solid #d3ab53;
+  background:
+    radial-gradient(130% 100% at 0% 0%,rgba(255,242,201,.92),transparent 58%),
+    linear-gradient(180deg,#fffdf6,#f9eed5 68%,#f2e0bc);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.92),
+    0 0 0 2px rgba(255,249,230,.85),
+    0 3px 12px -5px rgba(150,112,32,.5);
+}
+.bld-floor-card[data-bld-tier="3"]::after{
+  content:""; position:absolute; inset:3px; border-radius:9px;
+  border:1px solid rgba(214,178,98,.5); pointer-events:none;
+}
+.bld-floor-card[data-bld-tier="3"] .bld-floor-lv{
+  background:linear-gradient(150deg,#7c5a12,#c39a34 48%,#edcf7f);
+  color:#fffbe9; text-shadow:0 1px 1px rgba(90,62,6,.6);
+  box-shadow:inset 0 1px 0 rgba(255,252,232,.85), 0 1px 3px rgba(110,80,18,.35);
+}
+.bld-floor-card[data-bld-tier="3"] .bld-floor-title b::before{
+  content:"★ "; color:#c79a2f; font-size:.9em;
+  text-shadow:0 1px 0 rgba(255,255,255,.9);
+}
+.bld-floor-card[data-bld-tier="3"] .bld-floor-title small{ color:#8a6a2a; }
+.bld-floor-card[data-bld-tier="3"] .bld-interior{ border-top-color:rgba(199,154,47,.45); }
+.bld-floor-card[data-bld-tier="3"] .bld-interior-top b{ color:#7a5a12; }
+.bld-floor-card[data-bld-tier="3"] .bld-step{ border-color:rgba(205,176,116,.55); }
+.bld-floor-card[data-bld-tier="3"] .bld-step.is-done{
+  background:linear-gradient(180deg,#fdf2d3,#f2ddaa); border-color:#d9b969;
+}
+.bld-floor-card[data-bld-tier="3"] .bld-step.is-done b{ color:#7a5a12; }
+.bld-floor-card[data-bld-tier="3"] .bld-step.is-now{
+  background:linear-gradient(150deg,#6f5010,#b5872a 52%,#e6c469);
+  border-color:#8a6516; color:#fff8e2;
+  box-shadow:inset 0 1px 0 rgba(255,252,232,.45), 0 2px 7px -2px rgba(120,88,16,.55);
+}
+.bld-floor-card[data-bld-tier="3"] .bld-step.is-now b{ color:#fff6d6; }
+.bld-floor-card[data-bld-tier="3"] .bld-interior-up{
+  border-color:#b98d2a; color:#5a3f08;
+  background:linear-gradient(180deg,#fcecc2,#e8c979);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 1px 0 rgba(150,112,32,.28);
+}
+.bld-floor-card[data-bld-tier="3"] .bld-floor-view{
+  border-color:#b98d2a; color:#5a3f08;
+  background:linear-gradient(180deg,#fff8e2,#f0dba8);
+}
