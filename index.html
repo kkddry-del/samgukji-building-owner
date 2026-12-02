@@ -552,14 +552,38 @@ img,svg{display:block;}
 .market-place[aria-pressed="true"] { border-color: #785132; box-shadow: 0 0 0 2px #785132; }
 .market-marker { z-index: 2; border: 0; background: none; padding: 0; }
 .market-marker--large { min-width: 46px; min-height: 48px; }
-.market-roof {
-  box-sizing: border-box; display: grid; place-items: center; width: 15px; height: 15px;
-  border: 2px solid #fff8e9; border-radius: 4px; background: var(--building-tint);
-  box-shadow: 2px 3px 0 #56463170; color: white; font-size: 12px; font-weight: 800;
+.market-map {
+  background-color: #ebdfc5;
+  background-image: repeating-linear-gradient(153deg, transparent 0 30px, #fff6e4 31px 34px, transparent 35px 53px),
+    repeating-linear-gradient(35deg, transparent 0 39px, #d2c0a2 40px 41px, transparent 42px 64px);
+  box-shadow: inset 0 -6px #cbb593;
 }
-.market-marker--large .market-roof {
-  width: 35px; height: 37px; border-radius: 6px 6px 3px 3px;
-  box-shadow: inset 0 -7px #0002, 3px 4px 0 #56463170;
+.market-green { filter: drop-shadow(0 2px 0 #92a37a); }
+.market-roads { stroke-width: 12; }
+.market-road-centers { stroke-width: 8; }
+.market-marker { --front-width: 16px; --tower-height: 15px; --depth: 7px; }
+.market-marker--large { --front-width: 28px; --tower-height: clamp(29px, 6vw, 42px); --depth: 10px; }
+.market-roof {
+  position: relative; display: grid; place-items: center; box-sizing: border-box;
+  width: var(--front-width); height: var(--tower-height);
+  transform: translateX(-3px) skewY(9deg);
+  border-bottom: 2px solid #4b443b; color: #fff;
+  font: 800 11px/1 sans-serif; text-shadow: 0 1px 3px #211c16, 0 0 2px #211c16;
+  background-color: var(--building-tint);
+  background-image: repeating-linear-gradient(0deg, transparent 0 5px, #0003 5px 7px),
+    repeating-linear-gradient(90deg, transparent 0 3px, #fff6 3px 5px, transparent 5px 8px);
+  filter: drop-shadow(3px 5px 2px #493a284a);
+}
+.market-roof::before, .market-roof::after { content: ""; position: absolute; pointer-events: none; }
+.market-roof::before {
+  bottom: 100%; left: 0; width: 100%; height: calc(var(--depth) * .7);
+  transform-origin: bottom left; transform: skewX(-55deg);
+  background: #f1e4c6; box-shadow: inset 0 0 0 1px #ac9c80;
+}
+.market-roof::after {
+  top: 0; left: 100%; width: var(--depth); height: var(--tower-height);
+  transform-origin: top left; transform: skewY(-35deg);
+  background: repeating-linear-gradient(0deg, #171c214d 0 5px, #171c2199 5px 7px), var(--building-tint);
 }
 .market-marker.is-muted .market-roof { opacity: .42; }
 .market-marker[aria-pressed="true"] .market-roof { outline: 2px solid #462f21; outline-offset: 2px; }
