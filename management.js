@@ -2390,47 +2390,30 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     chartHead.append(tabs);
     chartCard.append(chartHead);
 
-    /* 막대 하나 — 금액(위) · 기둥 · 요일/기간(아래). */
-    function barNode(now) {
-      const bar = node("div", "", "rev-bar" + (now ? " is-now" : ""));
-      const value = node("span", "", "rev-bar-val");
-      const track = node("div", "", "rev-bar-track");
-      const fill = node("i", "", "rev-bar-fill");
-      track.append(fill);
-      const axis = node("span", "", "rev-bar-x");
-      const axisLabel = node("b", "", "rev-bar-x-label");
-      const axisDate = node("small", "", "rev-bar-x-date");
-      axis.append(axisLabel, axisDate);
-      bar.append(value, track, axis);
-      return {bar, value, fill, axisLabel, axisDate};
-    }
-
-    /* 표 한 줄 — 요일/기간 · 금액 · 증감. */
-    function listNode(now) {
-      const item = node("li", "", "rev-list-row" + (now ? " is-now" : ""));
-      const day = node("span", "", "rev-list-day");
-      const dayLabel = node("b", "", "rev-list-day-label");
-      const dayDate = node("i", "", "rev-list-day-date");
-      day.append(dayLabel, dayDate);
-      const amount = node("b", "", "rev-list-won");
-      const delta = node("em", "", "rev-list-delta");
-      item.append(day, amount, delta);
-      return {item, dayLabel, dayDate, amount, delta};
-    }
-
-    /* 한 벌(막대 + 표) — 처음 한 번 만들고, 값은 paint가 갈아 끼운다. */
     function buildSeriesView(pane, series, noteText) {
-      const bars = node("div", "", "rev-bars");
-      bars.setAttribute("aria-hidden", "true");
-      const barNodes = series.map(point => barNode(Boolean(point.today || point.current)));
-      for (const entry of barNodes) bars.append(entry.bar);
-      pane.append(bars);
       const list = node("ul", "", "rev-list");
-      const listNodes = series.map(point => listNode(Boolean(point.today || point.current)));
-      for (const entry of listNodes) list.append(entry.item);
-      pane.append(list);
-      if (noteText) pane.append(node("p", noteText, "rev-note"));
-      return {bars, barNodes, list, listNodes};
+      list.style.gridTemplateColumns = "minmax(0, 1fr)";
+      const rows = series.map(point => {
+        const current = point.today || point.current;
+        const row = node("li", "", "rev-store" + (current ? " is-now" : ""));
+        const head = node("div", "", "rev-store-head");
+        const label = node("b", point.rowLabel, "rev-list-day-label");
+        const date = node("span", point.subLabel, "rev-list-day-date");
+        const amount = node("b", "", "rev-list-won");
+        const delta = node("em", "", "rev-list-delta");
+        head.append(label, date, amount, delta);
+        const track = node("div", "", "rev-share-track");
+        track.setAttribute("aria-hidden", "true");
+        track.style.height = "12px";
+        const fill = node("i", "", "rev-share-fill");
+        if (current) fill.style.background = "var(--seal)";
+        track.append(fill);
+        row.append(head, track);
+        list.append(row);
+        return {amount, delta, fill};
+      });
+      pane.append(list, node("p", noteText, "rev-note"));
+      return rows;
     }
 
     const daySeries = salesDailySeries(business);
@@ -2534,24 +2517,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       element.classList.toggle("is-up", Number.isFinite(value) && value > 0);
       element.classList.toggle("is-down", Number.isFinite(value) && value < 0);
     }
-    function barHeight(amount, max) {
-      if (!(amount > 0)) return 0;
-      return Math.max(4, Math.min(100, Math.round(amount / max * 1000) / 10));
-    }
-    function paintSeries(view, series, growthList) {
+    function paintSeries(rows, series, growthList) {
       const max = Math.max(1, ...series.map(point => point.amount));
-      view.barNodes.forEach((entry, index) => {
-        const point = series[index];
-        entry.value.textContent = revenueWonShort(point.amount);
-        entry.fill.style.height = barHeight(point.amount, max) + "%";
-        entry.axisLabel.textContent = point.barLabel;
-        entry.axisDate.textContent = point.subLabel;
-      });
-      view.listNodes.forEach((entry, index) => {
-        const point = series[index];
-        entry.amount.textContent = formatWon(point.amount);
-        entry.dayLabel.textContent = point.rowLabel;
-        entry.dayDate.textContent = point.subLabel;
+      rows.forEach((entry, index) => {
+        const amount = series[index].amount;
+        entry.fill.style.width = (100 * amount / max) + "%";
+        entry.amount.textContent = formatWon(amount);
         setDelta(entry.delta, growthList[index]);
       });
     }
