@@ -2337,7 +2337,13 @@
       spawnSecretary(readSecretary(business));
 
       /* 1·2·3층 점장·점장 대행이 문으로 들어와 테이블에 앉아 보고하고 내려간다 */
-      visitorPool = officeVisitorPool(business);
+      var reporter = business.pressCall === "filming" &&
+        NORMAL_CHARACTERS.find(function (person) { return person.name === business.pressReporter; });
+      if (reporter) {
+        placePressFigure(reporter, OFFICE.seats[0].x, OFFICE.seats[0].y, 25);
+        placePressFigure(STAFF_BY_GROUP["카메라"][0], 25, 77, 29);
+      }
+      visitorPool = reporter ? [] : officeVisitorPool(business);
       lastVisitor = "";
       officeSeats = OFFICE.seats.map(function (spot) {
         return {x: spot.x, y: spot.y, side: spot.side, taken: false};
@@ -2351,7 +2357,31 @@
 
       cardsEl = node("div", "int-cards");
       body.append(cardsEl);
-      renderOfficeCards(business);
+      if (reporter) {
+        var finish = node("button", "int-btn", "촬영 마치기");
+        finish.type = "button";
+        finish.addEventListener("click", function () {
+          business.pressCall = "finished";
+          delete business.pressReporter;
+          config.onChange();
+          open("office");
+        });
+        cardsEl.append(node("strong", "", reporter.name + " 기자 · 인터뷰 촬영 중"), finish);
+      } else {
+        renderOfficeCards(business);
+      }
+    }
+
+    function placePressFigure(person, x, y, height) {
+      var image = document.createElement("img");
+      image.src = person.sdImage;
+      image.alt = person.name + " · " + (person.role || person.job);
+      Object.assign(image.style, {
+        position: "absolute", left: x + "%", bottom: (100 - y) + "%",
+        height: height + "%", width: "auto", transform: "translateX(-50%)",
+        zIndex: String(Math.round(y * 10))
+      });
+      figuresEl.append(image);
     }
 
     function freeOfficeSeat() {
@@ -2452,7 +2482,7 @@
       var el = node("div", "oa idle");
       var art = node("div", "oa-art");
       if (charSVG && player && player.char) {
-        art.innerHTML = charSVG(player.char, {frame: "full", thumb: true});
+        art.innerHTML = charSVG(player.char, {frame: "full"});
       }
       el.append(art);
       var bubble = node("div", "ia-bubble");

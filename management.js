@@ -1350,7 +1350,7 @@ function staffHiringText(text) {
     .replace(/알바/g, "직원");
 }
 
-function createManagement({getBusiness, getBuildingName, onChange}) {
+function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFace}) {
   const dialog = document.getElementById("betaPanel");
   const title = document.getElementById("panelTitle");
   const body = document.getElementById("panelBody");
@@ -1362,7 +1362,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     shop: "상점", staff: "직원 관리", hire: "점장 채용", staffHire: "직원 채용", bld: "건물 관리",
     estate: "부동산", market: "동네 상권", event: "행사·이벤트", catalog: "캐릭터 도감",
     revenue: "매출 관리", influencer: "인플루언서", myeongmul: "명물 관리",
-    "owner-profile": "내 프로필",
+    interview: "인터뷰 전화", "owner-profile": "내 프로필",
   };
   let panel = "";
   let faction = "전체";
@@ -2535,7 +2535,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
       element.classList.toggle("is-down", Number.isFinite(value) && value < 0);
     }
     function barHeight(amount, max) {
-      if (!(amount > 0)) return 2;
+      if (!(amount > 0)) return 0;
       return Math.max(4, Math.min(100, Math.round(amount / max * 1000) / 10));
     }
     function paintSeries(view, series, growthList) {
@@ -3675,6 +3675,33 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     body.append(node("p", "보유 현금 " + formatWon(getBusiness().cash), "panel-status"));
   }
 
+  function renderPressCall(business) {
+    if (business.pressCall === "filming") {
+      body.append(button("사무실 촬영 현장으로", () => {
+        dialog.close();
+        window.SGBInterior.open("office");
+      }));
+      return;
+    }
+    if (business.pressCall !== "pending") {
+      body.append(node("p", "새 인터뷰 요청이 없습니다.", "panel-status"));
+      return;
+    }
+    const secretary = business.secretary?.name || "비서";
+    body.append(node("p", secretary + " · 사장님, 인터뷰 요청이 왔습니다. 어느 기자를 만나시겠어요?", "panel-status"));
+    for (const reporter of NORMAL_CHARACTERS.filter(person => person.category === "사회부 기자")) {
+      const pick = button("이 기자와 인터뷰", () => {
+        if (business.pressCall !== "pending") return;
+        business.pressReporter = reporter.name;
+        business.pressCall = "filming";
+        onChange();
+        dialog.close();
+        window.SGBInterior.open("office");
+      });
+      personRow(reporter, [reporter.job], pick);
+    }
+  }
+
   function renderInfluencer(business) {
     if (influencerView === "question") { renderInterviewQuestion(business); return; }
     if (influencerView === "result") { renderInterviewResult(); return; }
@@ -3740,17 +3767,10 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
      그대로 읽어 기본 정보 · 운영 업종 · 매출 · 직원 · 과거 이력을 한 장의 명패처럼 보여 준다.
      패널이 열려 있는 동안에는 1초마다 돈 숫자를 다시 맞춘다(자동 정산이 계속 돌기 때문).
      --------------------------------------------------------- */
-  const OWNER_LEVEL = 12;            // 시안 그림 초상화에 인쇄된 Lv.12와 같은 값
-  const OWNER_SAVE_KEY = "sgb_beta_profile";
-  const OWNER_PORTRAIT_DIR = "assets/create/parts/cut/";
-  /* 저장본에 캐릭터가 없을 때의 기본 건물주 — 사장 생성 화면의 기본값과 같은 조합. */
-  const OWNER_DEFAULT_CHAR = {
-    hair: "pomade", face: "round", skin: "light", beard: "chin", glasses: "none",
-    top: "suit", bottom: "slacks", shoes: "derby",
-  };
   let ownerLiveTimer = 0;
   let ownerLiveTick = null;
-
+  const OWNER_LEVEL = 12;            // 시안 그림 초상화에 인쇄된 Lv.12와 같은 값
+  const OWNER_SAVE_KEY = "sgb_beta_profile";
   /* 저장본에서 내 이름·건물 이름·캐릭터만 꺼낸다. management.js는 index.html의 state를
      볼 수 없으므로, saveProfile()이 같은 localStorage 키로 남기는 값을 그대로 읽는다. */
   function savedOwnerProfile() {
@@ -3767,47 +3787,9 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     }
   }
 
-  /* 캐릭터 합성 — index.html의 charSVG와 같은 부품을 같은 순서(몸→하의→상의→신발→얼굴→수염→머리)로
-     겹친다. 초상화는 머리·어깨(옷깃·넥타이)까지 들어오는 380px 정사각 크롭을 쓴다. */
-  function ownerPortrait(char) {
-    const cfg = Object.assign({}, OWNER_DEFAULT_CHAR, char || {});
-    const tone = cfg.skin || "light";
-    const partFile = (kind, id) => {
-      const base = kind === "body" ? "body" : kind + "_" + id;
-      const name = (kind === "face" || kind === "body") && tone !== "light" ? base + "__" + tone : base;
-      return OWNER_PORTRAIT_DIR + name + ".webp";
-    };
-    const layers = [
-      partFile("body"),
-      cfg.bottom ? partFile("bottom", cfg.bottom) : "",
-      cfg.top ? partFile("top", cfg.top) : "",
-      cfg.shoes ? partFile("shoes", cfg.shoes) : "",
-      cfg.face ? partFile("face", cfg.face) : "",
-      cfg.beard && cfg.beard !== "none" ? partFile("beard", cfg.beard) : "",
-      cfg.hair ? partFile("hair", cfg.hair) : "",
-    ].filter(Boolean);
-
+  function ownerPortrait() {
     const face = node("div", "", "op-face");
-    const bust = node("div", "", "cc-bust");
-    const crop = node("div", "", "cc-crop");
-    crop.style.setProperty("--cw", "640");
-    crop.style.setProperty("--ch", "960");
-    crop.style.setProperty("--cx", "130");
-    crop.style.setProperty("--cy", "30");
-    crop.style.setProperty("--cropw", "380");
-    crop.style.setProperty("--croph", "380");
-    const stack = node("div", "", "cc");
-    for (const src of layers) {
-      const image = document.createElement("img");
-      image.className = "cc-l";
-      image.src = src;
-      image.alt = "";
-      image.draggable = false;
-      stack.append(image);
-    }
-    crop.append(stack);
-    bust.append(crop);
-    face.append(bust);
+    face.innerHTML = renderOwnerFace();
     return face;
   }
 
@@ -3947,7 +3929,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
 
     /* ---------- 1. 명패 ---------- */
     const hero = node("div", "", "op-hero");
-    hero.append(ownerPortrait(saved?.char));
+    hero.append(ownerPortrait());
     const id = node("div", "", "op-id");
     id.append(node("h3", name, "op-name"));
     const tags = node("div", "", "op-tags");
@@ -4108,7 +4090,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
   const renderers = {
     shop: renderShop,
     staff: renderStaff, hire: renderHiring, staffHire: renderStaffHire, bld: renderBuilding,
-    revenue: renderRevenue, estate: renderEstate,
+    interview: renderPressCall, revenue: renderRevenue, estate: renderEstate,
     market: renderMarket, event: renderEvent, catalog: renderCatalog, influencer: renderInfluencer,
     myeongmul: renderMyeongmul, "owner-profile": renderOwnerProfile,
   };
