@@ -53,6 +53,12 @@
     {level: 1, top: "55.4%"},
     {level: 2, top: "48.45%"},
     {level: 3, top: "38.75%"},
+    /* 증축 층(4·5층) — tower.js가 얹는 층의 간판 한가운데.
+       3층 벽이 시작하는 35.17% 위로 7.8%씩 쌓이고, 간판은 3층과 같은 크기
+       (5.1%)로 층 위 1.03% 아래에 앉으므로 그 한가운데는 4층 30.95% · 5층 23.15%
+       (extension.css의 .ef-plate와 같은 값). */
+    {level: 4, top: "30.95%"},
+    {level: 5, top: "23.15%"},
   ];
   var floorLabels = [];
   FLOOR_SPOTS.forEach(function (spot, index) {

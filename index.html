@@ -563,6 +563,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="profile-plus.css?v=revenue-dash">
 <link rel="stylesheet" href="interior.css?v=bld-tier">
 <link rel="stylesheet" href="hud.css?v=5s-tick">
+<link rel="stylesheet" href="extension.css?v=ext-tower">
 <link rel="stylesheet" href="create.css">
 <link rel="stylesheet" href="audio.css">
 </head>
@@ -730,7 +731,7 @@ img,svg{display:block;}
          그림에 그려진 버튼 자리에 투명한 클릭 영역만 얹는다. -->
     <div class="stage">
       <div class="frame">
-        <img class="design" src="assets/main-design-clean.webp" alt="삼국지 건물주 도시 경영 메인 화면 — 내 3층 상가와 거리, 좌우 메뉴와 하단 4버튼">
+        <img class="design" src="assets/main-design-clean.webp" alt="삼국지 건물주 도시 경영 메인 화면 — 내 상가(증축하면 5층까지)와 거리, 좌우 메뉴와 하단 5버튼">
         <div class="night-city" aria-hidden="true">
           <svg class="night-city-art" viewBox="0 0 850 479" preserveAspectRatio="none" focusable="false">
             <defs>
@@ -812,6 +813,12 @@ img,svg{display:block;}
           <span class="night-sign" style="--x:91.4%;--y:41.5%;--neon:#ffacd0">다방</span>
         </div>
         <div class="wu-group-front"><span>오그룹</span></div>
+
+        <!-- 증축 층(4·5층) — 현민 님이 2026-12-02 통화에서 정한 방식. 시안 그림은 한
+             픽셀도 손대지 않고, 그림 위에 층판 띠·유리창(그림의 2·3층 창을 그대로 잘라 옴)·
+             층 간판·미분양 현수막을 얹는다. 층이 생기면 옥상 간판도 같은 높이만큼
+             위로 올라간다(extension.css의 --ext-lift, tower.js가 floors를 채운다). -->
+        <div class="ext-tower" id="extTower"></div>
 
         <!-- 움직이는 차량·시민·랜덤 말풍선 레이어 — 그림 위, 버튼 아래.
              ambient.js가 이 안에 액터를 만들고, 통째로 pointer-events:none이라
@@ -900,6 +907,20 @@ img,svg{display:block;}
         <button class="hs sale-banner floor3-banner press" data-panel="bld" data-building-floor="3"
                 aria-label="3층 상가 분양 현수막 · 건물 관리에서 개업">
           <span class="sb-line sb1"></span><span class="sb-line sb2"></span><span class="sb-line sb3"></span>
+        </button>
+
+        <!-- 3층 왼쪽 세로 분양 현수막 — 현민 님 2026-12-02 "좌측 간판도 넣어주고."
+             오른쪽 3층 현수막과 같은 규칙(노랑 바탕·붉은 테두리·붉은 글씨)으로,
+             건물 왼쪽 벽 바깥에 세로로 단다. 왼쪽 메뉴(8.1%까지)와 3층 간판
+             (38.1%부터) 사이에만 놓아 서로 가리지 않는다. 3층이 미분양일 때만 보인다. -->
+        <button class="hs floor3-side-flag press" id="floor3SideFlag" data-panel="bld" data-building-floor="3"
+                aria-label="3층 상가 분양 현수막(왼쪽) · 건물 관리에서 개업" hidden>
+          <span class="fs-rod"></span>
+          <span class="fs-cloth">
+            <span class="fs-words">3층상가분양</span>
+            <span class="fs-tel">☎ 1588-삼국지</span>
+          </span>
+          <span class="fs-tail"></span>
         </button>
         <button class="hs sale-banner floor2-banner press" data-panel="bld" data-building-floor="2"
                 aria-label="2층 상가 분양 현수막 · 건물 관리에서 개업">
@@ -1017,6 +1038,7 @@ img,svg{display:block;}
 <script src="management.js?v=revenue-dash"></script>
 <script src="interior.js?v=random-rivals"></script>
 <script src="hud.js?v=bld-tier"></script>
+<script src="tower.js?v=ext-tower"></script>
 <script src="ambient.js?v=night-rivals"></script>
 <script src="lots.js?v=lot-signs"></script>
 <script src="lot-people.js?v=lot-depth"></script>
@@ -1159,6 +1181,21 @@ img,svg{display:block;}
     }
   }
 
+  /* 최대 층수가 5층으로 줄어들기 전(최대 6층 시절)의 저장본이 남아 있을 수 있다.
+     화면·정산·증축이 모두 ECONOMY.maxFloors(5) 기준이라 6층 데이터는 어디에서도
+     보이지 않는다 — 그대로 두면 안 보이는 층의 월세만 나가므로, 불러올 때 5층까지만
+     남기고 잘라낸 층의 증축비를 현금으로 돌려준다(돈이 사라지지 않게). */
+  function trimFloorsToMax(business) {
+    if (!business || !Array.isArray(business.floors)) return;
+    const max = Number.isFinite(ECONOMY.maxFloors) ? ECONOMY.maxFloors : 5;
+    if (business.floors.length <= max) return;
+    const removed = business.floors.splice(max);
+    const refund = removed.length * (Number.isFinite(ECONOMY.expansionCost) ? ECONOMY.expansionCost : 0);
+    if (refund) business.cash += refund;
+    /* 잘라낸 결과를 바로 저장한다 — 다음 새로고침에서 같은 층을 또 돌려주지 않게. */
+    saveProfile();
+  }
+
   function loadProfile() {
     try {
       const saved = JSON.parse(readStorage(SAVE_KEY));
@@ -1184,6 +1221,7 @@ img,svg{display:block;}
       state.onboardingDone = true;
       // 예전 저장본의 generalStaff 배열을 알바 숫자(staffCount)로 옮긴다.
       state.business = normalizeStaffModel(saved.business);
+      trimFloorsToMax(state.business);
     } catch {
       // A saved profile from another beta format cannot advance onboarding.
     }
@@ -1787,6 +1825,17 @@ img,svg{display:block;}
       banner.setAttribute("aria-label", level + "층 상가 분양 현수막 — " + head
         + " · 우량상권 · 즉시입주 · 분양문의 1588-삼국지 · 건물 관리에서 개업");
     }
+    /* 3층 왼쪽 세로 현수막 — 3층이 미분양일 때만(오른쪽 3층 현수막과 같은 규칙). */
+    const sideFlag = $("floor3SideFlag");
+    if (sideFlag) {
+      const f3 = floors[2];
+      sideFlag.hidden = Boolean(f3 && f3.shop);
+      sideFlag.setAttribute("aria-label", "3층 상가 분양 현수막(왼쪽) — 3층 상가분양"
+        + " · 우량상권 · 즉시입주 · 분양문의 1588-삼국지 · 건물 관리에서 개업");
+    }
+    /* 증축 층(4·5층) — 그림에 인쇄된 3층 위로 슬림 층을 얹고 옥상 간판을 그만큼 올린다.
+       tower.js가 층마다 벽·창문·간판·현수막 DOM을 만들고 frame[data-ext]로 높이를 잡는다. */
+    if (window.SGBTower) window.SGBTower.render(business);
   }
 
   $("s-main").addEventListener("click", function(e){

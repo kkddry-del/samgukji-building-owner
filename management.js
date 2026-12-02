@@ -16,7 +16,8 @@ const ECONOMY = {
   revenuePerManager: 5_000,
   salesIntervalMs: 5_000,
   visitBonus: 100_000,
-  maxFloors: 6,
+  /* 최대 층수 — 2026-12-02 현민 님: "5층으로만 바꿔줘" → 3층 건물에 4·5층 두 층까지 증축한다. */
+  maxFloors: 5,
   /* 인테리어 세트 3단계 — 가구 하나하나 배치 대신 바닥·조명·가구를 세트로 올린다.
      · cost  그 단계로 올릴 때 내는 값(1단계는 기본 제공)
      · boost 이 층 매출에 더해지는 비율(0.25 = +25%)
@@ -2127,7 +2128,7 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
      건물 관리 — 현민 님 2026-12-01 통화: "건물 관리를 바꾸는 걸로. 아예." +
      "층 증축하는 것도 넣고 싶고, 매장 업종을 변경하는 것도, 인테리어 관리도"
      ("아, 건물 관리니까 점장 관리는 아니겠다").
-     · 증축: 지금 층/최대 6층과 [1개 층 증축]
+     · 증축: 지금 층/최대 5층과 [1개 층 증축]
      · 층 카드: 업종 고르기 → 개업(미분양) / 업종 변경(영업 중)
      · 인테리어 세트: 1 기본 → 2 모던(+25%) → 3 프리미엄(+60%) — 그 층 매출에 바로 반영
      점장 배치·관리 버튼은 이 화면에서 뺐다(직원 관리에서 한다).
@@ -2499,7 +2500,12 @@ function createManagement({getBusiness, getBuildingName, onChange}) {
     storeCard.append(node("p", "비중은 건물 전체 " + salesIntervalText() + " 정산에서 이 칸이 차지하는 몫입니다."
       + " 일 환산은 게임 하루 " + REVENUE_DAY_LABEL + "(정산 " + REVENUE_DAY_TICKS.toLocaleString("ko-KR") + "회) 기준.", "rev-note"));
     if (business.floors.length < ECONOMY.maxFloors) {
-      storeCard.append(node("p", (business.floors.length + 1) + "층부터 " + ECONOMY.maxFloors + "층까지는 증축하면 여기에 함께 잡힙니다.", "rev-note"));
+      /* 남은 층이 하나면 "5층은", 둘이면 "4층부터 5층까지는"으로 읽히게 한다. */
+      const nextFloor = business.floors.length + 1;
+      const floorRange = nextFloor === ECONOMY.maxFloors
+        ? nextFloor + "층은"
+        : nextFloor + "층부터 " + ECONOMY.maxFloors + "층까지는";
+      storeCard.append(node("p", floorRange + " 증축하면 여기에 함께 잡힙니다.", "rev-note"));
     }
     root.append(storeCard);
 

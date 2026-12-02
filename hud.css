@@ -76,6 +76,10 @@
 }
 .hud-floor-income.is-on{ opacity:.8; }
 
+/* 증축 층(4·5층)의 수입 글씨 — 층 높이가 1~3층의 80%라 한 단계 작게 앉힌다. */
+.hud-floor-income.fi-4,
+.hud-floor-income.fi-5{ font-size:clamp(6px,2.6cqh,30px); }
+
 /* 글씨 뒤의 옅은 먹구름 — 유리창처럼 밝은 바탕에서도 금빛 숫자가 읽히게.
    테두리 없는 방사형 그림자라 표식처럼 보이지 않고 배경이 살짝 가라앉는다. */
 .hud-floor-income::before{

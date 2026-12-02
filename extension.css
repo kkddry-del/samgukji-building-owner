@@ -1,0 +1,270 @@
+/* =========================================================================
+   증축 층(4·5층) 외관 — 배경 그림 위에 얹는 층
+   -------------------------------------------------------------------------
+   2026-12-02 현민 님 통화(1차): "그 아래 2, 3층 정도는 올려야 하는데, 지금 위에
+     옥상만 딱 나와 있거든. 뭐가 안 올려. 층이 올라갔다는 평보다 벽돌이 하나
+     쌓였다는 거야." → 슬림 띠가 아니라 '층'으로 읽히게 다시 지음.
+   2026-12-02 현민 님 통화(2차): "주간, 야간 창문 배경이 틀려지는 거 알지?"
+     → 새 층 창문을 1~3층 그림(main-design-clean.webp)의 유리창을 그대로 잘라
+       쓴다. 같은 그림·같은 야경 필터라 낮에는 물론 밤에도 1~3층과 똑같이 나온다.
+   2026-12-02 현민 님 통화(3차): "좌측 3층? 좌측 간판도 넣어주고."
+     → 3층 왼쪽 벽에 세로 분양 현수막을 하나 더 건다(건물 안 1~3층 그림은 그대로).
+   2026-12-02 현민 님 통화(4차): "신규 사무소, 현수막이랑 창문. 2, 3층이랑
+     아무튼 4, 5층이랑이 좀 안 맞는 것 같아요, 모양이."
+     → 4·5층을 '3층 한 층을 그대로 옮긴 층'으로 다시 맞춘다.
+       · 창문: 그림의 3층 창 한 줄(y 344~413px)을 4·5층이 **똑같이** 쓴다.
+         (4층은 2층 유리, 5층은 3층 유리를 쓰던 것을 없애 층마다 톤이 달라지던
+          문제를 없앤다. 3층 바로 위라 결이 가장 자연스럽다.)
+       · 층판(벽): 3층 벽 띠와 같은 두께 1.49%(그림 14px)·같은 색.
+       · 간판: 3층 간판과 같은 크기(10.7% × 5.1%)·같은 자리(38.1%).
+       · 현수막: 3층 현수막과 같은 규격(12.4% × 5.9%, 3줄, 같은 글자 크기).
+
+   [층의 생김새]
+   · 높이 7.8%(1~3층 층고 9.78%의 80%) — 4층은 27.37~35.17%, 5층은 19.57~27.37%.
+     두 층을 올리면 옥상 간판이 15.6% 올라간다.
+   · 한 층 = ① 3층 벽 띠와 같은 석재 층판 ② 그림 3층 창 한 줄 ③ 바닥 실(창틀 아래).
+     창문 그림은 1:1 픽셀(100cqw×100cqh)로 깔고, 층 높이에 맞춰 세로만 0.861배
+     줄인다 — 가로 창틀·멀리언 굵기는 3층과 같은 픽셀, 세로 비율도 3층과 같다.
+   ========================================================================= */
+
+/* 옥상 간판 — 증축 층 수만큼 위로. 0층 25.8% → 1층 18.0% → 2층 10.2%. */
+#s-main .frame .hs.roof{
+  top:calc(25.8% - var(--ext-lift, 0%));
+  transition:top .42s cubic-bezier(.2,.8,.3,1);
+}
+#s-main .frame[data-ext="1"]{ --ext-lift:7.8%; }
+#s-main .frame[data-ext="2"]{ --ext-lift:15.6%; }
+
+/* ---------- 층 컨테이너 ---------- */
+.ext-tower{ position:absolute; inset:0; z-index:2; pointer-events:none; }
+
+.ext-floor{
+  position:absolute; left:38.5%; width:23.59%; height:7.8%;
+  pointer-events:none;
+  /* 층마다 아래에서 위로 쌓인다 — 4층 64.83%, 5층 72.63% (tower.js가 넣는다) */
+}
+.ext-floor.is-new{ animation:ef-rise .44s cubic-bezier(.2,.8,.3,1); }
+@keyframes ef-rise{
+  0%{ opacity:0; transform:translateY(24%); }
+  100%{ opacity:1; transform:none; }
+}
+
+/* ---------- ② 창문 한 줄 — 그림의 3층 창을 1:1 픽셀로 그대로 ----------
+   4·5층 모두 같은 줄을 쓴다(층마다 톤이 달라지지 않게).
+   층판 아래(window) 1.49%~7.8% 자리에, 그림 y 344~413px(69px)을 앉힌다.
+   69px은 7.33%라 그대로 두면 층(6.31%)보다 커서, 세로만 0.861배로 줄인다.
+   가로는 1:1이라 창틀·멀리언 굵기는 3층과 같은 픽셀이다. */
+.ef-win{
+  position:absolute; left:0; right:0; top:19.1%; height:94%;
+  transform:scaleY(.861); transform-origin:top left;
+  overflow:hidden;
+}
+.ef-art{
+  position:absolute; inset:0;
+  background-image:url(assets/main-design-clean.webp);
+  background-size:100cqw 100cqh;
+  background-repeat:no-repeat;
+  background-position:-38.5cqw -36.557cqh;   /* 그림 3층 창 (y 344px) */
+}
+
+/* ---------- ① 층판 띠 — 3층 벽 띠와 같은 두께(1.49%)·같은 석재색 ---------- */
+.ef-slab{
+  position:absolute; left:0; right:0; top:0; height:19.1%;
+  background:
+    linear-gradient(180deg,
+      #e9caa3 0%, #f9ecd4 13%, #fff6e3 32%, #fff7e6 58%, #f9ead1 84%, #ddc8a6 100%);
+  box-shadow:
+    0 -.1cqh .18cqh rgba(40,24,4,.26),
+    0 .1cqh .2cqh rgba(56,36,12,.55),
+    inset 0 -.14cqh 0 rgba(74,50,18,.5);
+}
+/* 맨 위층의 층판은 옥상 난간처럼 조금 더 밝고 또렷하게 — 건물이 끝나는 선. */
+.ext-floor[data-top="true"] .ef-slab{
+  background:
+    linear-gradient(180deg,
+      #f2d9b4 0%, #fdf3df 12%, #fffaf0 34%, #fff8ea 62%, #f7e8cd 86%, #e2cfae 100%);
+  box-shadow:
+    0 -.18cqh .34cqh rgba(24,40,70,.24),
+    0 .12cqh .22cqh rgba(52,32,8,.5),
+    inset 0 .1cqh 0 #fff, inset 0 -.12cqh 0 rgba(86,60,26,.45);
+}
+
+/* ---------- ③ 바닥 실 — 창틀 아래 어두운 선에 옅은 그림자를 더한다 ---------- */
+.ef-foot{
+  position:absolute; left:0; right:0; bottom:0; height:6%;
+  background:linear-gradient(180deg, rgba(60,38,10,0), rgba(60,38,10,.16));
+}
+
+/* ---------- 야경 창문 불빛 — 3층 창과 같은 방식(따뜻한 실내등) ----------
+   3층 불빛 상자(beta.css `.frame::before`: 38.68% · 36.98% · 23.11% · 6.91%)를
+   그대로 이 층의 창 자리로 옮긴 것이라 칸 나눔·밝기가 3층과 같다. */
+.ef-lit{
+  position:absolute; left:.76%; width:97.97%; top:23.79%; height:76.21%;
+  opacity:0; pointer-events:none;
+  background-image:
+    linear-gradient(180deg,rgba(255,226,158,calc(.26*var(--lit,1))) 0%,rgba(255,214,140,calc(.1*var(--lit,1))) 20%,rgba(255,208,130,0) 42%),
+    radial-gradient(124% 130% at 50% 38%,rgba(255,204,116,calc(.58*var(--lit,1))) 0%,rgba(255,180,86,calc(.45*var(--lit,1))) 40%,rgba(234,140,52,calc(.24*var(--lit,1))) 74%,rgba(224,128,44,0) 100%),
+    radial-gradient(124% 130% at 50% 36%,rgba(255,206,120,calc(.88*var(--lit,1))) 0%,rgba(255,182,88,calc(.69*var(--lit,1))) 40%,rgba(236,142,54,calc(.37*var(--lit,1))) 74%,rgba(224,128,44,0) 100%),
+    radial-gradient(124% 130% at 50% 40%,rgba(255,198,110,calc(.48*var(--lit,1))) 0%,rgba(255,176,84,calc(.37*var(--lit,1))) 40%,rgba(232,138,52,calc(.2*var(--lit,1))) 74%,rgba(224,128,44,0) 100%),
+    radial-gradient(124% 130% at 50% 37%,rgba(255,204,116,calc(.76*var(--lit,1))) 0%,rgba(255,180,86,calc(.59*var(--lit,1))) 40%,rgba(234,140,52,calc(.32*var(--lit,1))) 74%,rgba(224,128,44,0) 100%);
+  background-size:100% 100%,48.19% 100%,26.17% 100%,8.81% 100%,10.88% 100%;
+  background-position:0 0,2% 50%,68.77% 50%,85.8% 50%,98.84% 50%;
+  background-repeat:no-repeat;
+}
+/* 낮에는 그림 그대로. 밤에는 1~3층과 똑같은 필터만 건다(색을 따로 만들지 않는다). */
+#s-main.is-night .ext-floor .ef-art{ filter:brightness(.63) saturate(.8) hue-rotate(8deg); }
+/* 층판 띠는 1~3층의 석재 벽과 같이 어두워져야 한다(혼자 환하면 새 층만 떠 보인다). */
+#s-main.is-night .ext-floor .ef-slab{ filter:brightness(.66) saturate(.84) hue-rotate(8deg); }
+#s-main.is-night .ext-floor .ef-lit{ opacity:1; animation:ef-lit-breathe 6.2s ease-in-out infinite .8s; }
+#s-main.is-night .ext-floor[data-level="5"] .ef-lit{ animation-duration:7.4s; animation-delay:-1.4s; }
+/* 미분양 층은 불을 끄고 약한 보안등만 남긴다(1~3층 is-vacant와 같은 규칙). */
+#s-main.is-night .ext-floor.is-vacant{ --lit:.13; }
+#s-main.is-night .ext-floor.is-vacant .ef-lit{ animation-duration:12s; }
+@keyframes ef-lit-breathe{
+  0%,100%{ opacity:.86; }
+  47%{ opacity:1; }
+}
+
+/* ---------- 층 간판 — 3층 간판과 같은 크기·같은 자리 ----------
+   3층: 화면 38.1% · 폭 10.7% · 높이 5.1% (층 위에서 1.03% 아래).
+   .floor-plate 기본값(폭 10.7%, 모서리, 글자 크기)은 그대로 두고 이 층
+   (38.5~62.09%) 안의 좌표만 바꾼다 → 왼쪽 -1.7% = 38.1%, 높이 65.4% = 5.1%. */
+.ext-floor .ef-plate{
+  left:-1.7%; width:45.36%; top:13.2%; height:65.4%;
+  pointer-events:auto;
+}
+
+/* ---------- 미분양 현수막 — 3층 현수막과 같은 규격 ----------
+   3층: 화면 left 48.9% · 12.4% × 5.9% · 세 줄(sb1/sb2/sb3).
+   이 층(38.5~62.09%, 높이 7.8%) 안에서는 left 44.09% = 48.9%,
+   폭 52.56% = 12.4%, 높이 75.64% = 5.9% 로 세로 가운데에 앉힌다.
+   글자 크기는 3층과 같은 기본값을 그대로 쓴다(칸 크기만 맞춘다). */
+.ext-floor .ef-banner{
+  left:44.09%; width:52.56%; top:12.18%; height:75.64%;
+  pointer-events:auto;
+}
+
+/* =========================================================================
+   3층 왼쪽 세로 분양 현수막 — 현민 님 2026-12-02 "좌측 간판도 넣어주고."
+   · 건물 왼쪽 벽(38.5%) 바로 바깥에 세로로 거는 노란 천. 오른쪽 세로
+     'OPEN SALE'(62.63%)과 좌우를 맞춘 자리다.
+   · 왼쪽 메뉴 버튼(8.1%까지)과 3층 미분양 간판(38.1%부터) 사이에만 놓는다.
+   · 3층이 미분양일 때만 보인다(오른쪽 3층 현수막과 같은 규칙).
+   ========================================================================= */
+.hs.floor3-side-flag{
+  left:33.4%; top:35.9%; width:4.6%; height:11.6%;
+  display:block; padding:0; border:0; background:none;
+  pointer-events:auto;
+}
+.fs-rod{
+  position:absolute; left:58%; right:-14%; top:0; height:4.2%;
+  background:linear-gradient(180deg,#f4e2bd 0%,#c9a165 40%,#86601f 100%);
+  border-radius:.2cqw;
+  box-shadow:0 .06cqh .12cqh rgba(40,24,0,.5);
+}
+.fs-cloth{
+  position:absolute; left:0; right:0; top:3%; bottom:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+  gap:.2cqh; padding:.35cqh .1cqw .3cqh;
+  border-radius:.25cqw .25cqw .12cqw .12cqw;
+  border:.14cqw solid #b3261e;
+  background:linear-gradient(96deg,#ffe968 0%,#ffd633 46%,#f0b403 100%);
+  box-shadow:0 .3cqh .6cqh rgba(40,20,0,.4), inset 0 0 0 .1cqw rgba(255,255,255,.5);
+  color:#a8120b;
+}
+.fs-words{
+  writing-mode:vertical-rl; text-orientation:upright; white-space:nowrap;
+  font-size:clamp(3px,.72cqw,9px); font-weight:900; letter-spacing:-.03em;
+  line-height:1.02; color:#b3170f;
+  text-shadow:0 .06cqh 0 rgba(255,255,255,.6);
+}
+.fs-tel{
+  margin-top:auto; font-size:clamp(2.5px,.48cqw,6px); font-weight:900;
+  color:#8f1d06; white-space:nowrap; letter-spacing:-.03em;
+}
+.fs-tail{
+  position:absolute; left:0; right:0; bottom:-6%; height:8%;
+  background:linear-gradient(180deg,#f0b403 0 40%,#c9820c 100%);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 44%,0 100%);
+}
+.hs.floor3-side-flag[hidden]{ display:none; }
+/* 밤에는 1~3층 현수막과 같이 조금 가라앉힌다(형광처럼 뜨지 않게). */
+#s-main.is-night .hs.floor3-side-flag .fs-cloth{ filter:brightness(.82) saturate(.94); }
+
+/* =========================================================================
+   건물 몸체 — 왼쪽 옆면 벽 · 좌우 모서리 기둥 · 옥상 파라펫
+   -------------------------------------------------------------------------
+   2026-12-02 09:20 현민 님: "창문뒤 건물 배경건물이 창문보다 낮아 이것좀
+   층올릴때마다 자연스럽게 수정해줘"
+     → 4·5층 창문 줄만 위로 쌓으니 건물 몸통(왼쪽 사선 옆면)이 3층에서 끊겨,
+       창문 뒤로 강·배경 건물이 그대로 비쳤다. 증축 층마다 옆면 벽을 같이
+       쌓고, 좌우 모서리 기둥을 이어 올려 건물이 한 덩어리로 서게 한다.
+
+   [부품] assets/extension/ — 모두 원화 3층을 잘라 만든 것(그림 자체는 그대로)
+   · .ef-side     옆면 벽 한 층(작은 세로창 2개). 원화 3층 옆면 띠를 세로
+                  0.798배로 줄여 증축 층고 7.8%에 맞췄다. 알파가 평행사변형이라
+                  위아래 층이 정확히 맞물린다. 3층 옆면 위에 그대로 얹히므로
+                  이음매가 없고, 밤에는 1~3층과 같은 야경 필터만 건다.
+   · .ef-pier     정면 왼쪽(37.25~38.5%)·오른쪽(62.1~67.19%) 모서리 기둥.
+                  증축한 만큼 한 번에 이어 올린다(3층 기둥선과 같은 자리).
+   · .ef-roof     맨 위층에만 얹는 옥상 파라펫(정면). 옛 3층 옥상 난간·화단이
+                  새 층 위로 삐져나오지 않게 그 자리를 덮고, 건물이 끝나는
+                  선을 1~3층 옥상과 같은 톤으로 그린다. 파라펫 면·그림자선·
+                  층판 띠가 한 장에 들어 있어 가로로 늘려 붙인다(이어 붙이면
+                  이음매가 보인다).
+   · .ef-roof-side 옆면 옥상 파라펫 — 같은 높이에서 사선으로 이어진다.
+
+   [자리] 3층 꼭대기 35.17% 를 기준으로 층마다 7.8% 씩.
+     옆면 띠는 오른쪽 아래 모서리가 그 층 바닥선(3층이면 35.17%)에 닿고,
+     오른쪽 위는 2px 더 올려(0.213%) 위층 띠와 겹친다. 아래로는 5px 물려
+     아래층 3층 벽 위에 얹힌다 — 기울기(0.397)가 1px 어긋나도 틈이 생기지 않고,
+     물린 자리는 같은 벽 그림이라 눈에 띄지 않는다(예전엔 그 틈으로 배경이 비쳤다).
+   ========================================================================= */
+.ef-side{
+  position:absolute; left:31.916%; width:5.329%; height:12.299%;
+  background:url(assets/extension/ext-side.png) 0 0/100% 100% no-repeat;
+  pointer-events:none;
+}
+.ef-side.is-new{ animation:ef-rise .44s cubic-bezier(.2,.8,.3,1); }
+
+.ef-pier{
+  position:absolute; pointer-events:none;
+  background-repeat:no-repeat; background-size:100% 100%;
+}
+.ef-pier.is-l{
+  left:37.246%; width:1.257%;
+  background-image:url(assets/extension/ext-pier-l.png);
+}
+.ef-pier.is-r{
+  left:62.096%; width:5.09%;
+  background-image:url(assets/extension/ext-pier-r.png);
+}
+
+/* 옥상 파라펫 — 맨 위층 위에만. 정면은 한 장을 늘려 쓰고, 옆면은 사선 한 장. */
+.ef-roof{
+  position:absolute; left:37.246%; width:29.94%; height:5.845%;
+  background:url(assets/extension/ext-roof.png) 0 0/100% 100% no-repeat;
+  pointer-events:none;
+}
+.ef-roof-side{
+  position:absolute; left:31.916%; width:5.329%; height:7.952%;
+  background:url(assets/extension/ext-side-parapet.png) 0 0/100% 100% no-repeat;
+  pointer-events:none;
+}
+
+/* 밤 — 1~3층 그림과 똑같이 어두워져야 새 층만 떠 보이지 않는다. */
+#s-main.is-night .ef-side,
+#s-main.is-night .ef-pier,
+#s-main.is-night .ef-roof,
+#s-main.is-night .ef-roof-side{ filter:brightness(.63) saturate(.8) hue-rotate(8deg); }
+
+/* 옥상 간판은 새 층·파라펫보다 앞에 선다(그림에서도 간판이 옥상 앞면이다). */
+#s-main .frame .hs.roof{ z-index:2; }
+
+/* ---------- 움직임 줄이기 ---------- */
+@media (prefers-reduced-motion: reduce){
+  #s-main .frame .hs.roof{ transition:none; }
+  .ext-floor.is-new{ animation:none; }
+  .ef-side.is-new{ animation:none; }
+  #s-main.is-night .ext-floor .ef-lit{ animation:none; }
+}
