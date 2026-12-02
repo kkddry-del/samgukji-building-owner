@@ -2517,11 +2517,16 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       element.classList.toggle("is-up", Number.isFinite(value) && value > 0);
       element.classList.toggle("is-down", Number.isFinite(value) && value < 0);
     }
-    function paintSeries(rows, series, growthList) {
-      const max = Math.max(1, ...series.map(point => point.amount));
+    function paintSeries(rows, series, growthList = []) {
+      const amounts = series.map(point => {
+        const amount = Number(point?.amount);
+        return Number.isFinite(amount) && amount > 0 ? amount : 0;
+      });
+      const max = Math.max(0, ...amounts);
       rows.forEach((entry, index) => {
-        const amount = series[index].amount;
-        entry.fill.style.width = (100 * amount / max) + "%";
+        const amount = amounts[index] || 0;
+        const pct = max > 0 ? Math.min(100, (amount / max) * 100) : 0;
+        entry.fill.style.width = pct.toFixed(1) + "%";
         entry.amount.textContent = formatWon(amount);
         setDelta(entry.delta, growthList[index]);
       });
@@ -2914,6 +2919,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       marker.type = "button";
       marker.setAttribute("aria-label", [building.district, building.faction, building.name, "내부 보기"].filter(Boolean).join(" · "));
       marker.title = building.name;
+      const floors = Math.max(1, building.shops.length);
+      const height = (isLandmark ? 16 : 8) + floors * 8;
+      marker.style.setProperty("--tower-height", Math.min(height, 56) + "px");
       marker.style.setProperty("--building-tint", building.tint || "#7c6b55");
       marker.append(node("span", isLandmark ? building.faction.replace(" 건물", "") : "", "market-roof"));
       marker.addEventListener("click", () => openBuilding(building));
