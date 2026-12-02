@@ -1061,7 +1061,7 @@ img,svg{display:block;}
 <script src="sd-citizens-extra.js"></script>
 <script src="blogger-character.js"></script>
 <script src="bad-creators.js"></script>
-<script src="management.js?v=ext-5f-1"></script>
+<script src="management.js?v=reporter-sales-2"></script>
 <script src="interior.js?v=owner-portrait"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=ext-5f-1"></script>
@@ -1557,6 +1557,31 @@ img,svg{display:block;}
 
   var createModeTimer = null;
 
+  function syncPressCall(){
+    if (state.screen !== "main" || document.hidden) return;
+    const business = state.business;
+    if (!business || business.pressCall === "filming") return;
+    const pending = business.pressCall === "pending";
+    if (pending && business.pressReporter) return;
+    if (!pending && !business.nextPressCallAt) {
+      business.nextPressCallAt = Date.now() + (4 + Math.random() * 2) * 60000;
+      saveProfile();
+      return;
+    }
+    if (!pending && Date.now() < business.nextPressCallAt) return;
+    const reporters = NORMAL_CHARACTERS.filter(person => person.category === "사회부 기자");
+    if (!reporters.length) return;
+    const reporter = reporters[Math.floor(Math.random() * reporters.length)];
+    business.pressCall = "pending";
+    business.pressReporter = reporter.name;
+    delete business.nextPressCallAt;
+    saveProfile();
+    renderMain();
+    toast(reporter.name + " 기자가 인터뷰를 요청했습니다.");
+  }
+  window.setInterval(syncPressCall, 1000);
+  document.addEventListener("visibilitychange", syncPressCall);
+
   function go(name){
     state.screen = name;
     var app = $("app");
@@ -1576,12 +1601,7 @@ img,svg{display:block;}
     if(name === "main"){
       renderMain();
       armSideMenusAutoHide();
-      if (!state.business.pressCall) {
-        state.business.pressCall = "pending";
-        saveProfile();
-        renderMain();
-        toast("비서 · 사장님, 인터뷰 요청이 왔습니다.");
-      }
+      syncPressCall();
     }
     else { clearTimeout(rightMenuTimer); clearTimeout(leftMenuTimer); }
     window.scrollTo(0,0);
