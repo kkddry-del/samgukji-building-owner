@@ -586,6 +586,12 @@ img,svg{display:block;}
   background: repeating-linear-gradient(0deg, #171c214d 0 5px, #171c2199 5px 7px), var(--building-tint);
 }
 .market-marker.is-muted .market-roof { opacity: .42; }
+.market-marker[aria-pressed="true"] {
+  z-index: 3;
+  transform: translate(-50%, calc(-50% - 3px)) scale(1.08);
+  filter: drop-shadow(0 0 4px #e9b64c);
+}
+.market-marker:focus-visible { outline: 2px solid #785132; outline-offset: 3px; }
 .market-marker[aria-pressed="true"] .market-roof { outline: 2px solid #462f21; outline-offset: 2px; }
 .market-details { min-width: 0; padding: 12px; border: 1px solid #d6be98; border-radius: 10px; background: #fffbf0; }
 .market-details h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; scroll-margin-top: 60px; }
@@ -1085,7 +1091,7 @@ img,svg{display:block;}
 <script src="sd-citizens-extra.js"></script>
 <script src="blogger-character.js"></script>
 <script src="bad-creators.js"></script>
-<script src="management.js?v=reporter-sales-2"></script>
+<script src="management.js?v=reporter-sales-towers-3"></script>
 <script src="interior.js?v=owner-portrait"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=ext-5f-1"></script>
@@ -1581,6 +1587,17 @@ img,svg{display:block;}
 
   var createModeTimer = null;
 
+  function pickPressReporter(business){
+    const pool = NORMAL_CHARACTERS.filter(person => person.category === "사회부 기자");
+    if (!pool.length) return null;
+    const candidates = pool.length > 1
+      ? pool.filter(person => person.name !== business.lastPressReporter)
+      : pool;
+    const pick = candidates[Math.floor(Math.random() * candidates.length)];
+    business.lastPressReporter = pick.name;
+    return pick;
+  }
+
   function syncPressCall(){
     if (state.screen !== "main" || document.hidden) return;
     const business = state.business;
@@ -1588,14 +1605,15 @@ img,svg{display:block;}
     const pending = business.pressCall === "pending";
     if (pending && business.pressReporter) return;
     if (!pending && !business.nextPressCallAt) {
-      business.nextPressCallAt = Date.now() + (4 + Math.random() * 2) * 60000;
+      const minDelay = 4 * 60000;
+      const maxDelay = 6 * 60000;
+      business.nextPressCallAt = Date.now() + minDelay + Math.random() * (maxDelay - minDelay);
       saveProfile();
       return;
     }
     if (!pending && Date.now() < business.nextPressCallAt) return;
-    const reporters = NORMAL_CHARACTERS.filter(person => person.category === "사회부 기자");
-    if (!reporters.length) return;
-    const reporter = reporters[Math.floor(Math.random() * reporters.length)];
+    const reporter = pickPressReporter(business);
+    if (!reporter) return;
     business.pressCall = "pending";
     business.pressReporter = reporter.name;
     delete business.nextPressCallAt;
