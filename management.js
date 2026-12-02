@@ -3659,8 +3659,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       return;
     }
     const secretary = business.secretary?.name || "비서";
-    body.append(node("p", secretary + " · 사장님, 인터뷰 요청이 왔습니다. 어느 기자를 만나시겠어요?", "panel-status"));
-    for (const reporter of NORMAL_CHARACTERS.filter(person => person.category === "사회부 기자")) {
+    const reporters = NORMAL_CHARACTERS.filter(person => person.category === "사회부 기자");
+    const caller = reporters.find(person => person.name === business.pressReporter);
+    body.append(node("p", secretary + " · " + (caller ? caller.name + " 기자가 인터뷰를 요청했습니다." : "사장님, 인터뷰 요청이 왔습니다."), "panel-status"));
+    for (const reporter of caller ? [caller] : reporters) {
       const pick = button("이 기자와 인터뷰", () => {
         if (business.pressCall !== "pending") return;
         business.pressReporter = reporter.name;
