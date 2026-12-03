@@ -1874,7 +1874,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       + " · 보유 현금 " + formatWon(business.cash), "panel-status"));
     body.append(node("p", "채용한 장수는 직원 관리에서 매장마다 점장으로 배치합니다.", "panel-section-note"));
 
-    if (scoutTargets.length) body.append(scoutGroup(scoutTargets, business));
+    /* scoutGroup은 스스로 body에 붙인다 — 돌려주는 값이 없어 append로 감싸면 "undefined"가 찍힌다. */
+    if (scoutTargets.length) scoutGroup(scoutTargets, business);
 
     if (!remaining.length) {
       body.append(node("p", "모든 점장 후보를 채용했습니다.", "panel-section-note"));
