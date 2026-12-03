@@ -246,13 +246,15 @@ function normalizeLots(business) {
   return business;
 }
 
-/* ── 라이벌 건물주 ─────────────────────────────────────────────
-   건물 슬롯(이름·자산·매출)은 고정이고, 그 건물의 주인만 게임을 새로 시작할 때마다
-   그 세력 장수(CHARACTERS 중 role이 있는 사람) 가운데서 랜덤으로 뽑는다.
+/* ── 라이벌 건물 ─────────────────────────────────────────────
+   건물 슬롯(이름·자산·매출)은 고정이고, 그 건물에서 일할 사람만 게임을 새로 시작할 때마다
+   그 세력 장수(CHARACTERS 중 role이 있는 사람) 가운데서 뽑는다.
    · 촉 Shu 빌딩 3억9천만 / 1,200만 · 위 Wei 타워 4억5천만 / 1,500만
    · 오 Wu 센터 4억1천만 / 1,300만 · 군웅 세 채 3억5천만·3억3,500만·3억6,500만
-   뽑힌 사람만 그 회차의 건물주라 점장 채용에서 빠지고, 안 뽑힌 유비·조조·손권·동탁을
-   포함한 나머지 장수는 그대로 채용할 수 있다. 회차는 newBusiness()가 새로 시작한다. */
+   위·촉·오·군웅은 각각 4명씩(모두 16명)이 일한다 — 건물이 한 채인 세력은
+   건물주 1명 + 점장 3명, 군웅은 건물 세 채에 건물주 3명 + 점장 1명이다.
+   그 16명만 점장 채용에서 빠져 '다른 건물 소속 장수'로 스카우트 제의를 받고,
+   나머지 장수(66 - 16 = 50명)는 그대로 채용할 수 있다. 회차는 newBusiness()가 새로 시작한다. */
 const RIVAL_SLOTS = [
   {key: "shu", faction: "촉", name: "Shu 빌딩", value: 390_000_000, sales: 12_000_000, landmark: true},
   {key: "wei", faction: "위", name: "Wei 타워", value: 450_000_000, sales: 15_000_000, landmark: true},
@@ -261,6 +263,12 @@ const RIVAL_SLOTS = [
   {key: "warlord2", faction: "군웅", name: "", suffix: "타워", value: 335_000_000, sales: 8_000_000, landmark: false},
   {key: "warlord3", faction: "군웅", name: "", suffix: "센터", value: 365_000_000, sales: 10_000_000, landmark: false},
 ];
+
+/* 한 세력이 경쟁 건물에서 일하는 인원 — 위·촉·오·군웅 각 4명(모두 16명). */
+const RIVAL_GROUP_SIZE = 4;
+const RIVAL_GROUP_ORDER = ["위", "촉", "오", "군웅"];
+const RIVAL_OWNER_POST = "건물주";
+const RIVAL_STAFF_POST = "점장";
 
 /* 군웅 건물 이름 — 뽑힌 주인 이름을 로마자로 옮겨 붙인다(여포 → Lu 타워). 표에 없는
    이름은 슬롯의 기본 이름을 쓴다. 촉·위·오는 슬롯 이름(Shu 빌딩 등)을 그대로 쓴다. */
@@ -294,8 +302,8 @@ function shuffled(list) {
   return copy;
 }
 
-/* 한 회차의 건물주 목록 — 세력마다 후보를 섞어 아직 쓰지 않은 사람을 하나씩 뽑는다.
-   군웅은 건물이 세 채라 서로 다른 세 명이 들어간다. */
+/* 한 회차의 건물주 목록 — 세력마다 후보를 섞어 아직 쓰지 않은 사람을 하나씩 뽑고,
+   세력마다 4명이 될 때까지 점장 자리를 채운다. 군웅은 건물이 세 채라 건물주 세 명이 들어간다. */
 function randomRivalBoard() {
   const pools = new Map();
   const used = new Set();
@@ -308,66 +316,155 @@ function randomRivalBoard() {
     }
     return "";
   };
-  return RIVAL_SLOTS.map(slot => {
+  const entries = RIVAL_SLOTS.map(slot => {
     const owner = pick(slot.faction);
     return {
-      key: slot.key, faction: slot.faction, owner, name: rivalBuildingName(slot, owner),
+      key: slot.key, faction: slot.faction, owner, staff: [], name: rivalBuildingName(slot, owner),
       value: slot.value, sales: slot.sales, landmark: slot.landmark,
     };
   });
+  fillRivalStaff(entries, []);
+  return entries;
 }
 
-/* 저장본의 건물주 목록. 예전 저장본의 이름 문자열 배열도 이 함수로 거른다. */
+/* 저장본의 건물 목록. 예전 저장본의 이름 문자열 배열도 이 함수로 거른다. */
 function rivalBoard(business) {
   return business && Array.isArray(business.rivals) ? business.rivals : [];
 }
 
-/* 이번 회차 건물주 이름 — 점장 채용에서 빼고 프로필에 "경쟁 상대 건물주"로 표시한다. */
-function rivalOwnerSet(business) {
+/* 그 건물에서 일하는 점장 이름 — rival.staff 배열. 예전 저장본에는 없어 빈 배열이다. */
+function rivalStaffNames(rival) {
+  if (!rival || !Array.isArray(rival.staff)) return [];
+  return rival.staff.filter(name => typeof name === "string" && name);
+}
+
+/* 경쟁 건물에서 일하는 사람 전부(건물주 + 점장) — 점장 채용에서 빼고 스카우트 제의로 보낸다. */
+function rivalWorkerSet(business) {
   const names = new Set();
   for (const rival of rivalBoard(business)) {
-    if (rival && typeof rival === "object" && rival.owner) names.add(rival.owner);
+    if (!rival || typeof rival !== "object") continue;
+    if (rival.owner) names.add(rival.owner);
+    for (const name of rivalStaffNames(rival)) names.add(name);
   }
   return names;
 }
 
-function isRivalOwner(business, name) {
-  if (!name) return false;
-  return rivalOwnerSet(business).has(name);
+/* interior.js가 부르는 이름 — 지금은 건물주뿐 아니라 그 건물의 점장까지 포함한다. */
+function rivalOwnerSet(business) {
+  return rivalWorkerSet(business);
 }
 
-/* 그 사람이 지금 다니는 경쟁 건물 — 없으면 null.
-   점장 채용의 '스카우트 제의' 카드가 소속 건물 이름을 붙일 때 쓴다. */
-function rivalEntryOf(business, name) {
+function isRivalOwner(business, name) {
+  if (!name) return false;
+  return rivalWorkerSet(business).has(name);
+}
+
+/* 그 사람이 다니는 경쟁 건물과 그 건물에서의 자리 — 없으면 null.
+   점장 채용의 '스카우트 제의' 카드와 프로필이 소속·자리를 붙일 때 쓴다. */
+function rivalPostOf(business, name) {
   if (!name) return null;
   for (const rival of rivalBoard(business)) {
-    if (rival && typeof rival === "object" && rival.owner === name) return rival;
+    if (!rival || typeof rival !== "object") continue;
+    if (rival.owner === name) return {rival: rival, post: RIVAL_OWNER_POST};
+    if (rivalStaffNames(rival).includes(name)) return {rival: rival, post: RIVAL_STAFF_POST};
   }
   return null;
 }
 
-/* 스카우트로 한 사람을 데려간 뒤, 그 건물을 같은 세력의 다른 장수에게 넘긴다.
-   (한 사람이 내 점장이면서 남의 건물주로 남지 않게) 넘길 사람이 없으면 주인을 그대로 둔다.
-   넘긴 사람 이름을 돌려준다 — 실패하면 빈 문자열. */
-function replaceRivalOwner(business, rival, takenNames) {
-  if (!rival) return "";
-  const taken = new Set(Array.isArray(takenNames) ? takenNames : []);
-  for (const entry of rivalBoard(business)) {
-    if (entry && entry !== rival && entry.owner) taken.add(entry.owner);
+function rivalEntryOf(business, name) {
+  const spot = rivalPostOf(business, name);
+  return spot ? spot.rival : null;
+}
+
+/* 세력별 근무 명단 — 위·촉·오·군웅 순서로 각 4명. 동네 상권과 점장 채용이 함께 쓴다. */
+function rivalGroups(business) {
+  const board = rivalBoard(business);
+  return RIVAL_GROUP_ORDER.map(faction => {
+    const members = [];
+    for (const rival of board) {
+      if (!rival || typeof rival !== "object" || rival.faction !== faction) continue;
+      if (rival.owner) members.push({name: rival.owner, post: RIVAL_OWNER_POST, rival: rival});
+      for (const name of rivalStaffNames(rival)) {
+        members.push({name: name, post: RIVAL_STAFF_POST, rival: rival});
+      }
+    }
+    return {faction: faction, members: members};
+  });
+}
+
+/* 아직 어느 경쟁 건물에도 없고 내가 채용하지도 않은 장수 — 빈자리를 메울 후보.
+   같은 세력에 남는 사람이 있으면 그중에서, 없으면 다른 세력에서 데려온다. */
+function rivalRecruitPool(faction, blocked) {
+  const taken = blocked instanceof Set ? blocked : new Set(blocked || []);
+  const free = CHARACTERS.filter(person => person && person.name && person.role && !taken.has(person.name));
+  const same = free.filter(person => person.faction === faction);
+  return shuffled((same.length ? same : free).map(person => person.name));
+}
+
+/* 세력마다 4명이 될 때까지 점장 자리를 채운다. 이미 4명인 세력은 건드리지 않고,
+   blocked(내가 채용한 이름)는 후보에서 뺀다. 두 번 불러도 인원이 불지 않는다. */
+function fillRivalStaff(entries, blocked) {
+  if (!Array.isArray(entries)) return entries;
+  const used = new Set(blocked || []);
+  for (const entry of entries) {
+    if (!entry || typeof entry !== "object") continue;
+    if (entry.owner) used.add(entry.owner);
+    for (const name of rivalStaffNames(entry)) used.add(name);
   }
-  const pool = shuffled(rivalCandidates(rival.faction).filter(name => !taken.has(name)));
-  const next = pool[0] || "";
-  if (!next) return "";
-  const slot = RIVAL_SLOTS.find(entry => entry.key === rival.key) || null;
-  rival.owner = next;
-  /* 군웅 건물은 주인 이름으로 건물 이름이 바뀐다(Lu 타워·Dong 빌딩) — 새 주인에 맞춰 다시 짓는다. */
-  if (slot) rival.name = rivalBuildingName(slot, next);
-  return next;
+  for (const faction of RIVAL_GROUP_ORDER) {
+    const group = entries.filter(entry => entry && typeof entry === "object" && entry.faction === faction);
+    if (!group.length) continue;
+    let count = group.reduce((sum, entry) => sum + (entry.owner ? 1 : 0) + rivalStaffNames(entry).length, 0);
+    const pool = rivalRecruitPool(faction, used);
+    while (count < RIVAL_GROUP_SIZE && pool.length) {
+      const name = pool.shift();
+      if (!name || used.has(name)) continue;
+      used.add(name);
+      const host = group[0];
+      host.staff = rivalStaffNames(host).concat(name);
+      count += 1;
+    }
+  }
+  for (const entry of entries) {
+    if (entry && typeof entry === "object" && !Array.isArray(entry.staff)) entry.staff = [];
+  }
+  return entries;
+}
+
+/* 스카우트로 한 사람을 데려간 뒤 그 자리를 메운다 — 아직 내가 채용하지 않았고 다른 경쟁
+   건물에서도 일하지 않는 장수 한 명이 대신 들어간다(같은 세력 우선).
+   건물주 자리였으면 새 건물주가, 점장 자리였으면 그 건물 점장이 된다.
+   들어간 사람 이름과 자리를 돌려준다 — 후보가 없으면 빈 이름. */
+function replaceRivalWorker(business, rival, name, takenNames) {
+  if (!rival || !name) return {name: "", post: ""};
+  const taken = new Set(Array.isArray(takenNames) ? takenNames : []);
+  /* 그 사람이 앉아 있던 건물의 다른 사람(같은 건물 건물주·다른 점장)도 빼야
+     한 사람이 건물주와 점장을 겸하거나 두 번 들어가지 않는다. */
+  if (rival.owner) taken.add(rival.owner);
+  for (const staff of rivalStaffNames(rival)) taken.add(staff);
+  taken.add(name);
+  for (const entry of rivalBoard(business)) {
+    if (!entry || entry === rival) continue;
+    if (entry.owner) taken.add(entry.owner);
+    for (const staff of rivalStaffNames(entry)) taken.add(staff);
+  }
+  const next = rivalRecruitPool(rival.faction, taken)[0] || "";
+  if (!next) return {name: "", post: ""};
+  if (rival.owner === name) {
+    rival.owner = next;
+    /* 군웅 건물은 주인 이름으로 건물 이름이 바뀐다(Lu 타워·Dong 빌딩) — 새 주인에 맞춰 다시 짓는다. */
+    const slot = RIVAL_SLOTS.find(entry => entry.key === rival.key) || null;
+    if (slot) rival.name = rivalBuildingName(slot, next);
+    return {name: next, post: RIVAL_OWNER_POST};
+  }
+  rival.staff = rivalStaffNames(rival).map(person => (person === name ? next : person));
+  return {name: next, post: RIVAL_STAFF_POST};
 }
 
 /* 저장본 다듬기 — 슬롯 수·세력·이름을 맞추고, 주인이 사라졌거나 겹치면 그 세력 후보에서
-   다시 뽑는다. 이미 맞는 값은 건드리지 않으므로 새로고침해도 같은 회차가 유지된다.
-   예전 저장본(이름만 든 배열)은 회차를 하나 새로 뽑는다. 두 번 불러도 결과가 같다. */
+   다시 뽑는다. 점장 자리도 같은 식으로 거른 뒤 세력마다 4명이 되게 채운다(내가 채용한
+   사람은 점장으로 넣지 않는다). 이미 맞는 값은 건드리지 않으므로 새로고침해도 같은 회차가
+   유지되고, 두 번 불러도 결과가 같다. 예전 저장본(이름만 든 배열)은 회차를 새로 뽑는다. */
 function normalizeRivals(business) {
   if (!business || typeof business !== "object") return business;
   const saved = Array.isArray(business.rivals) ? business.rivals : null;
@@ -375,6 +472,7 @@ function normalizeRivals(business) {
     business.rivals = randomRivalBoard();
     return business;
   }
+  const hired = new Set(Array.isArray(business.employees) ? business.employees : []);
   const used = new Set();
   const pools = new Map();
   const pickOther = faction => {
@@ -382,7 +480,7 @@ function normalizeRivals(business) {
     const pool = pools.get(faction);
     while (pool.length) {
       const name = pool.pop();
-      if (!used.has(name)) return name;
+      if (!used.has(name) && !hired.has(name)) return name;
     }
     return "";
   };
@@ -390,15 +488,24 @@ function normalizeRivals(business) {
     const entry = saved.find(item => item && item.key === slot.key)
       || (saved[index] && saved[index].faction === slot.faction ? saved[index] : null);
     const owner = entry && typeof entry.owner === "string" ? entry.owner : "";
-    const valid = owner && rivalCandidates(slot.faction).includes(owner) && !used.has(owner);
+    const valid = owner && rivalCandidates(slot.faction).includes(owner) && !used.has(owner) && !hired.has(owner);
     const picked = valid ? owner : pickOther(slot.faction);
     used.add(picked);
+    /* 점장 자리 — 저장본에 있던 이름 가운데 아직 장수로 남아 있고 겹치지 않는 사람만 남긴다. */
+    const staff = [];
+    for (const name of rivalStaffNames(entry)) {
+      if (name === picked || used.has(name) || hired.has(name)) continue;
+      if (!CHARACTERS.some(person => person && person.name === name && person.role)) continue;
+      used.add(name);
+      staff.push(name);
+    }
     return {
-      key: slot.key, faction: slot.faction, owner: picked,
+      key: slot.key, faction: slot.faction, owner: picked, staff: staff,
       name: rivalBuildingName(slot, picked),
       value: slot.value, sales: slot.sales, landmark: slot.landmark,
     };
   });
+  fillRivalStaff(business.rivals, hired);
   return business;
 }
 
@@ -1855,17 +1962,24 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   /* 채용한 점장은 상단 썸네일 줄에, 아직 채용하지 않은 점장은 지원 카드에 표시한다. */
   function renderHiring(business) {
     const hiredNames = new Set(business.employees);
-    /* 이번 회차에 건물주로 뽑힌 사람은 '채용' 목록에서 빠지고, 아래 '다른 건물 소속' 구역에
-       소속 건물과 함께 나온다 — 다른 그룹에서 일하는 사람이라 바로 채용할 수는 없고
-       스카우트 제의비를 내고 데려와야 한다.
+    /* 경쟁 건물에서 일하는 16명(위·촉·오·군웅 각 4명)은 '채용' 목록에서 빠지고,
+       아래 '다른 건물 소속' 구역에 소속 건물·자리와 함께 나온다 — 바로 채용할 수는 없고
+       스카우트 제의비를 내고 데려와야 한다. 나머지 장수 50명은 위쪽 후보 목록에 선다.
        (현민 님 2026-12-04: "다른 그룹에서 일하는 장수는 채용이 아니라 스카우트 제의로
-        버튼 다르게 해서 보여줘") */
-    const rivals = rivalOwnerSet(business);
+        버튼 다르게 해서 보여줘" · "위촉오군웅 다른 그룹에는 4명씩 일하게 해줘") */
+    const rivals = rivalWorkerSet(business);
     const candidates = CHARACTERS.filter(person => person.role && !rivals.has(person.name));
     const hiredPeople = [...hiredNames].map(personOf);
     const remaining = candidates.filter(person => !hiredNames.has(person.name));
-    const scoutTargets = CHARACTERS.filter(person => person.role
-      && rivals.has(person.name) && !hiredNames.has(person.name));
+    /* 스카우트 대상 — 세력 순서(위·촉·오·군웅)대로 건물주·점장 자리를 붙여 모은다. */
+    const scoutTargets = [];
+    for (const group of rivalGroups(business)) {
+      for (const member of group.members) {
+        const person = personOf(member.name);
+        if (!person || hiredNames.has(person.name)) continue;
+        scoutTargets.push({person, post: member.post, employer: member.rival.name, faction: group.faction});
+      }
+    }
 
     body.append(hiredPortraits("채용한 점장", hiredPeople, "data-hired-manager", portrait,
       (person, thumb) => openProfile(person.name, thumb)));
@@ -1888,17 +2002,26 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     body.append(grid);
   }
 
-  /* 다른 위·촉·오·군웅 건물에서 일하는 장수 — 카드마다 소속 건물을 붙이고
-     [채용] 대신 [스카우트 제의] 버튼을 그린다. */
+  /* 다른 위·촉·오·군웅 건물에서 일하는 장수 — 카드마다 소속 건물과 자리(건물주·점장)를
+     붙이고 [채용] 대신 [스카우트 제의] 버튼을 그린다. 세력마다 4명씩인 것을 위에 적는다. */
   function scoutGroup(people, business) {
     body.append(node("h3", "다른 건물 소속 장수 " + people.length + "명", "panel-section-title"));
     body.append(node("p", "지금은 경쟁 건물에서 일합니다. 제의를 받아들이면 내 점장 후보가 되고, "
-      + "그 건물은 같은 세력의 다른 장수가 이어서 맡습니다. · 스카우트 제의비 "
+      + "비어 있는 자리는 아직 채용하지 않은 장수 한 명이 대신 들어갑니다. · 스카우트 제의비 "
       + formatWon(ECONOMY.scoutCost), "panel-section-note"));
+    const counts = new Map();
+    for (const item of people) counts.set(item.faction, (counts.get(item.faction) || 0) + 1);
+    const tally = node("p", "", "scout-tally");
+    tally.setAttribute("aria-label", "세력별 근무 인원");
+    for (const faction of RIVAL_GROUP_ORDER) {
+      const chip = node("span", faction + " " + (counts.get(faction) || 0) + "명", "scout-tally-chip");
+      chip.setAttribute("data-scout-faction", faction);
+      tally.append(chip);
+    }
+    body.append(tally);
     const grid = node("div", "", "hire-grid scout-grid");
-    for (const person of people) {
-      const rival = rivalEntryOf(business, person.name);
-      grid.append(hireCard(person, {scout: true, employer: rival ? rival.name : ""}));
+    for (const item of people) {
+      grid.append(hireCard(item.person, {scout: true, employer: item.employer, post: item.post}));
     }
     body.append(grid);
   }
@@ -1923,11 +2046,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     let mini;
     if (scout) {
       const employer = options.employer || "경쟁 건물";
+      const post = options.post || "";
       mini = node("button", "스카우트 제의", "hire-mini hire-scout");
       mini.type = "button";
       mini.setAttribute("data-scout", person.name);
-      mini.setAttribute("aria-label", person.name + " 스카우트 제의 · " + employer + " 소속 · "
-        + formatWon(ECONOMY.scoutCost));
+      mini.setAttribute("data-scout-building", employer);
+      mini.setAttribute("aria-label", person.name + " 스카우트 제의 · " + [employer, post].filter(Boolean).join(" ")
+        + " · " + formatWon(ECONOMY.scoutCost));
       mini.addEventListener("click", () => openScoutOffer(person, mini));
     } else {
       mini = node("button", "채용", "hire-mini");
@@ -1968,10 +2093,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     } else {
       card.append(top, meta);
     }
-    /* 스카우트 카드에만 — 지금 어느 건물 소속인지 한 줄로 붙인다(예: `Shu 빌딩 소속`). */
+    /* 스카우트 카드에만 — 지금 어느 건물에서 어떤 자리로 일하는지 한 줄로 붙인다
+       (예: `Wei 타워 · 건물주`, `Shu 빌딩 · 점장`). */
     if (scout) {
-      const affiliation = node("p", (options.employer || "경쟁 건물") + " 소속", "hire-affiliation");
-      affiliation.setAttribute("data-employer", options.employer || "");
+      const employer = options.employer || "경쟁 건물";
+      const post = options.post || "";
+      const affiliation = node("p", [employer, post].filter(Boolean).join(" · "), "hire-affiliation");
+      affiliation.setAttribute("data-employer", employer);
+      affiliation.setAttribute("data-post", post);
       card.append(affiliation);
     }
     card.append(actions);
@@ -3417,6 +3546,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     };
     const rankEntry = rival => ({
       owner: rival.owner, faction: rival.faction, name: rival.name,
+      staff: rivalStaffNames(rival),
       value: rival.value, sales: rival.sales, assets: rival.value,
     });
     const rivalLocations = {
@@ -3513,6 +3643,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (selectedBuilding) {
         const building = selectedBuilding;
         info.append(node("p", building.district + " · " + (building.faction || building.shops[0]) + " · 내부 약도", "market-hint"));
+        /* 경쟁 건물은 그 건물에서 일하는 사람(건물주·점장)을 함께 적는다. */
+        if (building.owner) {
+          const crew = [building.owner + " " + RIVAL_OWNER_POST]
+            .concat((building.staff || []).map(name => name + " " + RIVAL_STAFF_POST));
+          info.append(node("p", crew.join(" · "), "market-crew"));
+        }
         const floors = node("div", "", "market-floors");
         for (const [index, shop] of [...building.shops].reverse().entries()) {
           const floor = node("section", "", "market-floor");
@@ -3575,6 +3711,34 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     overview.append(filters, map, info);
     body.append(overview);
     showSelection();
+
+    /* 세력별 근무 장수 — 위·촉·오·군웅 각 4명씩 16명이 경쟁 건물에서 일한다.
+       스카우트로 한 명이 빠져도 빈자리는 미채용 장수가 메워 이 명단은 늘 4명씩이다. */
+    const groups = rivalGroups(business);
+    const groupTotal = groups.reduce((sum, group) => sum + group.members.length, 0);
+    body.append(node("h3", "세력별 근무 장수 " + groupTotal + "명", "panel-section-title"));
+    body.append(node("p", "위·촉·오·군웅이 각각 4명씩 경쟁 건물에서 일합니다. 스카우트하면 빈자리는 "
+      + "아직 채용하지 않은 장수가 대신 들어갑니다.", "market-hint"));
+    const roster = node("div", "", "market-roster");
+    for (const group of groups) {
+      const card = node("section", "", "market-roster-card");
+      card.setAttribute("data-roster-faction", group.faction);
+      card.setAttribute("data-roster-count", String(group.members.length));
+      const head = node("header", "", "market-roster-head");
+      head.append(node("b", group.faction), node("span", group.members.length + "명", "market-roster-count"));
+      card.append(head);
+      const list = node("ul", "", "market-roster-list");
+      for (const member of group.members) {
+        const item = node("li");
+        item.setAttribute("data-roster-name", member.name);
+        item.setAttribute("data-roster-post", member.post);
+        item.append(node("b", member.name), node("span", member.post + " · " + member.rival.name));
+        list.append(item);
+      }
+      card.append(list);
+      roster.append(card);
+    }
+    body.append(roster);
 
     const entries = [player, ...board.map(rankEntry)]
       .sort((a, b) => b.assets - a.assets);
@@ -3715,8 +3879,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const person = personOf(scoutName);
     if (!person || !person.name) { closeScoutOffer(); return; }
     const business = getBusiness();
-    const rival = rivalEntryOf(business, person.name);
-    if (!rival) { closeScoutOffer(); return; }
+    const spot = rivalPostOf(business, person.name);
+    if (!spot) { closeScoutOffer(); return; }
+    const rival = spot.rival;
     const cost = ECONOMY.scoutCost;
     const affordable = business.cash >= cost;
     scoutContent.replaceChildren();
@@ -3726,17 +3891,19 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     photo.append(portrait(person));
     const who = node("div", "", "scout-who");
     who.append(node("b", person.name, "scout-name"));
-    who.append(node("small", [rival.name + " 소속", person.faction, roleText(person.role)]
+    who.append(node("small", [rival.name + " " + spot.post, person.faction, roleText(person.role)]
       .filter(Boolean).join(" · "), "scout-meta"));
     head.append(photo, who);
     scoutContent.append(head);
 
     const terms = node("dl", "", "scout-terms");
     const term = (label, value) => terms.append(node("dt", label), node("dd", value));
-    term("지금 소속", rival.name + " (" + (person.faction || "세력 미정") + " 세력)");
+    term("지금 소속", rival.name + " " + spot.post + " (" + (person.faction || "세력 미정") + " 세력)");
     term("제의비", formatWon(cost) + " · 보유 현금 " + formatWon(business.cash));
     term("영입하면", "내 점장 후보가 됩니다. 직원 관리에서 매장 점장으로 배치할 수 있습니다.");
-    term("상대 건물", "같은 세력의 다른 장수가 이어서 맡습니다.");
+    term("비는 자리", spot.post === RIVAL_OWNER_POST
+      ? "아직 채용하지 않은 장수 한 명이 새 건물주로 들어갑니다."
+      : "아직 채용하지 않은 장수 한 명이 그 건물 점장으로 대신 들어갑니다.");
     scoutContent.append(terms);
 
     if (scoutNotice) {
@@ -3959,7 +4126,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (!person || !person.name) { closeProfile(); return; }
     const business = getBusiness();
     const equipped = famousEquipped(business, person.name);
-    const rival = rivalEntryOf(business, person.name);
+    const rivalSpot = rivalPostOf(business, person.name);
+    const rival = rivalSpot ? rivalSpot.rival : null;
     const isRival = Boolean(rival);
     profileContent.replaceChildren();
 
@@ -3969,7 +4137,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     photo.append(fullPortrait(person), famousSlot(person, equipped));
     left.append(photo);
     left.append(node("b", person.name, "profile-name"));
-    left.append(node("small", [person.faction, roleText(person.role), rival ? rival.name + " 소속" : ""]
+    left.append(node("small", [person.faction, roleText(person.role), rival ? rival.name + " " + rivalSpot.post : ""]
       .filter(Boolean).join(" · "), "profile-meta"));
 
     /* 다른 건물 소속이면 [채용하기] 대신 [스카우트 제의 · 200만] — 조건 창을 한 번 거친다. */
@@ -4035,10 +4203,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const right = node("div", "", "profile-right");
       right.append(node("h3", person.name + " · " + person.faction, "profile-detail-title"));
       right.append(node("small", roleText(person.role) || "직업 미정", "profile-meta"));
-      /* 이번 회차 건물주로 뽑힌 사람은 도감에서도 경쟁 상대 건물주로 알려 준다. */
-      const rival = rivalBoard(getBusiness()).find(entry => entry && entry.owner === person.name);
-      if (rival) {
-        right.append(node("p", "경쟁 상대 건물주 · " + rival.name, "profile-meta"));
+      /* 경쟁 건물에서 일하는 사람은 도감에서도 그 건물과 자리(건물주·점장)를 알려 준다. */
+      const spot = rivalPostOf(getBusiness(), person.name);
+      if (spot) {
+        right.append(node("p", (spot.post === RIVAL_OWNER_POST ? "경쟁 상대 건물주 · " : "경쟁 건물 점장 · ")
+          + spot.rival.name, "profile-meta"));
       }
       right.append(node("p", person.bio || "프로필 준비 중입니다.", "profile-bio"));
       right.append(statBars(person));
@@ -4972,34 +5141,38 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   /* 스카우트 — 다른 건물에서 일하는 장수를 제의비를 내고 데려온다.
      · 그 사람은 내 점장 후보(employees)에 들어가고, 직원 관리·매장 배치에 그대로 나온다.
-     · 그가 맡고 있던 건물은 같은 세력의 다른 장수가 이어받아 동네 상권이 비지 않는다. */
+     · 그가 앉아 있던 자리는 아직 채용하지 않은 장수(같은 세력 우선) 한 명이 대신 들어가,
+       경쟁 건물은 늘 위·촉·오·군웅 4명씩을 유지한다. */
   function scoutCharacterCard(name) {
     const business = getBusiness();
     const person = CHARACTERS.find(entry => entry.name === name);
     if (!person) return {ok: false, reason: "unknown"};
     if (business.employees.includes(name)) return {ok: false, reason: "hired"};
-    const rival = rivalEntryOf(business, name);
-    if (!rival) return {ok: false, reason: "rival"};
+    const spot = rivalPostOf(business, name);
+    if (!spot) return {ok: false, reason: "rival"};
+    const rival = spot.rival;
     if (business.cash < ECONOMY.scoutCost) return {ok: false, reason: "cash"};
     const employer = rival.name;
     business.cash -= ECONOMY.scoutCost;
     business.employees.push(name);
-    const successor = replaceRivalOwner(business, rival, business.employees);
+    const successor = replaceRivalWorker(business, rival, name, business.employees);
     message = name + " 스카우트 완료 · " + formatWon(ECONOMY.scoutCost)
-      + (successor ? " · " + employer + " → " + successor : "");
+      + (successor.name ? " · " + employer + " " + spot.post + " → " + successor.name + " " + successor.post : "");
     refreshOpenPanel();
-    return {ok: true, message: message, employer: employer, successor: successor};
+    return {ok: true, message: message, employer: employer, successor: successor.name, successorPost: successor.post};
   }
 
   /* 카드가 버튼 상태를 그릴 때 쓰는 현재 상태 */
   function hireState(name) {
     const business = getBusiness();
     const influencer = activeInfluencer(business);
+    const spot = rivalPostOf(business, name);
     return {
       cash: business.cash,
       hiredCharacter: business.employees.includes(name),
-      rival: isRivalOwner(business, name),
-      rivalBuilding: (rivalEntryOf(business, name) || {}).name || "",
+      rival: Boolean(spot),
+      rivalBuilding: spot ? spot.rival.name : "",
+      rivalPost: spot ? spot.post : "",
       scoutCost: ECONOMY.scoutCost,
       hiredStaff: namedStaffList(business).some(person => person.name === name),
       activeInfluencer: influencer ? influencer.name : "",

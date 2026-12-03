@@ -623,6 +623,17 @@
   .hire-affiliation { font-size: 10.5px; }
 }
 
+/* 세력별 근무 인원 — 위·촉·오·군웅 각 4명(점장 채용 스카우트 구역 머리) */
+.scout-tally { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 2px; }
+.scout-tally-chip {
+  padding: 2px 7px; border: 1px solid rgba(91, 58, 134, .32); border-radius: 999px;
+  background: rgba(91, 58, 134, .09); color: #55307e;
+  font: 800 10.5px/1.35 var(--font-sans); letter-spacing: -.01em; word-break: keep-all;
+}
+@media (min-width: 760px) {
+  .scout-tally-chip { font-size: 11.5px; }
+}
+
 /* 스카우트 제의 승인 창 — 프로필 팝업과 같은 판(.profile-sheet)을 좁게 쓴다. */
 .scout-sheet { width: min(100%, 440px); padding: 15px 14px 14px; }
 .scout-head { display: flex; align-items: center; gap: 10px; padding-right: 26px; }

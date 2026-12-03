@@ -604,9 +604,24 @@ img,svg{display:block;}
   display: grid; place-items: center; min-height: 31px; padding: 2px; text-align: center;
   border: 1px solid #d0b98e; border-radius: 3px; background: #efe0bf; font-size: 11px;
 }
+/* 경쟁 건물에서 일하는 사람 — 건물주·점장 */
+.market-crew { margin: 6px 0 0; color: #4a341e; font-size: 12.5px; font-weight: 800; line-height: 1.4; }
+/* 세력별 근무 장수 — 위·촉·오·군웅 각 4명 */
+.market-roster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.market-roster-card { padding: 8px 9px; border: 1px solid #d6be98; border-radius: 9px; background: #fffbf0; }
+.market-roster-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.market-roster-head b { font: 900 14px/1.2 var(--font-serif); color: #4a341e; }
+.market-roster-count { color: #7b5a35; font-size: 11.5px; font-weight: 800; }
+.market-roster-list { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+.market-roster-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 11.5px; }
+.market-roster-list li b { font-weight: 800; color: #3f2a16; }
+.market-roster-list li span { color: #7b5a35; font-size: 10.5px; text-align: right; overflow-wrap: anywhere; }
+@media (min-width: 620px) {
+  .market-roster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 </style>
 <link rel="stylesheet" href="beta.css?v=lot-signs">
-<link rel="stylesheet" href="profile-plus.css?v=scout-4col-1">
+<link rel="stylesheet" href="profile-plus.css?v=group4-1">
 <link rel="stylesheet" href="interior.css?v=bld-tier">
 <link rel="stylesheet" href="hud.css?v=ext-5f-1">
 <link rel="stylesheet" href="extension.css?v=ext-5f-1">
@@ -1091,7 +1106,7 @@ img,svg{display:block;}
 <script src="sd-citizens-extra.js"></script>
 <script src="blogger-character.js"></script>
 <script src="bad-creators.js"></script>
-<script src="management.js?v=scout-4col-2"></script>
+<script src="management.js?v=group4-1"></script>
 <script src="interior.js?v=owner-portrait"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=ext-5f-1"></script>
