@@ -384,11 +384,22 @@
     var nextVisitorAt = 0;
     var nextAppointmentAt = 0;
     var floorOwner = null;
-    /* 매장 방문 때 사장 뒤를 따라다니는 비서 — business.secretary가 있을 때만 생긴다. */
+    /* 매장 방문 때 사장 곁을 따라다니는 비서 — business.secretary가 있을 때만 생긴다. */
     var floorSecretary = null;
-    /* 비서가 사장의 발자국을 따라오는 시간 — 반박자(약 0.4초)만큼 늦게, 조금 뒤에 선다. */
-    var SECRETARY_FOLLOW_DELAY = 400;
-    var SECRETARY_GAP = 6.2;
+    /* 비서 자리 — 사장의 왼쪽 곁 (현민 님 2026-12-04).
+       "비서가 내캐릭터 오른쪽에서만 한박자 느리게 따라다니게" → 이어 "왼쪽"으로 정정하고,
+       이유는 "걸어다니는데 계속 내캐릭을 가려서"였다. 그래서 ① 늘 사장의 왼쪽,
+       ② 한박자(약 0.8초) 늦게, ③ 겹치지 않게 간격을 두고, ④ 사장보다 뒤 레이어에 그린다. */
+    var SECRETARY_BEAT = 0.28;          /* 한박자 — 사장 걸음 속도를 따라붙는 시간상수(초). 멈춘 뒤 자리 잡기까지 실측 약 0.8초 */
+    var SECRETARY_GAP_SWING = 0.12;     /* 빨리 걸을수록 왼쪽 간격을 이만큼 더 벌린다(초당 %p) */
+    var SECRETARY_Y_LAG = 320;          /* 깊이(y)는 조금만 늦게 — 사장과 나란히 걷는 느낌 */
+    var SECRETARY_SIDE_GAP = 7.6;       /* 사장의 왼쪽으로 이만큼(%p) 비켜 선다 */
+    var SECRETARY_SIDE_MIN = 6.4;       /* 스치는 좁은 구간에서도 이만큼은 띄운다 */
+    var SECRETARY_SIDE_MAX = 11.2;      /* 방향을 바꿔도 이보다 멀어지지 않게 한다 */
+    var SECRETARY_SIDE_BEHIND = 1.2;    /* 살짝 뒤(위)에 서서 사장 그림에 겹치지 않는다 */
+    var SECRETARY_Y_MAX = 3.0;          /* 사장과 앞뒤로 이만큼 이상 벌어지지 않는다 */
+    var SECRETARY_Y_PLUS = 1.0;
+    var SECRETARY_EDGE = 6;             /* 매장 왼쪽 벽·화면 밖으로 나가지 않게 */
     var floorManager = null;
     var lastVisitor = "";
     var pickerEl = null;
@@ -762,7 +773,18 @@
       actor.el.style.left = actor.x.toFixed(2) + "%";
       actor.el.style.bottom = (100 - actor.y).toFixed(2) + "%";
       actor.el.style.height = figureHeight(actor).toFixed(2) + "%";
-      actor.el.style.zIndex = String(Math.round(actor.y * 10) + (actor.lift || 0));
+      var z = Math.round(actor.y * 10) + (actor.lift || 0);
+      /* 사장을 가리지 않는다 — 매장 방문 비서는 y좌표와 상관없이 늘 사장보다 한 겹 뒤에 그린다. */
+      if (actor.kind === "floorSecretary" && floorOwner && floorOwner !== actor) {
+        z = Math.min(z, Math.round(floorOwner.y * 10) + (floorOwner.lift || 0) - 1);
+      }
+      actor.el.style.zIndex = String(z);
+      /* 사장이 비서보다 뒤(위)로 걸어가도 비서가 사장을 가리지 않게 —
+         비서가 멈춰 있어도 사장 레이어보다는 늘 아래로 다시 맞춘다. */
+      if (actor.kind === "floorOwner" && floorSecretary && floorSecretary.el) {
+        var secZ = Number(floorSecretary.el.style.zIndex);
+        if (!(secZ < z)) floorSecretary.el.style.zIndex = String(z - 1);
+      }
       if (immediate) {
         void actor.el.offsetWidth;
       }
@@ -1926,20 +1948,20 @@
         x: start.x, y: start.y, tx: start.x, ty: start.y, stops: stops,
         state: "pause", phase: "tour-break", speed: 23, lift: 1000, pauseRange: [0, 0],
         nextVisitBeat: performance.now() + 900, nextConversation: {staff: 0, guest: 0},
-        /* 비서가 따라올 발자국 — 0.4초 전에 사장이 있던 자리 */
+        /* 비서가 깊이(y)를 조금 늦게 따라올 때 쓰는 발자국 */
         trail: [{x: start.x, y: start.y, t: performance.now()}],
         facingX: 0, facingY: 1
       };
       actors.push(floorOwner);
       placeActor(floorOwner, true);
-      /* 뽑아 둔 비서가 있으면 함께 들어와 뒤를 따라다닌다(없으면 만들지 않는다). */
+      /* 뽑아 둔 비서가 있으면 함께 들어와 사장의 왼쪽 곁을 따라다닌다(없으면 만들지 않는다). */
       floorSecretary = spawnFloorSecretary(floorOwner);
       if (floorSecretary && alreadyInside) {
-        var behind = secretaryStandPoint(floorOwner);
-        floorSecretary.x = behind.x;
-        floorSecretary.y = behind.y;
-        floorSecretary.tx = behind.x;
-        floorSecretary.ty = behind.y;
+        var side = secretaryStandPoint(floorOwner);
+        floorSecretary.x = side.x;
+        floorSecretary.y = side.y;
+        floorSecretary.tx = side.x;
+        floorSecretary.ty = side.y;
         placeActor(floorSecretary, true);
       }
       if (!alreadyInside) moveFloorOwner(floorOwner, stops.greet, "entry");
@@ -2050,7 +2072,7 @@
         actor.x = actor.tx;
         actor.y = actor.ty;
       }
-      /* 발자국 — 비서는 약 0.4초 전에 사장이 있던 자리를 목표로 삼아 따라온다.
+      /* 발자국 — 비서가 깊이(y)를 조금 늦게 따라올 때 쓴다.
          60ms마다 또는 눈에 띄게 움직였을 때만 남겨, 목록이 무한정 길어지지 않게 한다. */
       var trail = actor.trail || (actor.trail = []);
       var lastStep = trail.length ? trail[trail.length - 1] : null;
@@ -2059,7 +2081,7 @@
         trail.push({x: actor.x, y: actor.y, t: now});
         while (trail.length > 2 && now - trail[0].t > 3000) trail.shift();
       }
-      /* 바라보는 방향 — 서면 이 방향의 등 뒤에 비서가 선다. */
+      /* 바라보는 방향 — 걷는 쪽을 본다(방문 인사·대화 연출에 쓴다). */
       if (actor.state === "walk") {
         var mvx = actor.tx - actor.x;
         var mvy = actor.ty - actor.y;
@@ -2530,17 +2552,19 @@
       return {el: el, art: art, bubble: bubble};
     }
 
-    /* ---------- 매장 방문 비서 — 사장 뒤를 반박자 늦게 따라오는 사람 ----------
+    /* ---------- 매장 방문 비서 — 사장의 왼쪽 곁을 한박자 늦게 따라오는 사람 ----------
        · 사장이 매장에 들어오면 뽑아 둔 비서가 문으로 함께 들어온다(비서 설정이 없으면 안 생긴다).
-       · 사장이 지나온 자리를 작은 발자국 목록(owner.trail)으로 남기고, 비서는 약 0.4초 전의
-         그 자리를 목표로 삼아 걷는다. 그래서 진열대·테이블을 피해 간 사장의 길을 그대로 따라온다.
-       · 사장이 서면 마지막으로 걸어온 방향의 바로 뒤(owner.facingX·facingY)로 걸어가 선다 —
-         그래서 한 템포 늦게 뒤에 와서 서고, 바라보는 쪽도 사장과 같다. */
+       · 비서는 사장의 걸음 속도를 한박자(약 0.8초) 늦게 따라간다. 그래서 사장이 방향을
+         바꾸거나 멈추면 곧바로 따라 하지 않고 한 템포 뒤에야 왼쪽 자리로 돌아온다.
+       · 자리는 언제나 사장의 왼쪽 — 사장이 빨리 걸을수록 간격을 조금 더 벌리고, 멈추면
+         7.6%p 왼쪽 곁으로 돌아와 선다(현민 님 2026-12-04: "계속 내캐릭을 가려서" → 왼쪽).
+       · 사장 그림을 가리지 않도록 ① 왼쪽으로 간격을 두고 ② 살짝 뒤(위)에 서고
+         ③ 레이어도 늘 사장보다 한 겹 뒤(placeActor 참고)에 그린다. */
     function spawnFloorSecretary(owner) {
       var sec = readSecretary(getBusiness());
       if (!sec || !figuresEl || !owner) return null;
       var stops = owner.stops || ownerVisitStops(currentProfile);
-      var start = {x: clamp(stops.entry.x - 3.2, 6, 94), y: clamp(stops.entry.y + 0.8, 60, 98)};
+      var start = {x: clamp(stops.entry.x - SECRETARY_SIDE_GAP, SECRETARY_EDGE, 94), y: clamp(stops.entry.y, 60, 98)};
       var src = secretarySpritePath(sec);
       var figure = makeFigure("secretary", {
         src: src,
@@ -2555,7 +2579,8 @@
         el: figure.el, bubble: figure.bubble, art: figure.art,
         sprite: src, secretaryName: sec.name,
         base: 27, x: start.x, y: start.y, tx: start.x, ty: start.y,
-        state: "pause", until: 0, speed: 25.5,
+        state: "pause", until: 0, speed: 27,
+        smoothVX: 0, smoothVY: 0, prevOwner: null,
         pauseRange: [0, 0], lift: 990, facing: 1,
         nextBubble: performance.now() + rand(1600, 3800), bubbleUntil: 0,
         zone: OFFICE.secretaryZone, lines: SECRETARY_LINES.slice()
@@ -2582,22 +2607,28 @@
       return {x: trail[0].x, y: trail[0].y};
     }
 
-    /* 비서가 서야 할 자리 — 사장의 등 뒤. 진열대·테이블에 끼면 조금 옆으로 비킨다. */
-    function secretaryStandPoint(owner) {
-      var fx = Number.isFinite(owner.facingX) ? owner.facingX : 0;
-      var fy = Number.isFinite(owner.facingY) ? owner.facingY : 1;
-      var len = Math.sqrt(fx * fx + fy * fy);
-      if (len < 0.01) { fx = 0; fy = 1; len = 1; }
-      var x = clamp(owner.x - (fx / len) * SECRETARY_GAP, 6, 94);
-      /* 화면에서는 한 걸음 뒤(살짝 안쪽·위)에 서게 — 사장 그림에 가리지 않는다. */
-      var y = clamp(owner.y - (fy / len) * SECRETARY_GAP * 0.6 - 1.6, 60, 98);
-      if (currentProfile && blockedAt(currentProfile, x, y)) {
-        for (var side of [7, -7, 12, -12]) {
-          var altX = clamp(owner.x + side, 6, 94);
-          if (!blockedAt(currentProfile, altX, y)) { x = altX; break; }
-        }
-      }
+    /* 사장의 왼쪽 곁 자리 — baseX·baseY(늦게 따라온 사장 자리)에서 왼쪽으로 비켜 선 곳.
+       · ideal : baseX에서 왼쪽으로 SECRETARY_SIDE_GAP
+       · 사장 몸에서는 SECRETARY_SIDE_MIN 이상, SECRETARY_SIDE_MAX 이하로만 떨어진다
+         (방향을 바꿔도 사장과 겹치거나 너무 멀어지지 않는다).
+       · 깊이(y)도 사장과 SECRETARY_Y_MAX 이상 벌어지지 않게 붙들어 나란히 걷게 한다.
+       · 매장 왼쪽 벽(SECRETARY_EDGE)에 붙으면 더 갈 수 없어 벽 앞에서 멈춘다 — 그때도
+         사장이 앞 레이어라 비서가 사장을 가리지 않는다. */
+    function secretarySideSpot(baseX, baseY, owner) {
+      var ideal = baseX - SECRETARY_SIDE_GAP;
+      var low = Math.max(SECRETARY_EDGE, owner.x - SECRETARY_SIDE_MAX);
+      var high = owner.x - SECRETARY_SIDE_MIN;
+      var x = clamp(ideal, low, Math.max(low, high));
+      /* 화면 오른쪽 밖으로도 나가지 않게 */
+      x = clamp(x, SECRETARY_EDGE, 94);
+      var y = clamp(baseY - SECRETARY_SIDE_BEHIND, owner.y - SECRETARY_Y_MAX, owner.y + SECRETARY_Y_PLUS);
+      y = clamp(y, 60, 98);
       return {x: x, y: y};
+    }
+
+    /* 사장이 서 있을 때 비서가 설 자리 — 사장의 왼쪽 곁. */
+    function secretaryStandPoint(owner) {
+      return secretarySideSpot(owner.x, owner.y, owner);
     }
 
     function stepFloorSecretary(actor, dt, now) {
@@ -2608,17 +2639,32 @@
         fadeOutActor(actor);
         return;
       }
-      var target = null;
-      if (owner.state === "walk" && owner.trail && owner.trail.length) {
-        target = trailPointAt(owner.trail, now - SECRETARY_FOLLOW_DELAY);
-      }
-      /* 사장이 서 있거나 발자국이 모자라면 등 뒤 자리로 */
-      if (!target || owner.state !== "walk") target = secretaryStandPoint(owner);
-      if (owner.phase === "leaving" && owner.state !== "walk") target = {x: owner.x, y: owner.y};
+      /* 사장의 걸음 속도 — 비서는 이 속도를 한박자(시간상수 0.28초) 늦게 따라간다.
+         그래서 사장이 방향을 바꾸면 곧바로 돌지 않고 한 템포 늦게 따라붙는다(실측 약 0.8초). */
+      if (!actor.prevOwner) actor.prevOwner = {x: owner.x, y: owner.y, t: now};
+      var span = Math.max(0.001, (now - actor.prevOwner.t) / 1000);
+      var ownVX = (owner.x - actor.prevOwner.x) / span;
+      var ownVY = (owner.y - actor.prevOwner.y) / span;
+      var beat = 1 - Math.exp(-span / SECRETARY_BEAT);
+      actor.smoothVX += (ownVX - actor.smoothVX) * beat;
+      actor.smoothVY += (ownVY - actor.smoothVY) * beat;
+      actor.prevOwner = {x: owner.x, y: owner.y, t: now};
+      /* 빨리 걸을수록 왼쪽 간격을 넓게 두어, 걸어가는 사이에도 사장 몸과 겹치지 않는다.
+         멈추면 한박자 뒤에 다시 왼쪽 7.6 자리로 돌아온다. */
+      var speed = Math.sqrt(actor.smoothVX * actor.smoothVX + actor.smoothVY * actor.smoothVY);
+      var gap = clamp(SECRETARY_SIDE_GAP + Math.min(speed, 30) * SECRETARY_GAP_SWING,
+        SECRETARY_SIDE_MIN, SECRETARY_SIDE_MAX);
+      var pastY = trailPointAt(owner.trail, now - SECRETARY_Y_LAG);
+      var target = {
+        x: clamp(owner.x - gap, SECRETARY_EDGE, 94),
+        y: clamp((pastY ? pastY.y : owner.y) - SECRETARY_SIDE_BEHIND,
+          owner.y - SECRETARY_Y_MAX, owner.y + SECRETARY_Y_PLUS)
+      };
+      target.y = clamp(target.y, 60, 98);
+      if (owner.phase === "leaving" && owner.state !== "walk") target = {x: owner.x - gap, y: owner.y};
 
       var dx = target.x - actor.x;
       var dy = target.y - actor.y;
-      var dist = Math.sqrt(dx * dx + dy * dy);
 
       if (reduceMotion.matches) {
         actor.x = target.x;
@@ -2631,13 +2677,18 @@
         return;
       }
 
-      if (dist > 0.55) {
+      /* 한박자 늦게 따라온다 — 사장의 왼쪽 목표로 걸어가되, 목표가 계속 움직이므로
+         다음 목표로 갈아타며 따라붙고, 가까워지면 걸음을 멈춘다. */
+      if (Math.hypot(dx, dy) > 0.55) {
         actor.tx = target.x;
         actor.ty = target.y;
         if (actor.state !== "walk") startWalk(actor);
-        /* 목표가 계속 움직이므로 이동이 끝나기 전에 다음 목표로 갈아탄다 */
+        /* 사장의 왼쪽을 벗어나지 않는다 — 걷는 도중에도 사장 몸 앞으로 오지 않게 */
+        var leftLimit = Math.max(SECRETARY_EDGE, Math.min(94, owner.x - SECRETARY_SIDE_MIN + 0.3));
+        if (actor.x > leftLimit) { actor.x = leftLimit; actor.tx = leftLimit; placeActor(actor); }
         if (dx < -0.25) actor.facing = -1;
         else if (dx > 0.25) actor.facing = 1;
+        actor.el.classList.toggle("flip", actor.facing < 0);
         moveActor(actor, dt);
       } else if (actor.state === "walk") {
         actor.tx = target.x;
