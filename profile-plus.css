@@ -586,6 +586,71 @@
 }
 
 /* =========================================================
+   점장 채용 — 다른 위·촉·오·군웅 건물 소속 장수 (스카우트 제의)
+   (현민 님 2026-12-04: "다른 그룹에서 일하는 장수는 채용이 아니라
+    스카우트 제의로 버튼 다르게 해서 보여줘")
+   ========================================================= */
+.scout-grid { margin-top: 6px; }
+/* 스카우트 카드는 채용 카드와 같은 격자에 놓되 보랏빛 종이로 구분한다. */
+.hire-card.is-scout {
+  border-color: rgba(91, 58, 134, .45);
+  background: linear-gradient(#f6f0fb, #ebe0f4);
+}
+.hire-card.is-scout .hire-face { background: linear-gradient(#efe4f8, #dfd0ee); }
+.hire-affiliation {
+  margin: 3px 0 0; padding: 1px 3px; border-radius: 4px;
+  border: 1px solid rgba(91, 58, 134, .26); background: rgba(91, 58, 134, .1);
+  color: #55307e; font: 800 8.5px/1.35 var(--font-sans); text-align: center;
+  word-break: keep-all; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.hire-actions .hire-scout {
+  border-color: #4a2b73;
+  background: linear-gradient(#8058b8, #55307e);
+  color: #fdf9ff;
+}
+.hire-actions .hire-scout:hover { background: linear-gradient(#8d63c6, #5d3789); }
+.hire-actions .hire-scout:active { transform: translateY(1px); }
+.hire-actions .hire-scout:focus-visible { outline: 2px solid #397bc6; outline-offset: 1px; }
+/* 프로필 팝업의 [스카우트 제의 · 200만 원] 버튼도 같은 보랏빛 */
+.profile-hire.is-scout {
+  border-color: #4a2b73; background: linear-gradient(#8058b8, #55307e); color: #fdf9ff;
+}
+.profile-hire.is-scout:hover:not(:disabled) { background: linear-gradient(#8d63c6, #5d3789); }
+@media (min-width: 560px) {
+  .hire-affiliation { font-size: 10px; padding: 2px 4px; }
+}
+@media (min-width: 760px) {
+  .hire-affiliation { font-size: 10.5px; }
+}
+
+/* 스카우트 제의 승인 창 — 프로필 팝업과 같은 판(.profile-sheet)을 좁게 쓴다. */
+.scout-sheet { width: min(100%, 440px); padding: 15px 14px 14px; }
+.scout-head { display: flex; align-items: center; gap: 10px; padding-right: 26px; }
+.scout-photo {
+  flex: none; width: 56px; height: 56px; overflow: hidden;
+  border: 1px solid rgba(183, 138, 60, .55); border-radius: 10px; background: #eadcbe;
+}
+.scout-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+.scout-photo .catalog-placeholder { display: grid; place-items: center; width: 100%; height: 100%; font: 800 18px/1 var(--font-serif); }
+.scout-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.scout-name { font: 900 16px/1.25 var(--font-serif); letter-spacing: -.01em; }
+.scout-meta { color: var(--ink-soft); font-size: 11px; font-weight: 700; line-height: 1.35; word-break: keep-all; }
+.scout-terms {
+  display: grid; grid-template-columns: minmax(58px, auto) minmax(0, 1fr);
+  gap: 6px 9px; margin: 12px 0 0; padding: 9px 10px;
+  border: 1px solid var(--line-soft); border-radius: 10px; background: #fdf7e9;
+}
+.scout-terms dt { font-size: 11px; font-weight: 900; color: #6d4a1c; }
+.scout-terms dd { margin: 0; font-size: 11px; font-weight: 700; line-height: 1.45; color: var(--ink-2); word-break: keep-all; }
+.scout-error { margin: 8px 0 0; color: #a8241b; font-size: 11.5px; font-weight: 800; }
+.scout-actions { display: flex; gap: 7px; margin-top: 12px; }
+.scout-actions .beta-action { flex: 1 1 0; min-height: 40px; font-size: 12px; font-weight: 800; }
+.scout-actions .scout-send {
+  border-color: #4a2b73; background: linear-gradient(#8058b8, #55307e); color: #fdf9ff;
+}
+.scout-actions .scout-send:hover:not(:disabled) { background: linear-gradient(#8d63c6, #5d3789); }
+
+/* =========================================================
    내 프로필 — 좌측 상단 초상화(.hs.profile)를 누르면 열리는 건물주 명패.
    (현민 님 2026-12-01: 초상화 클릭 → 내 프로필 창)
    한지 바탕 · 먹색 글자 · 인주 붉은 점 · 금테의 기존 톤을 그대로 쓰고,
@@ -1123,10 +1188,16 @@
 /* =========================================================
    직원 관리 — 맨 위칸 \"내가 뽑은 직원\" 명단 (퇴사·월급인상·직급변경)
    ========================================================= */
-.st-roster { display: flex; flex-direction: column; gap: 7px; }
+/* 한 줄에 네 명 — 좁은 세로 화면(390px)에서도 가로 스크롤 없이 네 명이 들어가게
+   얼굴·글자·버튼을 모두 작게 잡는다.
+   (현민 님 2026-12-04: "직원관리 내 직원도 4명씩 보여지게 해줄래") */
+.st-roster {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px; margin: 2px 0 4px;
+}
 .st-row {
-  display: flex; align-items: flex-start; gap: 9px; min-width: 0;
-  padding: 9px 10px 10px; border: 1px solid var(--line-soft); border-radius: 12px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0;
+  padding: 4px; border: 1px solid var(--line-soft); border-radius: 9px;
   background: linear-gradient(180deg, #fffdf8, #faf1df);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .8);
 }
@@ -1134,33 +1205,39 @@
   border-color: rgba(179, 38, 30, .4);
   background: linear-gradient(180deg, #fffdf8, #fbf0e2);
 }
+/* 좁은 카드에서는 얼굴이 카드 폭을 그대로 쓴다 — 옆에 붙이면 이름 자리가 사라진다. */
 .st-face {
-  flex: none; width: 46px; height: 46px; padding: 0; overflow: hidden;
-  border: 1px solid rgba(183, 138, 60, .55); border-radius: 10px;
+  flex: none; width: 100%; height: auto; aspect-ratio: 1 / 1; padding: 0; overflow: hidden;
+  border: 1px solid rgba(183, 138, 60, .55); border-radius: 6px;
   background: #f2e4c8; display: grid; place-items: center;
 }
-.st-face img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
-.st-face .catalog-placeholder { width: 100%; height: 100%; display: grid; place-items: center; font: 800 18px/1 var(--font-serif); }
-.st-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
-.st-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.st-name { font: 900 13px/1.25 var(--font-serif); color: var(--ink); letter-spacing: -.01em; }
+.st-face img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; }
+.st-face .catalog-placeholder { width: 100%; height: 100%; display: grid; place-items: center; font: 800 15px/1 var(--font-serif); }
+.st-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
+.st-head { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 2px; min-width: 0; }
+.st-name { font: 900 11px/1.2 var(--font-serif); color: var(--ink); letter-spacing: -.01em; word-break: keep-all; }
 .st-rank {
-  flex: none; padding: 1px 7px 2px; border-radius: 999px;
+  flex: none; padding: 0 3px 1px; border-radius: 999px;
   border: 1px solid rgba(183, 138, 60, .5); background: #f0e0c2;
-  color: #7d5a1e; font-size: 9.5px; font-weight: 900; letter-spacing: .01em;
+  color: #7d5a1e; font: 900 7.5px/1.3 var(--font-sans); letter-spacing: .01em;
 }
 .st-row.is-manager .st-rank { border-color: rgba(179, 38, 30, .45); background: #f6ddd4; color: #8f1a12; }
 .st-row.is-vice .st-rank { border-color: rgba(120, 96, 60, .4); background: #ece3cd; color: #5f5136; }
-.st-meta, .st-pay {
-  color: var(--ink-soft); font-size: 10px; font-weight: 700; line-height: 1.4;
-  overflow-wrap: anywhere;
+.st-meta {
+  color: var(--ink-soft); font-size: 8.5px; font-weight: 700; line-height: 1.3;
+  word-break: keep-all; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
-.st-pay { color: var(--ink-mute); font-variant-numeric: tabular-nums; }
-.st-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+/* 월급·사기 줄은 잘라 내지 않는다 — 좁은 화면에서 금액이 "…"로 가려지면 안 된다. */
+.st-pay {
+  color: var(--ink-mute); font-size: 8.5px; font-weight: 700; line-height: 1.3;
+  word-break: keep-all; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+}
+.st-actions { display: flex; flex-direction: column; gap: 2px; margin-top: 3px; }
 .st-btn {
-  min-height: 0; padding: 4px 10px 5px; border-radius: 999px;
+  min-height: 17px; padding: 1px 2px 2px; border-radius: 5px;
   border: 1px solid var(--line); background: #f4e6ca; color: var(--ink-2);
-  font-size: 10.5px; font-weight: 800; touch-action: manipulation;
+  font: 800 8.5px/1.2 var(--font-sans); word-break: keep-all; touch-action: manipulation;
 }
 .st-btn:hover:not(:disabled) { background: #efdcb4; }
 .st-btn:disabled { opacity: .45; }
@@ -1171,6 +1248,20 @@
   border: 1px dashed rgba(179, 38, 30, .45); background: rgba(253, 238, 229, .85);
 }
 .st-rankbox { border-style: solid; border-color: var(--line); background: rgba(255, 250, 240, .92); }
+/* 퇴사 확인·직급변경을 펼친 카드는 한 줄(4칸)을 다 쓰고, 그때는 원래 넓은 모양으로 돌아간다. */
+.st-row.is-open {
+  grid-column: 1 / -1; flex-direction: row; align-items: flex-start; gap: 9px;
+  padding: 9px 10px 10px; border-radius: 12px;
+}
+.st-row.is-open .st-face { width: 46px; height: 46px; aspect-ratio: auto; border-radius: 10px; }
+.st-row.is-open .st-main { gap: 2px; }
+.st-row.is-open .st-head { gap: 6px; }
+.st-row.is-open .st-name { font-size: 13px; }
+.st-row.is-open .st-rank { padding: 1px 7px 2px; font-size: 9.5px; }
+.st-row.is-open .st-meta { font-size: 10px; line-height: 1.4; -webkit-line-clamp: 4; }
+.st-row.is-open .st-pay { font-size: 10px; line-height: 1.4; }
+.st-row.is-open .st-actions { flex-direction: row; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.st-row.is-open .st-btn { min-height: 0; padding: 4px 10px 5px; border-radius: 999px; font-size: 10.5px; }
 .st-confirm-text {
   flex: 1 1 100%; margin: 0; color: var(--ink-2);
   font-size: 10.5px; font-weight: 700; line-height: 1.45; word-break: keep-all;
@@ -1188,7 +1279,18 @@
 .st-rank-note { color: var(--ink-soft); font-size: 9.5px; font-weight: 700; line-height: 1.35; word-break: keep-all; }
 .st-rank-pay { color: var(--ink-mute); font-size: 9px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .st-rank-block { color: var(--seal-dark); font-size: 9px; font-weight: 800; line-height: 1.35; word-break: keep-all; }
-@media (max-width: 420px) {
-  .st-face { width: 40px; height: 40px; }
+/* 넓은 화면은 같은 4칸을 조금씩 키우기만 한다. */
+@media (min-width: 560px) {
+  .st-roster { gap: 7px; }
+  .st-row { padding: 6px; border-radius: 11px; gap: 4px; }
   .st-name { font-size: 12.5px; }
+  .st-rank { font-size: 9px; }
+  .st-meta, .st-pay { font-size: 10px; }
+  .st-actions { gap: 3px; margin-top: 4px; }
+  .st-btn { min-height: 21px; font-size: 10px; }
+}
+@media (min-width: 900px) {
+  .st-name { font-size: 14px; }
+  .st-meta, .st-pay { font-size: 11px; }
+  .st-btn { min-height: 24px; font-size: 11px; }
 }

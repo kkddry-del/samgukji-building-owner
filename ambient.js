@@ -1267,8 +1267,12 @@
       if (st.cash < cost) return { label: "현금 부족 · 스카우트 " + won(cost), disabled: true, cls: "scout" };
       return { label: "스카우트 · " + won(cost), disabled: false, cls: "scout" };
     }
-    if (st.rival) return { label: "경쟁 상대 건물주", disabled: true, cls: "" };
     if (st.hiredCharacter) return { label: "채용됨", disabled: true, cls: "" };
+    /* 다른 건물에서 일하는 장수 — 거리 카드에서도 [채용] 대신 [스카우트]를 보낸다. */
+    if (st.rival) {
+      if (st.cash < st.scoutCost) return { label: "현금 부족 · 스카우트 " + won(st.scoutCost), disabled: true, cls: "scout" };
+      return { label: "스카우트 · " + won(st.scoutCost), disabled: false, cls: "scout" };
+    }
     if (st.cash < st.characterCost) return { label: "현금 부족 · " + won(st.characterCost), disabled: true, cls: "" };
     return { label: "채용 · " + won(st.characterCost), disabled: false, cls: "" };
   }
@@ -1277,9 +1281,11 @@
     var hire = window.SGBHire;
     if (!hire || !info || !info.action) return;
     var a = info.action;
+    var isRivalCharacter = a.type === "character" && hire.state(a.name).rival;
     var result = a.type === "staff" ? hire.hireStaff(a.name, a.sprite, a.lines)
       : a.type === "scout" ? hire.scout(a.name, a.tier)
-        : hire.hireCharacter(a.name);
+        : isRivalCharacter ? hire.scoutCharacter(a.name)
+          : hire.hireCharacter(a.name);
     if (result && result.ok) {
       render(info, result.message || "완료되었습니다.");
       restartTimer(3400);
@@ -1287,7 +1293,7 @@
       render(info, "현금이 부족합니다.");
       restartTimer(3000);
     } else if (result && result.reason === "rival") {
-      render(info, a.name + " 님은 이번 회차 경쟁 상대 건물주입니다.");
+      render(info, a.name + " 님은 지금 경쟁 건물 소속이 아닙니다.");
       restartTimer(3000);
     } else if (result && result.reason === "busy") {
       render(info, result.name + " 님 섭외가 진행 중입니다.");

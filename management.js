@@ -7,6 +7,10 @@ const ECONOMY = {
   cash: 500_000_000,
   buildingValue: 320_000_000,
   hireCost: 500_000,
+  /* 스카우트 제의비 — 다른 위·촉·오·군웅 건물에서 일하는 장수를 빼 올 때 낸다.
+     채용비(50만)의 네 배인 200만 원 — 이미 자리를 잡고 있는 사람이라
+     "지금 다니는 곳을 그만두게 하는 값"으로 채용비와 확실히 구분한다. */
+  scoutCost: 2_000_000,
   staffHireCost: 100_000,
   lotCost: 3_000_000,
   buildCost: 2_000_000,
@@ -330,6 +334,35 @@ function rivalOwnerSet(business) {
 function isRivalOwner(business, name) {
   if (!name) return false;
   return rivalOwnerSet(business).has(name);
+}
+
+/* 그 사람이 지금 다니는 경쟁 건물 — 없으면 null.
+   점장 채용의 '스카우트 제의' 카드가 소속 건물 이름을 붙일 때 쓴다. */
+function rivalEntryOf(business, name) {
+  if (!name) return null;
+  for (const rival of rivalBoard(business)) {
+    if (rival && typeof rival === "object" && rival.owner === name) return rival;
+  }
+  return null;
+}
+
+/* 스카우트로 한 사람을 데려간 뒤, 그 건물을 같은 세력의 다른 장수에게 넘긴다.
+   (한 사람이 내 점장이면서 남의 건물주로 남지 않게) 넘길 사람이 없으면 주인을 그대로 둔다.
+   넘긴 사람 이름을 돌려준다 — 실패하면 빈 문자열. */
+function replaceRivalOwner(business, rival, takenNames) {
+  if (!rival) return "";
+  const taken = new Set(Array.isArray(takenNames) ? takenNames : []);
+  for (const entry of rivalBoard(business)) {
+    if (entry && entry !== rival && entry.owner) taken.add(entry.owner);
+  }
+  const pool = shuffled(rivalCandidates(rival.faction).filter(name => !taken.has(name)));
+  const next = pool[0] || "";
+  if (!next) return "";
+  const slot = RIVAL_SLOTS.find(entry => entry.key === rival.key) || null;
+  rival.owner = next;
+  /* 군웅 건물은 주인 이름으로 건물 이름이 바뀐다(Lu 타워·Dong 빌딩) — 새 주인에 맞춰 다시 짓는다. */
+  if (slot) rival.name = rivalBuildingName(slot, next);
+  return next;
 }
 
 /* 저장본 다듬기 — 슬롯 수·세력·이름을 맞추고, 주인이 사라졌거나 겹치면 그 세력 후보에서
@@ -1601,6 +1634,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   /* 직원 관리에서 어느 사람의 어떤 버튼([퇴사]·[직급변경])을 열어 두었는지.
      패널을 다시 그려도 확인 줄·직급 선택이 그대로 남도록 여기에 둔다. */
   let staffAction = {name: "", kind: ""};
+  let scoutName = "";            // 스카우트 제의 확인 창을 연 장수
+  let scoutReturnFocus = null;   // 창을 닫을 때 초점을 돌려놓을 버튼
+  let scoutNotice = "";          // 제의 창 안의 짧은 알림(현금 부족 등)
 
   /* ---------------------------------------------------------
      프로필 팝업 — 채용 목록·도감에서 인물을 누르면 뜬다.
@@ -1624,8 +1660,34 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   dialog.append(profileModal);
   profileBackdrop.addEventListener("click", closeProfile);
 
-  /* Esc는 프로필 팝업만 닫고 패널은 남긴다. */
+  /* ---------------------------------------------------------
+     스카우트 제의 승인 창 — 채용 카드의 [스카우트 제의]를 누르면 조건(소속 건물·제의비)을
+     먼저 보여 주고, [제의 보내기]를 눌러야 돈이 나간다. 프로필 팝업과 같은 판을 쓴다.
+     --------------------------------------------------------- */
+  const scoutModal = node("div", "", "profile-modal scout-modal");
+  scoutModal.hidden = true;
+  const scoutBackdrop = node("div", "", "profile-backdrop");
+  const scoutSheet = node("div", "", "profile-sheet scout-sheet");
+  scoutSheet.setAttribute("role", "dialog");
+  scoutSheet.setAttribute("aria-modal", "true");
+  scoutSheet.setAttribute("aria-label", "스카우트 제의");
+  const scoutClose = node("button", "×", "profile-close");
+  scoutClose.type = "button";
+  scoutClose.setAttribute("aria-label", "스카우트 제의 닫기");
+  scoutClose.addEventListener("click", closeScoutOffer);
+  const scoutContent = node("div", "", "scout-content");
+  scoutSheet.append(scoutClose, scoutContent);
+  scoutModal.append(scoutBackdrop, scoutSheet);
+  dialog.append(scoutModal);
+  scoutBackdrop.addEventListener("click", closeScoutOffer);
+
+  /* Esc는 열린 팝업 하나만 닫는다 — 스카우트 제의 → 프로필 → 패널 순서. */
   dialog.addEventListener("cancel", event => {
+    if (!scoutModal.hidden) {
+      event.preventDefault();
+      closeScoutOffer();
+      return;
+    }
     if (profileModal.hidden) return;
     event.preventDefault();
     closeProfile();
@@ -1642,6 +1704,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     profileModal.hidden = true;
     profileName = "";
     profileReturnFocus = null;
+    scoutModal.hidden = true;
+    scoutName = "";
+    scoutReturnFocus = null;
+    scoutNotice = "";
     stopOwnerLive();
     stopRevenueLive();
     dialog.classList.remove("panel-hire-wide", "panel-shop", "panel-owner", "panel-revenue");
@@ -1789,12 +1855,17 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   /* 채용한 점장은 상단 썸네일 줄에, 아직 채용하지 않은 점장은 지원 카드에 표시한다. */
   function renderHiring(business) {
     const hiredNames = new Set(business.employees);
-    /* 이번 회차에 건물주로 뽑힌 사람만 채용 풀에서 빠진다 — 나머지 장수(유비·조조·손권·동탁 포함)는
-       건물주가 아닌 한 그대로 채용할 수 있다. */
+    /* 이번 회차에 건물주로 뽑힌 사람은 '채용' 목록에서 빠지고, 아래 '다른 건물 소속' 구역에
+       소속 건물과 함께 나온다 — 다른 그룹에서 일하는 사람이라 바로 채용할 수는 없고
+       스카우트 제의비를 내고 데려와야 한다.
+       (현민 님 2026-12-04: "다른 그룹에서 일하는 장수는 채용이 아니라 스카우트 제의로
+        버튼 다르게 해서 보여줘") */
     const rivals = rivalOwnerSet(business);
     const candidates = CHARACTERS.filter(person => person.role && !rivals.has(person.name));
     const hiredPeople = [...hiredNames].map(personOf);
     const remaining = candidates.filter(person => !hiredNames.has(person.name));
+    const scoutTargets = CHARACTERS.filter(person => person.role
+      && rivals.has(person.name) && !hiredNames.has(person.name));
 
     body.append(hiredPortraits("채용한 점장", hiredPeople, "data-hired-manager", portrait,
       (person, thumb) => openProfile(person.name, thumb)));
@@ -1802,6 +1873,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     body.append(node("p", "점장 후보 장수 " + remaining.length + "명 · 채용비 " + formatWon(ECONOMY.hireCost)
       + " · 보유 현금 " + formatWon(business.cash), "panel-status"));
     body.append(node("p", "채용한 장수는 직원 관리에서 매장마다 점장으로 배치합니다.", "panel-section-note"));
+
+    if (scoutTargets.length) body.append(scoutGroup(scoutTargets, business));
+
     if (!remaining.length) {
       body.append(node("p", "모든 점장 후보를 채용했습니다.", "panel-section-note"));
       return;
@@ -1813,8 +1887,24 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     body.append(grid);
   }
 
-  function hireCard(person) {
-    const card = node("div", "", "hire-card");
+  /* 다른 위·촉·오·군웅 건물에서 일하는 장수 — 카드마다 소속 건물을 붙이고
+     [채용] 대신 [스카우트 제의] 버튼을 그린다. */
+  function scoutGroup(people, business) {
+    body.append(node("h3", "다른 건물 소속 장수 " + people.length + "명", "panel-section-title"));
+    body.append(node("p", "지금은 경쟁 건물에서 일합니다. 제의를 받아들이면 내 점장 후보가 되고, "
+      + "그 건물은 같은 세력의 다른 장수가 이어서 맡습니다. · 스카우트 제의비 "
+      + formatWon(ECONOMY.scoutCost), "panel-section-note"));
+    const grid = node("div", "", "hire-grid scout-grid");
+    for (const person of people) {
+      const rival = rivalEntryOf(business, person.name);
+      grid.append(hireCard(person, {scout: true, employer: rival ? rival.name : ""}));
+    }
+    body.append(grid);
+  }
+
+  function hireCard(person, options = {}) {
+    const scout = options.scout === true;
+    const card = node("div", "", scout ? "hire-card is-scout" : "hire-card");
     const top = node("div", "", "hire-top");
 
     const face = node("button", "", "hire-face");
@@ -1826,16 +1916,28 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     top.append(face);
 
     /* 카드 아래줄 — [채용]과 [이력서 보기]를 나란히 둔다(좁은 화면은 위아래로 쌓임).
-       채용은 예전처럼 바로 채용, 이력서 보기는 그 사람 프로필 팝업을 연다. */
+       채용은 예전처럼 바로 채용, 이력서 보기는 그 사람 프로필 팝업을 연다.
+       다른 건물 소속 장수는 [채용] 대신 보랏빛 [스카우트 제의] — 누르면 조건을 먼저 보여 준다. */
     const actions = node("div", "", "hire-actions");
-    const mini = node("button", "채용", "hire-mini");
-    mini.type = "button";
-    mini.setAttribute("data-hire", person.name);
-    mini.setAttribute("aria-label", person.name + " 채용 · " + formatWon(ECONOMY.hireCost));
-    mini.addEventListener("click", () => {
-      if (getBusiness().employees.includes(person.name)) return;
-      buy(ECONOMY.hireCost, () => getBusiness().employees.push(person.name), person.name + " 채용 완료");
-    });
+    let mini;
+    if (scout) {
+      const employer = options.employer || "경쟁 건물";
+      mini = node("button", "스카우트 제의", "hire-mini hire-scout");
+      mini.type = "button";
+      mini.setAttribute("data-scout", person.name);
+      mini.setAttribute("aria-label", person.name + " 스카우트 제의 · " + employer + " 소속 · "
+        + formatWon(ECONOMY.scoutCost));
+      mini.addEventListener("click", () => openScoutOffer(person, mini));
+    } else {
+      mini = node("button", "채용", "hire-mini");
+      mini.type = "button";
+      mini.setAttribute("data-hire", person.name);
+      mini.setAttribute("aria-label", person.name + " 채용 · " + formatWon(ECONOMY.hireCost));
+      mini.addEventListener("click", () => {
+        if (getBusiness().employees.includes(person.name)) return;
+        buy(ECONOMY.hireCost, () => getBusiness().employees.push(person.name), person.name + " 채용 완료");
+      });
+    }
 
     const resume = resumeButton(person.name, person.name + " 이력서 보기 · 프로필과 능력치",
       trigger => openProfile(person.name, trigger));
@@ -1861,10 +1963,17 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (equipped) {
       const foot = node("div", "", "hire-foot");
       foot.append(meta, hireItemBadge(person, equipped));
-      card.append(top, foot, actions);
+      card.append(top, foot);
     } else {
-      card.append(top, meta, actions);
+      card.append(top, meta);
     }
+    /* 스카우트 카드에만 — 지금 어느 건물 소속인지 한 줄로 붙인다(예: `Shu 빌딩 소속`). */
+    if (scout) {
+      const affiliation = node("p", (options.employer || "경쟁 건물") + " 소속", "hire-affiliation");
+      affiliation.setAttribute("data-employer", options.employer || "");
+      card.append(affiliation);
+    }
+    card.append(actions);
     return card;
   }
 
@@ -1954,6 +2063,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   function staffRosterRow(entry, business) {
     const row = node("div", "", "st-row is-" + entry.rank);
     row.setAttribute("data-staff", entry.name);
+    /* 퇴사 확인·직급변경을 펼친 카드는 4칸을 다 쓰게 표시한다 — 좁은 카드 안에
+       확인줄이 끼면 글자가 잘린다. */
+    if (staffAction.name === entry.name && staffAction.kind) row.classList.add("is-open");
 
     const face = node("button", "", "st-face");
     face.type = "button";
@@ -3556,6 +3668,106 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     renderProfile();
   }
 
+  /* ---------------------------------------------------------
+     스카우트 제의 — 다른 건물 소속 장수 한 명을 데려오는 조건 창.
+     누르는 즉시 돈이 나가지 않게 소속·제의비를 먼저 보여 주고, [제의 보내기]로 한 번 더 확인한다.
+     보내면 그 사람은 내 점장 후보(employees)가 되고, 그 건물은 같은 세력의 다음 장수가 맡는다.
+     --------------------------------------------------------- */
+  function openScoutOffer(person, trigger) {
+    if (!person || !person.name) return;
+    const business = getBusiness();
+    /* 이미 데려왔거나 경쟁 건물 소속이 아니면 제의 창을 열지 않는다. */
+    if (!rivalEntryOf(business, person.name)) return;
+    if (business.employees.includes(person.name)) return;
+    scoutName = person.name;
+    scoutReturnFocus = trigger || null;
+    scoutNotice = "";
+    renderScoutOffer();
+    scoutModal.hidden = false;
+    scoutSheet.scrollTop = 0;
+    const send = scoutContent.querySelector("[data-scout-send]");
+    if (send && !send.disabled) send.focus();
+    else scoutClose.focus();
+  }
+
+  function closeScoutOffer() {
+    if (scoutModal.hidden) return;
+    const returnName = scoutName;
+    scoutModal.hidden = true;
+    scoutName = "";
+    scoutNotice = "";
+    const trigger = scoutReturnFocus;
+    scoutReturnFocus = null;
+    if (trigger && document.contains(trigger)) {
+      trigger.focus();
+      return;
+    }
+    if (!returnName) return;
+    /* 제의가 성공하면 카드가 점장 목록으로 옮겨간다 — 같은 사람의 새 자리로 초점을 돌린다. */
+    const again = body.querySelector('[data-scout="' + returnName + '"]')
+      || body.querySelector('[data-hired-manager="' + returnName + '"]')
+      || body.querySelector('[data-hire="' + returnName + '"]');
+    if (again) again.focus();
+  }
+
+  function renderScoutOffer() {
+    const person = personOf(scoutName);
+    if (!person || !person.name) { closeScoutOffer(); return; }
+    const business = getBusiness();
+    const rival = rivalEntryOf(business, person.name);
+    if (!rival) { closeScoutOffer(); return; }
+    const cost = ECONOMY.scoutCost;
+    const affordable = business.cash >= cost;
+    scoutContent.replaceChildren();
+
+    const head = node("div", "", "scout-head");
+    const photo = node("div", "", "scout-photo");
+    photo.append(portrait(person));
+    const who = node("div", "", "scout-who");
+    who.append(node("b", person.name, "scout-name"));
+    who.append(node("small", [rival.name + " 소속", person.faction, roleText(person.role)]
+      .filter(Boolean).join(" · "), "scout-meta"));
+    head.append(photo, who);
+    scoutContent.append(head);
+
+    const terms = node("dl", "", "scout-terms");
+    const term = (label, value) => terms.append(node("dt", label), node("dd", value));
+    term("지금 소속", rival.name + " (" + (person.faction || "세력 미정") + " 세력)");
+    term("제의비", formatWon(cost) + " · 보유 현금 " + formatWon(business.cash));
+    term("영입하면", "내 점장 후보가 됩니다. 직원 관리에서 매장 점장으로 배치할 수 있습니다.");
+    term("상대 건물", "같은 세력의 다른 장수가 이어서 맡습니다.");
+    scoutContent.append(terms);
+
+    if (scoutNotice) {
+      const notice = node("p", scoutNotice, "scout-error");
+      notice.setAttribute("role", "status");
+      scoutContent.append(notice);
+    }
+
+    const actions = node("div", "", "scout-actions");
+    const cancel = button("제의 취소", () => closeScoutOffer());
+    cancel.classList.add("scout-cancel");
+    const send = button(affordable ? "제의 보내기 · " + formatWon(cost) : "현금이 부족합니다",
+      () => confirmScoutOffer(), !affordable);
+    send.classList.add("scout-send");
+    send.setAttribute("data-scout-send", "");
+    actions.append(cancel, send);
+    scoutContent.append(actions);
+  }
+
+  function confirmScoutOffer() {
+    const result = scoutCharacterCard(scoutName);
+    if (!result || !result.ok) {
+      scoutNotice = result && result.reason === "cash" ? "현금이 부족합니다."
+        : result && result.reason === "hired" ? "이미 내 직원으로 있습니다."
+          : "지금은 스카우트할 수 없습니다.";
+      renderScoutOffer();
+      return;
+    }
+    /* scoutCharacterCard가 패널을 다시 그렸다 — 그 뒤에 창을 닫아 초점을 새 자리로 돌린다. */
+    closeScoutOffer();
+  }
+
   /* 사진 우하단의 작은 슬롯 — 미장착이면 조그만 +, 장착 중이면 그 명물의 썸네일.
      사진 틀(.profile-portrait) 바깥 래퍼에 얹어 둥근 테두리에 가려지지 않는다.
      누르면 아래로 명물 목록이 열리고, 다시 누르면 닫힌다. */
@@ -3746,7 +3958,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (!person || !person.name) { closeProfile(); return; }
     const business = getBusiness();
     const equipped = famousEquipped(business, person.name);
-    const isRival = isRivalOwner(business, person.name);
+    const rival = rivalEntryOf(business, person.name);
+    const isRival = Boolean(rival);
     profileContent.replaceChildren();
 
     const grid = node("div", "", "profile-body");
@@ -3755,15 +3968,21 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     photo.append(fullPortrait(person), famousSlot(person, equipped));
     left.append(photo);
     left.append(node("b", person.name, "profile-name"));
-    left.append(node("small", [person.faction, roleText(person.role), isRival ? "경쟁 상대 건물주" : ""]
+    left.append(node("small", [person.faction, roleText(person.role), rival ? rival.name + " 소속" : ""]
       .filter(Boolean).join(" · "), "profile-meta"));
 
+    /* 다른 건물 소속이면 [채용하기] 대신 [스카우트 제의 · 200만] — 조건 창을 한 번 거친다. */
     const hired = business.employees.includes(person.name);
-    const affordable = business.cash >= ECONOMY.hireCost;
-    const label = isRival ? "경쟁 상대 건물주" : hired ? "채용 완료" : affordable ? "채용하기" : "현금 부족";
-    const hire = button(label, () => hireFromProfile(person), isRival || hired || !affordable);
+    const cost = isRival ? ECONOMY.scoutCost : ECONOMY.hireCost;
+    const affordable = business.cash >= cost;
+    const label = hired ? "채용 완료"
+      : isRival ? (affordable ? "스카우트 제의 · " + formatWon(cost) : "현금 부족")
+        : affordable ? "채용하기" : "현금 부족";
+    const hire = button(label, () => (isRival ? openScoutOffer(person, hire) : hireFromProfile(person)),
+      hired || !affordable);
     hire.classList.add("profile-hire");
-    hire.setAttribute("data-hire", person.name);
+    if (isRival) hire.classList.add("is-scout");
+    hire.setAttribute(isRival ? "data-scout" : "data-hire", person.name);
     left.append(hire);
 
     const right = node("div", "", "profile-right");
@@ -4750,6 +4969,27 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return {ok: true, message: message};
   }
 
+  /* 스카우트 — 다른 건물에서 일하는 장수를 제의비를 내고 데려온다.
+     · 그 사람은 내 점장 후보(employees)에 들어가고, 직원 관리·매장 배치에 그대로 나온다.
+     · 그가 맡고 있던 건물은 같은 세력의 다른 장수가 이어받아 동네 상권이 비지 않는다. */
+  function scoutCharacterCard(name) {
+    const business = getBusiness();
+    const person = CHARACTERS.find(entry => entry.name === name);
+    if (!person) return {ok: false, reason: "unknown"};
+    if (business.employees.includes(name)) return {ok: false, reason: "hired"};
+    const rival = rivalEntryOf(business, name);
+    if (!rival) return {ok: false, reason: "rival"};
+    if (business.cash < ECONOMY.scoutCost) return {ok: false, reason: "cash"};
+    const employer = rival.name;
+    business.cash -= ECONOMY.scoutCost;
+    business.employees.push(name);
+    const successor = replaceRivalOwner(business, rival, business.employees);
+    message = name + " 스카우트 완료 · " + formatWon(ECONOMY.scoutCost)
+      + (successor ? " · " + employer + " → " + successor : "");
+    refreshOpenPanel();
+    return {ok: true, message: message, employer: employer, successor: successor};
+  }
+
   /* 카드가 버튼 상태를 그릴 때 쓰는 현재 상태 */
   function hireState(name) {
     const business = getBusiness();
@@ -4758,6 +4998,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       cash: business.cash,
       hiredCharacter: business.employees.includes(name),
       rival: isRivalOwner(business, name),
+      rivalBuilding: (rivalEntryOf(business, name) || {}).name || "",
+      scoutCost: ECONOMY.scoutCost,
       hiredStaff: namedStaffList(business).some(person => person.name === name),
       activeInfluencer: influencer ? influencer.name : "",
       influencerSeconds: influencer ? influencerSecondsLeft(influencer) : 0,
@@ -4771,6 +5013,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   window.SGBHire = {
     state: hireState,
     hireCharacter: hireCharacterCard,
+    scoutCharacter: scoutCharacterCard,
     hireStaff: hireNamedStaff,
     scout: scoutInfluencer,
     openPanel: function (key) { open(key); },
