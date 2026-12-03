@@ -1069,3 +1069,126 @@
   .rev-settle-actions { margin-left: 0; width: 100%; }
   .rev-settle-actions .beta-action { flex: 1 1 0; }
 }
+
+/* =========================================================
+   매출 추이 꺾은선 그래프 — 2026-12-03 \"매출관리 부분은 꺾은선 그래프로\"
+   viewBox 안에서만 그리므로 폭이 줄어도 잘리지 않고, SVG라 확대해도 선명하다.
+   ========================================================= */
+.rev-chart-wrap {
+  display: flex; justify-content: center;
+  padding: 2px 0 0; border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255, 253, 247, .9), rgba(250, 241, 223, .55));
+}
+.rev-chart-svg { display: block; max-width: 100%; height: auto; overflow: visible; }
+.rev-chart-grid { stroke: rgba(149, 116, 68, .22); stroke-width: 1; stroke-dasharray: 3 4; }
+.rev-chart-base { stroke: #a78e6c; stroke-width: 1.2; }
+.rev-chart-y {
+  fill: var(--ink-mute); font: 700 9px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.rev-chart-area { stroke: none; }
+.rev-chart-line {
+  fill: none; stroke: #b3261e; stroke-width: 2.4;
+  stroke-linejoin: round; stroke-linecap: round;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .6));
+}
+.rev-chart-dot { fill: #fffaf0; stroke: #b3261e; stroke-width: 2; }
+.rev-chart-dot.is-now { fill: #b3261e; stroke: #ffe6df; stroke-width: 2.4; }
+.rev-chart-halo { fill: rgba(179, 38, 30, .14); opacity: 0; }
+.rev-chart-halo.is-now { opacity: 1; }
+.rev-chart-value {
+  fill: var(--ink-2); font: 900 9.5px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums; paint-order: stroke;
+  stroke: rgba(255, 250, 240, .92); stroke-width: 2.6px; stroke-linejoin: round;
+}
+.rev-chart-value.is-now { fill: var(--seal-dark); }
+.rev-chart-x {
+  fill: var(--ink-2); font: 800 9.5px/1 "Noto Sans KR", var(--font-sans);
+}
+.rev-chart-x.is-date {
+  fill: var(--ink-mute); font-size: 8.5px; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.rev-chart-x.is-now { fill: var(--seal); }
+.rev-chart-now {
+  margin: 0; padding: 5px 8px 6px; border-radius: 8px;
+  border: 1px solid rgba(179, 38, 30, .25); background: rgba(253, 238, 229, .7);
+  color: var(--ink-2); font-size: 10.5px; font-weight: 800; line-height: 1.4;
+  font-variant-numeric: tabular-nums; word-break: keep-all;
+}
+@media (max-width: 520px) {
+  .rev-chart-now { font-size: 10px; }
+}
+
+/* =========================================================
+   직원 관리 — 맨 위칸 \"내가 뽑은 직원\" 명단 (퇴사·월급인상·직급변경)
+   ========================================================= */
+.st-roster { display: flex; flex-direction: column; gap: 7px; }
+.st-row {
+  display: flex; align-items: flex-start; gap: 9px; min-width: 0;
+  padding: 9px 10px 10px; border: 1px solid var(--line-soft); border-radius: 12px;
+  background: linear-gradient(180deg, #fffdf8, #faf1df);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .8);
+}
+.st-row.is-manager {
+  border-color: rgba(179, 38, 30, .4);
+  background: linear-gradient(180deg, #fffdf8, #fbf0e2);
+}
+.st-face {
+  flex: none; width: 46px; height: 46px; padding: 0; overflow: hidden;
+  border: 1px solid rgba(183, 138, 60, .55); border-radius: 10px;
+  background: #f2e4c8; display: grid; place-items: center;
+}
+.st-face img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+.st-face .catalog-placeholder { width: 100%; height: 100%; display: grid; place-items: center; font: 800 18px/1 var(--font-serif); }
+.st-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.st-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.st-name { font: 900 13px/1.25 var(--font-serif); color: var(--ink); letter-spacing: -.01em; }
+.st-rank {
+  flex: none; padding: 1px 7px 2px; border-radius: 999px;
+  border: 1px solid rgba(183, 138, 60, .5); background: #f0e0c2;
+  color: #7d5a1e; font-size: 9.5px; font-weight: 900; letter-spacing: .01em;
+}
+.st-row.is-manager .st-rank { border-color: rgba(179, 38, 30, .45); background: #f6ddd4; color: #8f1a12; }
+.st-row.is-vice .st-rank { border-color: rgba(120, 96, 60, .4); background: #ece3cd; color: #5f5136; }
+.st-meta, .st-pay {
+  color: var(--ink-soft); font-size: 10px; font-weight: 700; line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.st-pay { color: var(--ink-mute); font-variant-numeric: tabular-nums; }
+.st-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.st-btn {
+  min-height: 0; padding: 4px 10px 5px; border-radius: 999px;
+  border: 1px solid var(--line); background: #f4e6ca; color: var(--ink-2);
+  font-size: 10.5px; font-weight: 800; touch-action: manipulation;
+}
+.st-btn:hover:not(:disabled) { background: #efdcb4; }
+.st-btn:disabled { opacity: .45; }
+.st-btn.is-fire { border-color: rgba(179, 38, 30, .45); background: #fbe6e1; color: #8f1a12; }
+.st-confirm, .st-rankbox {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  margin-top: 5px; padding: 8px 9px 9px; border-radius: 10px;
+  border: 1px dashed rgba(179, 38, 30, .45); background: rgba(253, 238, 229, .85);
+}
+.st-rankbox { border-style: solid; border-color: var(--line); background: rgba(255, 250, 240, .92); }
+.st-confirm-text {
+  flex: 1 1 100%; margin: 0; color: var(--ink-2);
+  font-size: 10.5px; font-weight: 700; line-height: 1.45; word-break: keep-all;
+}
+.st-rank-grid { flex: 1 1 100%; display: grid; gap: 5px; }
+@media (min-width: 520px) { .st-rank-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.st-rank-opt {
+  display: flex; flex-direction: column; gap: 2px; text-align: left;
+  padding: 7px 8px 8px; border-radius: 9px; border: 1px solid var(--line);
+  background: #fffaf0; color: var(--ink);
+}
+.st-rank-opt.is-now { border-color: rgba(183, 138, 60, .7); background: #f7ecd6; }
+.st-rank-opt:disabled { opacity: .55; }
+.st-rank-name { font: 800 12px/1.3 var(--font-serif); }
+.st-rank-note { color: var(--ink-soft); font-size: 9.5px; font-weight: 700; line-height: 1.35; word-break: keep-all; }
+.st-rank-pay { color: var(--ink-mute); font-size: 9px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.st-rank-block { color: var(--seal-dark); font-size: 9px; font-weight: 800; line-height: 1.35; word-break: keep-all; }
+@media (max-width: 420px) {
+  .st-face { width: 40px; height: 40px; }
+  .st-name { font-size: 12.5px; }
+}
