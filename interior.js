@@ -570,6 +570,7 @@
         decorateShop(artName, profile, !!tierArt);
         buildFloorActors(business, store, profile, popularity, bgArt);
         spawnFloorHater(business);
+        spawnFloorInterviewGuest(business);
         if (ownerVisiting) showFloorOwner(true);
         if (tierArt) probeTierArt(stage, tierArt);
       } else {
@@ -920,8 +921,53 @@
       });
     }
 
-    /* 매장 화면 아래 카드 영역 맨 위에 붙는 경고줄 — 남은 시간과 내쫓기 버튼 */
-    function renderHaterBar(business) {
+    /* ---------- 인터뷰 신청자(기자·인플루언서) 매장 체류 ----------
+       현민 님 2026-12-04: "인터뷰 신청한 사람들은 각 매장에 잠시 머물렀다가
+       인터뷰 끝나면 없어지게" — 악플러와 달리 매출에는 영향이 없다.
+       · business.pressGuest = {name, kind:"press"|"influencer", floor, at, until}
+       · 사무실에서 인터뷰를 마치면 interior.js가 이 값을 지우고 바로 사라진다. */
+    function interviewGuestOnFloor(business) {
+      var guest = business && business.pressGuest;
+      if (!guest) return null;
+      if (Number(guest.floor) !== level) return null;
+      if (!(Number(guest.until) > Date.now())) return null;
+      return guest;
+    }
+
+    var INTERVIEW_GUEST_LINES = {
+      press: ["인터뷰 어디서 하나요?", "사장님 이야기 좀 들려주세요", "사진 한 장만 찍고 갈게요"],
+      influencer: ["이 매장 SNS에 올려도 될까요?", "분위기 너무 좋네요", "촬영 잠깐만 해도 될까요?"]
+    };
+
+    /* 이름 하나로 일반인·인플루언서·연예인을 모두 찾는다(섭외 전화 상대). */
+    function personByName(name) {
+      if (!name) return null;
+      var lists = [];
+      try { if (typeof NORMAL_CHARACTERS !== "undefined") lists.push(NORMAL_CHARACTERS); } catch (e) {}
+      try { if (typeof PROMO_GIRLS !== "undefined") lists.push(PROMO_GIRLS); } catch (e) {}
+      try { if (typeof BLOGGER_CHARACTERS !== "undefined") lists.push(BLOGGER_CHARACTERS); } catch (e) {}
+      for (var i = 0; i < lists.length; i += 1) {
+        for (var j = 0; j < lists[i].length; j += 1) {
+          if (lists[i][j] && lists[i][j].name === name) return lists[i][j];
+        }
+      }
+      return null;
+    }
+
+    function spawnFloorInterviewGuest(business) {
+      var guest = interviewGuestOnFloor(business);
+      if (!guest) return null;
+      var person = personByName(guest.name);
+      if (!person || !person.sdImage) return null;
+      return addActor("interview-guest", {x0: 44, y0: 80, x1: 62, y1: 90}, {
+        src: person.sdImage,
+        base: 25,
+        label: (guest.kind === "influencer" ? "인플루언서 · " : "기자 · ") + guest.name,
+        lines: INTERVIEW_GUEST_LINES[guest.kind] || INTERVIEW_GUEST_LINES.press
+      });
+    }
+
+    /* 매장 화면 아래 카드 영역 맨 위에 붙는 경고줄 — 남은 시간과 내쫓기 버튼 */    function renderHaterBar(business) {
       var hater = haterOnFloor(business);
       if (!hater || !cardsEl) return;
       var penalty = typeof HATER_PENALTY === "number" ? HATER_PENALTY : 0.35;
@@ -2461,12 +2507,16 @@
       /* 1·2·3층 점장·점장 대행이 문으로 들어와 테이블에 앉아 보고하고 내려간다 */
       /* 인터뷰 상대 — 기자(press)는 사회부 기자 명단에서, 악플러(hater)는 악성 크리에이터 명단에서.
          둘 다 사무실 인터뷰 테이블에 앉고, 카메라·취재·음향 스텝이 함께 붙는다. */
-      var pressKind = business.pressCall === "filming" ? (business.pressCallKind === "hater" ? "hater" : "press") : "";
+      var pressKind = business.pressCall === "filming"
+        ? (business.pressCallKind === "hater" ? "hater"
+          : business.pressCallKind === "influencer" ? "influencer" : "press")
+        : "";
       var reporter = pressKind === "press"
         ? NORMAL_CHARACTERS.find(function (person) { return person.name === business.pressReporter; })
         : null;
       var haterGuest = pressKind === "hater" ? haterPersonOf(business.pressReporter) : null;
-      var pressGuest = reporter || haterGuest;
+      var influencerGuest = pressKind === "influencer" ? personByName(business.pressReporter) : null;
+      var pressGuest = reporter || haterGuest || influencerGuest;
       if (pressGuest) {
         if (haterGuest) {
           /* 악플러 — 사장 맞은편 오른쪽 자리에 앉고, 스텝 셋이 옆을 지킨다 */
@@ -2502,6 +2552,18 @@
           delete business.pressReporter;
           var kind = business.pressCallKind;
           delete business.pressCallKind;
+          /* 기자 인터뷰를 마치면 ① 횟수를 하나 올리고 ② 남아 있던 기자 전화는 모두 완료로 내려
+             전화 옆 빨간 점이 남지 않게 하며 ③ 다음 기자 전화는 5분 뒤로 미룬다
+             (촬영 중에 들어온 요청이 바로 또 울리지 않도록). */
+          if (!(isHater || kind === "hater")) {
+            business.interviewCount = (Number(business.interviewCount) || 0) + 1;
+            business.nextPressCallAt = Date.now() + 5 * 60 * 1000;
+          }
+          (business.callLog || []).forEach(function (entry) {
+            if ((entry.kind === "press" || entry.kind === "influencer") && entry.state !== "done") entry.state = "done";
+          });
+          /* 인터뷰 신청자(기자·인플루언서)는 인터뷰가 끝나는 순간 매장에서 사라진다. */
+          if (!(isHater || kind === "hater")) business.pressGuest = null;
           /* 악플러 인터뷰를 마치면 매장에서도 내쫓는다 — 매출 패널티도 같이 끝난다. */
           if (isHater || kind === "hater") {
             if (business.hater) business.hater = null;
@@ -2514,7 +2576,7 @@
         });
         cardsEl.append(node("strong", "", isHater
           ? "악플러 " + pressGuest.name + " · 스텝과 함께 인터뷰 중 — 마치면 매장에서 내쫓습니다"
-          : pressGuest.name + " 기자 · 인터뷰 촬영 중"), finish);
+          : pressGuest.name + (pressKind === "influencer" ? " 인플루언서" : " 기자") + " · 인터뷰 촬영 중"), finish);
       } else {
         renderOfficeCards(business);
       }

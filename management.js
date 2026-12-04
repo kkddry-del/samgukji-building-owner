@@ -4673,6 +4673,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   }
 
   function renderPressCall(business) {
+    /* 지금까지 받은 기자 인터뷰 횟수 — 전화를 열지 않아도 이 패널에서 숫자로 보인다. */
+    const interviews = Math.max(0, Number(business.interviewCount) || 0);
+    body.append(node("p", "지금까지 기자 인터뷰 " + interviews + "회 받았습니다.", "panel-status"));
     if (business.pressCall === "filming") {
       body.append(button("사무실 촬영 현장으로", () => {
         dialog.close();

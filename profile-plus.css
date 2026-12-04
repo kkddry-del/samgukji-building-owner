@@ -185,9 +185,10 @@
 .hs.pill-bld { top: 26.4%; height: 7.2%; }
 .hs.pill-influencer { top: 34.5%; height: 7.2%; }
 .pill-sales { top: 42.7%; }
-/* 동네 상권 — 매출 관리 바로 아래, 오른쪽 세로의 맨 아래 자리.
-   (2026-12-04 현민 님: 하단 부동산과 자리를 바꾸고 이쪽 맨 아래로) */
-.hs.pill-market { left: 87.6%; top: 50%; width: 11.9%; height: 6.4%; }
+/* 부동산 — 매출 관리 바로 아래, 오른쪽 세로의 맨 아래 자리.
+   (2026-12-04 현민 님: 하단 4번째는 동네 상권으로 바꾸고, 부동산은 이 자리로;
+    버튼 이름 그대로 부동산 창이 열린다) */
+.hs.pill-estate { left: 87.6%; top: 50%; width: 11.9%; height: 6.4%; }
 
 /* ---------------------------------------------------------
    좌·우 세로 메뉴 자동 접기 — 메인에 들어온 지 20초가 지나면 양쪽 다 스스로 접힌다.
@@ -196,7 +197,7 @@
    반투명 토글이 맡고, 접히면 토글도 맨 위 첫 버튼 자리로 함께 올라간다.
    --------------------------------------------------------- */
 .hs.side-attend, .hs.side-achieve, .hs.side-notice,
-.hs.pill-staff, .hs.pill-myeongmul, .hs.pill-bld, .hs.pill-influencer, .hs.pill-market, .pill-sales {
+.hs.pill-staff, .hs.pill-myeongmul, .hs.pill-bld, .hs.pill-influencer, .hs.pill-estate, .pill-sales {
   transition: opacity .3s ease, transform .3s ease, visibility .3s ease;
 }
 .frame.left-menu-collapsed .hs.side-attend,
@@ -209,7 +210,7 @@
 .frame.right-menu-collapsed .hs.pill-myeongmul,
 .frame.right-menu-collapsed .hs.pill-bld,
 .frame.right-menu-collapsed .hs.pill-influencer,
-.frame.right-menu-collapsed .hs.pill-market,
+.frame.right-menu-collapsed .hs.pill-estate,
 .frame.right-menu-collapsed .pill-sales {
   opacity: 0; visibility: hidden; pointer-events: none;
   transform: translateX(22%);
@@ -288,7 +289,7 @@
 .frame.right-menu-collapsed .right-menu-toggle svg,
 .frame.left-menu-collapsed  .left-menu-toggle  svg { transform: rotate(180deg); }
 
-.hs.pill-staff, .hs.pill-myeongmul, .hs.pill-bld, .hs.pill-influencer, .hs.pill-market {
+.hs.pill-staff, .hs.pill-myeongmul, .hs.pill-bld, .hs.pill-influencer, .hs.pill-estate {
   display: flex; align-items: center; justify-content: center; gap: .55cqw; overflow: hidden;
   border-radius: 999px; border: .34cqw solid #f2f8ff;
   color: #fff; font-size: clamp(6px, 1.78cqw, 16px); font-weight: 900; letter-spacing: -.035em;
@@ -298,12 +299,12 @@
     inset 0 .28cqh 0 rgba(255, 255, 255, .5), inset 0 -.9cqh 1.4cqh rgba(0, 0, 0, .22);
 }
 .hs.pill-staff svg, .hs.pill-myeongmul svg,
-.hs.pill-bld svg, .hs.pill-influencer svg, .hs.pill-market svg {
+.hs.pill-bld svg, .hs.pill-influencer svg, .hs.pill-estate svg {
   flex: none; width: 2.6cqw; height: 2.6cqw; position: relative; z-index: 1;
   filter: drop-shadow(0 1px 1px rgba(0, 20, 50, .45));
 }
 .hs.pill-staff::before, .hs.pill-myeongmul::before,
-.hs.pill-bld::before, .hs.pill-influencer::before, .hs.pill-market::before {
+.hs.pill-bld::before, .hs.pill-influencer::before, .hs.pill-estate::before {
   content: ""; position: absolute; left: 4%; right: 4%; top: 2px; height: 42%;
   border-radius: 999px;
   background: linear-gradient(180deg, rgba(255, 255, 255, .52), rgba(255, 255, 255, 0));
@@ -313,13 +314,14 @@
 .hs.pill-bld::after { content: "건물 관리"; position: relative; z-index: 1; white-space: nowrap; }
 .hs.pill-myeongmul::after { content: "명물 관리"; position: relative; z-index: 1; white-space: nowrap; }
 .hs.pill-influencer::after { content: "인플루언서"; position: relative; z-index: 1; white-space: nowrap; }
-/* 동네 상권 — 하단에 있던 버튼과 같은 하늘색 계열로 두어 한눈에 알아보게 한다. */
-.hs.pill-market::after { content: "동네 상권"; position: relative; z-index: 1; white-space: nowrap; }
-.hs.pill-market {
-  border-color: #d8f1ff;
-  background: linear-gradient(180deg, #7cc6ff 0%, #2e7fd8 52%, #114a92 100%);
-  box-shadow: 0 .45cqh 0 rgba(4, 32, 62, .55), 0 .9cqh 1.4cqh -.7cqh rgba(0, 0, 0, .55),
-    inset 0 .28cqh 0 rgba(255, 255, 255, .55), inset 0 -.9cqh 1.4cqh rgba(0, 0, 0, .22);
+/* 부동산 — 하단에 있던 버튼과 같은 금색 계열로 두어 한눈에 알아보게 한다. */
+.hs.pill-estate::after { content: "부동산"; position: relative; z-index: 1; white-space: nowrap; }
+.hs.pill-estate {
+  border-color: #fff3c9; color: #fffcf0;
+  background: linear-gradient(180deg, #ffe98c 0%, #f0ad06 52%, #9a5b00 100%);
+  box-shadow: 0 .45cqh 0 #583000, 0 .9cqh 1.4cqh -.7cqh rgba(0, 0, 0, .55),
+    inset 0 .28cqh 0 rgba(255, 255, 255, .6), inset 0 -.9cqh 1.4cqh rgba(60, 34, 0, .26);
+  text-shadow: 0 .18cqh .3cqh rgba(78, 42, 0, .85);
 }
 .hs.pill-myeongmul {
   border-color: #fff2cd; color: #3f2400;
