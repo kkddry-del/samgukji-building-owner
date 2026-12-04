@@ -569,6 +569,7 @@
         applyInteriorStyle(store);
         decorateShop(artName, profile, !!tierArt);
         buildFloorActors(business, store, profile, popularity, bgArt);
+        spawnFloorHater(business);
         if (ownerVisiting) showFloorOwner(true);
         if (tierArt) probeTierArt(stage, tierArt);
       } else {
@@ -579,6 +580,7 @@
       cardsEl = node("div", "int-cards");
       body.append(cardsEl);
       renderCards(business, store, profile, popularity);
+      if (open) renderHaterBar(business);
 
       startLoop();
     }
@@ -881,6 +883,67 @@
         spawnGuest(profile, nextGuestSprite());
       }
       updateBubbleBudget();
+    }
+
+    /* ---------- 악플러 매장 출현 ----------
+       현민 님 2026-12-04: "악플러는 이벤트 발생과 동시에 1,2,3,4,5층 내에
+       한 층에 출현하게 해주고 내쫓지 않으면 한동안 머무르면서 매출에 악영향"
+       · business.hater = {name, floor, at, until, tone, confronting}
+       · 내쫓기(매장에서 내쫓기 버튼 또는 사무실 인터뷰 마치기) 전까지 그 층에 남아
+         매장을 돌아다니며 말풍선을 띄운다. 매출 삭감은 management.js의 storeSalesAmount. */
+    function haterOnFloor(business) {
+      var hater = business && business.hater;
+      if (!hater || hater.confronting) return null;
+      if (Number(hater.floor) !== level) return null;
+      if (!(Number(hater.until) > Date.now())) return null;
+      return hater;
+    }
+
+    var HATER_LINES = [
+      "여기 별점 1점이네",
+      "이 가게 소문 안 좋던데",
+      "제보 받았습니다",
+      "영상 각 나오는데?",
+      "사장님 나와 보세요"
+    ];
+
+    function spawnFloorHater(business) {
+      var hater = haterOnFloor(business);
+      if (!hater) return null;
+      var person = haterPersonOf(hater.name);
+      if (!person) return null;
+      return addActor("hater", {x0: 50, y0: 82, x1: 82, y1: 92}, {
+        src: person.sdImage,
+        base: 26,
+        label: "악플러 · " + hater.name,
+        lines: HATER_LINES
+      });
+    }
+
+    /* 매장 화면 아래 카드 영역 맨 위에 붙는 경고줄 — 남은 시간과 내쫓기 버튼 */
+    function renderHaterBar(business) {
+      var hater = haterOnFloor(business);
+      if (!hater || !cardsEl) return;
+      var penalty = typeof HATER_PENALTY === "number" ? HATER_PENALTY : 0.35;
+      var left = Math.max(1, Math.ceil((hater.until - Date.now()) / 60000));
+      var bar = node("div", "int-hater");
+      var text = node("div", "int-hater-text");
+      text.append(node("b", "", "악플러 " + hater.name + " 출현"));
+      text.append(node("small", "", hater.floor + "층에 머무는 중 · 이 층 매출 -"
+        + Math.round(penalty * 100) + "% · 남은 " + left + "분"));
+      bar.append(text);
+      var kick = node("button", "int-btn int-btn-hater", "내쫓기");
+      kick.type = "button";
+      kick.addEventListener("click", function () {
+        business.hater = null;
+        (business.callLog || []).forEach(function (entry) {
+          if (entry.kind === "hater" && entry.name === hater.name && entry.state !== "done") entry.state = "done";
+        });
+        config.onChange();
+        open(level);
+      });
+      bar.append(kick);
+      cardsEl.prepend(bar);
     }
 
     function putDecor(type, x, y, depth) {
@@ -2396,13 +2459,27 @@
       spawnSecretary(readSecretary(business));
 
       /* 1·2·3층 점장·점장 대행이 문으로 들어와 테이블에 앉아 보고하고 내려간다 */
-      var reporter = business.pressCall === "filming" &&
-        NORMAL_CHARACTERS.find(function (person) { return person.name === business.pressReporter; });
-      if (reporter) {
-        placePressFigure(reporter, OFFICE.seats[0].x, OFFICE.seats[0].y, 25);
-        placePressFigure(STAFF_BY_GROUP["카메라"][0], 25, 77, 29);
+      /* 인터뷰 상대 — 기자(press)는 사회부 기자 명단에서, 악플러(hater)는 악성 크리에이터 명단에서.
+         둘 다 사무실 인터뷰 테이블에 앉고, 카메라·취재·음향 스텝이 함께 붙는다. */
+      var pressKind = business.pressCall === "filming" ? (business.pressCallKind === "hater" ? "hater" : "press") : "";
+      var reporter = pressKind === "press"
+        ? NORMAL_CHARACTERS.find(function (person) { return person.name === business.pressReporter; })
+        : null;
+      var haterGuest = pressKind === "hater" ? haterPersonOf(business.pressReporter) : null;
+      var pressGuest = reporter || haterGuest;
+      if (pressGuest) {
+        if (haterGuest) {
+          /* 악플러 — 사장 맞은편 오른쪽 자리에 앉고, 스텝 셋이 옆을 지킨다 */
+          placePressFigure(haterGuest, OFFICE.seats[1].x, OFFICE.seats[1].y, 25);
+          placePressFigure(STAFF_BY_GROUP["카메라"][0], 24, 77, 28);
+          placePressFigure(STAFF_BY_GROUP["취재"][0], 12, 81, 23);
+          placePressFigure(STAFF_BY_GROUP["음향"][0], 82, 79, 25);
+        } else {
+          placePressFigure(pressGuest, OFFICE.seats[0].x, OFFICE.seats[0].y, 25);
+          placePressFigure(STAFF_BY_GROUP["카메라"][0], 25, 77, 29);
+        }
       }
-      visitorPool = reporter ? [] : officeVisitorPool(business);
+      visitorPool = pressGuest ? [] : officeVisitorPool(business);
       lastVisitor = "";
       officeSeats = OFFICE.seats.map(function (spot) {
         return {x: spot.x, y: spot.y, side: spot.side, taken: false};
@@ -2416,19 +2493,41 @@
 
       cardsEl = node("div", "int-cards");
       body.append(cardsEl);
-      if (reporter) {
-        var finish = node("button", "int-btn", "촬영 마치기");
+      if (pressGuest) {
+        var isHater = !!haterGuest;
+        var finish = node("button", "int-btn", isHater ? "인터뷰 마치고 내쫓기" : "촬영 마치기");
         finish.type = "button";
         finish.addEventListener("click", function () {
           business.pressCall = "finished";
           delete business.pressReporter;
+          var kind = business.pressCallKind;
+          delete business.pressCallKind;
+          /* 악플러 인터뷰를 마치면 매장에서도 내쫓는다 — 매출 패널티도 같이 끝난다. */
+          if (isHater || kind === "hater") {
+            if (business.hater) business.hater = null;
+            (business.callLog || []).forEach(function (entry) {
+              if (entry.kind === "hater" && entry.state !== "done") entry.state = "done";
+            });
+          }
           config.onChange();
           open("office");
         });
-        cardsEl.append(node("strong", "", reporter.name + " 기자 · 인터뷰 촬영 중"), finish);
+        cardsEl.append(node("strong", "", isHater
+          ? "악플러 " + pressGuest.name + " · 스텝과 함께 인터뷰 중 — 마치면 매장에서 내쫓습니다"
+          : pressGuest.name + " 기자 · 인터뷰 촬영 중"), finish);
       } else {
         renderOfficeCards(business);
       }
+    }
+
+    /* 악성 크리에이터 명단에서 이름으로 한 명 (악플러 인터뷰 상대) */
+    function haterPersonOf(name) {
+      var pool = (typeof BAD_CREATORS !== "undefined" && Array.isArray(BAD_CREATORS))
+        ? BAD_CREATORS : (window.BAD_CREATORS || []);
+      for (var i = 0; i < pool.length; i += 1) {
+        if (pool[i] && pool[i].name === name && pool[i].sdImage) return pool[i];
+      }
+      return null;
     }
 
     function placePressFigure(person, x, y, height) {

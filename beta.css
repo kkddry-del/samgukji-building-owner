@@ -296,6 +296,12 @@
   --nav-edge:rgba(4,32,62,.6);border-color:#d8f1ff;
   background:linear-gradient(180deg,#7cc6ff 0%,#2e7fd8 46%,#114a92 100%);
 }
+/* 6) 식자재 구입 — 새싹 초록 (하단 맨 오른쪽, 2026-12-04 현민 님) */
+.nav-fresh{
+  --nav-edge:rgba(8,52,20,.62);border-color:#e2ffd8;color:#f6fff0;
+  background:linear-gradient(180deg,#9bf2a0 0%,#2fa84a 46%,#115c2b 100%);
+  text-shadow:0 .18cqh .3cqh rgba(6,44,14,.82);
+}
 
 /* 오른쪽 세로 맨 아래 = 매출 관리 */
 .pill-sales{

@@ -970,7 +970,47 @@ function storeSalesAmount(business, store) {
   const base = ECONOMY.revenuePerManager * (viceManagerOf(store) ? VICE_SALES_BOOST : 1);
   return Math.round(base * interiorSalesMultiplier(store)
     * (1 + staffMoraleBonus(business, store))
-    * influencerMultiplier(business) * adMultiplier(business));
+    * influencerMultiplier(business) * adMultiplier(business)
+    * haterMultiplier(business, store) * pantryMultiplier(business));
+}
+
+/* ── 악플러 매출 패널티 · 식자재 재고 보너스 ──────────────────────
+   현민 님 2026-12-04:
+     · "악플러는 이벤트 발생과 동시에 1,2,3,4,5층 내에 한 층에 출현하게 해주고
+        내쫓지 않으면 한동안 머무르면서 매출에 악영향 주게"
+     · "밑에 우측 마지막에 식자재구입 항목 넣어줘"
+   정산(income.js)·매출 관리·매장 내부가 모두 storeSalesAmount를 쓰므로
+   패널티와 보너스를 여기서 한 번만 곱한다 — 화면마다 숫자가 달라지지 않는다. */
+const HATER_PENALTY = 0.35;              /* 악플러가 머무는 층 매출 -35% */
+const PANTRY_BONUS_MAX = 0.06;           /* 식자재 재고 보너스 상한 +6% */
+
+function haterOfFloor(business, store) {
+  const hater = business && business.hater;
+  if (!hater || hater.confronting) return null;
+  if (!(Number(hater.until) > Date.now())) return null;
+  const floors = Array.isArray(business.floors) ? business.floors : [];
+  const index = floors.indexOf(store);
+  if (index < 0) return null;
+  return Number(hater.floor) === index + 1 ? hater : null;
+}
+
+function haterMultiplier(business, store) {
+  return haterOfFloor(business, store) ? 1 - HATER_PENALTY : 1;
+}
+
+function pantryOf(business) {
+  if (!business) return {};
+  if (!business.pantry || typeof business.pantry !== "object") business.pantry = {};
+  return business.pantry;
+}
+
+function pantryUnits(business) {
+  const pantry = pantryOf(business);
+  return Object.keys(pantry).reduce((sum, key) => sum + (Number(pantry[key]) || 0), 0);
+}
+
+function pantryMultiplier(business) {
+  return 1 + Math.min(PANTRY_BONUS_MAX, pantryUnits(business) * 0.001);
 }
 
 /* 한 사람이 점장·부점장 두 자리를 겸하지 않도록 저장본을 다듬는다.
@@ -1713,7 +1753,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     shop: "상점", staff: "직원 관리", hire: "점장 채용", staffHire: "직원 채용", bld: "건물 관리",
     estate: "부동산", market: "동네 상권", event: "행사·이벤트", catalog: "캐릭터 도감",
     revenue: "매출 관리", influencer: "인플루언서", myeongmul: "명물 관리",
-    interview: "인터뷰 전화", "owner-profile": "내 프로필",
+    interview: "인터뷰 전화", "owner-profile": "내 프로필", ingredient: "식자재 구입",
   };
   let panel = "";
   let faction = "전체";
@@ -3010,6 +3050,19 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const influencer = activeInfluencer(business);
     const root = node("div", "", "rev-root");
 
+    /* 악플러가 층에 머무는 동안 — 매출 화면 맨 위에 경고줄 (현민 님 2026-12-04) */
+    const haterNow = business.hater && Number(business.hater.until) > Date.now() ? business.hater : null;
+    if (haterNow) {
+      const banner = node("div", "", "rev-hater");
+      const bannerText = node("div");
+      bannerText.append(node("b", "악플러 " + haterNow.name + " · " + haterNow.floor + "층 출현"));
+      bannerText.append(node("small", "내쫓기 전까지 이 층 매출 -"
+        + Math.round(HATER_PENALTY * 100) + "% · 남은 "
+        + Math.max(1, Math.ceil((haterNow.until - Date.now()) / 60000)) + "분"));
+      banner.append(bannerText);
+      root.append(banner);
+    }
+
     /* ---------- 1. KPI 4장 ---------- */
     const kpis = node("div", "", "rev-kpis");
     function kpiTile(label, noteText, extraClass) {
@@ -4249,6 +4302,52 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   }
 
   /* ---------------------------------------------------------
+     식자재 구입 — 하단 맨 오른쪽 버튼 (현민 님 2026-12-04)
+     business.pantry = {veg, meat, dairy, drink} 개수
+     재고가 쌓이면 5초 정산 매출이 조금 더 붙는다(최대 +6%).
+     → 실제 계산은 storeSalesAmount의 pantryMultiplier 한 곳에서만 한다.
+     --------------------------------------------------------- */
+  const INGREDIENTS = [
+    {key: "veg", name: "채소·과일", unit: 3000, note: "신선 야채·과일 상자"},
+    {key: "meat", name: "정육·수산", unit: 6000, note: "고기·생선 냉장 박스"},
+    {key: "dairy", name: "유제품·소스", unit: 4000, note: "우유·치즈·소스류"},
+    {key: "drink", name: "음료·포장재", unit: 2000, note: "음료·컵·포장 용기"},
+  ];
+
+  function renderIngredient(business) {
+    const pantry = pantryOf(business);
+    const units = pantryUnits(business);
+    const bonus = Math.round(Math.min(PANTRY_BONUS_MAX, units * 0.001) * 1000) / 10;
+
+    const top = node("div", "", "ing-summary");
+    const topText = node("div");
+    topText.append(node("b", "총 재고 " + units + "개"));
+    topText.append(node("small", "지금 매출 보너스 +" + bonus.toFixed(1) + "% · 최대 +"
+      + Math.round(PANTRY_BONUS_MAX * 100) + "%까지 붙습니다"));
+    top.append(topText);
+    body.append(top);
+    body.append(node("p", "식자재는 매장 5초 정산에 쓰입니다. 품목별로 10개·50개 묶음으로 살 수 있고, 살수록 재고가 쌓여 매출이 조금 더 붙습니다.", "panel-status"));
+
+    for (const item of INGREDIENTS) {
+      const count = Number(pantry[item.key]) || 0;
+      const actions = node("div", "", "ing-buy");
+      actions.append(button("10개", () => buyPack(item, 10)));
+      actions.append(button("50개", () => buyPack(item, 50)));
+      row(item.name, "1개 " + formatWon(item.unit) + " · 재고 " + count + "개 · " + item.note, actions);
+    }
+    body.append(node("p", "보유 현금 " + formatWon(business.cash), "panel-status"));
+  }
+
+  function buyPack(item, pack) {
+    const business = getBusiness();
+    const costs = item.unit * pack;
+    buy(costs, () => {
+      const pantry = pantryOf(business);
+      pantry[item.key] = (Number(pantry[item.key]) || 0) + pack;
+    }, item.name + " " + pack + "개를 사 왔습니다 — " + formatWon(costs) + " 차감.");
+  }
+
+  /* ---------------------------------------------------------
      인플루언서 — 섭외 · 활동 중 · 인터뷰
      --------------------------------------------------------- */
   /* 이름 하나로 장수·인플루언서·연예인을 모두 찾는다. 섭외 후보와 계약 중인 인물이
@@ -4992,7 +5091,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     staff: renderStaff, hire: renderHiring, staffHire: renderStaffHire, bld: renderBuilding,
     interview: renderPressCall, revenue: renderRevenue, estate: renderEstate,
     market: renderMarket, event: renderEvent, catalog: renderCatalog, influencer: renderInfluencer,
-    myeongmul: renderMyeongmul, "owner-profile": renderOwnerProfile,
+    myeongmul: renderMyeongmul, "owner-profile": renderOwnerProfile, ingredient: renderIngredient,
   };
 
   function render() {

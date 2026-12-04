@@ -291,6 +291,20 @@
 .int-steps{ display:flex; gap:5px; }
 .int-steps .int-btn{ font-size:15px; font-weight:900; min-width:34px; text-align:center; padding:0 0; }
 
+/* ---------- 악플러 출현 경고줄 (2026-12-04) — 매장 카드 맨 위 ---------- */
+.int-hater{
+  display:flex; align-items:center; gap:8px;
+  padding:7px 9px; border:1.5px solid #d1533a; border-radius:10px;
+  background:linear-gradient(180deg,#fff0e8,#ffd8c9); color:#7c200f;
+}
+.int-hater-text{ flex:1; min-width:0; }
+.int-hater b{ display:block; font-size:13px; line-height:1.25; }
+.int-hater small{ display:block; margin-top:1px; font-size:11px; font-weight:700; line-height:1.3; color:#9a3d26; }
+.int-btn.int-btn-hater{
+  border-color:#a8281a; background:linear-gradient(#ff8e78,#d63a22); color:#fff8f2;
+  font-weight:900; text-shadow:0 1px 1px rgba(90,16,6,.5);
+}
+
 .int-foot{
   display:flex; flex-wrap:wrap; align-items:center; gap:6px;
   margin-top:8px; padding-top:8px; border-top:1px dashed var(--line);
