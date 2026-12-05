@@ -285,14 +285,22 @@
 /* 3) 점장 채용 — 보라 글로시 + 금색 테두리·왕관 */
 .nav-hire-mgr{border-color:rgba(255,236,178,.95);--nav-edge:rgba(32,6,74,.58);}
 .nav-hire-mgr svg{color:#ffd574;filter:drop-shadow(0 1px 1px rgba(40,0,60,.6));}
-/* 4) 부동산 — 골드 (2026-12-04 현민 님 지시로 하단에서 빠져 오른쪽 세로 맨 아래
-   금색 pill(.hs.pill-estate)로 옮겼다. 이 클래스는 예비로 남겨 둔다.) */
+/* 4) 부동산 — 골드 (2026-12-05 현민 님 지시로 하단 4번째 자리로 돌아왔다.
+   오른쪽 세로의 부동산 pill 과 같은 금색 계열이라 한눈에 알아본다.) */
 .nav-estate{
-  --nav-edge:rgba(88,48,0,.6);border-color:#fff3c9;color:#fffcf0;
-  background:linear-gradient(180deg,#ffe98c 0%,#f0ad06 46%,#9a5b00 100%);
+  --nav-edge:rgba(88,48,0,.6);border-color:#fff3c9;color:#fffdf2;
+  background:linear-gradient(180deg,#fff3b0 0%,#ffd24a 22%,#efa506 58%,#8f5200 100%);
   text-shadow:0 .18cqh .3cqh rgba(78,42,0,.85);
+  box-shadow:
+    0 .45cqh 0 rgba(88,48,0,.62),0 .9cqh 1.5cqh -.7cqh rgba(0,0,0,.72),
+    inset 0 .28cqh 0 rgba(255,255,255,.66),inset 0 -.9cqh 1.4cqh rgba(88,46,0,.3);
 }
-/* 4) 동네 상권 — 파랑/하늘색 (2026-12-04 현민 님 지시로 하단 4번째 자리로 복귀) */
+.nav-estate svg{color:#fffdf2;filter:drop-shadow(0 1px 1px rgba(78,42,0,.55));}
+.nav-estate::before{
+  background:linear-gradient(180deg,rgba(255,255,255,.68),rgba(255,255,255,.04));
+}
+/* 4) 동네 상권 — 하늘/청록 (2026-12-05 지시로 오른쪽 세로 맨 아래 pill 로 옮겼다.
+   이 클래스는 예비로 남겨 둔다.) */
 .nav-market{
   --nav-edge:rgba(4,32,62,.6);border-color:#d8f1ff;
   background:linear-gradient(180deg,#7cc6ff 0%,#2e7fd8 46%,#114a92 100%);
