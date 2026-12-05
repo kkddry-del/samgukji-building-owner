@@ -52,6 +52,10 @@
     var items = ctx.items || [];
     var player = ctx.getPlayer ? ctx.getPlayer() : null;
     var shopDefs = DATA.shops;
+    var actorHeight = D.actorHeight || 136;
+    function actorScale(stature, depth) {
+      return actorHeight * (stature || 1) * clamp(1 - (depth || 0) / 370, 0.88, 1);
+    }
 
     /* ── 뼈대 ─────────────────────────────────────────────── */
     var stage = make("div", "mkt-stage");
@@ -60,6 +64,7 @@
 
     var world = make("div", "mkt-world");
     var bg = make("div", "mkt-bg");
+    world.style.setProperty("--mkt-actor-height", actorHeight + "px");
     world.appendChild(bg);
 
     var wires = make("div", "mkt-wires");
@@ -323,7 +328,8 @@
 
       var merchant = make("div", "mkt-merchant");
       merchant.style.left = (shop.merchant.at || 97) + "%";
-      merchant.style.setProperty("--mh", shop.merchant.h || 150);
+      merchant.style.setProperty("--mh", actorScale(shop.merchant.stature, 0));
+      merchant.style.bottom = (D.stallBottom - D.feet - 5) + "px";
       var mImg = make("img", "mkt-merchant-img");
       mImg.src = shop.merchant.img;
       mImg.alt = "";
@@ -360,8 +366,9 @@
     /* ── 지나가는 손님 ─────────────────────────────────────── */
     DATA.passersby.forEach(function (p, index) {
       var el = make("div", "mkt-passer");
-      el.style.setProperty("--h", p.h || 110);
-      el.style.bottom = (D.height - D.feet - (p.depth || 0)) + "px";
+      var depth = p.depth || 0;
+      el.style.setProperty("--h", actorScale(p.stature, depth));
+      el.style.bottom = (D.height - D.feet + depth - 5) + "px";
       var flip = make("div", "mkt-flip");
       var img = make("img", "");
       img.src = p.img;

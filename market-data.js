@@ -16,6 +16,7 @@ window.SGB_MARKET_DATA = {
   design: {
     width: 1600,      // 시장 전체 폭(디자인 단위) — 화면보다 넓다
     height: 640,      // 세로 기준
+    actorHeight: 136, // 기준 캐릭터 프레임(세로 640 기준)
     feet: 556,        // 캐릭터 발이 딛는 바닥 높이(위에서부터)
     stallBottom: 574, // 좌판 밑동
     stallWidth: 260,  // 좌판 하나의 폭
@@ -28,7 +29,7 @@ window.SGB_MARKET_DATA = {
      item 은 management.js INGREDIENTS 의 key.
      sign 은 좌판 그림의 빈 나무팻말 위에 얹는 한글 간판(%).
      tags 는 좌판에 붙는 손글씨 값표(%).
-     merchant.at 은 좌판 왼쪽 끝에서 몇 %에 서는지, h 는 키(디자인 단위). */
+     merchant.at 은 좌판 왼쪽 끝에서 몇 %에 서는지, stature 는 기준 키의 비율. */
   shops: [
     {
       id: "veg",
@@ -48,7 +49,6 @@ window.SGB_MARKET_DATA = {
         role: "채소 장수",
         img: "assets/sd-citizens-extra/김태수.webp",
         at: 86,
-        h: 136,
         lines: {
           greet: [
             "어서 와요! 새벽에 경매장에서 직접 골라 온 채소예요.",
@@ -83,7 +83,6 @@ window.SGB_MARKET_DATA = {
         role: "정육·수산",
         img: "assets/sd-citizens-extra/박선영.webp",
         at: 86,
-        h: 136,
         lines: {
           greet: [
             "어서 오세요. 오늘 아침에 손질한 고기와 생선이에요.",
@@ -118,7 +117,6 @@ window.SGB_MARKET_DATA = {
         role: "유제품·소스",
         img: "assets/sd-citizens-extra/이정희.webp",
         at: 86,
-        h: 136,
         lines: {
           greet: [
             "어서 오세요. 오늘 아침에 온 우유가 있어요.",
@@ -153,7 +151,6 @@ window.SGB_MARKET_DATA = {
         role: "음료·포장재",
         img: "assets/sd-normal/김홍도.webp",
         at: 86,
-        h: 136,
         lines: {
           greet: [
             "어서 오세요! 음료도 컵도 다 있어요.",
@@ -174,15 +171,15 @@ window.SGB_MARKET_DATA = {
 
   /* ── 지나가는 손님 — 시장이 살아 있게 좌우로 오간다 ──────────────── */
   passersby: [
-    {name: "윤정아", img: "assets/sd-citizens-extra/윤정아.webp", h: 100, speed: 34, start: 760, min: 220, max: 1480, depth: 12,
+    {name: "윤정아", img: "assets/sd-citizens-extra/윤정아.webp", stature: .98, speed: 34, start: 760, min: 220, max: 1480, depth: 12,
       lines: ["아이고, 사람 많네.", "오늘은 뭐 사 갈까?"]},
-    {name: "강민구", img: "assets/sd-citizens-extra/강민구.webp", h: 104, speed: 27, start: 480, min: 110, max: 1500, depth: 4,
+    {name: "강민구", img: "assets/sd-citizens-extra/강민구.webp", stature: 1, speed: 27, start: 480, min: 110, max: 1500, depth: 4,
       lines: ["어묵 냄새가 진동을 하네.", "한 바퀴 돌고 올게요."]},
-    {name: "유관순", img: "assets/sd-citizens-extra/유관순.webp", h: 96, speed: 38, start: 1180, min: 160, max: 1500, depth: 16,
+    {name: "유관순", img: "assets/sd-citizens-extra/유관순.webp", stature: .98, speed: 38, start: 1180, min: 160, max: 1500, depth: 16,
       lines: ["이 시장은 늘 정겹네요.", "채소가 참 싱싱해 보여요."]},
-    {name: "사미르", img: "assets/sd-citizens-extra/사미르.webp", h: 106, speed: 24, start: 260, min: 100, max: 1440, depth: 8,
+    {name: "사미르", img: "assets/sd-citizens-extra/사미르.webp", stature: 1.02, speed: 24, start: 260, min: 100, max: 1440, depth: 8,
       lines: ["한국 시장은 처음이에요!", "저 과일 좀 봐요."]},
-    {name: "한지연", img: "assets/sd-citizens-extra/한지연.webp", h: 98, speed: 31, start: 1020, min: 140, max: 1500, depth: 20,
+    {name: "한지연", img: "assets/sd-citizens-extra/한지연.webp", stature: .99, speed: 31, start: 1020, min: 140, max: 1500, depth: 20,
       lines: ["장바구니가 벌써 무거워.", "여기 값이 참 착해요."]},
   ],
 
