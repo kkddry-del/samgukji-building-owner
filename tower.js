@@ -29,14 +29,14 @@
 
   var BASE_FLOOR = 3;      // 그림에 인쇄된 층 수
   var SLIM_TOP = 35.17;    // 3층 벽이 시작하는 선(%)
-  var SLIM_H = 7.8;        // 한 층 높이(%) — extension.css의 .ext-floor와 같은 값
+  var SLIM_H = 8.82;        // 한 층 높이(%) — extension.css의 .ext-floor와 같은 값
   var floorsByLevel = new Map();
 
   /* 건물 몸체(옆면·기둥·옥상)의 자리 — 원화 1670×941에서 잰 % 값.
      층수에 따라 달라지는 것만 여기서 잡고, 크기·그림은 extension.css가 맡는다. */
   var BODY = {
     sideLeft: 31.916, sideWidth: 5.329,
-    sideHeight: 12.299, sideTopOff: 0.213,   // 띠 위쪽을 2px 물려 이음매를 감춘다
+    sideHeight: 13.319, sideTopOff: 0.213,   // 띠 위쪽을 2px 물려 이음매를 감춘다
     pierBottom: 35.914,                      // 3층 기둥에 조금 물려 붙는다
     capTop: 4.357,                            // 옥상 파라펫: 꼭대기에서 41px 위~14px 아래
     paraTop: 4.198                           // 옆면 파라펫: 꼭대기에서 39.5px 위
