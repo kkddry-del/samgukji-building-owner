@@ -358,3 +358,12 @@
 .cc--f[data-fit="blazer"], .cc--f[data-fit="denim"], .cc--f[data-fit="sweat"]{
   --hand-left:-.5%;--hand-right:.5%;
 }
+
+/* Remove trousers baked into the reference shirts and trouser cuffs baked into the dress shoes. */
+.cc--m[data-fit="shirt"] [data-layer="top"] {
+  clip-path:polygon(0.00% 0.00%, 100.00% 0.00%, 100.00% 100.00%, 62.50% 100.00%, 62.34% 57.29%, 57.34% 57.71%, 50.16% 58.02%, 43.59% 57.81%, 37.34% 57.19%, 36.41% 100.00%, 0.00% 100.00%);
+}
+.cc--m[data-fit="suit"] [data-layer="top"] {
+  clip-path:polygon(0.00% 0.00%, 100.00% 0.00%, 100.00% 100.00%, 62.50% 100.00%, 62.50% 63.54%, 59.38% 64.58%, 55.31% 65.00%, 52.81% 64.58%, 51.41% 63.23%, 50.47% 61.15%, 49.69% 59.27%, 48.91% 61.15%, 47.66% 63.23%, 46.25% 64.58%, 43.59% 65.00%, 39.38% 64.48%, 36.72% 63.54%, 36.72% 100.00%, 0.00% 100.00%);
+}
+.cc--m[data-shoes="derby"] [data-layer="shoes"]{clip-path:inset(87.5% 0 0 0);}

@@ -785,7 +785,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="interior.css?v=nav-face-1">
 <link rel="stylesheet" href="hud.css?v=ext-5f-1">
 <link rel="stylesheet" href="extension.css?v=ext-5f-1">
-<link rel="stylesheet" href="create.css?v=solid-2">
+<link rel="stylesheet" href="create.css?v=pants-1">
 <link rel="stylesheet" href="market.css?v=market-1">
 <link rel="stylesheet" href="audio.css">
 <style id="toon-login-style">
@@ -1478,7 +1478,8 @@ img,svg{display:block;}
     if ((kind === "face" || kind === "body") && tone && tone !== "light") name += "__" + tone;
     var repairedTop = gx === "m" ? ["hoodie", "varsity", "robe", "leather", "polo", "padding"]
       : ["blazer", "blouse", "cropped", "hoodie", "knit"];
-    var version = kind === "top" && repairedTop.includes(id) ? "?v=solid-2" : "";
+    var version = kind === "top" && repairedTop.includes(id) ? "?v=solid-2" :
+      gx === "m" && kind === "bottom" ? "?v=pants-1" : "";
     return PART_DIR[gx] + (thumb ? "t/" : "") + name + ".webp" + version;
   }
 
@@ -1496,7 +1497,7 @@ img,svg{display:block;}
     opts = opts || {};
     var gx = genderOf(cfg), thumb = !!opts.thumb, tone = cfg.skin;
     var s = [];
-    s.push(gx === "f" ? '<div class="cc cc--f" data-fit="' + cfg.top + '">' : '<div class="cc">');
+    s.push('<div class="cc cc--' + gx + '" data-fit="' + cfg.top + '" data-shoes="' + cfg.shoes + '">');
     s.push('<img class="cc-l" data-layer="body" data-thumb="' + (thumb ? 1 : 0) + '" src="' +
       partFile("body", "", thumb, tone, gx) + '" alt="" draggable="false">');
     s.push(partImg("bottom", cfg.bottom, thumb, tone, gx));
@@ -1931,8 +1932,9 @@ img,svg{display:block;}
       if (own === group) return;
       var cfg = Object.assign({}, current);
       cfg[own] = card.dataset.id;
-      var stack = card.querySelector(".cc--f");
+      var stack = card.querySelector(".cc");
       if (stack && group === "top") stack.dataset.fit = cfg.top;
+      if (stack && group === "shoes") stack.dataset.shoes = cfg.shoes;
       card.querySelectorAll('img[data-layer]').forEach(function(img){
         var layer = img.dataset.layer;
         if (layer === "hands"){
