@@ -3652,6 +3652,24 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const tickTotal = breakdown.reduce((sum, item) => sum + item.tick, 0);
     const influencer = activeInfluencer(business);
     const root = node("div", "", "rev-root");
+    const quote = node("section", "", "rev-quote");
+    const quoteTop = node("div", "", "rev-quote-top");
+    quoteTop.append(node("span", "내 건물 매출", "rev-quote-label"),
+      node("span", "실시간 집계", "rev-quote-live"));
+    const quoteName = node("h3", getBuildingName() || "내 건물", "rev-quote-name");
+    const quoteLabel = node("span", "오늘 매출", "rev-quote-label");
+    const quoteValue = node("strong", "", "rev-quote-value");
+    const quoteMeta = node("div", "", "rev-quote-meta");
+    const quoteDelta = node("span", "", "rev-quote-delta");
+    const quoteDate = node("span", "", "rev-quote-date");
+    quoteMeta.append(quoteDelta, quoteDate);
+    quote.append(quoteTop, quoteName, quoteLabel, quoteValue, quoteMeta);
+    root.append(quote);
+
+    function showTrend(pace) {
+      if (!Number.isFinite(pace)) return "unknown";
+      return Math.round(pace * 1000) === 0 ? "flat" : pace > 0 ? "up" : "down";
+    }
 
     /* 악플러가 층에 머무는 동안 — 매출 화면 맨 위에 경고줄 (현민 님 2026-12-04) */
     const haterNow = business.hater && Number(business.hater.until) > Date.now() ? business.hater : null;
@@ -3678,11 +3696,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       return {tile, value, note};
     }
     const kpiTotal = kpiTile("누적 매출", "", "");
-    const kpiToday = kpiTile("오늘 매출", "", "is-today");
     const kpiTick = kpiTile("이번 정산", "", "is-tick");
     const kpiCash = kpiTile("보유 현금", "", "");
-    root.append(kpis);
-    /* 새 게임처럼 아직 매출이 없을 때 — 무엇을 하면 숫자가 생기는지 한 줄로 알려 준다. */
+    /* 매출이 들어오는 흐름을 차트 아래에 설명한다. */
+    let noSalesMessage = null;
     if (tickTotal === 0) {
       const empty = node("div", "", "rev-empty");
       empty.append(node("b", "아직 매출이 없습니다"));
@@ -3691,7 +3708,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       go.type = "button";
       go.addEventListener("click", () => open("bld"));
       empty.append(go);
-      root.append(empty);
+      noSalesMessage = empty;
     }
 
     /* ---------- 2. 매출 추이 — [일별 | 주별] 꺾은선 그래프 ---------- */
@@ -3759,8 +3776,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const defs = svgNode("defs");
       const gradient = svgNode("linearGradient", {id: gradientId, x1: "0", y1: "0", x2: "0", y2: "1"});
       gradient.append(
-        svgNode("stop", {offset: "0", "stop-color": "#b3261e", "stop-opacity": ".20"}),
-        svgNode("stop", {offset: "1", "stop-color": "#b3261e", "stop-opacity": "0"}),
+        svgNode("stop", {offset: "0", class: "rev-chart-gradient-stop", "stop-opacity": ".22"}),
+        svgNode("stop", {offset: "1", class: "rev-chart-gradient-stop", "stop-opacity": "0"}),
       );
       defs.append(gradient);
       svg.append(defs);
@@ -3873,7 +3890,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     weekPane.append(weekWrap, weekNow,
       node("p", "오늘부터 거꾸로 7일씩 묶은 4주입니다. 이번 주는 오늘까지만 들어 있어 아직 진행 중입니다.", "rev-note"));
     chartCard.append(dayPane, weekPane);
-    root.append(chartCard);
+    root.append(chartCard, kpis);
+    if (noSalesMessage) root.append(noSalesMessage);
 
     /* ---------- 3. 층수·부지별 매출 — 비중 막대 + 5초·분·일 환산 ---------- */
     const storeCard = node("section", "", "rev-card");
@@ -3962,9 +3980,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const today = salesTodayAmount(live);
       kpiTotal.value.textContent = revenueWonKpi(live.revenue);
       kpiTotal.note.textContent = "오늘 +" + formatWon(today);
-      kpiToday.value.textContent = revenueWonKpi(today);
+      quoteValue.textContent = formatWon(today);
       const pace = salesTodayPace(live);
-      kpiToday.note.textContent = "전일 페이스 " + revenuePercentText(pace) + " · " + salesDateShort(live.salesHistory.dayStart.date);
+      const trend = showTrend(pace);
+      quote.dataset.trend = trend;
+      quoteDelta.textContent = trend === "unknown" ? "비교할 어제 기록 없음"
+        : (trend === "up" ? "▲ " : trend === "down" ? "▼ " : "") + revenuePercentText(pace) + " · 어제 같은 시간대 추정 대비";
+      quoteDate.textContent = salesDateShort(live.salesHistory.dayStart.date);
       kpiTick.value.textContent = revenueWonKpi(total);
       kpiTick.note.textContent = "분 " + formatWon(total * REVENUE_MINUTE_TICKS)
         + " · 일 " + revenueWonShort(total * REVENUE_DAY_TICKS) + "원";
@@ -4003,6 +4025,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const today = days[days.length - 1];
       const yesterday = days.length > 1 ? days[days.length - 2].amount : 0;
       const pace = salesTodayPace(live);
+      dayChart.svg.dataset.trend = showTrend(pace);
       dayNow.textContent = "오늘 " + salesDateShort(salesDayOffset(0)) + " · " + formatWon(today?.amount || 0)
         + (Number.isFinite(pace) ? " · 어제 같은 시간 대비 " + revenuePercentText(pace) : "")
         + (yesterday > 0 ? " · 어제 하루 " + revenueWonShort(yesterday) + "원" : "");
@@ -4010,6 +4033,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       paintLineChart(weekChart, weeks);
       const thisWeek = weeks[weeks.length - 1];
       const weekPace = salesWeekProgressGrowth(live);
+      weekChart.svg.dataset.trend = showTrend(weekPace);
       weekNow.textContent = "이번 주 " + revenueWonShort(thisWeek?.amount || 0) + "원"
         + (Number.isFinite(weekPace) ? " · 전주 대비 " + revenuePercentText(weekPace) : "");
       paintSummary(live, revenueBreakdown(live));
@@ -4450,6 +4474,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      기존 초상(assets/{이름}.webp)으로 조용히 넘어간다. (목록 썸네일은 그대로 기존 초상)
      한 번 없는 것으로 확인된 인물은 다시 요청하지 않는다. */
   const missingFullPortraits = new Set();
+  const newSdProfiles = new Set(["우금", "악진", "이전", "문빙", "조홍", "만총", "엄안", "왕평", "요화", "장익", "이엄", "뇌동", "능통", "감택", "장흠", "서성", "손환", "반장", "공융", "유장", "왕윤", "이각", "곽사", "채모"]);
   function fullPortrait(person) {
     const frame = node("div", "", "profile-portrait");
     const image = document.createElement("img");
@@ -4465,6 +4490,27 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     });
     image.src = missingFullPortraits.has(person.name) ? fallback : "assets/full/" + encoded + ".webp";
     frame.append(image);
+    if (newSdProfiles.has(person.name)) {
+      const preview = node("img", "", "profile-sd-sprite");
+      preview.alt = person.name + " SD 캐릭터";
+      preview.hidden = true;
+      preview.decoding = "async";
+      const toggle = node("button", "SD 보기", "profile-sd-toggle");
+      toggle.type = "button";
+      toggle.setAttribute("aria-label", "SD 캐릭터 보기");
+      toggle.setAttribute("aria-pressed", "false");
+      toggle.addEventListener("click", () => {
+        const active = toggle.getAttribute("aria-pressed") !== "true";
+        if (active && !preview.hasAttribute("src")) {
+          preview.src = "assets/sd/" + encoded + ".webp";
+        }
+        preview.hidden = !active;
+        image.hidden = active;
+        toggle.setAttribute("aria-pressed", String(active));
+        toggle.textContent = active ? "원래 그림" : "SD 보기";
+      });
+      frame.append(preview, toggle);
+    }
     return frame;
   }
 

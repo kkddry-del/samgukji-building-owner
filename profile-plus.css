@@ -1475,3 +1475,20 @@
   .closet-grid { gap: 6px; }
   .closet-name { font-size: 10px; }
 }
+
+/* 새 SD 전신 그림은 원래 프로필 그림과 전환해서 볼 수 있다. */
+.profile-portrait:has(.profile-sd-toggle) { position: relative; }
+.profile-portrait img[hidden] { display: none; }
+.profile-portrait .profile-sd-sprite {
+  padding: 8% 8% 20%;
+  box-sizing: border-box;
+  object-fit: contain;
+  object-position: center;
+  background: radial-gradient(ellipse at 50% 68%, #fff7df, #eddbc0);
+}
+.profile-sd-toggle {
+  position: absolute; right: 5px; bottom: 5px;
+  padding: 2px 6px; min-height: 23px; border: 1px solid #c7a975; border-radius: 8px;
+  color: #553a22; background: #fff4d9; font: 750 10px/1.15 var(--font-sans); cursor: pointer;
+}
+.profile-sd-toggle:focus-visible { outline: 2px solid #2b6cab; outline-offset: 1px; }

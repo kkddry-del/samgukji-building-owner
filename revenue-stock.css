@@ -1,0 +1,89 @@
+/* A brokerage-style display for in-game sales; scoped to the revenue panel. */
+#betaPanel.panel-revenue {
+  --stock-ink: #182337;
+  --stock-muted: #53647a;
+  --stock-edge: #dce6ef;
+  --stock-up: #b52240;
+  --stock-down: #1758b3;
+  background: #f5f8fc;
+  color: var(--stock-ink);
+  border: 1px solid #d7e2ef !important;
+  padding-inline: 11px;
+}
+#betaPanel.panel-revenue::backdrop { background: #12223abd; }
+.panel-revenue .panel-head {
+  background: #f5f8fc; border-color: var(--stock-edge);
+}
+#betaPanel.panel-revenue .panel-head h2 { font-family: var(--font-sans); font-size: 19px; }
+.panel-revenue .panel-head .beta-action {
+  background: white; border-color: var(--stock-edge); color: var(--stock-ink); border-radius: 16px;
+}
+.panel-revenue .rev-root { gap: 9px; padding-top: 9px; }
+.rev-quote {
+  background: radial-gradient(ellipse at 92% 0, #e1edff 0, transparent 66%), #fff;
+  border: 1px solid #dce6f2; border-radius: 16px;
+  padding: 11px 13px;
+  box-shadow: 0 2px 8px #29486a0b;
+}
+.rev-quote-top, .rev-quote-meta {
+  display: flex; flex-wrap: wrap; justify-content: space-between;
+  align-items: center; gap: 4px 8px;
+}
+.rev-quote-label, .rev-quote-date { color: var(--stock-muted); font-size: 11px; font-weight: 720; }
+.rev-quote-live {
+  display: flex; align-items: center; gap: 5px;
+  color: #275945; font-size: 10px; font-weight: 800; border-radius: 20px; background: #e8f5ee;
+  padding: 4px 7px;
+}
+.rev-quote-live::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #33886b; }
+.rev-quote-name { font-size: 17px; margin: 2px 0 5px; overflow-wrap: anywhere; }
+.rev-quote-value {
+  display: block; margin-top: 1px;
+  font-variant-numeric: tabular-nums; font-size: clamp(24px, 6.5vw, 36px); font-weight: 900;
+  letter-spacing: -.065em; line-height: 1.17; overflow-wrap: anywhere;
+}
+.rev-quote-delta {
+  display: inline-block; margin-top: 5px;
+  padding: 4px 7px; border-radius: 7px;
+  color: #465b73; background: #edf2f9;
+  font-size: 10.5px; font-weight: 800; line-height: 1.4;
+}
+.rev-quote[data-trend="up"] .rev-quote-delta { color: var(--stock-up); background: #fdebf0; }
+.rev-quote[data-trend="down"] .rev-quote-delta { color: var(--stock-down); background: #edf4ff; }
+.panel-revenue .rev-card, .panel-revenue .rev-kpi, .panel-revenue .rev-store {
+  background: #fff; border-color: var(--stock-edge); box-shadow: none;
+}
+.panel-revenue .rev-card-title, .panel-revenue .rev-kpi-value,
+.panel-revenue .rev-store-name, .panel-revenue .rev-num-value { color: var(--stock-ink); font-family: var(--font-sans); }
+.panel-revenue .rev-card-title::before, .panel-revenue .rev-kpi-label::before { background: #346eb0; }
+.panel-revenue .rev-card-sub, .panel-revenue .rev-note, .panel-revenue .rev-store-note,
+.panel-revenue .rev-kpi-note, .panel-revenue .rev-kpi-label { color: var(--stock-muted); }
+.panel-revenue .rev-tabs { background: #eaf0f8; border-color: var(--stock-edge); }
+.panel-revenue .rev-tab { color: #415b77; }
+.panel-revenue .rev-tab.is-on { color: #fff; background: #285788; box-shadow: none; }
+.panel-revenue .rev-chart-wrap { background: linear-gradient(#f9fbff, #f3f8fc); }
+.panel-revenue .rev-chart-svg { --line-tone: #326daf; }
+.panel-revenue .rev-chart-svg[data-trend="up"] { --line-tone: var(--stock-up); }
+.panel-revenue .rev-chart-svg[data-trend="down"] { --line-tone: var(--stock-down); }
+.panel-revenue .rev-chart-grid { stroke: #ccd9e7; }
+.panel-revenue .rev-chart-base { stroke: #a9bbd0; }
+.panel-revenue .rev-chart-y, .panel-revenue .rev-chart-x { fill: var(--stock-muted); }
+.panel-revenue .rev-chart-gradient-stop { stop-color: var(--line-tone); }
+.panel-revenue .rev-chart-line { stroke: var(--line-tone); filter: none; }
+.panel-revenue .rev-chart-dot { fill: #fff; stroke: var(--line-tone); }
+.panel-revenue .rev-chart-dot.is-now { fill: var(--line-tone); stroke: #fff; }
+.panel-revenue .rev-chart-halo { fill: var(--line-tone); fill-opacity: .13; }
+.panel-revenue .rev-chart-value { fill: var(--stock-ink); stroke: #f8fbff; }
+.panel-revenue .rev-chart-value.is-now, .panel-revenue .rev-chart-x.is-now { fill: var(--line-tone); }
+.panel-revenue .rev-chart-now { border-color: var(--stock-edge); background: #edf4fd; color: #2c5278; }
+.panel-revenue .rev-kpis { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 5px; }
+.panel-revenue .rev-kpi { border-radius: 11px; min-width: 0; padding: 7px; }
+.panel-revenue .rev-kpi-value { font-size: clamp(11px, 3.5vw, 16px); overflow-wrap: anywhere; }
+.panel-revenue .rev-empty, .panel-revenue .rev-settle,
+.panel-revenue .rev-num, .panel-revenue .rev-store-tag {
+  background: #edf4fc; border-color: var(--stock-edge);
+}
+.panel-revenue .rev-store-share { color: #245f96; }
+.panel-revenue .rev-share-track { background: #e0eaf5; }
+.panel-revenue .rev-share-fill { background: linear-gradient(90deg,#22578b,#6dacd3); }
+.panel-revenue button:focus-visible { outline: 2px solid #346eb0; outline-offset: 2px; }
