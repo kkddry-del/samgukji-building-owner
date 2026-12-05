@@ -1751,6 +1751,17 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   const staffHireRoster = node("div", "", "staff-hire-roster");
   staffHireRoster.hidden = true;
   head.append(staffHireRoster);
+  const phoneBar = node("div", "", "influencer-phone-status");
+  phoneBar.hidden = true;
+  phoneBar.setAttribute("aria-hidden", "true");
+  const phoneTime = node("span", "", "influencer-phone-time");
+  phoneBar.append(phoneTime, node("span", "", "influencer-phone-camera"),
+    node("span", "", "influencer-phone-battery"));
+  head.prepend(phoneBar);
+  const phoneHome = node("div", "", "influencer-phone-home");
+  phoneHome.hidden = true;
+  phoneHome.setAttribute("aria-hidden", "true");
+  dialog.append(phoneHome);
   const panelNames = {
     shop: "상점", staff: "직원 관리", hire: "점장 채용", staffHire: "직원 채용", bld: "건물 관리",
     estate: "부동산", market: "동네 상권", event: "행사·이벤트", catalog: "캐릭터 도감",
@@ -5876,6 +5887,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     closet: renderCloset,
   };
 
+  let renderedInfluencerView = null;
   function render() {
     stopRevenueLive();
     title.textContent = panelNames[panel];
@@ -5891,6 +5903,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       body.append(status);
     }
     renderers[panel](getBusiness());
+    const nextPhoneView = panel === "influencer" ? influencerView : null;
+    if (nextPhoneView !== null && renderedInfluencerView !== nextPhoneView) body.scrollTop = 0;
+    renderedInfluencerView = nextPhoneView;
   }
 
   function open(key, options = {}) {
@@ -5903,6 +5918,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     staffHireRoster.replaceChildren();
     buildingFocusFloor = key === "bld" ? Number(options.floor) || 0 : 0;
     dialog.classList.toggle("panel-shop", key === "shop");
+    const showPhone = key === "influencer";
+    dialog.classList.toggle("panel-influencer-phone", showPhone);
+    phoneBar.hidden = phoneHome.hidden = !showPhone;
+    if (showPhone) {
+      phoneTime.textContent = new Intl.DateTimeFormat("ko-KR", {
+        timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+      }).format(new Date());
+      body.scrollTop = 0;
+    }
     // 내 프로필은 좌우 두 칸(왼쪽 업종·매출·직원·명물 / 오른쪽 과거 이력)으로 펼친다.
     dialog.classList.toggle("panel-owner", key === "owner-profile");
     // 매출 관리는 그래프·표가 들어가야 해서 조금 넓게 연다(좁은 화면은 그대로 꽉 차게).
