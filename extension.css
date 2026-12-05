@@ -298,3 +298,35 @@
 @media (prefers-reduced-motion: reduce) {
   #s-main .frame .promo-banner { transition: none; }
 }
+
+/* At night the original third storey has a blue cast shadow under its
+   cornice. Continue that shadow on the new left facade and narrow front
+   pier, instead of leaving the upper stories noticeably peach/cream. */
+#s-main.is-night .ext-tower .ef-side,
+#s-main.is-night .ext-tower .ef-roof-side {
+  filter: brightness(.59) saturate(.72) hue-rotate(3deg);
+}
+#s-main.is-night .ext-tower .ef-side::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* In the tile's own coordinates the top edge runs from (0,29) to
+     (100,0); the gradient follows it rather than cutting across the glass. */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1' gradientUnits='objectBoundingBox'%3E%3Cstop stop-color='%23142137' stop-opacity='.38'/%3E%3Cstop offset='.28' stop-color='%231e2d48' stop-opacity='.26'/%3E%3Cstop offset='.65' stop-color='%2325364f' stop-opacity='.08'/%3E%3Cstop offset='1' stop-color='%2325364f' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 0h100v65H0z' transform='matrix(1,-.29,0,1,0,29)' fill='url(%23s)'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+#s-main.is-night .ext-tower .ef-pier.is-l {
+  filter: brightness(.59) saturate(.73) hue-rotate(5deg);
+}
+#s-main.is-night .ext-tower .ef-pier.is-l::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(180deg,
+    rgba(21,33,52,.34) 0, rgba(30,49,73,.23) 1.65cqh,
+    rgba(36,54,76,.07) 4.4cqh, transparent 6.2cqh, transparent 8.82cqh);
+}
+#s-main.is-night .ext-floor[data-top="true"] .ef-slab {
+  filter: brightness(.63) saturate(.8) hue-rotate(8deg);
+}
