@@ -333,14 +333,6 @@
 }
 .hs.pill-market svg { color: #ffffff; filter: drop-shadow(0 .12cqh .18cqh rgba(4, 40, 74, .55)); }
 .hs.pill-market::before { background: linear-gradient(180deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .02)); }
-.hs.pill-myeongmul {
-  border-color: #fff2cd; color: #3f2400;
-  text-shadow: 0 .14cqh .22cqh rgba(255, 240, 200, .5);
-  background: linear-gradient(180deg, #ffe49a 0%, #eda51a 52%, #9a5f00 100%);
-  box-shadow: 0 .45cqh 0 rgba(92, 52, 0, .55), 0 .9cqh 1.4cqh -.7cqh rgba(0, 0, 0, .5),
-    inset 0 .28cqh 0 rgba(255, 255, 255, .62), inset 0 -.9cqh 1.4cqh rgba(90, 50, 0, .22);
-}
-.hs.pill-myeongmul::before { background: linear-gradient(180deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, 0)); }
 .hs.pill-influencer {
   border-color: #f3e4ff;
   background: linear-gradient(180deg, #c887f2 0%, #7c33c4 52%, #48117e 100%);
