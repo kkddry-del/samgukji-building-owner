@@ -264,3 +264,17 @@ body:has(.draw-reveal[open][data-phase="reveal"]) #betaPanel::backdrop{backgroun
   50%{opacity:1;transform:translate3d(0,8px,-55px) scale(.83)}
   100%{opacity:0;transform:translate3d(0,48px,-150px) scale(.35)}
 }
+
+/* Explicit touch controls; mobile browsers do not expose numeric spinners. */
+.staff-draw-stepper{display:flex;align-items:center;gap:3px}
+.staff-draw-stepper input{appearance:textfield;-moz-appearance:textfield}
+.staff-draw-stepper input::-webkit-inner-spin-button,
+.staff-draw-stepper input::-webkit-outer-spin-button{appearance:none;margin:0}
+.staff-draw-arrows{display:grid;gap:2px}
+.staff-draw .staff-draw-step{
+  padding:0;min-height:29px;width:37px;display:grid;place-items:center;
+  border:1px solid #b1816c;border-radius:7px;
+  background:#fff4d9;color:var(--ink);touch-action:manipulation;
+}
+.staff-draw-step svg{height:17px;width:17px;pointer-events:none}
+.staff-draw-step:active:not(:disabled){background:#edcab0;transform:translateY(1px)}

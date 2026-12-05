@@ -2965,6 +2965,28 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     count.id = countId;
     count.type = "number"; count.min = "1"; count.step = "1";
     count.inputMode = "numeric"; count.value = "1"; count.required = true;
+    const stepper = node("div", "", "staff-draw-stepper");
+    const arrows = node("div", "", "staff-draw-arrows");
+    function stepButton(delta, title) {
+      const control = node("button", "", "staff-draw-step");
+      control.type = "button";
+      control.setAttribute("aria-label", title);
+      control.setAttribute("aria-controls", countId);
+      control.innerHTML = '<svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+        (delta > 0 ? "m4.5 11 4.5-4.5 4.5 4.5" : "m4.5 7 4.5 4.5L13.5 7") + '"/></svg>';
+      control.addEventListener("click", () => {
+        if (count.disabled) return;
+        const current = count.valueAsNumber;
+        const base = Number.isFinite(current) ? (delta > 0 ? Math.floor(current) : Math.ceil(current)) : 1 - delta;
+        count.value = String(Math.max(1,Math.min(Number(count.max),base+delta)));
+        updateCost();
+      });
+      return control;
+    }
+    const up = stepButton(1, "뽑을 인원 늘리기");
+    const down = stepButton(-1, "뽑을 인원 줄이기");
+    arrows.append(up,down);
+    stepper.append(count,arrows);
     const action = node("button", "캡슐 뽑기", "primary staff-draw-action");
     action.type = "submit";
     const line = node("p", "", "staff-draw-line");
@@ -2974,6 +2996,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     function updateCost() {
       const n = count.valueAsNumber;
       const max = Number(count.max);
+      up.disabled = count.disabled || (Number.isFinite(n) && n >= max);
+      down.disabled = count.disabled || (Number.isFinite(n) && n <= 1);
       costLine.textContent = Number.isInteger(n) && n >= 1 && n <= max && !count.disabled
         ? "뽑기 비용 " + formatWon(n * price) + " · 게임 내 현금 · 즉시 채용" : "";
     }
@@ -3021,6 +3045,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       onChange();
       const revealStage = openStaffDrawStage(label, selected, managers, drawFace, action);
       count.disabled = true; action.disabled = true;
+      updateCost();
       machine.classList.remove("is-revealed", "is-dropping");
       machine.classList.add("is-drawing");
       line.textContent = "캡슐을 돌리는 중…";
@@ -3039,7 +3064,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         line.textContent = n + "명 채용 완료 · " + formatWon(cost) + " 사용";
       }, revealStage.duration);
     });
-    form.append(countLabel, count, action);
+    form.append(countLabel, stepper, action);
     controls.append(form, costLine, line);
     box.append(controls);
     announceLimit();
