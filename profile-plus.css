@@ -190,6 +190,9 @@
     맞바꿨다 — 이 자리는 동네 상권이 되고, 누르면 동네 상권 창이 열린다) */
 .hs.pill-market { left: 87.6%; top: 50%; width: 11.9%; height: 6.4%; }
 .hs.pill-garden { left: 87.6%; top: 57.3%; width: 11.9%; height: 6.4%; }
+/* 내 옷장 — 2026-12-05 현민 님: 오른쪽 세로 제일 아래(팅밭 관리 바로 밑).
+   기존 버튼을 하나하면 메뉴 접기 토글을 그만큼 아래로 내린다. */
+.hs.pill-closet { left: 87.6%; top: 64.7%; width: 11.9%; height: 6.4%; }
 
 /* ---------------------------------------------------------
    좌·우 세로 메뉴 자동 접기 — 메인에 들어온 지 20초가 지나면 양쪽 다 스스로 접힌다.
@@ -198,7 +201,8 @@
    반투명 토글이 맡고, 접히면 토글도 맨 위 첫 버튼 자리로 함께 올라간다.
    --------------------------------------------------------- */
 .hs.side-attend, .hs.side-achieve, .hs.side-notice,
-.hs.pill-staff, .hs.pill-myeongmul, .hs.pill-bld, .hs.pill-influencer, .hs.pill-market, .hs.pill-garden, .pill-sales {
+.hs.pill-staff, .hs.pill-myeongmul, .hs.pill-bld, .hs.pill-influencer, .hs.pill-market, .hs.pill-garden,
+.hs.pill-closet, .pill-sales {
   transition: opacity .3s ease, transform .3s ease, visibility .3s ease;
 }
 .frame.left-menu-collapsed .hs.side-attend,
@@ -213,6 +217,7 @@
 .frame.right-menu-collapsed .hs.pill-influencer,
 .frame.right-menu-collapsed .hs.pill-market,
 .frame.right-menu-collapsed .hs.pill-garden,
+.frame.right-menu-collapsed .hs.pill-closet,
 .frame.right-menu-collapsed .pill-sales {
   opacity: 0; visibility: hidden; pointer-events: none;
   transform: translateX(22%);
@@ -284,14 +289,15 @@
 .menu-toggle:focus-visible { outline: 3px solid #ffe066; outline-offset: 2px; }
 
 /* 펼쳤을 때는 각 메뉴 맨 아래, 접히면 맨 위 첫 버튼 자리로 올라간다. */
-.right-menu-toggle { left: 87.6%; top: 64.6%; width: 11.9%; height: 6.2%; }
+.right-menu-toggle { left: 87.6%; top: 71.9%; width: 11.9%; height: 6.2%; }
 .left-menu-toggle  { left: 1%;    top: 61.6%; width: 7.1%;  height: 6.2%; }
 .frame.right-menu-collapsed .right-menu-toggle { top: 10.7%; }
 .frame.left-menu-collapsed  .left-menu-toggle  { top: 23.9%; }
 .frame.right-menu-collapsed .right-menu-toggle svg,
 .frame.left-menu-collapsed  .left-menu-toggle  svg { transform: rotate(180deg); }
 
-.hs.pill-staff, .hs.pill-myeongmul, .hs.pill-bld, .hs.pill-influencer, .hs.pill-market, .hs.pill-garden {
+.hs.pill-staff, .hs.pill-myeongmul, .hs.pill-bld, .hs.pill-influencer, .hs.pill-market, .hs.pill-garden,
+.hs.pill-closet {
   display: flex; align-items: center; justify-content: center; gap: .55cqw; overflow: hidden;
   border-radius: 999px; border: .34cqw solid #f2f8ff;
   color: #fff; font-size: clamp(6px, 1.78cqw, 16px); font-weight: 900; letter-spacing: -.035em;
@@ -301,12 +307,14 @@
     inset 0 .28cqh 0 rgba(255, 255, 255, .5), inset 0 -.9cqh 1.4cqh rgba(0, 0, 0, .22);
 }
 .hs.pill-staff svg, .hs.pill-myeongmul svg,
-.hs.pill-bld svg, .hs.pill-influencer svg, .hs.pill-market svg, .hs.pill-garden svg {
+.hs.pill-bld svg, .hs.pill-influencer svg, .hs.pill-market svg, .hs.pill-garden svg,
+.hs.pill-closet svg {
   flex: none; width: 2.6cqw; height: 2.6cqw; position: relative; z-index: 1;
   filter: drop-shadow(0 1px 1px rgba(0, 20, 50, .45));
 }
 .hs.pill-staff::before, .hs.pill-myeongmul::before,
-.hs.pill-bld::before, .hs.pill-influencer::before, .hs.pill-market::before, .hs.pill-garden::before {
+.hs.pill-bld::before, .hs.pill-influencer::before, .hs.pill-market::before, .hs.pill-garden::before,
+.hs.pill-closet::before {
   content: ""; position: absolute; left: 4%; right: 4%; top: 2px; height: 42%;
   border-radius: 999px;
   background: linear-gradient(180deg, rgba(255, 255, 255, .52), rgba(255, 255, 255, 0));
@@ -323,6 +331,14 @@
   background: linear-gradient(180deg, #a4d568 0%, #4c8c41 52%, #265a35 100%);
 }
 .hs.pill-garden span { position: relative; z-index: 1; white-space: nowrap; }
+/* 내 옷장 — 2026-12-05. 오른쪽 세로 버튼 중 유일하게 한지·금테 톤(브라스)으로 두어
+   제일 아래에 있어도 눈에 들어오고, 옷장 열의 나무·황동 색과 결을 맞춘다. */
+.hs.pill-closet {
+  border-color: #ffe9bf;
+  background: linear-gradient(180deg, #f3d08a 0%, #c08f3c 48%, #70491a 100%);
+  text-shadow: 0 .18cqh .3cqh rgba(52, 30, 0, .82);
+}
+.hs.pill-closet span { position: relative; z-index: 1; white-space: nowrap; }
 .hs.pill-market::after { content: "동네 상권"; position: relative; z-index: 1; white-space: nowrap; }
 .hs.pill-market {
   border-color: #e6fbff; color: #f4feff;
@@ -1364,4 +1380,93 @@
   .st-name { font-size: 14px; }
   .st-meta, .st-pay { font-size: 11px; }
   .st-btn { min-height: 24px; font-size: 11px; }
+}
+
+/* =========================================================
+   내 옷장 — 상의·하의 갈아입기 (현민 님 2026-12-05)
+   "우측 메뉴에 제일 아래쪽에 '내 옷장' 하나 만들어 줘 갖고, 옷 갈아입을 수 있게 좀 해 줄래?"
+   명패 초상 밑의 작은 [옷장] 칩, 오른쪽 세로 맨 아래 [내 옷장], 사무실 옷걸이가
+   모두 이 패널을 연다. 다른 패널과 같은 한지·금테·먹색 톤을 그대로 쓰고,
+   옷 그림은 사장 생성 화면과 같은 부품(charSVG 썸네일)만 쓴다 — 새로 그리지 않는다.
+   ========================================================= */
+.beta-panel.panel-closet { width: min(calc(100% - 20px), 560px); max-height: min(90dvh, 820px); }
+
+/* ---------- 명패 초상 밑 [옷장] 칩 ---------- */
+.op-portrait { flex: none; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.op-closet {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-height: 0; padding: 2px 10px 3px; border-radius: 999px;
+  border: 1px solid rgba(183, 138, 60, .8);
+  background: linear-gradient(180deg, #ffefc6, #eccd85);
+  color: #6b4a12; font: 800 11px/1.35 var(--font-sans);
+  cursor: pointer; touch-action: manipulation;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 2px 5px -3px rgba(40, 25, 5, .6);
+}
+.op-closet svg { flex: none; width: 12px; height: 12px; }
+.op-closet:hover { filter: brightness(1.04); }
+.op-closet:active { transform: translateY(1px); }
+.op-closet:focus-visible { outline: 3px solid #ffe066; outline-offset: 2px; }
+
+/* ---------- 옷장 패널 ---------- */
+.closet-root { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
+.closet-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 6px 10px;
+}
+.closet-tabs { display: flex; gap: 6px; }
+.closet-tab {
+  min-height: 34px; padding: 4px 18px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: #fdf6e6; color: var(--ink-2);
+  font: inherit; font-size: 12.5px; font-weight: 800;
+  cursor: pointer; touch-action: manipulation;
+}
+.closet-tab:hover { background: #f7ecd6; }
+.closet-tab.on { background: var(--ink); border-color: var(--ink); color: #fff8ea; }
+.closet-wearing {
+  margin: 0; color: var(--ink-soft); font-size: 11.5px; font-weight: 700; line-height: 1.4;
+  word-break: keep-all;
+}
+.closet-wearing b { color: var(--ink); }
+.closet-note {
+  margin: 0 0 2px; color: var(--ink-mute); font-size: 10.5px; line-height: 1.45;
+  word-break: keep-all;
+}
+
+.closet-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+@media (min-width: 420px) { .closet-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 640px) { .closet-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+.closet-card {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  min-width: 0; padding: 5px 4px 6px;
+  border: 1px solid var(--line-soft); border-radius: 11px;
+  background: linear-gradient(#fffaf0, #f7ecd8); color: var(--ink); font: inherit;
+  text-align: center; cursor: pointer; touch-action: manipulation;
+}
+.closet-card:hover { border-color: var(--line); background: #fff6e6; }
+.closet-card.is-on {
+  border: 1.5px solid var(--seal);
+  background: #fff3e2;
+  box-shadow: 0 0 0 2px rgba(179, 38, 30, .16);
+}
+.closet-thumb {
+  position: relative; display: block; width: 100%; aspect-ratio: 1;
+  border-radius: 8px; overflow: hidden; background: #efe0c2;
+}
+.closet-thumb > .cc-crop { position: absolute; inset: 0; }
+.closet-name { font-size: 10.5px; font-weight: 800; line-height: 1.3; word-break: keep-all; }
+.closet-on {
+  position: absolute; top: 4px; right: 4px;
+  padding: 1px 7px 2px; border-radius: 999px; white-space: nowrap;
+  background: var(--seal); color: #fff6ea; font-size: 9.5px; font-weight: 900; letter-spacing: .01em;
+  box-shadow: 0 1px 4px rgba(60, 10, 5, .45);
+}
+
+/* 좁은 화면 — 초상 밑 칩은 조금만 줄인다(명패 높이가 크게 흔들리지 않게). */
+@media (max-width: 700px) {
+  .op-closet { font-size: 10.5px; padding: 2px 8px 3px; gap: 3px; }
+  .op-closet svg { width: 11px; height: 11px; }
+  .closet-grid { gap: 6px; }
+  .closet-name { font-size: 10px; }
 }

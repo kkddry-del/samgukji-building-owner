@@ -960,3 +960,80 @@
   .tier-spark{ animation:none; opacity:.6; transform:translate(-50%,-50%) scale(.9); }
   .tier-chandelier .ch-body{ animation:none; }
 }
+
+/* =========================================================================
+   사무실 옷걸이 — 내 옷장 세 번째 입구 (현민 님 2026-12-05)
+   "옷장이 아니라 옷걸이로 하나 세워 줘. 좀, 좀 크지 않게. 답답해 보이지 않게.
+    옷걸이 조그맣거 하나. 그래서 눌러서, 누르면은 내 옷장 나오게."
+   "그, 지금 화면이랑 좀 어울리게."
+
+   · 자리: 왼쪽 문 옆 책장 → 창가 서류 캐비닛 → 그 앞 화분 앞 빈 바닥.
+     (회의 테이블·의자·소파·창은 가리지 않는다)
+   · 재질: 배경의 짙은 원목 벽패널·호두색 테이블과 같은 결로 다리는 호두색 목재,
+     봉은 황동. 왼쪽 창에서 드는 햇빛과 같은 방향으로 그림자를 왼쪽 아래에 깐다.
+   · 크기: 무대 높이의 12% 안쪽 — 옆 가구(의자 23%·테이블 30%)보다 확실히 작다.
+   · 걸린 옷은 사장 생성 화면의 옷 조각(.cc-crop, 640×960 상의 크롭)을 그대로 쓴다.
+   · z-index 1 — 인물 레이어(.int-figures)보다 뒤에 두어 걷는 사람과 그 클릭 판정을
+     가로막지 않는다. 누를 수 있는 넓이만 ::after로 조금 넓힌다.
+   ========================================================================= */
+.int-closet{
+  position:absolute; left:26%; bottom:10%;
+  width:15cqw; height:12cqh;
+  transform:translateX(-50%);
+  padding:0; margin:0; border:0; background:none;
+  z-index:1; cursor:pointer; touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  filter:drop-shadow(0 .5cqh .6cqh rgba(24,10,0,.35));
+}
+.int-closet::after{ content:""; position:absolute; inset:-8% -10%; }
+
+/* 바닥 그림자 — 광원은 왼쪽 창이라 살짝 왼쪽·아래로 */
+.icr-shadow{
+  position:absolute; left:2%; right:2%; bottom:-4%; height:8%;
+  border-radius:50%;
+  background:radial-gradient(50% 50% at 46% 50%, rgba(28,12,0,.5), rgba(28,12,0,0) 74%);
+  transform:skewX(-8deg);
+}
+
+.icr-frame{ position:absolute; inset:0; display:block; }
+/* 다리 — 짙은 호두색 목재 기둥 두 개 */
+.icr-post{
+  position:absolute; bottom:3%; height:79%; width:4.6%;
+  border-radius:.4cqw;
+  background:linear-gradient(90deg, #251608 0%, #6a4522 38%, #4a2c13 72%, #2a180a 100%);
+  box-shadow:inset 0 .1cqh 0 rgba(255,222,166,.22);
+}
+.icr-post-l{ left:1.5%; }
+.icr-post-r{ right:1.5%; }
+/* 봉 — 황동. 왼쪽에서 드는 빛을 받아 위쪽 가장자리가 밝다. */
+.icr-bar{
+  position:absolute; left:0; right:0; top:10%; height:9%;
+  border-radius:999px;
+  background:linear-gradient(180deg, #fbe7b4 0%, #e0b567 24%, #b8862f 58%, #77501a 100%);
+  box-shadow:0 .3cqh .45cqh rgba(24,10,0,.55), inset 0 .1cqh 0 rgba(255,246,214,.8);
+  transition:filter .15s ease;
+}
+/* 바닥 가로대 */
+.icr-base{
+  position:absolute; left:1%; right:1%; bottom:-1%; height:4.6%;
+  border-radius:.35cqw;
+  background:linear-gradient(180deg, #5d3c1d, #2a180a);
+  box-shadow:0 .2cqh .35cqh rgba(24,10,0,.4);
+}
+
+/* 걸린 옷 — 봉에 shoulder를 걸친 모양. 상의 크롭을 정사각으로 그대로 쓴다 */
+.icr-cloth{ position:absolute; top:13%; width:31%; aspect-ratio:1; z-index:1; }
+.icr-cloth .cc-crop{ position:absolute; inset:0; }
+.icr-c1{ left:3%;  transform:rotate(-1.6deg); }
+.icr-c2{ left:34%; transform:rotate(.9deg);  z-index:2; }
+.icr-c3{ left:65%; transform:rotate(-1.1deg); }
+
+.int-closet:hover .icr-bar,
+.int-closet:focus-visible .icr-bar{ filter:brightness(1.18); }
+.int-closet:focus-visible{ outline:3px solid #ffe066; outline-offset:3px; border-radius:6px; }
+.int-closet:active{ transform:translateX(-50%) translateY(.3cqh); }
+
+/* 가로로 짧은 화면(844×390)은 무대가 작아 옷걸이도 조금 줄인다(비율은 그대로). */
+@media (max-height: 460px){
+  .int-closet{ width:14cqw; height:11cqh; }
+}

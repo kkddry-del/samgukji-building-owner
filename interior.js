@@ -2445,6 +2445,54 @@
       return actor;
     }
 
+    /* ---------- 내 옷장 옷걸이 (현민 님 2026-12-05) ----------
+       "옷장이 아니라 옷걸이로 하나 세워 줘. 좀, 좀 크지 않게. 답답해 보이지 않게.
+        옷걸이 조그많 거 하나. 그래서 눌러서, 누르면은 내 옷장 나오게."
+       · 자리: 왼쪽 문 옆 책장 → 창가 서류 캐비닛 → 그 앞 화분 앞 빈 바닥.
+         회의 테이블·의자·소파·창은 건드리지 않는다.
+       · 사무실 배경(짙은 원목 벽패널·호두색 테이블·따뜻한 조명)에 맞춰 봉은 황동,
+         다리는 짙은 호두색 목재로 둔다. 형광 플라스틱·밝은 금속은 쓰지 않는다.
+       · 걸린 옷은 새로 그리지 않고 사장 생성 화면의 옷 조각을 그대로 잘라 쓴다.
+         (640×960 캐버스에서 상의 크롭 [140,336,360,360] — create.css의 .cc-crop) */
+    var RACK_CLOTHES = ["top_suit", "top_shirt", "top_knit"];
+    var RACK_CROP = "--cw:640;--ch:960;--cx:140;--cy:336;--cropw:360;--croph:360";
+
+    function buildClosetRack() {
+      var rack = node("button", "int-closet");
+      rack.type = "button";
+      rack.setAttribute("aria-label", "옷걸이 · 내 옷장 열기");
+      rack.title = "옷걸이 · 내 옷장";
+      rack.append(node("span", "icr-shadow"));
+      var frame = node("span", "icr-frame");
+      frame.setAttribute("aria-hidden", "true");
+      frame.append(node("i", "icr-post icr-post-l"), node("i", "icr-post icr-post-r"),
+        node("i", "icr-bar"), node("i", "icr-base"));
+      rack.append(frame);
+      RACK_CLOTHES.forEach(function (name, index) {
+        var cloth = node("span", "icr-cloth icr-c" + (index + 1));
+        cloth.setAttribute("aria-hidden", "true");
+        var crop = document.createElement("span");
+        crop.className = "cc-crop";
+        crop.setAttribute("style", RACK_CROP);
+        var stack = node("span", "cc");
+        var img = document.createElement("img");
+        img.className = "cc-l";
+        img.src = "assets/create/parts/cut/t/" + name + ".webp";
+        img.alt = "";
+        img.draggable = false;
+        stack.append(img);
+        crop.append(stack);
+        cloth.append(crop);
+        rack.append(cloth);
+      });
+      rack.addEventListener("click", function (event) {
+        /* 무대의 다른 인물·바닥 클릭으로 번지지 않게 */
+        event.stopPropagation();
+        openPanel("closet");
+      });
+      return rack;
+    }
+
     function officeVisitorPool(business) {
       var pool = [];
       business.floors.forEach(function (floor, index) {
@@ -2474,6 +2522,12 @@
       figures.append(buildClipLayer(OFFICE.tableClip, OFFICE_ART,
         Math.round(OFFICE.tableBase * 10) + 5));
 
+      /* 내 옷장 옷걸이 — (현민 님 2026-12-05) 왼쪽 책장·서류 캐비닛 앞 빈 바닥에
+         작게 세운 스탠딩 옷걸이. 누르면 내 옷장 패널이 열린다.
+         배경 그림은 건드리지 않고, 봉·다리는 CSS로, 걸린 옷은 사장 생성 화면의
+         옷 조각(assets/create/parts/cut/t/top_*.webp)을 그대로 잘라 쓴다. */
+      stage.append(buildClosetRack());
+
       /* 사장 — 인터뷰 테이블 건너편 가운데에 앉아 있다 */
       var player = getPlayer();
       var figure = makeBossFigure(player);
@@ -2482,6 +2536,7 @@
       var boss = {
         kind: "boss",
         el: figure.el,
+        art: figure.art,
         bubble: figure.bubble,
         base: seat.h,
         fixed: true,
@@ -3468,7 +3523,19 @@
       lastTime = 0;
     });
 
-    var api = {open: open, close: close, reopen: reopen, isOpen: function () { return dialog.open; }};
+    /* 옷장에서 옷을 갈아입으면 사무실에 앉아 있는 사장 그림도 그 자리에서 다시 그린다.
+       (현민 님 2026-12-05: 사무실에서 옷장을 열어 갈아입고 닫으면 바뀐 차림으로 보여야) */
+    function refreshPlayer() {
+      var player = getPlayer();
+      if (!player || !player.char || !charSVG) return;
+      actors.forEach(function (a) {
+        if (a.kind !== "boss" || !a.art) return;
+        a.art.innerHTML = charSVG(player.char, {frame: "full"});
+      });
+    }
+
+    var api = {open: open, close: close, reopen: reopen, refreshPlayer: refreshPlayer,
+      isOpen: function () { return dialog.open; }};
     window.SGBInterior = api;
     return api;
   }

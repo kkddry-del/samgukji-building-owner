@@ -1742,8 +1742,8 @@ function staffHiringText(text) {
     .replace(/알바/g, "직원");
 }
 
-function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFace, getPlayer, charSVG}) {
-  const options = {getPlayer: getPlayer || null, charSVG: charSVG || null};
+function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFace, getPlayer, charSVG, setCharPart}) {
+  const options = {getPlayer: getPlayer || null, charSVG: charSVG || null, setCharPart: setCharPart || null};
   const dialog = document.getElementById("betaPanel");
   const title = document.getElementById("panelTitle");
   const body = document.getElementById("panelBody");
@@ -1756,6 +1756,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     estate: "부동산", market: "동네 상권", event: "행사·이벤트", catalog: "캐릭터 도감",
     revenue: "매출 관리", influencer: "인플루언서", myeongmul: "명물 관리",
     interview: "인터뷰 전화", "owner-profile": "내 프로필", ingredient: "식자재 구입", garden: "텃밭 관리",
+    closet: "내 옷장",
   };
   let panel = "";
   let faction = "전체";
@@ -1776,6 +1777,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   let famousNotice = "";
   let lotFocus = 0;            // 부동산 패널을 특정 부지로 열 때 (0 = 왼쪽, 1 = 오른쪽)
   let lotTeardown = -1;        // 철거 확인 중인 부지
+  let closetTab = "top";       // 내 옷장 — 상의/하의 중 보고 있는 탭
   const lotBuildOpen = new Map(); // 부지별로 교체할 건물 목록을 펼혔는지
   let revenueView = "day";     // 매출 관리 — 일별/주별 탭 (패널을 닫아도 마지막 본 탭을 기억)
   let revenueLiveTimer = 0;    // 매출 관리가 열려 있는 동안 도는 1초 시계
@@ -1860,7 +1862,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     scoutNotice = "";
     stopOwnerLive();
     stopRevenueLive();
-    dialog.classList.remove("panel-hire-wide", "panel-shop", "panel-owner", "panel-revenue");
+    dialog.classList.remove("panel-hire-wide", "panel-shop", "panel-owner", "panel-revenue", "panel-closet");
   });
 
   /* 화면 폭이 바뀌면(세로↔가로 회전) 매출 그래프를 그 폭에 맞춰 다시 그린다 —
@@ -5093,7 +5095,20 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
     /* ---------- 1. 명패 ---------- */
     const hero = node("div", "", "op-hero");
-    hero.append(ownerPortrait());
+    /* 초상 바로 밑에 작은 [옷장] 버튼 — 현민 님 2026-12-05 "얼굴 밑에로 하자. 바로 얼굴 밑에."
+       명패 오른쪽 主 도장·이름표는 건드리지 않고, 초상 아래 한 줄만 붙인다. */
+    const portrait = node("div", "", "op-portrait");
+    portrait.append(ownerPortrait());
+    const closetBtn = node("button", "", "op-closet");
+    closetBtn.type = "button";
+    closetBtn.setAttribute("aria-label", "내 옷장 열기 · 옷 갈아입기");
+    closetBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" '
+      + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.4V6.3a2.1 2.1 0 1 0-2.1-2.1"/>'
+      + '<path d="M12 8.4 3.9 13.6c-.9.6-.5 2 .6 2h14.9c1.1 0 1.5-1.4.6-2Z"/></svg>'
+      + '<span>옷장</span>';
+    closetBtn.addEventListener("click", () => open("closet"));
+    portrait.append(closetBtn);
+    hero.append(portrait);
     const id = node("div", "", "op-id");
     id.append(node("h3", name, "op-name"));
     const tags = node("div", "", "op-tags");
@@ -5251,6 +5266,141 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     });
   }
 
+  /* ---------------------------------------------------------
+     내 옷장 — 상의·하의 갈아입기 (현민 님 2026-12-05)
+     "우측 메뉴에 제일 아래쪽에 '내 옷장' 하나 만들어 줘 갖고, 옷 갈아입을 수 있게 좀 해 줄래?"
+     · 옷 그림은 새로 그리지 않는다 — 사장 생성 화면이 쓰는 같은 부품
+       (assets/create/parts/cut/t/top_*.webp · bottom_*.webp)을 그대로 입힌
+       썸네일(charSVG의 top/bottom crop)로 보여 준다.
+     · 누르면 바로 갈아입고 저장된다. 화면마다 캐릭터를 따로 들고 있지 않고 모두
+       index.html의 state.char 하나를 보므로, 프로필 초상·상단 얼굴·메인·사무실이 한 번에 바뀐다.
+     --------------------------------------------------------- */
+  const CLOSET_TABS = [
+    {key: "top", label: "상의"},
+    {key: "bottom", label: "하의"},
+  ];
+  /* 옷 이름은 사장 생성 화면(GROUPS)과 같은 이름을 그대로 쓴다. */
+  const CLOSET_ITEMS = {
+    m: {
+      top: [
+        {id: "suit", name: "정장"}, {id: "shirt", name: "셔츠"}, {id: "polo", name: "폴로 셔츠"},
+        {id: "knit", name: "니트"}, {id: "hoodie", name: "오버핏 후드"}, {id: "train", name: "트레이닝 집업"},
+        {id: "varsity", name: "바시티 재킷"}, {id: "padding", name: "패딩 조끼"},
+        {id: "leather", name: "가죽 재킷"}, {id: "robe", name: "두루마기"},
+      ],
+      bottom: [
+        {id: "slacks", name: "슬랙스"}, {id: "chino", name: "치노 팬츠"}, {id: "jeans", name: "청바지"},
+        {id: "jogger", name: "트레이닝 팬츠"}, {id: "train", name: "트랙 팬츠"}, {id: "cargo", name: "카고 팬츠"},
+        {id: "check", name: "체크 팬츠"}, {id: "wide", name: "와이드 팬츠"}, {id: "hanbok", name: "한복 바지"},
+      ],
+    },
+    f: {
+      top: [
+        {id: "blazer", name: "정장 재킷"}, {id: "blouse", name: "블라우스"}, {id: "knit", name: "니트"},
+        {id: "vest", name: "니트 조끼"}, {id: "ribbon", name: "리본 블라우스"}, {id: "cropped", name: "크롭 가디건"},
+        {id: "denim", name: "데님 자켓"}, {id: "sweat", name: "맨투맨"}, {id: "cardigan", name: "가디건"},
+        {id: "hoodie", name: "후드"}, {id: "trench", name: "트렌치"},
+      ],
+      bottom: [
+        {id: "mini", name: "미니 스커트"}, {id: "slacks", name: "슬랙스"}, {id: "jeans", name: "청바지"},
+        {id: "check", name: "체크 플리츠"}, {id: "denim", name: "데님 미니"}, {id: "overall", name: "멜방 치마"},
+        {id: "pencil", name: "펜슬 스커트"}, {id: "pleats", name: "플리츠 스커트"}, {id: "wide", name: "와이드 팬츠"},
+      ],
+    },
+  };
+
+  function closetOwner() {
+    const player = options.getPlayer ? options.getPlayer() : null;
+    if (!player || !player.char) return null;
+    return {char: player.char, gender: player.char.gender === "f" ? "f" : "m"};
+  }
+
+  function renderCloset() {
+    const owner = closetOwner();
+    if (!owner || !options.charSVG) {
+      body.append(node("p", "아직 사장님 옷장을 열 수 없어요.", "panel-status"));
+      return;
+    }
+    const catalog = CLOSET_ITEMS[owner.gender];
+    const wrap = node("div", "", "closet-root");
+
+    const head = node("div", "", "closet-head");
+    const tabs = node("div", "", "closet-tabs");
+    tabs.setAttribute("role", "tablist");
+    tabs.setAttribute("aria-label", "옷장 종류");
+    CLOSET_TABS.forEach(tab => {
+      const btn = node("button", tab.label, "closet-tab");
+      btn.type = "button";
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-controls", "closetGrid");
+      btn.dataset.closetTab = tab.key;
+      btn.addEventListener("click", () => {
+        if (closetTab === tab.key) return;
+        closetTab = tab.key;
+        paint();
+      });
+      tabs.append(btn);
+    });
+    const wearing = node("p", "", "closet-wearing");
+    wearing.setAttribute("aria-live", "polite");
+    head.append(tabs, wearing);
+    wrap.append(head, node("p", "옷을 누르면 바로 갈아입어요. 프로필·메인·사무실 모두 바뀐 차림으로 보입니다.", "closet-note"));
+
+    const grid = node("div", "", "closet-grid");
+    grid.id = "closetGrid";
+    grid.addEventListener("click", event => {
+      const card = event.target.closest(".closet-card");
+      if (!card) return;
+      const group = card.dataset.closetGroup;
+      const id = card.dataset.closetItem;
+      if (!group || !id) return;
+      const changed = options.setCharPart ? options.setCharPart(group, id) : false;
+      if (!changed) return;
+      paint();
+      /* 바꾼 옷이 보이도록 그 카드에 초점을 남긴다. */
+      const again = grid.querySelector('[data-closet-group="' + group + '"][data-closet-item="' + id + '"]');
+      if (again) again.focus({preventScroll: true});
+    });
+    wrap.append(grid);
+    body.append(wrap);
+
+    function paint() {
+      const tab = CLOSET_TABS.filter(entry => entry.key === closetTab)[0] || CLOSET_TABS[0];
+      closetTab = tab.key;
+      [].forEach.call(tabs.children, btn => {
+        const on = btn.dataset.closetTab === tab.key;
+        btn.setAttribute("aria-selected", String(on));
+        btn.classList.toggle("on", on);
+      });
+      grid.dataset.tab = tab.key;
+      grid.setAttribute("aria-label", tab.label + " 옷 목록");
+      grid.replaceChildren(...(catalog[tab.key] || []).map(item => {
+        const worn = owner.char[tab.key] === item.id;
+        const card = node("button", "", "closet-card" + (worn ? " is-on" : ""));
+        card.type = "button";
+        card.dataset.closetGroup = tab.key;
+        card.dataset.closetItem = item.id;
+        card.setAttribute("aria-pressed", String(worn));
+        card.setAttribute("aria-label", item.name + (worn ? " · 지금 입은 옷" : " · 이 옷 입기"));
+        const cfg = Object.assign({}, owner.char);
+        cfg[tab.key] = item.id;
+        const thumb = node("span", "", "closet-thumb");
+        thumb.setAttribute("aria-hidden", "true");
+        thumb.innerHTML = options.charSVG(cfg, {crop: tab.key});
+        card.append(thumb, node("span", item.name, "closet-name"));
+        if (worn) card.append(node("span", "착용 중", "closet-on"));
+        return card;
+      }));
+      /* 지금 입은 옷 — 상의·하의를 한 줄로. */
+      const names = CLOSET_TABS.map(entry => {
+        const found = (catalog[entry.key] || []).filter(item => item.id === owner.char[entry.key])[0];
+        return found ? found.name : "";
+      }).filter(Boolean);
+      wearing.textContent = "입고 있는 옷 — " + (names.join(" · ") || "없음");
+    }
+    paint();
+  }
+
   function renderGarden() {
     body.append(node("p", "아직 등록된 텃밭이 없어요.", "panel-status"));
   }
@@ -5261,6 +5411,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     interview: renderPressCall, revenue: renderRevenue, estate: renderEstate,
     market: renderMarket, event: renderEvent, catalog: renderCatalog, influencer: renderInfluencer,
     myeongmul: renderMyeongmul, "owner-profile": renderOwnerProfile, ingredient: renderIngredient, garden: renderGarden,
+    closet: renderCloset,
   };
 
   function render() {
@@ -5293,6 +5444,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     dialog.classList.toggle("panel-owner", key === "owner-profile");
     // 매출 관리는 그래프·표가 들어가야 해서 조금 넓게 연다(좁은 화면은 그대로 꽉 차게).
     dialog.classList.toggle("panel-revenue", key === "revenue");
+    // 내 옷장은 옷 카드만 들어가므로 폭을 넓히지 않는다(좁은 화면은 꽉 차게).
+    dialog.classList.toggle("panel-closet", key === "closet");
     // 점장 채용·직원 채용만 패널을 옆으로 넓힌다 — 얼굴 카드 3열이 들어가야 해서.
     dialog.classList.toggle("panel-hire-wide", key === "hire" || key === "staffHire");
     /* 식자재 구입은 목록이 아니라 시장 화면으로 연다 — 무대가 화면을 꽉 채우게 (2026-12-05) */
@@ -5317,6 +5470,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     influencerResult = null;
     adTarget = null;
     adResult = null;
+    closetTab = "top";
     render();
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;

@@ -781,8 +781,8 @@ img,svg{display:block;}
 }
 </style>
 <link rel="stylesheet" href="beta.css?v=nav-face-1">
-<link rel="stylesheet" href="profile-plus.css?v=scout-collapse-1">
-<link rel="stylesheet" href="interior.css?v=nav-face-1">
+<link rel="stylesheet" href="profile-plus.css?v=closet-1">
+<link rel="stylesheet" href="interior.css?v=closet-1">
 <link rel="stylesheet" href="hud.css?v=ext-5f-1">
 <link rel="stylesheet" href="extension.css?v=ext-5f-1">
 <link rel="stylesheet" href="create.css?v=pants-1">
@@ -1315,6 +1315,15 @@ img,svg{display:block;}
           <span>텃밭 관리</span>
         </button>
 
+        <!-- 오른쪽 세로 맨 아래 — 내 옷장 (현민 님 2026-12-05: "우측 메뉴에 제일 아래쪽에
+             '내 옷장' 하나 만들어 줘 갖고, 옷 갈아입을 수 있게"). 텃밭 관리와 메뉴 접기
+             토글 사이에 넣어, 접히고 펴지는 동작·20초 자동 접힘에 그대로 함께한다.
+             누르면 상의·하의를 갈아입는 옷장 패널이 열린다(management.js). -->
+        <button class="hs pill-closet press" data-nav="closet" aria-label="내 옷장">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.4V6.3a2.1 2.1 0 1 0-2.1-2.1"/><path d="M12 8.4 3.9 13.6c-.9.6-.5 2 .6 2h14.9c1.1 0 1.5-1.4.6-2Z"/></svg>
+          <span>내 옷장</span>
+        </button>
+
         <!-- 텃밭 관리 바로 밑 — 오른쪽 버튼들을 접고 펴는 반투명 토글.
              메인에 들어온 지 20초가 지나면 좌우 버튼이 스스로 접히고,
              이 버튼은 맨 위 첫 버튼 자리로 올라가 남아서 다시 열고 닫는다. -->
@@ -1403,8 +1412,8 @@ img,svg{display:block;}
 <script src="bad-creators.js"></script>
 <script src="market-data.js?v=market-1"></script>
 <script src="market.js?v=market-1"></script>
-<script src="management.js?v=market-1"></script>
-<script src="interior.js?v=nav-face-1"></script>
+<script src="management.js?v=closet-1"></script>
+<script src="interior.js?v=closet-1"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=ext-5f-1"></script>
 <script src="ambient.js?v=scout-4col-1"></script>
@@ -1819,6 +1828,8 @@ img,svg{display:block;}
       var items = g.items.map(function(it){
         var cfg = Object.assign({}, current);
         cfg[g.key] = it.id;
+        /* 옷장에서 잠금 옷을 입어 두었으면 그 옷도 지금 입은 옷이다 —
+           체크할 수는 없어도 선택 표시는 맞춘다(누르면 잠금으로 되돌려 놓는다). */
         var on = current[g.key] === it.id;
         return '<button type="button" class="cr-opt' + (on ? ' on' : '') + (it.locked ? ' locked' : '') + '"' +
           ' data-group="' + g.key + '" data-id="' + it.id + '" aria-pressed="' + on + '"' +
@@ -2549,6 +2560,9 @@ img,svg{display:block;}
       el.classList.toggle("is-active", k === name);
     });
     if(name === "contract") syncContract();
+    /* 옷장에서 옷을 갈아입은 뒤 사장 생성 화면을 열면 예전 차림이 남아 있지 않게
+       이 화면에 들어올 때만 현재 캐릭터로 다시 그린다(2026-12-05 내 옷장). */
+    if(name === "create"){ renderGender(); renderOptions(); renderPreview(); }
     if(name === "main"){
       renderMain();
       armSideMenusAutoHide();
@@ -2697,6 +2711,23 @@ img,svg{display:block;}
     getBuildingName: () => state.buildingName.trim() || "내 건물",
     getPlayer: () => ({char: state.char, charName: state.charName.trim()}),
     charSVG: charSVG,
+    /* 내 옷장에서 상의·하의를 갈아입을 때 (현민 님 2026-12-05).
+       화면마다 캐릭터를 따로 들고 있지 않고 모두 이 state.char 하나를 쓰므로,
+       여기서 바꾸고 저장하면 프로필 초상·상단 얼굴·메인·사무실 캐릭터가 한 번에 바뀐다.
+       사무실은 이미 그려 둔 사장 그림이 있어 그 자리에서 다시 그려 준다. */
+    setCharPart: (group, id) => {
+      if (group !== "top" && group !== "bottom") return false;
+      const target = curGroups(state.char).filter(g => g.key === group)[0];
+      if (!target || !target.items.some(item => item.id === id)) return false;
+      if (state.char[group] === id) return false;
+      state.char[group] = id;
+      /* 예전 저장 구조의 outfit(한 벌) 값도 상의와 함께 맞춰 둔다. */
+      if (group === "top") state.char.outfit = id;
+      saveProfile();
+      renderMain();
+      if (interior && typeof interior.refreshPlayer === "function") interior.refreshPlayer();
+      return true;
+    },
     onChange: () => { saveProfile(); renderMain(); },
   });
 
