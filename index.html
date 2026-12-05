@@ -1194,23 +1194,25 @@ img,svg{display:block;}
           <span class="pb-beam"></span>
         </div>
 
-        <!-- 하단 5버튼: 상점 · 직원 채용 · 점장 채용 · 부동산 · 식자재 구입
+        <!-- 하단 5버튼: 상점 · 점장 채용 · 직원 채용 · 부동산 · 식자재 구입
              현민 님 2026-12-04: 직원 채용은 점장 채용 바로 왼쪽, 맨 오른쪽에 식자재 구입.
              현민 님 2026-12-05: 4번째 버튼과 오른쪽 세로 맨 아래 버튼을 통째로 맞바꿨다 —
              하단 4번째는 부동산(.nav-estate), 오른쪽 맨 아래는 동네 상권(.hs.pill-market).
+             현민 님 2026-12-05: 직원 채용과 점장 채용의 자리를 서로 맞바꿨다 —
+             이제 점장 채용이 상점 바로 오른쪽(2번째), 직원 채용이 3번째다.
              다섯 칸이 틈 없이 덮도록 같은 폭으로 나눈다. -->
         <div class="nav-row">
           <button class="nav-btn nav-shop press" data-nav="shop" aria-label="상점">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 9.2h17.2l-1.5 9.8a2 2 0 0 1-2 1.7H6.9a2 2 0 0 1-2-1.7Z"/><path d="M8.6 9.2V6.9a3.4 3.4 0 0 1 6.8 0v2.3"/><path d="M9.4 13v3.6M14.6 13v3.6"/></svg>
             <span>상점</span>
           </button>
-          <button class="nav-btn nav-staffhire press" data-nav="staffHire" aria-label="직원 채용">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.6" cy="8.2" r="3.4"/><path d="M3.4 19.4c0-3.3 2.7-5.5 6.2-5.5 1.1 0 2.1.2 3 .6"/><path d="M17.8 14.4v5.4M15.1 17.1h5.4"/></svg>
-            <span>직원 채용</span>
-          </button>
           <button class="nav-btn nav-hire-mgr press" data-nav="hire" aria-label="점장 채용">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 18.2h17.2"/><path d="M4.6 18.2 3 7.6l5.3 3.2L12 4.8l3.7 6 5.3-3.2-1.6 10.6"/><path d="M9.4 14.4h5.2"/></svg>
             <span>점장 채용</span>
+          </button>
+          <button class="nav-btn nav-staffhire press" data-nav="staffHire" aria-label="직원 채용">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.6" cy="8.2" r="3.4"/><path d="M3.4 19.4c0-3.3 2.7-5.5 6.2-5.5 1.1 0 2.1.2 3 .6"/><path d="M17.8 14.4v5.4M15.1 17.1h5.4"/></svg>
+            <span>직원 채용</span>
           </button>
           <button class="nav-btn nav-estate press" data-nav="estate" data-panel="market" aria-label="부동산">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 20.6h17.2"/><path d="M5.2 20.6V8.1l6.8-3.5 6.8 3.5v12.5"/><path d="M9.4 20.6v-4.9h5.2v4.9"/><path d="M9.3 10.6h1.7M13 10.6h1.7"/><path d="M18.9 4.3l.65 1.55 1.55.65-1.55.65-.65 1.55-.65-1.55-1.55-.65 1.55-.65Z" fill="currentColor" stroke="none"/></svg>

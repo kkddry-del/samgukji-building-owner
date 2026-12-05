@@ -277,12 +277,14 @@
   --nav-edge:rgba(92,6,22,.62);border-color:#ffe0ea;
   background:linear-gradient(180deg,#ff819a 0%,#e42343 46%,#8c0d26 100%);
 }
-/* 2) 직원 채용 — 청록/파랑 (점장 채용 바로 왼쪽) */
+/* 2) 점장 채용 자리 — 직원 채용 — 청록/파랑 (2026-12-05 현민 님 지시로 점장 채용과
+   자리를 맞바꿔 3번째가 됐다. 색은 버튼을 따라간다.) */
 .nav-staffhire{
   --nav-edge:rgba(4,38,66,.62);border-color:#d6f3ff;
   background:linear-gradient(180deg,#57daf3 0%,#1a86cf 46%,#0a4a86 100%);
 }
-/* 3) 점장 채용 — 보라 글로시 + 금색 테두리·왕관 */
+/* 3) 점장 채용 자리 — 점장 채용 — 보라 글로시 + 금색 테두리·왕관
+   (2026-12-05 현민 님 지시로 2번째, 상점 바로 오른쪽으로 옮겼다.) */
 .nav-hire-mgr{border-color:rgba(255,236,178,.95);--nav-edge:rgba(32,6,74,.58);}
 .nav-hire-mgr svg{color:#ffd574;filter:drop-shadow(0 1px 1px rgba(40,0,60,.6));}
 /* 4) 부동산 — 골드 (2026-12-05 현민 님 지시로 하단 4번째 자리로 돌아왔다.
