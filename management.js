@@ -1784,6 +1784,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   let scoutName = "";            // 스카우트 제의 확인 창을 연 장수
   let scoutReturnFocus = null;   // 창을 닫을 때 초점을 돌려놓을 버튼
   let scoutNotice = "";          // 제의 창 안의 짧은 알림(현금 부족 등)
+  let scoutOpen = false;         // '다른 건물 소속 장수' 펼침 상태 — 패널을 다시 그려도 기억한다
 
   /* ---------------------------------------------------------
      프로필 팝업 — 채용 목록·도감에서 인물을 누르면 뜬다.
@@ -2028,11 +2029,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       + " · 보유 현금 " + formatWon(business.cash), "panel-status"));
     body.append(node("p", "채용한 장수는 직원 관리에서 매장마다 점장으로 배치합니다.", "panel-section-note"));
 
-    /* scoutGroup은 스스로 body에 붙인다 — 돌려주는 값이 없어 append로 감싸면 "undefined"가 찍힌다. */
-    if (scoutTargets.length) scoutGroup(scoutTargets, business);
-
     if (!remaining.length) {
       body.append(node("p", "모든 점장 후보를 채용했습니다.", "panel-section-note"));
+      /* scoutGroup은 스스로 body에 붙인다 — 돌려주는 값이 없어 append로 감싸면 "undefined"가 찍힌다. */
+      if (scoutTargets.length) scoutGroup(scoutTargets, business);
       return;
     }
     const grid = node("div", "", "hire-grid");
@@ -2040,13 +2040,36 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       grid.append(hireCard(person));
     }
     body.append(grid);
+
+    /* 다른 건물 소속 16명은 처음에는 접어 두고, 눌렀을 때만 펼친다.
+       (현민 님 2026-12-05: "다른 건물 소속 장수 16명을 처음에 숨겨놨다가 누르면 나오게 하는 건 어때?") */
+    if (scoutTargets.length) scoutGroup(scoutTargets, business);
   }
 
   /* 다른 위·촉·오·군웅 건물에서 일하는 장수 — 카드마다 소속 건물과 자리(건물주·점장)를
      붙이고 [채용] 대신 [스카우트 제의] 버튼을 그린다. 세력마다 4명씩인 것을 위에 적는다. */
   function scoutGroup(people, business) {
-    body.append(node("h3", "다른 건물 소속 장수 " + people.length + "명", "panel-section-title"));
-    body.append(node("p", "지금은 경쟁 건물에서 일합니다. 제의를 받아들이면 내 점장 후보가 되고, "
+    const head = node("button", "", "scout-toggle");
+    head.type = "button";
+    head.setAttribute("data-scout-toggle", "");
+    head.setAttribute("aria-expanded", scoutOpen ? "true" : "false");
+    head.setAttribute("aria-controls", "scout-body");
+    const label = node("span", "다른 건물 소속 장수 " + people.length + "명", "scout-toggle-label");
+    const state = node("span", scoutOpen ? "접기" : "보기", "scout-toggle-state");
+    head.append(label, state);
+    body.append(head);
+
+    const wrap = node("div", "", "scout-body");
+    wrap.id = "scout-body";
+    wrap.hidden = !scoutOpen;
+    head.addEventListener("click", () => {
+      scoutOpen = !scoutOpen;
+      head.setAttribute("aria-expanded", scoutOpen ? "true" : "false");
+      state.textContent = scoutOpen ? "접기" : "보기";
+      wrap.hidden = !scoutOpen;
+    });
+
+    wrap.append(node("p", "지금은 경쟁 건물에서 일합니다. 제의를 받아들이면 내 점장 후보가 되고, "
       + "비어 있는 자리는 아직 채용하지 않은 장수 한 명이 대신 들어갑니다. · 스카우트 제의비 "
       + formatWon(ECONOMY.scoutCost), "panel-section-note"));
     const counts = new Map();
@@ -2058,12 +2081,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       chip.setAttribute("data-scout-faction", faction);
       tally.append(chip);
     }
-    body.append(tally);
+    wrap.append(tally);
     const grid = node("div", "", "hire-grid scout-grid");
     for (const item of people) {
       grid.append(hireCard(item.person, {scout: true, employer: item.employer, post: item.post}));
     }
-    body.append(grid);
+    wrap.append(grid);
+    body.append(wrap);
   }
 
   function hireCard(person, options = {}) {
