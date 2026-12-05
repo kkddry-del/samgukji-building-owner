@@ -1753,7 +1753,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     shop: "상점", staff: "직원 관리", hire: "점장 채용", staffHire: "직원 채용", bld: "건물 관리",
     estate: "부동산", market: "동네 상권", event: "행사·이벤트", catalog: "캐릭터 도감",
     revenue: "매출 관리", influencer: "인플루언서", myeongmul: "명물 관리",
-    interview: "인터뷰 전화", "owner-profile": "내 프로필", ingredient: "식자재 구입",
+    interview: "인터뷰 전화", "owner-profile": "내 프로필", ingredient: "식자재 구입", garden: "텃밭 관리",
   };
   let panel = "";
   let faction = "전체";
@@ -5089,12 +5089,16 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     });
   }
 
+  function renderGarden() {
+    body.append(node("p", "아직 등록된 텃밭이 없어요.", "panel-status"));
+  }
+
   const renderers = {
     shop: renderShop,
     staff: renderStaff, hire: renderHiring, staffHire: renderStaffHire, bld: renderBuilding,
     interview: renderPressCall, revenue: renderRevenue, estate: renderEstate,
     market: renderMarket, event: renderEvent, catalog: renderCatalog, influencer: renderInfluencer,
-    myeongmul: renderMyeongmul, "owner-profile": renderOwnerProfile, ingredient: renderIngredient,
+    myeongmul: renderMyeongmul, "owner-profile": renderOwnerProfile, ingredient: renderIngredient, garden: renderGarden,
   };
 
   function render() {

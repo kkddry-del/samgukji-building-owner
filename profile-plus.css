@@ -189,6 +189,7 @@
    (2026-12-05 현민 님: 하단 4번째 '동네 상권' 버튼과 이 자리의 '부동산' 버튼을 통째로
     맞바꿨다 — 이 자리는 동네 상권이 되고, 누르면 동네 상권 창이 열린다) */
 .hs.pill-market { left: 87.6%; top: 50%; width: 11.9%; height: 6.4%; }
+.hs.pill-garden { left: 87.6%; top: 57.3%; width: 11.9%; height: 6.4%; }
 
 /* ---------------------------------------------------------
    좌·우 세로 메뉴 자동 접기 — 메인에 들어온 지 20초가 지나면 양쪽 다 스스로 접힌다.
@@ -197,7 +198,7 @@
    반투명 토글이 맡고, 접히면 토글도 맨 위 첫 버튼 자리로 함께 올라간다.
    --------------------------------------------------------- */
 .hs.side-attend, .hs.side-achieve, .hs.side-notice,
-.hs.pill-staff, .hs.pill-myeongmul, .hs.pill-bld, .hs.pill-influencer, .hs.pill-market, .pill-sales {
+.hs.pill-staff, .hs.pill-myeongmul, .hs.pill-bld, .hs.pill-influencer, .hs.pill-market, .hs.pill-garden, .pill-sales {
   transition: opacity .3s ease, transform .3s ease, visibility .3s ease;
 }
 .frame.left-menu-collapsed .hs.side-attend,
@@ -211,6 +212,7 @@
 .frame.right-menu-collapsed .hs.pill-bld,
 .frame.right-menu-collapsed .hs.pill-influencer,
 .frame.right-menu-collapsed .hs.pill-market,
+.frame.right-menu-collapsed .hs.pill-garden,
 .frame.right-menu-collapsed .pill-sales {
   opacity: 0; visibility: hidden; pointer-events: none;
   transform: translateX(22%);
@@ -282,14 +284,14 @@
 .menu-toggle:focus-visible { outline: 3px solid #ffe066; outline-offset: 2px; }
 
 /* 펼쳤을 때는 각 메뉴 맨 아래, 접히면 맨 위 첫 버튼 자리로 올라간다. */
-.right-menu-toggle { left: 87.6%; top: 57.3%; width: 11.9%; height: 6.2%; }
+.right-menu-toggle { left: 87.6%; top: 64.6%; width: 11.9%; height: 6.2%; }
 .left-menu-toggle  { left: 1%;    top: 61.6%; width: 7.1%;  height: 6.2%; }
 .frame.right-menu-collapsed .right-menu-toggle { top: 10.7%; }
 .frame.left-menu-collapsed  .left-menu-toggle  { top: 23.9%; }
 .frame.right-menu-collapsed .right-menu-toggle svg,
 .frame.left-menu-collapsed  .left-menu-toggle  svg { transform: rotate(180deg); }
 
-.hs.pill-staff, .hs.pill-myeongmul, .hs.pill-bld, .hs.pill-influencer, .hs.pill-market {
+.hs.pill-staff, .hs.pill-myeongmul, .hs.pill-bld, .hs.pill-influencer, .hs.pill-market, .hs.pill-garden {
   display: flex; align-items: center; justify-content: center; gap: .55cqw; overflow: hidden;
   border-radius: 999px; border: .34cqw solid #f2f8ff;
   color: #fff; font-size: clamp(6px, 1.78cqw, 16px); font-weight: 900; letter-spacing: -.035em;
@@ -299,12 +301,12 @@
     inset 0 .28cqh 0 rgba(255, 255, 255, .5), inset 0 -.9cqh 1.4cqh rgba(0, 0, 0, .22);
 }
 .hs.pill-staff svg, .hs.pill-myeongmul svg,
-.hs.pill-bld svg, .hs.pill-influencer svg, .hs.pill-market svg {
+.hs.pill-bld svg, .hs.pill-influencer svg, .hs.pill-market svg, .hs.pill-garden svg {
   flex: none; width: 2.6cqw; height: 2.6cqw; position: relative; z-index: 1;
   filter: drop-shadow(0 1px 1px rgba(0, 20, 50, .45));
 }
 .hs.pill-staff::before, .hs.pill-myeongmul::before,
-.hs.pill-bld::before, .hs.pill-influencer::before, .hs.pill-market::before {
+.hs.pill-bld::before, .hs.pill-influencer::before, .hs.pill-market::before, .hs.pill-garden::before {
   content: ""; position: absolute; left: 4%; right: 4%; top: 2px; height: 42%;
   border-radius: 999px;
   background: linear-gradient(180deg, rgba(255, 255, 255, .52), rgba(255, 255, 255, 0));
@@ -316,6 +318,11 @@
 .hs.pill-influencer::after { content: "인플루언서"; position: relative; z-index: 1; white-space: nowrap; }
 /* 동네 상권 — 지도 핀 + 하늘빛 유리 알약. 파란 계열 이웃 버튼과 결을 맞추되
    한 톤 밝은 청록으로 두어 맨 아래에서도 눈에 들어오게 한다. */
+.hs.pill-garden {
+  border-color: #e8ffd7;
+  background: linear-gradient(180deg, #a4d568 0%, #4c8c41 52%, #265a35 100%);
+}
+.hs.pill-garden span { position: relative; z-index: 1; white-space: nowrap; }
 .hs.pill-market::after { content: "동네 상권"; position: relative; z-index: 1; white-space: nowrap; }
 .hs.pill-market {
   border-color: #e6fbff; color: #f4feff;
