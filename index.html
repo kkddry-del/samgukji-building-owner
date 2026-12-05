@@ -787,6 +787,36 @@ img,svg{display:block;}
 <link rel="stylesheet" href="extension.css?v=ext-5f-1">
 <link rel="stylesheet" href="create.css">
 <link rel="stylesheet" href="audio.css">
+<style id="toon-login-style">
+#s-login .toon-login-logo{display:block;width:min(100%,370px);height:auto;margin:0 auto} @media(max-height:470px){#s-login .toon-login-logo{width:min(62%,196px)}}
+#app:has(#s-login.is-active)::before{opacity:.24}
+#s-login{background:linear-gradient(172deg,#e8f4dc 0%,#f8edcf 48%,#f5e3c2 100%);padding:max(16px,env(safe-area-inset-top)) 18px max(13px,env(safe-area-inset-bottom));justify-content:center;align-items:center;gap:10px;overflow:auto;color:#254340}
+#s-login .toon-login-intro,#s-login .toon-login-scene,#s-login .login-actions,#s-login .login-foot{flex-shrink:0;width:100%;max-width:385px}
+#s-login .toon-login-intro{text-align:center;z-index:1}
+#s-login .toon-login-kicker{display:inline-flex;align-items:center;gap:6px;margin:0 0 5px;background:#fdf5dd;border:1px solid #c8d1ad;border-radius:99px;padding:5px 11px;font-size:10px;font-weight:800;letter-spacing:.07em;color:#466c58}
+#s-login .toon-login-kicker b{width:6px;height:6px;background:#80a065;border-radius:50%}
+#s-login h1{margin:0;color:#204747;font-size:clamp(34px,10.3vw,53px);line-height:1.05;letter-spacing:-.11em;font-weight:1000;text-shadow:0 2px #fff3d1,0 4px #bfb78f}
+#s-login h1 strong{color:#b65c4b;font-weight:inherit;margin-left:.05em}
+#s-login .toon-login-tagline{margin:8px 0 0;font-size:12px;letter-spacing:-.035em;color:#43665c;font-weight:700}
+#s-login .toon-login-scene{max-height:clamp(151px,38dvh,316px);height:auto;filter:drop-shadow(0 6px 9px #345e4a21);overflow:visible}
+#s-login .login-actions{position:static;inset:auto;transform:none;height:auto;display:grid;gap:8px;padding:12px 12px 10px;background:#fff9e9;border:1px solid #d0bd95;border-radius:19px;box-shadow:0 3px 0 #dabd8b,0 9px 20px #796c3b22}
+#s-login .login-actions .btn{width:100%;height:44px;min-height:44px;margin:0;transform:none;border:1px solid #c6beab;border-radius:11px;background:#fffef7;color:#28433b;font-size:14px;letter-spacing:-.025em;box-shadow:0 2px 0 #e1d6bd}
+#s-login .login-actions .btn-kakao{background:#ffdf66;border-color:#e7be48;color:#352b19;box-shadow:0 2px 0 #d5b148}
+#s-login .login-actions .btn-ghost{background:#dceadc;border-color:#aebfae;box-shadow:0 2px 0 #b7cdb4;color:#244c46}
+#s-login .login-actions .btn:active{transform:translateY(2px);box-shadow:none}
+#s-login .login-actions .btn:focus-visible{outline:2px solid #32665a;outline-offset:2px}
+#s-login .gicon{width:19px;height:19px;display:grid;place-items:center;color:#3177e2;font-size:15px;line-height:1;font-weight:900}
+#s-login .keep{margin:0;min-height:27px;display:flex;justify-content:center;align-items:center;gap:6px;font-size:11px;color:#4e6758}
+#s-login .keep input{accent-color:#337b70}
+#s-login .login-foot{position:static;inset:auto;transform:none;height:auto;margin:0;padding:0;text-align:center;font-size:10px;line-height:1.3;color:#53675a;min-height:13px}
+@media(max-height:590px){#s-login{justify-content:safe center;gap:6px;padding-top:8px;padding-bottom:8px}#s-login .toon-login-scene{max-height:26dvh}#s-login .toon-login-kicker{padding:3px 8px;margin-bottom:3px}#s-login .toon-login-tagline{margin-top:4px}#s-login .login-actions{padding:8px 10px 5px;gap:6px}}
+
+#s-login .toon-login-scene{position:relative;display:block;aspect-ratio:3 / 2;overflow:hidden;border-radius:18px;border:1px solid #9eb8a6;background:#d7f0e2;box-shadow:0 4px 0 #cad2b5}
+#s-login .toon-login-scene img{width:100%;height:100%;object-fit:cover;object-position:center 54%}
+#s-login .toon-login-scene::after{content:"";position:absolute;inset:50% 0 0;background:linear-gradient(transparent,rgba(23,30,33,.68));pointer-events:none}
+#s-login .toon-login-scene-labels{position:absolute;z-index:1;left:0;right:0;bottom:9px;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;color:#fff5df;font-size:12px;font-weight:900;letter-spacing:.04em;text-shadow:0 1px 2px #152021}
+@media(max-height:470px){#s-login .toon-login-scene{max-height:21dvh}#s-login .toon-login-scene img{object-fit:contain}#s-login h1{font-size:31px}#s-login .toon-login-tagline{font-size:10px}#s-login .toon-login-scene-labels{display:none}}
+</style>
 </head>
 <body>
 <!-- 세력 엠블럼 그라데이션 — 점장 채용 카드의 작은 세력 마크가 참조한다.
@@ -811,7 +841,48 @@ img,svg{display:block;}
 
   <!-- ============ 1. 로그인 ============ -->
   <section class="screen is-active" id="s-login" aria-label="로그인 화면">
-    <div class="art login-art"><img src="assets/login.webp" alt="삼국지 건물주 · 현대 도시 경영 시뮬레이션"></div>
+    <header class="toon-login-intro">
+      <p class="toon-login-kicker"><b></b> 현대 도시 경영 시뮬레이션</p>
+      <h1 aria-label="삼국지 건물주">
+        <svg class="toon-login-logo" viewBox="0 0 440 108" aria-hidden="true">
+          <defs>
+            <g id="toonComicWordA"><path transform="translate(16 87) rotate(-7 29 -29) scale(0.064 -0.064)" d="M167 266V-79H769V266ZM639 162V26H298V162ZM248 790V712C248 587 184 463 28 411L98 306C206 343 279 417 319 511C358 430 425 366 522 332L591 435C445 484 383 599 383 715V790ZM636 837V302H769V519H892V628H769V837Z"/><path transform="translate(77 84) rotate(-3 29 -29) scale(0.062 -0.062)" d="M126 242V137H650V-89H783V242H525V372H880V479H762C781 577 781 655 781 724V798H144V692H650C650 631 647 564 630 479H41V372H393V242Z"/><path transform="translate(136 84) rotate(5 29 -29) scale(0.061 -0.061)" d="M676 837V-89H809V837ZM70 749V639H264V587C264 431 188 260 33 190L109 85C218 135 292 235 333 355C375 245 449 154 555 108L628 214C473 278 398 438 398 587V639H590V749Z"/></g>
+            <g id="toonComicWordB"><path transform="translate(217 86) rotate(-6 29 -29) scale(0.068 -0.068)" d="M523 568V460H682V161H816V838H682V568ZM99 768V662H387C365 526 244 417 51 356L106 250C375 335 530 518 530 768ZM209 228V-73H839V34H342V228Z"/><path transform="translate(286 82) rotate(2 29 -29) scale(0.067 -0.067)" d="M144 810V520H772V810ZM641 708V622H274V708ZM137 18V-83H801V18H269V70H776V308H524V366H878V471H40V366H392V308H136V210H645V163H137Z"/><path transform="translate(354 85) rotate(7 29 -29) scale(0.068 -0.068)" d="M115 790V685H381C367 597 270 507 81 483L130 380C292 401 405 471 460 565C515 471 628 401 790 380L839 483C651 507 553 597 539 685H802V790ZM41 327V220H390V-89H523V220H879V327Z"/></g>
+            <linearGradient id="toonComicGold" x2="0" y2="100%">
+              <stop stop-color="#fff2b6"/><stop offset=".53" stop-color="#ffcf70"/><stop offset=".54" stop-color="#f6a046"/><stop offset="1" stop-color="#e4813c"/>
+            </linearGradient>
+            <linearGradient id="toonComicCream" x2="0" y2="100%">
+              <stop stop-color="#fff8db"/><stop offset=".52" stop-color="#ffe1a1"/><stop offset=".53" stop-color="#f6c878"/><stop offset="1" stop-color="#ecaa5a"/>
+            </linearGradient>
+          </defs>
+          <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+            <g transform="translate(1 6)" stroke="#f8f0d3" stroke-width="172">
+              <use href="#toonComicWordA"/><use href="#toonComicWordB"/>
+            </g>
+            <g transform="translate(1.5 6)" fill="#8b3e28" stroke="#492b28" stroke-width="116">
+              <use href="#toonComicWordA"/><use href="#toonComicWordB"/>
+            </g>
+            <g stroke="#492b28" stroke-width="110">
+              <use href="#toonComicWordA"/><use href="#toonComicWordB"/>
+            </g>
+            <use href="#toonComicWordA" fill="url(#toonComicCream)" stroke="#fff1bf" stroke-width="20"/>
+            <use href="#toonComicWordB" fill="url(#toonComicGold)" stroke="#ffcf78" stroke-width="20"/>
+          </g>
+          <g transform="translate(202 25) rotate(-9)" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M-12 1h24q-1 9-9 10h-6q-8-1-9-10z" fill="#c86244" stroke="#542e2b" stroke-width="2.2"/>
+            <path d="M-14 1h28M-4-4c3-1 3-4 0-5s-3-4 0-6M3-4c3-1 3-4 1-6s-1-4 1-5" fill="none" stroke="#814b36" stroke-width="2.1"/>
+            <path d="M-5 5q4 2 8 0" fill="none" stroke="#ffd78d" stroke-width="1.4"/>
+          </g>
+          <g fill="#bc8344"><path d="M7 40q1 5 5 6-4 1-5 6-1-5-5-6 4-1 5-6Z"/><path d="M428 39q1 6 6 7-5 1-6 7-1-6-6-7 5-1 6-7Z"/></g>
+          <path d="M143 100q74 9 155-3" fill="none" stroke="#c5904f" stroke-width="1.7" stroke-linecap="round" opacity=".68"/>
+        </svg>
+      </h1>
+      <p class="toon-login-tagline">유비·관우·장비와 매장을 운영하고 동네 상권을 키워 봐.</p>
+    </header>
+    <div class="toon-login-scene">
+      <img src="assets/login-cartoon-trio.webp" alt="현대 상점가에서 손님을 맞는 관우, 유비, 장비" width="1536" height="1024">
+      <div class="toon-login-scene-labels" aria-hidden="true"><span>관우</span><span>유비</span><span>장비</span></div>
+    </div>
     <div class="login-actions">
       <button class="btn press" id="btnGoogle"><span class="gicon" aria-hidden="true"><span>G</span></span>Google로 로그인</button>
       <button class="btn btn-kakao press" id="btnKakao">카카오로 로그인</button>
