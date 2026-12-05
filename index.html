@@ -786,6 +786,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="hud.css?v=ext-5f-1">
 <link rel="stylesheet" href="extension.css?v=ext-5f-1">
 <link rel="stylesheet" href="create.css">
+<link rel="stylesheet" href="market.css?v=market-1">
 <link rel="stylesheet" href="audio.css">
 <style id="toon-login-style">
 #s-login .toon-login-logo{display:block;width:min(100%,370px);height:auto;margin:0 auto} @media(max-height:470px){#s-login .toon-login-logo{width:min(62%,196px)}}
@@ -1399,7 +1400,9 @@ img,svg{display:block;}
 <script src="part-time-characters.js?v=part-time-1"></script>
 <script src="blogger-character.js"></script>
 <script src="bad-creators.js"></script>
-<script src="management.js?v=part-time-1"></script>
+<script src="market-data.js?v=market-1"></script>
+<script src="market.js?v=market-1"></script>
+<script src="management.js?v=market-1"></script>
 <script src="interior.js?v=nav-face-1"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=ext-5f-1"></script>
@@ -2596,6 +2599,8 @@ img,svg{display:block;}
     renderOwnerFace: () => charSVG(state.char),
     getBusiness: () => state.business,
     getBuildingName: () => state.buildingName.trim() || "내 건물",
+    getPlayer: () => ({char: state.char, charName: state.charName.trim()}),
+    charSVG: charSVG,
     onChange: () => { saveProfile(); renderMain(); },
   });
 

@@ -1742,7 +1742,8 @@ function staffHiringText(text) {
     .replace(/알바/g, "직원");
 }
 
-function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFace}) {
+function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFace, getPlayer, charSVG}) {
+  const options = {getPlayer: getPlayer || null, charSVG: charSVG || null};
   const dialog = document.getElementById("betaPanel");
   const title = document.getElementById("panelTitle");
   const body = document.getElementById("panelBody");
@@ -4440,11 +4441,36 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     {key: "drink", name: "음료·포장재", unit: 2000, note: "음료·컵·포장 용기"},
   ];
 
+  /* 식자재 구입 — 2026-12-05 현민 님
+     "식자재 구입 버튼을 누르면 시장이 나오게 해서, 시장 안에서 내 캐릭터가
+      물건을 구입할 수 있게."
+     목록 대신 market.js의 시장 화면을 연다. 품목·가격은 아래 INGREDIENTS가
+     그대로 기준이고, 상점은 key로 이 품목을 가리킨다. 구매는 buyIngredient
+     한 곳에서 현금을 깎고 pantry에 쌓는다(기존 계산과 같다). */
   function renderIngredient(business) {
+    if (window.SGBMarket) {
+      const holder = node("div", "", "mkt-holder");
+      body.append(holder);
+      window.SGBMarket.mount(holder, {
+        business: business,
+        items: INGREDIENTS,
+        formatWon: formatWon,
+        shortWon: shortWon,
+        getPlayer: options.getPlayer || null,
+        charSVG: options.charSVG || null,
+        marketName: (getBuildingName() || "동네").replace(/빌딩|빌라|타워|건물|아파트/g, "") + "시장",
+        pantryOf: () => pantryOf(business),
+        units: () => pantryUnits(business),
+        bonus: () => Math.round(Math.min(PANTRY_BONUS_MAX, pantryUnits(business) * 0.001) * 1000) / 10,
+        buy: buyIngredient,
+        isOpen: () => dialog.open && panel === "ingredient",
+      });
+      return;
+    }
+    /* market.js를 못 읽은 경우의 예전 목록 — 화면이 비지 않게 남겨 둔다. */
     const pantry = pantryOf(business);
     const units = pantryUnits(business);
     const bonus = Math.round(Math.min(PANTRY_BONUS_MAX, units * 0.001) * 1000) / 10;
-
     const top = node("div", "", "ing-summary");
     const topText = node("div");
     topText.append(node("b", "총 재고 " + units + "개"));
@@ -4452,8 +4478,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       + Math.round(PANTRY_BONUS_MAX * 100) + "%까지 붙습니다"));
     top.append(topText);
     body.append(top);
-    body.append(node("p", "식자재는 매장 5초 정산에 쓰입니다. 품목별로 10개·50개 묶음으로 살 수 있고, 살수록 재고가 쌓여 매출이 조금 더 붙습니다.", "panel-status"));
-
     for (const item of INGREDIENTS) {
       const count = Number(pantry[item.key]) || 0;
       const actions = node("div", "", "ing-buy");
@@ -4464,13 +4488,25 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     body.append(node("p", "보유 현금 " + formatWon(business.cash), "panel-status"));
   }
 
-  function buyPack(item, pack) {
+  /* 시장에서 사기 — 현금을 깎고 pantry에 쌓는다. 패널을 통째로 다시 그리지 않아
+     캐릭터가 서 있던 자리와 열린 장부가 그대로 남는다. 저장·메인 HUD 갱신은 onChange. */
+  function buyIngredient(item, pack) {
     const business = getBusiness();
-    const costs = item.unit * pack;
-    buy(costs, () => {
-      const pantry = pantryOf(business);
-      pantry[item.key] = (Number(pantry[item.key]) || 0) + pack;
-    }, item.name + " " + pack + "개를 사 왔습니다 — " + formatWon(costs) + " 차감.");
+    const cost = item.unit * pack;
+    if (business.cash < cost) return {ok: false, reason: "cash"};
+    business.cash -= cost;
+    const pantry = pantryOf(business);
+    pantry[item.key] = (Number(pantry[item.key]) || 0) + pack;
+    onChange();
+    return {ok: true, cost: cost, stock: pantry[item.key], units: pantryUnits(business)};
+  }
+
+  /* 예전 목록용 구매 — 같은 buyIngredient를 쓴다. */
+  function buyPack(item, pack) {
+    const result = buyIngredient(item, pack);
+    update(result.ok
+      ? item.name + " " + pack + "개를 사 왔습니다 — " + formatWon(result.cost) + " 차감."
+      : "현금이 부족합니다.");
   }
 
   /* ---------------------------------------------------------
@@ -5259,6 +5295,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     dialog.classList.toggle("panel-revenue", key === "revenue");
     // 점장 채용·직원 채용만 패널을 옆으로 넓힌다 — 얼굴 카드 3열이 들어가야 해서.
     dialog.classList.toggle("panel-hire-wide", key === "hire" || key === "staffHire");
+    /* 식자재 구입은 목록이 아니라 시장 화면으로 연다 — 무대가 화면을 꽉 채우게 (2026-12-05) */
+    dialog.classList.toggle("panel-market", key === "ingredient");
     characterName = "";
     message = "";
     profileModal.hidden = true;
