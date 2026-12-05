@@ -2860,13 +2860,45 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     display.append(cards, fireworks);
     arena.append(fx, display);
     const footer = node("footer", "", "draw-reveal-footer");
-    const close = button("결과 확인", () => stage.close());
+    const close = button("결과 확인", dismissResult);
     close.classList.add("dr-close");
     close.disabled = true;
     footer.append(close);
     stage.append(header, arena, footer);
-    stage.addEventListener("cancel", event => { if (close.disabled) event.preventDefault(); });
+    let closeTimer = 0;
+    let start = null;
+    function dismissResult(){
+      if (!stage.open || stage.dataset.phase !== "reveal" || stage.classList.contains("is-closing")) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+        stage.close();
+        return;
+      }
+      stage.classList.add("is-closing");
+      close.disabled = true;
+      const finish = () => { if (stage.open) stage.close(); };
+      stage.addEventListener("animationend", event => {
+        if (event.animationName === "dr-card-turn-away") finish();
+      });
+      closeTimer = window.setTimeout(finish, 700);
+    }
+    stage.addEventListener("pointerdown", event => {
+      const onCard = event.target instanceof Element && !!event.target.closest(".dr-person, .dr-close");
+      start = {x:event.clientX, y:event.clientY, onCard};
+    });
+    stage.addEventListener("pointercancel", () => { start = null; });
+    stage.addEventListener("click", event => {
+      const origin = start;
+      start = null;
+      if (!(event.target instanceof Element) || event.target.closest(".dr-person, .dr-close")) return;
+      if (origin && (origin.onCard || Math.hypot(event.clientX-origin.x,event.clientY-origin.y)>10)) return;
+      dismissResult();
+    });
+    stage.addEventListener("cancel", event => {
+      event.preventDefault();
+      dismissResult();
+    });
     stage.addEventListener("close", () => {
+      window.clearTimeout(closeTimer);
       stage.remove();
       if (trigger?.isConnected && !trigger.disabled) trigger.focus({preventScroll:true});
     }, {once:true});

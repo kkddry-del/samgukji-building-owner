@@ -245,3 +245,22 @@ body:has(.draw-reveal[open][data-phase="reveal"]) #betaPanel::backdrop{backgroun
   60%{opacity:.66;transform:translate(-50%,-50%) scale(1.15)}
   100%{opacity:0;transform:translate(-50%,-50%) scale(1.56)}
 }
+
+/* Background taps, Escape and the confirm button all share this exit. */
+.draw-reveal[data-phase="reveal"]:not(.is-closing){cursor:pointer}
+.draw-reveal[data-phase="reveal"] .dr-person{cursor:default}
+.draw-reveal[data-phase="reveal"].is-closing .dr-person{
+  animation:dr-card-travel-away .60s cubic-bezier(.44,.08,.73,1) both;
+}
+.draw-reveal[data-phase="reveal"].is-closing .dr-card-spin{
+  animation:dr-card-turn-away .60s cubic-bezier(.44,.08,.73,1) both;
+}
+.draw-reveal.is-closing .dr-fireworks,
+.draw-reveal.is-closing .dr-card-frame::after,
+.draw-reveal.is-closing .dr-close{visibility:hidden;animation:none}
+@keyframes dr-card-turn-away{from{transform:rotateY(0)}to{transform:rotateY(-360deg)}}
+@keyframes dr-card-travel-away{
+  0%{opacity:1;transform:translate3d(0,0,0) scale(1)}
+  50%{opacity:1;transform:translate3d(0,8px,-55px) scale(.83)}
+  100%{opacity:0;transform:translate3d(0,48px,-150px) scale(.35)}
+}
