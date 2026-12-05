@@ -260,21 +260,41 @@
   #s-main.is-night .ext-floor .ef-lit{ animation:none; }
 }
 
-/* On an extended building the old roof sign's baked-in yellow light should
-   not run across the joint. Sample the base building's unlit stone course
-   between floors 2 and 3, at the same x-scale, only where the floors meet. */
-#s-main .frame:is([data-ext="1"],[data-ext="2"]) .ext-tower::before {
-  content:""; position:absolute; pointer-events:none;
-  left:38.5%; width:23.59%; top:35.1%; height:1.58%;
-  background:url(assets/main-design-clean.webp) no-repeat -38.5cqw -44.10cqh / 100cqw 100cqh;
+/* Match the complete stone band between original floors 2 and 3.
+   Its warm face and thin underside must move together, so the old
+   rooftop glow never shows up as part of the floor 3–4 joint. */
+.ext-tower {
+  --ext-stone-course: url(assets/main-design-clean.webp) no-repeat -38.5cqw -44.19cqh / 100cqw 100cqh;
+  --ext-stone-depth: 2.34cqh;
 }
-/* Between the new storeys use the same photographed/illustrated stone,
-   keeping the existing cornice silhouette and shadow. */
+#s-main .frame:is([data-ext="1"],[data-ext="2"]) .ext-tower::before {
+  content: ""; position: absolute; pointer-events: none;
+  left: 38.5%; width: 23.59%; top: 35.1%; height: var(--ext-stone-depth);
+  background: var(--ext-stone-course);
+}
 .ext-floor:not([data-top="true"]) .ef-slab {
-  background:url(assets/main-design-clean.webp) no-repeat -38.5cqw -44.10cqh / 100cqw 100cqh;
-  box-shadow:inset 0 -.13cqh 0 rgba(74,50,18,.29),0 .06cqh .17cqh rgba(56,36,12,.3);
+  height: var(--ext-stone-depth);
+  background: var(--ext-stone-course);
+  box-shadow: 0 .07cqh .13cqh rgba(66,43,23,.26);
+}
+.ext-floor:not([data-top="true"]) .ef-win {
+  top: var(--ext-stone-depth);
+  height: calc(8.82cqh - var(--ext-stone-depth));
 }
 #s-main.is-night .frame:is([data-ext="1"],[data-ext="2"]) .ext-tower::before,
 #s-main.is-night .ext-floor:not([data-top="true"]) .ef-slab {
-  filter:brightness(.63) saturate(.8) hue-rotate(8deg);
+  filter: brightness(.63) saturate(.8) hue-rotate(8deg);
+}
+
+/* The fabric and light rise with each new floor. The tail stays anchored
+   at the same point on the building, keeping the original lower panel covered. */
+#s-main .frame .promo-banner {
+  top: calc(33.9% - var(--ext-lift, 0%));
+  height: calc(19.45% + var(--ext-lift, 0%));
+  transition: top .42s cubic-bezier(.2,.8,.3,1), height .42s cubic-bezier(.2,.8,.3,1);
+}
+#s-main .frame .promo-banner .pb-ribbon { height: 1.867cqh; }
+#s-main .frame .promo-banner .pb-tail { height: 3.501cqh; }
+@media (prefers-reduced-motion: reduce) {
+  #s-main .frame .promo-banner { transition: none; }
 }
