@@ -2947,7 +2947,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     box.dataset.drawKind = kind;
     const intro = node("div", "", "staff-draw-intro");
     const lead = node("div");
-    lead.append(node("strong", label + " 캡슐 뽑기"), node("p", managers
+    lead.append(node("strong", label + " 뽑기"), node("p", managers
       ? "위·촉·오·군웅 근무자를 뺀 미채용 점장 후보만 나와요."
       : "일반 직원과 아르바이트생이 한 기계에서 나와요."));
     const toggle = button(label + " 뽑기", () => {
@@ -2998,7 +2998,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const down = stepButton(-1, "뽑을 인원 줄이기");
     arrows.append(up,down);
     stepper.append(count,arrows);
-    const action = node("button", "캡슐 뽑기", "primary staff-draw-action");
+    const action = node("button", label + " 뽑기", "primary staff-draw-action");
     action.type = "submit";
     const line = node("p", "", "staff-draw-line");
     line.setAttribute("role", "status");
