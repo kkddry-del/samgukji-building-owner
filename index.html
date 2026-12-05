@@ -914,6 +914,7 @@ img,svg{display:block;}
 
     <div class="cr-stage">
       <div class="cr-glow" aria-hidden="true"></div>
+      <p class="cr-preview-note" id="creatorPreviewNote" role="status" hidden>미리보기 · 구매 후 사용 가능</p>
       <div class="cr-figure" id="previewSVG" role="img" aria-label="사장 캐릭터 미리보기"></div>
       <div class="cr-plate">
         <span class="cr-name" id="previewName">이름 없음</span>
@@ -937,7 +938,7 @@ img,svg{display:block;}
       <div class="cr-rows" id="optRoot"></div>
       <p class="cr-locknote">
         <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg>
-        자물쇠 표시된 외형은 현질(과금)로 열 수 있어요 · 이번 빌드에서는 결제 없이 보기만 됩니다
+        구매 후 사용 가능 · 지금은 미리보기만 가능해요
       </p>
     </div>
 
@@ -1470,20 +1471,21 @@ img,svg{display:block;}
     return t.filter ? "filter:" + t.filter + ";" : "";
   }
 
-  function partFile(kind, id, thumb, tone, gx){
+  function partFile(kind, id, thumb, tone, gx, face){
     gx = gx || "m";
     var name = (kind === "body") ? "body" : (kind + "_" + id);
+    if (gx === "m" && kind === "beard" && id === "chin" && face) name += "_" + face;
     if ((kind === "face" || kind === "body") && tone && tone !== "light") name += "__" + tone;
     return PART_DIR[gx] + (thumb ? "t/" : "") + name + ".webp";
   }
 
   /* 레이어 한 장 (없는 부품은 그리지 않는다) */
-  function partImg(kind, id, thumb, tone, gx){
+  function partImg(kind, id, thumb, tone, gx, face){
     if (id === "none")
       return '<img class="cc-l" data-layer="' + kind + '" data-thumb="' + (thumb ? 1 : 0) + '" src="" alt="" draggable="false" style="display:none">';
     if (!id) return "";
     return '<img class="cc-l" data-layer="' + kind + '" data-thumb="' + (thumb ? 1 : 0) + '" src="' +
-      partFile(kind, id, thumb, tone, gx) + '" alt="" draggable="false">';
+      partFile(kind, id, thumb, tone, gx, face) + '" alt="" draggable="false">';
   }
 
   /* 접히는 순서: 몸 → 하의 → 상의 → 신발 → 얼굴 → (수염|메이크업) → 머리 */
@@ -1499,7 +1501,7 @@ img,svg{display:block;}
     s.push(partImg("shoes", cfg.shoes, thumb, tone, gx));
     s.push(partImg("face", cfg.face, thumb, tone, gx));
     if (gx === "f") s.push(partImg("make", cfg.make || "none", thumb, tone, gx));
-    else s.push(partImg("beard", cfg.beard, thumb, tone, gx));
+    else s.push(partImg("beard", cfg.beard, thumb, tone, gx, cfg.face));
     s.push(partImg("hair", cfg.hair, thumb, tone, gx));
     s.push('</div>');
     return s.join("");
@@ -1731,7 +1733,16 @@ img,svg{display:block;}
     ]}
   ];
 
+  GROUPS_F.forEach(function(group){
+    group.items.forEach(function(item, index){ item.locked = index >= 3; });
+  });
   var GROUPS_BY_GENDER = {m: GROUPS_M, f: GROUPS_F};
+  var lockedPreview = Object.create(null);
+  function visibleChar(){ return Object.assign({}, state.char, lockedPreview); }
+  function hasLockedPreview(){ return Object.keys(lockedPreview).length > 0; }
+  function useLockedNotice(){
+    toast("미리보기 중인 외형은 구매 후 사용 가능해요. 무료 외형으로 바꾼 뒤 계속해 주세요.");
+  }
   function curGroups(cfg){
     return GROUPS_BY_GENDER[(cfg && cfg.gender) === "f" ? "f" : "m"] || GROUPS_M;
   }
@@ -1778,10 +1789,11 @@ img,svg{display:block;}
     if (gx !== "m" && gx !== "f") return;
     if (genderOf(state.char) === gx) return;
     var skin = state.char.skin;
+    lockedPreview = Object.create(null);
     state.char = {...DEFAULT_CHARACTER[gx]};
     /* 피부 톤은 성별이 달라도 똑같이 쓸 수 있으니 그대로 이어 준다. */
     var toneOk = curGroups(state.char).filter(function(g){ return g.key === "skin"; })[0]
-      .items.some(function(it){ return it.id === skin; });
+      .items.some(function(it){ return it.id === skin && !it.locked; });
     if (toneOk) state.char.skin = skin;
     renderGender();
     renderOptions();
@@ -1790,23 +1802,23 @@ img,svg{display:block;}
   }
 
   function renderOptions(){
-    var groups = curGroups(state.char);
+    var current = visibleChar();
+    var groups = curGroups(current);
     optRoot.innerHTML = groups.map(function(g){
       var items = g.items.map(function(it){
-        var cfg = Object.assign({}, state.char);
+        var cfg = Object.assign({}, current);
         cfg[g.key] = it.id;
-        var on = !it.locked && state.char[g.key] === it.id;
+        var on = current[g.key] === it.id;
         return '<button type="button" class="cr-opt' + (on ? ' on' : '') + (it.locked ? ' locked' : '') + '"' +
           ' data-group="' + g.key + '" data-id="' + it.id + '" aria-pressed="' + on + '"' +
-          (it.locked ? ' aria-disabled="true"' : '') +
-          ' aria-label="' + g.label + ' ' + it.name + (it.locked ? ' · 현질 잠금' : '') + '">' +
+          ' aria-label="' + g.label + ' ' + it.name + (it.locked ? ' · 구매 후 사용 가능, 미리보기' : '') + '">' +
           '<span class="cr-thumb" aria-hidden="true">' + charSVG(cfg, {crop: g.crop}) + '</span>' +
-          (it.locked ? '<span class="cr-lock" aria-hidden="true">' + LOCK_ICON + '</span><span class="cr-tag" aria-hidden="true">현질</span>' : '') +
+          (it.locked ? '<span class="cr-lock" aria-hidden="true">' + LOCK_ICON + '</span><span class="cr-tag" aria-hidden="true">구매 후<br>사용 가능</span>' : '') +
           '</button>';
       }).join("");
-      var cur = g.items.filter(function(i){ return i.id === state.char[g.key]; })[0] || g.items[0];
+      var cur = g.items.filter(function(i){ return i.id === current[g.key]; })[0] || g.items[0];
       return '<div class="cr-opt-group" data-group="' + g.key + '">' +
-        '<div class="cr-row-label"><span>' + g.label + '</span><b id="val-' + g.key + '">' + cur.name + '</b></div>' +
+        '<div class="cr-row-label"><span>' + g.label + '</span><b id="val-' + g.key + '">' + cur.name + (lockedPreview[g.key] ? ' · 미리보기' : '') + '</b></div>' +
         '<div class="cr-opt-row" role="group" aria-label="' + g.label + '">' +
           '<div class="cr-opt-track">' + items + '</div>' +
           '<button type="button" class="cr-arrow prev" aria-label="' + g.label + ' 이전 항목" tabindex="-1">' +
@@ -1902,21 +1914,24 @@ img,svg{display:block;}
   }
 
   function refreshChar(group){
-    var tone = state.char.skin;
-    var gx = genderOf(state.char);
-    [optRoot, $("previewSVG")].forEach(function(root){
-      if (!root) return;
-      [].forEach.call(root.querySelectorAll('img[data-layer]'), function(img){
-        var layer = img.getAttribute("data-layer");
-        var toneHit = group === "skin" && (layer === "face" || layer === "body");
-        if (group && layer !== group && !toneHit) return;
-        if (state.char[layer] === "none"){
-          if (img.style.display !== "none"){ img.style.display = "none"; img.removeAttribute("src"); }
+    var current = visibleChar();
+    var gx = genderOf(current);
+    optRoot.querySelectorAll(".cr-opt").forEach(function(card){
+      var own = card.dataset.group;
+      if (own === group) return;
+      var cfg = Object.assign({}, current);
+      cfg[own] = card.dataset.id;
+      card.querySelectorAll('img[data-layer]').forEach(function(img){
+        var layer = img.dataset.layer;
+        if (layer !== group && !(group === "skin" && (layer === "face" || layer === "body")) &&
+          !(group === "face" && layer === "beard" && cfg.beard === "chin")) return;
+        if (cfg[layer] === "none"){
+          img.style.display = "none";
+          img.removeAttribute("src");
           return;
         }
-        if (img.style.display === "none") img.style.display = "";
-        var thumb = img.getAttribute("data-thumb") === "1";
-        var src = partFile(layer, layer === "body" ? "" : state.char[layer], thumb, tone, gx);
+        img.style.display = "";
+        var src = partFile(layer, cfg[layer], img.dataset.thumb === "1", cfg.skin, gx, cfg.face);
         if (img.getAttribute("src") !== src) img.setAttribute("src", src);
       });
     });
@@ -1924,7 +1939,10 @@ img,svg{display:block;}
 
   function renderPreview(){
     var box = $("previewSVG");
-    if(box) box.innerHTML = charSVG(state.char, {frame: "full"});
+    if(box) box.innerHTML = charSVG(visibleChar(), {frame: "full"});
+    var next = $("btnToContract");
+    if (next) next.setAttribute("aria-describedby", hasLockedPreview() ? "creatorPreviewNote" : "");
+    $("creatorPreviewNote").hidden = !hasLockedPreview();
     var n = state.charName.trim();
     $("previewName").textContent = n || "이름 없음";
     var b = state.buildingName.trim();
@@ -1951,32 +1969,35 @@ img,svg{display:block;}
     if(!btn) return;
     var row = btn.closest(".cr-opt-row");
     if(row && row.dataset.dragged === "1"){ return; }   // 끌고 난 뒤의 클릭은 무시
-    if(btn.classList.contains("locked")){
-      shakeEl(btn);
-      toast("현질(과금)로 열 수 있는 외형이에요.");
-      return;
+    var g = btn.dataset.group;
+    var id = btn.dataset.id;
+    var item = curGroups(state.char).find(function(x){ return x.key === g; }).items.find(function(x){ return x.id === id; });
+    if (!item) return;
+    var previewOnly = item.locked && id !== state.char[g];
+    var changed = false;
+    if (previewOnly){
+      lockedPreview[g] = id;
+    } else {
+      delete lockedPreview[g];
+      changed = state.char[g] !== id;
+      state.char[g] = id;
+      if (g === "top") state.char.outfit = id;
     }
-    var g = btn.getAttribute("data-group");
-    var id = btn.getAttribute("data-id");
-    if(state.char[g] === id) return;
-    state.char[g] = id;
-    if(g === "top") state.char.outfit = id;
     // 고른 카드·다른 줄 카드의 해당 레이어만 갈아 끼운다(전체 다시 그리지 않음)
     refreshChar(g);
     var groupEl = optRoot.querySelector('.cr-opt-group[data-group="' + g + '"]');
     if(groupEl){
       [].forEach.call(groupEl.querySelectorAll(".cr-opt"), function(b){
-        var on = b.getAttribute("data-id") === id && !b.classList.contains("locked");
+        var on = b.dataset.id === id;
         b.classList.toggle("on", on);
         b.setAttribute("aria-pressed", String(on));
         if(on) revealCard(b);
       });
       var val = $("val-" + g);
-      var item = (curGroups(state.char).filter(function(x){ return x.key === g; })[0].items.filter(function(x){ return x.id === id; })[0]);
-      if(val && item) val.textContent = item.name;
+      if(val) val.textContent = item.name + (previewOnly ? " · 미리보기" : "");
     }
     renderPreview();
-    if(state.onboardingDone) saveProfile();
+    if(changed && state.onboardingDone) saveProfile();
   });
 
   jobRoot.addEventListener("click", function(e){
@@ -1984,7 +2005,7 @@ img,svg{display:block;}
     if(!btn) return;
     if(btn.classList.contains("locked")){
       shakeEl(btn);
-      toast("현질(과금)로 열 수 있는 직업이에요.");
+      toast("구매 후 사용 가능한 직업이에요.");
       return;
     }
     var id = btn.getAttribute("data-job");
@@ -2440,6 +2461,11 @@ img,svg{display:block;}
   });
 
   function go(name){
+    if (name !== "create" && hasLockedPreview()){
+      lockedPreview = Object.create(null);
+      renderOptions();
+      renderPreview();
+    }
     state.screen = name;
     var app = $("app");
     if(app){
@@ -2497,6 +2523,7 @@ img,svg{display:block;}
   }
 
   $("btnToContract").addEventListener("click", function(){
+    if (hasLockedPreview()){ useLockedNotice(); return; }
     var n = state.charName.trim(), b = state.buildingName.trim();
     if(!n || !b){
       $("formHint").textContent = !n ? "사장 이름을 적어 주세요." : "건물 이름을 적어 주세요.";
@@ -2577,6 +2604,7 @@ img,svg{display:block;}
 
   $("startBtn").addEventListener("click", function(){
     if (playingSigning) return;
+    if (hasLockedPreview()){ useLockedNotice(); return; }
     if (!state.charName.trim() || !state.buildingName.trim()) {
       go("create");
       $("inpName").focus();
