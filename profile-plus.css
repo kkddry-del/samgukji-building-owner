@@ -180,8 +180,8 @@
    새 칸은 그 아래 빈 하늘에 앉힌다. 매출 관리는 그 밑으로 한 칸 내린다.
    (beta.css의 .hs.pill-* 좌표는 건드리지 않고 여기서 다시 잡는다)
    ========================================================= */
-.hs.pill-staff { top: 10.2%; height: 7.2%; }
-.hs.pill-myeongmul { left: 87.6%; top: 18.3%; width: 11.9%; height: 7.2%; }
+.hs.pill-staff { top: 18.3%; height: 7.2%; }
+.hs.pill-myeongmul { left: 87.6%; top: 10.2%; width: 11.9%; height: 7.2%; }
 .hs.pill-bld { top: 26.4%; height: 7.2%; }
 .hs.pill-influencer { top: 34.5%; height: 7.2%; }
 .pill-sales { top: 42.7%; }
@@ -326,6 +326,11 @@
 .hs.pill-influencer::after { content: "인플루언서"; position: relative; z-index: 1; white-space: nowrap; }
 /* 동네 상권 — 지도 핀 + 하늘빛 유리 알약. 파란 계열 이웃 버튼과 결을 맞추되
    한 톤 밝은 청록으로 두어 맨 아래에서도 눈에 들어오게 한다. */
+.hs.pill-myeongmul {
+  border-color: #fff0c7;
+  background: linear-gradient(180deg, #f3d38d 0%, #bd8739 50%, #744715 100%);
+  text-shadow: 0 .18cqh .3cqh rgba(67, 37, 8, .78);
+}
 .hs.pill-garden {
   border-color: #e8ffd7;
   background: linear-gradient(180deg, #a4d568 0%, #4c8c41 52%, #265a35 100%);

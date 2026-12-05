@@ -1,0 +1,114 @@
+/* Keep the existing management dialog and catalog controls; only skin the treasure catalog. */
+.famous-chest-lid { display: none; }
+#betaPanel.panel-fam-chest {
+  width: min(calc(100% - 24px), 570px);
+  max-height: min(calc(100dvh - 24px), 760px);
+  padding: 0 8px 8px;
+  border: 3px solid #704322 !important;
+  border-radius: 29px 29px 19px 19px;
+  background: linear-gradient(90deg, #80532c, #bd8148 48%, #80532c);
+  box-shadow: 0 0 0 2px #d3a866, 0 12px 0 -5px #4d2b19, 0 24px 55px #1e130cbb;
+}
+#betaPanel.panel-fam-chest::backdrop { background: #282016bc; }
+#betaPanel.panel-fam-chest .panel-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 8px;
+  align-items: center;
+  padding: 0 11px 6px;
+  border-bottom: 2px solid #e5bb75;
+  border-radius: 18px 18px 0 0;
+  background: linear-gradient(#a16438 0 37%, #744220 75%, #59321d);
+  color: #fff0c9;
+  perspective: 430px;
+}
+#betaPanel.panel-fam-chest .panel-head h2 {
+  padding: 6px 0 4px;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  letter-spacing: -.045em;
+  text-shadow: 0 2px #482819;
+}
+#betaPanel.panel-fam-chest .panel-head .beta-action {
+  color: #52321e;
+  background: linear-gradient(#ffe7a9, #dbab62);
+  border-color: #e7c47d;
+  border-radius: 11px;
+  min-height: 32px;
+  font-weight: 780;
+}
+#betaPanel.panel-fam-chest .famous-chest-lid:not([hidden]) {
+  display: block;
+  grid-column: 1 / -1;
+  position: relative;
+  height: clamp(43px, 11dvh, 70px);
+  margin: 6px -8px 5px;
+  border: 3px solid #d8a250;
+  border-bottom: 5px solid #f0bd66;
+  border-radius: 23px 23px 7px 7px;
+  box-shadow: inset 0 0 0 2px #7c4a28, inset 0 -9px 14px #2a171b99, 0 4px 0 #45251a;
+  background:
+    radial-gradient(ellipse at 50% 95%, #ffe4a53c, transparent 60%),
+    linear-gradient(90deg, #4a241f55, transparent 23% 77%, #4a241f55),
+    url("assets/famous-chest-wood.svg") center / 100% 100%, #94563a;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+#betaPanel.panel-fam-chest[open] .famous-chest-lid { animation: famous-chest-opening .56s cubic-bezier(.19,.81,.32,1) both; }
+.famous-chest-lid::before, .famous-chest-lid::after {
+  position: absolute;
+  content: "✧";
+  top: 10%; bottom: 3%;
+  display: grid; place-items: center;
+  width: 14%; min-width: 24px;
+  border-left: 1px solid #f7d781;
+  border-right: 1px solid #7e4a25;
+  color: #784721;
+  background: linear-gradient(105deg, #b77735, #f5d388 40%, #ca9048 72%, #9e5e2c);
+  text-shadow: 0 1px #fbe3a3;
+}
+.famous-chest-lid::before { left: 8%; border-radius: 17px 5px 4px 4px; }
+.famous-chest-lid::after { right: 8%; border-radius: 5px 17px 4px 4px; }
+.famous-chest-lock {
+  position: absolute;
+  left: 50%; bottom: 0;
+  width: 34px; height: 28px;
+  transform: translate(-50%, 31%);
+  border: 1px solid #f5cf82;
+  border-radius: 7px 7px 11px 11px;
+  background: linear-gradient(130deg, #ffe7ac, #d59848 67%, #8b4d29);
+  box-shadow: 0 2px 4px #3b2018;
+}
+.famous-chest-lock::before {
+  content: "";
+  position: absolute; inset: 8px 12px 6px;
+  background: radial-gradient(circle at 50% 30%, #532b1d 0 3px, transparent 4px),
+    linear-gradient(#532b1d,#532b1d) center bottom / 3px 9px no-repeat;
+}
+#betaPanel.panel-fam-chest #panelBody {
+  padding: 1px 11px 10px;
+  border-inline: 2px solid #d6a460;
+  border-bottom: 3px solid #d6a460;
+  border-radius: 0 0 12px 12px;
+  color: #3f2b21;
+  background: radial-gradient(ellipse at 50% 0%, #ffedbd, #fff8ec 280px);
+}
+#betaPanel.panel-fam-chest .famous-summary {
+  margin: 8px 0 2px;
+  color: #674725;
+  font-size: 12px;
+}
+#betaPanel.panel-fam-chest .famous-item-row {
+  background: linear-gradient(#fff9e8,#f3e2bf);
+  border-color: #dbc394;
+}
+#betaPanel.panel-fam-chest .famous-item-row:hover { border-color: #916534; }
+#betaPanel.panel-fam-chest .famous-filter[aria-pressed="true"] { background: #6c4529; border-color: #6c4529; }
+@keyframes famous-chest-opening {
+  0% { transform: rotateX(72deg) scaleX(.96); filter: brightness(.70); }
+  72% { transform: rotateX(-3deg) scaleX(.98); filter: brightness(1.10); }
+  100% { transform: rotateX(0); filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #betaPanel.panel-fam-chest[open] .famous-chest-lid { animation: none; }
+}

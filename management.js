@@ -1758,6 +1758,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   phoneBar.append(phoneTime, node("span", "", "influencer-phone-camera"),
     node("span", "", "influencer-phone-battery"));
   head.prepend(phoneBar);
+  const famousChestLid = node("div", "", "famous-chest-lid");
+  famousChestLid.hidden = true;
+  famousChestLid.setAttribute("aria-hidden", "true");
+  famousChestLid.append(node("span", "", "famous-chest-lock"));
+  head.prepend(famousChestLid);
   const phoneHome = node("div", "", "influencer-phone-home");
   phoneHome.hidden = true;
   phoneHome.setAttribute("aria-hidden", "true");
@@ -2463,10 +2468,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     ];
 
     body.append(node("h3", "매장 배치", "panel-section-title"));
-    const candidateCount = node("p", "점장 후보 " + managerDrawPool(business).length + "명", "panel-status");
-    candidateCount.setAttribute("data-manager-candidate-count", "");
-    body.append(candidateCount);
-    renderStaffDraw(business, body, true);
     body.append(node("p", "매장마다 점장과 부점장을 한 명씩 배치하고, 그 아래에 알바를 숫자로 붙입니다. 한 사람이 점장·부점장 두 자리를 겸하거나 두 매장을 맡을 수는 없고, 부점장을 두면 인기와 매출이 오릅니다. 지금 붙일 수 있는 대기 알바 "
       + staffTotals(business).waiting + "명.", "panel-section-note"));
     for (const {store, label} of stores) body.append(storeStaffRow(store, label, business, stores));
@@ -5926,7 +5927,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     staffHireRoster.hidden = !showStaffRoster;
     body.replaceChildren();
     if (SUMMARY_PANELS.has(panel)) body.append(staffSummaryLine(getBusiness()));
-    if (panel === "staff") renderStaffDraw(getBusiness(), body);
     if (message) {
       const status = node("p", showStaffRoster ? staffHiringText(message) : message, "panel-status");
       status.setAttribute("role", "status");
@@ -5948,6 +5948,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     staffHireRoster.replaceChildren();
     buildingFocusFloor = key === "bld" ? Number(options.floor) || 0 : 0;
     dialog.classList.toggle("panel-shop", key === "shop");
+    const showFamousChest = key === "myeongmul";
+    dialog.classList.toggle("panel-fam-chest", showFamousChest);
+    famousChestLid.hidden = !showFamousChest;
     dialog.classList.toggle("panel-real-map", key === "market");
     const showPhone = key === "influencer";
     dialog.classList.toggle("panel-influencer-phone", showPhone);

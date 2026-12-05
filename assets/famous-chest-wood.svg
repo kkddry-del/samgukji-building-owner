@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="128" viewBox="0 0 680 128" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="board" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#d28a4e"/>
+      <stop offset=".26" stop-color="#a36534"/>
+      <stop offset=".67" stop-color="#915127"/>
+      <stop offset="1" stop-color="#b16a37"/>
+    </linearGradient>
+    <pattern id="planks" width="680" height="43" patternUnits="userSpaceOnUse">
+      <rect width="680" height="43" fill="url(#board)"/>
+      <path d="M0 41H680" stroke="#522718" stroke-width="3"/>
+      <path d="M0 1H680" stroke="#efb874" stroke-opacity=".55"/>
+    </pattern>
+  </defs>
+  <rect width="680" height="128" fill="url(#planks)"/>
+  <g fill="none" stroke-linecap="round">
+    <path stroke="#542a19" stroke-opacity=".62" stroke-width="1.45" d="M-12 12q76 5 135 1t132 2q27 5 78 1t113-2q82 4 248-1M-15 25q76-3 136 3t143-2q34-4 93-1t117 4q87-8 221-1M-9 54q92-3 172 3t128-2q98-5 178 1t220-3M-12 69q122 5 227-1t166 3q46 6 103-1t207 0M-12 98q51 6 129 1t171-2q55 6 99 0t96 0q74 7 207 0M-8 112q73-6 125 0t126 2q53-4 116 0t136-1q81-4 194 1"/>
+    <path stroke="#f4ba75" stroke-opacity=".48" d="M-4 9q84 4 163 0t164 4q48 2 121-2t243-2M-6 33q130-2 232 0t207 0q61 5 256-1M-13 50q76-4 154 0t163 0q72-3 126 0t260 0M-3 78q85-4 168 0t188 0q64 4 132-3t205 3M-4 94q74 5 147 0t157 1q62 3 121-4t267 5M-4 121q98-4 194 0t190-2q109 4 307 0"/>
+    <path stroke="#5b2c1b" stroke-opacity=".62" stroke-width="1.6" d="M201 61q22-7 40-2t44 3q-23 2-39 6t-45-7Zm17 0q13-4 26 0t-26 0Zm254-39q14-7 32-4t38 4q-21 2-33 5t-37-5Zm17 0q8-4 22-1t-22 1Zm-95 84q22-9 43-4t52 4q-29 1-45 7t-50-7Zm21 0q13-4 29 1t-29-1Z"/>
+  </g>
+</svg>
