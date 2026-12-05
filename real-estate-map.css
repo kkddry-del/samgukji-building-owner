@@ -1,0 +1,121 @@
+/* A map-app treatment for the in-game property map, not a live street map. */
+#betaPanel.panel-real-map {
+  background: #f5f8fc;
+  color: #202d3b;
+  border: 1px solid #d4dfed !important;
+  box-shadow: 0 16px 60px #13264175;
+  padding: 0 11px 12px;
+}
+#betaPanel.panel-real-map::backdrop { background: #14263bac; }
+.panel-real-map .panel-head {
+  color: #202d3b;
+  background: #f5f8fc;
+  border-color: #dce6ef;
+}
+.panel-real-map .panel-head h2 { font-size: 19px; letter-spacing: -.04em; }
+.panel-real-map .beta-action {
+  border-radius: 20px;
+  border-color: #d4e0ed;
+  background: #fff;
+  color: #2d4560;
+}
+.panel-real-map .beta-action:focus-visible { outline: 2px solid #307ecc; outline-offset: 2px; }
+.panel-real-map .market-overview { gap: 6px; }
+.panel-real-map .market-hint { color: #526578; font-size: 12px; }
+.panel-real-map .market-filters .beta-action { min-height: 32px; padding: 3px 11px; font-weight: 700; }
+.panel-real-map .market-filters .beta-action[aria-pressed="true"] { background: #d9ecff; color: #1d5994; border-color: #a9cfee; }
+.panel-real-map .market-map {
+  height: clamp(282px, 62vw, 490px);
+  background: #e9eee4;
+  border: 1px solid #cbd8e4;
+  border-radius: 15px 15px 4px 4px;
+  box-shadow: none;
+}
+.panel-real-map .market-map-label,
+.panel-real-map .market-map-reset {
+  position: absolute;
+  z-index: 4;
+  margin: 0;
+  box-shadow: 0 2px 7px #40546a31;
+  background: #fff;
+}
+.panel-real-map .market-map-label {
+  left: 8px; top: 8px;
+  border: 1px solid #dae4ea;
+  padding: 7px 10px;
+  border-radius: 15px;
+  color: #334d66;
+  font-size: 11px;
+  font-weight: 750;
+}
+.panel-real-map .market-map-reset {
+  right: 7px; bottom: 7px;
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+.panel-real-map .market-river { fill: #94ceea; stroke: #77b2cb; stroke-width: 2; }
+.panel-real-map .market-green { fill: #b9d9ad; filter: drop-shadow(0 2px 0 #87b696); }
+.panel-real-map .market-blocks { fill: #e4dfcf; stroke: #d5cdb4; stroke-width: 1; filter: drop-shadow(2px 3px 0 #75897426); }
+.panel-real-map .market-local-roads { stroke: #fff; stroke-width: 4.8; fill: none; }
+.panel-real-map .market-roads { stroke: #cda977; stroke-width: 10; }
+.panel-real-map .market-road-centers { stroke: #ffefd0; stroke-width: 7; }
+.panel-real-map .market-place {
+  min-height: 29px; min-width: 33px;
+  padding: 2px 4px;
+  border-radius: 7px;
+  border-color: transparent;
+  color: #344f62;
+  background: #f8fbfbec;
+  box-shadow: 0 1px 4px #40546a26;
+  font-size: 11px;
+}
+.panel-real-map .market-place small { color: #556c77; font-size: 8px; }
+.panel-real-map .market-place[aria-pressed="true"] { border-color: #86b7e2; box-shadow: 0 0 0 1px #86b7e2; }
+.panel-real-map .market-water-lines { stroke: #e4f7ff; stroke-width: 1.6; opacity: .62; fill: none; }
+.panel-real-map .market-marker {
+  --facade: #e9bd88; --side: #bd8d62; --roof: #ffe4bc; --window: #956d50;
+  z-index: 2; width: 34px; height: 36px; min-width: 34px; min-height: 36px; filter: none;
+}
+.panel-real-map .market-marker--large { width: 46px; height: 51px; min-width: 44px; min-height: 46px; }
+.panel-real-map .market-marker[data-terrain-faction="own"] { --facade: #64b9bf; --side: #41858d; --roof: #bce9db; --window: #285b70; }
+.panel-real-map .market-marker[data-terrain-faction="위"] { --facade: #80a9d1; --side: #587ba9; --roof: #cee4fb; --window: #33587e; }
+.panel-real-map .market-marker[data-terrain-faction="촉"] { --facade: #93bc7d; --side: #658e57; --roof: #d7eab4; --window: #496745; }
+.panel-real-map .market-marker[data-terrain-faction="오"] { --facade: #e59785; --side: #bb6b65; --roof: #ffd8b9; --window: #8f4d52; }
+.panel-real-map .market-marker[data-terrain-faction="군웅"] { --facade: #bb9cc9; --side: #8e73a8; --roof: #e6d3f3; --window: #694d79; }
+.market-building-art { width: 100%; line-height: 0; pointer-events: none; align-self: end; }
+.market-building-art svg { width: 100%; height: auto; overflow: visible; }
+.market-building-front, .market-building-side, .market-building-roof {
+  stroke: #514c43; stroke-width: 1.05; stroke-linejoin: round;
+}
+.market-building-shadow { fill: #506044; opacity: .26; }
+.market-building-front { fill: var(--facade); }
+.market-building-side { fill: var(--side); }
+.market-building-roof { fill: var(--roof); }
+.market-building-window, .market-building-side-window, .market-building-door {
+  fill: none; stroke: var(--window); stroke-width: 1.5; stroke-linecap: round;
+}
+.market-building-side-window { opacity: .65; }
+.market-building-chip {
+  grid-area: 1 / 1; position: absolute; bottom: -2px; left: 50%; transform: translateX(-50%);
+  border: 1px solid #c3d3de; border-radius: 9px; padding: 1px 4px; background: #fff;
+  color: #2c4a63; font: 800 9px/1.25 sans-serif; white-space: nowrap; pointer-events: none;
+}
+.market-marker--own .market-building-chip { background: #286e92; color: #fff; border-color: #edf8ff; }
+.panel-real-map .market-marker.is-muted .market-building-art { opacity: .48; }
+.panel-real-map .market-marker[aria-pressed="true"] { z-index: 3; filter: none; }
+.panel-real-map .market-marker[aria-pressed="true"] .market-building-art { filter: drop-shadow(0 0 2px #177bd4); }
+.panel-real-map .market-marker:focus-visible { outline-color: #307ecc; border-radius: 7px; }
+.panel-real-map .market-details {
+  border: 1px solid #d6e1eb; border-radius: 18px;
+  background: #fff; box-shadow: 0 2px 8px #2b4f7514;
+  scroll-margin-top: 65px;
+}
+.panel-real-map .market-details::before {
+  content: ""; display: block; width: 29px; height: 3px;
+  margin: -5px auto 8px; border-radius: 4px; background: #becbd8;
+}
+.panel-real-map .market-details h3 { font-size: 17px; }
+.panel-real-map .market-floor, .panel-real-map .market-roster-card { background: #f6faff; border-color: #d7e4ed; }
+.panel-real-map .market-rooms span { background: #ecf4fe; border-color: #dae6f3; }
+.panel-real-map .market-roster-head b, .panel-real-map .market-crew { color: #334d66; }

@@ -268,3 +268,22 @@
   .ef-side.is-new{ animation:none; }
   #s-main.is-night .ext-floor .ef-lit{ animation:none; }
 }
+
+/* On an extended building the old roof sign's baked-in yellow light should
+   not run across the joint. Sample the base building's unlit stone course
+   between floors 2 and 3, at the same x-scale, only where the floors meet. */
+#s-main .frame:is([data-ext="1"],[data-ext="2"]) .ext-tower::before {
+  content:""; position:absolute; pointer-events:none;
+  left:38.5%; width:23.59%; top:35.1%; height:1.58%;
+  background:url(assets/main-design-clean.webp) no-repeat -38.5cqw -44.10cqh / 100cqw 100cqh;
+}
+/* Between the new storeys use the same photographed/illustrated stone,
+   keeping the existing cornice silhouette and shadow. */
+.ext-floor:not([data-top="true"]) .ef-slab {
+  background:url(assets/main-design-clean.webp) no-repeat -38.5cqw -44.10cqh / 100cqw 100cqh;
+  box-shadow:inset 0 -.13cqh 0 rgba(74,50,18,.29),0 .06cqh .17cqh rgba(56,36,12,.3);
+}
+#s-main.is-night .frame:is([data-ext="1"],[data-ext="2"]) .ext-tower::before,
+#s-main.is-night .ext-floor:not([data-top="true"]) .ef-slab {
+  filter:brightness(.63) saturate(.8) hue-rotate(8deg);
+}

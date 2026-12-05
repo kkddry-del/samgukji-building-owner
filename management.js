@@ -1764,7 +1764,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   dialog.append(phoneHome);
   const panelNames = {
     shop: "상점", staff: "직원 관리", hire: "점장 채용", staffHire: "직원 채용", bld: "건물 관리",
-    estate: "부동산", market: "동네 상권", event: "행사·이벤트", catalog: "캐릭터 도감",
+    estate: "부동산", market: "부동산 • 지도", event: "행사·이벤트", catalog: "캐릭터 도감",
     revenue: "매출 관리", influencer: "인플루언서", myeongmul: "명물 관리",
     interview: "인터뷰 전화", "owner-profile": "내 프로필", ingredient: "식자재 구입", garden: "텃밭 관리",
     closet: "내 옷장",
@@ -4248,14 +4248,27 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     map.setAttribute("aria-label", "홍대·연남·합정·상수 약도");
     const terrain = node("div", "", "market-terrain");
     terrain.setAttribute("aria-hidden", "true");
-    terrain.innerHTML = '<svg viewBox="0 0 600 400" preserveAspectRatio="none">'
-      + '<path class="market-river" d="M0 321C113 349 140 393 299 400H0Z"/>'
-      + '<path class="market-green" d="M290 116Q366 79 440 68T591 22L600 40Q493 99 442 94T307 140Z"/>'
+    terrain.innerHTML = '<svg viewBox="0 0 600 400" preserveAspectRatio="none"><defs><g id="map-toon-tree"><ellipse cx="3" cy="4" rx="9" ry="3" fill="#557955" opacity=".21"/><path d="M0 2V-11" stroke="#806443" stroke-width="2"/><path d="M0-21C-7-23-11-14-8-8C-7-3 2-2 6-6C12-7 11-15 7-17C5-21 2-22 0-21Z" fill="#83bd86" stroke="#659a6e" stroke-width="1.2"/><path d="M-7-12Q-6-19 1-18" fill="none" stroke="#c2e6a6" stroke-width="2" stroke-linecap="round"/></g></defs>'
+      + '<path class="market-blocks" d="M12 51L101 20 156 58 119 111 20 118ZM194 12L280 5 319 62 273 101 169 49ZM15 149L130 123 188 163 160 210 6 230ZM307 196L352 158 439 171 463 230 423 254 328 238ZM494 82L585 46 602 94 535 154 493 140ZM458 260L527 238 590 253 598 325 513 335ZM327 281L389 268 444 313 417 368 311 359Z"/>'
+      + '<path class="market-river" d="M-4 318C91 324 145 353 186 370S272 386 315 406H-4Z"/>'
+      + '<path class="market-green" d="M291 113Q368 78 442 66T600 18L600 43Q493 100 442 95T307 143Z M12 269Q57 245 122 259L135 278Q75 276 36 298L0 302Z M526 365L592 347 609 387 548 404Z"/>'
+      + '<path class="market-local-roads" d="M-9 132L132 114 185 151 273 131 340 125 405 109 499 115 612 73M-12 73L110 39 182 79 256 96 331 106M69 -8L114 58 137 114 155 197 177 234M207 -6L216 60 268 99 289 150M-8 290L79 268 156 263 206 224 261 239 312 273 396 257 459 222 514 189 605 197M161 357L186 313 230 281 261 239 310 209 350 173M255 392L310 347 319 294 382 267 422 203 470 160 513 137M413 401L451 351 493 331 603 311M470 396L513 363 526 314 552 279 609 281M550 61L557 126 595 166 613 172"/>'
       + '<path class="market-roads" d="M-12 239Q116 269 210 229T614 54M63 406Q111 293 241 186L386 -10M292 410Q341 327 375 278T593 231"/>'
       + '<path class="market-road-centers" d="M-12 239Q116 269 210 229T614 54M63 406Q111 293 241 186L386 -10M292 410Q341 327 375 278T593 231"/>'
-      + '</svg>';
+      + '<path class="market-water-lines" d="M-6 346Q52 344 116 370 M-6 355Q52 354 109 380 M27 386Q51 387 75 396 M138 379Q155 385 177 393"/>'
+      + '<g class="market-toon-trees" aria-hidden="true">'
+      + [[42,285],[63,278],[86,273],[108,276],[333,119],[351,113],[374,107],[401,96],[460,84],[479,78],[514,66],[542,57],[563,55],[541,385],[575,379],[589,367]]
+        .map(([x,y]) => '<use href="#map-toon-tree" x="' + x + '" y="' + y + '"/>').join("")
+      + '</g></svg>';
     map.append(terrain);
     const info = node("section", "", "market-details");
+    const mapLabel = node("p", "홍대 · 연남 · 합정 · 상수", "market-map-label");
+    const mapReset = button("전체 지도", () => {
+      selectDistrict("전체");
+      map.scrollIntoView({block: "nearest"});
+    });
+    mapReset.classList.add("market-map-reset");
+    map.append(mapLabel, mapReset);
     const filters = node("div", "", "market-filters");
     filters.setAttribute("role", "group");
     filters.setAttribute("aria-label", "상권 선택");
@@ -4279,7 +4292,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       selectedDistrict = building.district;
       selectedBuilding = building;
       showSelection();
-      info.querySelector("h3").focus();
+      info.querySelector("h3").focus({preventScroll: true});
+      info.scrollIntoView({block: "nearest"});
     }
 
     function showSelection() {
@@ -4353,11 +4367,27 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       marker.type = "button";
       marker.setAttribute("aria-label", [building.district, building.faction, building.name, "내부 보기"].filter(Boolean).join(" · "));
       marker.title = building.name;
-      const floors = Math.max(1, building.shops.length);
-      const height = (isLandmark ? 16 : 8) + floors * 8;
-      marker.style.setProperty("--tower-height", Math.min(height, 56) + "px");
-      marker.style.setProperty("--building-tint", building.tint || "#7c6b55");
-      marker.append(node("span", isLandmark ? building.faction.replace(" 건물", "") : "", "market-roof"));
+      const floors = Math.max(1, Math.min(5, building.shops.length));
+      marker.dataset.terrainFaction = building === player ? "own" : building.faction || "local";
+      if (building === player) marker.classList.add("market-marker--own");
+      const art = node("span", "", "market-building-art");
+      art.setAttribute("aria-hidden", "true");
+      const top = 41 - floors * 5 - (isLandmark ? 5 : 0);
+      const windows = Array.from({length: floors}, (_, floor) => {
+        const y = top + 7 + floor * 5;
+        return '<path class="market-building-window" d="M13 ' + y + 'h4m4 0h4m4 0h4"/>'
+          + '<path class="market-building-side-window" d="M34 ' + (y - 2) + 'l4 -2"/>';
+      }).join("");
+      art.innerHTML = '<svg viewBox="0 0 50 52" focusable="false">'
+        + '<ellipse class="market-building-shadow" cx="26" cy="47" rx="21" ry="4"/>'
+        + '<path class="market-building-front" d="M8 ' + top + 'H32V44H8Z"/>'
+        + '<path class="market-building-side" d="M32 ' + top + 'L43 ' + (top - 8) + 'V36L32 44Z"/>'
+        + '<path class="market-building-roof" d="M8 ' + top + 'L20 ' + (top - 8) + 'H43L32 ' + top + 'Z"/>'
+        + windows
+        + '<path class="market-building-door" d="M18 44v-5h5v5"/>'
+        + '</svg>';
+      marker.append(art);
+      if (isLandmark) marker.append(node("span", building === player ? "내 건물" : building.faction, "market-building-chip"));
       marker.addEventListener("click", () => openBuilding(building));
       position(marker, building);
       markers.set(building, marker);
@@ -5918,6 +5948,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     staffHireRoster.replaceChildren();
     buildingFocusFloor = key === "bld" ? Number(options.floor) || 0 : 0;
     dialog.classList.toggle("panel-shop", key === "shop");
+    dialog.classList.toggle("panel-real-map", key === "market");
     const showPhone = key === "influencer";
     dialog.classList.toggle("panel-influencer-phone", showPhone);
     phoneBar.hidden = phoneHome.hidden = !showPhone;
