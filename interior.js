@@ -2446,15 +2446,18 @@
     }
 
     /* ---------- 내 옷장 옷걸이 (현민 님 2026-12-05) ----------
-       "옷장이 아니라 옷걸이로 하나 세워 줘. 좀, 좀 크지 않게. 답답해 보이지 않게.
-        옷걸이 조그많 거 하나. 그래서 눌러서, 누르면은 내 옷장 나오게."
-       · 자리: 왼쪽 문 옆 책장 → 창가 서류 캐비닛 → 그 앞 화분 앞 빈 바닥.
-         회의 테이블·의자·소파·창은 건드리지 않는다.
-       · 사무실 배경(짙은 원목 벽패널·호두색 테이블·따뜻한 조명)에 맞춰 봉은 황동,
-         다리는 짙은 호두색 목재로 둔다. 형광 플라스틱·밝은 금속은 쓰지 않는다.
+       "옷걸이 저기 창문 캐비넷 옆에 길죽하게 위로 옷한두개 만 걸수 있는 옷걸이로 하"
+       "누르면 내 옷장 버튼 나오기 하고 싶었는데"
+       · 모양: 가로 봉 행거가 아니라 위로 길쭉한 세로 코트 스탠드.
+         기둥 하나 + 상단 황동 구슬 꼭지 + 바닥 세 발 받침, 옷을 거는 황동 갈고리 둘.
+         옷은 두 벌만 높이를 달리해 건다(가로 봉 없음).
+       · 자리: 왼쪽 책장 오른쪽, 창가 서류 캐비닛 바로 옆 — 창을 등지고 선다.
+         회의 테이블·의자·소파·비서 동선은 건드리지 않는다.
+       · 재질: 기둥·다리는 짙은 호두색 원목, 꼭지·갈고리는 황동.
+         창가에서 드는 빛(왼쪽)에 맞춰 왼쪽에 하이라이트, 그림자는 오른쪽 아래로.
        · 걸린 옷은 새로 그리지 않고 사장 생성 화면의 옷 조각을 그대로 잘라 쓴다.
          (640×960 캐버스에서 상의 크롭 [140,336,360,360] — create.css의 .cc-crop) */
-    var RACK_CLOTHES = ["top_suit", "top_shirt", "top_knit"];
+    var RACK_CLOTHES = ["top_suit", "top_shirt"];
     var RACK_CROP = "--cw:640;--ch:960;--cx:140;--cy:336;--cropw:360;--croph:360";
 
     function buildClosetRack() {
@@ -2465,8 +2468,11 @@
       rack.append(node("span", "icr-shadow"));
       var frame = node("span", "icr-frame");
       frame.setAttribute("aria-hidden", "true");
-      frame.append(node("i", "icr-post icr-post-l"), node("i", "icr-post icr-post-r"),
-        node("i", "icr-bar"), node("i", "icr-base"));
+      /* 세 발 받침 → 기둥 → 상단 황동 꼭지 → 옷을 거는 황동 갈고리 두 개 */
+      frame.append(node("i", "icr-foot icr-foot-l"), node("i", "icr-foot icr-foot-r"),
+        node("i", "icr-foot icr-foot-m"), node("i", "icr-hub"),
+        node("i", "icr-pole"), node("i", "icr-cap"),
+        node("i", "icr-hook icr-hook-1"), node("i", "icr-hook icr-hook-2"));
       rack.append(frame);
       RACK_CLOTHES.forEach(function (name, index) {
         var cloth = node("span", "icr-cloth icr-c" + (index + 1));
@@ -2522,9 +2528,9 @@
       figures.append(buildClipLayer(OFFICE.tableClip, OFFICE_ART,
         Math.round(OFFICE.tableBase * 10) + 5));
 
-      /* 내 옷장 옷걸이 — (현민 님 2026-12-05) 왼쪽 책장·서류 캐비닛 앞 빈 바닥에
-         작게 세운 스탠딩 옷걸이. 누르면 내 옷장 패널이 열린다.
-         배경 그림은 건드리지 않고, 봉·다리는 CSS로, 걸린 옷은 사장 생성 화면의
+      /* 내 옷장 옷걸이 — (현민 님 2026-12-05) 창가 서류 캐비닛 옆에 세운
+         세로 코트 스탠드. 누르면 내 옷장 패널이 열린다.
+         배경 그림은 건드리지 않고, 기둥·받침은 CSS로, 걸린 옷은 사장 생성 화면의
          옷 조각(assets/create/parts/cut/t/top_*.webp)을 그대로 잘라 쓴다. */
       stage.append(buildClosetRack());
 
