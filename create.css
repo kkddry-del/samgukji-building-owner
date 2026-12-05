@@ -325,3 +325,36 @@
   border:1px solid rgba(226,189,106,.5);
 }
 .cr-preview-note[hidden]{display:none;}
+
+
+/* Female source layers share a canvas, but several lower garments contain
+   duplicate cuffs/hands from the base illustration. Limit each layer to
+   what it actually owns, then align one pair of hands under the cuffs. */
+.cc--f [data-layer="body"]{
+  clip-path:polygon(0 0,100% 0,100% 55%,59% 55%,59% 66%,100% 66%,100% 100%,0 100%,0 66%,39% 66%,39% 55%,0 55%);
+}
+.cc--f [data-layer="bottom"]{
+  clip-path:polygon(40% 0,59% 0,59% 48%,60% 52%,61.8% 58%,62.6% 63.4%,66% 66.2%,100% 67.2%,100% 100%,0 100%,0 67.2%,34% 66.2%,35.8% 63.4%,36.2% 58%,38% 52%,40% 48%);
+}
+.cc--f [data-layer="top"]{
+  clip-path:polygon(0 0,100% 0,100% 59%,62% 59%,61% 66%,37% 66%,38.4% 59%,0 59%);
+}
+.cc--f[data-fit="cardigan"] [data-layer="top"],
+.cc--f[data-fit="trench"] [data-layer="top"]{
+  clip-path:polygon(0 0,100% 0,100% 59%,63% 59%,63% 66%,35.5% 66%,35.5% 59%,0 59%);
+}
+.cc--f .cc-hand--left {
+  clip-path:inset(0 50% 0 0);
+  transform:translate(var(--hand-left, 0%), var(--hand-y, -.2%));
+}
+.cc--f .cc-hand--right {
+  clip-path:inset(0 0 0 50%);
+  transform:translate(var(--hand-right, 0%), var(--hand-y, -.2%));
+}
+.cc--f[data-fit="blouse"], .cc--f[data-fit="knit"],
+.cc--f[data-fit="hoodie"], .cc--f[data-fit="trench"], .cc--f[data-fit="cardigan"]{
+  --hand-left:1.45%;--hand-right:-1.4%;
+}
+.cc--f[data-fit="blazer"], .cc--f[data-fit="denim"], .cc--f[data-fit="sweat"]{
+  --hand-left:-.5%;--hand-right:.5%;
+}

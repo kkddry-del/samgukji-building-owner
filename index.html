@@ -785,7 +785,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="interior.css?v=nav-face-1">
 <link rel="stylesheet" href="hud.css?v=ext-5f-1">
 <link rel="stylesheet" href="extension.css?v=ext-5f-1">
-<link rel="stylesheet" href="create.css">
+<link rel="stylesheet" href="create.css?v=solid-2">
 <link rel="stylesheet" href="market.css?v=market-1">
 <link rel="stylesheet" href="audio.css">
 <style id="toon-login-style">
@@ -1476,7 +1476,10 @@ img,svg{display:block;}
     var name = (kind === "body") ? "body" : (kind + "_" + id);
     if (gx === "m" && kind === "beard" && id === "chin" && face) name += "_" + face;
     if ((kind === "face" || kind === "body") && tone && tone !== "light") name += "__" + tone;
-    return PART_DIR[gx] + (thumb ? "t/" : "") + name + ".webp";
+    var repairedTop = gx === "m" ? ["hoodie", "varsity", "robe", "leather", "polo", "padding"]
+      : ["blazer", "blouse", "cropped", "hoodie", "knit"];
+    var version = kind === "top" && repairedTop.includes(id) ? "?v=solid-2" : "";
+    return PART_DIR[gx] + (thumb ? "t/" : "") + name + ".webp" + version;
   }
 
   /* 레이어 한 장 (없는 부품은 그리지 않는다) */
@@ -1493,10 +1496,17 @@ img,svg{display:block;}
     opts = opts || {};
     var gx = genderOf(cfg), thumb = !!opts.thumb, tone = cfg.skin;
     var s = [];
-    s.push('<div class="cc">');
+    s.push(gx === "f" ? '<div class="cc cc--f" data-fit="' + cfg.top + '">' : '<div class="cc">');
     s.push('<img class="cc-l" data-layer="body" data-thumb="' + (thumb ? 1 : 0) + '" src="' +
       partFile("body", "", thumb, tone, gx) + '" alt="" draggable="false">');
     s.push(partImg("bottom", cfg.bottom, thumb, tone, gx));
+    if (gx === "f"){
+      var hands = PART_DIR.f + (thumb ? "t/" : "") + "hands.webp";
+      ["left", "right"].forEach(function(side){
+        s.push('<img class="cc-l cc-hand cc-hand--' + side + '" data-layer="hands" src="' + hands +
+          '" alt="" draggable="false" style="' + skinFilter(tone) + '">');
+      });
+    }
     s.push(partImg("top", cfg.top, thumb, tone, gx));
     s.push(partImg("shoes", cfg.shoes, thumb, tone, gx));
     s.push(partImg("face", cfg.face, thumb, tone, gx));
@@ -1921,8 +1931,14 @@ img,svg{display:block;}
       if (own === group) return;
       var cfg = Object.assign({}, current);
       cfg[own] = card.dataset.id;
+      var stack = card.querySelector(".cc--f");
+      if (stack && group === "top") stack.dataset.fit = cfg.top;
       card.querySelectorAll('img[data-layer]').forEach(function(img){
         var layer = img.dataset.layer;
+        if (layer === "hands"){
+          if (group === "skin") img.style.cssText = skinFilter(cfg.skin);
+          return;
+        }
         if (layer !== group && !(group === "skin" && (layer === "face" || layer === "body")) &&
           !(group === "face" && layer === "beard" && cfg.beard === "chin")) return;
         if (cfg[layer] === "none"){
@@ -1937,9 +1953,59 @@ img,svg{display:block;}
     });
   }
 
+  /* 같은 캐릭터를 애니메이션이나 이름 입력 때마다 새로 그리지 않는다.
+     외형 변경 시에는 새 레이어가 모두 준비된 뒤 한 번에 교체한다. */
+  function paintCharacter(box, cfg, opts){
+    if (!box) return;
+    var art = charSVG(cfg, opts);
+    if (box.pendingCharacter === art) return;
+    box.pendingCharacter = art;
+    var template = document.createElement("template");
+    template.innerHTML = art;
+    var fragment = document.importNode(template.content, true);
+    var parts = Array.from(fragment.querySelectorAll('img.cc-l[src]:not([src=""])'));
+    var gx = genderOf(cfg), usable = normChar(cfg);
+    Promise.all(parts.map(function(img){
+      function ready(){
+        if (img.complete && img.naturalWidth) return Promise.resolve();
+        return img.decode();
+      }
+      return ready().catch(function(){
+        var kind = img.dataset.layer;
+        var thumb = img.dataset.thumb === "1";
+        var src = img.getAttribute("src");
+        var choices = thumb ? [src.replace("/t/", "/")] : [];
+        if (kind === "body" || kind === "face"){
+          choices.push(partFile(kind, usable[kind], false, "light", gx, usable.face));
+        }
+        var fallback = DEFAULT_CHARACTER[gx][kind];
+        if (kind === "body" || (fallback && fallback !== "none")){
+          choices.push(partFile(kind, fallback, false, "light", gx, usable.face));
+        }
+        function retry(){
+          var next = choices.shift();
+          if (!next) {
+            if (kind === "beard" || kind === "make" || kind === "hands"){
+              img.remove();
+              return;
+            }
+            return Promise.reject(new Error("Character layer unavailable"));
+          }
+          if (next === img.getAttribute("src")) return retry();
+          img.src = next;
+          return ready().catch(retry);
+        }
+        return retry();
+      });
+    })).then(function(){
+      if (box.pendingCharacter === art) box.replaceChildren(fragment);
+    }).catch(function(){
+      if (box.pendingCharacter === art) box.pendingCharacter = null;
+    });
+  }
+
   function renderPreview(){
-    var box = $("previewSVG");
-    if(box) box.innerHTML = charSVG(visibleChar(), {frame: "full"});
+    paintCharacter($("previewSVG"), visibleChar(), {frame: "full"});
     var next = $("btnToContract");
     if (next) next.setAttribute("aria-describedby", hasLockedPreview() ? "creatorPreviewNote" : "");
     $("creatorPreviewNote").hidden = !hasLockedPreview();
@@ -2721,12 +2787,7 @@ img,svg{display:block;}
     const ownerName = (state.charName || "").trim() || "주인공";
     const profileNameEl = $("profileName");
     if (profileNameEl) profileNameEl.textContent = ownerName + " (건물주)";
-    const face = $("ownerFace");
-    const appearance = JSON.stringify(state.char);
-    if (face.dataset.appearance !== appearance) {
-      face.innerHTML = charSVG(state.char, {crop: "hud"});
-      face.dataset.appearance = appearance;
-    }
+    paintCharacter($("ownerFace"), state.char, {crop: "hud"});
     const profileBtn = document.querySelector("#s-main .hs.profile");
     if (profileBtn) profileBtn.setAttribute("aria-label", "프로필 · " + ownerName);
     $("roofSign").setAttribute("aria-label", buildingName + " · 건물주 사무실 열기");
