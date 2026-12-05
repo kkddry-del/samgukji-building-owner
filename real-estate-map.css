@@ -55,8 +55,8 @@
   font-size: 11px;
 }
 .panel-real-map .market-river { fill: #94ceea; stroke: #77b2cb; stroke-width: 2; }
-.panel-real-map .market-green { fill: #b9d9ad; filter: drop-shadow(0 2px 0 #87b696); }
-.panel-real-map .market-blocks { fill: #e4dfcf; stroke: #d5cdb4; stroke-width: 1; filter: drop-shadow(2px 3px 0 #75897426); }
+.panel-real-map .market-green { fill: #b9d9ad; filter: none; }
+.panel-real-map .market-blocks { fill: #e4dfcf; stroke: #d5cdb4; stroke-width: 1;  }
 .panel-real-map .market-local-roads { stroke: #fff; stroke-width: 4.8; fill: none; }
 .panel-real-map .market-roads { stroke: #cda977; stroke-width: 10; }
 .panel-real-map .market-road-centers { stroke: #ffefd0; stroke-width: 7; }
