@@ -1775,6 +1775,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     closet: "내 옷장",
   };
   let panel = "";
+  let disposeGarden = null;
   let faction = "전체";
   let characterName = "";
   let message = "";
@@ -1870,6 +1871,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (outside) dialog.close();
   });
   dialog.addEventListener("close", () => {
+    if (disposeGarden) { disposeGarden(); disposeGarden = null; }
+    dialog.classList.remove("panel-garden");
     profileModal.hidden = true;
     profileName = "";
     profileReturnFocus = null;
@@ -5951,8 +5954,37 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     paint();
   }
 
-  function renderGarden() {
-    body.append(node("p", "아직 등록된 텃밭이 없어요.", "panel-status"));
+  function renderGarden(business) {
+    if (!window.SGBGarden) return;
+    const waiting = () => {
+      const names = new Set();
+      return staffRoster(business).filter(entry => {
+        if (!entry.waiting || names.has(entry.name)) return false;
+        names.add(entry.name);
+        return true;
+      }).map(entry => ({name: entry.name,
+        image: entry.character ? "assets/sd/" + encodeURIComponent(entry.name) + ".webp" : entry.image}));
+    };
+    const readCrew = () => {
+      const choices = waiting();
+      const available = new Set(choices.map(entry => entry.name));
+      const slots = Array.isArray(business.gardenWorkers) ? business.gardenWorkers : [];
+      const assigned = [0, 1].map(i => available.has(slots[i]) && (i === 0 || slots[i] !== slots[0]) ? slots[i] : "");
+      return {choices, assigned};
+    };
+    const player = options.getPlayer?.();
+    disposeGarden = window.SGBGarden.mount(body, {
+      playerMarkup: player && options.charSVG ? options.charSVG(player.char, {frame: "full"}) : "",
+      readCrew,
+      setSlot(i, name) {
+        if (i !== 0 && i !== 1) return;
+        const {choices, assigned} = readCrew();
+        if (name && (!choices.some(entry => entry.name === name) || assigned[1-i] === name)) return;
+        assigned[i] = name;
+        business.gardenWorkers = assigned;
+        onChange();
+      }
+    });
   }
 
   const renderers = {
@@ -5966,6 +5998,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   let renderedInfluencerView = null;
   function render() {
+    if (disposeGarden) { disposeGarden(); disposeGarden = null; }
     stopRevenueLive();
     title.textContent = panelNames[panel];
     const showStaffRoster = panel === "staffHire";
@@ -5994,6 +6027,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     staffHireRoster.replaceChildren();
     buildingFocusFloor = key === "bld" ? Number(options.floor) || 0 : 0;
     dialog.classList.toggle("panel-shop", key === "shop");
+    dialog.classList.toggle("panel-garden", key === "garden");
     const showFamousChest = key === "myeongmul";
     dialog.classList.toggle("panel-fam-chest", showFamousChest);
     famousChestLid.hidden = !showFamousChest;
