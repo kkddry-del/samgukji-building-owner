@@ -1785,6 +1785,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   /* 직원 관리에서 어느 사람의 어떤 버튼([퇴사]·[직급변경])을 열어 두었는지.
      패널을 다시 그려도 확인 줄·직급 선택이 그대로 남도록 여기에 둔다. */
   let staffAction = {name: "", kind: ""};
+  let drawCarry = null; // 채용 후 목록을 갱신하면서 열린 캡슐 결과는 유지한다.
   let scoutName = "";            // 스카우트 제의 확인 창을 연 장수
   let scoutReturnFocus = null;   // 창을 닫을 때 초점을 돌려놓을 버튼
   let scoutNotice = "";          // 제의 창 안의 짧은 알림(현금 부족 등)
@@ -2028,9 +2029,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
     body.append(hiredPortraits("채용한 점장", hiredPeople, "data-hired-manager", portrait,
       (person, thumb) => openProfile(person.name, thumb)));
-
-    body.append(node("p", "점장 후보 장수 " + remaining.length + "명 · 채용비 " + formatWon(ECONOMY.hireCost)
-      + " · 보유 현금 " + formatWon(business.cash), "panel-status"));
+    const candidateCount = node("p", "점장 후보 장수 " + managerDrawPool(business).length + "명 · 채용비 " + formatWon(ECONOMY.hireCost)
+      + " · 보유 현금 " + formatWon(business.cash), "panel-status");
+    candidateCount.setAttribute("data-manager-candidate-count", "");
+    body.append(candidateCount);
+    renderStaffDraw(business, body, true);
     body.append(node("p", "채용한 장수는 직원 관리에서 매장마다 점장으로 배치합니다.", "panel-section-note"));
 
     if (!remaining.length) {
@@ -2449,6 +2452,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     ];
 
     body.append(node("h3", "매장 배치", "panel-section-title"));
+    const candidateCount = node("p", "점장 후보 " + managerDrawPool(business).length + "명", "panel-status");
+    candidateCount.setAttribute("data-manager-candidate-count", "");
+    body.append(candidateCount);
+    renderStaffDraw(business, body, true);
     body.append(node("p", "매장마다 점장과 부점장을 한 명씩 배치하고, 그 아래에 알바를 숫자로 붙입니다. 한 사람이 점장·부점장 두 자리를 겸하거나 두 매장을 맡을 수는 없고, 부점장을 두면 인기와 매출이 오릅니다. 지금 붙일 수 있는 대기 알바 "
       + staffTotals(business).waiting + "명.", "panel-section-note"));
     for (const {store, label} of stores) body.append(storeStaffRow(store, label, business, stores));
@@ -2610,6 +2617,403 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return new Set(namedStaffList(business).map(person => person.name));
   }
 
+  /* 기존 게임 내 채용비를 지불하면, 뽑힌 후보를 그 자리에서 채용한다. */
+  function staffDrawPool(business) {
+    const hired = hiredStaffNames(business);
+    for (const name of business.employees) hired.add(name);
+    const pool = new Map();
+    for (const person of staffCandidates()) pool.set(person.name, {...person, drawRole: "일반 직원"});
+    for (const person of partTimePool()) {
+      if (!pool.has(person.name)) pool.set(person.name, {...partTimeCandidate(person), drawRole: "아르바이트생"});
+    }
+    return [...pool.values()].filter(candidate => !hired.has(candidate.name));
+  }
+
+  function managerDrawPool(business) {
+    const unavailable = rivalWorkerSet(business);
+    for (const name of business.employees) unavailable.add(name);
+    for (const name of hiredStaffNames(business)) unavailable.add(name);
+    return CHARACTERS.filter(person => person.role && !unavailable.has(person.name));
+  }
+
+  function drawMachineArt(art, managers, artworkKey = "stage") {
+    const rim = managers ? "#659fb7" : "#e68165";
+    const sheen = managers ? "#d9edf0" : "#ffd2ad";
+    const dark = managers ? "#476882" : "#a95147";
+    const colors = [["#ffe6a1","#e98d3b"],["#ffbeda","#e6679c"],["#c9f6d6","#44a789"],
+      ["#b3eeff","#489acc"],["#e5c8ff","#905bc5"],["#ffd4b1","#d77665"],["#ddf797","#79a84b"]];
+    const ball = (index, cls) => {
+      const [bright, deep] = colors[index];
+      return '<g class="'+cls+'"><circle r="15.5" fill="url(#dr-cap-'+index+')" stroke="#30334b" stroke-width="1.65"/>' +
+        '<path d="M-14.7 1.2Q0 6.9 14.7 1.2C13.9 9 8.6 14.5 0 14.5S-13.9 9-14.7 1.2Z" fill="url(#dr-cap-bottom-'+index+')"/>' +
+        '<path d="M-14.8 1.15Q0 7.1 14.8 1.15" fill="none" stroke="#313547" stroke-width="1.45"/>' +
+        '<path d="M-12.9 2.7Q0 7.3 12.9 2.7" fill="none" stroke="#fffbe5" stroke-width=".68" opacity=".78"/>' +
+        '<path d="M-12-3.5Q-10.2-9-4.5-10.4" stroke="#ffffff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".81"/>' +
+        '<ellipse cx="-4.6" cy="-7.1" rx="5.3" ry="2.05" transform="rotate(-26 -4.6 -7.1)" fill="#fffdf1" opacity=".9"/>' +
+        '<path d="M6.5 10.5Q9.1 9.8 10.5 7" stroke="#fff5e0" stroke-width="1" stroke-linecap="round" fill="none" opacity=".55"/></g>';
+    };
+    const gradients=colors.map(([p,q],i)=>
+      '<radialGradient id="dr-cap-'+i+'" cx="30%" cy="23%" r="82%"><stop stop-color="#fff8e7"/><stop offset=".35" stop-color="'+p+'"/><stop offset="1" stop-color="'+q+'"/></radialGradient>' +
+      '<linearGradient id="dr-cap-bottom-'+i+'" x2=".58" y2="1"><stop stop-color="'+p+'"/><stop offset=".33" stop-color="'+q+'"/><stop offset="1" stop-color="'+q+'" stop-opacity=".8"/></linearGradient>').join("");
+    const bolts=[[126,255],[234,255],[126,305],[234,305]].map(([x,y])=>
+      '<circle cx="'+x+'" cy="'+y+'" r="3.2" fill="url(#dr-chrome)" stroke="#525468" stroke-width="1"/><path d="M'+(x-1.4)+' '+(y+.7)+'l2.8-1.4" stroke="#404459" stroke-width=".8"/>').join("");
+    const fillRows = [
+      [155,[106,129,152,175,198,221,244]],
+      [175,[109,132,155,178,201,224,247]],
+      [194,[123,145,167,189,211,233]],
+      [211,[145,167,189,211]],
+    ];
+    const packed=fillRows.flatMap(([y,row],r)=>row.map((x,c)=>[x,y+(c%2===0?-2:2),r,c]));
+    const markup='<svg class="dr-automaton-svg" viewBox="0 0 360 365" aria-hidden="true">' +
+      '<defs><clipPath id="dr-inner-glass"><path d="M127 37C94 58 78 88 78 127c0 48 31 83 76 98h49c47-15 79-52 79-98 0-41-18-70-51-90Z"/></clipPath>' +
+      '<linearGradient id="dr-case" x2="1" y2=".16"><stop stop-color="'+dark+'"/><stop offset=".12" stop-color="'+rim+'"/><stop offset=".27" stop-color="'+sheen+'"/><stop offset=".58" stop-color="'+rim+'"/><stop offset="1" stop-color="'+dark+'"/></linearGradient>' +
+      '<linearGradient id="dr-chrome" x2=".07" y2="1"><stop stop-color="#fff9e6"/><stop offset=".23" stop-color="#dcebea"/><stop offset=".48" stop-color="#9faec1"/><stop offset=".51" stop-color="#faf7e7"/><stop offset=".7" stop-color="#c9d9d9"/><stop offset="1" stop-color="#637087"/></linearGradient>' +
+      '<radialGradient id="dr-glass" cx="38%" cy="30%" r="75%"><stop stop-color="#fff9db" stop-opacity=".52"/><stop offset=".55" stop-color="#bce9de" stop-opacity=".67"/><stop offset="1" stop-color="#64a9bc" stop-opacity=".78"/></radialGradient>' +
+      '<linearGradient id="dr-reflect" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".83"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="dr-slot" x2="0" y2="1"><stop stop-color="#151c35"/><stop offset="1" stop-color="#485165"/></linearGradient>' +
+      '<linearGradient id="dr-token" x2="1" y2="1"><stop stop-color="#ffe8a9"/><stop offset=".37" stop-color="#ffcd62"/><stop offset=".61" stop-color="#eaa750"/><stop offset="1" stop-color="#af6342"/></linearGradient>'+gradients+'</defs>' +
+      '<g class="dr-automaton"><ellipse cx="183" cy="347" rx="101" ry="12" fill="#111d35" opacity=".62"/>' +
+      '<path d="M109 238q0-16 19-20h105q18 5 18 20v86q0 20-20 21H128q-19-2-19-20Z" fill="url(#dr-case)" stroke="#303044" stroke-width="4"/>' +
+      '<path d="M114 320q20 8 44 8h50q21 0 38-8v8q-5 14-20 15h-91q-17-1-21-15Z" fill="url(#dr-chrome)" stroke="#4b5269" stroke-width="1.7"/>' +
+      '<path d="M113 242q-1-14 17-18h98q17 1 20 17v13q-67 10-135 0Z" fill="url(#dr-chrome)" stroke="#565973" stroke-width="2"/>' +
+      '<path d="M112 246q68 9 137 0M128 256v63m103-63v61" stroke="'+sheen+'" stroke-width="2" fill="none" opacity=".72"/>' +
+      '<path d="M51 128C51 83 79 45 122 26c14-7 99-7 114 0 43 19 71 57 71 102 0 49-36 93-87 105h-82c-51-12-87-56-87-105Z" fill="#426e87" opacity=".23"/>' +
+      '<path d="M60 127C60 85 86 48 126 32c16-7 91-7 107 0 40 16 66 53 66 95 0 50-36 91-85 103h-69c-49-12-85-53-85-103Z" fill="url(#dr-glass)" stroke="#526477" stroke-width="3"/>' +
+      '<path d="M65 123C68 81 98 42 139 35m98 5c33 17 56 50 57 86" fill="none" stroke="#ebfaed" stroke-width="2" opacity=".83"/>' +
+      '<path d="M115 30q1-10 20-13 45-8 91 0 17 4 17 13v10q-4 9-24 10h-80q-19-1-24-10Z" fill="url(#dr-chrome)" stroke="#49566c" stroke-width="2.5"/>' +
+      '<ellipse cx="180" cy="24" rx="56" ry="8" fill="#edf3e9" stroke="#9fa5ae" stroke-width="1.5"/>' +
+      '<path d="M126 34q53 6 106 0m-114 7q62 8 124 0" stroke="#8c9aa9" stroke-width="1.25" fill="none"/>' +
+      '<path d="M180 47v155" fill="none" stroke="#465c76" stroke-width="3.1" opacity=".77"/><path d="M181 47v155" stroke="#edf8e5" stroke-width=".8" opacity=".7"/>' +
+      '<path d="M147 221h66l-18 21v10l-13 21-13-20v-11Z" fill="url(#dr-chrome)" stroke="#5d6279" stroke-width="2"/>' +
+      '<ellipse cx="180" cy="234" rx="61" ry="12" fill="url(#dr-chrome)" stroke="#545f74" stroke-width="2"/>' +
+      '<rect x="132" y="251" width="96" height="64" rx="12" fill="url(#dr-chrome)" stroke="#546177" stroke-width="2"/>' +
+      '<path d="M155 266h50" stroke="#f9f1da" stroke-width="1.15" opacity=".8"/>' +
+      '<g class="dr-coin-slot"><rect x="209.5" y="276.5" width="17" height="25" rx="5.5" fill="url(#dr-chrome)" stroke="#716675" stroke-width="1.65"/>' +
+      '<rect x="215.2" y="280.5" width="5.6" height="17" rx="2.1" fill="#392f3c" stroke="#dbc7ad" stroke-width=".7"/>' +
+      '<path d="M211.5 274.5h13" stroke="#fcf4dc" stroke-width="1.4" stroke-linecap="round"/>' +
+      '<text x="218" y="272" text-anchor="middle" fill="#6f5248" font-family="system-ui" font-size="4.8" font-weight="900">COIN</text></g>' +
+      '<g class="dr-lever-mount"><circle cx="180" cy="289" r="21.5" fill="url(#dr-chrome)" stroke="#53617a" stroke-width="2"/>' +
+      '<circle cx="180" cy="289" r="16.7" fill="#c3c9c0" stroke="#7b767e" stroke-width="1.45"/>' +
+      '<path d="M180 270v3m19 16h-3m-16 16v3m-19-19h3" stroke="#827474" stroke-width="1" stroke-linecap="round"/></g>' +
+      '<g class="dr-lever"><path d="M165 286q15-3.1 30 0v6q-15 3.1-30 0Z" fill="url(#dr-chrome)" stroke="#5f5253" stroke-width="1.8"/>' +
+      '<path d="M168 287.2q12-2.2 24 0" fill="none" stroke="#fffbeb" stroke-width="1.2"/>' +
+      '<circle cx="180" cy="289" r="2.7" fill="#b79164" stroke="#695b54" stroke-width=".75"/></g>' +
+      '<path d="M152 314q1-6 7-6h42q7 0 7 6v18q-28 7-56 0Z" fill="url(#dr-chrome)" stroke="#4a566d" stroke-width="2"/>' +
+      '<rect x="158" y="313" width="44" height="16" rx="4" fill="url(#dr-slot)"/><path d="M160 327h40" stroke="#f3edd2" stroke-width="1.3"/>'+bolts+
+      '<g clip-path="url(#dr-inner-glass)">'+packed.map((_,i)=>ball(i%colors.length,"dr-mix-ball")).join("")+
+      '<path d="M75 126Q77 80 120 57q-25 30-30 68Zm15 28Q99 97 140 69q-30 41-38 85Z" fill="url(#dr-reflect)" opacity=".62"/>' +
+      '<path d="M235 58q43 26 49 71M77 128q-1-26 17-50" fill="none" stroke="#f8ffef" stroke-width="2.3" stroke-linecap="round" opacity=".68"/></g>' +
+      '</g><g class="dr-prize" visibility="hidden">'+ball(0,"dr-prize-ball")+'</g>' +
+      '<g class="dr-coin" visibility="hidden"><circle r="15" fill="url(#dr-token)" stroke="#724c43" stroke-width="1.7"/><circle r="11.4" fill="none" stroke="#fff2b0" stroke-width="1.3"/><path d="M0-7l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#fff2b0" stroke="#bd8548" stroke-width=".7"/></g></svg>';
+    art.innerHTML = markup.replace(/(id="|url\(#)(dr-[\w-]+)/g, (_, open, name)=>open+artworkKey+"-"+name);
+    const mix = [...art.querySelectorAll(".dr-mix-ball")];
+    const prize = art.querySelector(".dr-prize");
+    const coin=art.querySelector(".dr-coin");
+    const lever=art.querySelector(".dr-lever");
+    const moving = mix.map((el,i)=>{
+      const [x,y,r,c]=packed[i];
+      return {el,x,y,vx:(c%2?1:-1)*(1.05+(i%5)*.26),vy:-.8-(r%4)*.53,spin:i*37};
+    });
+    function stamp(p){p.el.setAttribute("transform","translate("+p.x+" "+p.y+") rotate("+p.spin+") scale(.86)");}
+    moving.forEach(stamp);
+    return {moving, prize, coin, lever, stamp};
+  }
+
+  function playDrawMachine(stage, art, managers, status){
+    const {moving,prize,coin,lever,stamp} = drawMachineArt(art,managers);
+    const pick = moving[0];
+    let first = null, last = null, source = null;
+    const coinEnd=630, leverEnd=1200, mixEnd=2370, rollEnd=3150, total=3660;
+    function phase(id,text){
+      if(stage.dataset.phase!==id){stage.dataset.phase=id;status.textContent=text;}
+    }
+    function update(now){
+      if (!stage.open || stage.dataset.phase === "reveal") return;
+      first ??= now;
+      const elapsed=now-first;
+      const dt=Math.min(2,Math.max(.1,(now-(last??now))/16.67));
+      last=now;
+      if(elapsed<coinEnd){
+        phase("coin","코인을 넣는 중");
+        const t=elapsed/coinEnd;
+        const x=218+76*Math.pow(1-t,1.55), y=289-107*Math.pow(1-t,1.28);
+        const flat=Math.max(.14,Math.cos(t*10)*.56+.47)*(t>.8?(1-t)*4:1);
+        coin.setAttribute("visibility","visible");
+        coin.setAttribute("transform","translate("+x+" "+y+") rotate("+(t*55-22)+") scale("+flat+" .87)");
+        coin.setAttribute("opacity",String(Math.min(1,t*6,(1-t)*9)));
+      } else if(elapsed<leverEnd){
+        phase("lever","레버를 돌리는 중");
+        coin.setAttribute("visibility","hidden");
+        let t=(elapsed-coinEnd)/(leverEnd-coinEnd);t=t*t*(3-2*t);
+        lever.setAttribute("transform","rotate("+(t*360)+" 180 289)");
+      } else if(elapsed<mixEnd){
+        phase("mix","캡슐이 굴러가는 중");
+        lever.removeAttribute("transform");
+        const mixTime=elapsed-leverEnd;
+        for(const [i,p] of moving.entries()){
+          p.vy += .059*dt;
+          p.vx += .21*Math.cos(mixTime*.013+i)*dt;
+          p.x += p.vx*dt; p.y += p.vy*dt;
+          const cx=179, cy=127, rx=100, ry=92;
+          const xx=(p.x-cx)/rx, yy=(p.y-cy)/ry, d=Math.hypot(xx,yy);
+          if(d>1){
+            const bx=xx/d,by=yy/d,nd=Math.hypot(bx/rx,by/ry);
+            const nx=bx/rx/nd,ny=by/ry/nd,dot=p.vx*nx+p.vy*ny;
+            p.x=cx+rx*bx;p.y=cy+ry*by;
+            if(dot>0){p.vx-=1.85*dot*nx;p.vy-=1.85*dot*ny;}
+            if(ny>.4&&p.vy>-.7) p.vy=-(1.25+(i%5)*.38);
+          }
+          p.spin+=p.vx*4*dt;
+        }
+        for(let i=0;i<moving.length;i++)for(let j=i+1;j<moving.length;j++){
+          const a=moving[i],c=moving[j],dx=c.x-a.x,dy=c.y-a.y,d=Math.hypot(dx,dy);
+          if(d>=25.6||d<.01)continue;
+          const nx=dx/d,ny=dy/d,push=(25.6-d)*.46;
+          a.x-=nx*push;a.y-=ny*push;c.x+=nx*push;c.y+=ny*push;
+          const speed=(a.vx-c.vx)*nx+(a.vy-c.vy)*ny;
+          if(speed>0){a.vx-=speed*nx;a.vy-=speed*ny;c.vx+=speed*nx;c.vy+=speed*ny;}
+        }
+        moving.forEach(stamp);
+      } else if(elapsed<rollEnd){
+        if(!source){
+          source={x:pick.x,y:pick.y,spin:pick.spin};
+          pick.el.setAttribute("visibility","hidden");
+          prize.setAttribute("visibility","visible");
+          phase("dispense","캡슐이 나왔어요!");
+        }
+        const t=(elapsed-mixEnd)/(rollEnd-mixEnd);
+        const pts=[[0,source.x,source.y,.86],[.24,180,215,.86],[.51,180,275,.79],[.69,180,322,.79],[1,180,190,3.4]];
+        let k=1;while(k<pts.length-1&&t>pts[k][0])k++;
+        const a=pts[k-1],c=pts[k],g=(t-a[0])/(c[0]-a[0]),u=g*g*(3-2*g), v=i=>a[i]+(c[i]-a[i])*u;
+        const behind=t>.28&&t<.60;
+        prize.setAttribute("opacity",behind?".23":"1");
+        prize.setAttribute("transform","translate("+v(1)+" "+v(2)+") rotate("+(source.spin+t*610)+") scale("+v(3)+")");
+      } else {
+        if(stage.dataset.phase!=="burst"){
+          phase("burst","캡슐이 열렸어요!");
+          window.SGBAudio?.sfx?.("sfx-ding",{gain:.53});
+        }
+        if(elapsed>=total)return;
+      }
+      requestAnimationFrame(update);
+    }
+    requestAnimationFrame(update);
+  }
+
+  function openStaffDrawStage(label, people, managers, drawFace, trigger) {
+    const stage = node("dialog", "", "draw-reveal" + (managers ? " is-manager" : ""));
+    stage.setAttribute("aria-label", label + " 캡슐 결과");
+    stage.dataset.phase = "coin";
+    const header = node("header", "", "draw-reveal-header");
+    const ribbon = node("span", managers ? "MANAGER PACK" : "STAFF PACK", "dr-ribbon");
+    const title = node("h2", label + " 캡슐 오픈");
+    const status = node("p", "코인을 넣는 중");
+    status.setAttribute("role", "status");
+    header.append(ribbon, title, status);
+
+    const arena = node("div", "", "draw-reveal-arena");
+    const fx = node("div", "", "dr-fx");
+    fx.setAttribute("aria-hidden", "true");
+    const motion = node("div", "", "dr-motion");
+    fx.innerHTML = '<div class="dr-spark">' + "<i>✦</i>".repeat(8) + '</div>' +
+      '<div class="dr-shell"><span class="dr-open-light"></span>' +
+      '<i class="dr-shell-far"><span class="dr-shell-mouth"></span></i>' +
+      '<i class="dr-shell-near"><span class="dr-shell-mouth"></span></i></div><b class="dr-pop">펑!</b>';
+    fx.prepend(motion);
+    const cards = node("div", "", "draw-reveal-cards");
+    cards.dataset.count = String(people.length);
+    cards.dataset.band = people.length > 6 ? "many" : people.length > 3 ? "mid" : String(people.length);
+    cards.setAttribute("aria-hidden", "true");
+    for (const [i, person] of people.entries()){
+      const card = node("article", "", "staff-draw-card dr-person");
+      card.style.setProperty("--sway", ((i % 3) - 1) * 6 + "deg");
+      const spin = node("div", "", "dr-card-spin");
+      const back = node("span", "✦", "dr-card-back");
+      back.setAttribute("aria-hidden", "true");
+      const plate = node("div", "", "dr-card-frame");
+      const picture = node("div", "", "dr-portrait");
+      const face = drawFace(person);
+      if (face.tagName === "IMG") face.loading = "eager";
+      picture.append(face);
+      const role = managers ? (person.faction || "점장 후보") : person.drawRole;
+      plate.append(node("small", role, "dr-role"), picture);
+      plate.append(node("strong", person.name, "dr-name"));
+      spin.append(plate,back);
+      card.append(spin);
+      cards.append(card);
+    }
+    const display = node("div", "", "dr-display");
+    const fireworks = node("div", "", "dr-fireworks");
+    fireworks.setAttribute("aria-hidden","true");
+    for (let i=0;i<3;i++){
+      const burst = node("span", "", "dr-firework");
+      burst.style.setProperty("--delay", (1010+i*105)+"ms");
+      for(let j=0;j<10;j++){
+        const ray=node("i");
+        const turn=(j*36)+(i*9);
+        ray.style.setProperty("--turn",turn+"deg");
+        ray.style.setProperty("--dist",(20+((j*17+i*7)%19))+"px");
+        burst.append(ray);
+      }
+      fireworks.append(burst);
+    }
+    display.append(cards, fireworks);
+    arena.append(fx, display);
+    const footer = node("footer", "", "draw-reveal-footer");
+    const close = button("결과 확인", () => stage.close());
+    close.classList.add("dr-close");
+    close.disabled = true;
+    footer.append(close);
+    stage.append(header, arena, footer);
+    stage.addEventListener("cancel", event => { if (close.disabled) event.preventDefault(); });
+    stage.addEventListener("close", () => {
+      stage.remove();
+      if (trigger?.isConnected && !trigger.disabled) trigger.focus({preventScroll:true});
+    }, {once:true});
+    document.body.append(stage);
+    stage.showModal();
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduced) playDrawMachine(stage,motion,managers,status);
+    return {
+      duration: reduced ? 0 : 3720,
+      reveal(cost) {
+        if (!stage.open) return;
+        stage.dataset.phase = "reveal";
+        title.textContent = people.length + "명 채용 완료!";
+        status.textContent = formatWon(cost) + " 사용 · 채용 명단에 추가됐어요.";
+        cards.removeAttribute("aria-hidden");
+        close.disabled = false;
+        close.focus({preventScroll:true});
+      }
+    };
+  }
+
+  function renderStaffDraw(business, host, managers = false) {
+    const kind = managers ? "manager" : "staff";
+    if (drawCarry?.dataset.drawKind === kind){
+      host.append(drawCarry);
+      return;
+    }
+    const controlId = managers ? "managerDrawControls" : "staffDrawControls";
+    const countId = managers ? "managerDrawCount" : "staffDrawCount";
+    const label = managers ? "점장" : "직원";
+    const drawPool = managers ? managerDrawPool : staffDrawPool;
+    const price = managers ? ECONOMY.hireCost : ECONOMY.staffHireCost;
+    const drawFace = managers ? portrait : staffFace;
+    const box = node("section", "", "staff-draw" + (managers ? " is-manager" : ""));
+    box.dataset.drawKind = kind;
+    const intro = node("div", "", "staff-draw-intro");
+    const lead = node("div");
+    lead.append(node("strong", label + " 캡슐 뽑기"), node("p", managers
+      ? "위·촉·오·군웅 근무자를 뺀 미채용 점장 후보만 나와요."
+      : "일반 직원과 아르바이트생이 한 기계에서 나와요."));
+    const toggle = button(label + " 뽑기", () => {
+      const opened = controls.hidden;
+      controls.hidden = !opened;
+      toggle.setAttribute("aria-expanded", String(opened));
+      toggle.textContent = opened ? "뽑기 닫기" : label + " 뽑기";
+    });
+    toggle.setAttribute("data-staff-draw-toggle", "");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-controls", controlId);
+    intro.append(lead, toggle);
+    box.append(intro);
+
+    const controls = node("div", "", "staff-draw-controls");
+    controls.id = controlId;
+    controls.hidden = true;
+    const machine = node("div", "", "staff-draw-machine");
+    machine.setAttribute("aria-hidden", "true");
+    drawMachineArt(machine, managers, "panel-"+kind);
+    controls.append(machine);
+    const form = node("form", "", "staff-draw-form");
+    const countLabel = node("label", "뽑을 인원");
+    countLabel.htmlFor = countId;
+    const count = node("input");
+    count.id = countId;
+    count.type = "number"; count.min = "1"; count.step = "1";
+    count.inputMode = "numeric"; count.value = "1"; count.required = true;
+    const action = node("button", "캡슐 뽑기", "primary staff-draw-action");
+    action.type = "submit";
+    const line = node("p", "", "staff-draw-line");
+    line.setAttribute("role", "status");
+    const costLine = node("p", "", "staff-draw-cost");
+    let busy = false;
+    function updateCost() {
+      const n = count.valueAsNumber;
+      const max = Number(count.max);
+      costLine.textContent = Number.isInteger(n) && n >= 1 && n <= max && !count.disabled
+        ? "뽑기 비용 " + formatWon(n * price) + " · 게임 내 현금 · 즉시 채용" : "";
+    }
+    function announceLimit() {
+      const total = drawPool(getBusiness()).length;
+      const max = Math.min(10, total);
+      count.max = String(Math.max(1, max));
+      count.disabled = !max;
+      action.disabled = !max;
+      if (max && count.valueAsNumber > max) count.value = String(max);
+      line.textContent = max
+        ? "미채용 후보 " + total + "명 · 한 번에 1~" + max + "명"
+        : "뽑을 수 있는 후보가 없어요.";
+      updateCost();
+    }
+    count.addEventListener("input", updateCost);
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      if (busy) return;
+      const pool = drawPool(getBusiness());
+      const n = count.valueAsNumber;
+      if (!Number.isInteger(n) || n < 1 || n > Math.min(10, pool.length)) {
+        announceLimit();
+        return;
+      }
+      const current = getBusiness();
+      const cost = price * n;
+      if (current.cash < cost) {
+        line.textContent = "게임 내 현금이 부족해요. 차감된 금액은 없어요.";
+        return;
+      }
+      for (let i = 0; i < n; i++) {
+        const j = i + Math.floor(Math.random() * (pool.length - i));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      const selected = pool.slice(0, n);
+      // 결제와 채용을 함께 저장하므로 연출 중에 닫아도 비용만 사라지지 않는다.
+      if (managers){
+        current.cash -= cost;
+        current.employees.push(...selected.map(person => person.name));
+      } else {
+        for (const person of selected) addNamedStaff(current, person.name, person.sprite, person.lines);
+      }
+      busy = true;
+      onChange();
+      const revealStage = openStaffDrawStage(label, selected, managers, drawFace, action);
+      count.disabled = true; action.disabled = true;
+      machine.classList.remove("is-revealed", "is-dropping");
+      machine.classList.add("is-drawing");
+      line.textContent = "캡슐을 돌리는 중…";
+
+      window.setTimeout(() => {
+        // 원래 패널은 갱신하되 결과는 별도 전면 무대에서 완료된다.
+        if (box.isConnected && dialog.open) {
+          drawCarry = box;
+          try { render(); } finally { drawCarry = null; }
+        }
+        machine.classList.remove("is-drawing", "is-dropping");
+        machine.classList.add("is-revealed");
+        busy = false;
+        announceLimit();
+        revealStage.reveal(cost);
+        line.textContent = n + "명 채용 완료 · " + formatWon(cost) + " 사용";
+      }, revealStage.duration);
+    });
+    form.append(countLabel, count, action);
+    controls.append(form, costLine, line);
+    box.append(controls);
+    announceLimit();
+    host.append(box);
+  }
+
   function renderStaffHire(business) {
     const staff = staffTotals(business);
     const cost = ECONOMY.staffHireCost;
@@ -2642,6 +3046,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       + "명 · 대기 " + staff.waiting + "명", "panel-status staff-count-line");
     summaryLine.setAttribute("data-staff-count", "");
     body.append(summaryLine);
+    renderStaffDraw(business, body);
     body.append(node("p", "얼굴을 누르면 프로필, 카드의 [채용]을 누르면 바로 채용합니다. 채용한 직원은 매장 안에 그 사람이 서고, 직원 관리에서 매장 배치를 바꿀 수 있습니다.",
       "panel-section-note"));
 
@@ -5422,6 +5827,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     staffHireRoster.hidden = !showStaffRoster;
     body.replaceChildren();
     if (SUMMARY_PANELS.has(panel)) body.append(staffSummaryLine(getBusiness()));
+    if (panel === "staff") renderStaffDraw(getBusiness(), body);
     if (message) {
       const status = node("p", showStaffRoster ? staffHiringText(message) : message, "panel-status");
       status.setAttribute("role", "status");
@@ -5504,12 +5910,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (panel && renderers[panel]) render();
   }
 
-  function hireNamedStaff(name, sprite, lines) {
-    const business = getBusiness();
+  function addNamedStaff(business, name, sprite, lines) {
     const list = namedStaffList(business);
-    if (!name) return {ok: false, reason: "unknown"};
-    if (list.some(person => person.name === name)) return {ok: false, reason: "hired"};
-    if (business.cash < NAMED_STAFF_COST) return {ok: false, reason: "cash"};
     business.cash -= NAMED_STAFF_COST;
     business.staffCount = staffTotalOf(business) + 1;
     /* 점장이 있는 매장부터 3명까지 차례로 배치하고, 자리가 없으면 대기로 둔다 */
@@ -5522,6 +5924,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       break;
     }
     list.push({name: name, sprite: sprite || "", floor: floor, lines: Array.isArray(lines) ? lines.slice(0, 4) : []});
+    return floor;
+  }
+
+  function hireNamedStaff(name, sprite, lines) {
+    const business = getBusiness();
+    if (!name) return {ok: false, reason: "unknown"};
+    if (hiredStaffNames(business).has(name)) return {ok: false, reason: "hired"};
+    if (business.cash < NAMED_STAFF_COST) return {ok: false, reason: "cash"};
+    const floor = addNamedStaff(business, name, sprite, lines);
     message = name + " 직원 채용 완료 · " + formatWon(NAMED_STAFF_COST) + (floor ? " · " + floor + "층 배치" : " · 대기");
     refreshOpenPanel();
     return {ok: true, message: message, floor: floor};
