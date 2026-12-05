@@ -254,7 +254,7 @@ function normalizeLots(business) {
    위·촉·오·군웅은 각각 4명씩(모두 16명)이 일한다 — 건물이 한 채인 세력은
    건물주 1명 + 점장 3명, 군웅은 건물 세 채에 건물주 3명 + 점장 1명이다.
    그 16명만 점장 채용에서 빠져 '다른 건물 소속 장수'로 스카우트 제의를 받고,
-   나머지 장수(66 - 16 = 50명)는 그대로 채용할 수 있다. 회차는 newBusiness()가 새로 시작한다. */
+   나머지 장수(90 - 16 = 74명)는 그대로 채용할 수 있다. 회차는 newBusiness()가 새로 시작한다. */
 const RIVAL_SLOTS = [
   {key: "shu", faction: "촉", name: "Shu 빌딩", value: 390_000_000, sales: 12_000_000, landmark: true},
   {key: "wei", faction: "위", name: "Wei 타워", value: 450_000_000, sales: 15_000_000, landmark: true},
@@ -276,6 +276,7 @@ const RIVAL_ROMAN = {
   여포: "Lu", 원술: "Won", 초선: "Cho", 동탁: "Dong", 원소: "Yuan", 공손찬: "Gong",
   장각: "Jang", 유표: "Yu", 장로: "Jang", 마등: "Ma", 화웅: "Hwa", 진궁: "Jin",
   맹획: "Maeng", 축융부인: "Chuk", 한복: "Han",
+  공융: "Kong", 유장: "Yujang", 왕윤: "Wang", 이각: "Lee", 곽사: "Kwak", 채모: "Chae",
 };
 const RIVAL_DEFAULT_NAMES = {warlord: "Warlord 빌딩", warlord2: "Hero 타워", warlord3: "Legend 센터"};
 
@@ -2218,7 +2219,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       }
       return null;
     };
-    const candidates = new Map(staffCandidates().map(candidate => [candidate.name, candidate]));
+    const candidates = candidateIndex();
     const entries = [];
     for (const name of (Array.isArray(business.employees) ? business.employees : [])) {
       const person = personOf(name);
@@ -2610,7 +2611,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const staff = staffTotals(business);
     const cost = ECONOMY.staffHireCost;
     const candidates = staffCandidates();
-    const byName = new Map(candidates.map(candidate => [candidate.name, candidate]));
+    const byName = candidateIndex();
     const hiredPeople = new Map();
     for (const person of namedStaffList(business)) {
       if (!person?.name || hiredPeople.has(person.name)) continue;
@@ -2665,6 +2666,107 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     five.setAttribute("data-staff-hire", "5");
     actions.append(one, five);
     body.append(actions);
+
+    /* ── 맨 아래: 아르바이트생(16~21세 학생) 전용 구역 ─────────────────
+       part-time-characters.js의 20명만 따로 그린다. 일반 직원 후보(staffCandidates)에
+       섞지 않으므로 위 후보 수·정렬·카드 모양은 예전 그대로다.
+       (현민 님 2026-12-05: "직원 채용 맨 밑에다가 아르바이트생으로 넣어줘.") */
+    renderPartTimeHire(body, business);
+  }
+
+  /* 아르바이트생 파일에서 읽은 20명 — 일반인 그룹만 쓴다. */
+  function partTimePool() {
+    const pool = typeof PART_TIME_CHARACTERS !== "undefined" ? PART_TIME_CHARACTERS
+      : (window.PART_TIME_CHARACTERS || null);
+    if (!Array.isArray(pool)) return [];
+    return pool.filter(person => person && person.name
+      && (!person.eventGroup || person.eventGroup === "일반인"));
+  }
+
+  /* 직원 카드·명단이 쓰는 모양으로 맞춘다 — 매장에 서는 그림은 SD, 프로필도 SD 얼굴. */
+  function partTimeCandidate(person) {
+    const face = person.sdImage || person.portraitImage || "";
+    return {
+      name: person.name,
+      job: person.job || person.subCategory || "아르바이트",
+      tag: person.age + "세 아르바이트생",
+      bio: person.bio || "",
+      sprite: face,
+      image: face,
+      lines: null,
+    };
+  }
+
+  /* 직원 관리 명단·직원의 얼굴은 일반 후보와 같은 지도에서 찾되,
+     아르바이트생은 후보 목록에 넣지 않고 여기서만 얹는다(명단에 직업이 나오게). */
+  function candidateIndex() {
+    const map = new Map(staffCandidates().map(candidate => [candidate.name, candidate]));
+    for (const person of partTimePool()) {
+      if (!map.has(person.name)) map.set(person.name, partTimeCandidate(person));
+    }
+    return map;
+  }
+
+  /* 아르바이트생 구역 — 제목·안내 한 줄·카드 20장. 채용 경로는 일반 직원과 같다(hireNamedStaff). */
+  function renderPartTimeHire(panelBody, business) {
+    const people = partTimePool();
+    if (!people.length) return;
+    const cost = ECONOMY.staffHireCost;
+    const hired = hiredStaffNames(business);
+    const left = people.filter(person => !hired.has(person.name)).length;
+    panelBody.append(node("h3", "아르바이트생", "panel-section-title"));
+    panelBody.append(node("p", "16~21세 학생 아르바이트생 " + people.length + "명입니다. 채용 비용과 동작은 일반 직원과 같습니다 — 1명당 "
+      + formatWon(cost) + " · 보유 현금 " + formatWon(business.cash)
+      + (left ? " · 남은 후보 " + left + "명" : " · 모두 채용했습니다"), "panel-section-note"));
+    const grid = node("div", "", "hire-grid staff-hire-grid");
+    grid.setAttribute("data-part-time-grid", "");
+    for (const person of people) grid.append(partTimeHireCard(person, business, hired.has(person.name)));
+    panelBody.append(grid);
+  }
+
+  /* 아르바이트생 카드 한 장 — 일반 직원 카드와 같은 클래스·구조, 아래 이름줄에 나이를 함께 적는다. */
+  function partTimeHireCard(person, business, isHired) {
+    const candidate = partTimeCandidate(person);
+    const cost = ECONOMY.staffHireCost;
+    const affordable = business.cash >= cost;
+    const card = node("div", "", "hire-card staff-card" + (isHired ? " is-hired" : ""));
+    card.setAttribute("data-part-time-card", person.name);
+
+    const top = node("div", "", "hire-top");
+    const face = node("button", "", "hire-face staff-face");
+    face.type = "button";
+    face.setAttribute("aria-label", person.name + " 프로필 보기");
+    face.append(staffFace(candidate));
+    face.addEventListener("click", () => openStaffProfile(candidate, face));
+    top.append(face);
+
+    const actions = node("div", "", "hire-actions");
+    const mini = node("button", isHired ? "채용됨" : "채용", "hire-mini");
+    mini.type = "button";
+    mini.disabled = isHired;
+    mini.setAttribute("data-part-time-hire", person.name);
+    mini.setAttribute("aria-label", isHired ? person.name + " 채용됨"
+      : person.name + " 아르바이트생 채용 · " + formatWon(cost) + (affordable ? "" : " · 현금 부족"));
+    mini.addEventListener("click", () => {
+      if (isHired) return;
+      if (hireNamedStaff(candidate.name, candidate.sprite, candidate.lines).ok) return;
+      if (getBusiness().cash < cost) update("현금이 부족합니다.");
+    });
+    const resume = resumeButton(person.name, person.name + " 이력서 보기 · 아르바이트생 프로필",
+      trigger => openStaffProfile(candidate, trigger));
+    actions.append(mini, resume);
+
+    const meta = node("button", "", "hire-meta");
+    meta.type = "button";
+    meta.setAttribute("aria-label", person.name + " 프로필 보기");
+    meta.append(node("strong", person.name));
+    const sub = node("small", "", "hire-sub");
+    sub.append(node("span", candidate.job + " · " + person.age + "세", "hire-role"));
+    meta.append(sub);
+    meta.addEventListener("click", () => openStaffProfile(candidate, meta));
+
+    card.append(top, meta, actions);
+    return card;
   }
 
   function staffFace(candidate) {
