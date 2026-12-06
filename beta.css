@@ -1310,97 +1310,10 @@
   color:#ffe2a6;
   text-shadow:0 0 .34cqw rgba(255,190,96,.85),0 .1cqh .16cqh rgba(0,0,0,.6);
 }
-
-/* 3D 카툰 배경 — 불빛 상자가 창틀 밖으로 넘어가도 사각 테두리가 보이지 않게
-   가장자리를 부드럽게 지운다. */
-#s-main.is-night .frame::before,
-#s-main.is-night .frame::after,
-#s-main.is-night .ambient-layer::before{
-  -webkit-mask-image:radial-gradient(115% 125% at 50% 50%, #000 52%, rgba(0,0,0,.35) 78%, transparent 100%);
-  mask-image:radial-gradient(115% 125% at 50% 50%, #000 52%, rgba(0,0,0,.35) 78%, transparent 100%);
-}
-
-/* ---------- 2) 3층 창문 (그림 x 646~1032px · y 348~413px) ----------
-   창틀 칸 네 개에만 불이 들어온다. 왼쪽 두 칸은 층 간판 뒤라 아래쪽만 보인다.
-   유리에 겹치는 따뜻한 실내등은 screen이 아니라 보통 합성으로 깔아야
-   낮에 하늘을 반사한 밝은 유리가 하얗게 타지 않고 노란 불빛으로 남는다. */
-#s-main.is-night .frame::before{
-  content:"";position:absolute;left:46.7%;top:47.3%;width:20.4%;height:5.9%;
-  z-index:2;pointer-events:none;
-  background-image:
-    linear-gradient(180deg,rgba(255,226,158,calc(.26*var(--lit,1))) 0%,rgba(255,214,140,calc(.1*var(--lit,1))) 20%,rgba(255,208,130,0) 42%),
-    radial-gradient(124% 130% at 50% 38%,rgba(255,204,116,calc(.58*var(--lit,1))) 0%,rgba(255,180,86,calc(.45*var(--lit,1))) 40%,rgba(234,140,52,calc(.24*var(--lit,1))) 74%,rgba(224,128,44,0) 100%),
-    radial-gradient(124% 130% at 50% 36%,rgba(255,206,120,calc(.88*var(--lit,1))) 0%,rgba(255,182,88,calc(.69*var(--lit,1))) 40%,rgba(236,142,54,calc(.37*var(--lit,1))) 74%,rgba(224,128,44,0) 100%),
-    radial-gradient(124% 130% at 50% 40%,rgba(255,198,110,calc(.48*var(--lit,1))) 0%,rgba(255,176,84,calc(.37*var(--lit,1))) 40%,rgba(232,138,52,calc(.2*var(--lit,1))) 74%,rgba(224,128,44,0) 100%),
-    radial-gradient(124% 130% at 50% 37%,rgba(255,204,116,calc(.76*var(--lit,1))) 0%,rgba(255,180,86,calc(.59*var(--lit,1))) 40%,rgba(234,140,52,calc(.32*var(--lit,1))) 74%,rgba(224,128,44,0) 100%);
-  background-size:100% 100%,48.19% 100%,26.17% 100%,8.81% 100%,10.88% 100%;
-  background-position:0 0,2% 50%,68.77% 50%,85.8% 50%,98.84% 50%;
-  background-repeat:no-repeat;
-  animation:night-win-a 7.4s ease-in-out infinite;
-}
-
-/* ---------- 2-2) 2층 창문 (그림 x 646~1032px · y 440~511px) ---------- */
-#s-main.is-night .frame::after{
-  content:"";position:absolute;left:46.7%;top:56.2%;width:20.4%;height:6%;
-  z-index:2;pointer-events:none;
-  background-image:
-    linear-gradient(180deg,rgba(255,224,154,calc(.24*var(--lit,1))) 0%,rgba(255,212,138,calc(.09*var(--lit,1))) 20%,rgba(255,206,128,0) 42%),
-    radial-gradient(124% 130% at 50% 39%,rgba(255,202,114,calc(.55*var(--lit,1))) 0%,rgba(255,178,84,calc(.43*var(--lit,1))) 40%,rgba(234,138,50,calc(.22*var(--lit,1))) 74%,rgba(224,128,44,0) 100%),
-    radial-gradient(124% 130% at 50% 36%,rgba(255,204,118,calc(.82*var(--lit,1))) 0%,rgba(255,180,86,calc(.64*var(--lit,1))) 40%,rgba(236,140,52,calc(.34*var(--lit,1))) 74%,rgba(224,128,44,0) 100%),
-    radial-gradient(124% 130% at 50% 37%,rgba(255,200,112,calc(.68*var(--lit,1))) 0%,rgba(255,178,84,calc(.53*var(--lit,1))) 40%,rgba(234,138,50,calc(.28*var(--lit,1))) 74%,rgba(224,128,44,0) 100%);
-  background-size:100% 100%,47.93% 100%,36.79% 100%,11.14% 100%;
-  background-position:0 0,1.99% 50%,79.1% 50%,98.83% 50%;
-  background-repeat:no-repeat;
-  animation:night-win-b 6.2s ease-in-out infinite .8s;
-}
-
-/* ---------- 2-3) 1층 편의점 앞면 (그림 x 652~1042px · y 560~656px) ----------
-   24시간 매장이라 가장 환하고, 숨 쉬는 폭도 가장 작다. */
-#s-main.is-night .ambient-layer::before{
-  content:"";position:absolute;left:36.2%;top:70.3%;width:31.5%;height:13.5%;
-  pointer-events:none;
-  background-image:
-    linear-gradient(180deg,rgba(255,232,170,calc(.34*var(--lit,1))) 0%,rgba(255,222,150,calc(.13*var(--lit,1))) 22%,rgba(255,216,140,0) 46%),
-    radial-gradient(132% 126% at 50% 44%,rgba(255,206,120,calc(.42*var(--lit,1))) 0%,rgba(255,182,88,calc(.33*var(--lit,1))) 42%,rgba(236,142,54,calc(.17*var(--lit,1))) 76%,rgba(224,128,44,0) 100%),
-    radial-gradient(132% 126% at 50% 44%,rgba(255,210,126,calc(.47*var(--lit,1))) 0%,rgba(255,186,92,calc(.36*var(--lit,1))) 42%,rgba(238,146,56,calc(.19*var(--lit,1))) 76%,rgba(224,128,44,0) 100%),
-    radial-gradient(132% 126% at 50% 44%,rgba(255,208,122,calc(.44*var(--lit,1))) 0%,rgba(255,184,90,calc(.34*var(--lit,1))) 42%,rgba(236,142,54,calc(.18*var(--lit,1))) 76%,rgba(224,128,44,0) 100%);
-  background-size:100% 100%,30.26% 100%,19.49% 100%,44.1% 100%;
-  background-position:0 0,1.47% 50%,41.08% 50%,97.25% 50%;
-  background-repeat:no-repeat;
-  animation:night-win-c 5.2s ease-in-out infinite .4s;
-}
-/* 1층 불빛이 인도로 떨어지는 자리 — 매장 앞 보도에 옅은 노란 웅덩이. */
-#s-main.is-night .ambient-layer::after{
-  content:"";position:absolute;left:36%;top:83.5%;width:32%;height:5.2%;
-  pointer-events:none;
-  background:radial-gradient(58% 100% at 50% 0%,
-    rgba(255,206,132,calc(.3*var(--lit,1))) 0%,rgba(255,190,110,calc(.14*var(--lit,1))) 46%,
-    rgba(255,178,100,0) 82%);
-  mix-blend-mode:screen;
-  animation:night-win-c 5.2s ease-in-out infinite .4s;
-}
-
-/* 층별로 살짝 시차를 두고 숨 쉬는 불빛 — 켜졌다 꺼지지 않고 밝기만 오간다. */
-@keyframes night-win-a{
-  0%,100%{opacity:.9;}
-  38%{opacity:1;}
-  63%{opacity:.94;}
-}
-@keyframes night-win-b{
-  0%,100%{opacity:.84;}
-  47%{opacity:1;}
-  72%{opacity:.9;}
-}
-@keyframes night-win-c{
-  0%,100%{opacity:.92;}
-  52%{opacity:1;}
-}
-
-/* 미분양 층은 불을 끄고 약한 보안등만 남긴다(입점한 층만 환하게). */
-#s-main.is-night .frame:has(.hs.floor3.is-vacant)::before{--lit:.13;animation-duration:12s;}
-#s-main.is-night .frame:has(.hs.floor2.is-vacant)::after{--lit:.13;animation-duration:12s;}
-#s-main.is-night .frame:has(.hs.floor1.is-vacant) .ambient-layer::before{--lit:.1;animation-duration:12s;}
-#s-main.is-night .frame:has(.hs.floor1.is-vacant) .ambient-layer::after{--lit:.06;animation-duration:12s;}
+/* 3D 카툰 배경의 창문 불빛은 night-windows.js가 창틀 하나하나에 맞춰 그린다.
+   (2026-12-06 현민 님: "야간에 창문 비치는 거 있잖아, 창문이랑 빛 비춰지는 데가 안 맞거든")
+   예전에는 frame::before / ambient-layer::before 에 네 칸짜리 그라데이션을 얹었지만
+   새 배경은 창문 다섯 칸의 위치·원근이 달라 그 상자를 지우고 창문 목록으로 옮겼다. */
 
 /* ---------- 3) 건물 우측 벽면 세로 현수막 — OPEN SALE + 위쪽 벽등 ----------
    원화에 인쇄된 보라 현수막(x 1051~1108px, y 322~497px)을 통째로 덮는다.

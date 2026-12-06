@@ -1,0 +1,508 @@
+/* =========================================================================
+   3D 카툰 UI 스킨 — 메인 화면 버튼·아이콘·HUD·패널 크롬
+   -------------------------------------------------------------------------
+   2026-12-06 현민 님 통화: "버튼들도 지금 3D랑 좀 따로 놓는 것 같은데",
+   "아이콘들도 색상도 살짝씩 바꿔주고", "전체적으로 음영이나 이런 거,
+   카툰 3D로 살려서 버튼 좀 만들어요", "우측 세로 버튼을 하나의 3D 판 위에
+   묶인 세트로", "이벤트는 부지처럼, 부지보단 작게, 간판".
+
+   규칙
+   · 위치·크기·간격·data-nav / data-panel·클릭 동작은 손대지 않는다.
+     이 파일은 border·background·box-shadow·filter·색만 덮는다.
+   · 배경 그림(main-3d-toon-clean.webp)은 그대로 두고 그 위에만 얹는다.
+   · 빛은 그림과 같게 왼쪽 위에서 내려온다 — 위쪽 하이라이트, 아래쪽 두꺼운
+     밑면, 오른쪽 아래로 떨어지는 접촉 그림자.
+   · 재질은 '광택 나는 장난감 플라스틱 + 크림/황동 테두리'. 화면 비율이 달라져도
+     같은 비율로 커지도록 .frame 컨테이너 단위(cqw / cqh)를 쓴다.
+   ========================================================================= */
+
+/* ---------------------------------------------------------
+   0) 공통 재질 토큰
+   --------------------------------------------------------- */
+#s-main{
+  --toon-ink:rgba(48,20,4,.42);          /* 카툰 외곽선 */
+  --toon-shadow:rgba(18,38,54,.5);       /* 장면 그림자(푸른 회색) */
+  --toon-rim-warm:rgba(255,226,170,.45); /* 바닥 반사광 */
+}
+
+/* ---------------------------------------------------------
+   1) 좌·우 세로 메뉴를 묶는 받침판 (장식 전용, 클릭 없음)
+      — 버튼 틈으로 나무 결이 비쳐 '한 판에 얹힌 세트'로 보이게 한다.
+   --------------------------------------------------------- */
+.toon-plate{
+  position:absolute; z-index:0; pointer-events:none;
+  border-radius:1.7cqw;
+  background:
+    linear-gradient(90deg, rgba(255,226,176,.20) 0%, rgba(255,255,255,0) 26% 74%, rgba(0,0,0,.30) 100%),
+    repeating-linear-gradient(180deg, rgba(0,0,0,.075) 0 .55cqh, rgba(255,240,205,.035) .55cqh 1.1cqh),
+    linear-gradient(180deg, #5b3a1e 0%, #452a13 42%, #2a1708 100%);
+  border:.16cqw solid rgba(255,213,142,.62);
+  box-shadow:
+    0 .3cqh 0 rgba(22,11,2,.55),
+    .2cqw 1.2cqh 1.7cqh -.55cqh var(--toon-shadow),
+    inset 0 .28cqh 0 rgba(255,238,198,.38),
+    inset 0 -.55cqh 1.1cqh rgba(0,0,0,.5);
+  opacity:.94;
+  transition:opacity .3s ease, transform .3s ease, visibility .3s ease;
+}
+.toon-plate::after{
+  /* 판 위쪽을 가로지르는 황동 띠 — 나무 판의 테두리 */
+  content:""; position:absolute; left:6%; right:6%; top:.55cqh; height:.16cqh;
+  border-radius:999px;
+  background:linear-gradient(90deg, rgba(255,214,150,0), rgba(255,232,186,.55), rgba(255,214,150,0));
+}
+.toon-plate-right{
+  left:86.4%; top:8.9%; width:13.6%; height:62.9%;
+}
+.toon-plate-left{
+  left:0.4%; top:20.2%; width:8.4%; height:48.5%;
+}
+.frame.right-menu-collapsed .toon-plate-right{
+  opacity:0; visibility:hidden; transform:translateX(22%);
+}
+.frame.left-menu-collapsed .toon-plate-left{
+  opacity:0; visibility:hidden; transform:translateX(-22%);
+}
+
+/* ---------------------------------------------------------
+   2) 버튼 공통 — 두꺼운 베벨 + 유리광 + 접촉 그림자
+   --------------------------------------------------------- */
+.nav-btn,
+.hs.pill-staff, .hs.pill-myeongmul, .hs.pill-bld, .hs.pill-influencer,
+.hs.pill-market, .hs.pill-garden, .hs.pill-closet, .pill-sales{
+  border-style:solid;
+  border-width:.3cqw;
+  border-color:var(--sk-rim,#fff3d8);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,.05) 38%, rgba(255,255,255,0) 62%),
+    linear-gradient(180deg, var(--sk1,#b58cf0) 0%, var(--sk2,#7c42cf) 50%, var(--sk3,#4a1584) 100%);
+  color:#fffdf6;
+  text-shadow:
+    0 .09cqh 0 rgba(255,255,255,.34),
+    0 .2cqh .34cqh var(--sk-txt,rgba(46,12,0,.58));
+  box-shadow:
+    0 0 0 .1cqw rgba(44,14,0,.34),
+    0 .86cqh 0 var(--sk-edge,#6a2a00),
+    0 1.02cqh 0 var(--toon-rim-warm),
+    .1cqw 1.4cqh 1.5cqh -.42cqh var(--toon-shadow),
+    inset 0 .3cqh .16cqh rgba(255,255,255,.62),
+    inset 0 -.62cqh .95cqh rgba(0,0,0,.26),
+    inset 0 -.16cqh 0 rgba(255,214,150,.26),
+    inset 0 0 0 .09cqw var(--toon-ink);
+}
+
+/* 위쪽 유리 돔 — 왼쪽에 큰 반사, 오른쪽으로 갈수록 옅어진다. */
+.nav-btn::before,
+.hs.pill-staff::before, .hs.pill-myeongmul::before, .hs.pill-bld::before,
+.hs.pill-influencer::before, .hs.pill-market::before, .hs.pill-garden::before,
+.hs.pill-closet::before, .pill-sales::before{
+  left:5%; right:5%; top:5%; height:45%;
+  border-radius:999px 999px 42% 42% / 100% 100% 58% 58%;
+  background:
+    radial-gradient(64% 130% at 20% 0%, rgba(255,255,255,.95) 0%, rgba(255,255,255,0) 60%),
+    linear-gradient(180deg, rgba(255,255,255,.58) 0%, rgba(255,255,255,.10) 66%, rgba(255,255,255,0) 100%);
+}
+
+/* 아이콘 — 크림빛으로 바꾸고 위 흰 하이라이트 + 아래 갈색 그림자로 도드라지게 */
+.nav-btn svg,
+.hs.pill-staff svg, .hs.pill-myeongmul svg, .hs.pill-bld svg, .hs.pill-influencer svg,
+.hs.pill-market svg, .hs.pill-garden svg, .hs.pill-closet svg, .pill-sales svg{
+  color:var(--sk-ico,#fff8e8);
+  width:2.85cqw; height:2.85cqw;
+  stroke-width:2.1;
+  filter:
+    drop-shadow(0 .09cqh 0 rgba(40,14,0,.62))
+    drop-shadow(0 -.06cqh 0 rgba(255,255,255,.34));
+}
+
+/* 눌림 — 밑면이 줄고 몸통이 내려앉는다(기존 :active 이동은 그대로 둔다). */
+.nav-btn:active,
+.hs.pill-staff:active, .hs.pill-myeongmul:active, .hs.pill-bld:active,
+.hs.pill-influencer:active, .hs.pill-market:active, .hs.pill-garden:active,
+.hs.pill-closet:active, .pill-sales:active{
+  box-shadow:
+    0 .3cqh 0 var(--sk-edge,#6a2a00),
+    0 .42cqh 0 var(--toon-rim-warm),
+    .06cqw .5cqh .7cqh -.2cqh var(--toon-shadow),
+    inset 0 .12cqh .4cqh rgba(0,0,0,.3),
+    inset 0 -.3cqh .6cqh rgba(255,255,255,.16),
+    inset 0 0 0 .09cqw var(--toon-ink);
+}
+
+/* 호버 — 살짝 밝아지고 광택이 위로 올라온다 */
+@media (hover:hover){
+  .nav-btn:hover,
+  .hs.pill-staff:hover, .hs.pill-myeongmul:hover, .hs.pill-bld:hover,
+  .hs.pill-influencer:hover, .hs.pill-market:hover, .hs.pill-garden:hover,
+  .hs.pill-closet:hover, .pill-sales:hover{
+    filter:brightness(1.06) saturate(1.03);
+  }
+}
+
+/* 비활성 */
+.nav-btn:disabled, .nav-btn[aria-disabled="true"],
+.hs.pill-staff:disabled, .hs.pill-bld:disabled{
+  filter:grayscale(.55) brightness(.92); opacity:.7;
+}
+
+/* ---------------------------------------------------------
+   3) 하단 5버튼 — 색 계열은 그대로, 채도·명도만 배경 팔레트에 맞춤
+   --------------------------------------------------------- */
+.nav-btn.nav-shop{
+  --sk1:#ff8f7e; --sk2:#e0352f; --sk3:#a31822;
+  --sk-edge:#700b13; --sk-rim:#ffe3d0; --sk-ico:#fff1e4;
+  --sk-txt:rgba(70,4,8,.6);
+}
+.nav-btn.nav-hire-mgr{
+  --sk1:#cf93f5; --sk2:#8a3fd4; --sk3:#55188c;
+  --sk-edge:#39095f; --sk-rim:#ffe4fb; --sk-ico:#ffe08a;
+  --sk-txt:rgba(40,4,62,.6);
+}
+.nav-btn.nav-staffhire{
+  --sk1:#8fdcf7; --sk2:#2b8ed6; --sk3:#0f4d8a;
+  --sk-edge:#08345c; --sk-rim:#dcf6ff; --sk-ico:#eafaff;
+  --sk-txt:rgba(2,28,52,.6);
+}
+.nav-btn.nav-estate{
+  --sk1:#ffe9a2; --sk2:#f0b52b; --sk3:#b06e00;
+  --sk-edge:#714400; --sk-rim:#fff6d8; --sk-ico:#fffdf2;
+  --sk-txt:rgba(84,44,0,.62);
+}
+.nav-btn.nav-fresh{
+  --sk1:#bcec84; --sk2:#4ba844; --sk3:#1e6229;
+  --sk-edge:#12401a; --sk-rim:#efffdc; --sk-ico:#f4ffe4;
+  --sk-txt:rgba(6,44,12,.62);
+}
+
+/* 하단 받침 — 검은 띠 대신 나무 판. 버튼은 판 위에 얹혀 있고,
+   판 사이 틈으로 나무 결이 보여 한 세트로 읽힌다. */
+.nav-row::before{
+  left:-1.1cqw; right:-1.1cqw; top:-1.25cqh; bottom:-1.1cqh;
+  border-radius:1.8cqw;
+  border:.16cqw solid rgba(255,213,142,.6);
+  background:
+    linear-gradient(90deg, rgba(255,226,176,.22) 0%, rgba(255,255,255,0) 18% 82%, rgba(0,0,0,.28) 100%),
+    repeating-linear-gradient(90deg, rgba(0,0,0,.07) 0 1.4cqw, rgba(255,240,205,.04) 1.4cqw 2.8cqw),
+    linear-gradient(180deg, #5b3a1e 0%, #452a13 48%, #2a1708 100%);
+  box-shadow:
+    0 .28cqh 0 rgba(20,10,2,.55),
+    0 1.1cqh 1.6cqh -.5cqh var(--toon-shadow),
+    inset 0 .3cqh 0 rgba(255,238,198,.42),
+    inset 0 -.5cqh 1cqh rgba(0,0,0,.5);
+}
+
+/* ---------------------------------------------------------
+   4) 오른쪽 세로 8버튼
+   --------------------------------------------------------- */
+.hs.pill-myeongmul{
+  --sk1:#ffe6a0; --sk2:#dca82f; --sk3:#8f5a0c;
+  --sk-edge:#5f3800; --sk-rim:#fff2cd; --sk-ico:#fff6d8;
+  --sk-txt:rgba(66,36,0,.66);
+}
+.hs.pill-staff{
+  --sk1:#86cdf0; --sk2:#2f7fc4; --sk3:#12477e;
+  --sk-edge:#0a2d52; --sk-rim:#e2f6ff; --sk-ico:#e8f6ff;
+  --sk-txt:rgba(2,26,48,.6);
+}
+.hs.pill-bld{
+  --sk1:#9db4f2; --sk2:#4562c4; --sk3:#1b3378;
+  --sk-edge:#101f4d; --sk-rim:#e8eeff; --sk-ico:#f2f5ff;
+  --sk-txt:rgba(6,14,54,.6);
+}
+.hs.pill-influencer{
+  --sk1:#d097f2; --sk2:#8b3fd0; --sk3:#4c1580;
+  --sk-edge:#33095c; --sk-rim:#fbe8ff; --sk-ico:#ffd9f6;
+  --sk-txt:rgba(34,2,58,.6);
+}
+.pill-sales{
+  --sk1:#ff9ed8; --sk2:#df429e; --sk3:#8d165d;
+  --sk-edge:#610a3d; --sk-rim:#ffe6f4; --sk-ico:#ffd9ea;
+  --sk-txt:rgba(58,2,34,.6);
+  border-radius:999px;
+}
+.hs.pill-market{
+  --sk1:#98e9f6; --sk2:#35a8cf; --sk3:#0d5f80;
+  --sk-edge:#08405a; --sk-rim:#e2fbff; --sk-ico:#ddfbff;
+  --sk-txt:rgba(2,36,50,.6);
+}
+.hs.pill-garden{
+  --sk1:#c3e87d; --sk2:#5aa63e; --sk3:#2b6127;
+  --sk-edge:#1b4718; --sk-rim:#f2ffe0; --sk-ico:#eaffc8;
+  --sk-txt:rgba(10,40,10,.62);
+}
+.hs.pill-closet{
+  --sk1:#f3d9a0; --sk2:#c4913d; --sk3:#7a4e15;
+  --sk-edge:#553004; --sk-rim:#fff3d6; --sk-ico:#ffe6b4;
+  --sk-txt:rgba(50,28,0,.66);
+}
+
+/* ---------------------------------------------------------
+   5) 왼쪽 원형 4버튼 — 남색 에나멜 + 황동 테두리（HUD 재질과 같은 계열）
+   --------------------------------------------------------- */
+.hs.side-attend, .hs.side-achieve, .hs.side-notice{
+  border:.28cqw solid #f0d79c;
+  background:
+    radial-gradient(72% 58% at 34% 16%, rgba(255,255,255,.34) 0%, rgba(255,255,255,0) 62%),
+    radial-gradient(circle at 50% 12%, #46587a 0%, #222d47 46%, #070c16 100%);
+  box-shadow:
+    0 .72cqh 0 #0a1220,
+    0 .86cqh 0 var(--toon-rim-warm),
+    .08cqw 1.1cqh 1.3cqh -.35cqh var(--toon-shadow),
+    inset 0 .26cqh .1cqh rgba(255,248,224,.34),
+    inset 0 -.55cqh .95cqh rgba(0,0,0,.5),
+    inset 0 0 0 .09cqw rgba(255,214,140,.35);
+}
+.hs.side-attend::before, .hs.side-achieve::before, .hs.side-notice::before{
+  left:14%; right:14%; top:6%; height:36%;
+  border-radius:50% 50% 60% 60% / 100% 100% 60% 60%;
+  background:
+    radial-gradient(60% 130% at 30% 0%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 70%),
+    linear-gradient(180deg, rgba(255,255,255,.30), rgba(255,255,255,0));
+}
+.hs.side-attend svg, .hs.side-achieve svg, .hs.side-notice svg{
+  stroke-width:2.1;
+  filter:
+    drop-shadow(0 .1cqh 0 rgba(0,8,20,.7))
+    drop-shadow(0 -.06cqh 0 rgba(255,255,255,.28));
+}
+.hs.side-attend svg{color:#aef4df;}
+.hs.side-achieve svg{color:#ffd25e;}
+.hs.side-notice svg{color:#ffd2b8;}
+.hs.side-attend .lbl, .hs.side-achieve .lbl, .hs.side-notice .lbl{
+  color:#fffdf4;
+  text-shadow:0 .1cqh 0 rgba(255,255,255,.22), 0 .22cqh .34cqh rgba(0,6,18,.8);
+}
+
+/* ---------------------------------------------------------
+   6) 메뉴 접기/펴기 핸들 — 어두운 유리 + 황동 테두리
+   --------------------------------------------------------- */
+.menu-toggle{
+  border:.24cqw solid rgba(238,209,150,.85);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.24), rgba(255,255,255,.02) 55%, rgba(0,0,0,.12)),
+    linear-gradient(180deg, rgba(52,38,22,.88), rgba(28,19,10,.9));
+  -webkit-backdrop-filter:blur(4px);
+  backdrop-filter:blur(4px);
+  color:#fff6e2;
+  text-shadow:0 .1cqh 0 rgba(255,255,255,.18), 0 .2cqh .34cqh rgba(0,0,0,.8);
+  box-shadow:
+    0 .42cqh 0 rgba(16,9,2,.62),
+    0 .75cqh .95cqh -.3cqh var(--toon-shadow),
+    inset 0 .22cqh 0 rgba(255,236,196,.34),
+    inset 0 -.3cqh .6cqh rgba(0,0,0,.42);
+  opacity:.96;
+}
+.menu-toggle:hover{
+  opacity:1;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,.04) 55%, rgba(0,0,0,.1)),
+    linear-gradient(180deg, rgba(72,54,32,.92), rgba(38,26,14,.94));
+}
+
+/* ---------------------------------------------------------
+   7) + 이벤트 — 부지 매입 표찰과 같은 형태의 작은 간판 + 기둥
+      (위치·크기·클릭 영역은 그대로, 보라 칩 → 배경에 녹는 초록 간판)
+   --------------------------------------------------------- */
+.hs.event{
+  display:flex; align-items:center; justify-content:center; gap:.26cqw;
+  padding:0 .34cqw .95cqh;
+  overflow:visible;
+  border-radius:.5cqw;
+  border:.16cqw solid #f2ffe9;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,0) 46%),
+    linear-gradient(180deg, #339150 0%, #1f6737 58%, #134726 100%);
+  color:#f4ffe9;
+  font-size:clamp(6px,1.08cqw,12px);
+  letter-spacing:-.03em;
+  text-shadow:0 .1cqh .16cqh rgba(4,32,14,.7);
+  box-shadow:
+    0 .22cqh 0 rgba(10,38,20,.55),
+    0 .6cqh .8cqh -.3cqh rgba(12,30,16,.45),
+    inset 0 .16cqh 0 rgba(255,255,255,.34),
+    inset 0 -.22cqh 0 rgba(0,0,0,.26),
+    0 0 0 .07cqw rgba(255,255,255,.18);
+}
+/* 위쪽 띠 — 부지 표찰의 흰 띠와 같은 결 */
+.hs.event::before{
+  content:""; position:absolute; left:0; right:0; top:0; height:clamp(1.5px,.5cqh,3px);
+  pointer-events:none;
+  border-radius:.5cqw .5cqw 0 0;
+  background:linear-gradient(90deg,#fffdf3 0 100%);
+  opacity:.92;
+}
+/* 기둥 — 간판 아래로 땅에 꽂힌 짧은 나무 기둥과 그림자 */
+.hs.event::after{
+  content:""; position:absolute; left:50%; bottom:-1.15cqh; width:.42cqw; height:1.3cqh;
+  pointer-events:none;
+  margin-left:-.21cqw;
+  border-radius:0 0 .12cqw .12cqw;
+  background:linear-gradient(90deg,#7d5a34 0%,#4a2f14 55%,#2c1a08 100%);
+  box-shadow:.12cqw .5cqh .4cqh -.1cqh rgba(8,20,10,.45),
+    -.34cqw .95cqh 0 -.16cqw #3a2510, .34cqw .95cqh 0 -.16cqw #3a2510;
+}
+.hs.event .ev-plus{
+  width:1.15cqw; height:1.15cqw; min-width:8px; min-height:8px;
+  border:.1cqw solid rgba(255,255,255,.92);
+  background:rgba(255,255,255,.06);
+  color:#f6fff0;
+  font-size:.95cqw;
+  font-weight:900;
+  box-shadow:0 .1cqh .2cqh rgba(4,32,14,.35);
+}
+.hs.event .ev-label{
+  position:relative; z-index:1; white-space:nowrap;
+  font-weight:900;
+}
+.hs.event:active{transform:translateY(.3cqh);}
+
+/* ---------------------------------------------------------
+   8) HUD — 직원·점장 배지, 프로필 이름판, 재화 알약 광택
+   --------------------------------------------------------- */
+.hud-staff{
+  border:.2cqw solid #ffd98a;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.24) 0%, rgba(255,255,255,0) 44%),
+    linear-gradient(180deg, #2c3f6b 0%, #16234a 56%, #080f26 100%);
+  box-shadow:
+    0 .46cqh 0 #5f3f0a,
+    0 .46cqh 0 .02cqh #5f3f0a,
+    .06cqw .9cqh 1.1cqh -.3cqh rgba(6,16,34,.55),
+    inset 0 .24cqh 0 rgba(255,240,200,.42),
+    inset 0 -.42cqh .7cqh rgba(0,0,0,.48),
+    inset 0 0 0 .07cqw rgba(255,215,140,.4);
+}
+.hud-staff .l1{
+  color:#fffaf0;
+  text-shadow:0 .08cqh 0 rgba(255,255,255,.24), 0 .2cqh .3cqh rgba(0,0,0,.8);
+}
+.hud-staff .l2{
+  color:#ffd77a;
+  text-shadow:0 .08cqh 0 rgba(120,64,0,.6), 0 .14cqh .24cqh rgba(0,0,0,.7);
+}
+
+/* 프로필 이름판 — 그림에 인쇄된 남색 판 위에 얹는 부분만 살짝 입체로 */
+.hs-profile-name{
+  background:linear-gradient(180deg,#1b2a58 0%,#15224c 52%,#101c40 100%);
+  box-shadow:
+    inset 0 .12cqh 0 rgba(255,255,255,.16),
+    inset 0 -.14cqh .3cqh rgba(0,0,0,.38);
+  text-shadow:0 .1cqh 0 rgba(255,255,255,.18), 0 .16cqh .24cqh rgba(0,0,0,.6);
+}
+
+/* 재화 알약·전화·설정은 배경 그림에 이미 3D로 그려져 있어 덮지 않고,
+   같은 빛을 받도록 위쪽 유리광만 아주 옅게 얹는다. */
+.hs.res-gold, .hs.res-dia, .hs.res-energy{
+  border-radius:1.1cqw;
+  background-image:linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.05) 30%, rgba(255,255,255,0) 52%);
+  box-shadow:inset 0 .1cqh 0 rgba(255,255,255,.22);
+}
+.hs.phone, .hs.gear{
+  border-radius:1.05cqw;
+  background-image:linear-gradient(180deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.03) 32%, rgba(255,255,255,0) 54%);
+}
+.hs.phone{ box-shadow:inset 0 .12cqh 0 rgba(255,255,255,.2), .1cqw .35cqh .5cqh -.2cqh rgba(6,20,40,.35); }
+.hs.phone .phone-glyph{ filter:drop-shadow(0 .08cqh 0 rgba(255,255,255,.35)) drop-shadow(0 .18cqh .22cqh rgba(0,0,0,.55)); }
+
+/* 포커스 링도 크림·황동 톤으로 */
+.hs:focus-visible, .nav-btn:focus-visible, .pill-sales:focus-visible,
+.menu-toggle:focus-visible, .hs.pill-staff:focus-visible{
+  outline:.22cqw solid #ffe9b0;
+  outline-offset:.12cqw;
+}
+
+/* ---------------------------------------------------------
+   9) 소리(스피커) 버튼 — 납작한 보라 원 → 남색 에나멜 + 황동 테두리
+   --------------------------------------------------------- */
+.sgb-mute{
+  border:1.8px solid #e6c384;
+  background:
+    radial-gradient(70% 60% at 34% 16%, rgba(255,255,255,.30) 0%, rgba(255,255,255,0) 64%),
+    radial-gradient(circle at 50% 12%, #3c5175 0%, #1d2a45 48%, #070d1a 100%);
+  color:#fffdf4;
+  box-shadow:
+    0 4px 0 #0b1424,
+    0 7px 12px -3px rgba(8,20,34,.6),
+    inset 0 2px 0 rgba(255,246,220,.34),
+    inset 0 -4px 7px rgba(0,0,0,.5),
+    inset 0 0 0 1px rgba(255,214,140,.32);
+}
+.sgb-mute:hover{ transform:scale(1.05); filter:brightness(1.05); }
+.sgb-mute:active{ transform:translateY(2px) scale(.96); box-shadow:0 2px 0 #0b1424, 0 3px 6px -2px rgba(8,20,34,.6), inset 0 2px 0 rgba(255,246,220,.24), inset 0 -2px 5px rgba(0,0,0,.45); }
+.sgb-mute.is-muted{
+  color:#ffc4d2;
+  border-color:#e8a3a3;
+  background:
+    radial-gradient(70% 60% at 34% 16%, rgba(255,255,255,.24) 0%, rgba(255,255,255,0) 64%),
+    radial-gradient(circle at 50% 12%, #6a3346 0%, #3a1624 50%, #160810 100%);
+}
+
+/* ---------------------------------------------------------
+   10) 패널·토스트·작은 버튼 — 종이 톤은 지키고 테두리·그림자만 입체로
+   --------------------------------------------------------- */
+.beta-panel{
+  box-shadow:
+    0 0 0 3px rgba(255,252,240,.55),
+    0 7px 0 -1px #a9803f,
+    0 26px 60px -18px rgba(10,6,2,.8),
+    inset 0 2px 0 rgba(255,255,255,.75);
+}
+.panel-head{
+  background:linear-gradient(180deg,#fffaf0 0%,#fbf2df 100%);
+  box-shadow:inset 0 -.12cqh 0 rgba(160,120,60,.18);
+}
+.beta-action{
+  background:linear-gradient(180deg,#fff8e9 0%,#f2e3c5 58%,#e3cca4 100%);
+  border:1px solid #b9945a;
+  box-shadow:
+    0 2px 0 #b9945a,
+    0 3px 6px -3px rgba(40,20,0,.4),
+    inset 0 1px 0 #fffdf6;
+}
+.beta-action:active{
+  transform:translateY(1px);
+  box-shadow:0 1px 0 #b9945a, inset 0 2px 4px rgba(90,60,20,.22);
+}
+.beta-action[aria-pressed="true"]{
+  box-shadow:0 1px 0 #2a2118, inset 0 2px 4px rgba(0,0,0,.35);
+}
+
+.toast{
+  border:1px solid rgba(255,214,150,.55);
+  background:linear-gradient(180deg, rgba(52,37,23,.97) 0%, rgba(27,18,10,.97) 100%);
+  color:#fff4dc;
+  box-shadow:
+    0 4px 0 rgba(0,0,0,.32),
+    0 14px 28px -14px rgba(0,0,0,.85),
+    inset 0 1px 0 rgba(255,240,210,.34);
+}
+
+/* ---------------------------------------------------------
+   11) 밤 — 장면이 어두워지면 버튼도 한 톤 가라앉고, 금속 테두리만 은은히 빛난다
+   --------------------------------------------------------- */
+#s-main.is-night .nav-btn,
+#s-main.is-night .hs.pill-staff, #s-main.is-night .hs.pill-myeongmul,
+#s-main.is-night .hs.pill-bld, #s-main.is-night .hs.pill-influencer,
+#s-main.is-night .hs.pill-market, #s-main.is-night .hs.pill-garden,
+#s-main.is-night .hs.pill-closet, #s-main.is-night .pill-sales{
+  filter:saturate(.94) brightness(.94);
+  box-shadow:
+    0 .78cqh 0 var(--sk-edge,#6a2a00),
+    0 .92cqh 0 rgba(255,214,150,.5),
+    .1cqw 1.3cqh 1.6cqh -.42cqh rgba(4,10,20,.7),
+    inset 0 .28cqh .16cqh rgba(255,240,210,.5),
+    inset 0 -.62cqh .95cqh rgba(0,0,0,.34),
+    inset 0 0 0 .09cqw var(--toon-ink),
+    0 0 1.4cqh rgba(255,196,120,.16);
+}
+#s-main.is-night .toon-plate{
+  background:
+    linear-gradient(90deg, rgba(255,226,176,.16) 0%, rgba(255,255,255,0) 26% 74%, rgba(0,0,0,.4) 100%),
+    repeating-linear-gradient(180deg, rgba(0,0,0,.085) 0 .55cqh, rgba(255,240,205,.03) .55cqh 1.1cqh),
+    linear-gradient(180deg, #4a2f18 0%, #33200e 42%, #180d04 100%);
+  box-shadow:
+    0 .3cqh 0 rgba(10,5,1,.65),
+    .2cqw 1.3cqh 1.9cqh -.5cqh rgba(2,6,14,.75),
+    inset 0 .26cqh 0 rgba(255,226,170,.26),
+    inset 0 -.55cqh 1.1cqh rgba(0,0,0,.6);
+}

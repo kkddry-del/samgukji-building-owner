@@ -781,7 +781,7 @@ img,svg{display:block;}
   .market-roster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 </style>
-<link rel="stylesheet" href="beta.css?v=nav-face-1">
+<link rel="stylesheet" href="beta.css?v=toon-skin-1">
 <link rel="stylesheet" href="influencer-phone.css?v=1">
 <link rel="stylesheet" href="profile-plus.css?v=gold-top-sd-24-1">
 <link rel="stylesheet" href="revenue-stock.css?v=1">
@@ -795,6 +795,8 @@ img,svg{display:block;}
 <link rel="stylesheet" href="real-estate-map.css?v=toon-2">
 <link rel="stylesheet" href="garden.css?v=workers-drive-3">
 <link rel="stylesheet" href="audio.css">
+<link rel="stylesheet" href="skin-toon.css?v=toon-1">
+<link rel="stylesheet" href="night-windows.css?v=win-1">
 <style id="toon-login-style">
 #s-login .toon-login-logo{display:block;width:min(100%,370px);height:auto;margin:0 auto} @media(max-height:470px){#s-login .toon-login-logo{width:min(62%,196px)}}
 #app:has(#s-login.is-active)::before{opacity:.24}
@@ -1145,6 +1147,11 @@ img,svg{display:block;}
              어떤 차·시민·말풍선도 아래 버튼 클릭을 가로막지 않는다. -->
         <div class="ambient-layer" id="ambientLayer" aria-hidden="true"></div>
 
+        <!-- 3D 카툰 UI 스킨 — 좌·우 세로 메뉴를 한 판에 얹힌 세트로 묶는 나무 받침판.
+             장식 전용(pointer-events:none)이고 버튼의 위치·클릭 영역은 그대로다. -->
+        <div class="toon-plate toon-plate-left" aria-hidden="true"></div>
+        <div class="toon-plate toon-plate-right" aria-hidden="true"></div>
+
         <!-- 상단 바: 프로필 · 재화 3종 · 전화 · 설정 -->
         <!-- 좌측 상단 프로필 — 시안 그림에 인쇄된 "주인공 (건물주)" 위에
              저장된 내 이름(state.charName)을 같은 자리·같은 톤으로 덮어 쓴다.
@@ -1427,8 +1434,9 @@ img,svg{display:block;}
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=ext-floor-proportion-2"></script>
 <script src="ambient.js?v=scout-4col-1"></script>
+<script src="night-windows.js?v=win-1"></script>
 <script src="lots.js?v=lot-signs"></script>
-<script src="lot-people.js?v=lot-depth"></script>
+<script src="lot-people.js?v=lot-toon-1"></script>
 <script src="lot-interior.js?v=5s-tick"></script>
 <script src="income.js?v=bld-tier"></script>
 <script src="audio.js"></script>

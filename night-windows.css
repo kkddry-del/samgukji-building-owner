@@ -1,0 +1,77 @@
+/* 메인 야경 — 내 건물 창문 불빛·1층 바닥 빛 (night-windows.js가 창틀마다 만든다)
+   -------------------------------------------------------------------------
+   2026-12-06 현민 님: "야간에 창문 비치는 거 있잖아, 창문이랑 빛 비춰지는 데가
+   안 맞거든" / "빛이 너무 많아" / "1층은 땅바닥 쪽으로도 빛이 살짝 비춰지게".
+   · 새 3D 배경(1670×941)의 창틀을 픽셀로 재서 창 하나하나에 빛을 앉힌다.
+   · 전부 켜지 않는다 — 3·2층 열 칸 중 네 칸만 따뜻하게, 나머지는 어두운 유리.
+   · 창틀 밖으로 번지던 큰 후광은 걷어내고 유리 안쪽에만 머물게 한다.
+   · 1층 앞 보도로 떨어지는 빛은 아주 옅게(불투명도 .16 이하).
+   · 미분양 층은 불을 끄고 보안등만 남긴다(기존 규칙 유지).
+   ========================================================================= */
+.night-wins{
+  position:absolute; inset:0;
+  pointer-events:none; z-index:1;
+  display:none;
+}
+#s-main.is-night .night-wins{ display:block; }
+
+/* 창 한 칸 — 유리 안쪽에 머무는 따뜻한 실내등 */
+.nw{
+  position:absolute;
+  border-radius:16%;
+  mix-blend-mode:screen;
+  pointer-events:none;
+}
+.nw.lit{
+  border-radius:2px;
+  background:
+    radial-gradient(96% 44% at 50% 4%, rgba(255,250,232,.7) 0%, rgba(255,242,208,0) 100%),
+    linear-gradient(180deg,
+      rgba(255,228,170,.94) 0%, rgba(255,208,134,.88) 32%,
+      rgba(248,180,100,.8) 72%, rgba(238,166,86,.72) 100%);
+  animation:nw-breathe 9s ease-in-out infinite;
+  animation-delay:var(--d, 0s);
+}
+/* 꺼진 창 — 검게 비지 않고 밤하늘을 반사한 어두운 유리로 남는다.
+   multiply로 유리만 살짝 가라앉혀, 켜진 창과 밝기 차이가 또렷해진다. */
+.nw.dim{
+  mix-blend-mode:multiply;
+  background:linear-gradient(180deg, #a9bed4 0%, #8ea6c1 58%, #7b93b0 100%);
+  opacity:.62;
+}
+@keyframes nw-breathe{
+  0%,100%{ opacity:.86; }
+  46%    { opacity:1; }
+  70%    { opacity:.92; }
+}
+
+/* 1층 편의점 유리 — 24시간 매장이라 넓게 은은하게만 */
+.nw.nw-shop{
+  border-radius:6%;
+  background:
+    radial-gradient(80% 88% at 50% 58%,
+      rgba(255,220,158,.42) 0%, rgba(255,198,120,.22) 56%, rgba(255,186,100,0) 100%),
+    linear-gradient(180deg, rgba(255,232,186,.20) 0%, rgba(255,200,126,.22) 100%);
+  filter:blur(.05cqw);
+}
+
+/* 1층 불빛이 보도로 살짝 번지는 자리 — 사람·차량 레이어 아래에 깔린다 */
+.night-ground{
+  position:absolute;
+  pointer-events:none;
+  mix-blend-mode:screen;
+  background:radial-gradient(52% 100% at 50% 0%,
+    rgba(255,212,144,.42) 0%, rgba(255,198,124,.20) 42%,
+    rgba(255,186,104,.07) 68%, rgba(255,182,98,0) 86%);
+  clip-path:polygon(9% 0%, 91% 0%, 100% 100%, 0% 100%);
+  filter:blur(.09cqw);
+}
+
+/* 미분양 층은 창문 불을 끈다 — 입점한 층만 따뜻하다 */
+#s-main .frame:has(.hs.floor3.is-vacant) .nw-3{ opacity:.26; animation:none; }
+#s-main .frame:has(.hs.floor2.is-vacant) .nw-2{ opacity:.26; animation:none; }
+#s-main .frame:has(.hs.floor1.is-vacant) .nw-shop{ opacity:.3; }
+
+@media (prefers-reduced-motion: reduce){
+  .nw.lit{ animation:none; opacity:.92; }
+}
