@@ -12,6 +12,20 @@
 }
 .cc-bust{position:relative;width:100%;height:100%;}
 
+/* 3D 기본 세트 — 한 장 그림 (2026-12-07)
+   전신은 무대(640x960) 안에서 2D 그림과 같은 발높이(917/960)에 서게 한다.
+   초상은 정사각 그림이라 칸을 채운다. */
+.cc-hero3d{position:absolute;inset:0;}
+.cc-hero3d .cc-hero3d-body{
+  position:absolute;top:auto;right:auto;left:50%;bottom:4.5%;
+  height:91.7%;width:auto;max-width:none;
+  transform:translateX(-50%);object-fit:contain;object-position:50% 100%;
+}
+.cc-hero3d .cc-hero3d-face{
+  position:absolute;top:0;right:0;bottom:0;left:0;
+  width:100%;height:100%;object-fit:cover;object-position:50% 42%;
+}
+
 /* =========================================================
    사장 생성 — 새 디자인 (2026-11-30)
    밝은 사무실 배경 위에 금색 패널 두 장. 세로/가로 모두 대응.

@@ -206,12 +206,15 @@
      · tableClip: 배경 그림의 타원 테이블 실루엣. 이 레이어를 앉은 사람들 위(z 위)에
        겹쳐 하체를 가리면 테이블 너머에 앉은 것처럼 보인다.
      · bossSeat: 사장 자리(테이블 건너편 가운데).
+       h3d/x3d/y3d — 3D 기본 세트는 전신 그림이라 테이블 건너편에 앉혀 두면 다리가
+       테이블 위에 얹힌 것처럼 보인다. 그래서 3D일 때는 테이블 앞쪽에 서 있는 자리로 세운다
+       (현민 님 확인용 합성본 hero3d-scale-180.png와 같은 구성·키 180px).
      · seats: 점장·부점장이 앉는 자리. side가 "far"면 테이블 실루엣에 가려진다.
      · door/exit: 왼쪽 벽 사무실 문 — 여기로 드나든다. */
   var OFFICE = {
     tableClip: [[34,63],[36,59],[42,57],[52,56.5],[62,57],[69,58.6],[72,63.2],[71,68],[66,71.5],[56,73],[45,72.5],[38,70.5],[35,67]],
     tableBase: 73,
-    bossSeat: {x: 55, y: 68, h: 30},
+    bossSeat: {x: 55, y: 68, h: 30, h3d: 41.8, x3d: 55, y3d: 96.5},
     seats: [
       {x: 38.5, y: 69, side: "far"},
       {x: 65.5, y: 69, side: "far"}
@@ -2590,10 +2593,13 @@
         el: figure.el,
         art: figure.art,
         bubble: figure.bubble,
-        base: seat.h,
+        base: figure.is3d ? (seat.h3d || seat.h) : seat.h,
         fixed: true,
         still: true,
-        x: seat.x, y: seat.y, tx: seat.x, ty: seat.y,
+        x: figure.is3d ? (seat.x3d != null ? seat.x3d : seat.x) : seat.x,
+        y: figure.is3d ? (seat.y3d != null ? seat.y3d : seat.y) : seat.y,
+        tx: figure.is3d ? (seat.x3d != null ? seat.x3d : seat.x) : seat.x,
+        ty: figure.is3d ? (seat.y3d != null ? seat.y3d : seat.y) : seat.y,
         state: "pause",
         until: performance.now() + 1200,
         nextBubble: performance.now() + 900,
@@ -2605,7 +2611,8 @@
         seed: Math.random() * 100
       };
       placeActor(boss, true);
-      boss.el.classList.add("idle", "seated");
+      boss.el.classList.add("idle");
+      if (!figure.is3d) boss.el.classList.add("seated");
       actors.push(boss);
 
       /* 비서 — 배치되어 있으면 층 점장이 있든 없든 늘 사무실에 출근해 있다 */
@@ -2811,13 +2818,18 @@
       if (charSVG && player && player.char) {
         art.innerHTML = charSVG(player.char, {frame: "full"});
       }
+      /* 3D 기본 세트는 전신 그림 한 장 — 점장(약 88px)보다 확실히 큰 180px 기준으로 세운다.
+         앉은 자세(.seated)로 눌러 두면 발이 테이블 위에 얹혀 보이므로 3D일 때는 서 있게 한다. */
+      var is3d = !!(art.querySelector("[data-hero3d]"));
+      el.classList.toggle("is-hero3d", is3d);
+      if (is3d) el.classList.add("standing");
       el.append(art);
       var bubble = node("div", "ia-bubble");
       el.append(bubble);
       var tag = node("div", "ia-tag manager");
       tag.append(node("span", "dot"), document.createTextNode("사장 · " + ((player && player.charName) || "나")));
       el.append(tag);
-      return {el: el, art: art, bubble: bubble};
+      return {el: el, art: art, bubble: bubble, is3d: is3d};
     }
 
     /* ---------- 매장 방문 비서 — 사장의 왼쪽 곁을 한박자 늦게 따라오는 사람 ----------
@@ -3583,6 +3595,16 @@
       actors.forEach(function (a) {
         if (a.kind !== "boss" || !a.art) return;
         a.art.innerHTML = charSVG(player.char, {frame: "full"});
+        /* 3D 기본 세트 ↔ 2D 차림이 바뀌면 앉은 자리에서 키도 같이 맞춘다. */
+        var is3d = !!(a.art.querySelector("[data-hero3d]"));
+        a.el.classList.toggle("is-hero3d", is3d);
+        a.el.classList.toggle("standing", is3d);
+        a.el.classList.toggle("seated", !is3d);
+        var seat = OFFICE.bossSeat;
+        a.base = is3d ? (seat.h3d || seat.h) : seat.h;
+        a.x = a.tx = is3d ? (seat.x3d != null ? seat.x3d : seat.x) : seat.x;
+        a.y = a.ty = is3d ? (seat.y3d != null ? seat.y3d : seat.y) : seat.y;
+        placeActor(a, true);
       });
     }
 

@@ -345,6 +345,8 @@
 }
 .oa-art{ position:relative; width:100%; height:100%; transform-origin:50% 96%; }
 .oa-art > .cc{ transform:translateY(4%); }
+/* 3D 기본 세트 전신 그림은 발높이를 .cc-hero3d-body가 직접 잡는다 — 2D용 4% 침강을 쓰지 않는다 */
+.oa-art > .cc[data-hero3d]{ transform:none; }
 .oa.walk .oa-art{ animation:ia-bob .66s ease-in-out infinite; }
 .oa.idle .oa-art{ animation:ia-idle 3.6s ease-in-out infinite; }
 .oa.walk.flip .oa-art{ animation-name:ia-bob-flip; }
@@ -412,6 +414,8 @@
 }
 .int-visit-note{ flex:1 1 100%; font-size:12px; font-weight:700; }
 .int-visit-note:empty{ display:none; }
+/* 3D 기본 세트로 서 있는 사장 — 이름표는 발밑에 붙어 신발을 가리므로 감춘다(말풍선은 위에 뜬다) */
+.oa.is-hero3d .ia-tag{ display:none; }
 .oa::after{
   content:""; position:absolute; left:50%; bottom:-2%;
   width:88%; height:8%; transform:translateX(-50%);

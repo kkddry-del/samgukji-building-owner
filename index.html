@@ -786,12 +786,12 @@ img,svg{display:block;}
 <link rel="stylesheet" href="profile-plus.css?v=gold-top-sd-24-1">
 <link rel="stylesheet" href="revenue-stock.css?v=1">
 <link rel="stylesheet" href="famous-chest.css?v=1">
-<link rel="stylesheet" href="interior.css?v=closet-5">
+<link rel="stylesheet" href="interior.css?v=hero3d-1">
 <link rel="stylesheet" href="hud.css?v=ext-5f-1">
 <link rel="stylesheet" href="extension.css?v=ext-night-left-4">
 <link rel="stylesheet" href="staff-draw.css?v=skip-two-step-1">
-<link rel="stylesheet" href="create.css?v=pants-1">
-<link rel="stylesheet" href="market.css?v=market-actors-1">
+<link rel="stylesheet" href="create.css?v=hero3d-1">
+<link rel="stylesheet" href="market.css?v=hero3d-1">
 <link rel="stylesheet" href="real-estate-map.css?v=toon-2">
 <link rel="stylesheet" href="garden.css?v=workers-drive-3">
 <link rel="stylesheet" href="audio.css">
@@ -1430,7 +1430,7 @@ img,svg{display:block;}
 <script src="market.js?v=market-actors-1"></script>
 <script src="garden.js?v=workers-drive-3"></script>
 <script src="management.js?v=skip-two-step-1"></script>
-<script src="interior.js?v=closet-5"></script>
+<script src="interior.js?v=hero3d-1"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=ext-floor-proportion-2"></script>
 <script src="ambient.js?v=sky-3d-1"></script>
@@ -1490,6 +1490,56 @@ img,svg{display:block;}
       hud:   [118, 6, 404, 404]
     }
   };
+
+  /* ---------------------------------------------------------
+     3D 기본 세트 (2026-12-07)
+     주인공을 3D 카툰 화풍으로 바꾸는 1단계 — 남·여 한 벌씩만 그려 두었다.
+     그 한 벌과 똑같은 차림일 때만 이 그림을 쓰고, 다른 파츠를 고르면
+     원래 2D 레이어(charStack)로 돌아간다. 다른 인물·손님·직원은 그대로 2D다.
+     · hero-m/f.webp       전신(투명) — 무대 640x960 안에서 2D 그림과 같은 발높이(y 917)
+     · hero-m/f-face.webp  머리 초상(정사각) — 상단 프로필·프로필 패널
+     --------------------------------------------------------- */
+  var HERO3D = {
+    m: {
+      body: "assets/create/hero3d/hero-m.webp",
+      face: "assets/create/hero3d/hero-m-face.webp",
+      set: {hair:"pomade", face:"round", skin:"light", beard:"none", top:"suit", bottom:"slacks", shoes:"derby"}
+    },
+    f: {
+      body: "assets/create/hero3d/hero-f.webp",
+      face: "assets/create/hero3d/hero-f-face.webp",
+      set: {hair:"straight", face:"oval", skin:"light", make:"none", top:"blazer", bottom:"mini", shoes:"pumps"}
+    }
+  };
+
+  /* 차림이 3D 기본 세트와 같은가 — 다르면 null */
+  function hero3dSet(cfg, gx){
+    var def = HERO3D[gx];
+    if (!def) return null;
+    var keys = Object.keys(def.set);
+    for (var i = 0; i < keys.length; i += 1){
+      if ((cfg[keys[i]] || "") !== def.set[keys[i]]) return null;
+    }
+    return def;
+  }
+
+  /* 3D 그림 한 장 — 썸네일(부품 크롭)은 2D 부품을 그대로 보여 준다 */
+  function hero3dArt(cfg, opts){
+    if (opts.thumb) return null;
+    var gx = genderOf(cfg), def = hero3dSet(cfg, gx);
+    if (!def) return null;
+    if (opts.crop){
+      if (opts.crop === "hud" || opts.crop === "bust")
+        return '<div class="cc-bust cc-hero3d" data-hero3d="1"><img class="cc-l cc-hero3d-face" src="' +
+          def.face + '" alt="" draggable="false"></div>';
+      return null;
+    }
+    if (opts.frame === "full")
+      return '<div class="cc cc--' + gx + ' cc-hero3d" data-hero3d="1"><img class="cc-l cc-hero3d-body" src="' +
+        def.body + '" alt="" draggable="false"></div>';
+    return '<div class="cc-bust cc-hero3d" data-hero3d="1"><img class="cc-l cc-hero3d-face" src="' +
+      def.face + '" alt="" draggable="false"></div>';
+  }
 
   function genderOf(cfg){ return (cfg && cfg.gender === "f") ? "f" : "m"; }
 
@@ -1559,6 +1609,8 @@ img,svg{display:block;}
     opts = opts || {};
     cfg = normChar(cfg);
     var gx = genderOf(cfg);
+    var hero = hero3dArt(cfg, opts);
+    if (hero) return hero;
     if (opts.crop) return cropWrap(opts.crop, charStack(cfg, {thumb: true}), gx);
     if (opts.frame === "full") return charStack(cfg, {thumb: !!opts.thumb});
     return '<div class="cc-bust">' + cropWrap("bust", charStack(cfg, {}), gx) + '</div>';
@@ -1584,7 +1636,7 @@ img,svg{display:block;}
   var DEFAULT_CHARACTER = {
     m: {
       gender:"m",
-      hair:"pomade", face:"round", skin:"light", beard:"chin", glasses:"none",
+      hair:"pomade", face:"round", skin:"light", beard:"none", glasses:"none",
       top:"suit", bottom:"slacks", shoes:"derby",
       outfit:"suit" /* 사무실 미니 캐릭터가 쓰는 예전 값 — top과 같이 맞춘다 */
     },
@@ -1653,6 +1705,14 @@ img,svg{display:block;}
       for (const group of groups) {
         const id = saved.char?.[group.key];
         if (group.items.some(item => item.id === id)) state.char[group.key] = id;
+      }
+      /* 2026-12-07 — 기본 세트를 3D 그림에 맞춰 남자 기본 수염을 "없음"으로 바꿨다.
+         예전 기본값(포마드·둥근 얼굴·턱수염·정장·슬랙스·더비)을 손대지 않고 쓰던
+         저장본만 턱수염을 벗겨 3D 기본 세트로 보이게 한다. 직접 고른 차림은 건드리지 않는다. */
+      if (savedGender === "m" && state.char.beard === "chin") {
+        const oldDefault = {hair:"pomade", face:"round", skin:"light", top:"suit", bottom:"slacks", shoes:"derby"};
+        const untouched = Object.keys(oldDefault).every(function(k){ return state.char[k] === oldDefault[k]; });
+        if (untouched) state.char.beard = "none";
       }
       if (state.char.top) state.char.outfit = state.char.top;
       state.job = JOBS.some(job => job.id === saved.job && !job.locked) ? saved.job : JOBS[0].id;
@@ -1995,6 +2055,17 @@ img,svg{display:block;}
     template.innerHTML = art;
     var fragment = document.importNode(template.content, true);
     var parts = Array.from(fragment.querySelectorAll('img.cc-l[src]:not([src=""])'));
+    /* 3D 기본 세트는 그림 한 장이다 — 레이어 준비를 기다리지 않고 그림이 도착하면 통째로 갈아 끼운다. */
+    var heroImg = fragment.querySelector('[data-hero3d] img');
+    if (heroImg){
+      var putHero = function(){ if (box.pendingCharacter === art) box.replaceChildren(fragment); };
+      if (heroImg.complete && heroImg.naturalWidth) putHero();
+      else {
+        heroImg.addEventListener("load", putHero, {once: true});
+        heroImg.addEventListener("error", function(){ if (box.pendingCharacter === art) box.pendingCharacter = null; }, {once: true});
+      }
+      return;
+    }
     var gx = genderOf(cfg), usable = normChar(cfg);
     Promise.all(parts.map(function(img){
       function ready(){
