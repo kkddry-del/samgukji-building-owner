@@ -218,62 +218,35 @@
   /* ---------------------------------------------------------------
      1.7 하늘을 가로지르는 작은 비행기 + 날개 비행운
         상단 HUD 바(그림 높이 12.6%) 아래 ~ 멀리 보이는 스카이라인(17.5%) 위,
-        가장 밝은 하늘 띠(14~15%)만 지나간다. 크기는 그림 폭의 2.15%
-        (1670px 기준 36px)로 아담하게 두고, 날개·엔진 뒤로는 작은 구름
+        가장 밝은 하늘 띠(14~15%)만 지나간다. 3D 카툰 스프라이트를 그림 폭의
+        2.3%(1670px 기준 38px)로 올리고, 날개·엔진 뒤로는 작은 구름
         덩어리들이 이어지며 옅어지는 비행운이 따라붙는다.
         레이어 전체와 같이 pointer-events:none 이라 버튼을 가로막지 않는다.
      --------------------------------------------------------------- */
-  var PLANE_W = 2.15;                       /* 그림 폭 대비 비행기 길이(%) */
+  /* 3D 카툰 스프라이트(480×234, 종횡비 2.05)를 쓴다. 예전 인라인 SVG(104×40)와
+     같은 길이(1670px 기준 36px 남짓)가 되도록 그림 폭의 2.3%. */
+  var PLANE_W = 2.3;                        /* 그림 폭 대비 비행기 길이(%) */
+  var PLANE_SPRITE = "sky-plane-3d.webp";   /* assets/ambient/ 아래 3D 카툰 여객기 */
   var PLANE_Y = { min: 14.1, max: 15.3 };   /* 비행기 중심 높이(%) */
   var PLANE_BOB = 0.16;                     /* 천천히 오르내리는 폭(%) */
   var PLANE_FLIGHT = [42000, 54000];        /* 한 번 지나가는 시간(ms) — 천천히 미끄러지듯 */
   var PLANE_REST = [10000, 20000];          /* 지나간 뒤 쉬는 시간(ms) */
   var PLANE_FIRST = 2200;                   /* 첫 등장까지(ms) */
 
-  /* 비행기 그림 — 게임 화풍에 맞춘 측면 여객기(흰 동체·붉은 꼬리날개·푸른 창문 띠).
-     viewBox 104×40 이고 오른쪽을 본다. 반대 방향은 CSS로 뒤집는다.
-     동체는 기수 쪽이 두껍고 꼬리로 갈수록 가늘어지며 살짝 들리고, 주 날개는
-     뿌리에서 넓게 붙어 뒤로 쓸려 내려가 끝이 둥근 날렵한 여객기 실루엣이다. */
-  var PLANE_SVG =
-    '<svg class="sky-plane-art" viewBox="0 0 104 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' +
-      '<defs>' +
-        '<linearGradient id="skyPlaneBody" x1="0" y1="0" x2="0" y2="1">' +
-          '<stop offset="0" stop-color="#ffffff"/>' +
-          '<stop offset=".52" stop-color="#fdf8ee"/>' +
-          '<stop offset="1" stop-color="#d9cfb9"/>' +
-        '</linearGradient>' +
-        '<linearGradient id="skyPlaneEngine" x1="0" y1="0" x2="0" y2="1">' +
-          '<stop offset="0" stop-color="#f7f2e6"/>' +
-          '<stop offset="1" stop-color="#c6bca4"/>' +
-        '</linearGradient>' +
-      '</defs>' +
-      /* 반대편 주 날개 — 동체 위로 살짝 내다보이는 뒤쪽 날개 */
-      '<path d="M60.8 14.5 L50.2 9.4 C49 8.8 47.8 9.6 48.2 10.8 L51 14.5 Z" fill="#e6ddc8" stroke="#42332c" stroke-width="1.3" stroke-linejoin="round"/>' +
-      /* 수직 꼬리 날개 — 뒤로 쓸린 붉은 깃 */
-      '<path d="M37 14 C34.4 10.4 30.2 5.4 27.6 2.6 C27 1.9 26.1 1.6 25.1 1.8 L20.6 2.9 C19.6 3.2 19.3 4.4 20.2 5.2 C22.6 7.5 24.6 10.9 25.7 13.8 Z" fill="#c8323a" stroke="#42332c" stroke-width="1.5" stroke-linejoin="round"/>' +
-      /* 동체 — 뾰족한 기수, 뒤로 가늘어지며 살짝 들린 꼬리 */
-      '<path d="M101.2 19.5 C99.5 16.9 93.1 14 83.7 13.8 L36 13.9 C25.8 13.9 15.9 15.5 9.4 17.8 C16.1 21.7 24.8 23.2 36 23.3 L82.1 23.4 C91.2 23.4 99.5 22.7 101.2 19.5 Z" fill="url(#skyPlaneBody)" stroke="#42332c" stroke-width="1.6" stroke-linejoin="round"/>' +
-      /* 수평 꼬리날개와 객실 창, 조종석 창 */
-      '<path d="M28 20 L12 22.8 L8.8 25.3 L26.5 23.8 L34.3 21.2 Z" fill="#efe9db" stroke="#42332c" stroke-width="1.1" stroke-linejoin="round"/>' +
-      '<path d="M34 17.7 H82" stroke="#254263" stroke-width="2.5" stroke-dasharray="2.3 2.5" stroke-linecap="round"/>' +
-      '<path d="M31.6 16.8 H82.6" stroke="#ffffff" stroke-width=".9" stroke-linecap="round" opacity=".55"/>' +
-      '<path d="M86.6 15.3 C90 15.5 93.6 16.6 95.7 18 L87.1 18.4 Z" fill="#2c4c78" stroke="#33281f" stroke-width=".9" stroke-linejoin="round"/>' +
-      '<path d="M27.6 21.6 H88" stroke="#c8323a" stroke-width="1.1" stroke-linecap="round" opacity=".95"/>' +
-      /* 엔진 — 날개 뒤에 그려 날개 아래로만 불룩하게 내려온 나셀 */
-      '<path d="M71 25.2 C73.6 25.4 75 27 75 29.2 C75 31.4 73.4 32.8 70.8 32.8 L62.6 32.8 C60.9 32.8 59.9 31.7 59.9 30 L59.9 27.4 C59.9 25.9 60.8 25.3 62.2 25.2 Z" fill="url(#skyPlaneEngine)" stroke="#3a2c23" stroke-width="1.2" stroke-linejoin="round"/>' +
-      '<path d="M73.4 25.8 C74 26.6 74.3 27.8 74.3 29.2 C74.3 30.6 74 31.7 73.4 32.5" stroke="#2c4c78" stroke-width="1.3" fill="none" stroke-linecap="round"/>' +
-      /* 주 날개 — 동체 아래에서 넓게 시작해 뒤로 쓸려 내려가는 둥근 날개 끝 */
-      '<path d="M56.8 22.7 L40.2 31.2 C39.1 31.8 39.2 32.9 39.5 33 C39.9 34.2 40.8 34.1 41.3 34 L74.2 26.4 C75.4 26.1 75.2 25 75 24.9 L74.6 23.9 C74.2 22.7 73.3 22.9 72.9 23.1 Z" fill="#ece3cf" stroke="#42332c" stroke-width="1.4" stroke-linejoin="round"/>' +
-    '</svg>';
-
   /* 비행운 — 날개·엔진 뒤쪽(왼쪽)으로 이어지며 옅어지는 가는 구름 꼬리 (SVG 한 장).
      납작한 타원(가로 반지름 12~17 · 간격 12단위)을 넉넉히 겹쳐 끊김 없이 이어지는
      가는 줄기를 만들고, 세로 반지름을 2.5~5.8단위로 눌러 동체 높이(약 10단위)보다
      훨씬 얇게 뽑는다. 날개 끝에 붙는 시작점은 가장 가늘고(지름 5단위 남짓),
      뒤로 갈수록 조금씩만 퍼지며, 비행기에서 멀어질수록 투명해지는 그라데이션으로 옅어진다.
-     좌표는 비행기 그림과 같은 단위(104×40)이고, 폭 420단위(비행기의 4배)만큼
-     뒤로 뻗는다. [중심 x, 중심 y, 가로 반지름, 세로 반지름] */
+     좌표는 40단위 높이가 비행기 그림 높이와 같고, 104단위가 비행기 그림 폭 하나인
+     단위계다. 폭 420단위(비행기 길이의 4배)만큼 뒤로 뻗는다.
+     [중심 x, 중심 y, 가로 반지름, 세로 반지름] */
   var TRAIL_VB = 420;
+  /* 새 3D 스프라이트는 480×234로 예전 SVG(104×40)보다 세로로 길다. 그림에서
+     동체 중심은 높이의 51%, 날개·엔진은 73~85%에 있으므로 꼬리는 동체 중앙보다
+     살짝 아래(40단위 좌표의 60~65%)에서 나가게 0.9배로 내리고, 같은 배율 때문에
+     두꺼워 보이는 세로 반지름은 0.78배로 줄인다. */
+  var TRAIL_Y_SCALE = 0.9, TRAIL_RY_SCALE = 0.78;
   var TRAIL_BLOBS = [
     [-4, 27.7, 13.5, 2.5], [-15, 28.2, 13, 3], [-27.7, 28.4, 12.1, 2.5],
     [-41.1, 28.5, 12.3, 2.6], [-53.7, 28.2, 13.5, 3.3], [-64.6, 27.8, 14, 3],
@@ -293,7 +266,8 @@
     var blobs = "";
     for (var i = 0; i < TRAIL_BLOBS.length; i++) {
       var b = TRAIL_BLOBS[i];
-      blobs += '<ellipse cx="' + b[0] + '" cy="' + b[1] + '" rx="' + b[2] + '" ry="' + b[3] + '"/>';
+      blobs += '<ellipse cx="' + b[0] + '" cy="' + (b[1] * TRAIL_Y_SCALE).toFixed(2) +
+        '" rx="' + b[2] + '" ry="' + (b[3] * TRAIL_RY_SCALE).toFixed(2) + '"/>';
     }
     return '<svg class="sky-plane-trail" viewBox="-' + TRAIL_VB + ' 0 ' + TRAIL_VB + ' 40"' +
         ' preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' +
@@ -327,8 +301,8 @@
       'transform:translate(-50%,-50%);transition:opacity .7s ease;will-change:left,top;}' +
     '.sky-plane.show{opacity:1;}' +
     '.sky-plane.flip{transform:translate(-50%,-50%) scaleX(-1);}' +
-    '.sky-plane-art{display:block;width:100%;height:auto;overflow:visible;' +
-      'filter:drop-shadow(0 1px 1px rgba(18,38,66,.22));}' +
+    '.sky-plane-art{display:block;width:100%;height:auto;' +
+      'filter:drop-shadow(0 1px 2px rgba(16,40,70,.38));}' +
     /* 비행운 — 비행기 왼쪽으로 4배 길이만큼 뻗는 구름 꼬리 */
     '.sky-plane-trail{position:absolute;top:0;height:100%;width:' + (TRAIL_VB / 104 * 100) + '%;' +
       'left:' + (-TRAIL_VB / 104 * 100) + '%;overflow:visible;pointer-events:none;}' +
@@ -354,7 +328,8 @@
     planeEl.className = "sky-plane";
     planeEl.setAttribute("data-amb", "sky-plane");
     planeEl.setAttribute("aria-hidden", "true");
-    planeEl.innerHTML = trailSVG() + PLANE_SVG;
+    planeEl.innerHTML = trailSVG() +
+      '<img class="sky-plane-art" src="' + SPRITE + PLANE_SPRITE + '" alt="" draggable="false" decoding="async">';
     layer.appendChild(planeEl);
     placePlane(plane.x, plane.y);
   }
@@ -429,35 +404,23 @@
         줄마다 높이·크기·속도를 달리해 자연스럽게 순환한다.
         z-index 0 · pointer-events:none 이라 HUD·건물·간판은 늘 구름 위에 있다.
      --------------------------------------------------------------- */
-  var CLOUD_SVG = [
-    '<svg viewBox="0 0 240 92" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' +
-      '<path d="M42 84 C24 84 12 74 14 61 C16 48 28 40 42 42 C44 28 58 17 76 19 C86 8 104 6 118 14 C128 4 148 4 160 14 C174 8 192 13 201 25 C216 23 232 34 233 50 C243 53 244 70 233 78 C227 84 216 86 205 84 Z" fill="#ffffff"/>' +
-      '<path d="M42 84 C24 84 12 74 14 61 C16 48 28 40 42 42 C44 28 58 17 76 19 C86 8 104 6 118 14 C128 4 148 4 160 14 C174 8 192 13 201 25 C216 23 232 34 233 50 C243 53 244 70 233 78 C227 84 216 86 205 84 Z" fill="none" stroke="#cfe6f4" stroke-width="2.6"/>' +
-    '</svg>',
-    '<svg viewBox="0 0 200 78" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' +
-      '<path d="M34 71 C18 71 8 62 10 51 C12 39 23 33 35 35 C37 23 50 13 65 15 C74 5 90 3 102 10 C111 2 129 2 139 10 C151 5 167 10 175 21 C188 19 201 29 202 43 C211 46 212 60 202 67 C197 72 187 74 177 71 Z" fill="#ffffff"/>' +
-      '<path d="M34 71 C18 71 8 62 10 51 C12 39 23 33 35 35 C37 23 50 13 65 15 C74 5 90 3 102 10 C111 2 129 2 139 10 C151 5 167 10 175 21 C188 19 201 29 202 43 C211 46 212 60 202 67 C197 72 187 74 177 71 Z" fill="none" stroke="#cfe6f4" stroke-width="2.6"/>' +
-    '</svg>',
-    '<svg viewBox="0 0 170 66" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' +
-      '<path d="M29 60 C15 60 6 52 8 42 C10 32 19 27 30 29 C32 18 43 10 56 12 C64 3 78 1 89 7 C97 0 112 0 121 7 C132 3 146 7 153 17 C164 15 175 24 176 36 C184 39 185 51 176 57 C172 61 163 63 154 60 Z" fill="#ffffff"/>' +
-      '<path d="M29 60 C15 60 6 52 8 42 C10 32 19 27 30 29 C32 18 43 10 56 12 C64 3 78 1 89 7 C97 0 112 0 121 7 C132 3 146 7 153 17 C164 15 175 24 176 36 C184 39 185 51 176 57 C172 61 163 63 154 60 Z" fill="none" stroke="#cfe6f4" stroke-width="2.6"/>' +
-    '</svg>'
-  ];
-  var CLOUD_ASPECT = [240 / 92, 200 / 78, 170 / 66];   /* 그림별 가로/세로 비율 */
+  /* 3D 카툰 뭉게구름 두 장을 번갈아 쓴다 — 360×213(둥근 구름), 440×155(옆으로 긴 구름). */
+  var CLOUD_SPRITES = ["sky-cloud-3d-1.webp", "sky-cloud-3d-2.webp"];
+  var CLOUD_ASPECT = [360 / 213, 440 / 155];   /* 그림별 가로/세로 비율 */
   var ART_RATIO = ART_W / 941;   /* 그림 가로/세로 비율 — 높이 %를 폭 %로 바꿀 때 */
 
   var CLOUD_CSS =
     '.sky-cloud{position:absolute;left:-14%;margin:0;padding:0;pointer-events:none;z-index:0;' +
       'transform:translate(-50%,-50%);will-change:left;}' +
-    '.sky-cloud svg{display:block;width:100%;height:auto;overflow:visible;' +
-      'filter:drop-shadow(0 1px 2px rgba(72,124,168,.16));}';
+    '.sky-cloud img{display:block;width:100%;height:auto;' +
+      'filter:drop-shadow(0 1px 2px rgba(72,124,168,.12));}';
   /* { 그림, 높이(%·그림 높이 기준), 중심 높이(%), 횡단 시간(초), 출발 위치(0~1) }
      같은 줄(speed)의 두 구름은 출발 위치만 다르므로 간격이 영원히 유지된다. */
   var CLOUDS = [
     { v: 0, h: 3.0, y: 14.1, dur: 152, at: 0.66 },
     { v: 1, h: 2.6, y: 14.4, dur: 152, at: 0.16 },
-    { v: 2, h: 2.5, y: 16.3, dur: 114, at: 0.42 },
-    { v: 0, h: 2.2, y: 16.3, dur: 114, at: 0.92 }
+    { v: 0, h: 2.5, y: 16.3, dur: 114, at: 0.42 },
+    { v: 1, h: 2.2, y: 16.3, dur: 114, at: 0.92 }
   ];
   var cloudActors = [];
 
@@ -476,10 +439,11 @@
       el.className = "sky-cloud";
       el.setAttribute("data-amb", "sky-cloud-" + i);
       el.setAttribute("aria-hidden", "true");
-      el.innerHTML = CLOUD_SVG[c.v];
+      el.innerHTML = '<img src="' + SPRITE + CLOUD_SPRITES[c.v] +
+        '" alt="" draggable="false" decoding="async">';
       el.style.width = w.toFixed(2) + "%";
       el.style.top = c.y + "%";
-      el.style.opacity = (0.8 + (i % 2) * 0.12).toFixed(2);
+      el.style.opacity = (0.9 + (i % 2) * 0.06).toFixed(2);
       layer.insertBefore(el, planeEl);      /* 구름은 비행기보다 뒤에 그린다 */
       var actor = {
         el: el, w: w, y: c.y, dur: c.dur,
