@@ -1,16 +1,15 @@
 /* =========================================================================
    메인 상단 보유 현금 HUD + 정산 수익 팝업
    -------------------------------------------------------------------------
-   메인 배경 그림(main-design-clean.webp)의 금화 바에는 3,420,000,000 이
-   그림으로 박혀 있다. 그 숫자 자리만 같은 그림에서 뽑아 만든 판
-   (assets/hud-cash-plate.png)으로 덮고, 그 위에 실제 보유 현금을 그린다.
+   3D 카툰 배경(main-3d-toon-clean.webp)의 금화 바에는 원래 3,420,000,000 이
+   박혀 있었는데, 배경에서 그 숫자만 지워 두었다. 이 파일은 그 빈 자리에
+   실제 보유 현금을 그린다(판 없이 그림 위에 바로).
    매출이 들어오면 금액이 카운트업되고, 바 위로는 [매출 받기] 같은 한 번짜리 입금 때만 +금액이 떠올랐다 사라진다.
    ========================================================================= */
 .hud-cash{
-  position:absolute; left:38.92%; top:2.55%; width:13.65%; height:4.57%;
+  position:absolute; left:38.4%; top:2.9%; width:14.2%; height:4.7%;
   display:flex; align-items:center; justify-content:flex-end;
-  padding-right:1.6%;
-  background:url("assets/hud-cash-plate.png") center / 100% 100% no-repeat;
+  padding-right:1.2%;
   pointer-events:none;
   z-index:1;
   overflow:visible;

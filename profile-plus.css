@@ -361,14 +361,14 @@
 
 /* =========================================================
    2·3층 미분양 간판 + 상가 분양 현수막 (메인 화면)
-   배경 그림(main-design-clean.webp)에 인쇄된 '3F 사무실'·'2F 카페' 판을
+   배경 그림(main-3d-toon-clean.webp)에 인쇄된 '3F 사무실'·'2F 카페' 판을
    그대로 덮는 살아 있는 간판과, 미분양인 층의 유리창에 붙는 현수막.
    위치·크기는 모두 그림(1670×941) 기준 %이고, 글자는 .frame의
    컨테이너 쿼리 단위(cqw/cqh)라 그림과 같은 비율로 커진다.
    (beta.css의 .hs.floor* 좌표를 덮어 그림 속 판과 정확히 겹치게 한다)
    ========================================================= */
 .hs.floor-plate {
-  left: 38.1%; width: 10.7%;
+  left: 35.5%; width: 10.9%;
   display: flex; align-items: center; justify-content: center; gap: .45cqw;
   padding: 0 .5cqw; overflow: hidden; white-space: nowrap;
   border-radius: 1.2cqw;
@@ -380,9 +380,9 @@
   font-size: clamp(7px, 1.72cqw, 21px); font-weight: 900; letter-spacing: -.035em; line-height: 1;
   text-shadow: 0 .14cqh .2cqh rgba(0, 0, 0, .8);
 }
-.hs.floor1 { top: 55.8%; height: 6.2%; }
-.hs.floor3 { top: 36.2%; height: 5.1%; }
-.hs.floor2 { top: 45.9%; height: 5.1%; }
+.hs.floor1 { top: 64.2%; height: 5.6%; }
+.hs.floor3 { top: 47.4%; height: 5.6%; }
+.hs.floor2 { top: 56.3%; height: 5.6%; }
 .hs.floor-plate .fp-lv { font-weight: 900; color: #dde6f8; letter-spacing: -.02em; }
 
 /* 미분양 층 — 간판이 붉은 판이 되고 '미분양' 한 마디가 인주빛 꼬리표로 걸린다. */
@@ -418,9 +418,9 @@
 }
 .hs.sale-banner .sb2 { font-size: clamp(3px, .76cqw, 11px); color: #5d3a00; font-weight: 800; }
 .hs.sale-banner .sb3 { font-size: clamp(3px, .76cqw, 11px); color: #8f1d06; font-weight: 800; }
-.hs.floor3-banner { left: 48.9%; top: 37.5%; width: 12.4%; height: 5.9%; }
-.hs.floor2-banner { left: 48.9%; top: 47.4%; width: 12.4%; height: 6.4%; }
-.hs.floor1-banner { left: 48.9%; top: 62.7%; width: 12.4%; height: 6.4%; }
+.hs.floor3-banner { left: 48.2%; top: 47.8%; width: 12.6%; height: 5.8%; }
+.hs.floor2-banner { left: 48.2%; top: 56.7%; width: 12.6%; height: 6.2%; }
+.hs.floor1-banner { left: 48.2%; top: 64.6%; width: 12.6%; height: 6.2%; }
 
 /* =========================================================
    점장 채용 카드 아래줄 — 세력 마크 + "전 ○○" (왼쪽) / 명물 썸네일 (오른쪽)

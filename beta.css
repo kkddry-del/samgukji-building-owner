@@ -148,7 +148,7 @@
 /* 세로처럼 그림보다 좁은 화면에서는 그림만 한 번 더 흐리게 깔아 여백을 채운다 */
 .stage::before{
   content:"";position:absolute;inset:-6%;
-  background:url(assets/main-design-clean.webp) center/cover no-repeat;
+  background:url(assets/main-3d-toon-clean.webp) center/cover no-repeat;
   filter:blur(22px) brightness(.55) saturate(.9);
   transform:scale(1.06);
 }
@@ -175,11 +175,13 @@
 }
 
 /* 상단 바 */
-.hs.profile{left:0.6%;top:2%;width:24.9%;height:10.6%}
+/* 2026-12-06 3D 카툰 배경(1670×941)에서 잰 자리 — 프로필 카드 x17~443 y17~141,
+   금화 540~925 · 다이아 940~1185 · 번개 1225~1420, 전화 1465~1560 · 설정 1580~1665. */
+.hs.profile{left:1%;top:1.8%;width:25.5%;height:13.2%}
 /* 인쇄된 "주인공 (건물주)" 자리를 같은 남색으로 덮고 내 이름을 쓴다.
    아바타 원과 Lv.12 줄·노란 게이지는 가리지 않는다. */
 .hs-profile-name{
-  position:absolute;left:31.8%;width:56.6%;top:17.5%;height:40.5%;
+  position:absolute;left:33%;width:52%;top:16.5%;height:36%;
   display:flex;align-items:center;-webkit-box-align:center;
   padding:0 .1cqw;
   background:linear-gradient(90deg,#16224e 0%,#121e49 55%,#0f1c44 100%);
@@ -189,16 +191,16 @@
   border-radius:.25cqw;
   pointer-events:none;
 }
-.hs.res-gold{left:33.4%;top:2.3%;width:22%;height:5.2%}
-.hs.res-dia{left:54.4%;top:2.3%;width:14%;height:5.2%}
-.hs.res-energy{left:68.7%;top:2.3%;width:15%;height:5.2%}
-.hs.phone{left:87.4%;top:1.6%;width:5.7%;height:7.8%}
-.hs.gear{left:93.6%;top:1.7%;width:5.8%;height:7.6%}
+.hs.res-gold{left:32.3%;top:1.9%;width:23.1%;height:6.6%}
+.hs.res-dia{left:56.3%;top:1.9%;width:14.7%;height:6.6%}
+.hs.res-energy{left:73.3%;top:1.9%;width:11.7%;height:6.6%}
+.hs.phone{left:87.7%;top:1.3%;width:5.7%;height:8.3%}
+.hs.gear{left:94.6%;top:1.3%;width:5.2%;height:8.3%}
 
 /* 프로필(그림 오른쪽 끝 26.3%)과 골드 동전(34.0%) 사이 하늘 공간에 얹는
    직원·점장 배지. 그림 속 글자와 같은 비율로 커지도록 cqw 단위를 쓴다. */
 .hud-staff{
-  position:absolute;left:26.6%;top:2.9%;width:6.6%;height:9.3%;
+  position:absolute;left:26.6%;top:2.2%;width:5.4%;height:10.6%;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:.4cqh;padding:.5cqh .15cqw;overflow:hidden;
   border-radius:1.15cqw;
@@ -227,19 +229,43 @@
 /* 중앙 상가 */
 /* 옥상 간판 — 배경 그림에 인쇄된 판(x 713~1002, y 250~329)과 그 금테·번짐을
    다 덮도록 넓히고 아래로 조금 내렸다(index.html의 간판 디자인과 짝). */
-.hs.roof{left:42.35%;top:25.8%;width:18.05%;height:9.7%}
-.hs.floor3{left:38.4%;top:36.5%;width:8.7%;height:5.0%}
-.hs.floor2{left:38.4%;top:46.4%;width:8.7%;height:5.0%}
-.hs.floor1{left:38.3%;top:56.4%;width:8.8%;height:4.9%}
-.hs.lot-left{left:14.3%;top:50.7%;width:9.6%;height:4.9%}
-.hs.lot-right{left:78.8%;top:50.5%;width:9.9%;height:4.9%}
-.hs.event{left:71%;top:66.2%;width:8.7%;height:5.4%}
+.hs.roof{left:42.1%;top:36.6%;width:18.4%;height:10%}
+.hs.floor3{left:35.5%;top:47.4%;width:10.9%;height:5.6%}
+.hs.floor2{left:35.5%;top:56.3%;width:10.9%;height:5.6%}
+.hs.floor1{left:35.5%;top:64.2%;width:10.9%;height:5.6%}
+.hs.lot-left{left:13%;top:53.6%;width:11.2%;height:7.8%}
+.hs.lot-right{left:79.2%;top:53.6%;width:11.8%;height:7.8%}
+.hs.event{left:25.8%;top:71.2%;width:8.6%;height:5.6%}
+/* 행사·이벤트 설치 — 3D 카툰 배경에는 이 버튼이 그려져 있지 않아
+   화면에서 직접 그린다. 인도 위에 선 작은 홍보 부스처럼 보이게. */
+.hs.event{
+  display:flex;align-items:center;justify-content:center;gap:.32cqw;
+  padding:0 .3cqw;overflow:hidden;
+  border-radius:.9cqw;border:.2cqw solid #f6e6ff;
+  background:linear-gradient(180deg,#bd7cf5 0%,#8a3dd6 46%,#4a108c 100%);
+  color:#fff;font-size:clamp(7px,1.42cqw,14px);font-weight:900;letter-spacing:-.04em;
+  text-shadow:0 .12cqh .24cqh rgba(34,0,58,.7);
+  box-shadow:0 .34cqh 0 rgba(44,6,78,.6),0 .8cqh 1.2cqh -.55cqh rgba(0,0,0,.62),
+    inset 0 .2cqh 0 rgba(255,255,255,.46),inset 0 -.6cqh 1cqh rgba(0,0,0,.22);
+}
+.hs.event::before{
+  content:"";position:absolute;left:5%;right:5%;top:2px;height:40%;
+  border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.46),rgba(255,255,255,0));pointer-events:none;
+}
+.hs.event .ev-plus{
+  position:relative;z-index:1;flex:none;display:grid;place-items:center;
+  width:1.5cqw;height:1.5cqw;min-width:10px;min-height:10px;
+  border-radius:50%;border:.14cqw solid rgba(255,244,255,.9);
+  background:rgba(255,255,255,.18);font-size:1.15cqw;line-height:1;
+}
+.hs.event .ev-label{position:relative;z-index:1;white-space:nowrap;}
+.hs.event:active{transform:translateY(.4cqh);}
 
 /* 하단 5버튼 — 시안 그림의 4버튼 자리를 다섯 칸이 틈 없이 덮는다.
    .nav-row를 어두운 받침으로 깔아 버튼 사이 틈·모서리로 시안 그림이 비치지 않게 한다.
    폭은 flex로 똑같이 나누므로 화면 비율이 달라져도 겹치지 않는다. */
 .nav-row{
-  position:absolute;left:5.5%;top:88.8%;width:90.5%;height:8.8%;
+  position:absolute;left:5.5%;top:92%;width:90.5%;height:7.9%;
   display:flex;gap:.55%;
 }
 .nav-row::before{
@@ -514,7 +540,7 @@
 
 /* =========================================================
    메인 화면 앰비언트 레이어 — 움직이는 차량·시민·랜덤 말풍선
-   배경 그림(main-design-clean.webp) 위, 클릭 영역(.hs/.nav-row) 아래.
+   배경 그림(main-3d-toon-clean.webp) 위, 클릭 영역(.hs/.nav-row) 아래.
    레이어 전체가 pointer-events:none이라 버튼 클릭은 그대로 통과한다.
    위치·크기는 모두 그림(1670×941) 기준 %이고, .frame의 컨테이너 쿼리
    단위(cqw/cqh)로 글자·테두리가 그림과 같은 비율로 커진다.
@@ -960,9 +986,10 @@
 }
 .lot-site-pad{
   position:absolute;left:-12%;right:-12%;bottom:-1%;height:30%;z-index:0;
+  /* 3D 카툰 배경의 잔디 톤(짙은 올리브그린)에 맞춘다. */
   background:linear-gradient(180deg,
-    rgba(108,142,64,1) 0%, rgba(130,160,62,1) 36%,
-    rgba(168,186,64,1) 70%, rgba(200,203,74,1) 92%, rgba(212,211,77,1) 100%);
+    rgba(74,96,40,1) 0%, rgba(86,110,44,1) 36%,
+    rgba(98,122,48,1) 70%, rgba(104,128,50,1) 88%, rgba(104,128,50,0) 100%);
   /* 좌우만 부드럽게 풀어 인쇄된 잔디에 녹아들게 — 아래끝은 잔디 색과 같게 맞춰 둔다. */
   -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 7%,#000 93%,transparent 100%);
   mask-image:linear-gradient(90deg,transparent 0%,#000 7%,#000 93%,transparent 100%);
@@ -1284,12 +1311,21 @@
   text-shadow:0 0 .34cqw rgba(255,190,96,.85),0 .1cqh .16cqh rgba(0,0,0,.6);
 }
 
+/* 3D 카툰 배경 — 불빛 상자가 창틀 밖으로 넘어가도 사각 테두리가 보이지 않게
+   가장자리를 부드럽게 지운다. */
+#s-main.is-night .frame::before,
+#s-main.is-night .frame::after,
+#s-main.is-night .ambient-layer::before{
+  -webkit-mask-image:radial-gradient(115% 125% at 50% 50%, #000 52%, rgba(0,0,0,.35) 78%, transparent 100%);
+  mask-image:radial-gradient(115% 125% at 50% 50%, #000 52%, rgba(0,0,0,.35) 78%, transparent 100%);
+}
+
 /* ---------- 2) 3층 창문 (그림 x 646~1032px · y 348~413px) ----------
    창틀 칸 네 개에만 불이 들어온다. 왼쪽 두 칸은 층 간판 뒤라 아래쪽만 보인다.
    유리에 겹치는 따뜻한 실내등은 screen이 아니라 보통 합성으로 깔아야
    낮에 하늘을 반사한 밝은 유리가 하얗게 타지 않고 노란 불빛으로 남는다. */
 #s-main.is-night .frame::before{
-  content:"";position:absolute;left:38.68%;top:36.98%;width:23.11%;height:6.91%;
+  content:"";position:absolute;left:46.7%;top:47.3%;width:20.4%;height:5.9%;
   z-index:2;pointer-events:none;
   background-image:
     linear-gradient(180deg,rgba(255,226,158,calc(.26*var(--lit,1))) 0%,rgba(255,214,140,calc(.1*var(--lit,1))) 20%,rgba(255,208,130,0) 42%),
@@ -1305,7 +1341,7 @@
 
 /* ---------- 2-2) 2층 창문 (그림 x 646~1032px · y 440~511px) ---------- */
 #s-main.is-night .frame::after{
-  content:"";position:absolute;left:38.68%;top:46.76%;width:23.11%;height:7.55%;
+  content:"";position:absolute;left:46.7%;top:56.2%;width:20.4%;height:6%;
   z-index:2;pointer-events:none;
   background-image:
     linear-gradient(180deg,rgba(255,224,154,calc(.24*var(--lit,1))) 0%,rgba(255,212,138,calc(.09*var(--lit,1))) 20%,rgba(255,206,128,0) 42%),
@@ -1321,13 +1357,13 @@
 /* ---------- 2-3) 1층 편의점 앞면 (그림 x 652~1042px · y 560~656px) ----------
    24시간 매장이라 가장 환하고, 숨 쉬는 폭도 가장 작다. */
 #s-main.is-night .ambient-layer::before{
-  content:"";position:absolute;left:39.04%;top:59.51%;width:23.35%;height:10.2%;
+  content:"";position:absolute;left:36.2%;top:70.3%;width:31.5%;height:13.5%;
   pointer-events:none;
   background-image:
     linear-gradient(180deg,rgba(255,232,170,calc(.34*var(--lit,1))) 0%,rgba(255,222,150,calc(.13*var(--lit,1))) 22%,rgba(255,216,140,0) 46%),
-    radial-gradient(132% 126% at 50% 44%,rgba(255,206,120,calc(.78*var(--lit,1))) 0%,rgba(255,182,88,calc(.61*var(--lit,1))) 42%,rgba(236,142,54,calc(.3*var(--lit,1))) 76%,rgba(224,128,44,0) 100%),
-    radial-gradient(132% 126% at 50% 44%,rgba(255,210,126,calc(.86*var(--lit,1))) 0%,rgba(255,186,92,calc(.67*var(--lit,1))) 42%,rgba(238,146,56,calc(.34*var(--lit,1))) 76%,rgba(224,128,44,0) 100%),
-    radial-gradient(132% 126% at 50% 44%,rgba(255,208,122,calc(.8*var(--lit,1))) 0%,rgba(255,184,90,calc(.62*var(--lit,1))) 42%,rgba(236,142,54,calc(.31*var(--lit,1))) 76%,rgba(224,128,44,0) 100%);
+    radial-gradient(132% 126% at 50% 44%,rgba(255,206,120,calc(.42*var(--lit,1))) 0%,rgba(255,182,88,calc(.33*var(--lit,1))) 42%,rgba(236,142,54,calc(.17*var(--lit,1))) 76%,rgba(224,128,44,0) 100%),
+    radial-gradient(132% 126% at 50% 44%,rgba(255,210,126,calc(.47*var(--lit,1))) 0%,rgba(255,186,92,calc(.36*var(--lit,1))) 42%,rgba(238,146,56,calc(.19*var(--lit,1))) 76%,rgba(224,128,44,0) 100%),
+    radial-gradient(132% 126% at 50% 44%,rgba(255,208,122,calc(.44*var(--lit,1))) 0%,rgba(255,184,90,calc(.34*var(--lit,1))) 42%,rgba(236,142,54,calc(.18*var(--lit,1))) 76%,rgba(224,128,44,0) 100%);
   background-size:100% 100%,30.26% 100%,19.49% 100%,44.1% 100%;
   background-position:0 0,1.47% 50%,41.08% 50%,97.25% 50%;
   background-repeat:no-repeat;
@@ -1335,7 +1371,7 @@
 }
 /* 1층 불빛이 인도로 떨어지는 자리 — 매장 앞 보도에 옅은 노란 웅덩이. */
 #s-main.is-night .ambient-layer::after{
-  content:"";position:absolute;left:36.5%;top:69.2%;width:28.5%;height:8.6%;
+  content:"";position:absolute;left:36%;top:83.5%;width:32%;height:5.2%;
   pointer-events:none;
   background:radial-gradient(58% 100% at 50% 0%,
     rgba(255,206,132,calc(.3*var(--lit,1))) 0%,rgba(255,190,110,calc(.14*var(--lit,1))) 46%,
@@ -1370,7 +1406,7 @@
    원화에 인쇄된 보라 현수막(x 1051~1108px, y 322~497px)을 통째로 덮는다.
    바탕은 원화와 같은 보라+금테 톤, 위쪽 노란 리본도 그대로 살렸다. */
 .promo-banner{
-  position:absolute;left:62.63%;top:33.9%;width:3.95%;height:19.45%;
+  position:absolute;left:62.3%;top:49.3%;width:4.05%;height:19.9%;
   pointer-events:none;z-index:2;
 }
 .pb-cloth{

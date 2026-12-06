@@ -5,7 +5,7 @@
      옥상만 딱 나와 있거든. 뭐가 안 올려. 층이 올라갔다는 평보다 벽돌이 하나
      쌓였다는 거야." → 슬림 띠가 아니라 '층'으로 읽히게 다시 지음.
    2026-12-02 현민 님 통화(2차): "주간, 야간 창문 배경이 틀려지는 거 알지?"
-     → 새 층 창문을 1~3층 그림(main-design-clean.webp)의 유리창을 그대로 잘라
+     → 새 층 창문을 1~3층 그림(main-3d-toon-clean.webp)의 유리창을 그대로 잘라
        쓴다. 같은 그림·같은 야경 필터라 낮에는 물론 밤에도 1~3층과 똑같이 나온다.
    2026-12-02 현민 님 통화(3차): "좌측 3층? 좌측 간판도 넣어주고."
      → 3층 왼쪽 벽에 세로 분양 현수막을 하나 더 건다(건물 안 1~3층 그림은 그대로).
@@ -26,9 +26,9 @@
      창문 그림은 1:1 픽셀(100cqw×100cqh)로 사용해 가로·세로 모두 3층 창틀의 비율을 유지한다.
    ========================================================================= */
 
-/* 옥상 간판 — 증축 층 수만큼 위로. 0층 25.8% → 1층 16.98% → 2층 8.16%. */
+/* 옥상 간판 — 증축 층 수만큼 위로. 0층 36.6% → 1층 27.78% → 2층 18.96%. */
 #s-main .frame .hs.roof{
-  top:calc(25.8% - var(--ext-lift, 0%));
+  top:calc(36.6% - var(--ext-lift, 0%));
   transition:top .42s cubic-bezier(.2,.8,.3,1);
 }
 #s-main .frame[data-ext="1"]{ --ext-lift:8.82%; }
@@ -38,7 +38,7 @@
 .ext-tower{ position:absolute; inset:0; z-index:2; pointer-events:none; }
 
 .ext-floor{
-  position:absolute; left:38.5%; width:23.59%; height:8.82%;
+  position:absolute; left:35.9%; width:30.2%; height:8.82%;
   pointer-events:none;
   /* 층마다 아래에서 위로 쌓인다(tower.js가 계산). */
 }
@@ -57,10 +57,10 @@
 }
 .ef-art{
   position:absolute; inset:0;
-  background-image:url(assets/main-design-clean.webp);
+  background-image:url(assets/main-3d-toon-clean.webp);
   background-size:100cqw 100cqh;
   background-repeat:no-repeat;
-  background-position:-38.5cqw -36.557cqh;   /* 그림 3층 창 (y 344px) */
+  background-position:-35.9cqw -55.47cqh;   /* 그림 2층 창 (y 522px) */
 }
 
 /* ---------- ① 층판 띠 — 3층 벽 띠와 같은 두께(1.49%)·같은 석재색 ---------- */
@@ -124,14 +124,14 @@
 /* ---------- 층 간판 — 3층 간판과 같은 크기·같은 자리 ----------
    3층과 같은 상단 간격(1.03%)과 간판 높이(5.1%)를 유지한다. */
 .ext-floor .ef-plate{
-  left:-1.7%; width:45.36%; top:1.03cqh; height:5.1cqh;
+  left:-1.3%; width:36.1%; top:1.03cqh; height:5.1cqh;
   pointer-events:auto;
 }
 
 /* ---------- 미분양 현수막 — 3층 현수막과 같은 규격 ----------
    3층과 같은 크기로 가운데에 앉힌다. */
 .ext-floor .ef-banner{
-  left:44.09%; width:52.56%; top:1.31cqh; height:5.9cqh;
+  left:40.7%; width:41.7%; top:1.31cqh; height:5.9cqh;
   pointer-events:auto;
 }
 
@@ -211,6 +211,10 @@
      아래층 3층 벽 위에 얹힌다 — 기울기(0.397)가 1px 어긋나도 틈이 생기지 않고,
      물린 자리는 같은 벽 그림이라 눈에 띄지 않는다(예전엔 그 틈으로 배경이 비쳤다).
    ========================================================================= */
+/* 2026-12-06 3D 카툰 배경 — 옛 원화에서 오려 낸 옆면 벽·기둥 조각은 화풍이 달라
+   증축 층에만 붙으면 튀므로 새 배경에서는 쓰지 않는다. */
+.ef-side, .ef-pier, .ef-roof-side { display: none; }
+
 .ef-side{
   position:absolute; left:31.916%; width:5.329%; height:13.319%;
   background:url(assets/extension/ext-side.png) 0 0/100% 100% no-repeat;
@@ -264,12 +268,12 @@
    Its warm face and thin underside must move together, so the old
    rooftop glow never shows up as part of the floor 3–4 joint. */
 .ext-tower {
-  --ext-stone-course: url(assets/main-design-clean.webp) no-repeat -38.5cqw -44.19cqh / 100cqw 100cqh;
+  --ext-stone-course: url(assets/main-3d-toon-clean.webp) no-repeat -35.9cqw -53.13cqh / 100cqw 100cqh;
   --ext-stone-depth: 2.34cqh;
 }
 #s-main .frame:is([data-ext="1"],[data-ext="2"]) .ext-tower::before {
   content: ""; position: absolute; pointer-events: none;
-  left: 38.5%; width: 23.59%; top: 35.1%; height: var(--ext-stone-depth);
+  left: 35.9%; width: 30.2%; top: 44.1%; height: var(--ext-stone-depth);
   background: var(--ext-stone-course);
 }
 .ext-floor:not([data-top="true"]) .ef-slab {
@@ -289,8 +293,8 @@
 /* The fabric and light rise with each new floor. The tail stays anchored
    at the same point on the building, keeping the original lower panel covered. */
 #s-main .frame .promo-banner {
-  top: calc(33.9% - var(--ext-lift, 0%));
-  height: calc(19.45% + var(--ext-lift, 0%));
+  top: calc(49.3% - var(--ext-lift, 0%));
+  height: calc(19.9% + var(--ext-lift, 0%));
   transition: top .42s cubic-bezier(.2,.8,.3,1), height .42s cubic-bezier(.2,.8,.3,1);
 }
 #s-main .frame .promo-banner .pb-ribbon { height: 1.867cqh; }

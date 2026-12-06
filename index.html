@@ -486,8 +486,9 @@ img,svg{display:block;}
 }
 /* 키보드 초점 — 금테 배경을 유지한 채 바깥 테두리만 밝힌다. */
 .hs.roof:focus-visible{background:var(--roof-frame);outline:3px solid #ffe066;outline-offset:3px;}
-/* 오른쪽 메뉴가 접히면 배경 원본에서 잘린 오그룹 건물의 외벽과 간판을 이어 그린다. */
-.wu-group-front { display: none; }
+/* 2026-12-06 3D 카툰 배경에서는 오 세력 건물이 처음부터 그림에 들어 있어
+   오른쪽 메뉴를 접어도 이어 그릴 조각이 필요 없다. */
+.wu-group-front { display: none !important; }
 .frame.right-menu-collapsed .wu-group-front {
   display: block; position: absolute; inset: 0; pointer-events: none;
 }
@@ -511,7 +512,7 @@ img,svg{display:block;}
 
 #s-main.is-night .wu-group-front span {background:radial-gradient(ellipse at 50% 0%,#716044,transparent 72%),#1c2133;color:#fff0cd;}
 
-.hs-profile-face {position:absolute;left:0;top:-8%;width:31%;aspect-ratio:1;overflow:hidden;border-radius:22%;background:radial-gradient(circle at 50% 28%, #f7ead2 0%, #e3cda8 62%, #c9ae86 100%);border:.26cqw solid #ecd39b;box-shadow:inset 0 0 0 .1cqw rgba(30,20,8,.35), 0 .22cqh .5cqh rgba(0,0,0,.38);pointer-events:none;}
+.hs-profile-face {position:absolute;left:1.4%;top:3.4%;width:22.4%;aspect-ratio:1;overflow:hidden;border-radius:22%;background:radial-gradient(circle at 50% 28%, #f7ead2 0%, #e3cda8 62%, #c9ae86 100%);border:.26cqw solid #ecd39b;box-shadow:inset 0 0 0 .1cqw rgba(30,20,8,.35), 0 .22cqh .5cqh rgba(0,0,0,.38);pointer-events:none;}
 /* 2026-12-04 현민 님: 얼굴이 커서 잘려 보인다 — 초상화는 머리 둘레에 여백이 있는
    hud 크롭을 써서 머리·턱이 프레임 안에 모두 들어오게 한다. */
 .hs-profile-face .cc-crop {border-radius:inherit;}
@@ -1041,7 +1042,7 @@ img,svg{display:block;}
          그림에 그려진 버튼 자리에 투명한 클릭 영역만 얹는다. -->
     <div class="stage">
       <div class="frame">
-        <img class="design" src="assets/main-design-clean.webp" alt="삼국지 건물주 도시 경영 메인 화면 — 내 상가(증축하면 5층까지)와 거리, 좌우 메뉴와 하단 5버튼">
+        <img class="design" src="assets/main-3d-toon-clean.webp" alt="삼국지 건물주 도시 경영 메인 화면 — 3D 카툰으로 그린 내 상가(증축하면 5층까지)와 강 건너 네 세력, 거리, 좌우 메뉴와 하단 5버튼">
         <div class="night-city" aria-hidden="true">
           <svg class="night-city-art" viewBox="0 0 850 479" preserveAspectRatio="none" focusable="false">
             <defs>
@@ -1121,15 +1122,15 @@ img,svg{display:block;}
             <ellipse cx="175" cy="197" rx="93" ry="24" fill="url(#nightRose)"/>
             <ellipse cx="687" cy="199" rx="95" ry="22" fill="url(#nightBlue)"/>
           </svg>
-          <span class="night-sign" style="--x:13%;--y:36%;--neon:#ff9ebd">분식</span>
-          <span class="night-sign is-vertical" style="--x:16.1%;--y:43%;--neon:#8df3ff">노래방</span>
-          <span class="night-sign" style="--x:23%;--y:37%;--neon:#feca8b">포차</span>
-          <span class="night-sign" style="--x:28.8%;--y:40%;--neon:#dbbbff">카페</span>
-          <span class="night-sign is-vertical" style="--x:72%;--y:39%;--neon:#ffb0d9">치킨</span>
-          <span class="night-sign" style="--x:78%;--y:35.5%;--neon:#9effd6">한식</span>
-          <span class="night-sign" style="--x:82%;--y:42%;--neon:#fede95">호프</span>
-          <span class="night-sign is-vertical" style="--x:87%;--y:38%;--neon:#89e5ff">사진관</span>
-          <span class="night-sign" style="--x:91.4%;--y:41.5%;--neon:#ffacd0">다방</span>
+          <span class="night-sign" style="--x:12.5%;--y:31%;--neon:#ff9ebd">분식</span>
+          <span class="night-sign is-vertical" style="--x:15.6%;--y:36.5%;--neon:#8df3ff">노래방</span>
+          <span class="night-sign" style="--x:22.5%;--y:32%;--neon:#feca8b">포차</span>
+          <span class="night-sign" style="--x:28.3%;--y:35%;--neon:#dbbbff">카페</span>
+          <span class="night-sign is-vertical" style="--x:71.6%;--y:34%;--neon:#ffb0d9">치킨</span>
+          <span class="night-sign" style="--x:77.6%;--y:30.5%;--neon:#9effd6">한식</span>
+          <span class="night-sign" style="--x:81.6%;--y:37%;--neon:#fede95">호프</span>
+          <span class="night-sign is-vertical" style="--x:86.6%;--y:33%;--neon:#89e5ff">사진관</span>
+          <span class="night-sign" style="--x:91%;--y:36.5%;--neon:#ffacd0">다방</span>
         </div>
         <div class="wu-group-front"><span>오그룹</span></div>
 
@@ -1257,7 +1258,9 @@ img,svg{display:block;}
         </button>
         <button class="hs lot-left press" id="leftLot" data-nav="estate" data-lot="0" aria-label="왼쪽 부지 매입 · 부동산"></button>
         <button class="hs lot-right press" id="rightLot" data-nav="estate" data-lot="1" aria-label="오른쪽 부지 매입 · 부동산"></button>
-        <button class="hs event press" id="eventSign" data-nav="event" aria-label="행사·이벤트 설치"></button>
+        <button class="hs event press" id="eventSign" data-nav="event" aria-label="행사·이벤트 설치">
+          <span class="ev-plus" aria-hidden="true">+</span><span class="ev-label">이벤트</span>
+        </button>
 
         <!-- 건물 우측 벽면 세로 현수막 — 그림에 인쇄된 '특별 앱포' 판을 덮고
              OPEN SALE 문구를 얹는다. 위쪽 벽등은 밤에만 현수막을 비춘다
