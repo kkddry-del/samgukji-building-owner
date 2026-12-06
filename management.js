@@ -2652,68 +2652,73 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   }
 
   function drawMachineArt(art, managers, artworkKey = "stage") {
-    const rim = managers ? "#659fb7" : "#e68165";
-    const sheen = managers ? "#d9edf0" : "#ffd2ad";
-    const dark = managers ? "#476882" : "#a95147";
+    const rim = managers ? "#b06a4a" : "#c0714c";
+    const sheen = managers ? "#e8b98d" : "#eda87e";
+    const dark = managers ? "#7d4229" : "#8d4a2c";
     const colors = [["#ffe6a1","#e98d3b"],["#ffbeda","#e6679c"],["#c9f6d6","#44a789"],
       ["#b3eeff","#489acc"],["#e5c8ff","#905bc5"],["#ffd4b1","#d77665"],["#ddf797","#79a84b"]];
     const ball = (index, cls) => {
       const [bright, deep] = colors[index];
-      return '<g class="'+cls+'"><circle r="15.5" fill="url(#dr-cap-'+index+')" stroke="#30334b" stroke-width="1.65"/>' +
+      return '<g class="'+cls+'"><g transform="scale(1.3)"><circle r="15.5" fill="url(#dr-cap-'+index+')" stroke="#3a2415" stroke-width="1.8"/>' +
         '<path d="M-14.7 1.2Q0 6.9 14.7 1.2C13.9 9 8.6 14.5 0 14.5S-13.9 9-14.7 1.2Z" fill="url(#dr-cap-bottom-'+index+')"/>' +
-        '<path d="M-14.8 1.15Q0 7.1 14.8 1.15" fill="none" stroke="#313547" stroke-width="1.45"/>' +
+        '<path d="M-14.8 1.15Q0 7.1 14.8 1.15" fill="none" stroke="#3a2415" stroke-width="1.45"/>' +
         '<path d="M-12.9 2.7Q0 7.3 12.9 2.7" fill="none" stroke="#fffbe5" stroke-width=".68" opacity=".78"/>' +
         '<path d="M-12-3.5Q-10.2-9-4.5-10.4" stroke="#ffffff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".81"/>' +
         '<ellipse cx="-4.6" cy="-7.1" rx="5.3" ry="2.05" transform="rotate(-26 -4.6 -7.1)" fill="#fffdf1" opacity=".9"/>' +
-        '<path d="M6.5 10.5Q9.1 9.8 10.5 7" stroke="#fff5e0" stroke-width="1" stroke-linecap="round" fill="none" opacity=".55"/></g>';
+        '<path d="M6.5 10.5Q9.1 9.8 10.5 7" stroke="#fff5e0" stroke-width="1" stroke-linecap="round" fill="none" opacity=".55"/></g></g>';
     };
     const gradients=colors.map(([p,q],i)=>
       '<radialGradient id="dr-cap-'+i+'" cx="30%" cy="23%" r="82%"><stop stop-color="#fff8e7"/><stop offset=".35" stop-color="'+p+'"/><stop offset="1" stop-color="'+q+'"/></radialGradient>' +
       '<linearGradient id="dr-cap-bottom-'+i+'" x2=".58" y2="1"><stop stop-color="'+p+'"/><stop offset=".33" stop-color="'+q+'"/><stop offset="1" stop-color="'+q+'" stop-opacity=".8"/></linearGradient>').join("");
     const bolts=[[126,255],[234,255],[126,305],[234,305]].map(([x,y])=>
-      '<circle cx="'+x+'" cy="'+y+'" r="3.2" fill="url(#dr-chrome)" stroke="#525468" stroke-width="1"/><path d="M'+(x-1.4)+' '+(y+.7)+'l2.8-1.4" stroke="#404459" stroke-width=".8"/>').join("");
-    const fillRows = [
-      [155,[106,129,152,175,198,221,244]],
-      [175,[109,132,155,178,201,224,247]],
-      [194,[123,145,167,189,211,233]],
-      [211,[145,167,189,211]],
+      '<circle cx="'+x+'" cy="'+y+'" r="3.2" fill="url(#dr-chrome)" stroke="#6b4522" stroke-width="1"/><path d="M'+(x-1.4)+' '+(y+.7)+'l2.8-1.4" stroke="#4a3020" stroke-width=".8"/>').join("");
+    /* 돔 아래쪽만 도톰하게 — 큼직한 볼(반지름 15.5×1.3 ≈ 20) 12개를 아래에서부터
+       3·4·5로 쌓았고, 위로 갈수록 양 끝이 살짝 내려앉게(y를 키워) 곡선을 주어
+       둥근 유리 안에 자연스럽게 쌓인 더미로 보이게 했다. 22개로 꽉 채우면 답답하고
+       9개는 허전해, 2026-12-06 현민 님 "전에서 조금만 늘려줘"에 맞춰 12개로 정했고
+       돔 위쪽 유리(위 1/3)는 비워 두었다. 좌표는 돔 유리 안쪽(clip)에 볼이 온전히
+       들어가는지 계산해 뽑은 값이다(정지 화면에서 유리 밖으로 나간 볼 없음).
+       [x, y, 줄, 줄 안 순서] */
+    const packed = [
+      [140.5,197,0,0],[178,197,0,1],[215.5,197,0,2],
+      [121.75,164.5,1,0],[159.25,162,1,1],[196.75,162,1,2],[234.25,164.5,1,3],
+      [104.5,134,2,0],[141,128.5,2,1],[178,126.5,2,2],[215,128.5,2,3],[251.5,134,2,4],
     ];
-    const packed=fillRows.flatMap(([y,row],r)=>row.map((x,c)=>[x,y+(c%2===0?-2:2),r,c]));
     const markup='<svg class="dr-automaton-svg" viewBox="0 0 360 365" aria-hidden="true">' +
       '<defs><clipPath id="dr-inner-glass"><path d="M127 37C94 58 78 88 78 127c0 48 31 83 76 98h49c47-15 79-52 79-98 0-41-18-70-51-90Z"/></clipPath>' +
       '<linearGradient id="dr-case" x2="1" y2=".16"><stop stop-color="'+dark+'"/><stop offset=".12" stop-color="'+rim+'"/><stop offset=".27" stop-color="'+sheen+'"/><stop offset=".58" stop-color="'+rim+'"/><stop offset="1" stop-color="'+dark+'"/></linearGradient>' +
-      '<linearGradient id="dr-chrome" x2=".07" y2="1"><stop stop-color="#fff9e6"/><stop offset=".23" stop-color="#dcebea"/><stop offset=".48" stop-color="#9faec1"/><stop offset=".51" stop-color="#faf7e7"/><stop offset=".7" stop-color="#c9d9d9"/><stop offset="1" stop-color="#637087"/></linearGradient>' +
-      '<radialGradient id="dr-glass" cx="38%" cy="30%" r="75%"><stop stop-color="#fff9db" stop-opacity=".52"/><stop offset=".55" stop-color="#bce9de" stop-opacity=".67"/><stop offset="1" stop-color="#64a9bc" stop-opacity=".78"/></radialGradient>' +
+      '<linearGradient id="dr-chrome" x2=".07" y2="1"><stop stop-color="#fff9e6"/><stop offset=".23" stop-color="#f2dbaf"/><stop offset=".48" stop-color="#c9a067"/><stop offset=".51" stop-color="#faf7e7"/><stop offset=".7" stop-color="#e6c48c"/><stop offset="1" stop-color="#8a5c30"/></linearGradient>' +
+      '<radialGradient id="dr-glass" cx="38%" cy="30%" r="75%"><stop stop-color="#fff8e0" stop-opacity=".5"/><stop offset=".55" stop-color="#f7e3b8" stop-opacity=".6"/><stop offset="1" stop-color="#dfae70" stop-opacity=".7"/></radialGradient>' +
       '<linearGradient id="dr-reflect" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".83"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
-      '<linearGradient id="dr-slot" x2="0" y2="1"><stop stop-color="#151c35"/><stop offset="1" stop-color="#485165"/></linearGradient>' +
+      '<linearGradient id="dr-slot" x2="0" y2="1"><stop stop-color="#2a1a0f"/><stop offset="1" stop-color="#6a4526"/></linearGradient>' +
       '<linearGradient id="dr-token" x2="1" y2="1"><stop stop-color="#ffe8a9"/><stop offset=".37" stop-color="#ffcd62"/><stop offset=".61" stop-color="#eaa750"/><stop offset="1" stop-color="#af6342"/></linearGradient>'+gradients+'</defs>' +
-      '<g class="dr-automaton"><ellipse cx="183" cy="347" rx="101" ry="12" fill="#111d35" opacity=".62"/>' +
-      '<path d="M109 238q0-16 19-20h105q18 5 18 20v86q0 20-20 21H128q-19-2-19-20Z" fill="url(#dr-case)" stroke="#303044" stroke-width="4"/>' +
-      '<path d="M114 320q20 8 44 8h50q21 0 38-8v8q-5 14-20 15h-91q-17-1-21-15Z" fill="url(#dr-chrome)" stroke="#4b5269" stroke-width="1.7"/>' +
-      '<path d="M113 242q-1-14 17-18h98q17 1 20 17v13q-67 10-135 0Z" fill="url(#dr-chrome)" stroke="#565973" stroke-width="2"/>' +
+      '<g class="dr-automaton"><ellipse cx="183" cy="347" rx="101" ry="12" fill="#3d2412" opacity=".5"/>' +
+      '<path d="M109 238q0-16 19-20h105q18 5 18 20v86q0 20-20 21H128q-19-2-19-20Z" fill="url(#dr-case)" stroke="#3a2415" stroke-width="4"/>' +
+      '<path d="M114 320q20 8 44 8h50q21 0 38-8v8q-5 14-20 15h-91q-17-1-21-15Z" fill="url(#dr-chrome)" stroke="#8a5c30" stroke-width="1.7"/>' +
+      '<path d="M113 242q-1-14 17-18h98q17 1 20 17v13q-67 10-135 0Z" fill="url(#dr-chrome)" stroke="#6b4522" stroke-width="2"/>' +
       '<path d="M112 246q68 9 137 0M128 256v63m103-63v61" stroke="'+sheen+'" stroke-width="2" fill="none" opacity=".72"/>' +
-      '<path d="M51 128C51 83 79 45 122 26c14-7 99-7 114 0 43 19 71 57 71 102 0 49-36 93-87 105h-82c-51-12-87-56-87-105Z" fill="#426e87" opacity=".23"/>' +
-      '<path d="M60 127C60 85 86 48 126 32c16-7 91-7 107 0 40 16 66 53 66 95 0 50-36 91-85 103h-69c-49-12-85-53-85-103Z" fill="url(#dr-glass)" stroke="#526477" stroke-width="3"/>' +
+      '<path d="M51 128C51 83 79 45 122 26c14-7 99-7 114 0 43 19 71 57 71 102 0 49-36 93-87 105h-82c-51-12-87-56-87-105Z" fill="#c98b4b" opacity=".2"/>' +
+      '<path d="M60 127C60 85 86 48 126 32c16-7 91-7 107 0 40 16 66 53 66 95 0 50-36 91-85 103h-69c-49-12-85-53-85-103Z" fill="url(#dr-glass)" stroke="#8a5c30" stroke-width="3"/>' +
       '<path d="M65 123C68 81 98 42 139 35m98 5c33 17 56 50 57 86" fill="none" stroke="#ebfaed" stroke-width="2" opacity=".83"/>' +
-      '<path d="M115 30q1-10 20-13 45-8 91 0 17 4 17 13v10q-4 9-24 10h-80q-19-1-24-10Z" fill="url(#dr-chrome)" stroke="#49566c" stroke-width="2.5"/>' +
-      '<ellipse cx="180" cy="24" rx="56" ry="8" fill="#edf3e9" stroke="#9fa5ae" stroke-width="1.5"/>' +
-      '<path d="M126 34q53 6 106 0m-114 7q62 8 124 0" stroke="#8c9aa9" stroke-width="1.25" fill="none"/>' +
-      '<path d="M180 47v155" fill="none" stroke="#465c76" stroke-width="3.1" opacity=".77"/><path d="M181 47v155" stroke="#edf8e5" stroke-width=".8" opacity=".7"/>' +
-      '<path d="M147 221h66l-18 21v10l-13 21-13-20v-11Z" fill="url(#dr-chrome)" stroke="#5d6279" stroke-width="2"/>' +
-      '<ellipse cx="180" cy="234" rx="61" ry="12" fill="url(#dr-chrome)" stroke="#545f74" stroke-width="2"/>' +
-      '<rect x="132" y="251" width="96" height="64" rx="12" fill="url(#dr-chrome)" stroke="#546177" stroke-width="2"/>' +
+      '<path d="M115 30q1-10 20-13 45-8 91 0 17 4 17 13v10q-4 9-24 10h-80q-19-1-24-10Z" fill="url(#dr-chrome)" stroke="#7d5228" stroke-width="2.5"/>' +
+      '<ellipse cx="180" cy="24" rx="56" ry="8" fill="#fbf2dc" stroke="#c39a5f" stroke-width="1.5"/>' +
+      '<path d="M126 34q53 6 106 0m-114 7q62 8 124 0" stroke="#b7902f" stroke-width="1.25" fill="none"/>' +
+      '<path d="M180 47v155" fill="none" stroke="#6b4a28" stroke-width="3.1" opacity=".77"/><path d="M181 47v155" stroke="#fdf3d9" stroke-width=".8" opacity=".7"/>' +
+      '<path d="M147 221h66l-18 21v10l-13 21-13-20v-11Z" fill="url(#dr-chrome)" stroke="#6b4522" stroke-width="2"/>' +
+      '<ellipse cx="180" cy="234" rx="61" ry="12" fill="url(#dr-chrome)" stroke="#6b4522" stroke-width="2"/>' +
+      '<rect x="132" y="251" width="96" height="64" rx="12" fill="url(#dr-chrome)" stroke="#7d5228" stroke-width="2"/>' +
       '<path d="M155 266h50" stroke="#f9f1da" stroke-width="1.15" opacity=".8"/>' +
-      '<g class="dr-coin-slot"><rect x="209.5" y="276.5" width="17" height="25" rx="5.5" fill="url(#dr-chrome)" stroke="#716675" stroke-width="1.65"/>' +
-      '<rect x="215.2" y="280.5" width="5.6" height="17" rx="2.1" fill="#392f3c" stroke="#dbc7ad" stroke-width=".7"/>' +
+      '<g class="dr-coin-slot"><rect x="209.5" y="276.5" width="17" height="25" rx="5.5" fill="url(#dr-chrome)" stroke="#8a6b4a" stroke-width="1.65"/>' +
+      '<rect x="215.2" y="280.5" width="5.6" height="17" rx="2.1" fill="#2a1a10" stroke="#dbc7ad" stroke-width=".7"/>' +
       '<path d="M211.5 274.5h13" stroke="#fcf4dc" stroke-width="1.4" stroke-linecap="round"/>' +
       '<text x="218" y="272" text-anchor="middle" fill="#6f5248" font-family="system-ui" font-size="4.8" font-weight="900">COIN</text></g>' +
-      '<g class="dr-lever-mount"><circle cx="180" cy="289" r="21.5" fill="url(#dr-chrome)" stroke="#53617a" stroke-width="2"/>' +
-      '<circle cx="180" cy="289" r="16.7" fill="#c3c9c0" stroke="#7b767e" stroke-width="1.45"/>' +
-      '<path d="M180 270v3m19 16h-3m-16 16v3m-19-19h3" stroke="#827474" stroke-width="1" stroke-linecap="round"/></g>' +
-      '<g class="dr-lever"><path d="M165 286q15-3.1 30 0v6q-15 3.1-30 0Z" fill="url(#dr-chrome)" stroke="#5f5253" stroke-width="1.8"/>' +
+      '<g class="dr-lever-mount"><circle cx="180" cy="289" r="21.5" fill="url(#dr-chrome)" stroke="#6b4522" stroke-width="2"/>' +
+      '<circle cx="180" cy="289" r="16.7" fill="#e7cfa4" stroke="#7a5a3c" stroke-width="1.45"/>' +
+      '<path d="M180 270v3m19 16h-3m-16 16v3m-19-19h3" stroke="#8a6b4a" stroke-width="1" stroke-linecap="round"/></g>' +
+      '<g class="dr-lever"><path d="M165 286q15-3.1 30 0v6q-15 3.1-30 0Z" fill="url(#dr-chrome)" stroke="#4a3020" stroke-width="1.8"/>' +
       '<path d="M168 287.2q12-2.2 24 0" fill="none" stroke="#fffbeb" stroke-width="1.2"/>' +
-      '<circle cx="180" cy="289" r="2.7" fill="#b79164" stroke="#695b54" stroke-width=".75"/></g>' +
-      '<path d="M152 314q1-6 7-6h42q7 0 7 6v18q-28 7-56 0Z" fill="url(#dr-chrome)" stroke="#4a566d" stroke-width="2"/>' +
+      '<circle cx="180" cy="289" r="2.7" fill="#c79a58" stroke="#6b4522" stroke-width=".75"/></g>' +
+      '<path d="M152 314q1-6 7-6h42q7 0 7 6v18q-28 7-56 0Z" fill="url(#dr-chrome)" stroke="#5e4020" stroke-width="2"/>' +
       '<rect x="158" y="313" width="44" height="16" rx="4" fill="url(#dr-slot)"/><path d="M160 327h40" stroke="#f3edd2" stroke-width="1.3"/>'+bolts+
       '<g clip-path="url(#dr-inner-glass)">'+packed.map((_,i)=>ball(i%colors.length,"dr-mix-ball")).join("")+
       '<path d="M75 126Q77 80 120 57q-25 30-30 68Zm15 28Q99 97 140 69q-30 41-38 85Z" fill="url(#dr-reflect)" opacity=".62"/>' +
@@ -2729,7 +2734,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const [x,y,r,c]=packed[i];
       return {el,x,y,vx:(c%2?1:-1)*(1.05+(i%5)*.26),vy:-.8-(r%4)*.53,spin:i*37};
     });
-    function stamp(p){p.el.setAttribute("transform","translate("+p.x+" "+p.y+") rotate("+p.spin+") scale(.86)");}
+    function stamp(p){p.el.setAttribute("transform","translate("+p.x+" "+p.y+") rotate("+p.spin+") scale(1)");}
     moving.forEach(stamp);
     return {moving, prize, coin, lever, stamp};
   }
@@ -2738,7 +2743,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const {moving,prize,coin,lever,stamp} = drawMachineArt(art,managers);
     const pick = moving[0];
     let first = null, last = null, source = null;
-    const coinEnd=630, leverEnd=1200, mixEnd=2370, rollEnd=3150, total=3660;
+    const coinEnd=460, leverEnd=940, mixEnd=1820, rollEnd=2440, total=2860;
     function phase(id,text){
       if(stage.dataset.phase!==id){stage.dataset.phase=id;status.textContent=text;}
     }
@@ -2769,7 +2774,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           p.vy += .059*dt;
           p.vx += .21*Math.cos(mixTime*.013+i)*dt;
           p.x += p.vx*dt; p.y += p.vy*dt;
-          const cx=179, cy=127, rx=100, ry=92;
+          /* 캡슐 12개가 유리 안에서 부딪히며 구르도록 돔 안쪽에 맞춘 타원 */
+          const cx=180, cy=131, rx=79.5, ry=72.5;
           const xx=(p.x-cx)/rx, yy=(p.y-cy)/ry, d=Math.hypot(xx,yy);
           if(d>1){
             const bx=xx/d,by=yy/d,nd=Math.hypot(bx/rx,by/ry);
@@ -2782,8 +2788,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         }
         for(let i=0;i<moving.length;i++)for(let j=i+1;j<moving.length;j++){
           const a=moving[i],c=moving[j],dx=c.x-a.x,dy=c.y-a.y,d=Math.hypot(dx,dy);
-          if(d>=25.6||d<.01)continue;
-          const nx=dx/d,ny=dy/d,push=(25.6-d)*.46;
+          /* 볼 지름(20.2×2 ≈ 40)만큼은 떨어지게 — 심하게 겹쳐 깜빡이지 않도록 */
+          if(d>=39.5||d<.01)continue;
+          const nx=dx/d,ny=dy/d,push=(39.5-d)*.42;
           a.x-=nx*push;a.y-=ny*push;c.x+=nx*push;c.y+=ny*push;
           const speed=(a.vx-c.vx)*nx+(a.vy-c.vy)*ny;
           if(speed>0){a.vx-=speed*nx;a.vy-=speed*ny;c.vx+=speed*nx;c.vy+=speed*ny;}
@@ -2827,6 +2834,18 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     header.append(ribbon, title, status);
 
     const arena = node("div", "", "draw-reveal-arena");
+    /* 뽑기 가게(가챠 숍) 배경 — 진열장·캡슐·따뜻한 전구·나무 카운터 (2026-12-06 현민 님
+       "약간 가챠 샵처럼 꾸며줘, 뒤를") · 기계 뒤에만 깔리고 글자·버튼은 가리지 않는다. */
+    const shop = node("div", "", "dr-shop");
+    shop.setAttribute("aria-hidden", "true");
+    shop.innerHTML =
+      '<span class="dr-shop-wall"></span>' +
+      '<span class="dr-lamp dr-lamp-1"></span><span class="dr-lamp dr-lamp-2"></span>' +
+      '<span class="dr-shelf dr-shelf-1">' + "<i></i>".repeat(4) + '</span>' +
+      '<span class="dr-shelf dr-shelf-2">' + "<i></i>".repeat(5) + '</span>' +
+      '<span class="dr-shop-floor"></span>' +
+      '<span class="dr-shop-crate"></span>';
+    arena.append(shop);
     const fx = node("div", "", "dr-fx");
     fx.setAttribute("aria-hidden", "true");
     const motion = node("div", "", "dr-motion");
@@ -2875,6 +2894,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     display.append(cards, fireworks);
     arena.append(fx, display);
     const footer = node("footer", "", "draw-reveal-footer");
+    const skipHint = node("p", "화면을 누르면 바로 결과", "dr-skip-hint");
+    footer.append(skipHint);
     const close = button("결과 확인", dismissResult);
     close.classList.add("dr-close");
     close.disabled = true;
@@ -2921,8 +2942,27 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     stage.showModal();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!reduced) playDrawMachine(stage,motion,managers,status);
+    let finishArm = null, finishTimer = 0;
+    const finishNow = () => {
+      if (!finishArm) return;
+      window.clearTimeout(finishTimer);
+      finishTimer = 0;
+      const run = finishArm;
+      finishArm = null;
+      run();
+    };
+    stage.addEventListener("pointerdown", () => {
+      if (!finishArm || stage.dataset.phase === "reveal") return;
+      finishNow();
+    });
     return {
-      duration: reduced ? 0 : 3720,
+      duration: reduced ? 0 : 2920,
+      /* 연출이 끝나면(또는 탭으로 건너뛰면) 한 번만 결과를 연다 */
+      arm(run){
+        if (reduced){ run(); return; }
+        finishArm = run;
+        finishTimer = window.setTimeout(finishNow, 2920);
+      },
       reveal(cost) {
         if (!stage.open) return;
         stage.dataset.phase = "reveal";
@@ -3065,7 +3105,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       machine.classList.add("is-drawing");
       line.textContent = "캡슐을 돌리는 중…";
 
-      window.setTimeout(() => {
+      revealStage.arm(() => {
         // 원래 패널은 갱신하되 결과는 별도 전면 무대에서 완료된다.
         if (box.isConnected && dialog.open) {
           drawCarry = box;
@@ -3077,7 +3117,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         announceLimit();
         revealStage.reveal(cost);
         line.textContent = n + "명 채용 완료 · " + formatWon(cost) + " 사용";
-      }, revealStage.duration);
+      });
     });
     form.append(countLabel, stepper, action);
     controls.append(form, costLine, line);

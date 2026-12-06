@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 352" width="200" height="352">
+  <defs>
+    <linearGradient id="jBody" x1="0.05" y1="0" x2="0.96" y2="0.04">
+      <stop offset="0" stop-color="#090b0d"/>
+      <stop offset="0.18" stop-color="#14171b"/>
+      <stop offset="0.46" stop-color="#20242a"/>
+      <stop offset="0.66" stop-color="#2b3037"/>
+      <stop offset="0.86" stop-color="#181c21"/>
+      <stop offset="1" stop-color="#0b0d10"/>
+    </linearGradient>
+    <linearGradient id="jSL" x1="0" y1="0" x2="1" y2="0.02">
+      <stop offset="0" stop-color="#050607"/>
+      <stop offset="0.55" stop-color="#0e1115"/>
+      <stop offset="1" stop-color="#191d22"/>
+    </linearGradient>
+    <linearGradient id="jSR" x1="0" y1="0" x2="1" y2="0.02">
+      <stop offset="0" stop-color="#31363f"/>
+      <stop offset="0.42" stop-color="#444b55"/>
+      <stop offset="1" stop-color="#1a1e23"/>
+    </linearGradient>
+    <linearGradient id="jShirt" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0" stop-color="#d4cdbc"/>
+      <stop offset="0.42" stop-color="#fdfbf2"/>
+      <stop offset="1" stop-color="#dcd5c4"/>
+    </linearGradient>
+    <linearGradient id="jLapel" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#434a54"/>
+      <stop offset="0.5" stop-color="#2c323a"/>
+      <stop offset="1" stop-color="#171b20"/>
+    </linearGradient>
+    <linearGradient id="jHem" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.5"/>
+    </linearGradient>
+    <radialGradient id="jB" cx="0.34" cy="0.26" r="0.85">
+      <stop offset="0" stop-color="#6a6155"/>
+      <stop offset="0.6" stop-color="#282420"/>
+      <stop offset="1" stop-color="#0a0908"/>
+    </radialGradient>
+    <linearGradient id="jBrass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8a6322"/>
+      <stop offset="0.35" stop-color="#f4d78f"/>
+      <stop offset="0.6" stop-color="#c59a45"/>
+      <stop offset="1" stop-color="#7a551c"/>
+    </linearGradient>
+  </defs>
+
+  <!-- ===== 나무 옷걸이 — 어깨선 위로 살짝 보인다 ===== -->
+  <path d="M48 84 L98 58 L102 58 L152 84 L152 90 L102 66 L98 66 L48 90 Z" fill="#7c5730"/>
+  <path d="M48 86 L98 62" stroke="#b98a55" stroke-width="1.4" opacity="0.5"/>
+
+  <!-- ===== 놋쇠 고리 — 스탠드 가지를 감는다 ===== -->
+  <path d="M100 58 L100 34 C100 18 116 13 122 23 C127 33 118 41 109 38"
+        fill="none" stroke="#5e4318" stroke-width="11" stroke-linecap="round"/>
+  <path d="M100 58 L100 34 C100 18 116 13 122 23 C127 33 118 41 109 38"
+        fill="none" stroke="url(#jBrass)" stroke-width="8.4" stroke-linecap="round"/>
+  <path d="M100 56 L100 35 C100 22 113 17 118 25" fill="none" stroke="#f8e3ae" stroke-width="2.4" stroke-linecap="round" opacity="0.65"/>
+
+  <!-- ===== 몸판 실루엣 ===== -->
+  <path d="M100 50
+           L 91 51
+           L 66 66
+           C 61 70 57 75 55 81
+           L 47 126
+           C 45 166 44 208 45 248
+           C 45 256 45 260 46 264
+           L 68 268
+           C 66 300 64 322 63 330
+           C 62 336 65 339 70 339
+           L 132 340
+           C 137 340 140 337 139 331
+           C 138 322 136 300 134 270
+           L 156 266
+           C 157 262 157 258 157 248
+           C 158 208 157 166 155 126
+           L 149 80
+           C 148 76 146 72 142 68
+           C 136 62 124 54 111 51
+           L 100 50 Z"
+        fill="url(#jBody)" stroke="#050607" stroke-width="2.4" stroke-linejoin="round"/>
+
+  <!-- ===== 왼소매 ===== -->
+  <path d="M66 66
+           C 61 70 57 75 55 81
+           L 47 126
+           C 45 166 44 208 45 248
+           C 45 256 45 260 46 264
+           L 68 268
+           C 70 268 71 265 71 261
+           C 69 230 67 190 66 152
+           C 65 120 66 94 68 78
+           C 67 73 65 70 62 69 Z"
+        fill="url(#jSL)" stroke="#050607" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M46 242 C 55 247 63 247 70 245" fill="none" stroke="#050607" stroke-width="1.9" opacity="0.9"/>
+  <path d="M45 256 C 54 261 63 261 70 259" fill="none" stroke="#3f464e" stroke-width="1.2" opacity="0.45"/>
+  <path d="M46 264 L 68 268" stroke="#000" stroke-width="1.7" opacity="0.6"/>
+
+  <!-- ===== 오른소매 ===== -->
+  <path d="M142 68
+           C 146 72 148 76 149 80
+           L 155 126
+           C 157 166 158 208 157 248
+           C 157 256 157 260 156 266
+           L 134 270
+           C 132 270 131 267 131 263
+           C 133 232 135 192 136 154
+           C 137 122 136 96 134 80
+           C 135 75 137 72 140 71 Z"
+        fill="url(#jSR)" stroke="#050607" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M156 244 C 147 249 139 249 131 247" fill="none" stroke="#050607" stroke-width="1.9" opacity="0.9"/>
+  <path d="M157 258 C 148 263 139 263 131 261" fill="none" stroke="#646c76" stroke-width="1.2" opacity="0.45"/>
+  <path d="M156 266 L 134 270" stroke="#000" stroke-width="1.7" opacity="0.6"/>
+
+  <!-- 어깨선 / 암홀 이음선 -->
+  <path d="M66 67 C 60 73 57 79 56 86" fill="none" stroke="#58606a" stroke-width="1.5" opacity="0.3"/>
+  <path d="M136 67 C 142 73 145 79 146 86" fill="none" stroke="#98a3af" stroke-width="1.6" opacity="0.45"/>
+  <path d="M68 74 C 65 114 65 192 69 262" fill="none" stroke="#050607" stroke-width="2.6" opacity="0.9"/>
+  <path d="M132 74 C 135 114 135 192 131 262" fill="none" stroke="#050607" stroke-width="2.4" opacity="0.8"/>
+
+  <!-- ===== 목 안쪽 ===== -->
+  <path d="M87 50 L100 47 L113 50 L108 64 L92 64 Z" fill="#060709"/>
+
+  <!-- ===== 와이셔츠 깃 ===== -->
+  <path d="M89 50 L111 50 L108 66 L92 66 Z" fill="url(#jShirt)" stroke="#a09986" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M89 50 L98 74 L85 60 L87 46 Z" fill="#fdfbf2" stroke="#968f7d" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M111 50 L102 74 L115 60 L113 46 Z" fill="#efe9d9" stroke="#968f7d" stroke-width="1.3" stroke-linejoin="round"/>
+
+  <!-- ===== 재킷 칼라 ===== -->
+  <path d="M87 49 C 78 53 70 58 64 66 L69 73 C 76 65 83 59 91 55 Z"
+        fill="#12161a" stroke="#4b535d" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M113 49 C 122 53 130 58 136 66 L131 73 C 124 65 117 59 109 55 Z"
+        fill="#12161a" stroke="#555e69" stroke-width="1.2" stroke-linejoin="round"/>
+
+  <!-- ===== 셔츠 앞섶 (라펠 V 안쪽) ===== -->
+  <path d="M93 60 L107 60 L103 104 L100 150 L97 104 Z" fill="url(#jShirt)" stroke="#b3a992" stroke-width="1.1" stroke-linejoin="round"/>
+
+  <!-- 넥타이 -->
+  <path d="M100 56 L95 70 L100 80 L105 70 Z" fill="#a8403a" stroke="#6d211c" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M100 80 L96 118 L100 150 L104 118 Z" fill="#b9483f" stroke="#6d211c" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M100 84 L100 142" stroke="#8d2c27" stroke-width="1.1" opacity="0.5"/>
+
+  <!-- ===== 노치 라펠 ===== -->
+  <path d="M88 50 L78 76 L76 106 L84 114 L92 100 L91 64 Z"
+        fill="url(#jLapel)" stroke="#050607" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M112 50 L122 76 L124 106 L116 114 L108 100 L109 64 Z"
+        fill="url(#jLapel)" stroke="#050607" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M76 106 L84 102 M124 106 L116 102" stroke="#060708" stroke-width="1.9" stroke-linecap="round" opacity="0.7"/>
+  <path d="M90 53 L80 76 L79 104" fill="none" stroke="#8e99a5" stroke-width="1.3" opacity="0.5"/>
+  <path d="M110 53 L120 76 L121 104" fill="none" stroke="#a2adba" stroke-width="1.5" opacity="0.55"/>
+
+  <!-- ===== 단추 ===== -->
+  <circle cx="100" cy="180" r="4.3" fill="url(#jB)" stroke="#08090a" stroke-width="1.1"/>
+  <circle cx="100" cy="202" r="4.3" fill="url(#jB)" stroke="#08090a" stroke-width="1.1"/>
+  <path d="M100 168 L100 338" stroke="#050607" stroke-width="2" opacity="0.5"/>
+
+  <!-- ===== 주머니 ===== -->
+  <path d="M66 246 L94 246 L94 262 L66 262 Z" fill="#16191d" stroke="#050607" stroke-width="1.7" stroke-linejoin="round"/>
+  <path d="M134 246 L106 246 L106 262 L134 262 Z" fill="#1b2026" stroke="#050607" stroke-width="1.7" stroke-linejoin="round"/>
+  <path d="M67 252 L92 252" stroke="#525a64" stroke-width="1.1" opacity="0.35"/>
+  <!-- 가슴 안주머니 웰트 -->
+  <path d="M66 198 L88 196" stroke="#050607" stroke-width="2.1" opacity="0.7"/>
+  <path d="M66 195 L88 193" stroke="#5a626c" stroke-width="1" opacity="0.35"/>
+
+  <!-- ===== 밑단 ===== -->
+  <path d="M62 318 L140 318 L140 339 L62 339 Z" fill="url(#jHem)"/>
+  <path d="M65 330 C 64 336 67 339 72 339 L132 340 C 137 340 140 337 139 331"
+        fill="none" stroke="#050607" stroke-width="2.2" opacity="0.8"/>
+  <path d="M72 336 C 86 340 116 340 132 336" fill="none" stroke="#525a64" stroke-width="1.1" opacity="0.3"/>
+  <path d="M100 304 L100 337" stroke="#000" stroke-width="2" opacity="0.4"/>
+
+  <!-- ===== 세로 주름 ===== -->
+  <path d="M78 216 C 74 256 71 298 70 328" fill="none" stroke="#000" stroke-width="2.2" opacity="0.3"/>
+  <path d="M88 216 C 86 256 84 298 83 332" fill="none" stroke="#4f575f" stroke-width="1.2" opacity="0.16"/>
+  <path d="M112 216 C 114 256 116 298 117 332" fill="none" stroke="#5d656f" stroke-width="1.2" opacity="0.18"/>
+  <path d="M122 216 C 126 256 129 298 130 328" fill="none" stroke="#000" stroke-width="2.2" opacity="0.26"/>
+
+  <!-- ===== 창빛 / 그늘 ===== -->
+  <path d="M152 100 C 155 138 157 174 157 208 C 157 240 156 254 155 264"
+        fill="none" stroke="#b6c3d2" stroke-width="3" opacity="0.17" stroke-linecap="round"/>
+  <path d="M144 74 C 150 82 152 90 153 98" fill="none" stroke="#ffcf9a" stroke-width="1.7" opacity="0.2" stroke-linecap="round"/>
+  <path d="M58 72 C 50 104 46 150 45 198 C 44 238 44 254 45 262"
+        fill="none" stroke="#000" stroke-width="3.2" opacity="0.28" stroke-linecap="round"/>
+  <path d="M104 51 C 118 53 130 58 138 64" fill="none" stroke="#98a3af" stroke-width="1.5" opacity="0.3"/>
+</svg>

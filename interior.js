@@ -2449,16 +2449,27 @@
        "옷걸이 저기 창문 캐비넷 옆에 길죽하게 위로 옷한두개 만 걸수 있는 옷걸이로 하"
        "누르면 내 옷장 버튼 나오기 하고 싶었는데"
        · 모양: 가로 봉 행거가 아니라 위로 길쭉한 세로 코트 스탠드.
-         기둥 하나 + 상단 황동 구슬 꼭지 + 바닥 세 발 받침, 옷을 거는 황동 갈고리 둘.
-         옷은 두 벌만 높이를 달리해 건다(가로 봉 없음).
+         기둥 하나 + 상단 황동 구슬 꼭지 + 바닥 세 발 받침, 옷을 거는 황동 갈고리 셋.
+         옷은 두 벌만 높이를 달리해 건다(가로 봉 없음). 2026-12-06 "제일 위 말고
+         둘째칸에 코트 셋째 칸에 정장" — 맨 위 가지는 비워 둔다.
        · 자리: 왼쪽 책장 오른쪽, 창가 서류 캐비닛 바로 옆 — 창을 등지고 선다.
          회의 테이블·의자·소파·비서 동선은 건드리지 않는다.
        · 재질: 기둥·다리는 짙은 호두색 원목, 꼭지·갈고리는 황동.
          창가에서 드는 빛(왼쪽)에 맞춰 왼쪽에 하이라이트, 그림자는 오른쪽 아래로.
-       · 걸린 옷은 새로 그리지 않고 사장 생성 화면의 옷 조각을 그대로 잘라 쓴다.
-         (640×960 캐버스에서 상의 크롭 [140,336,360,360] — create.css의 .cc-crop) */
-    var RACK_CLOTHES = ["top_suit", "top_shirt"];
-    var RACK_CROP = "--cw:640;--ch:960;--cx:140;--cy:336;--cropw:360;--croph:360";
+       · 걸린 옷은 새로 그리지 않고 사장 생성 화면의 상의 조각을 쓴다.
+         2026-12-05: 옷이 너무 작고 턱·목 살색이 비친다는 지적으로
+         (1) 옷깃~밑단까지만 잘라 1.5배 크게 걸고,
+         (2) 목·턱 살색만 지운 파생 그림(assets/interiors/props/hang-*.webp)을 쓴다.
+         원본 assets/create/parts/cut/t/top_*.webp 는 그대로 둔다. */
+    /* 걸린 옷 두 벌 (2026-12-06 현민 님 "하나는 코트, 하나는 와이셔츠랑 정장 한 벌,
+       길쭉하게, 지금 잘려 있는 것 같아"):
+       캐릭터 상의를 잘라 쓰던 방식을 그만두고, 행거에 길게 걸린 옷을 SVG로 그렸다.
+       (잘림 없이 온전하고, 위아래로 길쭉한 비율을 그대로 쓸 수 있다)
+       · icr-c1 = 코트(카멜 트렌치) · icr-c2 = 와이셔츠+정장 재킷 한 벌 */
+    var RACK_CLOTHES = [
+      {art: "hang-coat",       cls: "icr-c1"},
+      {art: "hang-shirt-suit", cls: "icr-c2"}
+    ];
 
     function buildClosetRack() {
       var rack = node("button", "int-closet");
@@ -2468,27 +2479,25 @@
       rack.append(node("span", "icr-shadow"));
       var frame = node("span", "icr-frame");
       frame.setAttribute("aria-hidden", "true");
-      /* 세 발 받침 → 기둥 → 상단 황동 꼭지 → 옷을 거는 황동 갈고리 두 개 */
+      /* 세 발 받침 → 기둥 → 상단 황동 꼭지 → 옷을 거는 황동 갈고리 세 개(맨 위는 빈 칸) */
       frame.append(node("i", "icr-foot icr-foot-l"), node("i", "icr-foot icr-foot-r"),
         node("i", "icr-foot icr-foot-m"), node("i", "icr-hub"),
         node("i", "icr-pole"), node("i", "icr-cap"),
-        node("i", "icr-hook icr-hook-1"), node("i", "icr-hook icr-hook-2"));
+        node("i", "icr-hook icr-hook-1"), node("i", "icr-hook icr-hook-2"),
+        node("i", "icr-hook icr-hook-3"));
       rack.append(frame);
-      RACK_CLOTHES.forEach(function (name, index) {
-        var cloth = node("span", "icr-cloth icr-c" + (index + 1));
+      RACK_CLOTHES.forEach(function (item) {
+        var cloth = node("span", "icr-cloth " + item.cls);
         cloth.setAttribute("aria-hidden", "true");
-        var crop = document.createElement("span");
-        crop.className = "cc-crop";
-        crop.setAttribute("style", RACK_CROP);
-        var stack = node("span", "cc");
+        /* 나무 옷걸이 — 어깨를 받치는 막대와 황동 고리(옷 뒤에 걸린다) */
+        var hang = node("span", "icr-hang");
+        hang.append(node("i", "icr-hang-bar"), node("i", "icr-hang-hook"));
         var img = document.createElement("img");
-        img.className = "cc-l";
-        img.src = "assets/create/parts/cut/t/" + name + ".webp";
+        img.className = "icr-art";
+        img.src = "assets/interiors/props/" + item.art + ".svg";
         img.alt = "";
         img.draggable = false;
-        stack.append(img);
-        crop.append(stack);
-        cloth.append(crop);
+        cloth.append(hang, img);
         rack.append(cloth);
       });
       rack.addEventListener("click", function (event) {
