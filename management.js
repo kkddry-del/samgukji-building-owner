@@ -2894,8 +2894,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     display.append(cards, fireworks);
     arena.append(fx, display);
     const footer = node("footer", "", "draw-reveal-footer");
-    const skipHint = node("p", "화면을 누르면 바로 결과", "dr-skip-hint");
-    footer.append(skipHint);
+    const skipHint = node("p", "화면을 누르면 뽑는 장면을 건너뛰어요", "dr-skip-hint");
+    const flipHint = node("p", "한 번 더 누르면 카드를 바로 볼 수 있어요", "dr-flip-hint");
+    footer.append(skipHint, flipHint);
     const close = button("결과 확인", dismissResult);
     close.classList.add("dr-close");
     close.disabled = true;
@@ -2903,6 +2904,18 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     stage.append(header, arena, footer);
     let closeTimer = 0;
     let start = null;
+    /* 결과 연출도 두 단계로 건너뛴다 — 첫 탭은 뽑는 장면(기계), 두 번째 탭은 카드 뒤집기.
+       2026-12-06 현민 님 "처음 한 번 눌렀을 때는 뽑는 장면이 스킵되고, 두 번 눌렀을 때는
+       카드 뒤집히는 장면이 스킵되게". */
+    const FLIP_MS = 1500;
+    let flipSettled = false, flipTimer = 0;
+    function settleFlip(){
+      if (flipSettled) return;
+      flipSettled = true;
+      window.clearTimeout(flipTimer);
+      flipTimer = 0;
+      stage.classList.add("is-settled");
+    }
     function dismissResult(){
       if (!stage.open || stage.dataset.phase !== "reveal" || stage.classList.contains("is-closing")) return;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches){
@@ -2919,14 +2932,17 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
     stage.addEventListener("pointerdown", event => {
       const onCard = event.target instanceof Element && !!event.target.closest(".dr-person, .dr-close");
-      start = {x:event.clientX, y:event.clientY, onCard};
+      /* 이 탭이 결과 화면 전에 시작됐는지 — 기계를 건너뛴 탭이 결과까지 닫아 버리지 않게 */
+      start = {x:event.clientX, y:event.clientY, onCard, preReveal:stage.dataset.phase !== "reveal"};
     });
     stage.addEventListener("pointercancel", () => { start = null; });
     stage.addEventListener("click", event => {
       const origin = start;
       start = null;
       if (!(event.target instanceof Element) || event.target.closest(".dr-person, .dr-close")) return;
-      if (origin && (origin.onCard || Math.hypot(event.clientX-origin.x,event.clientY-origin.y)>10)) return;
+      if (origin && (origin.onCard || origin.preReveal || Math.hypot(event.clientX-origin.x,event.clientY-origin.y)>10)) return;
+      if (stage.dataset.phase !== "reveal") return;
+      if (!flipSettled) { settleFlip(); return; }
       dismissResult();
     });
     stage.addEventListener("cancel", event => {
@@ -2935,6 +2951,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     });
     stage.addEventListener("close", () => {
       window.clearTimeout(closeTimer);
+      window.clearTimeout(flipTimer);
       stage.remove();
       if (trigger?.isConnected && !trigger.disabled) trigger.focus({preventScroll:true});
     }, {once:true});
@@ -2966,6 +2983,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       reveal(cost) {
         if (!stage.open) return;
         stage.dataset.phase = "reveal";
+        window.clearTimeout(flipTimer);
+        flipTimer = window.setTimeout(settleFlip, FLIP_MS);
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) settleFlip();
         title.textContent = people.length + "명 채용 완료!";
         status.textContent = formatWon(cost) + " 사용 · 채용 명단에 추가됐어요.";
         cards.removeAttribute("aria-hidden");

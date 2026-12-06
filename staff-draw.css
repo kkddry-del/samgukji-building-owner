@@ -409,3 +409,23 @@ body:has(.draw-reveal[open][data-phase="reveal"]) #betaPanel::backdrop{backgroun
   background: linear-gradient(180deg, #c08a4e, #8f5f2e);
   box-shadow: 0 4px 6px rgba(80,44,18,.22);
 }
+
+/* 결과 연출 두 번째 스킵 — 카드가 뒤집히는 장면을 한 번 더 누르면 바로 보여 준다
+   (2026-12-06 현민 님 "두 번 눌렀을 때는 카드 뒤집히는 장면이 스킵되게") */
+.dr-flip-hint {
+  display: none; margin: 0 auto 6px; padding: 3px 10px; border-radius: 999px;
+  font-size: 11px; font-weight: 800; letter-spacing: .02em; width: max-content;
+  color: #5b4a72; background: rgba(255,246,224,.82); box-shadow: 0 1px 0 rgba(120,74,32,.18);
+}
+.draw-reveal[data-phase="reveal"]:not(.is-settled) .dr-flip-hint { display: table; }
+.draw-reveal.is-settled .dr-flip-hint,
+.draw-reveal:not([data-phase="reveal"]) .dr-flip-hint { display: none; }
+@media (prefers-reduced-motion: reduce) { .dr-flip-hint { display: none !important; } }
+
+/* 스킵하면 카드는 이미 앞면, 불꽃은 걷어 낸다. 닫힐 때의 퇴장 연출은 그대로 둔다. */
+.draw-reveal.is-settled:not(.is-closing) .dr-person,
+.draw-reveal.is-settled:not(.is-closing) .dr-card-spin,
+.draw-reveal.is-settled:not(.is-closing) .dr-card-frame::after,
+.draw-reveal.is-settled:not(.is-closing) .dr-firework i,
+.draw-reveal.is-settled:not(.is-closing) .dr-firework::after { animation: none !important; }
+.draw-reveal.is-settled:not(.is-closing) .dr-fireworks { display: none; }
