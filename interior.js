@@ -345,7 +345,42 @@
     closeForm.method = "dialog";
     var closeButton = node("button", "int-close", "닫기");
     closeButton.type = "submit";
-    closeForm.append(closeButton);
+    var autoButton = node("button", "int-close", "자동 배치");
+    autoButton.type = "button";
+    autoButton.style.marginRight = "10px";
+    autoButton.style.whiteSpace = "nowrap";
+    closeForm.style.display = "flex";
+    closeForm.style.alignItems = "center";
+    autoButton.addEventListener("click", function () {
+      var business = getBusiness();
+      var store = mode === "floor" ? business.floors[level - 1] : null;
+      if (!store || !store.shop) return;
+      var used = new Set();
+      storeList(business).forEach(function (s) {
+        used.add(s.manager); used.add(viceManagerOf(s));
+      });
+      var secretary = readSecretary(business);
+      if (secretary) used.add(secretary.name);
+      namedStaffList(business).forEach(function (p) {
+        if (p && Number(p.floor)) used.add(p.name);
+      });
+      var count = 0;
+      ["manager", "vice"].forEach(function (role) {
+        if (postOf(store, role)) return;
+        var name = business.employees.find(function (n) { return n && !used.has(n); });
+        if (!name) return;
+        store[role === "vice" ? "viceManager" : "manager"] = name;
+        used.add(name); count++;
+      });
+      waitingNamedStaff(business).forEach(function (p) {
+        if (storeStaffOf(store) >= 3 || used.has(p.name)) return;
+        if (moveNamedStaff(business, p, level)) { used.add(p.name); count++; }
+      });
+      status = {text: count ? "자동 배치 완료 · " + count + "명" : "빈자리 또는 배치 가능한 인원이 없습니다."};
+      if (count) onChange();
+      build();
+    });
+    closeForm.append(autoButton, closeButton);
     head.append(heading, closeForm);
 
     var body = node("div", "int-body");
@@ -505,6 +540,8 @@
     function build() {
       var business = getBusiness();
       var store = mode === "floor" ? business.floors[level - 1] : null;
+      autoButton.hidden = !store || !store.shop;
+      autoButton.style.display = autoButton.hidden ? "none" : "";
       var ownerVisiting = floorOwner && !floorOwner.leaving;
       floorOwner = null;
       floorSecretary = null;
