@@ -512,7 +512,11 @@ img,svg{display:block;}
 
 #s-main.is-night .wu-group-front span {background:radial-gradient(ellipse at 50% 0%,#716044,transparent 72%),#1c2133;color:#fff0cd;}
 
-.hs-profile-face {position:absolute;left:1.4%;top:3.4%;width:22.4%;aspect-ratio:1;overflow:hidden;border-radius:22%;background:radial-gradient(circle at 50% 28%, #f7ead2 0%, #e3cda8 62%, #c9ae86 100%);border:.26cqw solid #ecd39b;box-shadow:inset 0 0 0 .1cqw rgba(30,20,8,.35), 0 .22cqh .5cqh rgba(0,0,0,.38);pointer-events:none;}
+/* 2026-12-07 현민 님: "저 원 안에 새로 바뀐 내용이 들어갈 수 있게" —
+   배경판(main-3d-toon-clean.webp)의 인쇄된 초상 원(중심 80.5, 79 · 바깥 지름 약 140/1670)을
+   그대로 덮도록 위치·크기를 맞춘다. 예전에는 22.4% 사각 패널이라 인쇄된 원의 흰 테와
+   옛 2D 얼굴(어깨·머리)이 사방으로 삐져나와 어긋나 보였다. */
+.hs-profile-face {position:absolute;left:-.371cqw;top:-.844cqh;width:8.383cqw;box-sizing:border-box;aspect-ratio:1;overflow:hidden;border-radius:50%;background:radial-gradient(circle at 50% 26%, #fbf3e2 0%, #eadcbe 58%, #cdb28a 100%);border:.3cqw solid #f6f8f6;box-shadow:0 0 0 .09cqw rgba(9,17,28,.55), inset 0 0 0 .09cqw rgba(22,34,48,.25), 0 .22cqh .5cqh rgba(0,0,0,.4);pointer-events:none;}
 /* 2026-12-04 현민 님: 얼굴이 커서 잘려 보인다 — 초상화는 머리 둘레에 여백이 있는
    hud 크롭을 써서 머리·턱이 프레임 안에 모두 들어오게 한다. */
 .hs-profile-face .cc-crop {border-radius:inherit;}
