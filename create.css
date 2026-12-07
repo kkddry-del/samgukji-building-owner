@@ -21,6 +21,18 @@
   height:91.7%;width:auto;max-width:none;
   transform:translateX(-50%);object-fit:contain;object-position:50% 100%;
 }
+/* 남자 옷장 19벌 3겹 (2026-12-07) — 맨몸·하의·상의를 무대 640x960 그대로 겹친다.
+   그림 한 장(.cc-hero3d-body)과 같은 자리·같은 크기(발높이 4.5%, 키 91.7%)에 두어
+   기본 한 벌과 옷을 갈아입은 모습이 같은 키로 선다. */
+.cc-hero3d .cc-hero3d-fit{
+  position:absolute;top:auto;right:auto;left:50%;bottom:4.5%;
+  height:91.7%;width:auto;aspect-ratio:2 / 3;
+  transform:translateX(-50%);
+}
+.cc-hero3d .cc-hero3d-fit > img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:fill;
+  pointer-events:none;-webkit-user-drag:none;user-select:none;
+}
 /* 앉은 상체 컷(사무실 테이블 건너편 의자) — 밑동(허리)이 상자 바닥에 오도록 꽉 채운다 */
 .cc-hero3d.cc-hero3d-seated .cc-hero3d-body{ height:100%; bottom:0; }
 .cc-hero3d .cc-hero3d-face{

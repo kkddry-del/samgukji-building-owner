@@ -794,7 +794,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="hud.css?v=ext-5f-1">
 <link rel="stylesheet" href="extension.css?v=ext-night-left-4">
 <link rel="stylesheet" href="staff-draw.css?v=skip-two-step-1">
-<link rel="stylesheet" href="create.css?v=seat3d-1">
+<link rel="stylesheet" href="create.css?v=outfit3d-m-1">
 <link rel="stylesheet" href="market.css?v=hero3d-1">
 <link rel="stylesheet" href="real-estate-map.css?v=toon-2">
 <link rel="stylesheet" href="garden.css?v=workers-drive-3">
@@ -1434,7 +1434,7 @@ img,svg{display:block;}
 <script src="market.js?v=market-actors-1"></script>
 <script src="garden.js?v=workers-drive-3"></script>
 <script src="management.js?v=skip-two-step-1"></script>
-<script src="interior.js?v=seat3d-1"></script>
+<script src="interior.js?v=outfit3d-m-1"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=ext-floor-proportion-2"></script>
 <script src="ambient.js?v=sky-3d-1"></script>
@@ -1502,13 +1502,26 @@ img,svg{display:block;}
      원래 2D 레이어(charStack)로 돌아간다. 다른 인물·손님·직원은 그대로 2D다.
      · hero-m/f.webp       전신(투명) — 무대 640x960 안에서 2D 그림과 같은 발높이(y 917)
      · hero-m/f-face.webp  머리 초상(정사각) — 상단 프로필·프로필 패널
+
+     남자 옷장 19벌 3겹 (2026-12-07)
+     남자 주인공은 옷만 바꿔도 3D를 유지한다 — 맨몸 베이스 위에 하의·상의를
+     body → bottom → top 순서로 겹쳐 한 벌씩 조합한다. 그림 20장은 모두
+     무대 640x960에 미리 맞춰 두어 겹치기만 하면 된다.
+     · assets/create/hero3d/m/body_m_base.webp
+     · assets/create/hero3d/m/bottom_{id}.webp (9) · top_{id}.webp (10)
      --------------------------------------------------------- */
   var HERO3D = {
     m: {
       body: "assets/create/hero3d/hero-m.webp",
       face: "assets/create/hero3d/hero-m-face.webp",
       seat: "assets/create/hero3d/hero-m-seat.webp",
-      set: {hair:"pomade", face:"round", skin:"light", beard:"none", top:"suit", bottom:"slacks", shoes:"derby"}
+      set: {hair:"pomade", face:"round", skin:"light", beard:"none", top:"suit", bottom:"slacks", shoes:"derby"},
+      /* 3겹 옷장 — 상의·하의는 CLOSET_ITEMS.m과 같은 19벌, 나머지 부위는 기본형이어야 한다. */
+      outfitDir: "assets/create/hero3d/m/",
+      outfitBase: "assets/create/hero3d/m/body_m_base.webp",
+      outfitTops: ["suit", "shirt", "polo", "knit", "hoodie", "train", "varsity", "padding", "leather", "robe"],
+      outfitBottoms: ["slacks", "chino", "jeans", "jogger", "train", "cargo", "check", "wide", "hanbok"],
+      outfitSet: {hair:"pomade", face:"round", skin:"light", beard:"none", shoes:"derby"}
     },
     f: {
       body: "assets/create/hero3d/hero-f.webp",
@@ -1529,22 +1542,53 @@ img,svg{display:block;}
     return def;
   }
 
-  /* 3D 그림 한 장 — 썸네일(부품 크롭)은 2D 부품을 그대로 보여 준다 */
+  /* 남자 옷장 19벌 3겹 — 겹칠 그림 3장(몸 → 하의 → 상의)을 돌려준다.
+     머리·얼굴·피부·수염·신발이 기본형이고 상의·하의가 3D 옷장 목록에 있으면 조합한다. */
+  function hero3dLayers(cfg, gx){
+    var def = HERO3D[gx];
+    if (!def || !def.outfitBase) return null;
+    var keys = Object.keys(def.outfitSet);
+    for (var i = 0; i < keys.length; i += 1){
+      if ((cfg[keys[i]] || "") !== def.outfitSet[keys[i]]) return null;
+    }
+    if (def.outfitTops.indexOf(cfg.top) < 0) return null;
+    if (def.outfitBottoms.indexOf(cfg.bottom) < 0) return null;
+    return [def.outfitBase,
+      def.outfitDir + "bottom_" + cfg.bottom + ".webp",
+      def.outfitDir + "top_" + cfg.top + ".webp"];
+  }
+
+  /* 3D 얼굴 초상 — 기본 한 벌이거나 옷장 3겹이면 얼굴은 그대로 3D 초상이다. */
+  function hero3dPortrait(cfg, gx){
+    var def = HERO3D[gx];
+    if (!def) return null;
+    if (hero3dSet(cfg, gx) || hero3dLayers(cfg, gx)) return def;
+    return null;
+  }
+
+  /* 3D 그림 — 썸네일(부품 크롭)은 2D 부품을 그대로 보여 준다 */
   function hero3dArt(cfg, opts){
     if (opts.thumb) return null;
-    var gx = genderOf(cfg), def = hero3dSet(cfg, gx);
-    if (!def) return null;
-    if (opts.crop){
-      if (opts.crop === "hud" || opts.crop === "bust")
-        return '<div class="cc-bust cc-hero3d" data-hero3d="1"><img class="cc-l cc-hero3d-face" src="' +
-          def.face + '" alt="" draggable="false"></div>';
-      return null;
-    }
-    if (opts.frame === "full")
+    var gx = genderOf(cfg);
+    if (opts.crop && opts.crop !== "hud" && opts.crop !== "bust") return null;
+    if (opts.frame === "full"){
+      var layers = hero3dLayers(cfg, gx);
+      if (layers){
+        var names = ["body", "bottom", "top"];
+        return '<div class="cc cc--' + gx + ' cc-hero3d" data-hero3d="1"><div class="cc-hero3d-fit">' +
+          layers.map(function(src, i){
+            return '<img class="cc-hero3d-l" data-hero3d-layer="' + names[i] + '" src="' + src + '" alt="" draggable="false">';
+          }).join("") + '</div></div>';
+      }
+      var full = hero3dSet(cfg, gx);
+      if (!full) return null;
       return '<div class="cc cc--' + gx + ' cc-hero3d" data-hero3d="1"><img class="cc-l cc-hero3d-body" src="' +
-        def.body + '" alt="" draggable="false"></div>';
+        full.body + '" alt="" draggable="false"></div>';
+    }
+    var bust = hero3dPortrait(cfg, gx);
+    if (!bust) return null;
     return '<div class="cc-bust cc-hero3d" data-hero3d="1"><img class="cc-l cc-hero3d-face" src="' +
-      def.face + '" alt="" draggable="false"></div>';
+      bust.face + '" alt="" draggable="false"></div>';
   }
 
   /* 사무실 테이블 건너편 의자에 앉은 상체 컷 — 기본 세트 3D일 때만 있는 그림(2026-12-07) */
@@ -2067,15 +2111,19 @@ img,svg{display:block;}
     template.innerHTML = art;
     var fragment = document.importNode(template.content, true);
     var parts = Array.from(fragment.querySelectorAll('img.cc-l[src]:not([src=""])'));
-    /* 3D 기본 세트는 그림 한 장이다 — 레이어 준비를 기다리지 않고 그림이 도착하면 통째로 갈아 끼운다. */
-    var heroImg = fragment.querySelector('[data-hero3d] img');
-    if (heroImg){
+    /* 3D는 그림 한 장(초상) 또는 겹친 3장이다 — 모두 도착하면 통째로 갈아 끼운다. */
+    var heroImgs = Array.prototype.slice.call(fragment.querySelectorAll('[data-hero3d] img'))
+      .filter(function(img){ return !!img.getAttribute("src"); });
+    if (heroImgs.length){
       var putHero = function(){ if (box.pendingCharacter === art) box.replaceChildren(fragment); };
-      if (heroImg.complete && heroImg.naturalWidth) putHero();
-      else {
-        heroImg.addEventListener("load", putHero, {once: true});
-        heroImg.addEventListener("error", function(){ if (box.pendingCharacter === art) box.pendingCharacter = null; }, {once: true});
-      }
+      var pending = 0;
+      heroImgs.forEach(function(img){
+        if (img.complete && img.naturalWidth) return;
+        pending += 1;
+        img.addEventListener("load", function(){ pending -= 1; if (!pending) putHero(); }, {once: true});
+        img.addEventListener("error", function(){ if (box.pendingCharacter === art) box.pendingCharacter = null; }, {once: true});
+      });
+      if (!pending) putHero();
       return;
     }
     var gx = genderOf(cfg), usable = normChar(cfg);

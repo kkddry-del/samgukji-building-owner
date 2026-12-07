@@ -2824,15 +2824,25 @@
     }
 
     /* 사무실 테이블 건너편 의자에 앉은 상체 컷으로 바꾼다 — 기본 세트 3D일 때만(2026-12-07).
-       바꿨으면 그 자리(스테이지 %)를, 아니면 null을 돌려준다. */
+       옷장 19벌을 입었을 때는 전신 3겹으로 서 있고, 앉은 상체 컷은 기본 한 벌에만 있어
+       이때는 그대로 선 자세를 둔다. 바꿨으면 그 자리(스테이지 %)를, 아니면 null을 돌려준다. */
     function boss3dSeat(el, art, player, seat) {
       if (!art || typeof hero3dSeatSrc !== "function") return null;
       var src = hero3dSeatSrc(player && player.char);
       if (!src) return null;
       var wrap = art.querySelector(".cc-hero3d");
+      if (!wrap) return null;
       var img = art.querySelector(".cc-hero3d-body");
-      if (!wrap || !img) return null;
-      img.src = src;
+      if (img) img.src = src;
+      /* 옷장 3겹 그림이면 겹친 그림을 지우고 앉은 상체 한 장으로 바꾼다. */
+      else {
+        var seated = document.createElement("img");
+        seated.className = "cc-l cc-hero3d-body";
+        seated.src = src;
+        seated.alt = "";
+        seated.draggable = false;
+        wrap.replaceChildren(seated);
+      }
       wrap.classList.add("cc-hero3d-seated");
       el.classList.add("is-hero3d-seat");
       var key = (player && player.char && player.char.gender === "f") ? "seatF" : "seatM";
