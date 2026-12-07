@@ -969,9 +969,10 @@
    부동산 패널의 건설 카드·철거·교체 버튼.
    ========================================================= */
 
-/* ---------- 메인 화면 부지 ---------- */
-/* 인쇄된 초록 간판(왼쪽 14.5~24.1% · 오른쪽 79.5~88.4%) 자리에 정확히 겹치도록
-   .lot-site가 그 자리를 덮고, 그 안에서 건물 그림·표찰·이름이 앉는다. */
+/* ---------- 메인 화면 부지 ----------
+   2026-12-07 3D 카툰 소형 건물 6종으로 교체하며 자리·잔디 터를 새로 잡았다.
+   상자(클릭 영역)와 잔디 터 크기는 lots.js의 SITES가 그림 %로 정하고, 여기서는
+   모양·색·그림자만 맡는다. 인쇄된 초록 간판은 잔디 터가 통째로 덮는다. */
 .lot-site{
   position:absolute;padding:0;border:0;background:none;cursor:pointer;z-index:1;
   -webkit-tap-highlight-color:transparent;
@@ -984,20 +985,18 @@
   content:"";position:absolute;left:3%;right:3%;bottom:-.2%;height:11%;
   background:radial-gradient(closest-side, rgba(18,28,12,.42), rgba(18,28,12,0) 78%);
 }
+/* ---------- 잔디 터 ----------
+   배경(main-3d-toon-clean.webp)에서 인쇄된 초록 간판만 지운 그림(lot-ground-*.webp)을
+   그 자리에 그대로 얹는다. 안쪽은 배경과 같은 픽셀이고 가장자리만 부드럽게 풀려 있어
+   경계·색 차이가 보이지 않는다. 밤에는 배경(.design)과 같은 필터를 건다. */
 .lot-site-pad{
-  position:absolute;left:-12%;right:-12%;bottom:-1%;height:30%;z-index:0;
-  /* 3D 카툰 배경의 잔디 톤(짙은 올리브그린)에 맞춘다. */
-  background:linear-gradient(180deg,
-    rgba(74,96,40,1) 0%, rgba(86,110,44,1) 36%,
-    rgba(98,122,48,1) 70%, rgba(104,128,50,1) 88%, rgba(104,128,50,0) 100%);
-  /* 좌우만 부드럽게 풀어 인쇄된 잔디에 녹아들게 — 아래끝은 잔디 색과 같게 맞춰 둔다. */
-  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 7%,#000 93%,transparent 100%);
-  mask-image:linear-gradient(90deg,transparent 0%,#000 7%,#000 93%,transparent 100%);
+  position:absolute;z-index:0;
+  background-repeat:no-repeat;background-size:100% 100%;
 }
 .lot-site-photo{
   position:absolute;left:50%;bottom:0;transform:translateX(-50%);
-  max-width:100%;max-height:100%;width:auto;height:auto;display:block;
-  filter:drop-shadow(0 .5cqh .55cqh rgba(12,22,10,.28));
+  max-width:none;max-height:none;width:auto;height:auto;display:block;
+  filter:drop-shadow(0 .38cqh .45cqh rgba(12,22,10,.34)) drop-shadow(0 1.15cqh 1.5cqh rgba(10,18,6,.4));
   z-index:1;
 }
 .lot-site.just-built .lot-site-art{animation:lot-rise .5s cubic-bezier(.2,1.35,.45,1) both;}
@@ -1013,12 +1012,12 @@
      photo 라벤더·핑크 네온 / locker 다크 슬레이트·앰버 / delivery 딥네이비·옐로
    · overflow:hidden은 쓰지 않는다. 넘칠 조짐이 보이면 lots.js의 fitSign이 글자를 줄인다. */
 .lot-site-sign{
-  --roof:74%;
+  --roof:100%;
   --ls-bg1:#2f8449; --ls-bg2:#1d5f33;
   --ls-edge:#fffdf3; --ls-ink:#f7ffe9; --ls-money:#ffe07a; --ls-accent:#b6e6a0;
   --ls-neon:rgba(160,255,190,.8); --ls-halo:rgba(105,255,160,.42);
   --ls-band:linear-gradient(90deg,#fffdf3 0 100%);
-  position:absolute;left:-14%;width:128%;bottom:var(--roof);
+  position:absolute;left:0;width:104%;bottom:var(--roof);
   display:flex;align-items:center;justify-content:center;gap:.42cqw;
   padding:.72cqh .5cqw .5cqh;
   border:max(1px,.16cqw) solid var(--ls-edge);border-radius:.8cqw;
@@ -1058,7 +1057,7 @@
 }
 /* 오른쪽 부지 간판은 오른쪽 메뉴 기둥(그림 87.6%부터) 아래로 들어가지 않게
    폭을 줄이고 왼쪽으로 밀어 둔다 — 이름·금액이 메뉴에 가려지면 안 된다. */
-.lot-site[data-lot="1"] .lot-site-sign{left:-26%;width:107%;}
+.lot-site[data-lot="1"] .lot-site-sign{left:-1.7%;width:85.3%;}
 .lot-site[data-lot="1"] .lot-site-sign .ls-icon{width:1.2cqw;height:1.2cqw;}
 
 /* 업종 6종 — 지붕 높이(--roof)는 그림 높이(640px 기준)에서 계산한 값이다. */
@@ -1110,6 +1109,8 @@
 /* ---------- 부지 간판의 밤 조명 (#s-main.is-night) ----------
    업종 테마색(--ls-halo/--ls-neon)을 그대로 써서 6종이 각자 다른 빛을 낸다.
    위쪽 띠가 전구처럼 밝아지고, 판 뒤로 후광이 번지고, 지붕에 옅은 빛이 떨어진다. */
+/* 잔디 터는 배경(.design)과 같은 밤 필터를 걸어 톤이 어긋나지 않게 한다. */
+#s-main.is-night .lot-site-pad{filter:brightness(.63) saturate(.8) hue-rotate(8deg);}
 #s-main.is-night .lot-site-sign{
   box-shadow:
     0 0 .55cqw var(--ls-halo),
@@ -1152,8 +1153,9 @@
   #s-main.is-night .lot-site-sign{animation:none;}
 }
 
-/* 매입만 하고 아직 건물이 없을 때 — 인쇄된 초록 간판 자리에 그대로 얹는 표찰 */
-.lot-site-empty{position:absolute;left:4.5%;top:45%;width:92%;height:54%;display:block;}
+/* 매입만 하고 아직 건물이 없을 때 — 인쇄된 초록 간판 자리에 그대로 얹는 표찰.
+   자리·크기는 lots.js가 그림 %로 정해 인라인으로 넣는다. */
+.lot-site-empty{position:absolute;display:block;}
 .ls-board{
   position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:.25cqh;border-radius:1.15cqw;border:.28cqw solid #fffdf3;

@@ -2,9 +2,10 @@
    메인 화면 좌·우 부지 — 산 소형 건물을 시안 그림 위에 얹는다
    -------------------------------------------------------------------------
    · 2026-12-01 현민 님 테스트용 "부지 매입 · 소형 건물" 작업.
-     같은 날 아침 "너무 단순하다 · 예쁘게" 지시로 외형 그림을 새 일러스트로 바꿨다.
-   · 배경 그림(main-3d-toon-clean.webp)에 인쇄된 초록 "부지 매입 가능" 간판 자리에
-     그대로 겹쳐 그린다. 그림 자체는 손대지 않고 위에만 얹는다(시안 규칙).
+   · 2026-12-07 3D 카툰 소형 건물 6종(탑다운)으로 그림을 바꾸며 자리·잔디 터를
+     새로 잡았다. 배경 그림(main-3d-toon-clean.webp)에 인쇄된 초록 "부지 매입
+     가능" 간판(테두리·판·기둥 2개)은 건물과 잔디 터(.lot-site-pad)가 **한 픽셀도
+     남기지 않고** 덮는다. 그림 자체는 손대지 않고 위에만 얹는다(시안 규칙).
        - 미매입 : 아무것도 얹지 않는다(인쇄된 간판이 그대로 보인다)
        - 매입만 : 같은 자리에 "빈 땅 · ＋ 건설" 표찰
        - 건설 후: 옥상 간판(이름·정산 수익)을 단 가게 그림 + 문 앞을 오가는 손님
@@ -19,37 +20,41 @@
   var frame = document.querySelector("#s-main .frame");
   if (!frame) return;
 
-  /* 부지 자리 — 인쇄된 간판(왼쪽 14.5~24.1% · 오른쪽 79.5~88.4%)을 덮고,
-     그 위로 작은 건물이 올라갈 만큼 위쪽을 비워 둔 상자.
-     2026-12-01 현민 님 "증축된 작은 건물이 … 앞에 있는 걸 다 가리는 것 같아
-     좀 뒤로 빼줘" → 건물 바닥을 4%p 위(뒤)로 올렸다.
-       · 왼쪽 바닥 59.3 → 55.1%  · 오른쪽 바닥 58.6 → 54.6%
-       · 오른쪽 건물은 버스정류장 지붕(그림 58%대)보다 뒤에 서고,
-         왼쪽 건물도 앞 인도·배달 동선보다 뒤에 선다.
-     padBottom은 인쇄된 초록 간판 아래끝을 잔디 패드로 덮는 선(그림 %)이다.
-     상자 비율은 예전 건물 그림(224×244)과 같게 잡아 두어 위치가 흔들리지 않는다. */
+  /* 부지 자리 — 상자(클릭 영역)와, 그 위에 얹는 잔디 터.
+     모든 값은 그림(1670×941) 기준 %다.
+       · left/top/width/height : 부지 버튼 상자. 두 부지 모두 같은 크기(11.6×19.5%)라
+         6종 그림의 확대 비율이 좌·우에서 같다(가로가 모자라면 가로에 맞춰 줄어든다).
+       · ground : 인쇄된 초록 간판만 지운 배경 그림(lot-ground-*.webp).
+       · pad    : 그 그림을 얹는 자리. x0~x1, y0~y1(그림 %). 인쇄 간판(테두리·판·기둥)을
+                 통째로 덮고, 안쪽 그림은 배경과 같은 픽셀이라 자국이 남지 않는다.
+       · board  : 매입만 한 상태의 표찰을 앉히는 인쇄 간판 자리.
+     왼쪽: 인쇄 간판 x 12.9~23.3 · y 54.7~64.3, 기둥은 y 70.9까지 내려간다(잔디 터가
+           그 아래까지 덮는다. 앞의 파라솔은 지우지 않고 그림 그대로 남겨 둔다).
+     오른쪽: 인쇄 간판 x 79.0~89.4 · y 52.0~62.8, 그 아래 y 63.4부터 버스정류장
+           지붕이라 잔디 터도 그 선에서 멈춘다. */
   var SITES = [
-    {left: 14.0, width: 10.3, top: 35.2, height: 19.9, padBottom: 64.5},
-    /* 오른쪽은 버스정류장 지붕(63.8%)이 앞이라 그 위에서 멈춘다.
-       3D 카툰 배경의 인쇄 간판(53.7~61.4%)은 이 선 안에 다 들어온다. */
-    {left: 79.1, width: 9.8, top: 35.7, height: 18.9, padBottom: 63.6},
-  ];
-  /* 매입만 한 상태의 "빈 땅 · ＋ 건설" 표찰은 그림에 인쇄된 간판 자리에 고정한다.
-     건물을 뒤로 올려도 표찰은 제자리(예전 부지 상자 기준 1.5/52.5/99/48.5%)다. */
-  var EMPTY_BOX = {left: 1.5, top: 52.5, width: 99, height: 48.5}; // 인쇄된 간판 자리(살짝 넘겨 덮는다)
-  var BOARD_BASE = [
-    {left: 14.0, width: 10.3, top: 39.4, height: 19.9},
-    {left: 79.1, width: 9.8, top: 39.7, height: 18.9},
+    {
+      left: 12.2, width: 11.6, top: 47.1, height: 19.5,
+      ground: "assets/lot/lot-ground-0.webp",
+      pad: { x0: 11.95, x1: 24.25, y0: 52.6, y1: 71.3 },
+      board: { x0: 12.75, x1: 23.5, y0: 54.3, y1: 64.8 },
+    },
+    {
+      left: 77.6, width: 11.6, top: 42.9, height: 19.5,
+      ground: "assets/lot/lot-ground-1.webp",
+      pad: { x0: 78.2, x1: 90.0, y0: 50.2, y1: 63.5 },
+      board: { x0: 78.9, x1: 89.6, y0: 51.6, y1: 63.2 },
+    },
   ];
 
-  /* 인쇄된 간판 자리(그림 %) — 표찰과 클릭 영역을 이 자리에 맞춘다. */
+  /* 인쇄된 간판 자리(그림 %) — 표찰을 이 자리에 앉힌다. 상자 기준 %로 바꿔 준다. */
   function boardBox(i) {
-    var b = BOARD_BASE[i];
+    var s = SITES[i], b = s.board;
     return {
-      left: b.left + EMPTY_BOX.left / 100 * b.width,
-      top: b.top + EMPTY_BOX.top / 100 * b.height,
-      width: EMPTY_BOX.width / 100 * b.width,
-      height: EMPTY_BOX.height / 100 * b.height,
+      left: (b.x0 - s.left) / s.width * 100,
+      top: (b.y0 - s.top) / s.height * 100,
+      width: (b.x1 - b.x0) / s.width * 100,
+      height: (b.y1 - b.y0) / s.height * 100,
     };
   }
 
@@ -70,14 +75,16 @@
 
   /* ---------------- 건물 그림 ----------------
      assets/lot/ext-{id}.webp — 높이 640px로 맞춰 둔 투명 webp.
-     부지 상자 안에 "들어가는 만큼"(contain) 키우고 바닥에 붙인다. */
+       · w : 그림의 실제 가로(px)
+       · h : 부지 상자 높이에 대한 그림 높이(%). 가로가 모자라지 않게 6종을 각각
+             잡아 두어, 종류가 달라도 건물 크기가 비슷하게 보인다. */
   var ART = {
-    foodtruck: {src: "assets/lot/ext-foodtruck.webp", w: 814},
-    icecream: {src: "assets/lot/ext-icecream.webp", w: 801},
-    cafe: {src: "assets/lot/ext-cafe.webp", w: 728},
-    photo: {src: "assets/lot/ext-photo.webp", w: 694},
-    locker: {src: "assets/lot/ext-locker.webp", w: 929},
-    delivery: {src: "assets/lot/ext-delivery.webp", w: 665},
+    foodtruck: {src: "assets/lot/ext-foodtruck.webp", w: 734, h: 92.0},
+    icecream: {src: "assets/lot/ext-icecream.webp", w: 609, h: 100.0},
+    cafe: {src: "assets/lot/ext-cafe.webp", w: 611, h: 100.0},
+    photo: {src: "assets/lot/ext-photo.webp", w: 631, h: 100.0},
+    locker: {src: "assets/lot/ext-locker.webp", w: 744, h: 90.8},
+    delivery: {src: "assets/lot/ext-delivery.webp", w: 713, h: 94.8},
   };
   var ART_H = 640;
 
@@ -109,41 +116,35 @@
 
     var empty = document.createElement("span");
     empty.className = "lot-site-empty";
-    /* 부지 상자(건물)와 무관하게 인쇄된 간판 자리에 앉힌다 — 상자 밖으로 내려와도 된다. */
     var bb = boardBox(i);
-    empty.style.left = ((bb.left - site.left) / site.width * 100) + "%";
-    empty.style.top = ((bb.top - site.top) / site.height * 100) + "%";
-    empty.style.width = (bb.width / site.width * 100) + "%";
-    empty.style.height = (bb.height / site.height * 100) + "%";
+    empty.style.left = bb.left + "%";
+    empty.style.top = bb.top + "%";
+    empty.style.width = bb.width + "%";
+    empty.style.height = bb.height + "%";
     empty.innerHTML = '<span class="ls-board"><b>빈 땅</b><i>＋ 건설</i></span>';
 
-    /* 그림 + 발밑 그림자 + 옥상 간판 */
+    /* 그림 + 잔디 터 + 발밑 그림자 + 옥상 간판 */
     var art = document.createElement("span");
     art.className = "lot-site-art";
+
+    /* 잔디 터 — 인쇄된 초록 간판만 지운 배경 그림(lot-ground-*.webp)을 그대로 얹는다.
+       안쪽 그림이 배경과 같은 픽셀이라 테두리를 부드럽게 풀어 두면 경계가 보이지 않는다. */
+    var pad = document.createElement("span");
+    pad.className = "lot-site-pad";
+    var padRect = site.pad;
+    pad.style.left = ((padRect.x0 - site.left) / site.width * 100) + "%";
+    pad.style.top = ((padRect.y0 - site.top) / site.height * 100) + "%";
+    pad.style.width = ((padRect.x1 - padRect.x0) / site.width * 100) + "%";
+    pad.style.height = ((padRect.y1 - padRect.y0) / site.height * 100) + "%";
+    pad.style.backgroundImage = "url(" + site.ground + ")";
+    art.append(pad);
+
     var photo = document.createElement("img");
     photo.className = "lot-site-photo";
     photo.alt = "";
     photo.decoding = "async";
     photo.draggable = false;
-    /* 인쇄된 초록 간판이 그림 틈으로 비치지 않게 깔아 두는 잔디 자리.
-       건물을 뒤로 올린 만큼 패드를 간판 아래끝(padBottom)까지 늘려 준다. */
-    var pad = document.createElement("span");
-    pad.className = "lot-site-pad";
-    var padTop = site.top + site.height * 0.70;      /* 건물 바닥에서 위로 30% */
-    pad.style.top = ((padTop - site.top) / site.height * 100) + "%";
-    pad.style.height = ((site.padBottom - padTop) / site.height * 100) + "%";
-    pad.style.bottom = "auto";
-    if (site.padNotch) {
-      /* 오른쪽 아래를 파내 앞의 버스정류장 지붕을 덮지 않는다. */
-      var padL = site.left - site.width * 0.12;
-      var padR = site.left + site.width * 1.12;
-      var nx = (site.padNotch.x - padL) / (padR - padL) * 100;
-      var ny = (site.padNotch.y - padTop) / (site.padBottom - padTop) * 100;
-      pad.style.clipPath = "polygon(0 0, 100% 0, 100% " + ny.toFixed(1) + "%, "
-        + nx.toFixed(1) + "% " + ny.toFixed(1) + "%, " + nx.toFixed(1) + "% 100%, 0 100%)";
-      pad.style.webkitClipPath = pad.style.clipPath;
-    }
-    art.append(pad, photo);
+    art.append(photo);
 
     /* 옥상 간판 — 업종별 판(색·테두리·장식은 beta.css가 data-kind로 고른다).
        · ls-deco : 판 위쪽 띠(어닝 무늬·네온·안전 줄무늬) + 밤의 작은 전구
@@ -263,6 +264,9 @@
           root.photo.src = art.src;
           root.photo.width = art.w;
           root.photo.height = ART_H;
+          root.photo.style.height = art.h + "%";
+          /* 간판은 건물 그림 꼭대기 바로 위에 앉는다(그림 높이 + 0.55cqh). */
+          root.sign.style.bottom = "calc(" + art.h + "% + .55cqh)";
           /* 업종별 간판 — CSS가 data-kind로 색·테두리·장식을 고른다. */
           root.btn.setAttribute("data-lot-kind", def.id);
           root.sign.setAttribute("data-kind", def.id);
@@ -279,6 +283,8 @@
           }
         } else {
           root.photo.removeAttribute("src");
+          root.photo.style.height = "";
+          root.sign.style.bottom = "";
           root.btn.removeAttribute("data-lot-kind");
           root.sign.removeAttribute("data-kind");
           root.icon.innerHTML = "";
