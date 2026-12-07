@@ -416,6 +416,11 @@
 .int-visit-note:empty{ display:none; }
 /* 3D 기본 세트로 서 있는 사장 — 이름표는 발밑에 붙어 신발을 가리므로 감춘다(말풍선은 위에 뜬다) */
 .oa.is-hero3d .ia-tag{ display:none; }
+/* 3D 앉은 상체(2026-12-07) — 테이블 건너편 의자에 앉힌 그림.
+   그림 높이 100%를 그대로 써서 밑동(허리)이 상자 바닥에 오고, 그 아래는 테이블
+   실루엣 레이어에 가린다. 앉아 있으므로 흔들림(idle)은 끈다.
+   말풍선은 가운데 자리라 기본값(머리 위 중앙)을 그대로 쓴다. */
+.oa.is-hero3d-seat .oa-art{ animation:none; }
 .oa::after{
   content:""; position:absolute; left:50%; bottom:-2%;
   width:88%; height:8%; transform:translateX(-50%);

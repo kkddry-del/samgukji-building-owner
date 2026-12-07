@@ -21,6 +21,8 @@
   height:91.7%;width:auto;max-width:none;
   transform:translateX(-50%);object-fit:contain;object-position:50% 100%;
 }
+/* 앉은 상체 컷(사무실 테이블 건너편 의자) — 밑동(허리)이 상자 바닥에 오도록 꽉 채운다 */
+.cc-hero3d.cc-hero3d-seated .cc-hero3d-body{ height:100%; bottom:0; }
 .cc-hero3d .cc-hero3d-face{
   position:absolute;top:0;right:0;bottom:0;left:0;
   width:100%;height:100%;object-fit:cover;object-position:50% 42%;

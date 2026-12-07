@@ -786,11 +786,11 @@ img,svg{display:block;}
 <link rel="stylesheet" href="profile-plus.css?v=gold-top-sd-24-1">
 <link rel="stylesheet" href="revenue-stock.css?v=1">
 <link rel="stylesheet" href="famous-chest.css?v=1">
-<link rel="stylesheet" href="interior.css?v=hero3d-1">
+<link rel="stylesheet" href="interior.css?v=seat3d-1">
 <link rel="stylesheet" href="hud.css?v=ext-5f-1">
 <link rel="stylesheet" href="extension.css?v=ext-night-left-4">
 <link rel="stylesheet" href="staff-draw.css?v=skip-two-step-1">
-<link rel="stylesheet" href="create.css?v=hero3d-1">
+<link rel="stylesheet" href="create.css?v=seat3d-1">
 <link rel="stylesheet" href="market.css?v=hero3d-1">
 <link rel="stylesheet" href="real-estate-map.css?v=toon-2">
 <link rel="stylesheet" href="garden.css?v=workers-drive-3">
@@ -1430,7 +1430,7 @@ img,svg{display:block;}
 <script src="market.js?v=market-actors-1"></script>
 <script src="garden.js?v=workers-drive-3"></script>
 <script src="management.js?v=skip-two-step-1"></script>
-<script src="interior.js?v=hero3d-1"></script>
+<script src="interior.js?v=seat3d-1"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=ext-floor-proportion-2"></script>
 <script src="ambient.js?v=sky-3d-1"></script>
@@ -1503,11 +1503,13 @@ img,svg{display:block;}
     m: {
       body: "assets/create/hero3d/hero-m.webp",
       face: "assets/create/hero3d/hero-m-face.webp",
+      seat: "assets/create/hero3d/hero-m-seat.webp",
       set: {hair:"pomade", face:"round", skin:"light", beard:"none", top:"suit", bottom:"slacks", shoes:"derby"}
     },
     f: {
       body: "assets/create/hero3d/hero-f.webp",
       face: "assets/create/hero3d/hero-f-face.webp",
+      seat: "assets/create/hero3d/hero-f-seat.webp",
       set: {hair:"straight", face:"oval", skin:"light", make:"none", top:"blazer", bottom:"mini", shoes:"pumps"}
     }
   };
@@ -1539,6 +1541,12 @@ img,svg{display:block;}
         def.body + '" alt="" draggable="false"></div>';
     return '<div class="cc-bust cc-hero3d" data-hero3d="1"><img class="cc-l cc-hero3d-face" src="' +
       def.face + '" alt="" draggable="false"></div>';
+  }
+
+  /* 사무실 테이블 건너편 의자에 앉은 상체 컷 — 기본 세트 3D일 때만 있는 그림(2026-12-07) */
+  function hero3dSeatSrc(cfg){
+    var def = hero3dSet(cfg, genderOf(cfg));
+    return (def && def.seat) || null;
   }
 
   function genderOf(cfg){ return (cfg && cfg.gender === "f") ? "f" : "m"; }
@@ -2827,6 +2835,7 @@ img,svg{display:block;}
     getBuildingName: () => state.buildingName.trim() || "내 건물",
     getPlayer: () => ({char: state.char, charName: state.charName.trim(), buildingName: state.buildingName.trim()}),
     charSVG: charSVG,
+    hero3dSeatSrc: hero3dSeatSrc,
     openPanel: (key) => management.open(key),
     onChange: () => { saveProfile(); renderMain(); },
   });

@@ -214,7 +214,13 @@
   var OFFICE = {
     tableClip: [[34,63],[36,59],[42,57],[52,56.5],[62,57],[69,58.6],[72,63.2],[71,68],[66,71.5],[56,73],[45,72.5],[38,70.5],[35,67]],
     tableBase: 73,
-    bossSeat: {x: 55, y: 68, h: 30, h3d: 41.8, x3d: 55, y3d: 96.5},
+    /* seatM / seatF — 3D 기본 세트 '앉은 상체' 컷을 놓는 자리(2026-12-07).
+       테이블 건너편(창가 쪽) 정중앙 의자 — 배경 그림에서 등받이 중심 x=55.2%,
+       등받이 꼭대기 y=50.3%. 2D 사장 자리(x=55, y=68)와 같은 가로축에 앉히고,
+       머리 꼭대기가 44% 선(2D에서는 45.9%)에 오게 내려 허리 아래는 테이블 실루엣에 가린다. */
+    bossSeat: {x: 55, y: 68, h: 30, h3d: 41.8, x3d: 55, y3d: 96.5,
+      seatM: {x: 55.0, y: 67.0, h: 23.0},
+      seatF: {x: 55.0, y: 68.0, h: 24.0}},
     seats: [
       {x: 38.5, y: 69, side: "far"},
       {x: 65.5, y: 69, side: "far"}
@@ -328,6 +334,8 @@
     var getBusiness = config.getBusiness;
     var onChange = config.onChange || function () {};
     var charSVG = config.charSVG || null;
+    /* 사무실 테이블 의자에 앉은 상체 컷이 있으면 그 그림 경로를 돌려주는 함수(2026-12-07) */
+    var hero3dSeatSrc = config.hero3dSeatSrc || null;
     var getPlayer = config.getPlayer || function () { return {char: {}, charName: "", buildingName: ""}; };
     var openPanel = config.openPanel || function () {};
 
@@ -2588,18 +2596,21 @@
       var figure = makeBossFigure(player);
       figures.append(figure.el);
       var seat = OFFICE.bossSeat;
+      var tableSeat = figure.is3d ? boss3dSeat(figure.el, figure.art, player, seat) : null;
+      var bossX = tableSeat ? tableSeat.x : (figure.is3d ? (seat.x3d != null ? seat.x3d : seat.x) : seat.x);
+      var bossY = tableSeat ? tableSeat.y : (figure.is3d ? (seat.y3d != null ? seat.y3d : seat.y) : seat.y);
       var boss = {
         kind: "boss",
         el: figure.el,
         art: figure.art,
         bubble: figure.bubble,
-        base: figure.is3d ? (seat.h3d || seat.h) : seat.h,
+        base: tableSeat ? tableSeat.h : (figure.is3d ? (seat.h3d || seat.h) : seat.h),
         fixed: true,
         still: true,
-        x: figure.is3d ? (seat.x3d != null ? seat.x3d : seat.x) : seat.x,
-        y: figure.is3d ? (seat.y3d != null ? seat.y3d : seat.y) : seat.y,
-        tx: figure.is3d ? (seat.x3d != null ? seat.x3d : seat.x) : seat.x,
-        ty: figure.is3d ? (seat.y3d != null ? seat.y3d : seat.y) : seat.y,
+        x: bossX,
+        y: bossY,
+        tx: bossX,
+        ty: bossY,
         state: "pause",
         until: performance.now() + 1200,
         nextBubble: performance.now() + 900,
@@ -2810,6 +2821,22 @@
         return;
       }
       if (moveActor(actor, dt)) fadeOutActor(actor);
+    }
+
+    /* 사무실 테이블 건너편 의자에 앉은 상체 컷으로 바꾼다 — 기본 세트 3D일 때만(2026-12-07).
+       바꿨으면 그 자리(스테이지 %)를, 아니면 null을 돌려준다. */
+    function boss3dSeat(el, art, player, seat) {
+      if (!art || typeof hero3dSeatSrc !== "function") return null;
+      var src = hero3dSeatSrc(player && player.char);
+      if (!src) return null;
+      var wrap = art.querySelector(".cc-hero3d");
+      var img = art.querySelector(".cc-hero3d-body");
+      if (!wrap || !img) return null;
+      img.src = src;
+      wrap.classList.add("cc-hero3d-seated");
+      el.classList.add("is-hero3d-seat");
+      var key = (player && player.char && player.char.gender === "f") ? "seatF" : "seatM";
+      return seat[key] || null;
     }
 
     function makeBossFigure(player) {
@@ -3601,9 +3628,11 @@
         a.el.classList.toggle("standing", is3d);
         a.el.classList.toggle("seated", !is3d);
         var seat = OFFICE.bossSeat;
-        a.base = is3d ? (seat.h3d || seat.h) : seat.h;
-        a.x = a.tx = is3d ? (seat.x3d != null ? seat.x3d : seat.x) : seat.x;
-        a.y = a.ty = is3d ? (seat.y3d != null ? seat.y3d : seat.y) : seat.y;
+        a.el.classList.remove("is-hero3d-seat");
+        var tableSeat = is3d ? boss3dSeat(a.el, a.art, player, seat) : null;
+        a.base = tableSeat ? tableSeat.h : (is3d ? (seat.h3d || seat.h) : seat.h);
+        a.x = a.tx = tableSeat ? tableSeat.x : (is3d ? (seat.x3d != null ? seat.x3d : seat.x) : seat.x);
+        a.y = a.ty = tableSeat ? tableSeat.y : (is3d ? (seat.y3d != null ? seat.y3d : seat.y) : seat.y);
         placeActor(a, true);
       });
     }
