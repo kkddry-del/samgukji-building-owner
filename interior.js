@@ -2823,9 +2823,10 @@
       if (moveActor(actor, dt)) fadeOutActor(actor);
     }
 
-    /* 사무실 테이블 건너편 의자에 앉은 상체 컷으로 바꾼다 — 기본 세트 3D일 때만(2026-12-07).
-       옷장 19벌을 입었을 때는 전신 3겹으로 서 있고, 앉은 상체 컷은 기본 한 벌에만 있어
-       이때는 그대로 선 자세를 둔다. 바꿨으면 그 자리(스테이지 %)를, 아니면 null을 돌려준다. */
+    /* 사무실 테이블 건너편 의자에 앉은 상체 컷으로 바꾼다 — 기본 세트 3D와 남자 옷장 19벌(2026-12-08).
+       옷장 19벌은 상의마다 앉은 컷(seat_top_{top}.webp)이 있어 옷을 갈아입어도 앉은 채로 남는다.
+       앉은 컷이 없는 차림(여자 옷장·2D 옷)이면 null을 돌려주고 부르는 쪽이 선 자세를 둔다.
+       바꿨으면 그 자리(스테이지 %)를, 아니면 null을 돌려준다. */
     function boss3dSeat(el, art, player, seat) {
       if (!art || typeof hero3dSeatSrc !== "function") return null;
       var src = hero3dSeatSrc(player && player.char);
@@ -2855,8 +2856,9 @@
       if (charSVG && player && player.char) {
         art.innerHTML = charSVG(player.char, {frame: "full"});
       }
-      /* 3D 기본 세트는 전신 그림 한 장 — 점장(약 88px)보다 확실히 큰 180px 기준으로 세운다.
-         앉은 자세(.seated)로 눌러 두면 발이 테이블 위에 얹혀 보이므로 3D일 때는 서 있게 한다. */
+      /* 3D 그림은 전신 한 장(옷장 19벌은 3겹) — 점장(약 88px)보다 확실히 큰 180px 기준으로 세운다.
+         사무실에서는 이어서 boss3dSeat()가 앉은 상체 컷으로 바꿔 테이블 건너편에 앉힌다.
+         앉은 자세(.seated)로 눌러 두면 발이 테이블 위에 얹혀 보이므로 3D일 때는 서 있게 둔다. */
       var is3d = !!(art.querySelector("[data-hero3d]"));
       el.classList.toggle("is-hero3d", is3d);
       if (is3d) el.classList.add("standing");

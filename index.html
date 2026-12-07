@@ -1591,10 +1591,22 @@ img,svg{display:block;}
       bust.face + '" alt="" draggable="false"></div>';
   }
 
-  /* 사무실 테이블 건너편 의자에 앉은 상체 컷 — 기본 세트 3D일 때만 있는 그림(2026-12-07) */
+  /* 사무실 테이블 건너편 의자에 앉은 상체 컷 (2026-12-07 → 2026-12-08 옷별 9종)
+     · 기본 세트(정장)   — hero-m-seat.webp / hero-f-seat.webp
+     · 남자 옷장 19벌    — 상의 10벌마다 앉은 컷이 있어 옷을 갈아입어도 사장실에서는 앉아 있다.
+       정장 상의는 기본 컷을 그대로 쓰고, 나머지 9벌은 m/seat_top_{top}.webp.
+       앉은 구도에서는 하의가 테이블에 가려 보이지 않으므로 하의는 따지지 않는다.
+     · 여자 옷장·2D 옷 — 앉은 3D 컷이 없어 null(2D 앉은 레이어로 그대로 그린다). */
+  var HERO3D_SEAT_V = "?v=seat3d-outfit-1";
   function hero3dSeatSrc(cfg){
-    var def = hero3dSet(cfg, genderOf(cfg));
-    return (def && def.seat) || null;
+    var gx = genderOf(cfg);
+    var def = hero3dSet(cfg, gx);
+    if (def && def.seat) return def.seat;
+    if (!hero3dLayers(cfg, gx)) return null;
+    if (cfg.top === "suit") return HERO3D[gx].seat;
+    var dir = (HERO3D[gx] && HERO3D[gx].outfitDir) || "";
+    if (!dir) return null;
+    return dir + "seat_top_" + cfg.top + ".webp" + HERO3D_SEAT_V;
   }
 
   function genderOf(cfg){ return (cfg && cfg.gender === "f") ? "f" : "m"; }
