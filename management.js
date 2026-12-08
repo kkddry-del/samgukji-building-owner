@@ -512,10 +512,11 @@ function normalizeRivals(business) {
 
 /* 인플루언서 — 섭외 후보는 삼국지 장수가 아니라 실제 인플루언서·연예인 캐릭터에서 모은다.
    normal-characters.js(NORMAL_CHARACTERS) · promo-girls.js(PROMO_GIRLS) ·
-   blogger-character.js(BLOGGER_CHARACTERS) 중 eventGroup이 "인플루언서"·"연예인"인 사람만 쓰고,
+   blogger-character.js(BLOGGER_CHARACTERS) · singer-characters.js(SINGER_CHARACTERS) 중 eventGroup이
+   "인플루언서"·"연예인"인 사람만 쓰고,
    악성 크리에이터(bad-creators.js, side:"악성")는 섭외 후보에서 뺀다.
-   등급은 4단계 — 탑클래스(연예인 가수·배우) > 스타 크리에이터(유명 유튜버·패션 크리에이터)
-   > 라이징 스타(신인 유튜버·기자·아이돌 지망생) > 로컬 크리에이터(블로거).
+   등급은 4단계 — 탑클래스(탑클래스 가수·배우) > 스타 크리에이터(스타 가수·유명 유튜버·패션 크리에이터)
+   > 라이징 스타(라이징 가수·신인 유튜버·기자·아이돌 지망생) > 로컬 크리에이터(로컬 가수·블로거·커버송 유튜버).
    bonus는 매출 증가율(0.15 = +15%). */
 const INFLUENCER_TIERS = {
   top: {label: "탑클래스", bonus: 0.50, cost: 4_000_000, durationMs: 150_000},
@@ -524,13 +525,23 @@ const INFLUENCER_TIERS = {
   local: {label: "로컬 크리에이터", bonus: 0.15, cost: 800_000, durationMs: 60_000},
 };
 
-/* 캐릭터 하나에 붙는 등급 — 연예인은 탑클래스 가수·배우만 top, 나머지 연예인(지망생)은 rising.
+/* 캐릭터 하나에 붙는 등급 — 연예인은 탑클래스 가수·배우가 top, 스타 가수 star, 라이징 가수 rising,
+   로컬 가수 local이며 등급 이름이 없는 연예인(아이돌 지망생)은 rising이다.
+   커버송 채널은 규모가 작아 늘 local(오르페우스).
    인플루언서는 블로거가 local, 유명 채널·패션 크리에이터가 star, 그 밖(유튜버·기자)이 rising. */
 function influencerTierKey(entry) {
   const group = entry.eventGroup || "";
   const sub = entry.subCategory || "";
   const category = (entry.category || "") + " " + sub;
-  if (group === "연예인") return /탑클래스/.test(category) ? "top" : "rising";
+  if (/커버송/.test(category)) return "local";
+  if (group === "연예인") {
+    /* 라이징을 스타보다 먼저 본다 — '라이징 스타' 같은 이름이 스타로 새지 않게. */
+    if (/탑클래스/.test(category)) return "top";
+    if (/라이징/.test(category)) return "rising";
+    if (/스타/.test(category)) return "star";
+    if (/로컬/.test(category)) return "local";
+    return "rising";
+  }
   if (sub === "블로거") return "local";
   if (/유명/.test(category) || /크리에이터/.test(sub)) return "star";
   return "rising";
@@ -549,10 +560,12 @@ function influencerRoster() {
     collect(window.NORMAL_CHARACTERS);
     collect(window.PROMO_GIRLS);
     collect(window.BLOGGER_CHARACTERS);
+    collect(window.SINGER_CHARACTERS);
   }
   if (typeof NORMAL_CHARACTERS !== "undefined") collect(NORMAL_CHARACTERS);
   if (typeof PROMO_GIRLS !== "undefined") collect(PROMO_GIRLS);
   if (typeof BLOGGER_CHARACTERS !== "undefined") collect(BLOGGER_CHARACTERS);
+  if (typeof SINGER_CHARACTERS !== "undefined") collect(SINGER_CHARACTERS);
   const seen = new Set();
   const roster = [];
   for (const entry of sources) {
