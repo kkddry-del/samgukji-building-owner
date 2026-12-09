@@ -980,10 +980,12 @@
 .lot-site[hidden],.lot-site [hidden]{display:none!important;}
 .lot-site:focus-visible{outline:3px solid #ffe066;outline-offset:3px;border-radius:6px;}
 /* 가게 그림 — 상자 안에 들어가는 만큼(contain) 키워 바닥에 붙인다 */
-.lot-site-art{position:absolute;inset:0;display:block;pointer-events:none;}
+.lot-site-art{position:absolute;inset:0;display:block;pointer-events:none;z-index:1;isolation:isolate;}
 .lot-site-art::before{
-  content:"";position:absolute;left:3%;right:3%;bottom:-.2%;height:11%;
-  background:radial-gradient(closest-side, rgba(18,28,12,.42), rgba(18,28,12,0) 78%);
+  content:"";position:absolute;z-index:1;
+  left:var(--sh-l,2%);width:var(--sh-w,96%);
+  bottom:var(--sh-b,-.35%);height:var(--sh-h,13%);
+  background:radial-gradient(50% 50% at 50% 50%, rgba(9,18,7,.46) 0%, rgba(9,18,7,.3) 42%, rgba(9,18,7,0) 78%);
 }
 /* ---------- 잔디 터 ----------
    배경(main-3d-toon-clean.webp)에서 인쇄된 초록 간판만 지운 그림(lot-ground-*.webp)을
@@ -996,11 +998,85 @@
 .lot-site-photo{
   position:absolute;left:50%;bottom:0;transform:translateX(-50%);
   max-width:none;max-height:none;width:auto;height:auto;display:block;
-  filter:drop-shadow(0 .38cqh .45cqh rgba(12,22,10,.34)) drop-shadow(0 1.15cqh 1.5cqh rgba(10,18,6,.4));
-  z-index:1;
+  filter:saturate(.9) contrast(.96) brightness(.99) blur(.25px)
+    drop-shadow(0 .1cqh .1cqh rgba(8,16,6,.55)) drop-shadow(0 .55cqh .7cqh rgba(8,16,6,.36));
+  z-index:2;
 }
 .lot-site.just-built .lot-site-art{animation:lot-rise .5s cubic-bezier(.2,1.35,.45,1) both;}
 @keyframes lot-rise{from{transform:translateY(16%) scale(.88);opacity:0}to{transform:none;opacity:1}}
+
+/* ---------- 접지(땅에 앉은 느낌) ----------
+   2026-12-09 현민 님 "잔디 위에 건물이 있는 것처럼 … 지금은 위에 따로 둥 떠 있는 기분" ·
+   "마치 잘린 것처럼". 건물 그림 밑동이 수평으로 반듯하게 끊겨 있어 뜬 것처럼 보였다.
+   그림은 건드리지 않고 두 겹만 더한다 — 밑동 바로 아래 좁고 진한 접촉 그림자와,
+   밑동을 따라 2~5px 잔디가 겹쳐 올라오는 얇은 띠(assets/lot/lot-grass-fringe.webp). */
+.ls-contact{
+  position:absolute;z-index:3;pointer-events:none;
+  height:1.25cqh;
+  background:linear-gradient(180deg,
+    rgba(4,10,3,0) 0%, rgba(4,10,3,.34) 26%, rgba(4,10,3,.58) 48%,
+    rgba(4,10,3,.5) 62%, rgba(4,10,3,.22) 82%, rgba(4,10,3,0) 100%);
+  filter:blur(.11cqh);
+}
+img.ls-grass{
+  position:absolute;z-index:4;pointer-events:none;
+  height:1.05cqh;width:auto;
+  object-fit:fill;
+  filter:saturate(.98) contrast(.98);
+}
+#s-main.is-night .ls-contact{opacity:.9;}
+#s-main.is-night img.ls-grass{filter:brightness(.62) saturate(.8) hue-rotate(8deg);}
+
+/* ---------- 부지 가로등 유닛 ----------
+   2026-12-09 현민 님 "가로등만 유닛으로 만들어서 건물 앞쪽에 배치될 수 없을까?".
+   배경 그림(main-3d-toon-clean.webp)에 그려진 오른쪽 부지 가로등만 오려 낸
+   assets/lot/lamp-0.webp를, 건물(.lot-site, z 1)·손님(.lot-people-layer, z 2)보다
+   앞인 z 2(문서상 뒤에 붙임)에 세운다. 같은 자리에 같은 픽셀로 그려지므로 빈 땅에서는
+   배경과 구분되지 않고, 건물을 올리면 가로등이 그 앞에 서서 가려지지 않는다.
+   · 밤에는 배경(.frame .design)과 똑같은 필터를 걸어 톤이 어긋나지 않게 하고,
+     등불 후광(.ll-glow)만 따로 켠다. */
+.lot-lamp{
+  position:absolute;z-index:2;pointer-events:none;
+  -webkit-user-select:none;user-select:none;
+}
+.lot-lamp .ll-art{
+  position:absolute;inset:0;width:100%;height:100%;display:block;
+}
+/* 등잔 — 유리 안쪽만 따뜻하게 켜지는 빛(낮에는 꺼짐). 그림의 등 위치(가로 25~83%, 세로 15~37%)에 맞춘다. */
+.lot-lamp::before{
+  content:"";position:absolute;left:23%;top:14%;width:62%;height:24%;
+  pointer-events:none;opacity:0;mix-blend-mode:screen;
+  background:radial-gradient(58% 58% at 50% 50%,
+    rgba(255,250,226,1) 0%, rgba(255,228,156,.92) 46%, rgba(255,196,104,0) 100%);
+  transition:opacity .6s ease;
+}
+/* 등불 후광 — 등(灯) 가운데(가로 51%, 세로 23.5%)에 앉는 따뜻한 원. 낮에는 꺼져 있다. */
+.lot-lamp .ll-glow{
+  position:absolute;left:-40%;top:-16%;width:180%;height:76%;
+  pointer-events:none;opacity:0;mix-blend-mode:screen;
+  background:radial-gradient(44% 42% at 51% 44%,
+    rgba(255,242,200,.95) 0%, rgba(255,216,140,.68) 22%,
+    rgba(255,198,116,.3) 46%, rgba(255,190,110,0) 78%);
+  transition:opacity .6s ease;
+}
+/* 밤에는 배경(.frame .design)과 똑같은 필터 — 실루엣 가장자리 픽셀이 배경과 어긋나지 않는다.
+   불빛은 필터가 아니라 아래 ::before(등잔)·ll-glow(후광)가 맡는다. */
+#s-main.is-night .lot-lamp .ll-art{filter:brightness(.63) saturate(.8) hue-rotate(8deg);}
+#s-main.is-night .lot-lamp::before{opacity:.95;}
+#s-main.is-night .lot-lamp .ll-glow{opacity:1;animation:ll-glow-breathe 6.2s ease-in-out infinite;}
+@keyframes ll-glow-breathe{0%,100%{opacity:.82;}50%{opacity:1;}}
+/* 등불 아래 보도에 떨어지는 빛 웅덩이 — 밤에만 아주 옅게 */
+.lot-lamp::after{
+  content:"";position:absolute;left:-46%;bottom:1%;width:196%;height:15%;
+  pointer-events:none;opacity:0;mix-blend-mode:screen;
+  background:radial-gradient(50% 50% at 50% 50%,
+    rgba(255,226,164,.5) 0%, rgba(255,214,138,.22) 44%, rgba(255,200,120,0) 72%);
+  transition:opacity .6s ease;
+}
+#s-main.is-night .lot-lamp::after{opacity:1;}
+@media (prefers-reduced-motion: reduce){
+  #s-main.is-night .lot-lamp .ll-glow{animation:none;}
+}
 
 /* ---------- 옥상 간판 — 업종별 판 + 밤 조명 ----------
    2026-12-01 현민 님 "업종에 어울리는 간판 · 글씨가 잘리지 않게 · 밤에는 불빛".
@@ -1024,7 +1100,7 @@
   background:linear-gradient(180deg,var(--ls-bg1) 0%,var(--ls-bg2) 100%);
   box-shadow:0 .5cqh .85cqh rgba(10,20,8,.4),inset 0 .13cqh 0 rgba(255,255,255,.28),
     inset 0 -.18cqh 0 rgba(0,0,0,.22);
-  color:var(--ls-ink);text-align:center;pointer-events:none;z-index:1;
+  color:var(--ls-ink);text-align:center;pointer-events:none;z-index:2;
 }
 /* 판 위쪽 띠 — 업종마다 어닝·네온·안전 줄무늬. 밤에는 이 띠가 전구처럼 빛난다. */
 .lot-site-sign .ls-deco{
@@ -1057,7 +1133,6 @@
 }
 /* 오른쪽 부지 간판은 오른쪽 메뉴 기둥(그림 87.6%부터) 아래로 들어가지 않게
    폭을 줄이고 왼쪽으로 밀어 둔다 — 이름·금액이 메뉴에 가려지면 안 된다. */
-.lot-site[data-lot="1"] .lot-site-sign{left:-1.7%;width:85.3%;}
 .lot-site[data-lot="1"] .lot-site-sign .ls-icon{width:1.2cqw;height:1.2cqw;}
 
 /* 업종 6종 — 지붕 높이(--roof)는 그림 높이(640px 기준)에서 계산한 값이다. */
@@ -1111,6 +1186,10 @@
    위쪽 띠가 전구처럼 밝아지고, 판 뒤로 후광이 번지고, 지붕에 옅은 빛이 떨어진다. */
 /* 잔디 터는 배경(.design)과 같은 밤 필터를 걸어 톤이 어긋나지 않게 한다. */
 #s-main.is-night .lot-site-pad{filter:brightness(.63) saturate(.8) hue-rotate(8deg);}
+/* 밤에는 건물 그림도 배경과 같은 정도로 어둡게 — 가게 안 불빛은 그대로 살린다. */
+#s-main.is-night .lot-site-photo{
+  filter:brightness(.62) saturate(.8) hue-rotate(8deg) drop-shadow(0 .16cqh .3cqh rgba(4,10,6,.55));
+}
 #s-main.is-night .lot-site-sign{
   box-shadow:
     0 0 .55cqw var(--ls-halo),

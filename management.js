@@ -6045,6 +6045,38 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const assigned = [0, 1].map(i => available.has(slots[i]) && (i === 0 || slots[i] !== slots[0]) ? slots[i] : "");
       return {choices, assigned};
     };
+    /* 텃밭 밭 4구획의 작물 — 2026-12-09 현민 님
+       business.gardenPlots = [{crop, plantedAt} | null] × 4.
+       기존 세이브에 없어도 네 칸 모두 빈 밭으로 읽고, 심기·수확은 onChange로 저장한다.
+       수확은 식자재 창고(business.pantry.veg)에 쌓는다 — 시장에서 사는 '채소·과일'과 같은 칸. */
+    const readPlots = () => [0, 1, 2, 3].map(i => {
+      const list = Array.isArray(business.gardenPlots) ? business.gardenPlots : [];
+      const plot = list[i];
+      return plot && typeof plot === "object" && typeof plot.crop === "string" && Number.isFinite(Number(plot.plantedAt))
+        ? {crop: plot.crop, plantedAt: Number(plot.plantedAt)}
+        : null;
+    });
+    const plantPlot = (i, crop) => {
+      if (!(i >= 0 && i < 4) || typeof crop !== "string" || !crop) return {ok: false, reason: "plot"};
+      const list = readPlots();
+      if (list[i]) return {ok: false, reason: "planted"};
+      list[i] = {crop: crop, plantedAt: Date.now()};
+      business.gardenPlots = list;
+      onChange();
+      return {ok: true};
+    };
+    const harvestPlot = (i, units) => {
+      const list = readPlots();
+      const plot = list[i];
+      if (!plot) return {ok: false, reason: "empty"};
+      const count = Math.max(1, Math.min(5, Math.floor(Number(units) || 1)));
+      const pantry = pantryOf(business);
+      pantry.veg = (Number(pantry.veg) || 0) + count;
+      list[i] = null;
+      business.gardenPlots = list;
+      onChange();
+      return {ok: true, crop: plot.crop, units: count, stock: pantry.veg, unitsTotal: pantryUnits(business)};
+    };
     const player = options.getPlayer?.();
     disposeGarden = window.SGBGarden.mount(body, {
       playerMarkup: player && options.charSVG ? options.charSVG(player.char, {frame: "full"}) : "",
@@ -6056,7 +6088,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         assigned[i] = name;
         business.gardenWorkers = assigned;
         onChange();
-      }
+      },
+      readPlots,
+      plantPlot,
+      harvestPlot
     });
   }
 

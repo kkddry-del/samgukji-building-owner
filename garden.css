@@ -7,30 +7,81 @@
 .panel-garden .panel-head {background:#fbf4dd;border-color:#d8d7b3;}
 .panel-garden .panel-head h2{color:#354b32;font-weight:900;}
 .panel-garden .panel-head .beta-action{border-radius:14px;background:#fffbeb;color:#38513a;border-color:#cfd4a3;}
+
+/* ---------- 무대: 3D 카툰 배경 한 장 ---------- */
 .gd-stage {
   position:relative;isolation:isolate;aspect-ratio:960/570;overflow:hidden;
-  margin-top:8px;border-radius:15px;border:1px solid #99a46a;
-  background:linear-gradient(180deg,#7eb5db 0%,#91c6d2 32%,#b8c279 45%,#809d52);
-  box-shadow:inset 0 0 0 1px #ffffef85;
+  margin-top:8px;border-radius:15px;border:1px solid #7f9455;
+  background:#8fb45e;
+  box-shadow:inset 0 0 0 1px #ffffef85,0 2px 6px #3f4a2b33;
 }
-.gd-stage::before {
-  content:"";position:absolute;inset:0 0 auto;height:47%;
-  background: url("assets/garden-lakeside.webp") center top / 100% 100% no-repeat;
-  mask-image:linear-gradient(#000 76%,transparent);
+.gd-bg {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;
+  transition:filter .6s ease;user-select:none;-webkit-user-drag:none;
 }
-.gd-land {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
-.gd-hud{position:absolute;top:6%;left:4%;display:grid;gap:2px;padding:5px 8px;
+.gd-tint {position:absolute;inset:0;pointer-events:none;transition:background .8s ease;}
+.gd-lamps {position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .8s ease;
+  background:
+    radial-gradient(ellipse 6% 9% at 50% 57%,#ffd8944d,transparent 72%),
+    radial-gradient(ellipse 5% 8% at 12% 64%,#ffd8943d,transparent 72%),
+    radial-gradient(ellipse 5% 8% at 89% 62%,#ffd8943d,transparent 72%),
+    radial-gradient(ellipse 26% 16% at 71% 19%,#cfe0ff2e,transparent 76%),
+    radial-gradient(ellipse 40% 26% at 22% 12%,#cfe0ff24,transparent 78%);
+  mix-blend-mode:screen;}
+.gd-glow {position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .8s ease;
+  box-shadow:inset 0 0 60px 10px #0a133099;}
+.gd-stage[data-sky="night"] .gd-plants{filter:brightness(.70) saturate(.74);}
+.gd-stage[data-sky="dusk"] .gd-plants{filter:brightness(.88) saturate(.9);}
+.gd-stage[data-sky="night"] .gd-actor,
+.gd-stage[data-sky="night"] .gd-tractor{filter:brightness(.74) saturate(.8) drop-shadow(0 3px 3px #0b12204d);}
+.gd-stage[data-sky="dawn"] .gd-plants{filter:brightness(1.02) saturate(1.04);}
+
+/* 시간대 — ambient.js와 같은 서울 시각(18~6시 밤) */
+.gd-stage[data-sky="dawn"] .gd-bg {filter:brightness(.97) saturate(1.0) sepia(.26) hue-rotate(4deg);}
+.gd-stage[data-sky="dawn"] .gd-tint {background:linear-gradient(180deg,#ffb08c66 0%,#ffe3c24d 38%,#9fb4c429 100%);}
+.gd-stage[data-sky="day"] .gd-bg {filter:none;}
+.gd-stage[data-sky="dusk"] .gd-bg {filter:brightness(.93) saturate(1.14) sepia(.34) hue-rotate(-12deg);}
+.gd-stage[data-sky="dusk"] .gd-tint {background:linear-gradient(180deg,#ff6a2e5c 0%,#ffa05540 42%,#3a2f6b4d 100%);}
+.gd-stage[data-sky="night"] .gd-bg {filter:brightness(.68) saturate(.72) hue-rotate(14deg) contrast(1.02);}
+.gd-stage[data-sky="night"] .gd-tint {background:linear-gradient(180deg,#0b1a4a70 0%,#0a173a55 55%,#1d3a6338 100%);}
+.gd-stage[data-sky="night"] .gd-lamps {opacity:1;}
+.gd-stage[data-sky="night"] .gd-glow {opacity:1;}
+.gd-stage[data-sky="night"] .gd-chip {background:#22304ee6;color:#ffe9b8;border-color:#7f8fbd;}
+.gd-stage[data-sky="night"] .gd-hud {background:#1b2740e8;border-color:#8a99c4;color:#ffe9b8;}
+
+.gd-hud{position:absolute;top:5%;left:4%;display:grid;gap:2px;padding:5px 8px;
   border:1px solid #fdedb3;border-radius:10px;background:#384d38e8;color:#fff2c8;
-  box-shadow:0 2px 4px #273d3266;pointer-events:none;}
+  box-shadow:0 2px 4px #273d3266;pointer-events:none;z-index:6;}
 .gd-hud b{font-size:clamp(10px,2.5vw,17px);line-height:1.1;}
 .gd-hud small{color:#eee6bd;font-size:clamp(7px,1.6vw,11px);}
-.gd-plot{position:absolute;z-index:2;transform:translate(-50%,-50%);border-radius:7px;
-  border:1px solid #c9a66b;background:#ffedbd;color:#5a4130;cursor:pointer;
-  padding:3px 6px;white-space:nowrap;font-size:clamp(9px,2.3vw,13px);font-weight:850;
-  box-shadow:0 3px 0 #704b32ad;}
-.gd-plot:hover{background:#fff6d7;}
-.gd-stage:focus-visible,.gd-plot:focus-visible{outline:2px solid #286a65;outline-offset:2px;}
-.gd-actor {position:absolute;z-index:4;width:6.7%;height:16.9%;transform:translate(-50%,-99%);pointer-events:none;}
+
+/* ---------- 밭 4구획: 흙 자리를 그대로 누를 수 있다 ---------- */
+.gd-bed{position:absolute;z-index:3;margin:0;padding:0;border:0;background:transparent;cursor:pointer;
+  -webkit-clip-path:polygon(0 0,100% 0,100% 100%,0 100%);}
+.gd-bed:hover{background:#ffe9a41f;}
+.gd-bed:focus-visible{background:#ffe9a43d;outline:none;}
+.gd-bed.is-picked{filter:brightness(1.15);}
+.gd-chip{position:absolute;z-index:4;transform:translate(-50%,-50%);pointer-events:none;
+  padding:2px 6px;border-radius:99px;border:1px solid #cfa96c;background:#ffedbde6;color:#4a3524;
+  font-size:clamp(7px,1.7vw,11px);font-weight:850;white-space:nowrap;box-shadow:0 2px 0 #5c432a55;}
+.gd-chip.is-mission,.gd-chip.is-focus{display:none;}
+.gd-chip.is-ready{background:#ffe27c;border-color:#c98f22;color:#5a3c05;
+  animation:gd-chip-pulse 1.6s ease-in-out infinite;}
+@keyframes gd-chip-pulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.07)}}
+
+/* ---------- 밭 위의 작물 ---------- */
+.gd-plants{position:absolute;inset:0;pointer-events:none;z-index:2;}
+.gd-plant{position:absolute;transform:translate(-50%,-100%);
+  filter:drop-shadow(0 2px 2px #2c241448);
+  transition:height .5s ease;
+  animation:gd-plant-in .45s cubic-bezier(.2,1.5,.5,1);}
+@keyframes gd-plant-in{from{opacity:0;transform:translate(-50%,-100%) scale(.7)}to{opacity:1;transform:translate(-50%,-100%) scale(1)}}
+.gd-plant.is-ready{animation:gd-sway 3.4s ease-in-out infinite;}
+@keyframes gd-sway{0%,100%{rotate:-1.6deg}50%{rotate:1.6deg}}
+
+/* ---------- 걷는 주인공·밭일 직원 ---------- */
+.gd-stage:focus-visible{outline:2px solid #286a65;outline-offset:2px;}
+.gd-actor {position:absolute;z-index:5;width:6.7%;height:16.9%;transform:translate(-50%,-99%);pointer-events:none;}
 .gd-actor[hidden],.gd-destination[hidden]{display:none;}
 .gd-feet{position:absolute;left:12%;right:12%;height:12%;bottom:-4%;
   border-radius:50%;background:radial-gradient(#3a382b95,transparent 75%);}
@@ -39,7 +90,7 @@
 .gd-player.is-left .gd-art{scale:-1 1;}
 .gd-player.is-moving .gd-art{animation:gd-step .26s ease-in-out infinite alternate;}
 @keyframes gd-step{from{transform:translateY(0)}to{transform:translateY(-6%)}}
-.gd-worker{width:6%;height:14.5%;z-index:3;}
+.gd-worker{width:6%;height:14.5%;z-index:4;}
 .gd-worker-img{width:100%;height:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 1px 1px #41372880);}
 .gd-worker-name{position:absolute;left:50%;bottom:-13%;transform:translateX(-50%);white-space:nowrap;padding:1px 3px;
   color:#fff7d5;background:#2f4436d9;border-radius:4px;font-size:clamp(7px,1.8vw,11px);font-weight:700;}
@@ -47,16 +98,22 @@
 .gd-destination{position:absolute;z-index:2;width:3%;height:2%;transform:translate(-50%,-50%);
   border:1.5px solid #7d5c34;border-radius:100%;background:#ffeba4aa;pointer-events:none;}
 .gd-feedback{margin:5px 1px 6px;font-size:12px;font-weight:700;color:#526540;}
-.gd-crew{padding:7px 9px;border:1px solid #d8d9b2;border-radius:11px;background:#fffae9;color:#334831;}
-.gd-crew-head{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:5px;}
-.gd-crew-head h3{margin:0;font-size:14px;}
-.gd-crew-count{font-size:11px;font-weight:800;background:#e8edca;border-radius:99px;padding:3px 7px;}
-.gd-slots{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
-.gd-slot{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;font-size:12px;font-weight:800;}
-#betaPanel .gd-slot select{min-height:31px;min-width:0;max-width:70%;background:#fcf4dc;}
-.gd-crew-note{margin:5px 0 0;font-size:10px;color:#596443;}
-@media (prefers-reduced-motion:reduce){.gd-player.is-moving .gd-art{animation:none;}}
 
+/* ---------- 경운기(3D 카툰 스프라이트) ---------- */
+.gd-tractor{position:absolute;z-index:4;width:17%;transform:translate(-50%,-100%) scaleX(var(--flip,1));
+  transform-origin:50% 100%;pointer-events:none;
+  filter:drop-shadow(0 3px 3px #2b241a4d);}
+.gd-tractor[hidden]{display:none;}
+.gd-tractor-img{display:block;width:100%;height:auto;}
+.gd-tractor.is-mission{z-index:6;}
+.gd-tractor.is-working .gd-tractor-img{animation:gd-work-shake .32s ease-in-out infinite;}
+@keyframes gd-work-shake{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-2px) rotate(1deg)}}
+.gd-driver-img{position:absolute;left:45%;bottom:26%;width:auto;height:44%;max-width:none;z-index:3;
+  object-fit:contain;object-position:center bottom;filter:drop-shadow(0 1px 0 #463229);}
+.gd-driver-name{position:absolute;bottom:73%;left:45%;transform:translateX(-50%) scaleX(var(--flip,1));white-space:nowrap;
+  padding:1px 4px;border-radius:5px;background:#32453ada;color:#fff7d6;font-size:clamp(7px,1.7vw,10px);font-weight:750;}
+
+/* ---------- 밭일 직원 도구 ---------- */
 .gd-worker-figure{position:absolute;inset:0;}
 .gd-worker.is-left .gd-worker-figure{scale:-1 1;}
 .gd-worker-tool{position:absolute;left:59%;top:49%;width:43%;height:33%;transform-origin:12% 75%;filter:drop-shadow(0 1px 0 #44362270);}
@@ -71,24 +128,91 @@
 @keyframes gd-pour{0%,100%{transform:rotate(-10deg)}45%,65%{transform:rotate(38deg)}}
 @keyframes gd-hoe{0%,100%{transform:rotate(-36deg)}55%,75%{transform:rotate(28deg)}}
 @keyframes gd-scatter{0%,32%,100%{opacity:0;transform:translate(0,-20%)}55%{opacity:.95}80%{opacity:.2;transform:translate(22%,20%)}}
-.gd-tractor{position:absolute;z-index:3;width:8.5%;transform:translate(-50%,-90%);pointer-events:none;}
-.gd-tractor[hidden]{display:none;}
-.gd-tractor svg{width:100%;height:auto;animation:gd-step .46s ease-in-out infinite alternate;}
-.gd-tractor.is-left svg{scale:-1 1;}
-@media (prefers-reduced-motion:reduce){
- .gd-worker-figure,.gd-worker-tool,.gd-work-fx,.gd-tractor svg{animation:none!important;}
-}
-
 .gd-worker-cart{position:absolute;right:54%;top:68%;width:67%;height:32%;filter:drop-shadow(0 1px 0 #43382188);}
 .gd-worker-cart svg{width:100%;height:100%;overflow:visible;}
 .gd-worker-cart[hidden],.gd-worker-tool[hidden]{display:none;}
-.gd-tractor{width:10.4%;}
-.gd-driver-img{position:absolute;left:25%;bottom:34%;width:28%;height:67%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 1px 0 #463229);}
-.gd-tractor.is-left .gd-driver-img{left:47%;scale:-1 1;}
-.gd-driver-name{position:absolute;bottom:74%;left:50%;transform:translateX(-50%);white-space:nowrap;
-  padding:1px 3px;border-radius:4px;background:#32453ada;color:#fff7d6;font-size:clamp(7px,1.7vw,10px);font-weight:750;}
+
+/* ---------- 수확 숫자 ---------- */
+.gd-floats{position:absolute;inset:0;pointer-events:none;z-index:7;}
+.gd-float{position:absolute;transform:translate(-50%,-50%);
+  padding:3px 8px;border-radius:99px;background:#fff7d9f2;border:1px solid #d9a94b;color:#5a3c05;
+  font-size:clamp(9px,2.1vw,13px);font-weight:900;white-space:nowrap;
+  box-shadow:0 3px 8px #2b241a4d;animation:gd-float-up 1.7s ease-out forwards;}
+@keyframes gd-float-up{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}
+  18%{opacity:1;transform:translate(-50%,-90%) scale(1.06)}
+  70%{opacity:1}
+  100%{opacity:0;transform:translate(-50%,-210%) scale(1)}
+}
+
+/* ---------- 밭 카드 ---------- */
+.gd-card{margin:6px 1px 4px;border:1px solid #d8d3a8;border-radius:13px;background:#fffdf1;
+  box-shadow:0 2px 7px #4a463018;overflow:hidden;}
+.gd-card[hidden]{display:none;}
+.gd-card-head{display:flex;align-items:center;gap:6px;padding:6px 9px;background:#f3efd2;border-bottom:1px solid #e2dcc0;}
+.gd-card-head b{font-size:13px;color:#37492f;}
+.gd-card-sky{font-size:10px;color:#7c7f5a;font-weight:700;}
+.gd-card-close{margin-left:auto;border:1px solid #cfcba6;background:#fffdf0;color:#5a5c46;border-radius:9px;
+  padding:3px 8px;font-size:10px;font-weight:800;cursor:pointer;}
+.gd-card-body{padding:8px 9px 9px;}
+.gd-ask{margin:0 0 7px;font-size:12px;font-weight:800;color:#3d5235;}
+.gd-seeds{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px;}
+.gd-seed{display:grid;justify-items:center;gap:1px;padding:6px 3px 5px;border-radius:11px;cursor:pointer;
+  border:1px solid #d9d3aa;background:linear-gradient(#fffef6,#f6f0d6);color:#3e4a30;
+  box-shadow:0 2px 0 #b4ab7c66;transition:transform .12s ease,box-shadow .12s ease;}
+.gd-seed:hover{transform:translateY(-1px);box-shadow:0 3px 0 #b4ab7c88;}
+.gd-seed:active{transform:translateY(1px);box-shadow:0 1px 0 #b4ab7c88;}
+.gd-seed img{height:44px;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 1px 1px #2c241440);}
+.gd-seed b{font-size:12px;line-height:1.1;}
+.gd-seed small{font-size:9px;color:#6f7551;font-weight:700;}
+.gd-note{margin:7px 0 0;font-size:10px;line-height:1.35;color:#6b7152;}
+.gd-live{display:flex;align-items:center;gap:9px;}
+.gd-live-art{flex:0 0 auto;width:64px;height:64px;display:grid;place-items:center;
+  border-radius:11px;background:#f0ecd2;border:1px solid #ded7b4;}
+.gd-live-art-img{max-width:58px;max-height:58px;object-fit:contain;filter:drop-shadow(0 2px 2px #2c241440);}
+.gd-live-info{flex:1 1 auto;min-width:0;display:grid;gap:3px;}
+.gd-live-head{display:flex;align-items:center;gap:6px;}
+.gd-live-head b{font-size:13px;color:#37492f;}
+.gd-tag{font-size:9px;font-weight:850;padding:2px 6px;border-radius:99px;background:#e3ecc4;color:#46602f;}
+.gd-bar{height:8px;border-radius:99px;background:#e6e2c6;overflow:hidden;}
+.gd-bar i{display:block;height:100%;width:0;border-radius:99px;
+  background:linear-gradient(90deg,#8fc24a,#5c9c33);transition:width .6s ease;}
+.gd-left{font-size:10px;font-weight:800;color:#5d6844;}
+.gd-bonus{font-size:10px;color:#8a7a3f;font-weight:700;}
+.gd-live-actions{margin-top:8px;}
+.gd-harvest{width:100%;min-height:40px;border-radius:12px;border:1px solid #3f6f28;cursor:pointer;
+  background:linear-gradient(#9bd24f,#6aa531);color:#173309;font-size:13px;font-weight:900;
+  box-shadow:0 3px 0 #3c6320;text-shadow:0 1px 0 #ffffff55;}
+.gd-harvest:disabled{background:#e4e2cd;color:#8d9070;border-color:#c9c7a8;box-shadow:0 2px 0 #bbb89a;cursor:default;text-shadow:none;}
+.gd-harvest:not(:disabled){animation:gd-ready 1.8s ease-in-out infinite;}
+@keyframes gd-ready{0%,100%{filter:brightness(1)}50%{filter:brightness(1.12)}}
+.gd-working{display:flex;align-items:center;gap:8px;}
+.gd-working-art{width:44px;height:44px;object-fit:contain;animation:gd-working-bob .8s ease-in-out infinite alternate;}
+@keyframes gd-working-bob{from{transform:translateY(1px) rotate(-3deg)}to{transform:translateY(-3px) rotate(3deg)}}
+.gd-working-txt{display:grid;gap:1px;flex:1 1 auto;min-width:0;}
+.gd-working-txt b{font-size:12px;color:#37492f;}
+.gd-working-txt small{font-size:10px;color:#6f7551;}
+.gd-skip{flex:0 0 auto;border:1px solid #cfcba6;background:#fffdf0;color:#5a5c46;border-radius:10px;
+  padding:6px 9px;font-size:11px;font-weight:800;cursor:pointer;}
+
+/* ---------- 직원 2슬롯 ---------- */
+.gd-crew{padding:7px 9px;border:1px solid #d8d9b2;border-radius:11px;background:#fffae9;color:#334831;}
+.gd-crew-head{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:5px;}
+.gd-crew-head h3{margin:0;font-size:14px;}
+.gd-crew-count{font-size:11px;font-weight:800;background:#e8edca;border-radius:99px;padding:3px 7px;}
+.gd-slots{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.gd-slot{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;font-size:12px;font-weight:800;}
+#betaPanel .gd-slot select{min-height:31px;min-width:0;max-width:70%;background:#fcf4dc;}
+.gd-crew-note{margin:5px 0 0;font-size:10px;color:#596443;}
+
 .gd-layout{display:grid;gap:6px;}
 .gd-view{min-width:0;}
+
+@media (prefers-reduced-motion:reduce){
+ .gd-player.is-moving .gd-art,.gd-worker-figure,.gd-worker-tool,.gd-work-fx,.gd-plant,.gd-plant.is-ready,
+ .gd-harvest:not(:disabled),.gd-chip.is-ready,.gd-working-art,.gd-tractor.is-working .gd-tractor-img{animation:none!important;}
+ .gd-bg,.gd-tint{transition:none;}
+}
 @media (orientation:landscape) and (min-width:600px){
  #betaPanel.panel-garden{width:min(calc(100% - 14px),max(540px,calc((100dvh - 101px) * 1.684 + 165px)),1030px);max-height:min(97dvh,900px);padding-inline:7px;}
  .panel-garden .panel-head{padding:5px 2px;}
@@ -98,4 +222,7 @@
  .gd-slots{grid-template-columns:minmax(0,1fr);}
  .gd-slot{align-items:stretch;flex-direction:column;gap:2px;}
  #betaPanel .gd-slot select{max-width:none;}
+ .gd-seeds{grid-template-columns:repeat(6,minmax(0,1fr));}
+ .gd-live-art{width:76px;height:76px;}
+ .gd-live-art-img{max-width:70px;max-height:70px;}
 }

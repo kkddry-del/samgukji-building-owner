@@ -30,7 +30,13 @@
   /* 부지 앞 사람의 발 높이(그림 %) — 2026-12-06 3D 카툰 배경 기준으로 다시 쟀다.
      새 배경은 부지 건물 바닥(잔디 앞마당)이 64.5/63.6%라 그 위인 64.3%에 둔다.
      (예전 배경의 60.2%는 새 배경에서는 건물 벽·2층 창 위로 떠 보였다.) */
-  var BASE_Y = 64.3;        /* 부지 앞 발 높이(%) */
+  var BASE_Y = 64.3;        /* 부지 앞 발 높이(%) — 부지가 foot을 정하지 않았을 때의 기본값 */
+  /* 부지마다 발 높이를 따로 준다(lots.js SITES[].foot). 오른쪽 부지는 2026-12-09
+     건물을 정류장 지붕에서 32px 띄우며 발 높이도 64.3% → 60.5%로 올렸다.
+     (64.3%는 버스정류장 지붕 위라 손님이 지붕을 딛고 서 있는 것처럼 보였다.) */
+  function footY(st) {
+    return st && st.site && typeof st.site.foot === "number" ? st.site.foot : BASE_Y;
+  }
   var WALK = 3.4;           /* 걷는 속도(%/s) */
   var RIDE = 9.5;           /* 오토바이 속도(%/s) */
 
@@ -205,7 +211,7 @@
       door: st.site.left + st.site.width * 0.5,
       low: st.site.left - 1.5,
       high: st.site.left + st.site.width + 1.5,
-      base: BASE_Y, h: life.h, dwell: life.dwell, gap: life.gap, pool: life.walkers,
+      base: footY(st), h: life.h, dwell: life.dwell, gap: life.gap, pool: life.walkers,
     };
   }
 
@@ -222,6 +228,7 @@
   function stepRider(st, dt) {
     var a = st.rider;
     var life = LIFE[st.defId];
+    var foot = footY(st);
     if (!life || !life.rider) return;
     if (!a) {
       st.riderTimer = (st.riderTimer || 0) - dt;
@@ -231,9 +238,9 @@
     a.t += dt;
     var interval = st.defId === "delivery" ? [1800, 4200] : [9000, 21000];
     if (a.state === "ride-in") {
-      place(a, a.x + RIDE * dt * a.dir, BASE_Y + 0.4);
+      place(a, a.x + RIDE * dt * a.dir, foot + 0.4);
       if ((a.dir > 0 && a.x >= a.park) || (a.dir < 0 && a.x <= a.park)) {
-        place(a, a.park, BASE_Y + 0.4);
+        place(a, a.park, foot + 0.4);
         walking(a, false);
         if (st.defId === "delivery") { a.state = "dismount"; a.t = 0; }
         else { a.state = "load"; a.t = 0; }
@@ -241,14 +248,14 @@
     } else if (a.state === "dismount") {
       if (a.t > 0.35) {
         dress(a, riderPose(a.key, "carry"), life.h);
-        place(a, a.x, BASE_Y);
+        place(a, a.x, foot);
         face(a, -1);
         walking(a, true);
         a.state = "carry-in";
         a.t = 0;
       }
     } else if (a.state === "carry-in") {
-      place(a, a.x - WALK * 1.15 * dt, BASE_Y);
+      place(a, a.x - WALK * 1.15 * dt, foot);
       if (a.x <= a.park - 2.4) { walking(a, false); a.state = "hand-in"; a.t = 0; }
     } else if (a.state === "hand-in") {
       a.el.style.opacity = String(Math.max(0, 1 - a.t / 0.2));
@@ -260,7 +267,7 @@
       }
     } else if (a.state === "hand-wait") {
       if (a.t >= 1.0) {
-        place(a, a.park - 2.4, BASE_Y);
+        place(a, a.park - 2.4, foot);
         face(a, 1);
         visible(a, true);
         a.el.style.opacity = "0";
@@ -270,10 +277,10 @@
       }
     } else if (a.state === "carry-out") {
       a.el.style.opacity = String(Math.min(1, a.t / 0.18));
-      place(a, a.x + WALK * 1.15 * dt, BASE_Y);
+      place(a, a.x + WALK * 1.15 * dt, foot);
       if (a.x >= a.park) {
         dress(a, riderRide(a.key), life.h * 0.9);
-        place(a, a.park, BASE_Y + 0.4);
+        place(a, a.park, foot + 0.4);
         face(a, a.side > 0 ? 1 : -1);
         walking(a, true);
         a.state = "ride-out";
@@ -287,7 +294,7 @@
         a.t = 0;
       }
     } else if (a.state === "ride-out") {
-      place(a, a.x + RIDE * dt * a.dir, BASE_Y + 0.4);
+      place(a, a.x + RIDE * dt * a.dir, foot + 0.4);
       if ((a.dir > 0 && a.x >= a.edge) || (a.dir < 0 && a.x <= a.edge)) {
         visible(a, false);
         walking(a, false);
@@ -317,7 +324,7 @@
     a.edge = edge;
     a.side = side;
     dress(a, riderRide(a.key), life.h * 0.9);
-    place(a, edge, BASE_Y + 0.4);
+    place(a, edge, footY(st) + 0.4);
     face(a, park > edge ? 1 : -1);
     visible(a, true);
     a.el.style.opacity = "";
@@ -330,7 +337,7 @@
     var p = st.parked || actorIn(peopleLayer, "parked");
     st.parked = p;
     dress(p, SCOOTER, hPct * 0.62);
-    place(p, st.site.left + st.site.width * 0.9, BASE_Y - 0.2);
+    place(p, st.site.left + st.site.width * 0.9, footY(st) - 0.2);
     face(p, -1);
     visible(p, true);
   }

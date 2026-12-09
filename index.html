@@ -785,7 +785,7 @@ img,svg{display:block;}
   .market-roster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 </style>
-<link rel="stylesheet" href="beta.css?v=lot3d-1">
+<link rel="stylesheet" href="beta.css?v=lot3d-2">
 <link rel="stylesheet" href="influencer-phone.css?v=1">
 <link rel="stylesheet" href="profile-plus.css?v=gold-top-sd-24-1">
 <link rel="stylesheet" href="revenue-stock.css?v=1">
@@ -797,10 +797,11 @@ img,svg{display:block;}
 <link rel="stylesheet" href="create.css?v=outfit3d-m-1">
 <link rel="stylesheet" href="market.css?v=hero3d-1">
 <link rel="stylesheet" href="real-estate-map.css?v=toon-2">
-<link rel="stylesheet" href="garden.css?v=workers-drive-3">
+<link rel="stylesheet" href="garden.css?v=garden-3d-1">
 <link rel="stylesheet" href="audio.css">
 <link rel="stylesheet" href="skin-toon.css?v=toon-1">
 <link rel="stylesheet" href="night-windows.css?v=win-1">
+<link rel="stylesheet" href="event-booth.css?v=event-booth-1">
 <style id="toon-login-style">
 #s-login .toon-login-logo{display:block;width:min(100%,370px);height:auto;margin:0 auto} @media(max-height:470px){#s-login .toon-login-logo{width:min(62%,196px)}}
 #app:has(#s-login.is-active)::before{opacity:.24}
@@ -1151,6 +1152,86 @@ img,svg{display:block;}
              어떤 차·시민·말풍선도 아래 버튼 클릭을 가로막지 않는다. -->
         <div class="ambient-layer" id="ambientLayer" aria-hidden="true"></div>
 
+        <!-- 🎪 행사 연출 — 1층 매장 앞 보도에 세우는 마트형 행사 매대와 노래 무대.
+             work/event-booth3d의 3D 카툰 시안(2026-12-08)을 그대로 옮겼다. 움직임은
+             event-booth.css의 CSS 키프레임만 쓰고, 상태는 아래 클래스 세 개뿐이다 —
+             syncEventBooth()(아래 스크립트)가 게임 상태에 맞춰 붙이고 뗀다.
+               (없음)      평소 — 접힌 풍선인형만 보도에 있고 매대·무대는 불 꺼짐
+               .is-active  광장 행사 운영 중 — 매대 불이 켜지고 풍선인형이 부풀어 올라 춤
+               .is-live    가수(인플루언서) 계약 중 — 무대 불이 켜지고 가수·관객 6명이 공연
+             매대 위 행사 버튼은 기존 #eventSign(.hs.event)을 그 자리로 옮겨 쓴다.
+             무대는 event-booth.css의 .eb-stage-hit(투명 버튼)을 눌러 인플루언서 패널을 연다. -->
+        <div class="eb-root" id="eventBooth">
+
+          <!-- 왼쪽: 마트형 행사 매대 -->
+          <div class="eb-booth">
+            <div class="eb-cast"></div>
+            <div class="eb-contact"></div>
+            <img class="eb-art" src="assets/event-booth/booth.webp" alt="마트 행사 매대">
+            <img class="eb-art eb-top" src="assets/event-booth/booth.webp" alt="">
+            <div class="eb-glow"></div>
+          </div>
+
+          <!-- 평소: 바닥에 접혀 있는 풍선인형 -->
+          <img class="eb-idle" src="assets/event-booth/airdancer-idle.webp" alt="바닥에 접혀 있는 행사 풍선인형">
+
+          <!-- 이벤트: 부풀어 올라 춤추는 풍선인형 -->
+          <img class="eb-blower" src="assets/event-booth/blower.webp" alt="">
+          <div class="eb-dancer-shadow"></div>
+          <div class="eb-dancer">
+            <div class="eb-body"><div class="eb-inner">
+              <img class="eb-fr eb-f0" src="assets/event-booth/airdancer-f0.webp" alt="행사 풍선인형이 춤추는 모습">
+              <img class="eb-fr eb-f1" src="assets/event-booth/airdancer-f1.webp" alt="">
+              <img class="eb-fr eb-f2" src="assets/event-booth/airdancer-f2.webp" alt="">
+            </div></div>
+          </div>
+
+          <i class="eb-puff eb-pu1"></i>
+          <i class="eb-puff eb-pu2"></i>
+          <i class="eb-puff eb-pu3"></i>
+          <i class="eb-puff eb-pu4"></i>
+
+          <div class="eb-balloon eb-b1"></div>
+          <div class="eb-balloon eb-b2"></div>
+          <div class="eb-balloon eb-b3"></div>
+          <div class="eb-balloon eb-b4"></div>
+
+          <i class="eb-spark eb-sp1"></i>
+          <i class="eb-spark eb-sp2"></i>
+          <i class="eb-spark eb-sp3"></i>
+          <i class="eb-spark eb-sp4"></i>
+          <i class="eb-spark eb-sp5"></i>
+
+          <!-- 오른쪽: 노래 이벤트 무대 — 누르면 인플루언서·가수 섭외 패널 -->
+          <div class="eb-stage">
+            <div class="eb-stage-cast"></div>
+            <div class="eb-stage-contact"></div>
+            <img class="eb-stage-art" src="assets/event-booth/booth-stage.webp" alt="노래 이벤트 무대">
+            <div class="eb-stage-glow"></div>
+            <i class="eb-spot"></i>
+            <i class="eb-spot b"></i>
+
+            <img class="eb-singer" src="assets/event-booth/singer.webp" alt="무대 가운데서 노래하는 가수">
+
+            <i class="eb-note eb-n1">♪</i>
+            <i class="eb-note eb-n2">♪</i>
+            <i class="eb-note eb-n3">♫</i>
+            <i class="eb-note eb-n4">♫</i>
+
+            <div class="eb-stage-tag"><b>● LIVE</b><s>🎤 노래 이벤트</s></div>
+
+            <img class="eb-fan eb-fa1" src="assets/event-booth/crowd-1.webp" alt="">
+            <img class="eb-fan eb-fa2" src="assets/event-booth/crowd-2.webp" alt="">
+            <img class="eb-fan eb-fa3" src="assets/event-booth/crowd-3.webp" alt="">
+            <img class="eb-fan eb-fa4" src="assets/event-booth/crowd-4.webp" alt="">
+            <img class="eb-fan eb-fa5" src="assets/event-booth/crowd-5.webp" alt="">
+            <img class="eb-fan eb-fa6" src="assets/event-booth/crowd-6.webp" alt="구경하러 몰려든 관객">
+
+            <button class="eb-stage-hit" data-nav="influencer" aria-label="노래 무대 · 가수·인플루언서 섭외 열기"></button>
+          </div>
+
+        </div>
+
         <!-- 3D 카툰 UI 스킨 — 좌·우 세로 메뉴를 한 판에 얹힌 세트로 묶는 나무 받침판.
              장식 전용(pointer-events:none)이고 버튼의 위치·클릭 영역은 그대로다. -->
         <div class="toon-plate toon-plate-left" aria-hidden="true"></div>
@@ -1433,15 +1514,15 @@ img,svg{display:block;}
 <script src="bad-creators.js"></script>
 <script src="market-data.js?v=market-actors-1"></script>
 <script src="market.js?v=market-actors-1"></script>
-<script src="garden.js?v=workers-drive-3"></script>
-<script src="management.js?v=singers-1"></script>
+<script src="garden.js?v=garden-3d-1"></script>
+<script src="management.js?v=event-garden-1"></script>
 <script src="interior.js?v=outfit3d-m-1"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=ext-floor-proportion-2"></script>
 <script src="ambient.js?v=sky-3d-1"></script>
 <script src="night-windows.js?v=win-1"></script>
-<script src="lots.js?v=lot3d-1"></script>
-<script src="lot-people.js?v=lot-toon-1"></script>
+<script src="lots.js?v=lot3d-2"></script>
+<script src="lot-people.js?v=lot-toon-2"></script>
 <script src="lot-interior.js?v=5s-tick"></script>
 <script src="income.js?v=bld-tier"></script>
 <script src="audio.js"></script>
@@ -2961,6 +3042,35 @@ img,svg{display:block;}
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitRoofName);
 
   /* 메인 화면에 저장된 건물 이름과 현재 영업 상태를 표시한다. */
+  /* ---------------------------------------------------------
+     행사 연출 — 1층 보도 위 마트 매대 · 풍선인형 · 노래 무대 (2026-12-08 시안)
+     work/event-booth3d 시안을 옮긴 event-booth.css의 클래스만 여기서 맞춘다.
+       business.eventActive     → .is-active  매대 불이 켜지고 풍선인형이 부풀어 올라 춤춘다
+       가수 계약(인플루언서) 중  → .is-live    무대 불이 켜지고 가수와 관객 6명이 공연한다
+     가수 판별은 singer-characters.js의 이름 목록(window.SINGER_CHARACTERS)으로 한다 —
+     가수 8명과 커버송 유튜버 오르페우스가 여기 있고, 이들이 계약 중이면 노래 이벤트다.
+     상태를 바꾸는 곳(renderMain)에서만 부르므로 애니메이션은 클래스가 바뀔 때 한 번 시작된다.
+     --------------------------------------------------------- */
+  function syncEventBooth(business){
+    const root = $("eventBooth");
+    if(!root) return;
+    const active = Boolean(business && business.eventActive);
+    const influencer = business && business.influencer;
+    let live = false;
+    if(influencer && typeof influencer === "object"
+       && Number.isFinite(influencer.expiresAt) && influencer.expiresAt > Date.now()){
+      const singers = Array.isArray(window.SINGER_CHARACTERS) ? window.SINGER_CHARACTERS : [];
+      live = singers.some(person => person && person.name === influencer.name);
+    }
+    root.classList.toggle("is-active", active);
+    root.classList.toggle("is-live", live);
+    /* 칩 색·들썩임은 #s-main의 클래스로 고른다(버튼은 .eb-root 밖에 있다). */
+    $("s-main").classList.toggle("is-event-active", active);
+    $("s-main").classList.toggle("is-event-live", live);
+    const label = document.querySelector("#eventSign .ev-label");
+    if(label) label.textContent = active ? "행사 중" : "이벤트";
+  }
+
   function renderMain(){
     state.business ||= newBusiness();
     const business = state.business;
@@ -3005,6 +3115,8 @@ img,svg{display:block;}
     if (event) {
       event.setAttribute("aria-label", business.eventActive ? "홍보 매대 운영 중 · 행사 관리" : "행사·이벤트 설치");
     }
+    /* 매대·풍선인형·노래 무대 연출도 같은 상태를 따라간다. */
+    syncEventBooth(business);
 
     // 상단 HUD 배지 — 직원·점장 수는 상태가 바뀔 때마다 renderMain에서 다시 센다.
     updateStaffBadge(business);

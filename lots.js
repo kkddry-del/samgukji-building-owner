@@ -20,41 +20,68 @@
   var frame = document.querySelector("#s-main .frame");
   if (!frame) return;
 
-  /* 부지 자리 — 상자(클릭 영역)와, 그 위에 얹는 잔디 터.
-     모든 값은 그림(1670×941) 기준 %다.
-       · left/top/width/height : 부지 버튼 상자. 두 부지 모두 같은 크기(11.6×19.5%)라
-         6종 그림의 확대 비율이 좌·우에서 같다(가로가 모자라면 가로에 맞춰 줄어든다).
+  /* 부지 자리 — 그림(1670×941) 픽셀 값으로 잰다. 아래에서 %로 바꿔 쓴다.
+       · artBox : 건물 그림이 들어가는 자리. 그림 밑면이 artBox 아래 끝(y1)에 앉고,
+                  문 앞 손님·라이더(lot-people.js)도 이 상자를 기준으로 움직인다.
+       · cx/base: 그림의 가로 중심과 밑면 y.
+       · box    : 부지 버튼(클릭 영역) = artBox ∪ 인쇄 간판. 건물과 표찰을 함께 누를 수 있다.
        · ground : 인쇄된 초록 간판만 지운 배경 그림(lot-ground-*.webp).
-       · pad    : 그 그림을 얹는 자리. x0~x1, y0~y1(그림 %). 인쇄 간판(테두리·판·기둥)을
-                 통째로 덮고, 안쪽 그림은 배경과 같은 픽셀이라 자국이 남지 않는다.
-       · board  : 매입만 한 상태의 표찰을 앉히는 인쇄 간판 자리.
-     왼쪽: 인쇄 간판 x 12.9~23.3 · y 54.7~64.3, 기둥은 y 70.9까지 내려간다(잔디 터가
-           그 아래까지 덮는다. 앞의 파라솔은 지우지 않고 그림 그대로 남겨 둔다).
-     오른쪽: 인쇄 간판 x 79.0~89.4 · y 52.0~62.8, 그 아래 y 63.4부터 버스정류장
-           지붕이라 잔디 터도 그 선에서 멈춘다. */
+       · pad    : 그 그림을 얹는 자리. 패치 그림의 알파가 간판 모양 그대로라
+                  사각형으로 배경을 덮지 않는다(가로등·버스정류장 픽셀 보존).
+       · board  : 매입만 한 상태의 '빈 땅 ＋건설' 표찰 자리 = 인쇄 간판 자리.
+     왼쪽: 인쇄 간판 196~390 · 505~596, 기둥은 660까지. 오른쪽 가로등 기둥(415~440)과
+           앞 파라솔(꼭대기 600)을 피해 건물 밑면을 담장 위 잔디(596)에 앉혔다.
+     오른쪽: 인쇄 간판 1312~1506 · 468~593, 바로 아래 592부터 버스정류장 지붕이다.
+           2026-12-09 현민 님 "부지 건물이 배경과 따로 떠 보인다" 후속 — 밑면 580은
+           지붕(592)과 12px밖에 안 떨어져 건물이 정류장 위에 얹힌 것처럼 보였다.
+           자리가 좁으니 건물을 6% 줄이고(높이 155.5 → 146) 밑면을 560으로 더 올려
+           지붕과 32px 띄웠다. 그 사이(560~592)로 잔디 띠가 보여 '땅 위에 섰다'로 읽힌다.
+           · foot : 부지 앞 사람·라이더의 발 높이(그림 %). 건물 밑면 바로 앞 잔디에 선다
+                    (오른쪽은 정류장 지붕(62.9%) 위가 아니라 60.5% 잔디 위).
+           · sh   : 발밑 그림자 타원의 자리·크기 (밑면 기준 비율). */
+  var FRAME_W = 1670, FRAME_H = 941;
   var SITES = [
     {
-      left: 12.2, width: 11.6, top: 47.1, height: 19.5,
+      artBox: { x0: 203.2, y0: 404.5, x1: 396.9, y1: 588 },
+      cx: 300, base: 588, foot: 63.4,
       ground: "assets/lot/lot-ground-0.webp",
-      pad: { x0: 11.95, x1: 24.25, y0: 52.6, y1: 71.3 },
-      board: { x0: 12.75, x1: 23.5, y0: 54.3, y1: 64.8 },
+      pad: { x0: 170, x1: 418, y0: 480, y1: 609 },
+      board: { x0: 190, y0: 499, x1: 396, y1: 602 },
+      sh: { b: 0.055, h: 0.100, w: 1.10, l: 0.55 },
     },
     {
-      left: 77.6, width: 11.6, top: 42.9, height: 19.5,
+      artBox: { x0: 1305, y0: 414, x1: 1449, y1: 560 },
+      cx: 1377, base: 560, foot: 60.5,
       ground: "assets/lot/lot-ground-1.webp",
-      pad: { x0: 78.2, x1: 90.0, y0: 50.2, y1: 63.5 },
-      board: { x0: 78.9, x1: 89.6, y0: 51.6, y1: 63.2 },
+      pad: { x0: 1290, x1: 1526, y0: 454, y1: 593 },
+      board: { x0: 1304, y0: 460, x1: 1512, y1: 599 },
+      sh: { b: 0.130, h: 0.160, w: 1.08, l: 0.54 },
     },
   ];
 
-  /* 인쇄된 간판 자리(그림 %) — 표찰을 이 자리에 앉힌다. 상자 기준 %로 바꿔 준다. */
+  /* 파생값 — 버튼 상자(artBox ∪ board), 손님용 left/top/width/height(그림 %). */
+  var si, st;
+  for (si = 0; si < SITES.length; si += 1) {
+    st = SITES[si];
+    var ab = st.artBox, bd = st.board;
+    st.box = {
+      x0: Math.min(ab.x0, bd.x0), y0: Math.min(ab.y0, bd.y0),
+      x1: Math.max(ab.x1, bd.x1), y1: Math.max(ab.y1, bd.y1),
+    };
+    st.left = ab.x0 / FRAME_W * 100;
+    st.top = ab.y0 / FRAME_H * 100;
+    st.width = (ab.x1 - ab.x0) / FRAME_W * 100;
+    st.height = (ab.y1 - ab.y0) / FRAME_H * 100;
+  }
+
+  /* 인쇄된 간판 자리 — 표찰을 이 자리에 앉힌다. 상자 기준 %로 바꿔 준다. */
   function boardBox(i) {
-    var s = SITES[i], b = s.board;
+    var s = SITES[i], b = s.board, c = s.box;
     return {
-      left: (b.x0 - s.left) / s.width * 100,
-      top: (b.y0 - s.top) / s.height * 100,
-      width: (b.x1 - b.x0) / s.width * 100,
-      height: (b.y1 - b.y0) / s.height * 100,
+      left: (b.x0 - c.x0) / (c.x1 - c.x0) * 100,
+      top: (b.y0 - c.y0) / (c.y1 - c.y0) * 100,
+      width: (b.x1 - b.x0) / (c.x1 - c.x0) * 100,
+      height: (b.y1 - b.y0) / (c.y1 - c.y0) * 100,
     };
   }
 
@@ -75,16 +102,19 @@
 
   /* ---------------- 건물 그림 ----------------
      assets/lot/ext-{id}.webp — 높이 640px로 맞춰 둔 투명 webp.
+       2026-12-09 현민 님 "바닥 부분이 … 건물이 따로 있는 것 같아" → 그림에 구워져
+       있던 디오라마 돌바닥(받침 판)을 떼고, 같은 3D 카툰 화풍으로 다시 만들어
+       건물만 남겼다(마젠타 배경으로 뽑아 알파를 살리고, 바닥 접지 그림자는 CSS가 맡는다).
        · w : 그림의 실제 가로(px)
-       · h : 부지 상자 높이에 대한 그림 높이(%). 가로가 모자라지 않게 6종을 각각
-             잡아 두어, 종류가 달라도 건물 크기가 비슷하게 보인다. */
+       · h : 부지 상자 높이에 대한 그림 높이(%). 6종 모두 100으로 두어
+             종류가 달라도 건물 키가 같게 보인다. */
   var ART = {
-    foodtruck: {src: "assets/lot/ext-foodtruck.webp", w: 734, h: 92.0},
-    icecream: {src: "assets/lot/ext-icecream.webp", w: 609, h: 100.0},
-    cafe: {src: "assets/lot/ext-cafe.webp", w: 611, h: 100.0},
-    photo: {src: "assets/lot/ext-photo.webp", w: 631, h: 100.0},
-    locker: {src: "assets/lot/ext-locker.webp", w: 744, h: 90.8},
-    delivery: {src: "assets/lot/ext-delivery.webp", w: 713, h: 94.8},
+    foodtruck: {src: "assets/lot/ext-foodtruck.webp", w: 722, h: 100.0},
+    icecream: {src: "assets/lot/ext-icecream.webp", w: 557, h: 100.0},
+    cafe: {src: "assets/lot/ext-cafe.webp", w: 576, h: 100.0},
+    photo: {src: "assets/lot/ext-photo.webp", w: 588, h: 100.0},
+    locker: {src: "assets/lot/ext-locker.webp", w: 805, h: 100.0},
+    delivery: {src: "assets/lot/ext-delivery.webp", w: 730, h: 100.0},
   };
   var ART_H = 640;
 
@@ -104,15 +134,27 @@
   var roots = [];
   for (var i = 0; i < SITES.length; i += 1) {
     var site = SITES[i];
+    var bx = site.box;
+    var bw = bx.x1 - bx.x0, bh = bx.y1 - bx.y0;
+    var geom = {
+      w: bw, h: bh,
+      padLeft: (site.pad.x0 - bx.x0) / bw * 100,
+      padTop: (site.pad.y0 - bx.y0) / bh * 100,
+      padW: (site.pad.x1 - site.pad.x0) / bw * 100,
+      padH: (site.pad.y1 - site.pad.y0) / bh * 100,
+      artLeft: (site.cx - bx.x0) / bw * 100,
+      artBottom: (bx.y1 - site.base) / bh * 100,
+      artRefH: (site.artBox.y1 - site.artBox.y0) / bh * 100,
+    };
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "lot-site";
     btn.setAttribute("data-nav", "estate");
     btn.setAttribute("data-lot", String(i));
-    btn.style.left = site.left + "%";
-    btn.style.top = site.top + "%";
-    btn.style.width = site.width + "%";
-    btn.style.height = site.height + "%";
+    btn.style.left = (bx.x0 / FRAME_W * 100) + "%";
+    btn.style.top = (bx.y0 / FRAME_H * 100) + "%";
+    btn.style.width = (bw / FRAME_W * 100) + "%";
+    btn.style.height = (bh / FRAME_H * 100) + "%";
 
     var empty = document.createElement("span");
     empty.className = "lot-site-empty";
@@ -127,15 +169,14 @@
     var art = document.createElement("span");
     art.className = "lot-site-art";
 
-    /* 잔디 터 — 인쇄된 초록 간판만 지운 배경 그림(lot-ground-*.webp)을 그대로 얹는다.
-       안쪽 그림이 배경과 같은 픽셀이라 테두리를 부드럽게 풀어 두면 경계가 보이지 않는다. */
+    /* 잔디 터 — 인쇄된 초록 간판만 지운 배경 그림(lot-ground-*.webp)을 그 자리에 그대로.
+       패치 그림의 알파가 간판 모양 그대로라 배경 픽셀(가로등·정류장)은 건드리지 않는다. */
     var pad = document.createElement("span");
     pad.className = "lot-site-pad";
-    var padRect = site.pad;
-    pad.style.left = ((padRect.x0 - site.left) / site.width * 100) + "%";
-    pad.style.top = ((padRect.y0 - site.top) / site.height * 100) + "%";
-    pad.style.width = ((padRect.x1 - padRect.x0) / site.width * 100) + "%";
-    pad.style.height = ((padRect.y1 - padRect.y0) / site.height * 100) + "%";
+    pad.style.left = geom.padLeft + "%";
+    pad.style.top = geom.padTop + "%";
+    pad.style.width = geom.padW + "%";
+    pad.style.height = geom.padH + "%";
     pad.style.backgroundImage = "url(" + site.ground + ")";
     art.append(pad);
 
@@ -145,6 +186,21 @@
     photo.decoding = "async";
     photo.draggable = false;
     art.append(photo);
+
+    /* 접지(땅에 앉은 느낌) — 2026-12-09 현민 님 "잘린 것처럼 보인다".
+       건물 그림 밑동이 수평으로 반듯하게 끊겨 뜬 것처럼 보이므로 두 겹을 더한다.
+         · ls-contact : 밑동 바로 아래에 좁고 진한 접촉 그림자(넓게 퍼진 그림자만으로는 뜬다)
+         · ls-grass   : 밑동을 따라 잔디가 2~5px 겹쳐 올라오는 얇은 띠 — 잘린 모서리를 가린다 */
+    var contact = document.createElement("i");
+    contact.className = "ls-contact";
+    contact.setAttribute("aria-hidden", "true");
+    var grass = document.createElement("img");
+    grass.className = "ls-grass";
+    grass.src = "assets/lot/lot-grass-fringe.webp";
+    grass.alt = "";
+    grass.decoding = "async";
+    grass.draggable = false;
+    art.append(contact, grass);
 
     /* 옥상 간판 — 업종별 판(색·테두리·장식은 beta.css가 data-kind로 고른다).
        · ls-deco : 판 위쪽 띠(어닝 무늬·네온·안전 줄무늬) + 밤의 작은 전구
@@ -170,7 +226,9 @@
     btn.append(empty, art, sign);
     frame.append(btn);
     roots.push({btn: btn, empty: empty, art: art, photo: photo, sign: sign, deco: deco,
-      icon: icon, txt: txt, nameB: nameB, nameI: nameI, key: "", fitKey: ""});
+      contact: contact, grass: grass,
+      icon: icon, txt: txt, nameB: nameB, nameI: nameI, key: "", fitKey: "",
+      geom: geom, boxX0: bx.x0});
   }
 
   /* 손님·라이더 레이어 — 그림 위, 버튼 아래. 통째로 pointer-events:none. */
@@ -180,6 +238,35 @@
   peopleLayer.setAttribute("aria-hidden", "true");
   frame.insertBefore(peopleLayer, frame.querySelector(".ambient-layer") ?
     frame.querySelector(".ambient-layer").nextSibling : null);
+
+  /* ---------------- 가로등 유닛 ----------------
+     2026-12-09 현민 님 "가로등만 유닛으로 만들어서 건물 앞쪽에 배치될 수 없을까?".
+     배경 그림에 그려져 있던 오른쪽 부지 가로등만 오려(assets/lot/lamp-0.webp) 별도 유닛으로
+     세운다. 배경 그림은 손대지 않았다 — 같은 자리에 같은 픽셀로 다시 그려지므로
+     빈 땅·미매입일 때는 배경과 한 픽셀도 다르지 않고, 건물을 세우면 가로등이 그 앞에 선다.
+     (그래서 어떤 건물을 올려도 가로등이 가려지지 않는다.)
+     · LAMP : 그림(1670×941) 픽셀 자리 — 오려 낸 원본 사각형 그대로.
+     · 발밑은 보도에 그대로 닿아 있고, 접지 그림자·보도 반사광은 그림에 이미 들어 있다.
+     · .ll-glow : 밤에만 켜지는 등불 후광(beta.css). */
+  var LAMP = { x0: 1232, y0: 458, x1: 1300, y1: 704 };
+  var lamp = document.createElement("span");
+  lamp.className = "lot-lamp";
+  lamp.setAttribute("aria-hidden", "true");
+  lamp.style.left = (LAMP.x0 / FRAME_W * 100) + "%";
+  lamp.style.top = (LAMP.y0 / FRAME_H * 100) + "%";
+  lamp.style.width = ((LAMP.x1 - LAMP.x0) / FRAME_W * 100) + "%";
+  lamp.style.height = ((LAMP.y1 - LAMP.y0) / FRAME_H * 100) + "%";
+  var lampArt = document.createElement("img");
+  lampArt.className = "ll-art";
+  lampArt.src = "assets/lot/lamp-0.webp";
+  lampArt.alt = "";
+  lampArt.decoding = "async";
+  lampArt.draggable = false;
+  var lampGlow = document.createElement("i");
+  lampGlow.className = "ll-glow";
+  lamp.append(lampArt, lampGlow);
+  /* 손님 레이어 뒤에 두면 건물·사람에 가리므로, 레이어 다음(프레임 끝)에 붙여 맨 앞에 세운다. */
+  frame.append(lamp);
 
   var ART_W = 1670, ART_H_FRAME = 941;
   var people = window.SGBLotPeople = window.SGBLotPeople || {};
@@ -261,12 +348,43 @@
         root.sign.hidden = !def;
         if (def) {
           var art = ART[def.id] || ART.cafe;
+          var gm = root.geom;
           root.photo.src = art.src;
           root.photo.width = art.w;
           root.photo.height = ART_H;
-          root.photo.style.height = art.h + "%";
-          /* 간판은 건물 그림 꼭대기 바로 위에 앉는다(그림 높이 + 0.55cqh). */
-          root.sign.style.bottom = "calc(" + art.h + "% + .55cqh)";
+          /* 그림 높이·중심·밑면은 부지 상자가 아니라 '그림 자리' 기준으로 잡는다.
+             그림 밑면(건물이 땅에 닿는 선)이 곧 artBottom이다. */
+          var ph = gm.artRefH * art.h / 100;
+          root.photo.style.height = ph + "%";
+          root.photo.style.left = gm.artLeft + "%";
+          root.photo.style.bottom = gm.artBottom + "%";
+          /* 발밑 그림자 — 건물 밑면에 깔리는 타원(빛은 오른쪽 위 → 그림자는 왼쪽 아래로).
+             부지마다 자리·크기를 조금씩 다르게 준다(SITES의 sh). 오른쪽은 밑면이
+             정류장 지붕에서 32px 떨어져 있어, 그림자가 지붕으로 넘어가지 않게 밑면 근처에서 끝난다. */
+          var pw = ph * (art.w / ART_H) * (gm.h / gm.w);
+          /* 접지 — 접촉 그림자는 밑동 선(artBottom)에서 아래로 1cqh 안에서 끝나고,
+             잔디 띠는 그림 폭보다 2% 넓게, 밑동 선보다 1px 내려 앉혀 잘린 모서리를 덮는다. */
+          root.contact.style.left = (gm.artLeft - pw * 0.46) + "%";
+          root.contact.style.width = (pw * 0.92) + "%";
+          root.contact.style.bottom = "calc(" + gm.artBottom + "% - .56cqh)";
+          root.grass.style.left = (gm.artLeft - pw * 0.51) + "%";
+          root.grass.style.width = (pw * 1.02) + "%";
+          root.grass.style.bottom = "calc(" + gm.artBottom + "% - .11cqh)";
+          var sh = SITES[i].sh || {b: 0.008, h: 0.105, w: 1.12, l: 0.58};
+          root.art.style.setProperty("--sh-b", (gm.artBottom - ph * sh.b) + "%");
+          root.art.style.setProperty("--sh-h", (ph * sh.h) + "%");
+          root.art.style.setProperty("--sh-w", (pw * sh.w) + "%");
+          root.art.style.setProperty("--sh-l", (gm.artLeft - pw * sh.l) + "%");
+          /* 간판은 건물 그림 꼭대기 바로 위에 앉는다(그림 밑면 + 그림 높이 + 0.55cqh). */
+          root.sign.style.bottom = "calc(" + gm.artBottom + "% + " + ph + "% + .55cqh)";
+          var signW = pw * 1.06, signL = gm.artLeft - (signW - pw) / 2;
+          if (i === 1) {
+            /* 오른쪽은 오른쪽 메뉴 기둥(그림 1463px) 앞에서 멈춘다 */
+            var capR = (1460 - root.boxX0) / gm.w * 100;
+            if (signL + signW > capR) signW = Math.max(pw * 0.72, capR - signL);
+          }
+          root.sign.style.left = signL + "%";
+          root.sign.style.width = signW + "%";
           /* 업종별 간판 — CSS가 data-kind로 색·테두리·장식을 고른다. */
           root.btn.setAttribute("data-lot-kind", def.id);
           root.sign.setAttribute("data-kind", def.id);
