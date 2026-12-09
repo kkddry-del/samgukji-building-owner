@@ -28,6 +28,17 @@
   if (!frame || !root) return;
 
   var BASE_FLOOR = 3;      // 그림에 인쇄된 층 수
+  /* 그림(1670×941)의 2층 창 다섯 칸 — .ef-art 가 그림의 35.9%·55.47% 지점을 창 상자
+     왼쪽 위에 맞추므로, 칸 자리를 cqw 로 그대로 옮겨 쓸 수 있다(창 상자 폭 = 부지 층 폭). */
+  var PANE_BOX = [
+    { x0: 771, x1: 817 }, { x0: 825, x1: 870 }, { x0: 877, x1: 923 },
+    { x0: 930, x1: 972 }, { x0: 980, x1: 1014 }
+  ].map(function (p) {
+    return {
+      l: +(p.x0 / 1670 * 100 - 35.9).toFixed(3),
+      w: +((p.x1 - p.x0) / 1670 * 100).toFixed(3)
+    };
+  });
   var SLIM_TOP = 46.44;    // 3층 벽이 시작하는 선(%) — 3D 카툰 건물의 3층 꼭대기
   var SLIM_H = 8.82;        // 한 층 높이(%) — extension.css의 .ext-floor와 같은 값
   var floorsByLevel = new Map();
@@ -77,11 +88,22 @@
     foot.setAttribute("aria-hidden", "true");
     el.append(foot);
 
-    /* 야경 불빛은 밤 필터(.ef-art)에 어두워지지 않도록 그 바깥에 둔다. */
+    /* 야경 불빛 — 밤 필터(.ef-art)에 어두워지지 않도록 그림 위에 얹고,
+       창 한 칸마다 따로 앉힌다. (2026-12-09 현민 님 "야간에 창문에 비치는 조명이 안 맞아,
+       위에 4층·5층이 안 맞아" → 한 덩어리 그라데이션이 창틀과 어긋나던 것을 칸별로 다시 맞춤) */
     var lit = document.createElement("span");
     lit.className = "ef-lit";
     lit.setAttribute("aria-hidden", "true");
-    el.append(lit);
+    var litPanes = level % 2 ? [1, 3] : [0, 2, 4];
+    PANE_BOX.forEach(function (box, pi) {
+      if (litPanes.indexOf(pi) < 0) return;
+      var pane = document.createElement("i");
+      pane.style.left = box.l + "cqw";
+      pane.style.width = box.w + "cqw";
+      pane.style.setProperty("--d", (pi * 0.9 + (level - BASE_FLOOR) * 0.6).toFixed(2) + "s");
+      lit.append(pane);
+    });
+    win.append(lit);
 
     var plate = document.createElement("button");
     plate.type = "button";

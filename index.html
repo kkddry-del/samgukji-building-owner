@@ -785,14 +785,14 @@ img,svg{display:block;}
   .market-roster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 </style>
-<link rel="stylesheet" href="beta.css?v=lot3d-2">
+<link rel="stylesheet" href="beta.css?v=lot-lamp-3">
 <link rel="stylesheet" href="influencer-phone.css?v=1">
 <link rel="stylesheet" href="profile-plus.css?v=gold-top-sd-24-1">
 <link rel="stylesheet" href="revenue-stock.css?v=1">
 <link rel="stylesheet" href="famous-chest.css?v=1">
 <link rel="stylesheet" href="interior.css?v=seat3d-1">
 <link rel="stylesheet" href="hud.css?v=ext-5f-1">
-<link rel="stylesheet" href="extension.css?v=ext-night-left-4">
+<link rel="stylesheet" href="extension.css?v=ext-window-lit-5">
 <link rel="stylesheet" href="staff-draw.css?v=skip-two-step-1">
 <link rel="stylesheet" href="create.css?v=outfit3d-m-1">
 <link rel="stylesheet" href="market.css?v=hero3d-1">
@@ -801,7 +801,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="audio.css">
 <link rel="stylesheet" href="skin-toon.css?v=toon-1">
 <link rel="stylesheet" href="night-windows.css?v=win-1">
-<link rel="stylesheet" href="event-booth.css?v=event-booth-1">
+<link rel="stylesheet" href="event-booth.css?v=event-booth-2">
 <style id="toon-login-style">
 #s-login .toon-login-logo{display:block;width:min(100%,370px);height:auto;margin:0 auto} @media(max-height:470px){#s-login .toon-login-logo{width:min(62%,196px)}}
 #app:has(#s-login.is-active)::before{opacity:.24}
@@ -1156,12 +1156,18 @@ img,svg{display:block;}
              work/event-booth3d의 3D 카툰 시안(2026-12-08)을 그대로 옮겼다. 움직임은
              event-booth.css의 CSS 키프레임만 쓰고, 상태는 아래 클래스 세 개뿐이다 —
              syncEventBooth()(아래 스크립트)가 게임 상태에 맞춰 붙이고 뗀다.
-               (없음)      평소 — 접힌 풍선인형만 보도에 있고 매대·무대는 불 꺼짐
-               .is-active  광장 행사 운영 중 — 매대 불이 켜지고 풍선인형이 부풀어 올라 춤
+               (없음)      평소 — 검정 통에 접힌 풍선인형만 보도에 있고 매대·무대는 불 꺼짐
+               .is-active  할인 행사 — 매대 불·판매 띠지·지나가는 손님·춤추는 풍선인형
                .is-live    가수(인플루언서) 계약 중 — 무대 불이 켜지고 가수·관객 6명이 공연
              매대 위 행사 버튼은 기존 #eventSign(.hs.event)을 그 자리로 옮겨 쓴다.
-             무대는 event-booth.css의 .eb-stage-hit(투명 버튼)을 눌러 인플루언서 패널을 연다. -->
+             무대는 event-booth.css의 .eb-stage-hit(투명 버튼)을 눌러 행사 섭외 패널을 연다.
+             겹 순서: 매대·무대·통·인형 z 2 < 지나가는 시민 z 3 < 떠 있는 풍선 z 5.
+             그래서 보도로 지나가는 사람은 매대 앞으로 보인다(2026-12-09 요청). -->
         <div class="eb-root" id="eventBooth">
+
+          <!-- 밤에 왼쪽 부지 가로등에서 매대 쪽으로 내리쬐는 빛줄기 (웅덩이는 매대 뒤에 깔린다) -->
+          <i class="eb-beam"></i>
+          <i class="eb-lampflare"></i>
 
           <!-- 왼쪽: 마트형 행사 매대 -->
           <div class="eb-booth">
@@ -1169,14 +1175,12 @@ img,svg{display:block;}
             <div class="eb-contact"></div>
             <img class="eb-art" src="assets/event-booth/booth.webp" alt="마트 행사 매대">
             <img class="eb-art eb-top" src="assets/event-booth/booth.webp" alt="">
+            <img class="eb-art eb-stock" src="assets/event-booth/booth.webp" alt="">
             <div class="eb-glow"></div>
           </div>
+          <i class="eb-pool"></i>
 
-          <!-- 평소: 바닥에 접혀 있는 풍선인형 -->
-          <img class="eb-idle" src="assets/event-booth/airdancer-idle.webp" alt="바닥에 접혀 있는 행사 풍선인형">
-
-          <!-- 이벤트: 부풀어 올라 춤추는 풍선인형 -->
-          <img class="eb-blower" src="assets/event-booth/blower.webp" alt="">
+          <!-- 이벤트: 통에서 부풀어 올라 춤추는 풍선인형 -->
           <div class="eb-dancer-shadow"></div>
           <div class="eb-dancer">
             <div class="eb-body"><div class="eb-inner">
@@ -1184,6 +1188,11 @@ img,svg{display:block;}
               <img class="eb-fr eb-f1" src="assets/event-booth/airdancer-f1.webp" alt="">
               <img class="eb-fr eb-f2" src="assets/event-booth/airdancer-f2.webp" alt="">
             </div></div>
+          </div>
+
+          <!-- 평소: 통 안에 접혀 담긴 풍선인형 (행사 중에도 통은 그대로 남아 인형 밑동을 가린다) -->
+          <div class="eb-drum">
+            <img class="eb-tub" src="assets/event-booth/airdancer-bin.webp" alt="검정 통에 접혀 담긴 행사 풍선인형">
           </div>
 
           <i class="eb-puff eb-pu1"></i>
@@ -1202,11 +1211,17 @@ img,svg{display:block;}
           <i class="eb-spark eb-sp4"></i>
           <i class="eb-spark eb-sp5"></i>
 
-          <!-- 오른쪽: 노래 이벤트 무대 — 누르면 인플루언서·가수 섭외 패널 -->
+          <!-- 행사 중 매대 앞에 몰려든 손님 4명 -->
+          <img class="eb-shopper eb-sh1" src="assets/event-booth/crowd-3.webp" alt="">
+          <img class="eb-shopper eb-sh2" src="assets/event-booth/crowd-1.webp" alt="">
+          <img class="eb-shopper eb-sh3" src="assets/event-booth/crowd-5.webp" alt="">
+          <img class="eb-shopper eb-sh4" src="assets/event-booth/crowd-2.webp" alt="행사 매대에 몰려든 손님">
+
+          <!-- 오른쪽: 노래 이벤트 무대 — 누르면 행사 섭외 패널 -->
           <div class="eb-stage">
             <div class="eb-stage-cast"></div>
             <div class="eb-stage-contact"></div>
-            <img class="eb-stage-art" src="assets/event-booth/booth-stage.webp" alt="노래 이벤트 무대">
+            <img class="eb-stage-art" src="assets/event-booth/stage-concert.webp" alt="노래 이벤트 무대">
             <div class="eb-stage-glow"></div>
             <i class="eb-spot"></i>
             <i class="eb-spot b"></i>
@@ -1227,7 +1242,7 @@ img,svg{display:block;}
             <img class="eb-fan eb-fa5" src="assets/event-booth/crowd-5.webp" alt="">
             <img class="eb-fan eb-fa6" src="assets/event-booth/crowd-6.webp" alt="구경하러 몰려든 관객">
 
-            <button class="eb-stage-hit" data-nav="influencer" aria-label="노래 무대 · 가수·인플루언서 섭외 열기"></button>
+            <button class="eb-stage-hit" data-nav="influencer" data-panel-mode="event" aria-label="노래 무대 · 행사 섭외 열기"></button>
           </div>
 
         </div>
@@ -1353,7 +1368,6 @@ img,svg{display:block;}
         <button class="hs event press" id="eventSign" data-nav="event" aria-label="행사·이벤트 설치">
           <span class="ev-plus" aria-hidden="true">+</span><span class="ev-label">이벤트</span>
         </button>
-
         <!-- 건물 우측 벽면 세로 현수막 — 그림에 인쇄된 '특별 앱포' 판을 덮고
              OPEN SALE 문구를 얹는다. 위쪽 벽등은 밤에만 현수막을 비춘다
              (beta.css의 #s-main.is-night 규칙). 누르는 영역이 아니라 pointer-events:none. -->
@@ -1515,13 +1529,13 @@ img,svg{display:block;}
 <script src="market-data.js?v=market-actors-1"></script>
 <script src="market.js?v=market-actors-1"></script>
 <script src="garden.js?v=garden-3d-1"></script>
-<script src="management.js?v=event-garden-1"></script>
+<script src="management.js?v=event-booth-2"></script>
 <script src="interior.js?v=outfit3d-m-1"></script>
 <script src="hud.js?v=ext-5f-1"></script>
-<script src="tower.js?v=ext-floor-proportion-2"></script>
+<script src="tower.js?v=ext-window-lit-3"></script>
 <script src="ambient.js?v=sky-3d-1"></script>
 <script src="night-windows.js?v=win-1"></script>
-<script src="lots.js?v=lot3d-2"></script>
+<script src="lots.js?v=lamp-2"></script>
 <script src="lot-people.js?v=lot-toon-2"></script>
 <script src="lot-interior.js?v=5s-tick"></script>
 <script src="income.js?v=bld-tier"></script>
@@ -3068,7 +3082,10 @@ img,svg{display:block;}
     $("s-main").classList.toggle("is-event-active", active);
     $("s-main").classList.toggle("is-event-live", live);
     const label = document.querySelector("#eventSign .ev-label");
-    if(label) label.textContent = active ? "행사 중" : "이벤트";
+    /* 행사 중에는 이 버튼이 그대로 매대 위 「할인 판매 중」 띠지가 된다. */
+    if(label) label.textContent = active ? "할인 판매 중" : "이벤트";
+    const plus = document.querySelector("#eventSign .ev-plus");
+    if(plus) plus.textContent = active ? "%" : "+";
   }
 
   function renderMain(){
@@ -3113,7 +3130,7 @@ img,svg{display:block;}
 
     const event = $("eventSign");
     if (event) {
-      event.setAttribute("aria-label", business.eventActive ? "홍보 매대 운영 중 · 행사 관리" : "행사·이벤트 설치");
+      event.setAttribute("aria-label", business.eventActive ? "할인 행사 매대 운영 중 · 행사 관리" : "행사·이벤트 설치");
     }
     /* 매대·풍선인형·노래 무대 연출도 같은 상태를 따라간다. */
     syncEventBooth(business);
@@ -3189,6 +3206,8 @@ img,svg{display:block;}
         return;
       }
       const openOptions = {floor: Number(trigger.dataset.buildingFloor) || 0};
+      /* 무대에서 연 인플루언서 패널은 '행사 섭외' 말투로 (2026-12-09) */
+      if (trigger.dataset.panelMode) openOptions.mode = trigger.dataset.panelMode;
       if (trigger.dataset.lot !== undefined) openOptions.lot = Number(trigger.dataset.lot) || 0;
       management.open(trigger.dataset.panel || trigger.dataset.nav, openOptions);
     }

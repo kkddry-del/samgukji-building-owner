@@ -1797,6 +1797,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   let influencerResult = null;
   let adTarget = null;
   let adResult = null;
+  /* 2026-12-09 현민 님 「노래 이벤트 눌렀을 때 뜨는 게 행사 섭외로 들어가서 · 광고 섭외처럼」
+     무대에서 열면 같은 인플루언서 패널을 '행사 섭외' 말투로 쓴다(다른 곳의 광고 흐름은 그대로). */
+  let eventBooking = false;
   let profileName = "";
   let profileReturnFocus = null;
   let profileFocus = "";      // 다시 그린 뒤 초점을 돌려놓을 요소 선택자
@@ -5304,6 +5307,21 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       "#betaPanel .influencer-ad-rate div small { display: inline; margin: 0 0 0 6px; }",
       "#betaPanel .influencer-ad-actions { display: flex; gap: 8px; margin: 4px 0 2px; }",
       "#betaPanel .influencer-ad-actions .beta-action { flex: 1 1 auto; min-height: 38px; }",
+      "#betaPanel .eb-live-strip { position: relative; height: 156px; margin: 4px 0 8px; border-radius: 14px; overflow: hidden; background: radial-gradient(72% 92% at 50% 34%, #2a3757 0%, #131c2e 72%, #0b1220 100%); border: 2px solid #46567a; box-shadow: inset 0 0 24px rgba(120,160,255,.18); }",
+      "#betaPanel .eb-ls-stage { position: absolute; left: 50%; bottom: 4%; height: 76%; width: auto; transform: translateX(-50%); filter: saturate(1.04) brightness(1.02); }",
+      "#betaPanel .eb-ls-singer { position: absolute; left: 50%; bottom: 26%; height: 34%; width: auto; transform: translateX(-50%); filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)); animation: eb-ls-sing 1.68s ease-in-out infinite; }",
+      "#betaPanel .eb-ls-fan { position: absolute; bottom: 3%; height: 27%; width: auto; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); animation: eb-ls-hop 1.12s ease-in-out infinite; }",
+      "#betaPanel .eb-ls-f1 { left: 4%; height: 31%; animation-delay: -.2s; }",
+      "#betaPanel .eb-ls-f2 { left: 16%; height: 26%; animation-delay: -.5s; }",
+      "#betaPanel .eb-ls-f3 { left: 40%; height: 24%; animation-delay: -.75s; }",
+      "#betaPanel .eb-ls-f4 { left: 66%; height: 26%; animation-delay: -.35s; }",
+      "#betaPanel .eb-ls-f5 { left: 79%; height: 31%; animation-delay: -.6s; }",
+      "#betaPanel .eb-ls-glow { position: absolute; inset: -10%; background: radial-gradient(46% 44% at 50% 26%, rgba(255,226,164,.5), rgba(255,198,120,.16) 46%, transparent 72%); mix-blend-mode: screen; animation: eb-ls-glow 2.4s ease-in-out infinite; }",
+      "#betaPanel .eb-ls-live { position: absolute; left: 10px; top: 10px; padding: 2px 8px; border-radius: 8px; font-size: 11px; font-weight: 900; color: #fff; background: linear-gradient(180deg,#ff7a6a,#c9250f); box-shadow: 0 2px 0 rgba(90,12,4,.5); }",
+      "#betaPanel .eb-ls-name { position: absolute; right: 10px; bottom: 8px; font-size: 12px; font-weight: 800; color: #ffeecb; text-shadow: 0 1px 3px rgba(0,0,0,.7); }",
+      "@keyframes eb-ls-sing { 0%,100% { transform: translateX(-50%) translateY(0) rotate(-1.4deg); } 50% { transform: translateX(-50%) translateY(-4%) rotate(1.6deg); } }",
+      "@keyframes eb-ls-hop { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7%); } }",
+      "@keyframes eb-ls-glow { 0%,100% { opacity: .55; } 50% { opacity: .95; } }",
       "#betaPanel .influencer-art { max-height: 42vh; margin: 12px auto; }",
       "#betaPanel .influencer-art img { width: 100%; height: 100%; object-fit: contain; }",
     ].join("\n");
@@ -5350,7 +5368,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         };
       }, person.name + " 섭외 완료 · 매출 +" + Math.round(person.bonus * 100) + "% · " + Math.round(person.durationMs / 1000) + "초");
     }, Boolean(influencer) || !affordable));
-    const ad = button("광고 문의", () => {
+    const ad = button(bookingWord("광고 문의", "행사 문의"), () => {
       adTarget = person;
       adResult = null;
       influencerView = "ad";
@@ -5384,7 +5402,55 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (person.bio) body.append(node("p", person.bio, "influencer-ad-bio"));
   }
 
-  /* 광고 문의 화면 — 프로필(성향·소개)에 이어 오늘 순위·시청자수·광고료를 보여 주고,
+  /* 행사 섭외 모드의 말투 — 무대에서 연 패널은 '광고'가 아니라 '행사'로 읽혀야 한다.
+     다른 건물의 광고 캠페인 흐름은 eventBooking=false 라 그대로 '광고'로 남는다. */
+  function bookingWord(ad, event) { return eventBooking ? event : ad; }
+
+  /* 무대에서 부른 가수인지 — 무대(.eb-root.is-live)와 같은 판단(SINGER_CHARACTERS). */
+  function isStageSinger(name) {
+    const singers = Array.isArray(window.SINGER_CHARACTERS) ? window.SINGER_CHARACTERS : [];
+    return singers.some((person) => person && person.name === name);
+  }
+
+  /* 패널 안 공연 한 컷 — 무대 그림 + 가수 + 무대 앞 사람들.
+     2026-12-09 현민 님 "행사 섭외에 들어가서 이벤트 진행되면 그 안에서 약간 반짝이는 조명,
+     그 안에서 사람이 노래 부르는 것처럼, 밖에 사람 다 있고." */
+  function eventStageStrip(name) {
+    const strip = document.createElement("div");
+    strip.className = "eb-live-strip";
+    strip.setAttribute("role", "img");
+    strip.setAttribute("aria-label", name + " 공연 중 — 무대 앞에 모인 관객");
+    const glow = document.createElement("i");
+    glow.className = "eb-ls-glow";
+    strip.append(glow);
+    const stage = document.createElement("img");
+    stage.className = "eb-ls-stage";
+    stage.src = "assets/event-booth/stage-concert.webp";
+    stage.alt = "";
+    strip.append(stage);
+    const singer = document.createElement("img");
+    singer.className = "eb-ls-singer";
+    singer.src = "assets/event-booth/singer.webp";
+    singer.alt = "";
+    strip.append(singer);
+    for (let i = 1; i <= 5; i += 1) {
+      const fan = document.createElement("img");
+      fan.className = "eb-ls-fan eb-ls-f" + i;
+      fan.src = "assets/event-booth/crowd-" + i + ".webp";
+      fan.alt = "";
+      strip.append(fan);
+    }
+    const live = document.createElement("b");
+    live.className = "eb-ls-live";
+    live.textContent = "● LIVE";
+    const plate = document.createElement("span");
+    plate.className = "eb-ls-name";
+    plate.textContent = name;
+    strip.append(plate, live);
+    return strip;
+  }
+
+  /* 광고 문의 화면 — 프로필(성향·소개)에 다음 순위·시청자수·광고료를 보여 주고,
      그 자리에서 협찬을 진행한다. */
   function renderAdInquiry(business) {
     dialog.scrollTop = 0;
@@ -5395,21 +5461,25 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const affordable = business.cash >= rate;
     const campaign = activeAdCampaign(business);
 
-    body.append(node("h3", "광고 문의 · " + target.name, "influencer-section-title"));
+    body.append(node("h3", bookingWord("광고 문의", "행사 문의") + " · " + target.name, "influencer-section-title"));
     renderAdProfile(person, target);
     const box = node("div", "", "influencer-ad-rate");
-    const rateLine = node("div", "광고료 ");
+    const rateLine = node("div", bookingWord("광고료 ", "출연료 "));
     rateLine.append(node("b", formatWon(rate)));
     rateLine.append(node("small", "오늘 " + target.rank + "위 · " + formatViewers(target.viewers) + " 기준 · 매일 다시 정해집니다"));
     box.append(rateLine);
-    box.append(node("small", "결과는 대박·좋았어요·떡락·나락 중 하나 · 그만큼 매출 배율이 바뀝니다"));
+    box.append(node("small", eventBooking
+      ? "결과는 대박·좋았어요·떡락·나락 중 하나 · 그만큼 행사 매출 배율이 바뀝니다"
+      : "결과는 대박·좋았어요·떡락·나락 중 하나 · 그만큼 매출 배율이 바뀝니다"));
     body.append(box);
     if (campaign) {
-      body.append(node("p", "지금 " + campaign.name + " 광고 캠페인 진행 중 · 매출 " + formatMultiplier(adMultiplier(business))
-        + " · 남은 " + Math.ceil((campaign.expiresAt - Date.now()) / 1000) + "초 · 새로 협찬하면 이 캠페인을 대신합니다.", "panel-status"));
+      body.append(node("p", "지금 " + campaign.name + " " + bookingWord("광고 캠페인", "행사 계약") + " 진행 중 · 매출 " + formatMultiplier(adMultiplier(business))
+        + " · 남은 " + Math.ceil((campaign.expiresAt - Date.now()) / 1000) + "초 · 새로 협찬하면 이 "
+        + bookingWord("캠페인", "계약") + "을 대신합니다.", "panel-status"));
     }
     const actions = node("div", "", "influencer-ad-actions");
-    actions.append(button(affordable ? "광고 협찬 · " + formatWon(rate) : "현금 부족 · " + formatWon(rate), () => runAdCampaign(target, rate), !affordable));
+    const go = bookingWord("광고 협찬", "행사 협찬");
+    actions.append(button(affordable ? go + " · " + formatWon(rate) : "현금 부족 · " + formatWon(rate), () => runAdCampaign(target, rate), !affordable));
     actions.append(button("← 돌아가기", () => { adTarget = null; influencerView = ""; render(); }));
     body.append(actions);
     body.append(node("p", "보유 현금 " + formatWon(business.cash), "panel-status"));
@@ -5454,8 +5524,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     art.append(image);
     body.append(art);
     body.append(node("h3", result.config.title, "influencer-verdict"));
-    body.append(node("p", result.name + " 광고 협찬 · 오늘 " + result.rank + "위 · " + formatViewers(result.viewers)
-      + " · 광고료 " + formatWon(result.rate) + " 차감", "panel-status"));
+    body.append(node("p", result.name + " " + bookingWord("광고 협찬", "행사 협찬") + " · 오늘 " + result.rank + "위 · " + formatViewers(result.viewers)
+      + " · " + bookingWord("광고료 ", "출연료 ") + formatWon(result.rate) + " 차감", "panel-status"));
     body.append(node("p", "매출 배율 " + formatMultiplier(result.before) + " → " + formatMultiplier(result.after)
       + " · " + Math.round(result.config.durationMs / 1000) + "초 동안", "panel-status"));
     body.append(button("확인", () => { adResult = null; adTarget = null; influencerView = ""; render(); }));
@@ -5503,7 +5573,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
     const influencer = activeInfluencer(business);
     const campaign = activeAdCampaign(business);
-    body.append(node("h3", "내가 고용한 인플루언서", "influencer-section-title"));
+    if (eventBooking && influencer && isStageSinger(influencer.name)) {
+      body.append(eventStageStrip(influencer.name));
+      body.append(node("p", influencer.name + " 공연 중 · 무대에 선 가수 · 남은 "
+        + influencerSecondsLeft(influencer) + "초", "panel-status"));
+    }
+    body.append(node("h3", eventBooking ? "무대에 선 가수" : "내가 고용한 인플루언서", "influencer-section-title"));
     if (influencer) {
       const talent = personOf(influencer.name);
       personRow(talent, [
@@ -5522,15 +5597,19 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       }));
       body.append(node("p", "진행 중인 계약이 끝나거나 해지한 뒤에 다른 후보를 섭외할 수 있습니다.", "panel-status"));
     } else {
-      body.append(node("p", "고용한 인플루언서가 없습니다. 아래 순위에서 한 명을 섭외하면 방송에 나가 매출을 올립니다.", "panel-status"));
+      body.append(node("p", eventBooking
+        ? "아직 무대에 세운 가수가 없습니다. 아래 순위에서 한 명을 섭외하면 노래무대에 올라 행사 매출을 올립니다."
+        : "고용한 인플루언서가 없습니다. 아래 순위에서 한 명을 섭외하면 방송에 나가 매출을 올립니다.", "panel-status"));
     }
     if (campaign) {
-      body.append(node("p", "광고 캠페인 진행 중 · " + campaign.name + " · 매출 " + formatMultiplier(adMultiplier(business))
+      body.append(node("p", bookingWord("광고 캠페인", "행사 계약") + " 진행 중 · " + campaign.name + " · 매출 " + formatMultiplier(adMultiplier(business))
         + " · 남은 " + Math.ceil((campaign.expiresAt - Date.now()) / 1000) + "초", "panel-status"));
     }
 
-    body.append(node("h3", "전체 인플루언서 · 오늘의 시청자수 순위", "influencer-section-title"));
-    body.append(node("p", "시청자수 순위는 하루에 한 번 새로 매겨집니다 · " + todayKey() + " 기준 · 광고료는 오늘 순위로 정해집니다", "influencer-section-note"));
+    body.append(node("h3", eventBooking ? "행사 섭외 후보 · 오늘의 인기 순위" : "전체 인플루언서 · 오늘의 시청자수 순위", "influencer-section-title"));
+    body.append(node("p", eventBooking
+      ? "오늘의 인기 순위는 하루에 한 번 새로 매겨집니다 · " + todayKey() + " 기준 · 출연료도 오늘 순위로 정해집니다"
+      : "시청자수 순위는 하루에 한 번 새로 매겨집니다 · " + todayKey() + " 기준 · 광고료는 오늘 순위로 정해집니다", "influencer-section-note"));
 
     const ranking = influencerRanking();
     if (!ranking.length) {
@@ -6108,7 +6187,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   function render() {
     if (disposeGarden) { disposeGarden(); disposeGarden = null; }
     stopRevenueLive();
-    title.textContent = panelNames[panel];
+    title.textContent = (panel === "influencer" && eventBooking) ? "행사 섭외" : panelNames[panel];
     const showStaffRoster = panel === "staffHire";
     head.classList.toggle("panel-head--staff-hire", showStaffRoster);
     staffHireRoster.hidden = !showStaffRoster;
@@ -6179,6 +6258,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     influencerResult = null;
     adTarget = null;
     adResult = null;
+    eventBooking = key === "influencer" && options && options.mode === "event";
     closetTab = "top";
     render();
     if (!dialog.open) dialog.showModal();

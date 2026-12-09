@@ -1036,7 +1036,9 @@ img.ls-grass{
    · 밤에는 배경(.frame .design)과 똑같은 필터를 걸어 톤이 어긋나지 않게 하고,
      등불 후광(.ll-glow)만 따로 켠다. */
 .lot-lamp{
-  position:absolute;z-index:2;pointer-events:none;
+  /* z 1 — 부지 건물과 같은 단(뒤에 붙으므로 건물 앞에 선다)이지만, 행사 매대·노래무대(z 2)
+     보다는 뒤다. 가로등 기둥이 무대 한가운데를 세로로 갈라 버리던 것을 막는다(2026-12-09). */
+  position:absolute;z-index:1;pointer-events:none;
   -webkit-user-select:none;user-select:none;
 }
 .lot-lamp .ll-art{

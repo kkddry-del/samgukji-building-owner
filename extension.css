@@ -91,35 +91,38 @@
   background:linear-gradient(180deg, rgba(60,38,10,0), rgba(60,38,10,.16));
 }
 
-/* ---------- 야경 창문 불빛 — 3층 창과 같은 방식(따뜻한 실내등) ----------
-   3층 불빛 상자(beta.css `.frame::before`: 38.68% · 36.98% · 23.11% · 6.91%)를
-   그대로 이 층의 창 자리로 옮긴 것이라 칸 나눔·밝기가 3층과 같다. */
+/* ---------- 야경 창문 불빛 — 창 한 칸마다 따로 ----------
+   2026-12-09 현민 님 "야간에 창문에 비치는 조명이 좀 안 맞거든 · 위에 4층, 5층이 안 맞아".
+   한 덩어리 그라데이션을 창 줄 위에 덮으면 칸 사이 기둥과 어긋나고 창틀 밖으로 번졌다.
+   tower.js가 그림의 2층 창 다섯 칸(771~1014px) 자리를 cqw 로 옮겨 <i> 를 하나씩 앉힌다. */
 .ef-lit{
-  position:absolute; left:.76%; width:97.97%; top:23.79%; height:76.21%;
-  opacity:0; pointer-events:none;
-  background-image:
-    linear-gradient(180deg,rgba(255,226,158,calc(.26*var(--lit,1))) 0%,rgba(255,214,140,calc(.1*var(--lit,1))) 20%,rgba(255,208,130,0) 42%),
-    radial-gradient(124% 130% at 50% 38%,rgba(255,204,116,calc(.58*var(--lit,1))) 0%,rgba(255,180,86,calc(.45*var(--lit,1))) 40%,rgba(234,140,52,calc(.24*var(--lit,1))) 74%,rgba(224,128,44,0) 100%),
-    radial-gradient(124% 130% at 50% 36%,rgba(255,206,120,calc(.88*var(--lit,1))) 0%,rgba(255,182,88,calc(.69*var(--lit,1))) 40%,rgba(236,142,54,calc(.37*var(--lit,1))) 74%,rgba(224,128,44,0) 100%),
-    radial-gradient(124% 130% at 50% 40%,rgba(255,198,110,calc(.48*var(--lit,1))) 0%,rgba(255,176,84,calc(.37*var(--lit,1))) 40%,rgba(232,138,52,calc(.2*var(--lit,1))) 74%,rgba(224,128,44,0) 100%),
-    radial-gradient(124% 130% at 50% 37%,rgba(255,204,116,calc(.76*var(--lit,1))) 0%,rgba(255,180,86,calc(.59*var(--lit,1))) 40%,rgba(234,140,52,calc(.32*var(--lit,1))) 74%,rgba(224,128,44,0) 100%);
-  background-size:100% 100%,48.19% 100%,26.17% 100%,8.81% 100%,10.88% 100%;
-  background-position:0 0,2% 50%,68.77% 50%,85.8% 50%,98.84% 50%;
-  background-repeat:no-repeat;
+  position:absolute; inset:0; opacity:0; pointer-events:none;
+  overflow:hidden;
+}
+.ef-lit i{
+  position:absolute; top:2.2cqh; height:6.4cqh; border-radius:.1cqw;
+  opacity:var(--lit,1);
+  background:
+    radial-gradient(62% 72% at 50% 46%,
+      rgba(255,232,168,calc(.95*var(--lit,1))) 0%,
+      rgba(255,203,116,calc(.8*var(--lit,1))) 38%,
+      rgba(244,158,66,calc(.4*var(--lit,1))) 68%,
+      rgba(232,132,44,0) 92%);
+  filter:blur(.05cqw);
+  animation:ef-lit-pane 6.2s ease-in-out infinite var(--d,0s);
 }
 /* 낮에는 그림 그대로. 밤에는 1~3층과 똑같은 필터만 건다(색을 따로 만들지 않는다). */
 #s-main.is-night .ext-floor .ef-art{ filter:brightness(.63) saturate(.8) hue-rotate(8deg); }
 /* 층판 띠는 1~3층의 석재 벽과 같이 어두워져야 한다(혼자 환하면 새 층만 떠 보인다). */
 #s-main.is-night .ext-floor .ef-slab{ filter:brightness(.66) saturate(.84) hue-rotate(8deg); }
-#s-main.is-night .ext-floor .ef-lit{ opacity:1; animation:ef-lit-breathe 6.2s ease-in-out infinite .8s; }
-#s-main.is-night .ext-floor[data-level="5"] .ef-lit{ animation-duration:7.4s; animation-delay:-1.4s; }
+#s-main.is-night .ext-floor .ef-lit{ opacity:1; }
 /* 미분양 층은 불을 끄고 약한 보안등만 남긴다(1~3층 is-vacant와 같은 규칙). */
 #s-main.is-night .ext-floor.is-vacant{ --lit:.13; }
-#s-main.is-night .ext-floor.is-vacant .ef-lit{ animation-duration:12s; }
-@keyframes ef-lit-breathe{
-  0%,100%{ opacity:.86; }
-  47%{ opacity:1; }
+@keyframes ef-lit-pane{
+  0%,100%{ opacity:calc(var(--lit,1) * .84); }
+  47%{ opacity:var(--lit,1); }
 }
+
 
 /* ---------- 층 간판 — 3층 간판과 같은 크기·같은 자리 ----------
    3층과 같은 상단 간격(1.03%)과 간판 높이(5.1%)를 유지한다. */

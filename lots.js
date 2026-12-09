@@ -32,13 +32,13 @@
      왼쪽: 인쇄 간판 196~390 · 505~596, 기둥은 660까지. 오른쪽 가로등 기둥(415~440)과
            앞 파라솔(꼭대기 600)을 피해 건물 밑면을 담장 위 잔디(596)에 앉혔다.
      오른쪽: 인쇄 간판 1312~1506 · 468~593, 바로 아래 592부터 버스정류장 지붕이다.
-           2026-12-09 현민 님 "부지 건물이 배경과 따로 떠 보인다" 후속 — 밑면 580은
-           지붕(592)과 12px밖에 안 떨어져 건물이 정류장 위에 얹힌 것처럼 보였다.
-           자리가 좁으니 건물을 6% 줄이고(높이 155.5 → 146) 밑면을 560으로 더 올려
-           지붕과 32px 띄웠다. 그 사이(560~592)로 잔디 띠가 보여 '땅 위에 섰다'로 읽힌다.
+           2026-12-09 밤 현민 님 "오른쪽 부지가 약간 위로 떠 있어 · 왼쪽 부지랑 거의
+           비슷한 라인 쪽으로 맞춰줘" — 밑면을 왼쪽 부지와 같은 588로 내리고(위로 떠 보이던
+           560 을 버림) 건물 키도 왼쪽과 같은 183px 로 되돌렸다. 밑면이 정류장 지붕(592)
+           바로 4px 위라, 지붕 앞으로 잔디 띠가 얇게 보이며 '담장 뒤 잔디에 섰다'로 읽힌다.
            · foot : 부지 앞 사람·라이더의 발 높이(그림 %). 건물 밑면 바로 앞 잔디에 선다
-                    (오른쪽은 정류장 지붕(62.9%) 위가 아니라 60.5% 잔디 위).
-           · sh   : 발밑 그림자 타원의 자리·크기 (밑면 기준 비율). */
+                    (왼쪽과 같은 63.4% — 밑면 588 바로 아래).
+           · sh   : 발밑 그림자 타원의 자리·크기 (밑면 기준 비율). 왼쪽과 같은 결로 맞췄다. */
   var FRAME_W = 1670, FRAME_H = 941;
   var SITES = [
     {
@@ -50,12 +50,12 @@
       sh: { b: 0.055, h: 0.100, w: 1.10, l: 0.55 },
     },
     {
-      artBox: { x0: 1305, y0: 414, x1: 1449, y1: 560 },
-      cx: 1377, base: 560, foot: 60.5,
+      artBox: { x0: 1305, y0: 405, x1: 1449, y1: 588 },
+      cx: 1377, base: 588, foot: 63.4,
       ground: "assets/lot/lot-ground-1.webp",
       pad: { x0: 1290, x1: 1526, y0: 454, y1: 593 },
       board: { x0: 1304, y0: 460, x1: 1512, y1: 599 },
-      sh: { b: 0.130, h: 0.160, w: 1.08, l: 0.54 },
+      sh: { b: 0.055, h: 0.100, w: 1.06, l: 0.54 },
     },
   ];
 
@@ -239,34 +239,45 @@
   frame.insertBefore(peopleLayer, frame.querySelector(".ambient-layer") ?
     frame.querySelector(".ambient-layer").nextSibling : null);
 
-  /* ---------------- 가로등 유닛 ----------------
-     2026-12-09 현민 님 "가로등만 유닛으로 만들어서 건물 앞쪽에 배치될 수 없을까?".
-     배경 그림에 그려져 있던 오른쪽 부지 가로등만 오려(assets/lot/lamp-0.webp) 별도 유닛으로
-     세운다. 배경 그림은 손대지 않았다 — 같은 자리에 같은 픽셀로 다시 그려지므로
-     빈 땅·미매입일 때는 배경과 한 픽셀도 다르지 않고, 건물을 세우면 가로등이 그 앞에 선다.
-     (그래서 어떤 건물을 올려도 가로등이 가려지지 않는다.)
-     · LAMP : 그림(1670×941) 픽셀 자리 — 오려 낸 원본 사각형 그대로.
+  /* ---------------- 가로등 유닛 (좌·우) ----------------
+     2026-12-09 현민 님 "가로등만 유닛으로 만들어서 건물 앞쪽에 배치될 수 없을까?"
+     "왼쪽 부지 가로등도 좀 앞으로 빼줘. 유닛을 따로 만들어서."
+     → 배경 그림에 그려져 있던 좌·우 부지 가로등을 각각 오려(assets/lot/lamp-0.webp,
+       assets/lot/lamp-left.webp) 별도 유닛으로 세운다. 배경 그림은 한 픽셀도 건드리지 않았다 —
+       같은 자리에 같은 픽셀로 다시 그려지므로 빈 땅·미매입일 때는 배경과 구분되지 않고,
+       건물을 세우면 가로등이 그 앞(z 2 > 부지 1)에 서서 가려지지 않는다.
+       자리를 옮기면 배경에 가로등이 있던 구멍이 그대로 드러나므로(배경 수정 금지),
+       유닛은 원래 픽셀 자리에 그대로 세운다.
+     · LAMPS : 그림(1670×941) 픽셀 자리 — 오려 낸 원본 사각형 그대로.
      · 발밑은 보도에 그대로 닿아 있고, 접지 그림자·보도 반사광은 그림에 이미 들어 있다.
      · .ll-glow : 밤에만 켜지는 등불 후광(beta.css). */
-  var LAMP = { x0: 1232, y0: 458, x1: 1300, y1: 704 };
-  var lamp = document.createElement("span");
-  lamp.className = "lot-lamp";
-  lamp.setAttribute("aria-hidden", "true");
-  lamp.style.left = (LAMP.x0 / FRAME_W * 100) + "%";
-  lamp.style.top = (LAMP.y0 / FRAME_H * 100) + "%";
-  lamp.style.width = ((LAMP.x1 - LAMP.x0) / FRAME_W * 100) + "%";
-  lamp.style.height = ((LAMP.y1 - LAMP.y0) / FRAME_H * 100) + "%";
-  var lampArt = document.createElement("img");
-  lampArt.className = "ll-art";
-  lampArt.src = "assets/lot/lamp-0.webp";
-  lampArt.alt = "";
-  lampArt.decoding = "async";
-  lampArt.draggable = false;
-  var lampGlow = document.createElement("i");
-  lampGlow.className = "ll-glow";
-  lamp.append(lampArt, lampGlow);
+  var LAMPS = [
+    { src: "assets/lot/lamp-0.webp", x0: 1232, y0: 458, x1: 1300, y1: 704 },      /* 오른쪽 부지 */
+    { src: "assets/lot/lamp-left.webp", x0: 384, y0: 416, x1: 464, y1: 700 },     /* 왼쪽 부지 */
+  ];
+  var lamps = [];
+  for (var li = 0; li < LAMPS.length; li += 1) {
+    var LAMP = LAMPS[li];
+    var lamp = document.createElement("span");
+    lamp.className = "lot-lamp";
+    lamp.setAttribute("aria-hidden", "true");
+    lamp.style.left = (LAMP.x0 / FRAME_W * 100) + "%";
+    lamp.style.top = (LAMP.y0 / FRAME_H * 100) + "%";
+    lamp.style.width = ((LAMP.x1 - LAMP.x0) / FRAME_W * 100) + "%";
+    lamp.style.height = ((LAMP.y1 - LAMP.y0) / FRAME_H * 100) + "%";
+    var lampArt = document.createElement("img");
+    lampArt.className = "ll-art";
+    lampArt.src = LAMP.src;
+    lampArt.alt = "";
+    lampArt.decoding = "async";
+    lampArt.draggable = false;
+    var lampGlow = document.createElement("i");
+    lampGlow.className = "ll-glow";
+    lamp.append(lampArt, lampGlow);
+    lamps.push(lamp);
+  }
   /* 손님 레이어 뒤에 두면 건물·사람에 가리므로, 레이어 다음(프레임 끝)에 붙여 맨 앞에 세운다. */
-  frame.append(lamp);
+  for (var lj = 0; lj < lamps.length; lj += 1) frame.append(lamps[lj]);
 
   var ART_W = 1670, ART_H_FRAME = 941;
   var people = window.SGBLotPeople = window.SGBLotPeople || {};
