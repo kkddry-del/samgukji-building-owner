@@ -666,6 +666,94 @@ function formatViewers(count) {
   return "시청자 " + new Intl.NumberFormat("ko-KR").format(count) + "명";
 }
 
+/* 무대 「행사 섭외」 전용 출연료·공연 효과 — 2026-12-10 현민 님 "섭외비 유명한 가수는 더 올려주고".
+   오른쪽 메뉴 인플루언서 창의 광고 단가(INFLUENCER_TIERS)는 그대로 두고, 무대에서 부를 때만
+   이 표를 쓴다. 탑클래스는 로컬 가수의 열 배 가까이 되고, 아이돌 지망생·댄서(rookie)는
+   가장 싸다 — 이름값과 공연 규모에 따른 격차를 그대로 보여 준다. */
+const STAGE_FEES = {
+  top: {label: "탑클래스 가수", cost: 24_000_000, bonus: 0.90, durationMs: 300_000},
+  star: {label: "스타 가수", cost: 12_000_000, bonus: 0.60, durationMs: 240_000},
+  rising: {label: "라이징 가수", cost: 6_000_000, bonus: 0.42, durationMs: 180_000},
+  local: {label: "로컬 가수", cost: 2_600_000, bonus: 0.26, durationMs: 120_000},
+  rookie: {label: "신인 · 무대 지망생", cost: 900_000, bonus: 0.14, durationMs: 90_000},
+};
+
+/* 행사 섭외 카드에 적는 장르·대표곡·동원 규모 — 이름이 없으면 직업으로 대신한다. */
+const STAGE_PROFILES = {
+  "리스트": {genre: "클래식 크로스오버 · 피아노", song: "라 캄파넬라 리믹스", draw: "객석 3,000석 매진"},
+  "황진이": {genre: "국악 팝 · 디바", song: "송도 삼백 리", draw: "전국 투어 매진"},
+  "이즈모노 오쿠니": {genre: "퍼포먼스 팝", song: "가부키 비트", draw: "페스티벌 헤드라이너"},
+  "우륵": {genre: "국악 크로스오버", song: "가야금 소나타", draw: "공연장 1,200석"},
+  "사포": {genre: "발라드 · 싱어송라이터", song: "레스보스의 밤", draw: "음원 차트 3위"},
+  "진채선": {genre: "판소리 · 트로트", song: "진도 아리랑", draw: "장날 무대 만원"},
+  "부디카": {genre: "랩 · 힙합", song: "전차를 멈춰라", draw: "클럽 투어 매진"},
+  "잔 다르크": {genre: "록 밴드", song: "오를레앙", draw: "동네 공연장"},
+  "모차르트": {genre: "재즈 피아노 팝", song: "밤의 소나타", draw: "호텔 라운지"},
+  "김삿갓": {genre: "포크", song: "떠돌이 시 한 수", draw: "축제 무대"},
+  "오르페우스": {genre: "어쿠스틱 커버", song: "지하철 커버 라이브", draw: "구독자 4만"},
+  "채원": {genre: "아이돌 댄스 팝", song: "데뷔 전 연습 영상", draw: "연습실 팬 200명"},
+  "예린": {genre: "스트릿 댄스 · 퍼포먼스", song: "크루 배틀 셋", draw: "스트릿 크루 300명"},
+};
+
+/* 무대에 설 수 있는 사람인가 — 2026-12-10 현민 님 "행사 섭외는 가수 관련된 사람만",
+   이어 "아이돌 지망생이랑 댄서도 섭외 가능하게". 가수·보컬·래퍼·커버송과 무대 인력인
+   아이돌 지망생·댄서만 남기고, 배우·기자·먹방/게임/뷰티 유튜버·패션/리뷰 크리에이터는 뺀다.
+   (커버송 유튜버 오르페우스는 '유튜버'지만 노래하는 사람이라 남긴다.) */
+function isStageTalent(person) {
+  if (!person || !person.name) return false;
+  const text = [person.category, person.subCategory, person.job].filter(Boolean).join(" ");
+  if (!text) return false;
+  const offStage = /배우|기자|블로거|크리에이터|먹방|게임|뷰티|패션|브이로그|채널/.test(text);
+  if (offStage && !/커버송/.test(text)) return false;
+  return /가수|보컬|래퍼|커버송|아이돌 지망생|아이돌 연습생|댄서|댄스|퍼포먼스/.test(text);
+}
+
+/* 무대 등급 — 아이돌 지망생·연습생·댄서는 rookie, 나머지는 인플루언서 등급을 그대로 따른다. */
+function stageTierKey(entry) {
+  const text = [entry.category, entry.subCategory, entry.job].filter(Boolean).join(" ");
+  if (/지망생|연습생|댄서|댄스/.test(text)) return "rookie";
+  const key = influencerTierKey(entry);
+  return STAGE_FEES[key] ? key : "local";
+}
+
+/* 무대 초청 라인업 — 가수 관련 인물만, 출연료가 센(이름값 큰) 순으로 세운다.
+   오늘의 시청자수는 인플루언서 순위와 같은 추첨값을 쓰되, 화면에는 순위 없이
+   '관객 흡입력'으로만 보여 준다(2026-12-10 현민 님 "목록에 순위는 빼줘"). */
+function stageLineup() {
+  const viewers = new Map(influencerRanking().map(person => [person.name, person.viewers]));
+  const lineup = [];
+  const seen = new Set();
+  for (const person of influencerRoster()) {
+    if (!isStageTalent(person) || seen.has(person.name)) continue;
+    seen.add(person.name);
+    const tierKey = stageTierKey(person);
+    const tier = STAGE_FEES[tierKey];
+    const profile = STAGE_PROFILES[person.name] || {};
+    lineup.push({
+      ...person,
+      stageTierKey: tierKey,
+      tierLabel: tier.label,
+      cost: tier.cost,
+      bonus: tier.bonus,
+      durationMs: tier.durationMs,
+      genre: profile.genre || person.job || "무대",
+      song: profile.song || "",
+      draw: profile.draw || "",
+      drawScore: Math.max(1, Math.min(5, Math.round((tier.bonus / 0.9) * 5))),
+      viewers: viewers.get(person.name) || 0,
+    });
+  }
+  lineup.sort((a, b) => b.cost - a.cost || String(a.name).localeCompare(String(b.name), "ko"));
+  return lineup;
+}
+
+/* 출연료 표기 — 카드에서는 "2,400만 원"처럼 짧게. */
+function formatFee(amount) {
+  if (amount >= 100_000_000) return (amount / 100_000_000).toFixed(1).replace(/\.0$/, "") + "억";
+  if (amount >= 10_000) return new Intl.NumberFormat("ko-KR").format(Math.round(amount / 10_000)) + "만";
+  return new Intl.NumberFormat("ko-KR").format(amount);
+}
+
 /* 광고 협찬 — 광고료는 오늘의 시청자수로 매기고(1명당 2.5원, 1만원 단위, 최소 20만원),
    결과는 인터뷰 네 컷(대박·좋아요·떡락·나락)을 그대로 쓴다. 결과는 일정 시간 매출 배율로 남는다. */
 const AD_RESULTS = {
@@ -5355,7 +5443,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     image.alt = result.config.title;
     art.append(image);
     body.append(art);
-    body.append(node("h3", result.config.title, "influencer-verdict"));
+    const verdict = eventBooking ? result.config.title.replace("광고", "행사") : result.config.title;
+    body.append(node("h3", verdict, "influencer-verdict"));
     body.append(node("p", "매출 배율 " + formatMultiplier(result.before) + " → " + formatMultiplier(result.after)
       + (result.config.end ? " · " + result.name + " 계약 종료" : "")
       + (result.bonusCash ? " · 보너스 " + formatWon(result.bonusCash) + " 지급" : ""), "panel-status"));
@@ -5453,8 +5542,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           expiresAt: Date.now() + person.durationMs,
           cost: person.cost,
           interviewed: false,
+          /* 무대(행사 섭외)에서 고른 사람은 무대에 오른다 — 이름이 가수 목록에 없어도
+             메인 화면 노래무대가 공연 중으로 바뀐다(2026-12-10 현민 님 "가수 섭외해도
+             무대가 안바뀌어" 대응). 오른쪽 메뉴의 인플루언서 패널에서 고를 때는 붙이지 않는다. */
+          ...(eventBooking ? {stage: true} : {}),
         };
-      }, person.name + " 섭외 완료 · 매출 +" + Math.round(person.bonus * 100) + "% · " + Math.round(person.durationMs / 1000) + "초");
+      }, person.name + " 섭외 완료 · 매출 +" + Math.round(person.bonus * 100) + "% · " + Math.round(person.durationMs / 1000) + "초"
+        + (eventBooking ? " · 무대에 올랐습니다" : ""));
     }, Boolean(influencer) || !affordable));
     const ad = button(bookingWord("광고 문의", "행사 문의"), () => {
       adTarget = person;
@@ -5478,10 +5572,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const info = node("div", "", "influencer-ad-info");
     info.append(node("strong", person.name));
     info.append(node("small", influencerSubtitle(person)));
+    /* 행사 섭외에는 순위를 붙이지 않는다(2026-12-10 현민 님 "목록에 순위는 빼줘") —
+       무대 초청 화면에서는 등급과 시청자수로만 소개한다. */
+    const stage = eventBooking ? stageLineup().find(entry => entry.name === target.name) : null;
     const meta = [
       person.age ? person.age + "세" : "",
       person.nationality || "",
-      "오늘 " + target.rank + "위 · " + formatViewers(target.viewers),
+      stage ? stage.tierLabel + " · " + formatViewers(target.viewers)
+        : "오늘 " + target.rank + "위 · " + formatViewers(target.viewers),
     ].filter(Boolean).join(" · ");
     info.append(node("small", meta));
     card.append(info);
@@ -5494,10 +5592,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      다른 건물의 광고 캠페인 흐름은 eventBooking=false 라 그대로 '광고'로 남는다. */
   function bookingWord(ad, event) { return eventBooking ? event : ad; }
 
-  /* 무대에서 부른 가수인지 — 무대(.eb-root.is-live)와 같은 판단(SINGER_CHARACTERS). */
+  /* 무대에서 부른 가수인지 — 무대(.eb-root.is-live)와 같은 판단(SINGER_CHARACTERS).
+     무대에서 섭외한 계약은 이름이 가수 목록에 없어도 무대에 서 있으므로 함께 본다. */
   function isStageSinger(name) {
     const singers = Array.isArray(window.SINGER_CHARACTERS) ? window.SINGER_CHARACTERS : [];
     return singers.some((person) => person && person.name === name);
+  }
+  function isOnStage(influencer) {
+    return Boolean(influencer) && (Boolean(influencer.stage) || isStageSinger(influencer.name));
   }
 
   /* 패널 안 공연 한 컷 — 무대 그림 + 가수 + 무대 앞 사람들.
@@ -5545,7 +5647,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const target = adTarget;
     if (!target) { influencerView = ""; render(); return; }
     const person = personOf(target.name);
-    const rate = adRateOf(target);
+    const stage = eventBooking ? stageLineup().find(entry => entry.name === target.name) : null;
+    /* 행사 문의는 무대 출연료(행사 섭외 표)를, 인플루언서 광고 문의는 오늘 인지도로 매긴 광고료를 쓴다. */
+    const rate = stage ? stage.cost : adRateOf(target);
     const affordable = business.cash >= rate;
     const campaign = activeAdCampaign(business);
 
@@ -5554,7 +5658,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const box = node("div", "", "influencer-ad-rate");
     const rateLine = node("div", bookingWord("광고료 ", "출연료 "));
     rateLine.append(node("b", formatWon(rate)));
-    rateLine.append(node("small", "오늘 " + target.rank + "위 · " + formatViewers(target.viewers) + " 기준 · 매일 다시 정해집니다"));
+    rateLine.append(node("small", stage
+      ? stage.tierLabel + " · " + formatViewers(target.viewers) + " · 계약하면 무대에 바로 오릅니다"
+      : "오늘 " + target.rank + "위 · " + formatViewers(target.viewers) + " 기준 · 매일 다시 정해집니다"));
     box.append(rateLine);
     box.append(node("small", eventBooking
       ? "결과는 대박·좋았어요·떡락·나락 중 하나 · 그만큼 행사 매출 배율이 바뀝니다"
@@ -5611,7 +5717,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     image.alt = result.config.title;
     art.append(image);
     body.append(art);
-    body.append(node("h3", result.config.title, "influencer-verdict"));
+    const verdict = eventBooking ? result.config.title.replace("광고", "행사") : result.config.title;
+    body.append(node("h3", verdict, "influencer-verdict"));
     body.append(node("p", result.name + " " + bookingWord("광고 협찬", "행사 협찬") + " · 오늘 " + result.rank + "위 · " + formatViewers(result.viewers)
       + " · " + bookingWord("광고료 ", "출연료 ") + formatWon(result.rate) + " 차감", "panel-status"));
     body.append(node("p", "매출 배율 " + formatMultiplier(result.before) + " → " + formatMultiplier(result.after)
@@ -5652,16 +5759,168 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
   }
 
+  /* ---------------------------------------------------------
+     무대 「행사 섭외」 — 인플루언서 창과 다른, 공연 포스터·VIP 초청 라인업 창.
+     2026-12-10 현민 님 "행사 섭외 창도 인플루언서 창이랑 다르게 해줘 좀 유명한 사람들
+     섭외하는 모양으로 바꿔줘 가수들 초청하는 모습처럼" · "2명씩 보이게" ·
+     "목록에 순위는 빼줘 섭외비 유명한 가수는 더 올려주고" ·
+     "가수 관련된 사람만" · "아이돌 지망생이랑 댄서도".
+       · 금빛 포스터 — 스포트라이트·별 장식으로 공연 초청장처럼
+       · 공연 중이면 무대 한 컷(.eb-live-strip)이 포스터 아래에 붙는다
+       · 라인업은 두 명씩 카드로 — 순위 없이 장르·대표곡·관객 흡입력·출연료
+     --------------------------------------------------------- */
+  function renderEventBooking(business) {
+    dialog.scrollTop = 0;
+    ensureInfluencerStyles();
+    if (!business) {
+      body.append(node("p", "사업 정보를 불러오지 못했습니다.", "ebk-note"));
+      return;
+    }
+    const influencer = activeInfluencer(business);
+    const onStage = influencer && isOnStage(influencer);
+
+    /* 1) 포스터 — 공연 초청장 */
+    const poster = node("div", "", "ebk-poster");
+    const bulbs = node("div", "", "ebk-bulbs");
+    for (let i = 0; i < 9; i += 1) bulbs.append(node("i", "", "ebk-bulb"));
+    poster.append(bulbs);
+    poster.append(node("p", "VIP ARTIST INVITATION", "ebk-kicker"));
+    poster.append(node("h3", "특별 초청 공연", "ebk-title"));
+    poster.append(node("p", "왕마트 행사무대 · 가수와 무대 인력만 초청합니다", "ebk-sub"));
+    body.append(poster);
+
+    if (onStage) {
+      body.append(eventStageStrip(influencer.name));
+      body.append(node("p", influencer.name + " 공연 중 · 무대에 선 가수 · 남은 "
+        + influencerSecondsLeft(influencer) + "초", "ebk-live-line"));
+    }
+
+    /* 2) 지금 무대에 선 아티스트 */
+    body.append(node("h3", onStage ? "지금 무대에 선 아티스트" : "무대에 선 아티스트", "ebk-section"));
+    if (influencer) {
+      const talent = personOf(influencer.name);
+      const stage = stageLineup().find(person => person.name === influencer.name);
+      const current = node("div", "", "ebk-current");
+      const figure = node("div", "", "ebk-current-thumb");
+      figure.append(portrait(talent));
+      current.append(figure);
+      const info = node("div", "", "ebk-current-info");
+      info.append(node("strong", influencer.name));
+      info.append(node("small", (stage ? stage.tierLabel : influencerSubtitle(talent))));
+      info.append(node("small", "매출 " + formatMultiplier(influencerMultiplier(business))
+        + " · 남은 " + influencerSecondsLeft(influencer) + "초"));
+      current.append(info);
+      current.append(button("계약 해지", () => {
+        getBusiness().influencer = null;
+        update(influencer.name + " 계약을 해지했습니다.");
+      }));
+      body.append(current);
+      body.append(node("p", "공연이 끝나거나 해지한 뒤에 다른 아티스트를 초청할 수 있습니다.", "ebk-note"));
+    } else {
+      body.append(node("p", "아직 무대에 세운 아티스트가 없습니다. 아래 라인업에서 한 명을 초청하면 노래무대가 열리고 행사 매출이 올라갑니다.", "ebk-note"));
+    }
+
+    const campaign = activeAdCampaign(business);
+    if (campaign) {
+      body.append(node("p", "행사 계약 진행 중 · " + campaign.name + " · 매출 " + formatMultiplier(adMultiplier(business))
+        + " · 남은 " + Math.ceil((campaign.expiresAt - Date.now()) / 1000) + "초", "ebk-note"));
+    }
+
+    /* 3) 초청 라인업 — 두 명씩 */
+    const lineup = stageLineup();
+    const head = node("div", "", "ebk-lineup-head");
+    const lineupTitle = node("h3", "초청 라인업", "ebk-section");
+    lineupTitle.append(node("b", lineup.length + "명", "ebk-count"));
+    head.append(lineupTitle);
+    head.append(node("p", "무대에 세울 수 있는 가수 · 아이돌 지망생 · 댄서만 모았습니다", "ebk-note"));
+    body.append(head);
+    if (!lineup.length) {
+      body.append(node("p", "초청할 아티스트를 불러오지 못했습니다.", "ebk-note"));
+    }
+    const grid = node("div", "", "ebk-grid");
+    for (const person of lineup) grid.append(eventArtistCard(person, business, influencer));
+    body.append(grid);
+    body.append(node("p", "보유 현금 " + formatWon(business.cash), "ebk-cash"));
+  }
+
+  /* 라인업 카드 한 장 — 초상·이름·장르·대표곡·관객 흡입력·출연료·초청 버튼. */
+  function eventArtistCard(person, business, influencer) {
+    const card = node("article", "", "ebk-card" + (person.stageTierKey === "top" ? " is-headliner" : ""));
+    const thumb = node("div", "", "ebk-thumb");
+    const image = document.createElement("img");
+    image.src = personImagePath(person);
+    image.alt = person.name + " 초상";
+    image.loading = "lazy";
+    thumb.append(image);
+    card.append(thumb);
+
+    const info = node("div", "", "ebk-info");
+    info.append(node("span", person.tierLabel, "ebk-tier"));
+    info.append(node("strong", person.name, "ebk-name"));
+    info.append(node("small", person.genre, "ebk-genre"));
+    if (person.song) info.append(node("small", "대표곡 「" + person.song + "」", "ebk-song"));
+    const draw = node("div", "", "ebk-draw");
+    draw.append(node("span", "★".repeat(person.drawScore) + "☆".repeat(Math.max(0, 5 - person.drawScore)), "ebk-stars"));
+    if (person.draw) draw.append(node("span", person.draw, "ebk-draw-note"));
+    info.append(draw);
+    card.append(info);
+
+    const foot = node("div", "", "ebk-foot");
+    const fee = node("div", "", "ebk-fee");
+    fee.append(node("b", formatFee(person.cost) + "원"));
+    fee.append(node("small", "매출 +" + Math.round(person.bonus * 100) + "% · " + Math.round(person.durationMs / 1000) + "초"));
+    foot.append(fee);
+
+    const actions = node("div", "", "ebk-actions");
+    const affordable = business.cash >= person.cost;
+    const invited = Boolean(influencer);
+    const invite = button(invited ? "공연 중" : affordable ? "초청" : "현금 부족", () => inviteArtist(person), invited || !affordable);
+    invite.classList.add("ebk-btn");
+    actions.append(invite);
+    const ask = button("행사 문의", () => {
+      adTarget = person;
+      adResult = null;
+      influencerView = "ad";
+      message = "";
+      render();
+    });
+    ask.classList.add("ebk-btn", "ebk-btn-ghost");
+    actions.append(ask);
+    foot.append(actions);
+    card.append(foot);
+    return card;
+  }
+
+  /* 초청 실행 — 출연료를 바로 내고 무대에 올린다(stage:true). 계약이 끝나면
+     index.html의 syncEventBooth가 무대를 스스로 평소 상태로 되돌린다. */
+  function inviteArtist(person) {
+    const business = getBusiness();
+    if (activeInfluencer(business)) return;
+    buy(person.cost, () => {
+      getBusiness().influencer = {
+        name: person.name,
+        multiplier: clampMultiplier(1 + person.bonus),
+        expiresAt: Date.now() + person.durationMs,
+        cost: person.cost,
+        interviewed: false,
+        stage: true,
+      };
+    }, person.name + " 초청 완료 · 무대에 올랐습니다 · 매출 +" + Math.round(person.bonus * 100) + "% · "
+      + Math.round(person.durationMs / 1000) + "초");
+  }
+
   function renderInfluencer(business) {
     if (influencerView === "question") { renderInterviewQuestion(business); return; }
     if (influencerView === "result") { renderInterviewResult(); return; }
     if (influencerView === "ad") { renderAdInquiry(business); return; }
     if (influencerView === "adResult") { renderAdResult(); return; }
     ensureInfluencerStyles();
+    /* 무대에서 연 「행사 섭외」는 인플루언서 창과 다른 초청 라인업 화면을 쓴다(2026-12-10). */
+    if (eventBooking) { renderEventBooking(business); return; }
 
     const influencer = activeInfluencer(business);
     const campaign = activeAdCampaign(business);
-    if (eventBooking && influencer && isStageSinger(influencer.name)) {
+    if (eventBooking && influencer && isOnStage(influencer)) {
       body.append(eventStageStrip(influencer.name));
       body.append(node("p", influencer.name + " 공연 중 · 무대에 선 가수 · 남은 "
         + influencerSecondsLeft(influencer) + "초", "panel-status"));
@@ -6307,8 +6566,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     dialog.classList.toggle("panel-fam-chest", showFamousChest);
     famousChestLid.hidden = !showFamousChest;
     dialog.classList.toggle("panel-real-map", key === "market");
-    const showPhone = key === "influencer";
+    /* 무대 「행사 섭외」는 인플루언서 휴대폰 창이 아니라 금빛 공연 초청 포스터 창으로 연다(2026-12-10). */
+    const eventMode = key === "influencer" && Boolean(options && options.mode === "event");
+    const showPhone = key === "influencer" && !eventMode;
     dialog.classList.toggle("panel-influencer-phone", showPhone);
+    dialog.classList.toggle("panel-event-booking", eventMode);
     phoneBar.hidden = phoneHome.hidden = !showPhone;
     if (showPhone) {
       phoneTime.textContent = new Intl.DateTimeFormat("ko-KR", {

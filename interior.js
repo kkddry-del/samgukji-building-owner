@@ -1227,28 +1227,131 @@
       return {x: clamp(door.x - side * 4, 6, 94), y: door.y - 7};
     }
 
-    /* 부점장은 입구 바깥쪽에 서서 손님을 맞이한다. */
+    /* ============ 부점장 순환 동선 (2026-12-10 현민 님) ==================
+       "각 층 부점장들 입구에서 점장 한번 들렸다가 손님 한번 마주치고 다시 입구쪽으로 가서
+        어서오세요! 말하고 또 천천히 움직이게 해줘 너무 입구에만 서있어서"
+       "점장님 한테 갔을때는 점장님 일좀 도와드릴까요? 라고 묻고"
+       "손님한테 갔을때는 뭐 필요한거 없으세요? 라고 묻고"
+       → 입구 → 카운터 앞(점장 곁) → 손님 곁 → 다시 입구, 네 자리를 천천히 돌며
+         세 곳에서 한 마디씩 한다. 알바(초당 7~9.4%)보다 느린 초당 5.2%로 걷는다. */
+    var VICE_SAY = {
+      door: "어서오세요!",
+      manager: "점장님 일 좀 도와드릴까요?",
+      guest: "뭐 필요한 거 없으세요?"
+    };
+    var VICE_SPEED = 5.2;                        /* 초당 이동 % — 알바보다 느리게 */
+    var VICE_STAY = {door: 2600, manager: 3000, guest: 3000};
+
+    /* 점장 곁 — 카운터 뒤가 아니라 카운터 앞(손님 쪽)에 서서 말을 건다.
+       문이 있는 쪽으로 살짝 비켜서 점장 얼굴을 가리지 않는다. */
+    function viceManagerSpot(profile) {
+      var counter = profile.counter;
+      if (!counter || !counter.manager) return null;
+      var side = profile.door.x < counter.manager.x ? -1 : 1;
+      /* 카운터 앞 통로 — 진열대(편의점)가 있으면 그 앞쪽으로 나와 서야 점장과 얼굴이 보인다. */
+      var y = counter.base + 3.5;
+      var racks = profile.racks || [];
+      if (racks.length) {
+        var nearest = Math.min.apply(null, racks.map(function (rack) { return rack.y; }));
+        y = Math.max(y, nearest + 3);
+      }
+      return {x: clamp(counter.manager.x + side * 7.5, 8, 92), y: clamp(y, 20, 96)};
+    }
+
+    /* 손님 곁 — 없으면 손님 구역 가운데. */
+    function viceGuestSpot(actor, profile) {
+      /* 입구에서 가장 가까운 손님 — 매장 앞쪽에 계신 분을 마주치러 간다(부점장이 인사하는 자리). */
+      var best = null, bestD = 1e9;
+      for (var i = 0; i < actors.length; i += 1) {
+        var other = actors[i];
+        if (other === actor || other.kind !== "guest" || other.state === "walk") continue;
+        var d = Math.abs(other.x - actor.homeX) + Math.abs(other.y - actor.homeY);
+        if (d < bestD) { bestD = d; best = other; }
+      }
+      if (best) return {x: clamp(best.x + (best.x < 50 ? 4.5 : -4.5), 8, 92), y: clamp(best.y, 20, 96)};
+      var zone = profile.guest || {x0: 24, y0: 80, x1: 80, y1: 94};
+      return {x: (zone.x0 + zone.x1) / 2, y: clamp(zone.y1 - 4, 20, 96)};
+    }
+
+    function viceGoTo(actor, spot, phase) {
+      actor.tx = spot.x;
+      actor.ty = spot.y;
+      actor.phase = phase;
+      actor.speed = VICE_SPEED;
+      actor.state = "walk";
+      actor.el.classList.remove("idle");
+      actor.el.classList.add("walk");
+      actor.el.classList.toggle("flip", actor.tx < actor.x);
+    }
+
+    function viceSay(actor, now, text) {
+      actor.bubble.textContent = text;
+      actor.bubble.classList.add("show");
+      actor.bubbleUntil = now + 2800;
+      actor.lastLine = text;
+      clampBubble(actor);
+    }
+
+    /* 동선 한 바퀴 — 걷는 중이면 도착만 기다리고, 도착하면 그 자리 말을 띄운다. */
+    function stepVicePatrol(actor, dt, now) {
+      if (reduceMotion.matches) {          /* 움직임 줄이기 — 입구에 서서 인사만 */
+        stepCounter(actor, now);
+        return;
+      }
+      if (actor.state === "walk") {
+        if (moveActor(actor, dt)) {
+          actor.state = "pause";
+          actor.stayUntil = now + (VICE_STAY[actor.phase] || 2800);
+          viceSay(actor, now, VICE_SAY[actor.phase] || VICE_SAY.door);
+        }
+        return;
+      }
+      if (now < actor.stayUntil) return;
+      if (actor.phase === "door") {
+        var spot = viceManagerSpot(currentProfile);
+        if (spot) { viceGoTo(actor, spot, "manager"); return; }
+        viceGoTo(actor, viceGuestSpot(actor, currentProfile), "guest");
+        return;
+      }
+      if (actor.phase === "manager") {
+        viceGoTo(actor, viceGuestSpot(actor, currentProfile), "guest");
+        return;
+      }
+      viceGoTo(actor, {x: actor.homeX, y: actor.homeY}, "door");
+    }
+
+    /* 부점장은 입구에서 시작해 위 동선을 돈다. */
     function addGreetActor(name, profile) {
       var spot = entranceStaffSpot(profile);
       var actor = addActor("vice", null, {
-        src: sdPath(name), base: 27, fixed: true, x: spot.x, y: spot.y, sd: true,
+        src: sdPath(name), base: 27, x: spot.x, y: spot.y, sd: true,
         label: "부점장 · " + name, lines: profile.greetLines
       });
-      actor.standing = true;
-      actor.firstLine = true;
+      actor.patrol = true;
+      actor.phase = "door";
+      actor.speed = VICE_SPEED;
+      actor.stayUntil = performance.now() + 2000;
+      actor.nextBubble = Infinity;         /* 무작위 말풍선 대신 자리마다 정해진 대사만 */
       greetActor = actor;
-      actor.el.classList.add("greet", spot.x < 50 ? "near-left-door" : "near-right-door");
+      actor.el.classList.add("greet");
       actor.homeX = spot.x;
-      actor.sway = 0.7;
-      actor.nextBubble = performance.now() + 260;
-      actor.pauseRange = [3200, 6200];
+      actor.homeY = spot.y;
       return actor;
     }
 
-    /* 손님이 문 앞에 들어오면 부점장이 먼저 인사한다. */
+    /* 손님이 문 앞에 들어오면 부점장이 먼저 인사한다.
+       입구에 서 있을 때는 바로, 다른 자리에 있으면 입구로 돌아왔을 때 인사한다. */
     function greetArrival() {
-      if (!greetActor || greetActor.bubble.classList.contains("show")) return;
-      greetActor.nextBubble = performance.now();
+      if (!greetActor) return;
+      var now = performance.now();
+      if (greetActor.patrol) {
+        if (greetActor.phase === "door" && greetActor.state !== "walk") {
+          if (!greetActor.bubble.classList.contains("show")) viceSay(greetActor, now, VICE_SAY.door);
+        }
+        return;
+      }
+      if (greetActor.bubble.classList.contains("show")) return;
+      greetActor.nextBubble = now;
     }
 
     /* 카운터 뒤 점장 — 걷지 않고 제자리에서 좌우로 살짝 움직이며 일한다 */
@@ -3455,6 +3558,7 @@
         return;
       }
       if (actor.still) { stepBubble(actor, now); return; }
+      if (actor.patrol) { stepVicePatrol(actor, dt, now); return; }
       if (actor.counter || actor.standing) { stepCounter(actor, now); return; }
       if (actor.kind === "visitor") { stepVisitor(actor, dt, now); return; }
       if (actor.kind === "guest") { stepGuest(actor, dt, now); return; }

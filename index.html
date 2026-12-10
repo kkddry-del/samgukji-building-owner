@@ -787,6 +787,7 @@ img,svg{display:block;}
 </style>
 <link rel="stylesheet" href="beta.css?v=banner-1">
 <link rel="stylesheet" href="influencer-phone.css?v=1">
+<link rel="stylesheet" href="event-booking.css?v=ebk-1">
 <link rel="stylesheet" href="profile-plus.css?v=floor-sign-1">
 <link rel="stylesheet" href="revenue-stock.css?v=1">
 <link rel="stylesheet" href="famous-chest.css?v=1">
@@ -801,7 +802,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="audio.css">
 <link rel="stylesheet" href="skin-toon.css?v=toon-1">
 <link rel="stylesheet" href="night-windows.css?v=win-1">
-<link rel="stylesheet" href="event-booth.css?v=event-booth-2">
+<link rel="stylesheet" href="event-booth.css?v=event-booth-3">
 <style id="toon-login-style">
 #s-login .toon-login-logo{display:block;width:min(100%,370px);height:auto;margin:0 auto} @media(max-height:470px){#s-login .toon-login-logo{width:min(62%,196px)}}
 #app:has(#s-login.is-active)::before{opacity:.24}
@@ -1161,7 +1162,8 @@ img,svg{display:block;}
                .is-live    가수(인플루언서) 계약 중 — 무대 불이 켜지고 가수·관객 6명이 공연
              매대 위 행사 버튼은 기존 #eventSign(.hs.event)을 그 자리로 옮겨 쓴다.
              무대는 event-booth.css의 .eb-stage-hit(투명 버튼)을 눌러 행사 섭외 패널을 연다.
-             겹 순서: 매대·무대·통·인형 z 2 < 지나가는 시민 z 3 < 떠 있는 풍선 z 5.
+             겹 순서: 매대·무대·통·인형·구경 손님 z 2 < 지나가는 시민 z 3 < 행사 도우미 z 4
+             (진행 요원은 시민에게 가려지지 않게) < 떠 있는 풍선 z 5.
              그래서 보도로 지나가는 사람은 매대 앞으로 보인다(2026-12-09 요청). -->
         <div class="eb-root" id="eventBooth">
 
@@ -1211,22 +1213,59 @@ img,svg{display:block;}
           <i class="eb-spark eb-sp4"></i>
           <i class="eb-spark eb-sp5"></i>
 
-          <!-- 행사 중 매대 앞에 몰려든 손님 4명 -->
-          <img class="eb-shopper eb-sh1" src="assets/event-booth/crowd-3.webp" alt="">
-          <img class="eb-shopper eb-sh2" src="assets/event-booth/crowd-1.webp" alt="">
-          <img class="eb-shopper eb-sh3" src="assets/event-booth/crowd-5.webp" alt="">
-          <img class="eb-shopper eb-sh4" src="assets/event-booth/crowd-2.webp" alt="행사 매대에 몰려든 손님">
+          <!-- 2026-12-10 현민 님 "행사 시작하면 매대 바로 앞에 한두 명정도 물건 보듯이 나타나게
+               해서 말풍선으로 행사매대에 관해 얘기하는 장면" — 소리지르는 관객은 우측 공연장으로
+               옮기고, 여기엔 물건을 보러 온 손님 둘과 그들 말풍선만 둔다. -->
+          <img class="eb-browse eb-bw1" src="assets/event-booth/shopper-a.webp" alt="행사 매대 물건을 구경하는 손님">
+          <img class="eb-browse eb-bw2" src="assets/event-booth/shopper-b.webp" alt="">
+          <div class="eb-say eb-say1" role="presentation"><s>이거 990원이래!</s><s>행사 물건 싸다</s></div>
+          <div class="eb-say eb-say2" role="presentation"><s>그럼 두 개 담자</s><s>1+1이래!</s></div>
+
+          <!-- 2026-12-10 현민 님 "행사 시작되면 행사 도우미같은 사람으로 '20% 세일 시작입니다!',
+               '특가 할인 행사중입니다.', '1+1행사 진행중입니다.' 이런 멘트 하면서" —
+               매대 왼쪽 보도에 빨간 유니폼·흰 앞치마 차림의 도우미가 서서 손을 흔들고,
+               머리 위 말풍선이 세 멘트를 3초씩 번갈아 띄운다. 행사 중(.is-active)에만 보인다. -->
+          <div class="eb-helper-shadow"></div>
+          <div class="eb-helper">
+            <!-- 2026-12-10 현민 님 "마주 보게는 말고 약간 비스듬하게" — 그림을 뒤집지 않고
+                 몸만 매대 쪽으로 22도쯤 튼다(.eb-helper-turn). 팻말 글자는 같은 판 위에 얹혀
+                 함께 기울 뿐 좌우로 뒤집히지 않는다. -->
+            <div class="eb-helper-turn">
+              <img class="eb-helper-art" src="assets/event-booth/helper.webp" alt="행사 매대에서 안내하는 행사 도우미">
+              <span class="eb-helper-sign" aria-hidden="true">20%<br>SALE</span>
+            </div>
+          </div>
+          <div class="eb-hsay" role="presentation">
+            <s>20% 세일 시작입니다!</s><s>특가 할인 행사중입니다.</s><s>1+1행사 진행중입니다.</s>
+          </div>
 
           <!-- 오른쪽: 노래 이벤트 무대 — 누르면 행사 섭외 패널 -->
           <div class="eb-stage">
             <div class="eb-stage-cast"></div>
             <div class="eb-stage-contact"></div>
             <img class="eb-stage-art" src="assets/event-booth/stage-concert.webp" alt="노래 이벤트 무대">
+
+            <!-- 2026-12-10 현민 님 "밑에서 라이트 비추는 모션" — 무대 발치에서 위로
+                 쏘아 올리는 업라이트 6줄기와 발치 빛웅덩이·조명 바. 공연 중(.is-live)에만 켜진다. -->
+            <i class="eb-up eb-u1"></i>
+            <i class="eb-up eb-u2"></i>
+            <i class="eb-up eb-u3"></i>
+            <i class="eb-up eb-u4"></i>
+            <i class="eb-up eb-u5"></i>
+            <i class="eb-up eb-u6"></i>
+            <i class="eb-upwash"></i>
+            <i class="eb-upfloor"></i>
+            <i class="eb-footbar"></i>
+            <i class="eb-led"></i>
+
             <div class="eb-stage-glow"></div>
             <i class="eb-spot"></i>
             <i class="eb-spot b"></i>
 
+            <!-- 노래하는 가수 — 뒤로 조명이 번지고, 옆에 박자 막대(이퀄라이저)가 선다 -->
+            <i class="eb-singglow"></i>
             <img class="eb-singer" src="assets/event-booth/singer.webp" alt="무대 가운데서 노래하는 가수">
+            <div class="eb-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
             <i class="eb-note eb-n1">♪</i>
             <i class="eb-note eb-n2">♪</i>
@@ -1521,7 +1560,7 @@ img,svg{display:block;}
 <script src="market-data.js?v=market-actors-1"></script>
 <script src="market.js?v=market-actors-1"></script>
 <script src="garden.js?v=garden-3d-1"></script>
-<script src="management.js?v=banner-1"></script>
+<script src="management.js?v=event-booking-1"></script>
 <script src="interior.js?v=outfit3d-m-1"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=ext-window-lit-3"></script>
@@ -3056,18 +3095,31 @@ img,svg{display:block;}
        가수 계약(인플루언서) 중  → .is-live    무대 불이 켜지고 가수와 관객 6명이 공연한다
      가수 판별은 singer-characters.js의 이름 목록(window.SINGER_CHARACTERS)으로 한다 —
      가수 8명과 커버송 유튜버 오르페우스가 여기 있고, 이들이 계약 중이면 노래 이벤트다.
+     무대에서 연 「행사 섭외」로 계약한 사람은 목록에 없는 이름이라도 무대에 오른다
+     (management.js가 계약에 stage:true 를 남긴다) — 2026-12-10 현민 님
+     "가수 섭외해도 무대가 안바뀌어" 대응. 계약이 끝나는 시각에는 스스로 한 번 더
+     맞춰 무대를 평소 상태로 되돌린다(다른 화면을 보고 있어도).
      상태를 바꾸는 곳(renderMain)에서만 부르므로 애니메이션은 클래스가 바뀔 때 한 번 시작된다.
      --------------------------------------------------------- */
+  let eventBoothTimer = 0;
   function syncEventBooth(business){
     const root = $("eventBooth");
     if(!root) return;
     const active = Boolean(business && business.eventActive);
     const influencer = business && business.influencer;
     let live = false;
-    if(influencer && typeof influencer === "object"
-       && Number.isFinite(influencer.expiresAt) && influencer.expiresAt > Date.now()){
+    const running = influencer && typeof influencer === "object"
+      && Number.isFinite(influencer.expiresAt) && influencer.expiresAt > Date.now();
+    if(running){
       const singers = Array.isArray(window.SINGER_CHARACTERS) ? window.SINGER_CHARACTERS : [];
-      live = singers.some(person => person && person.name === influencer.name);
+      live = Boolean(influencer.stage)
+        || singers.some(person => person && person.name === influencer.name);
+    }
+    /* 계약이 끝나는 순간 무대가 저절로 꺼지도록 한 번만 예약해 둔다. */
+    if(eventBoothTimer){ clearTimeout(eventBoothTimer); eventBoothTimer = 0; }
+    if(running){
+      const left = Math.min(Math.max(500, influencer.expiresAt - Date.now() + 60), 2147483647);
+      eventBoothTimer = setTimeout(() => { eventBoothTimer = 0; renderMain(); }, left);
     }
     root.classList.toggle("is-active", active);
     root.classList.toggle("is-live", live);
