@@ -506,7 +506,10 @@
 /* 2026-12-10 현민 님 "무대좀 키워줘" — 12.20 → 17.20cqw(약 1.4배).
    위로는 오른쪽 부지 가로등 밑동(y 704)에 닿지 않게, 아래로는 보도·연석(y 835) 안쪽에
    두었다. 오른쪽 세로 메뉴(x 1463~)와 부지 푸드트럭(y 618까지)에는 겹치지 않는다. */
-.eb-stage{left:66.90%;bottom:15.00%;width:17.20cqw;aspect-ratio:1290/826;z-index:4}
+.eb-stage{left:71.5%;bottom:34.3%;width:17.20cqw;aspect-ratio:1290/826;z-index:4}
+/* 2026-12-10 무대를 오른쪽 부지로 이동 — 무대 아래 오른쪽 부지 클릭이 무대 클릭을 가로채지 않게. 부동산 진입은 하단 부동산 버튼으로 유지. 가로등은 그대로 둔다. */
+.lot-site[data-lot="1"]{pointer-events:none}
+#rightLot{pointer-events:none}
 .eb-stage-cast{ /* 무대 오른쪽 아래 그림자 */
   position:absolute;left:30%;top:88%;width:70%;height:12%;z-index:-1;
   background:radial-gradient(50% 50% at 50% 50%,rgba(58,44,30,.34),rgba(58,44,30,0) 72%);
@@ -873,7 +876,7 @@
   .eb-root{--eb-bw:10.40cqw}
   .eb-dancer{width:6.8cqw}
   .eb-drum{width:7.9cqw}
-  .eb-stage{width:18.9cqw}
+  .eb-stage{left:70.7%;width:18.9cqw}
   #s-main .hs.event{top:50.00%}
   /* 세로 화면은 말풍선 글자가 최소 5px 로 묶여 있어 상자만 1.5배로 커진다 — 셋을 한 줄에
      놀 수 없으므로 **세로로 한 단씩 내려가는 층**으로 두었다(도우미 → 남자 손님 → 여자 손님).
