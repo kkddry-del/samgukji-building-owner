@@ -1398,45 +1398,89 @@ img.ls-grass{
    예전에는 frame::before / ambient-layer::before 에 네 칸짜리 그라데이션을 얹었지만
    새 배경은 창문 다섯 칸의 위치·원근이 달라 그 상자를 지우고 창문 목록으로 옮겼다. */
 
-/* ---------- 3) 건물 우측 벽면 세로 현수막 — OPEN SALE + 위쪽 벽등 ----------
-   원화에 인쇄된 보라 현수막(x 1051~1108px, y 322~497px)을 통째로 덮는다.
-   바탕은 원화와 같은 보라+금테 톤, 위쪽 노란 리본도 그대로 살렸다. */
+/* ---------- 3) 건물 우측 벽면 현수막 — 층마다 하나, 모양·색을 골라 건다 ----------
+   원화에 인쇄된 보라 현수막(그림 1033~1107 · 457~623px)을 덮던 한 장짜리
+   'OPEN SALE'을, 2026-12-10 현민 님 지시로 **층마다 하나씩 거는 현수막**으로 바꿨다.
+     · \"건물 우측에 있는 현수막 모양도 내가 선택해서 바꿀 수 있게, 모양을 여러 개\"
+     · \"현수막을 좀 이쁘게 바꿔 줘\"
+     · \"층수마다 좀 늘어나게\" — 1층이면 1장, 3층이면 3장, 5층이면 5장.
+   · 자리·층수·모양·색은 promo-banner.js가 정하고(층마다 top/height), 여기서는
+     생김새만 맡는다. 그림 파일은 새로 만들지 않고 CSS로만 그린다(원화 보존).
+   · 색은 data-color(5종), 모양은 data-shape(6종). 지금 쓰던 보라 세로 깃발이
+     data-shape=\"classic\" · data-color=\"violet\" 그대로 1종으로 남아 있다.
+   · 천의 결은 repeating-linear-gradient의 옅은 세로 줄로, 리본·깃·테는 금빛으로. */
+/* 현수막을 담는 층 — 프레임 전체를 덮되 클릭은 통과시킨다. */
+.promo-banners{position:absolute;inset:0;pointer-events:none;z-index:2;}
 .promo-banner{
-  position:absolute;left:62.3%;top:49.3%;width:4.05%;height:19.9%;
+  --pb-1:#b23ab8; --pb-2:#95209c; --pb-3:#7d1686; --pb-4:#5c0a66;   /* 천 그라데이션 */
+  --pb-ink:#fff6fb;                                                  /* 글씨 */
+  --pb-g1:#ffe071; --pb-g2:#f5b52f; --pb-g3:#cf8a12;                 /* 금빛 리본·깃 */
+  --pb-edge:rgba(255,214,120,.62);                                   /* 천 가장자리 광 */
+  position:absolute;left:61.9%;width:4.4%;
   pointer-events:none;z-index:2;
 }
+.promo-banner[data-color="crimson"]{ --pb-1:#d0455a;--pb-2:#b02a3c;--pb-3:#8b1929;--pb-4:#5f0d19;
+  --pb-ink:#fff4f4;--pb-edge:rgba(255,226,150,.62); }
+.promo-banner[data-color="teal"]{ --pb-1:#3fb6c6;--pb-2:#1f8fa3;--pb-3:#136c80;--pb-4:#0a4555;
+  --pb-ink:#ecfeff;--pb-edge:rgba(226,250,255,.62); }
+.promo-banner[data-color="gold"]{ --pb-1:#f4c94f;--pb-2:#dea52c;--pb-3:#bd8218;--pb-4:#8d5c0a;
+  --pb-ink:#4a2b04;--pb-g1:#fff1c4;--pb-g2:#f7d98c;--pb-g3:#c99a3c;--pb-edge:rgba(255,248,220,.7); }
+.promo-banner[data-color="forest"]{ --pb-1:#5aa86a;--pb-2:#3d8a4e;--pb-3:#2a6b39;--pb-4:#164a26;
+  --pb-ink:#f2fff3;--pb-edge:rgba(236,255,222,.62); }
+
+/* 천 — 세로로 접힌 결 + 위에서 아래로 짙어지는 그라데이션 + 좌우 금실 테. */
 .pb-cloth{
-  position:absolute;inset:0;border-radius:.16cqw .16cqw .05cqw .05cqw;overflow:hidden;
-  background:linear-gradient(180deg,#ab31b2 0%,#95209c 26%,#7d1686 62%,#5c0a66 100%);
+  position:absolute;inset:0;overflow:hidden;
+  border-radius:.16cqw .16cqw .05cqw .05cqw;
+  background:
+    repeating-linear-gradient(90deg,
+      rgba(255,255,255,.085) 0 .10cqw, rgba(255,255,255,0) .10cqw .42cqw,
+      rgba(0,0,0,.075) .42cqw .60cqw, rgba(255,255,255,.05) .60cqw .86cqw,
+      rgba(0,0,0,.05) .86cqw 1.06cqw),
+    linear-gradient(180deg,var(--pb-1) 0%,var(--pb-2) 26%,var(--pb-3) 62%,var(--pb-4) 100%);
   box-shadow:
-    inset .15cqw 0 0 rgba(255,214,120,.62),
-    inset -.15cqw 0 0 rgba(255,214,120,.5),
-    inset 0 0 .45cqw rgba(56,0,66,.5),
+    inset .15cqw 0 0 var(--pb-edge),
+    inset -.15cqw 0 0 var(--pb-edge),
+    inset 0 .12cqh 0 rgba(255,255,255,.18),
+    inset 0 0 .45cqw rgba(40,0,50,.42),
     0 .18cqh .5cqh rgba(22,4,28,.45);
 }
-/* 위쪽 노란 리본 — 원화의 노란 천과 같은 결. */
+/* 위쪽 금빛 리본 — 원화의 노란 천과 같은 결. */
 .pb-ribbon{
-  position:absolute;left:0;right:0;top:0;height:9.6%;
-  background:linear-gradient(180deg,#ffe071 0%,#f5b52f 58%,#cf8a12 100%);
-  box-shadow:inset 0 -.12cqh 0 rgba(150,86,0,.5),0 .08cqh .16cqh rgba(120,64,0,.32);
+  position:absolute;left:0;right:0;top:0;height:7%;
+  background:linear-gradient(180deg,var(--pb-g1) 0%,var(--pb-g2) 58%,var(--pb-g3) 100%);
+  box-shadow:inset 0 -.12cqh 0 rgba(120,74,0,.45),0 .08cqh .16cqh rgba(120,64,0,.32);
 }
 /* 문구 — 두 줄로 큼직하게. */
 .pb-word{
-  position:absolute;left:0;right:0;top:26%;text-align:center;
-  color:#fff6fb;font-size:clamp(5.5px,1.02cqw,15px);font-weight:900;
+  position:absolute;left:0;right:0;top:27%;text-align:center;z-index:2;
+  color:var(--pb-ink);font-size:clamp(4.5px,1.04cqw,14px);font-weight:900;
   letter-spacing:.03em;line-height:1;
-  text-shadow:0 .07cqh .16cqh rgba(58,0,68,.6),0 0 .3cqw rgba(255,196,246,.45);
+  text-shadow:0 .07cqh .16cqh rgba(28,0,36,.65),0 0 .3cqw rgba(255,255,255,.3);
 }
-.pb-word-2{top:47%;letter-spacing:.035em;}
-/* 아래 노란 깃 — 가운데가 파인 깃발 끝. */
+.pb-word-2{top:49%;letter-spacing:.035em;}
+/* 아래 금빛 깃 — 가운데가 파인 깃발 끝(classic·drop). */
 .pb-tail{
-  position:absolute;left:0;right:0;bottom:0;height:18%;
-  background:linear-gradient(180deg,#c8890f 0 7%,#ffd75e 7%,#f0ae26 62%,#c9820c 100%);
+  position:absolute;left:0;right:0;bottom:0;height:13%;
+  background:linear-gradient(180deg,var(--pb-g3) 0 7%,var(--pb-g1) 7%,var(--pb-g2) 62%,var(--pb-g3) 100%);
   clip-path:polygon(0 0,100% 0,100% 100%,50% 56%,0 100%);
 }
+/* 걸이 봉 — 벽에서 뽑혀 나온 검은 봉. 현수막이 벽에 걸린 느낌을 준다. */
+.pb-rod{
+  position:absolute;left:-14%;right:-14%;top:-1.6%;height:2.2%;
+  border-radius:1cqh;
+  background:linear-gradient(180deg,#6d6f76 0%,#2b2d33 46%,#111318 100%);
+  box-shadow:0 .06cqh .12cqh rgba(0,0,0,.5);
+}
+.pb-rod::before,.pb-rod::after{
+  content:"";position:absolute;top:-55%;width:.5cqw;height:210%;border-radius:50%;
+  background:radial-gradient(circle at 34% 30%,#ffe9a8,#c79a3e 58%,#6b4a12 100%);
+}
+.pb-rod::before{left:2%;}
+.pb-rod::after{right:2%;}
 /* 벽등 — 현수막 위에 조그맣게 다는 금빛 갓. 낮에도 기구는 보이고 불은 밤에만. */
 .pb-lamp{
-  position:absolute;left:50%;bottom:100%;width:1.55cqw;height:2.3cqh;
+  position:absolute;left:50%;bottom:100%;width:1.35cqw;height:2.0cqh;
   transform:translateX(-50%);pointer-events:none;
 }
 .pb-lamp::before{
@@ -1445,7 +1489,6 @@ img.ls-grass{
   clip-path:polygon(22% 0,78% 0,100% 100%,0 100%);
   box-shadow:inset 0 .05cqh .09cqh rgba(255,244,214,.7),0 .06cqh .1cqh rgba(40,24,0,.45);
 }
-
 .pb-lamp::after{
   content:"";position:absolute;left:50%;top:56%;width:46%;height:30%;
   transform:translateX(-50%);border-radius:50%;
@@ -1457,13 +1500,10 @@ img.ls-grass{
   box-shadow:0 0 .55cqw .1cqw rgba(255,208,128,.8);
   animation:pb-bulb 4.8s ease-in-out infinite;
 }
-@keyframes pb-bulb{
-  0%,100%{opacity:.86;}
-  50%{opacity:1;}
-}
+@keyframes pb-bulb{0%,100%{opacity:.86;}50%{opacity:1;}}
 /* 벽등에서 현수막으로 내리쬐는 따뜻한 빛 원뿔 — 밤에만 은은하게. */
 .pb-beam{
-  position:absolute;left:-15%;right:-15%;top:-10%;height:104%;
+  position:absolute;left:-2%;right:-2%;top:-6%;height:100%;
   pointer-events:none;opacity:0;
   background:linear-gradient(180deg,
     rgba(255,234,184,.5) 0%,rgba(255,222,152,.3) 24%,
@@ -1471,12 +1511,114 @@ img.ls-grass{
   clip-path:polygon(43% 0,57% 0,100% 100%,0 100%);
   mix-blend-mode:screen;
 }
-#s-main.is-night .pb-beam{opacity:1;animation:pb-beam-breathe 4.8s ease-in-out infinite;}
-@keyframes pb-beam-breathe{
-  0%,100%{opacity:.72;}
-  46%{opacity:1;}
+#s-main.is-night .pb-beam{opacity:.62;animation:pb-beam-breathe 4.8s ease-in-out infinite;}
+@keyframes pb-beam-breathe{0%,100%{opacity:.46;}46%{opacity:.72;}}
+/* 밤 — 천은 살짝 가라앉고 글씨만 또렷하게. */
+#s-main.is-night .promo-banner .pb-cloth{filter:brightness(.82) saturate(.94);}
+#s-main.is-night .promo-banner .pb-word{
+  text-shadow:0 .07cqh .16cqh rgba(20,0,26,.75),0 0 .45cqw rgba(255,235,255,.55);
 }
 
+/* ===== 모양 6종 =========================================================
+   원칙: 천(.pb-cloth)은 어떤 모양이든 배너 상자를 꽉 채운다 — 원화에 인쇄된
+   보라 현수막을 한 픽셀도 남기지 않고 덮어야 하기 때문이다. 모양 차이는
+   리본·금빛 깃·테두리·걸이 봉 같은 **덧붙이는 장식**으로 낸다(천을 오려내면
+   뒤의 인쇄 현수막이 비친다).
+     classic 세로 깃발 · pennant 돌출 깃발 · halfmoon 반달 천 ·
+     wide 넓은 가로 · drop 세로 페넌트 · shield 방패판 ===================== */
+
+/* 돌출 깃발 — 봉이 벽에서 비스듬히 뻗고, 아래는 금빛 창끝. 글씨는 세로. */
+.promo-banner[data-shape="pennant"] .pb-rod{left:-34%;right:-20%;top:-2.4%;height:2.6%;transform:rotate(-3.5deg);}
+.promo-banner[data-shape="pennant"] .pb-rod::after{content:none;}
+.promo-banner[data-shape="pennant"] .pb-ribbon{height:5%;}
+.promo-banner[data-shape="pennant"] .pb-tail{
+  height:27%;
+  background:linear-gradient(180deg,var(--pb-g2) 0 6%,var(--pb-g1) 6% 44%,var(--pb-g2) 74%,var(--pb-g3) 100%);
+  clip-path:polygon(0 0,100% 0,100% 22%,50% 100%,0 22%);
+}
+.promo-banner[data-shape="pennant"] .pb-word{
+  top:2%;writing-mode:vertical-rl;text-orientation:upright;
+  left:50%;right:auto;transform:translateX(-50%);
+  font-size:clamp(4px,.84cqw,12px);letter-spacing:.02em;line-height:.95;
+}
+.promo-banner[data-shape="pennant"] .pb-word-2{display:none;}
+
+/* 반달 천 — 아래가 둥근 광고 천. 금빛 반달 테를 아래에 깐다. */
+.promo-banner[data-shape="halfmoon"] .pb-cloth{border-radius:.16cqw .16cqw 1.1cqw 1.1cqw;}
+.promo-banner[data-shape="halfmoon"] .pb-tail{
+  height:26%;
+  background:radial-gradient(120% 150% at 50% 8%, var(--pb-g1) 0 46%, var(--pb-g2) 62%, var(--pb-g3) 100%);
+  border-radius:0 0 50% 50%/0 0 70% 70%;
+  clip-path:none;
+}
+.promo-banner[data-shape="halfmoon"] .pb-word{top:40%;}
+.promo-banner[data-shape="halfmoon"] .pb-word-2{top:62%;}
+
+/* 넓은 가로 — 층 폭을 가로지르는 넓은 천. 글씨는 한 줄, 양옆에 끈. */
+.promo-banner[data-shape="wide"]{left:58.4%;width:7.6%;}
+.promo-banner[data-shape="wide"] .pb-ribbon{height:5%;}
+.promo-banner[data-shape="wide"] .pb-tail{
+  height:9%;
+  background:linear-gradient(180deg,var(--pb-g2),var(--pb-g1) 30%,var(--pb-g3));
+  clip-path:none;border-radius:0 0 .12cqw .12cqw;
+}
+.promo-banner[data-shape="wide"] .pb-word{
+  top:40%;left:3%;right:3%;text-align:center;white-space:nowrap;
+  letter-spacing:.08em;font-size:clamp(4px,.82cqw,11px);
+}
+.promo-banner[data-shape="wide"] .pb-word-2{display:none;}
+.promo-banner[data-shape="wide"] .pb-rod{left:-9%;right:-9%;}
+/* 양옆으로 매단 끈 — 천이 벽에 줄로 묶인 느낌. */
+.promo-banner[data-shape="wide"] .pb-cloth::after{
+  content:"";position:absolute;left:-7%;right:-7%;top:38%;height:3%;
+  background:
+    linear-gradient(180deg,rgba(70,52,24,.9),rgba(120,92,44,.75));
+  box-shadow:0 .06cqh .12cqh rgba(0,0,0,.45);
+}
+
+/* 세로 페넌트 — 좁고 길게, 아래는 뾰족한 금빛 창끝. 글씨는 세로. */
+.promo-banner[data-shape="drop"]{left:62.5%;width:3.3%;}
+.promo-banner[data-shape="drop"] .pb-ribbon{height:4.5%;}
+.promo-banner[data-shape="drop"] .pb-tail{
+  height:25%;
+  background:linear-gradient(180deg,var(--pb-g2) 0 5%,var(--pb-g1) 5% 42%,var(--pb-g2) 72%,var(--pb-g3) 100%);
+  clip-path:polygon(0 0,100% 0,100% 16%,50% 100%,0 16%);
+}
+.promo-banner[data-shape="drop"] .pb-word{
+  top:2%;writing-mode:vertical-rl;text-orientation:upright;
+  left:50%;right:auto;transform:translateX(-50%);
+  font-size:clamp(3.6px,.8cqw,11px);letter-spacing:.02em;line-height:.95;
+}
+.promo-banner[data-shape="drop"] .pb-word-2{display:none;}
+.promo-banner[data-shape="drop"] .pb-rod{left:-24%;right:-24%;}
+
+/* 방패판 — 네 둘레를 두꺼운 금테로 두르고 아래는 살짝 깎은 문패. */
+.promo-banner[data-shape="shield"] .pb-cloth{
+  border:.18cqw solid var(--pb-g2);
+  border-radius:.1cqw .1cqw .05cqw .05cqw;
+  background-clip:padding-box;
+  box-shadow:
+    inset 0 0 0 .08cqw rgba(255,242,200,.55),
+    inset 0 0 .5cqw rgba(40,0,50,.5), 0 .18cqh .5cqh rgba(22,4,28,.45);
+}
+.promo-banner[data-shape="shield"] .pb-ribbon{display:none;}
+.promo-banner[data-shape="shield"] .pb-tail{
+  height:14%;
+  background:linear-gradient(180deg,var(--pb-g2),var(--pb-g1) 26%,var(--pb-g3));
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 46%,0 100%);
+}
+.promo-banner[data-shape="shield"] .pb-word{top:32%;}
+.promo-banner[data-shape="shield"] .pb-word-2{top:56%;}
+
+/* 천이 살랑이는 느낌 — 아주 약하게(취향: 과하지 않게). */
+@media (prefers-reduced-motion: no-preference){
+  .promo-banner .pb-cloth{transform-origin:50% 0;animation:pb-sway 7.6s ease-in-out infinite;}
+  .promo-banner[data-shape="wide"] .pb-cloth{animation-duration:9.2s;}
+  @keyframes pb-sway{
+    0%,100%{transform:skewX(-.5deg) scaleX(1);}
+    48%{transform:skewX(.5deg) scaleX(1.006);}
+  }
+}
 /* ---------- 4) 차량 헤드라이트 · 미등 ----------
    ambient.js가 만드는 .amb.car/.amb.bus > .car-art > img 구조를 그대로 쓴다.
    스프라이트는 모두 앞이 오른쪽이라, 왼쪽으로 가는 차(.flip)는 car-art가
@@ -1698,6 +1840,49 @@ img.ls-grass{
   box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
 }
 
+/* ---------- 건물 옆 현수막 고르기 (2026-12-10) ----------
+   모양 6종 썸네일 + 색 5종. 썸네일은 메인 화면과 같은 .promo-banner 마크업을
+   작게 줄여 쓴다(같은 CSS라 고른 모양이 메인에 그대로 걸린다). */
+.bn-picker{margin:6px 0 10px;display:flex;flex-direction:column;gap:8px;}
+.bn-label{display:block;color:var(--ink-soft);font-size:11.5px;font-weight:700;letter-spacing:.02em;}
+.bn-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;}
+.bn-opt{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:6px 2px 5px;border:1px solid var(--line);border-radius:10px;cursor:pointer;
+  background:linear-gradient(180deg,rgba(255,252,246,.96),rgba(242,229,203,.92));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+  transition:transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+}
+.bn-opt:active{transform:translateY(1px);}
+.bn-opt b{font-size:9.5px;font-weight:800;color:var(--ink-soft);line-height:1.1;text-align:center;word-break:keep-all;}
+.bn-opt.is-on{border-color:#b5872f;box-shadow:0 0 0 2px rgba(217,171,84,.45),inset 0 1px 0 rgba(255,255,255,.8);}
+.bn-opt.is-on b{color:#7a5a17;}
+/* .promo-banner의 메인 화면 좌표·모양별 폭을 썸네일 상자로 덮는다
+   (모양 규칙 .promo-banner[data-shape=…]과 같은 특이도라 뒤에 오는 이 규칙이 이긴다). */
+.bn-opt .bn-prev{
+  position:relative;display:block;width:26px;height:40px;left:0;top:0;
+}
+.bn-prev .pb-word{font-size:4.6px;line-height:1;text-shadow:0 1px 1px rgba(0,0,0,.5);}
+.bn-prev .pb-word-2{font-size:4.6px;}
+.bn-prev .pb-lamp,.bn-prev .pb-beam{display:none;}
+.bn-swatches{display:flex;gap:7px;flex-wrap:wrap;}
+.bn-swatch{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 6px;
+  border:1px solid var(--line);border-radius:999px;cursor:pointer;
+  background:#fffdf8;font-size:11px;font-weight:700;color:var(--ink-soft);
+}
+.bn-swatch::before{
+  content:"";width:12px;height:12px;border-radius:50%;
+  background:linear-gradient(180deg,#b23ab8,#5c0a66);box-shadow:inset 0 1px 0 rgba(255,255,255,.5);
+}
+.bn-swatch[data-color="crimson"]::before{background:linear-gradient(180deg,#d0455a,#5f0d19);}
+.bn-swatch[data-color="teal"]::before{background:linear-gradient(180deg,#3fb6c6,#0a4555);}
+.bn-swatch[data-color="gold"]::before{background:linear-gradient(180deg,#f4c94f,#8d5c0a);}
+.bn-swatch[data-color="forest"]::before{background:linear-gradient(180deg,#5aa86a,#164a26);}
+.bn-swatch.is-on{border-color:#b5872f;box-shadow:0 0 0 2px rgba(217,171,84,.4);color:#7a5a17;}
+@media (max-width:430px){
+  .bn-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
+}
 .bld-floor-card{
   display:flex;flex-direction:column;gap:8px;
   margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;

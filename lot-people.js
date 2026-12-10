@@ -37,6 +37,13 @@
   function footY(st) {
     return st && st.site && typeof st.site.foot === "number" ? st.site.foot : BASE_Y;
   }
+  /* 부지 사람이 걸을 수 있는 오른쪽 끝 — 2026-12-10 오른쪽 부지 건물이 왼쪽·아래로
+     내려오면서 손님이 버스정류장 지붕 위를 걷는 것처럼 보였다. SITES[].walkMax(그림 %)
+     를 주면 그 선까지만 걷고, 문·주차 자리도 그 안으로 들어온다. */
+  function capX(st, x) {
+    var cap = st && st.site && typeof st.site.walkMax === "number" ? st.site.walkMax : null;
+    return cap === null ? x : Math.min(x, cap);
+  }
   var WALK = 3.4;           /* 걷는 속도(%/s) */
   var RIDE = 9.5;           /* 오토바이 속도(%/s) */
 
@@ -207,10 +214,11 @@
 
   function lotCfg(st) {
     var life = LIFE[st.defId];
+    var door = capX(st, st.site.left + st.site.width * 0.5);
     return {
-      door: st.site.left + st.site.width * 0.5,
+      door: door,
       low: st.site.left - 1.5,
-      high: st.site.left + st.site.width + 1.5,
+      high: capX(st, st.site.left + st.site.width + 1.5),
       base: footY(st), h: life.h, dwell: life.dwell, gap: life.gap, pool: life.walkers,
     };
   }
@@ -318,8 +326,8 @@
     st.riderTurn = ((st.riderTurn || 0) + 1 + Math.floor(Math.random() * 3)) % 3;
     a.key = RIDER_KEYS[st.riderTurn];
     var side = Math.random() < 0.5 ? -1 : 1;
-    var park = st.site.left + st.site.width * (st.defId === "delivery" ? 0.72 : 0.62);
-    var edge = side < 0 ? st.site.left - 6 : st.site.left + st.site.width + 6;
+    var park = capX(st, st.site.left + st.site.width * (st.defId === "delivery" ? 0.72 : 0.62));
+    var edge = side < 0 ? st.site.left - 6 : capX(st, st.site.left + st.site.width + 6);
     a.park = park;
     a.edge = edge;
     a.side = side;
@@ -337,7 +345,7 @@
     var p = st.parked || actorIn(peopleLayer, "parked");
     st.parked = p;
     dress(p, SCOOTER, hPct * 0.62);
-    place(p, st.site.left + st.site.width * 0.9, footY(st) - 0.2);
+    place(p, capX(st, st.site.left + st.site.width * 0.9), footY(st) - 0.2);
     face(p, -1);
     visible(p, true);
   }

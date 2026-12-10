@@ -785,14 +785,14 @@ img,svg{display:block;}
   .market-roster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 </style>
-<link rel="stylesheet" href="beta.css?v=lot-lamp-3">
+<link rel="stylesheet" href="beta.css?v=banner-1">
 <link rel="stylesheet" href="influencer-phone.css?v=1">
-<link rel="stylesheet" href="profile-plus.css?v=gold-top-sd-24-1">
+<link rel="stylesheet" href="profile-plus.css?v=floor-sign-1">
 <link rel="stylesheet" href="revenue-stock.css?v=1">
 <link rel="stylesheet" href="famous-chest.css?v=1">
 <link rel="stylesheet" href="interior.css?v=seat3d-1">
 <link rel="stylesheet" href="hud.css?v=ext-5f-1">
-<link rel="stylesheet" href="extension.css?v=ext-window-lit-5">
+<link rel="stylesheet" href="extension.css?v=banner-1">
 <link rel="stylesheet" href="staff-draw.css?v=skip-two-step-1">
 <link rel="stylesheet" href="create.css?v=outfit3d-m-1">
 <link rel="stylesheet" href="market.css?v=hero3d-1">
@@ -1368,19 +1368,11 @@ img,svg{display:block;}
         <button class="hs event press" id="eventSign" data-nav="event" aria-label="행사·이벤트 설치">
           <span class="ev-plus" aria-hidden="true">+</span><span class="ev-label">이벤트</span>
         </button>
-        <!-- 건물 우측 벽면 세로 현수막 — 그림에 인쇄된 '특별 앱포' 판을 덮고
-             OPEN SALE 문구를 얹는다. 위쪽 벽등은 밤에만 현수막을 비춘다
-             (beta.css의 #s-main.is-night 규칙). 누르는 영역이 아니라 pointer-events:none. -->
-        <div class="promo-banner" aria-hidden="true">
-          <span class="pb-lamp"></span>
-          <span class="pb-cloth">
-            <span class="pb-ribbon"></span>
-            <span class="pb-word">OPEN</span>
-            <span class="pb-word pb-word-2">SALE</span>
-            <span class="pb-tail"></span>
-          </span>
-          <span class="pb-beam"></span>
-        </div>
+        <!-- 건물 우측 벽면 현수막 — 2026-12-10 현민 님 "모양도 내가 선택해서 바꿀 수 있게".
+             그림에 인쇄된 보라 현수막(1033~1107 · 457~623px)을 덮고, 층마다 한 장씩
+             건다(1층 1장 · 3층 3장 · 5층 5장). 모양 6종·색 5종은 건물 관리에서 고르고,
+             실제로 붙이는 일은 promo-banner.js가 맡는다. 누르는 영역이 아니다. -->
+        <div class="promo-banners" id="promoBanners" aria-hidden="true"></div>
 
         <!-- 하단 5버튼: 상점 · 점장 채용 · 직원 채용 · 부동산 · 식자재 구입
              현민 님 2026-12-04: 직원 채용은 점장 채용 바로 왼쪽, 맨 오른쪽에 식자재 구입.
@@ -1529,14 +1521,15 @@ img,svg{display:block;}
 <script src="market-data.js?v=market-actors-1"></script>
 <script src="market.js?v=market-actors-1"></script>
 <script src="garden.js?v=garden-3d-1"></script>
-<script src="management.js?v=event-booth-2"></script>
+<script src="management.js?v=banner-1"></script>
 <script src="interior.js?v=outfit3d-m-1"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=ext-window-lit-3"></script>
 <script src="ambient.js?v=sky-3d-1"></script>
 <script src="night-windows.js?v=win-1"></script>
-<script src="lots.js?v=lamp-2"></script>
-<script src="lot-people.js?v=lot-toon-2"></script>
+<script src="promo-banner.js?v=banner-1"></script>
+<script src="lots.js?v=rightlot-1210"></script>
+<script src="lot-people.js?v=rightlot-1210"></script>
 <script src="lot-interior.js?v=5s-tick"></script>
 <script src="income.js?v=bld-tier"></script>
 <script src="audio.js"></script>
@@ -3140,6 +3133,8 @@ img,svg{display:block;}
     // 상단 보유 현금 — 금액이 바뀌면 카운트업하고, 늘었을 때는 +수익이 떠오른다.
     if (window.SGBHud) window.SGBHud.render(business);
     renderFloorBoard(business);
+    // 건물 우측 현수막 — 층마다 한 장, 고른 모양·색으로(business.banner).
+    if (window.SGBPromoBanner) window.SGBPromoBanner.render(business);
     // 좌·우 부지 — 매입·건설 상태에 따라 시안 그림 위에 빈 땅 표찰이나 소형 건물을 얹는다.
     if (window.SGBLotSites) window.SGBLotSites.render(business);
   }

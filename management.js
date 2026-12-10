@@ -3539,11 +3539,99 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       body.append(buildingFloorCard(business, index + 1, floor));
     }
 
+    /* 건물 옆 현수막 — 2026-12-10 현민 님 "모양도 내가 선택해서 바꿀 수 있게",
+       "현수막을 좀 이쁘게", "층수마다 좀 늘어나게". 층마다 한 장이 걸리고,
+       여기서 고른 모양·색이 저장본(business.banner)에 남아 다시 들어와도 유지된다. */
+    body.append(node("h3", "건물 옆 현수막", "panel-section-title"));
+    body.append(node("p", "층마다 한 장씩 걸립니다 — 지금 " + business.floors.length + "층이라 현수막도 "
+      + business.floors.length + "장입니다. 모양과 색을 고르면 바로 저장됩니다.", "panel-section-note"));
+    body.append(bannerPicker(business));
+
     row("영업 정산", "점장 배치 매장당 " + formatWon(ECONOMY.revenuePerManager) + " · " + salesIntervalText() + " 간격" + salesNote(business),
       button("매출 받기", () => settle(business), sales === 0));
     if (window.SGBInterior) {
       body.append(button("건물주 사무실", () => { dialog.close(); window.SGBInterior.open("office"); }));
     }
+  }
+
+  /* ---------------- 건물 옆 현수막 고르기 ----------------
+     모양 6종 · 색 5종. 고르는 즉시 business.banner에 적고 update()로 저장·다시 그리기.
+     미리보기는 메인 화면과 같은 .promo-banner 마크업을 작게 줄여 쓴다(같은 CSS). */
+  function bannerCatalog() {
+    var mod = window.SGBPromoBanner;
+    return {
+      shapes: mod ? mod.shapes : [{id: "classic", name: "세로 깃발"}],
+      colors: mod ? mod.colors : [{id: "violet", name: "보라"}]
+    };
+  }
+
+  function bannerStyle(business) {
+    var cat = bannerCatalog();
+    var raw = business && business.banner;
+    var shape = raw && cat.shapes.some(function (s) { return s.id === raw.shape; }) ? raw.shape : "classic";
+    var color = raw && cat.colors.some(function (c) { return c.id === raw.color; }) ? raw.color : "violet";
+    return {shape: shape, color: color};
+  }
+
+  function bannerPreview(shape, color) {
+    var el = node("span", "", "bn-prev promo-banner");
+    el.setAttribute("data-shape", shape);
+    el.setAttribute("data-color", color);
+    el.innerHTML = '<span class="pb-rod"></span><span class="pb-cloth">'
+      + '<span class="pb-ribbon"></span>'
+      + '<span class="pb-word">' + (shape === "wide" ? "OPEN SALE" : "OPEN") + '</span>'
+      + '<span class="pb-word pb-word-2">SALE</span>'
+      + '<span class="pb-tail"></span></span>';
+    return el;
+  }
+
+  function setBanner(business, patch) {
+    var cur = bannerStyle(business);
+    business.banner = {
+      shape: patch.shape || cur.shape,
+      color: patch.color || cur.color
+    };
+    var cat = bannerCatalog();
+    var shapeName = "";
+    var colorName = "";
+    for (var i = 0; i < cat.shapes.length; i += 1) if (cat.shapes[i].id === business.banner.shape) shapeName = cat.shapes[i].name;
+    for (var j = 0; j < cat.colors.length; j += 1) if (cat.colors[j].id === business.banner.color) colorName = cat.colors[j].name;
+    update("현수막을 " + shapeName + " · " + colorName + "으로 바꿨습니다 · " + business.floors.length + "장");
+  }
+
+  function bannerPicker(business) {
+    var cat = bannerCatalog();
+    var cur = bannerStyle(business);
+    var wrap = node("div", "", "bn-picker");
+
+    var grid = node("div", "", "bn-grid");
+    cat.shapes.forEach(function (shape) {
+      var on = shape.id === cur.shape;
+      var opt = node("button", "", "bn-opt" + (on ? " is-on" : ""));
+      opt.type = "button";
+      opt.setAttribute("aria-pressed", String(on));
+      opt.setAttribute("aria-label", "현수막 모양 " + shape.name + (on ? " (고름)" : ""));
+      opt.append(bannerPreview(shape.id, cur.color));
+      opt.append(node("b", shape.name));
+      opt.addEventListener("click", function () { setBanner(business, {shape: shape.id}); });
+      grid.append(opt);
+    });
+    wrap.append(node("small", "모양", "bn-label"), grid);
+
+    var swatches = node("div", "", "bn-swatches");
+    cat.colors.forEach(function (color) {
+      var on = color.id === cur.color;
+      var sw = node("button", "", "bn-swatch" + (on ? " is-on" : ""));
+      sw.type = "button";
+      sw.setAttribute("data-color", color.id);
+      sw.setAttribute("aria-pressed", String(on));
+      sw.setAttribute("aria-label", "현수막 색 " + color.name + (on ? " (고름)" : ""));
+      sw.append(node("span", color.name));
+      sw.addEventListener("click", function () { setBanner(business, {color: color.id}); });
+      swatches.append(sw);
+    });
+    wrap.append(node("small", "색", "bn-label"), swatches);
+    return wrap;
   }
 
   /* 증축 줄 — 지금 몇 층인지 점으로 보여 주고 [1개 층 증축]을 둔다.

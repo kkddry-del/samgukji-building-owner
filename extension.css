@@ -295,13 +295,13 @@
 
 /* The fabric and light rise with each new floor. The tail stays anchored
    at the same point on the building, keeping the original lower panel covered. */
+/* 2026-12-10 — 현수막이 층마다 한 장씩(promo-banner.js)으로 바뀌면서, 한 장짜리
+   현수막을 증축 층수만큼 위로 늘리던 이 규칙은 필요 없어졌다. 자리(top)·높이(height)는
+   층 띠에서 JS가 잡고, 리본·깃 비율은 beta.css의 %가 그대로 쓴다(현수막 높이가 짧아
+   고정 cqh 값을 쓰면 리본·깃이 천의 절반을 먹었다). */
 #s-main .frame .promo-banner {
-  top: calc(49.3% - var(--ext-lift, 0%));
-  height: calc(19.9% + var(--ext-lift, 0%));
   transition: top .42s cubic-bezier(.2,.8,.3,1), height .42s cubic-bezier(.2,.8,.3,1);
 }
-#s-main .frame .promo-banner .pb-ribbon { height: 1.867cqh; }
-#s-main .frame .promo-banner .pb-tail { height: 3.501cqh; }
 @media (prefers-reduced-motion: reduce) {
   #s-main .frame .promo-banner { transition: none; }
 }

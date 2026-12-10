@@ -367,37 +367,106 @@
    컨테이너 쿼리 단위(cqw/cqh)라 그림과 같은 비율로 커진다.
    (beta.css의 .hs.floor* 좌표를 덮어 그림 속 판과 정확히 겹치게 한다)
    ========================================================= */
+/* 2026-12-10 현민 님 "1, 2, 3, 4, 5층 그 옆에 간판들 있잖아, 누르는 거. 그 버튼을
+   좀만 더 간판처럼 보이게" — 크기·자리·글자는 그대로 두고 겉모양만 가게 간판으로.
+     · 둥근 알약 → 네모난 판(모서리만 살짝). 테두리를 겹으로 두어 나무 테 + 판 두께 +
+       바깥 금테가 생긴다(box-shadow는 요소 밖으로 퍼지므로 overflow에 깎이지 않는다).
+     · 판 위쪽에 가로로 걸이 봉을 그리고, 판 위 유리에 비치는 광택 한 줄.
+     · 층 숫자(3F)는 판에 나사로 박은 놋쇠 꼬리표. 이름은 판에 칠한 글씨.
+     · 모서리 나사 4개는 배경 radial-gradient로 그린다(그림 파일 없이).
+     · 밤에는 간판 등이 켜진 것처럼 테두리와 글자에 따뜻한 빛이 번진다.
+     · 누를 수 있다는 느낌은 그대로 — hover에 살짝 들리고 :active에 눌린다. */
 .hs.floor-plate {
   left: 35.5%; width: 10.9%;
-  display: flex; align-items: center; justify-content: center; gap: .45cqw;
-  padding: 0 .5cqw; overflow: hidden; white-space: nowrap;
-  border-radius: 1.2cqw;
-  border: .2cqw solid #c3cbdd;
-  background: linear-gradient(180deg, #33486f 0%, #1a2643 46%, #070c1a 100%);
-  box-shadow: 0 .32cqh .55cqh rgba(30, 15, 0, .5),
-    inset 0 .16cqh 0 rgba(255, 255, 255, .3), inset 0 -.55cqh .8cqh rgba(0, 0, 0, .38);
+  display: flex; align-items: center; justify-content: center; gap: .42cqw;
+  padding: 0 .44cqw; overflow: hidden; white-space: nowrap;
+  border-radius: .58cqw;
+  border: .15cqw solid #f5e0ab;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.26) 0 12%, rgba(255,255,255,.06) 26%, rgba(255,255,255,0) 46%),
+    radial-gradient(circle .40cqw at 5.4% 21%, #fff6d8 0 28%, #b98c3d 64%, rgba(0,0,0,0) 100%),
+    radial-gradient(circle .40cqw at 94.6% 21%, #fff6d8 0 28%, #b98c3d 64%, rgba(0,0,0,0) 100%),
+    radial-gradient(circle .40cqw at 5.4% 80%, #fff6d8 0 28%, #b98c3d 64%, rgba(0,0,0,0) 100%),
+    radial-gradient(circle .40cqw at 94.6% 80%, #fff6d8 0 28%, #b98c3d 64%, rgba(0,0,0,0) 100%),
+    linear-gradient(180deg, #33486f 0%, #1a2643 46%, #070c1a 100%);
+  box-shadow:
+    0 0 0 .10cqw #6d4b20,
+    0 0 0 .25cqw #2b1b0b,
+    0 0 0 .33cqw rgba(255,226,158,.42),
+    0 .38cqh .58cqh rgba(24,10,0,.52),
+    inset 0 .16cqh 0 rgba(255,255,255,.30),
+    inset 0 -.55cqh .8cqh rgba(0,0,0,.40);
   color: #fffdf6;
   font-size: clamp(7px, 1.72cqw, 21px); font-weight: 900; letter-spacing: -.035em; line-height: 1;
-  text-shadow: 0 .14cqh .2cqh rgba(0, 0, 0, .8);
+  text-shadow: 0 .11cqh .15cqh rgba(0,0,0,.85);
+  transition: transform .12s ease, filter .12s ease;
+}
+.hs.floor-plate::after {
+  content: ""; position: absolute; left: 11%; right: 11%; top: .1cqh; height: .2cqh;
+  border-radius: 1cqh; pointer-events: none;
+  background: linear-gradient(90deg, rgba(255,238,196,0), #ffeec4 13%, #d9a94e 50%, #ffeec4 87%, rgba(255,238,196,0));
+  opacity: .7;
 }
 .hs.floor1 { top: 64.2%; height: 5.6%; }
 .hs.floor3 { top: 47.4%; height: 5.6%; }
 .hs.floor2 { top: 56.3%; height: 5.6%; }
-.hs.floor-plate .fp-lv { font-weight: 900; color: #dde6f8; letter-spacing: -.02em; }
+/* 층 숫자 — 판에 박은 놋쇠 꼬리표. */
+.hs.floor-plate .fp-lv {
+  display: inline-block; position: relative; z-index: 1;
+  padding: .02cqh .34cqw .06cqh .30cqw; border-radius: .3cqw;
+  font-weight: 900; letter-spacing: .01em; color: #2b1a05;
+  background: linear-gradient(180deg, #fff6da 0%, #e9c47c 52%, #b8873c 100%);
+  box-shadow: inset 0 .1cqh 0 rgba(255,255,255,.75), inset 0 -.1cqh .12cqh rgba(120,78,16,.55),
+    0 .1cqh .16cqh rgba(0,0,0,.45);
+  text-shadow: 0 .06cqh 0 rgba(255,247,222,.75);
+}
+.hs.floor-plate .fp-name { position: relative; z-index: 1; }
+/* 누르는 느낌 — 마우스가 있는 화면에서는 살짝 들리고, 누르면 판이 눌린다. */
+.hs.floor-plate:active { transform: translateY(.13cqh) scale(.985); filter: brightness(1.08); }
+@media (hover: hover) {
+  .hs.floor-plate:hover { transform: translateY(-.1cqh); filter: brightness(1.06); }
+}
 
 /* 미분양 층 — 간판이 붉은 판이 되고 '미분양' 한 마디가 인주빛 꼬리표로 걸린다. */
 .hs.floor-plate.is-vacant {
-  border-color: #e07a62;
-  background: linear-gradient(180deg, #3c2b2e 0%, #251b21 46%, #0d0810 100%);
-  box-shadow: 0 .32cqh .55cqh rgba(30, 10, 0, .5),
-    inset 0 .16cqh 0 rgba(255, 210, 190, .22), inset 0 -.55cqh .8cqh rgba(0, 0, 0, .42);
+  border-color: #f0a08a;
+  background:
+    linear-gradient(180deg, rgba(255,214,196,.24) 0 12%, rgba(255,214,196,.05) 26%, rgba(255,255,255,0) 46%),
+    radial-gradient(circle .40cqw at 5.4% 21%, #fff0dc 0 28%, #b06b46 64%, rgba(0,0,0,0) 100%),
+    radial-gradient(circle .40cqw at 94.6% 21%, #fff0dc 0 28%, #b06b46 64%, rgba(0,0,0,0) 100%),
+    radial-gradient(circle .40cqw at 5.4% 80%, #fff0dc 0 28%, #b06b46 64%, rgba(0,0,0,0) 100%),
+    radial-gradient(circle .40cqw at 94.6% 80%, #fff0dc 0 28%, #b06b46 64%, rgba(0,0,0,0) 100%),
+    linear-gradient(180deg, #3c2b2e 0%, #251b21 46%, #0d0810 100%);
+  box-shadow:
+    0 0 0 .10cqw #6b3520,
+    0 0 0 .25cqw #2b120b,
+    0 0 0 .33cqw rgba(255,176,150,.40),
+    0 .38cqh .58cqh rgba(26,8,0,.52),
+    inset 0 .16cqh 0 rgba(255,210,190,.22),
+    inset 0 -.55cqh .8cqh rgba(0,0,0,.42);
 }
 .hs.floor-plate.is-vacant .fp-name {
-  display: inline-block; padding: .1cqh .5cqw; border-radius: .65cqw;
-  background: rgba(198, 40, 28, .88); color: #ffe4d9;
-  border: .13cqw solid rgba(255, 190, 170, .8);
+  display: inline-block; padding: .1cqh .5cqw; border-radius: .55cqw;
+  background: rgba(198, 40, 28, .9); color: #ffe4d9;
+  border: .12cqw solid rgba(255, 196, 176, .85);
   text-shadow: 0 .1cqh .18cqh rgba(60, 0, 0, .75);
 }
+/* 밤 — 간판 등이 켜진 것처럼 테두리·글자에 따뜻한 빛이 번진다. */
+#s-main.is-night .hs.floor-plate {
+  border-color: #ffeec6;
+  box-shadow:
+    0 0 0 .10cqw #6d4b20,
+    0 0 0 .25cqw #2b1b0b,
+    0 0 0 .33cqw rgba(255,232,176,.5),
+    0 0 1.05cqw .14cqw rgba(255,196,110,.42),
+    0 .38cqh .58cqh rgba(24,10,0,.52),
+    inset 0 .16cqh 0 rgba(255,255,255,.30),
+    inset 0 -.55cqh .8cqh rgba(0,0,0,.40);
+}
+#s-main.is-night .hs.floor-plate .fp-name {
+  text-shadow: 0 0 .5cqw rgba(255,212,142,.8), 0 .14cqh .2cqh rgba(0,0,0,.8);
+}
+#s-main.is-night .hs.floor-plate::after { opacity: .95; }
 
 /* 미분양 층 유리창의 상가 분양 현수막 — 노란 바탕에 붉은 글씨, 붉은 테두리. */
 .hs.sale-banner {
