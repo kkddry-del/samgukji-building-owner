@@ -2945,7 +2945,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         job: person.job || "",
         tag: person.tag || "일반인",
         bio: person.bio || "",
-        stats: person.stats,
+        stats: civilianStats(person),
         sprite: person.sprite || "",
         image: person.sprite ? "assets/ambient/" + person.sprite : "",
         lines: Array.isArray(person.lines) ? person.lines : null,
@@ -2965,7 +2965,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           job: person.job || person.subCategory || "",
           tag: person.eventGroup || person.subCategory || "일반인",
           bio: person.bio || "",
-          stats: person.stats,
+          stats: civilianStats(person),
           sprite: sd,
           image: sd,
           lines: null,
@@ -3590,6 +3590,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       name: person.name,
       job: person.job || person.subCategory || "아르바이트",
       tag: person.age + "세 아르바이트생",
+      stats: civilianStats(person, "part"),
       bio: person.bio || "",
       sprite: face,
       image: face,
@@ -7153,8 +7154,18 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      · 인플루언서·연예인 → 기존 influencer 계약(매출 배율·기간)을 그대로 쓴다.
      · 장수 → hireFromProfile과 같은 비용·중복 검사를 쓴다.
      --------------------------------------------------------- */
+  // Stable game-design stats for civilian candidates without authored stats.
+  function civilianStats(person, rank = "staff") {
+    if (person?.stats && Object.values(person.stats).some(v => v != null && Number.isFinite(Number(v)))) return person.stats;
+    if (!person?.name) return {};
+    let hash = 2166136261;
+    for (const ch of person.name) hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619) >>> 0;
+    const base = 15 + (hash % 81);
+    const keys = ["diligence", "skill", "chemistry", "reputation"];
+    return Object.fromEntries(keys.map((key,i) => [key, Math.max(1,Math.min(100,base + ((hash >>> (i*5)) % 19) - 9))]));
+  }
   function recruitmentCost(person, rank = "staff") {
-    const values = Object.values(person?.stats || {}).filter(v => v != null && Number.isFinite(Number(v))).map(v => Math.max(0, Math.min(100, Number(v))));
+    const values = Object.values(rank === "manager" ? (person?.stats || {}) : civilianStats(person, rank)).filter(v => v != null && Number.isFinite(Number(v))).map(v => Math.max(0, Math.min(100, Number(v))));
     const score = values.length ? values.reduce((a,b)=>a+b,0)/values.length : 0;
     const tier = rank === "manager"
       ? (score >= 90 ? 5 : score >= 80 ? 4 : score >= 70 ? 3 : score >= 60 ? 2 : score >= 50 ? 1 : 0)
