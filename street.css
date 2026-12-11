@@ -1,0 +1,107 @@
+/* =========================================================================
+    배경 간판·거리 말풍선 (2026-12-11)
+    -------------------------------------------------------------------------
+    · .group-sign  — 화면 뒤 원경에 그려진 세 그룹 간판(군웅·촉·위) 위에 얹는
+                     투명 클릭판. 누르면 그 그룹에서 일하는 사람과 매출이 열린다.
+                     그림보다 조금 넉넉히 잡아 원경이라도 누르기 쉽게 했다.
+    · .grp-*       — 그룹 패널(기존 관리 패널과 같은 종이·놋쇠 톤).
+    · .amb-say    — 비행기·자동차를 눌렀을 때 따라붙는 말풍선(공용).
+    ========================================================================= */
+
+/* ---------- 배경 그룹 간판 클릭판 ---------- */
+.group-sign{
+  position:absolute;z-index:2;padding:0;border:0;background:none;cursor:pointer;
+  border-radius:.6cqw;-webkit-tap-highlight-color:transparent;
+}
+.group-sign::after{ /* 누를 수 있다는 표시 — 살짝 밝아지기만 한다(장면을 가리지 않게) */
+  content:"";position:absolute;inset:0;border-radius:inherit;
+  background:radial-gradient(60% 70% at 50% 50%,rgba(255,246,210,.28),rgba(255,246,210,0) 72%);
+  opacity:0;transition:opacity .18s ease;
+}
+.group-sign:hover::after,.group-sign:focus-visible::after{opacity:1}
+.group-sign:focus-visible{outline:2px solid #ffe066;outline-offset:2px}
+
+/* ---------- 그룹 패널 ---------- */
+.grp-panel{width:min(calc(100% - 22px), 520px)}
+.grp-head-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 2px}
+.grp-badge{
+  display:inline-flex;align-items:center;gap:.35em;padding:3px 9px;border-radius:999px;
+  font-size:12px;font-weight:800;color:#3a2408;
+  background:linear-gradient(#fdf0cf,#e8cf9a);border:1px solid #c9a55f;
+}
+.grp-sales{
+  margin:10px 0 4px;padding:10px 12px;border-radius:10px;
+  background:linear-gradient(#fff7e3,#f3e3c2);border:1px solid #d8bd83;
+  display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
+}
+.grp-sales b{font-size:20px;letter-spacing:-.02em}
+.grp-sales small{color:#7a6440;font-size:12px}
+.grp-rank{
+  margin-left:auto;font-size:12px;font-weight:800;color:#4a2f0c;
+  background:#fff;border:1px solid #d8bd83;border-radius:999px;padding:2px 8px;
+}
+.grp-note{margin:6px 0 0;font-size:12px;color:#7a6440;line-height:1.45;word-break:keep-all}
+.grp-list{display:grid;gap:8px;margin:10px 0 2px}
+.grp-card{
+  display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;
+  padding:8px 10px;border-radius:10px;
+  background:#fffdf6;border:1px solid #e2d3b4;
+}
+.grp-face{
+  width:44px;height:44px;border-radius:50%;overflow:hidden;flex:none;
+  display:grid;place-items:center;font-weight:900;font-size:17px;color:#5b3d12;
+  background:radial-gradient(circle at 50% 28%,#fff5dd,#e6d3ab 70%,#cdb489);
+  border:2px solid #f6f1e2;box-shadow:0 0 0 1px #d8c49a;
+}
+.grp-face img{width:100%;height:100%;object-fit:cover;display:block}
+.grp-who{min-width:0}
+.grp-who b{display:block;font-size:15px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grp-who small{display:block;margin-top:2px;font-size:11.5px;color:#7a6440;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grp-post{
+  font-size:11.5px;font-weight:800;color:#fff;padding:3px 8px;border-radius:999px;white-space:nowrap;
+  background:linear-gradient(#a8762f,#7a4f18);border:1px solid #5d3a10;
+}
+.grp-post.is-staff{background:linear-gradient(#6f86a8,#42597c);border-color:#2f4160}
+@media (max-width: 420px){
+  .grp-card{grid-template-columns:38px minmax(0,1fr) auto;gap:8px;padding:7px 8px}
+  .grp-face{width:38px;height:38px;font-size:15px}
+  .grp-who b{font-size:14px}
+  .grp-sales b{font-size:18px}
+}
+
+/* ---------- 비행기·자동차 말풍선 ---------- */
+/* 비행기를 따라가는 앵커 — 비행기(.sky-plane)는 좌우 반전돼서 말풍선 글자가
+   거울로 보이므로 바깥에 하나 두고 위치만 복사한다. 비행기 그림 비율 480:234. */
+.sky-plane-anchor{
+  position:absolute;left:-9%;top:14.7%;width:2.3%;aspect-ratio:480/234;z-index:2;
+  transform:translate(-50%,-50%);pointer-events:none;transition:opacity .3s ease;
+}
+.amb-say-hit{
+  position:absolute;left:0;top:-30%;width:100%;height:190%;z-index:2;
+  padding:0;border:0;background:none;cursor:pointer;pointer-events:auto;
+  -webkit-tap-highlight-color:transparent;
+}
+.amb-say-hit:focus-visible{outline:2px solid #ffe066;outline-offset:1px;border-radius:8px}
+.amb-say{
+  position:absolute;left:50%;bottom:104%;z-index:3;pointer-events:none;
+  transform:translateX(-50%) translateY(4px) scale(.94);transform-origin:50% 100%;
+  padding:.34cqh .62cqw;border-radius:.9cqw / .8cqh;
+  background:#fffdf4;color:#2a211a;border:max(1.2px,.16cqw) solid #4a3a22;
+  font-weight:800;line-height:1.2;letter-spacing:-.03em;white-space:nowrap;
+  font-size:clamp(5px,.72cqw,12px);
+  box-shadow:0 .22cqh .5cqh rgba(20,14,4,.28);
+  opacity:0;transition:opacity .16s ease,transform .18s cubic-bezier(.3,1.4,.5,1);
+}
+.amb-say::after{ /* 꼬리 — 아래 차·비행기를 가리킨다 */
+  content:"";position:absolute;left:50%;bottom:-.34cqh;width:.72cqw;height:.72cqw;
+  margin-left:-.36cqw;background:#fffdf4;
+  border-right:max(1.2px,.16cqw) solid #4a3a22;border-bottom:max(1.2px,.16cqw) solid #4a3a22;
+  border-bottom-right-radius:.55cqw;transform:rotate(45deg);
+}
+.amb-say.on{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+/* 뒤집힌 차·비행기는 통째로 좌우 반전된다 — 말풍선만 되돌려 글자가 뒤집히지 않게 */
+.sky-plane.flip .amb-say{transform:translateX(-50%) translateY(4px) scaleX(-1)}
+.sky-plane.flip .amb-say.on{transform:translateX(-50%) translateY(0) scaleX(-1)}
+@media (prefers-reduced-motion: reduce){
+  .amb-say{transition:opacity .12s linear}
+}

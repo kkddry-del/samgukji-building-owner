@@ -92,7 +92,7 @@
   ];
 
   /* ---------------------------------------------------------------
-     1.5 거리 행인 16명 — 현민 님이 직접 만든 일반인 캐릭터
+     1.5 거리 행인 22명 — 현민 님이 직접 만든 일반인 캐릭터
         normal-characters.js의 일반인 10명 + student-girls.js 3명 + promo-girls.js 3명을
         각자의 SD 원본(헤어·옷 색·소품 그대로)을 3/4 측면 걷는 자세로 다시 그려
         assets/ambient/ped-*.webp (높이 300px, 투명 배경)로 저장했다.
@@ -176,28 +176,37 @@
   };
 
   /* 스프라이트마다 종횡비가 조금씩 달라도 '그림 속 키'는 같게 맞춘다.
-     뒷줄 5명 · 가운데줄 6명 · 앞줄 5명 = 16명. 같은 줄끼리는 속도가 같아
-     간격이 벌어지거나 좁혀지지 않으므로 초기 x만 고르게 두면 된다. */
+     뒷줄 7명 · 가운데줄 8명 · 앞줄 7명 = 22명. 같은 줄끼리는 속도가 같아
+     간격이 벌어지거나 좁혀지지 않으므로 초기 x만 고르게 두면 된다.
+     (2026-12-10 현민 님 "길에 돌아다니는 사람수좀 늘려줄래 좀만더" — 기존 16명 자리는
+      그대로 두고 줄마다 빈자리 중간에 두 명씩 더 세웠다. 한 사람이 화면에 두 번
+      보이지 않도록 겹치는 사람은 다른 줄·먼 자리에 두었다.) */
   var PEOPLE = [
-    /* 뒷줄(작고 느리게) — 5명 */
+    /* 뒷줄(작고 느리게) — 7명 */
     { sprite: "ped-normal-03.webp",   x: 4,  row: 1 },
+    { sprite: "ped-normal-10.webp",   x: 15, row: 1 },   /* + */
     { sprite: "ped-normal-09.webp",   x: 26, row: 1 },
     { sprite: "ped-student-01.webp",  x: 48, row: 1 },
+    { sprite: "ped-normal-01.webp",   x: 59, row: 1 },   /* + */
     { sprite: "ped-promo-02.webp",    x: 70, row: 1 },
     { sprite: "ped-normal-06.webp",   x: 92, row: 1 },
 
-    /* 가운데줄(마주 오는 줄) — 6명 */
+    /* 가운데줄(마주 오는 줄) — 8명 */
     { sprite: "ped-normal-01.webp",   x: 8,  row: 2 },
+    { sprite: "ped-student-01.webp",  x: 17, row: 2 },   /* + */
     { sprite: "ped-normal-07.webp",   x: 26, row: 2 },
     { sprite: "ped-student-02.webp",  x: 44, row: 2 },
     { sprite: "ped-promo-01.webp",    x: 62, row: 2 },
+    { sprite: "ped-normal-09.webp",   x: 71, row: 2 },   /* + */
     { sprite: "ped-normal-05.webp",   x: 80, row: 2 },
     { sprite: "ped-student-03.webp",  x: 98, row: 2 },
 
-    /* 앞줄(크고 빠르게) — 5명 */
+    /* 앞줄(크고 빠르게) — 7명 */
     { sprite: "ped-normal-02.webp",   x: 14, row: 3 },
+    { sprite: "ped-student-03.webp",  x: 24, row: 3 },   /* + */
     { sprite: "ped-normal-04.webp",   x: 34, row: 3 },
     { sprite: "ped-normal-08.webp",   x: 54, row: 3 },
+    { sprite: "ped-normal-06.webp",   x: 64, row: 3 },   /* + */
     { sprite: "ped-promo-03.webp",    x: 74, row: 3 },
     { sprite: "ped-normal-10.webp",   x: 94, row: 3 }
   ];

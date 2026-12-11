@@ -62,7 +62,7 @@
   /* 한 층 — 유리창(그림 잘라 오기)·층판 띠·접지 그림자·야경 불빛·층 간판·미분양 현수막. */
   function buildFloor(level) {
     var el = document.createElement("div");
-    el.className = "ext-floor is-new";
+    el.className = "ext-floor";
     el.dataset.level = String(level);
     el.style.height = SLIM_H + "%";
     el.style.bottom = (100 - SLIM_TOP + (level - BASE_FLOOR - 1) * SLIM_H).toFixed(3) + "%";
@@ -207,21 +207,35 @@
     }
   }
 
-  /* 저장된 업종·미분양 상태를 간판과 현수막에 반영한다(1~3층 renderFloorBoard와 같은 규칙). */
+  /* 저장된 업종·미분양 상태를 간판과 현수막에 반영한다(1~3층 renderFloorBoard와 같은 규칙).
+     공사 중인 층은 간판이 "공사 중"이 되고, 누르면 남은 시간을 알려 준다(내부는 열리지 않는다). */
   function paintFloor(el, level, store) {
+    var building = floorIsBuilding(store);
     var shop = store && store.shop ? store.shop : "";
     var vacant = !shop;
-    el.classList.toggle("is-vacant", vacant);
+    el.classList.toggle("is-vacant", vacant && !building);
+    el.classList.toggle("is-building", building);
 
     var plate = el.querySelector(".ef-plate");
-    plate.classList.toggle("is-vacant", vacant);
-    plate.querySelector(".fp-name").textContent = shop || "미분양";
-    plate.setAttribute("aria-label", level + "층 " + (shop || "미분양") + " · 매장 내부 열기");
+    plate.classList.toggle("is-vacant", vacant && !building);
+    plate.classList.toggle("is-building", building);
+    plate.querySelector(".fp-name").textContent = building ? "공사 중" : (shop || "미분양");
+    if (building) {
+      /* data-interior를 빼고 data-notice를 단다 — index.html 클릭 처리가
+         패널을 열지 않고 "공사 중입니다 · N초 남음"만 띄운다. */
+      delete plate.dataset.interior;
+      plate.dataset.notice = "공사 중입니다 · " + floorBuildLeftSeconds(store) + "초 남음";
+      plate.setAttribute("aria-label", level + "층 공사 중 · " + floorBuildLeftSeconds(store) + "초 남음");
+    } else {
+      plate.dataset.interior = String(level);
+      delete plate.dataset.notice;
+      plate.setAttribute("aria-label", level + "층 " + (shop || "미분양") + " · 매장 내부 열기");
+    }
     fitPlateText(plate);
 
     var banner = el.querySelector(".ef-banner");
-    banner.hidden = !vacant;
-    if (!vacant) return;
+    banner.hidden = !vacant || building;
+    if (!vacant || building) return;
     var head = level + "층 상가분양";
     var detail = "우량상권 · 즉시입주";
     var phone = "☎ 1588-삼국지";
@@ -233,8 +247,240 @@
       + " · 분양문의 1588-삼국지 · 건물 관리에서 개업");
   }
 
+  /* =======================================================================
+     증축 공사 연출 — 현민 님 2026-12-10 통화: "한 층 올릴 때마다 일정 시간을 둬서,
+     그 공사하는 애니메이션이 나왔으면 좋겠거든."
+     · 층(.ext-floor.is-building)은 clip-path 로 아래에서 위로 차오르고, 진행은
+       animation-delay 음수로 잡아 새로고침해도 그 자리부터 이어진다.
+     · 그 위에 비계·크레인·일꾼·먼지·스파크를 얹는다(.ef-works).
+     · DOM은 공사가 시작될 때 한 번만 만들고 움직임은 전부 CSS @keyframes라
+       매 프레임 DOM을 만들지 않는다. prefers-reduced-motion 이면 상태만 남는다.
+     ======================================================================= */
+  var worksByLevel = new Map();
+  var buildTimers = new Map();
+  var lastFloors = [];
+  var buildTick = 0;
+
+  function span(cls, parent) {
+    var el = document.createElement("span");
+    el.className = cls;
+    if (parent) parent.append(el);
+    return el;
+  }
+  function part(cls, parent) {
+    var el = document.createElement("i");
+    el.className = cls;
+    if (parent) parent.append(el);
+    return el;
+  }
+
+  /* 공사 한 층의 무대 — 위험 표시 띠 · 비계 · 일꾼 둘 · 크레인 · 먼지 · 스파크 · 완공 섬광. */
+  function buildWorks(level) {
+    var el = document.createElement("div");
+    el.className = "ef-works";
+    el.dataset.level = String(level);
+    el.setAttribute("role", "button");
+    el.style.bottom = (100 - SLIM_TOP + (level - BASE_FLOOR - 1) * SLIM_H).toFixed(3) + "%";
+    el.style.height = SLIM_H + "%";
+
+    /* 바닥선의 노랑·검정 위험 표시 띠 */
+    span("ef-tape", el);
+    /* 차오르는 타설 선 — 층과 같은 속도로 아래에서 위로 올라간다 */
+    span("ef-edge", el);
+
+    /* 비계 — 세로 기둥 둘 · 가로 발판 · 대각 버팀대 */
+    var scaf = span("ef-scaf", el);
+    part("ef-post is-l", scaf);
+    part("ef-post is-r", scaf);
+    part("ef-rails", scaf);
+    part("ef-brace", scaf);
+
+    /* 일꾼 둘 — 비계에 앉아 망치를 두드린다(팔이 오르내린다) */
+    ["a", "b"].forEach(function (who) {
+      var worker = span("ef-worker is-" + who, el);
+      part("ew-body", worker);
+      part("ew-head", worker);
+      var arm = part("ew-arm", worker);
+      part("ew-hammer", arm);
+    });
+
+    /* 타워 크레인 — 마스트 · 지브 · 카운터 지브 · 운전석 · 걸이 */
+    var crane = span("ef-crane", el);
+    part("ec-mast", crane);
+    part("ec-jib", crane);
+    part("ec-counter", crane);
+    part("ec-cab", crane);
+    part("ec-load", crane);
+
+    /* 먼지 네 덩이 · 스파크 세 점 — 자리만 다르게, 움직임은 CSS */
+    var dust = span("ef-dust", el);
+    [6, 27, 55, 78].forEach(function (x, i) {
+      var d = part("", dust);
+      d.style.left = x + "%";
+      d.style.setProperty("--d", (i * 0.85).toFixed(2) + "s");
+    });
+    var sparks = span("ef-sparks", el);
+    [[38, 54], [63, 43], [26, 38]].forEach(function (spot, i) {
+      var s = part("", sparks);
+      s.style.left = spot[0] + "%";
+      s.style.bottom = spot[1] + "%";
+      s.style.setProperty("--d", (i * 0.42).toFixed(2) + "s");
+    });
+
+    span("ef-flash", el);
+    return el;
+  }
+
+  /* 공사 중이면 무대를 세우고, 비계·타설 선에 지금까지의 진행을 넘긴다.
+     끝났으면 비계를 접어 내리며 한 번 반짝인다. */
+  function syncWorks(level, building, floor) {
+    var works = worksByLevel.get(level);
+    if (building) {
+      if (!works) {
+        works = buildWorks(level);
+        root.append(works);
+        worksByLevel.set(level, works);
+      }
+      var total = buildDurationOf(floor);
+      works.classList.remove("is-folding");
+      works.style.setProperty("--build-ms", total + "ms");
+      works.style.setProperty("--build-delay", "-" + (total - floorBuildLeftMs(floor)) + "ms");
+      /* 공사 자리를 누르면 남은 시간을 알려 준다(index.html의 data-soon 안내와 같은 문구). */
+      works.dataset.notice = "공사 중입니다 · " + floorBuildLeftSeconds(floor) + "초 남음";
+      works.setAttribute("aria-label", level + "층 공사 중 · " + floorBuildLeftSeconds(floor) + "초 남음");
+      return;
+    }
+    if (!works || works.classList.contains("is-folding")) return;
+    works.classList.add("is-folding");
+    delete works.dataset.notice;
+    works.removeAttribute("aria-label");
+    window.setTimeout(function () { works.remove(); }, 1150);
+    worksByLevel.delete(level);
+    var built = floorsByLevel.get(level);
+    if (built) {
+      built.classList.add("is-just-built");
+      window.setTimeout(function () { built.classList.remove("is-just-built"); }, 1150);
+    }
+  }
+
+  /* 완공 처리 — 상태를 지우고 관리 패널(index.html·management.js)에 알린다.
+     패널이 닫혀 있어도 저장·메인 화면 갱신이 되도록 이벤트로 넘긴다. */
+  function finishBuilding(level, floor, business) {
+    if (!floorIsBuilding(floor)) return;
+    finishFloorBuild(floor);
+    var detail = {level: level};
+    window.setTimeout(function () {
+      var event;
+      try {
+        event = new CustomEvent("sgb-floor-built", {detail: detail});
+      } catch (e) {
+        event = document.createEvent("CustomEvent");
+        event.initCustomEvent("sgb-floor-built", false, false, detail);
+      }
+      document.dispatchEvent(event);
+      render(business);
+    }, 0);
+  }
+
+  /* 남은 시간만큼 한 번만 타이머를 건다 — 0이면 바로 완공. */
+  function scheduleBuild(level, floor, building, business) {
+    var timer = buildTimers.get(level);
+    if (!building) {
+      if (timer) { window.clearTimeout(timer); buildTimers.delete(level); }
+      return;
+    }
+    var left = floorBuildLeftMs(floor);
+    if (left <= 0) {
+      if (timer) { window.clearTimeout(timer); buildTimers.delete(level); }
+      finishBuilding(level, floor, business);
+      return;
+    }
+    if (timer) window.clearTimeout(timer);
+    buildTimers.set(level, window.setTimeout(function () {
+      buildTimers.delete(level);
+      finishBuilding(level, floor, business);
+    }, left + 40));
+  }
+
+  /* 간판의 "N초 남음" 안내를 1초마다 고쳐 쓴다(누르면 뜨는 안내가 실제 남은 시간과 맞게). */
+  function armBuildTick() {
+    if (buildTick) return;
+    buildTick = window.setInterval(function () {
+      var any = false;
+      floorsByLevel.forEach(function (el, level) {
+        var store = lastFloors[level - 1];
+        if (!floorIsBuilding(store)) return;
+        any = true;
+        var plate = el.querySelector(".ef-plate");
+        if (plate) {
+          plate.dataset.notice = "공사 중입니다 · " + floorBuildLeftSeconds(store) + "초 남음";
+          plate.setAttribute("aria-label", level + "층 공사 중 · " + floorBuildLeftSeconds(store) + "초 남음");
+        }
+        var works = worksByLevel.get(level);
+        if (works) {
+          works.dataset.notice = "공사 중입니다 · " + floorBuildLeftSeconds(store) + "초 남음";
+          works.setAttribute("aria-label", level + "층 공사 중 · " + floorBuildLeftSeconds(store) + "초 남음");
+        }
+      });
+      if (!any) { window.clearInterval(buildTick); buildTick = 0; }
+    }, 1000);
+  }
+
+  /* 옥상 캡 — 2026-12-10 현민 님: "건물 옥상이 어색해 건물은 올라가는데 옥상은 3층에
+     머물러 있어 옥상도 같이 올라가게 해줘 층수 올릴때마다".
+     배경 그림의 3층 옥상(난간·옥상 바닥·에어컨 실외기·화분·앞면 난간)을 그대로 한 장
+     잘라(그림 1670×941 기준 y 24.0~37.62%) 맨 위층 위로 얹는다. 새 층을 올릴 때마다
+     한 층(8.82%)씩 같이 올라가므로 옥상은 늘 건물 꼭대기에 있다.
+     · 37.62% = 3층 옥상이 건물 앞면과 만나는 선 = 4층이 생길 때의 4층 꼭대기.
+     · 24.0%는 난간(약 31%) 위의 하늘 — 위 가장자리를 흐리게 마스크해 하늘과 잇는다.
+     · 옥상 테라스의 좌우 날개(37.6~45.3%)는 그림 그대로 두어 새 층 옆 테라스로 읽힌다. */
+  var ROOF = {
+    top: 24.0, bottom: 37.62
+  };
+  var roofEls = null;
+
+  function ensureRoof() {
+    if (roofEls) return roofEls;
+    var el = document.createElement("div");
+    el.className = "ef-roofcap";
+    el.setAttribute("aria-hidden", "true");
+    root.append(el);
+    el.style.height = (ROOF.bottom - ROOF.top).toFixed(3) + "%";
+    el.style.backgroundPosition = "0 -" + ROOF.top + "cqh";
+    roofEls = {cap: el};
+    return roofEls;
+  }
+
+  /* 증축 층수에 맞춰 옥상 캡을 올린다 — 0층이면 숨긴다.
+     한 층(8.82%)씩 함께 올라가므로 옥상·옥상 간판은 늘 건물 꼭대기에 있다.
+     옥상 테라스의 좌우 날개(37.6~45.3%)는 그림 그대로 두어 새 층 옆 테라스로 읽히게 한다. */
+  function placeRoof(count) {
+    if (count < 1) {
+      if (roofEls) roofEls.cap.hidden = true;
+      return;
+    }
+    var r = ensureRoof();
+    r.cap.hidden = false;
+    r.cap.style.top = (ROOF.top - (count - 1) * SLIM_H).toFixed(3) + "%";
+  }
+
   function render(business) {
     var floors = Array.isArray(business && business.floors) ? business.floors : [];
+    /* 시간이 다 된 공사 층은 불러오는 자리에서 바로 완공으로 읽는다(저장본 호환).
+       바뀐 게 있으면 저장본에도 남기도록 한 번 알린다(공사 중 상태가 남아 있지 않게). */
+    if (settleFloorBuilds(business) > 0) {
+      window.setTimeout(function () {
+        var event;
+        try {
+          event = new CustomEvent("sgb-floor-builds-settled");
+        } catch (e) {
+          event = document.createEvent("CustomEvent");
+          event.initCustomEvent("sgb-floor-builds-settled", false, false, null);
+        }
+        document.dispatchEvent(event);
+      }, 0);
+    }
+    lastFloors = floors;
     var count = Math.max(0, Math.min(floors.length, maxFloors()) - BASE_FLOOR);
 
     /* 층이 줄었을 때(저장 초기화·예전 저장본 정리) 위층부터 지운다. */
@@ -250,9 +496,23 @@
         sideEls.delete(level);
       }
     });
+    worksByLevel.forEach(function (el, level) {
+      if (level > BASE_FLOOR + count) {
+        el.remove();
+        worksByLevel.delete(level);
+      }
+    });
+    buildTimers.forEach(function (id, level) {
+      if (level > BASE_FLOOR + count) {
+        window.clearTimeout(id);
+        buildTimers.delete(level);
+      }
+    });
     placeBody(count);
+    placeRoof(count);
 
-    for (var level = BASE_FLOOR + 1; level <= BASE_FLOOR + count; level += 1) {
+    for (var level = BASE_FLOOR + 1; level <= BASE_FLOOR + count; level += 1) {      var store = floors[level - 1];
+      var building = floorIsBuilding(store);
       var side = sideEls.get(level);
       if (!side) {
         side = buildSide(level);
@@ -264,14 +524,26 @@
         el = buildFloor(level);
         root.append(el);
         floorsByLevel.set(level, el);
-        (function (node) {
-          /* 등장 애니메이션은 한 번만 — 붙은 직후 클래스를 떼면 다시 그려도 안 돈다. */
-          window.setTimeout(function () { node.classList.remove("is-new"); }, 460);
-        })(el);
+        /* 공사 중이 아닌 새 층만 한 번 떠오르며 등장한다. */
+        if (!building) {
+          el.classList.add("is-new");
+          (function (node) {
+            window.setTimeout(function () { node.classList.remove("is-new"); }, 460);
+          })(el);
+        }
       }
       el.dataset.top = String(level === BASE_FLOOR + count);
-      paintFloor(el, level, floors[level - 1]);
+      /* 공사 중 — 차오르는 진행을 층에도 넘긴다(0 → 한 층 높이). */
+      if (building) {
+        var total = buildDurationOf(store);
+        el.style.setProperty("--build-ms", total + "ms");
+        el.style.setProperty("--build-delay", "-" + (total - floorBuildLeftMs(store)) + "ms");
+      }
+      paintFloor(el, level, store);
+      syncWorks(level, building, store);
+      scheduleBuild(level, store, building, business);
     }
+    if (floors.some(floorIsBuilding)) armBuildTick();
 
     frame.dataset.ext = String(count);
   }

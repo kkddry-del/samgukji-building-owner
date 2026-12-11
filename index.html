@@ -785,7 +785,7 @@ img,svg{display:block;}
   .market-roster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 </style>
-<link rel="stylesheet" href="beta.css?v=banner-1">
+<link rel="stylesheet" href="beta.css?v=floor-build-1">
 <link rel="stylesheet" href="influencer-phone.css?v=1">
 <link rel="stylesheet" href="event-booking.css?v=ebk-1">
 <link rel="stylesheet" href="profile-plus.css?v=floor-sign-1">
@@ -793,7 +793,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="famous-chest.css?v=1">
 <link rel="stylesheet" href="interior.css?v=seat3d-1">
 <link rel="stylesheet" href="hud.css?v=ext-5f-1">
-<link rel="stylesheet" href="extension.css?v=banner-1">
+<link rel="stylesheet" href="extension.css?v=floor-build-1">
 <link rel="stylesheet" href="staff-draw.css?v=skip-two-step-1">
 <link rel="stylesheet" href="create.css?v=outfit3d-m-1">
 <link rel="stylesheet" href="market.css?v=hero3d-1">
@@ -803,6 +803,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="skin-toon.css?v=toon-1">
 <link rel="stylesheet" href="night-windows.css?v=win-1">
 <link rel="stylesheet" href="event-booth.css?v=event-booth-3">
+<link rel="stylesheet" href="street.css?v=street-1">
 <style id="toon-login-style">
 #s-login .toon-login-logo{display:block;width:min(100%,370px);height:auto;margin:0 auto} @media(max-height:470px){#s-login .toon-login-logo{width:min(62%,196px)}}
 #app:has(#s-login.is-active)::before{opacity:.24}
@@ -1244,6 +1245,9 @@ img,svg{display:block;}
             <div class="eb-stage-cast"></div>
             <div class="eb-stage-contact"></div>
             <img class="eb-stage-art" src="assets/event-booth/stage-concert.webp" alt="노래 이벤트 무대">
+            <!-- 2026-12-11 — 원경(오른쪽 부지 자리)으로 물러난 무대에 얇은 공기층을 얹어
+                 배경 톤에 섞이게 한다(배경과 어울리게). -->
+            <i class="eb-stage-haze"></i>
 
             <!-- 2026-12-10 현민 님 "밑에서 라이트 비추는 모션" — 무대 발치에서 위로
                  쏘아 올리는 업라이트 6줄기와 발치 빛웅덩이·조명 바. 공연 중(.is-live)에만 켜진다. -->
@@ -1350,7 +1354,7 @@ img,svg{display:block;}
         <button class="hs pill-bld press" data-nav="bld" aria-label="건물 관리">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 20.4V7.2L12 3.6l7.4 3.6v12.8"/><path d="M3 20.4h18"/><path d="M9.4 20.4v-4.8h5.2v4.8"/><path d="M9.4 10h1.8M12.8 10h1.8"/></svg>
         </button>
-        <button class="hs pill-influencer press" data-nav="influencer" aria-label="인플루언서">
+        <button class="hs pill-influencer press" data-nav="influencer" aria-label="광고모델 섭외">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.8" y="5.4" width="18.4" height="13.2" rx="3"/><path d="M10.6 9.6l4.4 2.6-4.4 2.6Z"/><path d="M6.6 9.4v5.2"/></svg>
         </button>
 
@@ -1402,16 +1406,18 @@ img,svg{display:block;}
                 aria-label="1층 상가 분양 현수막 · 건물 관리에서 개업">
           <span class="sb-line sb1"></span><span class="sb-line sb2"></span><span class="sb-line sb3"></span>
         </button>
+        <!-- 2026-12-11 현민 님 "오른쪽 부지는 아예 없애버리고 … 왼쪽 부지 하나만 남기고."
+             부지는 왼쪽 한 칸뿐이라 오른쪽 버튼은 없앴다(그 자리에는 노래 무대가 들어온다). -->
         <button class="hs lot-left press" id="leftLot" data-nav="estate" data-lot="0" aria-label="왼쪽 부지 매입 · 부동산"></button>
-        <button class="hs lot-right press" id="rightLot" data-nav="estate" data-lot="1" aria-label="오른쪽 부지 매입 · 부동산"></button>
         <button class="hs event press" id="eventSign" data-nav="event" aria-label="행사·이벤트 설치">
           <span class="ev-plus" aria-hidden="true">+</span><span class="ev-label">이벤트</span>
         </button>
         <!-- 건물 우측 벽면 현수막 — 2026-12-10 현민 님 "모양도 내가 선택해서 바꿀 수 있게".
              그림에 인쇄된 보라 현수막(1033~1107 · 457~623px)을 덮고, 층마다 한 장씩
              건다(1층 1장 · 3층 3장 · 5층 5장). 모양 6종·색 5종은 건물 관리에서 고르고,
-             실제로 붙이는 일은 promo-banner.js가 맡는다. 누르는 영역이 아니다. -->
-        <div class="promo-banners" id="promoBanners" aria-hidden="true"></div>
+             실제로 붙이는 일은 promo-banner.js가 맡는다. 현수막을 누르면 건물 관리의
+             현수막 고르는 칸이 열린다("건물 우측 현수막도 누르면 교체 가능하게"). -->
+        <div class="promo-banners" id="promoBanners"></div>
 
         <!-- 하단 5버튼: 상점 · 점장 채용 · 직원 채용 · 부동산 · 식자재 구입
              현민 님 2026-12-04: 직원 채용은 점장 채용 바로 왼쪽, 맨 오른쪽에 식자재 구입.
@@ -1538,6 +1544,13 @@ img,svg{display:block;}
   </div>
 </dialog>
 
+<dialog id="groupPanel" class="beta-panel grp-panel" aria-labelledby="groupPanelTitle">
+  <div class="panel-head">
+    <h2 id="groupPanelTitle"></h2>
+    <form method="dialog"><button class="beta-action">닫기</button></form>
+  </div>
+  <div id="groupPanelBody"></div>
+</dialog>
 <dialog id="betaPanel" class="beta-panel" aria-labelledby="panelTitle">
   <div class="panel-head">
     <h2 id="panelTitle"></h2>
@@ -1560,14 +1573,16 @@ img,svg{display:block;}
 <script src="market-data.js?v=market-actors-1"></script>
 <script src="market.js?v=market-actors-1"></script>
 <script src="garden.js?v=garden-3d-1"></script>
-<script src="management.js?v=event-booking-1"></script>
+<script src="management.js?v=floor-build-1"></script>
 <script src="interior.js?v=outfit3d-m-1"></script>
 <script src="hud.js?v=ext-5f-1"></script>
-<script src="tower.js?v=ext-window-lit-3"></script>
+<script src="tower.js?v=floor-build-1"></script>
 <script src="ambient.js?v=sky-3d-1"></script>
 <script src="night-windows.js?v=win-1"></script>
-<script src="promo-banner.js?v=banner-1"></script>
-<script src="lots.js?v=rightlot-1210"></script>
+<script src="promo-banner.js?v=banner-2"></script>
+<script src="street-groups.js?v=street-1"></script>
+<script src="street-bubble.js?v=street-1"></script>
+<script src="lots.js?v=rightlot-1211"></script>
 <script src="lot-people.js?v=rightlot-1210"></script>
 <script src="lot-interior.js?v=5s-tick"></script>
 <script src="income.js?v=bld-tier"></script>
@@ -1889,7 +1904,7 @@ img,svg{display:block;}
       const business = saved.business;
       if (!business || !Number.isFinite(business.cash) || !Number.isFinite(business.revenue)
         || !Array.isArray(business.floors) || business.floors.length < 3
-        || !Array.isArray(business.lots) || business.lots.length !== 2
+        || !Array.isArray(business.lots) || !business.lots.length
         || !Array.isArray(business.employees) || !Array.isArray(business.rivals)) return;
       const savedGender = saved.char && saved.char.gender === "f" ? "f" : "m";
       state.char = {...DEFAULT_CHARACTER[savedGender]};
@@ -3160,7 +3175,7 @@ img,svg{display:block;}
     if (profileBtn) profileBtn.setAttribute("aria-label", "프로필 · " + ownerName);
     $("roofSign").setAttribute("aria-label", buildingName + " · 건물주 사무실 열기");
 
-    [["leftLot", 0], ["rightLot", 1]].forEach(([id, index]) => {
+    [["leftLot", 0]].forEach(([id, index]) => {
       const lot = business.lots[index];
       const el = $(id);
       if (!el) return;
@@ -3187,8 +3202,10 @@ img,svg{display:block;}
     renderFloorBoard(business);
     // 건물 우측 현수막 — 층마다 한 장, 고른 모양·색으로(business.banner).
     if (window.SGBPromoBanner) window.SGBPromoBanner.render(business);
-    // 좌·우 부지 — 매입·건설 상태에 따라 시안 그림 위에 빈 땅 표찰이나 소형 건물을 얹는다.
+    // 왼쪽 부지 — 매입·건설 상태에 따라 시안 그림 위에 빈 땅 표찰이나 소형 건물을 얹는다.
     if (window.SGBLotSites) window.SGBLotSites.render(business);
+    // 배경 그룹 간판(군웅·촉·위) 패널 — 열려 있으면 최신 명단·매출로 다시 그린다.
+    if (window.SGBGroupSigns) window.SGBGroupSigns.sync(business);
   }
 
   /* 메인 건물의 층 간판과 분양 현수막은 저장된 층별 업종을 표시한다. */
@@ -3233,6 +3250,12 @@ img,svg{display:block;}
   }
 
   $("s-main").addEventListener("click", function(e){
+    /* 공사 중 안내 — 공사 층을 누르면 남은 시간만 알려 준다(내부는 열지 않는다). */
+    const notice = e.target.closest("[data-notice]");
+    if (notice) {
+      toast(notice.getAttribute("data-notice"));
+      return;
+    }
     const soon = e.target.closest("[data-soon]");
     if (soon) {
       toast(soon.getAttribute("data-soon") + " — 다음 단계에서 구현합니다");
@@ -3382,6 +3405,20 @@ img,svg{display:block;}
   renderPreview();
   syncContract();
   if (state.onboardingDone && $("keepLogin").checked) go("main");
+
+  /* 2026-12-11 오른쪽 부지 정리 안내 — 저장본의 오른쪽 부지에 건물이 있었으면 management.js
+     normalizeLots가 자동으로 철거하고 매입비+건설비를 현금으로 돌려준다. 그 합계를
+     한 번만 알려 주고 표시를 지운다(다시 불러올 때 또 뜨지 않게 바로 저장한다). */
+  if (state.business && state.business.lotSettle) {
+    const settle = state.business.lotSettle;
+    delete state.business.lotSettle;
+    saveProfile();
+    const money = typeof formatWon === "function"
+      ? formatWon(settle.refund) : Number(settle.refund).toLocaleString("ko-KR") + "원";
+    setTimeout(function () {
+      toast("오른쪽 부지가 없어져 건물 " + settle.count + "채를 철거하고 " + money + "을 돌려드렸어요");
+    }, 700);
+  }
 })();
 </script>
 </body>

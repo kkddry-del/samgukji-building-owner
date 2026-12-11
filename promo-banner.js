@@ -11,6 +11,12 @@
      처음 쓰던 보라 세로 깃발이 classic · violet 이다.
    · 고른 값은 저장본(business.banner = {shape, color})에 남아 다시 들어와도 유지된다.
    · 그림 파일은 새로 만들지 않는다(원화·기존 에셋 그대로, CSS로만 그린다).
+   2026-12-10 현민 님 (통화)
+     · \"건물 우측 현수막도 누르면 현수막 교체 가능하게 해 줘\"
+   · 그래서 현수막이 이제 누르는 영역이다 — 어느 층 것을 눌러도 건물 관리가 열리고
+     현수막 고르는 칸(.bn-picker)으로 내려가 잠깐 금빛 테로 짚어 준다.
+     여는 일은 index.html의 #s-main 클릭 처리([data-panel])에 맡긴다(상가 분양
+     현수막 .sale-banner와 같은 방식이라 관리 화면 코드는 건드리지 않는다).
    ========================================================================= */
 (function () {
   "use strict";
@@ -18,6 +24,8 @@
   var frame = document.querySelector("#s-main .frame");
   var host = document.getElementById("promoBanners");
   if (!frame || !host) return;
+  /* 이제 현수막은 장식이 아니라 누르는 버튼이다 — 화면 읽기 프로그램에 숨기지 않는다. */
+  host.removeAttribute("aria-hidden");
 
   /* 모양 6종 — 이름은 건물 관리의 고르는 칸에 그대로 쓴다. */
   var SHAPES = [
@@ -64,7 +72,12 @@
     el.setAttribute("data-shape", shape);
     el.setAttribute("data-color", color);
     el.setAttribute("data-floor", String(level));
-    el.setAttribute("aria-hidden", "true");
+    /* 눌러서 현수막을 바꾸는 버튼 — data-panel="bld"는 #s-main 클릭 처리가 읽는다. */
+    el.setAttribute("data-panel", "bld");
+    el.setAttribute("role", "button");
+    el.setAttribute("tabindex", "0");
+    el.setAttribute("aria-label", level + "층 현수막 · 눌러서 모양과 색 바꾸기");
+    el.title = level + "층 현수막 — 눌러서 모양·색 바꾸기";
     var band = BAND[level] || BAND[3];
     /* 위는 층 선에 딱 맞추고 아래로만 조금(0.15%) 넘겨 건다 — 아래층 현수막이 그
        넘친 끝을 덮으므로 현수막 사이로 뒤에 인쇄된 보라 현수막이 비치지 않는다. */
@@ -103,6 +116,44 @@
     frame.setAttribute("data-banner-color", style.color);
     return count;
   }
+
+  /* ---------- 누르면 현수막 교체 ----------
+     현수막 클릭은 data-panel="bld"로 건물 관리가 열린다. 패널이 그려진 다음(다음
+     프레임) 현수막 고르는 칸으로 내려가 잠깐 금빛 테(is-cued)로 짚어 주고, 지금
+     고른 모양에 초점을 둔다 — 바로 고를 수 있게. */
+  var cueTimer = 0;
+  function cuePicker() {
+    window.requestAnimationFrame(function () {
+      var picker = document.querySelector(".bn-picker");
+      if (!picker) return;
+      picker.scrollIntoView({block: "center", behavior: "smooth"});
+      picker.classList.remove("is-cued");
+      void picker.offsetWidth;      /* 테를 다시 틀기 위해 한 번 되감는다 */
+      picker.classList.add("is-cued");
+      window.clearTimeout(cueTimer);
+      cueTimer = window.setTimeout(function () { picker.classList.remove("is-cued"); }, 2600);
+      var on = picker.querySelector(".bn-opt.is-on") || picker.querySelector(".bn-opt");
+      if (on) on.focus({preventScroll: true});
+    });
+  }
+
+  function bannerAt(target) {
+    return target && target.closest ? target.closest(".promo-banner") : null;
+  }
+
+  host.addEventListener("click", function (event) {
+    if (!bannerAt(event.target)) return;
+    cuePicker();
+  });
+
+  /* 키보드 — 초점이 간 현수막에서 Enter·Space로 연다(진짜 클릭이라 열기도 같다). */
+  host.addEventListener("keydown", function (event) {
+    var el = bannerAt(event.target);
+    if (!el) return;
+    if (event.key !== "Enter" && event.key !== " " && event.key !== "Spacebar") return;
+    event.preventDefault();           /* 스페이스로 화면이 스크롤되지 않게 */
+    el.click();
+  });
 
   window.SGBPromoBanner = {
     render: render,

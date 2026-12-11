@@ -153,16 +153,33 @@ window.SGBGarden = (() => {
     player.append(feet, art);
     stage.append(player);
 
-    /* ---------- 경운기(3D 카툰 스프라이트) + 운전자 ---------- */
+    /* ---------- 경운기(3D 카툰 스프라이트) + 운전자 + 마차 적재물 ---------- */
     const tractor = make("div", "gd-tractor");
     tractor.setAttribute("aria-hidden", "true");
+    const rig = make("span", "gd-tractor-rig");
     const tractorImg = make("img", "gd-tractor-img");
     tractorImg.src = "assets/garden/tractor.webp";
     tractorImg.alt = "";
+    /* 마차 적재함에 쌓이는 수확물 — 수확 미션에서 밭에 도착할 때 채운다 */
+    const cartLoad = make("span", "gd-cart-load");
+    const cartPieces = [0, 1, 2, 3].map(() => {
+      const im = make("img");
+      im.alt = "";
+      im.hidden = true;
+      cartLoad.append(im);
+      return im;
+    });
+    /* 운전자는 트랙터 그림보다 앞에, 좌석·차체 그림 두 장은 그 위에 겹쳐 하반신과
+       적재물 아래쪽을 가린다 — 트랙터.webp에서 같은 자리 픽셀을 그대로 다시 그리는 방식 */
     const driver = make("img", "gd-driver-img");
     driver.alt = "";
+    const cartMask = make("img", "gd-cart-mask");
+    cartMask.src = tractorImg.src; cartMask.alt = "";
+    const seatMask = make("img", "gd-seat-mask");
+    seatMask.src = tractorImg.src; seatMask.alt = "";
     const driverName = make("span", "gd-driver-name");
-    tractor.append(tractorImg, driver, driverName);
+    rig.append(tractorImg, cartLoad, driver, cartMask, seatMask);
+    tractor.append(rig, driverName);
     stage.append(tractor);
 
     /* ---------- 밭일 직원 ---------- */
@@ -189,6 +206,38 @@ window.SGBGarden = (() => {
     /* ---------- 도착 표시·말풍선·수확 숫자 ---------- */
     const badge = make("div", "gd-feedback", "밭을 눌러 다가가 봐");
     badge.setAttribute("aria-live", "polite");
+    /* 장면 바로 아래: 지금까지 수확한 작물 띠 — business.gardenHarvest를 그대로 보여 준다 */
+    const harvestStrip = make("div", "gd-harvest-strip");
+    const harvestTitle = make("span", "gd-harvest-title", "수확한 작물");
+    const harvestList = make("span", "gd-harvest-list");
+    harvestStrip.append(harvestTitle, harvestList);
+    harvestStrip.hidden = typeof api.readHarvest !== "function";
+    let harvestNewTimer = 0;
+    function refreshHarvest(highlightKey) {
+      if (typeof api.readHarvest !== "function") { harvestStrip.hidden = true; return; }
+      let got = null;
+      try { got = api.readHarvest(); } catch { got = null; }
+      const entries = Object.entries(got && typeof got === "object" ? got : {})
+        .filter(([key, n]) => CROPS[key] && Number(n) > 0);
+      harvestList.replaceChildren();
+      if (!entries.length) {
+        harvestList.append(make("span", "gd-harvest-empty", "아직 수확한 작물이 없어"));
+        return;
+      }
+      for (const [key, n] of entries) {
+        const item = make("span", "gd-harvest-item");
+        const img = make("img");
+        img.src = cropSrc(key, 3); img.alt = "";
+        item.append(img, make("span", "", CROPS[key].name), make("b", "", String(Math.floor(Number(n)))));
+        if (key === highlightKey) item.classList.add("is-new");
+        harvestList.append(item);
+      }
+      if (harvestNewTimer) clearTimeout(harvestNewTimer);
+      if (highlightKey) harvestNewTimer = setTimeout(() => {
+        harvestList.querySelectorAll(".is-new").forEach(el => el.classList.remove("is-new"));
+        harvestNewTimer = 0;
+      }, 1700);
+    }
     const cursor = make("div", "gd-destination");
     cursor.hidden = true;
     stage.insertBefore(cursor, player);
@@ -218,6 +267,13 @@ window.SGBGarden = (() => {
     /* ---------- 경운기 순찰 ---------- */
     let patrolOrigin = 0;
     let tractorX = -90, tractorY = 566;
+    let driving = false;
+    /* 이동 중 미세한 보빙 — 차체 전체(운전자·적재물)가 같이 움직인다 */
+    function setDriving(on) {
+      if (driving === on) return;
+      driving = on;
+      tractor.classList.toggle("is-driving", on);
+    }
     function patrolAt(elapsed) {
       const CYCLE = 13000, DRIVE = 9800;
       const c = elapsed % CYCLE, n = Math.floor(elapsed / CYCLE);
@@ -229,6 +285,26 @@ window.SGBGarden = (() => {
     /* ---------- 수확 연출 ---------- */
     let mission = null;
     function bedByN(n) { return BEDS[n - 1]; }
+
+    /* 마차의 수확물 — 밭에 도착한 순간(적재 시점)에 올리고, 창고에 넣으면 비운다 */
+    function loadCart(m) {
+      const show = Math.min(4, Math.max(2, (Number(m.units) || 1) + 1));
+      cartPieces.forEach((im, i) => {
+        im.src = m.icon;
+        im.hidden = i >= show;
+      });
+      cartLoad.classList.remove("is-dumping");
+      cartLoad.classList.add("is-loaded");
+    }
+    function unloadCart() {
+      if (!cartLoad.classList.contains("is-loaded")) return;
+      cartLoad.classList.remove("is-loaded");
+      cartLoad.classList.add("is-dumping");
+      setTimeout(() => {
+        cartLoad.classList.remove("is-dumping");
+        cartPieces.forEach(im => { im.hidden = true; });
+      }, 360);
+    }
 
     function cutNow(m) {
       m.cut = true;
@@ -273,8 +349,8 @@ window.SGBGarden = (() => {
       const travel = legs.reduce((s, l) => s + l.dur, 0);
       mission = {
         bed: bed, since: performance.now(), driver: hasDriver, units: result.units,
-        crop: g.crop.name, legs: legs, back: back, travel: travel,
-        work: 1500, cut: false, icon: cropSrc(plot.crop, 3),
+        crop: g.crop.name, cropKey: plot.crop, legs: legs, back: back, travel: travel,
+        work: 1500, cut: false, icon: cropSrc(plot.crop, 3), loaded: false,
       };
       tractor.classList.add("is-mission");
       bedChips[bed.n - 1].classList.add("is-mission");
@@ -289,6 +365,7 @@ window.SGBGarden = (() => {
       const m = mission;
       if (!m.cut) cutNow(m);
       mission = null;
+      unloadCart();
       tractor.classList.remove("is-mission");
       bedChips[m.bed.n - 1].classList.remove("is-mission");
       patrolOrigin = 0;
@@ -296,6 +373,7 @@ window.SGBGarden = (() => {
       badge.textContent = m.units + "개를 수확했어 — 식자재 창고에 넣었어";
       if (cardBed === m.bed) renderCard(m.bed);
       refreshBeds();
+      refreshHarvest(m.cropKey);
     }
 
     function paintMission(now) {
@@ -308,6 +386,7 @@ window.SGBGarden = (() => {
       }
       let t = el, x, y, rev = false;
       if (t < m.travel) {
+        setDriving(true);
         for (const leg of m.legs) {
           if (t <= leg.dur) {
             const q = t / leg.dur;
@@ -321,8 +400,10 @@ window.SGBGarden = (() => {
         }
         if (t >= 0) { x = m.bed.spot[0]; y = m.bed.spot[1]; }
       } else if (t < m.travel + m.work) {
+        setDriving(false);
         x = m.bed.spot[0]; y = m.bed.spot[1];
         rev = m.bed.spot[0] < PATH_X;
+        if (!m.loaded) { m.loaded = true; loadCart(m); }
         if (!m.cut && t > m.travel + 420) cutNow(m);
         tractor.classList.add("is-working");
       } else {
@@ -342,6 +423,7 @@ window.SGBGarden = (() => {
         }
         if (u >= 0) { finishMission(); return; }
       }
+      if (t >= m.travel + m.work) setDriving(true);
       tractorX = x; tractorY = y;
       tractor.classList.remove("is-off");
       place(tractor, x, y);
@@ -378,18 +460,22 @@ window.SGBGarden = (() => {
         const p = patrolAt(now - patrolOrigin);
         if (!p) {
           tractor.hidden = true;
+          setDriving(false);
         } else {
           tractor.hidden = false;
+          setDriving(true);
           tractorX = p.x; tractorY = 566;
           place(tractor, p.x, 566);
           tractor.style.setProperty("--flip", p.rev ? -1 : 1);
         }
       } else if (assignedDriver && reduced) {
         tractor.hidden = false;
+        setDriving(false);
         tractorX = W * 0.78; tractorY = 566;
         place(tractor, tractorX, 566);
       } else {
         tractor.hidden = true;
+        setDriving(false);
       }
       ambientRaf = requestAnimationFrame(paintAmbient);
     }
@@ -711,13 +797,14 @@ window.SGBGarden = (() => {
     }
 
     /* ---------- 조립 ---------- */
-    view.append(stage, badge, card);
+    view.append(stage, harvestStrip, badge, card);
     const scene = make("div", "gd-layout");
     scene.append(view, crew);
     root.append(scene);
     readPlots();
     refreshBeds();
     refreshCrew();
+    refreshHarvest();
     ambientRaf = requestAnimationFrame(paintAmbient);
 
     /* 시간대는 1분마다 다시 본다 — ambient.js의 밤 판정과 같은 규칙 */

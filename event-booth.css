@@ -36,8 +36,14 @@
      2026-12-10: 무대만 z-index 4 로 올렸다 — 커진 무대가 앞을 지나는 시민에게 가수·조명을
      계속 가리면 공연이 읽히지 않아서다(무대는 보도에 세운 단단한 구조물이므로 사람이 그 뒤로
      지나가는 것이 자연스럽다). 매대는 현민 님이 정한 대로 z 2 그대로다.
-     부지 건물(z 1)·부지 가로등 유닛(z 2)보다는 위, HUD 버튼(.hs, z 5)보다는 아래.
+     부지 건물(z 1)·부지 가로등 유닛(z 1)보다는 위, HUD 버튼(.hs, z 5)보다는 아래.
      떠 있는 풍선·반짝이(z 5)만 사람 위로 지나간다.
+     2026-12-10 (7차) 현민 님 "공연장이 가로등이나 버스정류장 안 가리게 뒤로 빼줘" —
+     무대를 z 로 내려 뒤에 두는 방법은 쓸 수 없다. 배경에 그려진 버스정류장은 z 를 낮춰도
+     무대가 그 위에 그려지고, 부지 가로등 유닛(.lot-lamp, z 1)을 무대 앞으로 올리면
+     가로등 밑동이 무대 LED 화면 한가운데를 가로질러 더 어색해진다. 그래서 **자리**로 풀었다 —
+     무대를 왼쪽 빈 보도(편의점 모서리와 오른쪽 부지 가로등 사이)로 물려, 가로등(1232~1300px)과
+     버스정류장(1364~1615px)에 한 픽셀도 겹치지 않게 했다. 자세한 수치는 .eb-stage 주석 참고.
 
    마크업(index.html, 배경 컨테이너 안):
      <div class="eb-root">
@@ -67,7 +73,10 @@
   /* 왼쪽 매대 묶음의 기준 — 여기 숫자만 고치면 통·인형·연기·반짝이가 함께 따라온다.
      2026-12-10: 매대를 키우면서 기준을 top(65%)에서 bottom(19.74%)으로 바꿨다 —
      보도에 닿는 바닥선을 고정해야 키운 만큼 위로만 자라서 발밑이 뜨지 않는다. */
-  --eb-bx:25.90%; --eb-bb:19.74%; --eb-bw:9.80cqw;   /* 8.60 → 9.80cqw(약 14% 확대) */
+  /* 2026-12-10 (5차) 현민 님 "우측 행사 매대 조금만 줄여주고, 좌측으로 조금만 이동" → "살짝만".
+     폭 9.80 → 9.35cqw(약 -4.6%, 지난 14% 확대의 3분의 1) · 왼쪽 25.90 → 25.40%(화면 폭 -0.5%p).
+     바닥선(--eb-bb)은 그대로 두어 발밑이 뜨지 않고, 줄어든 만큼 위에서 내려앉는다. */
+  --eb-bx:25.40%; --eb-bb:19.74%; --eb-bw:9.35cqw;   /* 8.60 → 9.80(14% 확대) → 9.35cqw(살짝 축소) */
   --eb-dl:calc(var(--eb-bx) + var(--eb-bw) * .965);   /* 춤추는 인형 왼쪽(매대 오른쪽에 살짝 겹침) */
   --eb-dc:calc(var(--eb-dl) + 3.10cqw);                /* 인형 중심 */
 }
@@ -355,8 +364,10 @@
   35%{transform:translateX(-50%) translateY(-1.6%) rotate(.8deg)}
   70%{transform:translateX(-50%) translateY(-.4%) rotate(1.2deg)}
 }
-.eb-bw1{left:28.70%;bottom:17.50%;--h:6.0cqw;--d:.5s}
-.eb-bw2{left:31.10%;bottom:18.00%;--h:6.5cqw;--d:.72s;z-index:3}
+/* 2026-12-10 (5차) 매대를 줄이며 두 손님도 매대 안에서 같은 진열대 앞 자리를 지키게
+   매대 폭 기준 비율로 따라 옮겼다(0.286 · 0.531) — 28.70→28.07 · 31.10→30.36. */
+.eb-bw1{left:28.07%;bottom:17.50%;--h:6.0cqw;--d:.5s}
+.eb-bw2{left:30.36%;bottom:18.00%;--h:6.5cqw;--d:.72s;z-index:3}
 
 /* ---------- 손님 말풍선 — 앰비언트 시민 말풍선(beta.css .ped .bubble)과 같은 스티커 풍 ---------- */
 .eb-say{
@@ -386,8 +397,9 @@
 .eb-root.is-active .eb-say s:nth-child(2){animation:eb-say-b 9s steps(1,end) infinite}
 @keyframes eb-say-a{0%{opacity:1}50%{opacity:0}100%{opacity:1}}
 @keyframes eb-say-b{0%{opacity:0}50%{opacity:1}100%{opacity:0}}
-.eb-say1{left:28.70%;bottom:28.6%;--d:.9s;--tail:50%}
-.eb-say2{left:33.90%;bottom:31.4%;--d:1.15s;--tail:22%}
+/* 5차: 손님을 따라 말풍선도 -0.63%p(여성) · -0.74%p(남성) — 각자 손님 머리 위에 그대로. */
+.eb-say1{left:28.07%;bottom:28.6%;--d:.9s;--tail:50%}
+.eb-say2{left:33.16%;bottom:31.4%;--d:1.15s;--tail:22%}
 
 /* ==================== 행사 도우미 — 매대 곁에서 홍보하는 여자 캐릭터 ==========
    2026-12-10 현민 님 "행사 시작되면 행사 도우미같은 사람으로 '20% 세일 시작입니다!',
@@ -411,7 +423,8 @@
    몸은 그림을 뒤집지 않고 .eb-helper-turn 에서 22도만 튼다(매대·손님 쪽으로 어깨를 연 자세).
    실측: 발 y 749.2 · 머리끝 y 617.5(키 131.6) · 손님 발 775.0 · 770.1 → 21~26px 뒤. */
 .eb-helper{
-  position:absolute;left:24.70%;bottom:20.30%;height:7.80cqw;aspect-ratio:110/205;z-index:4;opacity:0;
+  /* 5차: 매대 왼쪽 기둥에서 20.04%p 떨어진 자리를 그대로 지키며 매대를 따라 -0.50%p(24.70→24.20). */
+  position:absolute;left:24.20%;bottom:20.30%;height:7.80cqw;aspect-ratio:110/205;z-index:4;opacity:0;
   transform:translateX(-50%);transform-origin:50% 100%;
   filter:drop-shadow(0 .16cqh .26cqh rgba(40,30,20,.32)) saturate(.97) contrast(.99) brightness(1) sepia(.03);
 }
@@ -439,7 +452,7 @@
   70%{transform:translateX(-50%) translateY(-.5%) rotate(1.4deg)}
 }
 .eb-helper-shadow{
-  position:absolute;left:24.70%;bottom:20.10%;width:3.1%;height:1.1%;z-index:3;opacity:0;
+  position:absolute;left:24.20%;bottom:20.10%;width:3.1%;height:1.1%;z-index:3;opacity:0;
   background:radial-gradient(50% 50% at 50% 50%,rgba(34,27,20,.58),rgba(34,27,20,.3) 46%,rgba(34,27,20,0) 80%);
   filter:blur(.1cqw);transform:translateX(-50%) skewX(-10deg);
 }
@@ -459,7 +472,7 @@
    띄우고 꼬리는 도우미 정수리를 가리킨다(--tail 50%). 바로 위 '할인 판매 중' 배지(아래 579)와
    손님 말풍선(위 605~643) 사이에 들어가 셋이 세로로만 층을 지고 서로 겹치지 않는다. */
 .eb-hsay{
-  position:absolute;z-index:6;left:24.70%;bottom:34.60%;--tail:50%;
+  position:absolute;z-index:6;left:24.20%;bottom:34.60%;--tail:50%;
   transform:translateX(-50%) translateY(.4cqh) scale(.72);transform-origin:50% 100%;
   display:grid;padding:.52cqh 1.05cqw .54cqh;border:max(1.2px,.2cqw) solid #4a2a12;
   border-radius:1.8cqw / 1.6cqh;background:#fff4d8;color:#2a211a;
@@ -505,26 +518,53 @@
    (stage-concert.webp, 1290×826). 가수·관객·LIVE 태그·조명은 그대로 쓰고 자리만 새 그림에 맞췄다. */
 /* 2026-12-10 현민 님 "무대좀 키워줘" — 12.20 → 17.20cqw(약 1.4배).
    위로는 오른쪽 부지 가로등 밑동(y 704)에 닿지 않게, 아래로는 보도·연석(y 835) 안쪽에
-   두었다. 오른쪽 세로 메뉴(x 1463~)와 부지 푸드트럭(y 618까지)에는 겹치지 않는다. */
-.eb-stage{left:66.90%;bottom:15.00%;width:17.20cqw;aspect-ratio:1290/826;z-index:4}
+   두었다. 오른쪽 세로 메뉴(x 1463~)와 부지 푸드트럭(y 618까지)에는 겹치지 않는다.
+   2026-12-10 (6차) 현민 님 "그 노래 이벤트, 이제 행사 그 무대. 무대도 좀 줄여주고" ·
+   "왼쪽으로 좀만 올려줘" — 17.20 → 16.35cqw(약 -5%, 매대 5차 축소와 같은 정도) ·
+   왼쪽 66.90 → 66.40%(화면 폭 -0.5%p). bottom 은 그대로 두어 발치 업라이트·관객이
+   보도에 닿은 채로 줄어든 만큼만 위에서 내려앉는다.
+   무대 안의 가수·관객·표찰·업라이트·클릭판은 모두 무대 박스 기준 %라 함께 따라온다.
+
+   2026-12-11 현민 님 "오른쪽 부지를 없애고 그 자리에 공연장을 옮기려고" · "전체적인 배경이랑
+   잘 어울리게 해줘" · "원경 쪽으로 살짝 물러나게" — 부지가 왼쪽 한 칸만 남아 오른쪽 보도·
+   잔디 둔덕이 통째로 비었으므로, 무대를 **오른쪽 부지가 있던 자리(둔덕 위)** 로 옮겼다.
+     · 자리 x 1247~1451 (204px) · 발치 y 618 — 오른쪽 부지 건물이 서던 바로 그 바닥면이라
+       잔디 둔덕과 담장 높이에 맞는다(12-10에 건물 밑면을 618로 내렸던 값 그대로).
+     · 오른쪽 끝 1451px 은 오른쪽 세로 메뉴(1463px~) 앞에서 멈춘다.
+     · 왼쪽 끝 1247px 은 오른쪽 부지 가로등(1232~1300px) **오른쪽**이라 기둥과 겹치지 않고,
+       아래로는 옮겨 온 버스정류장 지붕(y 575~768)보다 위다. 셋이 층으로만 겹치고
+       앞뒤로는 겹치지 않는다(가로등 → 무대 왼쪽, 정류장 → 무대 아래).
+     · 뒤로 물러난 만큼 그림도 살짝 흐릴게(blur .3px)·채도를 낮춰 배경 원경과 같은 결로
+       앉히고, 발치에는 잔디 접지 그늘을 깔았다(배경과 어울리게).
+   무대 안의 가수·관객·표찰·업라이트·클릭판은 모두 무대 박스 기준 %라 함께 따라온다. */
+/* 2026-12-11 (2차) — 무대 발치를 담장 앞 보도(y 636)에 앉혀 잔디 둔덕에 뜬 느낌을 없앴다.
+   담장 앞 보도에 무대를 세우고 뒤로는 정원 담장·나무가 배경이 된다. */
+.eb-stage{left:74.67%;bottom:32.41%;width:12.22cqw;aspect-ratio:1290/826;z-index:4}
+/* 원경에 물러난 무대에 얇은 공기층 — 배경 톤에 섞이게 하는 옅은 베일 */
+.eb-stage-haze{
+  position:absolute;inset:0;z-index:2;pointer-events:none;mix-blend-mode:screen;
+  background:linear-gradient(180deg,rgba(214,232,246,.16),rgba(226,238,246,.10) 62%,rgba(255,244,224,.05));
+  opacity:.9;
+}
 .eb-stage-cast{ /* 무대 오른쪽 아래 그림자 */
   position:absolute;left:30%;top:88%;width:70%;height:12%;z-index:-1;
   background:radial-gradient(50% 50% at 50% 50%,rgba(58,44,30,.34),rgba(58,44,30,0) 72%);
   transform:rotate(-12deg) skewX(-16deg);filter:blur(.35cqw);
 }
-.eb-stage-contact{ /* 무대 발밑 접지 그늘 */
-  position:absolute;left:6%;right:6%;bottom:1%;height:7%;z-index:-1;
-  background:radial-gradient(50% 50% at 50% 50%,rgba(30,26,20,.4),rgba(30,26,20,0) 72%);
-  filter:blur(.4cqw);transform:scaleY(.75);
+.eb-stage-contact{ /* 무대 발밑 접지 그늘 — 둔덕 잔디에 앉히는 넓은 그늘 */
+  position:absolute;left:2%;right:2%;bottom:0;height:9%;z-index:-1;
+  background:radial-gradient(50% 50% at 50% 50%,rgba(30,26,20,.44),rgba(30,26,20,.18) 44%,rgba(30,26,20,0) 76%);
+  filter:blur(.4cqw);transform:scaleY(.7);
 }
 .eb-stage-art{
   position:absolute;inset:0;width:100%;height:100%;display:block;
-  filter:saturate(.82) contrast(.99) brightness(.9) sepia(.04)
+  /* 2026-12-11 둔덕 위로 물러난 만큼 원경과 같은 결로 — 살짝 흐리고 채도를 낮춘다 */
+  filter:saturate(.78) contrast(.98) brightness(.92) sepia(.04) blur(.3px)
          drop-shadow(0 .35cqh .5cqh rgba(40,30,20,.16));
   transition:filter .9s ease;
 }
 .eb-root.is-live .eb-stage-art{
-  filter:saturate(1.14) contrast(1.02) brightness(1.16) sepia(.02)
+  filter:saturate(1.06) contrast(1.01) brightness(1.1) sepia(.02) blur(.2px)
          drop-shadow(0 .4cqh .6cqh rgba(40,30,20,.2));
 }
 .eb-stage-glow{
@@ -780,9 +820,11 @@
    2026-12-10 (한 걸음 뒤로): 도우미 말풍선이 도우미 머리 위(y 584)로 올라와 배지 왼쪽
    아래 모서리를 9px 물던 것을 떼어 냈다 — 배지를 59.0 → 57.6%(y 555 → 542)로 올려
    말풍선 윗변(584)과 3.4px 띄운다. 지붕과는 18px 벌어지지만 그 사이는 배경 하늘·창이라
-   어색한 소품이 드러나지 않는다. */
+   어색한 소품이 드러나지 않는다.
+   2026-12-10 (5차): 매대를 줄이고 좌측으로 옮겨 매대 가운데가 30.80 → 30.08% — 배지도 같은 만큼
+   따라가 천막 가운데에 그대로 앉고, 낮아진 지붕(591.6 → 599.2)과는 19.9px 벌어진다. */
 #s-main .hs.event{
-  left:30.80%;top:57.60%;width:auto;height:auto;min-width:0;min-height:0;
+  left:30.08%;top:57.60%;width:auto;height:auto;min-width:0;min-height:0;
   transform:translateX(-50%);transform-origin:50% 100%;
   display:flex;align-items:center;justify-content:center;gap:.35cqw;
   padding:.42cqh .7cqw;border-radius:.9cqw;
@@ -870,16 +912,18 @@
 @container (max-height: 300px){
   /* 폰(390×844 → frame 높이 220px)에서는 매대를 한 단계 더 키우고(--eb-bw 를 바꾸면
      춤추는 인형·통도 같은 기준으로 따라온다), 배지는 그만큼 더 올려 지붕을 가리지 않게 한다. */
-  .eb-root{--eb-bw:10.40cqw}
+  .eb-root{--eb-bw:9.95cqw}
   .eb-dancer{width:6.8cqw}
   .eb-drum{width:7.9cqw}
-  .eb-stage{width:18.9cqw}
+  .eb-stage{left:73.40%;bottom:32.41%;width:13.40cqw}   /* 폰은 무대를 10% 키워 쓰므로,
+     커진 만큼 왼쪽으로 당겼다(오른쪽 끝은 그대로 1451px — 메뉴 앞). 발치 618px 도 그대로라
+     가로등·정류장과 겹치지 않는다 */
   #s-main .hs.event{top:50.00%}
   /* 세로 화면은 말풍선 글자가 최소 5px 로 묶여 있어 상자만 1.5배로 커진다 — 셋을 한 줄에
      놀 수 없으므로 **세로로 한 단씩 내려가는 층**으로 두었다(도우미 → 남자 손님 → 여자 손님).
      2026-12-10 도우미를 뒤로 물리며 도우미 말풍선도 37.2 → 38.2%로 함께 올렸다.
      상자는 스치도, 상자 아랫변을 다음 상자의 **글자 줄보다 위**에 두어 아래 글자가 가려지지 않고,
      오른쪽은 1F 간판(x 592.8) 앞에서 멈춰 글자가 간판에 잘리지 않는다. 꼬리는 각자 머리를 가라킨다. */
-  .eb-hsay{left:24.70%;bottom:38.20%;--tail:50%}
-  .eb-say2{left:30.0%;bottom:32.7%;--tail:60%}
+  .eb-hsay{left:24.20%;bottom:38.20%;--tail:50%}
+  .eb-say2{left:29.25%;bottom:32.7%;--tail:60%}
 }

@@ -46,6 +46,12 @@
                     한 단계씩 올려 시험한다(밑면이 기준이라 위로만 자란다).
            · foot : 부지 앞 사람·라이더의 발 높이(그림 %). 밑면 618 바로 앞 잔디에 선다.
            · sh   : 발밑 그림자 타원의 자리·크기 (밑면 기준 비율). 왼쪽과 같은 결로 맞췄다. */
+  /* 2026-12-11 현민 님 "오른쪽 부지를 아예 없애버리고 그 자리에다가 공연장을 옮기려고.
+     어, 왼쪽 부지 하나만 남기고." → 부지는 **왼쪽 한 칸만** 남긴다. 오른쪽 부지 칸은
+     매입·건설·철거·정산 어디에도 없고, 배경에 인쇄된 초록 간판은 아래 STREET.patches가
+     잔디로 덮는다(그 자리에는 노래 무대가 들어온다 — event-booth.css .eb-stage).
+     기존 저장본에 오른쪽 부지 건물이 있으면 management.js normalizeLots가 현금으로
+     정산하고 칸을 지운다. */
   var FRAME_W = 1670, FRAME_H = 941;
   var SITES = [
     {
@@ -55,14 +61,6 @@
       pad: { x0: 170, x1: 418, y0: 480, y1: 609 },
       board: { x0: 190, y0: 499, x1: 396, y1: 602 },
       sh: { b: 0.055, h: 0.100, w: 1.10, l: 0.55 },
-    },
-    {
-      artBox: { x0: 1227, y0: 420, x1: 1449, y1: 618 },
-      cx: 1338, base: 618, foot: 66.4, grow: 1.0, walkMax: 78.8,
-      ground: "assets/lot/lot-ground-1.webp",
-      pad: { x0: 1290, x1: 1526, y0: 454, y1: 593 },
-      board: { x0: 1304, y0: 460, x1: 1512, y1: 599 },
-      sh: { b: 0.055, h: 0.100, w: 1.06, l: 0.54 },
     },
   ];
 
@@ -246,32 +244,68 @@
   frame.insertBefore(peopleLayer, frame.querySelector(".ambient-layer") ?
     frame.querySelector(".ambient-layer").nextSibling : null);
 
-  /* ---------------- 가로등 유닛 (좌·우) ----------------
+  /* ---------------- 거리 유닛 — 가로등 · 버스정류장 · 배경 메꾸기 ----------------
      2026-12-09 현민 님 "가로등만 유닛으로 만들어서 건물 앞쪽에 배치될 수 없을까?"
      "왼쪽 부지 가로등도 좀 앞으로 빼줘. 유닛을 따로 만들어서."
-     → 배경 그림에 그려져 있던 좌·우 부지 가로등을 각각 오려(assets/lot/lamp-0.webp,
-       assets/lot/lamp-left.webp) 별도 유닛으로 세운다. 배경 그림은 한 픽셀도 건드리지 않았다 —
-       같은 자리에 같은 픽셀로 다시 그려지므로 빈 땅·미매입일 때는 배경과 구분되지 않고,
-       건물을 세우면 가로등이 그 앞(z 2 > 부지 1)에 서서 가려지지 않는다.
-       자리를 옮기면 배경에 가로등이 있던 구멍이 그대로 드러나므로(배경 수정 금지),
-       유닛은 원래 픽셀 자리에 그대로 세운다.
-     · LAMPS : 그림(1670×941) 픽셀 자리 — 오려 낸 원본 사각형 그대로.
-     · 발밑은 보도에 그대로 닿아 있고, 접지 그림자·보도 반사광은 그림에 이미 들어 있다.
-     · .ll-glow : 밤에만 켜지는 등불 후광(beta.css). */
-  var LAMPS = [
-    { src: "assets/lot/lamp-0.webp", x0: 1232, y0: 458, x1: 1300, y1: 704 },      /* 오른쪽 부지 */
-    { src: "assets/lot/lamp-left.webp", x0: 384, y0: 416, x1: 464, y1: 700 },     /* 왼쪽 부지 */
-  ];
+     2026-12-11 현민 님 "가로등이 왼쪽 보면 2개 중 하나가 또 잘려 보이거든. 그것도 유닛으로
+     만들어서 올릴 수 있어?" · "버스 정류장. 유닛으로 만들어서 좀 앞으로 빼줘."
+     → 배경 그림에 그려진 가로등·버스정류장을 각각 오려 별도 유닛으로 세운다. 배경 그림
+       (main-3d-toon-clean.webp)은 한 픽셀도 건드리지 않는다. 유닛마다 자리(box) 하나만
+       고치면 그 자리로 옮겨지고, 그림은 box 안에 100%로 늘어난다.
+         · lamps : lamp-0(오른쪽) · lamp-left(왼쪽 부지) · lamp-corner(왼쪽 끝, 메뉴에 가리던 것)
+         · stop  : stop-unit.webp — 배경에서 정류장만 알파로 오려 낸 그림. 오른쪽 메뉴
+                   (그림 1463px부터)에 오른쪽 100여 px이 가려져 잘려 보였다. 오른쪽 끝을
+                   1456px에 두어 메뉴 앞에서 온전히 보이게 하고, 5% 키워(원근) 살짝
+                   앞으로 나온 느낌을 준다. 원래 자리에 남는 픽셀은 모두 메뉴 뒤라 안 보인다.
+         · patches: 배경에서 지운 자리를 메우는 패치. 오른쪽 부지 인쇄 간판(lot-ground-1)과
+                   왼쪽 끝 가로등이 있던 자리(corner-lamp-fix) — 유닛을 옮긴 만큼 원래
+                   픽셀이 드러나므로 같은 톤으로 덮는다.
+       z 순서: 패치 0 < 유닛(가로등·정류장) 1 < 부지 손님 2 < 거리 행인 3 < 무대 4 */
+  var STREET = {
+    lamps: [
+      { src: "assets/lot/lamp-0.webp", box: {x0: 1232, y0: 458, x1: 1300, y1: 704} },      /* 오른쪽 부지 */
+      { src: "assets/lot/lamp-left.webp", box: {x0: 384, y0: 416, x1: 464, y1: 700} },     /* 왼쪽 부지 */
+      /* 왼쪽 끝 — 배경의 가로등을 오려 낸 컷아웃(lamp-corner: 테두리 초록 기를 깎은 판)을
+         메뉴(135px)에서 떨어진 보도 위로 옮겼다. base y 790 은 보도 안쪽. */
+      { src: "assets/lot/lamp-corner.webp", box: {x0: 168, y0: 600, x1: 221, y1: 790} },
+    ],
+    /* 버스정류장 — 오른쪽 메뉴(1463px)에 가리지 않게 왼쪽으로 당기고, 무대 발치(615px)보다
+       아래(626px)에서 시작해 보도 쪽으로 더 나오게 내렸다. 오른쪽 끝 1420px 은 메뉴 앞,
+       왼쪽 끝 1170px 은 화분·건물 모서리를 살짝 스치는 정도다. */
+    stop: { src: "assets/lot/stop-unit.webp", box: {x0: 1170, y0: 664, x1: 1396, y1: 821} },
+    patches: [
+      { src: "assets/lot/lot-ground-1.webp", box: {x0: 1290, y0: 454, x1: 1526, y1: 593} },
+      { src: "assets/lot/stop-move-fix.webp", box: {x0: 1356, y0: 586, x1: 1464, y1: 670} },
+      { src: "assets/lot/corner-lamp-fix.webp", box: {x0: 143, y0: 460, x1: 193, y1: 582} },
+    ],
+  };
+
+  function boxStyle(el, b, frameW, frameH) {
+    el.style.left = (b.x0 / frameW * 100) + "%";
+    el.style.top = (b.y0 / frameH * 100) + "%";
+    el.style.width = ((b.x1 - b.x0) / frameW * 100) + "%";
+    el.style.height = ((b.y1 - b.y0) / frameH * 100) + "%";
+  }
+
+  /* 배경 메꾸기 패치 — 배경 그림 위(z 0), 부지·유닛 아래. */
+  for (var pi = 0; pi < STREET.patches.length; pi += 1) {
+    var PATCH = STREET.patches[pi];
+    var patch = document.createElement("span");
+    patch.className = "street-patch";
+    patch.setAttribute("aria-hidden", "true");
+    boxStyle(patch, PATCH.box, FRAME_W, FRAME_H);
+    patch.style.backgroundImage = "url(" + PATCH.src + ")";
+    frame.append(patch);
+  }
+
   var lamps = [];
-  for (var li = 0; li < LAMPS.length; li += 1) {
-    var LAMP = LAMPS[li];
+  for (var li = 0; li < STREET.lamps.length; li += 1) {
+    var LAMP = STREET.lamps[li];
     var lamp = document.createElement("span");
     lamp.className = "lot-lamp";
+    lamp.setAttribute("data-lamp", String(li));
     lamp.setAttribute("aria-hidden", "true");
-    lamp.style.left = (LAMP.x0 / FRAME_W * 100) + "%";
-    lamp.style.top = (LAMP.y0 / FRAME_H * 100) + "%";
-    lamp.style.width = ((LAMP.x1 - LAMP.x0) / FRAME_W * 100) + "%";
-    lamp.style.height = ((LAMP.y1 - LAMP.y0) / FRAME_H * 100) + "%";
+    boxStyle(lamp, LAMP.box, FRAME_W, FRAME_H);
     var lampArt = document.createElement("img");
     lampArt.className = "ll-art";
     lampArt.src = LAMP.src;
@@ -285,6 +319,27 @@
   }
   /* 손님 레이어 뒤에 두면 건물·사람에 가리므로, 레이어 다음(프레임 끝)에 붙여 맨 앞에 세운다. */
   for (var lj = 0; lj < lamps.length; lj += 1) frame.append(lamps[lj]);
+
+  /* 버스정류장 유닛 — 가로등과 같은 방식. 원래 자리(그림 1362~1626)에서 왼쪽으로 옮겨
+     오른쪽 메뉴에 가리지 않게 했고, 남는 픽셀은 메뉴 뒤라 보이지 않는다.
+     지나가는 행인(z 3)은 정류장 앞을 그대로 지나간다(유닛 z 1). */
+  var stopUnit = null;
+  if (STREET.stop) {
+    stopUnit = document.createElement("span");
+    stopUnit.className = "street-unit street-stop";
+    stopUnit.setAttribute("aria-hidden", "true");
+    boxStyle(stopUnit, STREET.stop.box, FRAME_W, FRAME_H);
+    var stopArt = document.createElement("img");
+    stopArt.className = "su-art";
+    stopArt.src = STREET.stop.src;
+    stopArt.alt = "";
+    stopArt.decoding = "async";
+    stopArt.draggable = false;
+    var stopShadow = document.createElement("i");
+    stopShadow.className = "su-shadow";
+    stopUnit.append(stopArt, stopShadow);
+    frame.append(stopUnit);
+  }
 
   var ART_W = 1670, ART_H_FRAME = 941;
   var people = window.SGBLotPeople = window.SGBLotPeople || {};
@@ -396,11 +451,6 @@
           /* 간판은 건물 그림 꼭대기 바로 위에 앉는다(그림 밑면 + 그림 높이 + 0.55cqh). */
           root.sign.style.bottom = "calc(" + gm.artBottom + "% + " + ph + "% + .55cqh)";
           var signW = pw * 1.06, signL = gm.artLeft - (signW - pw) / 2;
-          if (i === 1) {
-            /* 오른쪽은 오른쪽 메뉴 기둥(그림 1463px) 앞에서 멈춘다 */
-            var capR = (1460 - root.boxX0) / gm.w * 100;
-            if (signL + signW > capR) signW = Math.max(pw * 0.72, capR - signL);
-          }
           root.sign.style.left = signL + "%";
           root.sign.style.width = signW + "%";
           /* 업종별 간판 — CSS가 data-kind로 색·테두리·장식을 고른다. */
@@ -455,6 +505,7 @@
     art: ART,
     life: LIFE,
     layer: peopleLayer,
+    street: STREET,
     pctWidth: pctWidth,
     artSize: {w: ART_W, h: ART_H_FRAME},
   };

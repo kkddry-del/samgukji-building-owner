@@ -416,6 +416,38 @@
 .store-head select { max-width: none; width: 100%; flex: none; }
 .store-head .post-select { font-weight: 700; }
 .store-head .vice-select { background: #fff3d6; }
+/* 점장·부점장 드롭다운 왼쪽의 [채용] — 누르면 그 자리를 기억한 채 점장 채용 화면으로 간다 */
+.store-head .post-pair {
+  display: flex; align-items: center; gap: 5px; min-width: 0;
+}
+.store-head .post-pair > .store-hire {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  min-height: 30px; padding: 0 8px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: linear-gradient(#f7ecd4, #ecdcb8); color: var(--ink);
+  font: 800 12px/1 var(--font-sans); white-space: nowrap;
+  cursor: pointer; touch-action: manipulation;
+}
+.store-head .post-pair > .store-hire:hover { background: linear-gradient(#fff6e4, #f0e2c2); }
+.store-head .post-pair > .store-hire:focus-visible { outline: 2px solid #6b4a1f; outline-offset: 1px; }
+.store-head .post-pair > select { flex: 1 1 0; width: auto; min-width: 0; }
+/* 점장 채용 화면 맨 위의 "어느 자리를 채우는지" 띠 */
+.hire-post-target {
+  display: flex; align-items: center; gap: 8px;
+  margin: 0 0 10px; padding: 9px 10px; border-radius: 9px;
+  border: 1px solid #d8b877; background: #fdf3dc;
+}
+.hire-post-target-text {
+  flex: 1 1 auto; min-width: 0; margin: 0;
+  font-size: 12.5px; line-height: 1.45; color: var(--ink);
+}
+.hire-post-target-text strong { font-weight: 900; }
+.hire-post-cancel {
+  flex: none; min-height: 30px; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: #fff; color: var(--ink); font: 800 12px/1 var(--font-sans);
+  cursor: pointer; touch-action: manipulation;
+}
 .store-title strong { display: block; font-size: 13px; line-height: 1.3; }
 .store-title small { display: block; color: var(--ink-soft); font-size: 11px; margin-top: 2px; }
 .staff-assign {
@@ -1027,6 +1059,34 @@ img.ls-grass{
 #s-main.is-night .ls-contact{opacity:.9;}
 #s-main.is-night img.ls-grass{filter:brightness(.62) saturate(.8) hue-rotate(8deg);}
 
+/* ---------- 배경 메꾸기 패치 (2026-12-11) ----------
+   배경 그림에서 오려 낸 유닛을 다른 자리로 옮기면 원래 있던 픽셀이 드러난다. 그 자리를
+   같은 톤으로 덮는 패치 — 배경 그림보다는 위, 부지·유닛보다는 아래(z 0)에 깔린다.
+   · 오른쪽 부지 인쇄 간판 : lot-ground-1.webp(간판만 지운 배경 조각) 그대로
+   · 왼쪽 끝 가로등 : 옆 꽃가지를 좌우 반전해 만든 corner-lamp-fix.webp */
+.street-patch{
+  position:absolute;z-index:0;pointer-events:none;
+  background-repeat:no-repeat;background-size:100% 100%;
+}
+#s-main.is-night .street-patch{filter:brightness(.63) saturate(.8) hue-rotate(8deg);}
+
+/* ---------- 거리 유닛 — 버스정류장 (2026-12-11) ----------
+   배경에서 정류장만 알파로 오려 낸 컷아웃(stop-unit.webp)을 보도 위에 세운다.
+   가로등(z 1)과 같은 단이라 지나가는 행인(z 3)이 앞을 지나고, 노래 무대·매대(z 4)보다 뒤다.
+   자리·크기는 lots.js의 STREET.stop.box 하나로 정한다. */
+.street-unit{
+  position:absolute;z-index:1;pointer-events:none;
+  -webkit-user-select:none;user-select:none;
+}
+.street-unit .su-art{position:absolute;inset:0;width:100%;height:100%;display:block;}
+/* 바닥 접지 그림자 — 오려 낸 그림의 아래 끝에 얇게 깔아 보도에 붙인다 */
+.street-unit .su-shadow{
+  position:absolute;left:6%;right:6%;bottom:-1.2%;height:9%;z-index:-1;
+  background:radial-gradient(50% 50% at 50% 50%,rgba(24,20,14,.42),rgba(24,20,14,0) 74%);
+  filter:blur(.25cqw);
+}
+#s-main.is-night .street-unit .su-art{filter:brightness(.63) saturate(.8) hue-rotate(8deg);}
+
 /* ---------- 부지 가로등 유닛 ----------
    2026-12-09 현민 님 "가로등만 유닛으로 만들어서 건물 앞쪽에 배치될 수 없을까?".
    배경 그림(main-3d-toon-clean.webp)에 그려진 오른쪽 부지 가로등만 오려 낸
@@ -1619,6 +1679,29 @@ img.ls-grass{
     48%{transform:skewX(.5deg) scaleX(1.006);}
   }
 }
+
+/* ---------- 현수막을 누르면 교체 (2026-12-10) ----------
+   현민 님 "건물 우측 현수막도 누르면 현수막 교체 가능하게 해 줘".
+   담는 층(.promo-banners)은 그대로 클릭을 통과시키고, 현수막 자기 상자만
+   누르는 영역이 된다. 장식(봉·끈·글씨)은 클릭을 받지 않아 상자 밖으로
+   삐져나온 봉이 옆 클릭을 가로채지 않는다. 폰에서도 누를 수 있게 누르는
+   자리를 좌우로 넓혔다 — 오른쪽은 빈 벽이라 다른 버튼과 겹치지 않는다.
+   (건물 관리의 미리보기 .bn-prev는 #promoBanners 밖이라 그대로 장식이다.) */
+#promoBanners .promo-banner{pointer-events:auto;cursor:pointer;outline:none;}
+#promoBanners .promo-banner > *{pointer-events:none;}
+#promoBanners .promo-banner::before{
+  content:"";position:absolute;left:-26%;right:-108%;top:-4%;bottom:-4%;
+  border-radius:.3cqw;pointer-events:auto;
+}
+#promoBanners .promo-banner:hover{outline:.18cqw solid rgba(255,224,113,.92);outline-offset:.1cqw;border-radius:.2cqw;}
+#promoBanners .promo-banner:focus-visible{outline:.22cqw solid #ffe071;outline-offset:.14cqw;border-radius:.2cqw;}
+#promoBanners .promo-banner:hover .pb-cloth,
+#promoBanners .promo-banner:focus-visible .pb-cloth{filter:brightness(1.07) saturate(1.03);}
+#promoBanners .promo-banner:active .pb-cloth{filter:brightness(.96) saturate(1.02);}
+@media (hover:none){
+  /* 손가락 화면에는 hover가 없으니 누르는 동안만 반응을 준다 */
+  #promoBanners .promo-banner:hover{outline:none;}
+}
 /* ---------- 4) 차량 헤드라이트 · 미등 ----------
    ambient.js가 만드는 .amb.car/.amb.bus > .car-art > img 구조를 그대로 쓴다.
    스프라이트는 모두 앞이 오른쪽이라, 왼쪽으로 가는 차(.flip)는 car-art가
@@ -1880,6 +1963,14 @@ img.ls-grass{
 .bn-swatch[data-color="gold"]::before{background:linear-gradient(180deg,#f4c94f,#8d5c0a);}
 .bn-swatch[data-color="forest"]::before{background:linear-gradient(180deg,#5aa86a,#164a26);}
 .bn-swatch.is-on{border-color:#b5872f;box-shadow:0 0 0 2px rgba(217,171,84,.4);color:#7a5a17;}
+/* 메인 화면 현수막을 눌러 들어오면 고르는 칸을 잠깐 금빛 테로 짚어 준다(promo-banner.js). */
+.bn-picker.is-cued{border-radius:12px;animation:bn-cue 2.6s ease-out 1;}
+@keyframes bn-cue{
+  0%{box-shadow:0 0 0 0 rgba(217,171,84,0);}
+  10%{box-shadow:0 0 0 3px rgba(217,171,84,.62);}
+  58%{box-shadow:0 0 0 3px rgba(217,171,84,.34);}
+  100%{box-shadow:0 0 0 0 rgba(217,171,84,0);}
+}
 @media (max-width:430px){
   .bn-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
 }
@@ -1910,6 +2001,54 @@ img.ls-grass{
   word-break:keep-all;
 }
 .bld-floor-view{flex:none;min-height:32px;padding:4px 9px;font-size:12px;}
+
+/* ---------- 증축 공사 중 (2026-12-10) ----------
+   공사 중 층 카드는 점선 대신 따뜻한 모래색·노랑 위험 띠로 구분하고,
+   업종·인테리어 대신 진행 막대와 남은 시간만 보여 준다. */
+.bld-floor-card.is-building{
+  border-style:solid;border-color:#d8a951;
+  background:linear-gradient(180deg,rgba(255,248,228,.96),rgba(246,228,186,.9));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 0 0 1px rgba(216,169,81,.18);
+}
+.bld-floor-card.is-building .bld-floor-lv{
+  background:linear-gradient(180deg,#f0b64a,#c98a2c);color:#3b2a0c;border:0;
+}
+.bld-floor-card.is-building .bld-floor-title b{color:#8a5c12;}
+.bld-build-badge{
+  flex:none;padding:3px 8px;border-radius:999px;
+  background:#3b2a0c;color:#ffe6b0;font-size:11px;font-weight:800;letter-spacing:-.01em;
+  white-space:nowrap;
+}
+.bld-build{display:flex;align-items:center;gap:9px;}
+.bld-build-track{
+  position:relative;flex:1 1 auto;height:10px;border-radius:999px;overflow:hidden;
+  background:repeating-linear-gradient(125deg,rgba(59,42,12,.16) 0 6px,rgba(59,42,12,.05) 6px 12px);
+  border:1px solid rgba(139,104,40,.45);
+}
+.bld-build-fill{
+  position:absolute;left:0;top:0;bottom:0;width:var(--p,0%);
+  border-radius:999px;
+  background:linear-gradient(90deg,#e9a83c,#f6d477 70%,#fff0c2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+  transition:width .45s linear;
+}
+.bld-build-count{flex:none;font-size:12px;font-weight:800;color:#7a5410;font-variant-numeric:tabular-nums;}
+.bld-pips i.is-building{
+  background:repeating-linear-gradient(125deg,#f4c33c 0 3px,#3b2a0c 3px 6px);
+  border-color:#8d6828;
+  animation:bld-pip-blink 1s steps(2,end) infinite;
+}
+@keyframes bld-pip-blink{ 50%{ opacity:.45; } }
+.bld-extend .beta-action.is-building,
+.panel-row .beta-action.is-building{
+  opacity:1;background:linear-gradient(180deg,#f9e7bb,#eece8e);
+  color:#7a5410;border-color:#c9a35a;font-variant-numeric:tabular-nums;
+  cursor:default;
+}
+@media (prefers-reduced-motion: reduce){
+  .bld-pips i.is-building{animation:none;}
+  .bld-build-fill{transition:none;}
+}
 
 .bld-floor-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
 .bld-field-label{flex:1 1 130px;min-width:0;display:block;}

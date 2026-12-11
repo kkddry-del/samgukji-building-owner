@@ -99,19 +99,66 @@
   border:1.5px solid #7d5c34;border-radius:100%;background:#ffeba4aa;pointer-events:none;}
 .gd-feedback{margin:5px 1px 6px;font-size:12px;font-weight:700;color:#526540;}
 
-/* ---------- 경운기(3D 카툰 스프라이트) ---------- */
+/* ---------- 장면 아래: 지금까지 수확한 작물 ---------- */
+.gd-harvest-strip{margin:6px 1px 0;padding:5px 7px;border:1px solid #d8d7b3;border-radius:11px;
+  background:linear-gradient(#fffdf0,#f6f2db);display:flex;align-items:center;gap:6px;min-width:0;}
+.gd-harvest-title{flex:0 0 auto;font-size:10px;font-weight:900;color:#4a6039;letter-spacing:-.01em;}
+.gd-harvest-list{display:flex;gap:5px;overflow-x:auto;min-width:0;padding:1px 0 2px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.gd-harvest-list::-webkit-scrollbar{display:none;}
+.gd-harvest-item{display:flex;align-items:center;gap:2px;flex:0 0 auto;padding:2px 6px 2px 3px;border-radius:99px;
+  background:#eef3d6;border:1px solid #cdd6a4;color:#3f5531;font-size:10px;font-weight:800;white-space:nowrap;}
+.gd-harvest-item img{width:16px;height:16px;object-fit:contain;filter:drop-shadow(0 1px 1px #2c241440);}
+.gd-harvest-item b{font-size:11px;color:#4e6b2f;}
+.gd-harvest-empty{font-size:10px;font-weight:700;color:#7b7f5c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.gd-harvest-item.is-new{animation:gd-harvest-new 1.5s ease-out 1;}
+@keyframes gd-harvest-new{
+  0%{background:#ffe27c;border-color:#d7a637;transform:scale(1.09)}
+  55%{background:#ffe894;border-color:#d7a637}
+  100%{background:#eef3d6;border-color:#cdd6a4;transform:none}}
+
+/* ---------- 경운기(3D 카툰 스프라이트) + 운전자 ---------- */
 .gd-tractor{position:absolute;z-index:4;width:17%;transform:translate(-50%,-100%) scaleX(var(--flip,1));
   transform-origin:50% 100%;pointer-events:none;
   filter:drop-shadow(0 3px 3px #2b241a4d);}
 .gd-tractor[hidden]{display:none;}
+/* 흔들림·보빙은 그림 한 장이 아니라 차체 전체(운전자·마차 적재물 포함)에 건다 */
+.gd-tractor-rig{position:relative;display:block;transform-origin:50% 100%;}
 .gd-tractor-img{display:block;width:100%;height:auto;}
 .gd-tractor.is-mission{z-index:6;}
-.gd-tractor.is-working .gd-tractor-img{animation:gd-work-shake .32s ease-in-out infinite;}
+.gd-tractor.is-working .gd-tractor-rig{animation:gd-work-shake .32s ease-in-out infinite;}
+.gd-tractor.is-driving:not(.is-working) .gd-tractor-rig{animation:gd-ride-bob .92s ease-in-out infinite;}
 @keyframes gd-work-shake{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-2px) rotate(1deg)}}
-.gd-driver-img{position:absolute;left:45%;bottom:26%;width:auto;height:44%;max-width:none;z-index:3;
-  object-fit:contain;object-position:center bottom;filter:drop-shadow(0 1px 0 #463229);}
-.gd-driver-name{position:absolute;bottom:73%;left:45%;transform:translateX(-50%) scaleX(var(--flip,1));white-space:nowrap;
+@keyframes gd-ride-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
+
+/* 운전자 — 전신 SD 그림을 좌석 상판 높이에 앉히고, 허리 아래는 차체 그림이 가린다.
+   좌석·차체 그림을 같은 파일에서 그대로 떠 올려(=.gd-seat-mask, .gd-cart-mask) 하반신과
+   적재물 아래쪽을 덮으므로, 잘린 단면이 드러나지 않는다. */
+.gd-driver-img{position:absolute;left:55.3%;bottom:56.8%;width:auto;height:38%;max-width:none;z-index:3;
+  clip-path:inset(0 0 20% 0);transform-origin:50% 100%;
+  filter:drop-shadow(0 1px 0 #463229);}
+.gd-seat-mask{position:absolute;left:0;top:0;width:100%;height:auto;z-index:5;pointer-events:none;
+  clip-path:polygon(46% 30%,50% 32%,55% 32.4%,60% 32.8%,64% 34.6%,66.6% 38%,67.6% 42%,67.6% 49%,46% 49%);}
+.gd-cart-mask{position:absolute;left:0;top:0;width:100%;height:auto;z-index:4;pointer-events:none;
+  clip-path:polygon(0 29%,6% 31%,14% 33.4%,22% 36.2%,30% 39%,36% 41.6%,42% 44.6%,42% 72%,0 72%);}
+.gd-driver-name{position:absolute;bottom:94%;left:60%;transform:translateX(-50%) scaleX(var(--flip,1));white-space:nowrap;
   padding:1px 4px;border-radius:5px;background:#32453ada;color:#fff7d6;font-size:clamp(7px,1.7vw,10px);font-weight:750;}
+
+/* ---------- 수확물 적재함(마차 위) ---------- */
+.gd-cart-load{position:absolute;inset:0;z-index:2;pointer-events:none;}
+.gd-cart-load img{position:absolute;width:auto;height:13%;object-fit:contain;opacity:0;
+  filter:drop-shadow(0 1px 1px #2b241a70);transform-origin:50% 100%;}
+.gd-cart-load img:nth-child(1){left:8%;bottom:58%;height:20%;rotate:-14deg;}
+.gd-cart-load img:nth-child(2){left:15%;bottom:58%;height:18%;rotate:7deg;animation-delay:.08s!important;}
+.gd-cart-load img:nth-child(3){left:22%;bottom:56.5%;height:19%;rotate:-6deg;animation-delay:.16s!important;}
+.gd-cart-load img:nth-child(4){left:11.5%;bottom:62.5%;height:16%;rotate:3deg;animation-delay:.24s!important;}
+.gd-cart-load.is-loaded img{opacity:1;animation:gd-load-pop .52s cubic-bezier(.2,1.55,.5,1) both;}
+.gd-cart-load.is-dumping img{opacity:1;animation:gd-load-out .34s ease-out both;}
+@keyframes gd-load-pop{
+  0%{opacity:0;transform:translateY(-170%) scale(.5)}
+  62%{opacity:1;transform:translateY(7%) scale(1.07)}
+  100%{opacity:1;transform:none}}
+@keyframes gd-load-out{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-26%) scale(.86)}}
 
 /* ---------- 밭일 직원 도구 ---------- */
 .gd-worker-figure{position:absolute;inset:0;}
@@ -210,7 +257,10 @@
 
 @media (prefers-reduced-motion:reduce){
  .gd-player.is-moving .gd-art,.gd-worker-figure,.gd-worker-tool,.gd-work-fx,.gd-plant,.gd-plant.is-ready,
- .gd-harvest:not(:disabled),.gd-chip.is-ready,.gd-working-art,.gd-tractor.is-working .gd-tractor-img{animation:none!important;}
+ .gd-harvest:not(:disabled),.gd-chip.is-ready,.gd-working-art,.gd-tractor.is-working .gd-tractor-rig,
+ .gd-tractor.is-driving:not(.is-working) .gd-tractor-rig,.gd-cart-load.is-loaded img,.gd-cart-load.is-dumping img,
+ .gd-harvest-item.is-new{animation:none!important;}
+ .gd-cart-load.is-loaded img{opacity:1;}
  .gd-bg,.gd-tint{transition:none;}
 }
 @media (orientation:landscape) and (min-width:600px){

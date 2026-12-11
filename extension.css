@@ -26,7 +26,8 @@
      창문 그림은 1:1 픽셀(100cqw×100cqh)로 사용해 가로·세로 모두 3층 창틀의 비율을 유지한다.
    ========================================================================= */
 
-/* 옥상 간판 — 증축 층 수만큼 위로. 0층 36.6% → 1층 27.78% → 2층 18.96%. */
+/* 옥상 간판 — 증축 층 수만큼 위로. 0층 36.6% → 1층 27.78% → 2층 18.96%.
+   옥상 캡이 한 층 오를 때마다 같이 올라가 옥상 위에 남는다(아래 top층 간판을 가리지 않게). */
 #s-main .frame .hs.roof{
   top:calc(36.6% - var(--ext-lift, 0%));
   transition:top .42s cubic-bezier(.2,.8,.3,1);
@@ -258,6 +259,271 @@
 
 /* 옥상 간판은 새 층·파라펫보다 앞에 선다(그림에서도 간판이 옥상 앞면이다). */
 #s-main .frame .hs.roof{ z-index:2; }
+
+/* =========================================================================
+   층 증축 공사 — 증축비를 내면 ECONOMY.buildMs 동안 층이 아래에서 위로 차오르고,
+   그 위에서 비계·크레인·일꾼이 일한다.
+   -------------------------------------------------------------------------
+   2026-12-10 현민 님 통화: "층수 올릴 때 바로. 한 층 올릴 때마다 일정 시간을 둬서,
+   그 공사하는 애니메이션이 나왔으면 좋겠거든." ("아, 10초, 10초, 10초.")
+   · tower.js가 공사 중 층에 .ef-works(비계·크레인·일꾼·먼지·스파크)를 얹고,
+     층(.ext-floor.is-building)은 clip-path 로 아래에서 위로 차오른다.
+     진행은 animation-delay 음수로 잡아 새로고침·재접속해도 그 자리부터 이어진다.
+   · 움직임은 전부 CSS @keyframes — DOM을 매 프레임 만들지 않는다.
+   · 색은 3D 카툰 톤(따뜻한 나무·주황 크레인·노랑 위험 띠)에 맞춘다.
+   · prefers-reduced-motion 이면 애니메이션 없이 공사 상태(배지·버튼·막대)만 남는다.
+   ========================================================================= */
+
+/* 층이 아래에서 위로 차오른다 — 차오르는 만큼 창문이 드러나고 층판은 마지막에 앉는다. */
+.ext-floor.is-building{
+  animation:ef-build-fill var(--build-ms,10000ms) linear var(--build-delay,0ms) both;
+  -webkit-clip-path:inset(100% 0 0 0);
+}
+@keyframes ef-build-fill{
+  from{ clip-path:inset(100% 0 0 0); }
+  to{ clip-path:inset(0 0 0 0); }
+}
+/* 공사 중에는 간판·현수막·야경 불빛을 걷어 두고(완공 순간 다시 나타난다) 누를 수도 없다. */
+.ext-floor.is-building .ef-plate,
+.ext-floor.is-building .ef-banner,
+.ext-floor.is-building .ef-lit{ opacity:0; pointer-events:none; }
+/* 완공 순간 — 한 번 밝아졌다가 제 색으로 돌아온다. */
+.ext-floor.is-just-built{ animation:ef-built-glow .9s ease-out; }
+@keyframes ef-built-glow{
+  0%{ filter:brightness(1.5) saturate(1.1); }
+  100%{ filter:none; }
+}
+
+/* ---------- 공사 무대 ----------
+   무대는 그 자체가 "공사 중" 안내를 띄우는 누를 수 있는 자리다 —
+   손님이 공사 층을 눌러도 매장 내부가 아니라 남은 시간 안내가 뜬다. */
+.ef-works{
+  position:absolute; left:35.9%; width:30.2%;
+  z-index:3; pointer-events:auto; cursor:default;
+}
+.ef-works.is-folding{ pointer-events:none; }
+
+/* 노랑·검정 위험 표시 띠 — 공사 층 바닥선 */
+.ef-works .ef-tape{
+  position:absolute; left:-1%; right:-1%; bottom:0; height:1.15cqh;
+  border-radius:.15cqw;
+  background:repeating-linear-gradient(125deg,#f6c73a 0 1.05cqw,#2b2418 1.05cqw 2.1cqw);
+  box-shadow:0 .1cqh .26cqh rgba(40,24,6,.45);
+  opacity:.92;
+}
+
+/* 차오르는 타설 선 — 층과 같은 속도로 아래에서 위로 */
+.ef-works .ef-edge{
+  position:absolute; left:0; right:0; bottom:0; height:.85cqh;
+  border-radius:.2cqw;
+  background:linear-gradient(180deg,#fff8e6 0%,#f0d6ab 58%,#c99a5c 100%);
+  box-shadow:0 -.18cqh .42cqh rgba(255,238,196,.6), 0 .12cqh .3cqh rgba(60,36,10,.45);
+  animation:ef-edge-rise var(--build-ms,10000ms) linear var(--build-delay,0ms) both;
+}
+@keyframes ef-edge-rise{
+  from{ bottom:0; }
+  to{ bottom:calc(100% - .85cqh); }
+}
+
+/* 비계 — 세로 기둥 둘 · 가로 발판 · 대각 버팀대 (망치질에 맞춰 살짝 흔들린다) */
+.ef-works .ef-scaf{ position:absolute; left:3%; right:3%; top:0; bottom:0; }
+.ef-works .ef-post{
+  position:absolute; top:0; bottom:0; width:.42cqw; border-radius:.2cqw;
+  background:linear-gradient(90deg,#a86b32 0%,#e7b06a 42%,#f6d5a2 58%,#96602a 100%);
+  box-shadow:0 0 .16cqw rgba(60,36,10,.35);
+}
+.ef-works .ef-post.is-l{ left:0; }
+.ef-works .ef-post.is-r{ right:0; }
+.ef-works .ef-rails{
+  position:absolute; left:0; right:0; top:0; bottom:0;
+  background:repeating-linear-gradient(180deg,
+    rgba(240,192,124,.95) 0 .32cqh,
+    rgba(146,92,38,.35) .32cqh .48cqh,
+    rgba(0,0,0,0) .48cqh 1.72cqh);
+  animation:ef-hammer-sway .58s steps(2,end) infinite;
+}
+.ef-works .ef-brace{
+  position:absolute; left:0; right:0; top:0; bottom:0; opacity:.75;
+  background:
+    linear-gradient(62deg, rgba(0,0,0,0) 45.6%, rgba(186,124,60,.9) 46.1% 47.4%, rgba(0,0,0,0) 47.9%),
+    linear-gradient(-62deg, rgba(0,0,0,0) 45.6%, rgba(186,124,60,.55) 46.1% 47.2%, rgba(0,0,0,0) 47.7%);
+}
+@keyframes ef-hammer-sway{
+  0%,100%{ transform:translateY(0); }
+  30%{ transform:translateY(.1cqh); }
+  55%{ transform:translateY(-.04cqh); }
+}
+
+/* 일꾼 — 안전모 쓴 사람 둘이 비계에 앉아 망치를 두드린다 */
+.ef-works .ef-worker{ position:absolute; bottom:18%; width:2.1cqw; height:4.2cqh; }
+.ef-works .ef-worker.is-a{ left:16%; animation:ef-hammer-sway .72s steps(2,end) infinite; }
+.ef-works .ef-worker.is-b{ left:57%; animation:ef-hammer-sway .58s steps(2,end) infinite .16s; }
+.ef-works .ew-body{
+  position:absolute; left:20%; bottom:0; width:60%; height:56%;
+  border-radius:.3cqw .3cqw .12cqw .12cqw;
+  background:linear-gradient(180deg,#4a7ab4 0%,#345c8c 62%,#274569 100%);
+}
+.ef-works .ew-head{
+  position:absolute; left:50%; bottom:54%; width:1.15cqw; height:1.15cqw; transform:translateX(-50%);
+  border-radius:50%;
+  background:radial-gradient(circle at 40% 38%,#f6d3aa,#d9a877 78%);
+}
+.ef-works .ew-head::after{
+  content:""; position:absolute; left:-16%; right:-16%; top:-26%; height:62%;
+  border-radius:52% 52% 18% 18%;
+  background:linear-gradient(180deg,#ffd84d,#e8a52a);
+  box-shadow:0 .06cqh .12cqh rgba(60,36,6,.35);
+}
+.ef-works .ew-arm{
+  position:absolute; left:52%; bottom:36%; width:.46cqw; height:2.1cqh;
+  transform-origin:50% 0; transform:rotate(26deg);
+  background:linear-gradient(180deg,#345c8c,#274569);
+  animation:ef-arm-swing .72s steps(2,end) infinite;
+}
+.ef-works .ef-worker.is-b .ew-arm{ animation-duration:.58s; animation-delay:.16s; }
+.ef-works .ew-hammer{
+  position:absolute; left:-.2cqw; bottom:100%; width:1.5cqw; height:.5cqh;
+  transform:rotate(-46deg); transform-origin:0 50%;
+  border-radius:.08cqw;
+  background:linear-gradient(180deg,#b07c3e,#7d5222);
+}
+@keyframes ef-arm-swing{
+  0%,100%{ transform:rotate(26deg); }
+  35%{ transform:rotate(-26deg); }
+  60%{ transform:rotate(14deg); }
+}
+
+/* 타워 크레인 — 마스트 · 지브 · 카운터 지브 · 운전석 · 걸이 */
+.ef-works .ef-crane{ position:absolute; right:5%; bottom:0; width:0; height:0; animation:ef-crane-sway 7.5s ease-in-out infinite; }
+.ef-works .ec-mast{
+  position:absolute; left:-.36cqw; bottom:0; width:.72cqw; height:18cqh;
+  border-radius:.1cqw;
+  background:
+    repeating-linear-gradient(-58deg,#e2703a 0 .5cqh,#ffe3bd .5cqh .58cqh,#c94d22 .58cqh 1.02cqh);
+  box-shadow:0 0 .18cqw rgba(60,30,8,.4);
+}
+.ef-works .ec-jib{
+  position:absolute; left:0; bottom:18cqh; width:12.4cqw; height:.5cqh;
+  border-radius:.1cqw;
+  background:linear-gradient(180deg,#f29050 0%,#db5a2a 62%,#a83c1c 100%);
+  transform:translateX(-11cqw);
+  transform-origin:11cqw 50%;
+}
+.ef-works .ec-counter{
+  position:absolute; right:0; bottom:18cqh; width:3.6cqw; height:.42cqh;
+  border-radius:.1cqw;
+  background:linear-gradient(180deg,#d9662f,#a83c1c);
+}
+.ef-works .ec-cab{
+  position:absolute; left:-1.5cqw; bottom:18.3cqh; width:1.5cqw; height:1.5cqh;
+  border-radius:.15cqw; border:.1cqw solid #a83c1c;
+  background:linear-gradient(180deg,#bfe3ff,#79b3dd);
+}
+.ef-works .ec-load{
+  position:absolute; left:0; bottom:17.9cqh; width:.14cqw; height:7.6cqh;
+  background:linear-gradient(180deg,rgba(50,34,16,.55),rgba(50,34,16,.12));
+  animation:ef-load 7.5s cubic-bezier(.45,0,.55,1) infinite;
+}
+.ef-works .ec-load::after{
+  content:""; position:absolute; left:50%; bottom:-1.05cqh; width:2.1cqw; height:1.05cqh;
+  transform:translateX(-50%);
+  border-radius:.18cqw; border:.1cqw solid #8d5a26;
+  background:linear-gradient(180deg,#f6cd8e,#cb8f4c);
+  box-shadow:0 .12cqh .28cqh rgba(40,24,6,.42);
+}
+@keyframes ef-load{
+  0%{ transform:translateX(-10cqw) translateY(0); }
+  50%{ transform:translateX(-3.4cqw) translateY(-1.2cqh); }
+  100%{ transform:translateX(-10cqw) translateY(0); }
+}
+@keyframes ef-crane-sway{
+  0%,100%{ transform:translateX(0); }
+  50%{ transform:translateX(-.22cqw); }
+}
+
+/* 먼지 · 스파크 — 작은 점만 띄운다 */
+.ef-works .ef-dust{ position:absolute; left:0; right:0; bottom:1.4cqh; height:6cqh; }
+.ef-works .ef-dust i{
+  position:absolute; bottom:0; width:1.7cqw; height:1.7cqw; border-radius:50%;
+  background:radial-gradient(circle,rgba(240,220,186,.85) 0%,rgba(202,172,130,0) 72%);
+  opacity:0;
+  animation:ef-dust-rise 3.6s ease-out infinite var(--d,0s);
+}
+@keyframes ef-dust-rise{
+  0%{ opacity:0; transform:translate(0,0) scale(.55); }
+  18%{ opacity:.85; }
+  100%{ opacity:0; transform:translate(1.6cqw,-5cqh) scale(1.55); }
+}
+.ef-works .ef-sparks{ position:absolute; inset:0; }
+.ef-works .ef-sparks i{
+  position:absolute; width:.5cqw; height:.5cqw; border-radius:50%;
+  background:#ffeaa6; box-shadow:0 0 .42cqw #ffc24a;
+  opacity:0;
+  animation:ef-spark 1.35s steps(2,end) infinite var(--d,0s);
+}
+@keyframes ef-spark{
+  0%,58%,100%{ opacity:0; transform:scale(.4); }
+  64%{ opacity:1; transform:scale(1.15); }
+  72%{ opacity:.25; transform:scale(.8); }
+}
+
+/* 완공 — 섬광이 번지고 비계·크레인이 바닥으로 접혀 내려간다 */
+.ef-works .ef-flash{
+  position:absolute; inset:-8% -5%; border-radius:.6cqw; opacity:0;
+  background:radial-gradient(56% 56% at 50% 62%,rgba(255,252,232,.98) 0%,rgba(255,222,148,.6) 42%,rgba(255,214,140,0) 74%);
+}
+.ef-works.is-folding{ transform-origin:50% 100%; animation:ef-works-fold 1.1s cubic-bezier(.4,0,.5,1) forwards; }
+.ef-works.is-folding .ef-flash{ animation:ef-works-flash 1.1s ease-out forwards; }
+@keyframes ef-works-fold{
+  0%{ opacity:1; transform:none; }
+  16%{ opacity:1; transform:translateY(-.28cqh) scaleY(1.04); }
+  100%{ opacity:0; transform:translateY(1.2cqh) scaleY(.12); }
+}
+@keyframes ef-works-flash{
+  0%{ opacity:0; }
+  14%{ opacity:1; }
+  100%{ opacity:0; }
+}
+
+/* 밤 — 1~3층·증축 층과 같은 야경 필터를 걸어 새 부품만 뜨지 않게. */
+#s-main.is-night .ef-works{ filter:brightness(.7) saturate(.88) hue-rotate(7deg); }
+
+/* 움직임 줄이기 — 공사 중이라는 사실만 남기고 움직이지 않는다. */
+@media (prefers-reduced-motion: reduce){
+  .ext-floor.is-building{ animation:none; -webkit-clip-path:none; clip-path:none; }
+  .ext-floor.is-just-built{ animation:none; }
+  .ef-works,
+  .ef-works *{ animation:none !important; }
+  .ef-works .ef-edge{ bottom:calc(100% - .85cqh); }
+}
+
+/* =========================================================================
+   옥상 캡 — 층을 올릴 때마다 옥상이 같이 올라간다 (2026-12-10 현민 님)
+   "건물 옥상이 어색해 건물은 올라가는데 옥상은 3층에 머물러 있어
+    옥상도 같이 올라가게 해줘 층수 올릴때마다"
+   · .ef-roofcap : 배경 그림의 3층 옥상(난간·바닥·실외기·화분)을 그대로 한 장 잘라
+     맨 위층 위로 얹는다. 층마다 8.82%씩 같이 올라간다(tower.js).
+     위 가장자리는 하늘 구간이라 마스크로 흐리게 이어 붙이고, 좌우도 살짝 흘린다.
+     아랫변이 새 층 꼭대기(37.62%)에 맞물린다.
+   · 옥상 테라스의 좌우 날개(37.6~45.3%)는 그림 그대로 둔다 — 새 층 옆 테라스로 읽힌다.
+   ========================================================================= */
+.ef-roofcap{
+  position:absolute; left:0; width:100%; z-index:3; pointer-events:none;
+  background-image:url(assets/main-3d-toon-clean.webp);
+  background-size:100cqw 100cqh;
+  background-repeat:no-repeat;
+  -webkit-mask-image:linear-gradient(180deg, transparent 0, #000 27%, #000 100%),
+                     linear-gradient(90deg, transparent 0, #000 21%, #000 73%, transparent 82%, transparent 100%);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(180deg, transparent 0, #000 27%, #000 100%),
+             linear-gradient(90deg, transparent 0, #000 21%, #000 73%, transparent 82%, transparent 100%);
+  mask-composite:intersect;
+}
+/* 새 층은 옥상 캡보다 뒤에 그린다(캡은 맨 위층 위에 얹힌다). */
+.ext-floor{ z-index:2; }
+#s-main.is-night .ef-roofcap{ filter:brightness(.56) saturate(.78) hue-rotate(6deg); }
+/* 옛 옥상 조각 PNG는 새 배경에서 쓰지 않는다(2026-12-10 옥상 캡으로 대체). */
+.ef-roof{ display:none; }
 
 /* ---------- 움직임 줄이기 ---------- */
 @media (prefers-reduced-motion: reduce){
