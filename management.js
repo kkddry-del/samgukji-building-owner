@@ -11,7 +11,7 @@ const ECONOMY = {
      채용비(50만)의 네 배인 200만 원 — 이미 자리를 잡고 있는 사람이라
      "지금 다니는 곳을 그만두게 하는 값"으로 채용비와 확실히 구분한다. */
   scoutCost: 2_000_000,
-  staffHireCost: 100_000,
+  staffHireCost: 500_000,
   lotCost: 3_000_000,
   buildCost: 2_000_000,
   expansionCost: 4_000_000,
@@ -2308,7 +2308,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
     body.append(hiredPortraits("채용한 점장", hiredPeople, "data-hired-manager", portrait,
       (person, thumb) => openProfile(person.name, thumb)));
-    const candidateCount = node("p", "점장 후보 장수 " + managerDrawPool(business).length + "명 · 채용비 " + formatWon(ECONOMY.hireCost)
+    const candidateCount = node("p", "점장 후보 장수 " + managerDrawPool(business).length + "명 · 채용비 150만~300만 원"
       + " · 보유 현금 " + formatWon(business.cash), "panel-status");
     candidateCount.setAttribute("data-manager-candidate-count", "");
     body.append(candidateCount);
@@ -2405,17 +2405,17 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         + " · " + formatWon(ECONOMY.scoutCost));
       mini.addEventListener("click", () => openScoutOffer(person, mini));
     } else {
-      mini = node("button", "채용", "hire-mini");
+      mini = node("button", "채용 · " + formatWon(recruitmentCost(person, "manager")), "hire-mini");
       mini.type = "button";
       mini.setAttribute("data-hire", person.name);
-      mini.setAttribute("aria-label", person.name + " 채용 · " + formatWon(ECONOMY.hireCost));
+      mini.setAttribute("aria-label", person.name + " 채용 · " + formatWon(recruitmentCost(person, "manager")));
       mini.addEventListener("click", () => {
         const business = getBusiness();
         if (business.employees.includes(person.name)) return;
-        if (business.cash < ECONOMY.hireCost) { update("현금이 부족합니다."); return; }
+        if (business.cash < recruitmentCost(person, "manager")) { update("현금이 부족합니다."); return; }
         /* 매장 줄 [채용]에서 들어왔으면 방금 뽑은 장수를 그 매장 그 자리에 바로 앉힌다. */
         const target = hirePendingPost;
-        business.cash -= ECONOMY.hireCost;
+        business.cash -= recruitmentCost(person, "manager");
         business.employees.push(person.name);
         const placed = placeHiredAt(person.name, target);
         hirePendingPost = null;
@@ -2945,6 +2945,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         job: person.job || "",
         tag: person.tag || "일반인",
         bio: person.bio || "",
+        stats: person.stats,
         sprite: person.sprite || "",
         image: person.sprite ? "assets/ambient/" + person.sprite : "",
         lines: Array.isArray(person.lines) ? person.lines : null,
@@ -2964,6 +2965,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           job: person.job || person.subCategory || "",
           tag: person.eventGroup || person.subCategory || "일반인",
           bio: person.bio || "",
+          stats: person.stats,
           sprite: sd,
           image: sd,
           lines: null,
@@ -3351,7 +3353,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const countId = managers ? "managerDrawCount" : "staffDrawCount";
     const label = managers ? "점장" : "직원";
     const drawPool = managers ? managerDrawPool : staffDrawPool;
-    const price = managers ? ECONOMY.hireCost : ECONOMY.staffHireCost;
+    const minPrice = managers ? 1500000 : 300000;
+    const maxPrice = managers ? 3000000 : 1500000;
     const drawFace = managers ? portrait : staffFace;
     const box = node("section", "", "staff-draw" + (managers ? " is-manager" : ""));
     box.dataset.drawKind = kind;
@@ -3420,7 +3423,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       up.disabled = count.disabled || (Number.isFinite(n) && n >= max);
       down.disabled = count.disabled || (Number.isFinite(n) && n <= 1);
       costLine.textContent = Number.isInteger(n) && n >= 1 && n <= max && !count.disabled
-        ? "뽑기 비용 " + formatWon(n * price) + " · 게임 내 현금 · 즉시 채용" : "";
+        ? "뽑기 비용 " + formatWon(n * minPrice) + "~" + formatWon(n * maxPrice) + " · 게임 내 현금 · 즉시 채용" : "";
     }
     function announceLimit() {
       const total = drawPool(getBusiness()).length;
@@ -3445,8 +3448,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         return;
       }
       const current = getBusiness();
-      const cost = price * n;
-      if (current.cash < cost) {
+      if (current.cash < minPrice * n) {
         line.textContent = "게임 내 현금이 부족해요. 차감된 금액은 없어요.";
         return;
       }
@@ -3455,6 +3457,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         [pool[i], pool[j]] = [pool[j], pool[i]];
       }
       const selected = pool.slice(0, n);
+      const cost = selected.reduce((sum,p)=>sum+(managers ? recruitmentCost(p,"manager") : namedRecruitmentCost(p.name)),0);
+      if (current.cash < cost) { line.textContent = "채용비가 부족합니다. 차감된 금액은 없어요."; return; }
       // 결제와 채용을 함께 저장하므로 연출 중에 닫아도 비용만 사라지지 않는다.
       /* 매장 줄 [채용]에서 들어왔으면·뽑힌 첫 사람을 그 매장 그 자리에 바로 앉힌다.
          (나머지는 점장 후보로 남고, 결과 무대를 닫으면 직원 관리로 돌아간다) */
@@ -3528,7 +3532,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (hiredRow && previousRow) {
       hiredRow.scrollLeft = hiredPeople.size > previousCount ? hiredRow.scrollWidth : previousScroll;
     }
-    body.append(node("p", "직원 후보 " + remaining.length + "명 · 1명당 " + formatWon(cost)
+    body.append(node("p", "직원 후보 " + remaining.length + "명 · 채용비 50만~150만 원"
       + " · 보유 현금 " + formatWon(business.cash), "panel-status"));
     const summaryLine = node("p", "보유 직원 " + staff.total + "명 · 배치 " + staff.assigned
       + "명 · 대기 " + staff.waiting + "명", "panel-status staff-count-line");
@@ -3611,8 +3615,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const hired = hiredStaffNames(business);
     const left = people.filter(person => !hired.has(person.name)).length;
     panelBody.append(node("h3", "아르바이트생", "panel-section-title"));
-    panelBody.append(node("p", "16~21세 학생 아르바이트생 " + people.length + "명입니다. 채용 비용과 동작은 일반 직원과 같습니다 — 1명당 "
-      + formatWon(cost) + " · 보유 현금 " + formatWon(business.cash)
+    panelBody.append(node("p", "16~21세 학생 아르바이트생 " + people.length + "명입니다. 채용비 30만~50만 원" + " · 보유 현금 " + formatWon(business.cash)
       + (left ? " · 남은 후보 " + left + "명" : " · 모두 채용했습니다"), "panel-section-note"));
     const grid = node("div", "", "hire-grid staff-hire-grid");
     grid.setAttribute("data-part-time-grid", "");
@@ -3623,7 +3626,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   /* 아르바이트생 카드 한 장 — 일반 직원 카드와 같은 클래스·구조, 아래 이름줄에 나이를 함께 적는다. */
   function partTimeHireCard(person, business, isHired) {
     const candidate = partTimeCandidate(person);
-    const cost = ECONOMY.staffHireCost;
+    const cost = namedRecruitmentCost(person.name);
     const affordable = business.cash >= cost;
     const card = node("div", "", "hire-card staff-card" + (isHired ? " is-hired" : ""));
     card.setAttribute("data-part-time-card", person.name);
@@ -3637,7 +3640,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     top.append(face);
 
     const actions = node("div", "", "hire-actions");
-    const mini = node("button", isHired ? "채용됨" : "채용", "hire-mini");
+    const mini = node("button", isHired ? "채용됨" : "채용 · " + formatWon(cost), "hire-mini");
     mini.type = "button";
     mini.disabled = isHired;
     mini.setAttribute("data-part-time-hire", person.name);
@@ -3678,7 +3681,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   /* 직원 채용 카드 한 장 — 위 SD 얼굴, 아래 이름·직업, 맨 아래 [채용]·[이력서 보기] 두 버튼.
      점장 채용(hireCard)과 같은 hire-card 클래스·구조를 그대로 쓴다. */
   function staffHireCard(candidate, business) {
-    const cost = ECONOMY.staffHireCost;
+    const cost = namedRecruitmentCost(candidate.name);
     const affordable = business.cash >= cost;
     const card = node("div", "", "hire-card staff-card");
     card.setAttribute("data-staff-card", candidate.name);
@@ -3694,7 +3697,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
     /* 아래줄 — 점장 카드와 같이 [채용] 옆에 [이력서 보기]를 둔다. */
     const actions = node("div", "", "hire-actions");
-    const mini = node("button", "채용", "hire-mini");
+    const mini = node("button", "채용 · " + formatWon(cost), "hire-mini");
     mini.type = "button";
     mini.setAttribute("data-hire", candidate.name);
     mini.setAttribute("aria-label", candidate.name + " 직원 채용 · " + formatWon(cost) + (affordable ? "" : " · 현금 부족"));
@@ -3745,7 +3748,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   function renderSimpleProfile(candidate) {
     const business = getBusiness();
     const hired = hiredStaffNames(business).has(candidate.name);
-    const affordable = business.cash >= ECONOMY.staffHireCost;
+    const affordable = business.cash >= namedRecruitmentCost(candidate.name);
     profileContent.replaceChildren();
 
     const grid = node("div", "", "profile-body");
@@ -3768,7 +3771,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         renderSimpleProfile(candidate);
         return;
       }
-      if (getBusiness().cash < ECONOMY.staffHireCost) update("현금이 부족합니다.");
+      if (getBusiness().cash < namedRecruitmentCost(candidate.name)) update("현금이 부족합니다.");
     }, hired || !affordable);
     hire.classList.add("profile-hire");
     hire.setAttribute("data-hire", candidate.name);
@@ -3776,7 +3779,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
     const right = node("div", "", "profile-right");
     right.append(node("p", staffHiringText(candidate.bio || "소개가 아직 없습니다."), "profile-bio"));
-    right.append(node("p", "직원 급여 " + formatWon(ECONOMY.staffHireCost) + " · 직원 채용 카드에서 바로 채용할 수 있습니다.", "profile-meta"));
+    right.append(node("p", "채용비 " + formatWon(namedRecruitmentCost(candidate.name)) + " · 직원 채용 카드에서 바로 채용할 수 있습니다.", "profile-meta"));
     grid.append(left, right);
     profileContent.append(grid);
     if (!profileModal.hidden) profileClose.focus();
@@ -5115,13 +5118,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const business = getBusiness();
     if (!person || isRivalOwner(business, person.name)) return;
     if (business.employees.includes(person.name)) return;
-    if (business.cash < ECONOMY.hireCost) {
+    if (business.cash < recruitmentCost(person, "manager")) {
       message = "현금이 부족합니다.";
       render();
       renderProfile();
       return;
     }
-    business.cash -= ECONOMY.hireCost;
+    business.cash -= recruitmentCost(person, "manager");
     business.employees.push(person.name);
     message = person.name + " 채용 완료";
     onChange();
@@ -5438,7 +5441,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
     /* 다른 건물 소속이면 [채용하기] 대신 [스카우트 제의 · 200만] — 조건 창을 한 번 거친다. */
     const hired = business.employees.includes(person.name);
-    const cost = isRival ? ECONOMY.scoutCost : ECONOMY.hireCost;
+    const cost = isRival ? ECONOMY.scoutCost : recruitmentCost(person, "manager");
     const affordable = business.cash >= cost;
     const label = hired ? "채용 완료"
       : isRival ? (affordable ? "스카우트 제의 · " + formatWon(cost) : "현금 부족")
@@ -7150,7 +7153,17 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      · 인플루언서·연예인 → 기존 influencer 계약(매출 배율·기간)을 그대로 쓴다.
      · 장수 → hireFromProfile과 같은 비용·중복 검사를 쓴다.
      --------------------------------------------------------- */
-  const NAMED_STAFF_COST = ECONOMY.staffHireCost;
+  function recruitmentCost(person, rank = "staff") {
+    const values = Object.values(person?.stats || {}).filter(v => v != null && Number.isFinite(Number(v))).map(v => Math.max(0, Math.min(100, Number(v))));
+    const score = values.length ? values.reduce((a,b)=>a+b,0)/values.length : 0;
+    const tier = score >= 90 ? 5 : score >= 80 ? 4 : score >= 60 ? 3 : score >= 40 ? 2 : score >= 20 ? 1 : 0;
+    const [base, step] = rank === "manager" ? [1500000,300000] : rank === "part" ? [300000,40000] : [500000,200000];
+    return base + tier * step;
+  }
+  function namedRecruitmentCost(name) {
+    const part = partTimePool().find(p => p.name === name);
+    return part ? recruitmentCost(part, "part") : recruitmentCost(staffCandidates().find(p => p.name === name));
+  }
 
   function refreshOpenPanel() {
     onChange();
@@ -7159,7 +7172,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   function addNamedStaff(business, name, sprite, lines) {
     const list = namedStaffList(business);
-    business.cash -= NAMED_STAFF_COST;
+    business.cash -= namedRecruitmentCost(name);
     business.staffCount = staffTotalOf(business) + 1;
     /* 점장이 있는 매장부터 3명까지 차례로 배치하고, 자리가 없으면 대기로 둔다 */
     let floor = 0;
@@ -7178,9 +7191,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const business = getBusiness();
     if (!name) return {ok: false, reason: "unknown"};
     if (hiredStaffNames(business).has(name)) return {ok: false, reason: "hired"};
-    if (business.cash < NAMED_STAFF_COST) return {ok: false, reason: "cash"};
+    if (business.cash < namedRecruitmentCost(name)) return {ok: false, reason: "cash"};
     const floor = addNamedStaff(business, name, sprite, lines);
-    message = name + " 직원 채용 완료 · " + formatWon(NAMED_STAFF_COST) + (floor ? " · " + floor + "층 배치" : " · 대기");
+    message = name + " 직원 채용 완료 · " + formatWon(namedRecruitmentCost(name)) + (floor ? " · " + floor + "층 배치" : " · 대기");
     refreshOpenPanel();
     return {ok: true, message: message, floor: floor};
   }
@@ -7213,8 +7226,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (!person) return {ok: false, reason: "unknown"};
     if (isRivalOwner(business, name)) return {ok: false, reason: "rival"};
     if (business.employees.includes(name)) return {ok: false, reason: "hired"};
-    if (business.cash < ECONOMY.hireCost) return {ok: false, reason: "cash"};
-    business.cash -= ECONOMY.hireCost;
+    if (business.cash < recruitmentCost(person, "manager")) return {ok: false, reason: "cash"};
+    business.cash -= recruitmentCost(person, "manager");
     business.employees.push(name);
     /* 매장 줄 [채용]으로 들어와 있으면 그 자리에 바로 앉힌다. */
     const placed = placeHiredAt(name, hirePendingPost);
@@ -7265,8 +7278,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       hiredStaff: namedStaffList(business).some(person => person.name === name),
       activeInfluencer: influencer ? influencer.name : "",
       influencerSeconds: influencer ? influencerSecondsLeft(influencer) : 0,
-      albaCost: NAMED_STAFF_COST,
-      characterCost: ECONOMY.hireCost,
+      albaCost: namedRecruitmentCost(name),
+      characterCost: recruitmentCost(CHARACTERS.find(p => p.name === name), "manager"),
       celebrityCost: 2_500_000,
       influencerCost: 1_500_000,
     };
