@@ -216,7 +216,7 @@ const CHARACTERS = [
     "bio": "빚쟁이 물건을 척척 찾아내는 경매 대행 사장. 실적은 좋지만 돈 앞에서 눈이 뒤집힌다는 평이 있다."},
   // 군웅
   {"name": "여포", "faction": "군웅", "role": "예전 종합격투기 선수", "portrait": true,
-    "stats": {"diligence": 57, "skill": 100, "chemistry": 32, "reputation": 98},
+    "stats": {"diligence": 94, "skill": 100, "chemistry": 72, "reputation": 100},
     "bio": "체급을 뛰어넘는 괴물 파이터. 실력은 최강이지만 소속을 세 번 바꾼 이력이 늘 따라다닌다."},
   {"name": "원술", "faction": "군웅", "role": "예전 건물주 집안의 아들", "portrait": true,
     "stats": {"diligence": 36, "skill": 49, "chemistry": 43, "reputation": 32},
