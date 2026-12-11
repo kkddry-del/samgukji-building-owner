@@ -3353,7 +3353,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const countId = managers ? "managerDrawCount" : "staffDrawCount";
     const label = managers ? "점장" : "직원";
     const drawPool = managers ? managerDrawPool : staffDrawPool;
-    const minPrice = managers ? 1500000 : 300000;
+    const minPrice = managers ? 1500000 : 200000;
     const maxPrice = managers ? 3000000 : 1500000;
     const drawFace = managers ? portrait : staffFace;
     const box = node("section", "", "staff-draw" + (managers ? " is-manager" : ""));
@@ -3615,7 +3615,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const hired = hiredStaffNames(business);
     const left = people.filter(person => !hired.has(person.name)).length;
     panelBody.append(node("h3", "아르바이트생", "panel-section-title"));
-    panelBody.append(node("p", "16~21세 학생 아르바이트생 " + people.length + "명입니다. 채용비 30만~50만 원" + " · 보유 현금 " + formatWon(business.cash)
+    panelBody.append(node("p", "16~21세 학생 아르바이트생 " + people.length + "명입니다. 채용비 20만~30만 원" + " · 보유 현금 " + formatWon(business.cash)
       + (left ? " · 남은 후보 " + left + "명" : " · 모두 채용했습니다"), "panel-section-note"));
     const grid = node("div", "", "hire-grid staff-hire-grid");
     grid.setAttribute("data-part-time-grid", "");
@@ -7157,7 +7157,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const values = Object.values(person?.stats || {}).filter(v => v != null && Number.isFinite(Number(v))).map(v => Math.max(0, Math.min(100, Number(v))));
     const score = values.length ? values.reduce((a,b)=>a+b,0)/values.length : 0;
     const tier = score >= 90 ? 5 : score >= 80 ? 4 : score >= 60 ? 3 : score >= 40 ? 2 : score >= 20 ? 1 : 0;
-    const [base, step] = rank === "manager" ? [1500000,300000] : rank === "part" ? [300000,40000] : [500000,200000];
+    const [base, step] = rank === "manager" ? [1500000,300000] : rank === "part" ? [200000,20000] : [500000,200000];
     return base + tier * step;
   }
   function namedRecruitmentCost(name) {
