@@ -7156,7 +7156,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   function recruitmentCost(person, rank = "staff") {
     const values = Object.values(person?.stats || {}).filter(v => v != null && Number.isFinite(Number(v))).map(v => Math.max(0, Math.min(100, Number(v))));
     const score = values.length ? values.reduce((a,b)=>a+b,0)/values.length : 0;
-    const tier = score >= 90 ? 5 : score >= 80 ? 4 : score >= 60 ? 3 : score >= 40 ? 2 : score >= 20 ? 1 : 0;
+    const tier = rank === "manager"
+      ? (score >= 90 ? 5 : score >= 80 ? 4 : score >= 70 ? 3 : score >= 60 ? 2 : score >= 50 ? 1 : 0)
+      : (score >= 90 ? 5 : score >= 80 ? 4 : score >= 60 ? 3 : score >= 40 ? 2 : score >= 20 ? 1 : 0);
     const [base, step] = rank === "manager" ? [1500000,300000] : rank === "part" ? [200000,20000] : [500000,200000];
     return base + tier * step;
   }
