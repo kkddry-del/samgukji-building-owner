@@ -6692,80 +6692,193 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const catalog = CLOSET_ITEMS[owner.gender];
     const wrap = node("div", "", "closet-root");
 
+    /* 2026-12-11 현민 님 — "넓고 깔끔하게" · "상하로 위에 창이 나뉘는데, 상이 밑으로
+       쭉 내렸을 때 아래쪽에서 하가 나오게".
+       → 패널을 넓히고(최대 780px), 상의·하의를 **위아래 두 칸**으로 두었다. 가운데
+         손잡이(그립)를 아래로 끌면 상의 칸이 줄면서 아래에서 하의 칸이 올라온다.
+         ??: 0(상의만) · 0.55(반반) · 0.9(하의만) 세 단에 맞춰 멈추고, 끌기는
+         포인터(마우스·터치) 하나로 처리한다. 탭은 같은 이동을 바로 하는 지름길이다. */
+    const stage = node("div", "", "closet-stage");
     const head = node("div", "", "closet-head");
     const tabs = node("div", "", "closet-tabs");
     tabs.setAttribute("role", "tablist");
     tabs.setAttribute("aria-label", "옷장 종류");
+    const tabButtons = {};
     CLOSET_TABS.forEach(tab => {
       const btn = node("button", tab.label, "closet-tab");
       btn.type = "button";
       btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-controls", "closetGrid");
+      btn.setAttribute("aria-controls", "closetGrid-" + tab.key);
       btn.dataset.closetTab = tab.key;
       btn.addEventListener("click", () => {
         if (closetTab === tab.key) return;
         closetTab = tab.key;
         paint();
+        setSplit(tab.key === "bottom" ? 1 : 0, true);
       });
+      tabButtons[tab.key] = btn;
       tabs.append(btn);
     });
     const wearing = node("p", "", "closet-wearing");
     wearing.setAttribute("aria-live", "polite");
     head.append(tabs, wearing);
-    wrap.append(head, node("p", "옷을 누르면 바로 갈아입어요. 프로필·메인·사무실 모두 바뀐 차림으로 보입니다.", "closet-note"));
+    wrap.append(head, node("p", "옷을 누르면 바로 갈아입어요 · 프로필·메인·사무실이 함께 바뀝니다 · 가운데 손잡이를 아래로 끌면 하의가 올라옵니다", "closet-note"));
 
-    const grid = node("div", "", "closet-grid");
-    grid.id = "closetGrid";
-    grid.addEventListener("click", event => {
-      const card = event.target.closest(".closet-card");
-      if (!card) return;
-      const group = card.dataset.closetGroup;
-      const id = card.dataset.closetItem;
-      if (!group || !id) return;
-      const changed = options.setCharPart ? options.setCharPart(group, id) : false;
-      if (!changed) return;
-      paint();
-      /* 바꾼 옷이 보이도록 그 카드에 초점을 남긴다. */
-      const again = grid.querySelector('[data-closet-group="' + group + '"][data-closet-item="' + id + '"]');
-      if (again) again.focus({preventScroll: true});
-    });
-    wrap.append(grid);
+    const buildGrid = key => {
+      const grid = node("div", "", "closet-grid");
+      grid.id = "closetGrid-" + key;
+      grid.dataset.tab = key;
+      grid.addEventListener("click", event => {
+        const card = event.target.closest(".closet-card");
+        if (!card) return;
+        const group = card.dataset.closetGroup;
+        const id = card.dataset.closetItem;
+        if (!group || !id) return;
+        const changed = options.setCharPart ? options.setCharPart(group, id) : false;
+        if (!changed) return;
+        paint();
+        const again = grid.querySelector('[data-closet-group="' + group + '"][data-closet-item="' + id + '"]');
+        if (again) again.focus({preventScroll: true});
+      });
+      return grid;
+    };
+    const paneTop = node("section", "", "closet-pane is-top");
+    const paneHeadTop = node("div", "", "closet-pane-head");
+    const topCount = node("small", "", "");
+    paneHeadTop.append(topCount);
+    const gridTop = buildGrid("top");
+    paneTop.append(paneHeadTop, gridTop);
+
+    const grip = node("button", "", "closet-grip");
+    grip.type = "button";
+    grip.setAttribute("role", "separator");
+    grip.setAttribute("aria-orientation", "horizontal");
+    grip.setAttribute("aria-label", "상의·하의 칸 나누기 — 아래로 끌면 하의가 올라옵니다");
+    grip.innerHTML = '<i class="cg-line"></i><span class="cg-label"><svg viewBox="0 0 24 24" fill="none" '
+      + 'stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" '
+      + 'aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>하의 옷</span>';
+
+    const paneBottom = node("section", "", "closet-pane is-bottom");
+    const paneHeadBottom = node("div", "", "closet-pane-head");
+    const bottomCount = node("small", "", "");
+    paneHeadBottom.append(bottomCount);
+    const gridBottom = buildGrid("bottom");
+    paneBottom.append(paneHeadBottom, gridBottom);
+
+    stage.append(paneTop, grip, paneBottom);
+    wrap.append(stage);
     body.append(wrap);
+
+    /* ---- 칸 나누기(분할) ---- */
+    const SNAPS = [0, 0.55, 0.9];
+    let split = 0;
+    function applySplit(value) {
+      split = Math.min(1, Math.max(0, value));
+      stage.style.setProperty("--s", split.toFixed(3));
+      stage.classList.toggle("is-open", split > 0.02);
+      grip.setAttribute("aria-valuenow", String(Math.round(split * 100)));
+      grip.setAttribute("aria-valuetext", split < 0.02 ? "상의만 보기"
+        : split > 0.85 ? "하의만 보기" : "상의·하의 반반");
+      grip.querySelector(".cg-label").lastChild.textContent = split < 0.02 ? "하의 옷" : "접기";
+    }
+    function setSplit(value, animate) {
+      stage.classList.toggle("is-dragging", !animate);
+      applySplit(value);
+      if (!animate) return;
+      window.clearTimeout(setSplit.timer);
+      setSplit.timer = window.setTimeout(() => stage.classList.remove("is-dragging"), 240);
+    }
+    /* 손을 뗄 때 가까운 단에 맞춘다. 다만 15% 넘게 끌어내렸으면 0으로 되돌리지 않고
+       반쯤 열린 단으로 붙여, 조금만 끌어도 하의가 보이게 한다. */
+    function snapSplit(value) {
+      let best = SNAPS[0];
+      for (const point of SNAPS) if (Math.abs(point - value) < Math.abs(best - value)) best = point;
+      if (best === 0 && value > 0.06) best = SNAPS[1];
+      return best;
+    }
+    let drag = null;
+    grip.addEventListener("pointerdown", event => {
+      if (event.button !== undefined && event.button !== 0) return;
+      event.preventDefault();
+      const height = stage.getBoundingClientRect().height || 1;
+      drag = {startY: event.clientY, startSplit: split, height: height, moved: false};
+      stage.classList.add("is-dragging");
+      if (grip.setPointerCapture) { try { grip.setPointerCapture(event.pointerId); } catch (e) { /* 무시 */ } }
+    });
+    grip.addEventListener("pointermove", event => {
+      if (!drag) return;
+      const dy = event.clientY - drag.startY;
+      if (Math.abs(dy) > 3) drag.moved = true;
+      applySplit(drag.startSplit + dy / drag.height);
+    });
+    function endDrag(event) {
+      if (!drag) return;
+      const dy = (event && event.clientY !== undefined ? event.clientY : drag.startY) - drag.startY;
+      const target = drag.moved ? snapSplit(drag.startSplit + dy / drag.height)
+        : (split > 0.02 ? 0 : 0.9);
+      drag = null;
+      stage.classList.remove("is-dragging");
+      setSplit(target, true);
+      if (target > 0.02) closetTab = "bottom";
+      else closetTab = "top";
+      paint();
+    }
+    grip.addEventListener("pointerup", endDrag);
+    grip.addEventListener("pointercancel", endDrag);
+    grip.addEventListener("keydown", event => {
+      const step = event.key === "ArrowDown" ? 0.1 : event.key === "ArrowUp" ? -0.1 : 0;
+      if (!step) {
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSplit(split > 0.02 ? 0 : 0.9, true); }
+        return;
+      }
+      event.preventDefault();
+      setSplit(split + step, false);
+    });
+
+    function cardOf(key, item) {
+      const worn = owner.char[key] === item.id;
+      const card = node("button", "", "closet-card" + (worn ? " is-on" : ""));
+      card.type = "button";
+      card.dataset.closetGroup = key;
+      card.dataset.closetItem = item.id;
+      card.setAttribute("aria-pressed", String(worn));
+      card.setAttribute("aria-label", item.name + (worn ? " · 지금 입은 옷" : " · 이 옷 입기"));
+      const cfg = Object.assign({}, owner.char);
+      cfg[key] = item.id;
+      const thumb = node("span", "", "closet-thumb");
+      thumb.setAttribute("aria-hidden", "true");
+      thumb.innerHTML = options.charSVG(cfg, {crop: key});
+      card.append(thumb, node("span", item.name, "closet-name"));
+      if (worn) card.append(node("span", "착용 중", "closet-on"));
+      return card;
+    }
 
     function paint() {
       const tab = CLOSET_TABS.filter(entry => entry.key === closetTab)[0] || CLOSET_TABS[0];
       closetTab = tab.key;
-      [].forEach.call(tabs.children, btn => {
-        const on = btn.dataset.closetTab === tab.key;
+      CLOSET_TABS.forEach(entry => {
+        const btn = tabButtons[entry.key];
+        const on = entry.key === tab.key;
         btn.setAttribute("aria-selected", String(on));
         btn.classList.toggle("on", on);
       });
-      grid.dataset.tab = tab.key;
-      grid.setAttribute("aria-label", tab.label + " 옷 목록");
-      grid.replaceChildren(...(catalog[tab.key] || []).map(item => {
-        const worn = owner.char[tab.key] === item.id;
-        const card = node("button", "", "closet-card" + (worn ? " is-on" : ""));
-        card.type = "button";
-        card.dataset.closetGroup = tab.key;
-        card.dataset.closetItem = item.id;
-        card.setAttribute("aria-pressed", String(worn));
-        card.setAttribute("aria-label", item.name + (worn ? " · 지금 입은 옷" : " · 이 옷 입기"));
-        const cfg = Object.assign({}, owner.char);
-        cfg[tab.key] = item.id;
-        const thumb = node("span", "", "closet-thumb");
-        thumb.setAttribute("aria-hidden", "true");
-        thumb.innerHTML = options.charSVG(cfg, {crop: tab.key});
-        card.append(thumb, node("span", item.name, "closet-name"));
-        if (worn) card.append(node("span", "착용 중", "closet-on"));
-        return card;
-      }));
-      /* 지금 입은 옷 — 상의·하의를 한 줄로. */
+      const tops = catalog.top || [];
+      const bottoms = catalog.bottom || [];
+      gridTop.replaceChildren(...tops.map(item => cardOf("top", item)));
+      gridBottom.replaceChildren(...bottoms.map(item => cardOf("bottom", item)));
+      paneTop.classList.toggle("is-worn-tab", closetTab === "top");
+      paneBottom.classList.toggle("is-worn-tab", closetTab === "bottom");
+
+      const wornName = (list, id) => (list.filter(i => i.id === id)[0] || {}).name || "";
+      topCount.textContent = tops.length + "벌 · 입은 옷 " + (wornName(tops, owner.char.top) || "없음");
+      bottomCount.textContent = bottoms.length + "벌 · 입은 옷 " + (wornName(bottoms, owner.char.bottom) || "없음");
       const names = CLOSET_TABS.map(entry => {
         const found = (catalog[entry.key] || []).filter(item => item.id === owner.char[entry.key])[0];
         return found ? found.name : "";
       }).filter(Boolean);
       wearing.textContent = "입고 있는 옷 — " + (names.join(" · ") || "없음");
     }
+    applySplit(closetTab === "bottom" ? 0.9 : 0);
     paint();
   }
 

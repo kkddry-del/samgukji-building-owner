@@ -1463,7 +1463,12 @@
    모두 이 패널을 연다. 다른 패널과 같은 한지·금테·먹색 톤을 그대로 쓰고,
    옷 그림은 사장 생성 화면과 같은 부품(charSVG 썸네일)만 쓴다 — 새로 그리지 않는다.
    ========================================================= */
-.beta-panel.panel-closet { width: min(calc(100% - 20px), 560px); max-height: min(90dvh, 820px); }
+/* 2026-12-11 현민 님 "넓고 깔끔하게" · "상하로 위에 창이 나뉘는데, 상이 밑으로 쭉 내렸을 때
+   아래쪽에서 하가 나오게" — 패널을 560 → 780px로 넓히고, 상의·하의를 위아래 두 칸으로
+   나눴다. 가운데 놋바 손잡이를 아래로 끌면 위 칸(상의)이 줄고 아래 칸(하의)이 아래에서
+   올라온다. 칸 높이는 --s(0~1) 하나로 정해지고, 그리드는 카드 폭에 맞춰 자동으로 열 수가
+   바뀐다. */
+.beta-panel.panel-closet { width: min(calc(100% - 20px), 760px); max-height: min(92dvh, 820px); }
 
 /* ---------- 명패 초상 밑 [옷장] 칩 ---------- */
 .op-portrait { flex: none; display: flex; flex-direction: column; align-items: center; gap: 5px; }
@@ -1482,14 +1487,14 @@
 .op-closet:focus-visible { outline: 3px solid #ffe066; outline-offset: 2px; }
 
 /* ---------- 옷장 패널 ---------- */
-.closet-root { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
+.closet-root { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
 .closet-head {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  gap: 6px 10px;
+  gap: 8px 12px;
 }
 .closet-tabs { display: flex; gap: 6px; }
 .closet-tab {
-  min-height: 34px; padding: 4px 18px;
+  min-height: 34px; padding: 4px 20px;
   border: 1px solid var(--line); border-radius: 999px;
   background: #fdf6e6; color: var(--ink-2);
   font: inherit; font-size: 12.5px; font-weight: 800;
@@ -1499,26 +1504,91 @@
 .closet-tab.on { background: var(--ink); border-color: var(--ink); color: #fff8ea; }
 .closet-wearing {
   margin: 0; color: var(--ink-soft); font-size: 11.5px; font-weight: 700; line-height: 1.4;
-  word-break: keep-all;
+  word-break: keep-all; text-align: right;
 }
 .closet-wearing b { color: var(--ink); }
 .closet-note {
-  margin: 0 0 2px; color: var(--ink-mute); font-size: 10.5px; line-height: 1.45;
+  margin: 0; color: var(--ink-mute); font-size: 10.5px; line-height: 1.45;
   word-break: keep-all;
 }
 
-.closet-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
-@media (min-width: 420px) { .closet-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (min-width: 640px) { .closet-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* ---------- 위(상의)·아래(하의) 두 칸 ---------- */
+.closet-stage {
+  --s: 0;
+  position: relative; display: flex; flex-direction: column;
+  height: min(48vh, 400px); min-height: 260px;
+  border: 1px solid var(--line); border-radius: 14px;
+  background: linear-gradient(#fffdf7, #f8eeda);
+  box-shadow: inset 0 1px 0 #fff, 0 2px 10px -6px rgba(60, 40, 10, .5);
+  overflow: hidden;
+}
+.closet-pane {
+  display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  transition: height .26s cubic-bezier(.25, .9, .3, 1), opacity .2s ease;
+}
+.closet-pane.is-top { height: calc((1 - var(--s)) * 100%); }
+.closet-stage.is-open .closet-pane.is-top .closet-grid{
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 18px), transparent 100%);
+}
+.closet-pane.is-bottom { height: calc(var(--s) * 100%); opacity: calc(.25 + var(--s) * .75); }
+.closet-pane.is-bottom[style] { }
+.closet-stage:not(.is-open) .closet-pane.is-bottom { pointer-events: none; }
+.closet-stage.is-dragging .closet-pane { transition: none; }
+/* 칸 제목 — 지금 보고 있는 칸에 작은 금빛 점 */
+.closet-pane-head {
+  flex: none; display: flex; align-items: center; gap: 7px;
+  padding: 8px 12px 6px; font-size: 12.5px; color: var(--ink-2);
+}
+.closet-pane-head b { font-weight: 900; letter-spacing: -0.02em; }
+.closet-pane-head small { color: var(--ink-mute); font-size: 11px; font-weight: 700; }
+.closet-pane.is-worn-tab .closet-pane-head b { color: var(--seal); }
+
+/* 손잡이 — 놋바 한 줄 + 알약 라벨. 끌기/누르기 모두 된다. */
+.closet-grip {
+  position: relative; flex: none; height: 26px; margin: 0; padding: 0;
+  border: 0; background: transparent; cursor: ns-resize; touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.closet-grip .cg-line {
+  position: absolute; left: 10%; right: 10%; top: 50%; height: 3px; margin-top: -1.5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgba(201,165,95,0), #c9a55f 16%, #f0d79c 50%, #c9a55f 84%, rgba(201,165,95,0));
+  box-shadow: 0 1px 0 rgba(255, 250, 235, .9);
+}
+.closet-grip .cg-label {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 11px 3px; border-radius: 999px; white-space: nowrap;
+  background: linear-gradient(180deg, #fdf3d8, #e9d1a0);
+  border: 1px solid #c9a55f; color: #6b4a12;
+  font-size: 11px; font-weight: 900; letter-spacing: -0.02em;
+  box-shadow: inset 0 1px 0 #fffdf2, 0 1px 4px -2px rgba(60, 40, 10, .55);
+}
+.closet-grip .cg-label svg { width: 12px; height: 12px; transition: transform .22s ease; }
+.closet-stage.is-open .closet-grip .cg-label svg { transform: rotate(180deg); }
+.closet-grip:hover .cg-label, .closet-grip:focus-visible .cg-label { filter: brightness(1.05); }
+.closet-grip:focus-visible { outline: 3px solid #ffe066; outline-offset: 2px; border-radius: 8px; }
+
+/* ---------- 옷 카드 ---------- */
+.closet-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 2px 12px 12px;
+}
+.closet-grid::-webkit-scrollbar { width: 8px; }
+.closet-grid::-webkit-scrollbar-thumb { background: #d8bd83; border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+.closet-grid::-webkit-scrollbar-track { background: transparent; }
 
 .closet-card {
-  position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
-  min-width: 0; padding: 5px 4px 6px;
-  border: 1px solid var(--line-soft); border-radius: 11px;
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  min-width: 0; padding: 7px 6px 8px;
+  border: 1px solid var(--line-soft); border-radius: 12px;
   background: linear-gradient(#fffaf0, #f7ecd8); color: var(--ink); font: inherit;
   text-align: center; cursor: pointer; touch-action: manipulation;
 }
-.closet-card:hover { border-color: var(--line); background: #fff6e6; }
+.closet-card:hover { border-color: var(--line); background: #fff6e6; transform: translateY(-1px); }
+.closet-card:focus-visible { outline: 3px solid #ffe066; outline-offset: 1px; }
 .closet-card.is-on {
   border: 1.5px solid var(--seal);
   background: #fff3e2;
@@ -1529,7 +1599,7 @@
   border-radius: 8px; overflow: hidden; background: #efe0c2;
 }
 .closet-thumb > .cc-crop { position: absolute; inset: 0; }
-.closet-name { font-size: 10.5px; font-weight: 800; line-height: 1.3; word-break: keep-all; }
+.closet-name { font-size: 11.5px; font-weight: 800; line-height: 1.3; word-break: keep-all; }
 .closet-on {
   position: absolute; top: 4px; right: 4px;
   padding: 1px 7px 2px; border-radius: 999px; white-space: nowrap;
@@ -1541,8 +1611,10 @@
 @media (max-width: 700px) {
   .op-closet { font-size: 10.5px; padding: 2px 8px 3px; gap: 3px; }
   .op-closet svg { width: 11px; height: 11px; }
-  .closet-grid { gap: 6px; }
+  .closet-grid { gap: 6px; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); padding: 2px 9px 10px; }
   .closet-name { font-size: 10px; }
+  .closet-stage { height: min(54vh, 430px); min-height: 240px; }
+  .closet-wearing { text-align: left; }
 }
 
 /* 새 SD 전신 그림은 원래 프로필 그림과 전환해서 볼 수 있다. */
