@@ -434,8 +434,13 @@
      · 37.62% = 3층 옥상이 건물 앞면과 만나는 선 = 4층이 생길 때의 4층 꼭대기.
      · 24.0%는 난간(약 31%) 위의 하늘 — 위 가장자리를 흐리게 마스크해 하늘과 잇는다.
      · 옥상 테라스의 좌우 날개(37.6~45.3%)는 그림 그대로 두어 새 층 옆 테라스로 읽힌다. */
+  /* 2026-12-11 현민 님: "층마다 올라갈 때 좌우측 부분이 잘려서 올라가거든. 거기서 같이
+     올라가게 해줄래? 좌우측 부분." — 옥상 캡이 24.0~37.62%(난간·나무)만 잘라 올라가고
+     그 아래 테라스 바닥·화분·모서리 난간(37.62~46.44%)은 3층에 남아, 층이 오를 때마다
+     건물 옆으로 잘린 옥상 조각이 남아 있었다. 캡을 3층 꼭대기(46.44%)까지 한 장으로 늘려
+     옥상 전체가 같이 오르게 하고, 남는 좌우 모서리 벽은 .ef-corner가 채운다. */
   var ROOF = {
-    top: 24.0, bottom: 37.62
+    top: 24.0, bottom: 46.44
   };
   var roofEls = null;
 
@@ -461,7 +466,48 @@
     }
     var r = ensureRoof();
     r.cap.hidden = false;
-    r.cap.style.top = (ROOF.top - (count - 1) * SLIM_H).toFixed(3) + "%";
+    /* 캡 아랫변 = 맨 위층 꼭대기. 캡이 옥상 전체(22.44%)를 들고 오르므로
+       한 층마다 8.82%씩, count 층이면 8.82×count 만큼 위로 간다. */
+    r.cap.style.top = (ROOF.top - count * SLIM_H).toFixed(3) + "%";
+  }
+
+  /* 좌우 모서리 벽 — 옥상이 올라간 만큼 건물 왼쪽 모서리 기둥과 오른쪽 옆면을
+     같이 이어 올린다. 3층 벽에서 오려 낸 한 층짜리 조각을 층 수만큼 세로로 잇는다.
+     (2026-12-11: 이 벽이 없으면 옥상이 오른 자리에 3층 옥상 바닥·화분이 그대로 남아
+     양옆이 잘린 것처럼 보였다.) */
+  var cornerEls = null;
+
+  function ensureCorners() {
+    if (cornerEls) return cornerEls;
+    function make(cls, left, width) {
+      var el = document.createElement("div");
+      el.className = cls;
+      el.setAttribute("aria-hidden", "true");
+      el.style.left = left + "%";
+      el.style.width = width + "%";
+      root.append(el);
+      return el;
+    }
+    cornerEls = {
+      l: make("ef-corner is-l", 30.5, 5.4),
+      r: make("ef-corner is-r", 66.4, 4.1)
+    };
+    return cornerEls;
+  }
+
+  function placeCorners(count) {
+    if (count < 1) {
+      if (cornerEls) { cornerEls.l.hidden = true; cornerEls.r.hidden = true; }
+      return;
+    }
+    var c = ensureCorners();
+    var top = SLIM_TOP - count * SLIM_H;   // 맨 위층 꼭대기
+    var h = count * SLIM_H;                // 3층 꼭대기까지
+    [c.l, c.r].forEach(function (el) {
+      el.hidden = false;
+      el.style.top = top.toFixed(3) + "%";
+      el.style.height = h.toFixed(3) + "%";
+    });
   }
 
   function render(business) {
@@ -509,6 +555,7 @@
       }
     });
     placeBody(count);
+    placeCorners(count);
     placeRoof(count);
 
     for (var level = BASE_FLOOR + 1; level <= BASE_FLOOR + count; level += 1) {      var store = floors[level - 1];

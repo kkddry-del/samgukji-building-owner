@@ -470,13 +470,13 @@ img,svg{display:block;}
     0 .11cqh 0 rgba(84,44,4,.8),
     0 .3cqh .34cqh rgba(0,0,0,.55);
 }
-.roof-name[data-len="s"]{font-size:3.45cqw;letter-spacing:.02em;}
-.roof-name[data-len="m"]{font-size:2.95cqw;letter-spacing:0;}
-.roof-name[data-len="l"]{font-size:2.8cqw;letter-spacing:-.045em;}
+.roof-name[data-len="s"]{font-size:3.72cqw;letter-spacing:.02em;}
+.roof-name[data-len="m"]{font-size:3.19cqw;letter-spacing:0;}
+.roof-name[data-len="l"]{font-size:3.02cqw;letter-spacing:-.045em;}
 /* 작은 영문 서브라인 — 판 안에만 들어가고, 판이 작아지면(휴대폰 세로) 숨긴다. */
 .roof-sub{
   position:relative;z-index:2;display:block;
-  font-size:.86cqw;font-weight:800;line-height:1;
+  font-size:.93cqw;font-weight:800;line-height:1;
   letter-spacing:.34em;text-indent:.34em;
   color:#d9ad68;
   text-shadow:0 -.08cqh 0 rgba(255,238,196,.5),0 .1cqh 0 rgba(58,30,0,.85);
@@ -1284,11 +1284,28 @@ img,svg{display:block;}
             <img class="eb-fan eb-fa4" src="assets/event-booth/crowd-4.webp" alt="">
             <img class="eb-fan eb-fa5" src="assets/event-booth/crowd-5.webp" alt="">
             <img class="eb-fan eb-fa6" src="assets/event-booth/crowd-6.webp" alt="구경하러 몰려든 관객">
+            <!-- 2026-12-11 현민 님 "관객 캐릭터를 좀만 줄여주고 사람 수를 늘려줘."
+                 뒤줄 6명(작게·조금 위), 앞줄 사이에 4명을 더해 10명으로 늘렸다. -->
+            <img class="eb-fan eb-fb1" src="assets/event-booth/crowd-3.webp" alt="">
+            <img class="eb-fan eb-fb2" src="assets/event-booth/crowd-1.webp" alt="">
+            <img class="eb-fan eb-fb3" src="assets/event-booth/crowd-5.webp" alt="">
+            <img class="eb-fan eb-fb4" src="assets/event-booth/crowd-2.webp" alt="">
+            <img class="eb-fan eb-fb5" src="assets/event-booth/crowd-6.webp" alt="">
+            <img class="eb-fan eb-fb6" src="assets/event-booth/crowd-4.webp" alt="">
+            <img class="eb-fan eb-fc1" src="assets/event-booth/crowd-4.webp" alt="">
+            <img class="eb-fan eb-fc2" src="assets/event-booth/crowd-2.webp" alt="">
+            <img class="eb-fan eb-fc3" src="assets/event-booth/crowd-5.webp" alt="">
+            <img class="eb-fan eb-fc4" src="assets/event-booth/crowd-1.webp" alt="">
 
             <button class="eb-stage-hit" data-nav="influencer" data-panel-mode="event" aria-label="노래 무대 · 행사 섭외 열기"></button>
           </div>
 
         </div>
+
+        <!-- 행사 매대 클릭판 — 2026-12-11 현민 님 "위에 버튼이 아니라 행사 매대를 누르면 창이
+             만들어져." 매대(.eb-booth, z2)는 지나가는 시민(z3) 아래라 안쪽에 두면 사람·말풍선에
+             가려 눌리지 않는다. 그래서 매대 자리와 같은 상자로 프레임에 따로 얹어 z4에 둔다. -->
+        <button class="eb-booth-hit" data-nav="event" aria-label="행사 매대 · 행사·이벤트 열기"></button>
 
         <!-- 3D 카툰 UI 스킨 — 좌·우 세로 메뉴를 한 판에 얹힌 세트로 묶는 나무 받침판.
              장식 전용(pointer-events:none)이고 버튼의 위치·클릭 영역은 그대로다. -->

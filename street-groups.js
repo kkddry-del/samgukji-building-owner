@@ -1,14 +1,16 @@
 /* =========================================================================
-   배경 그룹 간판 — 군웅·촉·위 (2026-12-11)
+   배경 그룹 간판 — 군웅·촉·위·오 (2026-12-11 네 번째 손질: 투명 클릭판)
    -------------------------------------------------------------------------
-   현민 님 통화: "뒤에 보면 … 간판 있잖아. 간판 눌렀을 때 그 아래서 누가 일하는지
-   보이게 해줄 수 있어?" → "그리고 거기에 매출도 같이 보이게."
-   · 화면 뒤 원경에 그려진 세 간판(군웅 그룹 · 촉그룹 · 위그룹) 위에 투명 클릭판을 얹고,
-     누르면 그 세력에서 일하는 사람(건물주·점장)과 그룹 매출을 패널로 보여 준다.
-   · 명단은 이미 있는 라이벌 명단(rivalGroups)을 그대로 쓴다 — 새 인물을 지어내지 않고,
-     매출·경쟁 수치도 건드리지 않는다. 표시만 한다.
-   · 매출은 그 세력 건물의 하루 매출(RIVAL_SLOTS[].sales 합)이고, 내 건물의 오늘 매출과
-     나란히 놓아 비교가 되게 했다. 값은 회차마다 고정이라 닫았다 열어도 같다.
+   현민 님(2026-12-11 12:11) "그렇게 해줘 투명클릭판"
+   → 간판 그림은 배경 이미지(assets/main-3d-toon-clean.webp) 안에 직접 그려 넣고,
+     화면에는 **투명한 클릭 영역만** 얹는다. 눈에 보이는 판·글자·휘장은 더 이상 DOM에 없다.
+   · 자리(box)는 배경에 그린 판과 1:1이고, 누르기 쉽도록 4px만 넉넉히 잡았다.
+   · 오그룹만 두 자리를 쓴다:
+       - 오른쪽 메뉴가 펼쳐져 있을 때(기본) → 메뉴 왼쪽에 그려 둔 간판(box)
+       - 20초 무입력으로 메뉴가 스스로 접혀 오그룹 건물이 드러나면 → 건물 위 인쇄된
+         간판(alt)으로 옮겨 가고, 메뉴 왼쪽 간판은 패치(group-o-gap)가 원래 그림으로 덮는다.
+   · 명단은 이미 있는 라이벌 명단(rivalGroups/rivalBoard)을 그대로 쓴다 — 새 인물을
+     지어내지 않고, 매출·경쟁 수치도 건드리지 않는다. 표시만 한다.
    ========================================================================= */
 (function () {
   "use strict";
@@ -18,12 +20,30 @@
 
   var FRAME_W = 1670, FRAME_H = 941;
 
-  /* 간판 자리 — 배경 그림에서 잰 값. 원경이라 그림보다 조금 넉넉히 잡았다. */
+  /* 간판 자리 — 배경 그림(1670×941)에 **그려 넣은 판 그대로**의 자리다.
+     (자리·크기를 여기서 바꾸면 클릭 영역만 그림과 어긋난다. 배경을 고칠 때 함께 고칠 것.) */
   var SIGNS = [
-    {faction: "군웅", name: "군웅 그룹", box: {x0: 141, y0: 194, x1: 324, y1: 256}},
-    {faction: "촉", name: "촉그룹", box: {x0: 384, y0: 194, x1: 536, y1: 258}},
-    {faction: "위", name: "위그룹", box: {x0: 1179, y0: 192, x1: 1291, y1: 258}},
+    /* box = 배경 그림에 그려 넣은 판의 자리(1670×941 기준) + 누르기 쉽게 4px 여유. */
+    {faction: "군웅", name: "군웅그룹", color: "#a98cf0", deep: "#4b32a8",
+     box: {x0: 149, y0: 199, x1: 323, y1: 251}, emblem: "banner"},
+    {faction: "촉", name: "촉그룹", color: "#5ec98a", deep: "#156b3b",
+     box: {x0: 387, y0: 199, x1: 525, y1: 256}, emblem: "mountain"},
+    {faction: "위", name: "위그룹", color: "#74c6ee", deep: "#0d4f86",
+     box: {x0: 1216, y0: 203, x1: 1355, y1: 259}, emblem: "fortress"},
+    /* 오그룹 — 메뉴 왼쪽에 그려 둔 간판(기본). 메뉴가 접히면 건물 위 인쇄된 간판(alt)으로. */
+    {faction: "오", name: "오그룹", color: "#f0b264", deep: "#8a4b06",
+     box: {x0: 1368, y0: 212, x1: 1460, y1: 276},
+     alt: {x0: 1482, y0: 216, x1: 1608, y1: 270}, emblem: "wave"}
   ];
+
+  /* 휘장 — 글자 대신 도형 문양(24×24). 그룹 색으로 채운다. */
+  var EMBLEMS = {
+    fortress: '<path d="M4 20V9h3V6h3v3h4V6h3v3h3v11Z"/><path d="M9.5 20v-5h5v5" fill="#0a1526"/>',
+    mountain: '<path d="M2 19 9 8l4.2 6.2L16 10l6 9Z"/><path d="M9 8l2.6 3.9" stroke="#0a1526" stroke-width="1.4"/>',
+    wave: '<path d="M2 15c2.6-3.4 5.2-3.4 7.8 0S15.4 18.4 18 15s4-3.4 4-3.4v4c-2.6 3.4-5.2 3.4-7.8 0S9.4 12.2 6.8 15.6 2 19 2 19Z"/><circle cx="17.4" cy="7.4" r="2.6"/>',
+    /* 군웅 — 교차한 쌍검은 작게 줄이면 '×'(닫기)로 읽혀서 깃발(군기)로 바꿨다. */
+    banner: '<path d="M4.2 3h2.2v18H4.2z"/><path d="M7 4.2h12.6l-2.6 3.9 2.6 3.9H7z"/>'
+  };
 
   var panel = document.getElementById("groupPanel");
   var titleEl = document.getElementById("groupPanelTitle");
@@ -47,6 +67,30 @@
     if (text !== undefined) node.textContent = text;
     return node;
   }
+  function signOf(faction) {
+    return SIGNS.filter(function (s) { return s.faction === faction; })[0] || null;
+  }
+  function pct(value, of) {
+    return (value / of * 100) + "%";
+  }
+  /* #rrggbb → rgba(...,a) — 판 번짐·테두리에 쓴다(color-mix 미지원 웹뷰 대비). */
+  /* #rrggbb → "r,g,b" — 밤 조명의 rgba(var(--gs-rgb), a)에 쓴다. */
+  function rgbTriple(hex) {
+    var v = String(hex).replace("#", "");
+    if (v.length === 3) v = v[0] + v[0] + v[1] + v[1] + v[2] + v[2];
+    var n = parseInt(v, 16) || 0;
+    return ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255);
+  }
+  function hexAlpha(hex, alpha) {
+    var v = String(hex).replace("#", "");
+    if (v.length === 3) v = v[0] + v[0] + v[1] + v[1] + v[2] + v[2];
+    var n = parseInt(v, 16) || 0;
+    return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + alpha + ")";
+  }
+  function emblemSVG(kind) {
+    return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'
+      + (EMBLEMS[kind] || "") + "</svg>";
+  }
 
   /* 그 세력의 건물·사람·매출 — rivalGroups/rivalBoard(management.js)에서 그대로 가져온다. */
   function groupOf(faction) {
@@ -55,23 +99,25 @@
     var board = typeof rivalBoard === "function" && business ? rivalBoard(business) : [];
     var buildings = board.filter(function (rival) { return rival && rival.faction === faction; });
     var sales = buildings.reduce(function (sum, rival) { return sum + (Number(rival.sales) || 0); }, 0);
-    return {group: group, buildings: buildings, sales: sales};
+    var members = group ? group.members : [];
+    var owner = members.filter(function (m) { return m.post === "건물주"; })[0] || null;
+    var staff = members.filter(function (m) { return m.post !== "건물주"; });
+    return {group: group, buildings: buildings, sales: sales, members: members, owner: owner, staff: staff};
   }
 
   function rankOf(faction) {
     var facts = ["위", "촉", "오", "군웅"];
     var list = facts.map(function (name) {
-      var info = groupOf(name);
-      return {faction: name, sales: info.sales};
+      return {faction: name, sales: groupOf(name).sales};
     }).sort(function (a, b) { return b.sales - a.sales; });
     for (var i = 0; i < list.length; i += 1) {
-      if (list[i].faction === faction) return {rank: i + 1, total: list.length, best: list[0].sales};
+      if (list[i].faction === faction) return {rank: i + 1, total: list.length};
     }
     return null;
   }
 
-  function faceNode(name) {
-    var face = el("span", "grp-face");
+  function faceNode(name, size) {
+    var face = el("span", "grp-face" + (size ? " is-" + size : ""));
     var path = typeof portraitPath === "function" ? portraitPath(name) : "";
     if (path) {
       var img = document.createElement("img");
@@ -88,56 +134,95 @@
 
   function render() {
     if (!panel || !titleEl || !bodyEl) return;
-    var sign = SIGNS.filter(function (s) { return s.faction === openFaction; })[0];
+    var sign = signOf(openFaction);
     if (!sign) return;
-    var bossName = (business && business.buildingName) || "";
+    var info = groupOf(sign.faction);
+    var rank = rankOf(sign.faction);
+
+    panel.style.setProperty("--grp", sign.color);
+    panel.style.setProperty("--grp-deep", sign.deep);
     titleEl.textContent = sign.name;
 
     bodyEl.textContent = "";
-    var info = groupOf(sign.faction);
-    var members = info.group ? info.group.members : [];
 
-    var head = el("div", "grp-head-line");
-    head.append(el("span", "grp-badge", "세력 · " + sign.faction));
-    if (bossName) head.append(el("small", "", "우리 건물: " + bossName));
-    bodyEl.append(head);
+    /* ① 세력 카드 — 세력명(+색 띠·휘장) → ② 건물주 → ③ 하루 매출 → ④ 직원 */
+    var card = el("section", "grp-card-main");
 
-    /* 매출 — 그룹 건물의 하루 매출 합. 내 건물의 오늘 매출과 나란히. */
-    var sales = el("div", "grp-sales");
-    sales.append(el("b", "", shortWon(info.sales) + "원"));
-    sales.append(el("small", "", "하루 매출 · 건물 " + info.buildings.length + "채"));
-    var rank = rankOf(sign.faction);
-    if (rank) sales.append(el("span", "grp-rank", "4개 그룹 중 " + rank.rank + "위"));
-    bodyEl.append(sales);
+    var head = el("div", "grp-hero");
+    var mark = el("span", "grp-mark");
+    mark.innerHTML = emblemSVG(sign.emblem);
+    var names = el("div", "grp-hero-text");
+    names.append(el("b", "grp-hero-name", sign.faction + " 세력"));
+    names.append(el("small", "grp-hero-sub", "경쟁 그룹 · 건물 " + info.buildings.length + "채"));
+    head.append(mark, names);
+    card.append(head);
+    card.append(el("i", "grp-band"));
 
-    if (typeof salesTodayAmount === "function" && business) {
-      bodyEl.append(el("p", "grp-note",
-        "내 건물 오늘 매출 " + shortWon(salesTodayAmount(business)) + "원 · 이 그룹은 하루 "
-        + shortWon(info.sales) + "원을 법니다."));
+    /* ② 건물주 */
+    var owner = info.owner;
+    var ownerBox = el("div", "grp-owner");
+    if (owner) {
+      ownerBox.append(faceNode(owner.name, "lg"));
+      var who = el("div", "grp-who");
+      who.append(el("small", "grp-role", "건물주"));
+      who.append(el("b", "", owner.name));
+      who.append(el("small", "", owner.rival && owner.rival.name ? owner.rival.name : sign.name));
+      ownerBox.append(who);
     } else {
-      bodyEl.append(el("p", "grp-note", "이 그룹은 하루 " + shortWon(info.sales) + "원을 법니다."));
+      ownerBox.append(el("p", "grp-note", "아직 이 세력의 건물주가 없습니다."));
     }
+    card.append(ownerBox);
+
+    /* ③ 매출 */
+    var sales = el("div", "grp-sales");
+    sales.append(el("span", "grp-sales-label", "하루 매출"));
+    sales.append(el("b", "", shortWon(info.sales) + "원"));
+    if (rank) sales.append(el("span", "grp-rank", "4개 그룹 중 " + rank.rank + "위"));
+    card.append(sales);
+
+    bodyEl.append(card);
+
+    /* ④ 직원(점장) */
+    var staffHead = el("div", "grp-sec-head");
+    staffHead.append(el("b", "", "소속 점장"));
+    staffHead.append(el("small", "", info.staff.length + "명"));
+    bodyEl.append(staffHead);
 
     var list = el("div", "grp-list");
-    if (!members.length) {
-      list.append(el("p", "grp-note", "아직 이 그룹에서 일하는 사람이 없습니다."));
+    if (!info.staff.length) {
+      list.append(el("p", "grp-note", "아직 이 그룹에서 일하는 점장이 없습니다."));
     }
-    members.forEach(function (member) {
-      var card = el("div", "grp-card");
-      card.append(faceNode(member.name));
+    info.staff.forEach(function (member) {
+      var row = el("div", "grp-card");
+      row.append(faceNode(member.name));
       var who = el("div", "grp-who");
       who.append(el("b", "", member.name));
-      var rival = member.rival || {};
       var person = typeof CHARACTERS !== "undefined"
         ? CHARACTERS.filter(function (c) { return c && c.name === member.name; })[0] : null;
       var role = person && person.role && typeof roleText === "function" ? roleText(person.role) : "";
-      who.append(el("small", "", (role ? role + " · " : "") + (rival.name || sign.name)));
-      card.append(who);
-      var post = el("span", "grp-post" + (member.post === "건물주" ? "" : " is-staff"), member.post);
-      card.append(post);
-      list.append(card);
+      who.append(el("small", "", (role ? role + " · " : "") + (member.rival && member.rival.name ? member.rival.name : sign.name)));
+      row.append(who);
+      row.append(el("span", "grp-post is-staff", member.post));
+      list.append(row);
     });
     bodyEl.append(list);
+
+    /* 건물 목록 */
+    if (info.buildings.length) {
+      var bHead = el("div", "grp-sec-head");
+      bHead.append(el("b", "", "이 세력의 건물"));
+      bHead.append(el("small", "", info.buildings.length + "채"));
+      bodyEl.append(bHead);
+      var blist = el("div", "grp-buildings");
+      info.buildings.forEach(function (rival) {
+        var row = el("div", "grp-building");
+        row.append(el("b", "", rival.name || sign.name));
+        row.append(el("span", "", shortWon(rival.sales) + "원 / 하루"));
+        blist.append(row);
+      });
+      bodyEl.append(blist);
+    }
+
     bodyEl.append(el("p", "grp-note",
       "이 명단은 지금 회차의 경쟁 그룹 명단 그대로입니다 — 채용·매출 계산은 바뀌지 않습니다."));
   }
@@ -149,17 +234,54 @@
     if (!panel.open) panel.showModal();
   }
 
-  /* 간판 클릭판 */
+  /* 패치 두 장 — 오른쪽 메뉴 상태에 따라 오그룹 간판이 한 자리에만 보이게 한다.
+     · group-o-erase : 메뉴가 펼쳐졌을 때. 메뉴 **뒤**에 인쇄된 오그룹 간판이
+                       버튼 사이 틈으로 비치지 않게 하늘·건물로 덮는다.
+     · group-o-gap   : 메뉴가 접혔을 때(건물 위 간판이 드러날 때). 메뉴 왼쪽에 그려 둔
+                       간판 자리를 원래 그림 픽셀로 되돌려, 두 개가 동시에 보이지 않게. */
+  (function () {
+    var erase = document.createElement("span");
+    erase.className = "street-patch group-o-erase";
+    erase.setAttribute("aria-hidden", "true");
+    erase.style.left = (1468 / FRAME_W * 100) + "%";
+    erase.style.top = (199 / FRAME_H * 100) + "%";
+    erase.style.width = ((1620 - 1468) / FRAME_W * 100) + "%";
+    erase.style.height = ((293 - 199) / FRAME_H * 100) + "%";
+    erase.style.backgroundImage = "url(assets/lot/group-o-erase.webp)";
+    frame.append(erase);
+
+    var gap = document.createElement("span");
+    gap.className = "street-patch group-o-gap";
+    gap.setAttribute("aria-hidden", "true");
+    gap.style.left = (1360 / FRAME_W * 100) + "%";
+    gap.style.top = (201 / FRAME_H * 100) + "%";
+    gap.style.width = ((1482 - 1360) / FRAME_W * 100) + "%";
+    gap.style.height = ((292 - 201) / FRAME_H * 100) + "%";
+    gap.style.backgroundImage = "url(assets/lot/group-o-gap-clean.webp)";
+    frame.append(gap);
+  })();
+
+  /* 투명 클릭판 — 눈에 보이는 것은 아무것도 없다. 배경 그림의 간판 자리와 1:1. */
   SIGNS.forEach(function (sign) {
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "group-sign";
     btn.setAttribute("data-group", sign.faction);
-    btn.setAttribute("aria-label", sign.name + " · 소속 직원과 매출 보기");
-    btn.style.left = (sign.box.x0 / FRAME_W * 100) + "%";
-    btn.style.top = (sign.box.y0 / FRAME_H * 100) + "%";
-    btn.style.width = ((sign.box.x1 - sign.box.x0) / FRAME_W * 100) + "%";
-    btn.style.height = ((sign.box.y1 - sign.box.y0) / FRAME_H * 100) + "%";
+    btn.setAttribute("aria-label", sign.name + " · 소속 건물주·점장과 매출 보기");
+    btn.style.setProperty("--gs-x", pct(sign.box.x0, FRAME_W));
+    btn.style.setProperty("--gs-y", pct(sign.box.y0, FRAME_H));
+    btn.style.setProperty("--gs-w", pct(sign.box.x1 - sign.box.x0, FRAME_W));
+    btn.style.setProperty("--gs-h", pct(sign.box.y1 - sign.box.y0, FRAME_H));
+    if (sign.alt) {
+      btn.style.setProperty("--gs-x2", pct(sign.alt.x0, FRAME_W));
+      btn.style.setProperty("--gs-y2", pct(sign.alt.y0, FRAME_H));
+      btn.style.setProperty("--gs-w2", pct(sign.alt.x1 - sign.alt.x0, FRAME_W));
+      btn.style.setProperty("--gs-h2", pct(sign.alt.y1 - sign.alt.y0, FRAME_H));
+    }
+    btn.style.setProperty("--grp", sign.color);
+    btn.style.setProperty("--grp-deep", sign.deep);
+    /* 밤 조명(street.css)이 쓰는 rgb 성분 */
+    btn.style.setProperty("--gs-rgb", rgbTriple(sign.color));
     btn.addEventListener("click", function (event) {
       event.preventDefault();
       event.stopPropagation();

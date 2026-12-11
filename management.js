@@ -2021,6 +2021,16 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   let lotFocus = 0;            // 부동산 패널을 특정 부지로 열 때 (0 = 왼쪽, 1 = 오른쪽)
   let lotTeardown = -1;        // 철거 확인 중인 부지
   let closetTab = "top";       // 내 옷장 — 상의/하의 중 보고 있는 탭
+  /* 2026-12-11 현민 님 "지금은 하의가 접혀 있잖아. 접힌 게 아니라 계속 나와 있는 상태에서."
+     → 옷장을 열면 하의 칸이 나와 있는 상태(반반)로 시작하고, 그 창을 닫았다 다시 열어도
+     마지막으로 맞춘 칸 나누기를 그대로 기억한다(앱을 새로 고치면 기본 반반). */
+  let closetSplit = 0.55;
+  /* 2026-12-11 현민 님 시안 선택 "c" — 내 옷장은 세 시안 중 **C안(카탈로그)** 으로 연다.
+     종이 질감 바탕에 점선 칸·영문 라벨·색인 번호가 붙는 스킨(.closet-c)이다.
+     A(원목)·B(부티크) 스킨은 profile-plus.css에 그대로 남겨 두었으니, 이 한 줄만 바꾸면 갈아탈 수 있다.
+     패널은 다른 창과 같은 <dialog> 하나를 같이 쓰므로, 옷장을 열 때만 이 클래스를 붙이고
+     닫을 때 뗀다(다른 창에 C안 무늬가 남지 않게). */
+  const CLOSET_SKIN = "closet-c";
   const lotBuildOpen = new Map(); // 부지별로 교체할 건물 목록을 펼혔는지
   let revenueView = "day";     // 매출 관리 — 일별/주별 탭 (패널을 닫아도 마지막 본 탭을 기억)
   let revenueLiveTimer = 0;    // 매출 관리가 열려 있는 동안 도는 1초 시계
@@ -2109,7 +2119,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     hirePendingPost = null;
     stopOwnerLive();
     stopRevenueLive();
-    dialog.classList.remove("panel-hire-wide", "panel-shop", "panel-owner", "panel-revenue", "panel-closet");
+    dialog.classList.remove("panel-hire-wide", "panel-shop", "panel-owner", "panel-revenue", "panel-closet", CLOSET_SKIN);
   });
 
   /* 화면 폭이 바뀌면(세로↔가로 회전) 매출 그래프를 그 폭에 맞춰 다시 그린다 —
@@ -6726,7 +6736,29 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const wearing = node("p", "", "closet-wearing");
     wearing.setAttribute("aria-live", "polite");
     head.append(tabs, wearing);
-    wrap.append(head, node("p", "옷을 누르면 바로 갈아입어요 · 프로필·메인·사무실이 함께 바뀝니다 · 가운데 손잡이를 아래로 끌면 하의가 올라옵니다", "closet-note"));
+
+    /* 거울 미리보기 존 — 2026-12-11 현민 님 "제일 윗면에 — 밑칸에 내 캐릭터가 나와서 거울
+       보면서. 옷장에 있는 옷을 선택하면 옷이 바뀌는 걸로."
+       창 위쪽에 높이를 고정한 미리보기(거울 + 전신 캐릭터)를 두고, 옷을 누를 때마다
+       거울 속 캐릭터가 짧게 번쩍이며 그 옷으로 갈아입는다. 목록이 스크롤돼도 이 존은
+       창 안에서 고정된다. */
+    const mirror = node("div", "", "closet-mirror");
+    mirror.innerHTML =
+      '<div class="cm-frame" aria-hidden="true">'
+      + '  <div class="cm-glass"><div class="cm-art"></div><i class="cm-shine"></i><i class="cm-floor"></i></div>'
+      + '</div>'
+      + '<div class="cm-side">'
+      + '  <b class="cm-title">거울 앞</b>'
+      + '  <div class="cm-wear">'
+      + '    <div class="cm-row"><span>상의</span><b class="cm-top">—</b></div>'
+      + '    <div class="cm-row"><span>하의</span><b class="cm-bottom">—</b></div>'
+      + '  </div>'
+      + '  <small class="cm-hint">옷을 누르면 거울 속 캐릭터가 바로 갈아입어요</small>'
+      + '</div>';
+    const mirrorArt = mirror.querySelector(".cm-art");
+    const mirrorTop = mirror.querySelector(".cm-top");
+    const mirrorBottom = mirror.querySelector(".cm-bottom");
+    wrap.append(mirror, head, node("p", "옷을 누르면 바로 갈아입어요 · 프로필·메인·사무실이 함께 바뀝니다 · 가운데 손잡이를 아래로 끌면 하의가 올라옵니다", "closet-note"));
 
     const buildGrid = key => {
       const grid = node("div", "", "closet-grid");
@@ -6740,7 +6772,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         if (!group || !id) return;
         const changed = options.setCharPart ? options.setCharPart(group, id) : false;
         if (!changed) return;
-        paint();
+        paint(true);
         const again = grid.querySelector('[data-closet-group="' + group + '"][data-closet-item="' + id + '"]');
         if (again) again.focus({preventScroll: true});
       });
@@ -6778,6 +6810,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     let split = 0;
     function applySplit(value) {
       split = Math.min(1, Math.max(0, value));
+      closetSplit = split;
       stage.style.setProperty("--s", split.toFixed(3));
       stage.classList.toggle("is-open", split > 0.02);
       grip.setAttribute("aria-valuenow", String(Math.round(split * 100)));
@@ -6857,7 +6890,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       return card;
     }
 
-    function paint() {
+    function paint(fadeMirror) {
       const tab = CLOSET_TABS.filter(entry => entry.key === closetTab)[0] || CLOSET_TABS[0];
       closetTab = tab.key;
       CLOSET_TABS.forEach(entry => {
@@ -6881,8 +6914,30 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         return found ? found.name : "";
       }).filter(Boolean);
       wearing.textContent = "입고 있는 옷 — " + (names.join(" · ") || "없음");
+      paintMirror(fadeMirror, names);
     }
-    applySplit(closetTab === "bottom" ? 0.9 : 0);
+
+    /* 거울 속 캐릭터 — 옷이 바뀌면 짧게 흔들려 새 옷으로 바뀐다(페이드 + 살짝 커졌다 돌아옴). */
+    function paintMirror(fade, names) {
+      if (!mirrorArt) return;
+      const nameOf = (list, id) => (list.filter(i => i.id === id)[0] || {}).name || "—";
+      if (mirrorTop) mirrorTop.textContent = nameOf(catalog.top || [], owner.char.top);
+      if (mirrorBottom) mirrorBottom.textContent = nameOf(catalog.bottom || [], owner.char.bottom);
+      const draw = () => {
+        mirrorArt.innerHTML = options.charSVG(owner.char, {frame: "full"});
+      };
+      if (!fade) { draw(); return; }
+      mirrorArt.classList.add("is-swap");
+      window.clearTimeout(paintMirror.timer);
+      paintMirror.timer = window.setTimeout(() => {
+        draw();
+        mirrorArt.classList.remove("is-swap");
+        mirrorArt.classList.add("is-in");
+        window.setTimeout(() => mirrorArt.classList.remove("is-in"), 260);
+      }, 110);
+    }
+    applySplit(closetSplit);
+    closetTab = closetSplit > 0.8 ? "bottom" : "top";
     paint();
   }
 
@@ -7098,6 +7153,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     dialog.classList.toggle("panel-revenue", key === "revenue");
     // 내 옷장은 옷 카드만 들어가므로 폭을 넓히지 않는다(좁은 화면은 꽉 차게).
     dialog.classList.toggle("panel-closet", key === "closet");
+    // 내 옷장 기본 스킨은 C안(카탈로그) — 2026-12-11 현민 님 선택.
+    dialog.classList.toggle(CLOSET_SKIN, key === "closet");
     // 점장 채용·직원 채용만 패널을 옆으로 넓힌다 — 얼굴 카드 3열이 들어가야 해서.
     dialog.classList.toggle("panel-hire-wide", key === "hire" || key === "staffHire");
     /* 식자재 구입은 목록이 아니라 시장 화면으로 연다 — 무대가 화면을 꽉 채우게 (2026-12-05) */

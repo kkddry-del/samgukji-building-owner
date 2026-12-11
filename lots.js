@@ -252,27 +252,35 @@
      → 배경 그림에 그려진 가로등·버스정류장을 각각 오려 별도 유닛으로 세운다. 배경 그림
        (main-3d-toon-clean.webp)은 한 픽셀도 건드리지 않는다. 유닛마다 자리(box) 하나만
        고치면 그 자리로 옮겨지고, 그림은 box 안에 100%로 늘어난다.
-         · lamps : lamp-0(오른쪽) · lamp-left(왼쪽 부지) · lamp-corner(왼쪽 끝, 메뉴에 가리던 것)
+         · lamps : lamp-0(오른쪽) · lamp-left(왼쪽 부지) — 왼쪽 끝 가로등은 2026-12-11에 없앴다.
          · stop  : stop-unit.webp — 배경에서 정류장만 알파로 오려 낸 그림. 오른쪽 메뉴
                    (그림 1463px부터)에 오른쪽 100여 px이 가려져 잘려 보였다. 오른쪽 끝을
                    1456px에 두어 메뉴 앞에서 온전히 보이게 하고, 5% 키워(원근) 살짝
                    앞으로 나온 느낌을 준다. 원래 자리에 남는 픽셀은 모두 메뉴 뒤라 안 보인다.
          · patches: 배경에서 지운 자리를 메우는 패치. 오른쪽 부지 인쇄 간판(lot-ground-1)과
-                   왼쪽 끝 가로등이 있던 자리(corner-lamp-fix) — 유닛을 옮긴 만큼 원래
-                   픽셀이 드러나므로 같은 톤으로 덮는다.
+                   왼쪽 끝 가로등이 있던 자리(corner-lamp-fix) — 배경에 인쇄된 가로등 자리라
+                   유닛을 없앤 뒤에도 같은 톤으로 덮어 둔다.
        z 순서: 패치 0 < 유닛(가로등·정류장) 1 < 부지 손님 2 < 거리 행인 3 < 무대 4 */
   var STREET = {
     lamps: [
       { src: "assets/lot/lamp-0.webp", box: {x0: 1232, y0: 458, x1: 1300, y1: 704} },      /* 오른쪽 부지 */
-      { src: "assets/lot/lamp-left.webp", box: {x0: 384, y0: 416, x1: 464, y1: 700} },     /* 왼쪽 부지 */
-      /* 왼쪽 끝 — 배경의 가로등을 오려 낸 컷아웃(lamp-corner: 테두리 초록 기를 깎은 판)을
-         메뉴(135px)에서 떨어진 보도 위로 옮겼다. base y 790 은 보도 안쪽. */
-      { src: "assets/lot/lamp-corner.webp", box: {x0: 168, y0: 600, x1: 221, y1: 790} },
+      { src: "assets/lot/lamp-left-clean.webp", box: {x0: 384, y0: 416, x1: 464, y1: 700} }, /* 왼쪽 부지 */
+      /* 왼쪽 끝 — 2026-12-11 현민 님 "왼쪽 가로등이 좀 잘려서 나오거든. 유닛으로 해서 앞으로"로
+         176~232 / y618~800 에 세웠으나, "가로등 너무 어색해 보여" → 같은 날 11:23
+         "그냥 그 가로등 자체를 없애버릴 수 있을까?" 로 유닛을 없앴다.
+         그 자리(176~232)에는 원래 배경의 보도·카페 파라솔·의자가 그대로 이어지므로,
+         지우면 아래에 깔린 배경 그림이 드러나 이음새가 생기지 않는다.
+         (배경에 인쇄돼 있던 왼쪽 끝 가로등은 patches의 corner-lamp-fix가 계속 덮는다.) */
     ],
-    /* 버스정류장 — 오른쪽 메뉴(1463px)에 가리지 않게 왼쪽으로 당기고, 무대 발치(615px)보다
-       아래(626px)에서 시작해 보도 쪽으로 더 나오게 내렸다. 오른쪽 끝 1420px 은 메뉴 앞,
-       왼쪽 끝 1170px 은 화분·건물 모서리를 살짝 스치는 정도다. */
-    stop: { src: "assets/lot/stop-unit.webp", box: {x0: 1170, y0: 664, x1: 1396, y1: 821} },
+    /* 버스정류장 — 오른쪽 메뉴(왼쪽 끝 86.4% = 1443px)까지 넓혀 뒤에 남아 있던 배경 정류장
+       (그림 1360~1626px)을 통째로 덮는다. 2026-12-11 현민 님 "버스 정류장이 지금 2개가
+       나오거든 … 뒤에 있는 버스 정류장은 좀 없애버릴 수 있을까?" — 유닛만 남긴다.
+       왼쪽 끝 1170px 은 화분·건물 모서리를 살짝 스치는 정도. */
+    stop: { src: "assets/lot/stop-unit.webp", box: {x0: 1170, y0: 664, x1: 1436, y1: 821} },
+    /* 정류장 두 번째 칸 — 배경 정류장의 남은 오른쪽(그림 1396~1626px)을 덮을 뿐 아니라
+       두 칸짜리 긴 정류장로 보이게 한다. 같은 그림을 좌우 반전해 이어 붙여 이음매가
+       정류장 모듈 경계처럼 읽히게 했다. */
+    stop2: { src: "assets/lot/stop-unit.webp", box: {x0: 1396, y0: 664, x1: 1630, y1: 821} },
     patches: [
       { src: "assets/lot/lot-ground-1.webp", box: {x0: 1290, y0: 454, x1: 1526, y1: 593} },
       { src: "assets/lot/stop-move-fix.webp", box: {x0: 1356, y0: 586, x1: 1464, y1: 670} },
@@ -340,6 +348,44 @@
     stopUnit.append(stopArt, stopShadow);
     frame.append(stopUnit);
   }
+
+  /* 정류장 두 번째 칸 — 좌우 반전한 같은 그림. 배경에 남아 있던 원래 정류장(오른쪽
+     메뉴 사이로 비치던 벤치·유리)을 완전히 덮는다. */
+  if (STREET.stop2) {
+    var stop2 = document.createElement("span");
+    stop2.className = "street-unit street-stop is-second";
+    stop2.setAttribute("aria-hidden", "true");
+    boxStyle(stop2, STREET.stop2.box, FRAME_W, FRAME_H);
+    var stop2Art = document.createElement("img");
+    stop2Art.className = "su-art";
+    stop2Art.src = STREET.stop2.src;
+    stop2Art.alt = "";
+    stop2Art.decoding = "async";
+    stop2Art.draggable = false;
+    var stop2Shadow = document.createElement("i");
+    stop2Shadow.className = "su-shadow";
+    stop2.append(stop2Art, stop2Shadow);
+    frame.append(stop2);
+  }
+
+  /* 버스정류장 표지판 — 2026-12-11 현민 님 "버스 정류장 우측에 버스 정류장 표지판 좀
+     하나 만들어줘." 정류장 오른쪽 끝(1396px) 앞에 기둥·판을 세운다. 판에는 버스 그림과
+     BUS 글자, 아래에 정류장 이름 띠. 누르는 요소가 아닌 장식(aria-hidden).
+     밤에는 판이 은은하게 불이 들어온다(street.css). */
+  var stopSign = document.createElement("span");
+  stopSign.className = "street-unit street-stop-sign";
+  stopSign.setAttribute("aria-hidden", "true");
+  boxStyle(stopSign, {x0: 1390, y0: 596, x1: 1444, y1: 824}, FRAME_W, FRAME_H);
+  var signPole = document.createElement("i");
+  signPole.className = "ss-pole";
+  var signBoard = document.createElement("i");
+  signBoard.className = "ss-board";
+  signBoard.innerHTML = '<b class="ss-bus"></b><span class="ss-word">BUS</span>'
+    + '<span class="ss-name">삼국지정류장</span>';
+  var signShadow = document.createElement("i");
+  signShadow.className = "su-shadow ss-shadow";
+  stopSign.append(signPole, signBoard, signShadow);
+  frame.append(stopSign);
 
   var ART_W = 1670, ART_H_FRAME = 941;
   var people = window.SGBLotPeople = window.SGBLotPeople || {};

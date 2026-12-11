@@ -1,52 +1,140 @@
 /* =========================================================================
     배경 간판·거리 말풍선 (2026-12-11)
     -------------------------------------------------------------------------
-    · .group-sign  — 화면 뒤 원경에 그려진 세 그룹 간판(군웅·촉·위) 위에 얹는
-                     투명 클릭판. 누르면 그 그룹에서 일하는 사람과 매출이 열린다.
-                     그림보다 조금 넉넉히 잡아 원경이라도 누르기 쉽게 했다.
+    · .group-sign  — 배경 그림에 그려 넣은 네 그룹 간판(군웅·촉·위·오) 위에 얹는
+                     **투명 클릭판**. 누르면 그 그룹에서 일하는 사람과 매출이 열린다.
+                     배경에 그린 판보다 조금 넉넉히 잡아 원경이라도 누르기 쉽게 했다.
     · .grp-*       — 그룹 패널(기존 관리 패널과 같은 종이·놋쇠 톤).
     · .amb-say    — 비행기·자동차를 눌렀을 때 따라붙는 말풍선(공용).
     ========================================================================= */
 
-/* ---------- 배경 그룹 간판 클릭판 ---------- */
+/* ---------- 배경 그룹 간판(투명 클릭판) ----------
+   2026-12-11 현민 님 "그렇게 해줘 투명클릭판"
+   ------------------------------------------------------------------------------
+   네 간판은 이제 배경 그림(assets/main-3d-toon-clean.webp) 안에 직접 그려 넣었다.
+   화면에 얹는 것은 **투명한 클릭 영역**뿐이다.
+     · 평소에는 완전히 투명(배경 그림만 보인다).
+     · 마우스가 있는 기기에서만, 그 위에 올렸을 때 아주 은은한 빛(6~10%)이 돈다.
+     · 누르면 그 그룹 패널(세력명 → 건물주 → 매출 → 직원)이 그대로 열린다.
+   · 자리·크기(--gs-x/y/w/h)는 street-groups.js의 SIGNS가 배경에 그린 판과 1:1로 맞춘다.
+   · 오그룹은 오른쪽 메뉴(왼쪽 87.6% ≈ 1463px)에 원래 자리가 가려져 있어, 메뉴 왼쪽에
+     그려 둔 간판(--gs-x2 계열과 반대)과, 메뉴가 접혔을 때 드러나는 건물 위 간판
+     두 자리를 오간다(아래 규칙).
+   ------------------------------------------------------------------------------ */
 .group-sign{
   position:absolute;z-index:2;padding:0;border:0;background:none;cursor:pointer;
-  border-radius:.6cqw;-webkit-tap-highlight-color:transparent;
+  -webkit-tap-highlight-color:transparent;overflow:visible;
+  left:var(--gs-x);top:var(--gs-y);width:var(--gs-w);height:var(--gs-h);
+  border-radius:.5cqw;
 }
-.group-sign::after{ /* 누를 수 있다는 표시 — 살짝 밝아지기만 한다(장면을 가리지 않게) */
-  content:"";position:absolute;inset:0;border-radius:inherit;
-  background:radial-gradient(60% 70% at 50% 50%,rgba(255,246,210,.28),rgba(255,246,210,0) 72%);
-  opacity:0;transition:opacity .18s ease;
+/* 오른쪽 메뉴가 스스로 접혀(20초 무입력) 오그룹 건물이 드러나면, 클릭 영역은
+   인쇄된 제자리(건물 위 간판)로 옮겨 간다. 그때 메뉴 왼쪽에 그려 둔 간판은
+   아래 .street-patch.group-o-gap 이 원래 그림으로 덮어 감춘이. */
+.frame.right-menu-collapsed .group-sign[data-group="오"]{
+  left:var(--gs-x2);top:var(--gs-y2);width:var(--gs-w2);height:var(--gs-h2);
 }
-.group-sign:hover::after,.group-sign:focus-visible::after{opacity:1}
-.group-sign:focus-visible{outline:2px solid #ffe066;outline-offset:2px}
+.street-patch.group-o-gap{display:none}
+.frame.right-menu-collapsed .street-patch.group-o-gap{display:block}
+.frame.right-menu-collapsed .street-patch.group-o-erase{display:none}
+/* 호버 — 마우스가 있는 기기에서만, 아주 은은하게 */
+.group-sign::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(60% 90% at 50% 50%, rgba(255,255,255,.9), rgba(255,255,255,0) 72%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.55), 0 0 .5cqw rgba(255,255,255,.25);
+  opacity:0;transition:opacity .16s ease;
+}
+@media (hover:hover) and (pointer:fine){
+  .group-sign:hover::after{opacity:.13}
+  .group-sign:active::after{opacity:.2}
+}
+.group-sign:focus-visible{outline:none}
+.group-sign:focus-visible::after{opacity:.22}
 
-/* ---------- 그룹 패널 ---------- */
-.grp-panel{width:min(calc(100% - 22px), 520px)}
-.grp-head-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 2px}
-.grp-badge{
-  display:inline-flex;align-items:center;gap:.35em;padding:3px 9px;border-radius:999px;
-  font-size:12px;font-weight:800;color:#3a2408;
-  background:linear-gradient(#fdf0cf,#e8cf9a);border:1px solid #c9a55f;
+/* 밤 — 간판이 스스로 불이 들어온 것처럼 그룹 색 빛을 두른다.
+   배경 그림(낮 그림 + 밤 필터)은 그대로 두고, 빛만 화면 합성(screen)으로 얹는다. */
+#s-main.is-night .group-sign::before{
+  content:"";position:absolute;inset:0;border-radius:.45cqw;pointer-events:none;
+  background:radial-gradient(86% 92% at 50% 46%, rgba(var(--gs-rgb),.42), rgba(var(--gs-rgb),.22) 66%, rgba(var(--gs-rgb),.06) 100%);
+  box-shadow:
+    0 0 1.05cqw .08cqw rgba(var(--gs-rgb),.46),
+    inset 0 0 .6cqw rgba(255,255,255,.10);
+  mix-blend-mode:screen;
 }
+
+/* ---------- 그룹 패널 — 세력명 → 건물주 → 매출 → 직원 순서 ----------
+   2026-12-11 현민 님 "세력명 밑에 건물주 넣고. 그 밑에 매출 나오고, 그 밑에 직원들."
+   · 위 네 줄을 .grp-card-main 한 카드로 묶고, 그룹 색 띠·휘장을 머리에 둔다.
+   · 그 아래 소속 점장 명단·건물 목록은 구분선(.grp-sec-head)으로 나눠 '그룹 정보'와
+     섞이지 않게 한다. */
+.grp-panel{width:min(calc(100% - 22px), 520px);--grp:#5ec8ff;--grp-deep:#0d4f86}
+.grp-card-main{
+  margin:6px 0 10px; padding:10px 12px 12px; border-radius:14px;
+  background:
+    radial-gradient(120% 90% at 10% 0%, rgba(255,255,255,.9), rgba(255,255,255,0) 62%),
+    linear-gradient(180deg,#fffdf7,#f6ecd8);
+  border:1px solid #dcc79a;
+  box-shadow:inset 0 1px 0 #fff, 0 6px 18px -14px rgba(60,40,10,.8);
+}
+.grp-hero{display:flex;align-items:center;gap:10px}
+.grp-mark{
+  flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;
+  color:#fff;background:linear-gradient(180deg,var(--grp),var(--grp-deep));
+  border:1px solid rgba(255,255,255,.55);
+  box-shadow:0 3px 8px -4px rgba(10,20,40,.9), inset 0 1px 0 rgba(255,255,255,.5);
+}
+.grp-mark svg{width:22px;height:22px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+.grp-hero-text{min-width:0}
+.grp-hero-name{display:block;font-size:17px;font-weight:900;letter-spacing:-.03em;color:#2a2013;line-height:1.2}
+.grp-hero-sub{display:block;margin-top:2px;font-size:11px;font-weight:700;color:#8a6f42}
+.grp-band{
+  display:block;height:4px;margin:9px 0 10px;border-radius:3px;
+  background:linear-gradient(90deg,var(--grp),var(--grp-deep));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5);
+}
+.grp-owner{
+  display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;gap:12px;
+  padding:10px 10px;border-radius:12px;
+  background:#fffdf6;border:1px solid #e7d7b6;
+}
+.grp-owner .grp-who b{font-size:16px}
+.grp-owner .grp-role{
+  display:inline-block;margin-bottom:2px;padding:1px 7px 2px;border-radius:999px;
+  font-size:10px;font-weight:900;color:#fff;letter-spacing:.02em;
+  background:linear-gradient(180deg,var(--grp),var(--grp-deep));
+}
+.grp-face.is-lg{width:56px;height:56px;font-size:20px}
 .grp-sales{
-  margin:10px 0 4px;padding:10px 12px;border-radius:10px;
+  margin:10px 0 0;padding:10px 12px;border-radius:12px;
   background:linear-gradient(#fff7e3,#f3e3c2);border:1px solid #d8bd83;
   display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
 }
+.grp-sales-label{font-size:11px;font-weight:800;color:#8a6f42}
 .grp-sales b{font-size:20px;letter-spacing:-.02em}
 .grp-sales small{color:#7a6440;font-size:12px}
 .grp-rank{
   margin-left:auto;font-size:12px;font-weight:800;color:#4a2f0c;
   background:#fff;border:1px solid #d8bd83;border-radius:999px;padding:2px 8px;
 }
+.grp-sec-head{
+  display:flex;align-items:baseline;gap:8px;margin:14px 2px 6px;
+  padding-top:10px;border-top:1px dashed #d9c8a4;
+}
+.grp-sec-head b{font-size:13px;font-weight:900;color:#3a2a12;letter-spacing:-.02em}
+.grp-sec-head small{font-size:11px;font-weight:700;color:#8a6f42}
 .grp-note{margin:6px 0 0;font-size:12px;color:#7a6440;line-height:1.45;word-break:keep-all}
-.grp-list{display:grid;gap:8px;margin:10px 0 2px}
+.grp-list{display:grid;gap:8px;margin:8px 0 2px}
 .grp-card{
   display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;
   padding:8px 10px;border-radius:10px;
   background:#fffdf6;border:1px solid #e2d3b4;
 }
+.grp-buildings{display:grid;gap:6px;margin:8px 0 2px}
+.grp-building{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:7px 10px;border-radius:9px;background:#fffdf6;border:1px solid #e7d9bd;
+}
+.grp-building b{font-size:12.5px;font-weight:800;color:#3a2a12;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grp-building span{flex:none;font-size:11px;font-weight:700;color:#8a6f42}
 .grp-face{
   width:44px;height:44px;border-radius:50%;overflow:hidden;flex:none;
   display:grid;place-items:center;font-weight:900;font-size:17px;color:#5b3d12;
@@ -65,8 +153,59 @@
 @media (max-width: 420px){
   .grp-card{grid-template-columns:38px minmax(0,1fr) auto;gap:8px;padding:7px 8px}
   .grp-face{width:38px;height:38px;font-size:15px}
+  .grp-face.is-lg{width:48px;height:48px}
+  .grp-owner{grid-template-columns:48px minmax(0,1fr);gap:10px}
   .grp-who b{font-size:14px}
   .grp-sales b{font-size:18px}
+}
+
+/* ---------- 버스정류장 표지판 (2026-12-11) ----------
+   현민 님 "버스 정류장 우측에 버스 정류장 표지판 좀 하나 만들어줘."
+   정류장 오른쪽 끝 앞에 기둥 + 둥근 판. 판 위에 버스 그림 · BUS · 정류장 이름.
+   누르는 요소가 아니라 장식이고, 밤에는 판이 은은하게 빛난다. */
+.street-stop-sign{z-index:1;pointer-events:none}
+.street-stop-sign .ss-pole{
+  position:absolute;left:47%;bottom:2%;width:7%;height:72%;
+  border-radius:.12cqw;
+  background:linear-gradient(90deg,#6d7278 0%,#c9d0d6 38%,#7d848b 100%);
+  box-shadow:0 0 .2cqw rgba(20,26,34,.35);
+}
+.street-stop-sign .ss-board{
+  position:absolute;left:0;top:0;width:100%;height:34%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1cqh;
+  border-radius:.55cqw;
+  border:.16cqw solid #e6eef6;
+  background:linear-gradient(180deg,#1b3a6e 0%,#123f7d 52%,#0b2a58 100%);
+  box-shadow:0 .22cqh .5cqh rgba(8,18,34,.4),inset 0 .12cqh 0 rgba(255,255,255,.28);
+  color:#fff;text-shadow:0 .1cqh .2cqh rgba(0,0,0,.6);overflow:hidden;
+}
+.street-stop-sign .ss-bus{
+  display:block;width:1.5cqw;height:.9cqh;position:relative;
+  border-radius:.18cqw .18cqw .1cqw .1cqw;
+  background:linear-gradient(180deg,#ffd85e,#f0a92a);
+  box-shadow:inset 0 -.18cqh 0 rgba(120,62,0,.45);
+}
+.street-stop-sign .ss-bus::before{
+  content:"";position:absolute;left:12%;right:12%;top:22%;height:34%;
+  border-radius:.06cqw;background:#0d2b52;
+}
+.street-stop-sign .ss-bus::after{
+  content:"";position:absolute;left:18%;right:18%;bottom:-.16cqh;height:.22cqh;
+  border-radius:50%;background:#20272f;
+}
+.street-stop-sign .ss-word{
+  font-size:clamp(4px,.72cqw,10px);font-weight:900;letter-spacing:.08em;line-height:1;
+}
+.street-stop-sign .ss-name{
+  font-size:clamp(3.4px,.55cqw,7.5px);font-weight:800;letter-spacing:-.02em;line-height:1;
+  color:#ffd9a2;white-space:nowrap;
+}
+.street-stop-sign .ss-shadow{
+  left:34%;right:10%;bottom:0;height:2%;opacity:.42;
+}
+#s-main.is-night .street-stop-sign .ss-board{
+  box-shadow:0 0 1.1cqw rgba(120,196,255,.5),0 .22cqh .5cqh rgba(4,10,22,.5),inset 0 .12cqh 0 rgba(255,255,255,.24);
+  border-color:#bfe0ff;
 }
 
 /* ---------- 비행기·자동차 말풍선 ---------- */
@@ -105,3 +244,6 @@
 @media (prefers-reduced-motion: reduce){
   .amb-say{transition:opacity .12s linear}
 }
+
+/* ---------- 정류장 두 번째 칸 — 같은 그림을 좌우 반전해 이어 붙인다 ---------- */
+.street-stop.is-second .su-art{ transform: scaleX(-1); }

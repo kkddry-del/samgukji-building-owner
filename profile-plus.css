@@ -1633,3 +1633,252 @@
   color: #553a22; background: #fff4d9; font: 750 10px/1.15 var(--font-sans); cursor: pointer;
 }
 .profile-sd-toggle:focus-visible { outline: 2px solid #2b6cab; outline-offset: 1px; }
+
+/* =========================================================================
+   내 옷장 — 거울 미리보기 존 + 시안 3안 (2026-12-11)
+   -------------------------------------------------------------------------
+   현민 님 통화 세 가지를 한 번에 반영한다.
+     ① "밑칸에 내 캐릭터가 나와서 거울 보면서. 옷장에 있는 옷을 선택하면 옷이 바뀌는 걸로."
+        → 창 위쪽에 높이 고정된 미리보기 존(.closet-mirror): 거울 + 전신 캐릭터.
+          옷을 누르면 거울 속 캐릭터가 짧게 흔들리며 갈아입는다(.cm-art.is-swap / .is-in).
+     ② "그 창을 좀 다르게 꾸며줘. 예쁘게. 너무 일반. 창 같아."
+        → 세 가지 시안을 같은 구조 위에 테마 클래스로 얹었다. 데이터·조작은 그대로.
+          A 원목 옷장(.closet-a) · B 부티크 진열(.closet-b) · C 카탈로그(.closet-c).
+     ③ "지금은 하의가 접혀 있잖아. 접힌 게 아니라 계속 나와 있는 상태에서."
+        → 기본 분할을 반반(0.55)으로 — management.js의 closetSplit.
+   ========================================================================= */
+
+/* ---------- 미리보기 존 ---------- */
+.closet-mirror{
+  flex: none; display: grid; grid-template-columns: minmax(0, 176px) minmax(0, 1fr);
+  gap: 14px; align-items: stretch;
+  margin: 6px 0 2px; padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid #cbb184;
+  background:
+    radial-gradient(120% 90% at 20% 0%, #fff7e2 0%, #f6e6c6 55%, #efd9b3 100%);
+  box-shadow: inset 0 1px 0 #fffdf6, 0 3px 12px -8px rgba(60,40,10,.55);
+}
+.cm-frame{
+  position: relative; border-radius: 10px 10px 6px 6px; padding: 6px;
+  background: linear-gradient(160deg,#caa267,#8f6a33 45%,#6f4f22 72%,#b78c4e);
+  box-shadow: inset 0 1px 0 rgba(255,246,220,.7), 0 4px 12px -6px rgba(30,18,4,.7);
+}
+.cm-glass{
+  position: relative; height: 100%; min-height: 132px; border-radius: 6px 6px 3px 3px;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 70% at 60% 12%, rgba(255,255,255,.9), rgba(255,255,255,0) 58%),
+    linear-gradient(180deg,#eef6ff 0%,#dbe8f4 44%,#c9d9e8 78%,#dcc39c 78%,#d2b78f 100%);
+  box-shadow: inset 0 0 0 1px rgba(90,70,40,.35), inset 0 10px 18px -12px rgba(30,50,80,.6);
+}
+.cm-glass .cm-art{
+  position: absolute; inset: 4% 6% 6%;
+  display: flex; align-items: flex-end; justify-content: center;
+  transition: opacity .13s ease, transform .18s ease;
+}
+.cm-glass .cm-art.is-swap{ opacity: .15; transform: scale(.97); }
+.cm-glass .cm-art.is-in{ animation: cm-pop .26s cubic-bezier(.2,1.5,.4,1); }
+@keyframes cm-pop{ 0%{ transform: scale(.95); opacity: .3 } 100%{ transform: none; opacity: 1 } }
+.cm-glass .cm-art .cc,
+.cm-glass .cm-art .cc--m,
+.cm-glass .cm-art .cc--f{
+  height: 100%; width: auto; max-width: 100%;
+  display: flex; align-items: flex-end;
+}
+.cm-glass .cm-art img{ max-height: 100%; }
+.cm-shine{
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255,255,255,0) 42%, rgba(255,255,255,.5) 50%, rgba(255,255,255,0) 58%);
+  mix-blend-mode: screen; opacity: .75;
+}
+.cm-floor{
+  position: absolute; left: 0; right: 0; bottom: 0; height: 22%;
+  background: linear-gradient(180deg, rgba(120,90,50,0), rgba(96,70,36,.22));
+  pointer-events: none;
+}
+.cm-side{ display: flex; flex-direction: column; justify-content: center; gap: 6px; min-width: 0; }
+.cm-title{ font-size: 12px; font-weight: 900; letter-spacing: -.02em; color: #6b4a12; }
+.cm-worn{ margin: 0; font-size: 13.5px; font-weight: 800; color: #3a2a12; line-height: 1.35; word-break: keep-all; }
+.cm-hint{ font-size: 10.5px; color: #8a6f42; line-height: 1.4; word-break: keep-all; }
+
+/* ---------- A안 · 원목 옷장 ---------- */
+.beta-panel.panel-closet.closet-a{ background: linear-gradient(#f7ead2, #efdcbd); }
+.closet-a .closet-mirror{
+  background: linear-gradient(180deg,#5d3f1e,#452d14 60%,#3a2510);
+  border-color: #2f1d0b;
+  box-shadow: inset 0 1px 0 rgba(255,220,160,.28), 0 6px 16px -10px #000;
+}
+.closet-a .cm-frame{ background: linear-gradient(160deg,#e2b979,#a4742f 48%,#7d541d 74%,#c79a55); padding: 8px; }
+.closet-a .cm-glass{ background: linear-gradient(180deg,#f2f0e2,#e2e6d8 60%,#cdb488 60%,#bfa276 100%); }
+.closet-a .cm-title, .closet-a .cm-worn{ color: #ffe9c0; }
+.closet-a .cm-hint{ color: #d7bb8b; }
+.closet-a .closet-stage{
+  border-color: #6f4f22;
+  background: linear-gradient(180deg,#6b4a24,#573a1a 40%,#432b11);
+  box-shadow: inset 0 1px 0 rgba(255,222,164,.25), 0 4px 14px -8px #000;
+}
+.closet-a .closet-pane-head{ color: #ffe3b3; }
+.closet-a .closet-pane-head small{ color: #d3b483; }
+.closet-a .closet-grid{
+  background:
+    repeating-linear-gradient(90deg, rgba(255,222,164,.05) 0 2px, rgba(0,0,0,0) 2px 34px);
+}
+.closet-a .closet-card{
+  border-color: #8a6330; border-radius: 10px 10px 8px 8px;
+  background: linear-gradient(180deg,#fff9ee,#f2e2c6);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.6), 0 3px 8px -5px rgba(20,10,0,.7);
+}
+.closet-a .closet-thumb{ background: linear-gradient(180deg,#c9a26a,#8e6a3c); }
+.closet-a .closet-grip .cg-label{ background: linear-gradient(180deg,#f7e2b6,#cfa964); border-color: #8a6330; }
+.closet-a .closet-tab{ background: #f6e6c8; border-color: #b08a4e; color: #5a3b12; }
+.closet-a .closet-tab.on{ background: #6b4a12; border-color: #3f2a08; color: #ffe9c0; }
+
+/* ---------- B안 · 부티크 진열 ---------- */
+.beta-panel.panel-closet.closet-b{ background: linear-gradient(#fdf1ec, #f6e0d8); }
+.closet-b .closet-mirror{
+  background:
+    radial-gradient(70% 66% at 18% 16%, rgba(255,241,214,.95), rgba(255,214,170,0) 62%),
+    linear-gradient(180deg,#fadfd2,#efcabb 60%,#e3b3a2);
+  border-color: #d9a894;
+  box-shadow: inset 0 1px 0 #fff, 0 8px 20px -14px #7a4433;
+}
+.closet-b .cm-frame{
+  border-radius: 999px 999px 12px 12px; padding: 7px;
+  background: linear-gradient(160deg,#f5d7a4,#d0a05e 52%,#a97a3d);
+  box-shadow: inset 0 1px 0 #fff6e0, 0 8px 18px -10px rgba(90,50,10,.8);
+}
+.closet-b .cm-glass{
+  border-radius: 999px 999px 8px 8px;
+  background:
+    radial-gradient(80% 60% at 50% 8%, rgba(255,255,255,.95), rgba(255,255,255,0) 60%),
+    linear-gradient(180deg,#fff2e4,#f6dcc9 62%,#d8b79a 100%);
+}
+.closet-b .cm-title{ color: #8c4a31; }
+.closet-b .cm-worn{ color: #5a2f1d; }
+.closet-b .cm-hint{ color: #a4745c; }
+.closet-b .closet-stage{
+  border-color: #dcae9a; border-radius: 18px 18px 22px 22px;
+  background:
+    radial-gradient(100% 46% at 50% 0%, rgba(255,234,204,.9), rgba(255,234,204,0) 70%),
+    linear-gradient(180deg,#fff6ef,#f8e3d8);
+}
+.closet-b .closet-grid{
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(255,206,150,.22), rgba(255,206,150,0) 62%),
+    repeating-linear-gradient(90deg, rgba(180,120,80,.08) 0 1px, rgba(0,0,0,0) 1px 26px);
+}
+.closet-b .closet-card{
+  border-color: #e6c3b2; border-radius: 14px 14px 6px 6px;
+  background: linear-gradient(180deg,#fffaf6,#fbeadf);
+  box-shadow: 0 6px 12px -10px rgba(120,60,30,.7), inset 0 1px 0 #fff;
+}
+.closet-b .closet-card.is-on{
+  border-color: #c9563b; background: #fff2ea;
+  box-shadow: 0 0 0 2px rgba(201,86,59,.18), 0 8px 18px -12px rgba(140,50,20,.8);
+}
+.closet-b .closet-thumb{ background: radial-gradient(circle at 50% 30%, #fff3e6, #e7c6b2); }
+.closet-b .closet-tab{ background: #fdeae1; border-color: #dda892; color: #7d3f27; }
+.closet-b .closet-tab.on{ background: #b4523a; border-color: #8d3a26; color: #fff3ec; }
+.closet-b .closet-grip .cg-label{ background: linear-gradient(180deg,#ffe6d6,#e5b39d); border-color: #c98f77; color: #7d3f27; }
+
+/* ---------- C안 · 카탈로그 ---------- */
+.beta-panel.panel-closet.closet-c{ background: linear-gradient(#fbf6ea, #f3ead7); }
+.closet-c .closet-mirror{
+  border-radius: 4px; border-color: #d8cbb0;
+  background: linear-gradient(#fffdf6, #f6efdd);
+  box-shadow: 0 1px 0 #fff, 0 3px 10px -8px rgba(60,40,10,.6);
+}
+.closet-c .cm-frame{ border-radius: 3px; background: #e8dcc2; padding: 5px; box-shadow: inset 0 0 0 1px #cbbb98; }
+.closet-c .cm-glass{ background: linear-gradient(180deg,#f7f4ea,#eee7d6 62%,#ddcfb2 100%); }
+.closet-c .cm-title, .closet-c .cm-hint{ color: #8a7550; letter-spacing: .06em; text-transform: none; }
+.closet-c .cm-worn{ color: #2f2a1f; }
+.closet-c .closet-stage{ border-radius: 4px; border-color: #d8cbb0; background: #fffdf7; }
+.closet-c .closet-card{
+  border-radius: 3px; border-color: #e2d6bd; background: #fffdf8;
+  box-shadow: 0 1px 2px rgba(60,40,10,.08);
+}
+.closet-c .closet-card.is-on{ border-color: #b3261e; background: #fff8f5; box-shadow: none; }
+.closet-c .closet-name{ font-weight: 700; letter-spacing: -.01em; }
+.closet-c .closet-tab{ border-radius: 3px; background: #fffdf7; }
+.closet-c .closet-tab.on{ background: #2f2a1f; border-color: #2f2a1f; color: #fdf9ee; }
+.closet-c .closet-grip .cg-label{ border-radius: 3px; background: #fffdf7; border-color: #d8cbb0; color: #5a4a2c; }
+
+/* 좁은 화면 — 거울 존은 위아래로 줄이고 캐릭터 얼굴·옷이 잘리지 않게 */
+@media (max-width: 700px){
+  .closet-mirror{ grid-template-columns: minmax(0, 118px) minmax(0, 1fr); gap: 10px; padding: 8px 9px; }
+  .cm-glass{ min-height: 104px; }
+  .cm-title{ font-size: 11px; }
+  .cm-worn{ font-size: 12px; }
+  .cm-hint{ font-size: 10px; }
+}
+
+/* ---------- 시안별 장식 디테일 ---------- */
+/* A · 원목 옷장 — 옷걸이 봉 + 벨벳 안감 + 옷걸이 고리 */
+.closet-a .closet-stage::before{
+  content:""; position:absolute; left:10%; right:10%; top:34px; height:6px; border-radius:6px;
+  background:linear-gradient(180deg,#f4dcae,#b98d4c 60%,#7c5620);
+  box-shadow:0 2px 3px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,246,220,.7);
+  z-index:2; pointer-events:none;
+}
+.closet-a .closet-stage::after{
+  content:""; position:absolute; inset:0; border-radius:12px; pointer-events:none;
+  background:repeating-linear-gradient(90deg, rgba(255,222,164,.045) 0 3px, rgba(0,0,0,0) 3px 42px);
+  mix-blend-mode:screen;
+}
+.closet-a .closet-card::before{
+  content:""; position:absolute; left:50%; top:-6px; width:10px; height:12px;
+  margin-left:-5px; border:2px solid #d9b26a; border-bottom:0; border-radius:6px 6px 0 0;
+  box-shadow:0 0 0 2px rgba(90,60,20,.35);
+}
+.closet-a .closet-grid{ padding-top:10px; }
+
+/* B · 부티크 — 선택 카드에 스포트라이트, 바닥에 러그 */
+.closet-b .closet-stage::before{
+  content:""; position:absolute; left:0; right:0; bottom:0; height:34%;
+  pointer-events:none; z-index:0;
+  background:radial-gradient(70% 90% at 50% 100%, rgba(214,150,120,.28), rgba(214,150,120,0) 70%);
+}
+.closet-b .closet-card.is-on::after{
+  content:""; position:absolute; inset:-10px -6px 32%; z-index:-1; pointer-events:none;
+  background:radial-gradient(60% 100% at 50% 0%, rgba(255,226,170,.85), rgba(255,226,170,0) 72%);
+  filter:blur(2px);
+}
+.closet-b .closet-card{ isolation:isolate; }
+.closet-b .closet-card.is-on .closet-thumb{
+  box-shadow:0 0 0 2px rgba(255,214,150,.9), 0 10px 18px -12px rgba(150,70,30,.9);
+}
+
+/* C · 카탈로그 — 색인 스티커, 점선 칸, 각주 번호 */
+.closet-c .closet-stage{ border-style:dashed; }
+.closet-c .closet-card::after{
+  content:attr(data-closet-item); position:absolute; right:5px; bottom:3px;
+  font-size:8px; font-weight:700; letter-spacing:.04em; color:#b8a888; text-transform:uppercase;
+}
+.closet-c .closet-card.is-on::after{ color:#b3261e; }
+.closet-c .closet-pane-head b{ letter-spacing:.02em; }
+.closet-c .closet-mirror::before{
+  content:"CATALOG · 2026"; position:absolute; left:14px; top:-9px;
+  padding:2px 8px; border-radius:2px; background:#fff6d8; border:1px solid #e0d2ae;
+  font-size:9px; font-weight:800; letter-spacing:.14em; color:#a38b58;
+}
+.closet-c .closet-mirror{ position:relative; }
+
+/* 거울 존 오른쪽 — 지금 입은 옷 요약 */
+.cm-wear{ display: grid; gap: 4px; max-width: 380px; margin: 2px 0 2px; }
+.cm-row{
+  display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; gap: 8px;
+  padding: 3px 9px; border-radius: 8px;
+  background: rgba(255,252,244,.55); border: 1px solid rgba(160,130,80,.28);
+}
+.cm-row span{ font-size: 10.5px; font-weight: 800; color: #8a6f42; letter-spacing: .02em; }
+.cm-row b{ font-size: 12.5px; font-weight: 900; color: #3a2a12; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.closet-a .cm-row{ background: rgba(255,236,198,.14); border-color: rgba(255,214,150,.35); }
+.closet-a .cm-row span{ color: #d7bb8b; }
+.closet-a .cm-row b{ color: #ffe9c0; }
+.closet-b .cm-row{ background: rgba(255,250,246,.7); border-color: rgba(190,130,100,.3); }
+.closet-b .cm-row span{ color: #a4745c; }
+.closet-b .cm-row b{ color: #4a2416; }
+.closet-c .cm-row{ background: #fffdf7; border-color: #e2d6bd; border-radius: 2px; }
+.closet-c .cm-row span{ color: #a38b58; }
+.closet-c .cm-row b{ color: #2f2a1f; }
