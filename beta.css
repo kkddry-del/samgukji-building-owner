@@ -148,7 +148,7 @@
 /* 세로처럼 그림보다 좁은 화면에서는 그림만 한 번 더 흐리게 깔아 여백을 채운다 */
 .stage::before{
   content:"";position:absolute;inset:-6%;
-  background:url(assets/main-3d-toon-clean.webp) center/cover no-repeat;
+  background:url(assets/main-3d-toon-clean.webp?v=1212-local) center/cover no-repeat;
   filter:blur(22px) brightness(.55) saturate(.9);
   transform:scale(1.06);
 }
