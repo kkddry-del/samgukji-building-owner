@@ -3393,11 +3393,17 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     toggle.setAttribute("aria-expanded", "false");
     toggle.setAttribute("aria-controls", controlId);
 
-    // 뽑기 버튼 — 동전을 넣기 전에는 회색으로 잠겨 있고, 동전이 들어가면 밝게 켜진다.
+    /* 뽑기 버튼 — 색은 '지금 뽑을 수 있는가' 하나로 정한다.
+       (2026-12-12 현민 님: "뽑기가 회색으로 돼 있어서 지금 버튼을 누를 수 있는 건지 없는 건지
+        확인이 안 되거든. 처음부터 그냥 주황색으로 해놓은 게 어때?" → "뽑을 수 있으면 주황색으로 표시되게.")
+       · 뽑을 수 있으면(현금 충분) 동전을 넣기 전에도 주황(점장은 보라)으로 색이 나 있다.
+         동전 투입 여부는 밝기·테두리·문구로만 구분하고 회색으로 바꾸지 않는다.
+       · 현금이 모자라 뽑을 수 없을 때만 회색으로 잠그고, 문구에 모자란 금액을 적는다.
+       회색은 "아직 동전을 안 넣었다"가 아니라 "지금은 뽑을 수 없다"는 뜻이다. */
     const action = node("button", "", "sdd-draw");
     action.type = "submit";
     action.setAttribute("form", formId);
-    action.disabled = true;
+    action.setAttribute("aria-disabled", "true");
     const drawTag = node("span", "뽑기", "sdd-tag sdd-tag-draw");
     const drawFaceEl = node("span", label + " 뽑기", "sdd-draw-face");
     const drawState = node("span", "동전을 먼저 넣어요", "sdd-state sdd-draw-state");
@@ -3407,20 +3413,62 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     let slotBusy = false;
     let slotTimer = 0;
     let openTimer = 0;
+    let nudgeTimer = 0;
+    let denyTimer = 0;
     let coinIn = false;
     let poolMax = 0;
+    /* 지금 설정(뽑을 인원)에서 뽑기를 시작하는 데 필요한 최소 금액 —
+       form 제출부의 `current.cash < minPrice * n`과 같은 값·같은 기준(최소 채용비 × 인원)을 쓴다.
+       판정·확률·비용 자체는 건드리지 않고 버튼 표시에만 쓴다. */
+    function drawNeed() {
+      const n = count.valueAsNumber;
+      const cap = Math.min(10, poolMax || 1);
+      const want = Number.isFinite(n) ? Math.min(Math.max(1, Math.floor(n)), cap) : 1;
+      return minPrice * want;
+    }
+    /* 좁은 버튼 안에 들어가는 짧은 금액 표기 — 62만원 · 1.2억원 */
+    function shortWon(amount) {
+      const won = Math.max(0, Math.round(amount));
+      if (won >= 100000000) return (Math.round(won / 10000000) / 10).toLocaleString("ko-KR") + "억원";
+      if (won >= 10000) return Math.ceil(won / 10000).toLocaleString("ko-KR") + "만원";
+      return formatWon(won);
+    }
+    /* 동전 없이 뽑기를 누르면 — 아무것도 뽑지 않고 동전 투입구만 짧게 흔들리며 깜박인다. */
+    function nudgeSlot() {
+      box.classList.remove("is-nudge");
+      void box.offsetWidth;
+      box.classList.add("is-nudge");
+      window.clearTimeout(nudgeTimer);
+      nudgeTimer = window.setTimeout(() => box.classList.remove("is-nudge"), 780);
+    }
+    /* 금액이 모자란 회색 버튼을 누르면 — 짧게 흔들려 "지금은 안 된다"만 알린다. */
+    function denyDraw() {
+      action.classList.remove("is-denied");
+      void action.offsetWidth;
+      action.classList.add("is-denied");
+      window.clearTimeout(denyTimer);
+      denyTimer = window.setTimeout(() => action.classList.remove("is-denied"), 480);
+    }
     function syncDeck() {
-      const ready = coinIn && poolMax > 0;
-      action.disabled = !ready;
+      const business = getBusiness();
+      const need = poolMax > 0 ? drawNeed() : 0;
+      const short = need > 0 && business.cash < need;
+      const canDraw = poolMax > 0 && !short;   // 뽑을 수 있는가 = 버튼 색의 유일한 기준
+      const ready = canDraw && coinIn;
+      action.setAttribute("aria-disabled", String(!canDraw));
       box.classList.toggle("is-coin", coinIn);
       box.classList.toggle("is-ready", ready);
+      box.classList.toggle("is-locked", !canDraw);
       slotState.textContent = coinIn ? "동전 들어감" : "눌러서 넣기";
       toggle.setAttribute("aria-label", coinIn
         ? "동전 투입구 · 동전이 들어 있어요. 다시 누르면 동전을 빼요."
         : "동전 투입구 · 눌러서 동전을 넣어요.");
-      drawState.textContent = !coinIn ? "동전을 먼저 넣어요" : (poolMax > 0 ? "눌러서 뽑기" : "뽑을 후보가 없어요");
-      action.setAttribute("aria-label", label + " 뽑기" + (!coinIn ? " · 동전을 먼저 넣어 주세요"
-        : (poolMax > 0 ? " · 눌러서 시작" : " · 뽑을 후보가 없어요")));
+      drawState.textContent = poolMax <= 0 ? "뽑을 후보가 없어요"
+        : short ? "현금 " + shortWon(need - business.cash) + " 부족"
+        : coinIn ? "눌러서 뽑기" : "동전을 먼저 넣어요";
+      action.setAttribute("aria-label", label + " 뽑기" + (poolMax <= 0 ? " · 뽑을 후보가 없어요"
+        : short ? " · 현금이 " + formatWon(need - business.cash) + " 모자라요"
+        : coinIn ? " · 눌러서 시작" : " · 동전을 먼저 넣어 주세요"));
     }
     function showControls() {
       controls.hidden = false;
@@ -3498,6 +3546,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         const base = Number.isFinite(current) ? (delta > 0 ? Math.floor(current) : Math.ceil(current)) : 1 - delta;
         count.value = String(Math.max(1,Math.min(Number(count.max),base+delta)));
         updateCost();
+        syncDeck();   // 인원이 바뀌면 필요한 금액도 바뀐다 — 버튼 색을 다시 맞춘다.
       });
       return control;
     }
@@ -3530,7 +3579,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       updateCost();
       syncDeck();
     }
-    count.addEventListener("input", updateCost);
+    count.addEventListener("input", () => { updateCost(); syncDeck(); });
     form.addEventListener("submit", event => {
       event.preventDefault();
       if (busy) return;
@@ -3541,10 +3590,17 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         return;
       }
       const current = getBusiness();
+      if (!pool.length) { announceLimit(); return; }
+      /* 금액이 모자라면 — 회색 버튼이 짧게 흔들리며 모자란 금액만 알려 준다(뽑기·차감 없음). */
       if (current.cash < minPrice * n) {
-        line.textContent = "게임 내 현금이 부족해요. 차감된 금액은 없어요.";
+        denyDraw();
+        syncDeck();
+        line.textContent = "게임 내 현금이 부족해요 · " + formatWon(minPrice * n - current.cash)
+          + " 모자라요. 차감된 금액은 없어요.";
         return;
       }
+      /* 동전 없이 눌렀을 때 — 아무것도 뽑지 않고 동전 투입구만 짧게 깜박이며 안내한다. */
+      if (!coinIn) { nudgeSlot(); return; }
       for (let i = 0; i < n; i++) {
         const j = i + Math.floor(Math.random() * (pool.length - i));
         [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -3572,7 +3628,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const revealStage = openStaffDrawStage(label, selected, managers, drawFace, action, () => {
         if (placedText) open("staff", {message: placedText, storeFocus: postTarget.label});
       });
-      count.disabled = true; action.disabled = true;
+      count.disabled = true; action.setAttribute("aria-disabled", "true");
       updateCost();
       machine.classList.remove("is-revealed", "is-dropping");
       machine.classList.add("is-drawing");
