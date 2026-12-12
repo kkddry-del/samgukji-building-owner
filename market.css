@@ -582,6 +582,66 @@
   font-weight: 900;
 }
 
+/* ---------- 비서 (식자재 시장 동행) ----------
+   뽑아 둔 비서가 사장의 왼쪽 곁을 한박자 늦게 따라온다.
+   사장(8)보다 한 겹 뒤(z-index 7)에 그려 앞을 가리지 않는다 — 매장 방문 비서와 같은 규칙.
+   그림은 사무실·매장과 같은 장수 SD·일반인 스프라이트를 그대로 쓴다. */
+.mkt-sec {
+  position: absolute;
+  height: var(--mkt-actor-height, 136px);
+  transform: translateX(-50%);
+  z-index: 7;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.mkt-sec .mkt-flip {
+  width: auto;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform-origin: 50% 90%;
+}
+.mkt-sec.is-left .mkt-flip { transform: scaleX(-1); }
+.mkt-sec-img {
+  display: block;
+  /* 사장 그림의 실제 키(상자 높이의 약 85%)에 맞춘다. 상자 밑동이 사장 그림 발끝과
+     같은 선(무대 바닥 84px)이라, 둘이 같은 망을 딛고 선 것처럼 보인다. */
+  height: 84%;
+  width: auto;
+  filter: drop-shadow(0 3px 4px rgba(30, 12, 2, .45));
+  -webkit-user-drag: none;
+  user-select: none;
+}
+.mkt-sec.is-walk .mkt-sec-img { animation: mkt-bob .52s ease-in-out infinite; }
+.mkt-sec .mkt-shadow { bottom: 0; width: 66%; }
+/* 이름표 — 발밑에 붙여 얼굴을 가리지 않는다(사무실 비서와 같은 청록·파랑) */
+.mkt-sec-tag {
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  transform: translate(-50%, 78%);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border: 1px solid rgba(40, 28, 14, .55);
+  border-radius: 999px;
+  background: #e3f0ff;
+  color: #1e466b;
+  font: 900 9px/1.3 var(--font-sans);
+  white-space: nowrap;
+  box-shadow: 0 2px 5px rgba(20, 12, 0, .3);
+}
+.mkt-sec-tag .dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .85;
+}
+
 /* ---------- HUD ---------- */
 .mkt-hud {
   position: absolute;
@@ -782,4 +842,5 @@
 @media (prefers-reduced-motion: reduce) {
   .mkt-wire::before, .mkt-merchant-img, .mkt-steam i { animation: none; }
   .mkt-player.is-walk .mkt-art { animation-duration: 1.2s; }
+  .mkt-sec.is-walk .mkt-sec-img { animation: none; }
 }

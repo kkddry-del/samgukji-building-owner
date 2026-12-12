@@ -47,6 +47,83 @@
   }
   function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
 
+  /* ---------- 비서 — 뽑기로 뽑아 business.secretary에 앉힌 그 비서 ----------
+     현민 님 2026-12-12: "식자재 구입 갔을 때... 좌측에 비서랑 같이 돌아다닐 수 있게" /
+     "내가 뽑은 비서랑." → 새 인물을 만들지 않고, 사무실·매장에서 그 비서를 그리는
+     저장 형태({name, kind:"general"|"normal", sprite})와 같은 그림(장수는 assets/sd/{이름}.webp,
+     일반인은 그 스프라이트)을 그대로 쓴다(interior.js readSecretary·secretarySpritePath와 같은 규칙).
+     business.secretary가 없으면 null → 시장에 아무것도 그리지 않는다. */
+  function characterOf(name) {
+    if (typeof CHARACTERS === "undefined" || !Array.isArray(CHARACTERS)) return null;
+    for (var i = 0; i < CHARACTERS.length; i += 1) {
+      if (CHARACTERS[i].name === name) return CHARACTERS[i];
+    }
+    return null;
+  }
+
+  /* 일반인 비서의 그림 — 저장된 sprite가 없을 때 이름으로 후보 풀에서 찾는다. */
+  function normalSpriteOf(name) {
+    var key = String(name || "");
+    if (!key) return "";
+    var peds = (window.SGBPed && Array.isArray(window.SGBPed.characters)) ? window.SGBPed.characters : [];
+    for (var i = 0; i < peds.length; i += 1) {
+      if (peds[i] && peds[i].name === key && peds[i].sprite) return peds[i].sprite;
+    }
+    var pools = [
+      (typeof NORMAL_CHARACTERS !== "undefined" ? NORMAL_CHARACTERS : null),
+      (typeof PROMO_GIRLS !== "undefined" ? PROMO_GIRLS : (window.PROMO_GIRLS || null)),
+      (typeof STUDENT_GIRLS !== "undefined" ? STUDENT_GIRLS : (window.STUDENT_GIRLS || null)),
+      window.CITIZENS_EXTRA || null
+    ];
+    for (var p = 0; p < pools.length; p += 1) {
+      var pool = pools[p];
+      if (!Array.isArray(pool)) continue;
+      for (var j = 0; j < pool.length; j += 1) {
+        var person = pool[j];
+        if (!person || person.name !== key) continue;
+        var kind = person.sdImage || person.portraitImage || person.image || "";
+        if (kind) return kind;
+      }
+    }
+    return "";
+  }
+
+  function readSecretary(business) {
+    if (!business) return null;
+    var raw = business.secretary;
+    if (!raw) return null;
+    var name = (typeof raw === "string" ? raw : String(raw.name || "")).trim();
+    if (!name) return null;
+    var person = characterOf(name);
+    var kind = (typeof raw === "object" && raw.kind) || (person ? "general" : "normal");
+    if (kind !== "general" && kind !== "normal") kind = person ? "general" : "normal";
+    if (kind === "general" && !person) kind = "normal";
+    var sprite = kind === "normal" ? String((typeof raw === "object" && raw.sprite) || "") : "";
+    if (kind === "normal" && !sprite) sprite = normalSpriteOf(name);
+    if (kind === "normal" && !sprite) return null;
+    return {name: name, kind: kind, sprite: sprite};
+  }
+
+  function secretarySpritePath(sec) {
+    if (!sec) return "";
+    if (sec.kind === "general") return "assets/sd/" + encodeURIComponent(sec.name) + ".webp";
+    var path = String(sec.sprite || "");
+    if (!path) return "";
+    return /^(assets\/|https?:|data:)/.test(path) ? path : "assets/ambient/" + path;
+  }
+
+  /* 비서 자리 — 사장의 왼쪽 곁 (interior.js 매장 방문 비서와 같은 규칙)
+     · 늘 사장의 왼쪽, 한박자(시간상수 0.28초 ≈ 자리 잡기 0.8초) 늦게 따라온다.
+     · 사장이 빨리 걸을수록 왼쪽 간격을 조금 더 벌려 걷는 동안에도 몸이 겹치지 않는다.
+     · 사장보다 한 겹 뒤 레이어(z-index 7 < 사장 8)라 앞을 가리지 않는다. */
+  var SECRETARY_BEAT = 0.28;   /* 한박자 — 사장 걸음을 따라붙는 시간상수(초) */
+  var SECRETARY_GAP = 82;      /* 멈춰 있을 때 사장 중심에서 왼쪽으로 이만큼(디자인 단위) */
+  var SECRETARY_GAP_SWING = 30;/* 빨리 걸을수록 더 벌린다 */
+  var SECRETARY_GAP_MIN = 74;  /* 좁은 구간에서도 이만큼은 띄운다 */
+  var SECRETARY_GAP_MAX = 118; /* 방향을 바꿔도 이보다 멀어지지 않게 */
+  var SECRETARY_SPEED = 340;   /* 비서 걸음 — 사장(260)보다 조금 빨라 한박자 뒤에 자리로 돌아온다 */
+  var SECRETARY_EDGE = 40;     /* 시장 왼쪽 끝 — 비서 몸(반폭 약 32)이 잘리지 않게 */
+
   function mount(container, ctx) {
     var business = ctx.business;
     var items = ctx.items || [];
@@ -226,6 +303,78 @@
     var lift = 0;               /* 장부가 열릴 때 무대를 살짝 들어 올려 캐릭터가 가려지지 않게 */
     var shopNodes = {};
     var passers = [];
+
+    /* ── 비서 동행 — business.secretary에 뽑아 둔 비서가 있을 때만 ──────────
+       시장에서 사장만 혼자 돌아다니지 않고, 왼쪽 곁에 비서가 한박자 늦게 따라온다.
+       (없으면 이 블록을 건너뛰므로 시장 화면·좌표·성능이 지금과 똑같다) */
+    var secretary = readSecretary(business);
+    var secEl = null;
+    var secState = null;
+    if (secretary) {
+      secEl = make("div", "mkt-sec");
+      secEl.setAttribute("aria-hidden", "true");
+      var secFlip = make("div", "mkt-flip");
+      var secImg = make("img", "mkt-sec-img");
+      secImg.src = secretarySpritePath(secretary);
+      secImg.alt = "";
+      secImg.decoding = "async";
+      /* 그림 파일이 없으면 이름표만 떠 있는 빈 사람을 남기지 않고 동행을 접는다 */
+      secImg.addEventListener("error", function () {
+        if (secEl) secEl.hidden = true;
+        secState = null;
+      });
+      secFlip.appendChild(secImg);
+      secEl.appendChild(secFlip);
+      secEl.appendChild(make("div", "mkt-shadow"));
+      /* 이름표 — 사무실·매장 비서와 같은 "비서 · 이름"과 같은 색(청록·파랑) */
+      var secTag = make("div", "mkt-sec-tag");
+      secTag.appendChild(make("span", "dot"));
+      secTag.appendChild(document.createTextNode("비서 · " + secretary.name));
+      secEl.appendChild(secTag);
+      world.appendChild(secEl);
+      var secStartX = clamp(playerState.x - SECRETARY_GAP, SECRETARY_EDGE, D.walkMax);
+      secState = {x: secStartX, lagX: playerState.x, prevOwnerX: playerState.x,
+        smoothVX: 0, facing: 1, walking: false};
+      secEl.style.left = secStartX + "px";
+      secEl.style.bottom = (D.height - D.feet) + "px";
+    }
+    var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    /* 비서 한 걸음 — 사장의 왼쪽 곁 자리로 따라간다.
+       · lagX: 사장 위치를 한박자(0.28초) 늦게 따라가는 목표점 → 사장이 방향을 바꾸거나
+         멈추면 곧바로 따라 하지 않고 한 템포 뒤에 왼쪽 자리로 돌아온다.
+       · 걷는 동안은 간격을 조금 더 벌리고, 사장 몸 앞(오른쪽)으로는 절대 나가지 않는다.
+       · 시장 왼쪽 끝( SECRETARY_EDGE )에서 멈춘다 — 그때도 사장이 앞 레이어라 가리지 않는다. */
+    function stepSecretary(dt) {
+      if (!secState) return;
+      var beat = 1 - Math.exp(-dt / SECRETARY_BEAT);
+      secState.lagX += (playerState.x - secState.lagX) * beat;
+      var vx = (playerState.x - secState.prevOwnerX) / Math.max(dt, 0.0001);
+      secState.prevOwnerX = playerState.x;
+      secState.smoothVX += (vx - secState.smoothVX) * beat;
+      var speed = Math.min(Math.abs(secState.smoothVX), 320);
+      var gap = clamp(SECRETARY_GAP + speed / 260 * SECRETARY_GAP_SWING,
+        SECRETARY_GAP_MIN, SECRETARY_GAP_MAX);
+      var low = Math.max(SECRETARY_EDGE, playerState.x - SECRETARY_GAP_MAX);
+      var high = playerState.x - SECRETARY_GAP_MIN;
+      var targetX = clamp(secState.lagX - gap, low, Math.max(low, high));
+      if (reduceMotion.matches) {
+        secState.x = targetX;
+        secState.walking = false;
+      } else {
+        var dx = targetX - secState.x;
+        var maxStep = SECRETARY_SPEED * dt;
+        if (Math.abs(dx) <= maxStep) secState.x = targetX;
+        else secState.x += Math.sign(dx) * maxStep;
+        /* 사장이 걷는 동안에는 한 프레임에 1px 넘게 따라붙으므로 걷는 표정(발놀림)이 켜진다 */
+        secState.walking = Math.abs(dx) > 1.2;
+        if (dx < -0.3) secState.facing = -1;
+        else if (dx > 0.3) secState.facing = 1;
+      }
+      secEl.style.left = secState.x.toFixed(2) + "px";
+      secEl.classList.toggle("is-walk", secState.walking);
+      secEl.classList.toggle("is-left", secState.facing < 0);
+    }
 
     function unitsNow() { return ctx.units ? ctx.units() : 0; }
     function bonusNow() { return ctx.bonus ? ctx.bonus() : 0; }
@@ -667,6 +816,9 @@
       world.style.transform = "translate3d(" + (-cam * scale).toFixed(2) + "px," + (-lift).toFixed(2) + "px,0) scale(" + scale.toFixed(4) + ")";
 
       if (!lastHud || now - lastHud > 1000) { lastHud = now; refreshHud(); }
+
+      /* 비서 — 사장과 같은 프레임 루프에서 한 걸음만 더 계산한다(별도 rAF 없음) */
+      stepSecretary(dt);
 
       playerEl.style.left = playerState.x + "px";
       playerEl.style.bottom = (D.height - D.feet) + "px";
