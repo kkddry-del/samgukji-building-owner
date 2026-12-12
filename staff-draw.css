@@ -1,11 +1,72 @@
 /* warm, cel-shaded machine on the hiring screen */
 .staff-draw{--ink:#422634;--machine:#e36c62;--light:#ffa792;--shadow:#a03c51;--gold:#ffda86; margin:10px 0;border:2px solid #ab7457;border-radius:17px;padding:11px;color:#4c2c26;background:linear-gradient(145deg,#fff6dc 0 55%,#f9dfb7 56%);box-shadow:0 3px 0 #6c392625}
 .staff-draw [hidden]{display:none!important}
-.staff-draw-intro{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.staff-draw-intro{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 16px}
 .staff-draw-intro strong{font-weight:950;font-size:16px;color:var(--ink)}
 .staff-draw-intro p{margin:3px 0 0;font-size:11px;line-height:1.45}
+.staff-draw-intro .staff-draw-copy{flex:0 1 auto;min-width:0;max-width:340px}
 .staff-draw button{min-height:40px}
-.staff-draw-intro button{flex:none;white-space:nowrap;border-radius:999px;padding:5px 11px}
+
+/* ── 뽑기 조작대 (2026-12-12 현민 님) ───────────────────────────────────────
+   "동전 넣는 데가 뽑는 건지 아닌지 명확하게 구분이 안 간다" → 왼쪽 동전 투입구와
+   오른쪽 뽑기 버튼을 나누고, 각 요소 위에 글자 라벨을 붙인다.
+   "표시를 해놓던가, 좀 밝게" → 동전 투입구는 차분한 금속, 뽑기 버튼은 밝게 켜짐. */
+.sdd-deck{flex:0 0 auto;display:grid;grid-template-columns:auto clamp(140px,26vw,196px);gap:9px;align-items:start}
+.staff-draw .sdd-slot{display:grid;justify-items:center;gap:4px;min-width:0;min-height:0;padding:0;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.sdd-tag{display:block;max-width:100%;padding:2px 7px;border-radius:999px;font:900 9.5px/1.35 system-ui;letter-spacing:-.03em;white-space:nowrap;text-align:center}
+.sdd-tag-slot{color:#e8f0f7;background:linear-gradient(#5d6c7d,#3d4956);border:1px solid #2a333d;box-shadow:0 1px 0 #ffffff3d,inset 0 1px 0 #ffffff2e;text-shadow:0 1px 0 #1c232b}
+.sdd-tag-draw{color:#5d2a12;background:linear-gradient(#fff0bd,#ffc457);border:1px solid #a2651b;box-shadow:0 1px 0 #fffbee,inset 0 1px 0 #fffce9;text-shadow:0 1px 0 #fff3cd}
+.sdd-state{display:block;font:800 9.5px/1.3 system-ui;letter-spacing:-.03em;white-space:nowrap;text-align:center}
+.sdd-slot-state{color:#5b6673}
+.staff-draw.is-coin .sdd-slot-state{color:#2c6a45;font-weight:900}
+
+/* 동전 투입구 — 세로로 긴 구멍. 뽑기 버튼과 헷갈리지 않게 차분한 강철 톤. */
+.sdt-plate{position:relative;display:block;width:62px;height:88px;border:3px solid var(--ink);border-radius:15px;background:radial-gradient(circle at 9px 9px,#f2f7fc 0 1.5px,#8b99a7 2px 3.1px,transparent 3.3px),radial-gradient(circle at calc(100% - 9px) 9px,#f2f7fc 0 1.5px,#8b99a7 2px 3.1px,transparent 3.3px),radial-gradient(circle at 9px calc(100% - 9px),#f2f7fc 0 1.5px,#8b99a7 2px 3.1px,transparent 3.3px),radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),#f2f7fc 0 1.5px,#8b99a7 2px 3.1px,transparent 3.3px),linear-gradient(100deg,#dfe7ee 0 13%,#a9b6c2 14% 47%,#7b8794 48% 60%,#c3ced8 61% 87%,#8d99a5 88%);box-shadow:inset 0 2px 0 #f7fbff,inset 0 -3px 0 #6b7783,0 3px 0 #39434e,0 6px 10px #39434e2e;transition:transform .13s ease,box-shadow .13s ease,filter .2s ease}
+.sdt-plate::before{content:"";position:absolute;inset:5px;border-radius:10px;border:1px solid #ffffff3d;box-shadow:inset 0 1px 0 #ffffff52;pointer-events:none}
+.sdt-plate::after{content:"COIN";position:absolute;left:0;right:0;bottom:6px;text-align:center;font:900 6.5px/1 system-ui;letter-spacing:.2em;color:#3f4a55;opacity:.55;pointer-events:none}
+.sdt-lip{position:absolute;left:50%;top:44%;width:32px;height:64px;transform:translate(-50%,-50%);border-radius:9px;background:linear-gradient(90deg,#6b7480 0 18%,#454d58 19% 56%,#2f363f 57%);box-shadow:inset 0 2px 3px #151a2099,inset 0 -1px 0 #a9b5c166,0 1px 0 #ffffff5c}
+.sdt-mouth,.sdt-flash{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%)}
+.sdt-mouth{width:16px;height:54px;border-radius:5px;background:linear-gradient(#100a16 0 30%,#05030a 31% 100%);box-shadow:inset 0 6px 6px #000000cc,inset 0 -2px 0 #cfe2f02e,0 1px 0 #f4f9ff8f}
+.staff-draw-toggle[aria-expanded="true"] .sdt-mouth{box-shadow:inset 0 6px 6px #000000cc,inset 0 -3px 3px #ffc9784d,0 1px 0 #f4f9ff8f}
+.sdt-flash{width:56px;height:76px;border-radius:28px;opacity:0;pointer-events:none;background:radial-gradient(ellipse at center,#fff1c2 0 22%,#ffd27ab3 44%,transparent 72%)}
+.sdt-coin{position:absolute;left:50%;top:44%;width:22px;height:22px;margin-top:-11px;border:2px solid #6a3d15;border-radius:50%;opacity:0;pointer-events:none;transform:translate(-50%,0) scale(.9);background:radial-gradient(circle at 36% 28%,#fffdf0 0 9%,#ffe898 10% 30%,#f8be44 31% 60%,#d98f20 61% 100%);box-shadow:inset 0 0 0 1px #ffeaa7cc,inset -2px -3px 0 #a76b1a66,0 1px 3px #00000066,0 0 0 1px #8a5416}
+.sdt-coin::after{content:"";position:absolute;inset:4.5px;border-radius:50%;border:1px solid #c2801f;opacity:.55}
+.sdt-coin::before{content:"";position:absolute;left:5px;top:4px;width:6px;height:4px;border-radius:50%;background:#fffdf2;opacity:.85;transform:rotate(-26deg);filter:blur(.2px)}
+/* 뽑기 버튼 — 크고 색이 다른 버튼. 동전이 없으면 회색으로 잠기고, 들어가면 밝게 켜진다. */
+.staff-draw .sdd-draw{display:grid;justify-items:center;align-content:center;gap:3px;align-self:stretch;width:100%;min-height:0;padding:5px 7px 6px;border:2px solid #8a3724;border-radius:16px;color:#fff8e6;font:inherit;cursor:pointer;touch-action:manipulation;background:linear-gradient(#ffe4a6 0 12%,#ffab6a 13% 44%,#ef6a4f 45% 100%);box-shadow:0 0 0 3px #ffe6b866,0 0 16px 2px #ffb15c7a,0 4px 0 #8a3724;transition:filter .18s ease,transform .12s ease,box-shadow .2s ease}
+.sdd-draw .sdd-draw-face{display:block;font:950 16px/1.15 system-ui;letter-spacing:-.05em;color:#fff8e6;text-shadow:0 2px 0 #a8432c}
+.sdd-draw .sdd-draw-state{display:flex;align-items:center;justify-content:center;gap:4px;color:#fff4d9;text-shadow:0 1px 0 #a8432c}
+/* 잠겨 있을 때는 "동전"을 먼저 가리키는 작은 금화 하나 */
+.sdd-draw-state::before{content:"";width:10px;height:10px;flex:none;border-radius:50%;border:1.5px solid #8a5416;background:radial-gradient(circle at 34% 28%,#fffdf0 0 12%,#ffe898 13% 40%,#f2b64a 41% 100%);box-shadow:0 1px 0 #0000002e}
+.staff-draw.is-coin .sdd-draw-state::before{display:none}
+.staff-draw .sdd-draw:not(:disabled){animation:sdd-draw-pulse 2.6s ease-in-out infinite}
+.staff-draw .sdd-draw:disabled{color:#efe9df;border-color:#877f73;background:linear-gradient(#e5dfd4 0 12%,#c6beb0 13% 44%,#a89f90 45% 100%);box-shadow:0 4px 0 #7c7568,0 0 0 2px #ffffff33;filter:saturate(.22);animation:none;cursor:not-allowed}
+.staff-draw .sdd-draw:disabled .sdd-tag-draw{color:#6c6558;background:linear-gradient(#ebe5da,#d3cbbd);border-color:#8d8578;text-shadow:none;box-shadow:none}
+.staff-draw .sdd-draw:disabled .sdd-draw-face{color:#57524a;text-shadow:0 1px 0 #f7f2e8}
+.staff-draw .sdd-draw:disabled .sdd-draw-state{color:#6f6659;text-shadow:none}
+.staff-draw .sdd-draw:not(:disabled):hover{filter:brightness(1.06)}
+.staff-draw .sdd-draw:not(:disabled):active{transform:translateY(2px);box-shadow:0 0 0 3px #ffe6b866,0 0 10px 1px #ffb15c5c,0 1px 0 #8a3724}
+.staff-draw .sdd-draw:focus-visible{outline:3px solid #3f78e0;outline-offset:3px}
+@keyframes sdd-draw-pulse{0%,100%{box-shadow:0 0 0 3px #ffe6b866,0 0 14px 2px #ffb15c66,0 4px 0 #8a3724}50%{box-shadow:0 0 0 4px #ffeec480,0 0 24px 6px #ffb15c9c,0 4px 0 #8a3724}}
+
+/* 점장 뽑기는 같은 구조에 보랏빛 금속으로만 바꾼다. */
+.staff-draw.is-manager .sdt-plate{background:radial-gradient(circle at 9px 9px,#f2f7fc 0 1.5px,#8a63b0 2px 3.1px,transparent 3.3px),radial-gradient(circle at calc(100% - 9px) 9px,#f2f7fc 0 1.5px,#8a63b0 2px 3.1px,transparent 3.3px),radial-gradient(circle at 9px calc(100% - 9px),#f2f7fc 0 1.5px,#8a63b0 2px 3.1px,transparent 3.3px),radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),#f2f7fc 0 1.5px,#8a63b0 2px 3.1px,transparent 3.3px),linear-gradient(100deg,#e9e2f2 0 13%,#b9a9cc 14% 47%,#8b7a9e 48% 60%,#cdc1dc 61% 87%,#988aa9 88%);box-shadow:inset 0 2px 0 #fbf8ff,inset 0 -3px 0 #6d4796,0 3px 0 #4c2f6d,0 6px 10px #4c2f6d2e}
+.staff-draw.is-manager .sdd-tag-slot{color:#f3ecff;background:linear-gradient(#6f5b8c,#4a3a63);border-color:#352849}
+.staff-draw.is-manager .sdt-plate::after{color:#5a3d86;opacity:.5}
+.staff-draw-intro .staff-draw-toggle:hover .sdt-plate{filter:brightness(1.045)}
+.staff-draw-intro .staff-draw-toggle:active .sdt-plate{transform:translateY(2px);box-shadow:inset 0 1px 0 #f7fbff,inset 0 -1px 0 #6b7783,0 1px 0 #39434e,0 2px 5px #39434e3d}
+.staff-draw-intro .staff-draw-toggle:active .sdt-mouth{box-shadow:inset 0 6px 5px #000000c4,inset 0 -2px 0 #cfe2f02e,0 1px 0 #f4f9ff}
+.staff-draw-intro .staff-draw-toggle:focus-visible{outline:none}
+.staff-draw-intro .staff-draw-toggle:focus-visible .sdt-plate{outline:3px solid #3f78e0;outline-offset:2px}
+.staff-draw-intro .staff-draw-toggle:focus-visible .sdd-tag{outline:2px solid #3f78e0;outline-offset:1px}
+.staff-draw-toggle[data-slot="in"] .sdt-coin{animation:sdt-coin-in .62s cubic-bezier(.33,.6,.35,1) both}
+.staff-draw-toggle[data-slot="in"] .sdt-flash{animation:sdt-slot-flash .62s ease-out both}
+.staff-draw-toggle[data-slot="out"] .sdt-coin{animation:sdt-coin-out .34s ease-out both}
+@keyframes sdt-coin-in{0%{opacity:0;transform:translate(-50%,-32px) rotate(-26deg) scale(.9)}15%{opacity:1;transform:translate(-50%,-27px) rotate(18deg) scale(1)}44%{opacity:1;transform:translate(calc(-50% + 3px),-11px) rotate(98deg) scale(.98)}66%{opacity:1;transform:translate(-50%,0) rotate(152deg) scale(.88)}80%{opacity:.94;transform:translate(-50%,5px) rotate(188deg) scale(.6)}92%{opacity:.6;transform:translate(-50%,7px) rotate(212deg) scale(.3)}100%{opacity:0;transform:translate(-50%,8px) rotate(232deg) scale(.06)}}
+@keyframes sdt-slot-flash{0%,58%{opacity:0}74%{opacity:1}100%{opacity:0}}
+@keyframes sdt-coin-out{0%{opacity:.85;transform:translate(-50%,2px) rotate(0) scale(.22)}58%{opacity:1;transform:translate(-50%,-14px) rotate(150deg) scale(.92)}100%{opacity:0;transform:translate(-50%,-22px) rotate(196deg) scale(1)}}
+.staff-draw-controls.is-opening{animation:sdt-panel-in .34s cubic-bezier(.2,.8,.3,1) both}
+@keyframes sdt-panel-in{from{opacity:0;transform:translateY(-6px) scale(.99)}to{opacity:1;transform:none}}
 .staff-draw-controls{padding-top:12px}
 .staff-draw-machine{position:relative;width:155px;margin:0 auto 12px;isolation:isolate;filter:drop-shadow(4px 5px 0 #58312b38)}
 .sdm-sign{position:relative;z-index:1;text-align:center;letter-spacing:.16em;background:linear-gradient(var(--light) 0 36%,var(--machine) 37% 80%,var(--shadow) 81%);border:3px solid var(--ink);border-radius:22px 22px 7px 7px;padding:5px 0;font:950 13px/1.2 system-ui;color:#fff7d7;text-shadow:1px 2px var(--ink)}
@@ -31,8 +92,10 @@
 .staff-draw-form{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
 .staff-draw-form label{font-size:12px;font-weight:800}
 .staff-draw-form input{width:57px;min-height:40px;border:1px solid #b1816c;border-radius:9px;padding:4px 6px;color:#533425;background:#fffdf3;text-align:center;font:700 16px system-ui}
-.staff-draw .staff-draw-action{border:1px solid var(--ink);border-radius:10px;background:var(--ink);color:#fff7ed;padding:5px 10px;font-size:12px;font-weight:800}
-.staff-draw :disabled{opacity:.5}
+.staff-draw :disabled:not(.sdd-draw){opacity:.5}
+
+/* 기계 그림은 이제 인원·비용·안내 아래에 놓인다. */
+.staff-draw-controls .staff-draw-machine{margin:8px auto 2px}
 .staff-draw-line,.staff-draw-cost{margin:7px 0;font-size:11px;text-align:center;line-height:1.4}
 .staff-draw-cost{font-weight:850}
 

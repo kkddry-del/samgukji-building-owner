@@ -3369,20 +3369,104 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const box = node("section", "", "staff-draw" + (managers ? " is-manager" : ""));
     box.dataset.drawKind = kind;
     const intro = node("div", "", "staff-draw-intro");
-    const lead = node("div");
+    const lead = node("div", "", "staff-draw-copy");
     lead.append(node("strong", label + " 뽑기"), node("p", managers
       ? "위·촉·오·군웅 근무자를 뺀 미채용 점장 후보만 나와요."
       : "일반 직원과 아르바이트생이 한 기계에서 나와요."));
-    const toggle = button(label + " 뽑기", () => {
-      const opened = controls.hidden;
-      controls.hidden = !opened;
-      toggle.setAttribute("aria-expanded", String(opened));
-      toggle.textContent = opened ? "뽑기 닫기" : label + " 뽑기";
-    });
+    /* 뽑기 조작대 — 왼쪽은 동전 투입구(차분한 금속 슬롯), 오른쪽은 뽑기 버튼(밝게 켜짐).
+       2026-12-12 현민 님: "동전 넣는 데가 뽑는 건지 아닌지 명확하게 구분이 안 간다",
+       "주변에 뽑는 데라는 걸 써놔야 하지 않을까", "표시를 해놓던가, 좀 밝게".
+       글자 라벨(동전 투입구 / 뽑기)을 각 요소 위에 붙이고, 동전이 없으면 뽑기 버튼은 회색·비활성. */
+    const formId = "staffDrawForm" + (managers ? "Manager" : "Staff");
+    const deck = node("div", "", "sdd-deck");
+    const toggle = node("button", "", "staff-draw-toggle sdd-slot");
+    toggle.type = "button";
+    toggle.append(node("span", "동전 투입구", "sdd-tag sdd-tag-slot"));
+    const plate = node("span", "", "sdt-plate");
+    plate.setAttribute("aria-hidden", "true");
+    plate.append(node("span", "", "sdt-lip"), node("span", "", "sdt-mouth"),
+      node("span", "", "sdt-flash"), node("span", "", "sdt-coin"));
+    toggle.append(plate);
+    const slotState = node("span", "눌러서 넣기", "sdd-state sdd-slot-state");
+    toggle.append(slotState);
     toggle.setAttribute("data-staff-draw-toggle", "");
     toggle.setAttribute("aria-expanded", "false");
     toggle.setAttribute("aria-controls", controlId);
-    intro.append(lead, toggle);
+
+    // 뽑기 버튼 — 동전을 넣기 전에는 회색으로 잠겨 있고, 동전이 들어가면 밝게 켜진다.
+    const action = node("button", "", "sdd-draw");
+    action.type = "submit";
+    action.setAttribute("form", formId);
+    action.disabled = true;
+    const drawTag = node("span", "뽑기", "sdd-tag sdd-tag-draw");
+    const drawFaceEl = node("span", label + " 뽑기", "sdd-draw-face");
+    const drawState = node("span", "동전을 먼저 넣어요", "sdd-state sdd-draw-state");
+    action.append(drawTag, drawFaceEl, drawState);
+    deck.append(toggle, action);
+
+    let slotBusy = false;
+    let slotTimer = 0;
+    let openTimer = 0;
+    let coinIn = false;
+    let poolMax = 0;
+    function syncDeck() {
+      const ready = coinIn && poolMax > 0;
+      action.disabled = !ready;
+      box.classList.toggle("is-coin", coinIn);
+      box.classList.toggle("is-ready", ready);
+      slotState.textContent = coinIn ? "동전 들어감" : "눌러서 넣기";
+      toggle.setAttribute("aria-label", coinIn
+        ? "동전 투입구 · 동전이 들어 있어요. 다시 누르면 동전을 빼요."
+        : "동전 투입구 · 눌러서 동전을 넣어요.");
+      drawState.textContent = !coinIn ? "동전을 먼저 넣어요" : (poolMax > 0 ? "눌러서 뽑기" : "뽑을 후보가 없어요");
+      action.setAttribute("aria-label", label + " 뽑기" + (!coinIn ? " · 동전을 먼저 넣어 주세요"
+        : (poolMax > 0 ? " · 눌러서 시작" : " · 뽑을 후보가 없어요")));
+    }
+    function showControls() {
+      controls.hidden = false;
+      controls.classList.remove("is-opening");
+      void controls.offsetWidth;
+      controls.classList.add("is-opening");
+      window.clearTimeout(openTimer);
+      openTimer = window.setTimeout(() => controls.classList.remove("is-opening"), 380);
+    }
+    toggle.addEventListener("click", () => {
+      if (slotBusy) return;
+      const opening = controls.hidden;
+      toggle.setAttribute("aria-expanded", String(opening));
+      window.clearTimeout(slotTimer);
+      if (opening) {
+        /* 동전이 떨어지는 동안에는 뽑기 버튼을 계속 잠가 두고, 동전이 들어간 뒤에 켠다. */
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          coinIn = true;
+          syncDeck();
+          showControls();
+          return;
+        }
+        slotBusy = true;
+        toggle.dataset.slot = "in";
+        slotState.textContent = "동전 투입 중";
+        slotTimer = window.setTimeout(() => {
+          slotBusy = false;
+          delete toggle.dataset.slot;
+          coinIn = true;
+          syncDeck();
+          showControls();
+        }, 640);
+      } else {
+        coinIn = false;
+        syncDeck();
+        controls.hidden = true;
+        controls.classList.remove("is-opening");
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          delete toggle.dataset.slot;
+          return;
+        }
+        toggle.dataset.slot = "out";
+        slotTimer = window.setTimeout(() => { delete toggle.dataset.slot; }, 380);
+      }
+    });
+    intro.append(deck, lead);
     box.append(intro);
 
     const controls = node("div", "", "staff-draw-controls");
@@ -3391,8 +3475,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const machine = node("div", "", "staff-draw-machine");
     machine.setAttribute("aria-hidden", "true");
     drawMachineArt(machine, managers, "panel-"+kind);
-    controls.append(machine);
     const form = node("form", "", "staff-draw-form");
+    form.id = formId;
     const countLabel = node("label", "뽑을 인원");
     countLabel.htmlFor = countId;
     const count = node("input");
@@ -3421,8 +3505,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const down = stepButton(-1, "뽑을 인원 줄이기");
     arrows.append(up,down);
     stepper.append(count,arrows);
-    const action = node("button", label + " 뽑기", "primary staff-draw-action");
-    action.type = "submit";
     const line = node("p", "", "staff-draw-line");
     line.setAttribute("role", "status");
     const costLine = node("p", "", "staff-draw-cost");
@@ -3440,12 +3522,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const max = Math.min(10, total);
       count.max = String(Math.max(1, max));
       count.disabled = !max;
-      action.disabled = !max;
+      poolMax = max;
       if (max && count.valueAsNumber > max) count.value = String(max);
       line.textContent = max
         ? "미채용 후보 " + total + "명 · 한 번에 1~" + max + "명"
         : "뽑을 수 있는 후보가 없어요.";
       updateCost();
+      syncDeck();
     }
     count.addEventListener("input", updateCost);
     form.addEventListener("submit", event => {
@@ -3509,8 +3592,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         line.textContent = n + "명 채용 완료 · " + formatWon(cost) + " 사용" + (placedText ? " · " + placedText : "");
       });
     });
-    form.append(countLabel, stepper, action);
-    controls.append(form, costLine, line);
+    form.append(countLabel, stepper);
+    controls.append(form, costLine, line, machine);
     box.append(controls);
     announceLimit();
     host.append(box);
