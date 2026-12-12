@@ -687,7 +687,11 @@
 @keyframes eb-eq{0%,100%{transform:scaleY(.22)}45%{transform:scaleY(1)}70%{transform:scaleY(.5)}}
 
 .eb-singer{ /* 무대 가운데 가수 — 새 무대의 마루(그림 아래 13%)에 발을 딛는다 */
-  position:absolute;left:50%;bottom:13.5%;height:46%;width:auto;z-index:3;
+  /* 2026-12-12 현민 님 "라이브 공연 때 앞에 관중들, 가수가 잘 안 보인다" —
+     앞줄 관중을 줄이는 것과 함께 가수를 마루 앞턱(13.5%)에서 마루 안쪽(18%)으로 한 걸음
+     물리고 키를 46 → 48%로 조금 키웠다. 앞줄 관중 머리 꼭대기(무대 높이의 ~28%)보다 발치(18%)가
+     위라, 관중은 발·정강이까지만 스치고 얼굴·몸통은 늘 드러난다. */
+  position:absolute;left:50%;bottom:18%;height:48%;width:auto;z-index:3;
   transform:translateX(-50%);transform-origin:50% 100%;opacity:0;
   filter:drop-shadow(0 .18cqh .3cqh rgba(40,30,20,.34));
 }
@@ -771,25 +775,35 @@
    · 앞줄(a) 크기를 0.88배로 줄이고(5.1 → 4.5cqw 등),
    · 뒤줄(b)은 더 작게(0.76배)·살짝 위에, 사이사이 줄(c)은 앞줄과 같은 크기로 낮게 —
      앞뒤 3줄 16명이 무대 앞을 메운다. 무대·가로등·버스정류장 유닛과는 좌우로 겹치지 않게
-     무대 박스 안(-3~99%)에만 둔다. */
-.eb-fa1{left:-3%;bottom:-14%;--h:4.5cqw;--d:.62s;z-index:7}
-.eb-fa2{left:15%;bottom:-6%;--h:3.9cqw;--d:.8s;z-index:6}
-.eb-fa3{left:32%;bottom:-12%;--h:4.7cqw;--d:.72s;z-index:7}
-.eb-fa4{left:50%;bottom:-15%;--h:4.3cqw;--d:.95s;z-index:7}
-.eb-fa5{left:68%;bottom:-11%;--h:4.6cqw;--d:.66s;z-index:7}
-.eb-fa6{left:86%;bottom:-3%;--h:3.8cqw;--d:.88s;z-index:6}
+     무대 박스 안(-3~99%)에만 둔다.
+
+   2026-12-12 현민 님 "라이브 공연 때 그 사람들 있잖아, 앞에 관중들. 그 키 좀 좀만 줄여줄 수
+   있을까" · "가수 노래 부를 때 관객 때문에 가수가 잘 안 보인다" —
+   · 세 줄 모두 키를 0.85배로 조금씩 줄이고(앞줄 4.5 → 3.85cqw 등),
+   · 앞으로 나온 줄(c)일수록 발치를 조금 더 내려(c -19~-21 → -23~-26%) 사람 머리가
+     무대 마루 위 가수 몸통을 덮지 않고 발·정강이까지만 스치게 했다.
+     (실측 pc1280: 관중 머리 꼭대기가 무대 높이의 49~65% → 61~78%, 가수 발치 82%.
+      가수 실루엣에서 관중이 가리는 부분은 29.2% → 5.9%로 줄고, 가리기 시작하는 높이는
+      몸 위에서 38% 지점(가슴~허리)에서 66% 지점(무릎 아래)으로 내려갔다.)
+   · 자리(좌우 left)와 사람 수(16명)·등장 박자(--d)·겹침 순서(z-index)는 그대로다. */
+.eb-fa1{left:-3%;bottom:-19%;--h:3.85cqw;--d:.62s;z-index:7}
+.eb-fa2{left:15%;bottom:-11%;--h:3.35cqw;--d:.8s;z-index:6}
+.eb-fa3{left:32%;bottom:-17%;--h:4cqw;--d:.72s;z-index:7}
+.eb-fa4{left:50%;bottom:-20%;--h:3.7cqw;--d:.95s;z-index:7}
+.eb-fa5{left:68%;bottom:-16%;--h:3.95cqw;--d:.66s;z-index:7}
+.eb-fa6{left:86%;bottom:-8%;--h:3.25cqw;--d:.88s;z-index:6}
 /* 뒤줄 — 무대에 더 붙어 서는 작은 관객(7명) */
-.eb-fb1{left:6%;bottom:-2%;--h:3.5cqw;--d:.6s;z-index:5}
-.eb-fb2{left:23%;bottom:1%;--h:3.3cqw;--d:.86s;z-index:5}
-.eb-fb3{left:41%;bottom:-1%;--h:3.6cqw;--d:.7s;z-index:5}
-.eb-fb4{left:59%;bottom:2%;--h:3.2cqw;--d:.92s;z-index:5}
-.eb-fb5{left:77%;bottom:0%;--h:3.5cqw;--d:.64s;z-index:5}
-.eb-fb6{left:94%;bottom:4%;--h:3.3cqw;--d:.8s;z-index:5}
+.eb-fb1{left:6%;bottom:-4%;--h:3cqw;--d:.6s;z-index:5}
+.eb-fb2{left:23%;bottom:-1%;--h:2.8cqw;--d:.86s;z-index:5}
+.eb-fb3{left:41%;bottom:-3%;--h:3.1cqw;--d:.7s;z-index:5}
+.eb-fb4{left:59%;bottom:0%;--h:2.75cqw;--d:.92s;z-index:5}
+.eb-fb5{left:77%;bottom:-2%;--h:3cqw;--d:.64s;z-index:5}
+.eb-fb6{left:94%;bottom:2%;--h:2.8cqw;--d:.8s;z-index:5}
 /* 사이줄 — 앞줄 앞쪽으로 한 걸음 나온 관객(4명) */
-.eb-fc1{left:8%;bottom:-19%;--h:4.2cqw;--d:1.02s;z-index:8}
-.eb-fc2{left:40%;bottom:-21%;--h:4.4cqw;--d:.74s;z-index:8}
-.eb-fc3{left:73%;bottom:-18%;--h:4.1cqw;--d:1.06s;z-index:8}
-.eb-fc4{left:96%;bottom:-11%;--h:3.9cqw;--d:.9s;z-index:7}
+.eb-fc1{left:8%;bottom:-24%;--h:3.6cqw;--d:1.02s;z-index:8}
+.eb-fc2{left:40%;bottom:-26%;--h:3.75cqw;--d:.74s;z-index:8}
+.eb-fc3{left:73%;bottom:-23%;--h:3.5cqw;--d:1.06s;z-index:8}
+.eb-fc4{left:96%;bottom:-16%;--h:3.35cqw;--d:.9s;z-index:7}
 
 /* ============================ 움직임 줄이기 ============================= */
 @media (prefers-reduced-motion: reduce){
