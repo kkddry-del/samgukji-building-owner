@@ -3373,12 +3373,25 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     lead.append(node("strong", label + " 뽑기"), node("p", managers
       ? "위·촉·오·군웅 근무자를 뺀 미채용 점장 후보만 나와요."
       : "일반 직원과 아르바이트생이 한 기계에서 나와요."));
-    /* 뽑기 조작대 — 왼쪽은 동전 투입구(차분한 금속 슬롯), 오른쪽은 뽑기 버튼(밝게 켜짐).
-       2026-12-12 현민 님: "동전 넣는 데가 뽑는 건지 아닌지 명확하게 구분이 안 간다",
-       "주변에 뽑는 데라는 걸 써놔야 하지 않을까", "표시를 해놓던가, 좀 밝게".
-       글자 라벨(동전 투입구 / 뽑기)을 각 요소 위에 붙이고, 동전이 없으면 뽑기 버튼은 회색·비활성. */
+    /* 뽑기 조작대 — 2026-12-12 현민 님 통화 지시로 가로 2단으로 다시 짰다.
+       "뽑기 자체를 닫혀 있는 화면이 아니라, 일단 열려 있는 화면에서 시작하고."
+       "거를 우측에다 맞춰줘. 그 뽑기를 좌측에다 놓고 우측에는 그… 숫자가 위에 보이고,
+        위아래로 올리고 내릴 수 있게 하고, 밑에 동전 넣는 거랑 점장 뽑기."
+       "그 동전 들어가는데 밑에다가 뽑기를 넣는 게 좋겠다."
+       "동전 버튼은 왼쪽으로 레바 같은 거 돌리는 레바 넣어서, 뽑기 버튼 눌렀을 때
+        레바가 돌아가게 해주는 건 어떨까."
+       → 왼쪽은 기계, 오른쪽은 위에서부터 ① 숫자·위아래 화살표 ② 레버+동전 투입구 ③ 납작한 뽑기 버튼.
+         동전 한 개는 곧 뽑을 인원 하나다 — 투입구를 눌러도, 화살표를 올려도 같은 숫자가 오른다. */
     const formId = "staffDrawForm" + (managers ? "Manager" : "Staff");
     const deck = node("div", "", "sdd-deck");
+    /* 레버 — 동전 투입구와 한 판 위에 놓는 장식용 슬롯머신 손잡이.
+       뽑기가 실제로 시작될 때만 돈다(금액 부족·후보 없음이면 제자리). */
+    const pair = node("div", "", "sdd-pair");
+    const lever = node("span", "", "sdd-lever");
+    lever.setAttribute("aria-hidden", "true");
+    const leverArm = node("span", "", "sdl-arm");
+    leverArm.append(node("span", "", "sdl-ball"));
+    lever.append(node("span", "", "sdl-base"), leverArm);
     const toggle = node("button", "", "staff-draw-toggle sdd-slot");
     toggle.type = "button";
     toggle.append(node("span", "동전 투입구", "sdd-tag sdd-tag-slot"));
@@ -3387,11 +3400,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     plate.append(node("span", "", "sdt-lip"), node("span", "", "sdt-mouth"),
       node("span", "", "sdt-flash"), node("span", "", "sdt-coin"));
     toggle.append(plate);
-    const slotState = node("span", "눌러서 넣기", "sdd-state sdd-slot-state");
+    const slotState = node("span", "동전 들어감", "sdd-state sdd-slot-state");
     toggle.append(slotState);
     toggle.setAttribute("data-staff-draw-toggle", "");
-    toggle.setAttribute("aria-expanded", "false");
-    toggle.setAttribute("aria-controls", controlId);
+    toggle.setAttribute("aria-label", "동전 투입구 · 누르면 동전을 하나 더 넣어요.");
+    pair.append(lever, toggle);
 
     /* 뽑기 버튼 — 색은 '지금 뽑을 수 있는가' 하나로 정한다.
        (2026-12-12 현민 님: "뽑기가 회색으로 돼 있어서 지금 버튼을 누를 수 있는 건지 없는 건지
@@ -3404,18 +3417,18 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     action.type = "submit";
     action.setAttribute("form", formId);
     action.setAttribute("aria-disabled", "true");
-    const drawTag = node("span", "뽑기", "sdd-tag sdd-tag-draw");
     const drawFaceEl = node("span", label + " 뽑기", "sdd-draw-face");
-    const drawState = node("span", "동전을 먼저 넣어요", "sdd-state sdd-draw-state");
-    action.append(drawTag, drawFaceEl, drawState);
-    deck.append(toggle, action);
+    action.append(drawFaceEl);
+    const drawState = node("span", "눌러서 뽑기", "sdd-state sdd-draw-state");
+    deck.append(pair, action, drawState);
 
     let slotBusy = false;
     let slotTimer = 0;
-    let openTimer = 0;
     let nudgeTimer = 0;
     let denyTimer = 0;
-    let coinIn = false;
+    let leverTimer = 0;
+    /* 동전 수와 뽑을 인원은 이제 같은 숫자 하나다 — 화면을 열면 이미 동전 1개(1명)가 들어 있다. */
+    let coinIn = true;
     let poolMax = 0;
     /* 지금 설정(뽑을 인원)에서 뽑기를 시작하는 데 필요한 최소 금액 —
        form 제출부의 `current.cash < minPrice * n`과 같은 값·같은 기준(최소 채용비 × 인원)을 쓴다.
@@ -3449,8 +3462,19 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       window.clearTimeout(denyTimer);
       denyTimer = window.setTimeout(() => action.classList.remove("is-denied"), 480);
     }
+    /* 레버 돌리기 — 뽑기가 실제로 시작될 때만 부른다(금액 부족·후보 없음이면 제자리). */
+    function pullLever() {
+      box.classList.remove("is-lever");
+      void box.offsetWidth;
+      box.classList.add("is-lever");
+      window.clearTimeout(leverTimer);
+      leverTimer = window.setTimeout(() => box.classList.remove("is-lever"), 680);
+    }
     function syncDeck() {
       const business = getBusiness();
+      const max = Number(count.max) || 1;
+      const n = Math.max(1, Math.min(max, Math.floor(count.valueAsNumber) || 1));
+      coinIn = n >= 1;
       const need = poolMax > 0 ? drawNeed() : 0;
       const short = need > 0 && business.cash < need;
       const canDraw = poolMax > 0 && !short;   // 뽑을 수 있는가 = 버튼 색의 유일한 기준
@@ -3461,65 +3485,47 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       box.classList.toggle("is-locked", !canDraw);
       slotState.textContent = coinIn ? "동전 들어감" : "눌러서 넣기";
       toggle.setAttribute("aria-label", coinIn
-        ? "동전 투입구 · 동전이 들어 있어요. 다시 누르면 동전을 빼요."
+        ? "동전 투입구 · 동전이 " + n + "개 들어 있어요. 누르면 하나 더 들어갑니다."
         : "동전 투입구 · 눌러서 동전을 넣어요.");
       drawState.textContent = poolMax <= 0 ? "뽑을 후보가 없어요"
         : short ? "현금 " + shortWon(need - business.cash) + " 부족"
         : coinIn ? "눌러서 뽑기" : "동전을 먼저 넣어요";
       action.setAttribute("aria-label", label + " 뽑기" + (poolMax <= 0 ? " · 뽑을 후보가 없어요"
         : short ? " · 현금이 " + formatWon(need - business.cash) + " 모자라요"
-        : coinIn ? " · 눌러서 시작" : " · 동전을 먼저 넣어 주세요"));
+        : coinIn ? " · " + n + "명 뽑기" : " · 동전을 먼저 넣어 주세요"));
     }
-    function showControls() {
-      controls.hidden = false;
-      controls.classList.remove("is-opening");
-      void controls.offsetWidth;
-      controls.classList.add("is-opening");
-      window.clearTimeout(openTimer);
-      openTimer = window.setTimeout(() => controls.classList.remove("is-opening"), 380);
-    }
+    /* 동전 투입구 — 누를 때마다 같은 숫자가 1씩 오른다(화살표를 올려도 똑같이 1 오른다). */
     toggle.addEventListener("click", () => {
       if (slotBusy) return;
-      const opening = controls.hidden;
-      toggle.setAttribute("aria-expanded", String(opening));
-      window.clearTimeout(slotTimer);
-      if (opening) {
-        /* 동전이 떨어지는 동안에는 뽑기 버튼을 계속 잠가 두고, 동전이 들어간 뒤에 켠다. */
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          coinIn = true;
-          syncDeck();
-          showControls();
-          return;
-        }
-        slotBusy = true;
-        toggle.dataset.slot = "in";
-        slotState.textContent = "동전 투입 중";
-        slotTimer = window.setTimeout(() => {
-          slotBusy = false;
-          delete toggle.dataset.slot;
-          coinIn = true;
-          syncDeck();
-          showControls();
-        }, 640);
-      } else {
-        coinIn = false;
-        syncDeck();
-        controls.hidden = true;
-        controls.classList.remove("is-opening");
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          delete toggle.dataset.slot;
-          return;
-        }
-        toggle.dataset.slot = "out";
-        slotTimer = window.setTimeout(() => { delete toggle.dataset.slot; }, 380);
+      const max = Number(count.max) || 1;
+      const cur = Number.isFinite(count.valueAsNumber) ? Math.floor(count.valueAsNumber) : 1;
+      if (cur >= max) {
+        line.textContent = "한 번에 최대 " + max + "명까지 넣을 수 있어요.";
+        return;
       }
+      window.clearTimeout(slotTimer);
+      const next = Math.min(max, cur + 1);
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        count.value = String(next);
+        updateCost();
+        syncDeck();
+        return;
+      }
+      slotBusy = true;
+      toggle.dataset.slot = "in";
+      slotState.textContent = "동전 투입 중";
+      slotTimer = window.setTimeout(() => {
+        slotBusy = false;
+        delete toggle.dataset.slot;
+        count.value = String(next);
+        updateCost();
+        syncDeck();
+      }, 640);
     });
-    intro.append(deck, lead);
-    box.append(intro);
+    intro.append(lead);
 
     const controls = node("div", "", "staff-draw-controls");
     controls.id = controlId;
-    controls.hidden = true;
     const machine = node("div", "", "staff-draw-machine");
     machine.setAttribute("aria-hidden", "true");
     drawMachineArt(machine, managers, "panel-"+kind);
@@ -3564,7 +3570,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       up.disabled = count.disabled || (Number.isFinite(n) && n >= max);
       down.disabled = count.disabled || (Number.isFinite(n) && n <= 1);
       costLine.textContent = Number.isInteger(n) && n >= 1 && n <= max && !count.disabled
-        ? "뽑기 비용 " + formatWon(n * minPrice) + "~" + formatWon(n * maxPrice) + " · 게임 내 현금 · 즉시 채용" : "";
+        ? "뽑기 비용 " + shortWon(n * minPrice) + "~" + shortWon(n * maxPrice) : "";
     }
     function announceLimit() {
       const total = drawPool(getBusiness()).length;
@@ -3574,7 +3580,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       poolMax = max;
       if (max && count.valueAsNumber > max) count.value = String(max);
       line.textContent = max
-        ? "미채용 후보 " + total + "명 · 한 번에 1~" + max + "명"
+        ? "미채용 후보 " + total + "명 · 최대 " + max + "명"
         : "뽑을 수 있는 후보가 없어요.";
       updateCost();
       syncDeck();
@@ -3625,32 +3631,41 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       }
       busy = true;
       onChange();
-      const revealStage = openStaffDrawStage(label, selected, managers, drawFace, action, () => {
-        if (placedText) open("staff", {message: placedText, storeFocus: postTarget.label});
-      });
       count.disabled = true; action.setAttribute("aria-disabled", "true");
       updateCost();
+      /* 레버를 먼저 돌리고 0.44초 뒤에 결과 무대를 연다 — 손잡이가 도는 장면이 화면에 보이도록.
+         뽑기가 실행되지 않는 경우(금액 부족·후보 없음·동전 없음)에는 이 지점에 오지 않으므로 레버도 돌지 않는다. */
+      pullLever();
       machine.classList.remove("is-revealed", "is-dropping");
       machine.classList.add("is-drawing");
-      line.textContent = "캡슐을 돌리는 중…";
+      line.textContent = "레버를 돌리는 중…";
 
-      revealStage.arm(() => {
-        // 원래 패널은 갱신하되 결과는 별도 전면 무대에서 완료된다.
-        if (box.isConnected && dialog.open) {
-          drawCarry = box;
-          try { render(); } finally { drawCarry = null; }
-        }
-        machine.classList.remove("is-drawing", "is-dropping");
-        machine.classList.add("is-revealed");
-        busy = false;
-        announceLimit();
-        revealStage.reveal(cost);
-        line.textContent = n + "명 채용 완료 · " + formatWon(cost) + " 사용" + (placedText ? " · " + placedText : "");
-      });
+      const beginReveal = () => {
+        const revealStage = openStaffDrawStage(label, selected, managers, drawFace, action, () => {
+          if (placedText) open("staff", {message: placedText, storeFocus: postTarget.label});
+        });
+        line.textContent = "캡슐을 돌리는 중…";
+        revealStage.arm(() => {
+          // 원래 패널은 갱신하되 결과는 별도 전면 무대에서 완료된다.
+          if (box.isConnected && dialog.open) {
+            drawCarry = box;
+            try { render(); } finally { drawCarry = null; }
+          }
+          machine.classList.remove("is-drawing", "is-dropping");
+          machine.classList.add("is-revealed");
+          busy = false;
+          announceLimit();
+          revealStage.reveal(cost);
+          line.textContent = n + "명 채용 완료 · " + formatWon(cost) + " 사용" + (placedText ? " · " + placedText : "");
+        });
+      };
+      window.setTimeout(beginReveal, 440);
     });
     form.append(countLabel, stepper);
-    controls.append(form, costLine, line, machine);
-    box.append(controls);
+    const body = node("div", "", "staff-draw-body");
+    controls.append(form, costLine, deck, line);
+    body.append(machine, controls);
+    box.append(intro, body);
     announceLimit();
     host.append(box);
   }
