@@ -245,6 +245,19 @@ window.SGBGarden = (() => {
     floats.setAttribute("aria-hidden", "true");
     stage.append(floats);
 
+    /* ---------- 좌측 아래 나무 상자 ----------
+       배경 그림(garden-bg.webp)에 이미 그려진 나무 상자와 같은 자리에 겹쳐 두고,
+       그 위에 수확물 아이콘만 얹어 '상자 안에 쌓인' 것처럼 보이게 한다. */
+    const crate = make("div", "gd-crate");
+    crate.setAttribute("aria-hidden", "true");
+    const cratePile = make("div", "gd-crate-pile");
+    const crateHeap = make("div", "gd-crate-heap");
+    const crateCount = make("span", "gd-crate-count");
+    crateCount.hidden = true;
+    const cratePuff = make("i", "gd-crate-puff");
+    crate.append(cratePile, crateHeap, crateCount, cratePuff);
+    stage.append(crate);
+
     /* ---------- 밭일 직원 순찰 ---------- */
     /* 새 배경의 흙길: 가로길 y≈305, 세로길 x≈480 — 밭 위를 걷지 않게 길만 따라간다. */
     const route = [
@@ -267,6 +280,7 @@ window.SGBGarden = (() => {
     /* ---------- 경운기 순찰 ---------- */
     let patrolOrigin = 0;
     let tractorX = -90, tractorY = 566;
+    let tractorRev = false, turnTimer = 0;
     let driving = false;
     /* 이동 중 미세한 보빙 — 차체 전체(운전자·적재물)가 같이 움직인다 */
     function setDriving(on) {
@@ -274,19 +288,109 @@ window.SGBGarden = (() => {
       driving = on;
       tractor.classList.toggle("is-driving", on);
     }
+    /* 방향을 바꿀 때 — 짧게 접혔다 펴지는 한 번의 회전 */
+    function pulseTurn() {
+      if (reduced) return;
+      tractor.classList.add("is-turning");
+      clearTimeout(turnTimer);
+      turnTimer = setTimeout(() => tractor.classList.remove("is-turning"), 280);
+    }
+    /* 순찰은 왼쪽 아래 상자 앞(PATROL_X0)에서 돌아 나간다 — 상자를 가리지 않게 */
     function patrolAt(elapsed) {
-      const CYCLE = 13000, DRIVE = 9800;
-      const c = elapsed % CYCLE, n = Math.floor(elapsed / CYCLE);
-      if (c > DRIVE) return null;
-      const q = c / DRIVE, rev = n % 2 === 1;
-      return {x: rev ? W + 90 - q * (W + 180) : -90 + q * (W + 180), rev: rev};
+      const c = elapsed % PATROL_CYCLE, n = Math.floor(elapsed / PATROL_CYCLE);
+      if (c > PATROL_DRIVE) return null;
+      const q = c / PATROL_DRIVE, rev = n % 2 === 1, span = W + 90 - PATROL_X0;
+      return {x: rev ? W + 90 - q * span : PATROL_X0 + q * span, rev: rev};
     }
 
-    /* ---------- 수확 연출 ---------- */
+    /* ---------- 수확 연출 ----------
+       수확을 누르면 ① 경운기와 밭일 직원이 밭으로 가 ② 밭에서 거둬 마차 적재함에 싣고
+       ③ 왼쪽 아래 나무 상자로 옮겨 부어 ④ 상자 안에 차곡차곡 쌓인다. (2026-12-12 현민 님) */
     let mission = null;
     function bedByN(n) { return BEDS[n - 1]; }
 
-    /* 마차의 수확물 — 밭에 도착한 순간(적재 시점)에 올리고, 창고에 넣으면 비운다 */
+    /* 좌측 아래 상자 — 그림에서 잰 좌표(960×570). .gd-crate CSS가 같은 자리에 놓인다. */
+    const BOX_MAX = 10;            /* 시각적으로 담는 아이콘 수 — 넘으면 오른쪽 배지로 */
+    const BOX_MOUTH = [88, 508];   /* 상자 입구 한가운데 — 부은 수확물이 떨어지는 자리 */
+    const BOX_SPOT = [300, 548];   /* 경운기가 상자 오른쪽에 서는 자리 */
+    const BOX_HELPER = [196, 556]; /* 직원이 상자 옆에서 같이 붓는 자리 */
+    const WORKER_HOME = [484, 524]; /* 부은 뒤 직원이 돌아가 순찰을 잇는 아래쪽 길 */
+    const PATROL_CYCLE = 13000, PATROL_DRIVE = 9800, PATROL_X0 = 250;
+    const boxIcons = [];           /* 상자에 담긴 작물 키(최대 BOX_MAX개) */
+    let boxTotal = 0;              /* 수확 누계(개) — 배지는 이 수 */
+
+    const sumDur = list => list.reduce((s, leg) => s + leg.dur, 0);
+
+    /* 상자 그리기 — 처음 5개는 입구 안쪽(앞벽에 잘림), 나머지는 입구 위로 수북이 */
+    function paintCrate(fresh, delay) {
+      cratePile.replaceChildren();
+      crateHeap.replaceChildren();
+      boxIcons.forEach((key, i) => {
+        const im = make("img", "gd-crate-crop");
+        im.src = cropSrc(key, 3);
+        im.alt = "";
+        const at = fresh ? fresh.indexOf(i) : -1;
+        if (at >= 0) {
+          im.classList.add("is-new");
+          im.style.animationDelay = ((delay || 0) + at * 90) + "ms";
+        }
+        (i < 5 ? cratePile : crateHeap).append(im);
+      });
+      crateCount.hidden = boxTotal <= BOX_MAX;
+      crateCount.textContent = boxTotal > BOX_MAX ? "×" + boxTotal : "";
+    }
+
+    /* 수확물을 상자에 담는다 — units개만큼(최대 5개) 아이콘을 늘린다 */
+    function fillBox(cropKey, units, delay) {
+      const add = Math.max(1, Math.min(5, Math.floor(Number(units) || 1)));
+      boxTotal += add;
+      const fresh = [];
+      for (let i = 0; i < add && boxIcons.length < BOX_MAX; i++) {
+        fresh.push(boxIcons.length);
+        boxIcons.push(cropKey);
+      }
+      paintCrate(fresh, delay);
+    }
+
+    /* 저장된 gardenHarvest(작물별 수확 누계)만큼 상자를 채워 둔 채로 다시 연다 */
+    function restoreCrate() {
+      const got = typeof api.readHarvest === "function" ? api.readHarvest() : {};
+      boxIcons.length = 0;
+      boxTotal = 0;
+      for (const [key, n] of Object.entries(got && typeof got === "object" ? got : {})) {
+        if (!CROPS[key]) continue;
+        const c = Math.max(0, Math.floor(Number(n) || 0));
+        boxTotal += c;
+        for (let i = 0; i < c && boxIcons.length < BOX_MAX; i++) boxIcons.push(key);
+      }
+      paintCrate();
+    }
+
+    /* 적재함(또는 밭)에서 상자로 수확물이 날아간다 */
+    function flyToCrate(from, icon, delay) {
+      if (reduced) return;
+      const rect = stage.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const el = make("img", "gd-fly");
+      el.src = icon;
+      el.alt = "";
+      el.style.left = from[0] / W * 100 + "%";
+      el.style.top = from[1] / H * 100 + "%";
+      el.style.setProperty("--dx", ((BOX_MOUTH[0] - from[0]) / W * rect.width).toFixed(1) + "px");
+      el.style.setProperty("--dy", ((BOX_MOUTH[1] - from[1]) / H * rect.height).toFixed(1) + "px");
+      el.style.animationDelay = (delay || 0) + "ms";
+      floats.append(el);
+      setTimeout(() => el.remove(), 780 + (delay || 0));
+    }
+
+    function puffCrate() {
+      if (reduced) return;
+      cratePuff.classList.remove("is-puff");
+      void cratePuff.offsetWidth;
+      cratePuff.classList.add("is-puff");
+    }
+
+    /* 마차의 수확물 — 밭에 도착한 순간(적재 시점)에 올리고, 상자에 부으면 비운다 */
     function loadCart(m) {
       const show = Math.min(4, Math.max(2, (Number(m.units) || 1) + 1));
       cartPieces.forEach((im, i) => {
@@ -315,19 +419,69 @@ window.SGBGarden = (() => {
       setTimeout(() => bedButtons[bed.n - 1].classList.remove("is-picked"), 900);
     }
 
-    function buildLegs(from, bed) {
-      const legs = [];
+    /* 흙길(가로 y≈304, 세로 x≈480)만 따라가는 이동 경로 */
+    function legs(from, to) {
+      const list = [];
       let cur = {x: from.x, y: from.y};
-      const push = to => {
-        const d = Math.hypot(to.x - cur.x, to.y - cur.y);
+      const push = pt => {
+        const d = Math.hypot(pt.x - cur.x, pt.y - cur.y);
         if (d < 4) return;
-        legs.push({from: cur, to: to, dur: Math.max(280, d / 0.30)});
-        cur = to;
+        list.push({from: {x: cur.x, y: cur.y}, to: {x: pt.x, y: pt.y}, dur: Math.max(260, d / 0.32)});
+        cur = pt;
       };
       push({x: PATH_X, y: cur.y});
-      push({x: PATH_X, y: bed.spot[1]});
-      push({x: bed.spot[0], y: bed.spot[1]});
-      return legs;
+      push({x: PATH_X, y: to.y});
+      push({x: to.x, y: to.y});
+      return list;
+    }
+    function atLegs(list, t) {
+      for (const leg of list) {
+        if (t <= leg.dur) {
+          const q = Math.max(0, t) / leg.dur;
+          return {
+            x: leg.from.x + (leg.to.x - leg.from.x) * q,
+            y: leg.from.y + (leg.to.y - leg.from.y) * q,
+            rev: leg.to.x < leg.from.x - 0.5,
+          };
+        }
+        t -= leg.dur;
+      }
+      return null;
+    }
+
+    let workerX = route[0].x, workerY = route[0].y;
+    function placeTractor(x, y, rev) {
+      tractorX = x; tractorY = y;
+      tractor.hidden = false;
+      tractor.classList.remove("is-off");
+      place(tractor, x, y);
+      if (rev !== tractorRev) { tractorRev = rev; pulseTurn(); }
+      tractor.style.setProperty("--flip", rev ? -1 : 1);
+    }
+    function placeWorker(x, y, opts) {
+      const o = opts || {};
+      workerX = x; workerY = y;
+      place(fieldActor, x, y);
+      fieldActor.dataset.phase = o.moving ? "walk" : "work";
+      fieldActor.classList.toggle("is-left", Boolean(o.left));
+      const task = o.task || "hoe";
+      if (fieldActor.dataset.task !== task) {
+        fieldActor.dataset.task = task;
+        tool.innerHTML = toolMarkup[task === "water" ? 0 : 1];
+        tool.hidden = false;
+        cart.hidden = true;
+      }
+    }
+    /* 수확이 끝난 직원이 서 있는 자리에서 순찰을 이어 가게 시각을 맞춘다 */
+    function syncWorkerPatrol(now) {
+      if (fieldActor.hidden) return;
+      let acc = 0, bestAt = 0, bd = Infinity;
+      for (const p of pacing) {
+        const d = Math.hypot(p.x - workerX, p.y - workerY);
+        if (d < bd) { bd = d; bestAt = acc; }
+        acc += p.wait + p.walk;
+      }
+      ambientOrigin = now - bestAt;
     }
 
     function startHarvest(bed) {
@@ -344,97 +498,165 @@ window.SGBGarden = (() => {
       }
       plots[idx] = null;
       const hasDriver = Boolean(assignedDriver);
-      const back = buildLegs({x: bed.spot[0], y: bed.spot[1]}, {spot: [PATH_X, 566]});
-      const legs = hasDriver ? buildLegs({x: tractorX, y: tractorY}, bed) : [];
-      const travel = legs.reduce((s, l) => s + l.dur, 0);
-      mission = {
-        bed: bed, since: performance.now(), driver: hasDriver, units: result.units,
-        crop: g.crop.name, cropKey: plot.crop, legs: legs, back: back, travel: travel,
-        work: 1500, cut: false, icon: cropSrc(plot.crop, 3), loaded: false,
+      const hasHelper = !fieldActor.hidden;
+      const scene = {
+        bed: bed, units: result.units, crop: g.crop.name, cropKey: plot.crop,
+        icon: cropSrc(plot.crop, 3), driver: hasDriver, helper: hasHelper,
+        cut: false, loaded: false, dumped: false,
       };
+
+      /* 움직임 줄이기 — 연출 없이 바로 거둬 상자에 담는다 */
+      if (reduced) {
+        completeHarvest(scene, performance.now());
+        return;
+      }
+
+      const tractorLegs = hasDriver ? legs({x: tractorX, y: tractorY}, {x: bed.spot[0], y: bed.spot[1]}) : [];
+      const boxLegs = hasDriver ? legs({x: bed.spot[0], y: bed.spot[1]}, {x: BOX_SPOT[0], y: BOX_SPOT[1]}) : [];
+      const leaveLegs = hasDriver ? legs({x: BOX_SPOT[0], y: BOX_SPOT[1]}, {x: W + 150, y: 566}) : [];
+      /* 직원은 밭 앞자리에 서서 같이 거두고, 이어 상자 옆으로 걸어간다 */
+      const bedHelper = [bed.walk[0], bed.walk[1]];
+      const helperLegs = hasHelper ? legs({x: workerX, y: workerY}, {x: bedHelper[0], y: bedHelper[1]}) : [];
+      const helperBoxLegs = hasHelper ? legs({x: bedHelper[0], y: bedHelper[1]}, {x: BOX_HELPER[0], y: BOX_HELPER[1]}) : [];
+      /* 상자에 다 부은 뒤에는 순찰 길(아래쪽 길)로 돌아간다 — 순찰이 튀지 않게 */
+      const helperBackLegs = hasHelper ? legs({x: BOX_HELPER[0], y: BOX_HELPER[1]}, {x: WORKER_HOME[0], y: WORKER_HOME[1]}) : [];
+
+      const travel = Math.max(sumDur(tractorLegs), sumDur(helperLegs));
+      const backDur = sumDur(helperBackLegs);
+      Object.assign(scene, {
+        since: performance.now(),
+        travel: travel,
+        work: hasDriver ? 1300 : (hasHelper ? 1000 : 480),
+        toBox: Math.max(sumDur(boxLegs), sumDur(helperBoxLegs)),
+        dump: 760,
+        leave: hasDriver ? 1150 : backDur,
+        cutAt: (hasDriver || hasHelper) ? travel + 420 : 260,
+        tractorLegs: tractorLegs, boxLegs: boxLegs, leaveLegs: leaveLegs,
+        helperLegs: helperLegs, helperBoxLegs: helperBoxLegs, helperBackLegs: helperBackLegs,
+        bedHelper: bedHelper,
+      });
+      mission = scene;
+
       tractor.classList.add("is-mission");
       bedChips[bed.n - 1].classList.add("is-mission");
       badge.textContent = hasDriver
-        ? "경운기 직원이 " + g.crop.name + "를 거두러 가요"
-        : "직접 " + g.crop.name + "를 거뒀어요";
+        ? (hasHelper ? "경운기와 직원이 " : "경운기가 ") + g.crop.name + "를 거둬 상자에 담으러 가요"
+        : (hasHelper ? "직원이 " + g.crop.name + "를 거둬 상자에 담으러 가요" : "직접 " + g.crop.name + "를 거뒬어요");
       renderCard(bed);
     }
 
-    function finishMission() {
-      if (!mission) return;
-      const m = mission;
-      if (!m.cut) cutNow(m);
-      mission = null;
+    /* 밭에서 거둔 수확물을 상자에 붓는다 — 마차를 비우고 상자에 쌓는다 */
+    function dumpIntoBox(m) {
+      if (m.dumped) return;
+      m.dumped = true;
       unloadCart();
-      tractor.classList.remove("is-mission");
+      puffCrate();
+      /* 날아가는 시작점 — 적재함이 있으면 마차 자리, 없으면 밭 앞자리 */
+      const from = m.driver ? [BOX_SPOT[0] - 56, BOX_SPOT[1] - 44] : [m.bed.walk[0], m.bed.walk[1]];
+      const n = Math.max(1, Math.min(5, Math.floor(Number(m.units) || 1)));
+      for (let i = 0; i < n; i++) flyToCrate(from, m.icon, 60 + i * 80);
+      fillBox(m.cropKey, m.units, 340 + n * 80);
+    }
+
+    /* 수확 마무리 — 창고·밭·띠·카드 갱신 */
+    function completeHarvest(m, now) {
+      if (!m.cut) cutNow(m);
+      if (!m.dumped) dumpIntoBox(m);
+      tractor.classList.remove("is-mission", "is-working");
+      setDriving(false);
       bedChips[m.bed.n - 1].classList.remove("is-mission");
-      patrolOrigin = 0;
+      if (m.driver) {
+        /* 지금 자리에서 순찰을 이어 가게 시각을 맞춘다(오른쪽으로 나가면 오른쪽부터 다시 온다) */
+        patrolOrigin = now - clamp((tractorX - PATROL_X0) / (W + 90 - PATROL_X0), 0, 1) * PATROL_DRIVE;
+      }
       tractor.hidden = !assignedDriver;
-      badge.textContent = m.units + "개를 수확했어 — 식자재 창고에 넣었어";
+      if (m.helper) syncWorkerPatrol(now);
+      badge.textContent = m.crop + " " + m.units + "개를 거둬 상자에 담았어 — 식자재 창고에 넣었어";
       if (cardBed === m.bed) renderCard(m.bed);
       refreshBeds();
       refreshHarvest(m.cropKey);
     }
 
+    function finishMission(now) {
+      if (!mission) return;
+      const m = mission;
+      mission = null;
+      completeHarvest(m, now || performance.now());
+    }
+
     function paintMission(now) {
       const m = mission;
       const el = now - m.since;
-      if (!m.driver) {
-        if (!m.cut && el > 260) cutNow(m);
-        if (el > 1250) finishMission();
-        return;
-      }
-      let t = el, x, y, rev = false;
-      if (t < m.travel) {
-        setDriving(true);
-        for (const leg of m.legs) {
-          if (t <= leg.dur) {
-            const q = t / leg.dur;
-            x = leg.from.x + (leg.to.x - leg.from.x) * q;
-            y = leg.from.y + (leg.to.y - leg.from.y) * q;
-            rev = leg.to.x < leg.from.x - 0.5;
-            t = -1;
-            break;
+      const t1 = m.travel, t2 = t1 + m.work, t3 = t2 + m.toBox, t4 = t3 + m.dump, t5 = t4 + m.leave;
+
+      if (!m.cut && el >= m.cutAt) cutNow(m);
+
+      if (m.driver) {
+        if (el < t1) {
+          const p = atLegs(m.tractorLegs, el);
+          setDriving(true);
+          if (p) placeTractor(p.x, p.y, p.rev);
+        } else if (el < t2) {
+          /* ② 밭에 도착 — 적재함에 수확물을 싣는다 */
+          setDriving(false);
+          placeTractor(m.bed.spot[0], m.bed.spot[1], m.bed.spot[0] < PATH_X);
+          tractor.classList.add("is-working");
+          if (!m.loaded) { m.loaded = true; loadCart(m); }
+        } else if (el < t3) {
+          /* ③ 상자로 이동 */
+          tractor.classList.remove("is-working");
+          setDriving(true);
+          const p = atLegs(m.boxLegs, el - t2);
+          if (p) placeTractor(p.x, p.y, p.rev);
+          else placeTractor(BOX_SPOT[0], BOX_SPOT[1], true);
+        } else if (el < t4) {
+          /* ④ 상자 옆에 돌아서서 붓는다 — 마차가 상자 쪽(왼쪽)을 향하게 */
+          setDriving(false);
+          if (!m.dumped) {
+            placeTractor(BOX_SPOT[0], BOX_SPOT[1], false);
+            dumpIntoBox(m);
           }
-          t -= leg.dur;
+          tractor.classList.add("is-working");
+        } else if (el < t5) {
+          tractor.classList.remove("is-working");
+          setDriving(true);
+          const p = atLegs(m.leaveLegs, el - t4);
+          if (p) placeTractor(p.x, p.y, p.rev);
+        } else {
+          finishMission(now);
+          return;
         }
-        if (t >= 0) { x = m.bed.spot[0]; y = m.bed.spot[1]; }
-      } else if (t < m.travel + m.work) {
-        setDriving(false);
-        x = m.bed.spot[0]; y = m.bed.spot[1];
-        rev = m.bed.spot[0] < PATH_X;
-        if (!m.loaded) { m.loaded = true; loadCart(m); }
-        if (!m.cut && t > m.travel + 420) cutNow(m);
-        tractor.classList.add("is-working");
-      } else {
-        tractor.classList.remove("is-working");
-        let u = t - m.travel - m.work;
-        x = m.bed.spot[0]; y = m.bed.spot[1];
-        for (const leg of m.back) {
-          if (u <= leg.dur) {
-            const q = u / leg.dur;
-            x = leg.from.x + (leg.to.x - leg.from.x) * q;
-            y = leg.from.y + (leg.to.y - leg.from.y) * q;
-            rev = leg.to.x < leg.from.x - 0.5;
-            u = -1;
-            break;
-          }
-          u -= leg.dur;
-        }
-        if (u >= 0) { finishMission(); return; }
+      } else if (el >= t3) {
+        if (!m.dumped) dumpIntoBox(m);
+        if (el >= t5) { finishMission(now); return; }
       }
-      if (t >= m.travel + m.work) setDriving(true);
-      tractorX = x; tractorY = y;
-      tractor.classList.remove("is-off");
-      place(tractor, x, y);
-      tractor.style.setProperty("--flip", rev ? -1 : 1);
+
+      /* 밭일 직원 — 경운기와 같은 순서로 밭 → 상자 */
+      if (m.helper) {
+        const w1 = sumDur(m.helperLegs), w2 = w1 + m.work, w3 = w2 + sumDur(m.helperBoxLegs);
+        if (el < w1) {
+          const p = atLegs(m.helperLegs, el) || {x: m.bedHelper[0], y: m.bedHelper[1], rev: true};
+          placeWorker(p.x, p.y, {moving: true, left: p.rev});
+        } else if (el < w2) {
+          placeWorker(m.bedHelper[0], m.bedHelper[1], {left: m.bedHelper[0] > m.bed.spot[0]});
+        } else if (el < w3) {
+          const p = atLegs(m.helperBoxLegs, el - w2) || {x: BOX_HELPER[0], y: BOX_HELPER[1], rev: true};
+          placeWorker(p.x, p.y, {moving: true, left: p.rev});
+        } else if (el < t4 + sumDur(m.helperBackLegs)) {
+          /* 부은 뒤 순찰 길로 걸어 돌아간다 */
+          const p = atLegs(m.helperBackLegs, el - t4) || {x: WORKER_HOME[0], y: WORKER_HOME[1], rev: true};
+          placeWorker(p.x, p.y, {moving: true, left: p.rev});
+        } else {
+          placeWorker(WORKER_HOME[0], WORKER_HOME[1], {left: true});
+        }
+      }
     }
 
     /* ---------- 장면 프레임 ---------- */
     function paintAmbient(now) {
       if (!ambientOrigin) ambientOrigin = now;
       const elapsed = now - ambientOrigin;
-      if (!fieldActor.hidden) {
+      if (!fieldActor.hidden && !mission) {
         let at = reduced ? 0 : elapsed % cycle, stop = pacing[0];
         for (const p of pacing) {
           if (at < p.wait + p.walk) { stop = p; break; }
@@ -444,6 +666,7 @@ window.SGBGarden = (() => {
         const q = moving ? Math.min(1, (at - stop.wait) / stop.walk) : 0;
         const wx = stop.x + (stop.next.x - stop.x) * q, wy = stop.y + (stop.next.y - stop.y) * q;
         place(fieldActor, wx, wy);
+        workerX = wx; workerY = wy;
         fieldActor.dataset.phase = moving ? "walk" : "work";
         fieldActor.classList.toggle("is-left", moving ? stop.next.x < stop.x : stop.task !== "hoe");
         if (fieldActor.dataset.task !== stop.task) {
@@ -462,17 +685,13 @@ window.SGBGarden = (() => {
           tractor.hidden = true;
           setDriving(false);
         } else {
-          tractor.hidden = false;
           setDriving(true);
-          tractorX = p.x; tractorY = 566;
-          place(tractor, p.x, 566);
-          tractor.style.setProperty("--flip", p.rev ? -1 : 1);
+          placeTractor(p.x, 566, p.rev);
         }
       } else if (assignedDriver && reduced) {
         tractor.hidden = false;
         setDriving(false);
-        tractorX = W * 0.78; tractorY = 566;
-        place(tractor, tractorX, 566);
+        placeTractor(W * 0.78, 566, false);
       } else {
         tractor.hidden = true;
         setDriving(false);
@@ -662,8 +881,10 @@ window.SGBGarden = (() => {
         const art = make("img", "gd-working-art");
         art.src = mission.icon; art.alt = "";
         const txt = make("div", "gd-working-txt");
-        txt.append(make("b", "", mission.driver ? "경운기 직원이 거두는 중" : "거두는 중"),
-          make("small", "", mission.crop + "를 수확해 식자재 창고에 넣어요"));
+        txt.append(make("b", "", mission.driver
+            ? (mission.helper ? "경운기와 직원이 거두는 중" : "경운기가 거두는 중")
+            : (mission.helper ? "직원이 거두는 중" : "거두는 중")),
+          make("small", "", mission.crop + "를 거둬 왼쪽 아래 상자에 담고, 식자재 창고에도 넣어요"));
         const skip = make("button", "gd-skip", "건너뛰기");
         skip.type = "button";
         skip.addEventListener("click", () => finishMission());
@@ -778,7 +999,7 @@ window.SGBGarden = (() => {
       const {choices, assigned} = api.readCrew();
       count.textContent = `${assigned.filter(Boolean).length} / 2명`;
       note.textContent = choices.length
-        ? "경운기 직원이 있으면 수확할 때 경운기가 밭으로 와요."
+        ? "경운기 직원이 있으면 수확할 때 경운기와 직원이 밭으로 가서 거둬 왼쪽 아래 상자에 담아요."
         : "대기 중인 직원이 없어. 직원 채용이나 매장 배치를 먼저 확인해 봐.";
       selects.forEach((sel, i) => {
         sel.replaceChildren(new Option("미배치", ""));
@@ -805,6 +1026,7 @@ window.SGBGarden = (() => {
     refreshBeds();
     refreshCrew();
     refreshHarvest();
+    restoreCrate();
     ambientRaf = requestAnimationFrame(paintAmbient);
 
     /* 시간대는 1분마다 다시 본다 — ambient.js의 밤 판정과 같은 규칙 */
