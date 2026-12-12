@@ -257,9 +257,13 @@
                    (그림 1463px부터)에 오른쪽 100여 px이 가려져 잘려 보였다. 오른쪽 끝을
                    1456px에 두어 메뉴 앞에서 온전히 보이게 하고, 5% 키워(원근) 살짝
                    앞으로 나온 느낌을 준다. 원래 자리에 남는 픽셀은 모두 메뉴 뒤라 안 보인다.
+                   2026-12-12 현민 님 "버스 정류장 제일 앞에 있는 거, 그 버스 간판 있는 거만
+                   빼놓고 나머지 2개는 없애줘" → 이 유닛 하나(+ 표지판)만 남기고, 12-11에
+                   덧대던 두 번째 칸(stop2)은 없앴다. 그 자리에 남던 배경 정류장은
+                   patches의 stop-erase가 보도로 덮는다.
          · patches: 배경에서 지운 자리를 메우는 패치. 오른쪽 부지 인쇄 간판(lot-ground-1)과
-                   왼쪽 끝 가로등이 있던 자리(corner-lamp-fix) — 배경에 인쇄된 가로등 자리라
-                   유닛을 없앤 뒤에도 같은 톤으로 덮어 둔다.
+                   왼쪽 끝 가로등이 있던 자리(corner-lamp-fix), 없앤 정류장 자리(stop-erase) —
+                   배경에 인쇄된 것을 지운 자리라 유닛을 없앤 뒤에도 같은 톤으로 덮어 둔다.
        z 순서: 패치 0 < 유닛(가로등·정류장) 1 < 부지 손님 2 < 거리 행인 3 < 무대 4 */
   var STREET = {
     lamps: [
@@ -272,19 +276,25 @@
          지우면 아래에 깔린 배경 그림이 드러나 이음새가 생기지 않는다.
          (배경에 인쇄돼 있던 왼쪽 끝 가로등은 patches의 corner-lamp-fix가 계속 덮는다.) */
     ],
-    /* 버스정류장 — 오른쪽 메뉴(왼쪽 끝 86.4% = 1443px)까지 넓혀 뒤에 남아 있던 배경 정류장
-       (그림 1360~1626px)을 통째로 덮는다. 2026-12-11 현민 님 "버스 정류장이 지금 2개가
-       나오거든 … 뒤에 있는 버스 정류장은 좀 없애버릴 수 있을까?" — 유닛만 남긴다.
+    /* 버스정류장 — 2026-12-12 현민 님 "버스 정류장 제일 앞에 있는 거, 그 버스 간판 있는
+       거만 빼놓고 나머지 2개는 없애줘." 남는 것은 이 한 칸(1170~1436px)과 그 오른쪽
+       끝의 표지판뿐이다. 배경에 인쇄된 정류장(그림 1358~1632px)은 patches의 stop-erase가
+       통째로 덮고, 12-11에 덧대던 두 번째 칸(stop2)은 없앴다.
        왼쪽 끝 1170px 은 화분·건물 모서리를 살짝 스치는 정도. */
     stop: { src: "assets/lot/stop-unit.webp", box: {x0: 1170, y0: 664, x1: 1436, y1: 821} },
-    /* 정류장 두 번째 칸 — 배경 정류장의 남은 오른쪽(그림 1396~1626px)을 덮을 뿐 아니라
-       두 칸짜리 긴 정류장로 보이게 한다. 같은 그림을 좌우 반전해 이어 붙여 이음매가
-       정류장 모듈 경계처럼 읽히게 했다. */
-    stop2: { src: "assets/lot/stop-unit.webp", box: {x0: 1396, y0: 664, x1: 1630, y1: 821} },
     patches: [
       { src: "assets/lot/lot-ground-1.webp", box: {x0: 1290, y0: 454, x1: 1526, y1: 593} },
       { src: "assets/lot/stop-move-fix.webp", box: {x0: 1356, y0: 586, x1: 1464, y1: 670} },
       { src: "assets/lot/corner-lamp-fix.webp", box: {x0: 143, y0: 460, x1: 193, y1: 582} },
+      /* 없앤 정류장 자리 — 배경에 인쇄된 정류장(그림 1358~1632px · y 590~800) 전체를 덮는다.
+         2026-12-12 현민 님 "지우고 끝부분 다듬어줘" → 오른쪽 메뉴(그림 1443px부터)를 접었을
+         때 드러나던 오른쪽 지붕 끝까지 지우고, 그 뒤의 잔디·수풀·담장·보도를 이어 그렸다.
+         · 지붕 실루엣을 따라 위쪽 경계를 자르고(꼭대기는 지붕 위 실제 그림과 5px 페더로 이어),
+           아래로는 보도 y 816까지 내려와 사라진다.
+         · 담장은 왼쪽 실제 담장 단면(x 1299~1323)을 그대로 이어 붙였고, 보도는 경계색에서
+           이어 만든 세로 그라데이션에 결선(가로 25px·기울기 2.2)을 그렸다.
+         · 오른쪽은 실제 화단 모서리·나무 밑동 앞에서 끝나고, 왼쪽은 남는 정류장 유닛 뒤로 들어간다. */
+      { src: "assets/lot/stop-erase.webp", box: {x0: 1356, y0: 576, x1: 1640, y1: 816} },
     ],
   };
 
@@ -349,29 +359,14 @@
     frame.append(stopUnit);
   }
 
-  /* 정류장 두 번째 칸 — 좌우 반전한 같은 그림. 배경에 남아 있던 원래 정류장(오른쪽
-     메뉴 사이로 비치던 벤치·유리)을 완전히 덮는다. */
-  if (STREET.stop2) {
-    var stop2 = document.createElement("span");
-    stop2.className = "street-unit street-stop is-second";
-    stop2.setAttribute("aria-hidden", "true");
-    boxStyle(stop2, STREET.stop2.box, FRAME_W, FRAME_H);
-    var stop2Art = document.createElement("img");
-    stop2Art.className = "su-art";
-    stop2Art.src = STREET.stop2.src;
-    stop2Art.alt = "";
-    stop2Art.decoding = "async";
-    stop2Art.draggable = false;
-    var stop2Shadow = document.createElement("i");
-    stop2Shadow.className = "su-shadow";
-    stop2.append(stop2Art, stop2Shadow);
-    frame.append(stop2);
-  }
-
   /* 버스정류장 표지판 — 2026-12-11 현민 님 "버스 정류장 우측에 버스 정류장 표지판 좀
      하나 만들어줘." 정류장 오른쪽 끝(1396px) 앞에 기둥·판을 세운다. 판에는 버스 그림과
      BUS 글자, 아래에 정류장 이름 띠. 누르는 요소가 아닌 장식(aria-hidden).
-     밤에는 판이 은은하게 불이 들어온다(street.css). */
+     밤에는 판이 은은하게 불이 들어온다(street.css).
+     2026-12-12 현민 님 "버스 정류장 그 표시 있잖아, 표지판. 그거 좀 앞으로 좀 빼줄래.
+     지금 사람들한테 가렸거든." → 판만 z 5로 올려, 라이브 공연의 무대·관중(z 4 안)과
+     시민(z 3)·부지 손님(z 2)·정류장(z 1)보다 앞에 세운다. 기둥은 정류장과 같은 단에
+     남겨 버스·행인이 앞을 가로지르면 그대로 가린다(street.css). 자리·크기는 그대로. */
   var stopSign = document.createElement("span");
   stopSign.className = "street-unit street-stop-sign";
   stopSign.setAttribute("aria-hidden", "true");

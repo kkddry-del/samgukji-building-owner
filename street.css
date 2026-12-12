@@ -162,16 +162,21 @@
 /* ---------- 버스정류장 표지판 (2026-12-11) ----------
    현민 님 "버스 정류장 우측에 버스 정류장 표지판 좀 하나 만들어줘."
    정류장 오른쪽 끝 앞에 기둥 + 둥근 판. 판 위에 버스 그림 · BUS · 정류장 이름.
-   누르는 요소가 아니라 장식이고, 밤에는 판이 은은하게 빛난다. */
-.street-stop-sign{z-index:1;pointer-events:none}
+   누르는 요소가 아니라 장식이고, 밤에는 판이 은은하게 빛난다.
+   2026-12-12 현민 님 "버스 정류장 그 표시 있잖아, 표지판. 그거 좀 앞으로 좀 빼줄래.
+   지금 사람들한테 가렸거든." (라이브 공연의 관중) → 판(.ss-board)을 z 5로 올려
+   무대·관중(z 4 안)과 시민(z 3)·부지 손님(z 2)·정류장(z 1)보다 앞에 세웠다. */
+.street-stop-sign{z-index:auto;pointer-events:none}
+/* 판만 앞으로 — 기둥·그림자는 정류장(z 1)과 같은 단에 두어, 지나가는 시민·정차한 버스가
+   기둥 앞을 가로지르면 그대로 가린다. 판만 무대·관중 위(z 5)에 선다. */
 .street-stop-sign .ss-pole{
-  position:absolute;left:47%;bottom:2%;width:7%;height:72%;
+  position:absolute;left:47%;bottom:2%;width:7%;height:72%;z-index:1;
   border-radius:.12cqw;
   background:linear-gradient(90deg,#6d7278 0%,#c9d0d6 38%,#7d848b 100%);
   box-shadow:0 0 .2cqw rgba(20,26,34,.35);
 }
 .street-stop-sign .ss-board{
-  position:absolute;left:0;top:0;width:100%;height:34%;
+  position:absolute;left:0;top:0;width:100%;height:34%;z-index:5;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1cqh;
   border-radius:.55cqw;
   border:.16cqw solid #e6eef6;
@@ -201,7 +206,7 @@
   color:#ffd9a2;white-space:nowrap;
 }
 .street-stop-sign .ss-shadow{
-  left:34%;right:10%;bottom:0;height:2%;opacity:.42;
+  left:34%;right:10%;bottom:0;height:2%;opacity:.42;z-index:1;
 }
 #s-main.is-night .street-stop-sign .ss-board{
   box-shadow:0 0 1.1cqw rgba(120,196,255,.5),0 .22cqh .5cqh rgba(4,10,22,.5),inset 0 .12cqh 0 rgba(255,255,255,.24);
@@ -245,5 +250,5 @@
   .amb-say{transition:opacity .12s linear}
 }
 
-/* ---------- 정류장 두 번째 칸 — 같은 그림을 좌우 반전해 이어 붙인다 ---------- */
-.street-stop.is-second .su-art{ transform: scaleX(-1); }
+/* ---------- 정류장 두 번째 칸 — 2026-12-12에 없앴다 ----------
+   ("버스 정류장 제일 앞에 있는 거, 그 버스 간판 있는 거만 빼놓고 나머지 2개는 없애줘") */
