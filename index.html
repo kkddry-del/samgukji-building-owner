@@ -789,6 +789,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="influencer-phone.css?v=1">
 <link rel="stylesheet" href="event-booking.css?v=ebk-1">
 <link rel="stylesheet" href="profile-plus.css?v=1212-local">
+<link rel="stylesheet" href="staff-status.css?v=char-status-1">
 <link rel="stylesheet" href="revenue-stock.css?v=1">
 <link rel="stylesheet" href="famous-chest.css?v=1">
 <link rel="stylesheet" href="interior.css?v=seat3d-1">
@@ -1591,11 +1592,11 @@ img,svg{display:block;}
 <script src="market-data.js?v=1212-pm2"></script>
 <script src="market.js?v=1212-pm2"></script>
 <script src="garden.js?v=1212-pm2"></script>
-<script src="management.js?v=1212-pm2"></script>
-<script src="interior.js?v=outfit3d-m-1"></script>
+<script src="management.js?v=char-status-1"></script>
+<script src="interior.js?v=char-status-1"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=1212-pm2"></script>
-<script src="ambient.js?v=1212-local"></script>
+<script src="ambient.js?v=char-status-1"></script>
 <script src="night-windows.js?v=win-1"></script>
 <script src="promo-banner.js?v=banner-2"></script>
 <script src="street-groups.js?v=1212-local"></script>
@@ -2622,6 +2623,8 @@ img,svg{display:block;}
       business.lastHater = person.name;
       const floor = pickHaterFloor(business);
       business.hater = {name: person.name, floor: floor, at: now, until: now + HATER_STAY_MS, tone: person.tone || ""};
+      /* 이번 주 악플러 등장 횟수 — 점장 상태창의 고객 불평 구역이 읽는다 */
+      if (typeof noteHaterAppearance === "function") noteHaterAppearance(business);
       entry = {id: "call-" + now + "-h", kind: "hater", name: person.name, at: now, state: "new", floor: floor};
     } else if (kind === "influencer") {
       /* 인플루언서·연예인 중 한 명이 인터뷰를 신청한다 — 기자와 똑같이 사무실 촬영으로 이어진다. */
@@ -3064,6 +3067,8 @@ img,svg{display:block;}
     charSVG: charSVG,
     hero3dSeatSrc: hero3dSeatSrc,
     openPanel: (key) => management.open(key),
+    /* 매장 안에서 점장·직원·알바를 누르면 레벨·상태창 (2026-12-13) */
+    openStatus: (name) => management.openStatus(name),
     onChange: () => { saveProfile(); renderMain(); },
   });
 
