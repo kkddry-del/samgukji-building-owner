@@ -535,7 +535,7 @@ body:has(.draw-reveal[open][data-phase="reveal"]) #betaPanel::backdrop{backgroun
 .staff-draw-intro .staff-draw-copy{max-width:none}
 
 /* ── 좌우 2단 ─────────────────────────────────────────────────────────── */
-.staff-draw-body{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:8px 8px;align-items:center}
+.staff-draw-body{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(128px,1fr);gap:8px 7px;align-items:center}
 .staff-draw-body > .staff-draw-machine{width:100%;max-width:none;min-width:0;margin:0;filter:none}
 .staff-draw-body > .staff-draw-machine::before{inset:-5px -7px -4px;border-radius:16px}
 .staff-draw-body > .staff-draw-machine::after{left:-7px;right:-7px;bottom:4px;height:8px}
@@ -611,7 +611,7 @@ body:has(.draw-reveal[open][data-phase="reveal"]) #betaPanel::backdrop{backgroun
 
 /* 좁은 폭(360)·넓은 폭(데스크톱)에서 열 폭만 조금씩 조정한다. */
 @media (max-width:379px){
-  .staff-draw-body{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:7px 6px}
+  .staff-draw-body{grid-template-columns:minmax(0,1.5fr) minmax(126px,1fr);gap:7px 6px}
   .staff-draw-form input{width:70px;font-size:24px}
   .sdd-pair{padding:4px 4px;gap:2px}
   .sdd-pair .sdt-plate{width:52px;height:76px}
