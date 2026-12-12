@@ -20,6 +20,12 @@
      상점은 item 키로 그 품목을 가리킨다(가격이 두 곳에서 갈라지지 않게).
    · 매대를 늘려도 새 품목을 만들지 않는다. 있는 네 품목(채소·과일 / 정육·수산 /
      유제품·소스 / 음료·포장재)을 여러 좌판이 나눠 파는 것뿐이다.
+
+   2026-12-13 (현민 님) "시장 좌판이 너무 어색해 좀 보기 편하게 고쳐줄 수 있을까?"
+   · art 는 위에서 내려다본 그림(stall-*-top.webp · counter-*-top.webp)을 가리킨다.
+   · 그림 위에 얹던 sign(좌표·각도)·tags(값표)는 없애고 label 한 줄로 바꿨다 —
+     그림이 바뀌면 좌표가 어긋나고, 작은 화면에서 값표가 서로 겹쳤다.
+   · props 는 통로·조작 버튼을 비켜 입구 한쪽 모서리에만 남겼다.
    ========================================================================= */
 window.SGB_MARKET_DATA = {
   design: {
@@ -28,7 +34,8 @@ window.SGB_MARKET_DATA = {
     k: 0.62,           // 깊이 → 화면 세로 비율 (비스듬히 내려다보는 각도)
     top: 132,          // 먼 시장 띠 높이(디자인 단위)
     actorHeight: 96,   // 캐릭터 키(디자인 단위)
-    stallWidth: 92,    // 좌판 하나의 폭(디자인 단위)
+    stallWidth: 100,   // 좌판 하나의 폭(디자인 단위)
+    counterWidth: 96,  // 가운데 매대 하나의 폭(디자인 단위)
     speed: 300,        // 걷는 속도(세계 단위/초)
     turn: 9,           // 방향을 바꾸는 부드러움
 
@@ -37,7 +44,7 @@ window.SGB_MARKET_DATA = {
       legX: 139,       // 좌·우 줄이 서는 가운데에서의 거리
       backY: 196,      // 뒤 줄(위쪽 가로) 좌판이 딛는 깊이
       legY: [336, 552, 768],  // 좌·우 줄 세 자리
-      islandY: [452, 652, 852],  // 가운데 매대 세 줄
+      islandY: [372, 612, 852],  // 가운데 매대 세 줄
       walk: {minX: -152, maxX: 152, minY: 212, maxY: 1012},  // 걸을 수 있는 범위
     },
   },
@@ -53,9 +60,8 @@ window.SGB_MARKET_DATA = {
     {
       id: "veg-back", side: "back", item: "veg",
       name: "태수네 채소·과일", short: "채소·과일",
-      art: "assets/market/stall-veg-cut.webp",
-      sign: {text: "채소 · 과일", left: 51, top: 15, width: 48, rot: -1.5},
-      tags: [{text: "오늘 특가", left: 18, top: 47, rot: -7}],
+      art: "assets/market/stall-veg-top.webp",
+      label: "채소·과일",
       merchant: {
         name: "김태수", role: "채소 장수", img: "assets/sd-citizens-extra/김태수.webp", at: 84,
         lines: {
@@ -68,9 +74,8 @@ window.SGB_MARKET_DATA = {
     {
       id: "meat-back", side: "back", item: "meat",
       name: "선영 정육·수산", short: "정육·수산",
-      art: "assets/market/stall-meat-cut.webp",
-      sign: {text: "정육 · 수산", left: 50, top: 9, width: 34, rot: 1},
-      tags: [{text: "오늘 손질", left: 16, top: 45, rot: -5}],
+      art: "assets/market/stall-meat-top.webp",
+      label: "정육·수산",
       merchant: {
         name: "박선영", role: "정육·수산", img: "assets/sd-citizens-extra/박선영.webp", at: 84,
         lines: {
@@ -83,9 +88,8 @@ window.SGB_MARKET_DATA = {
     {
       id: "dairy-back", side: "back", item: "dairy",
       name: "정희네 유제품·소스", short: "유제품·소스",
-      art: "assets/market/stall-dairy-cut.webp",
-      sign: {text: "유제품 · 소스", left: 50, top: 8, width: 50, rot: -1},
-      tags: [{text: "아침 우유", left: 20, top: 45, rot: -6}],
+      art: "assets/market/stall-dairy-top.webp",
+      label: "유제품·소스",
       merchant: {
         name: "이정희", role: "유제품·소스", img: "assets/sd-citizens-extra/이정희.webp", at: 84,
         lines: {
@@ -100,9 +104,8 @@ window.SGB_MARKET_DATA = {
     {
       id: "drink-back-extra", side: "back", item: "drink", extra: true,
       name: "필주 음료 좌판", short: "음료·포장재",
-      art: "assets/market/stall-drink-cut.webp",
-      sign: {text: "음료 좌판", left: 53, top: 8, width: 42, rot: 1},
-      tags: [{text: "한 상자", left: 18, top: 48, rot: 5}],
+      art: "assets/market/stall-drink-top.webp",
+      label: "음료 좌판",
       merchant: {
         name: "박지원", role: "음료 좌판", img: "assets/sd-normal/박지원.webp", at: 84,
         lines: {
@@ -115,9 +118,8 @@ window.SGB_MARKET_DATA = {
     {
       id: "veg-back-extra", side: "back", item: "veg", extra: true,
       name: "사임당 과일 좌판", short: "과일",
-      art: "assets/market/stall-veg-cut.webp",
-      sign: {text: "과일 좌판", left: 51, top: 15, width: 44, rot: 1.5},
-      tags: [{text: "제철 과일", left: 82, top: 44, rot: -5}],
+      art: "assets/market/stall-veg-top.webp",
+      label: "과일 좌판",
       merchant: {
         name: "신사임당", role: "과일 좌판", img: "assets/sd-normal/신사임당.webp", at: 16,
         lines: {
@@ -132,9 +134,8 @@ window.SGB_MARKET_DATA = {
     {
       id: "drink-left", side: "left", item: "drink",
       name: "홍도 음료·포장", short: "음료·포장재",
-      art: "assets/market/stall-drink-cut.webp",
-      sign: {text: "음료 · 포장", left: 53, top: 8, width: 46, rot: 1.5},
-      tags: [{text: "컵 반값", left: 18, top: 48, rot: 6}],
+      art: "assets/market/stall-drink-top.webp",
+      label: "음료·포장",
       merchant: {
         name: "김홍도", role: "음료·포장재", img: "assets/sd-normal/김홍도.webp", at: 84,
         lines: {
@@ -147,9 +148,8 @@ window.SGB_MARKET_DATA = {
     {
       id: "veg-left", side: "left", item: "veg",
       name: "병호 채소 좌판", short: "채소",
-      art: "assets/market/stall-veg-cut.webp",
-      sign: {text: "채소 좌판", left: 51, top: 15, width: 44, rot: 1},
-      tags: [{text: "무 · 배추", left: 82, top: 44, rot: 5}],
+      art: "assets/market/stall-veg-top.webp",
+      label: "채소 좌판",
       merchant: {
         name: "최병호", role: "채소 좌판", img: "assets/sd-citizens-extra/최병호.webp", at: 84,
         lines: {
@@ -162,9 +162,8 @@ window.SGB_MARKET_DATA = {
     {
       id: "meat-left", side: "left", item: "meat",
       name: "민구 정육 좌판", short: "정육",
-      art: "assets/market/stall-meat-cut.webp",
-      sign: {text: "정육 좌판", left: 50, top: 9, width: 32, rot: -1},
-      tags: [{text: "삼겹 · 목살", left: 82, top: 41, rot: 6}],
+      art: "assets/market/stall-meat-top.webp",
+      label: "정육 좌판",
       merchant: {
         name: "강민구", role: "정육 좌판", img: "assets/sd-citizens-extra/강민구.webp", at: 84,
         lines: {
@@ -179,9 +178,8 @@ window.SGB_MARKET_DATA = {
     {
       id: "dairy-right", side: "right", item: "dairy",
       name: "정아 유제품 좌판", short: "유제품",
-      art: "assets/market/stall-dairy-cut.webp",
-      sign: {text: "유제품", left: 50, top: 8, width: 36, rot: 1},
-      tags: [{text: "수제 소스", left: 80, top: 46, rot: 4}],
+      art: "assets/market/stall-dairy-top.webp",
+      label: "유제품",
       merchant: {
         name: "윤정아", role: "유제품 좌판", img: "assets/sd-citizens-extra/윤정아.webp", at: 16,
         lines: {
@@ -194,9 +192,8 @@ window.SGB_MARKET_DATA = {
     {
       id: "drink-right", side: "right", item: "drink",
       name: "약용 음료·포장", short: "음료·포장재",
-      art: "assets/market/stall-drink-cut.webp",
-      sign: {text: "음료 · 포장", left: 53, top: 8, width: 46, rot: -1},
-      tags: [{text: "박스로 사가요", left: 80, top: 44, rot: -4}],
+      art: "assets/market/stall-drink-top.webp",
+      label: "음료·포장",
       merchant: {
         name: "정약용", role: "음료·포장재", img: "assets/sd-citizens-extra/정약용.webp", at: 16,
         lines: {
@@ -209,9 +206,8 @@ window.SGB_MARKET_DATA = {
     {
       id: "veg-right", side: "right", item: "veg",
       name: "지연 과일 좌판", short: "과일",
-      art: "assets/market/stall-veg-cut.webp",
-      sign: {text: "과일 좌판", left: 51, top: 15, width: 44, rot: -1},
-      tags: [{text: "사과 · 감", left: 18, top: 47, rot: -6}],
+      art: "assets/market/stall-veg-top.webp",
+      label: "과일 좌판",
       merchant: {
         name: "한지연", role: "과일 좌판", img: "assets/sd-citizens-extra/한지연.webp", at: 16,
         lines: {
@@ -226,6 +222,7 @@ window.SGB_MARKET_DATA = {
     {
       id: "veg-mid", side: "island", item: "veg", counter: true,
       name: "가운데 채소 매대", short: "채소·과일",
+      art: "assets/market/counter-veg-top.webp", label: "채소·과일",
       merchant: {
         name: "허준", role: "나물·약초", img: "assets/sd-citizens-extra/허준.webp", at: 50,
         lines: {
@@ -238,6 +235,7 @@ window.SGB_MARKET_DATA = {
     {
       id: "dairy-mid", side: "island", item: "dairy", counter: true,
       name: "가운데 유제품 매대", short: "유제품·소스",
+      art: "assets/market/counter-dairy-top.webp", label: "유제품·소스",
       merchant: {
         name: "마이클", role: "수입 식자재", img: "assets/sd-citizens-extra/마이클.webp", at: 50,
         lines: {
@@ -250,6 +248,7 @@ window.SGB_MARKET_DATA = {
     {
       id: "drink-mid", side: "island", item: "drink", counter: true,
       name: "가운데 음료 매대", short: "음료·포장재",
+      art: "assets/market/counter-drink-top.webp", label: "음료·포장재",
       merchant: {
         name: "유관순", role: "음료·포장재", img: "assets/sd-citizens-extra/유관순.webp", at: 50,
         lines: {
@@ -276,39 +275,11 @@ window.SGB_MARKET_DATA = {
      t: crate(나무/빨강/초록 상자) sack(마대자루) basket(바구니) icebox(아이스박스)
         pile(과일 더미) banner(세로 깃발) parasol(파라솔) mat(깔개) steam(가마 김)
      dx 는 가운데에서 좌우로, y 는 깊이. */
-  props: [
-    /* 뒤 줄 앞 — 상자·자루·깔개 */
-    {t: "crate", tone: "red", goods: "#d8523c", dx: -96, y: 236, w: 28},
-    {t: "crate", tone: "wood", dx: -68, y: 232, w: 24},
-    {t: "sack", dx: -78, y: 214, h: 26},
-    {t: "basket", dx: 96, y: 232},
-    {t: "pile", kind: "veg", dx: 104, y: 226},
-    {t: "person", img: "assets/sd-citizens-extra/그레이스.webp", dx: 74, y: 250, h: .86, face: 1, say: "뭐가 좋을까?"},
-
-    /* 왼쪽 통로 옆 */
-    {t: "banner", dx: -128, y: 1012, text: "시장", tone: "red"},
-    {t: "parasol", dx: -188, y: 396, tone: "red"},
-    {t: "crate", tone: "green", goods: "#79a93a", dx: -104, y: 430, w: 26},
-    {t: "steam", dx: -186, y: 520},
-    {t: "basket", dx: -104, y: 640},
-    {t: "pile", kind: "veg", dx: -96, y: 636},
-    {t: "sack", dx: -110, y: 726, h: 26},
-
-    /* 오른쪽 통로 옆 */
-    {t: "banner", dx: 168, y: 634, text: "장터", tone: "blue"},
-    {t: "parasol", dx: 190, y: 470, tone: "blue"},
-    {t: "crate", tone: "wood", dx: 106, y: 516, w: 24},
-    {t: "pile", kind: "veg", dx: 100, y: 512},
-    {t: "icebox", dx: 112, y: 726},
-    {t: "basket", dx: 104, y: 850},
-
-    /* 앞마당 — 입구 쪽 */
-    {t: "crate", tone: "wood", dx: -116, y: 960, w: 30},
-    {t: "crate", tone: "red", goods: "#c9b26a", dx: -84, y: 966, w: 26},
-    {t: "basket", dx: -120, y: 1000},
-    {t: "sack", dx: 84, y: 936, h: 30},
-    {t: "crate", tone: "green", goods: "#6aa6c9", dx: 112, y: 984, w: 28},
-    {t: "pile", kind: "veg", dx: 138, y: 918},
-    {t: "person", img: "assets/sd-citizens-extra/윤정아.webp", dx: 66, y: 762, h: .88, face: -1, say: "오늘은 뭐 사 갈까?"},
+   props: [
+    /* 소품은 사람이 다니는 통로와 조작 버튼을 비켜, 입구 왼쪽 모서리에만 둔다.
+       2026-12-13: 좌판을 가로지르던 파라솔·세로 깃발·잡소품은 덜어냈다. */
+    {t: "crate", tone: "wood", dx: -124, y: 1006, w: 28},
+    {t: "crate", tone: "red", goods: "#d8523c", dx: -156, y: 1014, w: 22},
+    {t: "basket", dx: -96, y: 1030},
   ],
 };

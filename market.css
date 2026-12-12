@@ -12,6 +12,13 @@
      그 안의 좌표는 모두 디자인 단위(px)이고, market.js가 시장 자리를 잡는다.
    · 깊이(y)는 시장 깊이 × design.k 만큼 세로로 눌러 그린다 — 비스듬히 내려다보는 각도.
    · 매대·캐릭터는 세워 둔 그림(billboard)이고, 바닥에 닿는 그림자로 3D 느낌을 낸다.
+
+   2026-12-13 — 좌판·매대를 위에서 내려다본 그림으로 갈아 끼웠다 (현민 님)
+   "시장 좌판이 너무 어색해 좀 보기 편하게 고쳐줄 수 있을까?"
+   · .mkt3d-stall-art / .mkt3d-counter-art — 천막 지붕 윗면과 앞 진열대가 함께 보이는 그림 한 장.
+     좌·우 줄은 --yaw(13도)만큼 진열대 앞 모서리를 축으로 돌린다.
+   · .mkt3d-label — 천막 위에 얹는 이름표. 그림·캐릭터를 가리지 않고, 가까우면 금색으로 바뀐다.
+   · CSS로 그리던 상자형 매대(.mkt3d-counter-box·tray)·좌판 깔개(.mkt3d-stall-mat)·간판·값표는 걷어냈다.
    ========================================================================= */
 
 /* 패널을 시장 화면에 맞게 크게 연다 */
@@ -181,30 +188,18 @@
 .mkt3d-world { position: absolute; inset: 0; }
 .mkt3d-world > * { position: absolute; }
 
-/* 매대(좌판) — 세워 둔 그림 + 바닥 그림자 */
+/* 좌판 — 위에서 내려다본 천막 지붕 + 앞 진열대를 한 장에 담은 그림
+   (2026-12-13: 정면 2D 좌판을 high-angle top-down 3D 카툰으로 다시 그렸다) */
 .mkt3d-stall { transform: translate(-50%, -100%); transform-origin: 50% 100%; }
-/* 좌판 밑에 까는 깔개 */
-.mkt3d-stall-mat {
-  position: absolute;
-  left: 50%;
-  bottom: -13px;
-  width: 118%;
-  height: 22px;
-  transform: translateX(-50%) skewX(-13deg);
-  border-radius: 3px;
-  background: repeating-linear-gradient(92deg, rgba(148, 104, 46, .5) 0 3px, rgba(198, 152, 84, .46) 3px 7px);
-  box-shadow: 0 2px 4px rgba(40, 20, 4, .28);
-  opacity: .9;
-}
 .mkt3d-stall-shadow {
   position: absolute;
   left: 50%;
-  bottom: -9px;
-  width: 108%;
-  height: 32px;
-  transform: translateX(-50%);
+  bottom: -3px;
+  width: 104%;
+  height: 26px;
+  transform: translateX(-50%) rotate(var(--yaw, 0deg));
   border-radius: 50%;
-  background: radial-gradient(50% 50% at 50% 50%, rgba(40, 20, 4, .5), rgba(40, 20, 4, .22) 52%, rgba(40, 20, 4, 0) 74%);
+  background: radial-gradient(50% 50% at 50% 50%, rgba(38, 19, 4, .44), rgba(38, 19, 4, .18) 56%, rgba(38, 19, 4, 0) 76%);
   pointer-events: none;
 }
 .mkt3d-stall-art {
@@ -212,125 +207,85 @@
   display: block;
   width: 100%;
   height: auto;
-  transform: scaleY(.9);
+  /* 좌·우 줄은 진열대 앞 모서리를 축으로 살짝 돌려 통로 쪽을 본다 */
+  transform: rotate(var(--yaw, 0deg));
   transform-origin: 50% 100%;
-  filter: drop-shadow(0 3px 3px rgba(46, 22, 4, .4));
+  filter: drop-shadow(0 2px 2px rgba(46, 22, 4, .3));
   pointer-events: none;
 }
 .mkt3d-stall.is-near .mkt3d-stall-art {
-  filter: drop-shadow(0 3px 3px rgba(46, 22, 4, .4)) drop-shadow(0 0 10px rgba(255, 190, 92, .5));
+  filter: drop-shadow(0 2px 2px rgba(46, 22, 4, .3)) drop-shadow(0 0 9px rgba(255, 190, 92, .55));
 }
 .mkt3d-stall-hit {
   position: absolute;
-  left: 4%;
-  right: 4%;
+  left: 2%;
+  right: 2%;
   bottom: 0;
-  height: 88%;
+  height: 100%;
   border: 0;
   padding: 0;
   background: transparent;
-  border-radius: 10px;
+  border-radius: 999px;
   cursor: pointer;
 }
 .mkt3d-stall-hit:focus-visible { outline: 3px solid #ffd280; outline-offset: -4px; }
-/* 간판 — 그림의 빈 나무팻말 위에 얹는 한글 */
-.mkt3d-sign {
+
+/* 이름표 — 천막 위에 얹는 작은 팻말. 그림·캐릭터를 가리지 않는다 */
+.mkt3d-label {
   position: absolute;
-  z-index: 3;
-  transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
-  color: #fff1cd;
-  font: 900 9px/1.05 var(--font-serif);
-  letter-spacing: -.02em;
-  text-shadow: 0 1px 0 #6b3a14, 0 0 2px #6b3a14, 0 1px 2px rgba(40, 20, 5, .5);
+  z-index: 5;
+  left: 50%;
+  bottom: calc(100% - 3px);
+  transform: translateX(-50%);
+  padding: 1.5px 6px 2px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(62, 38, 16, .93), rgba(34, 20, 7, .93));
+  border: 1px solid rgba(255, 214, 150, .5);
+  color: #ffedca;
+  font: 800 7px/1.2 var(--font-serif);
+  letter-spacing: -.01em;
   white-space: nowrap;
+  box-shadow: 0 2px 4px rgba(18, 9, 0, .45);
   pointer-events: none;
 }
-/* 값표 */
-.mkt3d-tag {
-  position: absolute;
-  z-index: 3;
-  transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
-  padding: 1px 4px 2px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #fffdf3, #f3e0b6);
-  border: 1px solid #d9bf8d;
-  box-shadow: 0 2px 3px rgba(40, 22, 6, .4);
-  color: #93241a;
-  font: 800 6.5px/1.1 var(--font-serif);
-  white-space: nowrap;
-  pointer-events: none;
+.mkt3d-stall.is-near .mkt3d-label,
+.mkt3d-counter.is-near .mkt3d-label {
+  background: linear-gradient(180deg, #ffdd97, #e9a73f);
+  border-color: #fff2cc;
+  color: #40230a;
 }
 
-/* 가운데 낮은 매대 — 위에서 내려다보는 나무 좌판 */
-.mkt3d-counter { transform: translate(-50%, -100%); }
+/* 가운데 매대 — 천막 없이 위에서 내려다본 나무 진열대 */
+.mkt3d-counter { transform: translate(-50%, -100%); transform-origin: 50% 100%; }
 .mkt3d-counter-shadow {
   position: absolute;
   left: 50%;
-  bottom: -5px;
-  width: 106%;
-  height: 20px;
+  bottom: -2px;
+  width: 104%;
+  height: 22px;
   transform: translateX(-50%);
   border-radius: 50%;
-  background: radial-gradient(50% 50% at 50% 50%, rgba(40, 20, 4, .48), rgba(40, 20, 4, .2) 54%, rgba(40, 20, 4, 0) 74%);
+  background: radial-gradient(50% 50% at 50% 50%, rgba(38, 19, 4, .42), rgba(38, 19, 4, .17) 56%, rgba(38, 19, 4, 0) 76%);
   pointer-events: none;
 }
-.mkt3d-counter-box {
+.mkt3d-counter-art {
   position: relative;
-  border: 2px solid #4a2a10;
-  border-radius: 4px 4px 3px 3px;
-  overflow: hidden;
-  background:
-    repeating-linear-gradient(0deg, rgba(255, 220, 170, .14) 0 2px, transparent 2px 7px),
-    linear-gradient(180deg, #c58a4c, #8d5a2c);
-  box-shadow: inset 0 2px 0 rgba(255, 220, 170, .4), 0 4px 7px rgba(30, 14, 3, .38);
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 2px 2px rgba(46, 22, 4, .28));
+  pointer-events: none;
+}
+.mkt3d-counter-hit {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 8px;
   cursor: pointer;
 }
-.mkt3d-counter-top {
-  position: relative;
-  height: 24px;
-  background:
-    repeating-linear-gradient(0deg, rgba(255, 220, 170, .18) 0 2px, transparent 2px 6px),
-    linear-gradient(180deg, #b57a3f, #8d5a2c);
-  box-shadow: inset 0 -5px 7px rgba(24, 12, 2, .3);
-}
-.mkt3d-tray {
-  position: absolute;
-  top: 3px;
-  width: 24%;
-  height: 76%;
-  border-radius: 2px;
-  border: 1px solid #4a2a10;
-  background: linear-gradient(180deg, #d9a86a, #a4702f);
-  box-shadow: inset 0 1px 0 rgba(255, 225, 180, .5);
-}
-.mkt3d-tray i {
-  position: absolute;
-  inset: 16% 7% 24%;
-  background-image:
-    radial-gradient(circle at 30% 34%, var(--goods) 0 2.2px, transparent 2.8px),
-    radial-gradient(circle at 72% 62%, var(--goods2) 0 2.2px, transparent 2.8px),
-    radial-gradient(circle at 30% 78%, var(--goods2) 0 1.9px, transparent 2.5px);
-  background-size: 8px 7px, 9px 8px, 10px 9px;
-  background-position: 0 0, 3px 2px, 1px 4px;
-  filter: drop-shadow(0 1px 0 rgba(40, 20, 4, .25));
-}
-.mkt3d-counter-front { height: 14px; }
-.mkt3d-counter-name {
-  position: absolute;
-  left: 50%;
-  bottom: -6px;
-  transform: translate(-50%, 100%);
-  padding: 0 5px;
-  border-radius: 999px;
-  background: rgba(40, 22, 8, .62);
-  color: #ffe9c4;
-  font: 700 6.5px/1.3 var(--font-sans);
-  white-space: nowrap;
-  pointer-events: none;
-}
-.mkt3d-counter.is-near .mkt3d-counter-box {
-  box-shadow: inset 0 2px 0 rgba(255, 220, 170, .4), 0 0 12px rgba(255, 190, 92, .65);
-}
+.mkt3d-counter-hit:focus-visible { outline: 3px solid #ffd280; outline-offset: -4px; }
 
 /* 캐릭터·상인·비서 — 세워 둔 그림 + 발밑 그림자 */
 .mkt3d-actor { transform: translate(-50%, -100%); }
@@ -403,7 +358,11 @@
   font: 700 6.5px/1.3 var(--font-sans);
   white-space: nowrap;
   pointer-events: none;
+  /* 이름표는 가까이 갔을 때만 — 평소에는 진열대 그림을 가리지 않는다 */
+  opacity: 0;
+  transition: opacity .18s;
 }
+.mkt3d-merchant.is-near .mkt3d-merchant-name { opacity: 1; }
 .mkt3d-merchant .mkt3d-actor-img { animation: mkt3d-idle 3.8s ease-in-out infinite; }
 @keyframes mkt3d-idle {
   0%, 100% { transform: translate(0, 0); }

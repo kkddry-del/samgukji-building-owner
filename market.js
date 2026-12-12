@@ -20,6 +20,17 @@
    · 매대가 늘어도 구매는 한 곳을 거친다 — management.js가 넘겨준 ctx.buy(item, pack).
      현금 차감·재고 보너스 계산이 기존 식자재 구입과 같은 함수를 쓴다(경제 수치·저장 형식 그대로).
    · 행인은 연출일 뿐이다 — 누르거나 사는 데 끼어들지 않게 pointer-events 를 두지 않는다.
+
+   2026-12-13 — 좌판 그림을 위에서 내려다보는 시점으로 다시 그려 붙였다 (현민 님)
+   "시장 좌판이 너무 어색해 좀 보기 편하게 고쳐줄 수 있을까?"
+   · 정면 2D 좌판 4종을 위에서 내려다본 3D 카툰(assets/market/stall-*-top.webp)으로 갈아 끼웠고,
+     가운데 매대도 같은 화풍의 나무 진열대(counter-*-top.webp)로 바꿨다.
+   · 좌·우 줄 좌판은 진열대 앞 모서리를 축으로 13도만 돌려 통로 쪽을 보게 했다.
+   · 간판·값표를 그림 위에 얹지 않고, 천막 위 이름표 한 줄(그림·캐릭터를 가리지 않는다)만 둔다.
+     상인 이름표는 가까이 갔을 때만 보인다.
+   · 홍등·만국기 줄은 먼 시장 입구 위 한 줄로 줄이고, 파라솔·세로 깃발·바닥 잡소품은 덜어냈다.
+   · 사람 키는 좌판 그림에 맞춰 낮췄다(HI) — 사장 .74 · 비서 .68 · 상인 .48 · 행인 .68.
+   · 좌판·매대 충돌 상자와 통로 폭을 새 그림에 맞춰 다시 잡았다(길찾기 격자 12).
    ========================================================================= */
 (function () {
   var DATA = window.SGB_MARKET_DATA;
@@ -135,6 +146,10 @@
     var Y0 = EXTRA + D.top;        /* 깊이 0 의 세로 위치(디자인 단위) */
     var R = 9;                     /* 사장 몸 반지름(세계 단위) */
     var WALK = P.walk;
+    var YAW = 13;                  /* 좌·우 줄 좌판이 통로 쪽으로 도는 각도(도) */
+    /* 사람 키 — 좌판 그림(탑다운)에 맞춰 낮춘다. 사장 > 비서 > 상인·행인 */
+    var HI = {player: 0.74, sec: 0.68, merchant: 0.48, counter: 0.52, passer: 0.68};
+    var STAND = {stall: 44, counter: 42};   /* 좌판 앞에 서는 깊이(세계 단위) */
 
     /* ── 뼈대 ─────────────────────────────────────────────── */
     var stage = make("div", "mkt-stage");
@@ -234,34 +249,17 @@
     var islandShops = DATA.shops.filter(function (s) { return s.side === "island"; });
 
     function stallNode(shop) {
-      var el = make("div", "mkt3d-stall");
+      var el = make("div", "mkt3d-stall side-" + shop.side);
       el.setAttribute("data-shop", shop.id);
-      /* 좌판 밑에 까는 깔개 — 바닥에 딛고 선 느낌을 준다 */
-      var mat = make("div", "mkt3d-stall-mat tone-" + (shop.item || "veg"));
-      el.appendChild(mat);
-      var shadow = make("div", "mkt3d-stall-shadow");
-      el.appendChild(shadow);
+      /* 좌판 밑 그림자 — 바닥에 딛고 선 느낌 */
+      el.appendChild(make("div", "mkt3d-stall-shadow"));
       var art = make("img", "mkt3d-stall-art");
       art.src = shop.art;
       art.alt = "";
       art.decoding = "async";
       el.appendChild(art);
-      if (shop.sign) {
-        var sign = make("span", "mkt3d-sign");
-        sign.style.left = shop.sign.left + "%";
-        sign.style.top = shop.sign.top + "%";
-        sign.style.setProperty("--rot", (shop.sign.rot || 0) + "deg");
-        sign.textContent = shop.sign.text;
-        el.appendChild(sign);
-      }
-      (shop.tags || []).forEach(function (tag) {
-        var t = make("span", "mkt3d-tag");
-        t.style.left = tag.left + "%";
-        t.style.top = tag.top + "%";
-        t.style.setProperty("--rot", (tag.rot || 0) + "deg");
-        t.textContent = tag.text;
-        el.appendChild(t);
-      });
+      /* 이름표 — 천막 위에 붙여 그림·캐릭터를 가리지 않는다 */
+      el.appendChild(make("span", "mkt3d-label", shop.label || shop.short));
       var hit = make("button", "mkt3d-stall-hit");
       hit.type = "button";
       hit.setAttribute("aria-label", shop.name + " — 눌러서 가게 앞으로 걸어가기");
@@ -276,28 +274,21 @@
     function counterNode(shop) {
       var el = make("div", "mkt3d-counter");
       el.setAttribute("data-shop", shop.id);
-      var goods = GOODS[shop.item] || GOODS.veg;
       el.appendChild(make("div", "mkt3d-counter-shadow"));
-      var box = make("div", "mkt3d-counter-box");
-      box.style.setProperty("--goods", goods.a);
-      box.style.setProperty("--goods2", goods.b);
-      var top = make("div", "mkt3d-counter-top");
-      [-1, 0, 1].forEach(function (slot, i) {
-        var tray = make("span", "mkt3d-tray");
-        tray.style.left = (12 + i * 27) + "%";
-        tray.appendChild(make("i"));
-        top.appendChild(tray);
-      });
-      var front = make("div", "mkt3d-counter-front");
-      box.appendChild(top);
-      box.appendChild(front);
-      el.appendChild(box);
-      var name = make("span", "mkt3d-counter-name", shop.short);
-      el.appendChild(name);
-      box.addEventListener("click", function (ev) {
+      var art = make("img", "mkt3d-counter-art");
+      art.src = shop.art;
+      art.alt = "";
+      art.decoding = "async";
+      el.appendChild(art);
+      el.appendChild(make("span", "mkt3d-label", shop.label || shop.short));
+      var hit = make("button", "mkt3d-counter-hit");
+      hit.type = "button";
+      hit.setAttribute("aria-label", shop.name + " — 눌러서 매대 앞으로 걸어가기");
+      hit.addEventListener("click", function (ev) {
         ev.stopPropagation();
         goToShop(shop);
       });
+      el.appendChild(hit);
       return el;
     }
 
@@ -313,7 +304,8 @@
       img.decoding = "async";
       img.style.height = h + "px";
       el.appendChild(img);
-      if (!shop.counter) el.appendChild(make("span", "mkt3d-merchant-name", shop.merchant.name));
+      /* 이름표는 가까이 갔을 때만 — 평소에는 그림을 가리지 않는다 */
+      el.appendChild(make("span", "mkt3d-merchant-name", shop.merchant.name));
       el.addEventListener("click", function (ev) {
         ev.stopPropagation();
         goToShop(shop);
@@ -436,7 +428,7 @@
         pi.src = p.img;
         pi.alt = "";
         pi.decoding = "async";
-        pi.style.height = (D.actorHeight * (p.h || .9) * depthScale(p.y)) + "px";
+        pi.style.height = (D.actorHeight * HI.passer * (p.h || .9) * depthScale(p.y)) + "px";
         if (p.face < 0) pi.style.transform = "scaleX(-1)";
         inner.appendChild(make("div", "mkt3d-actor-shadow"));
         inner.appendChild(pi);
@@ -559,7 +551,8 @@
       view.camW = sw / s;
       view.camH = EXTRA + sh / s + 320;
       view.cx = view.camW / 2;
-      view.legX = clamp(view.camW / 2 - 78, P.legX, P.legX + 72);
+      /* 좌·우 줄과 가운데 매대 사이에 사람이 지나갈 통로가 남도록 폭에서 뺀다 */
+      view.legX = clamp(view.camW / 2 - 56, P.legX - 5, P.legX + 140);
       view.back = view.legX > 176 ? 5 : 3;
 
       applyCam();
@@ -575,23 +568,23 @@
       ground.style.height = (view.camH - Y0 + 24) + "px";
       ground.style.backgroundPosition = "0 0, " + (view.cx - 116) + "px 0";
 
-      /* 길 — 가운데 매대 양옆과 뒤 줄 앞을 밟아 닳은 자리 */
+      /* 길 — 가운데 매대와 좌·우 좌판 사이로 밟아 닳은 자리 */
       paths.innerHTML = "";
       var walkTop = sy(P.backY) + 18;
       var walkBottom = sy(WALK.maxY) + 6;
       [-1, 1].forEach(function (side) {
         var p = make("div", "mkt3d-path");
-        p.style.left = (view.cx + side * 68 - 27) + "px";
+        p.style.left = (view.cx + side * 74 - 24) + "px";
         p.style.top = walkTop + "px";
-        p.style.width = "54px";
+        p.style.width = "48px";
         p.style.height = Math.max(60, walkBottom - walkTop) + "px";
-        p.style.borderRadius = "27px / 60px";
+        p.style.borderRadius = "24px / 60px";
         paths.appendChild(p);
       });
       var cross = make("div", "mkt3d-path");
-      cross.style.left = (view.cx - 62) + "px";
+      cross.style.left = (view.cx - 58) + "px";
       cross.style.top = (walkTop - 10) + "px";
-      cross.style.width = "124px";
+      cross.style.width = "116px";
       cross.style.height = "40px";
       cross.style.borderRadius = "48px / 20px";
       paths.appendChild(cross);
@@ -606,31 +599,33 @@
         node.el.hidden = false;
         node.merchant.hidden = false;
         node.sp = sp;
-        var w = D.stallWidth * depthScale(sp.y);
+        var w = (sp.shop.counter ? D.counterWidth : D.stallWidth) * depthScale(sp.y);
         node.el.style.width = w + "px";
+        /* 좌·우 줄은 제자리에서 살짝만 돌려 통로 쪽을 바라보게 한다(천막 지붕이라 과한 회전은 어색하다) */
+        node.el.style.setProperty("--yaw", (sp.side === "left" ? -YAW : sp.side === "right" ? YAW : 0) + "deg");
         place(node.el, sp.x, sp.y);
         node.el.style.zIndex = 100 + Math.round(sp.y / 4);
 
-        /* 상인 — 좌판은 발밑 바로 앞에 서고, 가운데 매대는 뒤에 선다 */
-        var mh = D.actorHeight * 0.48 * depthScale(sp.y);
+        /* 상인 — 좌판은 진열대 앞에서 손님을 맞고, 가운데 매대는 진열대 뒤에 서서 상반신만 보인다 */
+        var mh = D.actorHeight * (sp.shop.counter ? HI.counter : HI.merchant) * depthScale(sp.y);
         node.merchantImg.style.height = mh + "px";
         var mx = sp.x;
         var my = sp.y;
         if (sp.shop.counter) {
-          /* 가운데 매대는 상인이 좌판 뒤에 서서 허리 위가 보이게 */
-          my = sp.y - 40;
-          mx = sp.x;
-          node.merchantImg.style.height = mh + 6 + "px";
+          /* 가운데 매대는 상인이 진열대 뒤 한쪽에 서서 머리·어깨만 내민다(이름표와 겹치지 않게 옆으로) */
+          my = sp.y - w * 0.42;
+          mx = sp.x + w * 0.3;
         } else {
-          my = sp.y + 2;
-          mx = sp.x + ((sp.shop.merchant.at || 50) - 50) / 100 * w * 0.9;
+          my = sp.y + 6;
+          /* 진열대 한쪽 끝으로 비켜 서서 상품을 가리지 않는다 */
+          mx = sp.x + ((sp.shop.merchant.at || 50) - 50) / 100 * w * 1.15;
         }
         place(node.merchant, mx, my);
         node.merchant.style.zIndex = 100 + Math.round(my / 4) + (sp.shop.counter ? 0 : 1);
 
         var say = node.say;
         say.style.left = (sx(sp.x) + 0) + "px";
-        say.style.top = (sy(sp.y) - (sp.shop.counter ? 54 : 88)) + "px";
+        say.style.top = (sy(sp.y) - (sp.shop.counter ? 62 : 92)) + "px";
       });
       nodes.forEach(function (n) {
         if (!used[n.shop.id]) {
@@ -650,45 +645,42 @@
       });
 
       /* 사장·비서 키 */
-      var ph = D.actorHeight * depthScale(me.y);
+      var ph = D.actorHeight * HI.player * depthScale(me.y);
       playerEl.style.width = (ph * 0.62) + "px";
       playerEl.style.height = ph + "px";
       if (secEl) {
-        var shh = D.actorHeight * 0.92 * depthScale(sec.y);
+        var shh = D.actorHeight * HI.sec * depthScale(sec.y);
         secEl.style.height = shh + "px";
       }
       passers.forEach(function (p) {
-        p.img.style.height = (D.actorHeight * 0.9 * (p.data.stature || 1) * depthScale(p.y)) + "px";
+        p.img.style.height = (D.actorHeight * HI.passer * (p.data.stature || 1) * depthScale(p.y)) + "px";
       });
 
-      /* 등불 줄 */
+      /* 등불 줄 — 좌판·이름표·캐릭터를 가로지르지 않게 먼 시장 입구 위 한 줄만 건다 */
       oh.innerHTML = "";
-      [[252, 0], [512, 1], [782, 2]].forEach(function (def, i) {
-        var yy = sy(def[0]);
-        var wire = make("div", "mkt3d-wire");
-        wire.style.top = yy + "px";
-        wire.style.left = "2px";
-        wire.style.right = "2px";
-        oh.appendChild(wire);
-        var step = 54;
-        for (var x = 22; x < view.camW - 12; x += step) {
-          var lamp = make("div", "mkt3d-lamp");
-          lamp.style.left = x + "px";
-          lamp.style.top = (yy + 1) + "px";
-          lamp.style.animationDelay = (-(x % 7) * 0.2) + "s";
-          oh.appendChild(lamp);
-        }
-        if (def[1] === 1) {
-          for (var f = 26; f < view.camW - 16; f += 26) {
-            var flag = make("i", "mkt3d-flag");
-            flag.style.left = f + "px";
-            flag.style.top = (yy + 2) + "px";
-            flag.style.background = flagColors[(f / 26 | 0) % flagColors.length];
-            flag.style.animationDelay = (-(f % 5) * 0.24) + "s";
-            oh.appendChild(flag);
-          }
-        }
-      });
+      var ly = EXTRA + D.top - 34;
+      var wire = make("div", "mkt3d-wire");
+      wire.style.top = ly + "px";
+      wire.style.left = "0";
+      wire.style.right = "0";
+      oh.appendChild(wire);
+      for (var lx = 24; lx < view.camW - 8; lx += 52) {
+        var lamp = make("div", "mkt3d-lamp");
+        lamp.style.left = lx + "px";
+        lamp.style.top = (ly + 1) + "px";
+        lamp.style.animationDelay = (-(lx % 7) * 0.2) + "s";
+        oh.appendChild(lamp);
+      }
+      /* 만국기 — 등불 줄 가운데에만 짧게 */
+      var fStart = Math.max(10, view.camW / 2 - 84);
+      for (var f = fStart; f < fStart + 168; f += 24) {
+        var flag = make("i", "mkt3d-flag");
+        flag.style.left = f + "px";
+        flag.style.top = (ly + 2) + "px";
+        flag.style.background = flagColors[((f - fStart) / 24 | 0) % flagColors.length];
+        flag.style.animationDelay = (-(f % 5) * 0.24) + "s";
+        oh.appendChild(flag);
+      }
 
       refreshPlayer();
       keepInBounds();
@@ -698,11 +690,11 @@
     function obstacles() {
       var list = [];
       spots.forEach(function (sp) {
-        if (sp.shop.counter) {
-          list.push({x0: sp.x - 42, x1: sp.x + 42, y0: sp.y - 30, y1: sp.y + 2});
-        } else {
-          list.push({x0: sp.x - 42, x1: sp.x + 42, y0: sp.y - 24, y1: sp.y + 2});
-        }
+        var w = (sp.shop.counter ? D.counterWidth : D.stallWidth) * depthScale(sp.y);
+        var half = w / 2 - 5;
+        /* 발밑(진열대 앞)에서 뒤로 그림이 차지하는 깊이 — 그림 비율에서 어림한다 */
+        var depth = sp.shop.counter ? w * 0.78 : w * 0.46;
+        list.push({x0: sp.x - half, x1: sp.x + half, y0: sp.y - depth, y1: sp.y + 4});
       });
       return list;
     }
@@ -720,7 +712,7 @@
       me.y = clamp(me.y, WALK.minY, WALK.maxY);
     }
     /* 목표 쪽으로 한 걸음 — 매대에 막히면 각도를 조금씩 꺾어 비켜 간다 */
-    var SLIDE = [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35, 1.9, -1.9];
+    var SLIDE = [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35, 1.9, -1.9, 2.4, -2.4];
     function stepToward(tx, ty, step) {
       var dx = tx - me.x, dy = ty - me.y;
       var dist = Math.sqrt(dx * dx + dy * dy);
@@ -742,7 +734,7 @@
 
     function standSpot(sp) {
       /* 좌판·매대 앞 — 그림 앞쪽(화면 아래) 바닥 */
-      var y = sp.y + (sp.shop.counter ? 26 : 30);
+      var y = sp.y + (sp.shop.counter ? STAND.counter : STAND.stall);
       var x = sp.x;
       /* 앞이 막혀 있으면 옆으로 비켜선다 */
       var tries = [[0, 0], [-24, 0], [24, 0], [-40, 0], [40, 0]];
@@ -756,7 +748,7 @@
 
     /* ── 사장 그리기 ───────────────────────────────────────── */
     function refreshPlayer() {
-      var ph = D.actorHeight * depthScale(me.y);
+      var ph = D.actorHeight * HI.player * depthScale(me.y);
       playerEl.style.width = (ph * 0.62) + "px";
       playerEl.style.height = ph + "px";
       playerEl.style.left = sx(me.x) + "px";
@@ -802,7 +794,7 @@
         sec.walk = true;
         if (Math.abs(dx) > 1) sec.face = dx < 0 ? -1 : 1;
       }
-      var sh = D.actorHeight * 0.92 * depthScale(sec.y);
+      var sh = D.actorHeight * HI.sec * depthScale(sec.y);
       secEl.style.height = sh + "px";
       secEl.style.left = sx(sec.x) + "px";
       secEl.style.top = sy(sec.y) + "px";
@@ -939,13 +931,14 @@
         var node = shopNodes[id];
         var on = shop ? (id === shop.id) : false;
         node.el.classList.toggle("is-near", on);
+        if (node.merchant) node.merchant.classList.toggle("is-near", on);
       });
       me.near = shop || null;
     }
     function nearestShop() {
       var best = null, bestD = 1e9;
       spots.forEach(function (sp) {
-        var d = Math.hypot(me.x - sp.x, me.y - (sp.y + 30));
+        var d = Math.hypot(me.x - sp.x, me.y - (sp.y + (sp.shop.counter ? STAND.counter : STAND.stall)));
         if (d < bestD) { bestD = d; best = sp.shop; }
       });
       return {shop: best, dist: bestD};
@@ -955,7 +948,7 @@
     /* ── 길 찾기 — 매대를 돌아가는 길 ───────────────────────
        격자(16단위)에서 BFS로 최단 길을 찾아 그 길을 따라 걸어간다.
        목표를 정했을 때만 계산하고, 걷는 동안은 점만 넘긴다. */
-    var GRID = 16;
+    var GRID = 12;
     var GW = Math.floor((WALK.maxX - WALK.minX) / GRID) + 1;
     var GH = Math.floor((WALK.maxY - WALK.minY) / GRID) + 1;
     function cellFree(cx, cy) {
@@ -1169,7 +1162,7 @@
         }
         p.x = ax + (bx - ax) * p.t;
         p.y = ay + (by - ay) * p.t;
-        p.img.style.height = (D.actorHeight * 0.9 * (d.stature || 1) * depthScale(p.y)) + "px";
+        p.img.style.height = (D.actorHeight * HI.passer * (d.stature || 1) * depthScale(p.y)) + "px";
         p.el.style.left = sx(p.x) + "px";
         p.el.style.top = sy(p.y) + "px";
         p.el.style.zIndex = 100 + Math.round(p.y / 4);
@@ -1214,6 +1207,7 @@
         if (raf) cancelAnimationFrame(raf);
       }
     }, 900);
+
 
     return {stage: stage, goToShop: goToShop};
   }
