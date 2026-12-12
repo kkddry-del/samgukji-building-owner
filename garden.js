@@ -44,6 +44,62 @@ window.SGBGarden = (() => {
   };
   const cropSrc = (key, stage) => "assets/garden/crop-" + key + "-s" + stage + ".webp";
 
+  /* ---------- 뽑아 둔 비서 — business.secretary에 앉힌 그 비서 ----------
+     현민 님 2026-12-12: "텃밭에도 비서 같이 따라가게 해주고."
+     시장(market.js)·사무실·매장(interior.js)과 같은 저장 형태({name, kind:"general"|"normal", sprite})와
+     같은 그림(장수는 assets/sd/{이름}.webp, 일반인은 그 스프라이트)을 그대로 쓴다.
+     비서가 없으면 null → 텃밭에는 지금과 똑같이 사장 혼자 다닌다. */
+  function characterOf(name) {
+    if (typeof CHARACTERS === "undefined" || !Array.isArray(CHARACTERS)) return null;
+    return CHARACTERS.find(entry => entry && entry.name === name) || null;
+  }
+
+  /* 일반인 비서의 그림 — 저장된 sprite가 없을 때 이름으로 후보 풀에서 찾는다 */
+  function normalSpriteOf(name) {
+    if (!name) return "";
+    const peds = window.SGBPed && Array.isArray(window.SGBPed.characters) ? window.SGBPed.characters : [];
+    const ped = peds.find(entry => entry && entry.name === name && entry.sprite);
+    if (ped) return ped.sprite;
+    const pools = [
+      typeof NORMAL_CHARACTERS !== "undefined" ? NORMAL_CHARACTERS : null,
+      typeof PROMO_GIRLS !== "undefined" ? PROMO_GIRLS : null,
+      typeof STUDENT_GIRLS !== "undefined" ? STUDENT_GIRLS : null,
+      window.CITIZENS_EXTRA || null,
+    ];
+    for (const pool of pools) {
+      if (!Array.isArray(pool)) continue;
+      const person = pool.find(entry => entry && entry.name === name);
+      if (!person) continue;
+      const image = person.sdImage || person.portraitImage || person.image || "";
+      if (image) return image;
+    }
+    return "";
+  }
+
+  function readSecretary(business) {
+    if (!business || typeof business !== "object") return null;
+    const raw = business.secretary;
+    if (!raw) return null;
+    const name = (typeof raw === "string" ? raw : String(raw.name || "")).trim();
+    if (!name) return null;
+    const person = characterOf(name);
+    let kind = (typeof raw === "object" && raw.kind) || (person ? "general" : "normal");
+    if (kind !== "general" && kind !== "normal") kind = person ? "general" : "normal";
+    if (kind === "general" && !person) kind = "normal";
+    let sprite = kind === "normal" ? String((typeof raw === "object" && raw.sprite) || "") : "";
+    if (kind === "normal" && !sprite) sprite = normalSpriteOf(name);
+    if (kind === "normal" && !sprite) return null;
+    return {name: name, kind: kind, sprite: sprite};
+  }
+
+  function secretarySpritePath(sec) {
+    if (!sec) return "";
+    if (sec.kind === "general") return "assets/sd/" + encodeURIComponent(sec.name) + ".webp";
+    const path = String(sec.sprite || "");
+    if (!path) return "";
+    return /^(assets\/|https?:|data:)/.test(path) ? path : "assets/ambient/" + path;
+  }
+
   /* 밭 안의 한 지점 — t: 뒤(0)→앞(1), u: 왼(0)→오른(1) */
   function onQuad(quad, t, u) {
     const [a, b, c, d] = quad;
@@ -152,6 +208,89 @@ window.SGBGarden = (() => {
     art.innerHTML = api.playerMarkup || '<span class="gd-avatar-fallback">나</span>';
     player.append(feet, art);
     stage.append(player);
+
+    /* ---------- 뽑은 비서 동행 ----------
+       시장(market.js)과 같은 규칙을 960×570 무대에 맞춘 값.
+       · 늘 사장의 왼쪽 곁, 한박자(시간상수 0.28초 ≈ 자리 잡기 0.8초) 늦게 따라온다.
+       · 걷는 동안 간격을 조금 더 벌리고, 사장 몸 앞(오른쪽)으로는 나가지 않는다.
+       · 사장(5)보다 한 겹 뒤(z 4) — 밭일 직원·경운기와 같은 겹이라, 겹칠 때는 그쪽이 앞에 선다.
+       · 비서가 없으면 이 블록을 통째로 건너뛰어 지금과 똑같이 사장 혼자 다닌다. */
+    const SEC_BEAT = 0.28;     /* 한박자 — 사장 걸음을 따라붙는 시간상수(초) */
+    const SEC_GAP = 66;        /* 멈춰 있을 때 사장 중심에서 왼쪽으로 이만큼(디자인 px) */
+    const SEC_GAP_SWING = 26;  /* 빨리 걸을수록 더 벌린다 */
+    const SEC_GAP_MIN = 56;    /* 좁은 구간에서도 이만큼은 띄운다 */
+    const SEC_GAP_MAX = 96;    /* 방향을 바꿔도 이보다 멀어지지 않게 */
+    const SEC_SPEED = 430;     /* 비서 걸음 — 사장(330)보다 조금 빨라 한박자 뒤에 자리로 돌아온다 */
+    const SEC_EDGE = 76;       /* 무대 왼쪽 끝 — 비서 몸과 이름표가 잘리지 않게(반폭 약 30 · 이름표 반폭 약 68) */
+    const SEC_TOP = 190;       /* 무대 위아래로도 밖으로 나가지 않게 */
+    const SEC_BOTTOM = 560;
+    const secretary = readSecretary(api.business);
+    const secEl = secretary ? make("div", "gd-actor gd-sec") : null;
+    let secState = null;
+    let secLast = 0;
+    if (secEl) {
+      secEl.setAttribute("aria-hidden", "true");
+      const secFlip = make("span", "gd-sec-flip");
+      const secImg = make("img", "gd-sec-img");
+      secImg.src = secretarySpritePath(secretary);
+      secImg.alt = "";
+      secImg.decoding = "async";
+      /* 그림 파일이 없으면 이름표만 떠 있는 빈 사람을 남기지 않고 동행을 접는다 */
+      secImg.addEventListener("error", () => { secEl.hidden = true; secState = null; });
+      const secTag = make("span", "gd-sec-name");
+      secTag.append(make("i", "gd-sec-dot"), document.createTextNode("비서 · " + secretary.name));
+      secFlip.append(make("span", "gd-feet"), secImg);
+      secEl.append(secFlip, secTag);
+      stage.append(secEl);
+      /* 사장은 늘 무대 아래쪽 길 가운데(PATH_X, 548)에서 시작한다 — 그 왼쪽 곁에 세워 둔다 */
+      const startX = Math.max(SEC_EDGE, PATH_X - SEC_GAP);
+      secState = {
+        x: startX, y: 548,
+        lagX: PATH_X, lagY: 548, prevX: PATH_X, prevY: 548,
+        smoothVX: 0, smoothVY: 0, facing: 1,
+      };
+      secEl.style.left = (startX / W * 100).toFixed(3) + "%";
+      secEl.style.top = (548 / H * 100).toFixed(3) + "%";
+    }
+
+    /* 비서 한 걸음 — 사장의 왼쪽 곁 자리로 따라간다.
+       lagX·lagY: 사장 위치를 한박자 늦게 따라가는 목표점 → 방향을 바꾸거나 멈추면
+       한 템포 뒤에 왼쪽 자리로 돌아온다. 텃밭은 세로길도 있어 x·y를 함께 따라간다. */
+    function stepSecretary(now) {
+      if (!secState) return;
+      const dt = Math.min(.05, secLast ? (now - secLast) / 1000 : .016);
+      secLast = now;
+      const beat = 1 - Math.exp(-dt / SEC_BEAT);
+      secState.lagX += (pos[0] - secState.lagX) * beat;
+      secState.lagY += (pos[1] - secState.lagY) * beat;
+      const vx = (pos[0] - secState.prevX) / Math.max(dt, .0001);
+      const vy = (pos[1] - secState.prevY) / Math.max(dt, .0001);
+      secState.prevX = pos[0]; secState.prevY = pos[1];
+      secState.smoothVX += (vx - secState.smoothVX) * beat;
+      secState.smoothVY += (vy - secState.smoothVY) * beat;
+      const speed = Math.min(Math.hypot(secState.smoothVX, secState.smoothVY), 420);
+      const gap = clamp(SEC_GAP + speed / 330 * SEC_GAP_SWING, SEC_GAP_MIN, SEC_GAP_MAX);
+      const low = Math.max(SEC_EDGE, pos[0] - SEC_GAP_MAX);
+      const high = pos[0] - SEC_GAP_MIN;
+      const tx = clamp(secState.lagX - gap, low, Math.max(low, high));
+      const ty = clamp(secState.lagY, SEC_TOP, SEC_BOTTOM);
+      let walking = false;
+      if (reduced) {
+        secState.x = tx; secState.y = ty;
+      } else {
+        const dx = tx - secState.x, dy = ty - secState.y, dist = Math.hypot(dx, dy);
+        const stepLen = SEC_SPEED * dt;
+        if (dist <= stepLen) { secState.x = tx; secState.y = ty; }
+        else { secState.x += dx / dist * stepLen; secState.y += dy / dist * stepLen; }
+        walking = dist > 1.2;
+        if (dx < -0.3) secState.facing = -1;
+        else if (dx > 0.3) secState.facing = 1;
+      }
+      secEl.style.left = (secState.x / W * 100).toFixed(3) + "%";
+      secEl.style.top = (secState.y / H * 100).toFixed(3) + "%";
+      secEl.classList.toggle("is-walk", walking);
+      secEl.classList.toggle("is-left", secState.facing < 0);
+    }
 
     /* ---------- 경운기(3D 카툰 스프라이트) + 운전자 + 마차 적재물 ---------- */
     const tractor = make("div", "gd-tractor");
@@ -696,6 +835,8 @@ window.SGBGarden = (() => {
         tractor.hidden = true;
         setDriving(false);
       }
+      /* 비서 — 사장과 같은 프레임 루프에서 한 걸음만 더 계산한다(별도 rAF 없음) */
+      stepSecretary(now);
       ambientRaf = requestAnimationFrame(paintAmbient);
     }
 

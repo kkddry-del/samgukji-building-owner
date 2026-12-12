@@ -7139,6 +7139,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     };
     const player = options.getPlayer?.();
     disposeGarden = window.SGBGarden.mount(body, {
+      /* 텃밭에도 뽑아 둔 비서가 같이 다닌다 — garden.js가 business.secretary를 읽는다 */
+      business,
       playerMarkup: player && options.charSVG ? options.charSVG(player.char, {frame: "full"}) : "",
       readCrew,
       setSlot(i, name) {
