@@ -800,6 +800,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="real-estate-map.css?v=toon-2">
 <link rel="stylesheet" href="garden.css?v=garden-3d-1">
 <link rel="stylesheet" href="audio.css">
+<link rel="stylesheet" href="haptics.css?v=vibe-1212">
 <link rel="stylesheet" href="skin-toon.css?v=toon-1">
 <link rel="stylesheet" href="night-windows.css?v=win-1">
 <link rel="stylesheet" href="event-booth.css?v=1212-local">
@@ -1604,6 +1605,7 @@ img,svg{display:block;}
 <script src="lot-interior.js?v=5s-tick"></script>
 <script src="income.js?v=bld-tier"></script>
 <script src="audio.js"></script>
+<script src="haptics.js?v=vibe-1212"></script>
 <script>
 (function(){
   "use strict";
@@ -2598,7 +2600,8 @@ img,svg{display:block;}
 
   function ringForNewCall(kind, entry){
     playRingtone();
-    if (navigator.vibrate) { try { navigator.vibrate([260, 120, 260]); } catch (e) {} }
+    /* 진동은 설정(톱니)의 진동 켜기/끄기를 따르는 한 곳(haptics.js)을 지난다 */
+    if (window.SGBHaptics) window.SGBHaptics.vibrate([260, 120, 260]);
     if (kind === "hater") {
       toast(entry.name + " 악플러가 " + entry.floor + "층에 나타났습니다 · 내쫓기 전까지 매출에 악영향");
     } else if (kind === "influencer") {
