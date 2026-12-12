@@ -1,8 +1,17 @@
 /* =========================================================================
    동네 시장 화면 — 2026-12-05 현민 님
-   · 배경 그림(.mkt-bg)과 좌판 그림은 갈아끼울 수 있는 한 겹일 뿐이고,
+   · 배경 그림과 좌판 그림은 갈아끼울 수 있는 한 겹일 뿐이고,
      상점 자리·품목·대사는 market-data.js, 구매는 management.js가 맡는다.
-   · 좌표는 모두 디자인 단위(세로 640). world 전체를 화면 높이에 맞춰 scale 한다.
+
+   2026-12-12 — 위에서 내려다보는 3D 장터 (현민 님)
+   "위에서 보고, 사이드 쪽으로 전체적으로 ㄷ자 모양으로 그 상점이 전체적으로 보이게...
+    가운데에 매대도 좀 보이게 해주고. 그래서 매대 숫자를 좀 늘려보자."
+   "그리고 시장스러운 분위기 좀 내주고."
+
+   · 무대(.mkt-stage) 안의 카메라 한 겹(.mkt-cam)을 화면 크기에 맞춰 scale 한다.
+     그 안의 좌표는 모두 디자인 단위(px)이고, market.js가 시장 자리를 잡는다.
+   · 깊이(y)는 시장 깊이 × design.k 만큼 세로로 눌러 그린다 — 비스듬히 내려다보는 각도.
+   · 매대·캐릭터는 세워 둔 그림(billboard)이고, 바닥에 닿는 그림자로 3D 느낌을 낸다.
    ========================================================================= */
 
 /* 패널을 시장 화면에 맞게 크게 연다 */
@@ -51,8 +60,8 @@
   height: 100%;
   overflow: hidden;
   border-radius: 14px;
-  background: #24170d;
-  box-shadow: inset 0 0 0 1px rgba(255, 220, 160, .18), inset 0 12px 40px rgba(0, 0, 0, .45);
+  background: #2b1a0d;
+  box-shadow: inset 0 0 0 1px rgba(255, 220, 160, .18);
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
@@ -60,586 +69,640 @@
 }
 .mkt-stage:focus-visible { box-shadow: inset 0 0 0 2px #ffcf7a; }
 
-.mkt-world {
+/* 카메라 — 화면 크기에 맞춰 통째로 scale (좌표는 디자인 단위) */
+.mkt-cam {
   position: absolute;
   left: 0;
-  bottom: 0;
-  width: 1600px;
-  height: 640px;
-  transform-origin: 0 100%;
+  top: 0;
+  transform-origin: 0 0;
   will-change: transform;
 }
 
-.mkt-bg {
-  position: absolute;
-  inset: 0;
-  background-color: #f4c187;
-  background-image: url("assets/market/market-distant.webp");
-  background-position: center 42%;
-  background-size: cover;
-  background-repeat: no-repeat;
-  filter: saturate(1.04) brightness(1.02);
-}
-/* 노을과 좌판 사이를 부드럽게 잇는 김 */
-.mkt-bg::before {
-  content: "";
-  position: absolute;
-  left: 0; right: 0;
-  bottom: 150px;
-  height: 230px;
-  background: linear-gradient(180deg, rgba(250, 206, 150, 0) 0%, rgba(250, 206, 150, .42) 55%, rgba(250, 206, 150, 0) 100%);
-}
-
-.mkt-glow {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(90% 55% at 18% 12%, rgba(255, 196, 110, .20), transparent 62%),
-    radial-gradient(80% 50% at 82% 10%, rgba(255, 210, 130, .16), transparent 60%),
-    radial-gradient(120% 70% at 50% 108%, rgba(38, 18, 6, .55), transparent 62%);
-  mix-blend-mode: screen, screen, multiply;
-}
-.mkt-glow::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(120% 90% at 50% 45%, transparent 58%, rgba(20, 9, 2, .5));
-}
-
-/* 축제 만국기 */
-.mkt-flags { position: absolute; left: 0; right: 0; top: 116px; height: 40px; pointer-events: none; }
-.mkt-flags::before {
-  content: "";
-  position: absolute; left: 0; right: 0; top: 0; height: 2px;
-  background: linear-gradient(90deg, rgba(40, 22, 8, 0) 0%, rgba(40, 22, 8, .5) 6%, rgba(40, 22, 8, .5) 94%, rgba(40, 22, 8, 0) 100%);
-}
-.mkt-flag {
-  position: absolute;
-  top: 0;
-  width: 20px; height: 28px;
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  transform-origin: 50% 0;
-  opacity: .92;
-  animation: mkt-flag 3.4s ease-in-out infinite;
-}
-@keyframes mkt-flag {
-  0%, 100% { transform: skewX(0deg); }
-  50% { transform: skewX(-4deg); }
-}
-
-/* 전구 줄 */
-.mkt-wires { position: absolute; inset: 0; pointer-events: none; }
-.mkt-wire {
-  position: absolute;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, rgba(30, 18, 8, .0), rgba(30, 18, 8, .55) 6%, rgba(30, 18, 8, .55) 94%, rgba(30, 18, 8, 0));
-  filter: blur(.3px);
-}
-.mkt-wire::before {
-  content: "";
+/* ---------- 먼 시장 띠 ---------- */
+.mkt3d-far {
   position: absolute;
   left: 0;
   right: 0;
-  top: -7px;
-  height: 16px;
-  background-image: radial-gradient(circle at 50% 50%, #fff3c8 0 2.6px, rgba(255, 206, 118, .85) 3.4px, rgba(255, 180, 80, 0) 8px);
-  background-size: 46px 16px;
-  background-repeat: repeat-x;
-  animation: mkt-twinkle 5.2s ease-in-out infinite;
+  top: 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, #ffd79a 0%, #f7bb77 34%, #eaa458 62%, #dc9550 100%);
+  pointer-events: none;
 }
-.mkt-wire:nth-child(2)::before { animation-delay: -2.4s; background-size: 62px 16px; }
-@keyframes mkt-twinkle {
-  0%, 100% { opacity: .82; }
-  50% { opacity: 1; }
-}
-
-/* ---------- 소품 ---------- */
-.mkt-props { position: absolute; inset: 0; pointer-events: none; }
-.mkt-prop { position: absolute; }
-
-.mkt-crate {
-  width: calc(var(--pw) * 1px);
-  height: calc(var(--pw) * .62px);
-  border: 2px solid #4a2a10;
-  border-radius: 3px;
-  background:
-    repeating-linear-gradient(0deg, rgba(255, 220, 170, .14) 0 2px, transparent 2px 8px),
-    repeating-linear-gradient(90deg, rgba(55, 28, 8, .3) 0 2px, transparent 2px 11px),
-    linear-gradient(180deg, #c58a4c, #8d5a2c);
-  box-shadow: inset 0 2px 0 rgba(255, 220, 170, .35), 0 4px 7px rgba(30, 14, 3, .45);
-}
-.mkt-crate::before {
-  content: "";
+.mkt3d-horizon {
   position: absolute;
-  left: -2px; right: -2px; top: -5px;
-  height: 7px;
-  border-radius: 3px;
-  background: linear-gradient(180deg, #e2b47a, #a9772f);
-  box-shadow: 0 1px 0 rgba(60, 30, 8, .35);
-}
-.mkt-crate.tone-red { background: repeating-linear-gradient(0deg, rgba(255, 200, 170, .16) 0 2px, transparent 2px 8px), repeating-linear-gradient(90deg, rgba(90, 20, 10, .3) 0 2px, transparent 2px 11px), linear-gradient(180deg, #cf5a44, #9d3526); border-color: #6e2418; }
-.mkt-crate.tone-green { background: repeating-linear-gradient(0deg, rgba(210, 255, 180, .16) 0 2px, transparent 2px 8px), repeating-linear-gradient(90deg, rgba(20, 50, 15, .3) 0 2px, transparent 2px 11px), linear-gradient(180deg, #7ba34c, #527a2c); border-color: #3f5f22; }
-.mkt-crate-goods {
-  position: absolute;
-  left: 6%;
-  right: 6%;
-  top: -26%;
-  height: 40%;
-  z-index: 2;
-  border-radius: 50% 50% 40% 40%;
-  background:
-    radial-gradient(circle at 16% 62%, var(--goods) 0 20%, transparent 22%),
-    radial-gradient(circle at 40% 46%, var(--goods) 0 22%, transparent 24%),
-    radial-gradient(circle at 65% 58%, var(--goods) 0 20%, transparent 22%),
-    radial-gradient(circle at 86% 48%, var(--goods) 0 17%, transparent 19%);
-  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .3));
-}
-.mkt-sack {
-  width: calc(var(--ph) * .74px);
-  height: calc(var(--ph) * 1px);
-  border-radius: 46% 46% 30% 30% / 30% 30% 18% 18%;
-  background:
-    repeating-linear-gradient(115deg, rgba(90, 62, 28, .18) 0 2px, transparent 2px 6px),
-    linear-gradient(180deg, #d8b375, #b78a4e);
-  border: 1.5px solid #8a622f;
-  box-shadow: inset 0 -8px 12px rgba(80, 50, 15, .22), 0 4px 7px rgba(30, 14, 3, .35);
-}
-.mkt-sack::before {
-  content: "";
-  position: absolute;
-  left: 18%; right: 18%; top: -3px; height: 10px;
-  border-radius: 4px;
-  background: #8f6733;
-}
-.mkt-basket {
-  width: 58px;
-  height: 34px;
-  border-radius: 6px 6px 14px 14px;
-  background:
-    repeating-linear-gradient(45deg, rgba(90, 58, 20, .3) 0 1.5px, transparent 1.5px 6px),
-    repeating-linear-gradient(-45deg, rgba(90, 58, 20, .26) 0 1.5px, transparent 1.5px 6px),
-    linear-gradient(180deg, #d4a35c, #a9772f);
-  border: 1.5px solid #7a5222;
-}
-.mkt-icebox {
-  width: 62px;
-  height: 40px;
-  border-radius: 5px;
-  background: linear-gradient(180deg, #eef6fb 0 22%, #4b8fc4 22%, #2f6d9e 100%);
-  border: 1.5px solid #1f4f74;
-  color: #eaf6ff;
-  font: 800 9px/1 var(--font-sans);
-  text-align: center;
-  padding-top: 22px;
-  letter-spacing: .06em;
-  box-shadow: 0 4px 7px rgba(20, 30, 40, .35);
-}
-
-.mkt-priceTag {
-  transform: rotate(var(--rot));
-  transform-origin: 50% 0;
-  padding: 3px 7px 4px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #fffdf2, #f4e3bd);
-  border: 1px solid #d8bd8a;
-  box-shadow: 0 3px 6px rgba(40, 22, 6, .38);
-  color: #8d1f16;
-  font: 800 11.5px/1.15 var(--font-serif);
-  letter-spacing: -.02em;
-  white-space: nowrap;
-}
-.mkt-priceTag::before {
-  content: "";
-  position: absolute;
-  left: 50%; top: -5px;
-  width: 5px; height: 5px;
-  margin-left: -2.5px;
-  border-radius: 50%;
-  background: #7a4a22;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .6);
-}
-
-.mkt-banner {
-  z-index: 7;
-  width: 36px;
-  height: 84px;
-  padding-top: 6px;
-  background: linear-gradient(180deg, #d8402f 0 88%, #a92a1d 100%);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 92%, 0 100%);
-  color: #fff6e6;
-  font: 800 13px/1.15 var(--font-serif);
-  text-align: center;
-  writing-mode: vertical-rl;
-  letter-spacing: .06em;
-  text-shadow: 0 1px 2px rgba(80, 10, 5, .6);
-  box-shadow: 0 4px 8px rgba(40, 15, 5, .35);
-}
-.mkt-banner.tone-blue { background: linear-gradient(180deg, #2f6ea8 0 88%, #1f4f80 100%); }
-.mkt-banner.tone-green { background: linear-gradient(180deg, #3f7d43 0 88%, #28592c 100%); }
-.mkt-banner::before {
-  content: "";
-  position: absolute;
-  left: 50%; top: -26px;
-  width: 2px; height: 28px;
-  background: #3a2414;
-}
-
-.mkt-parasol { width: 118px; height: 132px; }
-.mkt-parasol::before {
-  content: "";
-  position: absolute;
-  left: 0; top: 0;
-  width: 118px; height: 52px;
-  border-radius: 60px 60px 8px 8px;
-  background:
-    repeating-conic-gradient(from -90deg at 50% 100%, #d8452f 0 12deg, #f6ecd8 12deg 24deg);
-  box-shadow: 0 4px 10px rgba(40, 18, 5, .4);
-  clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%);
-}
-.mkt-parasol.tone-blue::before {
-  background: repeating-conic-gradient(from -90deg at 50% 100%, #2f6ea8 0 12deg, #f6ecd8 12deg 24deg);
-}
-.mkt-parasol::after {
-  content: "";
-  position: absolute;
-  left: 57px; top: 48px;
-  width: 4px; height: 84px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, #7a4a22, #b07b3c 60%, #5e3616);
-}
-
-.mkt-steam { width: 60px; height: 110px; }
-.mkt-steam i {
-  position: absolute;
+  left: 0;
+  right: 0;
   bottom: 0;
-  width: 20px; height: 20px;
-  border-radius: 50%;
-  background: rgba(255, 244, 220, .5);
-  filter: blur(5px);
-  animation: mkt-steam 4.6s ease-in-out infinite;
+  overflow: hidden;
 }
-.mkt-steam i:nth-child(1) { left: 4px; animation-delay: 0s; }
-.mkt-steam i:nth-child(2) { left: 22px; animation-delay: -1.6s; }
-.mkt-steam i:nth-child(3) { left: 40px; animation-delay: -3.1s; }
-@keyframes mkt-steam {
-  0% { transform: translateY(0) scale(.6); opacity: 0; }
-  25% { opacity: .75; }
-  100% { transform: translateY(-96px) scale(1.7); opacity: 0; }
-}
-
-.mkt-puddle {
-  width: 90px; height: 18px;
-  border-radius: 50%;
-  background: radial-gradient(50% 50% at 50% 50%, rgba(255, 236, 190, .45), rgba(180, 140, 80, .16) 60%, transparent 72%);
-  filter: blur(.6px);
-}
-
-/* ---------- 상점 ---------- */
-.mkt-shops { position: absolute; inset: 0; }
-.mkt-shop {
+.mkt3d-far-img {
   position: absolute;
-  transform: translateX(-50%);
-  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 64%;
+  filter: saturate(1.06) brightness(.97);
 }
-/* 좌판 뒤쪽 어둑한 안쪽 — 그림의 뚫린 하얀 자리가 하늘로 보이지 않게 */
-.mkt-shop::before {
+.mkt3d-sun {
+  position: absolute;
+  left: 50%;
+  bottom: 26%;
+  width: 46%;
+  height: 30%;
+  margin-left: -23%;
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(255, 236, 176, .85), rgba(255, 196, 112, .34) 46%, rgba(255, 170, 90, 0) 72%);
+  pointer-events: none;
+}
+/* 먼 시장 아래를 바닥 색으로 부드럽게 잇는다 */
+.mkt3d-haze {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 52%;
+  background: linear-gradient(180deg, rgba(214, 160, 96, 0) 0%, rgba(208, 158, 98, .45) 46%, rgba(201, 152, 96, .92) 82%, rgba(199, 150, 96, 1) 100%);
+  pointer-events: none;
+}
+
+/* ---------- 바닥 ---------- */
+.mkt3d-ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background-color: #cdae7f;
+  background-image:
+    linear-gradient(180deg, rgba(122, 74, 30, .42) 0, rgba(122, 74, 30, 0) 16%),
+    url("assets/market/ground-topdown.webp");
+  background-size: auto, 210px 210px;
+  background-repeat: no-repeat, repeat;
+  background-position: 0 0, 50% 0;
+  box-shadow: inset 0 26px 40px rgba(84, 44, 12, .5);
+  pointer-events: none;
+}
+/* 돌바닥 위 따뜻한 공기 — 텍스처가 너무 진하지 않게 한 겹 덮는다 */
+.mkt3d-ground::after {
   content: "";
   position: absolute;
-  left: 11%; right: 11%;
-  top: 8%;
-  height: 62%;
-  border-radius: 12px 12px 0 0;
+  inset: 0;
   background:
-    radial-gradient(60% 50% at 50% 18%, rgba(255, 190, 110, .28), transparent 70%),
-    linear-gradient(180deg, #4a2f19, #2a1a0c);
-  box-shadow: inset 0 -18px 24px rgba(0, 0, 0, .45);
-  -webkit-mask-image: radial-gradient(115% 105% at 50% 35%, #000 58%, transparent 100%);
-  mask-image: radial-gradient(115% 105% at 50% 35%, #000 58%, transparent 100%);
-  z-index: 0;
+    radial-gradient(60% 34% at 50% 2%, rgba(255, 214, 156, .5), rgba(255, 214, 156, 0) 72%),
+    linear-gradient(180deg, rgba(236, 196, 142, .34) 0%, rgba(226, 184, 130, .18) 40%, rgba(210, 168, 116, .26) 100%);
+  pointer-events: none;
 }
-.mkt-stall {
+/* 걸어 다니는 길 — 가운데 매대 양옆과 뒤 줄 앞을 밟아 닳은 자리 */
+.mkt3d-paths {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.mkt3d-path {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(246, 222, 176, .55), rgba(238, 206, 154, .22) 58%, rgba(230, 196, 142, 0) 78%);
+  filter: blur(1px);
+}
+/* 바닥 위 따뜻한 빛과 가장자리 어둠 */
+.mkt3d-floorlight {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 40% at 50% 0%, rgba(255, 208, 142, .55), rgba(255, 208, 142, 0) 70%),
+    radial-gradient(90% 60% at 50% 108%, rgba(48, 24, 6, .5), rgba(48, 24, 6, 0) 66%);
+  mix-blend-mode: screen, multiply;
+}
+
+/* ---------- 세계(매대·사람·소품) ---------- */
+.mkt3d-world { position: absolute; inset: 0; }
+.mkt3d-world > * { position: absolute; }
+
+/* 매대(좌판) — 세워 둔 그림 + 바닥 그림자 */
+.mkt3d-stall { transform: translate(-50%, -100%); transform-origin: 50% 100%; }
+/* 좌판 밑에 까는 깔개 */
+.mkt3d-stall-mat {
+  position: absolute;
+  left: 50%;
+  bottom: -13px;
+  width: 118%;
+  height: 22px;
+  transform: translateX(-50%) skewX(-13deg);
+  border-radius: 3px;
+  background: repeating-linear-gradient(92deg, rgba(148, 104, 46, .5) 0 3px, rgba(198, 152, 84, .46) 3px 7px);
+  box-shadow: 0 2px 4px rgba(40, 20, 4, .28);
+  opacity: .9;
+}
+.mkt3d-stall-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 108%;
+  height: 32px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(40, 20, 4, .5), rgba(40, 20, 4, .22) 52%, rgba(40, 20, 4, 0) 74%);
+  pointer-events: none;
+}
+.mkt3d-stall-art {
   position: relative;
-  z-index: 1;
   display: block;
   width: 100%;
   height: auto;
-  filter: saturate(1.02) sepia(.1) drop-shadow(0 9px 10px rgba(40, 18, 3, .42));
+  transform: scaleY(.9);
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 3px 3px rgba(46, 22, 4, .4));
   pointer-events: none;
 }
-.mkt-shop.is-near .mkt-stall {
-  filter: drop-shadow(0 9px 10px rgba(40, 18, 3, .42)) drop-shadow(0 0 16px rgba(255, 190, 92, .4));
+.mkt3d-stall.is-near .mkt3d-stall-art {
+  filter: drop-shadow(0 3px 3px rgba(46, 22, 4, .4)) drop-shadow(0 0 10px rgba(255, 190, 92, .5));
 }
-
-.mkt-sign {
+.mkt3d-stall-hit {
   position: absolute;
-  z-index: 3;
-  transform: translate(-50%, -50%) rotate(var(--rot));
-  text-align: center;
-  pointer-events: none;
-  color: #fff1cd;
-  font: 900 18px/1.05 var(--font-serif);
-  letter-spacing: -.01em;
-  text-shadow: 0 1px 0 #6b3a14, 0 0 3px #6b3a14, 0 2px 3px rgba(40, 20, 5, .45);
-  white-space: nowrap;
-}
-.mkt-sign span {
-  display: inline-block;
-  padding: 2px 8px 3px;
-  border-bottom: 2px solid rgba(120, 55, 15, .35);
-}
-
-.mkt-tag {
-  position: absolute;
-  z-index: 3;
-  transform: translate(-50%, -50%) rotate(var(--rot));
-  padding: 3px 8px 4px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #fffdf3, #f3e0b6);
-  border: 1px solid #d9bf8d;
-  box-shadow: 0 3px 6px rgba(40, 22, 6, .42);
-  color: #93241a;
-  font: 800 11.5px/1.1 var(--font-serif);
-  white-space: nowrap;
-  pointer-events: none;
-}
-.mkt-tag::before {
-  content: "";
-  position: absolute;
-  left: 50%; top: -5px;
-  width: 5px; height: 5px;
-  margin-left: -2.5px;
-  border-radius: 50%;
-  background: #7a4a22;
-}
-
-.mkt-shop-hit {
-  position: absolute;
-  z-index: 4;
   left: 4%;
   right: 4%;
   bottom: 0;
-  height: 100%;
+  height: 88%;
   border: 0;
+  padding: 0;
   background: transparent;
-  cursor: pointer;
-  z-index: 4;
   border-radius: 10px;
+  cursor: pointer;
 }
-.mkt-shop-hit:focus-visible { outline: 3px solid #ffd280; outline-offset: -3px; }
-.mkt-hit-label {
+.mkt3d-stall-hit:focus-visible { outline: 3px solid #ffd280; outline-offset: -4px; }
+/* 간판 — 그림의 빈 나무팻말 위에 얹는 한글 */
+.mkt3d-sign {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
+  color: #fff1cd;
+  font: 900 9px/1.05 var(--font-serif);
+  letter-spacing: -.02em;
+  text-shadow: 0 1px 0 #6b3a14, 0 0 2px #6b3a14, 0 1px 2px rgba(40, 20, 5, .5);
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* 값표 */
+.mkt3d-tag {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
+  padding: 1px 4px 2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #fffdf3, #f3e0b6);
+  border: 1px solid #d9bf8d;
+  box-shadow: 0 2px 3px rgba(40, 22, 6, .4);
+  color: #93241a;
+  font: 800 6.5px/1.1 var(--font-serif);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* 가운데 낮은 매대 — 위에서 내려다보는 나무 좌판 */
+.mkt3d-counter { transform: translate(-50%, -100%); }
+.mkt3d-counter-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 106%;
+  height: 20px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(40, 20, 4, .48), rgba(40, 20, 4, .2) 54%, rgba(40, 20, 4, 0) 74%);
+  pointer-events: none;
+}
+.mkt3d-counter-box {
+  position: relative;
+  border: 2px solid #4a2a10;
+  border-radius: 4px 4px 3px 3px;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 220, 170, .14) 0 2px, transparent 2px 7px),
+    linear-gradient(180deg, #c58a4c, #8d5a2c);
+  box-shadow: inset 0 2px 0 rgba(255, 220, 170, .4), 0 4px 7px rgba(30, 14, 3, .38);
+  cursor: pointer;
+}
+.mkt3d-counter-top {
+  position: relative;
+  height: 24px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 220, 170, .18) 0 2px, transparent 2px 6px),
+    linear-gradient(180deg, #b57a3f, #8d5a2c);
+  box-shadow: inset 0 -5px 7px rgba(24, 12, 2, .3);
+}
+.mkt3d-tray {
+  position: absolute;
+  top: 3px;
+  width: 24%;
+  height: 76%;
+  border-radius: 2px;
+  border: 1px solid #4a2a10;
+  background: linear-gradient(180deg, #d9a86a, #a4702f);
+  box-shadow: inset 0 1px 0 rgba(255, 225, 180, .5);
+}
+.mkt3d-tray i {
+  position: absolute;
+  inset: 16% 7% 24%;
+  background-image:
+    radial-gradient(circle at 30% 34%, var(--goods) 0 2.2px, transparent 2.8px),
+    radial-gradient(circle at 72% 62%, var(--goods2) 0 2.2px, transparent 2.8px),
+    radial-gradient(circle at 30% 78%, var(--goods2) 0 1.9px, transparent 2.5px);
+  background-size: 8px 7px, 9px 8px, 10px 9px;
+  background-position: 0 0, 3px 2px, 1px 4px;
+  filter: drop-shadow(0 1px 0 rgba(40, 20, 4, .25));
+}
+.mkt3d-counter-front { height: 14px; }
+.mkt3d-counter-name {
   position: absolute;
   left: 50%;
   bottom: -6px;
-  transform: translate(-50%, 8px);
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(32, 18, 6, .82);
-  color: #ffe6b8;
-  font: 800 11px/1.2 var(--font-sans);
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity .18s, transform .18s;
-  pointer-events: none;
-}
-.mkt-shop.is-near .mkt-hit-label { opacity: 1; transform: translate(-50%, 0); }
-.mkt-shop.is-near .mkt-hit-label-near { opacity: 1; transform: translate(-50%, 0); }
-.mkt-shop.is-near .mkt-hit-label:not(.mkt-hit-label-near) { opacity: 0; }
-.mkt-hit-label-near { opacity: 0; }
-.mkt-shop:hover .mkt-hit-label { opacity: 1; transform: translate(-50%, 0); }
-
-/* 상인 */
-.mkt-merchant {
-  position: absolute;
-  z-index: 6;
-  bottom: 2px;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  z-index: 6;
-  cursor: pointer;
-}
-.mkt-merchant-img {
-  height: calc(var(--mh) * 1px);
-  width: auto;
-  filter: drop-shadow(0 4px 5px rgba(30, 12, 2, .5));
-  animation: mkt-idle 3.8s ease-in-out infinite;
-}
-@keyframes mkt-idle {
-  0%, 100% { transform: translate(0, 0); }
-  30% { transform: translate(-1.5px, -1px); }
-  70% { transform: translate(1.5px, -2px); }
-}
-.mkt-merchant-name {
-  position: absolute;
-  bottom: 0; left: 50%;
-  transform: translate(-50%, 80%);
-  padding: 1px 6px;
+  transform: translate(-50%, 100%);
+  padding: 0 5px;
   border-radius: 999px;
   background: rgba(40, 22, 8, .62);
   color: #ffe9c4;
-  font: 700 9px/1.35 var(--font-sans);
+  font: 700 6.5px/1.3 var(--font-sans);
   white-space: nowrap;
+  pointer-events: none;
+}
+.mkt3d-counter.is-near .mkt3d-counter-box {
+  box-shadow: inset 0 2px 0 rgba(255, 220, 170, .4), 0 0 12px rgba(255, 190, 92, .65);
 }
 
-/* 말풍선 */
-.mkt-say {
+/* 캐릭터·상인·비서 — 세워 둔 그림 + 발밑 그림자 */
+.mkt3d-actor { transform: translate(-50%, -100%); }
+.mkt3d-flip { width: 100%; height: 100%; }
+.mkt3d-merchant-img {
+  display: block;
+  height: 100%;
+  width: auto;
+  filter: drop-shadow(0 2px 2px rgba(30, 12, 2, .45));
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.mkt3d-actor-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 2px 2px rgba(30, 12, 2, .45));
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.mkt3d-actor-shadow {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 8px);
+  bottom: -3px;
+  width: 72%;
+  height: 9px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(30, 14, 2, .5), rgba(30, 14, 2, 0) 72%);
+  pointer-events: none;
+}
+.mkt3d-player .mkt3d-flip { transform-origin: 50% 92%; }
+.mkt3d-player.is-left .mkt3d-flip { transform: scaleX(-1); }
+.mkt3d-player.is-walk .mkt3d-art { animation: mkt3d-bob .44s ease-in-out infinite; }
+.mkt3d-player.is-happy .mkt3d-art { animation: mkt3d-hop .5s ease-out; }
+.mkt3d-art { position: relative; width: 100%; height: 100%; }
+.mkt3d-art > .cc { transform: translateY(2%); }
+.mkt-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  background: #d9b06a;
+  color: #4a2a0c;
+  font-weight: 900;
+}
+.mkt3d-art > .cc[data-hero3d] { transform: none; }
+@keyframes mkt3d-bob {
+  0%, 100% { transform: translateY(1.5%); }
+  50% { transform: translateY(-3.5%); }
+}
+@keyframes mkt3d-hop {
+  0% { transform: translateY(1.5%) scale(1); }
+  35% { transform: translateY(-12%) scale(1.04); }
+  100% { transform: translateY(1.5%) scale(1); }
+}
+/* 상인 — 좌판 뒤에 서서 손님을 기다린다 */
+.mkt3d-merchant { cursor: pointer; }
+.mkt3d-merchant-name {
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  transform: translate(-50%, 100%);
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(40, 22, 8, .62);
+  color: #ffe9c4;
+  font: 700 6.5px/1.3 var(--font-sans);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.mkt3d-merchant .mkt3d-actor-img { animation: mkt3d-idle 3.8s ease-in-out infinite; }
+@keyframes mkt3d-idle {
+  0%, 100% { transform: translate(0, 0); }
+  30% { transform: translate(-.6px, -.5px); }
+  70% { transform: translate(.6px, -.8px); }
+}
+
+/* 비서 — 사장 왼쪽 뒤를 한박자 늦게 따라온다 */
+.mkt3d-sec-tag {
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  transform: translate(-50%, 100%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 5px;
+  border: 1px solid rgba(40, 28, 14, .55);
+  border-radius: 999px;
+  background: #e3f0ff;
+  color: #1e466b;
+  font: 900 6.5px/1.3 var(--font-sans);
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgba(20, 12, 0, .3);
+}
+.mkt3d-sec-tag .dot { width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .85; }
+
+/* 행인 — 연출일 뿐, 누르거나 사는 데 끼어들지 않는다 */
+.mkt3d-passer { pointer-events: none; }
+
+/* 길가 소품 */
+.mkt3d-prop { transform: translate(-50%, -100%); pointer-events: none; }
+.mkt3d-mat {
+  position: absolute;
+  height: 22px;
+  border-radius: 3px;
+  transform: translate(-50%, -50%) skewX(-14deg);
+  background:
+    repeating-linear-gradient(92deg, rgba(150, 106, 48, .55) 0 3px, rgba(196, 150, 82, .5) 3px 7px);
+  box-shadow: 0 2px 5px rgba(40, 20, 4, .3);
+  opacity: .85;
+  pointer-events: none;
+}
+.mkt3d-crate {
+  width: calc(var(--pw, 28) * 1px);
+  height: calc(var(--pw, 28) * .64px);
+  border: 1.5px solid #4a2a10;
+  border-radius: 2px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 220, 170, .16) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(90deg, rgba(55, 28, 8, .3) 0 2px, transparent 2px 9px),
+    linear-gradient(180deg, #c58a4c, #8d5a2c);
+  box-shadow: inset 0 2px 0 rgba(255, 220, 170, .35), 0 3px 5px rgba(30, 14, 3, .4);
+  position: relative;
+}
+/* 상자 윗면 — 위에서 내려다보는 느낌 */
+.mkt3d-crate::after {
+  content: "";
+  position: absolute;
+  left: -2px; right: -2px; top: -6px;
+  height: 8px;
+  border-radius: 2px 2px 1px 1px;
+  background: linear-gradient(180deg, #efc793, #c79355);
+  transform: skewX(-16deg);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 200, .6);
+}
+.mkt3d-crate::before {
+  content: "";
+  position: absolute;
+  left: -1.5px; right: -1.5px; top: -4px;
+  height: 5px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #e2b47a, #a9772f);
+}
+.mkt3d-crate.tone-red { background: repeating-linear-gradient(0deg, rgba(255, 200, 170, .16) 0 2px, transparent 2px 7px), repeating-linear-gradient(90deg, rgba(90, 20, 10, .3) 0 2px, transparent 2px 9px), linear-gradient(180deg, #cf5a44, #9d3526); border-color: #6e2418; }
+.mkt3d-crate.tone-green { background: repeating-linear-gradient(0deg, rgba(210, 255, 180, .16) 0 2px, transparent 2px 7px), repeating-linear-gradient(90deg, rgba(20, 50, 15, .3) 0 2px, transparent 2px 9px), linear-gradient(180deg, #7ba34c, #527a2c); border-color: #3f5f22; }
+.mkt3d-crate-goods {
+  position: absolute;
+  left: 4%; right: 4%;
+  top: -14%;
+  height: 30%;
+  border-radius: 50% 50% 40% 40%;
+  background-image: radial-gradient(circle at 2px 2px, var(--goods) 0 1.7px, transparent 2.2px);
+  background-size: 5px 4.5px;
+  filter: drop-shadow(0 1px 0 rgba(40, 20, 4, .3));
+}
+.mkt3d-sack {
+  position: relative;
+  width: calc(var(--ph, 30) * .72px);
+  height: calc(var(--ph, 30) * 1px);
+  border-radius: 44% 44% 32% 32% / 26% 26% 20% 20%;
+  background:
+    repeating-linear-gradient(112deg, rgba(86, 58, 24, .28) 0 1.6px, transparent 1.6px 4.4px),
+    linear-gradient(180deg, #e0bd80 0%, #cda765 48%, #a87f42 100%);
+  border: 1px solid #8a622f;
+  box-shadow: inset -4px 0 6px rgba(255, 236, 196, .3), inset 4px 0 6px rgba(80, 50, 15, .28),
+    0 3px 5px rgba(30, 14, 3, .32);
+}
+.mkt3d-sack::before {
+  content: "";
+  position: absolute;
+  left: 10%; right: 10%; top: -2px;
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #9a7038, #7d5726);
+  box-shadow: 0 1px 0 rgba(255, 226, 180, .35);
+}
+.mkt3d-basket {
+  width: 32px;
+  height: 18px;
+  border-radius: 4px 4px 11px 11px;
+  background:
+    repeating-linear-gradient(45deg, rgba(90, 58, 20, .3) 0 1.4px, transparent 1.4px 5px),
+    repeating-linear-gradient(-45deg, rgba(90, 58, 20, .26) 0 1.4px, transparent 1.4px 5px),
+    linear-gradient(180deg, #d4a35c, #a9772f);
+  border: 1px solid #7a5222;
+  box-shadow: 0 3px 5px rgba(30, 14, 3, .3);
+}
+.mkt3d-basket::before {
+  content: "";
+  position: absolute;
+  left: -1px; right: -1px; top: -5px;
+  height: 6px;
+  border-radius: 50%;
+  border-bottom: 2px solid #8a5f28;
+  background: linear-gradient(180deg, #e3bb7d, #bd8a48);
+  transform: skewX(-14deg);
+}
+.mkt3d-basket { position: relative; }
+/* 구경하러 온 손님 */
+.mkt3d-prop-person { position: relative; }
+.mkt3d-prop-person .mkt3d-actor-shadow { bottom: -2px; width: 66%; }
+.mkt3d-icebox {
+  width: 34px;
+  height: 24px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #eef6fb 0 22%, #4b8fc4 22%, #2f6d9e 100%);
+  border: 1px solid #1f4f74;
+  color: #eaf6ff;
+  font: 800 5.5px/1 var(--font-sans);
+  text-align: center;
+  padding-top: 14px;
+  letter-spacing: .04em;
+  box-shadow: 0 3px 5px rgba(20, 30, 40, .3);
+}
+.mkt3d-pile {
+  width: 46px;
+  height: 15px;
+  border-radius: 50% 50% 42% 42%;
+  background:
+    radial-gradient(circle at 16% 60%, var(--goods, #7fb03f) 0 17%, transparent 19%),
+    radial-gradient(circle at 40% 44%, var(--goods2, #e0554a) 0 19%, transparent 21%),
+    radial-gradient(circle at 64% 58%, var(--goods, #7fb03f) 0 17%, transparent 19%),
+    radial-gradient(circle at 86% 46%, var(--goods2, #e0554a) 0 15%, transparent 17%);
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .28));
+}
+.mkt3d-banner {
+  width: 22px;
+  height: 44px;
+  padding-top: 5px;
+  background: linear-gradient(180deg, #d8402f 0 88%, #a92a1d 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 86%, 50% 100%, 0 86%);
+  color: #fff6e6;
+  font: 800 8.5px/1.15 var(--font-serif);
+  text-align: center;
+  writing-mode: vertical-rl;
+  letter-spacing: .04em;
+  text-shadow: 0 1px 2px rgba(80, 10, 5, .6);
+  box-shadow: 0 3px 6px rgba(40, 15, 5, .3);
+}
+.mkt3d-banner.tone-blue { background: linear-gradient(180deg, #2f6ea8 0 88%, #1f4f80 100%); }
+.mkt3d-banner.tone-green { background: linear-gradient(180deg, #3f7d43 0 88%, #28592c 100%); }
+.mkt3d-banner::before {
+  content: "";
+  position: absolute;
+  left: 50%; top: -18px;
+  width: 1.5px; height: 19px;
+  background: #3a2414;
+}
+.mkt3d-parasol { width: 66px; height: 40px; }
+.mkt3d-parasol::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0;
+  width: 66px; height: 32px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, #d8452f 0 30deg, #f6ecd8 30deg 60deg);
+  box-shadow: inset 0 0 0 1px rgba(120, 40, 20, .35), 0 5px 9px rgba(40, 18, 5, .45);
+}
+.mkt3d-parasol.tone-blue::before {
+  background: repeating-conic-gradient(from 0deg at 50% 50%, #2f6ea8 0 30deg, #f6ecd8 30deg 60deg);
+}
+.mkt3d-parasol::after {
+  content: "";
+  position: absolute;
+  left: 50%; top: 24px;
+  width: 2px; height: 16px;
+  margin-left: -1px;
+  background: linear-gradient(90deg, #7a4a22, #b07b3c 60%, #5e3616);
+}
+.mkt3d-steam { width: 30px; height: 52px; }
+.mkt3d-steam i {
+  position: absolute;
+  bottom: 0;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: rgba(255, 244, 220, .55);
+  filter: blur(3px);
+  animation: mkt3d-steam 4.6s ease-in-out infinite;
+}
+.mkt3d-steam i:nth-child(1) { left: 2px; animation-delay: 0s; }
+.mkt3d-steam i:nth-child(2) { left: 11px; animation-delay: -1.6s; }
+.mkt3d-steam i:nth-child(3) { left: 20px; animation-delay: -3.1s; }
+@keyframes mkt3d-steam {
+  0% { transform: translateY(0) scale(.6); opacity: 0; }
+  25% { opacity: .7; }
+  100% { transform: translateY(-46px) scale(1.6); opacity: 0; }
+}
+
+/* ---------- 하늘에 건 등불 줄·만국기 ---------- */
+.mkt3d-oh { position: absolute; inset: 0; pointer-events: none; z-index: 800; }
+.mkt3d-wire {
+  position: absolute;
+  height: 1.5px;
+  background: linear-gradient(90deg, rgba(34, 18, 4, 0), rgba(34, 18, 4, .5) 7%, rgba(34, 18, 4, .5) 93%, rgba(34, 18, 4, 0));
+}
+.mkt3d-lamp {
+  position: absolute;
+  width: 8px; height: 10px;
+  margin-left: -4px;
+  border-radius: 46% 46% 40% 40%;
+  background: radial-gradient(circle at 40% 30%, #ffe9a4, #e2761f 62%, #a52f16 100%);
+  box-shadow: 0 0 6px 1.5px rgba(255, 158, 62, .55);
+}
+.mkt3d-lamp::after {
+  content: "";
+  position: absolute;
+  left: 50%; bottom: -3px;
+  width: 1px; height: 3px;
+  background: #d8b45a;
+  transform: translateX(-50%);
+}
+.mkt3d-flagline { position: absolute; }
+.mkt3d-flag {
+  position: absolute;
+  top: 0;
+  width: 12px; height: 17px;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: 50% 0;
+  opacity: .92;
+  animation: mkt3d-flag 3.4s ease-in-out infinite;
+}
+@keyframes mkt3d-flag {
+  0%, 100% { transform: skewX(0deg); }
+  50% { transform: skewX(-5deg); }
+}
+
+/* 하늘 거는 것 위로 지나는 따뜻한 빛 (무대 전체) */
+.mkt3d-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(85% 40% at 50% -6%, rgba(255, 206, 140, .34), rgba(255, 206, 140, 0) 70%),
+    radial-gradient(120% 90% at 50% 50%, rgba(30, 14, 2, 0) 58%, rgba(26, 12, 2, .42) 100%);
+}
+
+/* ---------- 말풍선 ---------- */
+.mkt3d-bubbles { position: absolute; inset: 0; pointer-events: none; z-index: 900; }
+.mkt3d-say {
+  position: absolute;
+  transform: translate(calc(-50% + var(--dx, 0px)), -100%);
   width: max-content;
-  max-width: 232px;
-  transform: translateX(calc(-50% + var(--dx, 0px)));
-  padding: 7px 10px;
-  border-radius: 12px;
+  max-width: 132px;
+  padding: 4px 7px;
+  border-radius: 9px;
   background: #fffaf0;
   border: 1.5px solid #c9a55f;
-  box-shadow: 0 6px 14px rgba(30, 14, 2, .38);
+  box-shadow: 0 4px 9px rgba(30, 14, 2, .35);
   color: #3a2412;
-  font: 700 11.5px/1.4 var(--font-sans);
+  font: 700 8px/1.35 var(--font-sans);
   text-align: center;
-  z-index: 12;
-  pointer-events: none;
-  animation: mkt-say-in .18s ease-out;
+  animation: mkt3d-say-in .18s ease-out;
 }
-.mkt-say::after {
+.mkt3d-say::after {
   content: "";
   position: absolute;
   left: 50%;
-  bottom: -7px;
-  width: 11px; height: 11px;
-  margin-left: -5.5px;
+  bottom: -5px;
+  width: 8px; height: 8px;
+  margin-left: -4px;
   background: #fffaf0;
   border-right: 1.5px solid #c9a55f;
   border-bottom: 1.5px solid #c9a55f;
   transform: rotate(45deg);
 }
-.mkt-bubbles { position: absolute; inset: 0; pointer-events: none; z-index: 12; }
-.mkt-say.small { font-size: 11px; padding: 5px 8px; max-width: 150px; }
-@keyframes mkt-say-in {
-  from { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), 6px); }
-  to { opacity: 1; transform: translate(calc(-50% + var(--dx, 0px)), 0); }
-}
-
-/* ---------- 지나가는 손님 ---------- */
-.mkt-walkers { position: absolute; inset: 0; pointer-events: none; }
-.mkt-passer {
-  position: absolute;
-  transform: translateX(-50%);
-  z-index: 5;
-  cursor: pointer;
-  pointer-events: auto;
-}
-.mkt-passer img { height: calc(var(--h) * 1px); width: auto; filter: drop-shadow(0 3px 4px rgba(30, 12, 2, .45)); }
-.mkt-passer .mkt-say { bottom: calc(100% + 4px); }
-
-/* ---------- 내 캐릭터 ---------- */
-.mkt-player {
-  position: absolute;
-  width: calc(var(--mkt-actor-height, 136px) * 2 / 3);
-  height: var(--mkt-actor-height, 136px);
-  transform: translateX(-50%);
-  z-index: 8;
-  pointer-events: none;
-}
-.mkt-flip { width: 100%; height: 100%; }
-.mkt-player .mkt-flip { transform-origin: 50% 90%; }
-.mkt-player.is-left .mkt-flip { transform: scaleX(-1); }
-.mkt-art { position: relative; width: 100%; height: 100%; }
-.mkt-art > .cc { transform: translateY(3.5%); }
-.mkt-art > .cc[data-hero3d] { transform: none; }
-.mkt-player.is-walk .mkt-art { animation: mkt-bob .46s ease-in-out infinite; }
-.mkt-player.is-happy .mkt-art { animation: mkt-hop .5s ease-out; }
-@keyframes mkt-bob {
-  0%, 100% { transform: translateY(2%); }
-  50% { transform: translateY(-3%); }
-}
-@keyframes mkt-hop {
-  0% { transform: translateY(2%) scale(1); }
-  35% { transform: translateY(-12%) scale(1.04); }
-  100% { transform: translateY(2%) scale(1); }
-}
-.mkt-shadow {
-  position: absolute;
-  left: 50%;
-  bottom: -4px;
-  width: 72%;
-  height: 12px;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  background: radial-gradient(50% 50% at 50% 50%, rgba(25, 12, 2, .5), transparent 72%);
-}
-.mkt-fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%; height: 100%;
-  border-radius: 12px;
-  background: #d9b06a;
-  color: #4a2a0c;
-  font-weight: 900;
-}
-
-/* ---------- 비서 (식자재 시장 동행) ----------
-   뽑아 둔 비서가 사장의 왼쪽 곁을 한박자 늦게 따라온다.
-   사장(8)보다 한 겹 뒤(z-index 7)에 그려 앞을 가리지 않는다 — 매장 방문 비서와 같은 규칙.
-   그림은 사무실·매장과 같은 장수 SD·일반인 스프라이트를 그대로 쓴다. */
-.mkt-sec {
-  position: absolute;
-  height: var(--mkt-actor-height, 136px);
-  transform: translateX(-50%);
-  z-index: 7;
-  pointer-events: none;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-.mkt-sec .mkt-flip {
-  width: auto;
-  height: 100%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  transform-origin: 50% 90%;
-}
-.mkt-sec.is-left .mkt-flip { transform: scaleX(-1); }
-.mkt-sec-img {
-  display: block;
-  /* 사장 그림의 실제 키(상자 높이의 약 85%)에 맞춘다. 상자 밑동이 사장 그림 발끝과
-     같은 선(무대 바닥 84px)이라, 둘이 같은 망을 딛고 선 것처럼 보인다. */
-  height: 84%;
-  width: auto;
-  filter: drop-shadow(0 3px 4px rgba(30, 12, 2, .45));
-  -webkit-user-drag: none;
-  user-select: none;
-}
-.mkt-sec.is-walk .mkt-sec-img { animation: mkt-bob .52s ease-in-out infinite; }
-.mkt-sec .mkt-shadow { bottom: 0; width: 66%; }
-/* 이름표 — 발밑에 붙여 얼굴을 가리지 않는다(사무실 비서와 같은 청록·파랑) */
-.mkt-sec-tag {
-  position: absolute;
-  left: 50%;
-  bottom: -1px;
-  transform: translate(-50%, 78%);
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  padding: 1px 6px;
-  border: 1px solid rgba(40, 28, 14, .55);
-  border-radius: 999px;
-  background: #e3f0ff;
-  color: #1e466b;
-  font: 900 9px/1.3 var(--font-sans);
-  white-space: nowrap;
-  box-shadow: 0 2px 5px rgba(20, 12, 0, .3);
-}
-.mkt-sec-tag .dot {
-  width: 5px; height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: .85;
+@keyframes mkt3d-say-in {
+  from { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), calc(-100% + 5px)); }
+  to { opacity: 1; transform: translate(calc(-50% + var(--dx, 0px)), -100%); }
 }
 
 /* ---------- HUD ---------- */
@@ -650,30 +713,29 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 10px;
-  border-radius: 12px;
-  background: linear-gradient(180deg, rgba(38, 22, 9, .78), rgba(30, 17, 6, .62));
+  padding: 4px 10px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(38, 22, 9, .7), rgba(30, 17, 6, .52));
   border: 1px solid rgba(255, 214, 150, .28);
-  backdrop-filter: blur(6px);
   color: #ffe9c4;
   z-index: 20;
   pointer-events: none;
 }
-.mkt-hud-left b { display: block; font: 900 12px/1.25 var(--font-sans); letter-spacing: -.02em; }
-.mkt-hud-left small { display: block; margin-top: 1px; font: 700 10px/1.2 var(--font-sans); color: #e6c48d; }
-.mkt-hud-cash { font: 900 12.5px/1.2 var(--font-sans); color: #ffd98b; font-variant-numeric: tabular-nums; }
+.mkt-hud-left b { display: block; font: 900 11px/1.2 var(--font-sans); letter-spacing: -.02em; }
+.mkt-hud-left small { display: block; margin-top: 0; font: 700 9px/1.15 var(--font-sans); color: #e6c48d; }
+.mkt-hud-cash { font: 900 11.5px/1.2 var(--font-sans); color: #ffd98b; font-variant-numeric: tabular-nums; }
 
 .mkt-hint {
   position: absolute;
   left: 50%;
-  top: 58px;
+  top: 56px;
   transform: translateX(-50%);
   margin: 0;
-  padding: 5px 11px;
+  padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(30, 17, 6, .66);
+  background: rgba(30, 17, 6, .6);
   color: #ffe6b8;
-  font: 700 10.5px/1.3 var(--font-sans);
+  font: 700 10px/1.3 var(--font-sans);
   white-space: nowrap;
   z-index: 15;
   pointer-events: none;
@@ -681,30 +743,38 @@
 }
 .mkt-hint.is-gone { opacity: 0; }
 
-/* ---------- 좌우 걷기 ---------- */
-.mkt-controls {
+/* ---------- 걷기 패드 ---------- */
+.mkt-pad {
   position: absolute;
-  left: 0; right: 0; bottom: 12px;
-  display: flex;
-  justify-content: space-between;
-  padding: 0 10px;
+  right: 10px;
+  bottom: 12px;
+  width: 96px;
+  height: 96px;
   z-index: 18;
   pointer-events: none;
 }
-.mkt-pad {
-  width: 46px; height: 46px;
-  display: flex; align-items: center; justify-content: center;
+.mkt-pad button {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 50%;
-  background: linear-gradient(180deg, rgba(48, 29, 12, .86), rgba(28, 15, 5, .86));
-  border: 1.5px solid rgba(255, 214, 150, .4);
+  background: linear-gradient(180deg, rgba(48, 29, 12, .8), rgba(28, 15, 5, .82));
+  border: 1.5px solid rgba(255, 214, 150, .38);
   color: #ffe1a8;
-  box-shadow: 0 4px 10px rgba(10, 4, 0, .4);
+  box-shadow: 0 3px 8px rgba(10, 4, 0, .35);
   pointer-events: auto;
   touch-action: none;
 }
-.mkt-pad svg { width: 22px; height: 22px; }
-.mkt-pad:active { background: #7a4a1f; color: #fff2d2; }
-.mkt-stage.has-sheet .mkt-controls,
+.mkt-pad button:active { background: #7a4a1f; color: #fff2d2; }
+.mkt-pad button svg { width: 15px; height: 15px; }
+.mkt-pad-up { left: 32px; top: 0; }
+.mkt-pad-down { left: 32px; bottom: 0; }
+.mkt-pad-left { left: 0; top: 32px; }
+.mkt-pad-right { right: 0; top: 32px; }
+.mkt-stage.has-sheet .mkt-pad,
 .mkt-stage.has-sheet .mkt-hint { opacity: 0; pointer-events: none; }
 
 /* ---------- 상점 장부 ---------- */
@@ -712,7 +782,7 @@
   position: absolute;
   left: 7px; right: 7px; bottom: 7px;
   z-index: 30;
-  padding: 10px 12px 11px;
+  padding: 9px 11px 10px;
   border-radius: 16px;
   border: 1.5px solid #c9a55f;
   background:
@@ -727,50 +797,50 @@
 .mkt-sheet.is-open { transform: none; opacity: 1; }
 .mkt-sheet-close {
   position: absolute;
-  top: 7px; right: 8px;
-  width: 26px; height: 26px;
+  top: 6px; right: 7px;
+  width: 24px; height: 24px;
   display: flex; align-items: center; justify-content: center;
   border-radius: 50%;
   background: rgba(90, 50, 15, .1);
   color: #6b4a24;
-  font: 900 17px/1 var(--font-sans);
+  font: 900 16px/1 var(--font-sans);
 }
-.mkt-sheet-top { display: flex; align-items: center; gap: 8px; padding-right: 26px; }
+.mkt-sheet-top { display: flex; align-items: center; gap: 7px; padding-right: 24px; }
 .mkt-sheet-face {
-  width: 38px; height: 38px;
+  width: 34px; height: 34px;
   object-fit: contain;
   border-radius: 50%;
   background: #f1dfbc;
   border: 1.5px solid #c9a55f;
 }
-.mkt-sheet-who b { display: block; font: 900 14px/1.2 var(--font-serif); letter-spacing: -.01em; }
-.mkt-sheet-who small { display: block; margin-top: 1px; font: 700 10.5px/1.2 var(--font-sans); color: #8a6a3a; }
+.mkt-sheet-who b { display: block; font: 900 13px/1.2 var(--font-serif); letter-spacing: -.01em; }
+.mkt-sheet-who small { display: block; margin-top: 1px; font: 700 10px/1.2 var(--font-sans); color: #8a6a3a; }
 .mkt-sheet-line {
-  margin: 6px 0 8px;
-  font: 700 12px/1.4 var(--font-sans);
+  margin: 5px 0 7px;
+  font: 700 11.5px/1.4 var(--font-sans);
   color: #4a321a;
   word-break: keep-all;
 }
-.mkt-buy { display: flex; align-items: stretch; gap: 6px; }
+.mkt-buy { display: flex; align-items: stretch; gap: 5px; }
 .mkt-item {
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 8px;
+  gap: 6px;
+  padding: 5px 7px;
   border-radius: 10px;
   background: linear-gradient(180deg, #f4ffe9, #e3f3d0);
   border: 1.5px solid #8ab86a;
 }
-.mkt-ico { width: 30px; height: 30px; flex: none; }
+.mkt-ico { width: 26px; height: 26px; flex: none; }
 .mkt-ico svg { width: 100%; height: 100%; }
 .mkt-item-text { min-width: 0; }
-.mkt-item-text b { display: block; font: 900 13px/1.2 var(--font-sans); color: #25451a; letter-spacing: -.02em; }
-.mkt-item-text small { display: block; margin-top: 1px; font: 700 10px/1.25 var(--font-sans); color: #47712f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mkt-item-text b { display: block; font: 900 12.5px/1.2 var(--font-sans); color: #25451a; letter-spacing: -.02em; }
+.mkt-item-text small { display: block; margin-top: 1px; font: 700 9.5px/1.25 var(--font-sans); color: #47712f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mkt-pack {
   flex: none;
-  width: 74px;
+  width: 66px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -782,65 +852,65 @@
   color: #4a2c0c;
   box-shadow: 0 2px 0 rgba(120, 80, 25, .25);
 }
-.mkt-pack b { font: 900 14px/1.1 var(--font-sans); }
-.mkt-pack small { font: 700 9.5px/1.15 var(--font-sans); color: #7a5423; }
+.mkt-pack b { font: 900 13px/1.1 var(--font-sans); }
+.mkt-pack small { font: 700 9px/1.15 var(--font-sans); color: #7a5423; }
 .mkt-pack:active { background: #e7c780; }
 .mkt-pack.is-poor { opacity: .55; }
 .mkt-sheet-foot {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 7px;
-  font: 700 10.5px/1.3 var(--font-sans);
+  margin-top: 6px;
+  font: 700 10px/1.3 var(--font-sans);
   color: #7a5b2e;
 }
 .mkt-sheet-last {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 4px;
-  min-height: 18px;
+  gap: 7px;
+  margin-top: 3px;
+  min-height: 16px;
 }
 .mkt-sheet-note {
   flex: 1;
-  min-height: 14px;
+  min-height: 13px;
   margin: 0;
-  font: 800 11px/1.3 var(--font-sans);
+  font: 800 10.5px/1.3 var(--font-sans);
   color: #3f6b2f;
 }
 .mkt-sheet-note.is-warn { color: #b3261e; }
 .mkt-talk {
   flex: none;
   margin: 0;
-  padding: 3px 10px;
+  padding: 2px 9px;
   border-radius: 999px;
   border: 1px solid #d3b688;
   background: rgba(255, 255, 255, .5);
   color: #6b4a24;
-  font: 800 10.5px/1.3 var(--font-sans);
+  font: 800 10px/1.3 var(--font-sans);
 }
 
 /* ---------- 가로 화면 ---------- */
 @media (orientation: landscape) {
-  .beta-panel.panel-market { width: min(96vw, 1040px); height: 94dvh; }
+  /* 가로에서도 시장이 화면 가운데 좁게 박히지 않게 폭을 제한한다 */
+  .beta-panel.panel-market { width: min(96vw, 780px); height: 94dvh; }
   /* 가로에서는 장부를 오른쪽에 세워 시장과 캐릭터를 가리지 않는다 */
   .mkt-sheet {
     left: auto;
     right: 10px;
-    width: min(46%, 430px);
+    width: min(42%, 400px);
     bottom: 10px;
-    max-height: calc(100% - 76px);
+    max-height: calc(100% - 70px);
     overflow-y: auto;
   }
-  .mkt-sheet-line { font-size: 11.5px; }
   .mkt-buy { flex-wrap: wrap; }
   .mkt-item { flex: 1 1 100%; }
   .mkt-pack { flex: 1; width: auto; }
-  .mkt-hint { top: 54px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mkt-wire::before, .mkt-merchant-img, .mkt-steam i { animation: none; }
-  .mkt-player.is-walk .mkt-art { animation-duration: 1.2s; }
-  .mkt-sec.is-walk .mkt-sec-img { animation: none; }
+  .mkt3d-merchant .mkt3d-actor-img,
+  .mkt3d-steam i,
+  .mkt3d-flag { animation: none; }
+  .mkt3d-player.is-walk .mkt3d-art { animation-duration: 1.2s; }
 }
