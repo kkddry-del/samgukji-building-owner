@@ -496,12 +496,14 @@ window.SGB_MARKET_DATA = {
     {art: "assets/market/event-balloon.webp", w: 27},
   ],
 
-  /* ── 맨 위 입구 통로를 가끔 지나가는 차 — 누끼 그림(3D 카툰, 고각도) ──────
+  /* ── 맨 위 입구 통로를 가끔 지나가는 차 — 누끼 그림(3D 카툰, 살짝 위에서 내려다본
+     정측면). 2026-12-14 현민 님 "정측면으로 다시" — 비스듬한 3/4 대각선 대신 가로
+     통로를 따라 반듯하게 달리는 옆모습.
      w 는 디자인 단위 폭(좌판 폭 100보다 작게), sec 는 화면을 가로지르는 시간(초).
      그림은 오른쪽을 보고 서 있으니 왼쪽으로 갈 때는 좌우를 뒤집는다. */
   trucks: [
-    {name: "화물트럭", img: "assets/market/truck-cargo.webp", w: 86, sec: 9},
-    {name: "냉동탑차", img: "assets/market/truck-reefer.webp", w: 70, sec: 10},
+    {name: "화물트럭", img: "assets/market/truck-cargo.webp", w: 112, sec: 9},
+    {name: "냉동탑차", img: "assets/market/truck-reefer.webp", w: 100, sec: 10},
   ],
 
 

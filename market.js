@@ -2720,7 +2720,8 @@
     /* ── 지나가는 화물트럭·냉동탑차 ─────────────────────────
        가끔 한 대씩(다 지나가면 11~20초 뒤 다음 차) 입구 통로를 가로지른다.
        지나는 줄은 첫 좌판 줄의 천막·이름표보다 위라, 지나가는 동안에도 이름표와
-       상단 정보바를 가리지 않는다. 그림은 왼쪽을 보고 서 있으니 오른쪽으로 갈 때 뒤집는다. */
+       상단 정보바를 가리지 않는다. 그림은 정측면(살짝 위에서 내려다본 탑다운 측면)으로
+       오른쪽을 보고 서 있으니 왼쪽으로 갈 때 뒤집는다. */
     var clock = 0;
     var truck = {active: null, next: 2.6, idx: -1};
     function placeTruck() {
@@ -2731,7 +2732,7 @@
       a.el.style.width = a.w + "px";
       a.el.style.zIndex = 100 + Math.round(view.truckY / 4);
       var bob = reduceMotion.matches ? 0 : Math.sin(clock * 7 + a.seed) * 0.55;
-      a.el.style.transform = "translate(-50%, -100%) scaleX(" + (a.dir < 0 ? 1 : -1)
+      a.el.style.transform = "translate(-50%, -100%) scaleX(" + (a.dir < 0 ? -1 : 1)
         + ") translateY(" + bob.toFixed(2) + "px)";
     }
     function spawnTruck(dir) {
