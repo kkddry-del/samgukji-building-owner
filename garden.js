@@ -623,14 +623,14 @@ window.SGBGarden = (() => {
       ambientOrigin = now - bestAt;
     }
 
-    function startHarvest(bed) {
+    function startHarvest(bed, automatic = false) {
       if (mission) return;
       const idx = bed.n - 1;
       const plot = plots[idx];
       if (!plot) return;
       const g = growthOf(plot, Date.now());
       if (!g || g.stage < 3) return;
-      const result = api.harvestPlot ? api.harvestPlot(idx, g.crop.units) : null;
+      const result = api.harvestPlot ? api.harvestPlot(idx, g.crop.units, automatic) : null;
       if (!result || !result.ok) {
         badge.textContent = "지금은 수확할 수 없어";
         return;
@@ -639,7 +639,7 @@ window.SGBGarden = (() => {
       const hasDriver = Boolean(assignedDriver);
       const hasHelper = !fieldActor.hidden;
       const scene = {
-        bed: bed, units: result.units, crop: g.crop.name, cropKey: plot.crop,
+        bed: bed, repeat: result.repeat, units: result.units, crop: g.crop.name, cropKey: plot.crop,
         icon: cropSrc(plot.crop, 3), driver: hasDriver, helper: hasHelper,
         cut: false, loaded: false, dumped: false,
       };
@@ -681,7 +681,7 @@ window.SGBGarden = (() => {
       badge.textContent = hasDriver
         ? (hasHelper ? "경운기와 직원이 " : "경운기가 ") + g.crop.name + "를 거둬 상자에 담으러 가요"
         : (hasHelper ? "직원이 " + g.crop.name + "를 거둬 상자에 담으러 가요" : "직접 " + g.crop.name + "를 거뒬어요");
-      renderCard(bed);
+      if (cardBed === bed) renderCard(bed);
     }
 
     /* 밭에서 거둔 수확물을 상자에 붓는다 — 마차를 비우고 상자에 쌓는다 */
@@ -711,6 +711,8 @@ window.SGBGarden = (() => {
       tractor.hidden = !assignedDriver;
       if (m.helper) syncWorkerPatrol(now);
       badge.textContent = m.crop + " " + m.units + "개를 거둬 상자에 담았어 — 식자재 창고에 넣었어";
+      readPlots();
+      if (m.repeat) badge.textContent = m.crop + " " + m.units + "개 수확 · 같은 작물을 다시 심었어";
       if (cardBed === m.bed) renderCard(m.bed);
       refreshBeds();
       refreshHarvest(m.cropKey);
@@ -1124,29 +1126,68 @@ window.SGBGarden = (() => {
     const count = make("span", "gd-crew-count");
     header.append(make("h3", "", "텃밭 직원"), count);
     const slots = make("div", "gd-slots"), selects = [];
+    const optionsBox = make("div", "gd-options");
+    const auto = make("button", "gd-auto", "직원 자동 배치");
+    auto.type = "button";
+    const note = make("p", "gd-crew-note", "처음엔 직접 심고, 직원 1명부터 자동 수확·재파종");
+    let expanded = -1;
+    function showFace(button, person) {
+      const avatar = make("span", "gd-avatar", person ? person.name[0] : "–");
+      if (person?.image) {
+        const img = make("img");
+        img.alt = "";
+        img.onerror = () => { avatar.textContent = person.name[0]; };
+        img.src = person.image;
+        avatar.replaceChildren(img);
+      }
+      button.replaceChildren(avatar, make("span", "gd-worker-name", person?.name || "미배치"));
+    }
     for (let i = 0; i < 2; i++) {
-      const label = make("label", "gd-slot");
-      const select = make("select");
+      const label = make("div", "gd-slot");
+      const select = make("button","gd-choice");
+      select.type = "button";
       select.dataset.gardenSlot = String(i);
-      select.setAttribute("aria-label", i === 0 ? "경운기 직원" : "밭일 직원");
       label.append(make("span", "", i === 0 ? "경운기" : "밭일"), select);
       slots.append(label);
       selects.push(select);
-      select.addEventListener("change", () => { api.setSlot(i, select.value); refreshCrew(); });
+      select.addEventListener("click", () => { expanded = expanded === i ? -1 : i; refreshCrew(); });
     }
-    const note = make("p", "gd-crew-note");
-    crew.append(header, slots, note);
+    auto.addEventListener("click", () => {
+      const added = api.autoAssign();
+      expanded = -1;
+      refreshCrew();
+      badge.textContent = added ? "텃밭 직원 " + added + "명 배치 완료" :
+        api.readCrew().assigned.every(Boolean) ? "두 자리 모두 배치됐어" : "대기 중인 직원이 없어";
+    });
+    crew.append(header, slots, optionsBox, auto, note);
     function refreshCrew() {
       const {choices, assigned} = api.readCrew();
-      count.textContent = `${assigned.filter(Boolean).length} / 2명`;
-      note.textContent = choices.length
-        ? "경운기 직원이 있으면 수확할 때 경운기와 직원이 밭으로 가서 거둬 왼쪽 아래 상자에 담아요."
-        : "대기 중인 직원이 없어. 직원 채용이나 매장 배치를 먼저 확인해 봐.";
+      const n = assigned.filter(Boolean).length;
+      count.textContent = n + "/2명 · 자동 " + (n ? "켜짐" : "꺼짐");
+      optionsBox.hidden = expanded < 0;
+      optionsBox.replaceChildren();
+      if (expanded >= 0) {
+        const slot = expanded;
+        for (const p of [null, ...choices.filter(x => x.name !== assigned[1-slot])]) {
+          const option = make("button","gd-choice");
+          option.type = "button";
+          showFace(option,p);
+          option.setAttribute("aria-pressed", String((p?.name || "") === assigned[slot]));
+          option.addEventListener("click", () => {
+            api.setSlot(slot, p?.name || "");
+            expanded = -1;
+            refreshCrew();
+            selects[slot].focus({preventScroll:true});
+          });
+          optionsBox.append(option);
+        }
+      }
       selects.forEach((sel, i) => {
-        sel.replaceChildren(new Option("미배치", ""));
-        for (const person of choices) { if (person.name !== assigned[1 - i]) sel.add(new Option(person.name, person.name)); }
-        sel.value = assigned[i] || "";
-        const person = choices.find(x => x.name === sel.value);
+        const person = choices.find(x => x.name === assigned[i]);
+        showFace(sel, person);
+        sel.append(make("span", "", expanded === i ? "▴" : "▾"));
+        sel.setAttribute("aria-expanded", String(expanded === i));
+        sel.setAttribute("aria-label", (i ? "밭일" : "경운기") + " 직원 선택 · " + (person?.name || "미배치"));
         if (i === 0) {
           assignedDriver = Boolean(person);
           if (person) { driver.src = person.image || ""; driverName.textContent = person.name; }
@@ -1180,6 +1221,11 @@ window.SGBGarden = (() => {
     }, 60000);
 
     /* 자라는 모습은 10초마다 한 번 다시 그린다(단계가 바뀌면 즉시) */
+    const autoTimer = setInterval(() => {
+      if (mission || (!assignedDriver && fieldActor.hidden)) return;
+      const ready = BEDS.find(b => growthOf(plots[b.n - 1], Date.now())?.stage === 3);
+      if (ready) startHarvest(ready, true);
+    }, 1000);
     const growTimer = setInterval(() => {
       for (const bed of BEDS) {
         const plot = plots[bed.n - 1];
@@ -1202,8 +1248,9 @@ window.SGBGarden = (() => {
       if (cardTimer) clearInterval(cardTimer);
       clearInterval(skyTimer);
       clearInterval(growTimer);
+      clearInterval(autoTimer);
     };
   }
 
-  return {mount};
+  return {mount, growthOf};
 })();
