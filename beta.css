@@ -1959,6 +1959,76 @@ img.ls-grass{
 .lot-int-info small{display:block;margin-top:3px;color:var(--ink-soft);font-size:11.5px;line-height:1.4;word-break:keep-all;}
 .lot-int-actions{display:flex;gap:6px;}
 .lot-int-estate{flex:1 1 auto;}
+.lot-int-staff{flex:0 0 auto;}
+
+/* ---------- 부지 상점 인력 (2026-12-14) — 점장 1명·직원 1명 ----------
+   팝업 윗줄에 두 칸 카드로 두고, 얼굴·이름·레벨·[배치/변경]·[상태]를 담는다.
+   좁은 화면(390)에서는 두 칸이 나란히, 카드 안에서는 버튼이 아래 한 줄로 내려간다. */
+.lot-staff-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:6px;}
+.lot-staff-block{display:flex;flex-direction:column;gap:5px;margin-bottom:7px;}
+.lot-staff-head{display:flex;align-items:baseline;gap:7px;}
+.lot-staff-head b{font-size:12.5px;font-weight:900;color:#3a2a1e;}
+.lot-staff-head small{font-size:10.5px;font-weight:700;color:var(--ink-soft);}
+/* 가로 화면은 무대 위·사람 줄·카드가 겹치지 않게 한 줄씩 — 사람 줄은 두 칸을 다 쓴다. */
+@media (orientation:landscape) and (min-width:640px){
+  .lot-int .int-body{grid-template-areas:"pop pop" "staff staff" "stage cards";}
+  .lot-int .lot-staff-block{grid-area:staff;margin-bottom:0;}
+  .lot-int .lot-staff-row{grid-template-columns:repeat(2,minmax(0,1fr));}
+  /* 가로 화면은 카드 한 장에 얼굴·이름·버튼을 한 줄로 앉혀 높이를 아낀다. */
+  .lot-int .lot-staff-card{grid-template-columns:auto minmax(0,1fr) auto;}
+  .lot-int .lot-staff-acts{grid-column:auto;flex:none;}
+  .lot-int .lot-staff-acts button{flex:0 0 auto;min-width:54px;}
+  .lot-int .lot-staff-pick{max-height:118px;}
+}
+.lot-staff-card{
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:center;
+  padding:7px 8px;border:1px solid var(--line);border-radius:10px;
+  background:linear-gradient(180deg,rgba(255,250,240,.96),rgba(244,230,202,.92));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7);min-width:0;
+}
+.lot-staff-card.is-manager{background:linear-gradient(180deg,rgba(255,247,226,.98),rgba(243,227,186,.94));}
+.lot-staff-face{
+  flex:none;width:32px;height:32px;border-radius:50%;overflow:hidden;display:grid;place-items:center;
+  background:#e8d7b3;border:1px solid rgba(124,88,52,.35);
+  font-size:12px;font-weight:900;color:#7a5b33;line-height:1;
+}
+.lot-staff-face.is-small{width:24px;height:24px;font-size:10px;}
+.lot-staff-face img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block;}
+.lot-staff-body{min-width:0;display:block;}
+.lot-staff-body b{display:block;font-size:12.5px;line-height:1.25;font-weight:900;color:#3a2a1e;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.lot-staff-body small{display:block;margin-top:1px;font-size:10.5px;line-height:1.3;color:var(--ink-soft);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.lot-staff-acts{grid-column:1 / -1;display:flex;gap:5px;}
+.lot-staff-acts button{
+  flex:1 1 0;min-height:26px;padding:3px 6px;border:1px solid var(--line);border-radius:8px;
+  background:#f7ead1;font:inherit;font-size:11px;font-weight:800;color:#3a2a1e;cursor:pointer;
+}
+.lot-staff-acts button[aria-expanded="true"]{background:var(--ink);color:#fff;border-color:var(--ink);}
+.lot-staff-acts .lot-staff-status{background:#1d5f33;border-color:#174c29;color:#efffe4;}
+.lot-staff-pick{
+  display:flex;flex-direction:column;gap:4px;margin-top:6px;padding:5px;
+  border:1px solid var(--line);border-radius:10px;background:#fffdf6;
+  max-height:168px;overflow-y:auto;
+}
+.lot-staff-option{
+  display:flex;align-items:center;gap:7px;width:100%;padding:5px 6px;text-align:left;
+  border:1px solid rgba(124,88,52,.22);border-radius:8px;background:#fbf3e2;
+  font:inherit;cursor:pointer;
+}
+.lot-staff-option:hover{background:#f4e6ca;}
+.lot-staff-empty{padding:4px 4px 6px;font-size:11px;line-height:1.4;color:var(--ink-soft);}
+
+/* 무대 안에 서 있는 점장·직원 — 머리 위 이름표, 발밑 그림자는 그림에 맞춰 옅게. */
+.lot-int-crew{position:absolute;transform:translateX(-50%);pointer-events:none;}
+.lot-int-crew img{height:100%;width:auto;display:block;filter:drop-shadow(0 .22cqh .3cqh rgba(20,12,4,.4));}
+.lot-crew-tag{
+  position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:.4cqh;
+  padding:.35cqw .8cqw;border-radius:999px;white-space:nowrap;
+  background:rgba(18,30,16,.78);border:max(1px,.12cqw) solid rgba(255,253,243,.45);
+  color:#efffe4;font-size:clamp(6px,.95cqw,10px);font-weight:800;letter-spacing:-.02em;
+}
+.lot-int-crew.is-staff .lot-crew-tag{background:rgba(38,26,12,.78);color:#ffeccc;}
 @media (prefers-reduced-motion: reduce){
   .lot-int-actor.walking .lot-int-strip{animation:none;}
 }

@@ -824,7 +824,7 @@ img,svg{display:block;}
   .market-roster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 </style>
-<link rel="stylesheet" href="beta.css?v=lotpath-1213">
+<link rel="stylesheet" href="beta.css?v=lotstaff-1214">
 <link rel="stylesheet" href="influencer-phone.css?v=1">
 <link rel="stylesheet" href="event-booking.css?v=ebk-1">
 <link rel="stylesheet" href="profile-plus.css?v=1212-local">
@@ -1776,8 +1776,8 @@ img,svg{display:block;}
 <script src="market-data.js?v=market-wide-1213"></script>
 <script src="market.js?v=pets-tones-1213i"></script>
 <script src="garden.js?v=crew-1214t"></script>
-<script src="management.js?v=garden-1214t"></script>
-<script src="interior.js?v=beauty-1214r"></script>
+<script src="management.js?v=lotstaff-1214"></script>
+<script src="interior.js?v=lotstaff-1214"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=tower-win-1214"></script>
 <script src="ambient.js?v=beauty-1214r"></script>
@@ -1787,7 +1787,7 @@ img,svg{display:block;}
 <script src="street-bubble.js?v=street-1"></script>
 <script src="lots.js?v=lotpath-1213"></script>
 <script src="lot-people.js?v=lotpath-1213"></script>
-<script src="lot-interior.js?v=5s-tick"></script>
+<script src="lot-interior.js?v=lotstaff-1214"></script>
 <script src="income.js?v=bld-tier"></script>
 <script src="audio.js"></script>
 <script src="haptics.js?v=vibe-1212"></script>
@@ -3261,11 +3261,13 @@ img,svg{display:block;}
   });
 
   /* 부지 소형 건물 내부 — 메인에서 건물을 누르면 그 가게 안이 열린다.
-     점장·직원이 없는 무인 매장이라 무인 운영 표시와 정산 수익만 보여 준다. */
+     2026-12-14 — 부지 상점도 점장 1명·직원 1명을 두므로, 안에서 배치·변경하고
+     레벨·매출 상태창을 열 수 있게 SGBLotStaff(management.js)를 통해 연결한다. */
   const lotInterior = createLotInterior({
     getBusiness: () => state.business,
     getBuildingName: () => state.buildingName.trim() || "내 건물",
     openEstate: (index) => management.open("estate", {lot: index}),
+    openStaffPanel: (label) => management.open("staff", {storeFocus: label}),
   });
 
   /* 자동 정산 — 5초마다 매장마다 작은 수익이 자기 자리에서 따로 찍힌다(income.js).

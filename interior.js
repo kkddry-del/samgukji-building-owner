@@ -413,10 +413,14 @@
       storeList(business).forEach(function (s) {
         used.add(s.manager); used.add(viceManagerOf(s));
       });
+      /* 부지 상점 점장도 이미 자리가 있는 사람이다 (2026-12-14). */
+      (Array.isArray(business.lots) ? business.lots : []).forEach(function (lot) {
+        if (lot && typeof lot === "object" && lot.manager) used.add(lot.manager);
+      });
       var secretary = readSecretary(business);
       if (secretary) used.add(secretary.name);
       namedStaffList(business).forEach(function (p) {
-        if (p && Number(p.floor)) used.add(p.name);
+        if (p && (Number(p.floor) || (typeof p.lot === "number" && p.lot >= 0))) used.add(p.name);
       });
       var count = 0;
       ["manager", "vice"].forEach(function (role) {
@@ -1874,6 +1878,10 @@
           if (other.manager === name) other.manager = "";
           if (viceManagerOf(other) === name) other.viceManager = "";
         }
+        /* 부지 상점에 앉아 있던 사람을 이 층으로 데려오면 부지 점장 자리도 비운다. */
+        (Array.isArray(business.lots) ? business.lots : []).forEach(function (lot) {
+          if (lot && typeof lot === "object" && lot !== store && lot.manager === name) lot.manager = "";
+        });
         if (isVice && store.manager === name) store.manager = "";
         if (!isVice && viceManagerOf(store) === name) store.viceManager = "";
       }

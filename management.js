@@ -256,14 +256,79 @@ function lotIsSmallBuilding(lot) {
   return Boolean(lotBuildingDef(lot));
 }
 
-/* 소형 건물 정산 수익 — 고정 수입 건물은 홍보 배율을 받지 않고,
-   사진관처럼 mult가 큰 건물은 인플루언서·광고 배율을 그만큼 크게 받는다. */
-function lotIncomeAmount(business, lot) {
+/* ── 부지 소형 건물 인력 (2026-12-14) ──────────────────────────────
+   현민 님 "왼쪽 부지 점장 1명·직원 1명 배치 추가".
+   · 부지 상점도 층 매장과 같은 규칙으로 **점장 1명 · 직원 1명**을 둔다(부점장은 없다).
+     점장은 lot.manager(장수 이름), 직원은 lot.staffAssigned(0~1)에 세고, 이름 있는
+     직원은 namedStaff의 person.lot(부지 번호)으로 어느 부지에서 일하는지 적는다.
+   · 예전 저장본에는 두 칸이 없으므로 normalizeLots가 빈 점장·0명으로 맞춘다 —
+     아무도 붙이지 않은 부지 상점은 지금처럼 무인으로 스스로 돌아간다.
+   · 배치된 사람은 층 매장 인력과 똑같이 매출 보너스(점장 1%p/레벨 · 직원 0.3%p/레벨,
+     월급인상 사기)와 5초 정산마다 쌓이는 자동 레벨 성장 대상에 들어간다. */
+const LOT_STAFF_SLOTS = 1;                       /* 부지 상점의 직원 자리 수 */
+const LOT_STAFF_LEVEL_SALES = 0.003;             /* 부지 직원 1레벨당 매출 0.3%p */
+
+/* 소형 건물이 올라간 부지 칸 — 점장·직원을 둘 수 있는 매장. */
+function lotWorkStores(business) {
+  const lots = Array.isArray(business?.lots) ? business.lots : [];
+  return lots.filter(lot => lot && typeof lot === "object" && lotBuildingDef(lot));
+}
+
+/* 직원을 배치할 수 있는 매장 전체 — 층 매장 + (예전 방식) 부지 매장 + 부지 소형 건물.
+   직원 관리·점장 배치·급여·레벨처럼 '사람이 서는 자리'를 세는 곳은 모두 이 목록을 쓴다. */
+function staffableStoreList(business) {
+  return [...storeList(business), ...lotWorkStores(business)];
+}
+
+/* 이 매장이 부지 소형 건물인가 — 부점장 자리가 없고 직원이 1명까지다. */
+function isLotWorkStore(business, store) {
+  if (!business || !store || typeof store !== "object") return false;
+  if (!lotBuildingDef(store)) return false;
+  return (Array.isArray(business.lots) ? business.lots : []).includes(store);
+}
+
+/* 그 부지에서 일하는 이름 있는 직원 — person.lot(부지 번호)으로 찾는다. */
+function staffOnLot(business, index) {
+  const at = Math.floor(Number(index));
+  if (!Number.isFinite(at) || at < 0) return [];
+  return namedStaffList(business).filter(person => person?.name && lotOfPerson(person) === at);
+}
+
+/* 그 사람이 일하는 부지 번호 — 부지에서 일하지 않으면 -1. */
+function lotOfPerson(person) {
+  if (!person || person.lot === undefined || person.lot === null || person.lot === "") return -1;
+  const index = Number(person.lot);
+  return Number.isFinite(index) && index >= 0 ? Math.floor(index) : -1;
+}
+
+/* 부지 상점 매출에 곱하는 인력 배율 — 월급인상 사기 × 레벨 보너스(상한 +20%).
+   아무도 없으면 정확히 1이라 지금까지의 무인 수익과 한 푼도 다르지 않다. */
+function lotStaffMultiplier(business, lot) {
+  if (!business || !lot) return 1;
+  const morale = staffMoraleBonus(business, lot);
+  const level = staffLevelSalesBonus(business, lot);
+  return (1 + morale) * (1 + level);
+}
+
+/* 소형 건물의 '사람 없이' 정산 수익 — 인력 보너스만 뺀 값(인력 보너스 % 표시용). */
+function lotIncomeBase(business, lot) {
   const def = lotBuildingDef(lot);
   if (!def) return 0;
   if (def.fixed) return def.income;
   const boost = influencerMultiplier(business) * adMultiplier(business);
   return Math.round(def.income * (1 + (boost - 1) * (def.mult || 1)));
+}
+
+/* 소형 건물 정산 수익 — 고정 수입 건물은 홍보 배율을 받지 않고,
+   사진관처럼 mult가 큰 건물은 인플루언서·광고 배율을 그만큼 크게 받는다.
+   배치된 점장·직원이 있으면 그만큼(사기·레벨) 더 받는다. */
+function lotIncomeAmount(business, lot) {
+  const def = lotBuildingDef(lot);
+  if (!def) return 0;
+  const staff = lotStaffMultiplier(business, lot);
+  if (def.fixed) return Math.round(def.income * staff);
+  const boost = influencerMultiplier(business) * adMultiplier(business);
+  return Math.round(def.income * (1 + (boost - 1) * (def.mult || 1)) * staff);
 }
 
 function lotIncomeTotal(business) {
@@ -315,12 +380,62 @@ function normalizeLots(business) {
     if (typeof lot.manager !== "string") lot.manager = "";
     const def = lotBuildingDef(lot);
     if (def) {
+      /* 2026-12-14 — 부지 소형 건물도 점장 1명·직원 1명을 둘 수 있다.
+         예전 저장본(점장·직원 없이 무인)은 빈 점장·0명으로 그대로 유효하다.
+         부점장은 두지 않고, 직원 자리는 한 칸뿐이다. */
       lot.shop = def.name;
-      lot.manager = "";
       lot.viceManager = "";
-      lot.staffAssigned = 0;
-    } else if (lot.building) {
-      lot.building = "";
+      lot.manager = typeof lot.manager === "string" ? lot.manager : "";
+      lot.staffAssigned = Math.min(LOT_STAFF_SLOTS, Math.max(0, Math.floor(Number(lot.staffAssigned) || 0)));
+    } else {
+      if (lot.building) lot.building = "";
+      /* 예전 방식으로 점장을 붙여 지은 부지 매장(shop만 있는 칸)은 그 구조를 그대로 둔다.
+         건물이 없는 빈 땅·미매입 칸에는 사람이 남지 않는다. */
+      if (!lot.shop) {
+        lot.manager = "";
+        lot.viceManager = "";
+        lot.staffAssigned = 0;
+      }
+    }
+  }
+  if (business !== undefined && business !== null) normalizeLotStaff(business);
+  return business;
+}
+
+/* 저장본의 부지 인력을 한 모양으로 맞춘다 — 없던 칸은 기본값, 없는 건물에 남은 사람은 비운다.
+   한 부지에 이름 있는 직원이 둘 이상이면 한 명만 남기고 나머지는 대기로 돌린다.
+   두 번 불러도 결과가 같다. */
+function normalizeLotStaff(business) {
+  if (!business || typeof business !== "object") return business;
+  const lots = Array.isArray(business.lots) ? business.lots : [];
+  const employees = Array.isArray(business.employees) ? business.employees : [];
+  for (let index = 0; index < lots.length; index += 1) {
+    const lot = lots[index];
+    if (!lot || typeof lot !== "object") continue;
+    if (!lotBuildingDef(lot)) continue;
+    if (typeof lot.manager !== "string") lot.manager = "";
+    /* 이미 다른 매장 점장·부점장인 사람은 부지 점장으로 겹쳐 두지 않는다. */
+    if (lot.manager && employees.length && !employees.includes(lot.manager)) lot.manager = "";
+    if (lot.manager) {
+      for (const other of staffableStoreList(business)) {
+        if (other === lot) continue;
+        if (other.manager === lot.manager) other.manager = "";
+        if (viceManagerOf(other) === lot.manager) other.viceManager = "";
+      }
+    }
+    const named = staffOnLot(business, index);
+    named.slice(LOT_STAFF_SLOTS).forEach(person => { person.floor = 0; delete person.lot; });
+    lot.staffAssigned = Math.max(Math.min(named.length, LOT_STAFF_SLOTS),
+      Math.min(LOT_STAFF_SLOTS, Math.max(0, Math.floor(Number(lot.staffAssigned) || 0))));
+  }
+  /* 건물이 없는 부지(빈 땅)에 남은 직원은 대기로 돌린다 — 철거나 교체 뒤 저장본 정리. */
+  for (const person of namedStaffList(business)) {
+    const at = lotOfPerson(person);
+    if (at < 0) continue;
+    const lot = lots[at];
+    if (!lot || !lotBuildingDef(lot)) {
+      person.floor = 0;
+      delete person.lot;
     }
   }
   return business;
@@ -1168,19 +1283,82 @@ function staffOnFloor(business, level) {
 
 function waitingNamedStaff(business) {
   return namedStaffList(business).filter(person => person?.name && !Number(person.floor)
-    && person.name !== business.secretary?.name);
+    && lotOfPerson(person) < 0 && person.name !== business.secretary?.name);
 }
 
 function moveNamedStaff(business, person, level) {
   const previous = Number(person.floor) || 0;
+  const previousLot = lotOfPerson(person);
   const source = business.floors[previous - 1];
   const target = business.floors[level - 1];
-  if (previous === level || (level && (!storeIsOpen(target) || person.name === business.secretary?.name))) return false;
-  if (level && !previous && !staffTotals(business).waiting) return false;
+  if (previous === level && previousLot < 0) return false;
+  if (level && (!storeIsOpen(target) || person.name === business.secretary?.name)) return false;
+  if (level && !previous && previousLot < 0 && !staffTotals(business).waiting) return false;
 
+  /* 부지에서 올라온 사람은 그 부지의 직원 자리를 비우고 온다. */
+  if (previousLot >= 0) {
+    const lot = business.lots[previousLot];
+    if (lot) lot.staffAssigned = Math.max(0, storeStaffOf(lot) - 1);
+    delete person.lot;
+  }
   if (source) source.staffAssigned = Math.max(0, storeStaffOf(source) - 1);
   if (target) target.staffAssigned = storeStaffOf(target) + 1;
   person.floor = level;
+  return true;
+}
+
+/* 이름 있는 직원을 부지 상점의 직원 자리(1명)로 옮긴다 (2026-12-14).
+   층 매장에서 오거나 대기 중이거나 다른 부지에서 오는 경우를 모두 받는다. */
+function moveNamedStaffToLot(business, person, index) {
+  if (!business || !person || !person.name) return false;
+  const lots = Array.isArray(business.lots) ? business.lots : [];
+  const lot = lots[index];
+  if (!lot || !lotBuildingDef(lot)) return false;
+  if (person.name === business.secretary?.name) return false;
+  if (storeStaffOf(lot) >= LOT_STAFF_SLOTS) return false;
+  const previousLot = lotOfPerson(person);
+  if (previousLot === index) return false;
+  const previous = Number(person.floor) || 0;
+  if (!previous && previousLot < 0 && !staffTotals(business).waiting) return false;
+
+  if (previousLot >= 0) {
+    const other = lots[previousLot];
+    if (other) other.staffAssigned = Math.max(0, storeStaffOf(other) - 1);
+  }
+  if (previous) {
+    const source = business.floors[previous - 1];
+    if (source) source.staffAssigned = Math.max(0, storeStaffOf(source) - 1);
+  }
+  person.floor = 0;
+  person.lot = index;
+  lot.staffAssigned = Math.min(LOT_STAFF_SLOTS, storeStaffOf(lot) + 1);
+  return true;
+}
+
+/* 부지 상점의 직원 자리에서 내린다 — 이름 있는 직원은 대기로, 이름 없이 센 알바는 숫자만 줄인다. */
+function removeLotStaff(business, lot, index) {
+  if (!business || !lot) return false;
+  const named = staffOnLot(business, index);
+  if (named.length) {
+    const person = named[named.length - 1];
+    person.floor = 0;
+    delete person.lot;
+    lot.staffAssigned = Math.max(0, storeStaffOf(lot) - 1);
+    return true;
+  }
+  if (!storeStaffOf(lot)) return false;
+  lot.staffAssigned = Math.max(0, storeStaffOf(lot) - 1);
+  return true;
+}
+
+/* 부지 상점에 직원 한 명을 붙인다 — 대기 중인 이름 있는 직원 먼저, 없으면 이름 없이 센 알바. */
+function addLotStaff(business, lot, index) {
+  if (!business || !lot) return false;
+  if (storeStaffOf(lot) >= LOT_STAFF_SLOTS) return false;
+  const waiting = waitingNamedStaff(business)[0] || null;
+  if (waiting) return moveNamedStaffToLot(business, waiting, index);
+  if (staffTotals(business).waiting <= 0) return false;
+  lot.staffAssigned = Math.min(LOT_STAFF_SLOTS, storeStaffOf(lot) + 1);
   return true;
 }
 
@@ -1315,6 +1493,13 @@ function staffLevelSalesBonus(business, store) {
       bonus += 0.003 * (staffLevelOf(business, person.name) - 1);
     }
   }
+  /* 부지 상점의 직원도 같은 비율(0.3%p/레벨)로 매출에 보탠다 (2026-12-14). */
+  const lotIndex = (Array.isArray(business.lots) ? business.lots : []).indexOf(store);
+  if (lotIndex >= 0) {
+    for (const person of staffOnLot(business, lotIndex)) {
+      bonus += LOT_STAFF_LEVEL_SALES * (staffLevelOf(business, person.name) - 1);
+    }
+  }
   return Math.min(0.2, Math.max(0, bonus));
 }
 
@@ -1335,6 +1520,13 @@ function staffWorkingRoster(business) {
     const index = (Array.isArray(business.floors) ? business.floors : []).indexOf(store);
     if (index < 0) continue;
     for (const person of staffOnFloor(business, index + 1)) push(person.name, "staff");
+  }
+  /* 부지 상점 인력도 일하는 동안 레벨이 자란다 — 점장 1명 · 직원 1명 (2026-12-14). */
+  for (const lot of lotWorkStores(business)) {
+    if (!lot.shop) continue;
+    push(lot.manager, "manager");
+    const lotIndex = (Array.isArray(business.lots) ? business.lots : []).indexOf(lot);
+    for (const person of staffOnLot(business, lotIndex)) push(person.name, "staff");
   }
   return out;
 }
@@ -1717,7 +1909,7 @@ function pantryMultiplier(business) {
 function sanitizePosts(business) {
   if (!business || !Array.isArray(business.floors)) return business;
   const employees = Array.isArray(business.employees) ? business.employees : [];
-  const stores = storeList(business);
+  const stores = staffableStoreList(business);
   const taken = new Set();
   for (const store of stores) {
     if (typeof store.manager !== "string") store.manager = "";
@@ -1726,6 +1918,8 @@ function sanitizePosts(business) {
     else taken.add(store.manager);
   }
   for (const store of stores) {
+    /* 부지 상점에는 부점장 자리가 없다 (2026-12-14). */
+    if (isLotWorkStore(business, store)) { store.viceManager = ""; continue; }
     if (typeof store.viceManager !== "string") store.viceManager = "";
     const name = store.viceManager;
     if (!name) continue;
@@ -1742,7 +1936,7 @@ function sanitizePosts(business) {
 function staffTotals(business) {
   const total = staffTotalOf(business);
   let assigned = 0;
-  for (const store of storeList(business)) assigned += storeStaffOf(store);
+  for (const store of staffableStoreList(business)) assigned += storeStaffOf(store);
   const capped = Math.min(assigned, total);
   const secretary = business.secretary?.name;
   const secretaryCount = secretary && namedStaffList(business).some(person => person?.name === secretary) ? 1 : 0;
@@ -1779,7 +1973,7 @@ function payrollRecordOf(business, name) {
 /* 그 사람이 지금 앉아 있는 자리 — 점장·부점장이면 그 직급, 아니면 직원. */
 function rankOf(business, name) {
   if (!name) return "staff";
-  for (const store of storeList(business)) {
+  for (const store of staffableStoreList(business)) {
     if (store.manager === name) return "manager";
     if (viceManagerOf(store) === name) return "vice";
   }
@@ -1875,9 +2069,16 @@ function dismissStaff(business, name) {
   const staff = namedStaffList(business);
   const staffIndex = staff.findIndex(person => person?.name === name);
   if (staffIndex >= 0) {
-    const floor = Number(staff[staffIndex].floor) || 0;
+    const person = staff[staffIndex];
+    const floor = Number(person.floor) || 0;
+    const lotIndex = lotOfPerson(person);
     const store = floor ? business.floors[floor - 1] : null;
     if (store) store.staffAssigned = Math.max(0, storeStaffOf(store) - 1);
+    if (lotIndex >= 0) {
+      const lot = business.lots[lotIndex];
+      if (lot) lot.staffAssigned = Math.max(0, storeStaffOf(lot) - 1);
+      released.push((LOT_NAMES[lotIndex] || "부지") + " 직원 자리");
+    }
     if (floor) released.push(floor + "층 직원 자리");
     staff.splice(staffIndex, 1);
     business.staffCount = Math.max(0, staffTotalOf(business) - 1);
@@ -1905,7 +2106,7 @@ function storeLabelOf(business, store) {
    직급이 오르면 월급은 그 직급 기본값까지 올려 준다(내려가도 줄이지는 않는다). */
 function setStaffRank(business, name, rank) {
   if (!business || !name) return {ok: false, reason: "unknown"};
-  const stores = storeList(business);
+  const stores = staffableStoreList(business);
   const isCharacter = Array.isArray(business.employees) && business.employees.includes(name);
   if (!isCharacter) return {ok: false, reason: "character"};
   const current = rankOf(business, name);
@@ -1918,6 +2119,8 @@ function setStaffRank(business, name, rank) {
     }
   };
   const label = RANK_LABELS[rank] || rank;
+  /* 부지 상점은 점장 자리만 있다 — 부점장 자리 후보에서 뺀다. */
+  const viceStores = stores.filter(store => !isLotWorkStore(business, store));
   let target = null;
   if (rank === "manager") {
     target = (previous && !previous.manager ? previous : null) || stores.find(store => !store.manager) || null;
@@ -1925,7 +2128,7 @@ function setStaffRank(business, name, rank) {
     clearPosts();
     target.manager = name;
   } else if (rank === "vice") {
-    target = stores.find(store => store.manager && store.manager !== name && !viceManagerOf(store)) || null;
+    target = viceStores.find(store => store.manager && store.manager !== name && !viceManagerOf(store)) || null;
     if (!target) return {ok: false, reason: "nopost"};
     clearPosts();
     target.viceManager = name;
@@ -1953,7 +2156,7 @@ function normalizeStaffModel(business) {
   const current = staffTotalOf(business);
   business.staffCount = current + legacy;
   let assigned = 0;
-  const stores = storeList(business);
+  const stores = staffableStoreList(business);
   for (const store of stores) {
     store.staffAssigned = storeStaffOf(store);
     assigned += store.staffAssigned;
@@ -1976,6 +2179,7 @@ function normalizeStaffModel(business) {
     const allowed = storeIsOpen(store) ? storeStaffOf(store) : 0;
     staffOnFloor(business, index + 1).slice(allowed).forEach(person => { person.floor = 0; });
   }
+  normalizeLotStaff(business);
   return business;
 }
 
@@ -2026,11 +2230,11 @@ function normalizeFamousItems(business) {
    내 직원 = 점장 후보(장수) + 알바(staffCount). 대기는 점장 후보 중 아직 배치되지 않은 사람.
    예) "내 직원 4명 · 점장 3/3곳 · 점장 대기 1명 · 알바 5명(배치 2 · 대기 3)" */
 function staffSummary(business) {
-  const storeCount = storeList(business).length;
+  const storeCount = staffableStoreList(business).length;
   const managerCandidates = Array.isArray(business?.employees) ? business.employees.length : 0;
   const staff = staffTotals(business);
   const employeeCount = managerCandidates + staff.total;
-  const managerCount = storeList(business).filter(store => store && store.manager).length;
+  const managerCount = staffableStoreList(business).filter(store => store && store.manager).length;
   const viceCount = storeList(business).filter(store => viceManagerOf(store)).length;
   const waitingCount = Math.max(0, managerCandidates - managerCount - viceCount);
   const text = "내 직원 " + employeeCount + "명 · 점장 " + managerCount + "/" + storeCount + "곳"
@@ -2318,8 +2522,16 @@ function revenueBreakdown(business) {
     let badge = "";
     if (open) {
       name = def ? def.name : lot.shop;
-      note = def ? def.trait : (lot.manager ? "점장 " + lot.manager : "점장 미배치 · 수입 0");
-      badge = def ? "무인 운영" : "점장 운영";
+      if (def) {
+        /* 2026-12-14 — 부지 상점도 점장 1명·직원 1명이 설 수 있다. */
+        const onStaff = storeStaffOf(lot);
+        note = (lot.manager ? "점장 " + lot.manager : "점장 미배치")
+          + " · " + (onStaff ? "직원 " + onStaff + "명" : "직원 없음");
+        badge = lot.manager ? "점장 운영" : "무인 운영";
+      } else {
+        note = lot.manager ? "점장 " + lot.manager : "점장 미배치 · 수입 0";
+        badge = "점장 운영";
+      }
     } else if (lot) {
       name = "빈 땅";
       note = "부동산에서 올릴 건물을 고르면 매출이 잡힙니다";
@@ -3034,7 +3246,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   /* 명단 한 줄에 필요한 것만 모은다 — 장수(점장 채용)와 일반인(직원 채용)을 한 순서로 섞는다. */
   function staffRoster(business) {
-    const stores = storeList(business);
+    const stores = staffableStoreList(business);
     const postOf = name => {
       for (const store of stores) {
         if (!name) break;
@@ -3064,14 +3276,17 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         || (sprite ? (/^(\.?\/)?assets\//.test(sprite) || /^https?:/.test(sprite) ? sprite : "assets/ambient/" + sprite) : "");
       const post = postOf(person.name);
       const floor = Number(person.floor) || 0;
+      const lotIndex = lotOfPerson(person);
       const secretary = business.secretary?.name === person.name;
       entries.push({
         name: person.name, character: false, person: candidate, sprite, image,
         job: candidate?.job || candidate?.tag || "일반인",
         rank: post ? post.rank : "staff",
         partTime: partTimePool().some(entry => entry.name === person.name),
-        post: post ? post.post : secretary ? "사무실 비서" : floor ? floor + "층 매장 근무" : "대기 중",
-        waiting: !post && !secretary && !floor,
+        post: post ? post.post : secretary ? "사무실 비서"
+          : lotIndex >= 0 ? (LOT_NAMES[lotIndex] || "부지") + " 상점 근무"
+            : floor ? floor + "층 매장 근무" : "대기 중",
+        waiting: !post && !secretary && !floor && lotIndex < 0,
       });
     }
     entries.sort((a, b) => (RANK_ORDER[a.rank] - RANK_ORDER[b.rank])
@@ -3252,7 +3467,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return [
       ...business.floors.map((floor, index) => ({store: floor, label: (index + 1) + "층 · " + (floor.shop || "매장")}))
         .filter(entry => storeIsOpen(entry.store)),
-      ...business.lots.flatMap((lot, index) => lot?.shop && !lotIsSmallBuilding(lot)
+      /* 부지 상점도 같은 목록에 넣는다 — 예전 방식으로 점장을 붙여 지은 부지 매장과
+         2026-12-14부터 점장 1명·직원 1명을 두는 소형 건물 모두. */
+      ...business.lots.flatMap((lot, index) => lot?.shop
         ? [{store: lot, label: LOT_NAMES[index] + " · " + lot.shop}] : []),
     ];
   }
@@ -3327,7 +3544,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     for (const {store, label} of stores) body.append(storeStaffRow(store, label, business, stores, byName));
     const smallCount = business.lots.filter(lotIsSmallBuilding).length;
     if (smallCount) {
-      body.append(node("p", "부지 소형 건물 " + smallCount + "채는 점장·알바 없이 스스로 돌아갑니다. 인원을 붙이지 않아도 수익이 나옵니다.", "panel-section-note"));
+      body.append(node("p", "부지 상점 " + smallCount + "채는 점장 1명·직원 1명을 배치할 수 있습니다(부점장 없음). 아무도 붙이지 않으면 지금처럼 무인으로 돌고, 점장·직원을 두면 레벨·사기만큼 정산이 오릅니다.", "panel-section-note"));
     }
     if (vacantFloors.length) {
       body.append(button("미분양 " + vacantFloors.length + "칸 건물 관리에서 개업",
@@ -3388,7 +3605,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     titleBar.append(node("strong", label));
     item.append(titleBar);
     const level = business.floors.indexOf(store) + 1;
-    const workers = level ? staffOnFloor(business, level) : [];
+    /* 2026-12-14 — 부지 상점은 점장 1명·직원 1명만 서고 부점장 자리가 없다. */
+    const lotIndex = (Array.isArray(business.lots) ? business.lots : []).indexOf(store);
+    const isLot = lotIndex >= 0;
+    const workers = isLot ? staffOnLot(business, lotIndex) : (level ? staffOnFloor(business, level) : []);
     const team = node("div", "", "placement-team");
     function member(role, name, empty = "미배치") {
       const card = node("div", "", "placement-person");
@@ -3400,14 +3620,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       team.append(card);
     }
     member("점장", store.manager);
-    member("부점장", viceManagerOf(store));
+    if (!isLot) member("부점장", viceManagerOf(store));
     for (const worker of workers) {
       if (worker.name !== store.manager && worker.name !== viceManagerOf(store))
         member(byName.get(worker.name)?.partTime ? "알바" : "직원", worker.name);
     }
     const extra = storeStaffOf(store) - workers.length;
     if (extra > 0) member("알바", "", extra + "명");
-    else if (team.childElementCount === 2) member("직원", "");
+    else if (team.childElementCount === (isLot ? 1 : 2)) member("직원", "");
     text.append(team);
     item.append(text);
     const controls = node("div", "", "store-controls");
@@ -3464,19 +3684,22 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     };
 
     const managerSelect = postPicker("점장", store.manager || "", name => {
+      let vacated = "";
       if (name) {
+        const before = stores.find(other => other.store !== store && other.store.manager === name);
+        if (before) vacated = " · " + before.label + " 점장 자리는 비었습니다";
         clearOtherPost(name, store);
         if (name === viceManagerOf(store)) store.viceManager = "";
       }
       store.manager = name;
-      update(name ? name + " 점장 배치 완료" : "점장 배치를 해제했습니다.");
+      update(name ? name + " 점장 배치 완료" + vacated : "점장 배치를 해제했습니다.");
     });
     managerSelect.classList.add("post-select");
     const managerPair = node("div", "", "post-pair");
     managerPair.append(node("span", "점장", "post-caption"), managerSelect);
     head.append(managerPair);
 
-    const viceSelect = postPicker("부점장", viceManagerOf(store) || "", name => {
+    const viceSelect = isLot ? null : postPicker("부점장", viceManagerOf(store) || "", name => {
       if (name) {
         clearOtherPost(name, store);
         if (name === store.manager) store.manager = "";
@@ -3484,15 +3707,39 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       store.viceManager = name;
       update(name ? name + " 부점장 배치 완료 · 이 층 인기와 매출이 올랐습니다" : "부점장 배치를 해제했습니다.");
     });
-    viceSelect.classList.add("post-select", "vice-select");
-    const vicePair = node("div", "", "post-pair");
-    vicePair.append(node("span", "부점장", "post-caption"), viceSelect);
-    head.append(vicePair);
+    if (viceSelect) {
+      viceSelect.classList.add("post-select", "vice-select");
+      const vicePair = node("div", "", "post-pair");
+      vicePair.append(node("span", "부점장", "post-caption"), viceSelect);
+      head.append(vicePair);
+    }
     controls.append(head);
 
     const counts = node("div", "", "placement-counts");
     function group(part) {
       const title = part ? "알바" : "직원";
+      /* 부지 상점 — 직원 자리 1칸. 이름 있는 직원이 서면 그 사람이, 아니면 이름 없이 센 알바가 선다. */
+      if (isLot) {
+        const count = Math.min(LOT_STAFF_SLOTS, storeStaffOf(store));
+        const free = staffTotals(business).waiting;
+        const row = node("div", "", "staff-assign");
+        row.append(node("span", "배치 직원 " + count + "명 / " + LOT_STAFF_SLOTS + "명", "staff-assign-label"));
+        for (const change of [-1, 1]) {
+          const add = change > 0;
+          const step = node("button", add ? "+" : "−", "staff-step");
+          step.type = "button";
+          step.setAttribute("aria-label", label + " 배치 직원" + (add ? " 늘리기" : " 줄이기"));
+          step.disabled = add ? count >= LOT_STAFF_SLOTS || !free : !count;
+          step.addEventListener("click", () => {
+            const ok = add ? addLotStaff(business, store, lotIndex) : removeLotStaff(business, store, lotIndex);
+            if (!ok) return;
+            update(label + " " + (add ? "직원 1명 배치" : "직원 1명 대기 전환"));
+          });
+          row.append(step);
+        }
+        counts.append(row);
+        return;
+      }
       const match = p => Boolean(byName.get(p.name)?.partTime) === part;
       const assigned = workers.filter(match);
       const count = assigned.length + (part ? Math.max(0, extra) : 0);
@@ -3523,7 +3770,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       counts.append(row);
     }
     group(false);
-    group(true);
+    if (!isLot) group(true);
     controls.append(counts);
     return item;
   }
@@ -5380,7 +5627,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   function renderEstate(business) {
     const built = business.lots.filter(lot => lot && lot.shop).length;
     body.append(node("p", "보유 현금 " + formatWon(business.cash) + " · 부지 매입 " + formatWon(ECONOMY.lotCost)
-      + " · 소형 건물은 점장 없이 스스로 돌아갑니다", "panel-status"));
+      + " · 소형 건물은 무인으로도 돌아가고, 점장 1명·직원 1명을 두면 정산이 더 오릅니다", "panel-status"));
     body.append(node("h3", "부지 " + built + "/" + business.lots.length + "곳 사용", "panel-section-title"));
     body.append(node("p", "부지 한 칸에는 작은 건물 한 채만 올릴 수 있습니다. 층을 더 올릴 수는 없고, 철거해 다른 건물로 바꿀 수 있습니다.", "panel-section-note"));
 
@@ -5404,6 +5651,16 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       + (estateBuilding ? " · " + floorBuildLabel(estateBuilding) : ""), expand);
   }
 
+  /* 부지 철거·교체 — 그 부지에 배치된 점장·직원을 먼저 내리고 빈 땅으로 되돌린다.
+     이름 있는 직원은 대기로 돌아가고(lot 표시 삭제), 이름 없이 센 알바 수도 0이 된다. */
+  function releaseLotCrew(business, index) {
+    for (const person of staffOnLot(business, index)) {
+      person.floor = 0;
+      delete person.lot;
+    }
+    business.lots[index] = {building: "", shop: "", manager: "", staffAssigned: 0};
+  }
+
   /* 부지 한 칸 — 제목줄(상태·수익)과 그 아래 건설 카드 또는 철거·교체 버튼. */
   function lotBlock(business, index, lot) {
     const def = lotBuildingDef(lot);
@@ -5418,6 +5675,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (def) {
       text.append(node("strong", side + " 부지 · " + def.name));
       text.append(node("small", "정산 +" + formatWon(lotIncomeAmount(business, lot)) + "/회 · " + def.trait));
+      text.append(node("small", "점장 " + (lot.manager || "미배치") + " · 직원 "
+        + (storeStaffOf(lot) ? "1명" : "없음") + " · 직원 관리에서 배치·변경"));
     } else if (legacyShop) {
       text.append(node("strong", side + " 부지 · " + legacyShop));
       text.append(node("small", "예전 방식으로 지은 부지 매장" + (lot.manager ? " · 점장 " + lot.manager : "")
@@ -5449,7 +5708,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           lotTeardown = -1;
           lotBuildOpen.delete(index);
           const name = def ? def.name : legacyShop;
-          business.lots[index] = {building: "", shop: "", manager: "", staffAssigned: 0};
+          /* 부지 배치 인력도 함께 내린다 — 건물이 없는 부지에 사람이 남지 않게. */
+          releaseLotCrew(business, index);
           update(name + " 철거 완료 · " + LOT_NAMES[index] + "가 빈 땅이 되었습니다");
         }), button("취소", () => { lotTeardown = -1; render(); }));
       } else {
@@ -5510,6 +5770,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       return;
     }
     business.cash -= def.cost;
+    /* 교체 — 전에 이 부지에서 일하던 사람은 먼저 내린다. */
+    releaseLotCrew(business, index);
     business.lots[index] = {
       building: def.id, shop: def.name, manager: "", viceManager: "", staffAssigned: 0, builtAt: Date.now(),
     };
@@ -7700,12 +7962,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const candidate = candidateIndex().get(name) || null;
     const part = partTimePool().find(entry => entry.name === name) || null;
     const rank = rankOf(business, name);
-    const stores = storeList(business);
+    const stores = staffableStoreList(business);
     const postStore = stores.find(store => store.manager === name || viceManagerOf(store) === name) || null;
     const named = namedStaffList(business).find(entry => entry && entry.name === name) || null;
     const floor = named ? Math.max(0, Math.floor(Number(named.floor) || 0)) : 0;
     const floorStore = floor ? business.floors[floor - 1] : null;
-    const store = postStore || (floorStore && storeIsOpen(floorStore) ? floorStore : null);
+    const lotIndex = named ? lotOfPerson(named) : -1;
+    const lotStore = lotIndex >= 0 && Array.isArray(business.lots) ? business.lots[lotIndex] || null : null;
+    const store = postStore || (floorStore && storeIsOpen(floorStore) ? floorStore
+      : (lotStore && lotBuildingDef(lotStore) ? lotStore : null));
     const employed = (Array.isArray(business.employees) && business.employees.includes(name))
       || Boolean(named);
     if (!employed && !postStore) return null;
@@ -7728,7 +7993,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   /* 그 사람의 매장 몫 — 이번 달 누적·월 예상·인건비·목표. 점장 상태창 위주로 쓴다. */
   function staffStoreMoney(business, store) {
     if (!business || !store) return null;
-    const tick = store.manager ? storeSalesAmount(business, store) : 0;
+    /* 부지 상점은 층 매장과 다른 정산식(lotIncomeAmount)을 쓴다 — 점장 1명·직원 1명 기준. */
+    const lotStore = isLotWorkStore(business, store);
+    const tick = lotStore ? lotIncomeAmount(business, store)
+      : (store.manager ? storeSalesAmount(business, store) : 0);
     const dayTicks = Number(REVENUE_DAY_TICKS) || 360;
     const perDay = tick * dayTicks;
     const monthEstimate = perDay * 30;
@@ -7739,9 +8007,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (store.manager) payroll += salaryOf(business, store.manager);
     const vice = viceManagerOf(store);
     if (vice) payroll += salaryOf(business, vice);
-    const index = (Array.isArray(business.floors) ? business.floors : []).indexOf(store);
-    if (index >= 0) {
-      for (const person of staffOnFloor(business, index + 1)) payroll += salaryOf(business, person.name);
+    if (lotStore) {
+      const lotIndex = (Array.isArray(business.lots) ? business.lots : []).indexOf(store);
+      for (const person of staffOnLot(business, lotIndex)) payroll += salaryOf(business, person.name);
+    } else {
+      const index = (Array.isArray(business.floors) ? business.floors : []).indexOf(store);
+      if (index >= 0) {
+        for (const person of staffOnFloor(business, index + 1)) payroll += salaryOf(business, person.name);
+      }
     }
     const runningCost = 150_000;
     const net = monthEstimate - payroll - runningCost;
@@ -7898,9 +8171,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         goalPct, goalFill, share: tiles.children[0].querySelector("span")};
     }
 
-    /* ---------- 4. 점장만 — 고객 불평사항 + 이번 주 악플러 ---------- */
+    /* ---------- 4. 점장만 — 고객 불평사항 + 이번 주 악플러 (층 매장만) ---------- */
     let voiceRefs = null;
-    if (info.rank === "manager" && info.store) {
+    if (info.rank === "manager" && info.store && !isLotWorkStore(business, info.store)) {
       const voices = node("section", "", "sst-card sst-voices");
       const head = node("div", "", "sst-card-head");
       head.append(node("b", "고객 불평사항"));
@@ -8826,6 +9099,118 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (panel === "owner-profile" && dialog.open) render();
       return result;
     },
+  };
+
+  /* ── 부지 상점 인력 API (2026-12-14) ──────────────────────────
+     현민 님 "왼쪽 부지 점장 1명·직원 1명 배치 추가".
+     부지 내부 팝업(lot-interior.js)이 점장·직원 카드에서 바로 배치·교체·해제하고
+     레벨·매출 상태창을 열 수 있게 작은 통로를 둔다.
+       · 점장 후보 = 내가 채용한 장수(employees) 전체 — 이미 다른 매장 점장이면 그 자리를 비우고 온다.
+       · 직원 후보 = 대기 중인 이름 있는 직원 + 이름 없이 센 알바(staffCount). */
+  function lotFaceImage(name) {
+    if (!name) return "";
+    const person = CHARACTERS.find(entry => entry.name === name) || null;
+    if (person) {
+      const path = personImagePath(person);
+      if (path) return path;
+    }
+    const candidate = candidateIndex().get(name) || null;
+    if (candidate && candidate.image) return candidate.image;
+    const part = partTimePool().find(entry => entry.name === name) || null;
+    if (part && part.sdImage) return part.sdImage;
+    const named = namedStaffList(getBusiness()).find(entry => entry && entry.name === name) || null;
+    const sprite = named ? named.sprite || "" : "";
+    if (!sprite) return "";
+    return /^(\.?\/)?assets\//.test(sprite) || /^https?:/.test(sprite) ? sprite : "assets/ambient/" + sprite;
+  }
+
+  function lotStaffState(index) {
+    const business = getBusiness();
+    const at = Math.max(0, Math.floor(Number(index) || 0));
+    const lot = business && Array.isArray(business.lots) ? business.lots[at] || null : null;
+    const def = lotBuildingDef(lot);
+    if (!business || !def) return {built: false, index: at};
+    const onLot = staffOnLot(business, at);
+    const count = storeStaffOf(lot);
+    const manager = lot.manager || "";
+    const named = onLot[0] || null;
+    const waiting = waitingNamedStaff(business);
+    return {
+      built: true, index: at, name: def.name, trait: def.trait, slots: LOT_STAFF_SLOTS,
+      manager: manager
+        ? {name: manager, level: staffLevelOf(business, manager), image: lotFaceImage(manager)}
+        : null,
+      staff: named
+        ? {name: named.name, level: staffLevelOf(business, named.name), image: lotFaceImage(named.name), anonymous: false}
+        : (count ? {name: "", level: 0, image: "", anonymous: count} : null),
+      staffCount: count,
+      income: lotIncomeAmount(business, lot),
+      incomeNoStaff: lotIncomeBase(business, lot),
+      baseIncome: def.income,
+      managerCandidates: (Array.isArray(business.employees) ? business.employees : []).map(name => ({
+        name, level: staffLevelOf(business, name), image: lotFaceImage(name), here: manager === name,
+      })),
+      staffCandidates: [
+        ...onLot.slice(0, 1).map(person => ({
+          name: person.name, level: staffLevelOf(business, person.name), image: lotFaceImage(person.name),
+          anonymous: false, here: true,
+        })),
+        ...waiting.map(person => ({
+          name: person.name, level: staffLevelOf(business, person.name), image: lotFaceImage(person.name), anonymous: false,
+        })),
+        ...(staffTotals(business).waiting > waiting.length
+          ? [{name: "", level: 0, image: "", anonymous: true}] : []),
+      ],
+    };
+  }
+
+  function setLotManagerPost(index, name) {
+    const business = getBusiness();
+    const at = Math.max(0, Math.floor(Number(index) || 0));
+    const lot = business && Array.isArray(business.lots) ? business.lots[at] || null : null;
+    if (!business || !lotBuildingDef(lot)) return {ok: false, reason: "building"};
+    if (name && !(Array.isArray(business.employees) && business.employees.includes(name))) {
+      return {ok: false, reason: "character"};
+    }
+    if (name) {
+      for (const store of staffableStoreList(business)) {
+        if (store === lot) continue;
+        if (store.manager === name) store.manager = "";
+        if (viceManagerOf(store) === name) store.viceManager = "";
+      }
+    }
+    lot.manager = name || "";
+    onChange();
+    return {ok: true, state: lotStaffState(at)};
+  }
+
+  function setLotStaffPost(index, name) {
+    const business = getBusiness();
+    const at = Math.max(0, Math.floor(Number(index) || 0));
+    const lot = business && Array.isArray(business.lots) ? business.lots[at] || null : null;
+    if (!business || !lotBuildingDef(lot)) return {ok: false, reason: "building"};
+    if (!name) {
+      const ok = removeLotStaff(business, lot, at);
+      if (ok) onChange();
+      return {ok, state: lotStaffState(at)};
+    }
+    const person = namedStaffList(business).find(entry => entry && entry.name === name) || null;
+    if (!person) {
+      if (!addLotStaff(business, lot, at)) return {ok: false, reason: "slot", state: lotStaffState(at)};
+      onChange();
+      return {ok: true, state: lotStaffState(at)};
+    }
+    if (!moveNamedStaffToLot(business, person, at)) return {ok: false, reason: "slot", state: lotStaffState(at)};
+    onChange();
+    return {ok: true, state: lotStaffState(at)};
+  }
+
+  window.SGBLotStaff = {
+    state: lotStaffState,
+    setManager: setLotManagerPost,
+    setStaff: setLotStaffPost,
+    openStatus: openStatus,
+    label: function (index) { return LOT_NAMES[Math.max(0, Math.floor(Number(index) || 0))] || "부지"; },
   };
 
   return {open, openStatus};
