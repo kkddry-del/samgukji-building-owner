@@ -2646,6 +2646,59 @@
       return [normal.job, normal.tag].filter(Boolean).join(" · ") || "일반인 비서";
     }
 
+    function bindSecretarySales(el, sec) {
+      el.classList.add("is-tappable");
+      el.setAttribute("role", "button");
+      el.setAttribute("tabindex", "0");
+      el.setAttribute("aria-label", sec.name + " 비서 · 매출 요약 보기");
+      el.style.pointerEvents = "auto";
+      el.style.cursor = "pointer";
+      function show(event) {
+        if (mode !== "office" || !dialog.open || readSecretary(getBusiness())?.name !== sec.name) return;
+        event.stopPropagation();
+        event.preventDefault();
+        const card = node("dialog", "secretary-sales");
+        card.setAttribute("aria-label", "매출 요약");
+        const header = node("div", "ss-heading");
+        const dismiss = node("button", "ss-close", "×");
+        dismiss.type = "button";
+        dismiss.setAttribute("aria-label", "매출 요약 닫기");
+        dismiss.addEventListener("click", () => card.close());
+        header.append(node("strong", "", "매출 요약"), dismiss);
+        card.append(header, node("small", "", sec.name + " 비서"));
+        const fields = ["오늘 매출", "이번 달 매출", "누적 매출"].map(label => {
+          const row = node("div", "ss-row");
+          const value = node("b");
+          row.append(node("span", "", label), value);
+          card.append(row);
+          return value;
+        });
+        function refreshSales() {
+          const b = getBusiness();
+          normalizeSalesHistory(b);
+          [salesTodayAmount(b), monthRevenueSoFar(b), b.revenue || 0].forEach((v, n) => {
+            fields[n].textContent = formatWon(v);
+          });
+        }
+        refreshSales();
+        document.body.append(card);
+        card.showModal();
+        const clock = window.setInterval(refreshSales, 1000);
+        const hide = () => card.close();
+        dialog.addEventListener("close", hide);
+        card.addEventListener("click", e => { if (e.target === card) hide(); });
+        card.addEventListener("close", () => {
+          window.clearInterval(clock);
+          dialog.removeEventListener("close", hide);
+          card.remove();
+        }, {once:true});
+      }
+      el.addEventListener("click", show);
+      el.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") show(e);
+      });
+    }
+
     function spawnSecretary(sec) {
       if (!figuresEl || !sec) return null;
       var actor = addActor("secretary", OFFICE.secretaryZone, {
@@ -2658,6 +2711,7 @@
         lines: SECRETARY_LINES.slice()
       });
       actor.secretaryName = sec.name;
+      bindSecretarySales(actor.el, sec);
       actor.speed = rand(7.4, 9.2);
       actor.pauseRange = [2400, 5200];
       /* 문으로 들어와 테이블 앞 자리로 걸어간다 */
@@ -3231,6 +3285,10 @@
       pick.type = "button";
       pick.setAttribute("data-secretary-open", "");
       pick.addEventListener("click", openSecretaryPicker);
+      if (sec) {
+        bindSecretarySales(face, sec);
+        bindSecretarySales(textBox, sec);
+      }
       card.append(face, textBox, pick);
       cardsEl.append(card);
     }
