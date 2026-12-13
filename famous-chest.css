@@ -54,7 +54,6 @@
   transform-origin: 50% 100%;
   pointer-events: none;
 }
-#betaPanel.panel-fam-chest[open] .famous-chest-lid { animation: famous-chest-opening .56s cubic-bezier(.19,.81,.32,1) both; }
 .famous-chest-lid::before, .famous-chest-lid::after {
   position: absolute;
   content: "✧";
@@ -104,11 +103,86 @@
 }
 #betaPanel.panel-fam-chest .famous-item-row:hover { border-color: #916534; }
 #betaPanel.panel-fam-chest .famous-filter[aria-pressed="true"] { background: #6c4529; border-color: #6c4529; }
-@keyframes famous-chest-opening {
-  0% { transform: rotateX(72deg) scaleX(.96); filter: brightness(.70); }
-  72% { transform: rotateX(-3deg) scaleX(.98); filter: brightness(1.10); }
-  100% { transform: rotateX(0); filter: none; }
+
+/* Reveal from the brass seam. No overlay intercepts taps or changes scroll height. */
+@media (prefers-reduced-motion: no-preference) {
+  #betaPanel.panel-fam-chest[open] {
+    animation: chest-unseal .46s cubic-bezier(.25,.75,.22,1);
+  }
+  #betaPanel.panel-fam-chest[open]::before,
+  #betaPanel.panel-fam-chest[open]::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    z-index: 5;
+    inset-inline: 0;
+    height: 50%;
+    background:
+      linear-gradient(90deg, transparent 9%, #b67b39 9%, #ffde8a 12%, #a46028 15%, transparent 15% 85%, #b67b39 85%, #ffde8a 88%, #a46028 91%, transparent 91%),
+      url("assets/famous-chest-wood.svg") center / cover, #93542e;
+    box-shadow: inset 0 0 0 3px #e6b45e, inset 0 0 24px #361807;
+    animation: chest-slide .46s cubic-bezier(.46,.06,.21,1) forwards;
+  }
+  #betaPanel.panel-fam-chest[open]::before { top: 0; transform-origin: top; }
+  #betaPanel.panel-fam-chest[open]::after { bottom: 0; transform-origin: bottom; }
 }
-@media (prefers-reduced-motion: reduce) {
-  #betaPanel.panel-fam-chest[open] .famous-chest-lid { animation: none; }
+@keyframes chest-unseal {
+  from { clip-path: inset(42% 0 42% round 14px); }
+  to { clip-path: inset(0 round 18px); }
+}
+@keyframes chest-slide {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0); visibility: hidden; }
+}
+
+/* Personnel book and building blueprint */
+#betaPanel.team-book { --deep: #17453f; --light: #31786b; --sheet: #f4f8ee; }
+#betaPanel.building-plan { --deep: #193957; --light: #37688d; --sheet: #eef5fb; }
+#betaPanel:is(.team-book,.building-plan) {
+  border: 3px solid var(--deep) !important;
+  border-radius: 19px;
+  background: var(--sheet);
+  box-shadow: 0 0 0 2px #e1bb74, 0 7px 0 var(--deep), 0 22px 50px #13151ea6;
+}
+#betaPanel:is(.team-book,.building-plan) .panel-head {
+  margin-inline: -16px;
+  padding: 10px 15px;
+  color: #fff9e5;
+  background: linear-gradient(115deg,var(--light),var(--deep));
+  border-bottom: 3px solid #dfbd80;
+  z-index: 4;
+}
+#betaPanel.building-plan .panel-head {
+  background-image: linear-gradient(#ffffff12 1px,transparent 1px),
+    linear-gradient(90deg,#ffffff12 1px,transparent 1px),linear-gradient(115deg,var(--light),var(--deep));
+  background-size: 16px 16px,16px 16px,100% 100%;
+}
+#betaPanel:is(.team-book,.building-plan) h2 {
+  display: flex; align-items: center; gap: 10px;
+  color: #fff9e5; text-shadow: 0 2px 2px #16253288;
+}
+#betaPanel.team-book h2::before {
+  content: ""; width: 28px; height: 32px; border-radius: 5px;
+  background: radial-gradient(circle at 50% 40%,var(--deep) 5px,transparent 5.5px),
+    radial-gradient(ellipse at 50% 97%,var(--deep) 8px,transparent 8.5px),#ffe3a5;
+  box-shadow: 0 -4px 0 -1px #c09049;
+}
+#betaPanel.building-plan h2::before {
+  content: ""; width: 22px; height: 29px;
+  background: repeating-linear-gradient(0deg,transparent 0 4px,#ffdf96 4px 7px);
+  border: 2px solid #ffdf96; box-shadow: 7px 5px 0 -3px #cb9850;
+}
+#betaPanel:is(.team-book,.building-plan) .panel-section-title {
+  color: var(--deep); border-left: 4px solid var(--light); padding-left: 8px;
+}
+#betaPanel.team-book .st-row, #betaPanel.team-book [data-store-label] {
+  border-color: #aecbbf; background: linear-gradient(#fff,#e4f2eb);
+  box-shadow: 0 2px 0 #bdd5c7;
+}
+#betaPanel.team-book .staff-count-line, #betaPanel.building-plan .bld-status {
+  background: var(--deep); color: #fff7da; padding: 12px;
+  border: 1px solid #c9a562; border-radius: 12px; line-height: 1.6;
+}
+#betaPanel.building-plan .bld-floor-card:not(.is-focus) {
+  border-left: 4px solid var(--light); box-shadow: 0 3px 0 #17395922;
 }
