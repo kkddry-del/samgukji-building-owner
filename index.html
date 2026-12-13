@@ -1006,8 +1006,17 @@ img,svg{display:block;}
 .famous-list>li{position:relative;min-width:0}
 .famous-list .famous-item-row:disabled{opacity:1;cursor:default}
 .famous-list .famous-item-row:disabled>img{opacity:.78}
-.famous-list .famous-craft{position:absolute;top:40px;left:50%;transform:translateX(-50%);min-width:60px;min-height:32px;padding:3px 12px;border:1px solid #6c4020;border-radius:9px;background:linear-gradient(#ffe7a7,#ecb45f);box-shadow:0 2px 4px #50301442;color:#49280f;font:800 13px var(--font-sans);cursor:pointer;touch-action:manipulation}
-.famous-list .famous-craft:active{background:#e7aa4d}
+.famous-list>li:has(.craft-details){display:flex;flex-direction:column}
+.famous-list>li[hidden]{display:none!important}
+.famous-list .famous-item-row:disabled{height:auto;flex:1;padding-bottom:8px}
+.famous-list .famous-item-row:disabled>img{margin-bottom:7px}
+.famous-list .famous-craft{position:absolute;top:43px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:5px;width:76px;max-width:94%;height:32px;border:1px solid #e6c77f;border-radius:18px;background:linear-gradient(165deg,#298477,#10534d 85%);color:#fff9e4;box-shadow:inset 0 1px 1px #ffffff40,0 2px 5px #34270e38;font:800 13px var(--font-sans);cursor:pointer;touch-action:manipulation}
+.famous-list .famous-craft:before{content:"";position:absolute;inset:-5px 0}
+.famous-list .famous-craft:active{transform:translateX(-50%) scale(.96)}
+.craft-hammer{width:15px;height:15px;background:#ffe19b;transform:rotate(40deg);clip-path:polygon(0 6%,82% 6%,100% 24%,100% 38%,57% 38%,57% 100%,39% 100%,39% 38%,0 38%)}
+.famous-list .craft-details{display:grid;gap:2px;text-align:center;font-size:11px;line-height:1.35;font-weight:700;color:#205f50;background:#fff8e8;border:1px solid #ddc89c;border-radius:8px;padding:5px 2px;margin-top:3px;font-variant-numeric:tabular-nums}
+.craft-details b{border-top:1px solid #e7d5b1;padding-top:2px}
+.craft-details .short{color:#a33726}
 </style>
 </head>
 <body>
@@ -1780,7 +1789,7 @@ img,svg{display:block;}
 </dialog>
 <script src="characters.js?v=pitch-1214"></script>
 <script src="items.js?v=bond-pay-1214"></script>
-<script src="myeongmul.js?v=craft-1214a"></script>
+<script src="myeongmul.js?v=jade-1214b"></script>
 <script src="normal-characters.js"></script>
 <script src="promo-girls.js"></script>
 <script src="student-girls.js"></script>
@@ -1793,7 +1802,7 @@ img,svg{display:block;}
 <script src="market-data.js?v=trucks-side-1214"></script>
 <script src="market.js?v=moran-dba3d2b"></script>
 <script src="garden.js?v=crew-1214t"></script>
-<script src="management.js?v=craft-1214a"></script>
+<script src="management.js?v=jade-1214b"></script>
 <script src="interior.js?v=bond-pay-1214"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=tower-win-1214"></script>
