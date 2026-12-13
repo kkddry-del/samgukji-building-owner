@@ -3,7 +3,7 @@
 /* =========================================================
    명물 관리 패널 — 내 명물(장착된 것)과 전체 66종 목록
    아이템 데이터는 items.js의 FAMOUS_ITEMS, 장착 상태는 business.famousItems
-   ({ "장착한 장수": "명물 주인 장수" })를 그대로 읽는다. 이 패널은 보기 전용이다.
+   ({ "장착한 장수": "명물 주인 장수" })를 그대로 읽는다. 제작 기록은 business.craftedFamous에 보관한다.
    관리 패널의 열기·닫기 구조는 management.js의 open()/data-nav를 그대로 쓴다.
    ========================================================= */
 
@@ -41,17 +41,22 @@ function famousItemMatches(item, grade, query) {
   return haystack.includes(text);
 }
 
-function renderFamousPanel({business, body, node, openProfile}) {
+function renderFamousPanel({business, body, node, openProfile, onCraft}) {
+  if (!Array.isArray(business.craftedFamous)) business.craftedFamous = [...new Set(Object.values(business.famousItems || {}))];
   const equipped = famousEquippedList(business);
   const total = FAMOUS_ITEMS.length;
 
   /* ---------- 요약 ---------- */
-  const summary = node("p", "내 명물 " + equipped.length + "종 / 전체 " + total + "종 · 카드를 누르면 그 장수 프로필에서 장착·교체합니다.",
-    "panel-status famous-summary");
+  const summary = node("p", "", "panel-status famous-summary");
+  summary.setAttribute("role", "status");
+  function refreshSummary() {
+    summary.textContent = "제작 완료 " + business.craftedFamous.length + "종 / 전체 " + total + "종 · 제작한 카드를 누르면 장수 프로필에서 장착할 수 있습니다.";
+  }
+  refreshSummary();
   body.append(summary);
 
   /* ---------- 1. 내 명물 ---------- */
-  body.append(node("h3", "내 명물 " + equipped.length + "종", "panel-section-title"));
+  body.append(node("h3", "장착 중인 명물 " + equipped.length + "종", "panel-section-title"));
   if (equipped.length) {
     const grid = node("div", "", "famous-owned-grid");
     for (const {character, item} of equipped) {
@@ -83,7 +88,7 @@ function renderFamousPanel({business, body, node, openProfile}) {
     }
     body.append(grid);
   } else {
-    body.append(node("p", "아직 장착한 명물이 없습니다. 아래 전체 목록에서 장수를 눌러 프로필에서 장착할 수 있습니다.",
+    body.append(node("p", "아직 장착한 명물이 없습니다. 아래 회색 명물의 제작 버튼을 눌러 보세요.",
       "panel-status famous-empty"));
   }
 
@@ -149,6 +154,27 @@ function renderFamousPanel({business, body, node, openProfile}) {
     open.append(image, info, side);
     open.addEventListener("click", () => openProfile(item.owner, open));
     row.append(open);
+    if (onCraft && !business.craftedFamous.includes(item.owner)) {
+      const readyLabel = open.getAttribute("aria-label");
+      open.disabled = true;
+      open.setAttribute("aria-label", item.name + " · 미제작");
+      image.style.filter = "grayscale(1)";
+      state.textContent = "미제작";
+      const craft = node("button", "제작", "famous-craft");
+      craft.type = "button";
+      craft.setAttribute("aria-label", item.name + " 제작");
+      craft.addEventListener("click", () => {
+        onCraft(item);
+        image.style.filter = "";
+        open.disabled = false;
+        open.setAttribute("aria-label", readyLabel);
+        state.textContent = "미장착";
+        craft.remove();
+        refreshSummary();
+        open.focus({preventScroll:true});
+      });
+      row.append(craft);
+    }
     list.append(row);
   }
   body.append(list);
