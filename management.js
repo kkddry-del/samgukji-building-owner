@@ -2576,11 +2576,30 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   dialog.append(scoutModal);
   scoutBackdrop.addEventListener("click", closeScoutOffer);
 
+  let activePostPicker = null;
+  function closePostPicker() {
+    if (!activePostPicker) return;
+    const {trigger, list} = activePostPicker;
+    activePostPicker = null;
+    trigger.setAttribute("aria-expanded", "false");
+    list.remove();
+  }
+  dialog.addEventListener("click", event => {
+    if (activePostPicker && !activePostPicker.trigger.contains(event.target)
+        && !activePostPicker.list.contains(event.target)) closePostPicker();
+  }, true);
+  dialog.addEventListener("close", closePostPicker);
   /* Esc는 열린 팝업 하나만 닫는다 — 스카우트 제의 → 프로필 → 패널 순서. */
   dialog.addEventListener("cancel", event => {
     if (!scoutModal.hidden) {
       event.preventDefault();
       closeScoutOffer();
+      return;
+    }
+    if (activePostPicker && profileModal.hidden) {
+      event.preventDefault();
+      activePostPicker.trigger.focus();
+      closePostPicker();
       return;
     }
     if (profileModal.hidden) return;
@@ -3291,7 +3310,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const stores = storeRefs(business);
 
     body.append(node("h3", "매장 배치", "panel-section-title"));
-    body.append(node("p", "얼굴을 누르면 직원 정보를 볼 수 있습니다. 아래에서 점장과 부점장을 선택하고 − / +로 직원 수를 조절하세요. 한 사람이 점장·부점장 두 자리를 겸하거나 두 매장을 맡을 수는 없고, 부점장을 두면 인기와 매출이 오릅니다. 지금 붙일 수 있는 대기 알바 "
+    body.append(node("p", "얼굴을 누르면 직원 정보를 볼 수 있습니다. 아래에서 점장과 부점장을 선택하고 − / +로 직원과 알바 수를 따로 조절하세요. 한 사람이 점장·부점장 두 자리를 겸하거나 두 매장을 맡을 수는 없고, 부점장을 두면 인기와 매출이 오릅니다. 대기 직원·알바 합계 "
       + staffTotals(business).waiting + "명.", "panel-section-note"));
     const byName = new Map(roster.map(entry => [entry.name, entry]));
     for (const {store, label} of stores) body.append(storeStaffRow(store, label, business, stores, byName));
@@ -3305,8 +3324,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
 
     const now = staffTotals(business);
-    body.append(node("h3", "일반 직원(알바)", "panel-section-title"));
-    body.append(node("p", "이름 없이 숫자로만 모집한 알바입니다. 이름 있는 직원은 위 명단에서 관리합니다.", "panel-section-note"));
+    body.append(node("h3", "직원·알바 합계", "panel-section-title"));
+    body.append(node("p", "이름 없이 모집한 인원은 알바로 집계합니다.", "panel-section-note"));
     const countLine = node("p", "총 " + now.total + "명 · 매장 배치 " + now.assigned + "명 · 대기 "
       + now.waiting + "명", "panel-status staff-count-line");
     countLine.setAttribute("data-staff-count", "");
@@ -3354,14 +3373,54 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     member("부점장", viceManagerOf(store));
     for (const worker of workers) {
       if (worker.name !== store.manager && worker.name !== viceManagerOf(store))
-        member("직원", worker.name);
+        member(byName.get(worker.name)?.partTime ? "알바" : "직원", worker.name);
     }
     const extra = storeStaffOf(store) - workers.length;
     if (extra > 0) member("알바", "", extra + "명");
     else if (team.childElementCount === 2) member("직원", "");
     text.append(team);
     head.append(text);
-    const options = [["", "미배치"], ...business.employees.map(name => [name, name])];
+    function postPicker(title, current, choose) {
+      const trigger = node("button", "", "post-choice");
+      trigger.type = "button";
+      trigger.setAttribute("aria-label", label + " " + title + " 선택 · " + (current || "미배치"));
+      trigger.setAttribute("aria-expanded", "false");
+      trigger.append(node("span", current || "미배치"), node("span", "▾"));
+      trigger.addEventListener("click", () => {
+        const wasOpen = activePostPicker?.trigger === trigger;
+        closePostPicker();
+        if (wasOpen) return;
+        const list = node("div", "", "post-options");
+        list.setAttribute("role", "group");
+        list.setAttribute("aria-label", label + " " + title + " 후보");
+        activePostPicker = {trigger, list};
+        trigger.setAttribute("aria-expanded", "true");
+        for (const name of ["", ...business.employees]) {
+          const option = node("button", "", "post-option");
+          option.type = "button";
+          option.setAttribute("aria-pressed", String(name === current));
+          const face = node("span", "", "post-icon");
+          const entry = byName.get(name);
+          if (!name) face.textContent = "–";
+          else {
+            const image = entry && !entry.character ? staffFace(entry) : portrait(entry?.person || personOf(name));
+            image.addEventListener("error", () => { face.textContent = name[0]; });
+            face.append(image);
+          }
+          option.append(face, node("span", name || "미배치"));
+          if (name === current) option.append(node("span", "✓", "post-tick"));
+          option.addEventListener("click", () => {
+            closePostPicker();
+            trigger.focus({preventScroll:true});
+            if (name !== current) choose(name);
+          });
+          list.append(option);
+        }
+        head.append(list);
+        list.scrollIntoView({block:"nearest"});
+      });
+      return trigger;
+    }
 
     const clearOtherPost = (name, keep) => {
       if (!name) return;
@@ -3372,7 +3431,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       }
     };
 
-    const managerSelect = dropdown(label + " 점장", options, store.manager || "", name => {
+    const managerSelect = postPicker("점장", store.manager || "", name => {
       if (name) {
         clearOtherPost(name, store);
         if (name === viceManagerOf(store)) store.viceManager = "";
@@ -3385,7 +3444,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     managerPair.append(node("span", "점장", "post-caption"), managerSelect);
     head.append(managerPair);
 
-    const viceSelect = dropdown(label + " 부점장", options, viceManagerOf(store) || "", name => {
+    const viceSelect = postPicker("부점장", viceManagerOf(store) || "", name => {
       if (name) {
         clearOtherPost(name, store);
         if (name === store.manager) store.manager = "";
@@ -3399,31 +3458,41 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     head.append(vicePair);
     item.append(head);
 
-    const assigned = storeStaffOf(store);
-    const waiting = availableStaffFor(business, store);
-    const assign = node("div", "", "staff-assign");
-    assign.append(node("span", "배치 직원(알바) " + assigned + "명", "staff-assign-label"));
-
-    const minus = node("button", "−", "staff-step");
-    minus.type = "button";
-    minus.setAttribute("aria-label", label + " 배치 알바 줄이기");
-    minus.disabled = assigned <= 0;
-    minus.addEventListener("click", () => {
-      if (!adjustStoreStaff(business, store, -1)) return;
-      update(label + " 알바 1명을 대기로 뺐습니다.");
-    });
-
-    const plus = node("button", "+", "staff-step");
-    plus.type = "button";
-    plus.setAttribute("aria-label", label + " 배치 알바 늘리기");
-    plus.disabled = waiting <= 0;
-    plus.addEventListener("click", () => {
-      if (!adjustStoreStaff(business, store, 1)) return;
-      update(label + "에 알바 1명을 배치했습니다.");
-    });
-
-    assign.append(minus, plus);
-    item.append(assign);
+    const counts = node("div", "", "placement-counts");
+    function group(part) {
+      const title = part ? "알바" : "직원";
+      const match = p => Boolean(byName.get(p.name)?.partTime) === part;
+      const assigned = workers.filter(match);
+      const count = assigned.length + (part ? Math.max(0, extra) : 0);
+      const waiting = waitingNamedStaff(business);
+      const next = level && waiting.find(match);
+      const free = staffTotals(business).waiting;
+      const anonymous = part && free > waiting.length;
+      const row = node("div", "", "staff-assign");
+      row.append(node("span", "배치 " + title + " " + count + "명", "staff-assign-label"));
+      for (const change of [-1, 1]) {
+        const add = change > 0;
+        const step = node("button", add ? "+" : "−", "staff-step");
+        step.type = "button";
+        step.setAttribute("aria-label", label + " 배치 " + title + (add ? " 늘리기" : " 줄이기"));
+        step.disabled = add ? !free || (!next && !anonymous) : !count;
+        step.addEventListener("click", () => {
+          const person = add ? next : (part && extra > 0 ? null : assigned.at(-1));
+          if (person) {
+            if (!moveNamedStaff(business, person, add ? level : 0)) return;
+          } else {
+            if (!part || (add ? !anonymous : extra <= 0)) return;
+            store.staffAssigned = storeStaffOf(store) + change;
+          }
+          update(label + " " + title + (add ? " 1명 배치" : " 1명 대기 전환"));
+        });
+        row.append(step);
+      }
+      counts.append(row);
+    }
+    group(false);
+    group(true);
+    item.append(counts);
     return item;
   }
 
@@ -8301,6 +8370,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const showStaffRoster = panel === "staffHire";
     head.classList.toggle("panel-head--staff-hire", showStaffRoster);
     staffHireRoster.hidden = !showStaffRoster;
+    closePostPicker();
     body.replaceChildren();
     if (SUMMARY_PANELS.has(panel)) body.append(staffSummaryLine(getBusiness()));
     if (message) {
