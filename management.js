@@ -7,10 +7,7 @@ const ECONOMY = {
   cash: 500_000_000,
   buildingValue: 320_000_000,
   hireCost: 500_000,
-  /* 스카우트 제의비 — 다른 위·촉·오·군웅 건물에서 일하는 장수를 빼 올 때 낸다.
-     채용비(50만)의 네 배인 200만 원 — 이미 자리를 잡고 있는 사람이라
-     "지금 다니는 곳을 그만두게 하는 값"으로 채용비와 확실히 구분한다. */
-  scoutCost: 2_000_000,
+  scoutMultiplier: 1.5,
   staffHireCost: 500_000,
   lotCost: 3_000_000,
   buildCost: 2_000_000,
@@ -336,7 +333,7 @@ function normalizeLots(business) {
    · 오 Wu 센터 4억1천만 / 1,300만 · 군웅 세 채 3억5천만·3억3,500만·3억6,500만
    위·촉·오·군웅은 각각 4명씩(모두 16명)이 일한다 — 건물이 한 채인 세력은
    건물주 1명 + 점장 3명, 군웅은 건물 세 채에 건물주 3명 + 점장 1명이다.
-   그 16명만 점장 채용에서 빠져 '다른 건물 소속 장수'로 스카우트 제의를 받고,
+   그 16명만 점장 채용에서 빠져 '다른 건물 소속 사장'로 스카우트 제의를 받고,
    나머지 장수(90 - 16 = 74명)는 그대로 채용할 수 있다. 회차는 newBusiness()가 새로 시작한다. */
 const RIVAL_SLOTS = [
   {key: "shu", faction: "촉", name: "Shu 빌딩", value: 390_000_000, sales: 12_000_000, landmark: true},
@@ -2512,7 +2509,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   let scoutName = "";            // 스카우트 제의 확인 창을 연 장수
   let scoutReturnFocus = null;   // 창을 닫을 때 초점을 돌려놓을 버튼
   let scoutNotice = "";          // 제의 창 안의 짧은 알림(현금 부족 등)
-  let scoutOpen = true;         // '다른 건물 소속 장수' 펼침 상태 — 패널을 다시 그려도 기억한다
+  let scoutOpen = true;         // '다른 건물 소속 사장' 펼침 상태 — 패널을 다시 그려도 기억한다
 
   /* ---------------------------------------------------------
      프로필 팝업 — 채용 목록·도감에서 인물을 누르면 뜬다.
@@ -2842,7 +2839,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     head.setAttribute("data-scout-toggle", "");
     head.setAttribute("aria-expanded", scoutOpen ? "true" : "false");
     head.setAttribute("aria-controls", "scout-body");
-    const label = node("span", "다른 건물 소속 장수 " + people.length + "명", "scout-toggle-label");
+    const label = node("span", "다른 건물 소속 사장 " + people.length + "명", "scout-toggle-label");
     const state = node("span", scoutOpen ? "접기" : "보기", "scout-toggle-state");
     head.append(label, state);
     body.append(head);
@@ -2858,8 +2855,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     });
 
     wrap.append(node("p", "지금은 경쟁 건물에서 일합니다. 제의를 받아들이면 내 점장 후보가 되고, "
-      + "비어 있는 자리는 아직 채용하지 않은 장수 한 명이 대신 들어갑니다. · 스카우트 제의비 "
-      + formatWon(ECONOMY.scoutCost), "panel-section-note"));
+      + "비어 있는 자리는 아직 채용하지 않은 장수 한 명이 대신 들어갑니다. · 스카우트 제의비는 각 사장의 점장 채용비 × 1.5입니다.", "panel-section-note"));
     const counts = new Map();
     for (const item of people) counts.set(item.faction, (counts.get(item.faction) || 0) + 1);
     const tally = node("p", "", "scout-tally");
@@ -2893,7 +2889,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
     /* 카드 아래줄 — [채용]과 [이력서 보기]를 나란히 둔다(좁은 화면은 위아래로 쌓임).
        채용은 예전처럼 바로 채용, 이력서 보기는 그 사람 프로필 팝업을 연다.
-       다른 건물 소속 장수는 [채용] 대신 보랏빛 [스카우트 제의] — 누르면 조건을 먼저 보여 준다. */
+       다른 건물 소속 사장는 [채용] 대신 보랏빛 [스카우트 제의] — 누르면 조건을 먼저 보여 준다. */
     const actions = node("div", "", "hire-actions");
     let mini;
     if (scout) {
@@ -2904,7 +2900,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       mini.setAttribute("data-scout", person.name);
       mini.setAttribute("data-scout-building", employer);
       mini.setAttribute("aria-label", person.name + " 스카우트 제의 · " + [employer, post].filter(Boolean).join(" ")
-        + " · " + formatWon(ECONOMY.scoutCost));
+        + " · " + formatWon(scoutFee(person)));
       mini.addEventListener("click", () => openScoutOffer(person, mini));
     } else {
       mini = node("button", "채용 · " + formatWon(recruitmentCost(person, "manager")), "hire-mini");
@@ -3054,14 +3050,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return entries;
   }
 
-  function staffRosterRow(entry, business) {
-    const row = node("div", "", "st-row is-" + entry.rank);
-    row.setAttribute("data-staff", entry.name);
-    /* 퇴사 확인·직급변경을 펼친 카드는 4칸을 다 쓰게 표시한다 — 좁은 카드 안에
-       확인줄이 끼면 글자가 잘린다. */
-    if (staffAction.name === entry.name && staffAction.kind) row.classList.add("is-open");
-
-    const face = node("button", "", "st-face");
+  function rosterFace(entry, className = "st-face") {
+    const face = node("button", "", className);
     face.type = "button";
     face.setAttribute("aria-label", entry.name + " 프로필 보기");
     face.append(entry.character
@@ -3073,6 +3063,18 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (entry.character) { openProfile(entry.name, face); return; }
       openStaffProfile({name: entry.name, job: entry.job, image: entry.image, sprite: entry.sprite}, face);
     });
+
+    return face;
+  }
+
+  function staffRosterRow(entry, business) {
+    const row = node("div", "", "st-row is-" + entry.rank);
+    row.setAttribute("data-staff", entry.name);
+    /* 퇴사 확인·직급변경을 펼친 카드는 4칸을 다 쓰게 표시한다 — 좁은 카드 안에
+       확인줄이 끼면 글자가 잘린다. */
+    if (staffAction.name === entry.name && staffAction.kind) row.classList.add("is-open");
+
+    const face = rosterFace(entry);
 
     const main = node("div", "", "st-main");
     const head = node("div", "", "st-head");
@@ -3289,9 +3291,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const stores = storeRefs(business);
 
     body.append(node("h3", "매장 배치", "panel-section-title"));
-    body.append(node("p", "매장마다 점장과 부점장을 한 명씩 배치하고, 그 아래에 알바를 숫자로 붙입니다. 한 사람이 점장·부점장 두 자리를 겸하거나 두 매장을 맡을 수는 없고, 부점장을 두면 인기와 매출이 오릅니다. 지금 붙일 수 있는 대기 알바 "
+    body.append(node("p", "얼굴을 누르면 직원 정보를 볼 수 있습니다. 아래에서 점장과 부점장을 선택하고 − / +로 직원 수를 조절하세요. 한 사람이 점장·부점장 두 자리를 겸하거나 두 매장을 맡을 수는 없고, 부점장을 두면 인기와 매출이 오릅니다. 지금 붙일 수 있는 대기 알바 "
       + staffTotals(business).waiting + "명.", "panel-section-note"));
-    for (const {store, label} of stores) body.append(storeStaffRow(store, label, business, stores));
+    const byName = new Map(roster.map(entry => [entry.name, entry]));
+    for (const {store, label} of stores) body.append(storeStaffRow(store, label, business, stores, byName));
     const smallCount = business.lots.filter(lotIsSmallBuilding).length;
     if (smallCount) {
       body.append(node("p", "부지 소형 건물 " + smallCount + "채는 점장·알바 없이 스스로 돌아갑니다. 인원을 붙이지 않아도 수익이 나옵니다.", "panel-section-note"));
@@ -3329,14 +3332,34 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   /* 한 매장 줄 — 윗줄은 매장 이름과 점장·부점장 드롭다운, 아랫줄은 배치 알바 수와 − / + 버튼.
      한 사람이 다른 매장의 점장·부점장을 겸하면 그 자리를 먼저 비운 뒤 이 자리에 앉힌다. */
-  function storeStaffRow(store, label, business, stores) {
+  function storeStaffRow(store, label, business, stores, byName) {
     const item = node("div", "", "panel-row store-row");
     item.setAttribute("data-store-label", label);
     const head = node("div", "", "store-head");
     const text = node("div", "", "store-title");
     text.append(node("strong", label));
-    text.append(node("small", [store.manager ? "점장 " + store.manager : "점장 미배치",
-      viceManagerOf(store) ? "부점장 " + viceManagerOf(store) : "부점장 미배치"].join(" · ")));
+    const level = business.floors.indexOf(store) + 1;
+    const workers = level ? staffOnFloor(business, level) : [];
+    const team = node("div", "", "placement-team");
+    function member(role, name, empty = "미배치") {
+      const card = node("div", "", "placement-person");
+      card.append(node("span", role));
+      const entry = byName.get(name);
+      if (entry) card.append(rosterFace(entry, "placement-face hired-thumb"));
+      else card.append(node("span", name ? name[0] : "–", "placement-face"));
+      card.append(node("b", name || empty));
+      team.append(card);
+    }
+    member("점장", store.manager);
+    member("부점장", viceManagerOf(store));
+    for (const worker of workers) {
+      if (worker.name !== store.manager && worker.name !== viceManagerOf(store))
+        member("직원", worker.name);
+    }
+    const extra = storeStaffOf(store) - workers.length;
+    if (extra > 0) member("알바", "", extra + "명");
+    else if (team.childElementCount === 2) member("직원", "");
+    text.append(team);
     head.append(text);
     const options = [["", "미배치"], ...business.employees.map(name => [name, name])];
 
@@ -5772,7 +5795,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   }
 
   /* ---------------------------------------------------------
-     스카우트 제의 — 다른 건물 소속 장수 한 명을 데려오는 조건 창.
+     스카우트 제의 — 다른 건물 소속 사장 한 명을 데려오는 조건 창.
      누르는 즉시 돈이 나가지 않게 소속·제의비를 먼저 보여 주고, [제의 보내기]로 한 번 더 확인한다.
      보내면 그 사람은 내 점장 후보(employees)가 되고, 그 건물은 같은 세력의 다음 장수가 맡는다.
      --------------------------------------------------------- */
@@ -5820,7 +5843,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const spot = rivalPostOf(business, person.name);
     if (!spot) { closeScoutOffer(); return; }
     const rival = spot.rival;
-    const cost = ECONOMY.scoutCost;
+    const cost = scoutFee(person);
     const affordable = business.cash >= cost;
     scoutContent.replaceChildren();
 
@@ -5837,6 +5860,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const terms = node("dl", "", "scout-terms");
     const term = (label, value) => terms.append(node("dt", label), node("dd", value));
     term("지금 소속", rival.name + " " + spot.post + " (" + (person.faction || "세력 미정") + " 세력)");
+    term("채용비", formatWon(recruitmentCost(person, "manager")) + " × 1.5");
     term("제의비", formatWon(cost) + " · 보유 현금 " + formatWon(business.cash));
     term("영입하면", "내 점장 후보가 됩니다. 직원 관리에서 매장 점장으로 배치할 수 있습니다.");
     term("비는 자리", spot.post === RIVAL_OWNER_POST
@@ -6078,9 +6102,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     left.append(node("small", [person.faction, roleText(person.role), rival ? rival.name + " " + rivalSpot.post : ""]
       .filter(Boolean).join(" · "), "profile-meta"));
 
-    /* 다른 건물 소속이면 [채용하기] 대신 [스카우트 제의 · 200만] — 조건 창을 한 번 거친다. */
+    /* 다른 건물 소속이면 [채용하기] 대신 [스카우트 제의 · 채용비 × 1.5] — 조건 창을 한 번 거친다. */
     const hired = business.employees.includes(person.name);
-    const cost = isRival ? ECONOMY.scoutCost : recruitmentCost(person, "manager");
+    const cost = isRival ? scoutFee(person) : recruitmentCost(person, "manager");
     const affordable = business.cash >= cost;
     const label = hired ? "채용 완료"
       : isRival ? (affordable ? "스카우트 제의 · " + formatWon(cost) : "현금 부족")
@@ -8405,6 +8429,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (!person?.name) return {};
     return gradeStatsOf(person.name, rank, person);
   }
+  function scoutFee(person) {
+    return Math.round(recruitmentCost(person, "manager") * ECONOMY.scoutMultiplier);
+  }
   function recruitmentCost(person, rank = "staff") {
     if (rank === "manager" && person?.name === "관우") return 3_000_000;
     const values = Object.values(rank === "manager" ? (person?.stats || {}) : civilianStats(person, rank)).filter(v => v != null && Number.isFinite(Number(v))).map(v => Math.max(0, Math.min(100, Number(v))));
@@ -8504,14 +8531,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const spot = rivalPostOf(business, name);
     if (!spot) return {ok: false, reason: "rival"};
     const rival = spot.rival;
-    if (business.cash < ECONOMY.scoutCost) return {ok: false, reason: "cash"};
+    const cost = scoutFee(person);
+    if (business.cash < cost) return {ok: false, reason: "cash"};
     const employer = rival.name;
-    business.cash -= ECONOMY.scoutCost;
+    business.cash -= cost;
     business.employees.push(name);
     const successor = replaceRivalWorker(business, rival, name, business.employees);
     const placed = placeHiredAt(name, hirePendingPost);
     hirePendingPost = null;
-    message = name + " 스카우트 완료 · " + formatWon(ECONOMY.scoutCost)
+    message = name + " 스카우트 완료 · " + formatWon(cost)
       + (successor.name ? " · " + employer + " " + spot.post + " → " + successor.name + " " + successor.post : "")
       + (placed ? " · " + placed : "");
     refreshOpenPanel();
@@ -8529,7 +8557,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       rival: Boolean(spot),
       rivalBuilding: spot ? spot.rival.name : "",
       rivalPost: spot ? spot.post : "",
-      scoutCost: ECONOMY.scoutCost,
+      scoutCost: scoutFee(personOf(name)),
       hiredStaff: namedStaffList(business).some(person => person.name === name),
       activeInfluencer: influencer ? influencer.name : "",
       influencerSeconds: influencer ? influencerSecondsLeft(influencer) : 0,
