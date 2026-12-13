@@ -1471,8 +1471,8 @@
         lane.seed = (hashStr(id) % 1000) / 1000 * 6.283;
         return lane;
       });
-      // Keep sampled lane points for decorations, skip filtered SVG layers in landscape.
-      if (view.follow) {
+      // Keep sampled lane points for decorations, use a single canvas in portrait and follow mode.
+      if (view.follow || view.portrait) {
         var floor = document.createElement("canvas");
         floor.width = Math.ceil(view.camW);
         floor.height = Math.ceil(view.camH);
@@ -1873,9 +1873,11 @@
       }
       var budget = view.camW >= 660 ? widePropEls.length : Math.round(widePropEls.length * clamp((view.camW - 470) / 190, 0.34, 1));
       var done = 0;
+      var extraCrates = 0;
       for (var e = 0; e < widePropEls.length; e += 1) {
         if (done >= budget) break;
         var p = widePropEls[e];
+        if (view.portrait && (p.def.t === "crate" || /prop-clutter/.test(p.def.art || "")) && extraCrates++ % 2 === 1) continue;
         var def = p.def;
         var w = def.w || (def.t === "parasol" ? 66 : def.t === "sack" ? 24 : def.t === "basket" ? 32 : 28);
         /* 큰 소품은 자리를 정해 둔 곳에 먼저 앉힌다(뻥튀기·평상·수조) */
@@ -1916,7 +1918,8 @@
       var sh = stage.clientHeight || 700;
       var needH = D.top + D.depth * D.k + 26;
       var s = clamp(Math.min(sw / D.width, sh / needH), 0.4, 2.6);
-      view.follow = window.matchMedia("(orientation: landscape)").matches && sw > sh;
+      view.portrait = !window.matchMedia("(orientation: landscape)").matches;
+      view.follow = !view.portrait && sw > sh;
       hideBubbles();
       view.w = sw; view.h = sh;
       view.s = s * (view.follow ? clamp(1.08/s, 1.85, 2.65) : 1);
@@ -2035,8 +2038,13 @@
       plantFlowers();
 
       /* 소품 */
+      var crateIndex = 0;
       propEls.forEach(function (p) {
         var d = p.data;
+        if (d.t === "crate") {
+          p.el.hidden = view.portrait && crateIndex++ % 2 === 1;
+          if (p.el.hidden) return;
+        }
         var bx = (d.x !== undefined) ? d.x * view.rimK : d.dx * clamp(view.legX / P.legX, 1, 1.45);
         p.x = bx; p.y = d.y;
         p.el.style.left = sx(bx) + "px";
