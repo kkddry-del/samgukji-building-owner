@@ -8307,6 +8307,18 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       onChange();
       return {ok: true};
     };
+    const seedFor = (i, fallback) => {
+      const key = business.gardenSeeds?.[i];
+      return window.SGBGarden.isCrop(key) ? key : fallback;
+    };
+    function autoPlant() {
+      const list = readPlots();
+      if (list.every(Boolean) || !readCrew().assigned.some(Boolean)) return false;
+      const now = Date.now();
+      business.gardenPlots = list.map((plot, i) => plot || {crop:seedFor(i, "lettuce"), plantedAt:now});
+      onChange();
+      return true;
+    }
     const harvestPlot = (i, units, automatic = false) => {
       const list = readPlots();
       const plot = list[i];
@@ -8314,8 +8326,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const now = Date.now();
       const growth = window.SGBGarden.growthOf(plot, now);
       if (!growth || growth.stage !== 3) return {ok:false};
-      const repeat = readCrew().assigned.some(Boolean);
-      if (automatic && !repeat) return {ok:false};
+      const workers = readCrew().assigned.filter(Boolean).length;
+      const repeat = workers >= 1;
+      if (automatic && workers < 2) return {ok:false};
       const count = growth.crop.units;
       const pantry = pantryOf(business);
       pantry.veg = (Number(pantry.veg) || 0) + count;
@@ -8326,13 +8339,21 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       delete harvest[plot.crop];
       harvest[plot.crop] = next;
       business.gardenHarvest = harvest;
-      list[i] = repeat ? {crop:plot.crop, plantedAt:now} : null;
+      const nextCrop = seedFor(i, plot.crop);
+      list[i] = repeat ? {crop:nextCrop, plantedAt:now} : null;
+      if (Array.isArray(business.gardenSeeds)) business.gardenSeeds[i] = null;
       business.gardenPlots = list;
       onChange();
-      return {ok: true, repeat, crop: plot.crop, units: count, stock: pantry.veg, unitsTotal: pantryUnits(business)};
+      return {ok: true, repeat, nextCrop, crop: plot.crop, units: count, stock: pantry.veg, unitsTotal: pantryUnits(business)};
     };
     return {
-      readCrew,
+      readCrew, autoPlant, seedFor,
+      setSeed(i, key) {
+        if (!Number.isInteger(i) || i < 0 || i > 3 || !window.SGBGarden.isCrop(key)) return;
+        if (!Array.isArray(business.gardenSeeds)) business.gardenSeeds = [];
+        business.gardenSeeds[i] = key;
+        onChange();
+      },
       autoAssign() {
         const {choices, assigned} = readCrew();
         const free = choices.filter(p => !assigned.includes(p.name));
@@ -8371,12 +8392,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   }
 
   function tendGarden(business) {
-    if (disposeGarden || !window.SGBGarden?.growthOf || !business.gardenWorkers?.some(Boolean) || !Array.isArray(business.gardenPlots)) return;
+    if (disposeGarden || !window.SGBGarden?.growthOf || !business.gardenWorkers?.some(Boolean)) return;
+    const actions = gardenActions(business);
+    actions.autoPlant();
+    if (!business.gardenPlots || !actions.readCrew().assigned.every(Boolean)) return;
     const now = Date.now();
     const ready = business.gardenPlots.slice(0, 4).map(p => window.SGBGarden.growthOf(p, now)?.stage === 3);
-    if (!ready.some(Boolean)) return;
-    const actions = gardenActions(business);
-    if (!actions.readCrew().assigned.some(Boolean)) return;
     ready.forEach((yes,i) => { if (yes) actions.harvestPlot(i, null, true); });
   }
 
