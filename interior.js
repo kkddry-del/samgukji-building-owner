@@ -339,6 +339,49 @@
     var getPlayer = config.getPlayer || function () { return {char: {}, charName: "", buildingName: ""}; };
     var openPanel = config.openPanel || function () {};
 
+    /* ---------- 점장·직원·알바 상태창 (2026-12-13) ----------
+       매장 안(·사무실에 보고하러 온 점장)의 SD를 누르면 그 사람의 레벨·상태창이 열린다.
+       열 수 없는 사람(손님·이름 없는 알바·비서)은 지금처럼 머리 위 카드가 그대로 뜬다. */
+    function markPerson(el, name) {
+      if (!el || !name) return;
+      el.setAttribute("data-sgb-person", name);
+      el.classList.add("is-tappable");
+      el.setAttribute("role", "button");
+      el.setAttribute("tabindex", "0");
+      el.setAttribute("aria-label", name + " 상태창 열기");
+    }
+
+    function openPersonStatus(name) {
+      if (!name) return false;
+      if (typeof config.openStatus === "function") {
+        try { if (config.openStatus(name)) return true; } catch (e) { /* 아래 기본 경로로 */ }
+      }
+      openPanel("staff-status");
+      return true;
+    }
+
+    document.addEventListener("click", function (event) {
+      if (!dialog.open) return;
+      var target = event.target;
+      if (!target || !target.closest) return;
+      var el = target.closest("[data-sgb-person]");
+      if (!el || !dialog.contains(el)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openPersonStatus(el.getAttribute("data-sgb-person"));
+    }, true);
+
+    /* 키보드 — 초점을 둔 사람에서 Enter·Space로도 상태창을 연다. */
+    document.addEventListener("keydown", function (event) {
+      if (!dialog.open || (event.key !== "Enter" && event.key !== " ")) return;
+      var target = event.target;
+      if (!target || !target.closest) return;
+      var el = target.closest("[data-sgb-person]");
+      if (!el || !dialog.contains(el)) return;
+      event.preventDefault();
+      openPersonStatus(el.getAttribute("data-sgb-person"));
+    });
+
     /* ---------- 껍데기 ---------- */
     var dialog = node("dialog", "int-dialog");
     dialog.setAttribute("aria-label", "매장 내부");
@@ -790,6 +833,8 @@
     function addActor(kind, zone, options) {
       var figure = makeFigure(kind, options);
       figuresEl.append(figure.el);
+      /* 매장 안에서 그 사람을 누르면 레벨·상태창이 열린다 (2026-12-13) */
+      if (options && options.person) markPerson(figure.el, options.person);
       var x = typeof options.x === "number" ? options.x : rand(zone.x0, zone.x1);
       var y = typeof options.y === "number" ? options.y : rand(zone.y0, zone.y1);
       var actor = {
@@ -1206,11 +1251,12 @@
     }
 
     function seatOfficeLead(kind, name, spot, lines, role) {
-      return seatOfficeWorker(kind, spot, {src: sdPath(name), sd: true, label: role + " · " + name, lines: lines});
+      return seatOfficeWorker(kind, spot, {src: sdPath(name), sd: true, label: role + " · " + name, lines: lines, person: name});
     }
 
     function addFloorStaff(profile, person, index) {
       var options = staffOptions(person, index, profile);
+      if (person && person.name) options.person = person.name;
       if (profile.desks) {
         options.lines = profile.staffLines;
         return seatOfficeWorker("staff", profile.desks.staff[index], options);
@@ -1325,7 +1371,7 @@
       var spot = entranceStaffSpot(profile);
       var actor = addActor("vice", null, {
         src: sdPath(name), base: 27, x: spot.x, y: spot.y, sd: true,
-        label: "부점장 · " + name, lines: profile.greetLines
+        label: "부점장 · " + name, lines: profile.greetLines, person: name
       });
       actor.patrol = true;
       actor.phase = "door";
@@ -1358,7 +1404,7 @@
     function addCounterActor(kind, name, spot, lines, roleLabel) {
       var actor = addActor(kind, {x0: spot.x, y0: spot.y, x1: spot.x, y1: spot.y}, {
         src: sdPath(name), base: spot.h, fixed: true, x: spot.x, y: spot.y, sd: true,
-        label: roleLabel + " · " + name, lines: lines
+        label: roleLabel + " · " + name, lines: lines, person: name
       });
       actor.counter = true;
       actor.el.classList.add("counter");
@@ -1689,6 +1735,12 @@
       var card = node("div", "int-card int-post" + (isVice ? " vice" : " manager"));
       var face = node("div", "int-face" + (name ? "" : " empty"));
       if (name) {
+        /* 얼굴·이름을 누르면 그 사람의 레벨·상태창이 열린다 */
+        face.setAttribute("data-sgb-person", name);
+        face.classList.add("is-tappable");
+        face.setAttribute("role", "button");
+        face.setAttribute("tabindex", "0");
+        face.setAttribute("aria-label", name + " " + (isVice ? "부점장" : "점장") + " 상태창 열기");
         var src = portraitPath(name);
         if (src) {
           var img = document.createElement("img");
@@ -1707,13 +1759,24 @@
         ? (isVice ? "부점장 · " : "점장 · ") + name
         : (isVice ? "부점장 미배치" : "점장 미배치")));
       if (name) {
+        /* 이름줄도 같은 상태창으로 */
+        textBox.setAttribute("data-sgb-person", name);
+        textBox.classList.add("is-tappable");
+        textBox.setAttribute("role", "button");
+        textBox.setAttribute("tabindex", "0");
         var person = null;
         for (var i = 0; i < CHARACTERS.length; i += 1) {
           if (CHARACTERS[i].name === name) { person = CHARACTERS[i]; break; }
         }
         var stats = (person && person.stats) || {};
+        /* 이름줄 숫자는 상태창과 같은 직급 구간 값 — 점장 65~85 · 부점장 52~70.
+           (인기 계산은 도감 능력치를 그대로 쓰므로 게임 숫자는 바뀌지 않는다.) */
+        if (typeof gradeStatsOf === "function") {
+          stats = gradeStatsOf(name, isVice ? "vice" : "manager", person);
+        }
         var item = famousEquipped(business, name);
-        textBox.append(node("small", "", "평판 " + (stats.reputation || "-")
+        textBox.append(node("small", "", "Lv." + staffLevelOf(business, name)
+          + " · 평판 " + (stats.reputation || "-")
           + " · 케미 " + (stats.chemistry || "-")
           + " · 기술 " + (stats.skill || "-")
           + (isVice ? " · 매출 +15%" : "")
@@ -1864,6 +1927,14 @@
           face.title = name;
           face.setAttribute("role", "img");
           face.setAttribute("aria-label", name);
+          if (person && person.name) {
+            face.setAttribute("data-sgb-person", person.name);
+            face.classList.add("is-tappable");
+            face.setAttribute("role", "button");
+            face.setAttribute("tabindex", "0");
+            face.title = name + " · 상태창 보기";
+            face.setAttribute("aria-label", name + " 상태창 열기");
+          }
           face.append(staffThumbnail(person, citizenSprite(level + i)));
           row.append(face);
         }
@@ -2698,6 +2769,16 @@
       var player = getPlayer();
       var figure = makeBossFigure(player);
       figures.append(figure.el);
+      /* 사무실의 내 캐릭터를 누르면 내 프로필(자산·이번 달 비용·소개)이 열린다 (2026-12-13) */
+      var bossHit = node("button", "int-owner-hit office");
+      bossHit.type = "button";
+      bossHit.setAttribute("data-sgb-owner", "1");
+      bossHit.setAttribute("aria-label", (player.charName || "건물주") + " 내 프로필 · 자산과 이번 달 비용");
+      bossHit.addEventListener("click", function (event) {
+        event.stopPropagation();
+        openPanel("owner-profile");
+      });
+      figure.el.append(bossHit);
       var seat = OFFICE.bossSeat;
       var tableSeat = figure.is3d ? boss3dSeat(figure.el, figure.art, player, seat) : null;
       var bossX = tableSeat ? tableSeat.x : (figure.is3d ? (seat.x3d != null ? seat.x3d : seat.x) : seat.x);
@@ -2864,7 +2945,8 @@
         sd: !!entry.name,
         tagClass: entry.role === "vice" ? "vice" : "manager",
         label: tag,
-        lines: []
+        lines: [],
+        person: entry.role === "secretary" ? "" : entry.name
       });
       actor.phase = "in";
       actor.speed = rand(8, 10.5);
@@ -3419,7 +3501,12 @@
         + (viceCount ? " · 부점장 " + viceCount + "곳" : "") + " 배치"));
       text.append(node("small", "", "알바 " + summary.total + "명(배치 " + summary.assigned
         + " · 대기 " + summary.waiting + ") · 건물 가치 " + formatWon(buildingValue(business))));
-      summaryCard.append(text);
+      /* 2026-12-13 — 사장 그림을 누르면 내 프로필(자산·이번 달 비용)이 열린다는 안내 */
+      var ownerHint = node("button", "int-owner-hint", "내 프로필");
+      ownerHint.type = "button";
+      ownerHint.setAttribute("aria-label", "내 프로필 열기 · 자산과 이번 달 내야 될 비용");
+      ownerHint.addEventListener("click", function () { openPanel("owner-profile"); });
+      summaryCard.append(text, ownerHint);
       cardsEl.append(summaryCard);
 
       /* 비서 카드 — 요약 카드 아래, 정산 카드 위 */

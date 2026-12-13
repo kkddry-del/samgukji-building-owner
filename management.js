@@ -52,6 +52,52 @@ const STAT_ROWS = [
 ];
 const STAT_LABELS = Object.fromEntries(STAT_ROWS.map(([key, label]) => [key, label]));
 
+/* ── 직급별 기본 능력치 구간 (현민 님 2026-12-13) ─────────────────────────
+   "직원은 점장에 비해 능력치 낮춰주고 알바는 더 낮춰줘 나중에 승급하면
+    능력치 올라가게 바꿔주게"
+   · 알바·직원·점장이 모두 60~70대로 비슷하게 나오던 것을 직급마다 구간으로 나눈다.
+   · 한 사람의 개성(이름 시드, 장수는 도감 능력치)은 그대로 두고 그 구간 안에 앉힌다 —
+     승급해 직급이 오르면 같은 개성이 더 높은 구간으로 옮겨 가 한 번에 크게 오른다.
+   · 레벨 보정(staffLevelStatBonus)은 이 위에 더한다 — 일한 만큼 조금씩.
+   · 상태창·매장 안 이름줄·직원 채용 카드·채용비 등급이 모두 이 한 벌의 숫자를 쓴다. */
+const STAT_BANDS = {
+  manager: {min: 65, max: 85},
+  vice: {min: 52, max: 70},
+  staff: {min: 38, max: 55},
+  part: {min: 22, max: 38},
+};
+const STAT_BAND_LABELS = {manager: "점장", vice: "부점장", staff: "직원", part: "아르바이트생"};
+
+/* 이름과 항목에서 뽑는 0~1 개성값 — 같은 이름이면 언제나 같은 값이 나온다. */
+function statTalentSeed(name, key) {
+  let hash = 2166136261;
+  for (const ch of String(name || "") + "|" + key) {
+    hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619) >>> 0;
+  }
+  return (hash % 1009) / 1009;
+}
+
+/* 그 사람을 그 직급 구간 안에 앉힌 기본 능력치.
+   장수는 도감 능력치를 개성으로 쓴다(도감 40점 = 구간 아래끝, 100점 = 구간 위끝). */
+function gradeStatsOf(name, rank, person) {
+  const band = STAT_BANDS[rank] || STAT_BANDS.staff;
+  const out = {};
+  for (const [key] of STAT_ROWS) {
+    const raw = Number(person?.stats?.[key]);
+    const talent = Number.isFinite(raw)
+      ? Math.max(0, Math.min(1, (raw - 40) / 60))
+      : statTalentSeed(name, key);
+    out[key] = Math.max(1, Math.min(100, Math.round(band.min + talent * (band.max - band.min))));
+  }
+  return out;
+}
+
+/* "점장 기본 65~85" — 상태창 머리말에 쓴다. */
+function statBandText(rank) {
+  const band = STAT_BANDS[rank] || STAT_BANDS.staff;
+  return (STAT_BAND_LABELS[rank] || "직원") + " 기본 " + band.min + "~" + band.max;
+}
+
 /* 직업 표기 — 데이터에는 "예전 ○○"로 들어 있지만 화면에서는 한 글자만 "전 ○○"로 쓴다.
    (예: "예전 경호업체 사장" → "전 경호업체 사장") */
 function roleText(role) {
@@ -1195,7 +1241,429 @@ function storeSalesAmount(business, store) {
   return Math.round(base * interiorSalesMultiplier(store)
     * (1 + staffMoraleBonus(business, store))
     * influencerMultiplier(business) * adMultiplier(business)
-    * haterMultiplier(business, store) * pantryMultiplier(business));
+    * haterMultiplier(business, store) * pantryMultiplier(business)
+    /* 일하는 사람의 레벨도 매출에 조금씩 보탠다 — 아래 staffLevelSalesBonus 참고 */
+    * (1 + staffLevelSalesBonus(business, store)));
+}
+
+/* ── 직원 레벨 — 매장에 나와 일하는 사람만 자란다 (현민 님 2026-12-13) ────────
+   "점장 직원 알바 내캐릭 빼고 전부 레벨 넣어줘" · "시간 지나면 점점 자라게"
+   · business.staffLevels = { "이름": {level, exp} } — 두 번 불러도 결과가 같다.
+   · 5초 정산(salesIntervalMs) 한 회차마다 매장에 배치된 점장·부점장·직원·알바가
+     경험치를 받고, 필요 경험치를 채우면 버튼 없이 저절로 Lv.이 오른다.
+   · 채용만 하고 매장에 배치하지 않은 대기 인력은 경험치가 오르지 않는다(Lv.1 그대로).
+   · 내 캐릭터(사장)는 레벨을 올리지 않는다 — 상태창도 Lv. 없이 자산·비용을 보여 준다. */
+const STAFF_LEVEL = {
+  max: 20,
+  baseNeed: 50,                        /* Lv.1 → Lv.2 에 필요한 경험치 */
+  stepNeed: 25,                        /* 레벨마다 늘어나는 필요 경험치 */
+  gain: {manager: 6, vice: 5, staff: 5}, /* 5초 정산 1회당 경험치 */
+  catchupMax: 24,                      /* 탭이 백그라운드였을 때 몰아 주는 최대 회차 */
+};
+
+function staffExpNeed(level) {
+  const lv = Math.max(1, Math.floor(Number(level) || 1));
+  return STAFF_LEVEL.baseNeed + (lv - 1) * STAFF_LEVEL.stepNeed;
+}
+
+function staffLevelsMap(business) {
+  if (!business || typeof business !== "object") return {};
+  if (!business.staffLevels || typeof business.staffLevels !== "object" || Array.isArray(business.staffLevels)) {
+    business.staffLevels = {};
+  }
+  return business.staffLevels;
+}
+
+/* 그 사람의 지금 레벨과 경험치 — 저장본이 없거나 범위를 벗어나도 1레벨로 읽는다. */
+function staffLevelRecord(business, name) {
+  if (!business || !name) return {level: 1, exp: 0};
+  const raw = staffLevelsMap(business)[name];
+  const level = Math.max(1, Math.min(STAFF_LEVEL.max, Math.floor(Number(raw?.level) || 1)));
+  const need = staffExpNeed(level);
+  const exp = level >= STAFF_LEVEL.max ? 0
+    : Math.max(0, Math.min(need - 1, Math.floor(Number(raw?.exp) || 0)));
+  return {level, exp};
+}
+
+function staffLevelOf(business, name) {
+  return staffLevelRecord(business, name).level;
+}
+
+/* 레벨이 오르면 능력치에 얹히는 소폭 보너스 — 레벨당 +1.5점(최대 +25점). */
+function staffLevelStatBonus(level) {
+  const add = Math.min(25, Math.max(0, Math.round((Math.max(1, Number(level) || 1) - 1) * 1.5)));
+  return {diligence: add, skill: add, chemistry: add, reputation: add};
+}
+
+/* 매장 매출에 곱하는 레벨 보너스 — 점장 1%p·부점장 0.5%p·직원 0.3%p(레벨 1 초과분), 상한 +20%. */
+function staffLevelSalesBonus(business, store) {
+  if (!business || !store) return 0;
+  let bonus = 0;
+  if (store.manager) bonus += 0.01 * (staffLevelOf(business, store.manager) - 1);
+  const vice = viceManagerOf(store);
+  if (vice) bonus += 0.005 * (staffLevelOf(business, vice) - 1);
+  const index = (Array.isArray(business.floors) ? business.floors : []).indexOf(store);
+  if (index >= 0) {
+    for (const person of staffOnFloor(business, index + 1)) {
+      bonus += 0.003 * (staffLevelOf(business, person.name) - 1);
+    }
+  }
+  return Math.min(0.2, Math.max(0, bonus));
+}
+
+/* 지금 실제로 매장에 나와 일하는 사람 — 점장·부점장·배치된 직원(알바 포함).
+   대기 인력(floor 0)과 사무실 비서는 여기에 들어오지 않아 경험치가 쌓이지 않는다. */
+function staffWorkingRoster(business) {
+  const out = [];
+  const seen = new Set();
+  const push = (name, rank) => {
+    if (!name || seen.has(name)) return;
+    seen.add(name);
+    out.push({name, rank});
+  };
+  for (const store of storeList(business)) {
+    if (!storeIsOpen(store)) continue;
+    push(store.manager, "manager");
+    push(viceManagerOf(store), "vice");
+    const index = (Array.isArray(business.floors) ? business.floors : []).indexOf(store);
+    if (index < 0) continue;
+    for (const person of staffOnFloor(business, index + 1)) push(person.name, "staff");
+  }
+  return out;
+}
+
+/* 한 회차(5초)만큼 경험치를 준다. rounds는 백그라운드에서 밀린 회차 수. */
+function advanceStaffLevels(business, rounds = 1) {
+  const result = {leveled: []};
+  if (!business) return result;
+  const steps = Math.max(0, Math.min(STAFF_LEVEL.catchupMax, Math.floor(Number(rounds) || 0)));
+  if (!steps) return result;
+  const table = staffLevelsMap(business);
+  for (const {name, rank} of staffWorkingRoster(business)) {
+    const gain = (STAFF_LEVEL.gain[rank] || STAFF_LEVEL.gain.staff) * steps;
+    const record = staffLevelRecord(business, name);
+    let level = record.level;
+    let exp = record.exp;
+    if (level >= STAFF_LEVEL.max) { table[name] = {level, exp: 0}; continue; }
+    exp += gain;
+    let up = 0;
+    while (level < STAFF_LEVEL.max && exp >= staffExpNeed(level)) {
+      exp -= staffExpNeed(level);
+      level += 1;
+      up += 1;
+    }
+    if (level >= STAFF_LEVEL.max) exp = 0;
+    table[name] = {level, exp};
+    if (up) result.leveled.push({name, level});
+  }
+  return result;
+}
+
+/* 저장본 다듬기 — 지금 고용한 사람 것만 남기고 값의 범위를 맞춘다. 두 번 불러도 같다. */
+function normalizeStaffLevels(business) {
+  if (!business || typeof business !== "object") return business;
+  const raw = staffLevelsMap(business);
+  const known = new Set(Array.isArray(business.employees) ? business.employees : []);
+  for (const person of namedStaffList(business)) if (person?.name) known.add(person.name);
+  const clean = {};
+  for (const [name, record] of Object.entries(raw)) {
+    if (!known.has(name) || !record || typeof record !== "object") continue;
+    const level = Math.max(1, Math.min(STAFF_LEVEL.max, Math.floor(Number(record.level) || 1)));
+    const need = staffExpNeed(level);
+    const exp = level >= STAFF_LEVEL.max ? 0
+      : Math.max(0, Math.min(need - 1, Math.floor(Number(record.exp) || 0)));
+    clean[name] = {level, exp};
+  }
+  business.staffLevels = clean;
+  return business;
+}
+
+/* 이번 주(월요일 시작) 악플러 등장 횟수 — 고객 불평 구역이 읽는다. */
+function weekKeyOf(date = new Date()) {
+  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
+  return salesDateKey(day);
+}
+
+function weekStartTime(date = new Date()) {
+  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
+  return day.getTime();
+}
+
+function haterWeeklyCount(business) {
+  const record = business?.haterWeek;
+  if (!record || typeof record !== "object" || record.key !== weekKeyOf()) return 0;
+  return Math.max(0, Math.floor(Number(record.count) || 0));
+}
+
+/* 악플러가 등장할 때 한 번 부른다(index.html addCall) — 주가 바뀌면 새로 센다. */
+function noteHaterAppearance(business, date = new Date()) {
+  if (!business) return 0;
+  const key = weekKeyOf(date);
+  const record = business.haterWeek && business.haterWeek.key === key
+    ? business.haterWeek : {key, count: 0};
+  record.count = Math.max(0, Math.floor(Number(record.count) || 0)) + 1;
+  business.haterWeek = record;
+  return record.count;
+}
+
+function weeklyHaterNames(business) {
+  if (!business) return [];
+  const since = weekStartTime();
+  return (Array.isArray(business.callLog) ? business.callLog : [])
+    .filter(entry => entry && entry.kind === "hater" && Number(entry.at) >= since && entry.name)
+    .map(entry => entry.name);
+}
+
+/* ── 고객 불평 목록 — 업종·매장 상태(인테리어·직원 수·악플러·재고)에 따라 만든다 ──
+   같은 매장·같은 날에는 같은 말이 나오도록 날짜와 매장 이름으로 씨앗을 잡는다. */
+const CUSTOMER_VOICES = {
+  "편의점": {
+    wait: ["계산 줄이 너무 길어요", "직원이 한 명뿐이라 계산이 오래 걸려요", "야간에 계산할 사람이 없네요"],
+    clean: ["바닥이 미끄럽고 지저분해요", "폐기 상품이 매대 앞에 그대로 있네요", "카운터 위가 먼지투성이예요"],
+    quality: ["삼각김밥 유통기한이 임박했어요", "냉장고 온도가 이상한 것 같아요", "도시락이 눅눅해요"],
+    price: ["행사 상품 가격이 표시와 달라요", "원플러스원이 왜 안 되나요", "가격표가 안 붙어 있어요"],
+    staff: ["인사도 없이 계산만 하시네요", "물건 위치를 물었는데 모르신대요", "교대할 때마다 응대가 달라요"],
+    facility: ["매장이 조금 낡아 보여요", "에어컨이 너무 세요", "냄새가 좀 나는 것 같아요"],
+  },
+  "카페": {
+    wait: ["대기줄이 너무 길어요", "주문하고 20분 넘게 기다렸어요", "포장 주문이 계속 밀려 있어요"],
+    clean: ["테이블을 치우지 않아서 앉을 자리가 없어요", "컵이 깔끔하지 않았어요", "화장실이 지저분해요"],
+    quality: ["음료가 미지근해요", "라떼 거품이 전부 꺼졌어요", "디저트가 퍽퍽해요"],
+    price: ["사이즈 대비 가격이 좀 세네요", "샷 추가가 왜 이렇게 비싸요", "텀블러 할인이 안 됐어요"],
+    staff: ["주문을 하나 빠뜨리셨어요", "얼음 양을 매번 물어봐요", "직원이 너무 불친절했어요"],
+    facility: ["자리가 좁아서 노트북을 못 펴겠어요", "콘센트가 하나뿐이에요", "음악이 조금 커요"],
+  },
+  "약국": {
+    wait: ["조제 기다리는 줄이 너무 길어요", "약사님이 한 분뿐이라 오래 걸리네요"],
+    clean: ["상담석이 좀 지저분했어요", "대기 의자가 닦여 있지 않네요"],
+    quality: ["재고가 없어서 다른 약국으로 가야 했어요", "유통기한이 짧은 약을 주셨어요"],
+    price: ["가격이 다른 약국보다 비싸네요", "영수증이 잘 못 나왔어요"],
+    staff: ["복약 설명이 너무 간단했어요", "전화 응대가 불친절했어요"],
+    facility: ["매장이 좁고 답답해요", "휠체어로 들어가기 어려워요"],
+  },
+  "배달 전문점": {
+    wait: ["배달이 40분 넘게 늦어요", "조리 시간이 너무 오래 걸려요", "주문이 한 번 누락됐어요"],
+    clean: ["포장이 흘러서 왔어요", "용기가 미지근해서 음식이 식었어요"],
+    quality: ["면이 불어서 왔어요", "소스가 새서 난장판이었어요", "양이 너무 적어요"],
+    price: ["배달비가 너무 비싸요", "최소 주문 금액이 높아요"],
+    staff: ["전화로 문의했는데 답이 없어요", "요청 사항이 반영되지 않았어요"],
+    facility: ["매장이 보이지 않아 찾기 어려웠어요"],
+  },
+  "뷰티·헬스 스토어": {
+    wait: ["상담 기다리는 시간이 길어요", "예약 시간보다 30분 늦게 시작했어요"],
+    clean: ["기구가 닦여 있지 않아요", "샤워실이 지저분해요", "수건 냄새가 나요"],
+    quality: ["시술이 생각보다 빨리 끝났어요", "기구가 낡아서 불안했어요"],
+    price: ["추가 금액을 나중에 알려 주셨어요", "가격표가 따로 없어요"],
+    staff: ["설명이 너무 짧았어요", "직원마다 말이 달라요"],
+    facility: ["탈의실이 너무 좁아요", "주차 자리가 없어요"],
+  },
+  "사무실": {
+    wait: ["상담 예약이 너무 밀려 있어요", "담당자를 만나기까지 오래 걸렸어요"],
+    clean: ["대기 공간이 지저분했어요", "회의실 정리가 안 돼 있었어요"],
+    quality: ["안내받은 내용이 서류와 달라요", "처리가 생각보다 늦어요"],
+    price: ["수수료가 예상보다 많이 나왔어요", "견적이 자꾸 바뀌어요"],
+    staff: ["전화를 계속 안 받으세요", "담당자 연결이 어려워요"],
+    facility: ["엘리베이터 기다리는 시간이 길어요", "냉난방이 고르지 않아요"],
+  },
+};
+
+const CUSTOMER_PRAISE = [
+  "점장님이 친절해서 또 오고 싶어요",
+  "계산이 빨라서 좋았어요",
+  "매장이 깔끔해졌네요",
+  "직원분들이 다 친절했어요",
+  "사장님이 인사해 주셔서 기분 좋았어요",
+];
+
+const VOICE_TAGS = {wait: "대기", clean: "청결", quality: "품질", price: "가격", staff: "용대", facility: "시설"};
+
+/* 글자에서 씨앗 숫자 — 같은 날·같은 매장이면 같은 불평이 나오게. */
+function voiceSeed(text) {
+  let hash = 2166136261;
+  for (const ch of String(text || "")) hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619) >>> 0;
+  return hash;
+}
+
+function voicePick(list, seed) {
+  if (!Array.isArray(list) || !list.length) return "";
+  return list[Math.abs(seed) % list.length];
+}
+
+/* 그 매장의 고객 불평 3~4건 — 무조건 나쁜 말만 있지 않고, 상태가 좋으면 칭찬도 섞는다. */
+function customerVoices(business, store) {
+  if (!business || !store) return [];
+  const shop = CUSTOMER_VOICES[store.shop] ? store.shop : "편의점";
+  const pool = CUSTOMER_VOICES[shop];
+  const seedBase = "" + shop + "|" + salesDateKey() + "|" + (store.manager || "") + "|" + (store.shop || "");
+  const seedOf = key => voiceSeed(seedBase + "|" + key);
+  const stage = interiorLevelOf(store);
+  const staff = storeStaffOf(store);
+  const hater = haterOfFloor(business, store);
+  const managerLevel = store.manager ? staffLevelOf(business, store.manager) : 1;
+  const out = [];
+  const add = (tag, text, tone) => {
+    if (!text || out.some(item => item.text === text)) return;
+    out.push({tag: VOICE_TAGS[tag] || tag, text, tone});
+  };
+  if (hater) add("staff", "인터넷에 별점 테러가 붙었던데, 여기 맞나요?", "bad");
+  if (staff <= 0) add("wait", voicePick(pool.wait, seedOf("wait")), "bad");
+  else if (staff < 2) add("wait", voicePick(pool.wait, seedOf("wait")), "warn");
+  if (stage === 1) add("facility", voicePick(pool.facility, seedOf("facility")), "warn");
+  if (pantryUnits(business) < 5) add("quality", voicePick(pool.quality, seedOf("quality")), "warn");
+  for (const key of ["clean", "price", "quality", "staff", "wait", "facility"]) {
+    if (out.length >= 3) break;
+    add(key, voicePick(pool[key], seedOf(key)), out.length === 0 ? "bad" : "warn");
+  }
+  if (stage >= 3 || managerLevel >= 3) {
+    out.push({tag: "칭찬", text: voicePick(CUSTOMER_PRAISE, seedOf("praise")), tone: "good"});
+  }
+  return out.slice(0, 4);
+}
+
+/* 이번 달(실제 달력) 누적 매출 — 매출 기록의 이번 달 날짜 + 오늘 몫. */
+function monthRevenueSoFar(business) {
+  if (!business) return 0;
+  const now = new Date();
+  const prefix = salesDateKey(now).slice(0, 7);
+  let total = 0;
+  const days = business?.salesHistory?.days || {};
+  for (const [day, amount] of Object.entries(days)) {
+    if (typeof day === "string" && day.startsWith(prefix)) total += Math.max(0, Number(amount) || 0);
+  }
+  return total + salesTodayAmount(business);
+}
+
+/* 이번 달 내야 될 비용 — 전기·수도·관리비·소득세(예상). 매장 수·층수·인테리어·매출에서 계산한다. */
+function monthlyCostBreakdown(business) {
+  const stores = storeList(business);
+  const openFloors = (Array.isArray(business?.floors) ? business.floors : []).filter(storeIsOpen).length;
+  const shopCount = stores.length;
+  const interiorSum = stores.reduce((sum, store) => sum + interiorLevelOf(store), 0);
+  const extraInterior = Math.max(0, interiorSum - shopCount);
+  const buildingFloors = Math.max(3, Array.isArray(business?.floors) ? business.floors.length : 3);
+  const electricity = shopCount * 18_000 + extraInterior * 6_000 + openFloors * 4_000;
+  const water = shopCount * 8_000 + openFloors * 2_000;
+  const management = 90_000 + buildingFloors * 25_000;
+  const revenue = monthRevenueSoFar(business);
+  const taxBase = Math.min(revenue, 10_000_000);
+  const taxTop = Math.max(0, revenue - 10_000_000);
+  const incomeTax = Math.round(taxBase * 0.08 + taxTop * 0.12);
+  const now = new Date();
+  const thisMonth = new Date(now.getFullYear(), now.getMonth());
+  const dueUtility = new Date(now.getFullYear(), now.getMonth(), 25);
+  const dueTax = new Date(now.getFullYear(), now.getMonth() + 1, 10);
+  return {
+    rows: [
+      {key: "electricity", name: "전기세", amount: electricity, note: "매장 " + shopCount + "곳 · 인테리어 " + extraInterior + "단계분", due: dueUtility},
+      {key: "water", name: "수도세", amount: water, note: "매장 " + shopCount + "곳 · 화장실·주방 사용량", due: dueUtility},
+      {key: "management", name: "관리비", amount: management, note: "건물 " + buildingFloors + "층 공용부 청소·경비", due: dueUtility},
+      {key: "tax", name: "소득세", amount: incomeTax, note: "이번 달 매출 " + formatWon(revenue) + "의 8% (1,000만 원 초과분 12%) · 예상액", due: dueTax},
+    ],
+    total: electricity + water + management + incomeTax,
+    revenue,
+    monthLabel: (thisMonth.getMonth() + 1) + "월",
+    dueUtility,
+    dueTax,
+  };
+}
+
+function monthDayLabel(date) {
+  return (date.getMonth() + 1) + "월 " + date.getDate() + "일";
+}
+
+/* ── 세금 정산 — 이번 달 전기·수도·관리비·소득세를 한 번에 낸다 (현민 님 2026-12-13) ──
+   "세금 제일 아래는 세금정산 버튼 만들어서 세금 낼수 있게 해줘 정산 버튼 누르면
+    세금내역 이란 항목에 내가 어떤 항목 정산했는지 보이게 창띄어주고"
+   · business.taxLedger = { "2026-12": {month, at, rows[], total, cashBefore, cashAfter} }
+     — 한 달에 한 번만 낸다. 낸 뒤에는 그 달 영수증을 다시 열어 볼 수 있고,
+       지난 달 영수증도 함께 쌓여 남는다(저장본에 그대로 들어간다).
+   · 금액은 monthlyCostBreakdown이 계산한 그 달의 값 그대로 — 전기·수도·관리비와
+     그때까지의 매출로 잡은 예상 소득세를 한 합계로 낸다. */
+function taxMonthKey(date = new Date()) {
+  return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
+}
+
+function taxMonthLabel(monthKey) {
+  const match = String(monthKey || "").match(/^(\d{4})-(\d{2})$/);
+  if (!match) return String(monthKey || "");
+  return Number(match[2]) + "월";
+}
+
+function taxLedgerOf(business) {
+  if (!business) return {};
+  if (!business.taxLedger || typeof business.taxLedger !== "object" || Array.isArray(business.taxLedger)) {
+    business.taxLedger = {};
+  }
+  return business.taxLedger;
+}
+
+/* 그 달에 이미 낸 영수증 — 없으면 null. */
+function taxSettlementOf(business, monthKey = taxMonthKey()) {
+  const record = taxLedgerOf(business)[monthKey];
+  return record && typeof record === "object" && Array.isArray(record.rows) ? record : null;
+}
+
+/* 낸 영수증 이력 — 최근 정산이 먼저. */
+function taxHistoryOf(business) {
+  return Object.values(taxLedgerOf(business))
+    .filter(record => record && typeof record === "object" && Array.isArray(record.rows))
+    .sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
+}
+
+/* 이번 달 세금을 한 번에 낸다 — 현금에서 합계가 실제로 빠지고 영수증을 돌려준다. */
+function settleMonthlyTax(business) {
+  if (!business) return {ok: false, reason: "unknown"};
+  const monthKey = taxMonthKey();
+  if (taxSettlementOf(business, monthKey)) return {ok: false, reason: "settled", monthKey};
+  const costs = monthlyCostBreakdown(business);
+  const cashBefore = Math.max(0, Math.round(Number(business.cash) || 0));
+  if (cashBefore < costs.total) {
+    return {ok: false, reason: "cash", monthKey, total: costs.total, cash: cashBefore, need: costs.total - cashBefore};
+  }
+  business.cash = cashBefore - costs.total;
+  const record = {
+    month: monthKey,
+    at: Date.now(),
+    rows: costs.rows.map(bill => ({key: bill.key, name: bill.name, amount: bill.amount, note: bill.note})),
+    total: costs.total,
+    cashBefore,
+    cashAfter: business.cash,
+  };
+  taxLedgerOf(business)[monthKey] = record;
+  return {ok: true, reason: "paid", monthKey, record};
+}
+
+/* 저장본 다듬기 — 영수증 이력의 모양과 숫자 범위를 맞춘다. 두 번 불러도 같다. */
+function normalizeTaxLedger(business) {
+  if (!business || typeof business !== "object") return business;
+  const raw = business.taxLedger && typeof business.taxLedger === "object" && !Array.isArray(business.taxLedger)
+    ? business.taxLedger : {};
+  const clean = {};
+  for (const [month, record] of Object.entries(raw)) {
+    if (!/^\d{4}-\d{2}$/.test(month)) continue;
+    if (!record || typeof record !== "object" || !Array.isArray(record.rows)) continue;
+    const rows = record.rows
+      .filter(row => row && typeof row === "object")
+      .map(row => ({
+        key: String(row.key || ""),
+        name: String(row.name || ""),
+        amount: Math.max(0, Math.round(Number(row.amount) || 0)),
+        note: String(row.note || ""),
+      }));
+    const total = Math.max(0, Math.round(Number(record.total) || rows.reduce((sum, row) => sum + row.amount, 0)));
+    clean[month] = {
+      month,
+      at: Math.max(0, Number(record.at) || 0),
+      rows,
+      total,
+      cashBefore: Math.max(0, Math.round(Number(record.cashBefore) || 0)),
+      cashAfter: Math.max(0, Math.round(Number(record.cashAfter) || 0)),
+    };
+  }
+  business.taxLedger = clean;
+  return business;
 }
 
 /* ── 악플러 매출 패널티 · 식자재 재고 보너스 ──────────────────────
@@ -1495,6 +1963,8 @@ function normalizeStaffModel(business) {
   normalizeSecretary(business);
   normalizeRivals(business);
   normalizePayroll(business);
+  normalizeStaffLevels(business);
+  normalizeTaxLedger(business);
   for (const [index, store] of business.floors.entries()) {
     const allowed = storeIsOpen(store) ? storeStaffOf(store) : 0;
     staffOnFloor(business, index + 1).slice(allowed).forEach(person => { person.floor = 0; });
@@ -1995,7 +2465,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     estate: "부동산", market: "부동산 • 지도", event: "행사·이벤트", catalog: "캐릭터 도감",
     revenue: "매출 관리", influencer: "광고모델 섭외", myeongmul: "명물 관리",
     interview: "인터뷰 전화", "owner-profile": "내 프로필", ingredient: "식자재 구입", garden: "텃밭 관리",
-    closet: "내 옷장",
+    closet: "내 옷장", "staff-status": "직원 상태창",
   };
   let panel = "";
   let disposeGarden = null;
@@ -2067,6 +2537,28 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   profileBackdrop.addEventListener("click", closeProfile);
 
   /* ---------------------------------------------------------
+     세금 내역 창 — 「내 프로필」의 [세금 정산]을 누르면 그 달 영수증이 뜬다.
+     프로필 팝업과 같은 겹침(.profile-modal)을 dialog 안쪽에 하나 더 두고,
+     지난 달 영수증도 같은 창에서 골라 볼 수 있다(현민 님 2026-12-13).
+     --------------------------------------------------------- */
+  const taxModal = node("div", "", "profile-modal tax-modal");
+  taxModal.hidden = true;
+  const taxBackdrop = node("div", "", "profile-backdrop");
+  const taxSheet = node("div", "", "profile-sheet tax-sheet");
+  taxSheet.setAttribute("role", "dialog");
+  taxSheet.setAttribute("aria-modal", "true");
+  taxSheet.setAttribute("aria-label", "세금 내역");
+  const taxClose = node("button", "×", "profile-close");
+  taxClose.type = "button";
+  taxClose.setAttribute("aria-label", "세금 내역 닫기");
+  taxClose.addEventListener("click", closeTaxReceipt);
+  const taxContent = node("div", "", "tax-content");
+  taxSheet.append(taxClose, taxContent);
+  taxModal.append(taxBackdrop, taxSheet);
+  dialog.append(taxModal);
+  taxBackdrop.addEventListener("click", closeTaxReceipt);
+
+  /* ---------------------------------------------------------
      스카우트 제의 승인 창 — 채용 카드의 [스카우트 제의]를 누르면 조건(소속 건물·제의비)을
      먼저 보여 주고, [제의 보내기]를 눌러야 돈이 나간다. 프로필 팝업과 같은 판을 쓴다.
      --------------------------------------------------------- */
@@ -2110,6 +2602,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (disposeGarden) { disposeGarden(); disposeGarden = null; }
     dialog.classList.remove("panel-garden");
     profileModal.hidden = true;
+    taxModal.hidden = true;
     profileName = "";
     profileReturnFocus = null;
     scoutModal.hidden = true;
@@ -2551,6 +3044,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         name: person.name, character: false, person: candidate, sprite, image,
         job: candidate?.job || candidate?.tag || "일반인",
         rank: post ? post.rank : "staff",
+        partTime: partTimePool().some(entry => entry.name === person.name),
         post: post ? post.post : secretary ? "사무실 비서" : floor ? floor + "층 매장 근무" : "대기 중",
         waiting: !post && !secretary && !floor,
       });
@@ -2575,6 +3069,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       ? portrait(entry.person)
       : staffFace({name: entry.name, image: entry.image}));
     face.addEventListener("click", () => {
+      /* 매장에 나와 일하는 사람은 레벨·상태창으로, 아직 아닌 사람은 기존 프로필로 */
+      if (openStatus(entry.name)) return;
       if (entry.character) { openProfile(entry.name, face); return; }
       openStaffProfile({name: entry.name, job: entry.job, image: entry.image, sprite: entry.sprite}, face);
     });
@@ -2582,9 +3078,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const main = node("div", "", "st-main");
     const head = node("div", "", "st-head");
     head.append(node("b", entry.name, "st-name"));
-    head.append(node("span", RANK_LABELS[entry.rank], "st-rank"));
+    head.append(node("span", entry.partTime ? "알바" : RANK_LABELS[entry.rank], "st-rank"));
     main.append(head);
-    main.append(node("small", [entry.job, entry.post].filter(Boolean).join(" · "), "st-meta"));
+    main.append(node("small", ["Lv." + staffLevelOf(business, entry.name), entry.job, entry.post]
+      .filter(Boolean).join(" · "), "st-meta"));
 
     const salary = salaryOf(business, entry.name);
     const morale = moraleOf(business, entry.name);
@@ -2781,7 +3278,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       }
       body.append(empty);
     } else {
-      body.append(node("p", "점장 채용·직원 채용에서 뽑은 이름 있는 직원입니다. 얼굴을 누르면 프로필이 열리고, 한 사람씩 해고·월급인상·직급변경을 할 수 있습니다. 이름 없이 숫자로 모집한 알바는 아래 「일반 직원(알바)」에서 봅니다.", "panel-section-note"));
+      body.append(node("p", "점장 채용·직원 채용에서 뽑은 이름 있는 직원입니다. 얼굴을 누르면 레벨·상태창이 열리고, 한 사람씩 해고·월급인상·직급변경을 할 수 있습니다. 이름 없이 숫자로 모집한 알바는 아래 「일반 직원(알바)」에서 봅니다.", "panel-section-note"));
       const list = node("div", "", "st-roster");
       for (const entry of roster) list.append(staffRosterRow(entry, business));
       body.append(list);
@@ -3690,7 +4187,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const previousCount = previousRow?.childElementCount || 0;
     const previousScroll = previousRow?.scrollLeft || 0;
     const strip = hiredPortraits("채용한 직원", [...hiredPeople.values()], "data-hired-staff",
-      staffFace, openStaffProfile);
+      staffFace, openStaffFace);
     staffHireRoster.replaceChildren(strip);
     const hiredRow = strip.querySelector(".hired-row");
     if (hiredRow && previousRow) {
@@ -3801,7 +4298,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     face.type = "button";
     face.setAttribute("aria-label", person.name + " 프로필 보기");
     face.append(staffFace(candidate));
-    face.addEventListener("click", () => openStaffProfile(candidate, face));
+    face.addEventListener("click", () => openStaffFace(candidate, face));
     top.append(face);
 
     const actions = node("div", "", "hire-actions");
@@ -3817,7 +4314,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (getBusiness().cash < cost) update("현금이 부족합니다.");
     });
     const resume = resumeButton(person.name, person.name + " 이력서 보기 · 아르바이트생 프로필",
-      trigger => openStaffProfile(candidate, trigger));
+      trigger => openStaffFace(candidate, trigger));
     actions.append(mini, resume);
 
     const meta = node("button", "", "hire-meta");
@@ -3827,7 +4324,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const sub = node("small", "", "hire-sub");
     sub.append(node("span", candidate.job + " · " + person.age + "세", "hire-role"));
     meta.append(sub);
-    meta.addEventListener("click", () => openStaffProfile(candidate, meta));
+    meta.addEventListener("click", () => openStaffFace(candidate, meta));
 
     card.append(top, meta, actions);
     return card;
@@ -3856,7 +4353,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     face.type = "button";
     face.setAttribute("aria-label", candidate.name + " 프로필 보기");
     face.append(staffFace(candidate));
-    face.addEventListener("click", () => openStaffProfile(candidate, face));
+    face.addEventListener("click", () => openStaffFace(candidate, face));
 
     top.append(face);
 
@@ -3872,7 +4369,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     });
 
     const resume = resumeButton(candidate.name, candidate.name + " 이력서 보기 · 직원 프로필",
-      trigger => openStaffProfile(candidate, trigger));
+      trigger => openStaffFace(candidate, trigger));
     actions.append(mini, resume);
 
     const meta = node("button", "", "hire-meta");
@@ -3882,7 +4379,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const sub = node("small", "", "hire-sub");
     sub.append(node("span", staffHiringText(candidate.job || candidate.tag || "일반인"), "hire-role"));
     meta.append(sub);
-    meta.addEventListener("click", () => openStaffProfile(candidate, meta));
+    meta.addEventListener("click", () => openStaffFace(candidate, meta));
 
     card.append(top, meta, actions);
     return card;
@@ -3896,6 +4393,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     openSimpleProfile(candidate, trigger);
   }
 
+  /* 채용 카드·명단의 얼굴 — 이미 우리 매장에서 일하는 사람이면 레벨·상태창을,
+     아직 채용 전 후보면 기존 프로필(채용 버튼)을 연다. */
+  function openStaffFace(candidate, trigger) {
+    if (candidate && candidate.name && openStatus(candidate.name)) return;
+    openStaffProfile(candidate, trigger);
+  }
   /* 머리 위 카드가 모르는 일반인용 — 패널 안 프로필 팝업(장수 프로필과 같은 틀)에
      SD 얼굴·이름·직업·소개와 [채용] 버튼만 채운다. */
   function openSimpleProfile(candidate, trigger) {
@@ -6471,7 +6974,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      --------------------------------------------------------- */
   let ownerLiveTimer = 0;
   let ownerLiveTick = null;
-  const OWNER_LEVEL = 12;            // 시안 그림 초상화에 인쇄된 Lv.12와 같은 값
   const OWNER_SAVE_KEY = "sgb_beta_profile";
   /* 저장본에서 내 이름·건물 이름·캐릭터만 꺼낸다. management.js는 index.html의 state를
      볼 수 없으므로, saveProfile()이 같은 localStorage 키로 남기는 값을 그대로 읽는다. */
@@ -6535,7 +7037,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       {
         era: "지금", now: true,
         title: "한지 명패를 건 건물주",
-        meta: "Lv." + OWNER_LEVEL + " · " + nowLine,
+        meta: nowLine,
         desc: "층마다 점장을 세우고 점포를 하나씩 채워 왔다. 이제는 점장과 직원이 불을 밝히는 동안 다음 층을 본다.",
       },
       {
@@ -6619,6 +7121,107 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }, 1000);
   }
 
+  /* ---------------------------------------------------------
+     세금 내역 창 — [세금 정산]을 마치면 바로, 또는 「세금 내역 보기」로 다시 연다.
+     영수증 한 장(항목별 금액·합계·납부 전/후 현금)과 지난 정산 목록.
+     --------------------------------------------------------- */
+  function closeTaxReceipt() {
+    if (taxModal.hidden) return;
+    taxModal.hidden = true;
+    const again = body.querySelector("[data-tax-settle]") || body.querySelector("[data-tax-see]");
+    if (again && document.contains(again)) again.focus();
+  }
+
+  function openTaxReceipt(monthKey) {
+    const business = getBusiness();
+    const record = taxSettlementOf(business, monthKey) || taxHistoryOf(business)[0];
+    if (!record) {
+      update("아직 정산한 세금이 없습니다 · 「이번 달 내야 될 비용」에서 세금 정산을 눌러 주세요");
+      return;
+    }
+    renderTaxReceipt(business, record);
+    taxModal.hidden = false;
+    taxSheet.scrollTop = 0;
+    taxClose.focus();
+  }
+
+  function taxDateTimeText(at) {
+    const ms = Number(at) || 0;
+    if (!ms) return "기록 없음";
+    const date = new Date(ms);
+    const two = value => String(value).padStart(2, "0");
+    return (date.getMonth() + 1) + "/" + date.getDate() + " " + two(date.getHours()) + ":" + two(date.getMinutes());
+  }
+
+  /* 영수증 한 장 — 종이 질감 위에 항목·합계·현금 잔액을 순서대로 적는다. */
+  function renderTaxReceipt(business, record) {
+    taxContent.replaceChildren();
+
+    const head = node("div", "", "tax-head");
+    head.append(node("h3", "세금 내역", "tax-title"));
+    head.append(node("p", taxMonthLabel(record.month) + "분 정산 영수증 · " + taxDateTimeText(record.at), "tax-sub"));
+    taxContent.append(head);
+
+    const receipt = node("div", "", "tax-receipt");
+    const rowsBox = node("div", "", "tax-rows");
+    for (const row of record.rows) {
+      const line = node("div", "", "tax-row");
+      line.setAttribute("data-tax-row", row.key || row.name);
+      const left = node("div", "", "tax-row-name");
+      left.append(node("b", row.name));
+      if (row.note) left.append(node("small", row.note));
+      line.append(left, node("span", formatWon(row.amount), "tax-row-amount"));
+      rowsBox.append(line);
+    }
+    receipt.append(rowsBox);
+
+    const total = node("div", "", "tax-total");
+    total.append(node("span", record.rows.length + "항목 합계"), node("b", formatWon(record.total)));
+    receipt.append(total);
+
+    const cash = node("dl", "", "tax-cash");
+    const cashRow = (label, value, cls) => {
+      cash.append(node("dt", label));
+      const dd = node("dd", value, cls || "");
+      cash.append(dd);
+    };
+    cashRow("납부 전 현금", formatWon(record.cashBefore));
+    cashRow("낸 세금", "-" + formatWon(record.total), "is-paid");
+    cashRow("납부 후 현금", formatWon(record.cashAfter), "is-left");
+    receipt.append(cash);
+    receipt.append(node("p", "영수증 번호 " + record.month.replace("-", "") + "-" + String(record.rows.length).padStart(2, "0")
+      + " · 한 달에 한 번 정산", "tax-stamp"));
+    taxContent.append(receipt);
+
+    /* 지난 정산 — 누르면 그 달 영수증으로 바뀐다. */
+    const history = taxHistoryOf(business).filter(item => item.month !== record.month);
+    if (history.length) {
+      const section = node("section", "", "tax-history");
+      const title = node("div", "", "tax-history-title");
+      title.append(node("b", "지난 정산"), node("small", history.length + "건", ""));
+      section.append(title);
+      const list = node("div", "", "tax-history-list");
+      for (const item of history) {
+        const button = node("button", "", "tax-history-row");
+        button.type = "button";
+        button.setAttribute("data-tax-month", item.month);
+        button.setAttribute("aria-label", taxMonthLabel(item.month) + " 정산 영수증 보기 · " + formatWon(item.total));
+        button.append(node("b", taxMonthLabel(item.month)));
+        button.append(node("small", taxDateTimeText(item.at) + " · " + item.rows.length + "항목"));
+        button.append(node("span", formatWon(item.total), "tax-history-total"));
+        button.addEventListener("click", () => {
+          renderTaxReceipt(getBusiness(), item);
+          taxSheet.scrollTop = 0;
+        });
+        list.append(button);
+      }
+      section.append(list);
+      taxContent.append(section);
+    }
+
+    taxContent.append(node("p", "이번 달 합계를 한 달에 한 번 낼 수 있습니다 · 금액은 「이번 달 내야 될 비용」과 같은 계산입니다", "tax-foot-note"));
+  }
+
   function renderOwnerProfile(business) {
     const saved = savedOwnerProfile();
     const hudName = document.getElementById("profileName")?.textContent || "";
@@ -6648,8 +7251,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const id = node("div", "", "op-id");
     id.append(node("h3", name, "op-name"));
     const tags = node("div", "", "op-tags");
-    const level = node("span", "Lv." + OWNER_LEVEL + " 건물주", "op-lv");
-    tags.append(level);
+    /* 내 캐릭터는 레벨을 쓰지 않는다 — 현민 님 2026-12-13 "점장 직원 알바 내캐릭 빼고 전부 레벨".
+       자리(건물주)만 표시하고, 자산·이번 달 비용·소개를 아래에 정리한다. */
+    tags.append(node("span", "건물주", "op-role"));
     /* 내 캐릭터가 명물을 장착하고 있으면 이름표 옆에 그 이름을 붙인다(없으면 생략). */
     if (famous.grade !== "none") {
       const famousChip = node("span", famous.text, "op-famous is-" + famous.grade);
@@ -6669,6 +7273,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     seal.setAttribute("aria-hidden", "true");
     hero.append(id, seal);
     wrap.append(hero);
+
+    /* ---------- 1-2. 내 캐릭터 소개 — 레벨 없이 사람을 설명하는 한 문단 ---------- */
+    const intro = node("p", "", "op-desc");
+    intro.textContent = name + " 님은 " + (operations.total
+      ? operations.total + "곳의 매장을 직접 챙기는"
+      : "빈 상가를 하나씩 채워 가는")
+      + " 건물주입니다. 발주서와 장부를 끝까지 확인하고, 매장에 들를 때마다 직원에게 먼저 인사합니다."
+      + " 손님 불평은 그 자리에서 듣고, 다음 날 인테리어 견적을 들고 오는 사람입니다.";
+    wrap.append(intro);
 
     /* ---------- 2. 두 칸 — 왼쪽: 업종·매출·직원 / 오른쪽: 과거 이력 ---------- */
     const cols = node("div", "", "op-cols");
@@ -6693,6 +7306,91 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const cash = stat("보유 현금", ownerWonShort(business.cash), formatWon(business.cash));
     stats.append(opsTile.tile, income.tile, revenue.tile, cash.tile);
     left.append(stats);
+
+    /* ---------- 2-2. 내 자산 · 이번 달 내야 될 비용 ----------
+       현민 님 2026-12-13 — "내자산 얼마나 있는지 이번달 내야될 전기세 수도세 관리비
+       소득세 내야될것들". 자산은 현금 + 건물·부지 감정가(buildingValue),
+       비용은 매장 수·인테리어 단계·층수·이번 달 매출에서 monthlyCostBreakdown이 계산한다. */
+    const moneySection = (heading, count) => {
+      const section = node("section", "", "op-sec");
+      const head = node("h4", "", "op-sec-title");
+      head.append(node("span", heading), node("small", count, "op-sec-count"));
+      section.append(head);
+      const list = node("dl", "", "op-bills");
+      section.append(list);
+      return {section, list};
+    };
+    const billRow = (list, label, value, note, cls) => {
+      list.append(node("dt", label));
+      const dd = node("dd", value);
+      if (cls) dd.classList.add(cls);
+      if (note) dd.append(node("small", note));
+      list.append(dd);
+    };
+
+    const assets = moneySection("내 자산", "현금 + 부동산");
+    const cashNow = Math.max(0, Number(business.cash) || 0);
+    const propertyValue = buildingValue(business);
+    billRow(assets.list, "보유 현금", ownerWonShort(cashNow), formatWon(cashNow));
+    billRow(assets.list, "건물·부지 평가액", ownerWonShort(propertyValue), "증축·인테리어 투자 반영");
+    billRow(assets.list, "총자산", ownerWonShort(cashNow + propertyValue),
+      formatWon(cashNow + propertyValue), "is-total");
+    left.append(assets.section);
+
+    const costs = monthlyCostBreakdown(business);
+    const bills = moneySection("이번 달 내야 될 비용", costs.monthLabel + " 합계 " + ownerWonShort(costs.total));
+    for (const bill of costs.rows) {
+      billRow(bills.list, bill.name, formatWon(bill.amount), bill.note, bill.key === "tax" ? "is-tax" : "");
+    }
+    billRow(bills.list, "합계", formatWon(costs.total),
+      "전기·수도·관리비 " + monthDayLabel(costs.dueUtility) + " · 소득세 " + monthDayLabel(costs.dueTax), "is-total");
+
+    /* ── 세금 정산 — 「이번 달 내야 될 비용」 제일 아래 (현민 님 2026-12-13)
+       누르면 보유 현금에서 합계가 실제로 빠지고, 곧바로 「세금 내역」 영수증이 뜬다.
+       이미 낸 달이면 「이번 달 정산 완료」로 바뀌고 [세금 내역 보기]만 남는다. */
+    const paidTax = taxSettlementOf(business);
+    const taxBar = node("div", "", "op-tax");
+    let taxButton = null;
+    let taxNote = null;
+    const payTaxNow = () => {
+      const result = settleMonthlyTax(getBusiness());
+      if (!result.ok) {
+        if (result.reason === "cash") {
+          update("현금이 부족합니다 · 세금 " + formatWon(result.total) + " 중 " + formatWon(result.need) + "이 모자랍니다");
+        } else if (result.reason === "settled") {
+          update(taxMonthLabel(result.monthKey) + " 세금은 이미 정산했습니다");
+        } else {
+          update("세금을 정산하지 못했습니다");
+        }
+        return;
+      }
+      update(taxMonthLabel(result.monthKey) + " 세금 " + formatWon(result.record.total) + " 정산 완료 · 보유 현금 "
+        + formatWon(result.record.cashAfter));
+      openTaxReceipt(result.monthKey);
+    };
+    if (paidTax) {
+      const done = node("div", "", "op-tax-done");
+      done.append(node("b", "✓ " + taxMonthLabel(paidTax.month) + " 정산 완료"));
+      done.append(node("small", formatWon(paidTax.total) + " · " + taxDateTimeText(paidTax.at)));
+      const see = node("button", "세금 내역 보기", "op-tax-btn is-see");
+      see.type = "button";
+      see.setAttribute("data-tax-see", paidTax.month);
+      see.addEventListener("click", () => openTaxReceipt(paidTax.month));
+      taxBar.append(done, see);
+    } else {
+      taxButton = node("button", "세금 정산 · " + formatWon(costs.total), "op-tax-btn");
+      taxButton.type = "button";
+      taxButton.setAttribute("data-tax-settle", "");
+      taxButton.setAttribute("aria-label", costs.monthLabel + " 세금 " + formatWon(costs.total) + " 정산");
+      taxButton.disabled = cashNow < costs.total;
+      taxButton.addEventListener("click", payTaxNow);
+      taxNote = node("small", cashNow < costs.total
+        ? "보유 현금이 " + formatWon(costs.total - cashNow) + " 부족합니다"
+        : costs.monthLabel + " 전기·수도·관리비·소득세를 한 번에 냅니다", "op-tax-note");
+      taxBar.append(taxButton, taxNote);
+    }
+    bills.section.append(taxBar);
+    left.append(bills.section);
 
     const summary = staffSummary(business);
     const alba = staffTotals(business).total;
@@ -6799,7 +7497,357 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       revenue.tile.lastElementChild.textContent = formatWon(live.revenue);
       cash.amount.textContent = ownerWonShort(live.cash);
       cash.tile.lastElementChild.textContent = formatWon(live.cash);
+      /* 자산·비용 줄도 같이 맞춘다 — 현금·매출이 계속 바뀌기 때문. */
+      const cashValue = Math.max(0, Number(live.cash) || 0);
+      const property = buildingValue(live);
+      const assetDds = assets.list.querySelectorAll("dd");
+      const setMoney = (dd, shortText, noteText) => {
+        if (!dd) return;
+        const note = dd.querySelector("small");
+        if (dd.firstChild && dd.firstChild.nodeType === 3) dd.firstChild.textContent = shortText;
+        if (note && noteText !== undefined) note.textContent = noteText;
+      };
+      setMoney(assetDds[0], ownerWonShort(cashValue), formatWon(cashValue));
+      setMoney(assetDds[1], ownerWonShort(property));
+      setMoney(assetDds[2], ownerWonShort(cashValue + property), formatWon(cashValue + property));
+      const fresh = monthlyCostBreakdown(live);
+      const billDds = bills.list.querySelectorAll("dd");
+      fresh.rows.forEach((bill, index) => {
+        const dd = billDds[index];
+        if (!dd || !dd.firstChild) return;
+        dd.firstChild.textContent = formatWon(bill.amount);
+      });
+      const totalDd = billDds[billDds.length - 1];
+      if (totalDd && totalDd.firstChild) totalDd.firstChild.textContent = formatWon(fresh.total);
+      const billHead = bills.section.querySelector(".op-sec-count");
+      if (billHead) billHead.textContent = fresh.monthLabel + " 합계 " + ownerWonShort(fresh.total);
+      /* 세금 정산 버튼의 금액·활성 여부도 같이 맞춘다 — 매출이 늘면 예상 소득세도 오른다. */
+      if (taxButton) {
+        taxButton.textContent = "세금 정산 · " + formatWon(fresh.total);
+        taxButton.setAttribute("aria-label", fresh.monthLabel + " 세금 " + formatWon(fresh.total) + " 정산");
+        taxButton.disabled = cashValue < fresh.total;
+        if (taxNote) {
+          taxNote.textContent = cashValue < fresh.total
+            ? "보유 현금이 " + formatWon(fresh.total - cashValue) + " 부족합니다"
+            : fresh.monthLabel + " 전기·수도·관리비·소득세를 한 번에 냅니다";
+        }
+      }
     });
+  }
+
+  /* ---------------------------------------------------------
+     점장·직원·알바 상태창 (현민 님 2026-12-13)
+     "점장이나 직원도 눌렀을때 레벨이나 상태창 나오게 해주고 점장은 눌렀을때
+      상태창+ 운영중인 매장의 월매출도 같이 나오게"
+     · 매장 안에서 그 사람을 누르거나, 직원 관리 명단의 얼굴·점장/부점장 카드를 누르면 연다.
+     · 레벨은 내 캐릭터(사장)를 뺀 점장·부점장·직원·알바만 쓴다 — 일하는 사람만 5초마다 자란다.
+     · 점장이면 아래에 그 매장의 이번 달 누적·월 예상 매출·순수익·목표와
+       「고객 불평사항」(이번 주 악플러 N명 포함)을 붙인다.
+     --------------------------------------------------------- */
+  let statusTarget = "";
+  let statusLiveTimer = 0;
+  let statusLiveTick = null;
+
+  function stopStatusLive() {
+    if (statusLiveTimer) window.clearInterval(statusLiveTimer);
+    statusLiveTimer = 0;
+    statusLiveTick = null;
+  }
+
+  function startStatusLive(tick) {
+    stopStatusLive();
+    statusLiveTick = tick;
+    statusLiveTimer = window.setInterval(() => {
+      if (panel !== "staff-status" || !dialog.open) { stopStatusLive(); return; }
+      if (statusLiveTick) statusLiveTick(getBusiness());
+    }, 1000);
+  }
+
+  /* 한 사람의 상태창에 필요한 값을 모은다 — 명단·매장 카드·매장 안 클릭이 모두 이걸 쓴다. */
+  function staffStatusInfo(business, name) {
+    if (!business || !name) return null;
+    /* 장수(점장 채용)면 초상·능력치가 있고, 일반 직원·알바는 SD 후보 정보를 쓴다.
+       personOf는 모르는 이름에도 빈 객체를 돌려줘서 여기서는 직접 찾는다. */
+    const person = CHARACTERS.find(entry => entry.name === name)
+      || influencerRoster().find(entry => entry.name === name) || null;
+    const candidate = candidateIndex().get(name) || null;
+    const part = partTimePool().find(entry => entry.name === name) || null;
+    const rank = rankOf(business, name);
+    const stores = storeList(business);
+    const postStore = stores.find(store => store.manager === name || viceManagerOf(store) === name) || null;
+    const named = namedStaffList(business).find(entry => entry && entry.name === name) || null;
+    const floor = named ? Math.max(0, Math.floor(Number(named.floor) || 0)) : 0;
+    const floorStore = floor ? business.floors[floor - 1] : null;
+    const store = postStore || (floorStore && storeIsOpen(floorStore) ? floorStore : null);
+    const employed = (Array.isArray(business.employees) && business.employees.includes(name))
+      || Boolean(named);
+    if (!employed && !postStore) return null;
+    const label = postStore
+      ? (postStore.manager === name ? "점장" : "부점장")
+      : (part ? "아르바이트생" : "직원");
+    const record = staffLevelRecord(business, name);
+    /* 능력치 구간을 정하는 직급 — 점장·부점장은 자리 그대로, 나머지는 알바/직원을 가른다.
+       승급(직급변경)하면 이 값이 바뀌어 같은 사람의 기본 능력치가 더 높은 구간으로 올라간다. */
+    const gradeRank = rank === "manager" || rank === "vice" ? rank : (part ? "part" : "staff");
+    return {
+      name, person, candidate, part, rank, gradeRank, store, floor, employed,
+      working: Boolean(store), label, record,
+      need: staffExpNeed(record.level),
+      storeLabel: store ? storeLabelOf(business, store) : "",
+      postLabel: postStore ? (postStore.manager === name ? "점장" : "부점장") : (store ? "근무" : "대기"),
+    };
+  }
+
+  /* 그 사람의 매장 몫 — 이번 달 누적·월 예상·인건비·목표. 점장 상태창 위주로 쓴다. */
+  function staffStoreMoney(business, store) {
+    if (!business || !store) return null;
+    const tick = store.manager ? storeSalesAmount(business, store) : 0;
+    const dayTicks = Number(REVENUE_DAY_TICKS) || 360;
+    const perDay = tick * dayTicks;
+    const monthEstimate = perDay * 30;
+    const totalTick = Math.max(1, settlementAmount(business));
+    const share = tick > 0 ? Math.min(1, tick / totalTick) : 0;
+    const monthSoFar = Math.round(monthRevenueSoFar(business) * share);
+    let payroll = 0;
+    if (store.manager) payroll += salaryOf(business, store.manager);
+    const vice = viceManagerOf(store);
+    if (vice) payroll += salaryOf(business, vice);
+    const index = (Array.isArray(business.floors) ? business.floors : []).indexOf(store);
+    if (index >= 0) {
+      for (const person of staffOnFloor(business, index + 1)) payroll += salaryOf(business, person.name);
+    }
+    const runningCost = 150_000;
+    const net = monthEstimate - payroll - runningCost;
+    const target = Math.max(1, Math.round((monthEstimate * 1.1) / 10_000) * 10_000);
+    return {tick, perDay, monthEstimate, monthSoFar, share, payroll, runningCost, net, target,
+      progress: target ? Math.min(1, monthSoFar / target) : 0};
+  }
+
+  function staffCondition(business, name, store) {
+    if (store && haterOfFloor(business, store)) return {label: "긴장", tone: "bad", note: "악플러 대응 중"};
+    const morale = moraleOf(business, name);
+    if (morale >= 0.12) return {label: "최상", tone: "good", note: "월급인상 +" + Math.round(morale * 100) + "%"};
+    if (morale >= 0.04) return {label: "좋음", tone: "good", note: "사기 +" + Math.round(morale * 100) + "%"};
+    if (morale > 0) return {label: "보통", tone: "normal", note: "사기 +" + Math.round(morale * 100) + "%"};
+    return {label: "보통", tone: "normal", note: "월급인상 없음"};
+  }
+
+  /* 급여 등급 — 기본 월급 대비 얼마나 오른 월급인지 5급(기본)~1급(최고)로 적는다. */
+  function staffPayGrade(business, name) {
+    const base = salaryBase(rankOf(business, name));
+    const salary = salaryOf(business, name);
+    const ratio = base > 0 ? salary / base : 1;
+    return Math.max(1, Math.min(5, 5 - Math.floor((ratio - 1) * 10 + 1e-6)));
+  }
+
+  function renderStaffStatus(business) {
+    const info = staffStatusInfo(business, statusTarget);
+    if (!info) {
+      title.textContent = "직원 상태창";
+      body.append(node("p", "명단이나 매장에서 직원을 누르면 상태창이 열립니다.", "panel-status"));
+      return;
+    }
+    title.textContent = info.label + " 상태창";
+    const root = node("div", "", "sst-root" + (info.rank === "manager" ? " is-manager" : ""));
+
+    /* ---------- 1. 명패 — 얼굴 · 이름 · 자리 · 레벨 ---------- */
+    const hero = node("div", "", "sst-hero");
+    const photo = node("div", "", "sst-photo");
+    if (info.person) {
+      photo.append(fullPortrait(info.person));
+    } else if (info.candidate && info.candidate.image) {
+      const image = document.createElement("img");
+      image.src = info.candidate.image;
+      image.alt = info.name + " 얼굴";
+      image.decoding = "async";
+      photo.append(image);
+    } else {
+      photo.append(node("span", info.name.slice(0, 1), "sst-photo-fallback"));
+    }
+    hero.append(photo);
+
+    const idBox = node("div", "", "sst-id");
+    idBox.append(node("h3", info.name, "sst-name"));
+    const line = [info.label, info.storeLabel, info.working ? "근무 중" : "대기 중"]
+      .filter(Boolean).join(" · ");
+    idBox.append(node("p", line, "sst-sub"));
+    const levelRow = node("div", "", "sst-level-row");
+    const lvBadge = node("span", "Lv." + info.record.level, "sst-lv");
+    levelRow.append(lvBadge);
+    const expNote = node("small", "", "sst-level-note");
+    levelRow.append(expNote);
+    idBox.append(levelRow);
+    const expBar = node("div", "", "sst-exp");
+    expBar.setAttribute("role", "progressbar");
+    expBar.setAttribute("aria-label", "경험치");
+    const expFill = node("i", "", "sst-exp-fill");
+    const expText = node("small", "", "sst-exp-text");
+    expBar.append(expFill);
+    idBox.append(expBar, expText);
+    hero.append(idBox);
+    root.append(hero);
+
+    if (!info.working) {
+      root.append(node("p", "매장에 배치되지 않아 일하지 않고 있습니다 · 경험치는 매장에 나와 일할 때만 쌓입니다 (Lv." + info.record.level + " 유지)", "sst-idle-note"));
+    }
+
+    /* ---------- 2. 상태 — 능력치 · 컨디션 · 급여 ---------- */
+    const stage = node("div", "", "sst-grid");
+    const statsCard = node("section", "", "sst-card");
+    /* 직급 구간에 앉힌 기본 능력치 + 레벨 보정 — 레벨이 오르면 막대도 같이 다시 그린다. */
+    const baseStats = gradeStatsOf(info.name, info.gradeRank, info.person);
+    const drawStats = level => {
+      const bonus = staffLevelStatBonus(level);
+      const headRow = node("div", "", "sst-card-head");
+      headRow.append(node("b", "능력치"));
+      headRow.append(node("small", statBandText(info.gradeRank) + " · 레벨 +" + (bonus.diligence || 0)));
+      statsCard.replaceChildren(headRow, statBars({stats: baseStats}, bonus));
+    };
+    let drawnLevel = info.record.level;
+    drawStats(drawnLevel);
+    stage.append(statsCard);
+
+    const statusCard = node("section", "", "sst-card");
+    statusCard.append(node("b", "상태"));
+    const condition = staffCondition(business, info.name, info.store);
+    const rows = node("dl", "", "sst-rows");
+    const row = (label, value, note, tone) => {
+      rows.append(node("dt", label));
+      const dd = node("dd", value);
+      if (tone) dd.classList.add("is-" + tone);
+      if (note) dd.append(node("small", note));
+      rows.append(dd);
+    };
+    row("컨디션", condition.label, condition.note, condition.tone);
+    row("월급", formatWon(salaryOf(business, info.name)),
+      "급여 " + staffPayGrade(business, info.name) + "급 · " + (info.part ? "아르바이트생" : RANK_LABELS[info.rank]), "");
+    row("근무지", info.storeLabel || "미배치", info.working ? "일하는 중" : "배치 대기", info.working ? "good" : "normal");
+    const salesBonus = info.working && info.store ? staffLevelSalesBonus(business, info.store) : 0;
+    const bonusText = (1 + salesBonus).toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
+    row("레벨 보너스", salesBonus > 0 ? "매출 ×" + bonusText + " 기여" : "아직 없음",
+      "Lv.1 대비 · 매장 매출에 반영", salesBonus > 0 ? "good" : "normal");
+    statusCard.append(rows);
+    stage.append(statusCard);
+    root.append(stage);
+
+    /* ---------- 3. 점장만 — 운영 중인 매장의 월매출 ---------- */
+    let moneyRefs = null;
+    if (info.rank === "manager" && info.store) {
+      const money = staffStoreMoney(business, info.store);
+      const section = node("section", "", "sst-card sst-sales");
+      const head = node("div", "", "sst-card-head");
+      head.append(node("b", "운영 중인 매장 월매출"));
+      head.append(node("small", info.storeLabel));
+      section.append(head);
+      const tiles = node("div", "", "sst-tiles");
+      const tile = (label, value, note) => {
+        const box = node("div", "", "sst-tile");
+        box.append(node("small", label), node("b", value));
+        if (note) box.append(node("span", note));
+        tiles.append(box);
+        return box;
+      };
+      const sofar = tile("이번 달 누적", formatWon(money.monthSoFar),
+        "매장 몫 · " + (money.share * 100).toFixed(1) + "%");
+      void sofar;
+      tile("월 예상 매출", formatWon(money.monthEstimate), "게임 하루 30분 × 30일");
+      tile("월 순수익", formatWon(money.net), "인건비 " + formatWon(money.payroll) + " 제외");
+      tile("5초 정산", formatWon(money.tick), "일 환산 " + formatWon(money.perDay));
+      section.append(tiles);
+      const goal = node("div", "", "sst-goal");
+      const goalHead = node("div", "", "sst-goal-head");
+      goalHead.append(node("span", "이번 달 목표 " + formatWon(money.target)));
+      const goalPct = node("b", Math.round(money.progress * 100) + "%");
+      goalHead.append(goalPct);
+      const goalBar = node("div", "", "sst-goal-bar");
+      const goalFill = node("i");
+      goalFill.style.width = (money.progress * 100).toFixed(1) + "%";
+      goalBar.append(goalFill);
+      goal.append(goalHead, goalBar);
+      section.append(goal);
+      root.append(section);
+      moneyRefs = {sofar: tiles.children[0].querySelector("b"), estimate: tiles.children[1].querySelector("b"),
+        net: tiles.children[2].querySelector("b"), tick: tiles.children[3].querySelector("b"),
+        goalPct, goalFill, share: tiles.children[0].querySelector("span")};
+    }
+
+    /* ---------- 4. 점장만 — 고객 불평사항 + 이번 주 악플러 ---------- */
+    let voiceRefs = null;
+    if (info.rank === "manager" && info.store) {
+      const voices = node("section", "", "sst-card sst-voices");
+      const head = node("div", "", "sst-card-head");
+      head.append(node("b", "고객 불평사항"));
+      const haters = haterWeeklyCount(business);
+      const haterChip = node("span", "이번 주 악플러 " + haters + "명 등장", "sst-hater" + (haters ? " is-hot" : ""));
+      head.append(haterChip);
+      voices.append(head);
+      const names = weeklyHaterNames(business);
+      if (names.length) {
+        voices.append(node("p", "이번 주 등장 · " + names.slice(0, 3).join(" · "), "sst-hater-names"));
+      }
+      const list = node("ul", "", "sst-voice-list");
+      for (const voice of customerVoices(business, info.store)) {
+        const item = node("li", "", "sst-voice is-" + (voice.tone || "normal"));
+        item.append(node("span", voice.tag, "sst-voice-tag"), node("span", voice.text, "sst-voice-text"));
+        list.append(item);
+      }
+      voices.append(list);
+      voices.append(node("p", "이번 주 " + weekKeyOf().slice(5).replace("-", "/") + " 시작 주 · 매장 상태(인테리어·직원 수·재고·악플러)에 따라 달라집니다", "sst-voice-note"));
+      root.append(voices);
+      voiceRefs = {haterChip, names};
+    }
+
+    root.append(node("p", "급여 등급·월급인상은 직원 관리에서 바꿀 수 있습니다 · 레벨은 일하는 동안 저절로 오릅니다", "sst-foot-note"));
+    root.append(node("p", "직급이 오르면 기본 능력치도 함께 올라갑니다 — 알바 → 직원 → 부점장 → 점장", "sst-foot-note"));
+    body.append(root);
+
+    /* ---------- 1초마다 경험치·숫자만 다시 쓴다(스크롤·초점 유지) ---------- */
+    const paint = live => {
+      const fresh = staffStatusInfo(live, info.name);
+      if (!fresh) return;
+      const record = fresh.record;
+      const need = fresh.need;
+      lvBadge.textContent = "Lv." + record.level;
+      const pct = record.level >= STAFF_LEVEL.max ? 100 : Math.min(100, (record.exp / need) * 100);
+      expFill.style.width = pct.toFixed(1) + "%";
+      expBar.setAttribute("aria-valuenow", String(Math.round(pct)));
+      expText.textContent = record.level >= STAFF_LEVEL.max
+        ? "최고 레벨 · EXP 최대"
+        : "EXP " + record.exp + " / " + need + " · 다음 Lv." + (record.level + 1) + "까지 " + (need - record.exp);
+      expNote.textContent = fresh.working ? "일하는 동안 저절로 오릅니다" : "배치 전에는 오르지 않습니다";
+      /* 레벨이 오르면 능력치 막대·숫자도 함께 다시 그린다(레벨 보정이 붙으므로). */
+      if (fresh.record.level !== drawnLevel) {
+        drawnLevel = fresh.record.level;
+        drawStats(drawnLevel);
+      }
+      if (moneyRefs && fresh.store) {
+        const money = staffStoreMoney(live, fresh.store);
+        moneyRefs.sofar.textContent = formatWon(money.monthSoFar);
+        moneyRefs.estimate.textContent = formatWon(money.monthEstimate);
+        moneyRefs.net.textContent = formatWon(money.net);
+        moneyRefs.tick.textContent = formatWon(money.tick);
+        moneyRefs.goalPct.textContent = Math.round(money.progress * 100) + "%";
+        moneyRefs.goalFill.style.width = (money.progress * 100).toFixed(1) + "%";
+        if (moneyRefs.share) moneyRefs.share.textContent = "매장 몫 · " + (money.share * 100).toFixed(1) + "%";
+      }
+      if (voiceRefs) {
+        const haters = haterWeeklyCount(live);
+        voiceRefs.haterChip.textContent = "이번 주 악플러 " + haters + "명 등장";
+        voiceRefs.haterChip.classList.toggle("is-hot", haters > 0);
+      }
+    };
+    paint(business);
+    startStatusLive(paint);
+  }
+
+  /* 상태창 열기 — 매장 안 클릭·명단·점장 카드가 모두 부른다. */
+  function openStatus(name) {
+    if (!name) return false;
+    const business = getBusiness();
+    if (!staffStatusInfo(business, name)) return false;
+    statusTarget = name;
+    open("staff-status");
+    return true;
   }
 
   /* ---------------------------------------------------------
@@ -7189,7 +8237,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     interview: renderPressCall, revenue: renderRevenue, estate: renderEstate,
     market: renderMarket, event: renderEvent, catalog: renderCatalog, influencer: renderInfluencer,
     myeongmul: renderMyeongmul, "owner-profile": renderOwnerProfile, ingredient: renderIngredient, garden: renderGarden,
-    closet: renderCloset,
+    closet: renderCloset, "staff-status": renderStaffStatus,
   };
 
   let renderedInfluencerView = null;
@@ -7281,6 +8329,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     normalizeStaffModel(getBusiness());
     stopOwnerLive();
     stopRevenueLive();
+    stopStatusLive();
     panel = key;
     selectedFloorShops.clear();
     staffHireRoster.replaceChildren();
@@ -7309,6 +8358,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     dialog.classList.toggle("panel-revenue", key === "revenue");
     // 내 옷장은 옷 카드만 들어가므로 폭을 넓히지 않는다(좁은 화면은 꽉 차게).
     dialog.classList.toggle("panel-closet", key === "closet");
+    // 직원 상태창은 한 사람 카드라 적당한 폭으로 연다.
+    dialog.classList.toggle("panel-status-card", key === "staff-status");
     // 내 옷장 기본 스킨은 C안(카탈로그) — 2026-12-11 현민 님 선택.
     dialog.classList.toggle(CLOSET_SKIN, key === "closet");
     // 점장 채용·직원 채용만 패널을 옆으로 넓힌다 — 얼굴 카드 3열이 들어가야 해서.
@@ -7367,15 +8418,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      · 인플루언서·연예인 → 기존 influencer 계약(매출 배율·기간)을 그대로 쓴다.
      · 장수 → hireFromProfile과 같은 비용·중복 검사를 쓴다.
      --------------------------------------------------------- */
-  // Stable game-design stats for civilian candidates without authored stats.
+  /* 일반인 후보의 능력치 — 직급 구간(알바 22~38 · 직원 38~55) 안에 앉힌다.
+     같은 사람이면 언제 불러도 같은 숫자가 나오고, 도감 능력치가 있는 사람은
+     그 값을 개성으로 써서 구간 안에서 조금씩 다르게 앉힌다. */
   function civilianStats(person, rank = "staff") {
-    if (person?.stats && Object.values(person.stats).some(v => v != null && Number.isFinite(Number(v)))) return person.stats;
     if (!person?.name) return {};
-    let hash = 2166136261;
-    for (const ch of person.name) hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619) >>> 0;
-    const base = 15 + (hash % 81);
-    const keys = ["diligence", "skill", "chemistry", "reputation"];
-    return Object.fromEntries(keys.map((key,i) => [key, Math.max(1,Math.min(100,base + ((hash >>> (i*5)) % 19) - 9))]));
+    return gradeStatsOf(person.name, rank, person);
   }
   function recruitmentCost(person, rank = "staff") {
     const values = Object.values(rank === "manager" ? (person?.stats || {}) : civilianStats(person, rank)).filter(v => v != null && Number.isFinite(Number(v))).map(v => Math.max(0, Math.min(100, Number(v))));
@@ -7511,6 +8559,41 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     };
   }
 
+  /* ---------------------------------------------------------
+     레벨 시계 — 매장에 나와 일하는 사람의 경험치를 5초 정산 한 회차마다 쌓는다.
+     따로 누르는 버튼은 없고, 게임 시간이 흐르면 저절로 Lv.이 오른다(현민 님 2026-12-13).
+     탭이 백그라운드였으면 복귀했을 때 밀린 회차를 최대 24회까지 몰아 준다.
+     --------------------------------------------------------- */
+  let staffLevelTimer = 0;
+  let staffLevelLastAt = 0;
+
+  function startStaffLevelClock() {
+    if (staffLevelTimer) return;
+    staffLevelLastAt = Date.now();
+    const step = Math.max(1000, Number(ECONOMY.salesIntervalMs) || 5000);
+    staffLevelTimer = window.setInterval(() => {
+      const business = getBusiness();
+      if (!business) return;
+      const now = Date.now();
+      const elapsed = staffLevelLastAt ? now - staffLevelLastAt : step;
+      let rounds = Math.max(1, Math.round(elapsed / step));
+      if (rounds > STAFF_LEVEL.catchupMax) rounds = STAFF_LEVEL.catchupMax;
+      staffLevelLastAt = now;
+      const result = advanceStaffLevels(business, rounds);
+      onChange();
+      if (result.leveled.length && panel === "staff-status" && dialog.open) {
+        const mine = result.leveled.find(entry => entry.name === statusTarget);
+        message = mine
+          ? mine.name + " Lv." + mine.level + " 달성 — 일하는 동안 저절로 올랐습니다"
+          : result.leveled.map(entry => entry.name + " Lv." + entry.level).join(" · ")
+            + " 달성 — 일하는 동안 저절로 올랐습니다";
+        render();
+      }
+    }, step);
+  }
+
+  startStaffLevelClock();
+
   window.SGBHire = {
     state: hireState,
     hireCharacter: hireCharacterCard,
@@ -7520,5 +8603,39 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     openPanel: function (key) { open(key); },
   };
 
-  return {open};
+  /* 상태창·레벨 — 매장 안 클릭(interior.js)·명단·시험 등이 같이 쓴다. */
+  window.SGBStaffStatus = {
+    open: openStatus,
+    info: function (name) { return staffStatusInfo(getBusiness(), name); },
+    level: function (name) { return staffLevelRecord(getBusiness(), name); },
+    /* 직급 구간에 앉힌 기본 능력치 — 매장 안 점장·부점장 이름줄도 이 숫자를 쓴다. */
+    stats: function (name, rank) {
+      const info = staffStatusInfo(getBusiness(), name);
+      const person = info?.person || null;
+      return gradeStatsOf(name, rank || info?.gradeRank || "staff", person);
+    },
+    band: statBandText,
+    working: function () { return staffWorkingRoster(getBusiness()); },
+    advance: function (rounds) {
+      const result = advanceStaffLevels(getBusiness(), rounds || 1);
+      onChange();
+      if (panel === "staff-status" && dialog.open) render();
+      return result;
+    },
+    weeklyHaters: function () { return {count: haterWeeklyCount(getBusiness()), names: weeklyHaterNames(getBusiness())}; },
+    /* 점검용 — 악플러 등장 카운터를 한 번 올린다(실제 게임에서는 index.html addCall이 부른다) */
+    hater: function () { const count = noteHaterAppearance(getBusiness()); onChange(); return count; },
+    /* 점검용 — 세금 정산·영수증. 실제로는 「내 프로필」의 [세금 정산]이 부른다. */
+    tax: function () {
+      return {paid: taxSettlementOf(getBusiness()), history: taxHistoryOf(getBusiness()), costs: monthlyCostBreakdown(getBusiness())};
+    },
+    settleTax: function () {
+      const result = settleMonthlyTax(getBusiness());
+      onChange();
+      if (panel === "owner-profile" && dialog.open) render();
+      return result;
+    },
+  };
+
+  return {open, openStatus};
 }
