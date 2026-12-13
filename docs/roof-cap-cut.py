@@ -18,6 +18,11 @@
      때까지 아래로 밀어(최대 8px) 난간 위에 파란 띠가 따라붙지 않게 한다.
   5) 윤곽 위는 투명, 아래는 불투명, 경계 1.2px 페더.
      좌우 끝은 예전 CSS 마스크와 같은 비율(31.2→32.0%, 69.6→70.8%)로 흐린다.
+  6) 2026-12-13 현민 님 "내 건물 좌측 위에 나무 흔적이 남았어 지워주고 다듬어줘" —
+     캡 왼쪽(x 0~100)은 옥상이 아니라 3층 뒤의 언덕·강·먼 빌딩이 함께 찍혀 있어서
+     '옥상 같은 색' 판정에 언덕·나무가 걸려 그 실루엣이 윗선이 됐다. 그 구간 윗선을
+     난간대 윗면으로 고정하고(난간 바깥은 전부 투명), 테라스 나무 뒤로 솟은 흰 고층
+     빌딩(x 131~156)은 나무 윤곽 위로 나온 부분만 깎는다. 오른쪽·난간 안쪽은 그대로다.
 
 쓰는 법:  python3 docs/roof-cap-cut.py [배경그림경로] [출력경로]
   (배경 그림을 새로 그렸을 때만 다시 돌리면 된다. PIL·numpy 필요)
@@ -37,6 +42,12 @@ X0, X1 = 0.312, 0.708      # 가로 — 2026-12-11에 촉그룹 간판을 덮지
 Y0, Y1 = 0.240, 0.4644     # 세로 — 옥상 위 여유 ~ 3층 꼭대기
 FEATHER = 1.2
 TRIM = 8                   # 윤곽 위에 남은 시내 파랑을 밀어 내는 최대 픽셀
+
+# 난간대 윗면 실측값(스프라이트 좌표): x=20→130, 52→114, 60→110, 92→95.
+RAIL_X = (0.0, 96.0)
+RAIL_Y = (140.5, 94.5)
+RAIL_JOIN = 100            # 이 열부터는 난간 꼭대기가 이미 윗선이라 그대로 둔다
+TOWER_X = (131, 156)       # 흰 고층 빌딩이 나무 위로 솟은 열 구간
 
 
 def flood(mask, seeds):
@@ -96,6 +107,22 @@ for _ in range(2):
     p = np.pad(tops, 3, mode="edge")
     tops = np.array([np.median(p[i:i + 7]) for i in range(w)])
 
+# 왼쪽 — 윗선을 난간대 윗면으로 고정한다(난간 바깥의 언덕·강·나무는 투명).
+# 난간대는 어두워서 1px 낮게 잡아도 티가 나지 않으므로 살짝 아래(+1)로 둔다.
+for i in range(0, RAIL_JOIN):
+    t = RAIL_Y[0] + (RAIL_Y[1] - RAIL_Y[0]) * i / RAIL_X[1] + 1.0
+    if i > RAIL_X[1]:
+        # 난간대 끝(모서리 기둥)에서 지금 윗선으로 부드럽게 넘긴다
+        t = t + (tops[RAIL_JOIN] - t) * min(1.0, (i - RAIL_X[1]) / (RAIL_JOIN - RAIL_X[1]))
+    tops[i] = t
+
+# 테라스 나무 뒤로 솟은 흰 고층 빌딩 — 나무 윗선(양옆 값) 사이로 깎는다.
+ta, tb = TOWER_X
+la, lb = tops[ta - 1], tops[tb]
+for i in range(ta, tb):
+    # y가 클수록 아래 — 빌딩 꼭대기(작은 y)를 나무 윗선까지 내린다
+    tops[i] = max(tops[i], la + (lb - la) * (i - ta) / (tb - ta))
+
 alpha = np.zeros((h, w), dtype=np.float32)
 for i, c in enumerate(tops):
     alpha[:, i] = np.clip((np.arange(h) - (c - 1)) / (1 + FEATHER), 0, 1)
@@ -110,6 +137,24 @@ for i in range(w):
 
 out = np.array(crop.convert("RGBA"))
 out[:, :, 3] = (alpha * 255).astype("uint8")
+
+# 경계 램프 구간의 빛을 안쪽 색으로 메운다 — 안 메우면 반투명 띠에 배경(강·하늘)
+# 색이 남아 난간 위로 파란 테두리가 살짝 거슬린다(2026-12-13).
+rgb = out[:, :, :3].astype(np.float32)
+known = alpha > 0.999
+for _ in range(10):
+    need = (alpha > 0.0) & ~known
+    if not need.any():
+        break
+    acc = np.zeros_like(rgb)
+    cnt = np.zeros(known.shape, dtype=np.float32)
+    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+        acc += np.roll(np.roll(rgb, dy, axis=0), dx, axis=1) * np.roll(np.roll(known, dy, axis=0), dx, axis=1)[:, :, None]
+        cnt += np.roll(np.roll(known, dy, axis=0), dx, axis=1)
+    upd = need & (cnt > 0)
+    rgb[upd] = acc[upd] / cnt[upd][:, None]
+    known = known | upd
+out[:, :, :3] = np.clip(rgb, 0, 255).astype("uint8")
 Image.fromarray(out).save(DST, lossless=True, quality=100, method=6)
 print("saved", DST, (x1 - x0, y1 - y0), "contour",
       round((tops.min() + y0) / H * 100, 2), "~", round((tops.max() + y0) / H * 100, 2), "%")
