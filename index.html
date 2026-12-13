@@ -921,6 +921,18 @@ img,svg{display:block;}
 .store-row button.placement-face{cursor:pointer}
 .store-row .placement-face img{width:100%;height:100%;min-height:0;object-fit:cover;object-position:50% 15%}
 .store-row .placement-person:nth-child(n+3) .placement-face{border-color:#71a99a;background:#e6f6ed}
+#betaPanel .is-open .bld-floor-head{gap:5px}
+#betaPanel .is-open .bld-floor-title b{white-space:normal;overflow-wrap:anywhere;word-break:keep-all}
+#betaPanel .is-open .bld-floor-head button{flex:none;white-space:nowrap;padding:5px 8px;min-height:36px;font-size:12px}
+#betaPanel .floor-remove{color:#8a211c;background:#ffe7dc;border-color:#cb7760;box-shadow:0 2px #b65a49}
+.floor-income-note{display:block;margin-top:6px;font-size:11.5px;line-height:1.4;color:var(--ink-soft)}
+.floor-remove-check{margin-top:8px;padding:9px;border-radius:10px;background:#fff1e7;color:#72261a;font-size:13px;line-height:1.5}
+.floor-remove-check p{margin:0 0 8px}
+.floor-remove-check button+button{margin-left:8px}
+@media(max-width:380px){
+  #betaPanel .is-open .bld-floor-head button{padding-inline:4px;font-size:11.5px}
+  #betaPanel .is-open .bld-floor-head{gap:3px}
+}
 #betaPanel:is(.team-book,.building-plan) .panel-head form .beta-action {
   color:#102b46; background:#fff4ce; border:2px solid #f3c66b;
   font-size:15px; font-weight:800; line-height:1.25; text-shadow:none;
@@ -1715,7 +1727,7 @@ img,svg{display:block;}
 <script src="market-data.js?v=market-wide-1213"></script>
 <script src="market.js?v=pets-tones-1213i"></script>
 <script src="garden.js?v=auto-1214m"></script>
-<script src="management.js?v=beauty-1214r"></script>
+<script src="management.js?v=remove-1214s"></script>
 <script src="interior.js?v=beauty-1214r"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=1212-pm2"></script>
