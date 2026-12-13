@@ -1876,6 +1876,8 @@ function settleMonthlyTax(business) {
     cashAfter: business.cash,
   };
   taxLedgerOf(business)[monthKey] = record;
+  /* 세금을 냈으니 독촉(국세청) 청구서도 함께 정리한다 — 같은 돈을 두 번 묻지 않는다. */
+  clearDuesTaxBySettlement(business, record.at);
   return {ok: true, reason: "paid", monthKey, record};
 }
 
@@ -1908,6 +1910,253 @@ function normalizeTaxLedger(business) {
   }
   business.taxLedger = clean;
   return business;
+}
+
+/* ── 미납 독촉 — 국세청(세금) · 노동청(월급) 전화 ─────────────────
+   현민 님 2026-12-14:
+     "삼국지 어플 위에 전화표시에 게임상 날짜 한달에 한번(30시간) 전화울리는 표시 옆
+      느낌표 뜨게 해서 월급 미납 독촉(노동부 전화) 세금미납 독촉(국세청 전화) 누르면
+      비서가 미납분 알려주고 납부 할까요? 라고 물어보게 바꿔줘"
+     "미납시 세금 채납 가산세 부가될수 있다고 설명해줘 그리고 미납시 하루 0.022% 가산세 부과"
+     "월급체불시 게임상 한달기준 미납시 하루 0.055% 임금체불 가산금 부여"
+   · 게임 달력 — 1시간 = 하루, 한 달 = 30일 = 30시간(실제 플레이 시간).
+     (현민 님이 2026-12-14 06:56 "게임상 날짜를 계산을 1시간이 하루로 계산 해줄래?"라고 정했고,
+      그 변경은 GPT가 맡아 진행 중이다. 이 독촉 달력은 그 기준을 먼저 따른다.)
+   · 달이 끝나면 그 달 청구서를 만든다 — 국세청 = 그 달 소득세(monthlyCostBreakdown의 tax 줄),
+     노동청 = 그 달 월급 총액(점장·부점장·직원·비서).
+   · 내지 않으면 미납으로 남는다. 미납 하루마다 세금 0.022% 가산세 · 월급 0.055% 가산금.
+   · business.dues = {startedAt, lastAt, playedMs, months:[…], paid:[…]}
+     months[i] = {index, openedAt, closedAt, tax, wage, taxPaidAt, wagePaidAt, paidAt, deferredAt}
+   · 내 프로필의 [세금 정산]으로 세금을 내면 그때까지 쌓인 독촉 세금도 함께 정리된다
+     (같은 돈을 두 번 묻지 않는다). */
+const DUES_DAY_MS = 60 * 60 * 1000;          /* 게임 하루 = 1시간 */
+const DUES_MONTH_DAYS = 30;                   /* 게임 한 달 = 30일 = 30시간 */
+const DUES_MONTH_MS = DUES_DAY_MS * DUES_MONTH_DAYS;
+const DUES_TAX_RATE = 0.00022;                /* 세금 체납 가산세 — 하루 0.022% */
+const DUES_WAGE_RATE = 0.00055;               /* 임금 체불 증가금 — 하루 0.055% */
+const DUES_MAX_STEP_MS = 5 * 60 * 1000;       /* 한 번에 세는 시간 상한 — 앱을 닫아 둔 시간은 세지 않는다 */
+const DUES_KEEP_MONTHS = 24;
+
+function duesLedgerOf(business) {
+  if (!business || typeof business !== "object") return null;
+  const now = Date.now();
+  let dues = business.dues;
+  if (!dues || typeof dues !== "object" || Array.isArray(dues)) dues = business.dues = {};
+  if (!Number.isFinite(dues.startedAt) || dues.startedAt <= 0) dues.startedAt = now;
+  if (!Number.isFinite(dues.lastAt) || dues.lastAt <= 0) dues.lastAt = now;
+  if (!Number.isFinite(dues.playedMs) || dues.playedMs < 0) dues.playedMs = 0;
+  if (!Array.isArray(dues.months)) dues.months = [];
+  if (!Array.isArray(dues.paid)) dues.paid = [];
+  if (!Number.isFinite(dues.seenAt) || dues.seenAt < 0) dues.seenAt = 0;
+  return dues;
+}
+
+/* 그 달 월급 총액 — 매장에 앉은 점장·부점장·이름 있는 직원·이름 없는 직원·비서. */
+function duesPayrollTotal(business) {
+  if (!business) return 0;
+  let total = 0;
+  const counted = new Set();
+  const pay = (name) => {
+    if (!name || counted.has(name)) return;
+    counted.add(name);
+    total += Math.max(0, salaryOf(business, name));
+  };
+  const anonymousRate = salaryBase("staff");
+  const lots = Array.isArray(business.lots) ? business.lots : [];
+  for (const store of staffableStoreList(business)) {
+    if (store.manager) pay(store.manager);
+    const vice = viceManagerOf(store);
+    if (vice) pay(vice);
+    const lotIndex = lots.indexOf(store);
+    const named = lotIndex >= 0
+      ? staffOnLot(business, lotIndex)
+      : staffOnFloor(business, (Array.isArray(business.floors) ? business.floors : []).indexOf(store) + 1);
+    named.forEach(person => pay(person.name));
+    /* 이름 없이 센 직원 — 한 명씩 기본 월급 */
+    total += Math.max(0, storeStaffOf(store) - named.length) * anonymousRate;
+  }
+  const secretary = business.secretary && business.secretary.name;
+  if (secretary) pay(secretary);
+  return Math.round(total);
+}
+
+/* 그 달 국세청 몫(소득세) — 내 프로필의 「이번 달 내야 될 비용」 중 소득세 줄. */
+function duesTaxForMonth(business) {
+  const costs = monthlyCostBreakdown(business);
+  const row = Array.isArray(costs.rows) ? costs.rows.find(bill => bill.key === "tax") : null;
+  return Math.max(0, Math.round(Number(row && row.amount) || 0));
+}
+
+/* 달 하나를 마감해 청구서를 쌓는다 — 금액이 0·0이면 청구서만 남기고 독촉하지 않는다. */
+function closeDuesMonth(business, dues, index) {
+  const tax = duesTaxForMonth(business);
+  const wage = duesPayrollTotal(business);
+  dues.months.push({
+    index, openedAt: dues.startedAt + (index - 1) * DUES_MONTH_MS, closedAt: Date.now(),
+    playedAt: Math.max(0, Number(dues.playedMs) || 0),
+    tax, wage, taxPaidAt: 0, wagePaidAt: 0, paidAt: 0, deferredAt: 0,
+  });
+  if (dues.months.length > DUES_KEEP_MONTHS) dues.months = dues.months.slice(-DUES_KEEP_MONTHS);
+}
+
+/* 게임 시간을 흘려보낸다 — 달이 끝나면 청구서를 만들고 돌려준다. */
+function advanceDues(business, now = Date.now()) {
+  const dues = duesLedgerOf(business);
+  if (!dues) return {changed: false, closed: 0};
+  const last = Number(dues.lastAt) || now;
+  let step = Math.max(0, now - last);
+  if (step > DUES_MAX_STEP_MS) step = DUES_MAX_STEP_MS;
+  dues.lastAt = now;
+  const before = Math.floor(dues.playedMs / DUES_MONTH_MS);
+  dues.playedMs += step;
+  const after = Math.floor(dues.playedMs / DUES_MONTH_MS);
+  let closed = 0;
+  for (let i = before; i < after; i += 1) {
+    closeDuesMonth(business, dues, i + 1);
+    closed += 1;
+  }
+  return {changed: closed > 0, closed};
+}
+
+/* 미납 현황 — 국세청·노동청 두 줄과 합계, 다음 정산까지 남은 게임 시간. */
+function duesSummary(business, now = Date.now()) {
+  const dues = duesLedgerOf(business);
+  if (!dues) return null;
+  const months = dues.months || [];
+  let taxBase = 0, wageBase = 0, taxPenalty = 0, wagePenalty = 0, taxDays = 0, wageDays = 0, deferred = 0;
+  const bills = [];
+  for (const month of months) {
+    if (!month || typeof month !== "object") continue;
+    const taxOpen = Number(month.tax) > 0 && !Number(month.taxPaidAt);
+    const wageOpen = Number(month.wage) > 0 && !Number(month.wagePaidAt);
+    if (!taxOpen && !wageOpen) continue;
+    const since = Number.isFinite(Number(month.playedAt)) && Number(month.playedAt) > 0
+      ? Math.max(0, dues.playedMs - Number(month.playedAt))
+      : Math.max(0, now - (Number(month.closedAt) || now));
+    const days = Math.max(0, Math.floor(since / DUES_DAY_MS));
+    const taxPen = taxOpen ? Math.round(Number(month.tax) * DUES_TAX_RATE * days) : 0;
+    const wagePen = wageOpen ? Math.round(Number(month.wage) * DUES_WAGE_RATE * days) : 0;
+    if (taxOpen) { taxBase += Number(month.tax); taxPenalty += taxPen; taxDays = Math.max(taxDays, days); }
+    if (wageOpen) { wageBase += Number(month.wage); wagePenalty += wagePen; wageDays = Math.max(wageDays, days); }
+    if (Number(month.deferredAt)) deferred = Math.max(deferred, Number(month.deferredAt));
+    bills.push({
+      index: Number(month.index) || 0, closedAt: Number(month.closedAt) || 0, days,
+      tax: taxOpen ? Number(month.tax) : 0, wage: wageOpen ? Number(month.wage) : 0,
+      taxPenalty: taxPen, wagePenalty: wagePen, deferred: Boolean(Number(month.deferredAt)),
+    });
+  }
+  const taxTotal = taxBase + taxPenalty;
+  const wageTotal = wageBase + wagePenalty;
+  const total = taxTotal + wageTotal;
+  /* 미납이 생긴 뒤 전화를 아직 열어 보지 않았으면 운다 — 열어 보면 울림은 멈추고
+     빨간 느낌표만 남아 납부할 때까지 계속 보인다. */
+  const latestClosedAt = bills.reduce((max, bill) => Math.max(max, Number(bill.closedAt) || 0), 0);
+  const ringing = total > 0 && latestClosedAt > (Number(dues.seenAt) || 0);
+  const monthIndex = Math.floor(dues.playedMs / DUES_MONTH_MS) + 1;
+  const nextInMs = Math.max(0, monthIndex * DUES_MONTH_MS - dues.playedMs);
+  /* 이번 게임 달에 이미 정산한 청구서인가 — 화면에 「정산 완료」로 보여 준다. */
+  const current = months.find(month => Number(month.index) === monthIndex) || null;
+  return {
+    hasDue: total > 0,
+    ringing,
+    bills,
+    total, taxTotal, wageTotal,
+    tax: {base: taxBase, penalty: taxPenalty, total: taxTotal, days: taxDays},
+    wage: {base: wageBase, penalty: wagePenalty, total: wageTotal, days: wageDays},
+    deferred: Boolean(deferred) && total > 0,
+    monthIndex, nextInMs, playedMs: dues.playedMs,
+    monthMs: DUES_MONTH_MS, dayMs: DUES_DAY_MS,
+    closedCount: months.length,
+    currentClosed: Boolean(current),
+    lastPaid: (dues.paid && dues.paid[0]) || null,
+    rates: {tax: DUES_TAX_RATE, wage: DUES_WAGE_RATE},
+  };
+}
+
+/* 미납분을 한 번에 낸다 — 세금·월급·가산세·가산금 모두 현금에서 빠진다. */
+function payDues(business) {
+  const summary = duesSummary(business);
+  if (!summary) return {ok: false, reason: "unknown"};
+  if (!summary.hasDue) return {ok: false, reason: "none"};
+  const cash = Math.max(0, Math.round(Number(business.cash) || 0));
+  if (cash < summary.total) {
+    return {ok: false, reason: "cash", total: summary.total, cash, need: summary.total - cash};
+  }
+  const dues = duesLedgerOf(business);
+  const now = Date.now();
+  business.cash = cash - summary.total;
+  const receipt = {
+    at: now, total: summary.total, tax: summary.taxTotal, wage: summary.wageTotal,
+    cashBefore: cash, cashAfter: business.cash, months: [],
+  };
+  for (const month of dues.months) {
+    const taxPay = Number(month.tax) > 0 && !Number(month.taxPaidAt);
+    const wagePay = Number(month.wage) > 0 && !Number(month.wagePaidAt);
+    if (!taxPay && !wagePay) continue;
+    if (taxPay) month.taxPaidAt = now;
+    if (wagePay) month.wagePaidAt = now;
+    if (Number(month.taxPaidAt) && Number(month.wagePaidAt)) month.paidAt = now;
+    receipt.months.push({index: Number(month.index) || 0, tax: taxPay ? Number(month.tax) : 0,
+      wage: wagePay ? Number(month.wage) : 0});
+  }
+  dues.paid.unshift(receipt);
+  if (dues.paid.length > 12) dues.paid.length = 12;
+  return {ok: true, reason: "paid", receipt};
+}
+
+/* 「미루기」 — 청구서는 그대로 두고 미루었다는 시각만 적는다(나중에 다시 받아 낸다). */function deferDues(business) {
+  const summary = duesSummary(business);
+  if (!summary) return {ok: false, reason: "unknown"};
+  if (!summary.hasDue) return {ok: false, reason: "none"};
+  const dues = duesLedgerOf(business);
+  const now = Date.now();
+  for (const month of dues.months) {
+    const taxOpen = Number(month.tax) > 0 && !Number(month.taxPaidAt);
+    const wageOpen = Number(month.wage) > 0 && !Number(month.wagePaidAt);
+    if (taxOpen || wageOpen) month.deferredAt = now;
+  }
+  return {ok: true, reason: "deferred", summary: duesSummary(business)};
+}
+
+/* 전화를 열어 독촉을 확인했다 — 울림만 멈추고 청구서는 그대로 남긴다. */
+function markDuesSeen(business) {
+  const dues = duesLedgerOf(business);
+  if (!dues) return {changed: false};
+  const at = Date.now();
+  if (Number(dues.seenAt) >= at) return {changed: false};
+  dues.seenAt = at;
+  return {changed: true};
+}
+
+/* 내 프로필의 [세금 정산]으로 세금을 냈을 때 — 같은 돈을 두 번 묻지 않게 독촉 세금도 정리. */
+function clearDuesTaxBySettlement(business, at = Date.now()) {
+  const dues = business && business.dues;
+  if (!dues || !Array.isArray(dues.months)) return 0;
+  let cleared = 0;
+  for (const month of dues.months) {
+    if (Number(month.tax) > 0 && !Number(month.taxPaidAt)) {
+      month.taxPaidAt = at;
+      if (Number(month.wage) <= 0 || Number(month.wagePaidAt)) month.paidAt = at;
+      cleared += 1;
+    }
+  }
+  return cleared;
+}
+
+/* 점검·시연용 — 게임 시간을 한 번에 흘려보낸다(현민 님 확인용). */
+function advanceDuesBy(business, ms) {
+  const dues = duesLedgerOf(business);
+  if (!dues) return {changed: false, closed: 0};
+  const step = Math.max(0, Number(ms) || 0);
+  const before = Math.floor(dues.playedMs / DUES_MONTH_MS);
+  dues.playedMs += step;
+  const after = Math.floor(dues.playedMs / DUES_MONTH_MS);
+  let closed = 0;
+  for (let i = before; i < after; i += 1) {
+    closeDuesMonth(business, dues, i + 1);
+    closed += 1;
+  }
+  return {changed: closed > 0, closed};
 }
 
 /* ── 악플러 매출 패널티 · 식자재 재고 보너스 ──────────────────────
@@ -9329,6 +9578,43 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   };
 
   /* 상태창·레벨 — 매장 안 클릭(interior.js)·명단·시험 등이 같이 쓴다. */
+  /* ── 미납 독촉(국세청·노동청) 통로 (2026-12-14) ─────────────────
+     전화 화면(index.html)이 1초마다 tick으로 게임 시간을 흘리고, 이 창에서 받아 낸다.
+     화면은 이 API만 통해 금액·경과 일수·가산세를 읽는다(숫자는 여기 한 곳에서만 센다). */
+  window.SGBDues = {
+    tick: function (now) {
+      const business = getBusiness();
+      if (!business) return {changed: false, closed: 0};
+      const result = advanceDues(business, now || Date.now());
+      if (result.changed) onChange();
+      return result;
+    },
+    state: function () { return duesSummary(getBusiness()); },
+    pay: function () {
+      const result = payDues(getBusiness());
+      if (result.ok) onChange();
+      return result;
+    },
+    defer: function () {
+      const result = deferDues(getBusiness());
+      if (result.ok) onChange();
+      return result;
+    },
+    /* 전화를 열어 봤다 — 울림만 멈춘다(느낌표·청구서는 그대로). */
+    seen: function () {
+      const result = markDuesSeen(getBusiness());
+      return result;
+    },
+    /* 점검용 — 게임 시간을 한 번에 흘려보낸다(달이 끝나면 청구서가 생김). */
+    advanceBy: function (ms) {
+      const result = advanceDuesBy(getBusiness(), ms);
+      onChange();
+      return {closed: result.closed, state: duesSummary(getBusiness())};
+    },
+    payroll: function () { return duesPayrollTotal(getBusiness()); },
+    rates: function () { return {tax: DUES_TAX_RATE, wage: DUES_WAGE_RATE, monthHours: DUES_MONTH_MS / 60 / 60 / 1000}; },
+  };
+
   window.SGBStaffStatus = {
     open: openStatus,
     info: function (name) { return staffStatusInfo(getBusiness(), name); },
