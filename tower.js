@@ -1,5 +1,5 @@
 /* =========================================================================
-   증축 층(4·5층) 외관 — 메인 그림 위에 "층"을 한 층씩 쌓는다.
+   증축 층(3·4·5층) 외관 — 메인 그림 위에 "층"을 한 층씩 쌓는다.
    -------------------------------------------------------------------------
    현민 님 2026-12-02 통화: "그 아래 2, 3층 정도는 올려야 하는데, 지금 위에
    옥상만 딱 나와 있거든. 뭐가 안 올려. 층이 올라갔다는 평보다 벽돌이 하나
@@ -27,7 +27,11 @@
   var root = document.getElementById("extTower");
   if (!frame || !root) return;
 
-  var BASE_FLOOR = 3;      // 그림에 인쇄된 층 수
+  /* 2026-12-14 현민 님: "내 건물 시작 층수를 2층으로 바꿀 수 있을까? 3층보다 2층이
+     앞으로 할 일이 많아 보이고 화면이 넓어 보여" → 그림에 인쇄된 층은 1·2층 둘만 남기고,
+     인쇄된 3층 자리는 위에 얹는 층(3층)으로 옮겼다. 2층 상태에서는 그림의 3층·옥상
+     윗부분을 배경판(assets/extension/sky-2f.webp)으로 덮고 옥상 캡을 한 층 내려 얹는다. */
+  var BASE_FLOOR = 2;      // 그림에 그대로 남는 층 수(1·2층)
   /* 그림(1670×941)의 2층 창 다섯 칸 — .ef-art 가 그림의 35.9%·55.47% 지점을 창 상자
      왼쪽 위에 맞추므로, 칸 자리를 cqw 로 그대로 옮겨 쓸 수 있다(창 상자 폭 = 부지 층 폭). */
   var PANE_BOX = [
@@ -39,7 +43,9 @@
       w: +((p.x1 - p.x0) / 1670 * 100).toFixed(3)
     };
   });
-  var SLIM_TOP = 46.44;    // 3층 벽이 시작하는 선(%) — 3D 카툰 건물의 3층 꼭대기
+  /* 2층 꼭대기 선(%) — 그림 1670×941의 2층 석재 띠 윗변 y 519px.
+     (3층은 y 437px부터라 한 층 = 82px = 8.71%. 위에 얹는 층 높이는 그대로 8.82%.) */
+  var SLIM_TOP = 55.15;
   var SLIM_H = 8.82;        // 한 층 높이(%) — extension.css의 .ext-floor와 같은 값
   var floorsByLevel = new Map();
 
@@ -279,7 +285,32 @@
     return el;
   }
 
-  /* 공사 한 층의 무대 — 위험 표시 띠 · 비계 · 일꾼 둘 · 크레인 · 먼지 · 스파크 · 완공 섬광. */
+  /* 크레인 레이어 — 증축 층·옥상 캡보다 뒤(z-index 1)에 깔려, 마스트는 옥상 위로만 보인다. */
+  var craneLayerEl = null;
+  function craneLayer() {
+    if (!craneLayerEl) {
+      craneLayerEl = document.createElement("div");
+      craneLayerEl.className = "ef-crane-layer";
+      craneLayerEl.setAttribute("aria-hidden", "true");
+      root.insertBefore(craneLayerEl, root.firstChild);
+    }
+    return craneLayerEl;
+  }
+
+  /* ======================================================================
+     공사 한 층의 무대 — 2026-12-14 현민 님:
+     "증축시 공사하는 장면도 현실감있게 수정해줘 인부랑 크레인 공사 부분이 너무
+      어색하고 안 어울려"
+     → 화면에 보이는 것을 3D 카툰 건물과 같은 재질감·비율로 다시 짰다.
+       · 방진망   : 초록 그물이 타설 선과 함께 아래에서 위로 올라온다(공사 가림막).
+       · 안전 비계: 강관 기둥·장선·발판·안전 난간·걸이판·대각 버팀대.
+       · 일꾼     : 안전모·형광 조끼에 반사띠를 두른 3D 카툰 작업자 셋
+                    (망치질 · 용접불 · 자재 나르기)이 비계 발판 위와 아래에 서 있다.
+       · 타워크레인: 격자 마스트·지브·카운터 지브·균형추·운전석·트롤리·걸이줄·고리와
+                    벽돌 팔레트. 고리가 천천히 오르내리고 지브가 미세하게 돈다.
+       · 자재     : 벽돌 팔레트·시멘트 포대·파이프 다발이 바닥 가까이에 쌓여 있다.
+     움직임은 전부 CSS @keyframes — DOM은 공사가 시작될 때 한 번만 만든다.
+     ====================================================================== */
   function buildWorks(level) {
     var el = document.createElement("div");
     el.className = "ef-works";
@@ -290,34 +321,58 @@
 
     /* 바닥선의 노랑·검정 위험 표시 띠 */
     span("ef-tape", el);
-    /* 차오르는 타설 선 — 층과 같은 속도로 아래에서 위로 올라간다 */
-    span("ef-edge", el);
 
-    /* 비계 — 세로 기둥 둘 · 가로 발판 · 대각 버팀대 */
+    /* 방진망 — 타설 선과 같은 속도로 아래에서 위로 차오른다 */
+    span("ef-net", el);
+
+    /* 안전 비계 — 강관 기둥 셋 · 장선 둘 · 발판 · 안전 난간 · 대각 버팀대 */
     var scaf = span("ef-scaf", el);
     part("ef-post is-l", scaf);
+    part("ef-post is-m", scaf);
     part("ef-post is-r", scaf);
-    part("ef-rails", scaf);
+    part("ef-ledger is-hi", scaf);
+    part("ef-ledger is-lo", scaf);
+    part("ef-plank", scaf);
+    part("ef-rail", scaf);
     part("ef-brace", scaf);
 
-    /* 일꾼 둘 — 비계에 앉아 망치를 두드린다(팔이 오르내린다) */
-    ["a", "b"].forEach(function (who) {
+    /* 일꾼 셋 — 안전모·형광 조끼·반사띠. 망치질 둘과 자재를 나르는 하나. */
+    ["a", "b", "c"].forEach(function (who) {
       var worker = span("ef-worker is-" + who, el);
+      part("ew-legs", worker);
       part("ew-body", worker);
-      part("ew-head", worker);
+      part("ew-vest", worker);
       var arm = part("ew-arm", worker);
-      part("ew-hammer", arm);
+      part("ew-hand", arm);
+      part("ew-tool", arm);
+      part("ew-head", worker);
+      part("ew-helmet", worker);
     });
 
-    /* 타워 크레인 — 마스트 · 지브 · 카운터 지브 · 운전석 · 걸이 */
-    var crane = span("ef-crane", el);
+    /* 타워 크레인 — 마스트 · 지브 · 카운터 지브 · 균형추 · 운전석 · 트롤리 · 걸이줄 · 고리 */
+    /* 크레인은 비계보다 멀리(건물 뒤)에 서므로 따로 얕은 레이어에 세운다 —
+       옥상 캡·증축 층이 그 앞을 가려, 마스트가 옥상 위로만 솟아 보인다. */
+    var crane = span("ef-crane", craneLayer());
+    crane.dataset.level = String(level);
+    crane.style.bottom = el.style.bottom;
     part("ec-mast", crane);
     part("ec-jib", crane);
+    part("ec-tie", crane);
     part("ec-counter", crane);
+    part("ec-weight", crane);
     part("ec-cab", crane);
-    part("ec-load", crane);
+    var trolley = part("ec-trolley", crane);
+    part("ec-cable", trolley);
+    part("ec-hook", trolley);
 
-    /* 먼지 네 덩이 · 스파크 세 점 — 자리만 다르게, 움직임은 CSS */
+    /* 자재 — 벽돌 팔레트 둘 · 시멘트 포대 더미 · 파이프 다발 */
+    var mats = span("ef-mats", el);
+    part("em-pallet is-a", mats);
+    part("em-pallet is-b", mats);
+    part("em-bags", mats);
+    part("em-pipes", mats);
+
+    /* 먼지 네 덩이 · 용접불 세 점 — 자리만 다르게, 움직임은 CSS */
     var dust = span("ef-dust", el);
     [6, 27, 55, 78].forEach(function (x, i) {
       var d = part("", dust);
@@ -325,13 +380,15 @@
       d.style.setProperty("--d", (i * 0.85).toFixed(2) + "s");
     });
     var sparks = span("ef-sparks", el);
-    [[38, 54], [63, 43], [26, 38]].forEach(function (spot, i) {
+    [[26.4, 47], [27.6, 42], [25.2, 44]].forEach(function (spot, i) {
       var s = part("", sparks);
       s.style.left = spot[0] + "%";
       s.style.bottom = spot[1] + "%";
-      s.style.setProperty("--d", (i * 0.42).toFixed(2) + "s");
+      s.style.setProperty("--d", (i * 0.31).toFixed(2) + "s");
     });
 
+    /* 차오르는 타설 선 — 층과 같은 속도로 아래에서 위로 올라간다 */
+    span("ef-edge", el);
     span("ef-flash", el);
     return el;
   }
@@ -359,6 +416,12 @@
     works.classList.add("is-folding");
     delete works.dataset.notice;
     works.removeAttribute("aria-label");
+    /* 크레인은 같은 박자로 같이 철거한다(오르내리던 고리도 멈춘다). */
+    var crane = craneLayerEl && craneLayerEl.querySelector('.ef-crane[data-level="' + level + '"]');
+    if (crane) {
+      crane.classList.add("is-folding");
+      window.setTimeout(function () { crane.remove(); }, 1150);
+    }
     window.setTimeout(function () { works.remove(); }, 1150);
     worksByLevel.delete(level);
     var built = floorsByLevel.get(level);
@@ -442,7 +505,7 @@
      (화면 위쪽 배경)이 같이 찍혀 있어서, 층을 올리면 배경까지 같이 밀려 올라갔다.
      이제는 옥상 구조만 알파로 오려 낸 스프라이트를 쓴다 — 배경은 제자리에 있고
      옥상만 올라간다. 윤곽은 난간·나무를 따라 오리고 경계만 1.2px 부드럽게 했다.
-     · 24.0% ~ 46.44% = 옥상 판 + 테라스 (46.44% = 3층 꼭대기 = 4층이 생길 때의 4층 꼭대기)
+     · 24.0% ~ 46.44% = 옥상 판 + 테라스 (46.44% = 옛 3층 꼭대기)
      · 가로 31.2~70.8% — 2026-12-11 촉그룹 간판을 덮지 않게 맞춘 값 그대로. */
   var ROOF = {
     top: 24.0, bottom: 46.44
@@ -464,15 +527,38 @@
      한 층(8.82%)씩 함께 올라가므로 옥상·옥상 간판은 늘 건물 꼭대기에 있다.
      옥상 테라스의 좌우 날개(37.6~45.3%)는 그림 그대로 두어 새 층 옆 테라스로 읽히게 한다. */
   function placeRoof(count) {
-    if (count < 1) {
-      if (roofEls) roofEls.cap.hidden = true;
-      return;
-    }
     var r = ensureRoof();
     r.cap.hidden = false;
     /* 캡 아랫변 = 맨 위층 꼭대기. 캡이 옥상 전체(22.44%)를 들고 오르므로
-       한 층마다 8.82%씩, count 층이면 8.82×count 만큼 위로 간다. */
-    r.cap.style.top = (ROOF.top - count * SLIM_H).toFixed(3) + "%";
+       한 층마다 8.82%씩 오른다. 2026-12-14부터 count 0 = 2층 건물이라
+       그림에 인쇄된 3층 자리(예전 count 0)에서 한 층 내려앉은 자리가 기준이다. */
+    r.cap.style.top = (ROOF.top - (count - 1) * SLIM_H).toFixed(3) + "%";
+  }
+
+  /* 2층 건물의 빈 3층 자리 — 2026-12-14 현민 님 "시작 층수를 2층으로".
+     배경 그림에는 3층 벽과 옥상 테라스까지 그려져 있다. 옥상 캡을 한 층 내리면
+     그림에 인쇄된 옥상의 윗부분(관목·난간·에어컨) 82px이 지울 자리 없이 남으므로,
+     그 자리(캡과 같은 가로 폭 31.2~70.8% · y 262~519px)에 '강 건너 먼 도시' 판을 깐다.
+     층을 올리는 동안에는 아직 차오르지 않은 자리가 이 판으로 비쳐, 옛 3층 창문·간판이
+     남아 있지 않고 '아직 없는 층'으로 보인다.
+     판은 배경 그림 자기 픽셀에서 만들어(docs/make-2f-sky.py) 색이 원화와 같다 —
+     좌우 이웃의 같은 줄 색을 이어 붙여 이음매가 없고, 가장자리는 부드럽게 풀린다.
+     층이 하나라도 서면(3층 이상) 캡이 제자리로 돌아가므로 판은 숨긴다. */
+  var sky2fEl = null;
+  function placeSky2f(count) {
+    if (!sky2fEl) {
+      sky2fEl = document.createElement("div");
+      sky2fEl.className = "ef-sky2f";
+      sky2fEl.setAttribute("aria-hidden", "true");
+      /* 그림 바로 위·야경 레이어(.night-city) 아래에 끼운다 — 밤하늘·스카이라인·
+         지평선 베일이 이 판 위로 그려져야 1~3층 배경과 같은 밤색이 된다. */
+      var nightCity = frame.querySelector(".night-city");
+      if (nightCity) frame.insertBefore(sky2fEl, nightCity);
+      else frame.insertBefore(sky2fEl, frame.firstChild);
+    }
+    /* 층이 다 서면 옥상 캡·층이 이 판을 통째로 덮으므로 늘 켜 둬도 보이지 않는다.
+       (3층을 올리는 동안 차오르지 않은 자리가 옅은 강물로 비쳐 '빈 3층'으로 읽힌다) */
+    sky2fEl.hidden = false;
   }
 
   /* 좌우 모서리 벽 — 옥상이 올라간 만큼 건물 왼쪽 모서리 기둥과 오른쪽 옆면을
@@ -549,6 +635,11 @@
     worksByLevel.forEach(function (el, level) {
       if (level > BASE_FLOOR + count) {
         el.remove();
+        /* 같은 층의 크레인도 함께 치운다. */
+        if (craneLayerEl) {
+          var oldCrane = craneLayerEl.querySelector('.ef-crane[data-level="' + level + '"]');
+          if (oldCrane) oldCrane.remove();
+        }
         worksByLevel.delete(level);
       }
     });
@@ -560,6 +651,7 @@
     });
     placeBody(count);
     placeCorners(count);
+    placeSky2f(count);
     placeRoof(count);
 
     for (var level = BASE_FLOOR + 1; level <= BASE_FLOOR + count; level += 1) {      var store = floors[level - 1];

@@ -194,11 +194,11 @@ function bondSalesMultiplier(business, store) {
   return 1 + count * 0.03;
 }
 
-const START_FLOOR_SHOPS = ["", "", ""];
+const START_FLOOR_SHOPS = ["", ""];
 
-/* 새 게임 — 세 층 모두 미분양(공실)이다.
+/* 새 게임 — 두 층(1·2층) 모두 미분양(공실)이다.
    shop이 빈 문자열인 층이 미분양이고, 상점 패널에서 업종을 골라 개업하면 채워진다.
-   (건물 3칸은 매매대금에 포함되어 늘 있는 칸이다) */
+   (건물 2칸은 매매대금에 포함되어 늘 있는 칸이다) */
 
 /* 미분양 층에 표시할 초기 업종 선택값. */
 /* 2026-12-14 현민 님 — 「사무실」 업종을 「광고회사」로 바꿨다.
@@ -1830,7 +1830,7 @@ function monthlyCostBreakdown(business) {
   const shopCount = stores.length;
   const interiorSum = stores.reduce((sum, store) => sum + interiorLevelOf(store), 0);
   const extraInterior = Math.max(0, interiorSum - shopCount);
-  const buildingFloors = Math.max(3, Array.isArray(business?.floors) ? business.floors.length : 3);
+  const buildingFloors = Math.max(START_FLOOR_SHOPS.length, Array.isArray(business?.floors) ? business.floors.length : START_FLOOR_SHOPS.length);
   const electricity = shopCount * 18_000 + extraInterior * 6_000 + openFloors * 4_000;
   const water = shopCount * 8_000 + openFloors * 2_000;
   const management = 90_000 + buildingFloors * 25_000;

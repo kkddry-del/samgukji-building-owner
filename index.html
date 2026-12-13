@@ -978,7 +978,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="famous-chest.css?v=pitch-1214">
 <link rel="stylesheet" href="interior.css?v=seat3d-1">
 <link rel="stylesheet" href="hud.css?v=ext-5f-1">
-<link rel="stylesheet" href="extension.css?v=tower-win-1214">
+<link rel="stylesheet" href="extension.css?v=start-2f-1214s">
 <link rel="stylesheet" href="staff-draw.css?v=1212-pm2">
 <link rel="stylesheet" href="create.css?v=outfit3d-m-1">
 <link rel="stylesheet" href="market.css?v=pets-4-1214">
@@ -1744,10 +1744,9 @@ img,svg{display:block;}
           </span>
         </button>
 
-        <!-- 층 간판은 저장된 업종이나 미분양 상태를 표시한다. -->
-        <button class="hs floor3 floor-plate press" data-interior="3" aria-label="3층 미분양 · 매장 내부 열기">
-          <b class="fp-lv">3F</b><span class="fp-name">미분양</span>
-        </button>
+        <!-- 층 간판은 저장된 업종이나 미분양 상태를 표시한다.
+             2026-12-14 시작 2층 — 3층은 그림에 인쇄된 층이 아니라 위에 얹는 층이라(tower.js)
+             간판·현수막도 증축 층이 스스로 만든다. 그래서 3층 간판은 여기 두지 않는다. -->
         <button class="hs floor2 floor-plate press" data-interior="2" aria-label="2층 미분양 · 매장 내부 열기">
           <b class="fp-lv">2F</b><span class="fp-name">미분양</span>
         </button>
@@ -1758,15 +1757,11 @@ img,svg{display:block;}
         <!-- 미분양 층 유리창에 붙는 상가 분양 현수막 — 실제 상가 현수막처럼 노랑 바탕에
              붉은 글씨. 누르면 건물 관리에서 그 층이 강조되고, 그 층을 개업하면
              그 층 현수막만 사라진다. -->
-        <button class="hs sale-banner floor3-banner press" data-panel="bld" data-building-floor="3"
-                aria-label="3층 상가 분양 현수막 · 건물 관리에서 개업">
-          <span class="sb-line sb1"></span><span class="sb-line sb2"></span><span class="sb-line sb3"></span>
-        </button>
-
         <!-- 3층 왼쪽 세로 분양 현수막 — 현민 님 2026-12-02 "좌측 간판도 넣어주고."
              오른쪽 3층 현수막과 같은 규칙(노랑 바탕·붉은 테두리·붉은 글씨)으로,
              건물 왼쪽 벽 바깥에 세로로 단다. 왼쪽 메뉴(8.1%까지)와 3층 간판
-             (38.1%부터) 사이에만 놓아 서로 가리지 않는다. 3층이 미분양일 때만 보인다. -->
+             (38.1%부터) 사이에만 놓아 서로 가리지 않는다.
+             2026-12-14 시작 2층 — 3층을 올렸고 그 층이 미분양일 때만 보인다(renderFloorBoard). -->
         <button class="hs floor3-side-flag press" id="floor3SideFlag" data-panel="bld" data-building-floor="3"
                 aria-label="3층 상가 분양 현수막(왼쪽) · 건물 관리에서 개업" hidden>
           <span class="fs-rod"></span>
@@ -2019,7 +2014,7 @@ img,svg{display:block;}
 <script src="management.js?v=lotauto-1214"></script>
 <script src="interior.js?v=office-titles-1214"></script>
 <script src="hud.js?v=ext-5f-1"></script>
-<script src="tower.js?v=tower-win-1214"></script>
+<script src="tower.js?v=start-2f-1214s"></script>
 <script src="ambient.js?v=model-month-1214a"></script>
 <script src="night-windows.js?v=win-1"></script>
 <script src="promo-banner.js?v=ad-agency-1214"></script>
@@ -2347,7 +2342,7 @@ img,svg{display:block;}
         || typeof saved.buildingName !== "string" || !saved.buildingName.trim()) return;
       const business = saved.business;
       if (!business || !Number.isFinite(business.cash) || !Number.isFinite(business.revenue)
-        || !Array.isArray(business.floors) || business.floors.length < 3
+        || !Array.isArray(business.floors) || business.floors.length < 2
         || !Array.isArray(business.lots) || !business.lots.length
         || !Array.isArray(business.employees) || !Array.isArray(business.rivals)) return;
       // 기존 매장은 업종 이름만 갱신해 배치와 인테리어를 유지한다.
@@ -4037,12 +4032,14 @@ img,svg{display:block;}
     if (window.SGBGroupSigns) window.SGBGroupSigns.sync(business);
   }
 
-  /* 메인 건물의 층 간판과 분양 현수막은 저장된 층별 업종을 표시한다. */
+  /* 메인 건물의 층 간판과 분양 현수막은 저장된 층별 업종을 표시한다.
+     2026-12-14 시작 2층 — 그림에 그대로 남는 층은 1·2층뿐이라 간판도 그 둘만 여기서 칠하고,
+     3층부터는 증축 층(tower.js)이 자기 간판·현수막을 들고 온다. */
   function renderFloorBoard(business){
     const frame = document.querySelector("#s-main .frame");
     if(!frame) return;
     const floors = Array.isArray(business.floors) ? business.floors : [];
-    for(const level of [1, 2, 3]){
+    for(const level of [1, 2]){
       const floor = floors[level - 1];
       const shop = floor && floor.shop ? floor.shop : "";
       const plate = frame.querySelector(".hs.floor" + level);
@@ -4065,11 +4062,11 @@ img,svg{display:block;}
       banner.setAttribute("aria-label", level + "층 상가 분양 현수막 — " + head
         + " · 우량상권 · 즉시입주 · 분양문의 1588-삼국지 · 건물 관리에서 개업");
     }
-    /* 3층 왼쪽 세로 현수막 — 3층이 미분양일 때만(오른쪽 3층 현수막과 같은 규칙). */
+    /* 3층 왼쪽 세로 현수막 — 3층을 올렸고 그 층이 미분양일 때만(오른쪽 3층 현수막과 같은 규칙). */
     const sideFlag = $("floor3SideFlag");
     if (sideFlag) {
       const f3 = floors[2];
-      sideFlag.hidden = Boolean(f3 && f3.shop);
+      sideFlag.hidden = !f3 || Boolean(f3.shop) || f3.status === "building";
       sideFlag.setAttribute("aria-label", "3층 상가 분양 현수막(왼쪽) — 3층 상가분양"
         + " · 우량상권 · 즉시입주 · 분양문의 1588-삼국지 · 건물 관리에서 개업");
     }
