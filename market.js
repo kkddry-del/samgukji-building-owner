@@ -880,7 +880,99 @@
       return {el: el, img: img, data: t};
     });
 
-    var passerBeat = 0, elapsedPassers = 0;
+    // Two small, non-interactive walkers. Cache the stride poses once per market.
+    function petPose(cat, phase) {
+      var tile = make("canvas", "market-pose");
+      tile.width = 144; tile.height = 108;
+      var g = tile.getContext("2d");
+      g.scale(3,3);
+      var fur = cat ? "#ef9636" : "#f8e5bc", dark = cat ? "#ae501f" : "#985227";
+      var ink = "#482b24", white = "#fff8e9", swing = Math.sin(phase);
+      function oval(x,y,rx,ry,c) {
+        g.fillStyle = c; g.beginPath(); g.ellipse(x,y,rx,ry,0,0,Math.PI*2); g.fill();
+      }
+      function line(x,y,u,v,w,c) {
+        g.strokeStyle=c; g.lineCap="round"; g.lineWidth=w; g.beginPath();
+        g.moveTo(x,y); g.lineTo(u,v); g.stroke();
+      }
+      function ear(x,y) {
+        g.fillStyle=fur; g.beginPath(); g.moveTo(x-5,y+8); g.lineTo(x-4,y-3);
+        g.lineTo(x+5,y+5); g.fill();
+        line(x-2,y+1,x,y+4,2,"#eb9270");
+      }
+      oval(24,32,17,2.7,"rgba(58,32,16,.23)");
+      var bob = Math.abs(swing)*1.2;
+      g.translate(0,-bob);
+      g.beginPath(); g.moveTo(14,22);
+      if (cat) g.bezierCurveTo(1,21,10+swing*3,4,3+swing*2,6);
+      else g.bezierCurveTo(-1,13,13,6+swing*2,10,14);
+      g.lineWidth=4.5; g.lineCap="round"; g.strokeStyle=dark; g.stroke();
+      [0,1,2,3].forEach(function(i) {
+        var x=[15,27,13,25][i], step=(i===0||i===3?1:-1)*swing;
+        var foot=x+step*3, y=31+bob-Math.max(0,Math.cos(phase)*(i===0||i===3?1:-1))*2;
+        line(x,23,foot,y,4.5,i<2?dark:fur);
+        oval(foot+1,y,2.8,1.8,i<2?dark:white);
+      });
+      oval(21,21,13,8,dark); oval(21,20,12.8,7.6,fur); oval(23,25,8,3,white);
+      if(cat) {
+        line(15,14,16,18,2.5,dark); line(20,13,21,17,2.5,dark);
+        ear(28,7); ear(39,7);
+      } else oval(15,19,5,5,dark);
+      line(26,21,31,24,3.5,cat?"#157d80":"#c54241");
+      oval(34,15,10.8,9.5,fur);
+      if(!cat) { oval(26,13,4.5,7,dark); oval(41,10,3,4,dark); }
+      else { line(32,6,33,9,2,dark); line(36,6,36,9,2,dark); }
+      oval(37,19,cat?6:7.4,4.3,white);
+      [32,41].forEach(function(x){oval(x,14,1.55,2,ink);oval(x+.4,13.4,.5,.55,white);});
+      oval(38,17.5,cat?1.5:2.3,1.35,ink);
+      if(!cat) oval(38,22,1.5,1.9,"#e67270");
+      return tile;
+    }
+    function makePet(cat, lane, f, dir) {
+      var el=make("canvas","mkt-pet");
+      el.width=144; el.height=108;
+      el.style.cssText="pointer-events:none;position:absolute;left:0;top:0;width:38px;height:28.5px;transform-origin:50% 100%";
+      el.setAttribute("aria-hidden","true");
+      world.appendChild(el);
+      var poses=[];
+      for (var i=0;i<8;i++) poses.push(petPose(cat,i*Math.PI/4));
+      return {el:el, poses:poses, lane:lane, f:f, dir:dir, speed:cat?34:45,
+        stride:0, pause:0, last:-1, cat:cat};
+    }
+    var pets=[makePet(true,"bottom",.36,1),makePet(false,"cross-2",.71,-1)];
+    function stepPets(dt) {
+      pets.forEach(function(p) {
+        var lane=LANES[p.lane];
+        if (!lane || !lane.len) {p.el.hidden=true;return;}
+        var span=Math.min(.41,205/lane.len);
+        var lo=.5-span, hi=.5+span;
+        if (p.pause>0) p.pause=Math.max(0,p.pause-dt);
+        else if (!reduceMotion.matches && dt) {
+          p.f+=p.dir*dt*p.speed/lane.len;
+          p.stride+=dt*p.speed*.45;
+          if (p.f>=hi || p.f<=lo) {
+            p.dir=p.f>=hi?-1:1;
+            p.pause=p.cat?1.6:1.1;
+          }
+        }
+        p.f=clamp(p.f,lo,hi);
+        var pt=lanePoint(lane,p.f*lane.len), x=sx(pt[0]),y=sy(pt[1]);
+        var off=view.follow && outside(x,y,42);
+        if (p.el.hidden!==off) p.el.hidden=off;
+        if (off) return;
+        var pose=p.pause || reduceMotion.matches ? 0 : Math.floor(p.stride)%8;
+        if (pose!==p.last) {
+          var ctx2=p.el.getContext("2d");
+          ctx2.clearRect(0,0,144,108);ctx2.drawImage(p.poses[pose],0,0);p.last=pose;
+        }
+        var scale=depthScale(pt[1])*(p.cat ? .9 : 1);
+        p.el.style.transform="translate3d("+(x-19).toFixed(1)+"px,"+(y-28.5).toFixed(1)+"px,0) scale("+
+          (scale*p.dir).toFixed(3)+","+scale.toFixed(3)+")";
+        p.el.style.zIndex=100+Math.round(pt[1]/4);
+      });
+    }
+
+    var elapsedPassers = 0;
     var speakers = [], activeSpeaker = null, pinned = null, nextCheck = 0;
     var bubble = make("div", "mkt3d-crowd");
     bubble.hidden = true;
@@ -1316,7 +1408,7 @@
       scenery = [];
       lastX = lastY = -Infinity;
       mapKey = "";
-      var moving = new Set([playerEl, secEl]);
+      var moving = new Set([playerEl, secEl, pets[0].el, pets[1].el]);
       passers.concat(truckEls).forEach(function (p) { moving.add(p.el); });
       [world, flora, oh].forEach(function (layer) {
         Array.prototype.forEach.call(layer.children, function (el) {
@@ -1745,6 +1837,7 @@
       if (!laneBag.length) laneBag = laneIds;
       var rnd = seeded(0x3c6ef372);
       var crowdN = Math.round(wideCrowd.length * clamp(view.rimK / 2.4, 0.6, 1));
+      if (view.portrait) crowdN = Math.floor(crowdN/2);
       wideCrowd.forEach(function (c, i) {
         if (i >= crowdN) { c.el.hidden = true; return; }
         var id = laneBag[(i * 7 + 3) % laneBag.length];
@@ -1768,6 +1861,7 @@
         c.el.classList.toggle("is-left", side > 0);
       });
       var walkN = Math.round(wideWalkers.length * clamp(view.rimK / 2.4, 0.6, 1));
+      if (view.portrait) walkN = Math.floor(walkN/2);
       wideWalkers.forEach(function (w, i) {
         if (i >= walkN) { w.el.hidden = true; return; }
         w.el.hidden = false;
@@ -2074,7 +2168,8 @@
       });
 
       /* 구경 손님 — 좌판 앞, 상인 반대쪽에서 진열대를 마주 본다 */
-      browsers.forEach(function (b) {
+      browsers.forEach(function (b, i) {
+        if (view.portrait && i % 2) { b.el.hidden=true; return; }
         var sp = spotOf(b.data.shop);
         if (!sp) { b.el.hidden = true; return; }
         b.el.hidden = false;
@@ -2114,6 +2209,10 @@
         secEl.style.height = shh + "px";
       }
       passers.forEach(function (p) {
+        if (!p.wide) {
+          p.el.hidden = view.portrait && ["left","right","back","toplink"].indexOf(p.laneId) < 0;
+          if (p.el.hidden) return;
+        }
         p.img.style.height = (D.actorHeight * HI.passer * (p.data.stature || 1) * depthScale(p.y)) + "px";
       });
 
@@ -2168,6 +2267,7 @@
       refreshPlayer();
       prepareView();
       followPlayer(0);
+      stepPets(0);
     }
 
     /* ── 충돌 ─────────────────────────────────────────────── */
@@ -2729,13 +2829,12 @@
       stepSecretary(dt);
       followPlayer(dt);
 
-      /* 행인 — 닳은 모래 길(lane)을 따라 오간다.
-         사람이 많을 때는 한 프레임 걸러 움직여 그리는 값을 줄인다(걸음은 dt로 같다) */
+      // Share a 20 Hz budget across walkers and animals without slowing the player.
       elapsedPassers += dt;
-      passerBeat = (passerBeat + 1) % 2;
-      if (view.follow ? elapsedPassers >= .05 : passerBeat === 0) {
+      if (elapsedPassers >= .05) {
         var pdt = elapsedPassers;
         elapsedPassers = 0;
+        stepPets(pdt);
         passers.forEach(function (p) {
           if (p.el.hidden) return;
           var d = p.data;
