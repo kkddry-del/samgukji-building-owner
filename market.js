@@ -38,7 +38,7 @@
    · 길은 흰 테이프 같은 선을 없애고, 폭이 변하는 연황토 리본을 soft-light·screen·multiply로
      얹어 바닥 흙·돌 결이 비치는 '닳은 흙길'로 다시 깔았다.
    · 외곽 모래길 가장자리·노점 사이 빈 흙에 작은 들꽃·풀 무리를 흩어 심었다(누르는 데 끼어들지 않음).
-   · 걷는 행인·구경 손님이 짧은 수다를 번갈아 띄운다 — 한 번에 2~4개, 작고 반투명하게.
+   · 가까운 한 명에게만 말풍선을 띄우며 직접 누른 주변 인물을 우선한다.
    · 우측 위에 접이식 '🛒 장보기 목록' — 오늘 파는 물건을 죽 나열하고, 줄을 누르면
      그 물건을 파는 좌판(특가 우선, 없으면 가까운 곳)으로 걸어가 장부가 열린다.
      4.6초 손대지 않으면 메인 메뉴처럼 위로 접히고, 작은 버튼을 누르면 다시 펼쳐진다.
@@ -488,8 +488,8 @@
     var lastT = 0;
     var raf = 0;
     var destroyed = false;
-    var lastHud = 0;
-    var bubbleTimer = 0;
+    var lastHud = 0, nearX, nearY;
+
     var currentShop = null;
     var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -594,10 +594,8 @@
       world.appendChild(el);
       var m = merchantNode(shop);
       world.appendChild(m.el);
-      var say = make("div", "mkt3d-say");
-      say.hidden = true;
-      bubbles.appendChild(say);
-      shopNodes[shop.id] = {el: el, merchant: m.el, merchantImg: m.img, say: say, shop: shop};
+
+      shopNodes[shop.id] = {el: el, merchant: m.el, merchantImg: m.img, shop: shop};
       nodes.push({shop: shop, el: el, merchant: m.el, merchantImg: m.img});
     });
 
@@ -677,10 +675,8 @@
       world.appendChild(el);
       var m = merchantNode(shop);
       world.appendChild(m.el);
-      var say = make("div", "mkt3d-say");
-      say.hidden = true;
-      bubbles.appendChild(say);
-      shopNodes[shop.id] = {el: el, merchant: m.el, merchantImg: m.img, say: say, shop: shop};
+
+      shopNodes[shop.id] = {el: el, merchant: m.el, merchantImg: m.img, shop: shop};
       nodes.push({shop: shop, el: el, merchant: m.el, merchantImg: m.img});
     });
 
@@ -884,28 +880,31 @@
       return {el: el, img: img, data: t};
     });
 
-    /* 행사 좌판이 띄우는 호객 말풍선 — 가끔씩 하나씩(서로 시차를 둔다) */
-    var cheers = [];
-    DEALS.forEach(function (d, i) {
-      var el = make("div", "mkt3d-say mkt3d-cheer");
-      el.hidden = true;
-      bubbles.appendChild(el);
-      cheers.push({el: el, deal: d, at: 2.4 + i * 3.1, hide: 0});
-    });
-
-    /* ── 사람들 수다 — 걷는 행인·구경 손님이 번갈아 띄우는 짧은 한마디 ──────
-       한 번에 2~4개만, 서로 다른 사람 위에 작고 반투명하게 떴다 사라진다.
-       좌판 이름표·상단 정보바를 가리지 않게 머리 위 조금만 띄운다. */
-    var passerBeat = 0;
-    var CHAT = DATA.chatter || [];
-    var chatPool = [];
-    for (var cq = 0; cq < 6; cq += 1) {
-      var cbEl = make("div", "mkt3d-crowd");
-      cbEl.hidden = true;
-      bubbles.appendChild(cbEl);
-      chatPool.push({el: cbEl, kind: null, obj: null, x: 0, y: 0, h: 40, until: 0});
+    var passerBeat = 0, elapsedPassers = 0;
+    var speakers = [], activeSpeaker = null, pinned = null, nextCheck = 0;
+    var bubble = make("div", "mkt3d-crowd");
+    bubble.hidden = true;
+    bubbles.appendChild(bubble);
+    function registerSpeaker(p) {
+      speakers.push(p);
+      p.el.style.pointerEvents = "auto";
+      p.el.addEventListener("pointerdown", function (event) {
+        event.stopPropagation();
+        if (distance2(p) <= 72 * 72 && !currentShop) {
+          pinned = p;
+          showSpeaker(p);
+        }
+      });
     }
-    var chat = {next: 1.6, target: 3, retarget: 9, lastLine: -1};
+    passers.concat(browsers, wideCrowd).forEach(registerSpeaker);
+    nodes.forEach(function (n) {
+      var p = {el:n.merchant, img:n.merchantImg, shop:n.shop};
+      shopNodes[n.shop.id].speaker = p;
+      registerSpeaker(p);
+    });
+    propEls.forEach(function (p) {
+      if (p.data.t === "person") registerSpeaker(p);
+    });
 
     /* ── 등불 줄·만국기 ───────────────────────────────────── */
     var flagColors = ["#d8452f", "#e8b64a", "#3f7d9e", "#4f8a3f", "#d8763f"];
@@ -1391,8 +1390,6 @@
       updateMini();
     }
 
-
-
     /* ── 모래길 그리기 ─────────────────────────────────────────
        2026-12-13 (현민 님) "바닥 길좀 자연 스럽게 만들어줄수 있을까?"
        "바닥길이 너무 그냥 하얘 길같지가 않아"
@@ -1474,6 +1471,27 @@
         lane.seed = (hashStr(id) % 1000) / 1000 * 6.283;
         return lane;
       });
+      // Keep sampled lane points for decorations, skip filtered SVG layers in landscape.
+      if (view.follow) {
+        var floor = document.createElement("canvas");
+        floor.width = Math.ceil(view.camW);
+        floor.height = Math.ceil(view.camH);
+        floor.style.position = "absolute";
+        floor.style.left = floor.style.top = "0";
+        var ink = floor.getContext("2d");
+        ink.lineJoin = ink.lineCap = "round";
+        lanes.forEach(function (lane) {
+          ink.beginPath();
+          lane.dpts.forEach(function (pt,i) {
+            if (i) ink.lineTo(pt[0],pt[1]); else ink.moveTo(pt[0],pt[1]);
+          });
+          ink.lineWidth = lane.w;
+          ink.strokeStyle = "rgba(241,208,153,.18)";
+          ink.stroke();
+        });
+        paths.appendChild(floor);
+        return;
+      }
       var seq = 0;
       function svgLayer(cls, blend, alpha) {
         seq += 1;
@@ -1899,6 +1917,7 @@
       var needH = D.top + D.depth * D.k + 26;
       var s = clamp(Math.min(sw / D.width, sh / needH), 0.4, 2.6);
       view.follow = window.matchMedia("(orientation: landscape)").matches && sw > sh;
+      hideBubbles();
       view.w = sw; view.h = sh;
       view.s = s * (view.follow ? clamp(1.08/s, 1.85, 2.65) : 1);
       view.vw = sw/view.s;
@@ -1956,6 +1975,7 @@
 
       /* 매대·좌판·상인 */
       spots = computeSpots();
+      nearX = nearY = undefined;
       var used = {};
       spots.forEach(function (sp) {
         var node = shopNodes[sp.shop.id];
@@ -1994,15 +2014,15 @@
         place(node.merchant, mx, my);
         node.merchant.style.zIndex = 100 + Math.round(my / 4) + (sp.shop.counter ? 0 : 1);
 
-        var say = node.say;
-        say.style.left = (sx(sp.x) + 0) + "px";
-        say.style.top = (sy(sp.y) - (sp.shop.counter ? 62 : 92)) + "px";
+        node.speaker.x = mx;
+        node.speaker.y = my;
+
       });
       nodes.forEach(function (n) {
         if (!used[n.shop.id]) {
           n.el.hidden = true;
           n.merchant.hidden = true;
-          shopNodes[n.shop.id].say.hidden = true;
+
         }
       });
 
@@ -2018,6 +2038,7 @@
       propEls.forEach(function (p) {
         var d = p.data;
         var bx = (d.x !== undefined) ? d.x * view.rimK : d.dx * clamp(view.legX / P.legX, 1, 1.45);
+        p.x = bx; p.y = d.y;
         p.el.style.left = sx(bx) + "px";
         if (d.art && d.w) p.el.style.width = d.w + "px";
         p.el.style.top = sy(d.y) + "px";
@@ -2322,25 +2343,49 @@
 
     /* ── 말풍선 ───────────────────────────────────────────── */
     function hideBubbles() {
-      Object.keys(shopNodes).forEach(function (id) { shopNodes[id].say.hidden = true; });
-      clearTimeout(bubbleTimer);
+      bubble.hidden = true;
+      activeSpeaker = pinned = null;
     }
-    function sayLine(shop, text) {
-      if (!text) return;
-      var node = shopNodes[shop.id];
-      if (!node) return;
-      node.say.textContent = text;
-      node.say.hidden = false;
-      /* 말풍선이 무대 밖으로 잘리지 않게 안으로 밀어 넣는다 */
-      node.say.style.setProperty("--dx", "0px");
-      var r = node.say.getBoundingClientRect();
-      var s = stage.getBoundingClientRect();
-      var dx = 0;
-      if (r.right > s.right - 8) dx = s.right - 8 - r.right;
-      if (r.left + dx < s.left + 8) dx = s.left + 8 - r.left;
-      if (dx) node.say.style.setProperty("--dx", (dx / view.s) + "px");
-      clearTimeout(bubbleTimer);
-      bubbleTimer = setTimeout(function () { node.say.hidden = true; }, 4200);
+    function distance2(p) {
+      if (p.el.hidden || p.off || p.el.style.display === "none" || !Number.isFinite(p.x)) return Infinity;
+      var dx = me.x - p.x, dy = me.y - p.y;
+      return dx*dx + dy*dy;
+    }
+    function showSpeaker(p) {
+      if (p === activeSpeaker) return;
+      activeSpeaker = p;
+      bubble.hidden = !p;
+      if (p) {
+        var lines = p.shop && p.shop.merchant.lines.greet;
+        bubble.textContent = pick(lines && lines.length ? lines : DATA.chatter);
+        positionBubble();
+      }
+    }
+    function positionBubble() {
+      var p = activeSpeaker;
+      if (!p) return;
+      var h = parseFloat(p.img && p.img.style.height) || parseFloat(p.el.style.height) || 60;
+      bubble.style.left = clamp(sx(p.x), view.x+60, view.x+view.vw-60) + "px";
+      bubble.style.top = (sy(p.y)-h-5) + "px";
+    }
+    function updateNearby() {
+      if (currentShop) { if (activeSpeaker) hideBubbles(); return; }
+      if (clock >= nextCheck) {
+        nextCheck = clock + .10;
+        if (pinned && distance2(pinned) > 84*84) pinned = null;
+        var best = pinned, limit = 72*72;
+        if (!pinned) {
+          for (var i = 0; i < speakers.length; i++) {
+            var p = speakers[i], d = distance2(p);
+            if (d <= limit) { limit = d; best = p; }
+          }
+          // Keep the current speaker through small changes in relative distance.
+          var old = activeSpeaker ? distance2(activeSpeaker) : Infinity;
+          if (old <= 84*84 && (!best || old <= limit*1.25)) best = activeSpeaker;
+        }
+        showSpeaker(best);
+      }
+      if (activeSpeaker) positionBubble();
     }
 
     /* ── 장부 열기·닫기 ───────────────────────────────────── */
@@ -2361,7 +2406,7 @@
       stage.classList.add("has-sheet");
       requestAnimationFrame(function () { sheet.classList.add("is-open"); });
       hint.classList.add("is-gone");
-      sayLine(shop, line);
+      hideBubbles();
       markNear(shop);
     }
     function closeSheet() {
@@ -2380,7 +2425,7 @@
       var lines = currentShop.merchant.lines;
       var line = pick(lines.deal.concat(lines.chat, lines.greet));
       sheetLine.textContent = "\u201c" + line + "\u201d";
-      sayLine(currentShop, line);
+
     });
     packButtons.forEach(function (b) {
       b.addEventListener("click", function () {
@@ -2407,7 +2452,7 @@
         setTimeout(function () { playerEl.classList.remove("is-happy"); }, 520);
         refreshSheetNumbers();
         refreshHud();
-        sayLine(currentShop, pick(currentShop.merchant.lines.chat));
+
       });
     });
 
@@ -2508,7 +2553,7 @@
       me.path = findPath(me.tx, me.ty) || [];
       me.want = shop || null;
       me.walking = true;
-      hideBubbles();
+      if (!shop || !pinned || pinned.shop !== shop) hideBubbles();
       if (shop) closeSheet();
     }
     function goToShop(shop) {
@@ -2626,99 +2671,6 @@
       return truck.active;
     }
 
-    /* ── 사람들 수다 — 한 박자씩 ────────────────────────────
-       시장은 왁자지껄해야 한다(현민 님). 다만 말풍선이 화면을 덮지 않게
-       한 번에 2~4개, 서로 떨어진 사람 위에서만 짧게 떴다 사라진다. */
-    function chatterPerson(c) {
-      if (!c.kind) return null;
-      if (c.kind === "passer") {
-        return {x: c.obj.x, y: c.obj.y,
-          h: D.actorHeight * HI.passer * (c.obj.data.stature || 1) * depthScale(c.obj.y)};
-      }
-      var b = c.obj;
-      if (b.el.hidden || b.x === undefined) return null;
-      return {x: b.x, y: b.y,
-        h: D.actorHeight * HI.passer * (b.data.stature || 1) * depthScale(b.y)};
-    }
-    function updateChatter(dt) {
-      chat.retarget -= dt;
-      if (chat.retarget <= 0) {
-        chat.target = 2 + Math.floor(Math.random() * 3);
-        chat.retarget = 7 + Math.random() * 7;
-      }
-      chatPool.forEach(function (c) {
-        if (c.kind && clock >= c.until) {
-          c.el.classList.add("is-out");
-          c.until = 0;
-          var dying = c;
-          setTimeout(function () {
-            if (dying.until === 0) { dying.el.hidden = true; dying.el.classList.remove("is-out"); dying.kind = null; }
-          }, 220);
-        }
-      });
-      var live = chatPool.filter(function (c) { return c.kind; });
-      chat.next -= dt;
-      if (!CHAT.length || reduceMotion.matches || chat.next > 0 || live.length >= chat.target) return;
-      chat.next = 0.75 + Math.random() * 1.15;
-
-      /* 말을 붙일 사람 — 이미 말하는 사람과 가까이 붙은 사람은 건너뛴다 */
-      var people = [];
-      passers.forEach(function (p) {
-        if (p.y < 300 || p.y > 1030) return;
-        people.push({kind: "passer", obj: p});
-      });
-      browsers.forEach(function (b) {
-        if (b.el.hidden || b.x === undefined || b.y > 1000) return;
-        people.push({kind: "browser", obj: b});
-      });
-      for (var t = 0; t < 10; t += 1) {
-        var who = people[Math.floor(Math.random() * people.length)];
-        if (!who) return;
-        var pt = who.kind === "passer"
-          ? {x: who.obj.x, y: who.obj.y}
-          : {x: who.obj.x, y: who.obj.y};
-        if (chatPool.some(function (c) { return c.kind && c.obj === who.obj; })) continue;
-        /* 말풍선끼리, 그리고 행사 호객 말풍선과 겹치지 않게 */
-        var px0 = sx(pt.x), py0 = sy(pt.y);
-        var clash = false;
-        for (var ck = 0; ck < cheers.length; ck += 1) {
-          var ce = cheers[ck];
-          if (ce.el.hidden) continue;
-          var ex = parseFloat(ce.el.style.left) || 0, ey = parseFloat(ce.el.style.top) || 0;
-          if (Math.abs(ex - px0) < 58 && Math.abs(ey - py0) < 40) { clash = true; break; }
-        }
-        if (clash) continue;
-        if (chatPool.some(function (c) {
-          if (!c.kind) return false;
-          var dx0 = Math.abs(sx(c.x) - px0), dy0 = Math.abs(sy(c.y) - py0);
-          return dx0 < 74 && dy0 < 38;
-        })) continue;
-        /* 말이 화면 위로 너무 올라가 이름표를 가리면 건너뛴다 */
-        var hh = who.kind === "passer"
-          ? D.actorHeight * HI.passer * (who.obj.data.stature || 1) * depthScale(who.obj.y)
-          : D.actorHeight * HI.passer * (who.obj.data.stature || 1) * depthScale(who.obj.y);
-        if (sy(who.obj.y) - hh - 30 < Y0 - EXTRA + 60) continue;
-        var slot = null;
-        for (var i = 0; i < chatPool.length; i += 1) {
-          if (!chatPool[i].kind && chatPool[i].el.hidden) { slot = chatPool[i]; break; }
-        }
-        if (!slot) return;
-        var pick2 = Math.floor(Math.random() * CHAT.length);
-        if (pick2 === chat.lastLine) pick2 = (pick2 + 1 + Math.floor(Math.random() * 3)) % CHAT.length;
-        chat.lastLine = pick2;
-        slot.kind = who.kind;
-        slot.obj = who.obj;
-        slot.x = pt.x;
-        slot.y = pt.y;
-        slot.h = hh;
-        slot.el.textContent = CHAT[pick2];
-        slot.el.classList.remove("is-out");
-        slot.el.hidden = false;
-        slot.until = clock + 2.3 + Math.random() * 1.4;
-        return;
-      }
-    }
-
     /* ── 한 프레임 ─────────────────────────────────────────── */
     function tick(now) {
       if (destroyed || !stage.isConnected || (ctx.isOpen && !ctx.isOpen())) {
@@ -2771,9 +2723,11 @@
 
       /* 행인 — 닳은 모래 길(lane)을 따라 오간다.
          사람이 많을 때는 한 프레임 걸러 움직여 그리는 값을 줄인다(걸음은 dt로 같다) */
+      elapsedPassers += dt;
       passerBeat = (passerBeat + 1) % 2;
-      if (passerBeat === 0) {
-        var pdt = dt * 2;
+      if (view.follow ? elapsedPassers >= .05 : passerBeat === 0) {
+        var pdt = elapsedPassers;
+        elapsedPassers = 0;
         passers.forEach(function (p) {
           if (p.el.hidden) return;
           var d = p.data;
@@ -2803,45 +2757,7 @@
         });
       }
 
-      /* 사람들 수다 — 붙은 사람을 따라가며 머리 위에 머문다 */
-      updateChatter(dt);
-      chatPool.forEach(function (c) {
-        var now2 = c.kind ? chatterPerson(c) : null;
-        if (!now2) return;
-        c.x = now2.x;
-        c.y = now2.y;
-        c.h = now2.h;
-        /* 화면 밖으로 잘리지 않게 좌우로 밀어 넣는다 */
-        var bw = c.el.offsetWidth || 64;
-        c.el.style.left = clamp(sx(c.x), bw / 2 + 4, view.camW - bw / 2 - 4) + "px";
-        c.el.style.top = Math.max(8, sy(c.y) - c.h - 5) + "px";
-        c.el.style.zIndex = String(900 + Math.round(c.y / 4));
-      });
-
-      /* 행사 좌판 호객 말풍선 — 가끔 짧게 뜨고 스스로 사라진다 */
-      if (!reduceMotion.matches) {
-        for (var ci = 0; ci < cheers.length; ci += 1) {
-          var c = cheers[ci];
-          if (c.hide) {
-            if (clock >= c.hide) { c.el.hidden = true; c.hide = 0; }
-            continue;
-          }
-          if (c.el.hidden && clock >= c.at) {
-            var csp = spotOf(c.deal.shop.id);
-            if (!csp) continue;
-            var clines = (DEAL_CFG && DEAL_CFG.cheers) || ["오늘만 {rate}% 특가!"];
-            c.el.textContent = pick(clines).replace("{rate}", c.deal.rate);
-            var cw = (csp.shop.counter ? D.counterWidth : D.stallWidth) * depthScale(csp.y);
-            var cat = (csp.shop.merchant && csp.shop.merchant.at) || 50;
-            c.el.style.left = (sx(csp.x + (cat < 50 ? -1 : 1) * cw * 0.42)) + "px";
-            c.el.style.top = (artTop(csp) - 26) + "px";
-            c.el.style.setProperty("--dx", "0px");
-            c.el.hidden = false;
-            c.hide = clock + 3.5;
-            c.at = clock + 7.5 + Math.random() * 4;
-          }
-        }
-      }
+      updateNearby();
 
       /* 화물트럭 — 다 지나가면 잠시 쉬었다 다음 차 */
       if (truck.active) {
@@ -2859,9 +2775,11 @@
       }
 
       /* 가까운 매대 */
-      var near = nearestShop();
-      if (near.dist < 52 && near.shop) markNear(near.shop);
-      else if (me.near) markNear(null);
+      if (me.x !== nearX || me.y !== nearY) {
+        nearX = me.x; nearY = me.y;
+        var near = nearestShop();
+        markNear(near.dist < 52 ? near.shop : null);
+      }
 
       /* 장부가 열려 있으면 카메라를 부드럽게 올린다 */
       var wantLift = currentShop && !view.follow ? liftFor() : 0;
@@ -2901,7 +2819,6 @@
         if (raf) cancelAnimationFrame(raf);
       }
     }, 900);
-
 
     return {
       stage: stage,
