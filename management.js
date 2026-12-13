@@ -148,7 +148,7 @@ function factionMarkSVG(faction) {
 
 /* 명물 아이템(보물) — 장수마다 하나씩, 데이터는 items.js의 FAMOUS_ITEMS에 있다.
    business.famousItems = { "장수이름": "명물 주인 이름" } 한 칸씩만 두고,
-   능력치 계산은 건드리지 않고 화면에서만 보너스를 얹는다. */
+   기본 보정과 일치하는 주인의 인연을 장착 중에만 계산한다. */
 function famousEquipped(business, owner) {
   const itemOwner = business?.famousItems?.[owner];
   return famousItemOf(itemOwner);
@@ -165,6 +165,33 @@ function famousBonusText(item) {
     if (Number(value) > 0) parts.push((STAT_LABELS[key] || key) + " +" + value);
   }
   return parts.join(" · ");
+}
+
+function bondText(item, wearer) {
+  const effect = item.bond === "sales" ? "매출 +3%" :
+    (item.bond === "chemistry" ? "케미" : STAT_LABELS[item.bond]) + " +3";
+  return "인연 · " + item.owner + " 장착 시 " + effect + (wearer === item.owner ? " ✓ 적용 중" : "");
+}
+
+function bondLine(node, item, wearer) {
+  return node("small", bondText(item, wearer), "item-bond" + (wearer === item.owner ? " active" : ""));
+}
+
+function withFamousStats(stats, item, wearer) {
+  const result = {...stats};
+  if (!item) return result;
+  for (const [key, value] of Object.entries(item.stats)) result[key] = (result[key] || 0) + value;
+  if (item.owner === wearer && item.bond !== "sales") result[item.bond] = (result[item.bond] || 0) + 3;
+  return result;
+}
+
+function bondSalesMultiplier(business, store) {
+  let count = 0;
+  for (const name of new Set([store.manager, viceManagerOf(store)])) {
+    const item = name && famousEquipped(business, name);
+    if (item && item.owner === name && item.bond === "sales") count++;
+  }
+  return 1 + count * 0.03;
 }
 
 const START_FLOOR_SHOPS = ["", "", ""];
@@ -309,7 +336,7 @@ function lotStaffMultiplier(business, lot) {
   if (!business || !lot) return 1;
   const morale = staffMoraleBonus(business, lot);
   const level = staffLevelSalesBonus(business, lot);
-  return (1 + morale) * (1 + level);
+  return (1 + morale) * (1 + level) * bondSalesMultiplier(business, lot);
 }
 
 /* 소형 건물의 '사람 없이' 정산 수익 — 인력 보너스만 뺀 값(인력 보너스 % 표시용). */
@@ -1425,7 +1452,7 @@ function interiorGuestBonus(store) {
 const VICE_SALES_BOOST = 1.15;
 function storeSalesAmount(business, store) {
   const base = ECONOMY.revenuePerManager * (viceManagerOf(store) ? VICE_SALES_BOOST : 1);
-  return Math.round(base * interiorSalesMultiplier(store)
+  return Math.round(base * bondSalesMultiplier(business, store) * interiorSalesMultiplier(store)
     * (1 + staffMoraleBonus(business, store))
     * influencerMultiplier(business) * adMultiplier(business)
     * haterMultiplier(business, store) * pantryMultiplier(business)
@@ -1962,7 +1989,24 @@ const PAYROLL_BONUS_MAX = 0.20;
 const RANK_LABELS = {manager: "점장", vice: "부점장", staff: "직원"};
 const RANK_ORDER = {manager: 0, vice: 1, staff: 2};
 
-function salaryBase(rank) {
+function recruitmentTier(stats, thresholds) {
+  const values = Object.values(stats || {}).filter(v => v != null && Number.isFinite(Number(v)))
+    .map(v => Math.max(0, Math.min(100, Number(v))));
+  const score = values.length ? values.reduce((a,b) => a+b, 0) / values.length : 0;
+  return thresholds.filter(t => score >= t).length;
+}
+
+function managerCost(person) {
+  if (["관우", "조조", "전위", "장료"].includes(person?.name)) return 3_000_000;
+  return 1_500_000 + recruitmentTier(person?.stats, [90,80,70,60,50]) * 300_000;
+}
+
+function managerPay(person) {
+  return ECONOMY.salary.manager + Math.round((managerCost(person) - 1_500_000) * 0.6);
+}
+
+function salaryBase(rank, name) {
+  if (rank === "manager" && name) return managerPay(CHARACTERS.find(p => p.name === name));
   const table = ECONOMY.salary || {};
   return Math.max(0, Number(table[rank]) || Number(table.staff) || 0);
 }
@@ -1985,8 +2029,50 @@ function rankOf(business, name) {
 function salaryOf(business, name) {
   const record = payrollRecordOf(business, name);
   const saved = Number(record?.salary);
-  if (Number.isFinite(saved) && saved > 0) return Math.round(saved);
-  return salaryBase(rankOf(business, name));
+  const rank = rankOf(business, name);
+  const base = rank === "staff" && business.employees?.includes(name)
+    ? salaryBase("manager", name) : salaryBase(rank, name);
+  return Number.isFinite(saved) && saved > 0 ? Math.max(base, Math.round(saved)) : base;
+}
+
+/* 세금과 별개로 월별 지급 명단을 보관해 추가 채용과 중복 클릭을 구분한다. */
+function monthlyWages(business) {
+  const month = taxMonthKey();
+  const paid = business.wageLedger?.[month] || {};
+  const names = new Set([...(business.employees || []), ...namedStaffList(business).map(p => p.name)]);
+  const rows = [...names].filter(name => name && !Object.hasOwn(paid, name))
+    .map(name => ({name, salary: salaryOf(business, name)}));
+  const total = rows.reduce((sum, row) => sum + row.salary, 0);
+  return {month, rows, total, paid: Object.values(paid).reduce((sum, n) => sum + Number(n), 0)};
+}
+
+function payMonthlyWages(business) {
+  const {month, rows, total} = monthlyWages(business);
+  if (!total || !(business.cash >= total)) return 0;
+  business.wageLedger ||= {};
+  business.wageLedger[month] = {...business.wageLedger[month], ...Object.fromEntries(rows.map(r => [r.name, r.salary]))};
+  business.cash -= total;
+  return total;
+}
+
+function secretarySummary(business) {
+  const receipt = taxSettlementOf(business);
+  const cost = receipt ? receipt.total : monthlyCostBreakdown(business).total;
+  const wages = monthlyWages(business);
+  const revenue = monthRevenueSoFar(business);
+  const salary = wages.paid + wages.total;
+  const tax = receipt ? 0 : cost;
+  return {month: wages.month, revenue, cost, salary, net: revenue - cost - salary,
+    tax, pay: wages.total, all: tax + wages.total};
+}
+
+function settleSecretary(business, kind, month, due) {
+  const summary = secretarySummary(business);
+  if (!["tax", "pay", "all"].includes(kind) || month !== summary.month ||
+      !due || due !== summary[kind] || !(business.cash >= due)) return 0;
+  if (kind !== "pay" && summary.tax && !settleMonthlyTax(business).ok) return 0;
+  if (kind !== "tax" && summary.pay) payMonthlyWages(business);
+  return due;
 }
 
 function moraleOf(business, name) {
@@ -2140,7 +2226,7 @@ function setStaffRank(business, name, rank) {
   if (business.payroll && business.payroll[name]) {
     const record = business.payroll[name];
     business.payroll[name] = {
-      salary: Math.max(Number(record.salary) || 0, salaryBase(rank)),
+      salary: Math.max(Number(record.salary) || 0, salaryBase(rank, name)),
       bonus: Math.max(0, Math.min(PAYROLL_BONUS_MAX, Number(record.bonus) || 0)),
     };
   }
@@ -3227,7 +3313,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       affiliation.setAttribute("data-post", post);
       card.append(affiliation);
     }
-    card.append(actions);
+    card.append(node("small", "월급 " + managerPay(person) / 10000 + "만 원", "hire-pay"), actions);
     return card;
   }
 
@@ -3436,7 +3522,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const freeManager = stores.some(store => !store.manager);
     const freeVice = stores.some(store => store.manager && store.manager !== entry.name && !viceManagerOf(store));
     const options = [
-      ["manager", "점장", "매장 하나를 맡아 그 매장 매출의 주인이 됩니다", salaryBase("manager")],
+      ["manager", "점장", "매장 하나를 맡아 그 매장 매출의 주인이 됩니다", salaryBase("manager", entry.name)],
       ["vice", "부점장", "점장을 도와 인기 +8 · 매출 +15%를 더합니다", salaryBase("vice")],
       ["staff", "직원", "점장 자리에서 내려와 매장 알바로 서거나 대기합니다", salaryBase("staff")],
     ];
@@ -6327,7 +6413,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       title.append(node("b", equipped.name));
       title.append(node("em", equipped.grade, "item-grade g-" + famousGradeClass(equipped.grade)));
       info.append(title);
-      info.append(node("small", famousBonusText(equipped) + " · " + equipped.desc, "famous-sub"));
+      info.append(node("small", famousBonusText(equipped) + " · " + equipped.desc, "famous-sub"), bondLine(node, equipped, person.name));
     } else {
       title.append(node("b", "명물 미장착"));
       info.append(title);
@@ -6335,7 +6421,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
     card.append(thumb, info, node("span", equipped ? "바꾸기" : "고르기", "famous-more"));
     card.setAttribute("aria-label", equipped
-      ? "명물 " + equipped.name + " · " + equipped.grade + " · " + famousBonusText(equipped) + " · 눌러서 바꾸기"
+      ? "명물 " + equipped.name + " · " + equipped.grade + " · " + famousBonusText(equipped) + " · " + bondText(equipped, person.name) + " · 눌러서 바꾸기"
       : person.name + "에게 명물 아이템 장착 · 목록 열기");
     card.addEventListener("click", () => {
       famousSheetOpen = true;
@@ -6402,7 +6488,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       cell.type = "button";
       cell.setAttribute("data-item", item.owner);
       cell.setAttribute("aria-pressed", String(on));
-      cell.setAttribute("aria-label", item.name + " · " + item.grade + " · " + famousBonusText(item) + (on ? " · 장착 중" : ""));
+      cell.setAttribute("aria-label", item.name + " · " + item.grade + " · " + famousBonusText(item) + " · " + bondText(item, on ? person.name : "") + (on ? " · 장착 중" : ""));
       cell.title = item.name + " · " + item.grade;
       const image = document.createElement("img");
       image.src = famousItemImage(item);
@@ -6411,6 +6497,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       image.decoding = "async";
       cell.append(image, node("span", item.name, "famous-cell-name"),
         node("em", item.grade, "item-grade g-" + famousGradeClass(item.grade)));
+      cell.append(node("small", famousBonusText(item), "fim-bonus"), bondLine(node, item, on ? person.name : ""));
       cell.addEventListener("click", () => equipFamous(person, item));
       grid.append(cell);
     }
@@ -6489,11 +6576,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     hire.classList.add("profile-hire");
     if (isRival) hire.classList.add("is-scout");
     hire.setAttribute(isRival ? "data-scout" : "data-hire", person.name);
-    left.append(hire);
+    const monthly = hired ? salaryOf(business, person.name) : managerPay(person);
+    const payLine = node("small", "연봉 " + (monthly * 12 / 10000).toLocaleString("ko-KR") + "만 · 월급 " + monthly / 10000 + "만", "manager-pay");
+    payLine.title = "연봉 " + formatWon(monthly * 12) + " · 월급 " + formatWon(monthly);
+    if (!hired && !isRival && affordable) hire.textContent = "채용 " + cost / 10000 + "만 원";
+    left.append(payLine, hire);
 
     const right = node("div", "", "profile-right");
     right.append(node("p", person.bio || "프로필 준비 중입니다.", "profile-bio"));
-    right.append(statBars(person, equipped ? equipped.stats : null));
+    right.append(statBars(person, equipped ? withFamousStats({}, equipped, person.name) : null));
     if (equipped) {
       right.append(node("p", "명물 보정 포함 · " + famousBonusText(equipped), "profile-bonus-note"));
     }
@@ -7803,6 +7894,24 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
     bills.section.append(taxBar);
     left.append(bills.section);
+    const wages = monthlyWages(business);
+    const payBox = moneySection("이번 달 급여", "지급 완료 " + formatWon(wages.paid));
+    billRow(payBox.list, "미지급 " + wages.rows.length + "명", formatWon(wages.total), "점장·부점장·직원 합계");
+    const payButton = node("button", wages.total ? "월급 지급 · " + formatWon(wages.total) :
+      (wages.paid ? "이번 달 지급 완료" : "지급 대상 없음"), "op-tax-btn");
+    payButton.type = "button";
+    payButton.disabled = !wages.total || cashNow < wages.total;
+    payButton.addEventListener("click", () => {
+      const live = getBusiness();
+      const due = monthlyWages(live);
+      if (due.month !== wages.month || due.total !== wages.total) return update("급여 내역을 다시 확인해 주세요");
+      const paid = payMonthlyWages(live);
+      update(paid ? "월급 " + formatWon(paid) + " 지급 완료" : "지급 대상과 보유 현금을 확인해 주세요");
+    });
+    const payBar = node("div", "", "op-tax");
+    payBar.append(payButton);
+    payBox.section.append(payBar);
+    left.append(payBox.section);
 
     const summary = staffSummary(business);
     const alba = staffTotals(business).total;
@@ -7922,6 +8031,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       setMoney(assetDds[0], ownerWonShort(cashValue), formatWon(cashValue));
       setMoney(assetDds[1], ownerWonShort(property));
       setMoney(assetDds[2], ownerWonShort(cashValue + property), formatWon(cashValue + property));
+      payButton.disabled = !wages.total || cashValue < wages.total;
       const fresh = monthlyCostBreakdown(live);
       const billDds = bills.list.querySelectorAll("dd");
       fresh.rows.forEach((bill, index) => {
@@ -8057,7 +8167,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   /* 급여 등급 — 기본 월급 대비 얼마나 오른 월급인지 5급(기본)~1급(최고)로 적는다. */
   function staffPayGrade(business, name) {
-    const base = salaryBase(rankOf(business, name));
+    const base = salaryBase(rankOf(business, name), name);
     const salary = salaryOf(business, name);
     const ratio = base > 0 ? salary / base : 1;
     return Math.max(1, Math.min(5, 5 - Math.floor((ratio - 1) * 10 + 1e-6)));
@@ -8120,11 +8230,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     /* 직급 구간에 앉힌 기본 능력치 + 레벨 보정 — 레벨이 오르면 막대도 같이 다시 그린다. */
     const baseStats = gradeStatsOf(info.name, info.gradeRank, info.person);
     const drawStats = level => {
-      const bonus = staffLevelStatBonus(level);
+      const bonus = withFamousStats(staffLevelStatBonus(level), famousEquipped(business, info.name), info.name);
       const headRow = node("div", "", "sst-card-head");
       headRow.append(node("b", "능력치"));
-      headRow.append(node("small", statBandText(info.gradeRank) + " · 레벨 +" + (bonus.diligence || 0)));
+      headRow.append(node("small", statBandText(info.gradeRank) + " · 레벨 +" + (staffLevelStatBonus(level).diligence || 0)));
       statsCard.replaceChildren(headRow, statBars({stats: baseStats}, bonus));
+      const item = famousEquipped(business, info.name);
+      if (item) statsCard.append(bondLine(node, item, info.name));
     };
     let drawnLevel = info.record.level;
     drawStats(drawnLevel);
@@ -8910,14 +9022,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return Math.round(recruitmentCost(person, "manager") * ECONOMY.scoutMultiplier);
   }
   function recruitmentCost(person, rank = "staff") {
-    if (rank === "manager" && ["관우", "조조", "전위", "장료"].includes(person?.name)) return 3_000_000;
-    const values = Object.values(rank === "manager" ? (person?.stats || {}) : civilianStats(person, rank)).filter(v => v != null && Number.isFinite(Number(v))).map(v => Math.max(0, Math.min(100, Number(v))));
-    const score = values.length ? values.reduce((a,b)=>a+b,0)/values.length : 0;
-    const tier = rank === "manager"
-      ? (score >= 90 ? 5 : score >= 80 ? 4 : score >= 70 ? 3 : score >= 60 ? 2 : score >= 50 ? 1 : 0)
-      : (score >= 90 ? 5 : score >= 80 ? 4 : score >= 60 ? 3 : score >= 40 ? 2 : score >= 20 ? 1 : 0);
-    const [base, step] = rank === "manager" ? [1500000,300000] : rank === "part" ? [200000,20000] : [500000,200000];
-    return base + tier * step;
+    if (rank === "manager") return managerCost(person);
+    const [base, step] = rank === "part" ? [200000,20000] : [500000,200000];
+    return base + recruitmentTier(civilianStats(person, rank), [90,80,60,40,20]) * step;
   }
   function namedRecruitmentCost(name) {
     const part = partTimePool().find(p => p.name === name);
@@ -9099,7 +9206,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     stats: function (name, rank) {
       const info = staffStatusInfo(getBusiness(), name);
       const person = info?.person || null;
-      return gradeStatsOf(name, rank || info?.gradeRank || "staff", person);
+      return withFamousStats(gradeStatsOf(name, rank || info?.gradeRank || "staff", person), famousEquipped(getBusiness(), name), name);
     },
     band: statBandText,
     working: function () { return staffWorkingRoster(getBusiness()); },

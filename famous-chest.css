@@ -186,3 +186,11 @@
 #betaPanel.building-plan .bld-floor-card:not(.is-focus) {
   border-left: 4px solid var(--light); box-shadow: 0 3px 0 #17395922;
 }
+
+.item-bond { display:block; font-size:11px; line-height:1.35; font-weight:700; color:#73532e; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; }
+.item-bond.active { color:#a03a13; font-weight:900; }
+.famous-cell .item-bond, .famous-cell .fim-bonus { font-size:10px; }
+.manager-pay, .hire-pay { display:block; text-align:center; font-size:11px; font-weight:800; line-height:1.5; color:#67421b; }
+.manager-pay { white-space:nowrap; letter-spacing:-.35px; }
+.hire-pay { font-size:10px; margin-top:3px; }
+@media(max-width:480px) { .manager-pay { font-size:10px; letter-spacing:-.55px; } }

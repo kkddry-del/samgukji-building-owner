@@ -26,6 +26,7 @@ function famousEquippedList(business) {
 function famousWearerOf(business, owner) {
   const map = business && typeof business.famousItems === "object" && business.famousItems
     ? business.famousItems : {};
+  if (map[owner] === owner) return owner;
   for (const [character, itemOwner] of Object.entries(map)) {
     if (itemOwner === owner) return character;
   }
@@ -72,7 +73,8 @@ function renderFamousPanel({business, body, node, openProfile}) {
       meta.textContent = character + " 장착";
       const bonus = node("span", "", "fim-bonus");
       bonus.textContent = famousBonusText(item);
-      info.append(title, meta, bonus);
+      info.append(title, meta, bonus, bondLine(node, item, character));
+      card.setAttribute("aria-label", card.getAttribute("aria-label") + " · " + bonus.textContent + " · " + bondText(item, character));
       const side = node("span", "", "fim-side");
       side.append(node("em", item.grade, "item-grade g-" + famousGradeClass(item.grade)));
       card.append(image, info, side);
@@ -137,7 +139,8 @@ function renderFamousPanel({business, body, node, openProfile}) {
     meta.textContent = item.owner + " · " + item.faction;
     const bonus = node("span", "", "fim-bonus");
     bonus.textContent = famousBonusText(item);
-    info.append(name, meta, bonus);
+    info.append(name, meta, bonus, bondLine(node, item, wearer));
+    open.setAttribute("aria-label", open.getAttribute("aria-label") + " · " + bonus.textContent + " · " + bondText(item, wearer));
     const side = node("span", "", "fim-side");
     side.append(node("em", item.grade, "item-grade g-" + famousGradeClass(item.grade)));
     const state = node("span", "", "fim-equip" + (wearer ? " on" : ""));

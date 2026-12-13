@@ -285,7 +285,7 @@
     for (var i = 0; i < CHARACTERS.length; i += 1) {
       if (CHARACTERS[i].name === store.manager) { person = CHARACTERS[i]; break; }
     }
-    var stats = (person && person.stats) || {};
+    var stats = withFamousStats(person?.stats, famousEquipped(business, store.manager), store.manager);
     var staff = Math.max(0, Number(store.staffAssigned) || 0);
     var value = 28 + Math.min(3, staff) * 6;
     if (store.manager) {
@@ -305,7 +305,7 @@
       for (var v = 0; v < CHARACTERS.length; v += 1) {
         if (CHARACTERS[v].name === vice) { vicePerson = CHARACTERS[v]; break; }
       }
-      var viceStats = (vicePerson && vicePerson.stats) || {};
+      var viceStats = withFamousStats(vicePerson?.stats, famousEquipped(business, vice), vice);
       value += 8 + (Number(viceStats.reputation) || 0) * 0.06 + (Number(viceStats.chemistry) || 0) * 0.04;
     }
     if (activeInfluencer(business)) value += 22 * (influencerMultiplier(business) - 1);
@@ -1782,6 +1782,7 @@
           stats = gradeStatsOf(name, isVice ? "vice" : "manager", person);
         }
         var item = famousEquipped(business, name);
+        stats = withFamousStats(stats, item, name);
         textBox.append(node("small", "", "Lv." + staffLevelOf(business, name)
           + " · 평판 " + (stats.reputation || "-")
           + " · 케미 " + (stats.chemistry || "-")
@@ -2670,27 +2671,61 @@
         event.stopPropagation();
         event.preventDefault();
         const card = node("dialog", "secretary-sales");
-        card.setAttribute("aria-label", "매출 요약");
+        card.setAttribute("aria-label", sec.name + " 비서 · 이번 달 정산");
         const header = node("div", "ss-heading");
         const dismiss = node("button", "ss-close", "×");
         dismiss.type = "button";
-        dismiss.setAttribute("aria-label", "매출 요약 닫기");
+        dismiss.setAttribute("aria-label", "정산 닫기");
         dismiss.addEventListener("click", () => card.close());
-        header.append(node("strong", "", "매출 요약"), dismiss);
-        card.append(header, node("small", "", sec.name + " 비서"));
-        const fields = ["오늘 매출", "이번 달 매출", "누적 매출"].map(label => {
+        header.append(node("strong", "", "이번 달 정산"), dismiss);
+        card.append(header);
+        function action(kind, label) {
+          const btn = node("button", "ss-pay", label);
+          btn.type = "button";
+          btn.addEventListener("click", () => {
+            const b = getBusiness();
+            const amount = settleSecretary(b, kind, btn.dataset.month, Number(btn.dataset.due));
+            if (amount) onChange();
+            refreshSales();
+            note.textContent = amount ? formatWon(amount) + " 납부 완료" : "잔액과 납부액을 확인해 주세요";
+          });
+          return btn;
+        }
+        const tax = action("tax", "납부");
+        const pay = action("pay", "지급");
+        const all = action("all", "한 번에 납부");
+        const fields = ["매출", "세금·공과금", "월급", "순이익"].map((label, i) => {
           const row = node("div", "ss-row");
           const value = node("b");
           row.append(node("span", "", label), value);
+          if (i === 1) row.append(tax);
+          if (i === 2) row.append(pay);
           card.append(row);
           return value;
         });
+        const note = node("small", "ss-note");
+        note.setAttribute("role", "status");
+        card.append(all, note);
         function refreshSales() {
           const b = getBusiness();
           normalizeSalesHistory(b);
-          [salesTodayAmount(b), monthRevenueSoFar(b), b.revenue || 0].forEach((v, n) => {
-            fields[n].textContent = formatWon(v);
+          const m = secretarySummary(b);
+          [m.revenue, m.cost, m.salary, m.net].forEach((v, i) => {
+            fields[i].textContent = formatWon(v);
           });
+          fields[3].style.color = m.net < 0 ? "#a32d21" : "#127050";
+          for (const [btn, amount, label, done] of [
+            [tax, m.tax, "납부", "완료"], [pay, m.pay, "지급", m.salary ? "완료" : "없음"],
+            [all, m.all, "한 번에 납부 · " + formatWon(m.all), "납부 완료"]
+          ]) {
+            btn.dataset.month = m.month;
+            btn.dataset.due = String(amount);
+            btn.textContent = amount ? label : done;
+            btn.disabled = !amount || b.cash < amount;
+          }
+          tax.setAttribute("aria-label", "세금·공과금 " + tax.textContent + " " + formatWon(m.tax));
+          pay.setAttribute("aria-label", "월급 " + pay.textContent + " " + formatWon(m.pay));
+          note.textContent = m.all > b.cash ? formatWon(m.all - b.cash) + " 부족" : "";
         }
         refreshSales();
         document.body.append(card);
