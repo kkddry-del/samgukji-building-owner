@@ -4169,7 +4169,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   function renderStaffHire(business) {
     const staff = staffTotals(business);
-    const cost = ECONOMY.staffHireCost;
     const candidates = staffCandidates();
     const byName = candidateIndex();
     const hiredPeople = new Map();
@@ -4204,7 +4203,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       "panel-section-note"));
 
     if (!candidates.length) {
-      body.append(node("p", "직원 후보 목록을 불러오지 못했습니다. 아래에서 이름 없는 직원로 모집할 수 있습니다.", "panel-status"));
+      body.append(node("p", "직원 후보 목록을 불러오지 못했습니다.", "panel-status"));
     } else if (!remaining.length) {
       body.append(node("p", "모든 직원 후보를 채용했습니다.", "panel-section-note"));
     } else {
@@ -4213,20 +4212,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       for (const candidate of remaining) grid.append(staffHireCard(candidate, business));
       body.append(grid);
     }
-
-    /* 예전 방식(이름 없이 숫자로 모집)은 그리드 아래에 작게 남긴다 — 저장본·플레이 습관 보호. */
-    body.append(node("h3", "이름 없는 직원", "panel-section-title"));
-    body.append(node("p", "얼굴 없이 숫자로만 모집합니다. 1명당 " + formatWon(cost)
-      + " · 모집한 직원은 직원 관리에서 점장 밑에 숫자로 붙습니다.", "panel-section-note"));
-    const actions = node("div", "", "actions staff-hire-actions");
-    const one = button("이름 없는 직원 1명 모집", () => hireStaff(business, 1), business.cash < cost);
-    one.setAttribute("aria-label", "이름 없는 직원 1명 모집 · " + formatWon(cost));
-    one.setAttribute("data-staff-hire", "1");
-    const five = button("이름 없는 직원 5명 모집", () => hireStaff(business, 5), business.cash < cost * 5);
-    five.setAttribute("aria-label", "이름 없는 직원 5명 모집 · " + formatWon(cost * 5));
-    five.setAttribute("data-staff-hire", "5");
-    actions.append(one, five);
-    body.append(actions);
 
     /* ── 맨 아래: 아르바이트생(16~21세 학생) 전용 구역 ─────────────────
        part-time-characters.js의 20명만 따로 그린다. 일반 직원 후보(staffCandidates)에
@@ -4451,19 +4436,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     grid.append(left, right);
     profileContent.append(grid);
     if (!profileModal.hidden) profileClose.focus();
-  }
-
-  /* 직원 모집 — 1명당 ECONOMY.staffHireCost. 숫자만 늘리는 게 전부다. */
-  function hireStaff(business, count) {
-    const cost = ECONOMY.staffHireCost * count;
-    if (business.cash < cost) {
-      update("현금이 부족합니다.");
-      return;
-    }
-    business.cash -= cost;
-    business.staffCount = staffTotalOf(business) + count;
-    const now = staffTotals(business);
-    update("직원 " + count + "명 모집 완료 · 대기 " + now.waiting + "명 · 현금 " + formatWon(business.cash));
   }
 
   function renderShop() {
