@@ -373,7 +373,7 @@
     backLayer.appendChild(roofline);
     ["is-a", "is-b"].forEach(function (cls) {
       var im = make("img", "mkt3d-roofline-img " + cls);
-      im.src = (DATA.roofline && DATA.roofline.art) || "assets/market/bg-roofline.webp";
+      im.dataset.src = (DATA.roofline && DATA.roofline.art) || "assets/market/bg-roofline.webp";
       im.alt = "";
       im.decoding = "async";
       roofline.appendChild(im);
@@ -390,7 +390,7 @@
         var el = make("div", "mkt3d-wall");
         el.hidden = true;
         var img = make("img", "mkt3d-wall-img");
-        img.src = wallArts[ri % wallArts.length];
+        img.dataset.src = wallArts[ri % wallArts.length];
         img.alt = "";
         img.decoding = "async";
         el.appendChild(img);
@@ -692,7 +692,9 @@
         /* 외곽 띠 소품 — 손수레·배달 오토바이 같은 누끼 그림 */
         inner = make("div", "mkt3d-rimprop");
         var rimImg = make("img", "mkt3d-rimprop-img");
-        rimImg.src = p.art;
+        /* 넓은 화면 전용 소품은 세로에서 내려받지 않게 나중에 붙인다 */
+        if (p.lazy) rimImg.dataset.src = p.art;
+        else rimImg.src = p.art;
         rimImg.alt = "";
         rimImg.decoding = "async";
         inner.appendChild(rimImg);
@@ -811,7 +813,7 @@
       el.setAttribute("aria-hidden", "true");
       el.appendChild(make("div", "mkt3d-actor-shadow"));
       var img = make("img", "mkt3d-merchant-img");
-      img.src = p.img;
+      img.dataset.src = p.img;
       img.alt = "";
       img.decoding = "async";
       el.appendChild(img);
@@ -829,7 +831,7 @@
       el.setAttribute("aria-hidden", "true");
       el.appendChild(make("div", "mkt3d-actor-shadow"));
       var img = make("img", "mkt3d-merchant-img");
-      img.src = pw.img;
+      img.dataset.src = pw.img;
       img.alt = "";
       img.decoding = "async";
       el.appendChild(img);
@@ -852,7 +854,12 @@
     (DATA.wideProps || []).forEach(function (def) {
       var copies = def.n || 2;
       for (var i = 0; i < copies; i += 1) {
-        var el = propNode(def);
+        var defLazy = {};
+        for (var dk in def) {
+          if (Object.prototype.hasOwnProperty.call(def, dk)) defLazy[dk] = def[dk];
+        }
+        defLazy.lazy = true;
+        var el = propNode(defLazy);
         if (!el) continue;
         el.hidden = true;
         el.classList.add("is-wide-prop");
@@ -1577,6 +1584,11 @@
     /* ── 양옆 상가 · 앞당긴 지붕 띠 — 넓은 화면에서만 ──────────────────
        화면 가장자리를 기와집 상점이 따라 늘어서고, 뒤쪽 좌판 바로 뒤에
        해 질 녘 시장 지붕 띠가 깔려 '시장 골목 한복판'처럼 둘러싼다. */
+    function wakeImg(el) {
+      if (!el) return;
+      var im = el.tagName === "IMG" ? el : el.querySelector("img");
+      if (im && !im.getAttribute("src") && im.dataset && im.dataset.src) im.src = im.dataset.src;
+    }
     function placeBackline() {
       var wide = view.isWide;
       var wallW = ((DATA.walls && DATA.walls.w) || 168) * clamp(view.camW / 1000, 0.85, 1.12);
@@ -1584,6 +1596,7 @@
       wallNodes.forEach(function (w) {
         if (!wide) { w.el.hidden = true; return; }
         w.el.hidden = false;
+        wakeImg(w.el);
         w.el.style.width = wallW + "px";
         w.el.style.left = sx(w.side * (wallX + (w.side > 0 ? 14 : -14) * (w.row / 400))) + "px";
         w.el.style.top = sy(w.row) + "px";
@@ -1594,6 +1607,7 @@
       var rcfg = DATA.roofline;
       if (!wide || !rcfg) { roofline.hidden = true; } else {
         roofline.hidden = false;
+        Array.prototype.forEach.call(roofline.children, wakeImg);
         var rh = (rcfg.h || 122) * clamp(view.camW / 780, 0.86, 1.28);
         roofline.style.height = rh + "px";
         roofline.style.top = (sy(P.backY) - rh + (rcfg.overlap || 0)) + "px";
@@ -1644,6 +1658,7 @@
         c.x = x; c.y = y; c.lane = id;
         var h = D.actorHeight * HI.passer * (c.data.h || .96) * depthScale(y);
         c.el.hidden = false;
+        wakeImg(c.img);
         c.img.style.height = h + "px";
         c.el.style.left = sx(x) + "px";
         c.el.style.top = sy(y) + "px";
@@ -1654,6 +1669,7 @@
       wideWalkers.forEach(function (w, i) {
         if (i >= walkN) { w.el.hidden = true; return; }
         w.el.hidden = false;
+        wakeImg(w.img);
         if (!LANES[w.laneId]) {
           var ids = Object.keys(LANES).filter(function (k) { return /^(wa-|wx-)/.test(k); });
           if (ids.length) w.laneId = ids[Math.floor(rnd() * ids.length) % ids.length];
@@ -1783,6 +1799,7 @@
         if (!q) continue;
         placed.push(q);
         p.el.hidden = false;
+        wakeImg(p.el);
         if (def.art) p.el.style.width = w + "px";
         p.el.style.left = sx(q[0]) + "px";
         p.el.style.top = sy(q[1]) + "px";
