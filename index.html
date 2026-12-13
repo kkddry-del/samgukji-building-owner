@@ -1701,13 +1701,13 @@ img,svg{display:block;}
 <script src="market-data.js?v=market-wide-1213"></script>
 <script src="market.js?v=pets-tones-1213i"></script>
 <script src="garden.js?v=auto-1214m"></script>
-<script src="management.js?v=desk-1214q"></script>
-<script src="interior.js?v=secsales-1214p"></script>
+<script src="management.js?v=beauty-1214r"></script>
+<script src="interior.js?v=beauty-1214r"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=1212-pm2"></script>
-<script src="ambient.js?v=secsales-1214p"></script>
+<script src="ambient.js?v=beauty-1214r"></script>
 <script src="night-windows.js?v=win-1"></script>
-<script src="promo-banner.js?v=delivery-1213g"></script>
+<script src="promo-banner.js?v=beauty-1214r"></script>
 <script src="street-groups.js?v=1212-local"></script>
 <script src="street-bubble.js?v=street-1"></script>
 <script src="lots.js?v=lotpath-1213"></script>
@@ -2035,6 +2035,10 @@ img,svg{display:block;}
         || !Array.isArray(business.floors) || business.floors.length < 3
         || !Array.isArray(business.lots) || !business.lots.length
         || !Array.isArray(business.employees) || !Array.isArray(business.rivals)) return;
+      // 기존 매장은 업종 이름만 갱신해 배치와 인테리어를 유지한다.
+      for (const store of [...business.floors, ...business.lots]) {
+        if (store?.shop === "뷰티·헬스 스토어") store.shop = "뷰티 스토어";
+      }
       const savedGender = saved.char && saved.char.gender === "f" ? "f" : "m";
       state.char = {...DEFAULT_CHARACTER[savedGender]};
       const groups = GROUPS_BY_GENDER[savedGender];
