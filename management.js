@@ -2512,7 +2512,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   let scoutName = "";            // 스카우트 제의 확인 창을 연 장수
   let scoutReturnFocus = null;   // 창을 닫을 때 초점을 돌려놓을 버튼
   let scoutNotice = "";          // 제의 창 안의 짧은 알림(현금 부족 등)
-  let scoutOpen = false;         // '다른 건물 소속 장수' 펼침 상태 — 패널을 다시 그려도 기억한다
+  let scoutOpen = true;         // '다른 건물 소속 장수' 펼침 상태 — 패널을 다시 그려도 기억한다
 
   /* ---------------------------------------------------------
      프로필 팝업 — 채용 목록·도감에서 인물을 누르면 뜬다.
@@ -2830,8 +2830,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
     body.append(grid);
 
-    /* 다른 건물 소속 16명은 처음에는 접어 두고, 눌렀을 때만 펼친다.
-       (현민 님 2026-12-05: "다른 건물 소속 장수 16명을 처음에 숨겨놨다가 누르면 나오게 하는 건 어때?") */
+    /* 처음에는 펼쳐 두고 이후에는 사용자가 선택한 상태를 유지한다. */
     if (scoutTargets.length) scoutGroup(scoutTargets, business);
   }
 
@@ -8407,6 +8406,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return gradeStatsOf(person.name, rank, person);
   }
   function recruitmentCost(person, rank = "staff") {
+    if (rank === "manager" && person?.name === "관우") return 3_000_000;
     const values = Object.values(rank === "manager" ? (person?.stats || {}) : civilianStats(person, rank)).filter(v => v != null && Number.isFinite(Number(v))).map(v => Math.max(0, Math.min(100, Number(v))));
     const score = values.length ? values.reduce((a,b)=>a+b,0)/values.length : 0;
     const tier = rank === "manager"
