@@ -4558,14 +4558,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return {shape: shape, color: color};
   }
 
-  function bannerPreview(shape, color) {
+  function bannerPreview(shape, color, business) {
     var el = node("span", "", "bn-prev promo-banner");
     el.setAttribute("data-shape", shape);
     el.setAttribute("data-color", color);
     el.innerHTML = '<span class="pb-rod"></span><span class="pb-cloth">'
       + '<span class="pb-ribbon"></span>'
-      + '<span class="pb-word">' + (shape === "wide" ? "OPEN SALE" : "OPEN") + '</span>'
-      + '<span class="pb-word pb-word-2">SALE</span>'
+      + (window.SGBPromoBanner && window.SGBPromoBanner.preview
+        ? window.SGBPromoBanner.preview(shape, business) : '<span class="pb-word">입점 문의</span>')
       + '<span class="pb-tail"></span></span>';
     return el;
   }
@@ -4596,7 +4596,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       opt.type = "button";
       opt.setAttribute("aria-pressed", String(on));
       opt.setAttribute("aria-label", "현수막 모양 " + shape.name + (on ? " (고름)" : ""));
-      opt.append(bannerPreview(shape.id, cur.color));
+      opt.append(bannerPreview(shape.id, cur.color, business));
       opt.append(node("b", shape.name));
       opt.addEventListener("click", function () { setBanner(business, {shape: shape.id}); });
       grid.append(opt);

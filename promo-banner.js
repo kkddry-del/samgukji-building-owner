@@ -66,7 +66,43 @@
     return {shape: shape, color: color};
   }
 
-  function banner(level, shape, color) {
+  /* 고정된 홍보 문구만 그린다. 매출 계산과는 독립적이다. */
+  var offers = {
+    "카페": ["아메리카노", "1+1"],
+    "뷰티·헬스 스토어": ["화장품", "30% 할인"],
+    "편의점": ["간식", "2+1"],
+    "배달 전문점": ["배달비", "무료"],
+    "약국": ["건강", "상담"],
+    "사무실": ["업무 공간", "임대 문의"]
+  };
+  function copyFor(floor) {
+    if (floor && floor.status === "building") return ["오픈", "예정"];
+    if (!floor || !floor.shop) return ["입점", "문의"];
+    return Object.prototype.hasOwnProperty.call(offers, floor.shop) ? offers[floor.shop] : ["정상", "영업"];
+  }
+
+  // 각 모양의 리본과 꼬리 사이에 두 줄을 맞춘다. 색상은 기존 천의 팔레트를 따른다.
+  function lettering(shape, copy) {
+    var wide = shape === "wide";
+    var narrow = shape === "drop";
+    var short = shape === "pennant" || shape === "halfmoon" || narrow;
+    var width = wide ? 160 : narrow ? 74 : 100;
+    var top = wide ? 8 : 11;
+    var height = short ? 60 : wide ? 80 : 72;
+    function line(word, y, size) {
+      var units = 0;
+      for (var i=0; i<word.length; i++) units += word[i] === " " ? .28 : word.charCodeAt(i)<128 ? .7 : 1;
+      var length = Math.min(width*.94, units*size);
+      return '<text x="50%" y="' + y + '" font-size="' + size + '" textLength="' + length.toFixed(2)
+        + '" lengthAdjust="spacingAndGlyphs">' + word + '</text>';
+    }
+    return '<svg aria-hidden="true" viewBox="0 0 ' + width + ' 70" preserveAspectRatio="none"'
+      + ' style="position:absolute;left:4%;width:92%;top:' + top + '%;height:' + height
+      + '%;z-index:2;pointer-events:none;font-family:inherit;font-weight:900;text-anchor:middle;fill:var(--pb-ink);stroke:rgba(30,9,18,.36);stroke-width:1.5;paint-order:stroke">'
+      + line(copy[0], 26, 25) + line(copy[1], 61, 30) + '</svg>';
+  }
+
+  function banner(level, shape, color, copy) {
     var el = document.createElement("div");
     el.className = "promo-banner";
     el.setAttribute("data-shape", shape);
@@ -76,8 +112,8 @@
     el.setAttribute("data-panel", "bld");
     el.setAttribute("role", "button");
     el.setAttribute("tabindex", "0");
-    el.setAttribute("aria-label", level + "층 현수막 · 눌러서 모양과 색 바꾸기");
-    el.title = level + "층 현수막 — 눌러서 모양·색 바꾸기";
+    el.setAttribute("aria-label", level + "층 " + copy.join(" ") + " · 눌러서 모양과 색 바꾸기");
+    el.title = level + "층 " + copy.join(" ") + " — 눌러서 모양·색 바꾸기";
     var band = BAND[level] || BAND[3];
     /* 위는 층 선에 딱 맞추고 아래로만 조금(0.15%) 넘겨 건다 — 아래층 현수막이 그
        넘친 끝을 덮으므로 현수막 사이로 뒤에 인쇄된 보라 현수막이 비치지 않는다. */
@@ -88,8 +124,7 @@
       + '<span class="pb-rod"></span>'
       + '<span class="pb-cloth">'
       + '<span class="pb-ribbon"></span>'
-      + '<span class="pb-word">' + (shape === "wide" ? "OPEN SALE" : "OPEN") + '</span>'
-      + '<span class="pb-word pb-word-2">SALE</span>'
+      + lettering(shape, copy)
       + '<span class="pb-tail"></span>'
       + '</span>'
       + '<span class="pb-beam"></span>';
@@ -104,13 +139,15 @@
     var floors = business && Array.isArray(business.floors) ? business.floors.length : 3;
     var style = readStyle(business);
     var count = Math.max(1, Math.min(5, floors || 3));
-    var key = style.shape + "|" + style.color + "|" + count;
+    var copies = [];
+    for (var i = 0; i < count; i++) copies.push(copyFor(business && business.floors && business.floors[i]));
+    var key = style.shape + "|" + style.color + "|" + JSON.stringify(copies);
     if (key === lastKey && host.childElementCount === count) return count;
     lastKey = key;
     host.textContent = "";
     /* 위층부터 붙인다 — 아래층 천이 위층의 넘친 끝을 덮어 이음매가 안 보이게. */
     for (var level = count; level >= 1; level -= 1) {
-      host.append(banner(level, style.shape, style.color));
+      host.append(banner(level, style.shape, style.color, copies[level-1]));
     }
     frame.setAttribute("data-banner-shape", style.shape);
     frame.setAttribute("data-banner-color", style.color);
@@ -157,6 +194,11 @@
 
   window.SGBPromoBanner = {
     render: render,
+    preview: function (shape, business) {
+      var floors = business && business.floors || [];
+      var sample = floors.find(function (f) { return f && f.shop && f.status !== "building"; });
+      return lettering(shape, copyFor(sample || floors[0]));
+    },
     shapes: SHAPES,
     colors: COLORS,
     current: function (business) { return readStyle(business); }
