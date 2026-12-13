@@ -639,7 +639,7 @@ window.SGBGarden = (() => {
       const hasDriver = Boolean(assignedDriver);
       const hasHelper = !fieldActor.hidden;
       const scene = {
-        bed: bed, repeat: result.repeat, units: result.units, crop: g.crop.name, cropKey: plot.crop,
+        bed: bed, nextCrop: CROPS[result.nextCrop]?.name, repeat: result.repeat, units: result.units, crop: g.crop.name, cropKey: plot.crop,
         icon: cropSrc(plot.crop, 3), driver: hasDriver, helper: hasHelper,
         cut: false, loaded: false, dumped: false,
       };
@@ -712,7 +712,7 @@ window.SGBGarden = (() => {
       if (m.helper) syncWorkerPatrol(now);
       badge.textContent = m.crop + " " + m.units + "개를 거둬 상자에 담았어 — 식자재 창고에 넣었어";
       readPlots();
-      if (m.repeat) badge.textContent = m.crop + " " + m.units + "개 수확 · 같은 작물을 다시 심었어";
+      if (m.repeat) badge.textContent = m.crop + " " + m.units + "개 수확 · " + m.nextCrop + " 심기 완료";
       if (cardBed === m.bed) renderCard(m.bed);
       refreshBeds();
       refreshHarvest(m.cropKey);
@@ -1089,6 +1089,15 @@ window.SGBGarden = (() => {
       harvest.type = "button";
       harvest.disabled = g.stage !== 3;
       harvest.addEventListener("click", () => startHarvest(bed));
+      if (api.readCrew().assigned.some(Boolean)) {
+        const label = make("label", "gd-next-seed", "다음 작물 ");
+        const select = make("select");
+        for (const key of ORDER) select.add(new Option(CROPS[key].name, key));
+        select.value = api.seedFor(bed.n - 1, plot.crop);
+        select.addEventListener("change", () => api.setSeed(bed.n - 1, select.value));
+        label.append(select);
+        actions.append(label);
+      }
       actions.append(harvest);
       cardBody.append(live, actions);
       paintLive(bed, g);
@@ -1129,7 +1138,7 @@ window.SGBGarden = (() => {
     const optionsBox = make("div", "gd-options");
     const auto = make("button", "gd-auto", "직원 자동 배치");
     auto.type = "button";
-    const note = make("p", "gd-crew-note", "처음엔 직접 심고, 직원 1명부터 자동 수확·재파종");
+    const note = make("p", "gd-crew-note", "직원 1명 · 자동 심기 (수확은 직접)\n직원 2명 · 자동 심기와 자동 수확\n빈 밭에는 상추를 심어요. 밭을 눌러 다음 작물을 고르세요.");
     let expanded = -1;
     function showFace(button, person) {
       const avatar = make("span", "gd-avatar", person ? person.name[0] : "–");
@@ -1163,7 +1172,12 @@ window.SGBGarden = (() => {
     function refreshCrew() {
       const {choices, assigned} = api.readCrew();
       const n = assigned.filter(Boolean).length;
-      count.textContent = n + "/2명 · 자동 " + (n ? "켜짐" : "꺼짐");
+      count.textContent = n + "/2명 · " + ["수동", "자동 심기", "자동 심기·수확"][n];
+      if (n && api.autoPlant()) {
+        readPlots();
+        refreshBeds();
+      }
+      if (cardBed && !mission) renderCard(cardBed);
       optionsBox.hidden = expanded < 0;
       optionsBox.replaceChildren();
       if (expanded >= 0) {
@@ -1222,7 +1236,7 @@ window.SGBGarden = (() => {
 
     /* 자라는 모습은 10초마다 한 번 다시 그린다(단계가 바뀌면 즉시) */
     const autoTimer = setInterval(() => {
-      if (mission || (!assignedDriver && fieldActor.hidden)) return;
+      if (mission || !assignedDriver || fieldActor.hidden) return;
       const ready = BEDS.find(b => growthOf(plots[b.n - 1], Date.now())?.stage === 3);
       if (ready) startHarvest(ready, true);
     }, 1000);
@@ -1252,5 +1266,5 @@ window.SGBGarden = (() => {
     };
   }
 
-  return {mount, growthOf};
+  return {mount, growthOf, isCrop: key => ORDER.includes(key)};
 })();
