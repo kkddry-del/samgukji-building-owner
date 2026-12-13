@@ -3408,10 +3408,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const extra = storeStaffOf(store) - workers.length;
     if (extra > 0) member("알바", "", extra + "명");
     else if (team.childElementCount === 2) member("직원", "");
-    text.append(team, chart);
+    text.append(team);
     item.append(text);
     const controls = node("div", "", "store-controls");
-    item.append(controls);
+    item.append(controls, chart);
     function postPicker(title, current, choose) {
       const trigger = node("button", "", "post-choice");
       trigger.type = "button";
