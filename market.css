@@ -1324,6 +1324,71 @@
   font: 800 10px/1.3 var(--font-sans);
 }
 
+/* ---------- 고양이·강아지 (3D 카툰 스프라이트) ---------- */
+.mkt-pet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+.mkt-pet-cat { width: 33px; height: 30px; }
+.mkt-pet-dog { width: 39px; height: 34px; }
+.mkt-pet-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 68%;
+  height: 22%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%,
+    rgba(26, 11, 2, .58) 0%, rgba(26, 11, 2, .42) 42%, rgba(26, 11, 2, .16) 68%, rgba(26, 11, 2, 0) 84%);
+  pointer-events: none;
+}
+/* 발밑 접지 그림자 — 살짝 더 진하고 좁게 겹쳐 '붙어 있는' 느낌을 준다 */
+.mkt-pet-shadow::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: 54%;
+  height: 52%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(22, 9, 1, .5) 0%, rgba(22, 9, 1, 0) 78%);
+}
+.mkt-pet-body {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  animation: mkt-pet-breathe 3.4s ease-in-out infinite;
+  will-change: transform;
+}
+.mkt-pet-dog .mkt-pet-body { animation-duration: 3.9s; }
+.mkt-pet-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 1px .6px rgba(58, 30, 14, .32));
+}
+.mkt-pet.is-walk .mkt-pet-body { animation: mkt-pet-trot .46s ease-in-out infinite; }
+.mkt-pet-cat.is-walk .mkt-pet-body { animation-duration: .54s; }
+@keyframes mkt-pet-trot {
+  0%   { transform: translateY(0) rotate(-1.8deg) scale(1, .995); }
+  22%  { transform: translateY(-1.9px) rotate(-.7deg) scale(.995, 1.02); }
+  45%  { transform: translateY(0) rotate(1.5deg) scale(1, .995); }
+  68%  { transform: translateY(-1.9px) rotate(.7deg) scale(.995, 1.02); }
+  100% { transform: translateY(0) rotate(-1.8deg) scale(1, .995); }
+}
+@keyframes mkt-pet-breathe {
+  0%, 100% { transform: scale(1, 1) rotate(0deg); }
+  50%      { transform: scale(1.014, .972) rotate(-.8deg); }
+}
+
 /* ---------- 가로 화면 ---------- */
 @media (orientation: landscape) {
   /* 가로에서도 시장이 화면 가운데 좁게 박히지 않게 폭을 제한한다 */
@@ -1349,4 +1414,6 @@
   .mkt3d-steam i,
   .mkt3d-flag { animation: none; }
   .mkt3d-player.is-walk .mkt3d-art { animation-duration: 1.2s; }
+  .mkt-pet-body { animation: none; }
+  .mkt-pet.is-walk .mkt-pet-body { animation: none; }
 }

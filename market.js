@@ -880,95 +880,33 @@
       return {el: el, img: img, data: t};
     });
 
-    // Two small, non-interactive walkers. Cache the stride poses once per market.
-    function petPose(cat, phase) {
-      var tile = make("canvas", "market-pose");
-      tile.width = 144; tile.height = 108;
-      var g = tile.getContext("2d");
-      g.scale(3,3);
-      // Match the market sprites' chestnut outlines and warm reflected light.
-      var ink="#28171a", swing=Math.sin(phase);
-      function shade(y,h,light,mid,base) {
-        var ramp=g.createLinearGradient(0,y,0,y+h);
-        ramp.addColorStop(0,light); ramp.addColorStop(.55,mid); ramp.addColorStop(1,base);
-        return ramp;
-      }
-      function coat(y,h) {
-        return cat ? shade(y,h,"#ffe0a7","#e9a05d","#ac5b38")
-                   : shade(y,h,"#fff9e8","#f6e3c5","#ce9871");
-      }
-      var fur=coat(12,18), dark=cat?"#854329":"#643728";
-      var white=shade(16,9,"#fffdf3","#fff1d9","#eac399");
-      function oval(x,y,rx,ry,c) {
-        g.fillStyle = c; g.beginPath(); g.ellipse(x,y,rx,ry,0,0,Math.PI*2); g.fill();
-      }
-      function line(x,y,u,v,w,c) {
-        g.strokeStyle=c; g.lineCap="round"; g.lineWidth=w; g.beginPath();
-        g.moveTo(x,y); g.lineTo(u,v); g.stroke();
-      }
-      function ear(x,y) {
-        g.fillStyle=coat(4,10); g.beginPath(); g.moveTo(x-5,y+8); g.lineTo(x-4,y-3);
-        g.lineTo(x+5,y+5); g.fill();
-        line(x-2,y+1,x,y+4,2,"#d87969");
-      }
-
-      var bob = Math.abs(swing)*1.2;
-      g.translate(0,-bob);
-      g.beginPath(); g.moveTo(14,22);
-      if (cat) g.bezierCurveTo(1,21,10+swing*3,4,3+swing*2,6);
-      else g.bezierCurveTo(-1,13,13,6+swing*2,10,14);
-      g.lineWidth=4.5; g.lineCap="round"; g.strokeStyle=shade(5,17,dark,cat?"#e49553":"#ddab7c",dark); g.stroke();
-      [0,1,2,3].forEach(function(i) {
-        var x=[15,27,13,25][i], step=(i===0||i===3?1:-1)*swing;
-        var foot=x+step*3, y=31+bob-Math.max(0,Math.cos(phase)*(i===0||i===3?1:-1))*2;
-        line(x,23,foot,y,4.5,i<2?dark:fur);
-        oval(foot+1,y,2.8,1.8,i<2?dark:white);
-      });
-      oval(21,21,13,8,dark); oval(21,20,12.8,7.6,fur); oval(23,25,8,3,white);
-      oval(21,15,4,.8,"rgba(255,255,244,.46)");
-      if(cat) {
-        line(15,14,16,18,2.5,dark); line(20,13,21,17,2.5,dark);
-        ear(28,7); ear(39,7);
-      } else oval(15,19,5,5,dark);
-      line(25,20,30,25,3.5,cat?"#284d7c":"#b5282b");
-      oval(34,15,10.8,9.5,coat(5,20));
-      if(!cat) { oval(26,13,4.5,7,shade(6,14,"#a36848","#75402d","#432521")); oval(41,10,3,4,dark); }
-      else { line(32,6,33,9,2,dark); line(36,6,36,9,2,dark); }
-      oval(37,19,cat?6:7.4,4.3,white);
-      oval(29,17.8,2,1,"rgba(246,132,106,.64)");
-      oval(31,8.3,1.6,.78,"rgba(255,255,255,.65)");
-      oval(34,8,.55,.45,"#fff9ec");
-      [32,41].forEach(function(x){oval(x,14,1.8,2.35,ink);oval(x+.45,13.1,.68,.72,"#fff");});
-      oval(38,17.5,cat?1.5:2.3,1.35,ink);
-      if(!cat) oval(38,22,1.5,1.9,"#e67270");
-      // Outline the combined silhouette only, once per pose.
-      var edge=make("canvas","market-outline");
-      edge.width=tile.width; edge.height=tile.height;
-      var pen=edge.getContext("2d");
-      for (var j=0;j<12;j++) {
-        var angle=j*Math.PI/6;
-        pen.drawImage(tile,Math.round(3.6*Math.cos(angle)),Math.round(3.6*Math.sin(angle)));
-      }
-      pen.globalCompositeOperation="source-in";
-      pen.fillStyle="#39201b"; pen.fillRect(0,0,edge.width,edge.height);
-      pen.globalCompositeOperation="destination-over";
-      pen.scale(3,3);
-      pen.fillStyle="rgba(52,29,22,.25)";
-      pen.beginPath(); pen.ellipse(24,32,17,2.7,0,0,Math.PI*2); pen.fill();
-      pen.globalCompositeOperation="source-over";
-      pen.drawImage(tile,0,0,48,36);
-      return edge;
-    }
+    /* ── 고양이·강아지 — 3D 카툰 스프라이트 ────────────────────────────────
+       도형으로 그리던 2D 캔버스를 걷어내고, 시장 매대·행인과 같은 화풍의
+       3D 카툰 그림(pet-cat.webp / pet-dog.webp)을 얹는다. 좌우 반전·걷기
+       바운스·멈출 때 숨쉬기는 CSS 애니메이션으로 처리한다. */
+    var PETS = {
+      cat: {img: "assets/market/pet-cat.webp", speed: 34, rest: 1.6},
+      dog: {img: "assets/market/pet-dog.webp", speed: 45, rest: 1.1}
+    };
     function makePet(cat, lane, f, dir) {
-      var el=make("canvas","mkt-pet");
-      el.width=144; el.height=108;
-      el.style.cssText="pointer-events:none;position:absolute;left:0;top:0;width:38px;height:28.5px;transform-origin:50% 100%";
-      el.setAttribute("aria-hidden","true");
+      var kind = cat ? "cat" : "dog";
+      var el = make("div", "mkt-pet mkt-pet-" + kind);
+      el.setAttribute("aria-hidden", "true");
+      var shadow = make("div", "mkt-pet-shadow");
+      var body = make("div", "mkt-pet-body");
+      var img = make("img", "mkt-pet-img");
+      img.src = PETS[kind].img;
+      img.alt = "";
+      img.draggable = false;
+      img.decoding = "async";
+      body.appendChild(img);
+      el.appendChild(shadow);
+      el.appendChild(body);
       world.appendChild(el);
-      var poses=[];
-      for (var i=0;i<8;i++) poses.push(petPose(cat,i*Math.PI/4));
-      return {el:el, poses:poses, lane:lane, f:f, dir:dir, speed:cat?34:45,
-        stride:0, pause:0, last:-1, cat:cat};
+      var pet = {el: el, body: body, img: img, lane: lane, f: f, dir: dir,
+        speed: PETS[kind].speed, pause: 0, cat: cat, moving: false,
+        w: el.offsetWidth || (cat ? 33 : 39), h: el.offsetHeight || (cat ? 30 : 34)};
+      return pet;
     }
     var pets=[makePet(true,"bottom",.36,1),makePet(false,"cross-2",.71,-1)];
     function stepPets(dt) {
@@ -977,27 +915,25 @@
         if (!lane || !lane.len) {p.el.hidden=true;return;}
         var span=Math.min(.41,205/lane.len);
         var lo=.5-span, hi=.5+span;
+        var moving=false;
         if (p.pause>0) p.pause=Math.max(0,p.pause-dt);
         else if (!reduceMotion.matches && dt) {
+          moving=true;
           p.f+=p.dir*dt*p.speed/lane.len;
-          p.stride+=dt*p.speed*.45;
           if (p.f>=hi || p.f<=lo) {
             p.dir=p.f>=hi?-1:1;
-            p.pause=p.cat?1.6:1.1;
+            p.pause=PETS[p.cat?"cat":"dog"].rest;
           }
         }
         p.f=clamp(p.f,lo,hi);
+        /* 애니메이션은 상태가 바뀔 때만 건드린다 (매 프레임 class 조작 금지) */
+        if (p.moving!==moving) {p.moving=moving;p.el.classList.toggle("is-walk",moving);}
         var pt=lanePoint(lane,p.f*lane.len), x=sx(pt[0]),y=sy(pt[1]);
         var off=view.follow && outside(x,y,42);
         if (p.el.hidden!==off) p.el.hidden=off;
         if (off) return;
-        var pose=p.pause || reduceMotion.matches ? 0 : Math.floor(p.stride)%8;
-        if (pose!==p.last) {
-          var ctx2=p.el.getContext("2d");
-          ctx2.clearRect(0,0,144,108);ctx2.drawImage(p.poses[pose],0,0);p.last=pose;
-        }
-        var scale=depthScale(pt[1])*(p.cat ? .9 : 1);
-        p.el.style.transform="translate3d("+(x-19).toFixed(1)+"px,"+(y-28.5).toFixed(1)+"px,0) scale("+
+        var scale=depthScale(pt[1])*(p.cat ? .94 : 1);
+        p.el.style.transform="translate3d("+(x-p.w/2).toFixed(1)+"px,"+(y-p.h).toFixed(1)+"px,0) scale("+
           (scale*p.dir).toFixed(3)+","+scale.toFixed(3)+")";
         p.el.style.zIndex=100+Math.round(pt[1]/4);
       });
