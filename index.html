@@ -692,6 +692,25 @@ img,svg{display:block;}
 }
 
 
+#betaPanel .gd-crew-note{white-space:pre-line;line-height:1.5;font-size:12px;word-break:keep-all}
+#betaPanel .gd-crew-head{flex-wrap:wrap}
+.gd-next-seed{display:block;margin-bottom:6px;font-size:13px}
+.sky-visitor{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){
+  #s-main.is-active.is-night .moon-halo{transform-origin:682px 64px;animation:moon-breathe 8s ease-in-out infinite}
+  #s-main.is-active.is-night .sky-visitor{animation:sky-visit 110s linear 12s infinite}
+}
+@keyframes moon-breathe{
+  0%,100%{opacity:.22;transform:scale(.88)}
+  46%{opacity:.93;transform:scale(1.32)}
+}
+@keyframes sky-visit{
+  0%{opacity:0;transform:translate(235px,74px) rotate(-8deg)}
+  .3%{opacity:.95;transform:translate(277px,60px) rotate(-6deg)}
+  1%{opacity:1;transform:translate(375px,51px) rotate(3deg)}
+  1.65%{opacity:.95;transform:translate(468px,62px) rotate(-4deg)}
+  2%,100%{opacity:0;transform:translate(541px,48px) rotate(-12deg)}
+}
 #s-main.is-night .sky-twinkle {opacity:0;fill:#fff9dc;filter:drop-shadow(0 0 1px #d5e6ff);animation:sky-twinkle 12s linear infinite;}
 #s-main.is-night .sky-twinkle-late {animation-delay:6s;}
 @keyframes sky-twinkle {
@@ -1242,7 +1261,15 @@ img,svg{display:block;}
                 <circle cx="265" cy="47" r=".65"/><circle cx="187" cy="69" r=".7"/><circle cx="384" cy="73" r=".6"/><circle cx="584" cy="55" r=".75"/><circle cx="698" cy="45" r=".6"/><circle cx="790" cy="56" r=".7"/>
                 <circle cx="792" cy="76" r=".8"/><circle cx="824" cy="61" r="1.1"/>
               </g>
-              <circle cx="682" cy="64" r="23" fill="url(#nightLamp)"/>
+              <circle class="moon-halo" cx="682" cy="64" r="24" fill="url(#nightLamp)"/>
+              <g class="sky-visitor" aria-hidden="true">
+                <ellipse cy="3" rx="12" ry="4" fill="#62f2ef" opacity=".17"/>
+                <path d="M-5 0a5 5 0 0 1 10 0" fill="#88dbe8" stroke="#cffffb" stroke-width=".7"/>
+                <ellipse cy="1" rx="10" ry="3.4" fill="#4f567b"/>
+                <ellipse rx="10" ry="2.2" fill="#c4cced"/>
+                <ellipse rx="6" ry="1.2" fill="#97a8d6"/>
+                <g fill="#81fff2"><circle cx="-5" cy="2.3" r=".9"/><circle cy="2.8" r="1"/><circle cx="5" cy="2.3" r=".9"/></g>
+              </g>
               <circle cx="682" cy="64" r="11.5" fill="#ffedc0" mask="url(#nightMoon)"/>
             </g>
             <g fill="url(#nightLamp)">
@@ -1726,8 +1753,8 @@ img,svg{display:block;}
 <script src="bad-creators.js"></script>
 <script src="market-data.js?v=market-wide-1213"></script>
 <script src="market.js?v=pets-tones-1213i"></script>
-<script src="garden.js?v=auto-1214m"></script>
-<script src="management.js?v=remove-1214s"></script>
+<script src="garden.js?v=crew-1214t"></script>
+<script src="management.js?v=garden-1214t"></script>
 <script src="interior.js?v=beauty-1214r"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=1212-pm2"></script>
