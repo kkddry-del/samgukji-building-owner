@@ -194,3 +194,7 @@
 .manager-pay { white-space:nowrap; letter-spacing:-.35px; }
 .hire-pay { font-size:10px; margin-top:3px; }
 @media(max-width:480px) { .manager-pay { font-size:10px; letter-spacing:-.55px; } }
+
+.profile-pitch { padding:7px 9px; border-left:3px solid #bc8846; background:#f8edda; border-radius:2px 8px 8px 2px; }
+.profile-pitch b { color:#805322; font-size:11px; }
+.profile-pitch p { margin:3px 0 0; color:#49301c; font-size:12px; line-height:1.5; word-break:keep-all; overflow-wrap:anywhere; }

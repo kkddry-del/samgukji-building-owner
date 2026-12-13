@@ -6589,6 +6589,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       right.append(node("p", "명물 보정 포함 · " + famousBonusText(equipped), "profile-bonus-note"));
     }
 
+    if (person.pitch) {
+      const pitch = node("div", "", "profile-pitch");
+      pitch.append(node("b", "자기소개"), node("p", "“" + person.pitch + "”"));
+      right.append(pitch);
+    }
     grid.append(left, right);
     profileContent.append(grid);
     profileContent.append(famousCard(person, equipped));
