@@ -344,7 +344,7 @@ function lotIncomeBase(business, lot) {
   const def = lotBuildingDef(lot);
   if (!def) return 0;
   if (def.fixed) return def.income;
-  const boost = influencerMultiplier(business) * adMultiplier(business);
+  const boost = bookingRevenueMultiplier(business);
   return Math.round(def.income * (1 + (boost - 1) * (def.mult || 1)));
 }
 
@@ -356,7 +356,7 @@ function lotIncomeAmount(business, lot) {
   if (!def) return 0;
   const staff = lotStaffMultiplier(business, lot);
   if (def.fixed) return Math.round(def.income * staff);
-  const boost = influencerMultiplier(business) * adMultiplier(business);
+  const boost = bookingRevenueMultiplier(business);
   return Math.round(def.income * (1 + (boost - 1) * (def.mult || 1)) * staff);
 }
 
@@ -1078,7 +1078,7 @@ function newBusiness() {
     rivals: randomRivalBoard(),
     eventActive: false,
     eventEndsAt: 0,
-    influencer: null,
+    influencer: null, stageArtist: null, stageCampaign: null,
     famousItems: {},
   };
 }
@@ -1102,29 +1102,34 @@ function formatWon(amount) {
 }
 
 /* 예전 저장본에는 influencer 필드가 없으므로 전부 undefined 가드를 둔다. */
-function activeInfluencer(business) {
-  const influencer = business?.influencer;
+function activeInfluencer(business, stage = false) {
+  const influencer = stage ? business?.stageArtist : business?.influencer;
   if (!influencer || typeof influencer !== "object") return null;
   if (!Number.isFinite(influencer.expiresAt) || !Number.isFinite(influencer.multiplier)) return null;
   return influencer.expiresAt > Date.now() ? influencer : null;
 }
 
-function influencerMultiplier(business) {
-  const influencer = activeInfluencer(business);
+function influencerMultiplier(business, stage = false) {
+  const influencer = activeInfluencer(business, stage);
   if (!influencer) return 1;
   return Math.min(INFLUENCER_MAX_MULTIPLIER, Math.max(INFLUENCER_MIN_MULTIPLIER, influencer.multiplier));
 }
 
 /* 광고 캠페인 — 협찬 결과로 붙는 매출 배율. 끝난 캠페인은 없는 것으로 본다(예전 저장본은 필드가 없다). */
-function activeAdCampaign(business) {
-  const campaign = business?.adCampaign;
+function activeAdCampaign(business, stage = false) {
+  const campaign = stage ? business?.stageCampaign : business?.adCampaign;
   if (!campaign || typeof campaign !== "object") return null;
   if (!Number.isFinite(campaign.expiresAt) || !Number.isFinite(campaign.multiplier)) return null;
   return campaign.expiresAt > Date.now() ? campaign : null;
 }
 
-function adMultiplier(business) {
-  const campaign = activeAdCampaign(business);
+function bookingRevenueMultiplier(business) {
+  return influencerMultiplier(business) * adMultiplier(business)
+    * influencerMultiplier(business, true) * adMultiplier(business, true);
+}
+
+function adMultiplier(business, stage = false) {
+  const campaign = activeAdCampaign(business, stage);
   return campaign ? clampAdMultiplier(campaign.multiplier) : 1;
 }
 
@@ -1454,7 +1459,7 @@ function storeSalesAmount(business, store) {
   const base = ECONOMY.revenuePerManager * (viceManagerOf(store) ? VICE_SALES_BOOST : 1);
   return Math.round(base * bondSalesMultiplier(business, store) * interiorSalesMultiplier(store)
     * (1 + staffMoraleBonus(business, store))
-    * influencerMultiplier(business) * adMultiplier(business)
+    * bookingRevenueMultiplier(business)
     * haterMultiplier(business, store) * pantryMultiplier(business)
     /* 일하는 사람의 레벨도 매출에 조금씩 보탠다 — 아래 staffLevelSalesBonus 참고 */
     * (1 + staffLevelSalesBonus(business, store)));
@@ -2258,6 +2263,10 @@ function normalizeShopNames(business) {
    매장마다 staffAssigned를 정수로 맞춘다. 두 번 불러도 숫자가 불지 않는다. */
 function normalizeStaffModel(business) {
   if (!business || typeof business !== "object") return business;
+  if (business.influencer?.stage === true) {
+    business.stageArtist = business.influencer;
+    business.influencer = null;
+  }
   normalizeShopNames(business);
   normalizeLots(business);
   const legacy = Array.isArray(business.generalStaff) ? business.generalStaff.length : 0;
@@ -7074,10 +7083,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           expiresAt: Date.now() + person.durationMs,
           cost: person.cost,
           interviewed: false,
-          /* 무대(행사 섭외)에서 고른 사람은 무대에 오른다 — 이름이 가수 목록에 없어도
-             메인 화면 노래무대가 공연 중으로 바뀐다(2026-12-10 현민 님 "가수 섭외해도
-             무대가 안바뀌어" 대응). 오른쪽 메뉴의 인플루언서 패널에서 고를 때는 붙이지 않는다. */
-          ...(eventBooking ? {stage: true} : {}),
         };
       }, person.name + " 섭외 완료 · 매출 +" + Math.round(person.bonus * 100) + "% · " + Math.round(person.durationMs / 1000) + "초"
         + (eventBooking ? " · 무대에 올랐습니다" : ""));
@@ -7124,14 +7129,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      다른 건물의 광고 캠페인 흐름은 eventBooking=false 라 그대로 '광고'로 남는다. */
   function bookingWord(ad, event) { return eventBooking ? event : ad; }
 
-  /* 무대에서 부른 가수인지 — 무대(.eb-root.is-live)와 같은 판단(SINGER_CHARACTERS).
-     무대에서 섭외한 계약은 이름이 가수 목록에 없어도 무대에 서 있으므로 함께 본다. */
+  /* 가수 여부는 광고 계약 기간에만 사용한다. */
   function isStageSinger(name) {
     const singers = Array.isArray(window.SINGER_CHARACTERS) ? window.SINGER_CHARACTERS : [];
     return singers.some((person) => person && person.name === name);
   }
   function isOnStage(influencer) {
-    return Boolean(influencer) && (Boolean(influencer.stage) || isStageSinger(influencer.name));
+    return influencer?.stage === true;
   }
 
   /* 패널 안 공연 한 컷 — 무대 그림 + 가수 + 무대 앞 사람들.
@@ -7183,7 +7187,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     /* 행사 문의는 무대 출연료(행사 섭외 표)를, 인플루언서 광고 문의는 오늘 인지도로 매긴 광고료를 쓴다. */
     const rate = stage ? stage.cost : adRateOf(target);
     const affordable = business.cash >= rate;
-    const campaign = activeAdCampaign(business);
+    const campaign = activeAdCampaign(business, eventBooking);
 
     body.append(node("h3", bookingWord("광고 문의", "행사 문의") + " · " + target.name, "influencer-section-title"));
     renderAdProfile(person, target);
@@ -7191,7 +7195,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const rateLine = node("div", bookingWord("광고료 ", "출연료 "));
     rateLine.append(node("b", formatWon(rate)));
     rateLine.append(node("small", stage
-      ? stage.tierLabel + " · " + formatViewers(target.viewers) + " · 계약하면 무대에 바로 오릅니다"
+      ? stage.tierLabel + " · " + formatViewers(target.viewers) + " · 공연 초청은 라인업의 초청 버튼을 이용하세요"
       : "오늘 " + target.rank + "위 · " + formatViewers(target.viewers) + " 기준 · 매일 다시 정해집니다"));
     box.append(rateLine);
     box.append(node("small", eventBooking
@@ -7199,7 +7203,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       : "결과는 대박·좋았어요·떡락·나락 중 하나 · 그만큼 매출 배율이 바뀝니다"));
     body.append(box);
     if (campaign) {
-      body.append(node("p", "지금 " + campaign.name + " " + bookingWord("광고 캠페인", "행사 계약") + " 진행 중 · 매출 " + formatMultiplier(adMultiplier(business))
+      body.append(node("p", "지금 " + campaign.name + " " + bookingWord("광고 캠페인", "행사 계약") + " 진행 중 · 매출 " + formatMultiplier(adMultiplier(business, eventBooking))
         + " · 남은 " + Math.ceil((campaign.expiresAt - Date.now()) / 1000) + "초 · 새로 협찬하면 이 "
         + bookingWord("캠페인", "계약") + "을 대신합니다.", "panel-status"));
     }
@@ -7221,10 +7225,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
     const picked = pickAdResult();
     const result = eventBooking ? {...picked, durationMs: PLAZA_DURATION_MS} : picked;
-    const before = adMultiplier(business);
+    const before = adMultiplier(business, eventBooking);
     business.cash -= rate;
     const after = clampAdMultiplier(result.multiplier);
-    business.adCampaign = {
+    business[eventBooking ? "stageCampaign" : "adCampaign"] = {
       name: target.name,
       rank: target.rank,
       viewers: target.viewers,
@@ -7309,7 +7313,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       body.append(node("p", "사업 정보를 불러오지 못했습니다.", "ebk-note"));
       return;
     }
-    const influencer = activeInfluencer(business);
+    const influencer = activeInfluencer(business, true);
     const onStage = influencer && isOnStage(influencer);
 
     /* 1) 포스터 — 공연 초청장 */
@@ -7340,11 +7344,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const info = node("div", "", "ebk-current-info");
       info.append(node("strong", influencer.name));
       info.append(node("small", (stage ? stage.tierLabel : influencerSubtitle(talent))));
-      info.append(node("small", "매출 " + formatMultiplier(influencerMultiplier(business))
+      info.append(node("small", "매출 " + formatMultiplier(influencerMultiplier(business, true))
         + " · 남은 " + influencerSecondsLeft(influencer) + "초"));
       current.append(info);
       current.append(button("계약 해지", () => {
-        getBusiness().influencer = null;
+        getBusiness().stageArtist = null;
         update(influencer.name + " 계약을 해지했습니다.");
       }));
       body.append(current);
@@ -7359,9 +7363,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       body.append(node("p", "아직 무대에 세운 아티스트가 없습니다. 아래 라인업에서 한 명을 초청하면 노래무대가 열리고 행사 매출이 올라갑니다.", "ebk-note"));
     }
 
-    const campaign = activeAdCampaign(business);
+    const campaign = activeAdCampaign(business, true);
     if (campaign) {
-      body.append(node("p", "행사 계약 진행 중 · " + campaign.name + " · 매출 " + formatMultiplier(adMultiplier(business))
+      body.append(node("p", "행사 계약 진행 중 · " + campaign.name + " · 매출 " + formatMultiplier(adMultiplier(business, true))
         + " · 남은 " + Math.ceil((campaign.expiresAt - Date.now()) / 1000) + "초", "ebk-note"));
     }
 
@@ -7434,9 +7438,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      index.html의 syncEventBooth가 무대를 스스로 평소 상태로 되돌린다. */
   function inviteArtist(person) {
     const business = getBusiness();
-    if (activeInfluencer(business)) return;
+    if (activeInfluencer(business, true)) return;
     buy(person.cost, () => {
-      getBusiness().influencer = {
+      getBusiness().stageArtist = {
         name: person.name,
         multiplier: clampMultiplier(1 + person.bonus),
         expiresAt: Date.now() + person.durationMs,
@@ -9044,7 +9048,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     influencerResult = null;
     adTarget = null;
     adResult = null;
-    eventBooking = key === "influencer" && options && options.mode === "event";
+    eventBooking = eventMode;
     closetTab = "top";
     render();
     if (!dialog.open) dialog.showModal();
