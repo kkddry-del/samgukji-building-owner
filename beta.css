@@ -1951,8 +1951,8 @@ img.ls-grass{
   background:rgba(22,34,20,.74);border:max(1px,.16cqw) solid rgba(255,253,243,.5);
   color:#efffe4;line-height:1.15;box-shadow:0 .3cqh .7cqh rgba(0,0,0,.35);
 }
-.lot-int-ribbon b{font-size:clamp(8px,1.25cqw,13px);font-weight:900;letter-spacing:-.02em;}
-.lot-int-ribbon i{font-style:normal;font-size:clamp(6px,.92cqw,10px);font-weight:700;color:#cfe8b8;}
+.lot-int-ribbon b{font-size:clamp(9.5px,2.3cqw,13px);font-weight:900;letter-spacing:-.02em;}
+.lot-int-ribbon i{font-style:normal;font-size:clamp(7.5px,1.8cqw,10px);font-weight:700;color:#cfe8b8;}
 .lot-int-cards{gap:7px;}
 .lot-int-info{border:1px solid var(--line);border-radius:10px;background:#f6e9cd;padding:8px 10px;}
 .lot-int-info b{display:block;font-size:12.5px;line-height:1.35;font-weight:800;word-break:keep-all;}
@@ -2031,6 +2031,120 @@ img.ls-grass{
 .lot-int-crew.is-staff .lot-crew-tag{background:rgba(38,26,12,.78);color:#ffeccc;}
 @media (prefers-reduced-motion: reduce){
   .lot-int-actor.walking .lot-int-strip{animation:none;}
+}
+
+/* =========================================================
+   부지 상점 — 가게 밖 무대 (2026-12-14)
+   현민 님 "왼쪽부지 첫화면은 외부에서 점장 직원 둘이 가게 안에 들어갔다 나왔다 하면서
+   일하는 모습 보여주고 그앞에 시민 지나가는 모습으로", "가게 누르면 지금처럼 안에 보이게",
+   "내부화면 보일때는 캐릭터 안나오게".
+   · 무대는 그대로 3:2. 그 안에 메인 배경 그림을 확대해 왼쪽 부지 둘레만 잘라 깔고
+     (.le-scene), 가게 그림·잔디 터·돌길·잔디등·접지 그림자를 메인 화면과 같은 자리에
+     다시 얹는다. 모든 좌표는 lot-interior.js가 그림 %로 넣는다.
+   · z 순서: 배경 0 < 잔디 터 1 < 돌길 2 < 가게 3 < 접지 4·잔디 띠 5 < 점장·직원 6
+             < 잔디등 8 < 시민 9 < 가게 누르는 판 10 < 말풍선 11 < 표찰·버튼 12
+   ========================================================= */
+.lot-int-stage.is-ext{background-color:#8aa860;}
+.le-scene{position:absolute;z-index:0;pointer-events:none;overflow:hidden;}
+.le-scene img{position:absolute;inset:0;width:100%;height:100%;display:block;}
+.le-pad{
+  position:absolute;z-index:1;pointer-events:none;
+  background-repeat:no-repeat;background-size:100% 100%;
+}
+.le-path{
+  position:absolute;z-index:2;pointer-events:none;
+  background-repeat:no-repeat;background-size:100% 100%;
+  filter:brightness(.94) saturate(.97) contrast(1.02);
+}
+img.le-bld{
+  position:absolute;z-index:3;display:block;max-width:none;max-height:none;
+  filter:saturate(.9) contrast(.96) brightness(.99) blur(.2px)
+    drop-shadow(0 .1cqh .1cqh rgba(8,16,6,.55)) drop-shadow(0 .55cqh .7cqh rgba(8,16,6,.36));
+}
+.le-contact{
+  position:absolute;z-index:4;pointer-events:none;
+  background:linear-gradient(180deg,
+    rgba(4,10,3,0) 0%, rgba(4,10,3,.34) 26%, rgba(4,10,3,.58) 48%,
+    rgba(4,10,3,.5) 62%, rgba(4,10,3,.22) 82%, rgba(4,10,3,0) 100%);
+  filter:blur(.1cqh);
+}
+img.le-grass{
+  position:absolute;z-index:5;pointer-events:none;
+  width:auto;object-fit:fill;filter:saturate(.98) contrast(.98);
+}
+.le-lamp{
+  position:absolute;z-index:8;pointer-events:none;
+  background-repeat:no-repeat;background-size:100% 100%;
+  filter:brightness(.84) saturate(.78);
+}
+
+/* 사람 — 좌표(왼쪽·아래)와 높이는 lot-interior.js가 %, 모양만 여기서. */
+.le-layer{position:absolute;inset:0;z-index:7;pointer-events:none;}
+/* 시민은 점장·직원보다 조금 뒤(가게 쪽)로 지나가므로 사람 레이어 아래에 둔다. */
+.le-citizen-layer{z-index:6;}
+.le-person{
+  position:absolute;transform:translateX(-50%);transform-origin:50% 100%;
+  pointer-events:none;transition:opacity .2s linear;will-change:left;
+}
+.le-person.is-off{display:none;}
+.le-person.flip{transform:translateX(-50%) scaleX(-1);}
+.le-flip{height:100%;transform-origin:50% 100%;}
+.le-flip.flip{transform:scaleX(-1);}
+.le-person img{height:100%;width:auto;display:block;
+  filter:drop-shadow(0 .2cqh .3cqh rgba(20,12,4,.42));}
+.le-frame{position:absolute;inset:0;overflow:hidden;}
+.le-strip{
+  position:absolute;left:0;top:0;height:100%;width:400%;
+  background-repeat:no-repeat;background-size:100% 100%;
+}
+.le-person.is-citizen.walking .le-strip{animation:lot-walk .52s linear infinite;}
+/* 점장·직원은 한 장 그림이라 걷는 칸이 없다 — 살짝 오르내리며 걷고, 설 때는 아주 조금 숨쉰다. */
+.le-person.is-crew.walking img{animation:le-step .46s steps(2, end) infinite alternate;}
+.le-person.is-crew:not(.walking) img{animation:le-breathe 3.6s ease-in-out infinite;}
+@keyframes le-step{from{transform:translateY(0)}to{transform:translateY(-4%)}}
+@keyframes le-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.2%)}}
+.le-tag{
+  position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:.6cqh;
+  padding:.35cqw 1.1cqw;border-radius:999px;white-space:nowrap;
+  background:rgba(18,30,16,.78);border:max(1px,.12cqw) solid rgba(255,253,243,.45);
+  color:#efffe4;font-size:clamp(7.5px,1.9cqw,11px);font-weight:800;letter-spacing:-.02em;
+  box-shadow:0 .2cqh .4cqh rgba(0,0,0,.28);
+}
+.le-person.is-crew[data-role="staff"] .le-tag{background:rgba(38,26,12,.78);color:#ffeccc;}
+/* 무대 안 말풍선은 사람·잔디등보다 위 — 가게 누르는 판(10)보다는 아래에 둔다. */
+.lot-int-stage .lot-bubble-layer{z-index:9;}
+
+/* 가게 그림을 누르면 가게 안 — 투명한 판을 건물 위에 덮는다. */
+.le-door{
+  position:absolute;z-index:10;padding:0;border:0;background:none;cursor:pointer;
+  border-radius:2%;-webkit-tap-highlight-color:transparent;
+}
+.le-door:hover{background:rgba(255,255,255,.07);}
+.le-door:focus-visible{outline:3px solid #ffe066;outline-offset:2px;}
+
+/* 무대 위 버튼·표시 */
+.le-view{
+  position:absolute;z-index:12;top:2.4%;right:2.2%;
+  padding:.9cqh 2.2cqw;border-radius:999px;
+  border:max(1px,.16cqw) solid rgba(255,253,243,.6);
+  background:rgba(20,34,16,.78);color:#f2ffe4;
+  font:inherit;font-size:clamp(10px,2.5cqw,13px);font-weight:900;letter-spacing:-.03em;
+  white-space:nowrap;cursor:pointer;box-shadow:0 .25cqh .6cqh rgba(0,0,0,.34);
+}
+.le-view:hover{background:rgba(28,48,22,.9);}
+.le-view:active{transform:translateY(.2cqh);}
+.le-view:focus-visible{outline:3px solid #ffe066;outline-offset:2px;}
+.le-chip{
+  position:absolute;z-index:12;left:2.2%;top:2.6%;
+  padding:1.2% 2%;border-radius:1.1cqw;
+  background:rgba(22,34,20,.74);border:max(1px,.16cqw) solid rgba(255,253,243,.5);
+  color:#efffe4;font-size:clamp(10px,2.6cqw,14px);font-weight:900;letter-spacing:-.02em;
+  box-shadow:0 .3cqh .7cqh rgba(0,0,0,.35);
+}
+@media (prefers-reduced-motion: reduce){
+  .le-person.is-citizen.walking .le-strip,
+  .le-person.is-crew.walking img,
+  .le-person.is-crew img{animation:none;}
 }
 
 /* =========================================================
