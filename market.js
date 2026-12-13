@@ -43,6 +43,22 @@
      그 물건을 파는 좌판(특가 우선, 없으면 가까운 곳)으로 걸어가 장부가 열린다.
      4.6초 손대지 않으면 메인 메뉴처럼 위로 접히고, 작은 버튼을 누르면 다시 펼쳐진다.
 
+   2026-12-13 — 넓은 화면(가로·폴드 펼침)을 시장으로 꽉 채우기 (현민 님)
+   "세로모드는 괜찮은데 가로 모드로 보면 시장이 너무 비어 보여"
+   "시장처럼 가득 차 있는게 필요해 시장느낌 나는것좀 많이 넣어줘"
+   "멀리보이는 시장배경 앞으로 좀만더 당겨주고 오른쪽 왼쪽에도 배경 넣어줘"
+   · 세로(390) 배치는 손대지 않는다 — view.isWide(카메라 폭 470 이상)일 때만 아래를 더한다.
+   · 좌판 열 — legX 바깥으로 WIDE.pitch(118)씩 열을 세우고, 뒤 줄도 같은 간격으로
+     양옆으로 잇는다. 그 자리를 market-data.js 의 wideShops 가 채운다(전부 눌러서 살 수 있다).
+     가운데 오솔길 양옆에는 낮은 wideCounters 매대를, 바닥 앞줄에는 wideRimShops 노점을 더한다.
+   · 사람 — 걷는 행인·서 있는 구경꾼을 화면 폭에 비례해 늘린다(수다는 그대로).
+   · 소품 — 뻥튀기 기계·파라솔 평상·활어 수조·다라/소쿠리 더미·짐 실은 자전거를 새로 그려
+     (assets/market/prop-*.webp) 좌판·이름표·길을 피해 바닥에 흩뿌린다.
+   · 배경 — 뒤쪽 좌판 바로 뒤로 해 질 녘 시장 지붕 띠(bg-roofline)를 앞당겨 깔고,
+     화면 양옆으로는 기와집 상가(shop-hanok-a/b)를 늘어세워 시장 골목 안처럼 둘러싼다.
+     뒤 줄 가운데에는 '고등마을 전통시장' 나무 아치를 세운다.
+   · 세로 화면의 좌판 자리·그림자·사람 수는 예전 그대로임을 390×844에서 확인했다.
+
    2026-12-13 — 오늘의 특가 행사 · 북적이는 사람들 · 지나가는 화물트럭 (현민 님)
    "시장 행사하는것도좀 넣어줘" / "지나다니는 사람이나 구경하는 사람들 더 많게 해주고
     가끔 화물트럭이나 냉동탑차도 만들어서 지나다니게 해줘"
@@ -179,6 +195,94 @@
        unit 을 깎아 쓸 뿐이고(10원 단위), 실제 구매는 기존 ctx.buy 한 곳을 그대로
        지난다 — 현금 차감·재고·보너스 계산은 예전과 같다. */
     var DEAL_CFG = DATA.deal || null;
+
+    /* ── 넓은 화면 채우기 ────────────────────────────────────────
+       2026-12-13 (현민 님) "세로모드는 괜찮은데 가로 모드로 보면 시장이 너무 비어 보여"
+       "시장처럼 가득 차 있는게 필요해 시장느낌 나는것좀 많이 넣어줘"
+       "멀리보이는 시장배경 앞으로 좀만더 당겨주고 오른쪽 왼쪽에도 배경 넣어줘"
+       · 세로(390) 배치는 그대로 두고, view.isWide 일 때만 좌판 열·소품·사람·
+         양옆 상가·앞당긴 지붕 띠를 더한다.
+       · 좌판 열은 legX 바깥으로 WIDE.pitch 씩 — 화면 폭에 맞춰 서는 만큼만. */
+    var WIDE = DATA.wide || {min: 470, pitch: 118, maxCols: 4, rimK: 4.2, rows: [336, 552, 768]};
+
+    /* 넓은 화면 좌판의 대사 — 품목별로 같은 말투를 쓴다(새 품목을 만들지 않는다) */
+    var WIDE_LINES = {
+      veg: {
+        greet: ["어서 와요! 새벽에 경매장에서 골라 온 채소예요.", "오늘 들어온 건 아주 싱싱해요."],
+        deal: ["채소 50개 묶음이면 한 아름 더 얹어 드려요.", "많이 사 가시면 값 빼 드릴게요."],
+        chat: ["시장은 발이 넓어야 장사가 돼요.", "흙 묻은 게 제일 싱싱한 거예요."],
+      },
+      meat: {
+        greet: ["오늘 아침에 손질한 고기예요.", "어느 걸로 드릴까요? 두께 맞춰 잘라 드려요."],
+        deal: ["50개 묶음이면 뼈째 손질해서 드려요.", "오늘 들어온 게 마지막이에요."],
+        chat: ["고기는 두께가 다예요.", "손님 얼굴 보면 뭘 살지 알 것 같아요."],
+      },
+      dairy: {
+        greet: ["어서 오세요. 아침에 온 우유예요.", "한 조각 맛보고 가요. 시장 인심이에요."],
+        deal: ["50개 묶음이면 아이스박스에 넣어 드려요.", "이번 주에 담근 게 제일 맛있어요."],
+        chat: ["우유는 아침에 사야 신선해요.", "가게 앞 수다가 제일 재밌어요."],
+      },
+      drink: {
+        greet: ["식혜 한 사발 드릴까요?", "음료도 컵도 다 있어요."],
+        deal: ["50개 묶음이면 박스째 드려요.", "오늘만 이 값이에요."],
+        chat: ["장사는 손님 얼굴 외우는 게 반이에요.", "저녁에 불 켜지면 여기가 제일 예뻐요."],
+      },
+      hotbar: {
+        greet: ["방금 부쳤어요. 따끈해요.", "한 접시 드시고 가세요."],
+        deal: ["10개면 한 접시 더 드려요.", "50개면 상자에 담아 드려요."],
+        chat: ["기름이 좋아야 부침개가 맛있어요.", "줄 서는 날은 금방 나가요."],
+      },
+      tteok: {
+        greet: ["떡은 아침에 쳐서 다듬었어요.", "만두 금방 찼어요. 김 나는 게 보이죠?"],
+        deal: ["10모면 고물 조금 더 얹어 드려요.", "50개면 한 상자에 담아 드려요."],
+        chat: ["떡은 쫄깃한 게 제일이에요.", "만두는 김 오를 때 먹어야 합니다."],
+      },
+      dryfish: {
+        greet: ["갈치가 이번에 두툼해요.", "마른 오징어도 방금 내린 거예요."],
+        deal: ["10손이면 끈으로 묶어 드려요.", "50마리면 상자째 드려요."],
+        chat: ["마른 영이 쫙 붙어야 싱싱한 거예요.", "명절에는 갈치가 제일 먼저 나가요."],
+      },
+      yeot: {
+        greet: ["엿 좀 늘여 볼래요?", "방금 잘랐어요. 한 조각 드셔 보세요."],
+        deal: ["10개면 한 봉지 더 드려요.", "약과는 한 상자에 담아 드려요."],
+        chat: ["엿은 한 번 늘렸다 접어야 쫄깃해요.", "옛날에는 엿 하나로 친구도 삼았지요."],
+      },
+      matveg: {
+        greet: ["돗자리에 그냥 펼쳐 놨어요. 골라 가세요.", "아침에 밭에서 바로 올라온 이예요."],
+        deal: ["10단이면 보자기에 싸서 드려요.", "많이 사 가시면 값 빼 드려요."],
+        chat: ["바닥에 팔면 서울 사람들은 신기해해요.", "흔들어 보세요. 무거운 게 좋은 거예요."],
+      },
+      potato: {
+        greet: ["고구마가 이번에 달아요.", "감자도 포슬포슬한 걸로 골라 놨어요."],
+        deal: ["10되면 보자기에 싸서 드려요.", "50개면 봉다리에 담아 드려요."],
+        chat: ["고구마는 껍질이 벗겨진 게 더 달아요.", "감자는 손에 올려 봐야 무게가 보여요."],
+      },
+      goods: {
+        greet: ["그릇 하나씩 골라 보세요. 다 다르게 만들었어요.", "수건도 값이 착해요."],
+        deal: ["10점이면 신문지로 싸서 드려요.", "50점이면 박스째 드려요."],
+        chat: ["그릇은 뒤집어 보면 틀린 게 보여요.", "시장은 손님 보는 재미가 있어요."],
+      },
+    };
+    function wideShopOf(def) {
+      return {
+        id: def.id, side: "wide", item: def.item, art: def.art,
+        label: def.label, short: def.label, name: def.name,
+        kind: def.kind || "", w: def.w, wide: true,
+        merchant: {
+          name: def.name, role: def.role, img: def.img, at: def.at || 80,
+          lines: WIDE_LINES[def.item] || WIDE_LINES.veg,
+        },
+      };
+    }
+    var WIDE_SHOPS = (DATA.wideShops || []).map(wideShopOf);
+    var WIDE_RIM = (DATA.wideRimShops || []).map(wideShopOf);
+    var WIDE_COUNTERS = (DATA.wideCounters || []).map(function (def) {
+      var s = wideShopOf(def);
+      s.counter = true;
+      s.side = "island";
+      return s;
+    });
+
     function daySeed() {
       var d = new Date();
       return (d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()) >>> 0;
@@ -258,8 +362,63 @@
     flora.setAttribute("aria-hidden", "true");
     cam.appendChild(flora);
 
+    /* ── 양옆 시장 상가 · 앞당긴 지붕 띠 (배경) ────────────────────
+       넓은 화면에서만 보인다. 바닥 위·좌판 아래에 깔려 '시장 골목 안'처럼
+       사방을 둘러싼다. 누를 수 없다(pointer-events 없음). */
+    var backLayer = make("div", "mkt3d-backline");
+    backLayer.setAttribute("aria-hidden", "true");
+    cam.appendChild(backLayer);
+    var roofline = make("div", "mkt3d-roofline");
+    roofline.hidden = true;
+    backLayer.appendChild(roofline);
+    ["is-a", "is-b"].forEach(function (cls) {
+      var im = make("img", "mkt3d-roofline-img " + cls);
+      im.src = (DATA.roofline && DATA.roofline.art) || "assets/market/bg-roofline.webp";
+      im.alt = "";
+      im.decoding = "async";
+      roofline.appendChild(im);
+    });
+    var wallLayer = make("div", "mkt3d-walls");
+    wallLayer.setAttribute("aria-hidden", "true");
+    cam.appendChild(wallLayer);
+    var wallNodes = [];
+    var wallArts = (DATA.walls && DATA.walls.art) ? DATA.walls.art : [];
+    var wallRows = (DATA.walls && DATA.walls.rows) ? DATA.walls.rows : [255, 470, 690, 915];
+    wallRows.forEach(function (row, ri) {
+      if (!wallArts.length) return;
+      [-1, 1].forEach(function (side) {
+        var el = make("div", "mkt3d-wall");
+        el.hidden = true;
+        var img = make("img", "mkt3d-wall-img");
+        img.src = wallArts[ri % wallArts.length];
+        img.alt = "";
+        img.decoding = "async";
+        el.appendChild(img);
+        wallLayer.appendChild(el);
+        wallNodes.push({el: el, img: img, side: side, row: row});
+      });
+    });
+
     var world = make("div", "mkt3d-world");
     cam.appendChild(world);
+
+    /* ── 시장 입구 아치 — 넓은 화면에서만 보인다 ─────────────────────
+       뒤 줄 좌판 뒤에 '고등마을 전통시장' 나무 아치가 서서 시장 입구처럼 보이게.
+       그림을 새로 그리지 않고 CSS로만 짠다(누를 수 없다). */
+    var arch = make("div", "mkt3d-arch");
+    arch.hidden = true;
+    arch.setAttribute("aria-hidden", "true");
+    arch.appendChild(make("div", "mkt3d-arch-post is-l"));
+    arch.appendChild(make("div", "mkt3d-arch-post is-r"));
+    arch.appendChild(make("div", "mkt3d-arch-beam"));
+    var archSign = make("div", "mkt3d-arch-sign", "고등마을 전통시장");
+    arch.appendChild(archSign);
+    [0.18, 0.82].forEach(function (t) {
+      var lan = make("div", "mkt3d-arch-lantern");
+      lan.style.left = (t * 100) + "%";
+      arch.appendChild(lan);
+    });
+    world.appendChild(arch);
 
     var oh = make("div", "mkt3d-oh");
     cam.appendChild(oh);
@@ -508,10 +667,26 @@
       });
     });
 
+    /* ── 넓은 화면 전용 좌판 · 사람 · 소품 · 양옆 상가 ───────────────
+       2026-12-13 (현민 님) "시장처럼 가득 차 있는게 필요해 시장느낌 나는것좀 많이 넣어줘"
+       · 좌판은 화면이 넓을 때만 computeSpots 가 자리를 준다(세로는 그대로).
+       · 양옆 상가(기와집)·앞당긴 지붕 띠·바닥 소품·구경꾼은 배경·연출일 뿐
+         누르거나 사는 데 끼어들지 않는다. */
+    WIDE_SHOPS.concat(WIDE_RIM, WIDE_COUNTERS).forEach(function (shop) {
+      var el = shop.counter ? counterNode(shop) : stallNode(shop);
+      world.appendChild(el);
+      var m = merchantNode(shop);
+      world.appendChild(m.el);
+      var say = make("div", "mkt3d-say");
+      say.hidden = true;
+      bubbles.appendChild(say);
+      shopNodes[shop.id] = {el: el, merchant: m.el, merchantImg: m.img, say: say, shop: shop};
+      nodes.push({shop: shop, el: el, merchant: m.el, merchantImg: m.img});
+    });
+
     /* ── 소품 ─────────────────────────────────────────────── */
     var propEls = [];
-    DATA.props.concat(DATA.rimProps || []).forEach(function (p) {
-      var el = make("div", "mkt3d-prop");
+    function propInner(p) {
       var inner;
       if (p.art) {
         /* 외곽 띠 소품 — 손수레·배달 오토바이 같은 누끼 그림 */
@@ -546,6 +721,11 @@
         inner.textContent = p.text || "";
       } else if (p.t === "parasol") {
         inner = make("div", "mkt3d-parasol tone-" + (p.tone || "red"));
+      } else if (p.t === "mat") {
+        /* 돗자리 — 바닥에 펼쳐 놓은 깔개 */
+        inner = make("div", "mkt3d-mat");
+        inner.style.width = (p.w || 44) + "px";
+        if (p.w) inner.style.height = (p.w * 0.46) + "px";
       } else if (p.t === "steam") {
         inner = make("div", "mkt3d-steam");
         inner.innerHTML = "<i></i><i></i><i></i>";
@@ -556,14 +736,25 @@
         pi.src = p.img;
         pi.alt = "";
         pi.decoding = "async";
-        pi.style.height = (D.actorHeight * HI.passer * (p.h || .9) * depthScale(p.y)) + "px";
+        pi.style.height = (D.actorHeight * HI.passer * (p.h || .9) * depthScale(p.y || 900)) + "px";
         if (p.face < 0) pi.style.transform = "scaleX(-1)";
         inner.appendChild(make("div", "mkt3d-actor-shadow"));
         inner.appendChild(pi);
       } else {
-        return;
+        return null;
       }
+      return inner;
+    }
+    function propNode(p) {
+      var inner = propInner(p);
+      if (!inner) return null;
+      var el = make("div", "mkt3d-prop");
       el.appendChild(inner);
+      return el;
+    }
+    DATA.props.concat(DATA.rimProps || []).forEach(function (p) {
+      var el = propNode(p);
+      if (!el) return;
       world.appendChild(el);
       propEls.push({el: el, data: p});
     });
@@ -602,6 +793,75 @@
       browsers.push({el: el, img: img, data: b});
     });
 
+    /* ── 넓은 화면 군중 — 서 있는 구경꾼·장꾼과 걷는 행인을 더한다 ───────
+       2026-12-13 (현민 님) "장바구니 든 손님들, 구경하는 사람들, 물건 나르는
+       상인들을 골목길과 좌판 앞뒤로 가득 채워서"
+       · 세로에서는 전부 hidden — 지금 배치·밀도를 건드리지 않는다.
+       · 걷는 사람은 기존 행인과 같은 통로(lane)를 쓴다(연출일 뿐, 누르는 데
+         끼어들지 않는다). */
+    var wideCrowd = [];
+    var widePeople = DATA.widePeople || [];
+    var CROWD_N = DATA.wideCrowdCount || 34;
+    var WALK_N = 20;
+    for (var ci0 = 0; ci0 < CROWD_N; ci0 += 1) {
+      var p = widePeople[ci0 % widePeople.length];
+      if (!p) break;
+      var el = make("div", "mkt3d-actor mkt3d-crowd-person");
+      el.hidden = true;
+      el.setAttribute("aria-hidden", "true");
+      el.appendChild(make("div", "mkt3d-actor-shadow"));
+      var img = make("img", "mkt3d-merchant-img");
+      img.src = p.img;
+      img.alt = "";
+      img.decoding = "async";
+      el.appendChild(img);
+      world.appendChild(el);
+      wideCrowd.push({el: el, img: img, data: p, x: 0, y: 0, lane: null});
+    }
+
+    var WIDE_LANE_IDS = ["left", "right", "bottom", "cross-1", "cross-2", "toplink", "back", "stem"];
+    var wideWalkers = [];
+    for (var wi0 = 0; wi0 < WALK_N; wi0 += 1) {
+      var pw = widePeople[wi0 % widePeople.length];
+      if (!pw) break;
+      var el = make("div", "mkt3d-actor mkt3d-passer");
+      el.hidden = true;
+      el.setAttribute("aria-hidden", "true");
+      el.appendChild(make("div", "mkt3d-actor-shadow"));
+      var img = make("img", "mkt3d-merchant-img");
+      img.src = pw.img;
+      img.alt = "";
+      img.decoding = "async";
+      el.appendChild(img);
+      world.appendChild(el);
+      var laneId = WIDE_LANE_IDS[wi0 % WIDE_LANE_IDS.length];
+      var l0 = LANES[laneId];
+      var f0 = 0.1 + 0.8 * ((wi0 * 0.29) % 1);
+      var pt0 = l0 ? lanePoint(l0, f0 * l0.len) : [0, 900];
+      var obj = {
+        el: el, img: img, wide: true, laneId: laneId, f: f0,
+        x: pt0[0], y: pt0[1], face: 1, dir: wi0 % 2 ? -1 : 1, pause: 0,
+        data: {stature: pw.h || 1, speed: 28 + (wi0 % 6) * 4, a: .04, b: .96, wide: true},
+      };
+      passers.push(obj);
+      wideWalkers.push(obj);
+    }
+
+    /* ── 넓은 화면 소품 — 뻥튀기·평상·수조·상자 더미 등 바닥 잡동사니 ───── */
+    var widePropEls = [];
+    (DATA.wideProps || []).forEach(function (def) {
+      var copies = def.n || 2;
+      for (var i = 0; i < copies; i += 1) {
+        var el = propNode(def);
+        if (!el) continue;
+        el.hidden = true;
+        el.classList.add("is-wide-prop");
+        el.setAttribute("aria-hidden", "true");
+        world.appendChild(el);
+        widePropEls.push({el: el, def: def});
+      }
+    });
+
     /* ── 화물트럭·냉동탑차 — 맨 위 입구 통로를 가끔 지나간다 ────────────── */
     var truckEls = (DATA.trucks || []).map(function (t) {
       var el = make("div", "mkt3d-truck");
@@ -629,6 +889,7 @@
     /* ── 사람들 수다 — 걷는 행인·구경 손님이 번갈아 띄우는 짧은 한마디 ──────
        한 번에 2~4개만, 서로 다른 사람 위에 작고 반투명하게 떴다 사라진다.
        좌판 이름표·상단 정보바를 가리지 않게 머리 위 조금만 띄운다. */
+    var passerBeat = 0;
     var CHAT = DATA.chatter || [];
     var chatPool = [];
     for (var cq = 0; cq < 6; cq += 1) {
@@ -849,10 +1110,39 @@
     }
 
     /* ── 배치 ─────────────────────────────────────────────── */
+    /* 넓은 화면 좌판 열 — legX 바깥으로 WIDE.pitch 씩, 화면 폭에 드는 만큼.
+       좌판 폭(100)보다 조금 넓은 118 간격이라 천막이 거의 닿을 만큼 빽빽하다. */
+    function wideColumns() {
+      if (!view.isWide) return [];
+      var half = view.camW / 2;
+      var pitch = WIDE.pitch || 118;
+      var maxCols = WIDE.maxCols || 4;
+      var out = [];
+      for (var k = 1; k <= maxCols; k += 1) {
+        var x = view.legX + pitch * k;
+        if (x > half - 20) break;
+        out.push(x);
+      }
+      return out;
+    }
+
     function computeSpots() {
       var out = [];
       var legX = view.legX;
       var nBack = view.back;
+      /* 화면에 붙은 조작 UI 밑으로 이름표가 들어갈 자리인가 */
+      function uiClash(x, y, w) {
+        var u = view.ui || [];
+        if (!u.length) return false;
+        var cx = sx(x), cy = sy(y);
+        var x0 = cx - w * 0.6, x1 = cx + w * 0.6;
+        var y0 = cy - w * 0.74 - 16, y1 = cy + 6;
+        for (var i = 0; i < u.length; i += 1) {
+          var r = u[i];
+          if (x1 > r.x0 && x0 < r.x1 && y1 > r.y0 && y0 < r.y1) return true;
+        }
+        return false;
+      }
       var row = [];
       if (nBack >= 5) row = [-legX, -legX / 2, 0, legX / 2, legX];
       else row = [-legX, 0, legX];
@@ -866,10 +1156,65 @@
       P.islandY.forEach(function (y, i) {
         if (islandShops[i]) out.push({shop: islandShops[i], x: 0, y: y, side: "island"});
       });
-      /* 바닥 외곽 띠 — 자리는 data 의 x·y 그대로. 화면이 넓으면 가로로 조금 펼친다 */
-      rimShops.forEach(function (shop) {
-        out.push({shop: shop, x: shop.x * view.rimK, y: shop.y, side: "rim"});
-      });
+      /* 넓은 화면 — 가운데 오솔길 양옆에 낮은 매대를 세워 가운데 바닥을 채운다 */
+      if (view.isWide && WIDE_COUNTERS.length) {
+        var cq = 0;
+        P.islandY.forEach(function (y) {
+          [-1, 1].forEach(function (sgn) {
+            var md = WIDE_COUNTERS[cq++];
+            if (!md) return;
+            out.push({shop: md, x: sgn * 154, y: y, side: "island"});
+          });
+        });
+      }
+
+      /* 넓은 화면 — 뒤 줄을 양옆으로 이어 붙이고, 좌·우에 좌판 열을 더 세운다.
+         자리가 남으면 다음 좌판이 들어가고, 모자라면 그 자리는 소품·사람이 채운다. */
+      var cols = wideColumns();
+      if (cols.length) {
+        var q = 0;
+        function take() { return WIDE_SHOPS[q++] || null; }
+        cols.forEach(function (x) {
+          [-1, 1].forEach(function (sgn) {
+            if (uiClash(sgn * x, P.backY, D.stallWidth)) return;
+            var shop = take();
+            if (shop) out.push({shop: shop, x: sgn * x, y: P.backY, side: "back"});
+          });
+        });
+        cols.forEach(function (x, ci) {
+          (WIDE.rows || P.legY).forEach(function (y, ri) {
+            /* 줄마다 조금씩 어긋나게 — 천막이 한 줄로 반듯하게 늘어서지 않게 */
+            var yy = y + (ci % 2 ? 30 : 0) + (ri === 1 ? 6 : 0);
+            [-1, 1].forEach(function (sgn) {
+              if (uiClash(sgn * x, yy, D.stallWidth)) return;
+              var shop = take();
+              if (shop) out.push({shop: shop, x: sgn * x, y: yy, side: sgn < 0 ? "left" : "right"});
+            });
+          });
+        });
+      }
+
+      /* 바닥 외곽 띠 — 세로는 data 의 x·y 그대로.
+         넓은 화면에서는 앞줄 노점(기존 7곳 + 넓은 화면 전용)을 화면 폭 전체에
+         걸쳐 늘어놓는다 — 가운데일수록 조금 앞(아래)으로 와 자연스러운 호를 그린다. */
+      if (!view.isWide) {
+        rimShops.forEach(function (shop) {
+          out.push({shop: shop, x: shop.x * view.rimK, y: shop.y, side: "rim"});
+        });
+      } else {
+        var rimAll = rimShops.concat(WIDE_RIM);
+        var span = view.camW / 2 - 62;
+        rimAll.forEach(function (shop, i) {
+          var t = rimAll.length > 1 ? i / (rimAll.length - 1) : 0.5;
+          var x = -span + 2 * span * t;
+          /* 시장 입구 — 바닥 아래 가운데는 사장이 들어오는 자리라 비워 둔다 */
+          if (Math.abs(x) < 74) return;
+          var arc = 1 - Math.abs(x) / Math.max(1, span);
+          var y = 906 + 146 * arc + (i % 2 ? -14 : 14);
+          if (uiClash(x, y, shop.w || D.stallWidth)) return;
+          out.push({shop: shop, x: x, y: y, side: "rim"});
+        });
+      }
       return out;
     }
 
@@ -879,6 +1224,14 @@
     function buildLanes() {
       var k = view.rimK || 1;
       var out = {};
+      function addLane(id, w, pts) {
+        var cum = [0], total = 0;
+        for (var i = 1; i < pts.length; i += 1) {
+          total += Math.sqrt(Math.pow(pts[i][0] - pts[i - 1][0], 2) + Math.pow(pts[i][1] - pts[i - 1][1], 2));
+          cum.push(total);
+        }
+        out[id] = {id: id, w: w, pts: pts, cum: cum, len: total};
+      }
       (DATA.lanes || []).forEach(function (l) {
         var pts = l.pts.map(function (q) { return [q[0] * k, q[1]]; });
         /* 화면이 넓어 x 만 늘리면 길이 곧게 펴져 격자처럼 보인다 —
@@ -888,13 +1241,34 @@
         avg /= pts.length;
         var yk = Math.min(1.95, Math.max(1, k));
         pts = pts.map(function (q2) { return [q2[0], avg + (q2[1] - avg) * yk]; });
-        var cum = [0], total = 0;
-        for (var i = 1; i < pts.length; i += 1) {
-          total += Math.sqrt(Math.pow(pts[i][0] - pts[i - 1][0], 2) + Math.pow(pts[i][1] - pts[i - 1][1], 2));
-          cum.push(total);
-        }
-        out[l.id] = {id: l.id, w: l.w, pts: pts, cum: cum, len: total};
+        addLane(l.id, l.w, pts);
       });
+
+      /* 넓은 화면 — 좌판 열 사이 오솔길과 좌판 줄 사이 가로지르는 길을 더 깐다.
+         화면이 넓어진 만큼 길도 끊기지 않고 이어져야 빈 바닥이 안 보인다. */
+      if (view.isWide) {
+        var cols = wideColumns();
+        var pitch = WIDE.pitch || 118;
+        cols.forEach(function (x, ci) {
+          var ax = x - pitch / 2;
+          [-1, 1].forEach(function (sgn) {
+            var pts = [];
+            for (var y = 252; y <= 1002; y += 50) {
+              pts.push([sgn * (ax + Math.sin(y * 0.019 + ci * 1.7) * 5), y]);
+            }
+            addLane("wa-" + ci + (sgn > 0 ? "r" : "l"), 30 - (ci % 2) * 3, pts);
+          });
+        });
+        /* 좌판 줄 사이를 가로지르는 길 — 직각이 아니라 살짝 처지는 곡선 */
+        var span = view.camW / 2 - 64;
+        [444, 664, 884].forEach(function (y0, i) {
+          var pts = [];
+          for (var t = -1; t <= 1.0001; t += 0.1) {
+            pts.push([t * span, y0 - Math.cos(t * 3.1) * 11 + Math.sin(t * 1.7 + i) * 5]);
+          }
+          addLane("wx-" + i, 24 + (i % 2) * 3, pts);
+        });
+      }
       return out;
     }
     function lanePoint(lane, s) {
@@ -1146,7 +1520,7 @@
          가운데 통로·매대 사이는 사람이 다니는 자리라 비운다. */
       var legX = view.legX;
       /* 넓은 화면이라도 들꽃이 바닥을 덮지 않게 — 화면 폭에 비례해 무리 수만 조금 늘린다 */
-      var maxClumps = Math.round(26 * clamp(view.camW / 398, 1, 2));
+      var maxClumps = Math.round(26 * clamp(view.camW / 398, 1, view.isWide ? 1.05 : 2));
       function outer(x, y) {
         return y > 930 || y < 296 || Math.abs(x) > legX + 12;
       }
@@ -1176,7 +1550,7 @@
           img.style.width = (one.w * sc * depthScale(y)).toFixed(1) + "px";
           img.style.setProperty("--r", ((rnd() - 0.5) * 18).toFixed(1) + "deg");
           img.style.setProperty("--o", (0.88 + rnd() * 0.12).toFixed(2));
-          if (rnd() < 0.32) {
+          if (!view.isWide && rnd() < 0.32) {
             img.style.animationDelay = (-rnd() * 7).toFixed(2) + "s";
             img.style.animationDuration = (5.5 + rnd() * 3).toFixed(2) + "s";
             img.classList.add("is-sway");
@@ -1200,6 +1574,224 @@
       cands.forEach(function (q3) { put(q3[0], q3[1]); });
     }
 
+    /* ── 양옆 상가 · 앞당긴 지붕 띠 — 넓은 화면에서만 ──────────────────
+       화면 가장자리를 기와집 상점이 따라 늘어서고, 뒤쪽 좌판 바로 뒤에
+       해 질 녘 시장 지붕 띠가 깔려 '시장 골목 한복판'처럼 둘러싼다. */
+    function placeBackline() {
+      var wide = view.isWide;
+      var wallW = ((DATA.walls && DATA.walls.w) || 168) * clamp(view.camW / 1000, 0.85, 1.12);
+      var wallX = view.camW / 2 - wallW * 0.30;
+      wallNodes.forEach(function (w) {
+        if (!wide) { w.el.hidden = true; return; }
+        w.el.hidden = false;
+        w.el.style.width = wallW + "px";
+        w.el.style.left = sx(w.side * (wallX + (w.side > 0 ? 14 : -14) * (w.row / 400))) + "px";
+        w.el.style.top = sy(w.row) + "px";
+        w.el.style.zIndex = String(10 + Math.round(w.row));
+        w.el.style.opacity = (0.84 + 0.16 * Math.min(1, w.row / 900)).toFixed(2);
+        w.el.classList.toggle("is-right", w.side > 0);
+      });
+      var rcfg = DATA.roofline;
+      if (!wide || !rcfg) { roofline.hidden = true; } else {
+        roofline.hidden = false;
+        var rh = (rcfg.h || 122) * clamp(view.camW / 780, 0.86, 1.28);
+        roofline.style.height = rh + "px";
+        roofline.style.top = (sy(P.backY) - rh + (rcfg.overlap || 0)) + "px";
+      }
+      /* 시장 입구 아치 — 뒤 줄 바로 뒤, 화면 가운데 */
+      if (!wide) {
+        arch.hidden = true;
+      } else {
+        arch.hidden = false;
+        var aw = 360 * clamp(view.camW / 900, 0.86, 1.15);
+        arch.style.width = aw + "px";
+        arch.style.left = sx(0) + "px";
+        arch.style.top = sy(P.backY - 34) + "px";
+        arch.style.zIndex = String(100 + Math.round((P.backY - 34) / 4));
+      }
+    }
+
+    /* ── 넓은 화면 군중 — 서 있는 사람들·걷는 행인 ─────────────────── */
+    function placeWideCrowd() {
+      if (!view.isWide) {
+        wideCrowd.forEach(function (c) { c.el.hidden = true; });
+        wideWalkers.forEach(function (w) { w.el.hidden = true; });
+        return;
+      }
+      var laneIds = Object.keys(LANES);
+      /* 긴 길에 사람이 더 서도록 — 길 길이에 비례해 뽑는다 */
+      var laneBag = [];
+      laneIds.forEach(function (id) {
+        var ln = LANES[id] && LANES[id].len ? LANES[id].len : 0;
+        var k = Math.max(1, Math.round(ln / 320));
+        for (var i2 = 0; i2 < k; i2 += 1) laneBag.push(id);
+      });
+      if (!laneBag.length) laneBag = laneIds;
+      var rnd = seeded(0x3c6ef372);
+      var crowdN = Math.round(wideCrowd.length * clamp(view.rimK / 2.4, 0.6, 1));
+      wideCrowd.forEach(function (c, i) {
+        if (i >= crowdN) { c.el.hidden = true; return; }
+        var id = laneBag[(i * 7 + 3) % laneBag.length];
+        var lane = LANES[id];
+        if (!lane || lane.len < 2) { c.el.hidden = true; return; }
+        /* 황금비로 흩뿌려 한 자리에 몰리지 않게 */
+        var f = (i * 0.6180339887 + 0.07) % 0.9 + 0.05;
+        var pt = lanePoint(lane, f * lane.len);
+        var side = i % 2 ? 1 : -1;
+        var spread = lane.w * 0.5 + 6 + ((i * 13) % 7) * 4;
+        var x = pt[0] + side * spread;
+        var y = pt[1] + 6;
+        c.x = x; c.y = y; c.lane = id;
+        var h = D.actorHeight * HI.passer * (c.data.h || .96) * depthScale(y);
+        c.el.hidden = false;
+        c.img.style.height = h + "px";
+        c.el.style.left = sx(x) + "px";
+        c.el.style.top = sy(y) + "px";
+        c.el.style.zIndex = 100 + Math.round(y / 4);
+        c.el.classList.toggle("is-left", side > 0);
+      });
+      var walkN = Math.round(wideWalkers.length * clamp(view.rimK / 2.4, 0.6, 1));
+      wideWalkers.forEach(function (w, i) {
+        if (i >= walkN) { w.el.hidden = true; return; }
+        w.el.hidden = false;
+        if (!LANES[w.laneId]) {
+          var ids = Object.keys(LANES).filter(function (k) { return /^(wa-|wx-)/.test(k); });
+          if (ids.length) w.laneId = ids[Math.floor(rnd() * ids.length) % ids.length];
+        }
+        var lane = LANES[w.laneId];
+        if (lane && lane.len > 1) {
+          w.f = 0.08 + 0.84 * ((i * 0.29) % 1);
+          var pt = lanePoint(lane, w.f * lane.len);
+          w.x = pt[0]; w.y = pt[1];
+        }
+      });
+    }
+
+    /* ── 넓은 화면 소품 — 좌판·이름표·길·조작 버튼 자리를 피해 바닥에 흩뿌린다.
+       빈 모래 바닥이 보이지 않게, 좌판 곁에 잡동사니가 쌓여 있는 듯이. */
+    function placeWideProps() {
+      widePropEls.forEach(function (p) { p.el.hidden = true; });
+      if (!view.isWide) return;
+      var half = view.camW / 2;
+      OBST = obstacles();
+      var keep = [];
+      spots.forEach(function (sp) {
+        var w = shopWidth(sp);
+        keep.push({x0: sp.x - w * 0.6, x1: sp.x + w * 0.6, y0: sp.y - 74, y1: sp.y + 46});
+      });
+      var lanePts = [];
+      Object.keys(LANES).forEach(function (id) {
+        var lane = LANES[id];
+        if (!lane.dpts) return;
+        for (var i = 0; i < lane.dpts.length; i += 2) lanePts.push(lane.dpts[i]);
+      });
+      var rnd = seeded(0xb5297a4d);
+      var cands = [];
+      /* 길에서 떨어진 정도를 빠르게 재려고 32단위 격자에 길 점을 담아 둔다 */
+      var LB = 24;
+      var laneGrid = {};
+      lanePts.forEach(function (p) {
+        var gx = Math.floor(p[0] / LB), gy = Math.floor(p[1] / LB);
+        for (var ox = -1; ox <= 1; ox += 1) {
+          for (var oy = -1; oy <= 1; oy += 1) {
+            var key = (gx + ox) + ":" + (gy + oy);
+            (laneGrid[key] || (laneGrid[key] = [])).push(p);
+          }
+        }
+      });
+      function laneGapFast(px, py) {
+        var bucket = laneGrid[Math.floor(px / LB) + ":" + Math.floor(py / LB)];
+        if (!bucket) return 99;
+        var best = 1e9;
+        for (var i = 0; i < bucket.length; i += 1) {
+          var dx = bucket[i][0] - px, dy = bucket[i][1] - py;
+          var d = dx * dx + dy * dy;
+          if (d < best) best = d;
+        }
+        return Math.sqrt(best);
+      }
+      /* 자리 후보 — 좌판·길·조작 버튼을 피해 한 번만 걸러 둔다 */
+      var uiKeep = view.uiW || [];
+      for (var gy = 258; gy <= 1074; gy += 30) {
+        for (var gx = -half + 22; gx <= half - 22; gx += 30) {
+          var cx0 = gx + (rnd() - 0.5) * 14, cy0 = gy + (rnd() - 0.5) * 12;
+          var bad = false;
+          for (var ki = 0; ki < keep.length && !bad; ki += 1) {
+            var k = keep[ki];
+            if (cx0 > k.x0 - 26 && cx0 < k.x1 + 26 && cy0 > k.y0 && cy0 < k.y1) bad = true;
+          }
+          for (var ui = 0; ui < uiKeep.length && !bad; ui += 1) {
+            var u = uiKeep[ui];
+            if (cx0 > u.x0 && cx0 < u.x1 && cy0 > u.y0 && cy0 < u.y1) bad = true;
+          }
+          if (!bad && Math.hypot(cx0, cy0 - 1016) < 52) bad = true;
+          if (!bad && laneGapFast(sx(cx0), sy(cy0)) < 16) bad = true;
+          if (!bad) cands.push([cx0, cy0]);
+        }
+      }
+      for (var ci = cands.length - 1; ci > 0; ci -= 1) {
+        var cj = Math.floor(rnd() * (ci + 1));
+        var ct = cands[ci]; cands[ci] = cands[cj]; cands[cj] = ct;
+      }
+      var placed = [];
+      function fits(x, y, w, flat) {
+        if (y < 252 || y > 1082) return false;
+        if (Math.abs(x) > half - 18) return false;
+        for (var i = 0; i < keep.length; i += 1) {
+          var k = keep[i];
+          if (x > k.x0 - w * 0.45 && x < k.x1 + w * 0.45 && y > k.y0 && y < k.y1) return false;
+        }
+        for (var ui = 0; ui < uiKeep.length; ui += 1) {
+          var u = uiKeep[ui];
+          if (x > u.x0 && x < u.x1 && y > u.y0 && y < u.y1) return false;
+        }
+        if (Math.hypot(x, y - 1016) < 52) return false;     /* 사장이 서서 시작하는 자리 */
+        var gapX = flat ? 20 : 29, gapY = flat ? 17 : 25;
+        for (var p = 0; p < placed.length; p += 1) {
+          if (Math.abs(placed[p][0] - x) < gapX && Math.abs(placed[p][1] - y) < gapY) return false;
+        }
+        if (laneGapFast(sx(x), sy(y)) < (flat ? 8 : 16)) return false;
+        return true;
+      }
+      var budget = view.camW >= 660 ? widePropEls.length : Math.round(widePropEls.length * clamp((view.camW - 470) / 190, 0.34, 1));
+      var done = 0;
+      for (var e = 0; e < widePropEls.length; e += 1) {
+        if (done >= budget) break;
+        var p = widePropEls[e];
+        var def = p.def;
+        var w = def.w || (def.t === "parasol" ? 66 : def.t === "sack" ? 24 : def.t === "basket" ? 32 : 28);
+        /* 큰 소품은 자리를 정해 둔 곳에 먼저 앉힌다(뻥튀기·평상·수조) */
+        var q = null;
+        if (def.near && !def.anchored) {
+          var nearSp = null;
+          for (var s2 = 0; s2 < spots.length; s2 += 1) if (spots[s2].shop.id === def.near) { nearSp = spots[s2]; break; }
+          if (nearSp) {
+            var nx2 = nearSp.x + shopWidth(nearSp) * 0.78;
+            var ny2 = nearSp.y + 12;
+            if (fits(nx2, ny2, w, def.flat)) { q = [nx2, ny2]; def.anchored = true; }
+          }
+        }
+        if (!q && def.anchor && !def.anchored) {
+          var ax = def.anchor[0] * half, ay = def.anchor[1];
+          if (fits(ax, ay, w, def.flat)) { q = [ax, ay]; def.anchored = true; }
+        }
+        if (!q) {
+          for (var c = 0; c < cands.length; c += 1) {
+            if (fits(cands[c][0], cands[c][1], w, def.flat)) { q = cands[c]; cands.splice(c, 1); break; }
+          }
+        }
+        if (!q) continue;
+        placed.push(q);
+        p.el.hidden = false;
+        if (def.art) p.el.style.width = w + "px";
+        p.el.style.left = sx(q[0]) + "px";
+        p.el.style.top = sy(q[1]) + "px";
+        p.el.style.zIndex = 100 + Math.round(q[1] / 4);
+        p.el.style.transform = "translate(-50%, -100%) scale(" + depthScale(q[1]).toFixed(3) + ")";
+        done += 1;
+      }
+    }
+
     function layout() {
       var sw = stage.clientWidth || D.width;
       var sh = stage.clientHeight || 700;
@@ -1209,11 +1801,29 @@
       view.camW = sw / s;
       view.camH = EXTRA + sh / s + 320;
       view.cx = view.camW / 2;
+      /* 넓은 화면인가 — 세로(390) 배치는 그대로 두고, 이때만 넓은 화면 채우기를 켠다 */
+      view.isWide = view.camW > (WIDE.min || 470);
+      /* 화면에 붙어 있는 조작 UI(장보기 목록·걷기 패드)가 덮는 자리 —
+         좌판 이름표가 그 밑으로 들어가지 않게 배치에서 비켜 둔다. */
+      view.ui = [];
+      if (view.isWide) {
+        var px = function (p) { return p / s; };
+        var py = function (p) { return p / s + EXTRA; };
+        view.ui.push({x0: px(sw - 112), x1: px(sw - 2), y0: py(98), y1: py(136)});
+        view.ui.push({x0: px(sw - 116), x1: px(sw - 2), y0: py(sh - 120), y1: py(sh - 2)});
+        /* 소품 자리 잡을 때 쓰려고 세계 좌표로도 옮겨 둔다 */
+        view.uiW = view.ui.map(function (r) {
+          return {
+            x0: r.x0 - view.cx, x1: r.x1 - view.cx,
+            y0: (r.y0 - Y0) / D.k, y1: (r.y1 - Y0) / D.k,
+          };
+        });
+      }
       /* 바닥 외곽 띠(노점·소품·길)는 화면이 넓어지면 가로로 같은 비율로 펼친다 */
-      view.rimK = clamp(view.camW / 398, 1, 2.1);
+      view.rimK = clamp(view.camW / 398, 1, WIDE.rimK || 4.2);
       /* 넓은 화면에서는 걸을 수 있는 범위도 같이 넓혀야 바닥 외곽 노점까지 닿는다 */
-      WALK.minX = WALK0.minX * view.rimK;
-      WALK.maxX = WALK0.maxX * view.rimK;
+      WALK.minX = Math.min(WALK0.minX * view.rimK, -(view.camW / 2 - 46));
+      WALK.maxX = Math.max(WALK0.maxX * view.rimK, view.camW / 2 - 46);
       sizeGrid();
       /* 좌·우 줄과 가운데 매대 사이에 사람이 지나갈 통로가 남도록 폭에서 뺀다 */
       view.legX = clamp(view.camW / 2 - 56, P.legX - 5, P.legX + 140);
@@ -1226,8 +1836,10 @@
       cam.style.top = (-EXTRA * s) + "px";
 
       far.style.height = (Y0 + 24) + "px";
-      horizon.style.height = (D.top + 26) + "px";
-      haze.style.height = (D.top * 0.34) + "px";
+      /* 넓은 화면 — 먼 시장 띠를 조금 더 높이고 낮춰 앞으로 당긴다(배경이 물러나 보이지 않게) */
+      var farExtra = view.isWide ? Math.min(120, (view.camW - 400) * 0.12) : 0;
+      horizon.style.height = (D.top + 26 + farExtra) + "px";
+      haze.style.height = (D.top * 0.34 + farExtra * 0.55) + "px";
       ground.style.top = (Y0 - 14) + "px";
       ground.style.height = (view.camH - Y0 + 24) + "px";
       ground.style.backgroundPosition = "0 0, " + (view.cx - 116) + "px 0";
@@ -1369,6 +1981,11 @@
         p.img.style.height = (D.actorHeight * HI.passer * (p.data.stature || 1) * depthScale(p.y)) + "px";
       });
 
+      /* 넓은 화면 채우기 — 양옆 상가·앞당긴 지붕 띠, 구경꾼·장꾼, 바닥 소품 */
+      placeBackline();
+      placeWideCrowd();
+      placeWideProps();
+
       /* 등불 줄 — 좌판·이름표·캐릭터를 가로지르지 않게 먼 시장 입구 위 한 줄만 건다 */
       oh.innerHTML = "";
       var ly = EXTRA + D.top - 34;
@@ -1384,9 +2001,11 @@
         lamp.style.animationDelay = (-(lx % 7) * 0.2) + "s";
         oh.appendChild(lamp);
       }
-      /* 만국기 — 등불 줄 가운데에만 짧게 */
-      var fStart = Math.max(10, view.camW / 2 - 84);
-      for (var f = fStart; f < fStart + 168; f += 24) {
+      /* 만국기 — 세로에서는 등불 줄 가운데에만 짧게,
+         넓은 화면에서는 화면 폭 전체에 알록달록 이어 건다 */
+      var fStart = view.isWide ? 12 : Math.max(10, view.camW / 2 - 84);
+      var fEnd = view.isWide ? view.camW - 12 : fStart + 168;
+      for (var f = fStart; f < fEnd; f += 24) {
         var flag = make("i", "mkt3d-flag");
         flag.style.left = f + "px";
         flag.style.top = (ly + 2) + "px";
@@ -1397,6 +2016,19 @@
 
       refreshPlayer();
       keepInBounds();
+      /* 사장이 좌판 속에 끼어 있으면 가까운 빈 자리로 살짝 비켜 준다 */
+      if (blocked(me.x, me.y)) {
+        for (var ring = 1; ring <= 7; ring += 1) {
+          var found = null;
+          for (var a2 = 0; a2 < 12 && !found; a2 += 1) {
+            var ang2 = (a2 / 12) * Math.PI * 2;
+            var nx3 = clamp(me.x + Math.cos(ang2) * ring * 12, WALK.minX, WALK.maxX);
+            var ny3 = clamp(me.y + Math.sin(ang2) * ring * 12, WALK.minY, WALK.maxY);
+            if (!blocked(nx3, ny3)) found = [nx3, ny3];
+          }
+          if (found) { me.x = found[0]; me.y = found[1]; refreshPlayer(); break; }
+        }
+      }
     }
 
     /* ── 충돌 ─────────────────────────────────────────────── */
@@ -2027,28 +2659,34 @@
       refreshPlayer();
       stepSecretary(dt);
 
-      /* 행인 — 닳은 모래 길(lane)을 따라 오간다 */
-      passers.forEach(function (p) {
-        var d = p.data;
-        var lane = LANES[p.laneId];
-        if (!lane || lane.len < 1) return;
-        if (p.pause > 0) {
-          p.pause -= dt;
-        } else {
-          p.f += ((d.speed * dt) / lane.len) * p.dir;
-          if (p.f >= d.b) { p.f = d.b; p.dir = -1; p.pause = 1 + Math.random() * 2.2; }
-          if (p.f <= d.a) { p.f = d.a; p.dir = 1; p.pause = 1 + Math.random() * 2.2; }
-        }
-        var pt = lanePoint(lane, p.f * lane.len);
-        if (Math.abs(pt[0] - p.x) > 1.2) p.face = pt[0] < p.x ? -1 : 1;
-        p.x = pt[0];
-        p.y = pt[1];
-        p.img.style.height = (D.actorHeight * HI.passer * (d.stature || 1) * depthScale(p.y)) + "px";
-        p.el.style.left = sx(p.x) + "px";
-        p.el.style.top = sy(p.y) + "px";
-        p.el.style.zIndex = 100 + Math.round(p.y / 4);
-        p.el.classList.toggle("is-left", p.face < 0);
-      });
+      /* 행인 — 닳은 모래 길(lane)을 따라 오간다.
+         사람이 많을 때는 한 프레임 걸러 움직여 그리는 값을 줄인다(걸음은 dt로 같다) */
+      passerBeat = (passerBeat + 1) % 2;
+      if (passerBeat === 0) {
+        var pdt = dt * 2;
+        passers.forEach(function (p) {
+          if (p.el.hidden) return;
+          var d = p.data;
+          var lane = LANES[p.laneId];
+          if (!lane || lane.len < 1) return;
+          if (p.pause > 0) {
+            p.pause -= pdt;
+          } else {
+            p.f += ((d.speed * pdt) / lane.len) * p.dir;
+            if (p.f >= d.b) { p.f = d.b; p.dir = -1; p.pause = 1 + Math.random() * 2.2; }
+            if (p.f <= d.a) { p.f = d.a; p.dir = 1; p.pause = 1 + Math.random() * 2.2; }
+          }
+          var pt = lanePoint(lane, p.f * lane.len);
+          if (Math.abs(pt[0] - p.x) > 1.2) p.face = pt[0] < p.x ? -1 : 1;
+          p.x = pt[0];
+          p.y = pt[1];
+          p.img.style.height = (D.actorHeight * HI.passer * (d.stature || 1) * depthScale(p.y)) + "px";
+          p.el.style.left = sx(p.x) + "px";
+          p.el.style.top = sy(p.y) + "px";
+          p.el.style.zIndex = 100 + Math.round(p.y / 4);
+          p.el.classList.toggle("is-left", p.face < 0);
+        });
+      }
 
       /* 사람들 수다 — 붙은 사람을 따라가며 머리 위에 머문다 */
       updateChatter(dt);

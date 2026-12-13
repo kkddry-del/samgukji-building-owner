@@ -37,6 +37,14 @@
      보이지 않는 좌판의 손님은 자동으로 숨는다.
    · trucks — 맨 위 입구 통로를 가끔 지나가는 화물트럭·냉동탑차. w 는 디자인 단위 폭,
      sec 는 화면을 가로지르는 데 걸리는 시간(초).
+
+   2026-12-13 (현민 님) "세로모드는 괜찮은데 가로 모드로 보면 시장이 너무 비어 보여"
+   "시장처럼 가득 차 있는게 필요해 시장느낌 나는것좀 많이 넣어줘"
+   · wide — 넓은 화면 채우기 설정(최소 폭·좌판 열 간격·최대 열 수·바닥 펼침 배율).
+   · wideShops / wideCounters / wideRimShops — 넓은 화면 전용 좌판·가운데 매대·앞줄 노점.
+     품목은 INGREDIENTS 의 key 를 가리킬 뿐이고(새 품목 없음) 구매는 ctx.buy 한 곳을 지난다.
+   · wideProps / widePeople — 바닥 소품과 서 있는 사람들(수가 많아 market.js가 자리를 고른다).
+   · walls / roofline — 양옆 기와집 상가와 뒤로 앞당겨 깔 지붕 띠.
    ========================================================================= */
 window.SGB_MARKET_DATA = {
   design: {
@@ -496,6 +504,164 @@ window.SGB_MARKET_DATA = {
     {name: "냉동탑차", img: "assets/market/truck-reefer.webp", w: 70, sec: 10},
   ],
 
+
+  /* ══ 넓은 화면(가로·폴드 펼침·PC) 채우기 — 2026-12-13 현민 님 ═════════
+     "세로모드는 괜찮은데 가로 모드로 보면 시장이 너무 비어 보여"
+     "시장처럼 가득 차 있는게 필요해 시장느낌 나는것좀 많이 넣어줘"
+     "멀리보이는 시장배경 앞으로 좀만더 당겨주고 오른쪽 왼쪽에도 배경 넣어줘"
+
+     · wide.min(디자인 폭)보다 넓을 때만 켠다. 세로 화면(390)의 배치·밀도는 그대로 둔다.
+     · 좌판 줄은 legX 바깥으로 wide.pitch 씩 열을 늘리고, 그 자리를 wideShops 가
+       순서대로 채운다(모자라면 소품·사람이 채운다).
+     · 실제 구매는 예전과 같다 — 품목은 INGREDIENTS 의 key 하나를 가리킬 뿐이고,
+       현금 차감·재고는 management.js 의 ctx.buy 한 곳을 그대로 지난다. */
+  wide: {
+    min: 470,          /* 이 폭(디자인 단위) 이상이면 넓은 화면 채우기 */
+    pitch: 118,        /* 좌판 열 간격(디자인 단위) — 좌판 폭 100 보다 조금 넓게 */
+    maxCols: 5,        /* legX 바깥으로 늘어나는 열의 최대 수(한쪽) */
+    rimK: 4.2,         /* 바닥 외곽 띠(노점·길)를 가로로 펼치는 배율의 최대값 */
+    rows: [336, 552, 768],  /* 좌·우 줄의 세 자리(깊이) — 기존 줄과 같은 깊이 */
+  },
+
+  /* ── 넓은 화면 전용 좌판 — 양옆·뒤쪽 빈 땅에 줄줄이 서는 시장 상점 ─────
+     id·label·item·art·merchant 만 적는다. 대사는 market.js 가 품목별로 붙인다.
+     item 은 management.js INGREDIENTS 의 key — 새 품목을 만들지 않는다. */
+  wideShops: [
+    {id: "w-oil", item: "dairy", art: "assets/market/stall-dairy-top.webp", label: "참기름·들기름", name: "윤복순 기름집", role: "기름집", img: "assets/sd-normal/에밀리 디킨슨.webp", at: 78},
+    {id: "w-jeon", item: "hotbar", kind: "cart", art: "assets/market/cart-oden.webp", label: "빈대떡·전", name: "박만복 전집", role: "전집", img: "assets/sd-normal/오다 노부나가.webp", at: 76},
+    {id: "w-tteok", item: "tteok", art: "assets/market/stall-tteok.webp", label: "가래떡·송편", name: "정금순 떡집", role: "떡집", img: "assets/sd-citizens-extra/소피아.webp", at: 80},
+    {id: "w-mandu", item: "tteok", art: "assets/market/stall-tteok.webp", label: "찐만두·군만두", name: "최영자 만두집", role: "만두집", img: "assets/sd-citizens-extra/엘레나.webp", at: 20},
+    {id: "w-dryfish", item: "dryfish", art: "assets/market/stall-dryfish.webp", label: "마른오징어·쥐포", name: "한상수 건어물", role: "건어물집", img: "assets/sd-citizens-extra/에디슨.webp", at: 80},
+    {id: "w-fish", item: "meat", art: "assets/market/stall-meat-top.webp", label: "활어·조기", name: "김두만 생선가게", role: "생선가게", img: "assets/sd-citizens-extra/나폴레옹.webp", at: 22},
+    {id: "w-veg-a", item: "veg", art: "assets/market/stall-veg-top.webp", label: "무·배추", name: "이복동 채소가게", role: "채소가게", img: "assets/sd-citizens-extra/카를로스.webp", at: 80},
+    {id: "w-fruit-a", item: "veg", art: "assets/market/stall-veg-top.webp", label: "사과·감", name: "장미화 과일가게", role: "과일가게", img: "assets/sd-citizens-extra/마리 퀴리.webp", at: 20},
+    {id: "w-banchan", item: "matveg", kind: "mat", art: "assets/market/mat-veg.webp", label: "나물·장아찌", name: "조순임 반찬가게", role: "반찬가게", img: "assets/sd-citizens-extra/그레이스.webp", at: 16},
+    {id: "w-goguma", item: "potato", kind: "mat", art: "assets/market/mat-potato.webp", label: "밤고구마·감자", name: "임병철 고구마가게", role: "고구마가게", img: "assets/sd-normal/다테 마사무네.webp", at: 84},
+    {id: "w-pot", item: "goods", art: "assets/market/stall-goods.webp", label: "옹기·사기", name: "송기태 그릇가게", role: "그릇가게", img: "assets/sd-normal/세종대왕.webp", at: 80},
+    {id: "w-yeot-a", item: "yeot", art: "assets/market/stall-yeot.webp", label: "엿·약과", name: "오달수 엿집", role: "엿집", img: "assets/sd-normal/링컨.webp", at: 82},
+    {id: "w-drink-a", item: "drink", art: "assets/market/stall-drink-top.webp", label: "식혜·수정과", name: "배정순 음료집", role: "음료집", img: "assets/sd-citizens-extra/클레오파트라.webp", at: 18},
+    {id: "w-meat-a", item: "meat", art: "assets/market/stall-meat-top.webp", label: "한돈·닭", name: "강태호 정육점", role: "정육점", img: "assets/sd-normal/장영실.webp", at: 82},
+    {id: "w-dairy-a", item: "dairy", art: "assets/market/stall-dairy-top.webp", label: "우유·치즈", name: "문소연 유제품집", role: "유제품집", img: "assets/sd-normal/황진이.webp", at: 18},
+    {id: "w-goods-a", item: "goods", art: "assets/market/stall-goods.webp", label: "소쿠리·바구니", name: "서말순 잡화점", role: "잡화점", img: "assets/sd-normal/아멜리아 에어하트.webp", at: 18},
+    {id: "w-herb", item: "veg", art: "assets/market/stall-veg-top.webp", label: "인삼·나물", name: "노영수 약초집", role: "약초집", img: "assets/sd-normal/프랭클린.webp", at: 80},
+    {id: "w-jeot", item: "dryfish", art: "assets/market/stall-dryfish.webp", label: "새우젓·멸치", name: "차복남 젓갈집", role: "젓갈집", img: "assets/sd-citizens-extra/사미르.webp", at: 20},
+    {id: "w-chicken", item: "meat", art: "assets/market/stall-meat-top.webp", label: "생닭·계란", name: "유기철 닭집", role: "닭집", img: "assets/sd-normal/이즈모노 오쿠니.webp", at: 80},
+    {id: "w-tofu", item: "dairy", art: "assets/market/stall-dairy-top.webp", label: "손두부·콩나물", name: "남궁순 두부집", role: "두부집", img: "assets/sd-citizens-extra/김태수.webp", at: 18},
+    {id: "w-noodle", item: "hotbar", kind: "cart", art: "assets/market/cart-oden.webp", label: "잔치국수·칼국수", name: "표동수 국수집", role: "국수집", img: "assets/sd-normal/박지원.webp", at: 78},
+    {id: "w-sundae", item: "hotbar", kind: "cart", art: "assets/market/cart-oden.webp", label: "순대·내장", name: "마복덕 순대집", role: "순대집", img: "assets/sd-citizens-extra/마이클.webp", at: 22},
+    {id: "w-candy", item: "yeot", art: "assets/market/stall-yeot.webp", label: "약과·강냉이", name: "신말자 과자집", role: "과자집", img: "assets/sd-citizens-extra/윤정아.webp", at: 20},
+    {id: "w-namul", item: "matveg", kind: "mat", art: "assets/market/mat-veg.webp", label: "취나물·도라지", name: "고영식 나물집", role: "나물집", img: "assets/sd-citizens-extra/정약용.webp", at: 84},
+    {id: "w-ginger", item: "veg", art: "assets/market/stall-veg-top.webp", label: "생강·마늘", name: "추상미 생강집", role: "생강집", img: "assets/sd-citizens-extra/이정희.webp", at: 18},
+    {id: "w-cloth", item: "goods", art: "assets/market/stall-goods.webp", label: "옷·고무신", name: "민경자 옷가게", role: "옷가게", img: "assets/sd-normal/신사임당.webp", at: 80},
+    {id: "w-grain", item: "veg", art: "assets/market/stall-veg-top.webp", label: "잡곡·콩", name: "엄복동 잡곡집", role: "잡곡집", img: "assets/sd-citizens-extra/최병호.webp", at: 20},
+    {id: "w-shell", item: "meat", art: "assets/market/stall-meat-top.webp", label: "조개·해물", name: "피한수 해물집", role: "해물집", img: "assets/sd-citizens-extra/강민구.webp", at: 80},
+    {id: "w-leaf", item: "veg", art: "assets/market/stall-veg-top.webp", label: "상추·깻잎", name: "금복희 채소집", role: "채소집", img: "assets/sd-citizens-extra/한지연.webp", at: 18},
+    {id: "w-citrus", item: "veg", art: "assets/market/stall-veg-top.webp", label: "감귤·배", name: "변영수 과일집", role: "과일집", img: "assets/sd-normal/허난설헌.webp", at: 82},
+    {id: "w-jang", item: "dairy", art: "assets/market/stall-dairy-top.webp", label: "된장·고추장", name: "탁순녀 장집", role: "장집", img: "assets/sd-citizens-extra/박선영.webp", at: 20},
+    {id: "w-shoe", item: "goods", art: "assets/market/stall-goods.webp", label: "신발·고무신", name: "석만수 신발집", role: "신발집", img: "assets/sd-normal/김홍도.webp", at: 80},
+    {id: "w-mill", item: "veg", art: "assets/market/stall-veg-top.webp", label: "참쌀·방앗간", name: "도영구 방앗간", role: "방앗간", img: "assets/sd-citizens-extra/허준.webp", at: 18},
+    {id: "w-side", item: "matveg", kind: "mat", art: "assets/market/mat-veg.webp", label: "무침·겉절이", name: "여순덕 반찬", role: "반찬집", img: "assets/sd-citizens-extra/유관순.webp", at: 84},
+    {id: "w-injeolmi", item: "tteok", art: "assets/market/stall-tteok.webp", label: "인절미·찰떡", name: "표금자 떡집", role: "떡집", img: "assets/sd-citizens-extra/소피아.webp", at: 82},
+    {id: "w-dakgang", item: "hotbar", kind: "cart", art: "assets/market/cart-oden.webp", label: "닭강정·튀김", name: "마동수 튀김집", role: "튀김집", img: "assets/sd-citizens-extra/카를로스.webp", at: 20},
+    {id: "w-melon", item: "veg", art: "assets/market/stall-veg-top.webp", label: "수박·참외", name: "엄복동 과일집", role: "과일집", img: "assets/sd-citizens-extra/최병호.webp", at: 82},
+    {id: "w-flatfish", item: "meat", art: "assets/market/stall-meat-top.webp", label: "활어·광어", name: "피한수 활어집", role: "활어집", img: "assets/sd-citizens-extra/강민구.webp", at: 18},
+    {id: "w-hanbok", item: "goods", art: "assets/market/stall-goods.webp", label: "한복·저고리", name: "민경자 한복집", role: "한복집", img: "assets/sd-normal/아멜리아 에어하트.webp", at: 18},
+    {id: "w-straw", item: "goods", art: "assets/market/stall-goods.webp", label: "멍석·돗자리", name: "도영구 멍석집", role: "멍석집", img: "assets/sd-citizens-extra/허준.webp", at: 80},
+  ],
+
+  /* ── 넓은 화면 앞줄 노점 — 바닥 아래 가장자리를 따라 더 늘어선다 ─────
+     기존 앞줄 7곳 사이사이에 들어가 앞줄이 끊기지 않게 한다. */
+  wideRimShops: [
+    {id: "wr-sundae", kind: "cart", item: "hotbar", art: "assets/market/cart-oden.webp", label: "순대·어묵", name: "김순덕 순대수레", role: "순대수레", img: "assets/sd-normal/오노노 코마치.webp", at: 72, w: 74},
+    {id: "wr-jeon", kind: "cart", item: "hotbar", art: "assets/market/cart-oden.webp", label: "빈대떡 수레", name: "이만복 전수레", role: "전수레", img: "assets/sd-normal/오다 노부나가.webp", at: 74, w: 70},
+    {id: "wr-grain", kind: "stall", item: "veg", art: "assets/market/stall-goods.webp", label: "잡곡·쌀", name: "도영구 잡곡", role: "잡곡", img: "assets/sd-citizens-extra/허준.webp", at: 80, w: 54},
+    {id: "wr-pot", kind: "stall", item: "goods", art: "assets/market/stall-goods.webp", label: "옹기·도자기", name: "송기태 옹기", role: "옹기", img: "assets/sd-normal/세종대왕.webp", at: 20, w: 52},
+    {id: "wr-fish", kind: "stall", item: "dryfish", art: "assets/market/stall-dryfish.webp", label: "생선·조기", name: "김두만 생선수레", role: "생선수레", img: "assets/sd-citizens-extra/나폴레옹.webp", at: 78, w: 62},
+    {id: "wr-fruit", kind: "mat", item: "veg", art: "assets/market/mat-veg.webp", label: "제철 과일", name: "장미화 과일수레", role: "과일수레", img: "assets/sd-citizens-extra/마리 퀴리.webp", at: 84, w: 54},
+    {id: "wr-candy", kind: "stall", item: "yeot", art: "assets/market/stall-yeot.webp", label: "솜사탕·강냉이", name: "신말자 과자수레", role: "과자수레", img: "assets/sd-citizens-extra/윤정아.webp", at: 20, w: 48},
+    {id: "wr-shoe", kind: "stall", item: "goods", art: "assets/market/stall-goods.webp", label: "고무신·버선", name: "석만수 신발수레", role: "신발수레", img: "assets/sd-normal/김홍도.webp", at: 80, w: 50},
+  ],
+
+  wideCrowdCount: 46,
+
+  /* ── 넓은 화면 전용 가운데 매대 — 가운데 오솔길 양옆에 낮은 진열대를 하나씩.
+     좌판 사이로 넓게 비어 보이던 가운데 바닥을 채운다(낮아서 시야를 막지 않는다). */
+  wideCounters: [
+    {id: "wc-veg-l", item: "veg", art: "assets/market/counter-veg-top.webp", label: "채소 매대", name: "허준 나물매대", role: "나물·약초", img: "assets/sd-citizens-extra/허준.webp"},
+    {id: "wc-dairy-l", item: "dairy", art: "assets/market/counter-dairy-top.webp", label: "소스 매대", name: "마이클 수입매대", role: "수입 식자재", img: "assets/sd-citizens-extra/마이클.webp"},
+    {id: "wc-drink-l", item: "drink", art: "assets/market/counter-drink-top.webp", label: "음료 매대", name: "유관순 음료매대", role: "음료·포장재", img: "assets/sd-citizens-extra/유관순.webp"},
+    {id: "wc-veg-r", item: "veg", art: "assets/market/counter-veg-top.webp", label: "과일 매대", name: "한지연 과일매대", role: "과일", img: "assets/sd-citizens-extra/한지연.webp"},
+    {id: "wc-dairy-r", item: "dairy", art: "assets/market/counter-dairy-top.webp", label: "치즈 매대", name: "문소연 치즈매대", role: "유제품", img: "assets/sd-normal/에밀리 디킨슨.webp"},
+    {id: "wc-drink-r", item: "drink", art: "assets/market/counter-drink-top.webp", label: "포장 매대", name: "박지원 포장매대", role: "포장재", img: "assets/sd-normal/박지원.webp"},
+  ],
+
+  /* ── 넓은 화면에 흩뿌리는 소품 — 시장통의 잡동사니(누끼 그림) ───────────
+     w 는 디자인 단위 폭. market.js 가 좌판·이름표·길을 피해 골라 놓는다.
+     ppeong(뻥튀기) · pyeongsang(파라솔 평상) · fishtank(활어 수조) ·
+     clutter(다라·소쿠리·상자 더미) · bicycle(짐 실은 자전거) 는 이번에 새로 그린 그림. */
+  wideProps: [
+    {art: "assets/market/prop-ppeong.webp", w: 96, n: 2, anchor: [-0.36, 1004]},
+    {art: "assets/market/prop-pyeongsang.webp", w: 106, n: 2, near: "veg-left", anchor: [-0.66, 700]},
+    {art: "assets/market/prop-fishtank.webp", w: 78, n: 2, near: "meat-back", anchor: [-0.2, 1030]},
+    {art: "assets/market/prop-clutter.webp", w: 82, n: 5},
+    {art: "assets/market/prop-bicycle.webp", w: 66, n: 2},
+    {art: "assets/market/prop-handcart.webp", w: 50, n: 3},
+    {art: "assets/market/prop-moto.webp", w: 36, n: 2},
+    {art: "assets/market/event-flag.webp", w: 34, n: 2},
+    {t: "crate", tone: "wood", w: 26, goods: "#d8a33c", n: 8},
+    {t: "crate", tone: "red", w: 24, n: 6},
+    {t: "crate", tone: "green", w: 24, goods: "#7fb03f", n: 6},
+    {t: "sack", h: 30, n: 6},
+    {t: "sack", h: 24, n: 5},
+    {t: "basket", n: 8},
+    {t: "mat", w: 46, n: 5},
+    {t: "mat", w: 34, n: 4},
+    {art: "assets/market/mat-veg.webp", w: 56, n: 8, flat: true},
+    {art: "assets/market/mat-potato.webp", w: 52, n: 6, flat: true},
+    {t: "pile", kind: "veg", n: 4},
+    {t: "pile", kind: "meat", n: 3},
+  ],
+
+  /* ── 넓은 화면에 세워 두는 구경꾼·장꾼 — 좌판 앞뒤에 서서 수다 떠는 사람들.
+     걷는 행인(passersby)과 달리 제자리에 서 있거나 좌판을 들여다본다. */
+  widePeople: [
+    {img: "assets/ambient/ped-normal-01.webp", h: .96},
+    {img: "assets/ambient/ped-normal-02.webp", h: .98},
+    {img: "assets/ambient/ped-normal-04.webp", h: .95},
+    {img: "assets/ambient/ped-normal-05.webp", h: 1},
+    {img: "assets/ambient/ped-normal-06.webp", h: .97},
+    {img: "assets/ambient/ped-normal-07.webp", h: .99},
+    {img: "assets/ambient/ped-normal-08.webp", h: .94},
+    {img: "assets/ambient/ped-normal-09.webp", h: 1.01},
+    {img: "assets/ambient/ped-normal-10.webp", h: .96},
+    {img: "assets/ambient/ped-student-01.webp", h: .92},
+    {img: "assets/ambient/ped-student-02.webp", h: .9},
+    {img: "assets/ambient/ped-student-03.webp", h: .93},
+    {img: "assets/ambient/ped-promo-01.webp", h: .97},
+    {img: "assets/ambient/ped-promo-02.webp", h: .98},
+    {img: "assets/ambient/ped-promo-03.webp", h: .96},
+    {img: "assets/ambient/citizen-1.webp", h: .95},
+    {img: "assets/ambient/citizen-2.webp", h: 1},
+    {img: "assets/ambient/citizen-3.webp", h: .97},
+    {img: "assets/ambient/citizen-4.webp", h: .99},
+    {img: "assets/ambient/citizen-5.webp", h: .94},
+    {img: "assets/ambient/citizen-6.webp", h: .98},
+    {img: "assets/ambient/citizen-7.webp", h: .96},
+    {img: "assets/ambient/citizen-8.webp", h: 1.02},
+  ],
+
+  /* ── 양옆을 둘러싸는 시장 상가 — 넓은 화면에서 화면 가장자리를 따라
+     기와집 상점이 늘어선다(배경이라 누를 수 없다). 오른쪽은 좌우를 뒤집어 쓴다. */
+  walls: {
+    art: ["assets/market/shop-hanok-a.webp", "assets/market/shop-hanok-b.webp"],
+    w: 168,                    /* 디자인 폭 */
+    rows: [255, 470, 690, 915], /* 깊이 자리 */
+  },
+
+  /* ── 먼 시장 띠를 앞으로 당기는 앞줄 지붕 — 넓은 화면에서만 쓴다 ────────
+     해 질 녘 시장 지붕·차양이 이어지는 띠를 뒤쪽 좌판 바로 뒤에 깔아
+     '시장이 뒤로 계속 이어진다'는 느낌을 준다. */
+  roofline: { art: "assets/market/bg-roofline.webp", h: 122, overlap: 18 },
 
   /* ── 소품 — 길가에 놓인 상자·자루·바구니·깃발·파라솔 ───────────────────
      t: crate(나무/빨강/초록 상자) sack(마대자루) basket(바구니) icebox(아이스박스)
