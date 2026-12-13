@@ -228,7 +228,8 @@
     txt.append(nameB, nameI);
     sign.append(deco, icon, txt);
 
-    btn.append(empty, art, sign);
+    art.append(sign);
+    btn.append(empty, art);
     frame.append(btn);
     roots.push({btn: btn, empty: empty, art: art, photo: photo, sign: sign, deco: deco,
       contact: contact, grass: grass,
@@ -517,9 +518,15 @@
           root.art.style.setProperty("--sh-h", (ph * sh.h) + "%");
           root.art.style.setProperty("--sh-w", (pw * sh.w) + "%");
           root.art.style.setProperty("--sh-l", (gm.artLeft - pw * sh.l) + "%");
-          /* 간판은 건물 그림 꼭대기 바로 위에 앉는다(그림 밑면 + 그림 높이 + 0.55cqh). */
-          root.sign.style.bottom = "calc(" + gm.artBottom + "% + " + ph + "% + .55cqh)";
-          var signW = pw * 1.06, signL = gm.artLeft - (signW - pw) / 2;
+          /* 그림의 중심을 따라가는 옥상 간판. 하단 턱과 두 다리는 지붕 뒤로 넣는다. */
+          var signW = Math.min(pw * .96, gm.artRefH * gm.h / gm.w);
+          var signL = gm.artLeft - signW / 2;
+          var roof = gm.artBottom + ph * .965;
+          root.sign.style.bottom = roof + "%";
+          root.art.style.setProperty("--post-center", gm.artLeft + "%");
+          root.art.style.setProperty("--post-span", pw * .34 + "%");
+          root.art.style.setProperty("--post-top", (100 - roof - ph * .015) + "%");
+          root.art.style.setProperty("--post-height", ph * .27 + "%");
           root.sign.style.left = signL + "%";
           root.sign.style.width = signW + "%";
           /* 업종별 간판 — CSS가 data-kind로 색·테두리·장식을 고른다. */
