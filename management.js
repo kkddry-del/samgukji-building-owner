@@ -6226,6 +6226,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     {key: "meat", name: "정육·수산", unit: 6000, note: "고기·생선 냉장 박스"},
     {key: "dairy", name: "유제품·소스", unit: 4000, note: "우유·치즈·소스류"},
     {key: "drink", name: "음료·포장재", unit: 2000, note: "음료·컵·포장 용기"},
+    /* 2026-12-13 현민 님 — 시장 바닥 외곽 노점에서 파는 것들도 같은 장부에 담는다.
+       가격은 노점답게 낮게, 사 오면 같은 식자재 재고로 쌓인다(pantry). */
+    {key: "hotbar", name: "어묵·붕어빵", unit: 1200, note: "어묵 꼬치·붕어빵"},
+    {key: "yeot", name: "엿·강정", unit: 2000, note: "늘인 엿·강정"},
+    {key: "tteok", name: "떡·만두", unit: 4500, note: "떡·찐만두"},
+    {key: "dryfish", name: "건어물·갈치", unit: 5500, note: "마른 갈치·오징어"},
+    {key: "goods", name: "그릇·생활용품", unit: 3500, note: "그릇·수건·잡화"},
+    {key: "matveg", name: "바닥 야채", unit: 1500, note: "돗자리에서 고른 야채"},
+    {key: "potato", name: "고구마·감자", unit: 1800, note: "고구마·감자 한 봉지"},
   ];
 
   /* 식자재 구입 — 2026-12-05 현민 님
