@@ -41,7 +41,7 @@ function famousItemMatches(item, grade, query) {
   return haystack.includes(text);
 }
 
-function renderFamousPanel({business, body, node, openProfile, onCraft}) {
+function renderFamousPanel({business, body, node, openProfile, onCraft, recipeFor}) {
   if (!Array.isArray(business.craftedFamous)) business.craftedFamous = [...new Set(Object.values(business.famousItems || {}))];
   const equipped = famousEquippedList(business);
   const total = FAMOUS_ITEMS.length;
@@ -50,7 +50,7 @@ function renderFamousPanel({business, body, node, openProfile, onCraft}) {
   const summary = node("p", "", "panel-status famous-summary");
   summary.setAttribute("role", "status");
   function refreshSummary() {
-    summary.textContent = "제작 완료 " + business.craftedFamous.length + "종 / 전체 " + total + "종 · 제작한 카드를 누르면 장수 프로필에서 장착할 수 있습니다.";
+    summary.textContent = "제작 완료 " + business.craftedFamous.length + "종 / 전체 " + total + "종 · 텃밭 작물은 보유/필요 수량입니다. 제작 시 작물과 비용이 차감됩니다.";
   }
   refreshSummary();
   body.append(summary);
@@ -88,7 +88,7 @@ function renderFamousPanel({business, body, node, openProfile, onCraft}) {
     }
     body.append(grid);
   } else {
-    body.append(node("p", "아직 장착한 명물이 없습니다. 아래 회색 명물의 제작 버튼을 눌러 보세요.",
+    body.append(node("p", "아직 장착한 명물이 없습니다. 텃밭 수확물과 제작비가 필요합니다.",
       "panel-status famous-empty"));
   }
 
@@ -121,6 +121,7 @@ function renderFamousPanel({business, body, node, openProfile, onCraft}) {
   countLine.setAttribute("role", "status");
   body.append(countLine);
 
+  const refreshers = new Set();
   const list = node("ul", "", "famous-list");
   for (const item of FAMOUS_ITEMS) {
     const wearer = famousWearerOf(business, item.owner);
@@ -154,17 +155,46 @@ function renderFamousPanel({business, body, node, openProfile, onCraft}) {
     open.append(image, info, side);
     open.addEventListener("click", () => openProfile(item.owner, open));
     row.append(open);
-    if (onCraft && !business.craftedFamous.includes(item.owner)) {
+    if (recipeFor && onCraft && !business.craftedFamous.includes(item.owner)) {
       const readyLabel = open.getAttribute("aria-label");
       open.disabled = true;
       open.setAttribute("aria-label", item.name + " · 미제작");
       image.style.filter = "grayscale(1)";
       state.textContent = "미제작";
-      const craft = node("button", "제작", "famous-craft");
+      const {cost, parts} = recipeFor(item);
+      const details = node("span", "", "craft-details");
+      const craft = node("button", "", "famous-craft");
+      const icon = node("span", "", "craft-hammer");
+      icon.setAttribute("aria-hidden","true");
+      craft.append(icon, node("span","제작"));
+      const lines = parts.map(() => node("span",""));
+      const price = node("b", cost/10000 + "만 원");
+      details.append(...lines,price);
+      const refresh = () => {
+        const shortages = [];
+        parts.forEach((p,i) => {
+          const have = Number(business.gardenHarvest?.[p.key]) || 0;
+          lines[i].textContent = p.name + " " + have + "/" + p.qty;
+          lines[i].className = have < p.qty ? "short" : "";
+          if (have < p.qty) shortages.push(p.name);
+        });
+        price.className = business.cash < cost ? "short" : "";
+        if (business.cash < cost) shortages.push("자금");
+        state.textContent = shortages.length ? "재료·비용 확인" : "제작 가능";
+      };
+      refreshers.add(refresh);
+      refresh();
       craft.type = "button";
       craft.setAttribute("aria-label", item.name + " 제작");
       craft.addEventListener("click", () => {
-        onCraft(item);
+        if (!onCraft(item)) {
+          refresh();
+          state.textContent = business.cash < cost ? "자금 부족" : "수확물 부족";
+          return;
+        }
+        refreshers.delete(refresh);
+        details.remove();
+        for (const update of refreshers) update();
         image.style.filter = "";
         open.disabled = false;
         open.setAttribute("aria-label", readyLabel);
@@ -173,7 +203,7 @@ function renderFamousPanel({business, body, node, openProfile, onCraft}) {
         refreshSummary();
         open.focus({preventScroll:true});
       });
-      row.append(craft);
+      row.append(craft, details);
     }
     list.append(row);
   }
