@@ -8433,7 +8433,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return Math.round(recruitmentCost(person, "manager") * ECONOMY.scoutMultiplier);
   }
   function recruitmentCost(person, rank = "staff") {
-    if (rank === "manager" && person?.name === "관우") return 3_000_000;
+    if (rank === "manager" && ["관우", "조조", "전위", "장료"].includes(person?.name)) return 3_000_000;
     const values = Object.values(rank === "manager" ? (person?.stats || {}) : civilianStats(person, rank)).filter(v => v != null && Number.isFinite(Number(v))).map(v => Math.max(0, Math.min(100, Number(v))));
     const score = values.length ? values.reduce((a,b)=>a+b,0)/values.length : 0;
     const tier = rank === "manager"
