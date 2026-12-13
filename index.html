@@ -935,7 +935,12 @@ img,svg{display:block;}
 .gd-crew .gd-auto{width:100%;margin-top:6px;background:#e5efc5}
 .gd-crew .gd-avatar{flex:none;display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#efe1bd;overflow:hidden}
 .gd-crew .gd-avatar img{width:27px;height:27px;object-fit:cover;object-position:top}
-.gd-crew .gd-worker-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 밭 위의 캐릭터 이름표 위치를 직원 선택 버튼에 적용하지 않는다. */
+.gd-crew .gd-worker-name{all:unset;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25;text-align:left}
+.gd-crew .gd-slot{flex-direction:column;align-items:stretch;gap:3px}
+.gd-crew .gd-choice{justify-content:flex-start;gap:4px;padding-inline:4px}
+.gd-crew .gd-slot .gd-choice>span:last-child{margin-left:auto;flex:none}
+.gd-crew .gd-options .gd-choice{box-sizing:border-box}
 .gd-crew .gd-options{max-height:155px;overflow-y:auto;margin-top:5px}
 .gd-options .gd-choice{width:100%;justify-content:flex-start}
 .gd-options .gd-choice[aria-pressed=true]{background:#e1ebc4}
