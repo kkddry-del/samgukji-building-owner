@@ -23,18 +23,29 @@
   /* 간판 자리 — 배경 그림(1670×941)에 **그려 넣은 판 그대로**의 자리다.
      (자리·크기를 여기서 바꾸면 클릭 영역만 그림과 어긋난다. 배경을 고칠 때 함께 고칠 것.) */
   var SIGNS = [
-    /* box = 배경 그림에 그려 넣은 판의 자리(1670×941 기준) + 누르기 쉽게 4px 여유. */
+    /* box = 배경 그림에 그려 넣은 판의 자리(1670×941 기준) + 누르기 쉽게 4px 여유.
+       plate = 그 판의 **바깥 테두리까지** 잰 자리 — 밤 조명판(assets/sign-night/*.webp)을
+               같은 자리에 얹는 데 쓴다(자산도 이 자리에서 잘랐다). */
     {faction: "군웅", name: "군웅그룹", color: "#a98cf0", deep: "#4b32a8",
-     box: {x0: 149, y0: 199, x1: 323, y1: 251}, emblem: "banner"},
+     box: {x0: 149, y0: 199, x1: 323, y1: 251}, emblem: "banner",
+     plate: {x0: 151, y0: 200, x1: 316, y1: 253}, plateKey: "gunung"},
     {faction: "촉", name: "촉그룹", color: "#5ec98a", deep: "#156b3b",
-     box: {x0: 387, y0: 199, x1: 525, y1: 256}, emblem: "mountain"},
+     box: {x0: 387, y0: 199, x1: 525, y1: 256}, emblem: "mountain",
+     plate: {x0: 388, y0: 202, x1: 524, y1: 253}, plateKey: "chok"},
     {faction: "위", name: "위그룹", color: "#74c6ee", deep: "#0d4f86",
-     box: {x0: 1216, y0: 203, x1: 1355, y1: 259}, emblem: "fortress"},
+     box: {x0: 1216, y0: 203, x1: 1355, y1: 259}, emblem: "fortress",
+     plate: {x0: 1212, y0: 205, x1: 1352, y1: 253}, plateKey: "wi"},
     /* 오그룹 — 메뉴 왼쪽에 그려 둔 간판(기본). 메뉴가 접히면 건물 위 인쇄된 간판(alt)으로. */
     {faction: "오", name: "오그룹", color: "#f0b264", deep: "#8a4b06",
      box: {x0: 1368, y0: 212, x1: 1460, y1: 276},
-     alt: {x0: 1482, y0: 216, x1: 1608, y1: 270}, emblem: "wave"}
+     alt: {x0: 1482, y0: 216, x1: 1608, y1: 270}, emblem: "wave",
+     plate: {x0: 1376, y0: 221, x1: 1462, y1: 271}, plateKey: "o-left",
+     plateAlt: {x0: 1489, y0: 219, x1: 1604, y1: 267}, plateAltKey: "o-alt"}
   ];
+
+  /* 밤 조명판 자산에 넣어 둔 투명 여백(px, 1670×941 기준) — 자산을 자를 때 판 둘레 4px을
+     함께 담았다. 화면에 얹을 때 그만큼 넓혀 놓아야 판이 그려진 자리에 정확히 앉는다. */
+  var PLATE_MARGIN = 4;
 
   /* 휘장 — 글자 대신 도형 문양(24×24). 그룹 색으로 채운다. */
   var EMBLEMS = {
@@ -260,6 +271,39 @@
     gap.style.backgroundImage = "url(assets/lot/group-o-gap-clean.webp)";
     frame.append(gap);
   })();
+
+  /* ---------- 밤 조명판 ----------
+     2026-12-14 현민 님 "야간에 위촉오군웅 건물 간판이 깨져 보이는데 그것도 수정해줄래"
+     "밝게해서 조명 들어오듯이 바꿔주고"
+     · 깨져 보이던 까닭은 둘이다. ① 밤 연출(.night-city)의 '켜진 창' 작은 불빛이 간판
+       글자 위에 그대로 찍혀 글자가 얼룩처럼 뚫려 보였고, ② 간판이 배경과 함께
+       어두워져(brightness .63) 글자 대비가 죽었다.
+     · 그래서 배경 그림의 판을 그대로 오려 밝게 되살린 자산(assets/sign-night/*.webp)을
+       같은 자리에 얹는다. 얹는 순간 창 불빛은 판 아래로 가려지고, 판은 불이 들어온
+       것처럼 배경보다 밝게 떠오른다(빛은 street.css가 판 테두리 바깥으로만 두른다).
+     · 낮에는 display:none — 배경 그림 한 픽셀도 바뀌지 않는다.
+     · 오그룹은 두 자리(메뉴 왼쪽 · 건물 위)를 오간다(자세한 규칙은 street.css).
+     · 배경 그림(assets/main-3d-toon-clean.webp)을 다시 그리면 판 자리가 달라지므로
+       SIGNS.plate와 assets/sign-night/*.webp도 그 자리에서 다시 잘라야 한다. */
+  function plateNode(rect, key, color, faction, variant) {
+    var plate = document.createElement("i");
+    plate.className = "night-sign-plate";
+    plate.setAttribute("aria-hidden", "true");
+    plate.setAttribute("data-group", variant || faction);
+    plate.style.left = pct(rect.x0 - PLATE_MARGIN, FRAME_W);
+    plate.style.top = pct(rect.y0 - PLATE_MARGIN, FRAME_H);
+    plate.style.width = pct(rect.x1 - rect.x0 + PLATE_MARGIN * 2, FRAME_W);
+    plate.style.height = pct(rect.y1 - rect.y0 + PLATE_MARGIN * 2, FRAME_H);
+    plate.style.setProperty("--gs-rgb", rgbTriple(color));
+    plate.style.backgroundImage = "url(assets/sign-night/" + key + ".webp)";
+    frame.append(plate);
+    return plate;
+  }
+
+  SIGNS.forEach(function (sign) {
+    if (sign.plate) plateNode(sign.plate, sign.plateKey, sign.color, sign.faction, "");
+    if (sign.plateAlt) plateNode(sign.plateAlt, sign.plateAltKey, sign.color, sign.faction, "o-alt");
+  });
 
   /* 투명 클릭판 — 눈에 보이는 것은 아무것도 없다. 배경 그림의 간판 자리와 1:1. */
   SIGNS.forEach(function (sign) {

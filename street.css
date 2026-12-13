@@ -50,16 +50,38 @@
 .group-sign:focus-visible{outline:none}
 .group-sign:focus-visible::after{opacity:.22}
 
-/* 밤 — 간판이 스스로 불이 들어온 것처럼 그룹 색 빛을 두른다.
-   배경 그림(낮 그림 + 밤 필터)은 그대로 두고, 빛만 화면 합성(screen)으로 얹는다. */
-#s-main.is-night .group-sign::before{
-  content:"";position:absolute;inset:0;border-radius:.45cqw;pointer-events:none;
-  background:radial-gradient(86% 92% at 50% 46%, rgba(var(--gs-rgb),.42), rgba(var(--gs-rgb),.22) 66%, rgba(var(--gs-rgb),.06) 100%);
-  box-shadow:
-    0 0 1.05cqw .08cqw rgba(var(--gs-rgb),.46),
-    inset 0 0 .6cqw rgba(255,255,255,.10);
-  mix-blend-mode:screen;
+/* ---------- 밤 — 네 간판에 불이 들어온 것처럼 (#s-main.is-night) ----------
+   2026-12-14 현민 님 "야간에 위촉오군웅 건물 간판이 깨져 보이는데 그것도 수정해줄래"
+   "밝게해서 조명 들어오듯이 바꿔주고"
+   ------------------------------------------------------------------------------
+   깨져 보이던 까닭은 둘이다.
+     ① 밤 연출(.night-city)이 간판 글자 위에 '켜진 창' 작은 불빛을 그대로 찍어 글자가
+        얼룩처럼 뚫려 보였다.
+     ② 간판이 배경과 함께 어두워져(brightness .63 saturate .8) 글자 대비가 죽었다.
+   그래서 배경 그림의 판을 그대로 오려 밝게 되살린 조명판(.night-sign-plate,
+   assets/sign-night/*.webp)을 같은 자리에 얹는다.
+     · 판이 창 불빛 위를 덮어 글자가 또렷해지고, 배경보다 밝아 조명이 켜진 판처럼 보인다.
+     · 빛은 판 테두리 바깥으로만 번진다 — drop-shadow가 알파(판) 모양을 따라간다.
+     · 낮에는 display:none. 배경 그림 한 픽셀도 바뀌지 않는다.
+     · 자리·크기는 street-groups.js가 배경의 판 자리(SIGNS.plate)에서 그대로 잡는다. */
+.night-sign-plate{
+  position:absolute;display:none;z-index:2;pointer-events:none;
+  background-repeat:no-repeat;background-size:100% 100%;
+  -webkit-user-select:none;user-select:none;
 }
+#s-main.is-night .night-sign-plate{
+  display:block;
+  filter:
+    drop-shadow(0 0 .16cqw rgba(255,255,255,.45))
+    drop-shadow(0 0 .48cqw rgba(var(--gs-rgb),.62))
+    drop-shadow(0 0 1.1cqw rgba(var(--gs-rgb),.34))
+    drop-shadow(0 0 2.2cqw rgba(var(--gs-rgb),.16));
+}
+/* 오그룹 — 메뉴가 펼쳐져 있을 때는 메뉴 왼쪽 판, 접혀 건물 위 판이 드러날 때는 그 판.
+   (두 판이 같이 보이지 않게 street-groups.js의 group-o-erase·group-o-gap 패치와 짝을 맞춘다) */
+#s-main.is-night .night-sign-plate[data-group="o-alt"]{display:none}
+#s-main.is-night .frame.right-menu-collapsed .night-sign-plate[data-group="o-alt"]{display:block}
+#s-main.is-night .frame.right-menu-collapsed .night-sign-plate[data-group="오"]{display:none}
 
 /* ---------- 그룹 패널 — 세력명 → 건물주 → 매출 → 직원 순서 ----------
    2026-12-11 현민 님 "세력명 밑에 건물주 넣고. 그 밑에 매출 나오고, 그 밑에 직원들."
