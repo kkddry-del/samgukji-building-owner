@@ -662,6 +662,10 @@ img,svg{display:block;}
   color: #ffe6b8; font-size: 10.5px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap;
 }
 .call-count b { font-size: 14px; font-weight: 900; color: #fff3d2; }
+/* 최근 인터뷰 응대 결과가 지금 매출을 얼마나 올리고/내리는지 — 머리에서 한눈에 */
+.call-count.call-effect { color: #d8f7e1; border-color: rgba(160,240,190,.72); background: rgba(38,140,76,.32); }
+.call-count.call-effect.is-down { color: #ffd9d4; border-color: rgba(255,166,156,.75); background: rgba(184,36,26,.34); }
+.call-count.call-effect.is-zero { color: #ffe6b8; border-color: rgba(255,226,170,.72); background: rgba(255,255,255,.12); }
 .call-close {
   flex: none; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; cursor: pointer;
   border-radius: 50%; border: 1.5px solid rgba(255,226,170,.75); background: rgba(255,255,255,.12); color: #fff3d4;
@@ -721,6 +725,11 @@ img,svg{display:block;}
 .ce-chip.hater { background: linear-gradient(180deg, #ff8f7a, #c02a1c); }
 .ce-chip.influencer { background: linear-gradient(180deg, #d79bff, #7c33c4); }
 .ce-time { font-size: 9px; font-weight: 800; color: #8a7454; }
+/* 응대 완료 옆 인터뷰 매출 영향 — 오르면 초록, 내리면 빨강, 0은 흐린 갈색 */
+.ce-effect { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 999px; font-size: 9px; font-weight: 900; letter-spacing: -.02em; white-space: nowrap; vertical-align: 1px; }
+.ce-effect.is-up { color: #0d6a34; background: #d7f4de; box-shadow: inset 0 0 0 1px #8ed3a2; }
+.ce-effect.is-down { color: #b01212; background: #ffe1de; box-shadow: inset 0 0 0 1px #f0a49c; }
+.ce-effect.is-zero { color: #6d5738; background: #efe4cb; box-shadow: inset 0 0 0 1px #d3bb90; }
 .call-event-empty { padding: 14px 8px; text-align: center; font-size: 11.5px; font-weight: 800; color: #7d6747; border: 1.5px dashed #d3bb90; border-radius: 11px; background: rgba(255,255,255,.55); }
 .call-foot { padding: 7px 12px 10px; border-top: 1.5px solid rgba(180,145,90,.4); font-size: 10px; font-weight: 700; color: #7b6444; text-align: center; letter-spacing: -.02em; }
 
@@ -1894,6 +1903,7 @@ img,svg{display:block;}
       <span class="call-live" aria-hidden="true"><i></i>통화 중</span>
       <b id="callTitle">비서 연결</b>
       <span class="call-count">인터뷰 <b id="callInterviewCount">0</b>회</span>
+      <span class="call-count call-effect" id="callEffectChip" hidden>매출 +0%</span>
       <button type="button" class="call-close" id="callClose" aria-label="통화 끊기">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
@@ -2930,6 +2940,105 @@ img,svg{display:block;}
     return count;
   }
 
+  /* ---------------------------------------------------------
+     인터뷰 응대 결과 — 매출 -2% ~ +3%
+     ---------------------------------------------------------
+     사장실에서 기자·인플루언서 인터뷰를 마치면 결과를 한 번 굴려
+     business.interviewEffect = {percent, label, name, kind, at} 에 남긴다.
+     · 실제 매출은 management.js의 interviewMultiplier가 이 값을 읽어 계산한다
+       (다음 인터뷰를 마치면 그 값으로 갈아 끼우므로 여러 번 해도 겹치지 않는다).
+     · 전화 목록의 그 인터뷰 카드에는 entry.effectPercent로 같은 값이 붙어
+       '대응 완료' 옆에 ‘매출 +2%’처럼 보인다.
+     · 악플러 인터뷰는 매출 패널티를 내쫓기로 정리하므로 결과를 굴리지 않는다.
+     --------------------------------------------------------- */
+  var INTERVIEW_OUTCOME_MIN = -2;
+  var INTERVIEW_OUTCOME_MAX = 3;
+  /* 결과 표 — 인터뷰는 대체로 조금 도움이 되고, 말실수로 깎일 때도 있다(합 100).
+     기대값 +0.41%라 한 번에 크게 튀지 않고, 여러 번 하면 조금씩 쌓인다. */
+  var INTERVIEW_OUTCOME_TABLE = [
+    {percent: 3, weight: 8, label: "대박 인터뷰"},
+    {percent: 2, weight: 17, label: "좋은 인터뷰"},
+    {percent: 1, weight: 25, label: "무난한 인터뷰"},
+    {percent: 0, weight: 20, label: "평범한 인터뷰"},
+    {percent: -1, weight: 18, label: "어긋난 답변"},
+    {percent: -2, weight: 12, label: "말실수"}
+  ];
+
+  function rollInterviewOutcome(){
+    var total = INTERVIEW_OUTCOME_TABLE.reduce(function(sum, row){ return sum + row.weight; }, 0);
+    var pick = Math.random() * total;
+    for (var i = 0; i < INTERVIEW_OUTCOME_TABLE.length; i += 1) {
+      pick -= INTERVIEW_OUTCOME_TABLE[i].weight;
+      if (pick < 0) return INTERVIEW_OUTCOME_TABLE[i];
+    }
+    return INTERVIEW_OUTCOME_TABLE[INTERVIEW_OUTCOME_TABLE.length - 1];
+  }
+
+  function interviewEffectPercent(business){
+    var effect = business && business.interviewEffect;
+    var percent = effect ? Number(effect.percent) : 0;
+    if (!Number.isFinite(percent)) return 0;
+    return Math.max(INTERVIEW_OUTCOME_MIN, Math.min(INTERVIEW_OUTCOME_MAX, Math.round(percent)));
+  }
+
+  function signedPercent(percent){
+    var value = Math.round(Number(percent) || 0);
+    return (value > 0 ? "+" : value < 0 ? "-" : "+") + Math.abs(value) + "%";
+  }
+
+  /* 지금 매출에 반영 중인 인터뷰 효과 — 머리 칩에 ‘매출 +2%’처럼 보여 준다(없으면 숨김) */
+  function paintInterviewEffectChip(business){
+    var chip = $("callEffectChip");
+    if (!chip) return;
+    var effect = business && business.interviewEffect;
+    if (!effect) { chip.hidden = true; return; }
+    var percent = interviewEffectPercent(business);
+    chip.hidden = false;
+    chip.className = "call-count call-effect " + (percent > 0 ? "is-up" : percent < 0 ? "is-down" : "is-zero");
+    chip.textContent = "매출 " + signedPercent(percent);
+    chip.title = (effect.label || "인터뷰 결과") + " · 이 인터뷰로 매출이 " + signedPercent(percent) + " 바뀌었습니다";
+  }
+
+  /* 방금 마친 인터뷰 결과 — 사장실(interior.js)이 응대 직후 30초 동안 카드로 보여 준다. */
+  function recentInterviewResult(business, windowMs){
+    var effect = business && business.interviewEffect;
+    if (!effect) return null;
+    var at = Number(effect.at) || 0;
+    if (!(Date.now() - at < (windowMs || 30000))) return null;
+    var percent = interviewEffectPercent(business);
+    return {percent: percent, text: signedPercent(percent), label: String(effect.label || "")};
+  }
+
+  /* 사장실 인터뷰를 마칠 때 interior.js가 부른다 — 결과를 굴려 저장본에 남긴다. */
+  function settleInterview(business, name, kind){
+    if (!business || kind === "hater") return null;
+    var rolled = rollInterviewOutcome();
+    var entryKind = kind === "influencer" ? "influencer" : "press";
+    business.interviewEffect = {
+      percent: rolled.percent,
+      label: rolled.label,
+      name: String(name || ""),
+      kind: entryKind,
+      at: Date.now()
+    };
+    var log = Array.isArray(business.callLog) ? business.callLog : [];
+    /* 방금 응대한 그 카드에 결과를 붙인다 — 옛 인터뷰 카드에 붙지 않게 id로 먼저 찾는다. */
+    var target = (business.pressCallId
+      && log.find(function(entry){ return entry.id === business.pressCallId && (entry.kind === "press" || entry.kind === "influencer"); }))
+      || log.find(function(entry){
+        return (entry.kind === "press" || entry.kind === "influencer") && entry.state === "done"
+          && !Number.isFinite(entry.effectPercent);
+      });
+    business.pressCallId = "";
+    if (target) {
+      target.effectPercent = rolled.percent;
+      target.effectLabel = rolled.label;
+    }
+    saveProfile();
+    return rolled;
+  }
+  window.SGBPressResult = {settle: settleInterview, recent: recentInterviewResult};
+
   function callLabel(entry){
     if (!entry) return "";
     if (entry.kind === "hater") return "악플러";
@@ -3146,6 +3255,7 @@ img,svg{display:block;}
     const interviews = pressInterviewCount(business);
     const countEl = $("callInterviewCount");
     if (countEl) countEl.textContent = String(interviews);
+    paintInterviewEffectChip(business);
     const say = $("callSay");
     const bubbleList = $("callBubbleList");
     bubbleList.replaceChildren();
@@ -3200,6 +3310,15 @@ img,svg{display:block;}
       name.textContent = entry.name;
       const line = document.createElement("small");
       line.textContent = entry.state === "done" ? "대응 완료" : callLine(entry);
+      /* 응대를 마친 인터뷰는 그 결과(매출 -2%~+3%)를 배지 옆에 바로 붙인다. */
+      if (Number.isFinite(entry.effectPercent)) {
+        const percent = Math.round(entry.effectPercent);
+        const effect = document.createElement("span");
+        effect.className = "ce-effect" + (percent > 0 ? " is-up" : percent < 0 ? " is-down" : " is-zero");
+        effect.textContent = "매출 " + signedPercent(percent);
+        effect.title = (entry.effectLabel || "인터뷰 결과") + " · 이 인터뷰로 매출이 " + signedPercent(percent) + " 바뀌었습니다";
+        line.append(effect);
+      }
       main.append(name, line);
 
       const side = document.createElement("span");
@@ -3515,6 +3634,8 @@ img,svg{display:block;}
     const business = state.business;
     if (!business || !entry) return;
     entry.state = "done";
+    /* 이 응대가 끝나면 결과를 이 카드에 붙일 수 있게 id를 들고 있는다(interior.js가 마칠 때 쓴다). */
+    business.pressCallId = (entry.kind === "press" || entry.kind === "influencer") ? entry.id : "";
     /* 기자·인플루언서 전화는 한 건만 대응해도 옛 요청까지 모두 완료로 내려, 마친 뒤 빨간 점이 남지 않게 한다. */
     if (entry.kind === "press") {
       business.callLog.forEach(other => {

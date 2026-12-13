@@ -344,7 +344,8 @@ function lotIncomeBase(business, lot) {
   const def = lotBuildingDef(lot);
   if (!def) return 0;
   if (def.fixed) return def.income;
-  const boost = bookingRevenueMultiplier(business);
+  /* 인플루언서·광고(무대 포함) 배율에 인터뷰 응대 결과(-2%~+3%)까지 곱한다 */
+  const boost = bookingRevenueMultiplier(business) * interviewMultiplier(business);
   return Math.round(def.income * (1 + (boost - 1) * (def.mult || 1)));
 }
 
@@ -356,7 +357,8 @@ function lotIncomeAmount(business, lot) {
   if (!def) return 0;
   const staff = lotStaffMultiplier(business, lot);
   if (def.fixed) return Math.round(def.income * staff);
-  const boost = bookingRevenueMultiplier(business);
+  /* 인플루언서·광고(무대 포함) 배율에 인터뷰 응대 결과(-2%~+3%)까지 곱한다 */
+  const boost = bookingRevenueMultiplier(business) * interviewMultiplier(business);
   return Math.round(def.income * (1 + (boost - 1) * (def.mult || 1)) * staff);
 }
 
@@ -1144,6 +1146,46 @@ function adMultiplier(business, stage = false) {
   return campaign ? clampAdMultiplier(campaign.multiplier) : 1;
 }
 
+/* ── 인터뷰 응대 매출 영향 — -2% ~ +3% (현민 님 2026-12-14) ───────────────────
+   "인터뷰 요청 끝나면 응대후 매출이 -2% ~ +3% 사이로 매출 영향 있게 해줘"
+   · 사장실 인터뷰(기자·인플루언서)를 마치면 index.html의 SGBPressResult가 결과를 한 번 굴려
+     business.interviewEffect = {percent, label, name, kind, at} 에 남긴다.
+   · 여기서는 그 값을 읽어 매출 배율로만 쓴다 — 다음 인터뷰를 마치면 값이 갈아 끼워지므로
+     여러 번 해도 겹쳐 쌓이지 않는다(0%면 정확히 1).
+   · 예전 저장본에는 필드가 없으므로 없으면 1이다. */
+const INTERVIEW_EFFECT_MIN = -2;
+const INTERVIEW_EFFECT_MAX = 3;
+function activeInterviewEffect(business) {
+  const effect = business?.interviewEffect;
+  if (!effect || typeof effect !== "object") return null;
+  const percent = Number(effect.percent);
+  if (!Number.isFinite(percent)) return null;
+  return {
+    percent: Math.max(INTERVIEW_EFFECT_MIN, Math.min(INTERVIEW_EFFECT_MAX, Math.round(percent))),
+    label: String(effect.label || ""),
+    name: String(effect.name || ""),
+    at: Number(effect.at) || 0,
+  };
+}
+
+function interviewMultiplier(business) {
+  const effect = activeInterviewEffect(business);
+  return effect ? 1 + effect.percent / 100 : 1;
+}
+
+/* "+2%" · "-1%" · "+0%" — 전화 목록·매출 안내가 같은 표기를 쓴다. */
+function formatSignedPercent(percent) {
+  const value = Math.round(Number(percent) || 0);
+  return (value > 0 ? "+" : value < 0 ? "-" : "+") + Math.abs(value) + "%";
+}
+
+/* 매출 안내에 붙는 인터뷰 한 줄 — 없으면 빈 문자열. */
+function interviewNote(business) {
+  const effect = activeInterviewEffect(business);
+  if (!effect) return "";
+  return " · 최근 인터뷰 매출 " + formatSignedPercent(effect.percent);
+}
+
 function clampMultiplier(value) {
   return Math.round(Math.min(INFLUENCER_MAX_MULTIPLIER, Math.max(INFLUENCER_MIN_MULTIPLIER, value)) * 100) / 100;
 }
@@ -1471,6 +1513,8 @@ function storeSalesAmount(business, store) {
   return Math.round(base * bondSalesMultiplier(business, store) * interiorSalesMultiplier(store)
     * (1 + staffMoraleBonus(business, store))
     * bookingRevenueMultiplier(business)
+    /* 인터뷰 응대 결과(-2%~+3%)도 같은 매출 배율로 곱한다 */
+    * interviewMultiplier(business)
     * haterMultiplier(business, store) * pantryMultiplier(business)
     /* 일하는 사람의 레벨도 매출에 조금씩 보탠다 — 아래 staffLevelSalesBonus 참고 */
     * (1 + staffLevelSalesBonus(business, store)));
@@ -3391,9 +3435,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   }
 
   function salesNote(business) {
+    const notes = [];
     const influencer = activeInfluencer(business);
-    if (!influencer) return "";
-    return " · 인플루언서 " + influencer.name + " " + formatMultiplier(influencerMultiplier(business));
+    if (influencer) notes.push("인플루언서 " + influencer.name + " " + formatMultiplier(influencerMultiplier(business)));
+    const interview = activeInterviewEffect(business);
+    if (interview) notes.push("최근 인터뷰 매출 " + formatSignedPercent(interview.percent));
+    return notes.length ? " · " + notes.join(" · ") : "";
   }
 
   /* 내 직원 · 점장 수 요약 — 직원 관리·채용·건물 관리 패널 맨 위에 붙인다.
@@ -6017,7 +6064,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       kpiCash.note.textContent = "최근 7일 " + revenueWonShort(lastWeek) + "원 벌기";
       storeSub.textContent = formatWon(total) + " / " + salesIntervalText();
       settleNote.textContent = "점장 배치 매장당 " + formatWon(ECONOMY.revenuePerManager) + " · "
-        + salesIntervalText() + "마다 자동";
+        + salesIntervalText() + "마다 자동" + interviewNote(live);
       /* 섭외가 끝나면 배율 줄도 그 자리에서 사라진다. */
       const liveInfluencer = activeInfluencer(live);
       boostRow.hidden = !liveInfluencer;

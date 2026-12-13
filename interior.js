@@ -2963,6 +2963,9 @@
         finish.type = "button";
         finish.addEventListener("click", function () {
           business.pressCall = "finished";
+          /* 인터뷰를 마치면 응대 결과로 매출이 -2%~+3% 움직인다 — 결과를 굴려 저장본에 남기는 일은
+             index.html의 SGBPressResult가 맡는다(이름·종류는 지우기 전에 넘긴다). */
+          if (!isHater && window.SGBPressResult) window.SGBPressResult.settle(business, business.pressReporter, business.pressCallKind);
           delete business.pressReporter;
           var kind = business.pressCallKind;
           delete business.pressCallKind;
@@ -3617,6 +3620,23 @@
       ownerHint.addEventListener("click", function () { openPanel("owner-profile"); });
       summaryCard.append(text, ownerHint);
       cardsEl.append(summaryCard);
+
+      /* 방금 마친 인터뷰 결과 — 응대를 마치고 사장실로 돌아오면 매출 영향이 바로 보이게(30초 동안).
+         같은 값이 전화 목록의 '대응 완료' 옆과 전화 머리 칩에도 남는다. */
+      var recentPress = window.SGBPressResult && window.SGBPressResult.recent
+        ? window.SGBPressResult.recent(business, 30000) : null;
+      if (recentPress) {
+        var pressCard = node("div", "int-card");
+        pressCard.style.borderLeft = "4px solid "
+          + (recentPress.percent > 0 ? "#3fae63" : recentPress.percent < 0 ? "#d8493b" : "#c9a76a");
+        var pressText = node("div", "int-card-text");
+        var pressNote = node("small", "", "매출 " + recentPress.text + " · 다음 인터뷰를 마칠 때까지 이 배율이 매출에 붙습니다");
+        pressNote.style.color = recentPress.percent > 0 ? "#1c7a41" : recentPress.percent < 0 ? "#b02a1e" : "#6d5738";
+        pressNote.style.fontWeight = "800";
+        pressText.append(node("b", "", "인터뷰 결과 · " + (recentPress.label || "응대 완료")), pressNote);
+        pressCard.append(pressText);
+        cardsEl.append(pressCard);
+      }
 
       /* 비서 카드 — 요약 카드 아래, 정산 카드 위 */
       appendSecretaryCard(business);
