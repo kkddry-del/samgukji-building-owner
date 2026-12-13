@@ -4613,7 +4613,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      "층 증축하는 것도 넣고 싶고, 매장 업종을 변경하는 것도, 인테리어 관리도"
      ("아, 건물 관리니까 점장 관리는 아니겠다").
      · 증축: 지금 층/최대 5층과 [1개 층 증축]
-     · 층 카드: 업종 고르기 → 개업(미분양) / 업종 변경(영업 중)
+     · 층 카드: 업종 고르기 → 개업(미분양) / 매장 철거(영업 중)
      · 인테리어 세트: 1 기본 → 2 모던(+25%) → 3 프리미엄(+60%) — 그 층 매출에 바로 반영
      점장 배치·관리 버튼은 이 화면에서 뺐다(직원 관리에서 한다).
      --------------------------------------------------------- */
@@ -4629,7 +4629,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     body.append(extensionBlock(business));
 
     body.append(node("h3", "내 층", "panel-section-title"));
-    body.append(node("p", "층마다 업종을 고쳐 개업하거나 업종을 바꾸고, 인테리어 세트를 한 단계씩 올릴 수 있습니다.",
+    body.append(node("p", "미분양 층에서 업종을 골라 개업할 수 있습니다. 영업 중인 매장은 철거 후 다시 개업할 수 있습니다.",
       "panel-section-note"));
     for (const [index, floor] of business.floors.entries()) {
       body.append(buildingFloorCard(business, index + 1, floor));
@@ -4827,7 +4827,38 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       view.classList.add("bld-floor-view");
       head.append(view);
     }
-    card.append(head);
+    if (openStore) {
+      const details = title.querySelector("small");
+      details.classList.add("floor-income-note");
+      const warning = node("div", "", "floor-remove-check");
+      warning.hidden = true;
+      const remove = button("매장 철거", () => {
+        warning.hidden = !warning.hidden;
+        remove.setAttribute("aria-expanded", String(!warning.hidden));
+        if (!warning.hidden) cancel.focus();
+      });
+      remove.classList.add("floor-remove");
+      remove.setAttribute("aria-expanded", "false");
+      const cancel = button("취소", () => {
+        warning.hidden = true;
+        remove.setAttribute("aria-expanded", "false");
+        remove.focus();
+      });
+      const shop = floor.shop;
+      const confirm = button("철거 확정", () => {
+        if (getBusiness().floors[level - 1] !== floor || floor.shop !== shop || !storeIsOpen(floor)) return;
+        staffOnFloor(business, level).forEach(person => { person.floor = 0; });
+        Object.assign(floor, {shop: "", manager: "", viceManager: "", staffAssigned: 0, interiorLevel: 1});
+        delete floor.interiorStyle;
+        selectedFloorShops.delete(level);
+        update(level + "층 " + shop + " 철거 완료 · 미분양");
+      });
+      confirm.classList.add("floor-remove");
+      warning.append(node("p", level + "층 " + shop + "을 철거할까요? 직원은 대기로 돌아가고 인테리어는 초기화됩니다. 철거비와 환급은 없으며 다시 개업하면 " + formatWon(ECONOMY.buildCost) + "이 필요합니다."), cancel, confirm);
+      head.append(remove);
+      card.append(head, details, warning);
+    } else card.append(head);
+
 
     /* 공사 중 — 업종·인테리어·매장 보기는 모두 잠기고 진행만 보인다. */
     if (building) {
@@ -4835,7 +4866,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       return card;
     }
 
-    card.append(openStore ? changeShopRow(business, level, floor) : openFloorRow(business, level));
+    if (!openStore) card.append(openFloorRow(business, level));
     if (openStore) card.append(interiorRow(business, level, floor));
     return card;
   }
@@ -4860,36 +4891,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       selectedFloorShops.delete(level);
       update(level + "층 " + select.value + " 개업 완료 · 간판과 분양 현수막이 바뀌었습니다");
     }, business.cash < ECONOMY.buildCost));
-    return wrap;
-  }
-
-  /* 영업 중인 층 — 다른 업종을 고르면 [업종 변경]. 같은 업종이면 버튼을 꺼 둔다. */
-  function changeShopRow(business, level, floor) {
-    const wrap = node("div", "", "bld-floor-row");
-    const selected = selectedFloorShops.get(level) || floor.shop;
-    const same = selected === floor.shop;
-    const select = dropdown(level + "층 업종 변경", FLOOR_SHOPS.map(shop => [shop, shop]), selected, shop => {
-      selectedFloorShops.set(level, shop);
-      render();
-      const again = body.querySelector('[data-floor-shop="' + level + '"]');
-      if (again) again.focus();
-    });
-    select.setAttribute("data-floor-shop", String(level));
-    const label = node("label", "업종", "bld-field-label");
-    label.append(select);
-    wrap.append(label);
-    const change = button(same ? "같은 업종" : "업종 변경 · " + formatWon(ECONOMY.renovationCost), () => {
-      const result = changeFloorShop(getBusiness(), level, select.value);
-      if (result === "cash") {
-        update("현금이 부족합니다.");
-        return;
-      }
-      if (result !== "changed") return;
-      selectedFloorShops.delete(level);
-      update(level + "층 업종을 " + select.value + "로 바꿨습니다 · 간판이 바뀌었습니다");
-    }, same || business.cash < ECONOMY.renovationCost);
-    if (same) change.classList.add("is-same");
-    wrap.append(change);
     return wrap;
   }
 
