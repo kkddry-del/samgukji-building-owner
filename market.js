@@ -56,7 +56,7 @@
      (assets/market/prop-*.webp) 좌판·이름표·길을 피해 바닥에 흩뿌린다.
    · 배경 — 뒤쪽 좌판 바로 뒤로 해 질 녘 시장 지붕 띠(bg-roofline)를 앞당겨 깔고,
      화면 양옆으로는 기와집 상가(shop-hanok-a/b)를 늘어세워 시장 골목 안처럼 둘러싼다.
-     뒤 줄 가운데에는 '고등마을 전통시장' 나무 아치를 세운다.
+     뒤 줄 가운데에는 '모란 전통시장' 나무 아치를 세운다.
    · 세로 화면의 좌판 자리·그림자·사람 수는 예전 그대로임을 390×844에서 확인했다.
 
    2026-12-13 — 오늘의 특가 행사 · 북적이는 사람들 · 지나가는 화물트럭 (현민 님)
@@ -403,7 +403,7 @@
     cam.appendChild(world);
 
     /* ── 시장 입구 아치 — 넓은 화면에서만 보인다 ─────────────────────
-       뒤 줄 좌판 뒤에 '고등마을 전통시장' 나무 아치가 서서 시장 입구처럼 보이게.
+       뒤 줄 좌판 뒤에 '모란 전통시장' 나무 아치가 서서 시장 입구처럼 보이게.
        그림을 새로 그리지 않고 CSS로만 짠다(누를 수 없다). */
     var arch = make("div", "mkt3d-arch");
     arch.hidden = true;
@@ -411,7 +411,7 @@
     arch.appendChild(make("div", "mkt3d-arch-post is-l"));
     arch.appendChild(make("div", "mkt3d-arch-post is-r"));
     arch.appendChild(make("div", "mkt3d-arch-beam"));
-    var archSign = make("div", "mkt3d-arch-sign", "고등마을 전통시장");
+    var archSign = make("div", "mkt3d-arch-sign", "모란 전통시장");
     arch.appendChild(archSign);
     [0.18, 0.82].forEach(function (t) {
       var lan = make("div", "mkt3d-arch-lantern");
