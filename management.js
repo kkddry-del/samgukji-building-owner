@@ -52,6 +52,52 @@ const STAT_ROWS = [
 ];
 const STAT_LABELS = Object.fromEntries(STAT_ROWS.map(([key, label]) => [key, label]));
 
+/* ── 직급별 기본 능력치 구간 (현민 님 2026-12-13) ─────────────────────────
+   "직원은 점장에 비해 능력치 낮춰주고 알바는 더 낮춰줘 나중에 승급하면
+    능력치 올라가게 바꿔주게"
+   · 알바·직원·점장이 모두 60~70대로 비슷하게 나오던 것을 직급마다 구간으로 나눈다.
+   · 한 사람의 개성(이름 시드, 장수는 도감 능력치)은 그대로 두고 그 구간 안에 앉힌다 —
+     승급해 직급이 오르면 같은 개성이 더 높은 구간으로 옮겨 가 한 번에 크게 오른다.
+   · 레벨 보정(staffLevelStatBonus)은 이 위에 더한다 — 일한 만큼 조금씩.
+   · 상태창·매장 안 이름줄·직원 채용 카드·채용비 등급이 모두 이 한 벌의 숫자를 쓴다. */
+const STAT_BANDS = {
+  manager: {min: 65, max: 85},
+  vice: {min: 52, max: 70},
+  staff: {min: 38, max: 55},
+  part: {min: 22, max: 38},
+};
+const STAT_BAND_LABELS = {manager: "점장", vice: "부점장", staff: "직원", part: "아르바이트생"};
+
+/* 이름과 항목에서 뽑는 0~1 개성값 — 같은 이름이면 언제나 같은 값이 나온다. */
+function statTalentSeed(name, key) {
+  let hash = 2166136261;
+  for (const ch of String(name || "") + "|" + key) {
+    hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619) >>> 0;
+  }
+  return (hash % 1009) / 1009;
+}
+
+/* 그 사람을 그 직급 구간 안에 앉힌 기본 능력치.
+   장수는 도감 능력치를 개성으로 쓴다(도감 40점 = 구간 아래끝, 100점 = 구간 위끝). */
+function gradeStatsOf(name, rank, person) {
+  const band = STAT_BANDS[rank] || STAT_BANDS.staff;
+  const out = {};
+  for (const [key] of STAT_ROWS) {
+    const raw = Number(person?.stats?.[key]);
+    const talent = Number.isFinite(raw)
+      ? Math.max(0, Math.min(1, (raw - 40) / 60))
+      : statTalentSeed(name, key);
+    out[key] = Math.max(1, Math.min(100, Math.round(band.min + talent * (band.max - band.min))));
+  }
+  return out;
+}
+
+/* "점장 기본 65~85" — 상태창 머리말에 쓴다. */
+function statBandText(rank) {
+  const band = STAT_BANDS[rank] || STAT_BANDS.staff;
+  return (STAT_BAND_LABELS[rank] || "직원") + " 기본 " + band.min + "~" + band.max;
+}
+
 /* 직업 표기 — 데이터에는 "예전 ○○"로 들어 있지만 화면에서는 한 글자만 "전 ○○"로 쓴다.
    (예: "예전 경호업체 사장" → "전 경호업체 사장") */
 function roleText(role) {
@@ -1527,6 +1573,99 @@ function monthDayLabel(date) {
   return (date.getMonth() + 1) + "월 " + date.getDate() + "일";
 }
 
+/* ── 세금 정산 — 이번 달 전기·수도·관리비·소득세를 한 번에 낸다 (현민 님 2026-12-13) ──
+   "세금 제일 아래는 세금정산 버튼 만들어서 세금 낼수 있게 해줘 정산 버튼 누르면
+    세금내역 이란 항목에 내가 어떤 항목 정산했는지 보이게 창띄어주고"
+   · business.taxLedger = { "2026-12": {month, at, rows[], total, cashBefore, cashAfter} }
+     — 한 달에 한 번만 낸다. 낸 뒤에는 그 달 영수증을 다시 열어 볼 수 있고,
+       지난 달 영수증도 함께 쌓여 남는다(저장본에 그대로 들어간다).
+   · 금액은 monthlyCostBreakdown이 계산한 그 달의 값 그대로 — 전기·수도·관리비와
+     그때까지의 매출로 잡은 예상 소득세를 한 합계로 낸다. */
+function taxMonthKey(date = new Date()) {
+  return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
+}
+
+function taxMonthLabel(monthKey) {
+  const match = String(monthKey || "").match(/^(\d{4})-(\d{2})$/);
+  if (!match) return String(monthKey || "");
+  return Number(match[2]) + "월";
+}
+
+function taxLedgerOf(business) {
+  if (!business) return {};
+  if (!business.taxLedger || typeof business.taxLedger !== "object" || Array.isArray(business.taxLedger)) {
+    business.taxLedger = {};
+  }
+  return business.taxLedger;
+}
+
+/* 그 달에 이미 낸 영수증 — 없으면 null. */
+function taxSettlementOf(business, monthKey = taxMonthKey()) {
+  const record = taxLedgerOf(business)[monthKey];
+  return record && typeof record === "object" && Array.isArray(record.rows) ? record : null;
+}
+
+/* 낸 영수증 이력 — 최근 정산이 먼저. */
+function taxHistoryOf(business) {
+  return Object.values(taxLedgerOf(business))
+    .filter(record => record && typeof record === "object" && Array.isArray(record.rows))
+    .sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
+}
+
+/* 이번 달 세금을 한 번에 낸다 — 현금에서 합계가 실제로 빠지고 영수증을 돌려준다. */
+function settleMonthlyTax(business) {
+  if (!business) return {ok: false, reason: "unknown"};
+  const monthKey = taxMonthKey();
+  if (taxSettlementOf(business, monthKey)) return {ok: false, reason: "settled", monthKey};
+  const costs = monthlyCostBreakdown(business);
+  const cashBefore = Math.max(0, Math.round(Number(business.cash) || 0));
+  if (cashBefore < costs.total) {
+    return {ok: false, reason: "cash", monthKey, total: costs.total, cash: cashBefore, need: costs.total - cashBefore};
+  }
+  business.cash = cashBefore - costs.total;
+  const record = {
+    month: monthKey,
+    at: Date.now(),
+    rows: costs.rows.map(bill => ({key: bill.key, name: bill.name, amount: bill.amount, note: bill.note})),
+    total: costs.total,
+    cashBefore,
+    cashAfter: business.cash,
+  };
+  taxLedgerOf(business)[monthKey] = record;
+  return {ok: true, reason: "paid", monthKey, record};
+}
+
+/* 저장본 다듬기 — 영수증 이력의 모양과 숫자 범위를 맞춘다. 두 번 불러도 같다. */
+function normalizeTaxLedger(business) {
+  if (!business || typeof business !== "object") return business;
+  const raw = business.taxLedger && typeof business.taxLedger === "object" && !Array.isArray(business.taxLedger)
+    ? business.taxLedger : {};
+  const clean = {};
+  for (const [month, record] of Object.entries(raw)) {
+    if (!/^\d{4}-\d{2}$/.test(month)) continue;
+    if (!record || typeof record !== "object" || !Array.isArray(record.rows)) continue;
+    const rows = record.rows
+      .filter(row => row && typeof row === "object")
+      .map(row => ({
+        key: String(row.key || ""),
+        name: String(row.name || ""),
+        amount: Math.max(0, Math.round(Number(row.amount) || 0)),
+        note: String(row.note || ""),
+      }));
+    const total = Math.max(0, Math.round(Number(record.total) || rows.reduce((sum, row) => sum + row.amount, 0)));
+    clean[month] = {
+      month,
+      at: Math.max(0, Number(record.at) || 0),
+      rows,
+      total,
+      cashBefore: Math.max(0, Math.round(Number(record.cashBefore) || 0)),
+      cashAfter: Math.max(0, Math.round(Number(record.cashAfter) || 0)),
+    };
+  }
+  business.taxLedger = clean;
+  return business;
+}
+
 /* ── 악플러 매출 패널티 · 식자재 재고 보너스 ──────────────────────
    현민 님 2026-12-04:
      · "악플러는 이벤트 발생과 동시에 1,2,3,4,5층 내에 한 층에 출현하게 해주고
@@ -1825,6 +1964,7 @@ function normalizeStaffModel(business) {
   normalizeRivals(business);
   normalizePayroll(business);
   normalizeStaffLevels(business);
+  normalizeTaxLedger(business);
   for (const [index, store] of business.floors.entries()) {
     const allowed = storeIsOpen(store) ? storeStaffOf(store) : 0;
     staffOnFloor(business, index + 1).slice(allowed).forEach(person => { person.floor = 0; });
@@ -2397,6 +2537,28 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   profileBackdrop.addEventListener("click", closeProfile);
 
   /* ---------------------------------------------------------
+     세금 내역 창 — 「내 프로필」의 [세금 정산]을 누르면 그 달 영수증이 뜬다.
+     프로필 팝업과 같은 겹침(.profile-modal)을 dialog 안쪽에 하나 더 두고,
+     지난 달 영수증도 같은 창에서 골라 볼 수 있다(현민 님 2026-12-13).
+     --------------------------------------------------------- */
+  const taxModal = node("div", "", "profile-modal tax-modal");
+  taxModal.hidden = true;
+  const taxBackdrop = node("div", "", "profile-backdrop");
+  const taxSheet = node("div", "", "profile-sheet tax-sheet");
+  taxSheet.setAttribute("role", "dialog");
+  taxSheet.setAttribute("aria-modal", "true");
+  taxSheet.setAttribute("aria-label", "세금 내역");
+  const taxClose = node("button", "×", "profile-close");
+  taxClose.type = "button";
+  taxClose.setAttribute("aria-label", "세금 내역 닫기");
+  taxClose.addEventListener("click", closeTaxReceipt);
+  const taxContent = node("div", "", "tax-content");
+  taxSheet.append(taxClose, taxContent);
+  taxModal.append(taxBackdrop, taxSheet);
+  dialog.append(taxModal);
+  taxBackdrop.addEventListener("click", closeTaxReceipt);
+
+  /* ---------------------------------------------------------
      스카우트 제의 승인 창 — 채용 카드의 [스카우트 제의]를 누르면 조건(소속 건물·제의비)을
      먼저 보여 주고, [제의 보내기]를 눌러야 돈이 나간다. 프로필 팝업과 같은 판을 쓴다.
      --------------------------------------------------------- */
@@ -2440,6 +2602,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (disposeGarden) { disposeGarden(); disposeGarden = null; }
     dialog.classList.remove("panel-garden");
     profileModal.hidden = true;
+    taxModal.hidden = true;
     profileName = "";
     profileReturnFocus = null;
     scoutModal.hidden = true;
@@ -6958,6 +7121,107 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }, 1000);
   }
 
+  /* ---------------------------------------------------------
+     세금 내역 창 — [세금 정산]을 마치면 바로, 또는 「세금 내역 보기」로 다시 연다.
+     영수증 한 장(항목별 금액·합계·납부 전/후 현금)과 지난 정산 목록.
+     --------------------------------------------------------- */
+  function closeTaxReceipt() {
+    if (taxModal.hidden) return;
+    taxModal.hidden = true;
+    const again = body.querySelector("[data-tax-settle]") || body.querySelector("[data-tax-see]");
+    if (again && document.contains(again)) again.focus();
+  }
+
+  function openTaxReceipt(monthKey) {
+    const business = getBusiness();
+    const record = taxSettlementOf(business, monthKey) || taxHistoryOf(business)[0];
+    if (!record) {
+      update("아직 정산한 세금이 없습니다 · 「이번 달 내야 될 비용」에서 세금 정산을 눌러 주세요");
+      return;
+    }
+    renderTaxReceipt(business, record);
+    taxModal.hidden = false;
+    taxSheet.scrollTop = 0;
+    taxClose.focus();
+  }
+
+  function taxDateTimeText(at) {
+    const ms = Number(at) || 0;
+    if (!ms) return "기록 없음";
+    const date = new Date(ms);
+    const two = value => String(value).padStart(2, "0");
+    return (date.getMonth() + 1) + "/" + date.getDate() + " " + two(date.getHours()) + ":" + two(date.getMinutes());
+  }
+
+  /* 영수증 한 장 — 종이 질감 위에 항목·합계·현금 잔액을 순서대로 적는다. */
+  function renderTaxReceipt(business, record) {
+    taxContent.replaceChildren();
+
+    const head = node("div", "", "tax-head");
+    head.append(node("h3", "세금 내역", "tax-title"));
+    head.append(node("p", taxMonthLabel(record.month) + "분 정산 영수증 · " + taxDateTimeText(record.at), "tax-sub"));
+    taxContent.append(head);
+
+    const receipt = node("div", "", "tax-receipt");
+    const rowsBox = node("div", "", "tax-rows");
+    for (const row of record.rows) {
+      const line = node("div", "", "tax-row");
+      line.setAttribute("data-tax-row", row.key || row.name);
+      const left = node("div", "", "tax-row-name");
+      left.append(node("b", row.name));
+      if (row.note) left.append(node("small", row.note));
+      line.append(left, node("span", formatWon(row.amount), "tax-row-amount"));
+      rowsBox.append(line);
+    }
+    receipt.append(rowsBox);
+
+    const total = node("div", "", "tax-total");
+    total.append(node("span", record.rows.length + "항목 합계"), node("b", formatWon(record.total)));
+    receipt.append(total);
+
+    const cash = node("dl", "", "tax-cash");
+    const cashRow = (label, value, cls) => {
+      cash.append(node("dt", label));
+      const dd = node("dd", value, cls || "");
+      cash.append(dd);
+    };
+    cashRow("납부 전 현금", formatWon(record.cashBefore));
+    cashRow("낸 세금", "-" + formatWon(record.total), "is-paid");
+    cashRow("납부 후 현금", formatWon(record.cashAfter), "is-left");
+    receipt.append(cash);
+    receipt.append(node("p", "영수증 번호 " + record.month.replace("-", "") + "-" + String(record.rows.length).padStart(2, "0")
+      + " · 한 달에 한 번 정산", "tax-stamp"));
+    taxContent.append(receipt);
+
+    /* 지난 정산 — 누르면 그 달 영수증으로 바뀐다. */
+    const history = taxHistoryOf(business).filter(item => item.month !== record.month);
+    if (history.length) {
+      const section = node("section", "", "tax-history");
+      const title = node("div", "", "tax-history-title");
+      title.append(node("b", "지난 정산"), node("small", history.length + "건", ""));
+      section.append(title);
+      const list = node("div", "", "tax-history-list");
+      for (const item of history) {
+        const button = node("button", "", "tax-history-row");
+        button.type = "button";
+        button.setAttribute("data-tax-month", item.month);
+        button.setAttribute("aria-label", taxMonthLabel(item.month) + " 정산 영수증 보기 · " + formatWon(item.total));
+        button.append(node("b", taxMonthLabel(item.month)));
+        button.append(node("small", taxDateTimeText(item.at) + " · " + item.rows.length + "항목"));
+        button.append(node("span", formatWon(item.total), "tax-history-total"));
+        button.addEventListener("click", () => {
+          renderTaxReceipt(getBusiness(), item);
+          taxSheet.scrollTop = 0;
+        });
+        list.append(button);
+      }
+      section.append(list);
+      taxContent.append(section);
+    }
+
+    taxContent.append(node("p", "이번 달 합계를 한 달에 한 번 낼 수 있습니다 · 금액은 「이번 달 내야 될 비용」과 같은 계산입니다", "tax-foot-note"));
+  }
+
   function renderOwnerProfile(business) {
     const saved = savedOwnerProfile();
     const hudName = document.getElementById("profileName")?.textContent || "";
@@ -7080,6 +7344,52 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
     billRow(bills.list, "합계", formatWon(costs.total),
       "전기·수도·관리비 " + monthDayLabel(costs.dueUtility) + " · 소득세 " + monthDayLabel(costs.dueTax), "is-total");
+
+    /* ── 세금 정산 — 「이번 달 내야 될 비용」 제일 아래 (현민 님 2026-12-13)
+       누르면 보유 현금에서 합계가 실제로 빠지고, 곧바로 「세금 내역」 영수증이 뜬다.
+       이미 낸 달이면 「이번 달 정산 완료」로 바뀌고 [세금 내역 보기]만 남는다. */
+    const paidTax = taxSettlementOf(business);
+    const taxBar = node("div", "", "op-tax");
+    let taxButton = null;
+    let taxNote = null;
+    const payTaxNow = () => {
+      const result = settleMonthlyTax(getBusiness());
+      if (!result.ok) {
+        if (result.reason === "cash") {
+          update("현금이 부족합니다 · 세금 " + formatWon(result.total) + " 중 " + formatWon(result.need) + "이 모자랍니다");
+        } else if (result.reason === "settled") {
+          update(taxMonthLabel(result.monthKey) + " 세금은 이미 정산했습니다");
+        } else {
+          update("세금을 정산하지 못했습니다");
+        }
+        return;
+      }
+      update(taxMonthLabel(result.monthKey) + " 세금 " + formatWon(result.record.total) + " 정산 완료 · 보유 현금 "
+        + formatWon(result.record.cashAfter));
+      openTaxReceipt(result.monthKey);
+    };
+    if (paidTax) {
+      const done = node("div", "", "op-tax-done");
+      done.append(node("b", "✓ " + taxMonthLabel(paidTax.month) + " 정산 완료"));
+      done.append(node("small", formatWon(paidTax.total) + " · " + taxDateTimeText(paidTax.at)));
+      const see = node("button", "세금 내역 보기", "op-tax-btn is-see");
+      see.type = "button";
+      see.setAttribute("data-tax-see", paidTax.month);
+      see.addEventListener("click", () => openTaxReceipt(paidTax.month));
+      taxBar.append(done, see);
+    } else {
+      taxButton = node("button", "세금 정산 · " + formatWon(costs.total), "op-tax-btn");
+      taxButton.type = "button";
+      taxButton.setAttribute("data-tax-settle", "");
+      taxButton.setAttribute("aria-label", costs.monthLabel + " 세금 " + formatWon(costs.total) + " 정산");
+      taxButton.disabled = cashNow < costs.total;
+      taxButton.addEventListener("click", payTaxNow);
+      taxNote = node("small", cashNow < costs.total
+        ? "보유 현금이 " + formatWon(costs.total - cashNow) + " 부족합니다"
+        : costs.monthLabel + " 전기·수도·관리비·소득세를 한 번에 냅니다", "op-tax-note");
+      taxBar.append(taxButton, taxNote);
+    }
+    bills.section.append(taxBar);
     left.append(bills.section);
 
     const summary = staffSummary(business);
@@ -7211,6 +7521,17 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (totalDd && totalDd.firstChild) totalDd.firstChild.textContent = formatWon(fresh.total);
       const billHead = bills.section.querySelector(".op-sec-count");
       if (billHead) billHead.textContent = fresh.monthLabel + " 합계 " + ownerWonShort(fresh.total);
+      /* 세금 정산 버튼의 금액·활성 여부도 같이 맞춘다 — 매출이 늘면 예상 소득세도 오른다. */
+      if (taxButton) {
+        taxButton.textContent = "세금 정산 · " + formatWon(fresh.total);
+        taxButton.setAttribute("aria-label", fresh.monthLabel + " 세금 " + formatWon(fresh.total) + " 정산");
+        taxButton.disabled = cashValue < fresh.total;
+        if (taxNote) {
+          taxNote.textContent = cashValue < fresh.total
+            ? "보유 현금이 " + formatWon(fresh.total - cashValue) + " 부족합니다"
+            : fresh.monthLabel + " 전기·수도·관리비·소득세를 한 번에 냅니다";
+        }
+      }
     });
   }
 
@@ -7265,8 +7586,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       ? (postStore.manager === name ? "점장" : "부점장")
       : (part ? "아르바이트생" : "직원");
     const record = staffLevelRecord(business, name);
+    /* 능력치 구간을 정하는 직급 — 점장·부점장은 자리 그대로, 나머지는 알바/직원을 가른다.
+       승급(직급변경)하면 이 값이 바뀌어 같은 사람의 기본 능력치가 더 높은 구간으로 올라간다. */
+    const gradeRank = rank === "manager" || rank === "vice" ? rank : (part ? "part" : "staff");
     return {
-      name, person, candidate, part, rank, store, floor, employed,
+      name, person, candidate, part, rank, gradeRank, store, floor, employed,
       working: Boolean(store), label, record,
       need: staffExpNeed(record.level),
       storeLabel: store ? storeLabelOf(business, store) : "",
@@ -7370,15 +7694,17 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     /* ---------- 2. 상태 — 능력치 · 컨디션 · 급여 ---------- */
     const stage = node("div", "", "sst-grid");
     const statsCard = node("section", "", "sst-card");
-    const statsHead = node("div", "", "sst-card-head");
-    statsHead.append(node("b", "능력치"));
-    const bonusNow = staffLevelStatBonus(info.record.level);
-    statsHead.append(node("small", "레벨 보정 +" + (bonusNow.diligence || 0)));
-    statsCard.append(statsHead);
-    const statsSource = info.person ? info.person
-      : (info.candidate && info.candidate.stats ? {stats: info.candidate.stats} : null);
-    if (statsSource) statsCard.append(statBars(statsSource, bonusNow));
-    else statsCard.append(statBars({stats: civilianStats({name: info.name}, "staff")}, bonusNow));
+    /* 직급 구간에 앉힌 기본 능력치 + 레벨 보정 — 레벨이 오르면 막대도 같이 다시 그린다. */
+    const baseStats = gradeStatsOf(info.name, info.gradeRank, info.person);
+    const drawStats = level => {
+      const bonus = staffLevelStatBonus(level);
+      const headRow = node("div", "", "sst-card-head");
+      headRow.append(node("b", "능력치"));
+      headRow.append(node("small", statBandText(info.gradeRank) + " · 레벨 +" + (bonus.diligence || 0)));
+      statsCard.replaceChildren(headRow, statBars({stats: baseStats}, bonus));
+    };
+    let drawnLevel = info.record.level;
+    drawStats(drawnLevel);
     stage.append(statsCard);
 
     const statusCard = node("section", "", "sst-card");
@@ -7472,6 +7798,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
 
     root.append(node("p", "급여 등급·월급인상은 직원 관리에서 바꿀 수 있습니다 · 레벨은 일하는 동안 저절로 오릅니다", "sst-foot-note"));
+    root.append(node("p", "직급이 오르면 기본 능력치도 함께 올라갑니다 — 알바 → 직원 → 부점장 → 점장", "sst-foot-note"));
     body.append(root);
 
     /* ---------- 1초마다 경험치·숫자만 다시 쓴다(스크롤·초점 유지) ---------- */
@@ -7488,6 +7815,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         ? "최고 레벨 · EXP 최대"
         : "EXP " + record.exp + " / " + need + " · 다음 Lv." + (record.level + 1) + "까지 " + (need - record.exp);
       expNote.textContent = fresh.working ? "일하는 동안 저절로 오릅니다" : "배치 전에는 오르지 않습니다";
+      /* 레벨이 오르면 능력치 막대·숫자도 함께 다시 그린다(레벨 보정이 붙으므로). */
+      if (fresh.record.level !== drawnLevel) {
+        drawnLevel = fresh.record.level;
+        drawStats(drawnLevel);
+      }
       if (moneyRefs && fresh.store) {
         const money = staffStoreMoney(live, fresh.store);
         moneyRefs.sofar.textContent = formatWon(money.monthSoFar);
@@ -8086,15 +8418,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      · 인플루언서·연예인 → 기존 influencer 계약(매출 배율·기간)을 그대로 쓴다.
      · 장수 → hireFromProfile과 같은 비용·중복 검사를 쓴다.
      --------------------------------------------------------- */
-  // Stable game-design stats for civilian candidates without authored stats.
+  /* 일반인 후보의 능력치 — 직급 구간(알바 22~38 · 직원 38~55) 안에 앉힌다.
+     같은 사람이면 언제 불러도 같은 숫자가 나오고, 도감 능력치가 있는 사람은
+     그 값을 개성으로 써서 구간 안에서 조금씩 다르게 앉힌다. */
   function civilianStats(person, rank = "staff") {
-    if (person?.stats && Object.values(person.stats).some(v => v != null && Number.isFinite(Number(v)))) return person.stats;
     if (!person?.name) return {};
-    let hash = 2166136261;
-    for (const ch of person.name) hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619) >>> 0;
-    const base = 15 + (hash % 81);
-    const keys = ["diligence", "skill", "chemistry", "reputation"];
-    return Object.fromEntries(keys.map((key,i) => [key, Math.max(1,Math.min(100,base + ((hash >>> (i*5)) % 19) - 9))]));
+    return gradeStatsOf(person.name, rank, person);
   }
   function recruitmentCost(person, rank = "staff") {
     const values = Object.values(rank === "manager" ? (person?.stats || {}) : civilianStats(person, rank)).filter(v => v != null && Number.isFinite(Number(v))).map(v => Math.max(0, Math.min(100, Number(v))));
@@ -8274,11 +8603,18 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     openPanel: function (key) { open(key); },
   };
 
-  /* 상태창·레벨 — 매장 안 클릭(interior.js)·명단·시헙이 같이 쓴다. */
+  /* 상태창·레벨 — 매장 안 클릭(interior.js)·명단·시험 등이 같이 쓴다. */
   window.SGBStaffStatus = {
     open: openStatus,
     info: function (name) { return staffStatusInfo(getBusiness(), name); },
     level: function (name) { return staffLevelRecord(getBusiness(), name); },
+    /* 직급 구간에 앉힌 기본 능력치 — 매장 안 점장·부점장 이름줄도 이 숫자를 쓴다. */
+    stats: function (name, rank) {
+      const info = staffStatusInfo(getBusiness(), name);
+      const person = info?.person || null;
+      return gradeStatsOf(name, rank || info?.gradeRank || "staff", person);
+    },
+    band: statBandText,
     working: function () { return staffWorkingRoster(getBusiness()); },
     advance: function (rounds) {
       const result = advanceStaffLevels(getBusiness(), rounds || 1);
@@ -8289,6 +8625,16 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     weeklyHaters: function () { return {count: haterWeeklyCount(getBusiness()), names: weeklyHaterNames(getBusiness())}; },
     /* 점검용 — 악플러 등장 카운터를 한 번 올린다(실제 게임에서는 index.html addCall이 부른다) */
     hater: function () { const count = noteHaterAppearance(getBusiness()); onChange(); return count; },
+    /* 점검용 — 세금 정산·영수증. 실제로는 「내 프로필」의 [세금 정산]이 부른다. */
+    tax: function () {
+      return {paid: taxSettlementOf(getBusiness()), history: taxHistoryOf(getBusiness()), costs: monthlyCostBreakdown(getBusiness())};
+    },
+    settleTax: function () {
+      const result = settleMonthlyTax(getBusiness());
+      onChange();
+      if (panel === "owner-profile" && dialog.open) render();
+      return result;
+    },
   };
 
   return {open, openStatus};

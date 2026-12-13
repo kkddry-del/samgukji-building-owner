@@ -1769,6 +1769,11 @@
           if (CHARACTERS[i].name === name) { person = CHARACTERS[i]; break; }
         }
         var stats = (person && person.stats) || {};
+        /* 이름줄 숫자는 상태창과 같은 직급 구간 값 — 점장 65~85 · 부점장 52~70.
+           (인기 계산은 도감 능력치를 그대로 쓰므로 게임 숫자는 바뀌지 않는다.) */
+        if (typeof gradeStatsOf === "function") {
+          stats = gradeStatsOf(name, isVice ? "vice" : "manager", person);
+        }
         var item = famousEquipped(business, name);
         textBox.append(node("small", "", "Lv." + staffLevelOf(business, name)
           + " · 평판 " + (stats.reputation || "-")
