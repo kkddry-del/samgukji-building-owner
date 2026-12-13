@@ -166,12 +166,38 @@
   inset: 0;
   pointer-events: none;
 }
-.mkt3d-path {
+/* 2026-12-13 — 사람이 오래 밟고 다녀 다져진 흙길.
+   포장도로가 아니다: 선·테두리·차선 없이, 폭이 조금씩 변하는 연황토 띠를
+   soft-light·screen 으로 얹어 바닥의 돌·흙 질감이 그대로 비치게 한다. */
+.mkt3d-lanes {
   position: absolute;
-  border-radius: 50%;
-  background: radial-gradient(50% 50% at 50% 50%, rgba(246, 222, 176, .55), rgba(238, 206, 154, .22) 58%, rgba(230, 196, 142, 0) 78%);
-  filter: blur(1px);
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
 }
+/* 2026-12-13 — 길가에 핀 들꽃·풀 (현민 님 "외곽부분에는 길가에 핀 꽃들좀")
+   화단이 아니라 모래길 가장자리·노점 사이 빈 흙에 무리지어 피어난 작은 꽃이다.
+   누르는 데 끼어들지 않게 pointer-events 없이, 좌판·사람보다 아래에 깔린다. */
+.mkt3d-flora { position: absolute; inset: 0; pointer-events: none; }
+.mkt3d-flora-img {
+  position: absolute;
+  height: auto;
+  transform: translate(-50%, -100%) rotate(var(--r, 0deg));
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 1px 1.6px rgba(44, 24, 6, .32)) saturate(.9) brightness(.99);
+  opacity: var(--o, .95);
+  pointer-events: none;
+}
+.mkt3d-flora-img.is-sway { animation: mkt-flora-sway 6s ease-in-out infinite; }
+@keyframes mkt-flora-sway {
+  0%, 100% { transform: translate(-50%, -100%) rotate(var(--r, 0deg)); }
+  50% { transform: translate(-50%, -100%) rotate(calc(var(--r, 0deg) + 2.2deg)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mkt3d-flora-img.is-sway { animation: none; }
+}
+
 /* 바닥 위 따뜻한 빛과 가장자리 어둠 */
 .mkt3d-floorlight {
   position: absolute;
@@ -230,13 +256,21 @@
 }
 .mkt3d-stall-hit:focus-visible { outline: 3px solid #ffd280; outline-offset: -4px; }
 
-/* 이름표 — 천막 위에 얹는 작은 팻말. 그림·캐릭터를 가리지 않는다 */
-.mkt3d-label {
+/* 이름표 — 천막 위에 얹는 작은 팻말. 그림·캐릭터를 가리지 않는다.
+   2026-12-13: 이름표 옆에 행사 배지(`특가 -20%`)를 나란히 붙이려고 한 줄 감쌈(.mkt3d-nametag) */
+.mkt3d-nametag {
   position: absolute;
-  z-index: 5;
+  z-index: 6;
   left: 50%;
   bottom: calc(100% - 3px);
   transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.mkt3d-label {
   padding: 1.5px 6px 2px;
   border-radius: 999px;
   background: linear-gradient(180deg, rgba(62, 38, 16, .93), rgba(34, 20, 7, .93));
@@ -253,6 +287,40 @@
   background: linear-gradient(180deg, #ffdd97, #e9a73f);
   border-color: #fff2cc;
   color: #40230a;
+}
+
+/* 행사 좌판 배지 — 이름표 바로 옆에 붙는 금빛 팻말 */
+.mkt3d-deal {
+  padding: 1.5px 5px 2px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe37f, #f29f27);
+  border: 1px solid #fff6d6;
+  color: #6e2704;
+  font: 900 6.5px/1.2 var(--font-sans);
+  letter-spacing: -.02em;
+  box-shadow: 0 2px 5px rgba(90, 34, 0, .45), 0 0 9px rgba(255, 186, 60, .6);
+  animation: mkt3d-deal-pulse 2.8s ease-in-out infinite;
+}
+@keyframes mkt3d-deal-pulse {
+  0%, 100% { box-shadow: 0 2px 5px rgba(90, 34, 0, .45), 0 0 7px rgba(255, 186, 60, .45); }
+  50% { box-shadow: 0 2px 5px rgba(90, 34, 0, .45), 0 0 12px rgba(255, 196, 70, .85); }
+}
+
+/* 행사 좌판 발밑의 은은한 금빛 링 — 통로가 복잡해지지 않게 바닥에만 깔는 빛 */
+.mkt3d-deal-floor {
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 118%;
+  height: 30px;
+  margin-left: -59%;
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(255, 214, 110, .6), rgba(255, 176, 56, .24) 56%, rgba(255, 160, 40, 0) 78%);
+  pointer-events: none;
+}
+.mkt3d-stall.is-deal .mkt3d-stall-art,
+.mkt3d-counter.is-deal .mkt3d-counter-art {
+  filter: drop-shadow(0 2px 2px rgba(46, 22, 4, .3)) drop-shadow(0 0 10px rgba(255, 186, 66, .7));
 }
 
 /* 가운데 매대 — 천막 없이 위에서 내려다본 나무 진열대 */
@@ -392,6 +460,73 @@
 
 /* 행인 — 연출일 뿐, 누르거나 사는 데 끼어들지 않는다 */
 .mkt3d-passer { pointer-events: none; }
+
+/* 바닥 외곽 띠 노점 — 천막 없는 평대·수레·돗자리 */
+.mkt3d-stall.kind-cart .mkt3d-stall-art,
+.mkt3d-stall.kind-stall .mkt3d-stall-art {
+  filter: drop-shadow(0 2px 3px rgba(46, 22, 4, .34));
+}
+/* 돗자리 노점은 바닥에 깔린 그림이라 그림자를 넓고 얇게 */
+.mkt3d-stall.kind-mat .mkt3d-stall-art {
+  filter: drop-shadow(0 3px 3px rgba(46, 22, 4, .26));
+}
+.mkt3d-stall.kind-mat .mkt3d-stall-shadow {
+  width: 118%;
+  height: 16px;
+  bottom: -5px;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(38, 19, 4, .30), rgba(38, 19, 4, 0) 74%);
+}
+/* 외곽 띠 소품(손수레·오토바이) */
+.mkt3d-rimprop { position: relative; }
+.mkt3d-rimprop-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 2px 3px rgba(30, 14, 2, .32));
+}
+
+/* 좌판 앞에서 구경하는 손님 — 진열대를 마주 보고 서 있다(클릭은 그대로 통과) */
+.mkt3d-browser { pointer-events: none; }
+.mkt3d-browser .mkt3d-merchant-img { animation: mkt3d-idle 4.4s ease-in-out infinite; }
+.mkt3d-browser.is-left .mkt3d-merchant-img { animation-name: mkt3d-idle-flip; }
+@keyframes mkt3d-idle-flip {
+  0%, 100% { transform: scaleX(-1) translate(0, 0); }
+  30% { transform: scaleX(-1) translate(.6px, -.5px); }
+  70% { transform: scaleX(-1) translate(-.6px, -.8px); }
+}
+
+/* 행사 소품 — 행사 좌판 옆에 세운 깃발·풍선 스탠드 */
+.mkt3d-evprop { pointer-events: none; }
+.mkt3d-evprop-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 2px 3px rgba(30, 14, 2, .32));
+}
+
+/* 화물트럭·냉동탑차 — 맨 위 입구 통로를 가끔 지나간다 */
+.mkt3d-truck {
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  will-change: left, transform;
+}
+.mkt3d-truck-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 3px 4px rgba(30, 14, 2, .38));
+}
+.mkt3d-truck-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  width: 90%;
+  height: 10px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(30, 14, 2, .4), rgba(30, 14, 2, 0) 74%);
+  pointer-events: none;
+}
 
 /* 길가 소품 */
 .mkt3d-prop { transform: translate(-50%, -100%); pointer-events: none; }
@@ -663,6 +798,64 @@
   from { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), calc(-100% + 5px)); }
   to { opacity: 1; transform: translate(calc(-50% + var(--dx, 0px)), -100%); }
 }
+/* 2026-12-13 — 사람들 수다 (현민 님 "사람들 지나다니면서 왁지지깔하게 떠드는 듯한 표현")
+   상인 장부 말풍선보다 한 단계 작고 연하게, 머리 위에 잠깐씩 떴다 사라진다. */
+.mkt3d-crowd {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  width: max-content;
+  max-width: 104px;
+  padding: 3px 7px 3.5px;
+  border-radius: 8px;
+  background: rgba(255, 251, 242, .88);
+  border: 1px solid rgba(184, 143, 82, .42);
+  box-shadow: 0 3px 7px rgba(30, 14, 2, .26);
+  color: #3b2411;
+  font: 700 7.5px/1.3 var(--font-sans);
+  letter-spacing: -.01em;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: mkt-crowd-in .2s cubic-bezier(.2, .9, .3, 1.25);
+  transition: opacity .18s ease, transform .18s ease;
+}
+.mkt3d-crowd::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  background: rgba(255, 251, 242, .9);
+  border-right: 1px solid rgba(184, 143, 82, .42);
+  border-bottom: 1px solid rgba(184, 143, 82, .42);
+  transform: rotate(45deg);
+}
+.mkt3d-crowd.is-out { opacity: 0; transform: translate(-50%, calc(-100% + 4px)); }
+@keyframes mkt-crowd-in {
+  from { opacity: 0; transform: translate(-50%, calc(-100% + 5px)) scale(.9); }
+  to { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+}
+/* 행사 좌판의 호객 말풍선 — 노란 종이 쪽지에 붉은 글씨 */
+.mkt3d-cheer {
+  max-width: 118px;
+  padding: 4px 7px;
+  background: linear-gradient(180deg, #fff8dd, #ffe1a2);
+  border-color: #e8a33a;
+  color: #8a2f04;
+  font-weight: 900;
+  animation: mkt3d-cheer-in .26s cubic-bezier(.2, .9, .3, 1.2);
+}
+.mkt3d-cheer::after {
+  background: #ffe6b4;
+  border-right-color: #e8a33a;
+  border-bottom-color: #e8a33a;
+}
+@keyframes mkt3d-cheer-in {
+  from { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), calc(-100% + 7px)) scale(.9); }
+  to { opacity: 1; transform: translate(calc(-50% + var(--dx, 0px)), -100%) scale(1); }
+}
 
 /* ---------- HUD ---------- */
 .mkt-hud {
@@ -687,7 +880,7 @@
 .mkt-hint {
   position: absolute;
   left: 50%;
-  top: 56px;
+  top: 78px;
   transform: translateX(-50%);
   margin: 0;
   padding: 4px 10px;
@@ -701,6 +894,130 @@
   transition: opacity .5s;
 }
 .mkt-hint.is-gone { opacity: 0; }
+
+/* ---------- 장보기 목록 (우측 위, 접이식) ----------
+   2026-12-13 (현민 님) — 오늘 장터에 나온 물건을 아래로 죽 나열하고, 누르면
+   그 물건을 파는 좌판으로 걸어간다. 4.6초 손대지 않으면 메인 메뉴처럼 위로 접힌다. */
+.mkt-list {
+  position: absolute;
+  top: 104px;
+  right: 8px;
+  width: 156px;
+  z-index: 26;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: width .26s ease;
+}
+.mkt-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 23px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, .8);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .44), rgba(255, 255, 255, .2));
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  color: #fff;
+  font: 900 9.5px/1 var(--font-sans);
+  letter-spacing: -.02em;
+  text-shadow: 0 1px 2px rgba(0, 22, 52, .72), 0 0 4px rgba(0, 16, 44, .45);
+  box-shadow: 0 3px 8px rgba(0, 10, 30, .36), inset 0 1px 0 rgba(255, 255, 255, .45);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.mkt-list-head:hover { background: linear-gradient(180deg, rgba(255, 255, 255, .56), rgba(255, 255, 255, .3)); }
+.mkt-list-head .ic { font-size: 10px; line-height: 1; }
+.mkt-list-head .tx { position: relative; white-space: nowrap; }
+.mkt-list-head .chev { display: flex; width: 9px; height: 9px; transition: transform .25s ease; }
+.mkt-list-head .chev svg { width: 100%; height: 100%; }
+.mkt-list:not(.is-open) { width: auto; align-items: flex-end; }
+.mkt-list:not(.is-open) .mkt-list-head { width: auto; padding: 0 9px 0 8px; }
+.mkt-list:not(.is-open) .mkt-list-head .chev { transform: rotate(180deg); }
+.mkt-list-head:focus-visible { outline: 2px solid #ffe066; outline-offset: 2px; }
+
+.mkt-list-body {
+  max-height: 232px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(201, 165, 95, .82);
+  background:
+    repeating-linear-gradient(0deg, rgba(160, 110, 45, .04) 0 1px, transparent 1px 18px),
+    linear-gradient(180deg, #fffbf3, #f8edd8);
+  box-shadow: 0 6px 14px rgba(22, 11, 2, .34);
+  transition: max-height .28s ease, opacity .2s ease, padding .2s ease, border-color .2s ease;
+}
+.mkt-list:not(.is-open) .mkt-list-body {
+  max-height: 0;
+  opacity: 0;
+  padding: 0 4px;
+  border-color: transparent;
+  box-shadow: none;
+  overflow: hidden;
+}
+.mkt-list-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 4px 5px;
+  margin: 0 0 1px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #43290f;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.mkt-list-row + .mkt-list-row { border-top: 1px solid rgba(180, 140, 80, .18); }
+.mkt-list-row:hover, .mkt-list-row:focus-visible { background: rgba(255, 224, 160, .5); outline: none; }
+.mkt-list-row:active { background: rgba(255, 214, 130, .68); }
+.mkt-list-ico { flex: none; width: 15px; height: 15px; }
+.mkt-list-ico svg { width: 100%; height: 100%; display: block; }
+.mkt-list-tx { min-width: 0; display: flex; flex-direction: column; gap: 0; }
+.mkt-list-tx b { font: 900 8.7px/1.2 var(--font-sans); letter-spacing: -.02em; white-space: nowrap; }
+.mkt-list-tx small { font: 700 7.4px/1.2 var(--font-sans); color: #8a6437; white-space: nowrap; }
+.mkt-list-deal {
+  flex: none;
+  margin-left: auto;
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #ffe29b, #f5a63a);
+  border: 1px solid #fff1cc;
+  color: #7a2b02;
+  font: 900 7.2px/1.1 var(--font-sans);
+  font-style: normal;
+}
+.mkt-list-row.is-deal .mkt-list-tx small { color: #c2540a; }
+
+/* 상단 정보바 아래 한 줄 — 오늘의 행사 */
+.mkt-deal-bar {
+  position: absolute;
+  top: 47px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 18px);
+  padding: 3px 10px 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 230, 160, .97), rgba(243, 172, 56, .97));
+  border: 1px solid #fff2cc;
+  color: #6b2704;
+  font: 900 10px/1.25 var(--font-sans);
+  letter-spacing: -.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 3px 10px rgba(30, 14, 0, .5);
+  z-index: 19;
+  pointer-events: none;
+}
 
 /* ---------- 걷기 패드 ---------- */
 .mkt-pad {
@@ -797,6 +1114,37 @@
 .mkt-item-text { min-width: 0; }
 .mkt-item-text b { display: block; font: 900 12.5px/1.2 var(--font-sans); color: #25451a; letter-spacing: -.02em; }
 .mkt-item-text small { display: block; margin-top: 1px; font: 700 9.5px/1.25 var(--font-sans); color: #47712f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 행사 좌판 장부 — 원가에 취소선, 옆에 할인가 */
+.mkt-item-text small s {
+  margin-right: 2px;
+  color: #9a7a4a;
+  text-decoration-thickness: 1px;
+  opacity: .85;
+}
+.mkt-item.is-deal {
+  background: linear-gradient(180deg, #fffaea, #fbe9bc);
+  border-color: #e0a232;
+}
+.mkt-item.is-deal .mkt-item-text b { color: #6b3a08; }
+.mkt-item.is-deal .mkt-item-text small { color: #8a5a12; }
+.mkt-pack.is-deal {
+  border-color: #e0a232;
+  background: linear-gradient(180deg, #fff4d4, #f6dc9c);
+}
+.mkt-pack.is-deal small { color: #8a5410; }
+/* 장부 위 행사 띠 */
+.mkt-deal-chip {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  margin: 5px 0 0;
+  padding: 2px 8px 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffeaa9, #f7c04e);
+  border: 1px solid #e0a232;
+  color: #6b2a05;
+  font: 900 10px/1.2 var(--font-sans);
+}
 .mkt-pack {
   flex: none;
   width: 66px;
@@ -869,6 +1217,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mkt3d-merchant .mkt3d-actor-img,
+  .mkt3d-browser .mkt3d-merchant-img,
+  .mkt3d-deal,
   .mkt3d-steam i,
   .mkt3d-flag { animation: none; }
   .mkt3d-player.is-walk .mkt3d-art { animation-duration: 1.2s; }

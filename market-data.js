@@ -26,6 +26,17 @@
    · 그림 위에 얹던 sign(좌표·각도)·tags(값표)는 없애고 label 한 줄로 바꿨다 —
      그림이 바뀌면 좌표가 어긋나고, 작은 화면에서 값표가 서로 겹쳤다.
    · props 는 통로·조작 버튼을 비켜 입구 한쪽 모서리에만 남겼다.
+
+   2026-12-13 (현민 님) "시장 행사하는것도좀 넣어줘" · "지나다니는 사람이나 구경하는
+   사람들 더 많게 해주고 가끔 화물트럭이나 냉동탑차도 만들어서 지나다니게 해줘"
+   · deal — 하루(날짜)마다 값이 깎이는 '오늘의 행사' 좌판. 몇 곳인지·얼마나 깎는지만
+     여기 적고, 어느 좌판이 걸릴지는 market.js가 날짜로 정한다(같은 날은 늘 같다).
+   · eventProps — 행사 좌판 옆에 세우는 깃발·풍선 스탠드(누끼 그림).
+   · browsers — 좌판 앞에 서서 구경하는 손님. shop 은 좌판 id, off 는 좌판 폭에 대한
+     좌우 위치(-1~1), back 은 좌판 앞으로 나온 깊이. 화면 폭에 따라 12곳만 보일 때는
+     보이지 않는 좌판의 손님은 자동으로 숨는다.
+   · trucks — 맨 위 입구 통로를 가끔 지나가는 화물트럭·냉동탑차. w 는 디자인 단위 폭,
+     sec 는 화면을 가로지르는 데 걸리는 시간(초).
    ========================================================================= */
 window.SGB_MARKET_DATA = {
   design: {
@@ -258,16 +269,231 @@ window.SGB_MARKET_DATA = {
         },
       },
     },
+
+    /* ── 외곽 띠 노점 — 바닥 가장자리 닳은 모래 길가 ─────────────────
+       2026-12-13 (현민 님) "새로 늘리는 좀판은 가운데가 아니라 바닥 외곽 둘레를 따라"
+       x·y 는 세계 좌표(직접 자리), w 는 그림 폭(디자인 단위). kind 로 생김새를 가른다.
+       · cart — 어묵·붕어빵 포장마차(천막 있는 수레)
+       · stall — 작은 천막 없는 평대
+       · mat — 봉다리·돗자리를 깔고 바닥에 펄친 노점(그림이 바닥에 깔린다) */
+    {
+      id: "oden-cart", side: "rim", kind: "cart", item: "hotbar",
+      name: "어묵·붕어빵 포장마차", short: "어묵·붕어빵",
+      art: "assets/market/cart-oden.webp", label: "어묵·붕어빵", w: 72, x: -139, y: 880,
+      merchant: {
+        name: "사카모토 료마", role: "어묵·붕어빵", img: "assets/sd-normal/사카모토 료마.webp", at: 74, mdy: -6, mh: .50,
+        lines: {
+          greet: ["국물이 방금 끓었어요. 하나 드셔 보세요!", "붕어빵 금방 구웠어요. 따끈해요."],
+          deal: ["어묵 10개면 국물 한 컵 더 드려요.", "붕어빵 50개면 상자에 담아 드립니다."],
+          chat: ["날이 추울수록 국물이 잘 나가요.", "아이들은 꼬리부터 먹는다더라고요."],
+        },
+      },
+    },
+    {
+      id: "yeot-mat", side: "rim", kind: "stall", item: "yeot",
+      name: "엿장수 엿·강정", short: "엿·강정",
+      art: "assets/market/stall-yeot.webp", label: "엿·강정", w: 50, x: -170, y: 966,
+      merchant: {
+        name: "오노노 코마치", role: "엿·강정", img: "assets/sd-normal/오노노 코마치.webp", at: 82, mdy: 2, mh: .44,
+        lines: {
+          greet: ["엿 좀 늘여 볼래요? 이렇게 쭉 늘리면 돼요.", "방금 잘랐어요. 한 조각 드셔 보세요."],
+          deal: ["엿 10개면 한 봉지 더 드려요.", "강정은 한 상자에 담아 드려요."],
+          chat: ["엿은 한 번 늘렸다 접어야 쫄깃해요.", "옛날에는 엿 하나로 친구도 삼았지요."],
+        },
+      },
+    },
+    {
+      id: "tteok-stall", side: "rim", kind: "stall", item: "tteok",
+      name: "분이네 떡·만두", short: "떡·만두",
+      art: "assets/market/stall-tteok.webp", label: "떡·만두", w: 50, x: -170, y: 1052,
+      merchant: {
+        name: "허난설헌", role: "떡·만두", img: "assets/sd-normal/허난설헌.webp", at: 80, mdy: 4, mh: .46,
+        lines: {
+          greet: ["만두금방 찼어요. 김 나는 게 보이죠?", "떡은 아침에 쳐서 다듬었어요."],
+          deal: ["떡 10모면 고물 조금 더 얹어 드려요.", "만두 50개면 한 상자에 담아 드려요."],
+          chat: ["떡은 쫄깃한 게 제일이에요.", "만두는 김 오를 때 먹어야 합니다."],
+        },
+      },
+    },
+    {
+      id: "veg-mat", side: "rim", kind: "mat", item: "matveg",
+      name: "바닥 야채 노점", short: "바닥 야채",
+      art: "assets/market/mat-veg.webp", label: "바닥 야채", w: 50, x: -110, y: 1052,
+      merchant: {
+        name: "마크 트웨인", role: "바닥 야채", img: "assets/sd-normal/마크 트웨인.webp", at: 16, mdy: -12, mh: .40,
+        lines: {
+          greet: ["돗자리에 그냥 펼쳐 놨어요. 골라 가세요.", "아침에 밭에서 바로 올라온 이에요."],
+          deal: ["야채 10단이면 보자기에 싸서 드려요.", "많이 사 가시면 값 빼 드려요."],
+          chat: ["바닥에 팔면 서울 사람들은 신기해해요.", "흔들어 보세요. 무거운 게 좋은 거예요."],
+        },
+      },
+    },
+    {
+      id: "potato-mat", side: "rim", kind: "mat", item: "potato",
+      name: "고구마·감자 노점", short: "고구마·감자",
+      art: "assets/market/mat-potato.webp", label: "고구마·감자", w: 50, x: -50, y: 1052,
+      merchant: {
+        name: "윌버 라이트", role: "고구마·감자", img: "assets/sd-normal/윌버 라이트.webp", at: 84, mdy: -12, mh: .40,
+        lines: {
+          greet: ["고구마가 이번에 달아요. 한 개 골라 보세요.", "감자도 포슬포슬한 걸로 골라 놨어요."],
+          deal: ["고구마 10되면 보자기에 싸서 드려요.", "감자 50개면 봉다리에 담아 드려요."],
+          chat: ["고구마는 껍질이 벗겨진 게 더 달아요.", "감자는 손에 올려 봐야 무게가 보여요."],
+        },
+      },
+    },
+    {
+      id: "dryfish-stall", side: "rim", kind: "stall", item: "dryfish",
+      name: "무사시 건어물·갈치", short: "건어물·갈치",
+      art: "assets/market/stall-dryfish.webp", label: "건어물·갈치", w: 64, x: 139, y: 880,
+      merchant: {
+        name: "미야모토 무사시", role: "건어물·갈치", img: "assets/sd-normal/미야모토 무사시.webp", at: 82, mdy: 2, mh: .46,
+        lines: {
+          greet: ["갈치가 이번에 두툼해요. 한 손 보세요.", "마른 오징어도 방금 내린 거예요."],
+          deal: ["건어물 10손이면 끈으로 묶어 드려요.", "갈치 50마리면 상자째 드려요."],
+          chat: ["말린 영이 쫙 붙어야 싱싱한 거예요.", "명절에는 갈치가 제일 먼저 나가요."],
+        },
+      },
+    },
+    {
+      id: "goods-stall", side: "rim", kind: "stall", item: "goods",
+      name: "후쿠자와 그릇·생활용품", short: "그릇·생활용품",
+      art: "assets/market/stall-goods.webp", label: "그릇·생활용품", w: 50, x: 50, y: 1052,
+      merchant: {
+        name: "후쿠자와 유키치", role: "그릇·생활용품", img: "assets/sd-normal/후쿠자와 유키치.webp", at: 18, mdy: 2, mh: .46,
+        lines: {
+          greet: ["그릇 하나씩 골라 보세요. 다 다르게 만들었어요.", "수건도 값이 착해요."],
+          deal: ["그릇 10점이면 신문지로 싸서 드려요.", "생활용품 50점이면 박스째 드려요."],
+          chat: ["그릇은 뒤집어 보면 틀린 게 보여요.", "시장은 손님 보는 재미가 있어요."],
+        },
+      },
+    },
   ],
 
-  /* ── 지나가는 손님 — 연출일 뿐, 누르거나 사는 데 끼어들지 않는다 ─────────
-     from → to 로 오가며 걷는다(세계 단위). depth 는 그 사람의 깊이. */
+  /* ── 오늘의 특가 행사 ──────────────────────────────────────────────────
+     rates: 깎는 비율 후보(%). count: 행사 좌판 수. cheers: 행사 좌판이 띄우는 호객
+     한마디 — {rate} 자리에 그 좌판의 할인율이 들어간다. */
+  deal: {
+    count: 2,
+    rates: [10, 15, 20],
+    cheers: [
+      "오늘만 {rate}% 특가!",
+      "신선할 때 잡아가세요~",
+      "행사품 얼른 잡아가세요!",
+      "이 좌판만 {rate}%예요!",
+    ],
+  },
+
+  /* ── 사람이 다니는 길 ──────────────────────────────────────────────
+     2026-12-13 (현민 님) "그냥 모래로 돼 있잖아. 모래 위에 살짝, 사람 많이 지나다니는 것처럼
+     흰 색깔로, 약간 흰 빛이 도는 모래빛으로 된 걸로. 길처럼" · "외곽이랑, 그 매대 사이사이로"
+     · 새 도로를 그리지 않는다. 모래 바닥 위에 '사람이 많이 다녀 닳은 자리'를 엷게 깔기만
+       한다 — 선·테두리·차선 없음(가장자리는 흐리게).
+     2026-12-13 (현민 님) "바닥 길좀 자연 스럽게 만들어줄수 있을까?" · "바닥길이 너무 그냥 하얘
+       길같지가 않아"
+     · 직각으로 뻗던 격자를 버리고, 사람이 실제로 걸어 다니며 밟아 닳은 흙길로 다시 잡았다 —
+       곡선으로 완만하게 휘고, 구간마다 폭이 조금씩 달라지고, 모서리가 없다.
+     · pts 는 세계 좌표(x 는 화면 폭에 맞춰 늘어난다, y 는 깊이). w 는 길 폭(디자인 단위).
+       market.js가 이 점들을 곡선으로 이어 리본(폭이 변하는 띠)으로 깔고, 같은 곡선 위로
+       행인이 걷는다.
+     · 진입로 + 바닥 외곽 통로 + 가운데 오솔길 두 줄 + 매대 사이 가로지르는 길 세 개. */
+  lanes: [
+    /* 바닥으로 들어오는 진입로 — 외곽 노점 사이, 아래에서 살짝 휘어 들어온다 */
+    {id: "stem", w: 30, pts: [[10, 1096], [4, 1054], [-4, 1004], [0, 966]]},
+    /* 바닥 외곽 통로 — 좌판 줄과 바닥 노점 사이를 물결처럼 가로지른다 */
+    {id: "bottom", w: 34, pts: [[-178, 962], [-142, 974], [-100, 968], [-58, 977], [-10, 971], [38, 976], [84, 967], [128, 973], [174, 962]]},
+    /* 왼·오른 오솔길 — 바닥 통로에서 시장 안으로 올라가며 완만한 S자로 흔들린다 */
+    {id: "left", w: 36, pts: [[-84, 990], [-76, 942], [-80, 886], [-72, 830], [-79, 772], [-71, 712], [-78, 650], [-70, 590], [-77, 528], [-71, 468], [-76, 408], [-69, 348], [-73, 292], [-66, 250]]},
+    {id: "right", w: 36, pts: [[84, 990], [78, 944], [82, 888], [74, 832], [81, 774], [73, 714], [79, 652], [71, 592], [78, 530], [72, 470], [77, 410], [70, 350], [74, 294], [66, 250]]},
+    /* 좌·우 오솔길을 잇는 길 — 좌판 줄 바로 앞, 살짝 아래로 처지며 건넌다 */
+    {id: "toplink", w: 29, pts: [[-70, 800], [-38, 812], [-2, 806], [34, 814], [72, 802]]},
+    /* 매대 사이를 비스듬히 가로지르는 지름길 — 사람이 모서리를 깎아 다닌 자리 */
+    {id: "cross-1", w: 25, pts: [[-70, 522], [-38, 500], [-2, 470], [34, 448], [72, 432]]},
+    {id: "cross-2", w: 24, pts: [[-73, 738], [-40, 708], [-2, 702], [36, 714], [72, 744]]},
+    {id: "back", w: 29, pts: [[-70, 258], [-36, 250], [2, 256], [38, 248], [70, 260]]},
+  ],
+
+  /* ── 길가에 핀 들꽃·풀 — 모래길 가장자리와 노점 사이 빈 흙에 소박하게 흩어 놓는다.
+     2026-12-13 (현민 님) "외곽부분에는 길가에 핀 꽃들좀 표현에줘"
+     · 화단·화분이 아니라 길가에 저절로 핀 무리다. w 는 디자인 단위 폭,
+       yellow/pink 는 꽃 무리, grass 는 꽃 없는 풀 무리. market.js가 자리를 골라
+       좌판·사람을 피해 pointer-events 없이(=누르는 데 끼어들지 않게) 깐다. */
+  flora: [
+    {art: "assets/market/flower-yellow.webp", w: 27},
+    {art: "assets/market/flower-pink.webp", w: 25},
+    {art: "assets/market/flower-grass.webp", w: 22},
+  ],
+
+  /* ── 시장 사람들 수다 — 걷는 행인·구경 손님이 번갈아 띄우는 짧은 한마디.
+     2026-12-13 (현민 님) "사람들 지나다니면서 왁지지깔하게 떠드는 듯한 표현도좀 해주고" */
+  chatter: [
+    "여기 싸다!",
+    "어묵 냄새 좋다~",
+    "오늘 특가래!",
+    "신선해 보이네",
+    "한 봉지 주세요",
+    "사람 엄청 많네",
+    "아이고 맛있다",
+    "이거 얼마예요?",
+    "좀 깎아 주세요~",
+    "와, 방금 나왔다",
+    "저쪽도 가 보자",
+    "국산이야?",
+    "두 개 주세요!",
+    "아이 무거워라",
+    "여기 줄 서요",
+    "오늘 장 좋네",
+  ],
+
   passersby: [
-    {name: "윤정아", img: "assets/sd-citizens-extra/윤정아.webp", stature: .98, speed: 44, from: [-68, 930], to: [-68, 430], lines: ["아이고, 사람 많네.", "오늘은 뭐 사 갈까?"]},
-    {name: "강민구", img: "assets/sd-citizens-extra/강민구.webp", stature: 1, speed: 38, from: [68, 400], to: [68, 960], lines: ["어묵 냄새가 진동을 하네.", "한 바퀴 돌고 올게요."]},
-    {name: "한지연", img: "assets/sd-citizens-extra/한지연.webp", stature: .99, speed: 46, from: [-88, 258], to: [82, 258], lines: ["장바구니가 벌써 무거워.", "여기 값이 참 착해요."]},
-    {name: "사미르", img: "assets/sd-citizens-extra/사미르.webp", stature: 1.02, speed: 34, from: [92, 722], to: [-92, 722], lines: ["한국 시장은 처음이에요!", "저 과일 좀 봐요."]},
-    {name: "그레이스", img: "assets/sd-citizens-extra/그레이스.webp", stature: .97, speed: 40, from: [82, 986], to: [-82, 986], lines: ["구경만 해도 재밌네요.", "이 냄새는 뭐예요?"]},
+    {name: "소피아", img: "assets/sd-citizens-extra/소피아.webp", stature: .98, speed: 42, lane: "left", a: .04, b: .94},
+    {name: "카를로스", img: "assets/sd-citizens-extra/카를로스.webp", stature: 1, speed: 38, lane: "right", a: .02, b: .92},
+    {name: "엘레나", img: "assets/sd-citizens-extra/엘레나.webp", stature: .99, speed: 40, lane: "back", a: .04, b: .96},
+    {name: "사미르", img: "assets/sd-citizens-extra/사미르.webp", stature: 1.02, speed: 34, lane: "cross-2", a: .02, b: .98},
+    {name: "그레이스", img: "assets/sd-citizens-extra/그레이스.webp", stature: .97, speed: 36, lane: "cross-1", a: .02, b: .98},
+    {name: "나폴레옹", img: "assets/sd-citizens-extra/나폴레옹.webp", stature: .93, speed: 40, lane: "bottom", a: .06, b: .94},
+    {name: "마리 퀴리", img: "assets/sd-citizens-extra/마리 퀴리.webp", stature: .96, speed: 36, lane: "bottom", a: .30, b: .78},
+    {name: "에디슨", img: "assets/sd-citizens-extra/에디슨.webp", stature: 1, speed: 38, lane: "toplink", a: .05, b: .95},
+  ],
+
+  /* ── 바닥 외곽 띠 소품 — 길가에 섞여 있는 잡동사니(누끼 그림) ──────────
+     같은 외곽 띠에 사람·좌판과 자연스럽게 섞이게 둔다. */
+  rimProps: [
+    {art: "assets/market/prop-handcart.webp", w: 46, x: 186, y: 834},
+    {art: "assets/market/prop-moto.webp", w: 34, x: 198, y: 968},
+    {t: "crate", tone: "red", goods: "#d8a33c", dx: -186, y: 986, w: 24},
+    {t: "crate", tone: "wood", dx: -178, y: 1002, w: 22},
+    {t: "crate", tone: "green", goods: "#7fb03f", dx: 128, y: 1036, w: 22},
+  ],
+
+  /* ── 좌판 앞에서 구경하는 손님 — 연출일 뿐(누르거나 사는 데 끼어들지 않는다) ──
+     shop 은 좌판 id. back 은 좌판 앞으로 나온 깊이. 좌우 자리는 market.js가 상인의
+     반대쪽으로 잡는다(상인을 가리지 않게). */
+  browsers: [
+    {name: "클레오파트라", img: "assets/sd-citizens-extra/클레오파트라.webp", stature: .97, shop: "veg-back", back: 44},
+    {name: "링컨", img: "assets/sd-normal/링컨.webp", stature: 1.01, shop: "meat-back", back: 44},
+    {name: "세종대왕", img: "assets/sd-normal/세종대왕.webp", stature: 1, shop: "dairy-back", back: 44},
+    {name: "다테 마사무네", img: "assets/sd-normal/다테 마사무네.webp", stature: 1.02, shop: "drink-left", back: 50},
+    {name: "황진이", img: "assets/sd-normal/황진이.webp", stature: .95, shop: "veg-left", back: 50},
+    {name: "아멜리아 에어하트", img: "assets/sd-normal/아멜리아 에어하트.webp", stature: .98, shop: "dairy-right", back: 50},
+    {name: "장영실", img: "assets/sd-normal/장영실.webp", stature: 1, shop: "veg-right", back: 50},
+    /* 외곽 노점 — 포장마차 앞에 서서 어묵을 기다리는 손님 */
+    {name: "프랭클린", img: "assets/sd-normal/프랭클린.webp", stature: 1, shop: "oden-cart", back: 22},
+    {name: "이즈모노 오쿠니", img: "assets/sd-normal/이즈모노 오쿠니.webp", stature: .96, shop: "tteok-stall", back: 24},
+  ],
+
+  /* ── 행사 소품 — 행사 좌판 옆에 세우는 깃발·풍선 스탠드(누끼 그림) ─────────
+     행사 좌판이 둘이면 순서대로 하나씩 쓴다. w 는 디자인 단위 폭. */
+  eventProps: [
+    {art: "assets/market/event-flag.webp", w: 40},
+    {art: "assets/market/event-balloon.webp", w: 27},
+  ],
+
+  /* ── 맨 위 입구 통로를 가끔 지나가는 차 — 누끼 그림(3D 카툰, 고각도) ──────
+     w 는 디자인 단위 폭(좌판 폭 100보다 작게), sec 는 화면을 가로지르는 시간(초).
+     그림은 오른쪽을 보고 서 있으니 왼쪽으로 갈 때는 좌우를 뒤집는다. */
+  trucks: [
+    {name: "화물트럭", img: "assets/market/truck-cargo.webp", w: 86, sec: 9},
+    {name: "냉동탑차", img: "assets/market/truck-reefer.webp", w: 70, sec: 10},
   ],
 
 
