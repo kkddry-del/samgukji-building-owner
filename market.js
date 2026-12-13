@@ -182,7 +182,7 @@
     var EXTRA = 430;               /* 화면 위로 숨겨 두는 여유 — 장부가 열릴 때 카메라를 올린다 */
     var Y0 = EXTRA + D.top;        /* 깊이 0 의 세로 위치(디자인 단위) */
     var R = 9;                     /* 사장 몸 반지름(세계 단위) */
-    var WALK = P.walk;
+    var WALK = Object.assign({}, P.walk);
     var WALK0 = {minX: P.walk.minX, maxX: P.walk.maxX};
     var YAW = 13;                  /* 좌·우 줄 좌판이 통로 쪽으로 도는 각도(도) */
     /* 사람 키 — 좌판 그림(탑다운)에 맞춰 낮춘다. 사장 > 비서 > 상인·행인 */
@@ -1305,9 +1305,93 @@
       return sy(sp.y) - w * Math.max(ar, sp.shop.counter ? 0.5 : 0.62);
     }
 
-    function applyCam() {
-      cam.style.transform = "scale(" + view.s.toFixed(4) + ") translateY(" + (-view.lift / view.s).toFixed(2) + "px)";
+    // Keep the layout scale separate from the landscape camera zoom.
+    var mini = make("canvas", "mkt-mini");
+    mini.setAttribute("aria-label", "시장 전체 지도 · 노란 점은 내 위치");
+    mini.style.cssText = "position:absolute;left:9px;top:75px;pointer-events:none;z-index:12;border-radius:8px;border:1px solid #ffe6ad99;background:#211a17aa;opacity:.84";
+    stage.appendChild(mini);
+    var baseMap = document.createElement("canvas");
+    var scenery = [], lastX, lastY, mapKey;
+    function prepareView() {
+      mini.hidden = !view.follow;
+      scenery = [];
+      lastX = lastY = -Infinity;
+      mapKey = "";
+      var moving = new Set([playerEl, secEl]);
+      passers.concat(truckEls).forEach(function (p) { moving.add(p.el); });
+      [world, flora, oh].forEach(function (layer) {
+        Array.prototype.forEach.call(layer.children, function (el) {
+          el.style.removeProperty("display");
+          if (!view.follow || el.hidden || moving.has(el)) return;
+          var x = parseFloat(el.style.left), y = parseFloat(el.style.top);
+          if (Number.isFinite(x) && Number.isFinite(y))
+            scenery.push({el:el, x:x, y:y, pad:layer === world ? 138 : 48, off:false});
+        });
+      });
+      passers.forEach(function (p) { p.el.style.removeProperty("display"); p.off = false; });
+      if (!view.follow) return;
+      var w = clamp(view.w * .17, 84, 132);
+      var h = clamp(w * view.depth / view.camW, 44, 78);
+      mini.style.width = w + "px";
+      mini.style.height = h + "px";
+      baseMap.width = mini.width = Math.round(w * 2);
+      baseMap.height = mini.height = Math.round(h * 2);
+      var g = baseMap.getContext("2d");
+      g.scale(mini.width / view.camW, mini.height / view.depth);
+      spots.forEach(function (sp) {
+        g.fillStyle = dealOf(sp.shop) ? "#ffac58" : "#efd6a9";
+        g.fillRect(sx(sp.x)-32, sy(sp.y)-EXTRA-38, 64, 35);
+      });
     }
+    function outside(x, y, pad) {
+      return x < view.x-pad || x > view.x+view.vw+pad ||
+        y < EXTRA+view.y-pad || y > EXTRA+view.y+view.vh+pad;
+    }
+    function updateMini() {
+      var a = mini.width / view.camW, b = mini.height / view.depth;
+      var x = Math.round(sx(me.x)*a), y = Math.round((sy(me.y)-EXTRA)*b);
+      var left = Math.round(view.x*a), top = Math.round(view.y*b);
+      var key = [x,y,left,top].join(",");
+      if (mapKey === key) return;
+      mapKey = key;
+      var g = mini.getContext("2d");
+      g.clearRect(0,0,mini.width,mini.height);
+      g.drawImage(baseMap,0,0);
+      g.fillStyle = "#75e1de38";
+      g.strokeStyle = "#aafffa";
+      g.lineWidth = 2;
+      g.fillRect(left,top,view.vw*a,view.vh*b);
+      g.strokeRect(left,top,view.vw*a,view.vh*b);
+      g.beginPath(); g.arc(x,y,6,0,Math.PI*2);
+      g.fillStyle = "#ffef42"; g.fill();
+      g.strokeStyle = "#42280e"; g.stroke();
+    }
+    function applyCam() {
+      cam.style.transform = "translate3d(" + (-view.x*view.s) + "px," +
+        (-view.y*view.s-view.lift) + "px,0) scale(" + view.s + ")";
+    }
+    function followPlayer(dt) {
+      if (!view.follow) return;
+      var tx = clamp(sx(me.x)-view.vw*(currentShop ? .29 : .5),0,view.camW-view.vw);
+      var ty = clamp(sy(me.y)-EXTRA-view.vh*.66,0,view.depth-view.vh);
+      var mix = !dt || reduceMotion.matches ? 1 : 1-Math.exp(-dt*13);
+      function ease(from,to) { return Math.abs(from-to)<.25 ? to : from+(to-from)*mix; }
+      if (!dt || tx !== view.x || ty !== view.y) {
+        view.x = ease(view.x,tx);
+        view.y = ease(view.y,ty);
+        applyCam();
+      }
+      if (Math.abs(view.x-lastX)>16 || Math.abs(view.y-lastY)>16) {
+        lastX = view.x; lastY = view.y;
+        scenery.forEach(function (p) {
+          var off = outside(p.x,p.y,p.pad);
+          if (off !== p.off) { p.el.style.display = off ? "none" : ""; p.off = off; }
+        });
+      }
+      updateMini();
+    }
+
+
 
     /* ── 모래길 그리기 ─────────────────────────────────────────
        2026-12-13 (현민 님) "바닥 길좀 자연 스럽게 만들어줄수 있을까?"
@@ -1814,7 +1898,13 @@
       var sh = stage.clientHeight || 700;
       var needH = D.top + D.depth * D.k + 26;
       var s = clamp(Math.min(sw / D.width, sh / needH), 0.4, 2.6);
-      view.s = s;
+      view.follow = window.matchMedia("(orientation: landscape)").matches && sw > sh;
+      view.w = sw; view.h = sh;
+      view.s = s * (view.follow ? clamp(1.08/s, 1.85, 2.65) : 1);
+      view.vw = sw/view.s;
+      view.vh = sh/view.s;
+      view.depth = sh/s;
+      view.x = view.y = view.lift = 0;
       view.camW = sw / s;
       view.camH = EXTRA + sh / s + 320;
       view.cx = view.camW / 2;
@@ -1850,7 +1940,7 @@
       cam.style.width = view.camW + "px";
       cam.style.height = view.camH + "px";
       /* EXTRA 만큼은 화면 위로 밀어 두고(장부가 열릴 때 올릴 자리), lift 는 그 위에 더한다 */
-      cam.style.top = (-EXTRA * s) + "px";
+      cam.style.top = (-EXTRA * view.s) + "px";
 
       far.style.height = (Y0 + 24) + "px";
       /* 넓은 화면 — 먼 시장 띠를 조금 더 높이고 낮춰 앞으로 당긴다(배경이 물러나 보이지 않게) */
@@ -2046,6 +2136,9 @@
           if (found) { me.x = found[0]; me.y = found[1]; refreshPlayer(); break; }
         }
       }
+      refreshPlayer();
+      prepareView();
+      followPlayer(0);
     }
 
     /* ── 충돌 ─────────────────────────────────────────────── */
@@ -2320,6 +2413,7 @@
 
     /* ── 가까운 매대 표시 ─────────────────────────────────── */
     function markNear(shop) {
+      if (me.near === shop) return;
       Object.keys(shopNodes).forEach(function (id) {
         var node = shopNodes[id];
         var on = shop ? (id === shop.id) : false;
@@ -2468,8 +2562,8 @@
     stage.addEventListener("pointerdown", function (e) {
       if (e.target.closest("button, .mkt-sheet, .mkt-hud, .mkt-pad, .mkt-list, .mkt3d-merchant, .mkt3d-counter")) return;
       var rect = stage.getBoundingClientRect();
-      var lx = (e.clientX - rect.left) / view.s;
-      var ly = (e.clientY - rect.top) / view.s + view.lift / view.s + EXTRA;
+      var lx = (e.clientX - rect.left) / view.s + view.x;
+      var ly = (e.clientY - rect.top) / view.s + view.lift / view.s + EXTRA + view.y;
       var wx = lx - view.cx;
       var wy = (ly - Y0) / D.k;
       closeSheet();
@@ -2638,8 +2732,6 @@
       lastT = now;
       clock += dt;
 
-      OBST = obstacles();
-
       var step = D.speed * dt;
       if (me.holdX || me.holdY) {
         var len = Math.sqrt(me.holdX * me.holdX + me.holdY * me.holdY) || 1;
@@ -2675,6 +2767,7 @@
 
       refreshPlayer();
       stepSecretary(dt);
+      followPlayer(dt);
 
       /* 행인 — 닳은 모래 길(lane)을 따라 오간다.
          사람이 많을 때는 한 프레임 걸러 움직여 그리는 값을 줄인다(걸음은 dt로 같다) */
@@ -2697,6 +2790,11 @@
           if (Math.abs(pt[0] - p.x) > 1.2) p.face = pt[0] < p.x ? -1 : 1;
           p.x = pt[0];
           p.y = pt[1];
+          if (view.follow) {
+            var off = outside(sx(p.x), sy(p.y), 90);
+            if (off !== p.off) { p.el.style.display = off ? "none" : ""; p.off = off; }
+            if (off) return;
+          }
           p.img.style.height = (D.actorHeight * HI.passer * (d.stature || 1) * depthScale(p.y)) + "px";
           p.el.style.left = sx(p.x) + "px";
           p.el.style.top = sy(p.y) + "px";
@@ -2766,7 +2864,7 @@
       else if (me.near) markNear(null);
 
       /* 장부가 열려 있으면 카메라를 부드럽게 올린다 */
-      var wantLift = currentShop ? liftFor() : 0;
+      var wantLift = currentShop && !view.follow ? liftFor() : 0;
       if (Math.abs(wantLift - view.lift) > 0.4) {
         view.lift += (wantLift - view.lift) * Math.min(1, dt * 7);
         if (Math.abs(wantLift - view.lift) <= 0.4) view.lift = wantLift;
@@ -2786,7 +2884,9 @@
     setTimeout(function () { hint.classList.add("is-gone"); }, 7000);
     armListAutoHide();
     if (window.ResizeObserver) {
-      sizeObserver = new ResizeObserver(function () { layout(); });
+      sizeObserver = new ResizeObserver(function () {
+        if (stage.clientWidth !== view.w || stage.clientHeight !== view.h) layout();
+      });
       sizeObserver.observe(stage);
     } else {
       window.addEventListener("resize", layout);
