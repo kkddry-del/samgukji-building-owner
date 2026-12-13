@@ -521,7 +521,7 @@
           /* 그림의 중심을 따라가는 옥상 간판. 하단 턱과 두 다리는 지붕 뒤로 넣는다. */
           var signW = Math.min(pw * .96, gm.artRefH * gm.h / gm.w);
           var signL = gm.artLeft - signW / 2;
-          var roof = gm.artBottom + ph * .965;
+          var roof = gm.artBottom + ph * .95;
           root.sign.style.bottom = roof + "%";
           root.art.style.setProperty("--post-center", gm.artLeft + "%");
           root.art.style.setProperty("--post-span", pw * .34 + "%");
