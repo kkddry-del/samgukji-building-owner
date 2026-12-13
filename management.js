@@ -3386,7 +3386,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     });
     syncChart();
     titleBar.append(node("strong", label));
-    item.append(titleBar, chart);
+    item.append(titleBar);
     const level = business.floors.indexOf(store) + 1;
     const workers = level ? staffOnFloor(business, level) : [];
     const team = node("div", "", "placement-team");
@@ -3408,7 +3408,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const extra = storeStaffOf(store) - workers.length;
     if (extra > 0) member("알바", "", extra + "명");
     else if (team.childElementCount === 2) member("직원", "");
-    text.append(team);
+    text.append(team, chart);
     item.append(text);
     const controls = node("div", "", "store-controls");
     item.append(controls);
@@ -8269,12 +8269,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     paint();
   }
 
-  function renderGarden(business) {
-    if (!window.SGBGarden) return;
+  function gardenActions(business) {
     const waiting = () => {
       const names = new Set();
       return staffRoster(business).filter(entry => {
-        if (!entry.waiting || names.has(entry.name)) return false;
+        if (!entry.waiting || entry.name === business.secretary?.name || names.has(entry.name)) return false;
         names.add(entry.name);
         return true;
       }).map(entry => ({name: entry.name,
@@ -8307,11 +8306,16 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       onChange();
       return {ok: true};
     };
-    const harvestPlot = (i, units) => {
+    const harvestPlot = (i, units, automatic = false) => {
       const list = readPlots();
       const plot = list[i];
       if (!plot) return {ok: false, reason: "empty"};
-      const count = Math.max(1, Math.min(5, Math.floor(Number(units) || 1)));
+      const now = Date.now();
+      const growth = window.SGBGarden.growthOf(plot, now);
+      if (!growth || growth.stage !== 3) return {ok:false};
+      const repeat = readCrew().assigned.some(Boolean);
+      if (automatic && !repeat) return {ok:false};
+      const count = growth.crop.units;
       const pantry = pantryOf(business);
       pantry.veg = (Number(pantry.veg) || 0) + count;
       /* 작물별 누계 — 텃밭 화면 아래 '수확한 작물' 띠가 읽는다.
@@ -8321,17 +8325,25 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       delete harvest[plot.crop];
       harvest[plot.crop] = next;
       business.gardenHarvest = harvest;
-      list[i] = null;
+      list[i] = repeat ? {crop:plot.crop, plantedAt:now} : null;
       business.gardenPlots = list;
       onChange();
-      return {ok: true, crop: plot.crop, units: count, stock: pantry.veg, unitsTotal: pantryUnits(business)};
+      return {ok: true, repeat, crop: plot.crop, units: count, stock: pantry.veg, unitsTotal: pantryUnits(business)};
     };
-    const player = options.getPlayer?.();
-    disposeGarden = window.SGBGarden.mount(body, {
-      /* 텃밭에도 뽑아 둔 비서가 같이 다닌다 — garden.js가 business.secretary를 읽는다 */
-      business,
-      playerMarkup: player && options.charSVG ? options.charSVG(player.char, {frame: "full"}) : "",
+    return {
       readCrew,
+      autoAssign() {
+        const {choices, assigned} = readCrew();
+        const free = choices.filter(p => !assigned.includes(p.name));
+        let added = 0;
+        for (let i = 0; i < 2 && free.length; i++) {
+          if (assigned[i]) continue;
+          assigned[i] = free.shift().name;
+          added++;
+        }
+        if (added) { business.gardenWorkers = assigned; onChange(); }
+        return added;
+      },
       setSlot(i, name) {
         if (i !== 0 && i !== 1) return;
         const {choices, assigned} = readCrew();
@@ -8354,6 +8366,27 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         }
         return out;
       }
+    };
+  }
+
+  function tendGarden(business) {
+    if (disposeGarden || !window.SGBGarden?.growthOf || !business.gardenWorkers?.some(Boolean) || !Array.isArray(business.gardenPlots)) return;
+    const now = Date.now();
+    const ready = business.gardenPlots.slice(0, 4).map(p => window.SGBGarden.growthOf(p, now)?.stage === 3);
+    if (!ready.some(Boolean)) return;
+    const actions = gardenActions(business);
+    if (!actions.readCrew().assigned.some(Boolean)) return;
+    ready.forEach((yes,i) => { if (yes) actions.harvestPlot(i, null, true); });
+  }
+
+  function renderGarden(business) {
+    if (!window.SGBGarden) return;
+    const player = options.getPlayer?.();
+    disposeGarden = window.SGBGarden.mount(body, {
+      /* 텃밭에도 뽑아 둔 비서가 같이 다닌다 — garden.js가 business.secretary를 읽는다 */
+      business,
+      playerMarkup: player && options.charSVG ? options.charSVG(player.char, {frame: "full"}) : "",
+      ...gardenActions(business),
     });
   }
 
@@ -8712,6 +8745,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       let rounds = Math.max(1, Math.round(elapsed / step));
       if (rounds > STAFF_LEVEL.catchupMax) rounds = STAFF_LEVEL.catchupMax;
       staffLevelLastAt = now;
+      tendGarden(business);
       const result = advanceStaffLevels(business, rounds);
       onChange();
       if (result.leveled.length && panel === "staff-status" && dialog.open) {
