@@ -3362,7 +3362,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   /* 한 매장 줄 — 윗줄은 매장 이름과 점장·부점장 드롭다운, 아랫줄은 배치 알바 수와 − / + 버튼.
      한 사람이 다른 매장의 점장·부점장을 겸하면 그 자리를 먼저 비운 뒤 이 자리에 앉힌다. */
-  const chartStores = new WeakSet();
+  const collapsedStores = new WeakSet();
   function storeStaffRow(store, label, business, stores, byName) {
     const item = node("div", "", "panel-row store-row");
     item.setAttribute("data-store-label", label);
@@ -3372,7 +3372,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const chart = node("button", "", "placement-mode");
     chart.type = "button";
     const syncChart = () => {
-      const visible = chartStores.has(store);
+      const visible = !collapsedStores.has(store);
       item.setAttribute("data-chart", String(visible));
       chart.textContent = visible ? "계통도 접기 ▴" : "계통도 펼치기 ▾";
       chart.setAttribute("aria-expanded", String(visible));
@@ -3380,8 +3380,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     };
     chart.addEventListener("click", () => {
       closePostPicker();
-      if (chartStores.has(store)) chartStores.delete(store);
-      else chartStores.add(store);
+      if (collapsedStores.has(store)) collapsedStores.delete(store);
+      else collapsedStores.add(store);
       syncChart();
     });
     syncChart();
