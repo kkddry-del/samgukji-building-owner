@@ -3351,12 +3351,31 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   /* 한 매장 줄 — 윗줄은 매장 이름과 점장·부점장 드롭다운, 아랫줄은 배치 알바 수와 − / + 버튼.
      한 사람이 다른 매장의 점장·부점장을 겸하면 그 자리를 먼저 비운 뒤 이 자리에 앉힌다. */
+  const chartStores = new WeakSet();
+  const expandedStoreControls = new WeakSet();
   function storeStaffRow(store, label, business, stores, byName) {
     const item = node("div", "", "panel-row store-row");
     item.setAttribute("data-store-label", label);
     const head = node("div", "", "store-head");
     const text = node("div", "", "store-title");
-    text.append(node("strong", label));
+    const titleBar = node("div", "", "placement-heading");
+    const chart = node("button", "", "placement-mode");
+    chart.type = "button";
+    const syncChart = () => {
+      const visible = chartStores.has(store);
+      item.setAttribute("data-chart", String(visible));
+      chart.textContent = visible ? "한 줄 보기" : "계통도";
+      chart.setAttribute("aria-label", label + " " + chart.textContent);
+    };
+    chart.addEventListener("click", () => {
+      closePostPicker();
+      if (chartStores.has(store)) chartStores.delete(store);
+      else chartStores.add(store);
+      syncChart();
+    });
+    syncChart();
+    titleBar.append(node("strong", label), chart);
+    item.append(titleBar);
     const level = business.floors.indexOf(store) + 1;
     const workers = level ? staffOnFloor(business, level) : [];
     const team = node("div", "", "placement-team");
@@ -3379,7 +3398,24 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (extra > 0) member("알바", "", extra + "명");
     else if (team.childElementCount === 2) member("직원", "");
     text.append(team);
-    head.append(text);
+    item.append(text);
+    const controls = node("div", "", "store-controls");
+    const toggle = node("button", "", "store-fold");
+    toggle.type = "button";
+    const syncFold = () => {
+      const open = expandedStoreControls.has(store);
+      toggle.textContent = open ? "배치 설정 접기 ▴" : "배치 설정 펼치기 ▾";
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute("aria-label", label + " " + toggle.textContent);
+    };
+    toggle.addEventListener("click", () => {
+      closePostPicker();
+      if (expandedStoreControls.has(store)) expandedStoreControls.delete(store);
+      else expandedStoreControls.add(store);
+      syncFold();
+    });
+    syncFold();
+    item.append(toggle, controls);
     function postPicker(title, current, choose) {
       const trigger = node("button", "", "post-choice");
       trigger.type = "button";
@@ -3456,7 +3492,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const vicePair = node("div", "", "post-pair");
     vicePair.append(node("span", "부점장", "post-caption"), viceSelect);
     head.append(vicePair);
-    item.append(head);
+    controls.append(head);
 
     const counts = node("div", "", "placement-counts");
     function group(part) {
@@ -3492,7 +3528,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
     group(false);
     group(true);
-    item.append(counts);
+    controls.append(counts);
     return item;
   }
 
