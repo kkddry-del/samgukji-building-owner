@@ -373,6 +373,19 @@ img,svg{display:block;}
   box-shadow:0 -20px 40px -20px rgba(0,0,0,.6);
 }
 .sheet-wrap.on .sheet{transform:none;}
+#sheetWrap .sheet{max-height:100%;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding-top:0;}
+#sheetWrap .settings-head{
+  position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;
+  gap:8px;margin:0 -18px;padding:4px 8px 0 18px;background:#fffaf0;
+}
+#settingsClose{
+  display:grid;place-items:center;flex:0 0 44px;height:44px;border:0;
+  border-radius:50%;background:transparent;color:#543921;cursor:pointer;touch-action:manipulation;
+}
+#settingsClose svg{display:block;box-sizing:border-box;width:32px;height:32px;padding:6px;
+  border:1px solid #d6bd94;border-radius:50%;background:#f6ead4;pointer-events:none;}
+#settingsClose:active svg{background:#ead3ae;}
+#settingsClose:focus-visible{outline:2px solid #855226;outline-offset:-3px;}
 .sheet h4{margin:0 0 2px;font-family:var(--font-serif);font-size:16px;}
 .sheet .desc{font-size:11.5px;color:var(--ink-soft);line-height:1.6;margin:0 0 12px;}
 .jump{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
@@ -1514,7 +1527,12 @@ img,svg{display:block;}
   <div class="sheet-wrap" id="sheetWrap">
     <div class="sheet-bg" id="sheetBg"></div>
     <div class="sheet">
-      <h4>프로토타입 메뉴</h4>
+      <div class="settings-head">
+        <h4>프로토타입 메뉴</h4>
+        <button type="button" id="settingsClose" aria-label="설정 닫기">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 5L19 19M19 5L5 19"/></svg>
+        </button>
+      </div>
       <p class="desc">화면 미리보기, 서명 다시 보기, 저장 초기화</p>
       <div class="jump" style="margin-bottom:7px">
         <button data-panel="catalog">캐릭터 도감</button>
@@ -3373,6 +3391,10 @@ img,svg{display:block;}
   function closeSheet(){ $("sheetWrap").classList.remove("on"); }
   $("menuBtn").addEventListener("click", function(){ $("sheetWrap").classList.add("on"); });
   $("sheetBg").addEventListener("click", closeSheet);
+  $("settingsClose").addEventListener("click", function(){
+    closeSheet();
+    $("menuBtn").focus({preventScroll:true});
+  });
 
   document.querySelectorAll("#sheetWrap [data-panel]").forEach(function(btn){
     btn.addEventListener("click", function(){
