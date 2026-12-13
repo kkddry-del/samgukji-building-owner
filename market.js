@@ -882,20 +882,24 @@
 
     /* ── 고양이·강아지 — 3D 카툰 스프라이트 ────────────────────────────────
        도형으로 그리던 2D 캔버스를 걷어내고, 시장 매대·행인과 같은 화풍의
-       3D 카툰 그림(pet-cat.webp / pet-dog.webp)을 얹는다. 좌우 반전·걷기
-       바운스·멈출 때 숨쉬기는 CSS 애니메이션으로 처리한다. */
+       3D 카툰 그림을 얹는다. 좌우 반전·걷기 바운스·멈출 때 숨쉬기는 CSS
+       애니메이션으로 처리한다.
+       고양이 둘(치즈태비·크림 삼색)과 강아지 둘(코기·하얀 비숑)이 각기 다른
+       통행로를 천천히 오간다 — 2026-12-14 품종 하나씩 더. */
     var PETS = {
-      cat: {img: "assets/market/pet-cat.webp", speed: 34, rest: 1.6},
-      dog: {img: "assets/market/pet-dog.webp", speed: 45, rest: 1.1}
+      cat:  {img: "assets/market/pet-cat.webp",   speed: 34, rest: 1.6, scale: .94},
+      cat2: {img: "assets/market/pet-cat-2.webp", speed: 30, rest: 1.9, scale: .94},
+      dog:  {img: "assets/market/pet-dog.webp",   speed: 45, rest: 1.1, scale: 1},
+      dog2: {img: "assets/market/pet-dog-2.webp", speed: 39, rest: 1.4, scale: 1}
     };
-    function makePet(cat, lane, f, dir) {
-      var kind = cat ? "cat" : "dog";
+    function makePet(kind, lane, f, dir) {
+      var def = PETS[kind];
       var el = make("div", "mkt-pet mkt-pet-" + kind);
       el.setAttribute("aria-hidden", "true");
       var shadow = make("div", "mkt-pet-shadow");
       var body = make("div", "mkt-pet-body");
       var img = make("img", "mkt-pet-img");
-      img.src = PETS[kind].img;
+      img.src = def.img;
       img.alt = "";
       img.draggable = false;
       img.decoding = "async";
@@ -903,12 +907,15 @@
       el.appendChild(shadow);
       el.appendChild(body);
       world.appendChild(el);
-      var pet = {el: el, body: body, img: img, lane: lane, f: f, dir: dir,
-        speed: PETS[kind].speed, pause: 0, cat: cat, moving: false,
-        w: el.offsetWidth || (cat ? 33 : 39), h: el.offsetHeight || (cat ? 30 : 34)};
+      var cat = kind === "cat" || kind === "cat2";
+      var pet = {el: el, body: body, img: img, lane: lane, f: f, dir: dir, kind: kind,
+        speed: def.speed, pause: 0, cat: cat, moving: false,
+        w: el.offsetWidth || (cat ? 33 : 38), h: el.offsetHeight || (cat ? 31 : 36)};
       return pet;
     }
-    var pets=[makePet(true,"bottom",.36,1),makePet(false,"cross-2",.71,-1)];
+    /* 통행로가 넷이라 서로 마주치지 않고 각자 다른 길을 오간다 */
+    var pets=[makePet("cat","bottom",.36,1),makePet("dog","cross-2",.71,-1),
+      makePet("cat2","toplink",.62,-1),makePet("dog2","cross-1",.30,1)];
     function stepPets(dt) {
       pets.forEach(function(p) {
         var lane=LANES[p.lane];
@@ -922,7 +929,7 @@
           p.f+=p.dir*dt*p.speed/lane.len;
           if (p.f>=hi || p.f<=lo) {
             p.dir=p.f>=hi?-1:1;
-            p.pause=PETS[p.cat?"cat":"dog"].rest;
+            p.pause=PETS[p.kind].rest;
           }
         }
         p.f=clamp(p.f,lo,hi);
@@ -932,7 +939,7 @@
         var off=view.follow && outside(x,y,42);
         if (p.el.hidden!==off) p.el.hidden=off;
         if (off) return;
-        var scale=depthScale(pt[1])*(p.cat ? .94 : 1);
+        var scale=depthScale(pt[1])*PETS[p.kind].scale;
         p.el.style.transform="translate3d("+(x-p.w/2).toFixed(1)+"px,"+(y-p.h).toFixed(1)+"px,0) scale("+
           (scale*p.dir).toFixed(3)+","+scale.toFixed(3)+")";
         p.el.style.zIndex=100+Math.round(pt[1]/4);
@@ -1375,7 +1382,8 @@
       scenery = [];
       lastX = lastY = -Infinity;
       mapKey = "";
-      var moving = new Set([playerEl, secEl, pets[0].el, pets[1].el]);
+      var moving = new Set([playerEl, secEl]);
+      pets.forEach(function (p) { moving.add(p.el); });
       passers.concat(truckEls).forEach(function (p) { moving.add(p.el); });
       [world, flora, oh].forEach(function (layer) {
         Array.prototype.forEach.call(layer.children, function (el) {

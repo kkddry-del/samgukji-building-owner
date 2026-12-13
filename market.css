@@ -1334,7 +1334,9 @@
   will-change: transform;
 }
 .mkt-pet-cat { width: 33px; height: 30px; }
+.mkt-pet-cat2 { width: 33px; height: 33px; }
 .mkt-pet-dog { width: 39px; height: 34px; }
+.mkt-pet-dog2 { width: 37px; height: 37px; }
 .mkt-pet-shadow {
   position: absolute;
   left: 50%;
@@ -1367,6 +1369,8 @@
   will-change: transform;
 }
 .mkt-pet-dog .mkt-pet-body { animation-duration: 3.9s; }
+.mkt-pet-cat2 .mkt-pet-body { animation-duration: 3.6s; }
+.mkt-pet-dog2 .mkt-pet-body { animation-duration: 3.7s; }
 .mkt-pet-img {
   display: block;
   width: 100%;
@@ -1377,6 +1381,8 @@
 }
 .mkt-pet.is-walk .mkt-pet-body { animation: mkt-pet-trot .46s ease-in-out infinite; }
 .mkt-pet-cat.is-walk .mkt-pet-body { animation-duration: .54s; }
+.mkt-pet-cat2.is-walk .mkt-pet-body { animation-duration: .5s; }
+.mkt-pet-dog2.is-walk .mkt-pet-body { animation-duration: .44s; }
 @keyframes mkt-pet-trot {
   0%   { transform: translateY(0) rotate(-1.8deg) scale(1, .995); }
   22%  { transform: translateY(-1.9px) rotate(-.7deg) scale(.995, 1.02); }
