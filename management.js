@@ -3636,9 +3636,16 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       body.append(empty);
     } else {
       body.append(node("p", "점장 채용·직원 채용에서 뽑은 이름 있는 직원입니다. 얼굴을 누르면 레벨·상태창이 열리고, 한 사람씩 해고·월급인상·직급변경을 할 수 있습니다. 이름 없이 숫자로 모집한 알바는 아래 「일반 직원(알바)」에서 봅니다.", "panel-section-note"));
-      const list = node("div", "", "st-roster");
-      for (const entry of roster) list.append(staffRosterRow(entry, business));
-      body.append(list);
+      for (const [title, group] of [
+        ["점장 · 부점장", roster.filter(entry => entry.character)],
+        ["직원 · 알바", roster.filter(entry => !entry.character)],
+      ]) {
+        if (!group.length) continue;
+        body.append(node("h3", title + " " + group.length + "명", "panel-section-title"));
+        const list = node("div", "", "st-roster");
+        for (const entry of group) list.append(staffRosterRow(entry, business));
+        body.append(list);
+      }
       const payTotal = roster.reduce((sum, entry) => sum + salaryOf(business, entry.name), 0);
       body.append(node("p", "월급 합계 " + formatWon(payTotal)
         + " · 월급을 올리면 인상분 한 달치를 지금 지급하고, 그만큼 그 직원의 사기가 올라 맡은 매장 매출이 오릅니다.", "rev-note"));
