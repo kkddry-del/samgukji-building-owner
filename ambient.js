@@ -664,7 +664,7 @@
   var SHOP_LINES = {
     "편의점": function (floor) { return floor + "층 편의점 할인한대!"; },
     "카페": function (floor) { return floor + "층 카페 커피 진짜 맛있어!"; },
-    "사무실": function (floor) { return floor + "층 사무실 사람 많네~"; },
+    "광고회사": function (floor) { return floor + "층 광고회사는 일이 많대~"; },
     "배달 전문점": function () { return "배달 전문점 새 메뉴 나왔대!"; },
     "뷰티 스토어": function () { return "뷰티 스토어에서 이벤트 한대"; },
     "약국": function () { return "약국 있어서 참 든든해"; }

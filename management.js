@@ -174,8 +174,10 @@ const START_FLOOR_SHOPS = ["", "", ""];
    (건물 3칸은 매매대금에 포함되어 늘 있는 칸이다) */
 
 /* 미분양 층에 표시할 초기 업종 선택값. */
-const FLOOR_SHOPS = ["카페", "사무실", "편의점", "배달 전문점", "뷰티 스토어", "약국"];
-const FLOOR_DEFAULT_SHOP = {1: "편의점", 2: "카페", 3: "사무실"};
+/* 2026-12-14 현민 님 — 「사무실」 업종을 「광고회사」로 바꿨다.
+   (건물주 본인의 사무실·사장실은 업종이 아니라 interior의 mode="office"라 그대로다.) */
+const FLOOR_SHOPS = ["카페", "광고회사", "편의점", "배달 전문점", "뷰티 스토어", "약국"];
+const FLOOR_DEFAULT_SHOP = {1: "편의점", 2: "카페", 3: "광고회사"};
 
 /* 알바(일반 직원) — 현민 님 지시대로 이름 목록 없이 숫자로만 모집한다.
    business.staffCount = 총 보유 알바 수, 매장(층·부지)마다 그 점장 밑에 붙은 수는
@@ -1658,13 +1660,13 @@ const CUSTOMER_VOICES = {
     staff: ["설명이 너무 짧았어요", "직원마다 말이 달라요"],
     facility: ["탈의실이 너무 좁아요", "주차 자리가 없어요"],
   },
-  "사무실": {
-    wait: ["상담 예약이 너무 밀려 있어요", "담당자를 만나기까지 오래 걸렸어요"],
+  "광고회사": {
+    wait: ["시안 받기까지 너무 오래 걸렸어요", "미팅 잡는 데만 일주일이 걸렸어요"],
     clean: ["대기 공간이 지저분했어요", "회의실 정리가 안 돼 있었어요"],
-    quality: ["안내받은 내용이 서류와 달라요", "처리가 생각보다 늦어요"],
-    price: ["수수료가 예상보다 많이 나왔어요", "견적이 자꾸 바뀌어요"],
-    staff: ["전화를 계속 안 받으세요", "담당자 연결이 어려워요"],
-    facility: ["엘리베이터 기다리는 시간이 길어요", "냉난방이 고르지 않아요"],
+    quality: ["광고 효과가 기대에 못 미쳤어요", "요청한 컨셉과 시안이 달라요", "납품물 수정이 끝없이 반복됐어요"],
+    price: ["광고비가 예상보다 많이 나왔어요", "견적이 자꾸 바뀌어요"],
+    staff: ["담당자가 자주 바뀌어요", "전화를 계속 안 받으세요"],
+    facility: ["회의실이 좁아서 불편했어요", "주차 자리가 없어요"],
   },
 };
 
@@ -2146,10 +2148,31 @@ function setStaffRank(business, name, rank) {
   return {ok: true, message: name + " 님을 " + label + "으로 바꿨습니다" + where};
 }
 
+/* ── 업종 이름 정리 — 2026-12-14 현민 님 "업종 '사무실'을 '광고회사'로 변경" ──
+   예전 저장본(sgb_beta_profile)의 층에는 shop:"사무실"이 그대로 남아 있으므로,
+   점장·부점장·직원·인테리어 단계는 하나도 건드리지 않고 업종 이름만 「광고회사」로 옮긴다.
+   그래서 예전에 사무실로 열어 둔 층도 새로 고치지 않고 그대로 광고회사로 이어진다.
+   (건물주 본인의 사무실·사장실은 업종이 아니라 interior.js의 mode="office"라 여기 섞이지 않는다.)
+   두 번 불러도 결과가 같다. */
+const LEGACY_SHOP_NAMES = {"사무실": "광고회사"};
+function normalizeShopNames(business) {
+  if (!business || typeof business !== "object") return business;
+  const stores = [];
+  if (Array.isArray(business.floors)) stores.push(...business.floors);
+  if (Array.isArray(business.lots)) stores.push(...business.lots);
+  for (const store of stores) {
+    if (!store || typeof store !== "object") continue;
+    const renamed = LEGACY_SHOP_NAMES[store.shop];
+    if (renamed) store.shop = renamed;
+  }
+  return business;
+}
+
 /* 저장본 다듬기 — 예전 generalStaff 배열의 길이를 staffCount로 합치고,
    매장마다 staffAssigned를 정수로 맞춘다. 두 번 불러도 숫자가 불지 않는다. */
 function normalizeStaffModel(business) {
   if (!business || typeof business !== "object") return business;
+  normalizeShopNames(business);
   normalizeLots(business);
   const legacy = Array.isArray(business.generalStaff) ? business.generalStaff.length : 0;
   if (Array.isArray(business.generalStaff)) delete business.generalStaff;
@@ -5795,7 +5818,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     ];
     const layouts = {
       "카페": ["주문대", "바리스타 바", "손님 좌석", "창가 좌석"],
-      "사무실": ["접수대", "회의실", "업무 공간", "휴게실"],
+      "광고회사": ["접수대", "회의실", "제작 스튜디오", "휴게실"],
       "분식집": ["주문대", "조리실", "테이블", "식재료 창고"],
       "공연장": ["매표소", "무대", "관객석", "대기실"],
       "작업실": ["전시 선반", "작업대", "재료 보관", "휴게 공간"],
@@ -5811,19 +5834,19 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       value: rival.value, sales: rival.sales, assets: rival.value,
     });
     const rivalLocations = {
-      "위": {district: "홍대", x: 75, y: 36, tint: "#355973", shops: ["카페", "사무실"]},
-      "촉": {district: "연남", x: 51, y: 21, tint: "#526349", shops: ["신발가게", "사무실"]},
-      "오": {district: "상수", x: 64, y: 81, tint: "#994634", shops: ["횟집", "사무실"]},
+      "위": {district: "홍대", x: 75, y: 36, tint: "#355973", shops: ["카페", "광고회사"]},
+      "촉": {district: "연남", x: 51, y: 21, tint: "#526349", shops: ["신발가게", "광고회사"]},
+      "오": {district: "상수", x: 64, y: 81, tint: "#994634", shops: ["횟집", "광고회사"]},
       "군웅": {district: "합정", x: 25, y: 72, tint: "#665277"},
     };
     /* 이름 기반 업종 — 원래부터 정해 둔 장수는 그 업종을 쓰고, 랜덤으로 뽑힌 장수는
        세력에 어울리는 업종(군웅은 이름을 해시해 다섯 중 하나)으로 자연스럽게 둔다. */
     const rivalShops = {"동탁": "치킨집", "여포": "배달 전문점", "원소": "치과"};
-    const fallbackShops = {"위": ["카페", "사무실"], "촉": ["신발가게", "사무실"], "오": ["횟집", "사무실"]};
+    const fallbackShops = {"위": ["카페", "광고회사"], "촉": ["신발가게", "광고회사"], "오": ["횟집", "광고회사"]};
     const warlordShops = ["분식집", "치킨집", "작업실", "공연장", "카페"];
     const rivalShopOf = rival => {
       if (rivalShops[rival.owner]) return rivalShops[rival.owner];
-      if (rival.faction !== "군웅") return (fallbackShops[rival.faction] || ["사무실"])[0];
+      if (rival.faction !== "군웅") return (fallbackShops[rival.faction] || ["광고회사"])[0];
       let hash = 0;
       for (const letter of String(rival.owner)) hash = (hash * 31 + letter.charCodeAt(0)) % 9973;
       return warlordShops[hash % warlordShops.length];
@@ -5836,7 +5859,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const landmarks = [player, ...landmarkRivals.map(rival => {
       const entry = rankEntry(rival);
       const location = rivalLocations[entry.faction] || {district: "합정", x: 25, y: 72};
-      return {...entry, ...location, shops: location.shops || [rivalShopOf(rival), "사무실"]};
+      return {...entry, ...location, shops: location.shops || [rivalShopOf(rival), "광고회사"]};
     })];
     const smallBuildings = [
       {name: "골목 공연장", district: "홍대", x: 60, y: 58, shops: ["공연장"]},

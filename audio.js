@@ -42,7 +42,7 @@
       amb: [["amb-cafe", 0.90], ["amb-crowd", 0.60]],
       sfx: ["sfx-espresso", "sfx-cup", "sfx-frother"], gap: [7, 15]
     },
-    office: {                                  /* 3층 사무실 · 건물주실 — 은은한 웅성거림 */
+    office: {                                  /* 광고회사 매장 · 건물주실 — 은은한 웅성거림 */
       bgm: "bgm-office",
       amb: [["amb-office", 0.80], ["amb-crowd", 0.35]],
       sfx: ["sfx-keyboard", "sfx-paper"], gap: [8, 17]
@@ -238,7 +238,8 @@
     if (!d || !d.open) return null;
     var h = d.querySelector(".int-head h2");
     var txt = h ? h.textContent : "";
-    if (/사무실/.test(txt)) return "office";
+    /* 건물주 사무실(사장실)과 3층 광고회사 매장이 같은 사무실 소리를 쓴다(2026-12-14) */
+    if (/사무실|광고회사/.test(txt)) return "office";
     if (/카페/.test(txt)) return "cafe";
     if (/편의점/.test(txt)) return "store";
     if (/배달|식당/.test(txt)) return "restaurant";
