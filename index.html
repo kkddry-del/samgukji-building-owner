@@ -711,6 +711,13 @@ img,svg{display:block;}
   1.65%{opacity:.95;transform:translate(468px,62px) rotate(-4deg)}
   2%,100%{opacity:0;transform:translate(541px,48px) rotate(-12deg)}
 }
+@media (prefers-reduced-motion:no-preference){
+  #s-main.is-active.is-night .sky-stars circle:not(.sky-twinkle){animation:starlight 7s ease-in-out infinite alternate}
+  #s-main.is-active.is-night .sky-stars circle:not(.sky-twinkle):nth-child(3n+1){animation-delay:-4s;animation-duration:5.5s}
+  #s-main.is-active.is-night .sky-stars circle:not(.sky-twinkle):nth-child(3n+2){animation-delay:-8s;animation-duration:8.5s}
+  #s-main.is-active.is-night .sky-stars circle:not(.sky-twinkle):nth-child(4n){animation-delay:-2s}
+}
+@keyframes starlight{0%{opacity:.12} 48%{opacity:.95} 100%{opacity:.35}}
 #s-main.is-night .sky-twinkle {opacity:0;fill:#fff9dc;filter:drop-shadow(0 0 1px #d5e6ff);animation:sky-twinkle 12s linear infinite;}
 #s-main.is-night .sky-twinkle-late {animation-delay:6s;}
 @keyframes sky-twinkle {
@@ -1206,6 +1213,18 @@ img,svg{display:block;}
         <div class="night-city" aria-hidden="true">
           <svg class="night-city-art" viewBox="0 0 850 479" preserveAspectRatio="none" focusable="false">
             <defs>
+              <radialGradient id="ufoGlass" cx=".32" cy=".22" r=".82">
+                <stop stop-color="#e0ffff"/><stop offset=".35" stop-color="#62e0ec"/><stop offset=".72" stop-color="#287dbc"/><stop offset="1" stop-color="#25325c"/>
+              </radialGradient>
+              <linearGradient id="ufoHull" x2="0" y2="1">
+                <stop stop-color="#6584ad"/><stop offset=".64" stop-color="#1e3056"/><stop offset="1" stop-color="#57cbec"/>
+              </linearGradient>
+              <linearGradient id="ufoRim" x2=".94" y2=".38">
+                <stop stop-color="#a36b39"/><stop offset=".22" stop-color="#fff4cb"/><stop offset=".58" stop-color="#ffca6d"/><stop offset="1" stop-color="#a95b30"/>
+              </linearGradient>
+              <radialGradient id="ufoGlow">
+                <stop stop-color="#81faff" stop-opacity=".65"/><stop offset="1" stop-color="#33baff" stop-opacity="0"/>
+              </radialGradient>
               <linearGradient id="nightSky" x2="0" y2="1">
                 <stop stop-color="#08152f"/><stop offset=".54" stop-color="#17294f"/>
                 <stop offset="1" stop-color="#637998"/>
@@ -1251,7 +1270,7 @@ img,svg{display:block;}
             </defs>
             <g mask="url(#nightSkyClip)">
               <rect width="850" height="158" fill="url(#nightSky)"/>
-              <g fill="#e0eaff" opacity=".8">
+              <g class="sky-stars" fill="#e0eaff" opacity=".8">
                 <circle cx="62" cy="77" r="1"/><circle cx="119" cy="70" r=".7"/><circle cx="162" cy="7" r=".8"/>
                 <circle cx="199" cy="75" r="1"/><circle cx="247" cy="46" r="1.1"/><circle cx="270" cy="68" r=".8"/>
                 <circle cx="318" cy="55" r="1"/><circle class="sky-twinkle" cx="371" cy="46" r="1.4"/><circle cx="404" cy="65" r=".9"/>
@@ -1263,12 +1282,15 @@ img,svg{display:block;}
               </g>
               <circle class="moon-halo" cx="682" cy="64" r="24" fill="url(#nightLamp)"/>
               <g class="sky-visitor" aria-hidden="true">
-                <ellipse cy="3" rx="12" ry="4" fill="#62f2ef" opacity=".17"/>
-                <path d="M-5 0a5 5 0 0 1 10 0" fill="#88dbe8" stroke="#cffffb" stroke-width=".7"/>
-                <ellipse cy="1" rx="10" ry="3.4" fill="#4f567b"/>
-                <ellipse rx="10" ry="2.2" fill="#c4cced"/>
-                <ellipse rx="6" ry="1.2" fill="#97a8d6"/>
-                <g fill="#81fff2"><circle cx="-5" cy="2.3" r=".9"/><circle cy="2.8" r="1"/><circle cx="5" cy="2.3" r=".9"/></g>
+                <ellipse cy="3.4" rx="12" ry="4.8" fill="url(#ufoGlow)"/>
+                <ellipse cy="3.25" rx="4.6" ry="1.15" fill="#87e9ff"/>
+                <path d="M-9.9 .1C-9.4 5 9.4 5 9.9 .1Z" fill="url(#ufoHull)" stroke="#15203e" stroke-width=".48"/>
+                <ellipse rx="10" ry="2.65" fill="url(#ufoRim)" stroke="#633e36" stroke-width=".36"/>
+                <path d="M-9.7 .25C-7.4 3.3 7.5 3.3 9.7 .25" fill="none" stroke="#ffdd88" stroke-width=".62"/>
+                <ellipse cy="-.35" rx="6.2" ry="1.75" fill="#253456"/>
+                <path d="M-5.25 -.65C-4.9 -7.5 4.7 -7.5 5.25 -.65C4.5 1.1 -4.4 1.1 -5.25 -.65Z" fill="url(#ufoGlass)" stroke="#a3e7fa" stroke-width=".42"/>
+                <path d="M-3.75 -2.1Q-3.1 -4 -1.2 -4.35" fill="none" stroke="white" stroke-linecap="round" stroke-width=".84"/>
+                <g fill="#fff4be"><ellipse cx="-6" cy="1.86" rx=".96" ry=".61"/><ellipse cy="2.58" rx="1.16" ry=".63"/><ellipse cx="6" cy="1.86" rx=".96" ry=".61"/></g>
               </g>
               <circle cx="682" cy="64" r="11.5" fill="#ffedc0" mask="url(#nightMoon)"/>
             </g>
