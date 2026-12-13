@@ -2647,6 +2647,7 @@
     }
 
     function bindSecretarySales(el, sec) {
+      el.setAttribute("data-secretary-sales", "");
       el.classList.add("is-tappable");
       el.setAttribute("role", "button");
       el.setAttribute("tabindex", "0");
@@ -3279,7 +3280,7 @@
       var textBox = node("div", "int-card-text");
       textBox.append(node("b", "", sec ? "비서 · " + sec.name : "비서 미배치"));
       textBox.append(node("small", "", sec
-        ? secretaryDesc(sec) + " · 사장실 보좌 중"
+        ? secretaryDesc(sec) + " · 눌러서 매출 요약"
         : "직접 비서를 뽑거나 보유 인재를 배치할 수 있어요"));
       var pick = node("button", "int-btn" + (sec ? "" : " primary"), sec ? "교체" : "비서 배치");
       pick.type = "button";
