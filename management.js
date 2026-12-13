@@ -8499,6 +8499,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     dialog.classList.toggle("panel-garden", key === "garden");
     const showFamousChest = key === "myeongmul";
     dialog.classList.toggle("panel-fam-chest", showFamousChest);
+    dialog.classList.toggle("team-book", key === "staff");
+    dialog.classList.toggle("building-plan", key === "bld");
     famousChestLid.hidden = !showFamousChest;
     dialog.classList.toggle("panel-real-map", key === "market");
     /* 무대 「행사 섭외」는 인플루언서 휴대폰 창이 아니라 금빛 공연 초청 포스터 창으로 연다(2026-12-10). */
