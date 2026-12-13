@@ -2323,6 +2323,36 @@ function normalizeSecretary(business) {
 
 /* 명물 장착 상태 다듬기 — 예전 저장본에는 famousItems가 없으므로 빈 객체로 만들고,
    모르는 장수·명물 이름은 버린다. 두 번 불러도 결과가 같다. */
+function famousRecipe(item) {
+  const crops = [["lettuce","상추"],["tomato","토마토"],["chili","고추"],["cucumber","오이"],["cabbage","배추"],["strawberry","딸기"]];
+  const peers = FAMOUS_ITEMS.filter(other => other.grade === item.grade);
+  const position = peers.indexOf(item);
+  const [low, high] = ({일반:[50,80],희귀:[81,115],전설:[116,150]})[item.grade];
+  const cost = 10000 * (low + Math.round(position * (high-low) / Math.max(1, peers.length-1)));
+  const i = FAMOUS_ITEMS.indexOf(item);
+  const a = i % crops.length;
+  const b = (a + 1 + Math.floor(i / crops.length) % 5) % crops.length;
+  const parts = [a,b].map((key,n) => ({
+    key:crops[key][0], name:crops[key][1],
+    qty:item.grade === "전설" ? 3 : item.grade === "희귀" && n === 1 ? 3 : 2
+  }));
+  return {cost, parts};
+}
+
+function craftFamousItem(business, item) {
+  if (!FAMOUS_ITEMS.includes(item) || business.craftedFamous.includes(item.owner)) return false;
+  const {cost, parts} = famousRecipe(item);
+  const stock = business.gardenHarvest;
+  const total = parts.reduce((sum,p) => sum+p.qty,0);
+  if (!(business.cash >= cost) || !(business.pantry?.veg >= total)
+    || parts.some(p => !(stock?.[p.key] >= p.qty))) return false;
+  for (const p of parts) stock[p.key] -= p.qty;
+  business.pantry.veg -= total;
+  business.cash -= cost;
+  business.craftedFamous.push(item.owner);
+  return true;
+}
+
 function normalizeFamousItems(business) {
   if (!business || typeof business !== "object") return business;
   const saved = business.famousItems && typeof business.famousItems === "object" && !Array.isArray(business.famousItems)
@@ -7493,11 +7523,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       return;
     }
     normalizeFamousItems(business);
-    renderFamousPanel({business, body, node, openProfile, onCraft: item => {
-      if (!business.craftedFamous.includes(item.owner)) {
-        business.craftedFamous.push(item.owner);
-        onChange();
-      }
+    renderFamousPanel({business, body, node, openProfile, recipeFor: famousRecipe, onCraft: item => {
+      if (!craftFamousItem(business, item)) return false;
+      onChange();
+      return true;
     }});
   }
 
