@@ -2332,6 +2332,8 @@ function normalizeFamousItems(business) {
     if (typeof owner === "string" && owner && famousItemOf(itemOwner)) clean[owner] = itemOwner;
   }
   business.famousItems = clean;
+  const crafted = Array.isArray(business.craftedFamous) ? business.craftedFamous : [];
+  business.craftedFamous = [...new Set([...crafted, ...Object.values(clean)].filter(owner => famousItemOf(owner)))];
   return business;
 }
 
@@ -6493,6 +6495,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
 
     const grid = node("div", "", "famous-grid");
+    const crafted = new Set(normalizeFamousItems(getBusiness()).craftedFamous);
     const list = FAMOUS_ITEMS.filter(item => famousGrade === "전체" || item.grade === famousGrade);
     for (const item of list) {
       const on = Boolean(equipped && equipped.owner === item.owner);
@@ -6510,7 +6513,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       cell.append(image, node("span", item.name, "famous-cell-name"),
         node("em", item.grade, "item-grade g-" + famousGradeClass(item.grade)));
       cell.append(node("small", famousBonusText(item), "fim-bonus"), bondLine(node, item, on ? person.name : ""));
-      cell.addEventListener("click", () => equipFamous(person, item));
+      if (!crafted.has(item.owner)) {
+        cell.disabled = true;
+        image.style.filter = "grayscale(1)";
+        cell.append(node("small", "명물 관리에서 제작"));
+        cell.setAttribute("aria-label", item.name + " · 제작 필요");
+      } else cell.addEventListener("click", () => equipFamous(person, item));
       grid.append(cell);
     }
     sheet.append(grid);
@@ -6523,6 +6531,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   function equipFamous(person, item) {
     const business = getBusiness();
     normalizeFamousItems(business);
+    if (!business.craftedFamous.includes(item.owner)) return;
     if (typeof FAMOUS_OWNER_ONLY !== "undefined" && FAMOUS_OWNER_ONLY && item.owner !== person.name) {
       famousNotice = item.name + " 은(는) " + item.owner + " 님의 명물입니다.";
       renderProfile();
@@ -7483,7 +7492,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       body.append(node("p", "명물 목록을 불러오지 못했습니다.", "panel-status"));
       return;
     }
-    renderFamousPanel({business, body, node, openProfile});
+    normalizeFamousItems(business);
+    renderFamousPanel({business, body, node, openProfile, onCraft: item => {
+      if (!business.craftedFamous.includes(item.owner)) {
+        business.craftedFamous.push(item.owner);
+        onChange();
+      }
+    }});
   }
 
   /* ---------------------------------------------------------
