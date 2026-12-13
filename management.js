@@ -4987,8 +4987,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     body.append(node("h3", "내 층", "panel-section-title"));
     body.append(node("p", "미분양 층에서 업종을 골라 개업할 수 있습니다. 영업 중인 매장은 철거 후 다시 개업할 수 있습니다.",
       "panel-section-note"));
-    for (const [index, floor] of business.floors.entries()) {
-      body.append(buildingFloorCard(business, index + 1, floor));
+    for (let level = business.floors.length; level >= 1; level--) {
+      body.append(buildingFloorCard(business, level, business.floors[level - 1]));
     }
 
     /* 건물 옆 현수막 — 2026-12-10 현민 님 "모양도 내가 선택해서 바꿀 수 있게",
