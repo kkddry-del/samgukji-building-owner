@@ -3938,6 +3938,23 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           row.append(step);
         }
         counts.append(row);
+        /* 부지 상점도 층 매장 내부처럼 [자동 배치] — 비어 있는 점장·직원 자리만 채운다
+           (2026-12-14 현민 님 "왼쪽 부지도 직원 점장 자동 배치 버튼 만들어줘").
+           점장 1명·직원 1명을 두는 소형 건물에만 붙인다(예전 방식 부지 매장은 그대로). */
+        if (lotIsSmallBuilding(store)) {
+          const auto = node("button", "점장·직원 자동 배치");
+          auto.type = "button";
+          auto.setAttribute("data-lot-auto", "");
+          auto.setAttribute("aria-label", label + " 점장·직원 자동 배치");
+          auto.style.cssText = "margin-top:7px;width:100%;min-height:30px;padding:0 10px;"
+            + "border:1px solid var(--line);border-radius:8px;background:#fdf6e6;color:var(--ink);"
+            + "font:800 12px/1 var(--font-sans);cursor:pointer;touch-action:manipulation;";
+          auto.addEventListener("click", () => {
+            const result = autoAssignLotStaff(lotIndex);
+            update(result.message);
+          });
+          counts.append(auto);
+        }
         return;
       }
       const match = p => Boolean(byName.get(p.name)?.partTime) === part;
@@ -9449,10 +9466,100 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return {ok: true, state: lotStaffState(at)};
   }
 
+  /* ── 부지 상점 [자동 배치] (2026-12-14) ────────────────────────
+     현민 님 "왼쪽 부지도 직원 점장 자동 배치 버튼 만들어줘".
+     층 매장 내부(interior.js)의 [자동 배치]와 같은 톤으로, 부지 상점의 빈 자리만 채운다.
+       · 점장 — 내가 채용한 장수 중 아직 아무 매장 점장·부점장도, 비서도 아닌 사람.
+         레벨이 정산에 바로 붙으므로 레벨 먼저, 레벨이 같으면 능력치 평균(성실성·기술·
+         직원과의 케미·평판)이 높은 사람을 앉힌다.
+       · 직원 — 대기 중인 이름 있는 직원을 레벨 높은 순으로 한 명. 없으면 이름 없이 센
+         알바 1명(lot.staffAssigned)을 세운다.
+       · 이미 사람이 서 있는 자리는 그대로 두고, 채울 자리가 없거나 대기 인력이 없으면
+         그 이유를 message로 돌려준다(화면은 그 문장을 그대로 보여 준다). */
+  function lotManagerScore(business, name) {
+    const values = Object.values(personOf(name)?.stats || {}).map(Number).filter(Number.isFinite);
+    return {
+      level: staffLevelOf(business, name),
+      stat: values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0,
+    };
+  }
+
+  function autoAssignLotStaff(index) {
+    const business = getBusiness();
+    const at = Math.max(0, Math.floor(Number(index) || 0));
+    const lots = business && Array.isArray(business.lots) ? business.lots : [];
+    const lot = lots[at] || null;
+    if (!business || !lotBuildingDef(lot)) {
+      return {ok: false, count: 0, reason: "building", message: "배치할 부지 상점이 없습니다."};
+    }
+
+    /* 이미 자리가 있는 사람 — 다른 매장 점장·부점장, 배치된 직원, 비서는 대기로 보지 않는다. */
+    const used = new Set();
+    for (const store of staffableStoreList(business)) {
+      if (store.manager) used.add(store.manager);
+      const vice = viceManagerOf(store);
+      if (vice) used.add(vice);
+    }
+    const secretary = business.secretary?.name;
+    if (secretary) used.add(secretary);
+    for (const person of namedStaffList(business)) {
+      if (person?.name && (Number(person.floor) || lotOfPerson(person) >= 0)) used.add(person.name);
+    }
+
+    let manager = "";
+    if (!lot.manager) {
+      manager = (Array.isArray(business.employees) ? business.employees : [])
+        .filter(name => name && !used.has(name))
+        .sort((a, b) => {
+          const left = lotManagerScore(business, a);
+          const right = lotManagerScore(business, b);
+          return (right.level - left.level) || (right.stat - left.stat) || a.localeCompare(b, "ko");
+        })[0] || "";
+      if (manager) {
+        lot.manager = manager;
+        used.add(manager);
+      }
+    }
+
+    let staff = "";
+    let alba = false;
+    if (storeStaffOf(lot) < LOT_STAFF_SLOTS) {
+      const waiting = waitingNamedStaff(business)
+        .filter(person => person && !used.has(person.name))
+        .sort((a, b) => staffLevelOf(business, b.name) - staffLevelOf(business, a.name));
+      if (waiting.length && moveNamedStaffToLot(business, waiting[0], at)) {
+        staff = waiting[0].name;
+      } else if (staffTotals(business).waiting > 0) {
+        lot.staffAssigned = Math.min(LOT_STAFF_SLOTS, storeStaffOf(lot) + 1);
+        alba = true;
+      }
+    }
+
+    const placed = [];
+    if (manager) placed.push("점장 " + manager);
+    if (staff) placed.push("직원 " + staff);
+    else if (alba) placed.push("직원 1명(알바)");
+    if (placed.length) onChange();
+
+    /* 아직 빈 자리 — 왜 채우지 못했는지 문장으로 남긴다. */
+    const empty = [];
+    if (!lot.manager) empty.push("점장");
+    if (storeStaffOf(lot) < LOT_STAFF_SLOTS) empty.push("직원");
+    const message = placed.length
+      ? "자동 배치 완료 · " + placed.join(" · ")
+        + (empty.length ? " · 빈 " + empty.join("·") + " 자리는 대기 없음" : "")
+      : (!empty.length ? "점장·직원 자리가 이미 다 찼습니다."
+        : (empty.length > 1 ? "대기 중인 점장·직원이 없습니다."
+          : "대기 중인 " + empty[0] + "이 없습니다."));
+    return {ok: placed.length > 0, count: placed.length, manager, staff, alba,
+      message, state: lotStaffState(at)};
+  }
+
   window.SGBLotStaff = {
     state: lotStaffState,
     setManager: setLotManagerPost,
     setStaff: setLotStaffPost,
+    autoAssign: autoAssignLotStaff,
     openStatus: openStatus,
     label: function (index) { return LOT_NAMES[Math.max(0, Math.floor(Number(index) || 0))] || "부지"; },
   };

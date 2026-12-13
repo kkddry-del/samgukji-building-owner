@@ -75,14 +75,41 @@
     var lvBadge = node("span", "int-lv", "부지");
     var titleBox = node("div", "int-title-box");
     var titleText = node("h2", "", "부지 · 소형 건물");
+    /* [자동 배치][닫기]가 윗줄에 서면서 좁은 화면(390)에서는 긴 건물 이름이
+       "텃밭 테이…"처럼 잘렸다 — 한 줄 말줄임 대신 두 줄로 접어 이름을 다 보여 준다(2026-12-14). */
+    titleText.style.whiteSpace = "normal";
+    titleText.style.overflow = "visible";
+    titleText.style.textOverflow = "clip";
+    titleText.style.wordBreak = "keep-all";
     var subText = node("small", "", "");
+    subText.style.whiteSpace = "normal";
+    subText.style.overflow = "visible";
+    subText.style.textOverflow = "clip";
+    subText.style.wordBreak = "keep-all";
     titleBox.append(titleText, subText);
     heading.append(lvBadge, titleBox);
     var closeForm = document.createElement("form");
     closeForm.method = "dialog";
     var closeButton = node("button", "int-close", "닫기");
     closeButton.type = "submit";
-    closeForm.append(closeButton);
+    /* 층 매장 내부(interior.js)와 같은 [자동 배치] — 빈 점장·직원 자리만 채운다.
+       2026-12-14 현민 님 "왼쪽 부지도 직원 점장 자동 배치 버튼 만들어줘". */
+    var autoButton = node("button", "int-close", "자동 배치");
+    autoButton.type = "button";
+    autoButton.setAttribute("data-lot-auto", "");
+    autoButton.style.marginRight = "10px";
+    autoButton.style.whiteSpace = "nowrap";
+    autoButton.addEventListener("click", function () {
+      var sgb = api();
+      if (!sgb || typeof sgb.autoAssign !== "function") return;
+      var result = sgb.autoAssign(lotIndex) || {};
+      pickFor = "";
+      autoNotice = result.message ? {text: result.message, bad: !result.ok} : null;
+      build();
+    });
+    closeForm.style.display = "flex";
+    closeForm.style.alignItems = "center";
+    closeForm.append(autoButton, closeButton);
     head.append(heading, closeForm);
 
     var body = node("div", "int-body");
@@ -96,12 +123,14 @@
     var last = 0;
     var actors = [];
     var pickFor = "";
+    var autoNotice = null;   // [자동 배치] 뒤 한 줄 안내 {text, bad}
 
     dialog.addEventListener("close", function () {
       stopLoop();
       actors = [];
       stageEl = null;
       pickFor = "";
+      autoNotice = null;
     });
 
     function stopLoop() {
@@ -141,6 +170,7 @@
       if (!business) return;
       lotIndex = Number(index) || 0;
       pickFor = "";
+      autoNotice = null;
       build();
       if (!dialog.open) dialog.showModal();
     }
@@ -252,6 +282,7 @@
             : sgb.setStaff(lotIndex, option.name);
           if (result && result.ok) {
             pickFor = "";
+            autoNotice = null;
           } else if (result && result.reason === "slot") {
             pickFor = "";
           } else if (result && result.reason === "character") {
@@ -274,10 +305,13 @@
       if (!def) {
         titleText.textContent = "부지 · 빈 땅";
         subText.textContent = buildingName() + " 옆 부지";
+        autoButton.hidden = true;
         body.append(node("p", "int-status", "이 부지에는 아직 건물이 없습니다."));
         return;
       }
       var state = staffState();
+      autoButton.hidden = false;
+      autoButton.disabled = !state;
       var manager = state && state.manager ? state.manager : null;
       var staff = state && state.staff ? state.staff : null;
       var staffCount = state ? state.staffCount : 0;
@@ -288,7 +322,8 @@
         ? "점장 " + manager.name + (staffCount ? " · 직원 " + staffCount + "명" : " · 직원 없음")
         : (staffCount ? "무인 운영 · 직원 " + staffCount + "명" : "무인 운영 중");
       titleText.textContent = side + " 부지 · " + def.name;
-      subText.textContent = crewLine + " · 정산 +" + won(income) + "/회";
+      /* "정산 +2,046원/회"가 두 줄로 접힐 때 숫자가 따로 떨어지지 않게 끊지 않는 칸을 넣는다. */
+      subText.textContent = crewLine + " · 정산\u00A0+" + won(income) + "/회";
       dialog.setAttribute("aria-label", side + " 부지 " + def.name + " 내부");
 
       /* 사람 줄 — 점장·직원 카드와 후보 목록 (SGBLotStaff가 없으면 예전처럼 무인 표시만) */
@@ -303,6 +338,12 @@
         staffRow.append(staffCard("직원", staff, "staff", state));
         staffBlock.append(staffRow);
         if (pickFor) staffBlock.append(staffPicker(pickFor, state));
+        if (autoNotice) {
+          var notice = node("p", "int-status lot-auto-notice", autoNotice.text);
+          if (autoNotice.bad) notice.classList.add("bad");
+          notice.style.margin = "2px 0 0";
+          staffBlock.append(notice);
+        }
         body.append(staffBlock);
       }
 
