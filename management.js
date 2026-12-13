@@ -3381,15 +3381,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       update(name ? name + " 점장 배치 완료" : "점장 배치를 해제했습니다.");
     });
     managerSelect.classList.add("post-select");
-    /* 점장·부점장 드롭다운 왼쪽의 [채용] — 누르면 그 자리를 기억해 둔 채 점장 채용 화면으로 간다.
-       채용이 끝나면 그 장수를 바로 이 매장의 이 자리에 앉힌다. */
-    const managerHire = node("button", "채용", "store-hire");
-    managerHire.type = "button";
-    managerHire.setAttribute("data-post-hire", "manager");
-    managerHire.setAttribute("aria-label", label + " 점장 채용 · 채용하면 이 자리에 바로 배치");
-    managerHire.addEventListener("click", () => openHireForPost(store, "manager", label));
     const managerPair = node("div", "", "post-pair");
-    managerPair.append(managerHire, managerSelect);
+    managerPair.append(node("span", "점장", "post-caption"), managerSelect);
     head.append(managerPair);
 
     const viceSelect = dropdown(label + " 부점장", options, viceManagerOf(store) || "", name => {
@@ -3401,13 +3394,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       update(name ? name + " 부점장 배치 완료 · 이 층 인기와 매출이 올랐습니다" : "부점장 배치를 해제했습니다.");
     });
     viceSelect.classList.add("post-select", "vice-select");
-    const viceHire = node("button", "채용", "store-hire");
-    viceHire.type = "button";
-    viceHire.setAttribute("data-post-hire", "vice");
-    viceHire.setAttribute("aria-label", label + " 부점장 채용 · 채용하면 이 자리에 바로 배치");
-    viceHire.addEventListener("click", () => openHireForPost(store, "vice", label));
     const vicePair = node("div", "", "post-pair");
-    vicePair.append(viceHire, viceSelect);
+    vicePair.append(node("span", "부점장", "post-caption"), viceSelect);
     head.append(vicePair);
     item.append(head);
 
