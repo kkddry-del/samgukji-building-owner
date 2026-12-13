@@ -869,8 +869,8 @@ img,svg{display:block;}
 .store-row .staff-assign-label{margin-right:3px}
 .store-head .post-pair > .post-caption{flex:none;white-space:nowrap;color:var(--ink);font-size:12px;font-weight:700}
 .store-row .placement-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;grid-column:1/-1}
-.store-row .placement-mode{display:block;grid-column:1/-1;width:100%;box-sizing:border-box;margin:5px 0 0;min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff2d9;color:var(--ink);font:bold 12px var(--font-sans);cursor:pointer;touch-action:manipulation}
-.store-row[data-chart="true"] .placement-mode{margin:0;background:#ffe6b8}
+.store-row .placement-mode{display:block;width:fit-content;max-width:100%;box-sizing:border-box;margin:3px 0 5px auto;min-height:30px;padding:4px 9px;border:1px solid var(--line);border-radius:8px;background:#fff2d9;color:var(--ink);font:bold 11px var(--font-sans);cursor:pointer;touch-action:manipulation}
+.store-row[data-chart="true"] .placement-mode{background:#ffe6b8}
 .store-row[data-chart="false"] .store-controls{max-width:330px;margin-left:auto}
 .store-row .placement-team{display:flex;gap:6px;overflow-x:auto;padding:6px 0;max-width:100%}
 .panel-row.store-row[data-chart="true"]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px;align-items:center;container:orgrow / inline-size}
@@ -914,6 +914,14 @@ img,svg{display:block;}
 .secretary-sales .ss-row span{flex:none}
 .secretary-sales .ss-row b{text-align:right;overflow-wrap:anywhere}
 .secretary-sales .ss-row:first-of-type,.secretary-sales small+.ss-row{color:#127050}
+.gd-crew .gd-choice,.gd-crew .gd-auto{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:3px 6px;min-height:34px;border-radius:8px;border:1px solid #c8cd9c;background:#fff6e4;color:#334831;font:bold 12px sans-serif;cursor:pointer}
+.gd-crew .gd-auto{width:100%;margin-top:6px;background:#e5efc5}
+.gd-crew .gd-avatar{flex:none;display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#efe1bd;overflow:hidden}
+.gd-crew .gd-avatar img{width:27px;height:27px;object-fit:cover;object-position:top}
+.gd-crew .gd-worker-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gd-crew .gd-options{max-height:155px;overflow-y:auto;margin-top:5px}
+.gd-options .gd-choice{width:100%;justify-content:flex-start}
+.gd-options .gd-choice[aria-pressed=true]{background:#e1ebc4}
 </style>
 </head>
 <body>
@@ -1675,8 +1683,8 @@ img,svg{display:block;}
 <script src="bad-creators.js"></script>
 <script src="market-data.js?v=market-wide-1213"></script>
 <script src="market.js?v=pets-tones-1213i"></script>
-<script src="garden.js?v=1212-pm2"></script>
-<script src="management.js?v=plaza-1214k"></script>
+<script src="garden.js?v=auto-1214m"></script>
+<script src="management.js?v=auto-1214m"></script>
 <script src="interior.js?v=brief-1214k"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=1212-pm2"></script>
