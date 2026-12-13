@@ -2855,7 +2855,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     });
 
     wrap.append(node("p", "지금은 경쟁 건물에서 일합니다. 제의를 받아들이면 내 점장 후보가 되고, "
-      + "비어 있는 자리는 아직 채용하지 않은 장수 한 명이 대신 들어갑니다. · 스카우트 제의비는 각 사장의 점장 채용비 × 1.5입니다.", "panel-section-note"));
+      + "비어 있는 자리는 아직 채용하지 않은 장수 한 명이 대신 들어갑니다. · 스카우트 제의비 = 채용비 × 1.5배", "panel-section-note"));
     const counts = new Map();
     for (const item of people) counts.set(item.faction, (counts.get(item.faction) || 0) + 1);
     const tally = node("p", "", "scout-tally");
