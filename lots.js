@@ -281,7 +281,7 @@
        끝의 표지판뿐이다. 배경에 인쇄된 정류장(그림 1358~1632px)은 patches의 stop-erase가
        통째로 덮고, 12-11에 덧대던 두 번째 칸(stop2)은 없앴다.
        왼쪽 끝 1170px 은 화분·건물 모서리를 살짝 스치는 정도. */
-    stop: { src: "assets/lot/stop-unit.webp", box: {x0: 1170, y0: 664, x1: 1436, y1: 821} },
+    stop: { src: "assets/lot/stop-unit.webp?v=1213-busfix", box: {x0: 1170, y0: 664, x1: 1436, y1: 821} },
     patches: [
       { src: "assets/lot/lot-ground-1.webp", box: {x0: 1290, y0: 454, x1: 1526, y1: 593} },
       { src: "assets/lot/stop-move-fix.webp", box: {x0: 1356, y0: 586, x1: 1464, y1: 670} },
@@ -294,7 +294,20 @@
          · 담장은 왼쪽 실제 담장 단면(x 1299~1323)을 그대로 이어 붙였고, 보도는 경계색에서
            이어 만든 세로 그라데이션에 결선(가로 25px·기울기 2.2)을 그렸다.
          · 오른쪽은 실제 화단 모서리·나무 밑동 앞에서 끝나고, 왼쪽은 남는 정류장 유닛 뒤로 들어간다. */
-      { src: "assets/lot/stop-erase.webp", box: {x0: 1356, y0: 576, x1: 1640, y1: 816} },
+      /* 2026-12-13 현민 님 "내가 빨갛게 표시해둔 부분 표지판 옆에 전에했던 그림이 겹쳐 나오는게"
+         → 정류장 유닛 오른쪽(그림 1395~1630 · y 590~800)에 남아 있던 배경 인쇄 정류장이
+         다시 드러나던 문제. 이 패치 그림은 12-12에 처음 들어온 파일이라, 그 전에 페이지를
+         열어 둔 화면(또는 이 파일 요청이 404·실패로 남은 화면)에서는 패치가 비어 예전
+         정류장 기둥·지붕이 표지판 옆에 그대로 겹쳐 보였다.
+         · 파일 주소에 ?v=1213-busfix를 붙여, 예전에 실패·404로 굳은 캐시가 남아 있어도
+           새 주소로 다시 받게 한다.
+         · fb — 그림이 끝내 안 받아져도 그 자리가 보도·담장·풀밭 톤으로 덮이도록, 같은 자리에
+           세로 그라데이션 예비 바탕을 하나 더 둔다. 미리 받아 보기가 실패했을 때만 켜지므로
+           그림이 정상으로 오는 화면은 예전과 한 픽셀도 다르지 않다.
+           높이 240px 띠별 평균색: 풀밭 #6c721a~#79780c · 수풀그늘 #49550b~#3e412f ·
+           담장 #53504d~#605e61 · 보도 #5b6374~#5b6479 · 아래 보도 #797375~#d2b2a1 */
+      { src: "assets/lot/stop-erase.webp?v=1213-busfix", box: {x0: 1356, y0: 576, x1: 1640, y1: 816},
+        fb: "linear-gradient(180deg,rgba(108,114,26,0) 0%,#6c721a 5%,#79780c 14%,#49550b 21%,#3e412f 28%,#53504d 35%,#605e61 42%,#5b6374 50%,#5b6479 70%,#797375 82%,#ba9f8c 88%,#d2b2a1 100%)" },
     ],
   };
 
@@ -314,6 +327,21 @@
     boxStyle(patch, PATCH.box, FRAME_W, FRAME_H);
     patch.style.backgroundImage = "url(" + PATCH.src + ")";
     frame.append(patch);
+    /* fb — 이 패치 그림이 끝내 안 받아져도(예전에 실패한 요청이 캐시로 남은 경우 등)
+       그 자리를 같은 톤의 그라데이션으로 덮는 예비 바탕. 미리 한 번 받아 보고 실패했을 때만
+       켜므로, 그림이 정상으로 오는 화면은 예전과 한 픽셀도 다르지 않다. */
+    if (PATCH.fb) {
+      var patchFb = document.createElement("span");
+      patchFb.className = "street-patch street-patch-fb";
+      patchFb.setAttribute("aria-hidden", "true");
+      patchFb.hidden = true;
+      boxStyle(patchFb, PATCH.box, FRAME_W, FRAME_H);
+      patchFb.style.backgroundImage = PATCH.fb;
+      frame.insertBefore(patchFb, patch);
+      var patchProbe = new Image();
+      patchProbe.onerror = function () { patchFb.hidden = false; };
+      patchProbe.src = PATCH.src;
+    }
   }
 
   var lamps = [];
