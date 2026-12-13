@@ -869,9 +869,26 @@ img,svg{display:block;}
 .store-row .staff-assign-label{margin-right:3px}
 .store-head .post-pair > .post-caption{flex:none;white-space:nowrap;color:var(--ink);font-size:12px;font-weight:700}
 .store-row .placement-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;grid-column:1/-1}
-.store-row .placement-mode{display:block;width:fit-content;max-width:100%;box-sizing:border-box;margin:3px 0 5px auto;min-height:30px;padding:4px 9px;border:1px solid var(--line);border-radius:8px;background:#fff2d9;color:var(--ink);font:bold 11px var(--font-sans);cursor:pointer;touch-action:manipulation}
+.store-row .placement-mode{display:block;width:fit-content;max-width:100%;box-sizing:border-box;grid-column:1/-1;justify-self:center;margin:5px auto;min-height:32px;padding:4px 9px;border:1px solid var(--line);border-radius:8px;background:#fff2d9;color:var(--ink);font:bold 11px var(--font-sans);cursor:pointer;touch-action:manipulation}
 .store-row[data-chart="true"] .placement-mode{background:#ffe6b8}
-.store-row[data-chart="false"] .store-controls{max-width:330px;margin-left:auto}
+.store-row .store-head>.post-pair:first-child{grid-column:auto}
+.store-row[data-chart="false"] .store-controls{
+ display:grid;grid-template-columns:repeat(4,minmax(70px,1fr));align-items:start;gap:5px;
+ max-width:520px;margin:4px auto 0;overflow-x:auto;padding:2px 0 4px;box-sizing:border-box
+}
+.store-row[data-chart="false"] .store-head,.store-row[data-chart="false"] .placement-counts{display:contents;container-type:normal}
+.store-row[data-chart="false"] .store-head .post-pair,.store-row[data-chart="false"] .staff-assign{
+ grid-row:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:18px 34px;
+ padding:0;margin:0;gap:3px;min-width:0;width:100%;max-width:none;align-items:center;justify-items:stretch;
+ border:0;background:none;box-sizing:border-box
+}
+.store-row[data-chart="false"] .store-head .post-caption,.store-row[data-chart="false"] .staff-assign-label{
+ grid-column:1/-1;text-align:center;font-size:11px;line-height:18px;margin:0;white-space:nowrap
+}
+.store-row[data-chart="false"] .store-head .post-choice{grid-column:1/-1;width:100%;max-width:none;height:34px;padding:3px 5px}
+.store-row[data-chart="false"] .staff-step{width:100%;max-width:none;height:34px;padding:0}
+.store-row[data-chart="false"] .post-options{grid-row:2;grid-column:1/-1;width:100%}
+.store-row[data-chart="false"] .placement-team{justify-content:center}
 .store-row .placement-team{display:flex;flex-wrap:wrap;gap:8px 6px;padding:6px 0;max-width:100%}
 .panel-row.store-row[data-chart="true"]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px;align-items:center;container:orgrow / inline-size}
 .store-row[data-chart="true"] .store-title{min-width:0;text-align:center}
@@ -1684,7 +1701,7 @@ img,svg{display:block;}
 <script src="market-data.js?v=market-wide-1213"></script>
 <script src="market.js?v=pets-tones-1213i"></script>
 <script src="garden.js?v=auto-1214m"></script>
-<script src="management.js?v=org-1214n"></script>
+<script src="management.js?v=row-1214o"></script>
 <script src="interior.js?v=brief-1214k"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=1212-pm2"></script>
