@@ -849,6 +849,15 @@ img,svg{display:block;}
 #s-login .toon-login-scene-labels{position:absolute;z-index:1;left:0;right:0;bottom:9px;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;color:#fff5df;font-size:12px;font-weight:900;letter-spacing:.04em;text-shadow:0 1px 2px #152021}
 @media(max-height:470px){#s-login .toon-login-scene{max-height:21dvh}#s-login .toon-login-scene img{object-fit:contain}#s-login h1{font-size:31px}#s-login .toon-login-tagline{font-size:10px}#s-login .toon-login-scene-labels{display:none}}
 </style>
+<style>
+.store-row .placement-team{display:flex;gap:6px;overflow-x:auto;padding:6px 0;max-width:100%}
+.store-row .placement-person{display:flex;flex:0 0 44px;flex-direction:column;align-items:center;gap:3px;color:#604229;font:bold 11px/1.25 sans-serif;text-align:center}
+.store-row .placement-person b{font-size:11px;overflow-wrap:anywhere;white-space:normal}
+.store-row .placement-person .placement-face{box-sizing:border-box;display:grid;place-items:center;width:34px;height:34px;padding:0;overflow:hidden;border:1px solid #c5995d;border-radius:50%;background:#fff3d6;color:#87613e}
+.store-row button.placement-face{cursor:pointer}
+.store-row .placement-face img{width:100%;height:100%;min-height:0;object-fit:cover;object-position:50% 15%}
+.store-row .placement-person:nth-child(n+3) .placement-face{border-color:#71a99a;background:#e6f6ed}
+</style>
 </head>
 <body>
 <!-- 세력 엠블럼 그라데이션 — 점장 채용 카드의 작은 세력 마크가 참조한다.
@@ -1610,7 +1619,7 @@ img,svg{display:block;}
 <script src="market-data.js?v=market-wide-1213"></script>
 <script src="market.js?v=pets-tones-1213i"></script>
 <script src="garden.js?v=1212-pm2"></script>
-<script src="management.js?v=hire-1214a"></script>
+<script src="management.js?v=team-1214b"></script>
 <script src="interior.js?v=char-status-2"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=1212-pm2"></script>
