@@ -666,7 +666,7 @@
     "카페": function (floor) { return floor + "층 카페 커피 진짜 맛있어!"; },
     "사무실": function (floor) { return floor + "층 사무실 사람 많네~"; },
     "배달 전문점": function () { return "배달 전문점 새 메뉴 나왔대!"; },
-    "뷰티·헬스 스토어": function () { return "헬스 스토어 등록 이벤트 한대"; },
+    "뷰티 스토어": function () { return "뷰티 스토어에서 이벤트 한대"; },
     "약국": function () { return "약국 있어서 참 든든해"; }
   };
 
