@@ -3765,7 +3765,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         list.setAttribute("aria-label", label + " " + title + " 후보");
         activePostPicker = {trigger, list};
         trigger.setAttribute("aria-expanded", "true");
-        for (const name of ["", ...business.employees]) {
+        const candidates = [...business.employees].sort((a, b) =>
+          Number(!!byName.get(b)?.waiting) - Number(!!byName.get(a)?.waiting));
+        for (const name of ["", ...candidates]) {
           const option = node("button", "", "post-option");
           option.type = "button";
           option.setAttribute("aria-pressed", String(name === current));
@@ -3777,7 +3779,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
             image.addEventListener("error", () => { face.textContent = name[0]; });
             face.append(image);
           }
-          option.append(face, node("span", name || "미배치"));
+          option.append(face, node("span", name || "미배치", "post-name"));
+          if (name && entry) option.append(node("span", entry.post, "post-work"));
           if (name === current) option.append(node("span", "✓", "post-tick"));
           option.addEventListener("click", () => {
             closePostPicker();
