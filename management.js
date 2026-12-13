@@ -661,7 +661,7 @@ function influencerRoster() {
       tierLabel: tier.label,
       bonus: tier.bonus,
       cost: tier.cost,
-      durationMs: tier.durationMs,
+      durationMs: window.SINGER_CHARACTERS?.some?.(p => p?.name === entry.name) ? PLAZA_DURATION_MS : tier.durationMs,
     });
   }
   roster.sort((a, b) => a.cost - b.cost || String(a.name).localeCompare(String(b.name), "ko"));
@@ -750,12 +750,21 @@ function formatViewers(count) {
    오른쪽 메뉴 인플루언서 창의 광고 단가(INFLUENCER_TIERS)는 그대로 두고, 무대에서 부를 때만
    이 표를 쓴다. 탑클래스는 로컬 가수의 열 배 가까이 되고, 아이돌 지망생·댄서(rookie)는
    가장 싸다 — 이름값과 공연 규모에 따른 격차를 그대로 보여 준다. */
+const PLAZA_DURATION_MS = 60_000;
+function plazaBoothActive(business, now = Date.now()) {
+  if (!business?.eventActive) return false;
+  if (!Number.isFinite(business.eventEndsAt)) business.eventEndsAt = now + PLAZA_DURATION_MS;
+  if (business.eventEndsAt > now) return true;
+  business.eventActive = false;
+  business.eventEndsAt = 0;
+  return false;
+}
 const STAGE_FEES = {
-  top: {label: "탑클래스 가수", cost: 24_000_000, bonus: 0.90, durationMs: 300_000},
-  star: {label: "스타 가수", cost: 12_000_000, bonus: 0.60, durationMs: 240_000},
-  rising: {label: "라이징 가수", cost: 6_000_000, bonus: 0.42, durationMs: 180_000},
-  local: {label: "로컬 가수", cost: 2_600_000, bonus: 0.26, durationMs: 120_000},
-  rookie: {label: "신인 · 무대 지망생", cost: 900_000, bonus: 0.14, durationMs: 90_000},
+  top: {label: "탑클래스 가수", cost: 24_000_000, bonus: 0.90, durationMs: PLAZA_DURATION_MS},
+  star: {label: "스타 가수", cost: 12_000_000, bonus: 0.60, durationMs: PLAZA_DURATION_MS},
+  rising: {label: "라이징 가수", cost: 6_000_000, bonus: 0.42, durationMs: PLAZA_DURATION_MS},
+  local: {label: "로컬 가수", cost: 2_600_000, bonus: 0.26, durationMs: PLAZA_DURATION_MS},
+  rookie: {label: "신인 · 무대 지망생", cost: 900_000, bonus: 0.14, durationMs: PLAZA_DURATION_MS},
 };
 
 /* 행사 섭외 카드에 적는 장르·대표곡·동원 규모 — 이름이 없으면 직업으로 대신한다. */
@@ -924,6 +933,7 @@ function newBusiness() {
     /* 새 게임(초기화)마다 위·촉·오·군웅 건물주를 다시 뽑는다. */
     rivals: randomRivalBoard(),
     eventActive: false,
+    eventEndsAt: 0,
     influencer: null,
     famousItems: {},
   };
@@ -2589,6 +2599,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         && !activePostPicker.list.contains(event.target)) closePostPicker();
   }, true);
   dialog.addEventListener("close", closePostPicker);
+  dialog.addEventListener("close", () => clearInterval(plazaTick));
   /* Esc는 열린 팝업 하나만 닫는다 — 스카우트 제의 → 프로필 → 패널 순서. */
   dialog.addEventListener("cancel", event => {
     if (!scoutModal.hidden) {
@@ -3352,7 +3363,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   /* 한 매장 줄 — 윗줄은 매장 이름과 점장·부점장 드롭다운, 아랫줄은 배치 알바 수와 − / + 버튼.
      한 사람이 다른 매장의 점장·부점장을 겸하면 그 자리를 먼저 비운 뒤 이 자리에 앉힌다. */
   const chartStores = new WeakSet();
-  const expandedStoreControls = new WeakSet();
   function storeStaffRow(store, label, business, stores, byName) {
     const item = node("div", "", "panel-row store-row");
     item.setAttribute("data-store-label", label);
@@ -3364,7 +3374,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const syncChart = () => {
       const visible = chartStores.has(store);
       item.setAttribute("data-chart", String(visible));
-      chart.textContent = visible ? "한 줄 보기" : "계통도";
+      chart.textContent = visible ? "계통도 접기 ▴" : "계통도 펼치기 ▾";
+      chart.setAttribute("aria-expanded", String(visible));
       chart.setAttribute("aria-label", label + " " + chart.textContent);
     };
     chart.addEventListener("click", () => {
@@ -3374,8 +3385,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       syncChart();
     });
     syncChart();
-    titleBar.append(node("strong", label), chart);
-    item.append(titleBar);
+    titleBar.append(node("strong", label));
+    item.append(titleBar, chart);
     const level = business.floors.indexOf(store) + 1;
     const workers = level ? staffOnFloor(business, level) : [];
     const team = node("div", "", "placement-team");
@@ -3400,22 +3411,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     text.append(team);
     item.append(text);
     const controls = node("div", "", "store-controls");
-    const toggle = node("button", "", "store-fold");
-    toggle.type = "button";
-    const syncFold = () => {
-      const open = expandedStoreControls.has(store);
-      toggle.textContent = open ? "배치 설정 접기 ▴" : "배치 설정 펼치기 ▾";
-      toggle.setAttribute("aria-expanded", String(open));
-      toggle.setAttribute("aria-label", label + " " + toggle.textContent);
-    };
-    toggle.addEventListener("click", () => {
-      closePostPicker();
-      if (expandedStoreControls.has(store)) expandedStoreControls.delete(store);
-      else expandedStoreControls.add(store);
-      syncFold();
-    });
-    syncFold();
-    item.append(toggle, controls);
+    item.append(controls);
     function postPicker(title, current, choose) {
       const trigger = node("button", "", "post-choice");
       trigger.type = "button";
@@ -6295,12 +6291,38 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     body.append(grid);
   }
 
+  let plazaTick;
+  function watchPlaza(end, tick) {
+    clearInterval(plazaTick);
+    const refresh = () => {
+      const left = Math.ceil((end - Date.now()) / 1000);
+      if (left <= 0) {
+        clearInterval(plazaTick);
+        message = "";
+        render();
+        return;
+      }
+      tick(left);
+    };
+    plazaTick = setInterval(refresh, 1000);
+  }
   function renderEvent(business) {
-    row("광장 행사", business.eventActive ? "홍보 매대 운영 중" : "행사를 시작하면 광장에 홍보 매대를 설치합니다.",
-      button(business.eventActive ? "행사 종료" : "행사 설치", () => {
-        business.eventActive = !business.eventActive;
-        update(business.eventActive ? "광장 행사를 시작했습니다." : "광장 행사를 종료했습니다.");
-      }));
+    const active = plazaBoothActive(business);
+    const line = node("div", "", "panel-row");
+    const info = node("div");
+    const desc = node("small");
+    const show = left => { desc.textContent = "홍보 매대 운영 중 · 남은 " + left + "초"; };
+    if (active) {
+      show(Math.ceil((business.eventEndsAt - Date.now()) / 1000));
+      watchPlaza(business.eventEndsAt, show);
+    } else desc.textContent = "행사 매대는 시작 후 60초 동안 운영됩니다.";
+    info.append(node("strong", "광장 행사"), desc);
+    line.append(info, button(active ? "행사 종료" : "행사 설치", () => {
+      business.eventActive = !active;
+      business.eventEndsAt = active ? 0 : Date.now() + PLAZA_DURATION_MS;
+      update(active ? "광장 행사를 종료했습니다." : "광장 행사를 시작했습니다.");
+    }));
+    body.append(line);
   }
 
   /* ---------------------------------------------------------
@@ -6764,7 +6786,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       render();
       return;
     }
-    const result = pickAdResult();
+    const picked = pickAdResult();
+    const result = eventBooking ? {...picked, durationMs: PLAZA_DURATION_MS} : picked;
     const before = adMultiplier(business);
     business.cash -= rate;
     const after = clampAdMultiplier(result.multiplier);
@@ -6892,6 +6915,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         update(influencer.name + " 계약을 해지했습니다.");
       }));
       body.append(current);
+      if (onStage) {
+        const targets = [body.querySelector(".ebk-live-line"), info.lastElementChild];
+        watchPlaza(influencer.expiresAt, left => {
+          for (const el of targets) if (el) el.textContent = el.textContent.replace(/남은 [0-9]+초$/, "남은 " + left + "초");
+        });
+      }
       body.append(node("p", "공연이 끝나거나 해지한 뒤에 다른 아티스트를 초청할 수 있습니다.", "ebk-note"));
     } else {
       body.append(node("p", "아직 무대에 세운 아티스트가 없습니다. 아래 라인업에서 한 명을 초청하면 노래무대가 열리고 행사 매출이 올라갑니다.", "ebk-note"));
@@ -8400,6 +8429,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   document.addEventListener("sgb-floor-builds-settled", () => onChange());
 
   function render() {
+    clearInterval(plazaTick);
     if (disposeGarden) { disposeGarden(); disposeGarden = null; }
     stopRevenueLive();
     title.textContent = (panel === "influencer" && eventBooking) ? "행사 섭외" : panelNames[panel];
@@ -8581,7 +8611,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const celebrity = tier === "연예인";
     const cost = celebrity ? 2_500_000 : 1_500_000;
     const bonus = celebrity ? 0.35 : 0.25;
-    const duration = celebrity ? 120_000 : 90_000;
+    const duration = isStageSinger(name) ? PLAZA_DURATION_MS : celebrity ? 120_000 : 90_000;
     if (business.cash < cost) return {ok: false, reason: "cash"};
     business.cash -= cost;
     business.influencer = {
