@@ -1144,6 +1144,68 @@ img.ls-grass{
   #s-main.is-night .lot-lamp .ll-glow{animation:none;}
 }
 
+/* ---------- 상점 앞 돌길 · 낮은 잔디등 (2026-12-13) ----------
+   2026-12-13 현민 님 "왼쪽 부지 상점 입구 앞으로 사람 드나들 수 있게 조그만한 길 하나만 내줄
+   수 있을까? 돌로 된 것 같은 텍스처로" · "길옆에 낮은 잔디등 같은 것도 깔면 좋겠어."
+   · .lot-path — 판석 디딤돌 길(lot-path.webp). 건물 그림(z 2)보다 아래(z 1)라 길 위쪽이
+     건물 밑으로 들어가고, 문 앞에서 광장 보도까지 이어져 나온다. 자리·크기는 lots.js PATH.
+   · .lot-gardenlamp — 길 양옆 낮은 정원등 4개. 낮에는 꺼진 등(gl-off)만 보이고,
+     밤에는 켜진 등(gl-lit)으로 바뀌며 후광(gl-halo)·바닥 빛 웅덩이(::after)가 켜진다.
+     도로 위 볼라드와 같은 검은 주물톤이라 배경 그림의 볼라드와 이어진다. */
+.lot-path{
+  position:absolute;z-index:1;pointer-events:none;
+  background-repeat:no-repeat;background-size:100% 100%;
+  /* 낮 — 그림이 배경보다 조금 밝게 떠 보여 한 단 낮춘다(회색 판석이 햇빛 아래 눕는 느낌) */
+  filter:brightness(.94) saturate(.97) contrast(1.02);
+}
+#s-main.is-night .lot-path{filter:brightness(.6) saturate(.78) hue-rotate(8deg);}
+
+.lot-gardenlamp{
+  position:absolute;z-index:5;pointer-events:none;
+  -webkit-user-select:none;user-select:none;
+}
+.lot-gardenlamp .gl-off,.lot-gardenlamp .gl-lit{
+  position:absolute;inset:0;width:100%;height:100%;display:block;
+}
+/* 낮에는 꺼진 등 — 유리만 살짝 누그렀게 해 주변 볼라드처럼 차분하게 */
+.lot-gardenlamp .gl-off{filter:brightness(.84) saturate(.78);}
+/* 켜진 등 — 낮에는 투명, 밤에만 보인다. 밤에는 꺼진 등의 그림을 숨기고 켜진 등으로
+   아예 바꿔 그린다(유리창 색은 그림에 구워져 있어 따뜻한 주황이 그대로 산다).
+   장면 어둡기에 맞춰 밝기를 낮춰 두고, 등 주변 빛은 후광과 바닥 웅덩이가 맡는다. */
+.lot-gardenlamp .gl-lit{opacity:0;transition:opacity .8s ease;}
+#s-main.is-night .lot-gardenlamp .gl-off{opacity:0;filter:brightness(.6) saturate(.78) hue-rotate(8deg);}
+#s-main.is-night .lot-gardenlamp .gl-lit{opacity:1;filter:brightness(.74) saturate(1.08);}
+/* 후광 — 유리 띠(그림 세로 27.5~49.5%) 둘레에 따뜻한 원. 낮에는 꺼져 있다. */
+.lot-gardenlamp .gl-halo{
+  position:absolute;left:-80%;top:-30%;width:260%;height:132%;
+  pointer-events:none;opacity:0;mix-blend-mode:screen;
+  background:radial-gradient(40% 34% at 50% 50%,
+    rgba(255,232,178,.80) 0%, rgba(255,206,124,.46) 28%,
+    rgba(255,190,104,.18) 54%, rgba(255,186,104,0) 80%);
+  transition:opacity .8s ease;
+}
+#s-main.is-night .lot-gardenlamp .gl-halo{opacity:1;animation:gl-halo-breathe 6.8s ease-in-out infinite;}
+@keyframes gl-halo-breathe{0%,100%{opacity:.8;}50%{opacity:1;}}
+/* 발밑 빛 웅덩이 — 밤에만 아주 옅게 잔디·보도에 번진다 */
+.lot-gardenlamp::after{
+  content:"";position:absolute;left:-70%;right:-70%;bottom:-6%;height:26%;
+  pointer-events:none;opacity:0;mix-blend-mode:screen;
+  background:radial-gradient(50% 50% at 50% 50%,
+    rgba(255,226,164,.46) 0%, rgba(255,212,136,.20) 46%, rgba(255,200,120,0) 76%);
+  transition:opacity .8s ease;
+}
+#s-main.is-night .lot-gardenlamp::after{opacity:1;}
+/* 바닥 접지 그림자 — 낮에도 발밑에 옅게 깔려 잔디에 꽂힌 느낌을 준다 */
+.lot-gardenlamp::before{
+  content:"";position:absolute;left:-18%;right:-18%;bottom:-7%;height:13%;
+  pointer-events:none;z-index:-1;
+  background:radial-gradient(50% 50% at 50% 50%,rgba(12,22,8,.5),rgba(12,22,8,0) 74%);
+  filter:blur(.2cqw);
+}
+@media (prefers-reduced-motion: reduce){
+  #s-main.is-night .lot-gardenlamp .gl-halo{animation:none;}
+}
+
 /* ---------- 옥상 간판 — 업종별 판 + 밤 조명 ----------
    2026-12-01 현민 님 "업종에 어울리는 간판 · 글씨가 잘리지 않게 · 밤에는 불빛".
    · 판은 건물 그림의 지붕 선(아래에서 --roof% — 그림 높이)에 앉고, 내용만큼 위로 자란다.

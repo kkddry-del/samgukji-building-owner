@@ -214,7 +214,11 @@
 
   function lotCfg(st) {
     var life = LIFE[st.defId];
-    var door = capX(st, st.site.left + st.site.width * 0.5);
+    /* 문 자리 — 2026-12-13부터 상점 앞 돌길·잔디등과 같은 업종별 문 자리를 쓴다
+       (lots.js PATH.door). 길이 깔린 자리로 손님이 들어가고 나온다. */
+    var door = capX(st, sites.doorPct
+      ? sites.doorPct(st.i, st.defId)
+      : st.site.left + st.site.width * 0.5);
     return {
       door: door,
       low: st.site.left - 1.5,

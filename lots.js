@@ -100,6 +100,18 @@
     return byId[lot.building] || null;
   }
 
+  /* 업종별 문의 가로 자리(그림 1670px 기준) — 돌길·잔디등·손님의 들어가는 자리가 모두 이걸 쓴다. */
+  function doorPxOf(i, defId) {
+    var st = SITES[i];
+    var d = byId[defId];
+    if (!st) return 0;
+    if (!d) return (st.box.x0 + st.box.x1) / 2;
+    var art = ART[d.id] || ART.cafe;
+    var phPx = (st.artBox.y1 - st.artBox.y0) * art.h / 100 * (st.grow || 1);
+    var artWpx = phPx * art.w / ART_H;
+    return (st.cx - artWpx / 2) + artWpx * (PATH.door[d.id] !== undefined ? PATH.door[d.id] : 0.5);
+  }
+
   function won(amount) {
     if (typeof formatWon === "function") return formatWon(amount);
     return String(Math.round(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "원";
@@ -134,7 +146,34 @@
     delivery: {h: 7.4, dwell: [1200, 2600], gap: [1800, 4600], walkers: ["cust-03", "cust-05"], rider: "always"},
   };
 
-  /* ---------------- 화면에 얹기 ---------------- */
+  /* ---------------- 상점 앞 돌길 · 낮은 잔디등 (2026-12-13) ----------------
+     2026-12-13 현민 님 "왼쪽 부지 상점 입구 앞으로 사람 드나들 수 있게 조그만한 길 하나만
+     내줄 수 있을까? 돌로 된 것 같은 텍스처로" · "길옆에 낮은 잔디등 같은 것도 깔면 좋겠어."
+     → 상점 문 앞에서 앞 보도(광장)까지 판석 디딤돌 길을 내고, 길 양옆에 낮은 잔디등을 세운다.
+       · door : 업종마다 다른 문 자리(건물 그림 가로에 대한 비율). 길은 그 문에서 뻗어 나간다.
+                (아이스크림은 오른쪽 문 0.835, 배달 전문점 0.596, 카페 0.582 …)
+       · box  : 길 그림 상자(그림 1670×941 px). 위쪽 556은 건물 그림 뒤로 들어가 잘리고,
+                아래 656은 광장 보도에 닿는다. 길 폭은 46px(건물 폭의 1/4쯤)로 "조그만" 느낌.
+       · lamps: 발 높이(foot)와 길 중심에서의 좌우 거리(dx), 높이(h). 높이 15~18px은 사람
+                (70px) 키에 견준 실제 정원등 35~45cm 비율이다.
+       · z 순서: 잔디 터 0 < 길 1 < 건물 그림 2 < 접지 3·잔디 띠 4 < 잔디등 5.
+                길이 건물 그림보다 아래라, 문 앞에서 건물 밑으로 들어가 이어져 나오는 것처럼 보인다. */
+  var PATH = {
+    src: "assets/lot/lot-path.webp",
+    box: { w: 46, top: 556, h: 100 },
+    door: { foodtruck: 0.665, icecream: 0.835, cafe: 0.582, photo: 0.578,
+            locker: 0.5, delivery: 0.596 },
+    lamp: { off: "assets/lot/lot-gardenlamp-off.webp",
+            on: "assets/lot/lot-gardenlamp-on.webp", aspect: 112 / 200 },
+    lamps: [
+      { dx: -23.0, foot: 602, h: 15 },
+      { dx: 24.0, foot: 606, h: 15 },
+      { dx: -27.0, foot: 647, h: 18 },
+      { dx: 28.0, foot: 650, h: 18 },
+    ],
+  };
+
+  /* 화면에 얹기 ---------------- */
 
   var roots = [];
   for (var i = 0; i < SITES.length; i += 1) {
@@ -185,6 +224,13 @@
     pad.style.backgroundImage = "url(" + site.ground + ")";
     art.append(pad);
 
+    /* 상점 앞 돌길 — 건물 그림(z 2)보다 아래, 잔디 터(z 0)보다 위 */
+    var pathEl = document.createElement("span");
+    pathEl.className = "lot-path";
+    pathEl.setAttribute("aria-hidden", "true");
+    pathEl.style.backgroundImage = "url(" + PATH.src + ")";
+    art.append(pathEl);
+
     var photo = document.createElement("img");
     photo.className = "lot-site-photo";
     photo.alt = "";
@@ -206,6 +252,32 @@
     grass.decoding = "async";
     grass.draggable = false;
     art.append(contact, grass);
+
+    /* 낮은 잔디등 4개 — 길 양옆, 건물 그림보다 앞(z 5). 낮에는 꺼진 등(.gl-off),
+       밤에는 켜진 등(.gl-lit)으로 바뀌고 후광(.gl-halo)과 바닥 빛 웅덩이가 함께 켜진다. */
+    var lampEls = [];
+    for (var pl = 0; pl < PATH.lamps.length; pl += 1) {
+      var lampEl = document.createElement("span");
+      lampEl.className = "lot-gardenlamp";
+      lampEl.setAttribute("aria-hidden", "true");
+      var glOff = document.createElement("img");
+      glOff.className = "gl-off";
+      glOff.alt = "";
+      glOff.decoding = "async";
+      glOff.draggable = false;
+      glOff.src = PATH.lamp.off;
+      var glLit = document.createElement("img");
+      glLit.className = "gl-lit";
+      glLit.alt = "";
+      glLit.decoding = "async";
+      glLit.draggable = false;
+      glLit.src = PATH.lamp.on;
+      var glHalo = document.createElement("i");
+      glHalo.className = "gl-halo";
+      lampEl.append(glOff, glLit, glHalo);
+      art.append(lampEl);
+      lampEls.push(lampEl);
+    }
 
     /* 옥상 간판 — 업종별 판(색·테두리·장식은 beta.css가 data-kind로 고른다).
        · ls-deco : 판 위쪽 띠(어닝 무늬·네온·안전 줄무늬) + 밤의 작은 전구
@@ -232,9 +304,9 @@
     btn.append(empty, art);
     frame.append(btn);
     roots.push({btn: btn, empty: empty, art: art, photo: photo, sign: sign, deco: deco,
-      contact: contact, grass: grass,
+      contact: contact, grass: grass, path: pathEl, lamps: lampEls,
       icon: icon, txt: txt, nameB: nameB, nameI: nameI, key: "", fitKey: "",
-      geom: geom, boxX0: bx.x0});
+      geom: geom, boxX0: bx.x0, boxY0: bx.y0, boxY1: bx.y1});
   }
 
   /* 손님·라이더 레이어 — 그림 위, 버튼 아래. 통째로 pointer-events:none. */
@@ -529,6 +601,26 @@
           root.art.style.setProperty("--post-height", ph * .27 + "%");
           root.sign.style.left = signL + "%";
           root.sign.style.width = signW + "%";
+          /* 상점 앞 돌길 + 잔디등 — 업종별 문 자리에서 뻗어 나가는 자리를 잡는다.
+             길·등의 폭은 부지 상자 폭(bw)에 대한 %로 바꿔 넣는다(그림 px 1:1이 아니다).
+             길은 위쪽이 건물 그림 뒤로 들어가므로 top이 건물 밑동보다 위에서 시작한다. */
+          var doorPx = doorPxOf(i, def.id);
+          root.path.style.left = ((doorPx - PATH.box.w / 2 - root.boxX0) / gm.w * 100) + "%";
+          root.path.style.width = (PATH.box.w / gm.w * 100) + "%";
+          root.path.style.top = ((PATH.box.top - root.boxY0) / gm.h * 100) + "%";
+          root.path.style.height = (PATH.box.h / gm.h * 100) + "%";
+          for (var k = 0; k < root.lamps.length; k += 1) {
+            var LP = PATH.lamps[k], lpEl = root.lamps[k];
+            var lampWpx = LP.h * PATH.lamp.aspect;
+            /* 오른쪽 잔디등이 왼쪽 가로등 유닛(그림 384px) 앞으로 넘어가지 않게 문 자리를
+               살짝 당긴다 — 아이스크림처럼 문이 오른쪽 끝인 업종만 3px쯤. */
+            var lampCx = doorPx + LP.dx;
+            if (LP.dx > 0 && lampCx + lampWpx / 2 > 377) lampCx = 377 - lampWpx / 2;
+            lpEl.style.left = ((lampCx - lampWpx / 2 - root.boxX0) / gm.w * 100) + "%";
+            lpEl.style.width = (lampWpx / gm.w * 100) + "%";
+            lpEl.style.bottom = ((root.boxY1 - LP.foot) / gm.h * 100) + "%";
+            lpEl.style.height = (LP.h / gm.h * 100) + "%";
+          }
           /* 업종별 간판 — CSS가 data-kind로 색·테두리·장식을 고른다. */
           root.btn.setAttribute("data-lot-kind", def.id);
           root.sign.setAttribute("data-kind", def.id);
@@ -583,6 +675,7 @@
     layer: peopleLayer,
     street: STREET,
     pctWidth: pctWidth,
+    doorPct: function (i, defId) { return doorPxOf(i, defId) / FRAME_W * 100; },
     artSize: {w: ART_W, h: ART_H_FRAME},
   };
 })();
