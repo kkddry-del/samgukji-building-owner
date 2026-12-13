@@ -1567,7 +1567,7 @@
     if (target.closest(".sgb-peek")) return;                    /* 카드 안은 카드가 처리 */
     /* 매장 안 점장·직원·알바(레벨 상태창)와 사무실 사장(내 프로필)은
        각자의 클릭이 처리한다 — 머리 위 카드를 겹쳐 띄우지 않는다 (2026-12-13). */
-    if (target.closest("[data-sgb-person], [data-sgb-owner]")) return;
+    if (target.closest("[data-sgb-person], [data-sgb-owner], [data-secretary-sales]")) return;
 
     var info = null;
     var anchor = null;
@@ -1599,6 +1599,7 @@
   document.addEventListener("pointerdown", onDown, true);
   document.addEventListener("pointerup", onUp, true);
   document.addEventListener("click", function (e) {
+    if (e.target?.closest?.("[data-secretary-sales]")) { swallowClickAt = 0; return; }
     if (!swallowClickAt || Date.now() - swallowClickAt > 500) return;
     swallowClickAt = 0;
     if (e.target && e.target.closest && e.target.closest(".sgb-peek")) return;
