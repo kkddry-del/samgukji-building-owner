@@ -3657,7 +3657,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     body.append(node("p", "얼굴을 누르면 직원 정보를 볼 수 있습니다. 아래에서 점장과 부점장을 선택하고 − / +로 직원과 알바 수를 따로 조절하세요. 한 사람이 점장·부점장 두 자리를 겸하거나 두 매장을 맡을 수는 없고, 부점장을 두면 인기와 매출이 오릅니다. 대기 직원·알바 합계 "
       + staffTotals(business).waiting + "명.", "panel-section-note"));
     const byName = new Map(roster.map(entry => [entry.name, entry]));
-    for (const {store, label} of stores) body.append(storeStaffRow(store, label, business, stores, byName));
+    const placementRows = [...stores].sort((a, b) =>
+      business.floors.indexOf(b.store) - business.floors.indexOf(a.store));
+    for (const {store, label} of placementRows) body.append(storeStaffRow(store, label, business, stores, byName));
     const smallCount = business.lots.filter(lotIsSmallBuilding).length;
     if (smallCount) {
       body.append(node("p", "부지 상점 " + smallCount + "채는 점장 1명·직원 1명을 배치할 수 있습니다(부점장 없음). 아무도 붙이지 않으면 지금처럼 무인으로 돌고, 점장·직원을 두면 레벨·사기만큼 정산이 오릅니다.", "panel-section-note"));
