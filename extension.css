@@ -19,11 +19,15 @@
        · 간판: 3층 간판과 같은 크기(10.7% × 5.1%)·같은 자리(38.1%).
        · 현수막: 3층 현수막과 같은 규격(12.4% × 5.9%, 3줄, 같은 글자 크기).
 
+   2026-12-14 현민 님 "4·5층 창문이 찌그러져 보인다" → 그림 크롭 기준을 지금 배경
+     그림의 실제 창틀로 다시 잡았다(석재 띠 3.40% + 유리창 5.42% = 8.82%, 그림 한 층
+     칸 83px 그대로). 자세한 측정값은 아래 ② .ef-win 주석 참고.
+
    [층의 생김새]
-   · 높이 8.82%(석재 띠 1.49% + 3층 창문 높이 7.33%) — 4층 26.35~35.17%, 5층 17.53~26.35%.
-     두 층을 올리면 옥상 간판이 17.64% 올라간다.
-   · 한 층 = ① 3층 벽 띠와 같은 석재 층판 ② 그림 3층 창 한 줄 ③ 바닥 실(창틀 아래).
-     창문 그림은 1:1 픽셀(100cqw×100cqh)로 사용해 가로·세로 모두 3층 창틀의 비율을 유지한다.
+   · 높이 8.82%(석재 띠 3.40% + 그림 유리창 5.42%) — 4층 37.62~46.44%, 5층 28.80~37.62%
+     (tower.js SLIM_TOP 46.44% 기준). 두 층을 올리면 옥상 간판이 17.64% 올라간다.
+   · 한 층 = ① 그림 2층 창 위의 석재 층판 ② 그림 2층 창 한 줄 ③ 바닥 실(창틀 아래).
+     창문 그림은 1:1 픽셀(100cqw×100cqh)로 사용해 가로·세로 모두 원래 창틀의 비율을 유지한다.
    ========================================================================= */
 
 /* 옥상 간판 — 증축 층 수만큼 위로. 0층 36.5% → 1층 27.68% → 2층 18.86%.
@@ -50,11 +54,19 @@
   100%{ opacity:1; transform:none; }
 }
 
-/* ---------- ② 창문 한 줄 — 그림의 3층 창을 1:1 픽셀로 그대로 ----------
+/* ---------- ② 창문 한 줄 — 그림의 2층 창을 1:1 픽셀로 그대로 ----------
    4·5층 모두 같은 줄을 쓴다(층마다 톤이 달라지지 않게).
-   층판 아래에 원화 높이 7.33%를 압축하지 않고 앉힌다. */
+   층판 아래에 그림 높이를 압축하지 않고 앉힌다.
+
+   2026-12-14 현민 님 "4·5층 창문이 찌그러져 보인다" → 크롭 기준을 지금 배경 그림
+   (main-3d-toon-clean.webp, 1670×941)의 실제 창틀에 다시 맞췄다.
+   · 2층 유리창  y 551~602px (52px) → 5.42cqh
+   · 그 위 석재 띠 y 519~550px (32px) → 3.40cqh
+   · 합 83px = 한 층 높이 8.82% 와 정확히 같다(그림 한 층 칸을 그대로 한 층에 앉힘).
+   예전 값(y 522px · 창 7.33cqh)은 이전 원화를 잰 것이라, 지금 그림에서는 창 상자
+   안에 석재 띠가 27px 들어오고 유리창은 63~79%만 보여 반쪽으로 잘려 보였다. */
 .ef-win{
-  position:absolute; left:0; right:0; top:1.49cqh; height:7.33cqh;
+  position:absolute; left:0; right:0; top:3.40cqh; height:calc(8.82cqh - 3.4cqh);
   overflow:hidden;
 }
 .ef-art{
@@ -62,12 +74,14 @@
   background-image:url(assets/main-3d-toon-clean.webp);
   background-size:100cqw 100cqh;
   background-repeat:no-repeat;
-  background-position:-35.9cqw -55.47cqh;   /* 그림 2층 창 (y 522px) */
+  background-position:-35.9cqw -58.555cqh;   /* 그림 2층 유리창 위 (y 551px) */
 }
 
-/* ---------- ① 층판 띠 — 3층 벽 띠와 같은 두께(1.49%)·같은 석재색 ---------- */
+/* ---------- ① 층판 띠 — 원래 그림의 석재 띠를 1:1 로 그대로 쓴다 ----------
+   아래 베이스 그라데이션은 그림을 못 읽었을 때의 대비값이고, 실제로는
+   파일 아래쪽 `.ext-floor .ef-slab` 규칙이 그림 띠(--ext-stone-course)로 덮는다. */
 .ef-slab{
-  position:absolute; left:0; right:0; top:0; height:1.49cqh;
+  position:absolute; left:0; right:0; top:0; height:3.4cqh;
   background:
     linear-gradient(180deg,
       #e9caa3 0%, #f9ecd4 13%, #fff6e3 32%, #fff7e6 58%, #f9ead1 84%, #ddc8a6 100%);
@@ -76,11 +90,10 @@
     0 .1cqh .2cqh rgba(56,36,12,.55),
     inset 0 -.14cqh 0 rgba(74,50,18,.5);
 }
-/* 맨 위층의 층판은 옥상 난간처럼 조금 더 밝고 또렷하게 — 건물이 끝나는 선. */
+/* 맨 위층의 층판은 옥상 난간처럼 조금 더 또렷하게 — 건물이 끝나는 선.
+   2026-12-14: 띠 그림 자체는 4층과 같은 석재 띠를 쓰고(2·3층과 같은 결),
+   테두리 하이라이트만 남긴다. 예전에는 이 층만 CSS 그라데이션이라 4층과 두께·색이 달랐다. */
 .ext-floor[data-top="true"] .ef-slab{
-  background:
-    linear-gradient(180deg,
-      #f2d9b4 0%, #fdf3df 12%, #fffaf0 34%, #fff8ea 62%, #f7e8cd 86%, #e2cfae 100%);
   box-shadow:
     0 -.18cqh .34cqh rgba(24,40,70,.24),
     0 .12cqh .22cqh rgba(52,32,8,.5),
@@ -96,30 +109,42 @@
 /* ---------- 야경 창문 불빛 — 창 한 칸마다 따로 ----------
    2026-12-09 현민 님 "야간에 창문에 비치는 조명이 좀 안 맞거든 · 위에 4층, 5층이 안 맞아".
    한 덩어리 그라데이션을 창 줄 위에 덮으면 칸 사이 기둥과 어긋나고 창틀 밖으로 번졌다.
-   tower.js가 그림의 2층 창 다섯 칸(771~1014px) 자리를 cqw 로 옮겨 <i> 를 하나씩 앉힌다. */
+   tower.js가 그림의 2층 창 다섯 칸(771~1014px) 자리를 cqw 로 옮겨 <i> 를 하나씩 앉힌다.
+   2026-12-14: 창 상자가 유리창 한 줄(5.42cqh)로 줄어 불빛도 그 안에만 앉히고,
+   1~3층 야경(night-windows.css의 .nw.lit · .nw.dim)과 같은 모양으로 맞췄다 —
+   켜진 칸은 창틀 안쪽 따뜻한 사각불, 꺼진 칸은 밤하늘을 반사한 푸른 유리. */
 .ef-lit{
   position:absolute; inset:0; opacity:0; pointer-events:none;
   overflow:hidden;
 }
 .ef-lit i{
-  position:absolute; top:2.2cqh; height:6.4cqh; border-radius:.1cqw;
+  position:absolute; top:.32cqh; height:4.78cqh; border-radius:2px;
+  pointer-events:none;
+}
+/* 켜진 칸 — 1~3층 .nw.lit 과 같은 값(따뜻한 사각 불빛, 천천히 숨쉬기).
+   2026-12-14: blend 를 걸면 증축 층의 어두운 유리에 screen 으로 섞여 크림색으로 뜨므로,
+   1~3층과 같은 결과가 나오도록 그라데이션을 그대로 얹는다. */
+.ef-lit i.is-lit{
   opacity:var(--lit,1);
   background:
-    radial-gradient(62% 72% at 50% 46%,
-      rgba(255,232,168,calc(.95*var(--lit,1))) 0%,
-      rgba(255,203,116,calc(.8*var(--lit,1))) 38%,
-      rgba(244,158,66,calc(.4*var(--lit,1))) 68%,
-      rgba(232,132,44,0) 92%);
-  filter:blur(.05cqw);
+    radial-gradient(96% 44% at 50% 4%, rgba(255,250,232,.7) 0%, rgba(255,242,208,0) 100%),
+    linear-gradient(180deg,
+      rgba(255,228,170,.94) 0%, rgba(255,208,134,.88) 32%,
+      rgba(248,180,100,.8) 72%, rgba(238,166,86,.72) 100%);
   animation:ef-lit-pane 6.2s ease-in-out infinite var(--d,0s);
+}
+/* 꺼진 칸 — 1~3층 .nw.dim 과 같은 값(밤하늘을 반사한 푸른 유리) */
+.ef-lit i.is-dim{
+  background:linear-gradient(180deg,#a9bed4 0%,#8ea6c1 58%,#7b93b0 100%);
+  opacity:.62;
 }
 /* 낮에는 그림 그대로. 밤에는 1~3층과 똑같은 필터만 건다(색을 따로 만들지 않는다). */
 #s-main.is-night .ext-floor .ef-art{ filter:brightness(.63) saturate(.8) hue-rotate(8deg); }
 /* 층판 띠는 1~3층의 석재 벽과 같이 어두워져야 한다(혼자 환하면 새 층만 떠 보인다). */
 #s-main.is-night .ext-floor .ef-slab{ filter:brightness(.66) saturate(.84) hue-rotate(8deg); }
 #s-main.is-night .ext-floor .ef-lit{ opacity:1; }
-/* 미분양 층은 불을 끄고 약한 보안등만 남긴다(1~3층 is-vacant와 같은 규칙). */
-#s-main.is-night .ext-floor.is-vacant{ --lit:.13; }
+/* 미분양 층은 불을 끄고 약한 보안등만 남긴다(1~3층은 .nw 불빛 opacity .26). */
+#s-main.is-night .ext-floor.is-vacant{ --lit:.26; }
 @keyframes ef-lit-pane{
   0%,100%{ opacity:calc(var(--lit,1) * .84); }
   47%{ opacity:var(--lit,1); }
@@ -573,25 +598,35 @@
    Its warm face and thin underside must move together, so the old
    rooftop glow never shows up as part of the floor 3–4 joint. */
 .ext-tower {
-  --ext-stone-course: url(assets/main-3d-toon-clean.webp) no-repeat -35.9cqw -53.13cqh / 100cqw 100cqh;
-  --ext-stone-depth: 2.34cqh;
+  /* 2026-12-14: 지금 그림의 2층 창 위 석재 띠(y 519~550px)를 그대로 쓴다.
+     예전 -53.13cqh(y 500px)는 유리창 아래쪽을 가리켜, 층판이 석재가 아니라
+     파란 유리 조각으로 나왔다. */
+  --ext-stone-course: url(assets/main-3d-toon-clean.webp) no-repeat -35.9cqw -55.154cqh / 100cqw 100cqh;
+  --ext-stone-depth: 3.4cqh;
 }
 #s-main .frame:is([data-ext="1"],[data-ext="2"]) .ext-tower::before {
   content: ""; position: absolute; pointer-events: none;
-  left: 35.9%; width: 30.2%; top: 44.1%; height: var(--ext-stone-depth);
+  /* 44.1~46.44% — 3층 옥상·화단 자리만 덮는다(층판 두께와 무관하게 고정). */
+  left: 35.9%; width: 30.2%; top: 44.1%; height: 2.34cqh;
   background: var(--ext-stone-course);
 }
-.ext-floor:not([data-top="true"]) .ef-slab {
+/* 2026-12-14: 층판·창 비율을 모든 증축 층(4·5층)에 똑같이 적용한다.
+   예전에는 맨 위층만 다른 두께(1.49%+7.33%)를 써서 4층과 5층 창 높이가 서로 달랐다. */
+.ext-floor .ef-slab {
   height: var(--ext-stone-depth);
   background: var(--ext-stone-course);
   box-shadow: 0 .07cqh .13cqh rgba(66,43,23,.26);
 }
-.ext-floor:not([data-top="true"]) .ef-win {
+.ext-floor[data-top="true"] .ef-slab {
+  box-shadow: 0 -.18cqh .34cqh rgba(24,40,70,.24), 0 .12cqh .22cqh rgba(52,32,8,.5),
+    inset 0 .1cqh 0 #fff, inset 0 -.12cqh 0 rgba(86,60,26,.45);
+}
+.ext-floor .ef-win {
   top: var(--ext-stone-depth);
   height: calc(8.82cqh - var(--ext-stone-depth));
 }
 #s-main.is-night .frame:is([data-ext="1"],[data-ext="2"]) .ext-tower::before,
-#s-main.is-night .ext-floor:not([data-top="true"]) .ef-slab {
+#s-main.is-night .ext-floor .ef-slab {
   filter: brightness(.63) saturate(.8) hue-rotate(8deg);
 }
 

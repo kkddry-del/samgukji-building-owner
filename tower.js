@@ -90,17 +90,22 @@
 
     /* 야경 불빛 — 밤 필터(.ef-art)에 어두워지지 않도록 그림 위에 얹고,
        창 한 칸마다 따로 앉힌다. (2026-12-09 현민 님 "야간에 창문에 비치는 조명이 안 맞아,
-       위에 4층·5층이 안 맞아" → 한 덩어리 그라데이션이 창틀과 어긋나던 것을 칸별로 다시 맞춤) */
+       위에 4층·5층이 안 맞아" → 한 덩어리 그라데이션이 창틀과 어긋나던 것을 칸별로 다시 맞춤)
+       2026-12-14: 1~3층 야경과 같은 모양으로 맞춘다 — 켜진 칸(is-lit)은 따뜻한 사각불,
+       꺼진 칸(is-dim)은 밤하늘을 반사한 푸른 유리. 창틀 안쪽으로 3px씩 들여
+       1~3층 .nw 와 같은 여백을 둔다. */
     var lit = document.createElement("span");
     lit.className = "ef-lit";
     lit.setAttribute("aria-hidden", "true");
     var litPanes = level % 2 ? [1, 3] : [0, 2, 4];
+    var INSET = 3 / 1670 * 100;          // 1~3층 .nw 와 같은 3px 안쪽 여백(cqw)
     PANE_BOX.forEach(function (box, pi) {
-      if (litPanes.indexOf(pi) < 0) return;
       var pane = document.createElement("i");
-      pane.style.left = box.l + "cqw";
-      pane.style.width = box.w + "cqw";
-      pane.style.setProperty("--d", (pi * 0.9 + (level - BASE_FLOOR) * 0.6).toFixed(2) + "s");
+      var on = litPanes.indexOf(pi) >= 0;
+      pane.className = on ? "is-lit" : "is-dim";
+      pane.style.left = (box.l + INSET).toFixed(3) + "cqw";
+      pane.style.width = (box.w - INSET * 2).toFixed(3) + "cqw";
+      if (on) pane.style.setProperty("--d", (pi * 0.9 + (level - BASE_FLOOR) * 0.6).toFixed(2) + "s");
       lit.append(pane);
     });
     win.append(lit);
