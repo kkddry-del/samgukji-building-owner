@@ -671,7 +671,11 @@
     /* 2026-12-14 1차 새 업종 3종 */
     "베이커리": function (floor) { return floor + "층 베이커리 빵 냄새 장난 아니야!"; },
     "치킨·호프": function () { return "치킨·호프 생맥주 반값이래!"; },
-    "PC방": function () { return "PC방 새 컴퓨터 들어왔대~"; }
+    "PC방": function () { return "PC방 새 컴퓨터 들어왔대~"; },
+    /* 2026-12-14 2차 새 업종 3종 */
+    "헬스·필라테스": function (floor) { return floor + "층 헬스장 새 기구 들어왔대!"; },
+    "스터디카페": function () { return "스터디카페 자리 넉넉하대~"; },
+    "펫샵": function () { return "펫샵에 새끼 고양이 왔대!"; }
   };
 
   function openShopLines() {

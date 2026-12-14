@@ -247,6 +247,9 @@
     if (/베이커리/.test(txt)) return "cafe";
     if (/치킨|호프/.test(txt)) return "restaurant";
     if (/PC방/.test(txt)) return "store";
+    /* 2026-12-14 2차 새 업종 3종 — 헬스장·펫샵은 매장 소리, 스터디카페는 위의 카페 소리 */
+    if (/헬스|필라테스/.test(txt)) return "store";
+    if (/펫샵/.test(txt)) return "store";
     if (/미분양|비어/.test(txt)) return null;   /* 아직 개업하지 않은 층 — 거리 소리를 그대로 둔다 */
     if (/약국/.test(txt)) return "store";
     if (/뷰티/.test(txt)) return "store";

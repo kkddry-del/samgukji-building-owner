@@ -204,16 +204,16 @@ const START_FLOOR_SHOPS = ["", ""];
 /* 2026-12-14 현민 님 — 「사무실」 업종을 「광고회사」로 바꿨다.
    (건물주 본인의 사무실·사장실은 업종이 아니라 interior의 mode="office"라 그대로다.) */
 /* 2026-12-14 현민 님 "매장 종류좀 늘려볼까 개업할 수 있는 매장 종류"
-   → 1차로 베이커리 · 치킨·호프 · PC방 세 업종을 더했다(기존 6업종 + 3 = 9업종).
-   업종마다 인테리어 3단계 그림(assets/interiors/{bakery,chicken,pcbang}[-t2/-t3].webp)과
+   → 1차로 베이커리 · 치킨·호프 · PC방, 2차로 헬스·필라테스 · 스터디카페 · 펫샵을 더했다(기존 6업종 + 6 = 12업종).
+   업종마다 인테리어 3단계 그림(assets/interiors/{art}[-t2/-t3].webp)과
    고객 불평·행인 대사·현수막 문구가 있다(interior.js · ambient.js · promo-banner.js). */
 const FLOOR_SHOPS = ["카페", "광고회사", "편의점", "배달 전문점", "뷰티 스토어", "약국",
-  "베이커리", "치킨·호프", "PC방"];
+  "베이커리", "치킨·호프", "PC방", "헬스·필라테스", "스터디카페", "펫샵"];
 const FLOOR_DEFAULT_SHOP = {1: "편의점", 2: "카페", 3: "광고회사"};
 
 /* ── 업종별 정보 — 개업 화면에서 한 줄로 보여 주고, 매출 계산이 이 값을 쓴다 ──
    · trait  그 업종의 성격 한 줄(업종을 고르면 개업 버튼 위에 뜬다)
-   · cost   개업비 — 지금은 9업종 모두 ECONOMY.buildCost(200만 원)로 똑같다
+   · cost   개업비 — 지금은 12업종 모두 ECONOMY.buildCost(200만 원)로 똑같다
    · income 정산 한 번(salesIntervalMs)의 기본 매출 — 모두 ECONOMY.revenuePerManager(5,000원)
    새 업종이 기존 업종보다 유리하지 않게 같은 값으로 맞췄다. 업종마다 다르게 하고
    싶으면 이 표의 숫자만 고치면 개업 화면·층 카드·정산이 함께 따라간다. */
@@ -227,6 +227,9 @@ const SHOP_INFO = {
   "베이커리": {trait: "아침마다 갓 구운 빵 냄새로 줄을 세우는 빵집", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
   "치킨·호프": {trait: "저녁·밤에 퇴근길 손님을 불러 모으는 치킨 호프", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
   "PC방": {trait: "밤늦게까지 불 꺼지지 않는 게임방", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
+  "헬스·필라테스": {trait: "PT·기구·필라테스로 몸을 만드는 동네 헬스장", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
+  "스터디카페": {trait: "칸막이 자리와 커피로 공부를 돕는 독서실형 카페", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
+  "펫샵": {trait: "사료·용품부터 미용까지 맡는 동네 반려동물 가게", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
 };
 function shopInfoOf(shop) {
   return SHOP_INFO[shop] || {trait: "", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager};
@@ -1536,7 +1539,7 @@ function interiorGuestBonus(store) {
    매장 내부가 모두 이 함수 하나를 쓰므로 어디서 보든 같은 금액이 나온다. */
 const VICE_SALES_BOOST = 1.15;
 function storeSalesAmount(business, store) {
-  /* 업종별 기본 매출 — 지금은 9업종 모두 같은 5,000원이다(SHOP_INFO 참고). */
+  /* 업종별 기본 매출 — 지금은 12업종 모두 같은 5,000원이다(SHOP_INFO 참고). */
   const base = shopInfoOf(store?.shop).income * (viceManagerOf(store) ? VICE_SALES_BOOST : 1);
   return Math.round(base * bondSalesMultiplier(business, store) * interiorSalesMultiplier(store)
     * (1 + staffMoraleBonus(business, store))
@@ -1807,6 +1810,31 @@ const CUSTOMER_VOICES = {
     price: ["시간당 요금이 올랐네요", "음료 값이 너무 비싸요"],
     staff: ["자리 안내를 못 받았어요", "요청해도 직원이 안 오세요"],
     facility: ["에어컨이 너무 세서 추워요", "의자가 불편해요"],
+  },
+  /* 2026-12-14 2차 새 업종 3종 — 기존 업종과 같은 여섯 갈래(대기·청결·품질·가격·응대·시설)로 */
+  "헬스·필라테스": {
+    wait: ["PT 시간에 강사가 안 나왔어요", "등록 상담을 30분 넘게 기다렸어요", "샤워실 줄이 너무 길어요"],
+    clean: ["샤워실 바닥이 미끄려워요", "수건에서 쉰 냄새가 나요", "기구에 땀이 그대로 묻어 있어요"],
+    quality: ["오래된 러닝머신이 자꾸 멈춰요", "덤벨이 락이 없어서 불안해요", "필라테스 기구가 낡았어요"],
+    price: ["3개월 등록 비용이 너무 비싸요", "PT 추가금이 따로 붙어 있어요"],
+    staff: ["자세 교정을 해 주지 않았어요", "초보인데 안내를 안 해 줬어요"],
+    facility: ["에어컨이 안 나와서 너무 더워요", "운동복이 락커에 안 들어가요"],
+  },
+  "스터디카페": {
+    wait: ["자리가 없어서 돌아갔어요", "네 시간 충전하는 데 시간이 오래 걸렸어요"],
+    clean: ["책상에 먼지가 그대로예요", "화장실이 지저분해요", "의자에 커피 얼룩이 남아 있어요"],
+    quality: ["와이파이가 자꾸 끊겨요", "조명이 너무 어두워서 공부가 힘들었어요", "의자가 불편해서 허리가 아팠어요"],
+    price: ["시간당 요금이 다른 데보다 비싸요", "음료 값을 따로 받네요"],
+    staff: ["자리 안내를 안 해 줘서 헤맸어요", "소음이 나는데 그냥 두었어요"],
+    facility: ["콘센트가 없는 자리가 많아요", "냉난방이 너무 세요"],
+  },
+  "펫샵": {
+    wait: ["미용 예약이 두 시간씩 밀렸어요", "사료 주문이 아직 안 왔대요"],
+    clean: ["우리 안이 지저분해서 냄새가 나요", "바닥에 털이 그대로예요", "새장에 물이 말랐어요"],
+    quality: ["사료가 상해서 냄새가 나요", "장난감이 금방 부서졌어요", "미용이 너무 고르지 않게 짜였어요"],
+    price: ["미용 값이 다른 데보다 비싸요", "예방접종 비용이 따로 붙었어요"],
+    staff: ["아이가 아픈 것 같은데 그냥 넘어갔어요", "분양 상담이 너무 성의없었어요"],
+    facility: ["냄새가 심해서 오래 못 있겠어요", "대기 자리가 좁아요"],
   },
 };
 
