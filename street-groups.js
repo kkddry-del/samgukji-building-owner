@@ -35,12 +35,14 @@
     {faction: "위", name: "위그룹", color: "#74c6ee", deep: "#0d4f86",
      box: {x0: 1216, y0: 203, x1: 1355, y1: 259}, emblem: "fortress",
      plate: {x0: 1212, y0: 205, x1: 1352, y1: 253}, plateKey: "wi"},
-    /* 오그룹 — 메뉴 왼쪽에 그려 둔 간판(기본). 메뉴가 접히면 건물 위 인쇄된 간판(alt)으로. */
+    /* 오그룹 — 메뉴 왼쪽에 그려 둔 간판(기본). 메뉴가 접히면 건물 위 인쇄된 간판(alt)으로.
+       2026-12-14 현민 님 "뒤에 오그룹 간판만 디자인이 다르게 보이는데 다른간판들 처럼
+       디자인 비슷하게 해줄수 있을까" → 군웅·촉·위와 같은 판·글자 결로 다시 그렸다. */
     {faction: "오", name: "오그룹", color: "#f0b264", deep: "#8a4b06",
-     box: {x0: 1368, y0: 212, x1: 1460, y1: 276},
-     alt: {x0: 1482, y0: 216, x1: 1608, y1: 270}, emblem: "wave",
-     plate: {x0: 1376, y0: 221, x1: 1462, y1: 271}, plateKey: "o-left",
-     plateAlt: {x0: 1489, y0: 219, x1: 1604, y1: 267}, plateAltKey: "o-alt"}
+     box: {x0: 1355, y0: 213, x1: 1442, y1: 266},
+     alt: {x0: 1481, y0: 215, x1: 1605, y1: 267}, emblem: "wave",
+     plate: {x0: 1359, y0: 216, x1: 1439, y1: 269}, plateKey: "o-left",
+     plateAlt: {x0: 1485, y0: 218, x1: 1601, y1: 269}, plateAltKey: "o-alt"}
   ];
 
   /* 밤 조명판 자산에 넣어 둔 투명 여백(px, 1670×941 기준) — 자산을 자를 때 판 둘레 4px을
@@ -254,20 +256,20 @@
     var erase = document.createElement("span");
     erase.className = "street-patch group-o-erase";
     erase.setAttribute("aria-hidden", "true");
-    erase.style.left = (1468 / FRAME_W * 100) + "%";
-    erase.style.top = (199 / FRAME_H * 100) + "%";
-    erase.style.width = ((1620 - 1468) / FRAME_W * 100) + "%";
-    erase.style.height = ((293 - 199) / FRAME_H * 100) + "%";
+    erase.style.left = (1466 / FRAME_W * 100) + "%";
+    erase.style.top = (200 / FRAME_H * 100) + "%";
+    erase.style.width = ((1618 - 1466) / FRAME_W * 100) + "%";
+    erase.style.height = ((280 - 200) / FRAME_H * 100) + "%";
     erase.style.backgroundImage = "url(assets/lot/group-o-erase.webp)";
     frame.append(erase);
 
     var gap = document.createElement("span");
     gap.className = "street-patch group-o-gap";
     gap.setAttribute("aria-hidden", "true");
-    gap.style.left = (1360 / FRAME_W * 100) + "%";
-    gap.style.top = (201 / FRAME_H * 100) + "%";
-    gap.style.width = ((1482 - 1360) / FRAME_W * 100) + "%";
-    gap.style.height = ((292 - 201) / FRAME_H * 100) + "%";
+    gap.style.left = (1352 / FRAME_W * 100) + "%";
+    gap.style.top = (196 / FRAME_H * 100) + "%";
+    gap.style.width = ((1484 - 1352) / FRAME_W * 100) + "%";
+    gap.style.height = ((290 - 196) / FRAME_H * 100) + "%";
     gap.style.backgroundImage = "url(assets/lot/group-o-gap-clean.webp)";
     frame.append(gap);
   })();
