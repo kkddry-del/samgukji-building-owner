@@ -2253,7 +2253,7 @@ img,svg{display:block;}
     var stack = hero3dStack(cfg, gx);
     if (stack){
       if (opts.frame === "full") return stack;
-      return '<div class="cc-bust cc-hero3d" data-hero3d="1">' + cropWrap("bust", stack, gx) + '</div>';
+      return '<div class="cc-bust cc-hero3d" data-hero3d="1">' + cropWrap(opts.crop || "bust", stack, gx) + '</div>';
     }
     if (opts.frame !== "full") return null;
     var layers = hero3dLayers(cfg, gx);
@@ -2356,8 +2356,9 @@ img,svg{display:block;}
     opts = opts || {};
     cfg = normChar(cfg);
     var gx = genderOf(cfg);
-    var hero = hero3dArt(cfg, opts);
+    var hero = !opts.noHero && hero3dArt(cfg, opts);
     if (hero) return hero;
+    if (opts.crop === "hud" || opts.crop === "bust") return '<div class="cc-bust">' + cropWrap(opts.crop, charStack(cfg, {}), gx) + '</div>';
     if (opts.crop) return cropWrap(opts.crop, charStack(cfg, {thumb: true}), gx);
     if (opts.frame === "full") return charStack(cfg, {thumb: !!opts.thumb});
     return '<div class="cc-bust">' + cropWrap("bust", charStack(cfg, {}), gx) + '</div>';
@@ -2457,14 +2458,7 @@ img,svg{display:block;}
         const id = saved.char?.[group.key];
         if (group.items.some(item => item.id === id)) state.char[group.key] = id;
       }
-      /* 2026-12-07 — 기본 세트를 3D 그림에 맞춰 남자 기본 수염을 "없음"으로 바꿨다.
-         예전 기본값(포마드·둥근 얼굴·턱수염·정장·슬랙스·더비)을 손대지 않고 쓰던
-         저장본만 턱수염을 벗겨 3D 기본 세트로 보이게 한다. 직접 고른 차림은 건드리지 않는다. */
-      if (savedGender === "m" && state.char.beard === "chin") {
-        const oldDefault = {hair:"pomade", face:"round", skin:"light", top:"suit", bottom:"slacks", shoes:"derby"};
-        const untouched = Object.keys(oldDefault).every(function(k){ return state.char[k] === oldDefault[k]; });
-        if (untouched) state.char.beard = "none";
-      }
+      // 직접 고른 수염을 포함해 저장된 외형을 그대로 유지한다.
       if (state.char.top) state.char.outfit = state.char.top;
       state.job = JOBS.some(job => job.id === saved.job && !job.locked) ? saved.job : JOBS[0].id;
       state.charName = saved.charName;
@@ -2797,6 +2791,20 @@ img,svg{display:block;}
 
   /* 같은 캐릭터를 애니메이션이나 이름 입력 때마다 새로 그리지 않는다.
      외형 변경 시에는 새 레이어가 모두 준비된 뒤 한 번에 교체한다. */
+  // 사무실과 옷장처럼 HTML을 바로 넣는 화면에서도 실패한 그림만 한 번 다시 요청한다.
+  function retryHeroImage(img){
+    if (img.dataset.retried) return false;
+    img.dataset.retried = "1";
+    var url = new URL(img.src);
+    url.searchParams.set("retry", "1");
+    img.src = url.href;
+    return true;
+  }
+  document.addEventListener("error", function(e){
+    var img = e.target;
+    if (img instanceof HTMLImageElement && img.closest("[data-hero3d]")) retryHeroImage(img);
+  }, true);
+
   function paintCharacter(box, cfg, opts){
     if (!box) return;
     var art = charSVG(cfg, opts);
@@ -2806,19 +2814,21 @@ img,svg{display:block;}
     template.innerHTML = art;
     var fragment = document.importNode(template.content, true);
     var parts = Array.from(fragment.querySelectorAll('img.cc-l[src]:not([src=""])'));
-    /* 3D는 그림 한 장(초상) 또는 겹친 3장이다 — 모두 도착하면 통째로 갈아 끼운다. */
-    var heroImgs = Array.prototype.slice.call(fragment.querySelectorAll('[data-hero3d] img'))
-      .filter(function(img){ return !!img.getAttribute("src"); });
+    var heroImgs = Array.from(fragment.querySelectorAll('[data-hero3d] img[src]'));
     if (heroImgs.length){
-      var putHero = function(){ if (box.pendingCharacter === art) box.replaceChildren(fragment); };
-      var pending = 0;
-      heroImgs.forEach(function(img){
-        if (img.complete && img.naturalWidth) return;
-        pending += 1;
-        img.addEventListener("load", function(){ pending -= 1; if (!pending) putHero(); }, {once: true});
-        img.addEventListener("error", function(){ if (box.pendingCharacter === art) box.pendingCharacter = null; }, {once: true});
+      var selected = {...cfg};
+      Promise.all(heroImgs.map(async function(img){
+        try { await img.decode(); }
+        catch (err) {
+          if (box.pendingCharacter !== art || !retryHeroImage(img)) throw err;
+          await img.decode();
+        }
+      })).then(function(){
+        if (box.pendingCharacter === art) box.replaceChildren(fragment);
+      }).catch(function(){
+        // 선택을 저장한 채 같은 조합의 2D 원화를 사용한다. 다음 갱신 때 3D를 다시 시도한다.
+        if (box.pendingCharacter === art) paintCharacter(box, selected, {...opts, noHero:true});
       });
-      if (!pending) putHero();
       return;
     }
     var gx = genderOf(cfg), usable = normChar(cfg);
