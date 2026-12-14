@@ -1,0 +1,295 @@
+/* =========================================================================
+   캐릭터 승급(급여 등급) — 등급별 모습 (2026-12-15 현민 님)
+   -------------------------------------------------------------------------
+   "승급될 때마다 캐릭터를 좀 바꿀 거거든."
+   · 등급은 1급(기본) → 2급 → 3급. 직급(점장·부점장·직원·알바)과는 별개다.
+   · 새 그림을 그리지 않고 **지금 있는 자산 위에 얹는 방식**만 쓴다 —
+     SD·초상 그림은 그대로 두고 테두리·오라·명패 색·별 배지만 CSS로 더한다.
+     (그림 파일을 덮어쓰지 않으므로 다른 화면·다른 작업과 부딪히지 않는다)
+   · 같은 클래스 이름(is-rank1/is-rank2/is-rank3 · data-sgb-grade)을
+     직원 관리 명단 · 상태창 · 사무실 명패 · 매장 안 SD 가 함께 쓴다.
+   · 색만 바꾸고 싶으면 이 파일의 --rk-* 값만 고치면 된다.
+   ========================================================================= */
+
+:root {
+  --rk2-line: #b9c6d4;      /* 2급 — 은빛 */
+  --rk2-deep: #6f8296;
+  --rk2-glow: rgba(214, 232, 248, .85);
+  --rk3-line: #e7bf62;      /* 3급 — 금빛 */
+  --rk3-deep: #9a6c14;
+  --rk3-glow: rgba(255, 214, 120, .85);
+}
+
+/* ─────────────── 1. 직원 관리 명단 썸네일 ─────────────── */
+.st-face { position: relative; }
+/* 2급 — 은빛 겹테두리 + 왼쪽 위 별 */
+.st-face.is-rank2 {
+  border-color: var(--rk2-line);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .9), 0 0 0 1px var(--rk2-deep),
+    0 0 8px -1px var(--rk2-glow);
+}
+/* 3급 — 금빛 테두리 + 바깥 광 */
+.st-face.is-rank3 {
+  border-color: var(--rk3-line);
+  box-shadow: inset 0 0 0 2px rgba(255, 250, 232, .95), 0 0 0 1px var(--rk3-deep),
+    0 0 12px -1px var(--rk3-glow), 0 0 0 2px rgba(231, 191, 98, .35);
+}
+.st-face-star {
+  position: absolute; left: 1px; top: 0;
+  font: 900 10px/1 var(--font-sans, system-ui); font-style: normal;
+  color: #fff; text-shadow: 0 0 3px rgba(0, 0, 0, .55);
+  pointer-events: none;
+}
+.st-face.is-rank2 .st-face-star { color: #eef7ff; }
+.st-face.is-rank3 .st-face-star {
+  color: #ffe9a6; font-size: 11px;
+  text-shadow: 0 0 4px rgba(120, 70, 0, .9), 0 1px 1px rgba(60, 30, 0, .8);
+  animation: rk-star 2.8s ease-in-out infinite;
+}
+@keyframes rk-star {
+  0%, 100% { opacity: .95; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+/* 명단 카드 테두리도 등급에 맞춰 조금 물들인다 */
+.st-row.is-rank2 { border-color: rgba(150, 172, 194, .75); }
+.st-row.is-rank3 {
+  border-color: rgba(214, 168, 66, .85);
+  background: linear-gradient(180deg, #fffdf8, #fdf3d9);
+}
+
+/* 얼굴 오른쪽 아래의 계급장 — 좁은 카드에서도 이름·직급을 밀어내지 않는다 */
+.st-face-grade {
+  position: absolute; right: 1px; bottom: 1px;
+  padding: 0 4px 1px; border-radius: 999px;
+  font: 900 7.5px/1.35 var(--font-sans, system-ui); letter-spacing: .01em;
+  border: 1px solid rgba(183, 138, 60, .6);
+  background: rgba(255, 248, 230, .95); color: #6b5836;
+  box-shadow: 0 1px 2px rgba(50, 32, 10, .35);
+  pointer-events: none;
+}
+.st-face-grade.is-rank2 {
+  border-color: var(--rk2-deep);
+  background: rgba(238, 247, 255, .96); color: #33485c;
+}
+.st-face-grade.is-rank3 {
+  border-color: var(--rk3-deep);
+  background: linear-gradient(180deg, #fff6d6, #f2d489); color: #5f3f06;
+  box-shadow: 0 1px 3px rgba(120, 80, 10, .45), 0 0 6px -1px rgba(224, 176, 60, .9);
+}
+/* 승급 버튼 — 조건을 다 채웠을 때만 생기므로 금빛으로 눈에 띄게 */
+.st-btn.is-rankup {
+  border-color: #a2651b; color: #5d3210;
+  background: linear-gradient(#ffe9ad, #ffc95c);
+  box-shadow: 0 0 0 1px rgba(255, 236, 180, .9), 0 1px 4px rgba(160, 100, 20, .35);
+  font-weight: 900;
+}
+.st-btn.is-rankup:hover:not(:disabled) { background: linear-gradient(#fff0c6, #ffd679); }
+
+/* ─────────────── 2. 상태창 명패 ─────────────── */
+.sst-photo { position: relative; }
+.sst-photo.is-rank2 {
+  border-color: var(--rk2-line);
+  box-shadow: 0 0 0 2px #fffaf0, 0 0 0 3px rgba(111, 130, 150, .5), 0 6px 14px -6px rgba(30, 45, 60, .6);
+}
+.sst-photo.is-rank3 {
+  border-color: var(--rk3-line);
+  box-shadow: 0 0 0 2px #fffaf0, 0 0 0 3px rgba(231, 191, 98, .8),
+    0 0 16px -2px rgba(255, 206, 100, .85), 0 6px 14px -6px rgba(90, 60, 10, .6);
+}
+/* 3급은 명패 뒤에 금빛 오라가 천천히 숨쉰다 */
+.sst-photo.is-rank3::after {
+  content: ""; position: absolute; inset: -6px; border-radius: 16px;
+  background: radial-gradient(closest-side, rgba(255, 214, 120, .5), rgba(255, 214, 120, 0) 78%);
+  pointer-events: none; animation: rk-aura 3.6s ease-in-out infinite;
+}
+@keyframes rk-aura {
+  0%, 100% { opacity: .55; transform: scale(1); }
+  50% { opacity: .95; transform: scale(1.05); }
+}
+.sst-hero { position: relative; }
+.sst-root.is-rank2 .sst-hero { border-color: rgba(150, 172, 194, .8); }
+.sst-root.is-rank3 .sst-hero {
+  border-color: rgba(214, 168, 66, .85);
+  background:
+    radial-gradient(120% 130% at 92% 0%, rgba(255, 214, 120, .42), rgba(255, 214, 120, 0) 62%),
+    repeating-linear-gradient(135deg, rgba(160, 120, 60, .05) 0 2px, rgba(160, 120, 60, 0) 2px 6px),
+    linear-gradient(180deg, #fffdf5, #f7e9c8);
+}
+
+/* 이름 옆 등급 배지 */
+.sst-grade {
+  flex: none; padding: 2px 9px 3px; border-radius: 999px;
+  border: 1px solid rgba(183, 138, 60, .55);
+  background: linear-gradient(180deg, #f7efdd, #e8dcc2); color: #6d5a34;
+  font-size: 11px; font-weight: 900; letter-spacing: .02em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8);
+}
+.sst-grade.is-rank2 {
+  border-color: var(--rk2-deep);
+  background: linear-gradient(180deg, #f6fcff, #d3e3f2); color: #3c5265;
+}
+.sst-grade.is-rank3 {
+  border-color: var(--rk3-deep);
+  background: linear-gradient(180deg, #fff5cf, #efc96f); color: #5f3f06;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 0 10px -2px rgba(226, 178, 60, .9);
+}
+
+/* ─────────────── 3. 상태창의 승급 카드 ─────────────── */
+.sst-rank { display: flex; flex-direction: column; gap: 8px; }
+.ru-ladder { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ru-step {
+  padding: 3px 10px 4px; border-radius: 999px;
+  border: 1px solid rgba(183, 138, 60, .45); background: #f6efdd; color: #8b7a58;
+  font: 900 11px/1.2 var(--font-sans, system-ui); letter-spacing: .02em;
+}
+.ru-step.is-done { color: #4a5f74; border-color: rgba(150, 172, 194, .8); background: #eef5fc; }
+/* 지금 등급은 색이 아니라 진한 먹빛으로 표시한다 — 금빛·은빛은 3급·2급의 색이라 섞이면 헷갈린다 */
+.ru-step.is-now {
+  color: #fff6e0; border-color: #2a211a;
+  background: linear-gradient(180deg, #5f4f36, #3a2f21);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .25), 0 3px 8px -4px rgba(40, 28, 10, .9);
+}
+.ru-step.is-rank2.is-now {
+  border-color: #2a211a;
+  background: linear-gradient(180deg, #6a7f93, #3f5163);
+}
+.ru-step.is-rank3.is-now {
+  border-color: #2a211a;
+  background: linear-gradient(180deg, #9a6c14, #6b4a08);
+}
+.ru-arrow { color: var(--ink-mute, #8a7c62); font-weight: 900; font-size: 11px; }
+.ru-effect {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px;
+  margin: 0; padding: 7px 9px; border-radius: 9px;
+  border: 1px dashed rgba(183, 138, 60, .45); background: rgba(255, 250, 238, .8);
+  font-size: 11px; font-weight: 700; color: var(--ink-2, #4a3a22); line-height: 1.45;
+}
+.ru-effect b { color: var(--ink, #2a211a); }
+.ru-effect em { font-style: normal; color: #8a6423; font-weight: 800; }
+.ru-max {
+  margin: 0; padding: 8px 10px; border-radius: 9px;
+  border: 1px solid rgba(214, 168, 66, .7); background: linear-gradient(180deg, #fffaea, #f6e6bd);
+  color: #6b4a12; font-size: 11.5px; font-weight: 800; line-height: 1.45;
+}
+.ru-req { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.ru-req li {
+  display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+  padding: 4px 7px; border-radius: 7px; background: rgba(255, 252, 244, .75);
+  border: 1px solid rgba(183, 138, 60, .2);
+  font-size: 11px; line-height: 1.4; color: var(--ink-2, #4a3a22);
+}
+.ru-req li.is-ok { background: rgba(240, 250, 240, .8); border-color: rgba(80, 140, 90, .28); }
+.ru-req li.is-no { background: rgba(253, 240, 236, .85); border-color: rgba(179, 38, 30, .28); }
+.ru-tick { font-style: normal; font-weight: 900; font-size: 11px; color: #2f6f3e; }
+.ru-req li.is-no .ru-tick { color: #b3261e; }
+.ru-label { font-weight: 800; }
+.ru-value { font-variant-numeric: tabular-nums; font-weight: 900; color: var(--ink, #2a211a); }
+.ru-note { font-size: 9.5px; font-weight: 700; color: var(--ink-mute, #8a7c62); }
+.ru-missing {
+  margin: 0; color: #8a3a1e; font-size: 10.5px; font-weight: 800; line-height: 1.5; word-break: keep-all;
+}
+.ru-missing.is-ready { color: #2f6f3e; }
+.ru-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.ru-btn {
+  flex: 1 1 auto; min-height: 34px; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--line, #c9b68b); background: #f7ecd4; color: var(--ink-2, #4a3a22);
+  font: 800 11.5px/1.2 var(--font-sans, system-ui); touch-action: manipulation;
+}
+.ru-btn:hover { background: #f2e2c2; }
+.ru-btn.is-go {
+  border-color: #a2651b; color: #5d3210;
+  background: linear-gradient(#ffe9ad, #ffc95c);
+  box-shadow: 0 2px 0 #b07c22, 0 0 0 2px rgba(255, 236, 180, .6);
+  font-weight: 900;
+}
+.ru-btn.is-go:disabled {
+  border-color: #bdb2a0; color: #7d7466;
+  background: linear-gradient(#efe9dd, #ddd4c4);
+  box-shadow: none; cursor: not-allowed; opacity: 1;
+}
+
+/* ─────────────── 4. 사무실 명패 카드 · 배치 직원 얼굴 ─────────────── */
+.int-face[data-sgb-grade="2"],
+.hired-thumb[data-sgb-grade="2"] {
+  box-shadow: 0 0 0 2px #f7fbff, 0 0 0 3px rgba(111, 130, 150, .65), 0 0 8px -2px var(--rk2-glow);
+}
+.int-face[data-sgb-grade="3"],
+.hired-thumb[data-sgb-grade="3"] {
+  box-shadow: 0 0 0 2px #fffdf3, 0 0 0 3px rgba(214, 168, 66, .9),
+    0 0 12px -2px var(--rk3-glow);
+}
+.int-card-text[data-sgb-grade="2"] b { color: #33485c; }
+.int-card-text[data-sgb-grade="3"] b {
+  color: #6b4a12;
+  text-shadow: 0 0 10px rgba(255, 210, 110, .55);
+}
+
+/* ─────────────── 5. 매장·사무실에 서 있는 SD ───────────────
+   .ia::after 는 원래 발밑 그림자라 건드리지 않고, 비어 있는 .ia::before 에 오라를 얹는다.
+   그림 뒤에 깔리므로(자식 img 가 위에 그려진다) 캐릭터를 가리지 않는다. */
+.ia.is-rank2::before,
+.ia.is-rank3::before {
+  content: ""; position: absolute; left: 50%; bottom: -4%;
+  width: 122%; height: 104%; transform: translateX(-50%);
+  border-radius: 50%; pointer-events: none;
+}
+/* 2급 — 서리빛(차가운 은색)이 몸 둘레에 은은하게 */
+.ia.is-rank2::before {
+  background: radial-gradient(closest-side at 50% 70%, rgba(104, 178, 232, .6), rgba(104, 178, 232, 0) 70%),
+    radial-gradient(closest-side at 50% 94%, rgba(236, 248, 255, .9), rgba(236, 248, 255, 0) 56%);
+}
+/* 3급 — 금빛 오라가 몸 둘레를 감싸고 발밑에 둥글게 깔리며 천천히 숨쉰다 */
+.ia.is-rank3::before {
+  background: radial-gradient(closest-side at 50% 70%, rgba(255, 178, 36, .62), rgba(255, 178, 36, 0) 72%),
+    radial-gradient(closest-side at 50% 94%, rgba(255, 232, 150, .85), rgba(255, 232, 150, 0) 56%);
+  animation: rk-aura 3.2s ease-in-out infinite;
+}
+/* 그림 자체에도 테두리 빛을 둘러 등급이 한눈에 보이게 (SD의 투명 배경을 그대로 쓴다)
+   — 같은 반경의 drop-shadow 4개로 실루엣을 따라 얇은 테두리를 만들고, 가운데에 번짐을 더한다. */
+.ia.is-rank2 .ia-art img {
+  filter: drop-shadow(.8px 0 0 rgba(206, 228, 248, .95)) drop-shadow(-.8px 0 0 rgba(206, 228, 248, .95))
+    drop-shadow(0 .8px 0 rgba(206, 228, 248, .95)) drop-shadow(0 -.8px 0 rgba(206, 228, 248, .95))
+    drop-shadow(0 0 5px rgba(150, 200, 235, .7));
+}
+.ia.is-rank3 .ia-art img {
+  filter: drop-shadow(1px 0 0 rgba(255, 210, 96, .98)) drop-shadow(-1px 0 0 rgba(255, 210, 96, .98))
+    drop-shadow(0 1px 0 rgba(255, 210, 96, .98)) drop-shadow(0 -1px 0 rgba(255, 210, 96, .98))
+    drop-shadow(0 0 9px rgba(246, 178, 40, .8));
+}
+/* 명패 — 2급은 은테, 3급은 금테 + 별 */
+.ia.is-rank2 .ia-tag {
+  border-color: var(--rk2-deep);
+  background: linear-gradient(180deg, #f8fdff, #dbe9f6); color: #33485c;
+}
+.ia.is-rank3 .ia-tag {
+  border-color: var(--rk3-deep);
+  background: linear-gradient(180deg, #fff7d8, #f0cd7e); color: #5f3f06;
+  box-shadow: 0 .3cqh .6cqh rgba(120, 80, 10, .3), 0 0 8px -2px rgba(240, 190, 80, .9);
+}
+.ia.is-rank2 .ia-tag::before,
+.ia.is-rank3 .ia-tag::before {
+  font: 900 .9em/1 var(--font-sans, system-ui); font-style: normal;
+}
+.ia.is-rank2 .ia-tag::before { content: "\2726"; color: #4f6c82; }
+.ia.is-rank3 .ia-tag::before { content: "\2605"; color: #a2651b; }
+/* 등급 글자도 명패 끝에 작게 붙인다 — 색·별만으로는 작은 화면에서 잘 안 보인다 */
+.ia.is-rank2 .ia-tag::after,
+.ia.is-rank3 .ia-tag::after {
+  font: 900 .82em/1 var(--font-sans, system-ui); font-style: normal;
+  padding: 0 .28em; border-radius: 999px;
+}
+.ia.is-rank2 .ia-tag::after {
+  content: "2급"; color: #33485c; background: rgba(255, 255, 255, .75);
+  border: 1px solid rgba(111, 130, 150, .6);
+}
+.ia.is-rank3 .ia-tag::after {
+  content: "3급"; color: #5f3f06; background: rgba(255, 246, 214, .95);
+  border: 1px solid rgba(154, 108, 20, .7);
+}
+
+/* 애니메이션을 줄여 달라고 한 기기(움직임 최소화)에서는 반짝임을 멈춘다 */
+@media (prefers-reduced-motion: reduce) {
+  .sst-photo.is-rank3::after,
+  .ia.is-rank3::before,
+  .st-face.is-rank3 .st-face-star { animation: none; }
+}

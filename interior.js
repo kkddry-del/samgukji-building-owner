@@ -503,6 +503,15 @@
     var getPlayer = config.getPlayer || function () { return {char: {}, charName: "", buildingName: ""}; };
     var openPanel = config.openPanel || function () {};
 
+    /* 승급(급여 등급) 표시 — 매장·사무실에 서 있는 모습도 명단·상태창과 같은 등급 색·오라를 쓴다.
+       (2026-12-15 현민 님: "승급될 때마다 캐릭터를 좀 바꿀 거거든.")
+       등급 계산은 management.js의 markRankLook 한 곳이 하고, 여기서는 요소에 붙이기만 한다.
+       등급 표시가 없어도 화면은 그대로 돌아가도록 감싼다. */
+    function markRank(el, name) {
+      if (!el || !name || typeof markRankLook !== "function") return;
+      try { markRankLook(el, getBusiness(), name); } catch (e) { /* 등급 표시는 건너뛴다 */ }
+    }
+
     /* ---------- 점장·직원·알바 상태창 (2026-12-13) ----------
        매장 안(·사무실에 보고하러 온 점장)의 SD를 누르면 그 사람의 레벨·상태창이 열린다.
        열 수 없는 사람(손님·이름 없는 알바·비서)은 지금처럼 머리 위 카드가 그대로 뜬다. */
@@ -513,6 +522,7 @@
       el.setAttribute("role", "button");
       el.setAttribute("tabindex", "0");
       el.setAttribute("aria-label", name + " 상태창 열기");
+      markRank(el, name);
     }
 
     function openPersonStatus(name) {
@@ -1906,6 +1916,7 @@
         /* 얼굴·이름을 누르면 그 사람의 레벨·상태창이 열린다 */
         face.setAttribute("data-sgb-person", name);
         face.classList.add("is-tappable");
+        markRank(face, name);
         face.setAttribute("role", "button");
         face.setAttribute("tabindex", "0");
         face.setAttribute("aria-label", name + " " + (isVice ? "부점장" : "점장") + " 상태창 열기");
@@ -1930,6 +1941,7 @@
         /* 이름줄도 같은 상태창으로 */
         textBox.setAttribute("data-sgb-person", name);
         textBox.classList.add("is-tappable");
+        markRank(textBox, name);
         textBox.setAttribute("role", "button");
         textBox.setAttribute("tabindex", "0");
         var person = null;
@@ -1940,7 +1952,8 @@
         /* 이름줄 숫자는 상태창과 같은 직급 구간 값 — 점장 65~85 · 부점장 52~70.
            (인기 계산은 도감 능력치를 그대로 쓰므로 게임 숫자는 바뀌지 않는다.) */
         if (typeof gradeStatsOf === "function") {
-          stats = gradeStatsOf(name, isVice ? "vice" : "manager", person);
+          stats = gradeStatsOf(name, isVice ? "vice" : "manager", person,
+            typeof rankUpGradeOf === "function" ? rankUpGradeOf(business, name) : 1);
         }
         var item = famousEquipped(business, name);
         stats = withFamousStats(stats, item, name);
@@ -2103,6 +2116,7 @@
           if (person && person.name) {
             face.setAttribute("data-sgb-person", person.name);
             face.classList.add("is-tappable");
+            markRank(face, person.name);
             face.setAttribute("role", "button");
             face.setAttribute("tabindex", "0");
             face.title = name + " · 상태창 보기";
@@ -3139,6 +3153,7 @@
         lines: SECRETARY_LINES.slice()
       });
       actor.secretaryName = sec.name;
+      markRank(actor.el, sec.name);
       bindSecretarySales(actor.el, sec);
       actor.speed = rand(7.4, 9.2);
       actor.pauseRange = [2400, 5200];
