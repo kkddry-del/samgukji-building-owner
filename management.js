@@ -7792,6 +7792,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       "#betaPanel .influencer-section-title { display: flex; align-items: center; gap: 7px; margin: 15px 0 2px; font-size: 15px; font-weight: 800; color: #4a3618; }",
       "#betaPanel .influencer-section-title::before { content: ''; flex: none; width: 3px; height: 15px; border-radius: 2px; background: linear-gradient(#e8bf63, #b8862c); }",
       "#betaPanel .influencer-section-note { margin: 2px 0 6px 10px; font-size: 12px; color: var(--ink-soft); }",
+      "#betaPanel .beta-action.cancel-model { white-space: nowrap; flex: none; color: #fff; font-weight: 800; background: linear-gradient(#d73b3b,#af1d27); border-color: #8e1822; box-shadow: 0 2px 0 #811820, inset 0 1px 0 #ff9081; }",
+      "#betaPanel .beta-action.cancel-model:active { background: #a01e25; box-shadow: inset 0 2px 4px #72121c; }",
       "#betaPanel .influencer-rank-row { justify-content: flex-start; gap: 10px; }",
       "#betaPanel .influencer-rank-row > .beta-action { margin-left: auto; }",
       "#betaPanel .influencer-rank { flex: none; width: 36px; height: 34px; display: grid; place-items: center; border-radius: 10px; font-size: 12px; font-weight: 800; letter-spacing: -0.3px; color: #7a5a22; background: linear-gradient(#f6ead0, #e7d5b1); border: 1px solid #dcc49a; }",
@@ -8265,22 +8267,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     body.append(node("h3", eventBooking ? "무대에 선 가수" : "내가 고용한 광고 모델", "influencer-section-title"));
     if (influencer) {
       const talent = personOf(influencer.name);
-      personRow(talent, [
-        influencerSubtitle(talent),
-        "월 광고료 " + formatWon(influencer.cost),
-        "매출 " + formatMultiplier(influencerMultiplier(business)) + " · 해지 시까지 · 인터뷰는 계약당 1회",
-      ], button(influencer.interviewed ? "인터뷰 완료" : "인터뷰 받기", () => {
-        influencerQuestion = createInterviewQuestion();
-        influencerView = "question";
-        message = "";
-        render();
-      }, Boolean(influencer.interviewed)));
-      /* 2026-12-11 현민 님 "그 안내 문구에, 인터뷰 관련해서 … 어떤 걸 선택하면 매출이 오르고
-         떨어진다, 이런 설명을 넣어줄래?" · "지금 고용한 사람이 있으면 그 고용한 사람 옆에다가
-         넣어줘. 그 바로 밑에다가." → 고용 중인 모델 카드 바로 아래에 작은 회색 설명 한 줄.
-         실제 규칙(INTERVIEW_RESULTS)과 같은 숫자를 쓴다 — 잘 고른 답 ×1.6 · 어긋난 답 ×0.55. */
-      body.append(node("p", "인터뷰 답에 따라 매출이 오르내립니다 · 잘 고른 답은 최대 ×1.6, 나락은 ×0.5 · 계약은 유지됩니다", "influencer-section-note"));
-      row("계약 해지", "해지하면 광고 모델의 매출 효과가 바로 사라집니다.", button("해지", () => {
+      const cancelModel = button("계약 해지", () => {
         const month = taxMonthKey();
         const due = monthlyModelDue(business, month);
         if (due) {
@@ -8289,10 +8276,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         }
         business.influencer = null;
         update(influencer.name + " 계약을 해지했습니다.");
-      }));
-      /* 2026-12-11 — 패널 맨 아래 말풍선 모양 상자를 없애고, 같은 문장을 계약 해지 바로 밑
-         작은 설명으로 옮겼다(⑩·⑫). 상자(panel-status)를 쓰지 않아 여백도 남지 않는다. */
-      body.append(node("p", "현재 광고 모델과 계약을 해지한 뒤에 다른 후보를 섭외할 수 있습니다.", "influencer-section-note"));
+      });
+      cancelModel.classList.add("cancel-model");
+      personRow(talent, [
+        influencerSubtitle(talent),
+        "월 광고료 " + formatWon(influencer.cost),
+        "매출 " + formatMultiplier(influencerMultiplier(business)) + " · 해지 시까지",
+      ], cancelModel);
+      body.append(node("p", "계약을 해지하면 매출 상승 효과가 바로 사라지고 다른 모델을 섭외할 수 있습니다.", "influencer-section-note"));
     } else {
       body.append(node("p", eventBooking
         ? "아직 무대에 세운 가수가 없습니다. 아래 순위에서 한 명을 섭외하면 노래무대에 올라 행사 매출을 올립니다."
