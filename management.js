@@ -75,16 +75,19 @@ function statTalentSeed(name, key) {
 }
 
 /* 그 사람을 그 직급 구간 안에 앉힌 기본 능력치.
-   장수는 도감 능력치를 개성으로 쓴다(도감 40점 = 구간 아래끝, 100점 = 구간 위끝). */
-function gradeStatsOf(name, rank, person) {
+   장수는 도감 능력치를 개성으로 쓴다(도감 40점 = 구간 아래끝, 100점 = 구간 위끝).
+   승급 등급(grade)을 넘기면 등급만큼 네 항목에 같은 점수를 더한다 — 급여 등급이 오르면
+   능력치도 오른다는 2026-12-15 규칙(RANK_UP.statAdd)의 한 곳이다. */
+function gradeStatsOf(name, rank, person, grade) {
   const band = STAT_BANDS[rank] || STAT_BANDS.staff;
+  const add = Number((typeof RANK_UP !== "undefined" && RANK_UP.statAdd[grade]) || 0);
   const out = {};
   for (const [key] of STAT_ROWS) {
     const raw = Number(person?.stats?.[key]);
     const talent = Number.isFinite(raw)
       ? Math.max(0, Math.min(1, (raw - 40) / 60))
       : statTalentSeed(name, key);
-    out[key] = Math.max(1, Math.min(100, Math.round(band.min + talent * (band.max - band.min))));
+    out[key] = Math.max(1, Math.min(100, Math.round(band.min + talent * (band.max - band.min)) + add));
   }
   return out;
 }
@@ -2573,13 +2576,21 @@ function rankOf(business, name) {
   return "staff";
 }
 
-function salaryOf(business, name) {
+/* 등급 배율을 빼고 계산한 그 사람의 개인 월급 — 기본값 또는 월급인상으로 올라간 값.
+   (승급 배율은 salaryOf 에서 한 번만 곱한다 — 인상을 거듭해도 배율이 겹쳐 불지 않게) */
+function salaryOfUnranked(business, name) {
   const record = payrollRecordOf(business, name);
   const saved = Number(record?.salary);
   const rank = rankOf(business, name);
   const base = rank === "staff" && business.employees?.includes(name)
     ? salaryBase("manager", name) : salaryBase(rank, name);
   return Number.isFinite(saved) && saved > 0 ? Math.max(base, Math.round(saved)) : base;
+}
+
+/* 그 사람이 지금 받는 월급 — 개인 월급 × 승급 등급 배율(1급 ×1 · 2급 ×1.15 · 3급 ×1.32).
+   화면 표시·월별 지급·인건비·세금이 모두 이 값을 쓴다. */
+function salaryOf(business, name) {
+  return Math.round(salaryOfUnranked(business, name) * rankUpSalaryMul(rankUpGradeOf(business, name)));
 }
 
 /* 세금과 별개로 월별 지급 명단을 보관해 추가 채용과 중복 클릭을 구분한다. */
@@ -2828,7 +2839,8 @@ function normalizePayroll(business) {
     if (!known.has(name) || !record || typeof record !== "object") continue;
     const salary = Math.max(0, Math.round(Number(record.salary) || 0));
     const bonus = Math.max(0, Math.min(PAYROLL_BONUS_MAX, Number(record.bonus) || 0));
-    clean[name] = {salary, bonus: Math.round(bonus * 1000) / 1000};
+    const raises = Math.max(0, Math.floor(Number(record.raises) || 0));
+    clean[name] = {salary, bonus: Math.round(bonus * 1000) / 1000, raises};
   }
   business.payroll = clean;
   return business;
@@ -2836,26 +2848,32 @@ function normalizePayroll(business) {
 
 /* 월급인상 — 인상분과 비용을 먼저 계산만 한다(버튼 안내용). */
 function salaryRaisePlan(business, name) {
-  const from = salaryOf(business, name);
-  const step = Math.max(PAYROLL_RAISE_UNIT,
-    Math.ceil((from * PAYROLL_RAISE_STEP) / PAYROLL_RAISE_UNIT) * PAYROLL_RAISE_UNIT);
-  const to = from + step;
-  const cost = step;
+  /* 인상은 항상 "등급 배율을 뺀 개인 월급"을 기준으로 계산한다(등급이 올라도 두 번 곱하지 않게).
+     화면에 보이는 금액·비용은 지금 등급 배율까지 곱한 값과 같게 맞춘다. */
+  const mul = rankUpSalaryMul(rankUpGradeOf(business, name));
+  const fromRaw = salaryOfUnranked(business, name);
+  const stepRaw = Math.max(PAYROLL_RAISE_UNIT,
+    Math.ceil((fromRaw * PAYROLL_RAISE_STEP) / PAYROLL_RAISE_UNIT) * PAYROLL_RAISE_UNIT);
+  const from = Math.round(fromRaw * mul);
+  const to = Math.round((fromRaw + stepRaw) * mul);
+  const cost = Math.round(stepRaw * mul);
   const before = moraleOf(business, name);
   const after = Math.min(PAYROLL_BONUS_MAX, Math.round((before + PAYROLL_BONUS_STEP) * 1000) / 1000);
-  return {from, to, cost, moraleBefore: before, moraleAfter: after,
+  return {from, to, cost, rawTo: fromRaw + stepRaw, moraleBefore: before, moraleAfter: after,
     capped: after <= before, affordable: (Number(business?.cash) || 0) >= cost};
 }
 
-/* 월급인상 실행 — 인상분 한 달치를 현금에서 내고, 월급과 사기를 올린다. */
+/* 월급인상 실행 — 인상분 한 달치를 현금에서 내고, 월급과 사기를 올린다.
+   같은 사람의 인상 횟수(raises)를 함께 세어 둔다 — 승급 조건 ②의 숫자다. */
 function raiseSalary(business, name) {
   if (!name) return {ok: false, reason: "unknown"};
   const plan = salaryRaisePlan(business, name);
   if (!plan.affordable) return {ok: false, reason: "cash", ...plan};
   business.cash -= plan.cost;
   if (!business.payroll || typeof business.payroll !== "object") business.payroll = {};
-  business.payroll[name] = {salary: plan.to, bonus: plan.moraleAfter};
-  return {ok: true, ...plan};
+  const raises = rankUpRaisesOf(business, name) + 1;
+  business.payroll[name] = {salary: plan.rawTo, bonus: plan.moraleAfter, raises};
+  return {ok: true, ...plan, raises};
 }
 
 /* 퇴사 — 매장 배치·명단·월급 기록에서 함께 뺀다. 매장 알바 수와 인원 수를 맞춘다. */
@@ -2896,7 +2914,292 @@ function dismissStaff(business, name) {
   }
   if (business.secretary && business.secretary.name === name) { business.secretary = null; found = true; }
   if (business.payroll && typeof business.payroll === "object") delete business.payroll[name];
+  if (business.rankGrades && typeof business.rankGrades === "object") delete business.rankGrades[name];
   return {ok: found, released};
+}
+
+/* ── 시장 식자재 11종 — 가격·이름의 기준 (원래 식자재 구입 패널 안에 있던 것을
+   2026-12-15 승급 재료 계산도 같은 표를 쓰도록 바깥으로 옮겼다. 값은 그대로) ──── */
+const INGREDIENTS = [
+  {key: "veg", name: "채소·과일", unit: 3000, note: "신선 야채·과일 상자"},
+  {key: "meat", name: "정육·수산", unit: 6000, note: "고기·생선 냉장 박스"},
+  {key: "dairy", name: "유제품·소스", unit: 4000, note: "우유·치즈·소스류"},
+  {key: "drink", name: "음료·포장재", unit: 2000, note: "음료·컵·포장 용기"},
+  /* 2026-12-13 현민 님 — 시장 바닥 외곽 노점에서 파는 것들도 같은 장부에 담는다.
+     가격은 노점답게 낮게, 사 오면 같은 식자재 재고로 쌓인다(pantry). */
+  {key: "hotbar", name: "어묵·붕어빵", unit: 1200, note: "어묵 꼬치·붕어빵"},
+  {key: "yeot", name: "엿·강정", unit: 2000, note: "늘인 엿·강정"},
+  {key: "tteok", name: "떡·만두", unit: 4500, note: "떡·찐만두"},
+  {key: "dryfish", name: "건어물·갈치", unit: 5500, note: "마른 갈치·오징어"},
+  {key: "goods", name: "그릇·생활용품", unit: 3500, note: "그릇·수건·잡화"},
+  {key: "matveg", name: "바닥 야채", unit: 1500, note: "돗자리에서 고른 야채"},
+  {key: "potato", name: "고구마·감자", unit: 1800, note: "고구마·감자 한 봉지"},
+];
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   캐릭터 승급(급여 등급) — 2026-12-15 현민 님
+   "일정 기간 월급 인상을 하면 승급 버튼이 생기고, 승급 버튼 누르면 그 필요 재료를,
+    식자재에서 사서 식자재랑 내가 필요한 재화 모아서 승급을 하게. 일정 레벨, 일정 월급
+    인상, 그리고 일정 재화. 이런 식으로." · "캐릭터마다 좀 틀리긴 해야 할 것 같아.
+    시장에서 판매되는 물건 중에." · "5급은 너무 많은 것 같아. 3급으로 하자."
+    · "승급될 때마다 캐릭터를 좀 바꿀 거거든."
+
+   · 승급 = 급여 등급 1급 → 2급 → 3급. **3급이 맥시멈**이고, 직급(진급: 알바→직원→
+     부점장→점장)과는 별개다. 등급은 business.rankGrades[이름] 에 남는다(기존 저장본은 1급).
+   · [승급] 버튼은 세 조건을 **모두** 채워야 나타난다 — ① 레벨 ② 월급인상 누적 횟수
+     ③ 현금 + 시장 식자재 재료(품목·수량). 모자란 것은 상태창에 하나씩 적어 준다.
+   · 승급하면 재료·현금을 실제로 차감하고 등급이 +1. 등급이 오르면 급여(salaryMul)와
+     직급 구간 능력치(statAdd)가 함께 오르고, 명단·상태창·매장 안 모습의 등급 표시도 바뀐다.
+   · 월급인상 누적 횟수는 business.payroll[이름].raises 에 쌓인다(기존 저장본은 0회부터).
+
+   ★★★ 숫자를 바꿀 곳은 이 표(RANK_UP) 하나뿐이다 ★★★
+     · steps        등급별 기본 요구치(레벨·월급인상 횟수·현금·재료 종류·수량) — 직원 기준
+     · rankScale    직급 배율(점장·부점장은 더 많이, 알바는 덜)
+     · jitter       사람마다 흔들리는 폭(이름 시드라 같은 사람은 늘 같은 값)
+     · salaryMul    등급별 급여 배율 · statAdd 등급별 능력치 +점
+     · tastes       성격(직업·소개글 낱말)별 재료 묶음 · tasteDefault 어디에도 안 걸릴 때
+     · overrides    한 사람·한 등급만 콕 집어 요구치를 바꾸고 싶을 때
+     · itemOverride 한 사람의 재료 품목만 지정하고 싶을 때
+   ═══════════════════════════════════════════════════════════════════════════ */
+const RANK_UP = {
+  max: 3,
+  /* 등급이 오르면 급여·능력치가 오른다 — 급여는 기본 월급에 곱하고, 능력치는 네 항목에 더한다. */
+  salaryMul: {1: 1, 2: 1.15, 3: 1.32},
+  statAdd: {1: 0, 2: 4, 3: 9},
+  /* 등급 목표별 기본 요구치 — 직원(장수 직원) 기준 값이다. */
+  steps: {
+    2: {level: 5, raises: 2, cash: 1_500_000, kinds: 2, qty: 4},
+    3: {level: 10, raises: 4, cash: 3_500_000, kinds: 3, qty: 6},
+  },
+  /* 직급 배율 — 점장 자리는 요구치가 가장 높고 알바는 가장 낮다. */
+  rankScale: {manager: 1.6, vice: 1.3, staff: 1, part: 0.7},
+  /* 사람마다 다른 폭 — 이름 시드로 흔들어 같은 사람은 늘 같은 값이 나온다. */
+  jitter: {level: 2, raises: 1, cash: 0.15, qty: 2},
+  gradeLabel: {1: "1급", 2: "2급", 3: "3급"},
+  /* 성격별 재료 — 그 사람의 직업·소개글에 이 낱말이 있으면 그 줄의 재료를 쓴다.
+     (예: 주점·유흥 → 술안주(건어물·어묵·엿), 정육·헬스 → 고기·감자) */
+  tastes: [
+    {key: "sul", label: "술안주", words: ["주점", "호프", "유흥", "술", "안주", "분식", "칼국수", "노래방", "맥주", "고깃집"],
+      items: ["dryfish", "hotbar", "yeot"]},
+    {key: "gogi", label: "고기", words: ["정육", "축산", "수산", "고기", "헬스", "격투", "복싱", "권투", "태권", "무술", "도장", "경호", "사격", "양궁"],
+      items: ["meat", "potato", "hotbar"]},
+    {key: "cafe", label: "단것", words: ["카페", "커피", "빵", "디저트", "베이커리", "아이스크림", "꽃", "바리스타", "제과", "도넛", "떡"],
+      items: ["tteok", "dairy", "yeot"]},
+    {key: "fresh", label: "채소", words: ["채소", "과일", "마트", "편의점", "농", "텃밭", "시장", "진열", "야채", "청과"],
+      items: ["veg", "matveg", "potato"]},
+    {key: "care", label: "단정", words: ["뷰티", "피부", "미용", "네일", "필라테스", "수영", "명상", "힐링", "호텔", "리조트", "요트", "승마", "마리나", "의사", "한의", "화장품", "살롱", "스파"],
+      items: ["dairy", "goods", "veg"]},
+    {key: "heavy", label: "현장", words: ["물류", "창고", "운송", "하역", "이삿짐", "폐차", "중장비", "건설", "토목", "철거", "포장", "소방", "방범", "배달", "대리", "PC방", "스터디", "영화관", "문구", "서점", "도서관", "학습지", "펫샵",
+      "정비", "수리", "가전", "보안", "인력", "경비", "용역", "폐기물", "캠핑", "선박", "인테리어", "유통", "무역", "신발", "철물", "패스트푸드"],
+      items: ["goods", "drink", "potato"]},
+    {key: "office", label: "사무", words: ["사무", "컨설", "회계", "세무", "변호", "평가", "분석", "투자", "경영", "광고", "마케팅", "출판", "신문", "기자", "교육", "기획", "영업", "스타트업", "대학생", "공대", "작가", "강사",
+      "부동산", "건물주", "경매", "중개", "임대", "방송", "미디어", "창작", "웹툰", "타로", "논설", "브이로그", "가수", "배우", "스턴트", "크루", "발명", "역사"],
+      items: ["goods", "drink", "dairy"]},
+  ],
+  tasteDefault: ["veg", "drink", "goods", "potato"],
+  /* 한 사람만 콕 집어 바꾸는 표 — 비워 두면 아래 규칙대로 자동 계산한다.
+     예) overrides: {"관우": {2: {level: 8, raises: 2, cash: 2_000_000, items: [["dryfish", 6]]}}} */
+  overrides: {},
+  itemOverride: {},
+};
+
+/* ── 승급 요구치에 쓰는 값 읽기 ─────────────────────────────────────── */
+function rankUpGradeOf(business, name) {
+  const table = business && business.rankGrades && typeof business.rankGrades === "object" ? business.rankGrades : null;
+  const grade = Math.floor(Number(table && table[name]) || 1);
+  return Math.max(1, Math.min(RANK_UP.max, grade));
+}
+
+function rankUpLabel(grade) {
+  return RANK_UP.gradeLabel[grade] || (grade + "급");
+}
+
+function rankUpSalaryMul(grade) {
+  return Number(RANK_UP.salaryMul[grade]) || 1;
+}
+
+/* 월급인상 누적 횟수 — 예전 저장본에는 없으므로 0회부터 센다. */
+function rankUpRaisesOf(business, name) {
+  const count = Math.floor(Number(payrollRecordOf(business, name)?.raises) || 0);
+  return Math.max(0, count);
+}
+
+/* 요구치 배율을 정하는 직급 — 점장·부점장은 자리 그대로, 나머지는 장수 직원/일반 알바를 가른다. */
+function rankUpRankKey(business, name) {
+  const rank = rankOf(business, name);
+  if (rank === "manager" || rank === "vice") return rank;
+  return Array.isArray(business?.employees) && business.employees.includes(name) ? "staff" : "part";
+}
+
+function rankUpSeed(name, key) {
+  return statTalentSeed(name, "rankup-" + key);
+}
+
+/* 그 사람의 성격 재료 묶음 — 직업·소개글의 낱말로 고르고, 없으면 기본 묶음. */
+function rankUpTasteOf(name) {
+  const override = RANK_UP.itemOverride[name];
+  if (Array.isArray(override) && override.length) return {key: "override", label: "지정", items: override.slice()};
+  const text = rankUpFlavorText(name);
+  if (text) {
+    for (const taste of RANK_UP.tastes) {
+      if (taste.words.some(word => text.includes(word))) return taste;
+    }
+  }
+  return {key: "default", label: "기본", items: RANK_UP.tasteDefault.slice()};
+}
+
+/* 그 사람의 직업·소개글 — 장수는 도감, 일반인·알바는 각자 목록에서 읽는다. */
+function rankUpFlavorText(name) {
+  const general = (typeof CHARACTERS !== "undefined" ? CHARACTERS : []).find(person => person?.name === name);
+  if (general) return [general.role, general.bio, general.pitch].filter(Boolean).join(" ");
+  for (const list of [typeof NORMAL_CHARACTERS !== "undefined" ? NORMAL_CHARACTERS : null,
+    typeof PART_TIME_CHARACTERS !== "undefined" ? PART_TIME_CHARACTERS : null]) {
+    if (!Array.isArray(list)) continue;
+    const hit = list.find(person => person?.name === name);
+    if (hit) return [hit.job, hit.subCategory, hit.bio].filter(Boolean).join(" ");
+  }
+  return "";
+}
+
+/* 등급 목표의 재료 품목 — 성격 묶음에서 이름 시드로 K종을 뽑고, 수량은 배율만큼 더한다. */
+function rankUpItemRows(name, grade, kinds, qty, scale) {
+  const pool = rankUpTasteOf(name).items.filter(key => INGREDIENTS.some(item => item.key === key));
+  const fallback = INGREDIENTS.map(item => item.key);
+  const source = pool.length ? pool : fallback;
+  const order = source.slice().sort((a, b) =>
+    rankUpSeed(name, "item-" + grade + "-" + a) - rankUpSeed(name, "item-" + grade + "-" + b));
+  const picks = order.slice(0, Math.max(1, Math.min(kinds, order.length)));
+  const sizeScale = scale >= 1.4 ? 1.25 : (scale <= 0.8 ? 0.85 : 1);
+  return picks.map(key => {
+    const item = INGREDIENTS.find(entry => entry.key === key);
+    const jitter = Math.round(rankUpSeed(name, "qty-" + grade + "-" + key) * RANK_UP.jitter.qty);
+    return {key, name: item.name, unit: item.unit,
+      qty: Math.max(1, Math.round(qty * sizeScale) + jitter)};
+  });
+}
+
+/* 목표 등급의 요구치 한 벌 — 레벨·월급인상 횟수·현금·재료(품목·수량). */
+function rankUpRequirements(business, name, grade) {
+  const step = RANK_UP.steps[grade];
+  if (!step) return null;
+  const override = RANK_UP.overrides?.[name]?.[grade] || null;
+  const scale = Number(RANK_UP.rankScale[rankUpRankKey(business, name)]) || 1;
+  if (override) {
+    const items = Array.isArray(override.items) ? override.items.map(([key, qty]) => {
+      const item = INGREDIENTS.find(entry => entry.key === key);
+      return item ? {key, name: item.name, unit: item.unit, qty: Math.max(1, Math.round(Number(qty) || 1))} : null;
+    }).filter(Boolean) : [];
+    return {
+      grade,
+      level: Math.max(1, Math.round(Number(override.level) || step.level)),
+      raises: Math.max(0, Math.round(Number(override.raises) || 0)),
+      cash: Math.max(0, Math.round(Number(override.cash) || 0)),
+      items,
+      scale,
+    };
+  }
+  const levelJitter = Math.round(rankUpSeed(name, "level-" + grade) * RANK_UP.jitter.level);
+  const raiseJitter = Math.round(rankUpSeed(name, "raise-" + grade) * RANK_UP.jitter.raises);
+  const cashJitter = (rankUpSeed(name, "cash-" + grade) * 2 - 1) * RANK_UP.jitter.cash;
+  /* 레벨은 직급 배율을 곱하지 않는다 — 곱하면 점장은 Lv.16까지 올려야 해서 너무 멀어진다.
+     직급 차이는 현금·재료 수량(rankScale)으로만 둔다. */
+  return {
+    grade,
+    level: Math.max(2, Math.min(STAFF_LEVEL.max, step.level + levelJitter)),
+    raises: Math.max(1, step.raises + raiseJitter),
+    cash: Math.max(0, Math.round((step.cash * scale * (1 + cashJitter)) / 10_000) * 10_000),
+    items: rankUpItemRows(name, grade, step.kinds, step.qty, scale),
+    scale,
+  };
+}
+
+/* 한 사람의 승급 계획 — 지금 등급, 다음 등급, 요구치와 지금 가진 것, 모자란 것. */
+function rankUpPlan(business, name) {
+  if (!business || !name) return null;
+  const grade = rankUpGradeOf(business, name);
+  const maxed = grade >= RANK_UP.max;
+  const next = maxed ? 0 : grade + 1;
+  const req = maxed ? null : rankUpRequirements(business, name, next);
+  const pantry = pantryOf(business);
+  const level = staffLevelOf(business, name);
+  const raises = rankUpRaisesOf(business, name);
+  const cash = Math.max(0, Number(business.cash) || 0);
+  const items = req ? req.items.map(row => ({...row, have: Math.max(0, Math.floor(Number(pantry[row.key]) || 0))})) : [];
+  const itemsOk = items.every(row => row.have >= row.qty);
+  const levelOk = Boolean(req && level >= req.level);
+  const raisesOk = Boolean(req && raises >= req.raises);
+  const cashOk = Boolean(req && cash >= req.cash);
+  const ready = Boolean(req && levelOk && raisesOk && cashOk && itemsOk);
+  const salaryNow = salaryOf(business, name);
+  const salaryNext = req ? Math.round(salaryOfUnranked(business, name) * rankUpSalaryMul(next)) : salaryNow;
+  return {
+    name, grade, next, maxed, max: RANK_UP.max, req, items,
+    level, raises, cash, salaryNow, salaryNext,
+    salaryMul: rankUpSalaryMul(grade), nextSalaryMul: rankUpSalaryMul(next || grade),
+    statAdd: Number(RANK_UP.statAdd[grade]) || 0, nextStatAdd: Number(RANK_UP.statAdd[next || grade]) || 0,
+    levelOk, raisesOk, cashOk, itemsOk, ready, taste: rankUpTasteOf(name),
+  };
+}
+
+/* 승급 실행 — 재료와 현금을 실제로 빼고 등급을 한 단계 올린다. */
+function rankUpPromote(business, name) {
+  const plan = rankUpPlan(business, name);
+  if (!plan) return {ok: false, reason: "unknown"};
+  if (plan.maxed) return {ok: false, reason: "max", plan};
+  if (!plan.ready) return {ok: false, reason: "need", plan};
+  const pantry = pantryOf(business);
+  business.cash -= plan.req.cash;
+  for (const row of plan.req.items) {
+    pantry[row.key] = Math.max(0, (Number(pantry[row.key]) || 0) - row.qty);
+  }
+  if (!business.rankGrades || typeof business.rankGrades !== "object") business.rankGrades = {};
+  business.rankGrades[name] = plan.next;
+  return {ok: true, plan, from: plan.grade, to: plan.next, cash: plan.req.cash,
+    items: plan.req.items, salaryBefore: plan.salaryNow, salaryAfter: plan.salaryNext};
+}
+
+/* 등급 표시용 클래스·문구 — 명단·상태창·매장 안 캐릭터가 같은 이름을 쓴다. */
+function rankUpClass(grade) {
+  return grade >= 3 ? "is-rank3" : (grade >= 2 ? "is-rank2" : "is-rank1");
+}
+
+/* 상태창·명단에 적는 한 줄 — 무엇이 모자란지. 다 채웠으면 빈 배열. */
+function rankUpMissingLines(plan) {
+  if (!plan || plan.maxed) return [];
+  const req = plan.req;
+  const lines = [];
+  if (!plan.levelOk) lines.push("Lv." + plan.level + " / Lv." + req.level + " 필요");
+  if (!plan.raisesOk) lines.push("월급인상 " + plan.raises + " / " + req.raises + "회 필요");
+  if (!plan.cashOk) lines.push("현금 " + formatWon(req.cash - plan.cash) + " 모자람");
+  for (const row of plan.items) {
+    if (row.have < row.qty) lines.push(row.name + " " + (row.qty - row.have) + "개 모자람");
+  }
+  return lines;
+}
+
+/* 매장·사무실 캐릭터에 등급 표시를 붙인다 — interior.js가 인물을 세울 때 부른다. */
+function markRankLook(el, business, name) {
+  if (!el || !name) return;
+  const grade = rankUpGradeOf(business, name);
+  el.setAttribute("data-sgb-grade", String(grade));
+  for (const cls of ["is-rank1", "is-rank2", "is-rank3"]) el.classList.toggle(cls, cls === rankUpClass(grade));
+}
+
+/* 저장본 다듬기 — 지금 고용한 사람 것만 남기고 1~3급 범위로 맞춘다. 두 번 불러도 같다. */
+function normalizeRankGrades(business) {
+  if (!business || typeof business !== "object") return business;
+  const raw = business.rankGrades && typeof business.rankGrades === "object" && !Array.isArray(business.rankGrades)
+    ? business.rankGrades : {};
+  const known = new Set(Array.isArray(business.employees) ? business.employees : []);
+  for (const person of namedStaffList(business)) if (person?.name) known.add(person.name);
+  const clean = {};
+  for (const [name, value] of Object.entries(raw)) {
+    if (!known.has(name)) continue;
+    const grade = Math.max(1, Math.min(RANK_UP.max, Math.floor(Number(value) || 1)));
+    if (grade > 1) clean[name] = grade;
+  }
+  business.rankGrades = clean;
+  return business;
 }
 
 /* 매장 이름 — "1층 · 편의점" / "왼쪽 부지 · 푸드트럭 가판대". */
@@ -3021,6 +3324,7 @@ function normalizeStaffModel(business) {
   normalizeRivals(business);
   normalizePayroll(business);
   normalizeStaffLevels(business);
+  normalizeRankGrades(business);
   normalizeTaxLedger(business);
   for (const [index, store] of business.floors.entries()) {
     const allowed = storeIsOpen(store) ? storeStaffOf(store) : 0;
@@ -4272,11 +4576,24 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (staffAction.name === entry.name && staffAction.kind) row.classList.add("is-open");
 
     const face = rosterFace(entry);
+    const upPlan = rankUpPlan(business, entry.name);
+    const grade = upPlan ? upPlan.grade : 1;
+    face.classList.add(rankUpClass(grade));
+    face.setAttribute("data-grade", String(grade));
+    face.append(node("i", grade >= 3 ? "★" : "✦", "st-face-star"));
 
     const main = node("div", "", "st-main");
     const head = node("div", "", "st-head");
     head.append(node("b", entry.name, "st-name"));
     head.append(node("span", entry.partTime ? "알바" : RANK_LABELS[entry.rank], "st-rank"));
+    /* 급여 등급(승급) — 좁은 카드라 이름줄 대신 얼굴 오른쪽 아래에 계급장처럼 붙인다.
+       모자란 것이 있으면 풍선말로 이유를 적어 둔다(상태창에는 한 줄씩 자세히). */
+    const gradeChip = node("span", rankUpLabel(grade), "st-face-grade " + rankUpClass(grade));
+    if (upPlan && upPlan.maxed) gradeChip.title = "3급 · 승급 맥시멈";
+    else if (upPlan && !upPlan.ready) gradeChip.title = rankUpLabel(upPlan.next) + "까지 · " + rankUpMissingLines(upPlan).join(" · ");
+    else if (upPlan) gradeChip.title = rankUpLabel(upPlan.next) + " 승급할 수 있습니다";
+    face.append(gradeChip);
+    if (upPlan) face.setAttribute("aria-label", entry.name + " 프로필 보기 · 급여 " + rankUpLabel(grade));
     main.append(head);
     main.append(node("small", ["Lv." + staffLevelOf(business, entry.name), entry.job, entry.post]
       .filter(Boolean).join(" · "), "st-meta"));
@@ -4286,7 +4603,25 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     main.append(node("small", "월급 " + formatWon(salary)
       + (morale > 0 ? " · 사기 +" + Math.round(morale * 100) + "%" : " · 사기 보통"), "st-pay"));
 
+    /* 승급 버튼은 세 조건(레벨 · 월급인상 누적 · 현금+시장 재료)을 다 채웠을 때만 생긴다. */
     const actions = node("div", "", "st-actions");
+    if (upPlan && upPlan.ready) {
+      const promote = node("button", "승급", "st-btn is-rankup");
+      promote.type = "button";
+      promote.setAttribute("data-staff-rankup", entry.name);
+      promote.setAttribute("aria-label", entry.name + " " + rankUpLabel(upPlan.next) + " 승급 · 현금 "
+        + formatWon(upPlan.req.cash) + " · 재료 " + upPlan.items.map(row => row.name + " " + row.qty + "개").join(", "));
+      promote.title = rankUpLabel(upPlan.next) + "으로 승급";
+      promote.addEventListener("click", () => {
+        const result = rankUpPromote(getBusiness(), entry.name);
+        staffAction = {name: "", kind: ""};
+        if (!result.ok) { update("승급하지 못했습니다 · 조건을 다시 확인해 주세요."); return; }
+        update(entry.name + " " + rankUpLabel(result.from) + " → " + rankUpLabel(result.to) + " 승급!"
+          + " · 월급 " + formatWon(result.salaryBefore) + " → " + formatWon(result.salaryAfter)
+          + " · 재료 " + result.items.map(row => row.name + " " + row.qty + "개").join(", "));
+      });
+      actions.append(promote);
+    }
     const fire = node("button", "해고", "st-btn is-fire");
     fire.type = "button";
     fire.setAttribute("aria-label", entry.name + " 해고");
@@ -7680,22 +8015,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      business.pantry = {veg, meat, dairy, drink} 개수
      재고가 쌓이면 5초 정산 매출이 조금 더 붙는다(최대 +6%).
      → 실제 계산은 storeSalesAmount의 pantryMultiplier 한 곳에서만 한다.
+     품목 표(INGREDIENTS)는 2026-12-15부터 파일 맨 위로 옮겼다 — 승급 재료 계산도
+     같은 표를 읽어야 해서다(값·key 는 그대로, 이름만 바깥 블록으로 이동).
      --------------------------------------------------------- */
-  const INGREDIENTS = [
-    {key: "veg", name: "채소·과일", unit: 3000, note: "신선 야채·과일 상자"},
-    {key: "meat", name: "정육·수산", unit: 6000, note: "고기·생선 냉장 박스"},
-    {key: "dairy", name: "유제품·소스", unit: 4000, note: "우유·치즈·소스류"},
-    {key: "drink", name: "음료·포장재", unit: 2000, note: "음료·컵·포장 용기"},
-    /* 2026-12-13 현민 님 — 시장 바닥 외곽 노점에서 파는 것들도 같은 장부에 담는다.
-       가격은 노점답게 낮게, 사 오면 같은 식자재 재고로 쌓인다(pantry). */
-    {key: "hotbar", name: "어묵·붕어빵", unit: 1200, note: "어묵 꼬치·붕어빵"},
-    {key: "yeot", name: "엿·강정", unit: 2000, note: "늘인 엿·강정"},
-    {key: "tteok", name: "떡·만두", unit: 4500, note: "떡·찐만두"},
-    {key: "dryfish", name: "건어물·갈치", unit: 5500, note: "마른 갈치·오징어"},
-    {key: "goods", name: "그릇·생활용품", unit: 3500, note: "그릇·수건·잡화"},
-    {key: "matveg", name: "바닥 야채", unit: 1500, note: "돗자리에서 고른 야채"},
-    {key: "potato", name: "고구마·감자", unit: 1800, note: "고구마·감자 한 봉지"},
-  ];
 
   /* 식자재 구입 — 2026-12-05 현민 님
      "식자재 구입 버튼을 누르면 시장이 나오게 해서, 시장 안에서 내 캐릭터가
@@ -9112,8 +9434,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     /* 능력치 구간을 정하는 직급 — 점장·부점장은 자리 그대로, 나머지는 알바/직원을 가른다.
        승급(직급변경)하면 이 값이 바뀌어 같은 사람의 기본 능력치가 더 높은 구간으로 올라간다. */
     const gradeRank = rank === "manager" || rank === "vice" ? rank : (part ? "part" : "staff");
+    /* 급여 등급(승급) — 직급·레벨과 별개로 저장본에 남는 1~3급 */
+    const grade = rankUpGradeOf(business, name);
     return {
-      name, person, candidate, part, rank, gradeRank, store, floor, employed,
+      name, person, candidate, part, rank, gradeRank, grade, store, floor, employed,
       working: Boolean(store), label, record,
       need: staffExpNeed(record.level),
       storeLabel: store ? storeLabelOf(business, store) : "",
@@ -9163,12 +9487,107 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return {label: "보통", tone: "normal", note: "월급인상 없음"};
   }
 
-  /* 급여 등급 — 기본 월급 대비 얼마나 오른 월급인지 5급(기본)~1급(최고)로 적는다. */
+  /* 급여 등급 — 2026-12-15부터는 저장된 승급 등급(1~3급)을 그대로 쓴다.
+     (예전에는 월급이 기본값보다 얼마나 올랐는지로 5급~1급을 계산했는데, 승급이 생기면서
+      등급이 사람마다 남는 값이 되었으므로 그 계산은 쓰지 않는다.) */
   function staffPayGrade(business, name) {
-    const base = salaryBase(rankOf(business, name), name);
-    const salary = salaryOf(business, name);
-    const ratio = base > 0 ? salary / base : 1;
-    return Math.max(1, Math.min(5, 5 - Math.floor((ratio - 1) * 10 + 1e-6)));
+    return rankUpGradeOf(business, name);
+  }
+
+  /* ---------------------------------------------------------
+     승급 카드 — 상태창의 「레벨·상태」 아래에 붙는다 (2026-12-15 현민 님)
+     · 1급 → 2급 → 3급 사다리와 지금 등급, 등급이 오르면 달라지는 것(급여·능력치).
+     · 세 조건(레벨 · 월급인상 누적 횟수 · 현금+시장 재료)을 한 줄씩 ✓/✗로 보인다 —
+       버튼이 아직 안 뜰 때 무엇이 모자란지 여기서 보이게 한다.
+     · 다 채웠으면 [승급하기]가 열리고, 재료는 [재료 사러 가기]로 시장(식자재 구입)에 간다.
+     --------------------------------------------------------- */
+  function rankUpCard(business, info) {
+    const plan = rankUpPlan(business, info.name);
+    const card = node("section", "", "sst-card sst-rank " + rankUpClass(plan ? plan.grade : 1));
+    card.setAttribute("data-rank-card", info.name);
+    const head = node("div", "", "sst-card-head");
+    head.append(node("b", "승급 · 급여 등급"));
+    head.append(node("small", "직급과 별개 · 3급이 맥시멈"));
+    card.append(head);
+    if (!plan) return card;
+
+    /* 사다리 — 지금 등급은 진한 먹빛, 지나온 등급은 은빛, 남은 등급은 흐리게 */
+    const ladder = node("div", "", "ru-ladder");
+    for (let grade = 1; grade <= plan.max; grade += 1) {
+      if (grade > 1) ladder.append(node("span", "→", "ru-arrow"));
+      const step = node("span", rankUpLabel(grade), "ru-step " + rankUpClass(grade)
+        + (grade === plan.grade ? " is-now" : (grade < plan.grade ? " is-done" : " is-next")));
+      ladder.append(step);
+    }
+    card.append(ladder);
+
+    const mulText = value => "×" + Number(value).toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+    const effect = node("p", "", "ru-effect");
+    effect.append(node("b", "지금 " + rankUpLabel(plan.grade)));
+    effect.append(node("span", "· 급여 " + mulText(plan.salaryMul) + (plan.statAdd ? " · 능력치 +" + plan.statAdd : "")));
+    if (!plan.maxed) {
+      effect.append(node("em", "→ " + rankUpLabel(plan.next) + "이 되면 급여 " + mulText(plan.nextSalaryMul)
+        + (plan.nextStatAdd ? " · 능력치 +" + plan.nextStatAdd : "")));
+    }
+    card.append(effect);
+
+    if (plan.maxed) {
+      card.append(node("p", "3급 · 승급은 여기까지입니다(맥시멈). 여기서 더 오르지 않습니다.", "ru-max"));
+      return card;
+    }
+
+    const req = plan.req;
+    const list = node("ul", "", "ru-req");
+    const row = (ok, label, value, note) => {
+      const item = node("li", "", ok ? "is-ok" : "is-no");
+      item.append(node("i", ok ? "✓" : "✗", "ru-tick"));
+      item.append(node("span", label, "ru-label"));
+      item.append(node("b", value, "ru-value"));
+      if (note) item.append(node("small", note, "ru-note"));
+      list.append(item);
+    };
+    row(plan.levelOk, "레벨", "Lv." + plan.level + " / " + req.level);
+    row(plan.raisesOk, "월급인상 누적", plan.raises + " / " + req.raises + "회");
+    row(plan.cashOk, "현금", formatWon(plan.cash) + " / " + formatWon(req.cash));
+    for (const item of plan.items) {
+      row(item.have >= item.qty, "재료 · " + item.name, item.have + " / " + item.qty + "개", "시장 " + formatWon(item.unit) + "/개");
+    }
+    card.append(list);
+
+    const missing = rankUpMissingLines(plan);
+    card.append(node("p", missing.length
+      ? "모자람: " + missing.join(" · ") + " · 재료는 시장 「장보기 목록」에서 그 줄을 누르면 그 좌판으로 갑니다."
+      : "조건을 다 채웠습니다 · 승급하면 현금 " + formatWon(req.cash) + "과 재료가 빠져나갑니다.",
+      "ru-missing" + (missing.length ? "" : " is-ready")));
+
+    const actions = node("div", "", "ru-actions");
+    const shop = node("button", "재료 사러 가기", "ru-btn");
+    shop.type = "button";
+    shop.setAttribute("data-rank-shop", info.name);
+    shop.addEventListener("click", () => open("ingredient"));
+    actions.append(shop);
+
+    const go = node("button", plan.ready ? "승급하기" : "조건 미달", "ru-btn is-go");
+    go.type = "button";
+    go.disabled = !plan.ready;
+    go.setAttribute("data-rank-go", info.name);
+    go.setAttribute("aria-label", info.name + " " + rankUpLabel(plan.next) + " 승급"
+      + (plan.ready ? "" : " · " + missing.join(" · ")));
+    go.addEventListener("click", () => {
+      const result = rankUpPromote(getBusiness(), info.name);
+      if (!result.ok) {
+        if (result.reason === "max") update("3급 · 승급은 여기까지입니다.");
+        else update("아직 조건이 모자랍니다 · " + rankUpMissingLines(result.plan).join(" · "));
+        return;
+      }
+      update(info.name + " " + rankUpLabel(result.from) + " → " + rankUpLabel(result.to) + " 승급!"
+        + " · 월급 " + formatWon(result.salaryBefore) + " → " + formatWon(result.salaryAfter)
+        + " · 현금 " + formatWon(result.cash) + " 차감 · 재료 "
+        + result.items.map(item => item.name + " " + item.qty + "개").join(", "));
+    });
+    actions.append(go);
+    card.append(actions);
+    return card;
   }
 
   /* 명패 사진 — 누르면 그 사람의 SD 캐릭터로 바뀐다.
@@ -9252,13 +9671,19 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
     title.textContent = info.label + " 상태창";
     const root = node("div", "", "sst-root" + (info.rank === "manager" ? " is-manager" : ""));
+    /* 승급 등급을 창 전체에 표시한다 — 명패 테두리·오라·이름 옆 배지가 이 클래스를 본다 */
+    root.classList.add(rankUpClass(info.grade));
+    root.setAttribute("data-rank-grade", String(info.grade));
 
     /* ---------- 1. 명패 — 얼굴 · 이름 · 자리 · 레벨 ---------- */
     const hero = node("div", "", "sst-hero");
     const photoNote = info.person
       ? node("p", "사진을 누르면 SD 캐릭터로 바뀝니다 · 다시 누르면 원래 사진", "sst-photo-note")
       : null;
-    hero.append(statusPortrait(info, photoNote));
+    const portraitBox = statusPortrait(info, photoNote);
+    portraitBox.classList.add(rankUpClass(info.grade));
+    portraitBox.setAttribute("data-rank-grade", String(info.grade));
+    hero.append(portraitBox);
 
     const idBox = node("div", "", "sst-id");
     idBox.append(node("h3", info.name, "sst-name"));
@@ -9266,6 +9691,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       .filter(Boolean).join(" · ");
     idBox.append(node("p", line, "sst-sub"));
     const levelRow = node("div", "", "sst-level-row");
+    const gradeBadge = node("span", rankUpLabel(info.grade), "sst-grade " + rankUpClass(info.grade));
+    gradeBadge.title = "급여 등급 · 직급과 별개 (3급이 맥시멈)";
+    levelRow.append(gradeBadge);
     const lvBadge = node("span", "Lv." + info.record.level, "sst-lv");
     levelRow.append(lvBadge);
     const expNote = node("small", "", "sst-level-note");
@@ -9290,7 +9718,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const stage = node("div", "", "sst-grid");
     const statsCard = node("section", "", "sst-card");
     /* 직급 구간에 앉힌 기본 능력치 + 레벨 보정 — 레벨이 오르면 막대도 같이 다시 그린다. */
-    const baseStats = gradeStatsOf(info.name, info.gradeRank, info.person);
+    const baseStats = gradeStatsOf(info.name, info.gradeRank, info.person, info.grade);
     const drawStats = level => {
       const bonus = withFamousStats(staffLevelStatBonus(level), famousEquipped(business, info.name), info.name);
       const headRow = node("div", "", "sst-card-head");
@@ -9326,6 +9754,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     statusCard.append(rows);
     stage.append(statusCard);
     root.append(stage);
+
+    /* ---------- 2-2. 승급(급여 등급) — 직급과 별개인 1~3급 ---------- */
+    root.append(rankUpCard(business, info));
 
     /* ---------- 3. 점장만 — 운영 중인 매장의 월매출 ---------- */
     let moneyRefs = null;
@@ -9394,7 +9825,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       voiceRefs = {haterChip, names};
     }
 
-    root.append(node("p", "급여 등급·월급인상은 직원 관리에서 바꿀 수 있습니다 · 레벨은 일하는 동안 저절로 오릅니다", "sst-foot-note"));
+    root.append(node("p", "승급(급여 등급)은 위 카드에서, 월급인상은 직원 관리에서 할 수 있습니다 · 레벨은 일하는 동안 저절로 오릅니다", "sst-foot-note"));
     root.append(node("p", "직급이 오르면 기본 능력치도 함께 올라갑니다 — 알바 → 직원 → 부점장 → 점장", "sst-foot-note"));
     body.append(root);
 
@@ -10079,7 +10510,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      그 값을 개성으로 써서 구간 안에서 조금씩 다르게 앉힌다. */
   function civilianStats(person, rank = "staff") {
     if (!person?.name) return {};
-    return gradeStatsOf(person.name, rank, person);
+    return gradeStatsOf(person.name, rank, person, rankUpGradeOf(getBusiness(), person.name));
   }
   function scoutFee(person) {
     return Math.round(recruitmentCost(person, "manager") * ECONOMY.scoutMultiplier);
@@ -10303,6 +10734,23 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     rates: function () { return {tax: DUES_TAX_RATE, wage: DUES_WAGE_RATE, monthHours: DUES_MONTH_MS / 60 / 60 / 1000}; },
   };
 
+  /* 승급(급여 등급) 점검용 통로 — 실제 화면은 상태창·명단의 버튼을 쓴다.
+     interior.js가 매장·사무실 인물에 등급 표시를 붙일 때도 mark()를 부른다. */
+  window.SGBRankUp = {
+    max: RANK_UP.max,
+    grade: function (name) { return rankUpGradeOf(getBusiness(), name); },
+    plan: function (name) { return rankUpPlan(getBusiness(), name); },
+    promote: function (name) {
+      const result = rankUpPromote(getBusiness(), name);
+      if (result.ok) onChange();
+      return result;
+    },
+    /* 인물 요소에 등급 표시(data-sgb-grade · is-rank1~3)를 붙인다. */
+    mark: function (el, name) { markRankLook(el, getBusiness(), name); },
+    requirements: function (name, grade) { return rankUpRequirements(getBusiness(), name, grade); },
+    table: function () { return RANK_UP; },
+  };
+
   window.SGBStaffStatus = {
     open: openStatus,
     info: function (name) { return staffStatusInfo(getBusiness(), name); },
@@ -10311,7 +10759,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     stats: function (name, rank) {
       const info = staffStatusInfo(getBusiness(), name);
       const person = info?.person || null;
-      return withFamousStats(gradeStatsOf(name, rank || info?.gradeRank || "staff", person), famousEquipped(getBusiness(), name), name);
+      return withFamousStats(gradeStatsOf(name, rank || info?.gradeRank || "staff", person,
+        rankUpGradeOf(getBusiness(), name)), famousEquipped(getBusiness(), name), name);
     },
     band: statBandText,
     working: function () { return staffWorkingRoster(getBusiness()); },
