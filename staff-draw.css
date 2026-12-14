@@ -681,3 +681,10 @@ body:has(.draw-reveal[open][data-phase="reveal"]) #betaPanel::backdrop{backgroun
   42%{opacity:1;transform:translate(-50%,-50%) scale(1.25) rotate(0)}
   100%{opacity:0;transform:translate(-50%,-85%) scale(.25) rotate(60deg)}
 }
+
+.ssr-featured {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(3px,1vw,8px);margin:4px 0 10px}
+.ssr-featured .ssr-tile {display:grid;grid-template-rows:auto auto auto 1fr;align-items:center;min-width:0;width:100%;padding:2px;margin:0;border:2px solid #ffca47;border-radius:9px;box-sizing:border-box;box-shadow:0 1px 3px #67380d88,inset 0 0 0 1px #ad6514;background:linear-gradient(140deg,#59295e,#281738);color:#fff7dd;cursor:pointer;white-space:normal;overflow:hidden}
+.ssr-featured .ssr-tag {font:900 10px/1.5 sans-serif;color:#ffe07c;letter-spacing:.06em}
+.ssr-featured .ssr-tile img,.ssr-featured .catalog-placeholder {display:block;width:100%;height:clamp(55px,18vw,98px);object-fit:cover;object-position:50% 18%;border-radius:5px;background:#ffebbc}
+.ssr-featured .ssr-tile strong {font:800 12px/1.6 sans-serif;color:#fff}
+.ssr-featured .ssr-tile small {display:block;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.04em;font:800 clamp(10px,2.6vw,12px)/1.35 sans-serif;color:#ffdf85;padding-bottom:2px}

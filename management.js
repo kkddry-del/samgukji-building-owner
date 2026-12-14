@@ -3870,6 +3870,20 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
     /* 매장 줄 [채용]에서 들어왔으면 어느 매장 어느 자리를 채울지 맨 위에 적어 둔다 —
        채용·뽑기를 마치면 그 자리에 바로 앉히고 직원 관리로 돌아간다. */
+    const featured = node("div", "", "ssr-featured");
+    featured.setAttribute("role", "group");
+    featured.setAttribute("aria-label", "SSR 점장 뽑기 전용");
+    for (const name of DRAW_ONLY_MANAGERS) {
+      const person = personOf(name);
+      const tile = node("button", "", "ssr-tile");
+      tile.type = "button";
+      tile.setAttribute("aria-label", name + " SSR · 뽑기로만 가능 · 프로필 보기");
+      tile.append(node("span", hiredNames.has(name) ? "SSR · 보유" : "SSR", "ssr-tag"),
+        portrait(person), node("strong", name), node("small", "뽑기로만 가능"));
+      tile.addEventListener("click", () => openProfile(name, tile));
+      featured.append(tile);
+    }
+    body.append(featured);
     if (hirePendingPost) body.append(hirePostTargetBar());
 
     body.append(hiredPortraits("채용한 점장", hiredPeople, "data-hired-manager", portrait,
@@ -3877,7 +3891,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const candidateCount = node("p", "점장 뽑기 후보 " + managerDrawPool(business).length + "명 · 채용비 150만~300만 원"
       + " · 보유 현금 " + formatWon(business.cash), "panel-status");
     candidateCount.setAttribute("data-manager-candidate-count", "");
-    body.append(candidateCount, node("p", "SSR · 점장 뽑기 전용 — " + [...DRAW_ONLY_MANAGERS].join(", "), "panel-section-note"));
+    body.append(candidateCount);
     renderStaffDraw(business, body, true);
     body.append(node("p", "채용한 장수는 직원 관리에서 매장마다 점장으로 배치합니다.", "panel-section-note"));
 
@@ -7397,7 +7411,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const cost = isRival ? scoutFee(person) : recruitmentCost(person, "manager");
     const affordable = business.cash >= cost;
     const drawOnly = DRAW_ONLY_MANAGERS.has(person.name);
-    const label = hired ? "채용 완료" : drawOnly ? "점장 뽑기 전용"
+    const label = hired ? "채용 완료" : drawOnly ? "뽑기로만 가능"
       : isRival ? (affordable ? "스카우트 제의 · " + formatWon(cost) : "현금 부족")
         : affordable ? "채용하기" : "현금 부족";
     const hire = button(label, () => (isRival ? openScoutOffer(person, hire) : hireFromProfile(person)),
