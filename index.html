@@ -529,10 +529,28 @@ img,svg{display:block;}
    배경판(main-3d-toon-clean.webp)의 인쇄된 초상 원(중심 80.5, 79 · 바깥 지름 약 140/1670)을
    그대로 덮도록 위치·크기를 맞춘다. 예전에는 22.4% 사각 패널이라 인쇄된 원의 흰 테와
    옛 2D 얼굴(어깨·머리)이 사방으로 삐져나와 어긋나 보였다. */
-.hs-profile-face {position:absolute;left:-.371cqw;top:-.844cqh;width:8.383cqw;box-sizing:border-box;aspect-ratio:1;overflow:hidden;border-radius:50%;background:radial-gradient(circle at 50% 26%, #fbf3e2 0%, #eadcbe 58%, #cdb28a 100%);border:.3cqw solid #f6f8f6;box-shadow:0 0 0 .09cqw rgba(9,17,28,.55), inset 0 0 0 .09cqw rgba(22,34,48,.25), 0 .22cqh .5cqh rgba(0,0,0,.4);pointer-events:none;}
+/* 2026-12-15 현민 님: "얼굴 원 배경이 하얀색으로밖에 안 보여서 너무 썰렁하다" — 크림색 한 색을
+   남녀 캐릭터에 따라 다른 배경으로 바꾼다. data-gender 로 갈라진다(아래 규칙).
+   2026-12-15 현민 님 후속: "이 뒷배경을 6시간 간격으로 바꿔줄 수 있어?" → 하루 네 구간(새벽·아침·오후·저녁)을
+   data-tod 로 갈라 색이 돌아가게 한다. 구간은 그림을 새로 그리지 않고 색만 바꾸므로 가볍다. */
+.hs-profile-face {position:absolute;left:-.371cqw;top:-.844cqh;width:8.383cqw;box-sizing:border-box;aspect-ratio:1;overflow:hidden;border-radius:50%;--pf-a:#5b6f96;--pf-b:#2a3855;--pf-c:#131b2d;background:radial-gradient(circle at 50% 24%, var(--pf-a) 0%, var(--pf-b) 46%, var(--pf-c) 100%);transition:background-image .8s ease;border:.3cqw solid #f6f8f6;box-shadow:0 0 0 .09cqw rgba(9,17,28,.55), inset 0 0 0 .09cqw rgba(22,34,48,.25), 0 .22cqh .5cqh rgba(0,0,0,.4);pointer-events:none;}
 /* 2026-12-04 현민 님: 얼굴이 커서 잘려 보인다 — 초상화는 머리 둘레에 여백이 있는
    hud 크롭을 써서 머리·턱이 프레임 안에 모두 들어오게 한다. */
 .hs-profile-face .cc-crop {border-radius:inherit;}
+/* 머리 뒤 은은한 빛 — 단색으로 죽지 않게 얼굴 둘레만 살짝 밝힌다. */
+.hs-profile-face::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at 50% 32%, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 58%);}
+/* 남자 — 새벽 · 아침 · 오후 · 저녁 */
+.hs-profile-face[data-gender="m"]{--pf-a:#5b6f96;--pf-b:#2a3855;--pf-c:#131b2d;}
+.hs-profile-face[data-gender="m"][data-tod="dawn"]{--pf-a:#7f8fbf;--pf-b:#3a4068;--pf-c:#14162b;}
+.hs-profile-face[data-gender="m"][data-tod="morning"]{--pf-a:#cbe6f8;--pf-b:#6497c2;--pf-c:#1d374f;}
+.hs-profile-face[data-gender="m"][data-tod="afternoon"]{--pf-a:#f6dda6;--pf-b:#bd8e50;--pf-c:#3b2915;}
+.hs-profile-face[data-gender="m"][data-tod="evening"]{--pf-a:#f2ab74;--pf-b:#8a5570;--pf-c:#231938;}
+/* 여자 — 같은 네 구간, 분홍빛으로 */
+.hs-profile-face[data-gender="f"]{--pf-a:#ffe6f1;--pf-b:#f6b6d2;--pf-c:#a973a8;}
+.hs-profile-face[data-gender="f"][data-tod="dawn"]{--pf-a:#d9c9f0;--pf-b:#9483bc;--pf-c:#2d2748;}
+.hs-profile-face[data-gender="f"][data-tod="morning"]{--pf-a:#eaf6ff;--pf-b:#b9d3e8;--pf-c:#7d93b0;}
+.hs-profile-face[data-gender="f"][data-tod="afternoon"]{--pf-a:#ffe6c4;--pf-b:#f7b585;--pf-c:#8d5e78;}
+.hs-profile-face[data-gender="f"][data-tod="evening"]{--pf-a:#f9b7a6;--pf-b:#c87ea8;--pf-c:#473060;}
 .call-badge {position:absolute;top:0;right:0;background:#a82721;color:white;border:1px solid #fff4cf;border-radius:50%;min-width:1.25em;font:800 clamp(10px,1.3cqw,16px)/1.25 sans-serif;text-align:center;}
 /* 미확인 소식이 0건이면 빨간 점·배지를 완전히 감춘다(다른 규칙에 밀리지 않도록). */
 .call-badge[hidden] {display:none !important;}
@@ -2339,6 +2357,13 @@ img,svg{display:block;}
 
   function genderOf(cfg){ return (cfg && cfg.gender === "f") ? "f" : "m"; }
 
+  /* 초상 배경의 하루 네 구간 — 6시간마다 한 번씩 바뀐다(현민 님 2026-12-15).
+     0~6 새벽 · 6~12 아침 · 12~18 오후 · 18~24 저녁. */
+  function faceTod(d){
+    var h = (d || new Date()).getHours();
+    return h < 6 ? "dawn" : h < 12 ? "morning" : h < 18 ? "afternoon" : "evening";
+  }
+
   function skinFilter(id){
     var t = SKIN_TONES.filter(function(s){ return s.id === id; })[0] || SKIN_TONES[0];
     return t.filter ? "filter:" + t.filter + ";" : "";
@@ -3873,6 +3898,14 @@ img,svg{display:block;}
     if (Date.now() - dueSaveAt > 60000) { dueSaveAt = Date.now(); saveProfile(); }
   }
   window.setInterval(syncDues, 1000);
+  /* 6시간 경계(0·6·12·18시)를 넘길 때 앱을 계속 켜 두어도 초상 배경이 바뀌게 살핀다. */
+  window.setInterval(function(){
+    var f = $("ownerFace");
+    if (f) {
+      var tod = faceTod();
+      if (f.dataset.tod !== tod) f.dataset.tod = tod;
+    }
+  }, 60000);
 
   function markCallsSeen(){
     const business = state.business;
@@ -4290,6 +4323,12 @@ img,svg{display:block;}
     const profileNameEl = $("profileName");
     if (profileNameEl) profileNameEl.textContent = ownerName + " (건물주)";
     paintCharacter($("ownerFace"), state.char, {crop: "hud"});
+    /* 얼굴 원 배경 — 성별 + 6시간 구간(새벽·아침·오후·저녁)에 따라 색이 바뀐다(현민 님 2026-12-15). */
+    const ownerFaceEl = $("ownerFace");
+    if (ownerFaceEl) {
+      ownerFaceEl.dataset.gender = genderOf(state.char);
+      ownerFaceEl.dataset.tod = faceTod();
+    }
     const profileBtn = document.querySelector("#s-main .hs.profile");
     if (profileBtn) profileBtn.setAttribute("aria-label", "프로필 · " + ownerName);
     $("roofSign").setAttribute("aria-label", buildingName + " · 건물주 사무실 열기");
