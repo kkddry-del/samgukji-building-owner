@@ -243,6 +243,10 @@
     if (/카페/.test(txt)) return "cafe";
     if (/편의점/.test(txt)) return "store";
     if (/배달|식당/.test(txt)) return "restaurant";
+    /* 2026-12-14 1차 새 업종 3종 — 빵집은 카페, 치킨·호프는 식당, PC방은 매장 소리 */
+    if (/베이커리/.test(txt)) return "cafe";
+    if (/치킨|호프/.test(txt)) return "restaurant";
+    if (/PC방/.test(txt)) return "store";
     if (/미분양|비어/.test(txt)) return null;   /* 아직 개업하지 않은 층 — 거리 소리를 그대로 둔다 */
     if (/약국/.test(txt)) return "store";
     if (/뷰티/.test(txt)) return "store";

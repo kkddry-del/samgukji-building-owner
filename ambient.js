@@ -667,7 +667,11 @@
     "광고회사": function (floor) { return floor + "층 광고회사는 일이 많대~"; },
     "배달 전문점": function () { return "배달 전문점 새 메뉴 나왔대!"; },
     "뷰티 스토어": function () { return "뷰티 스토어에서 이벤트 한대"; },
-    "약국": function () { return "약국 있어서 참 든든해"; }
+    "약국": function () { return "약국 있어서 참 든든해"; },
+    /* 2026-12-14 1차 새 업종 3종 */
+    "베이커리": function (floor) { return floor + "층 베이커리 빵 냄새 장난 아니야!"; },
+    "치킨·호프": function () { return "치킨·호프 생맥주 반값이래!"; },
+    "PC방": function () { return "PC방 새 컴퓨터 들어왔대~"; }
   };
 
   function openShopLines() {

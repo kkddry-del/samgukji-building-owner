@@ -203,8 +203,34 @@ const START_FLOOR_SHOPS = ["", ""];
 /* 미분양 층에 표시할 초기 업종 선택값. */
 /* 2026-12-14 현민 님 — 「사무실」 업종을 「광고회사」로 바꿨다.
    (건물주 본인의 사무실·사장실은 업종이 아니라 interior의 mode="office"라 그대로다.) */
-const FLOOR_SHOPS = ["카페", "광고회사", "편의점", "배달 전문점", "뷰티 스토어", "약국"];
+/* 2026-12-14 현민 님 "매장 종류좀 늘려볼까 개업할 수 있는 매장 종류"
+   → 1차로 베이커리 · 치킨·호프 · PC방 세 업종을 더했다(기존 6업종 + 3 = 9업종).
+   업종마다 인테리어 3단계 그림(assets/interiors/{bakery,chicken,pcbang}[-t2/-t3].webp)과
+   고객 불평·행인 대사·현수막 문구가 있다(interior.js · ambient.js · promo-banner.js). */
+const FLOOR_SHOPS = ["카페", "광고회사", "편의점", "배달 전문점", "뷰티 스토어", "약국",
+  "베이커리", "치킨·호프", "PC방"];
 const FLOOR_DEFAULT_SHOP = {1: "편의점", 2: "카페", 3: "광고회사"};
+
+/* ── 업종별 정보 — 개업 화면에서 한 줄로 보여 주고, 매출 계산이 이 값을 쓴다 ──
+   · trait  그 업종의 성격 한 줄(업종을 고르면 개업 버튼 위에 뜬다)
+   · cost   개업비 — 지금은 9업종 모두 ECONOMY.buildCost(200만 원)로 똑같다
+   · income 정산 한 번(salesIntervalMs)의 기본 매출 — 모두 ECONOMY.revenuePerManager(5,000원)
+   새 업종이 기존 업종보다 유리하지 않게 같은 값으로 맞췄다. 업종마다 다르게 하고
+   싶으면 이 표의 숫자만 고치면 개업 화면·층 카드·정산이 함께 따라간다. */
+const SHOP_INFO = {
+  "편의점": {trait: "불이 꺼지지 않는 동네 창고 · 야식과 생필품", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
+  "카페": {trait: "커피 향으로 발길을 붙잡는 대기실", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
+  "광고회사": {trait: "시안과 캠페인으로 브랜드를 파는 사무실", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
+  "배달 전문점": {trait: "홀 없이 주방과 라이더만 도는 포장점", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
+  "뷰티 스토어": {trait: "상담·시술·화장품까지 한자리에서", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
+  "약국": {trait: "처방전과 영양제로 동네 건강을 맡는 가게", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
+  "베이커리": {trait: "아침마다 갓 구운 빵 냄새로 줄을 세우는 빵집", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
+  "치킨·호프": {trait: "저녁·밤에 퇴근길 손님을 불러 모으는 치킨 호프", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
+  "PC방": {trait: "밤늦게까지 불 꺼지지 않는 게임방", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
+};
+function shopInfoOf(shop) {
+  return SHOP_INFO[shop] || {trait: "", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager};
+}
 
 /* 알바(일반 직원) — 현민 님 지시대로 이름 목록 없이 숫자로만 모집한다.
    business.staffCount = 총 보유 알바 수, 매장(층·부지)마다 그 점장 밑에 붙은 수는
@@ -1202,9 +1228,10 @@ function openVacantFloor(business, level, shop) {
   const floor = business.floors[level - 1];
   /* 공사 중인 층은 개업할 수 없다 — 다 되면 미분양 층으로 열린다. */
   if (!floor || storeIsOpen(floor) || floorIsBuilding(floor) || !FLOOR_SHOPS.includes(shop)) return "unavailable";
-  if (business.cash < ECONOMY.buildCost) return "cash";
+  const cost = shopInfoOf(shop).cost;
+  if (business.cash < cost) return "cash";
 
-  business.cash -= ECONOMY.buildCost;
+  business.cash -= cost;
   Object.assign(floor, {shop, manager: "", viceManager: "", staffAssigned: 0, interiorLevel: 1});
   return "opened";
 }
@@ -1509,7 +1536,8 @@ function interiorGuestBonus(store) {
    매장 내부가 모두 이 함수 하나를 쓰므로 어디서 보든 같은 금액이 나온다. */
 const VICE_SALES_BOOST = 1.15;
 function storeSalesAmount(business, store) {
-  const base = ECONOMY.revenuePerManager * (viceManagerOf(store) ? VICE_SALES_BOOST : 1);
+  /* 업종별 기본 매출 — 지금은 9업종 모두 같은 5,000원이다(SHOP_INFO 참고). */
+  const base = shopInfoOf(store?.shop).income * (viceManagerOf(store) ? VICE_SALES_BOOST : 1);
   return Math.round(base * bondSalesMultiplier(business, store) * interiorSalesMultiplier(store)
     * (1 + staffMoraleBonus(business, store))
     * bookingRevenueMultiplier(business)
@@ -1754,6 +1782,31 @@ const CUSTOMER_VOICES = {
     price: ["광고비가 예상보다 많이 나왔어요", "견적이 자꾸 바뀌어요"],
     staff: ["담당자가 자주 바뀌어요", "전화를 계속 안 받으세요"],
     facility: ["회의실이 좁아서 불편했어요", "주차 자리가 없어요"],
+  },
+  /* 2026-12-14 1차 새 업종 3종 — 기존 업종과 같은 여섯 갈래(대기·청결·품질·가격·응대·시설)로 */
+  "베이커리": {
+    wait: ["아침에 빵 나오는 시간을 못 맞춰서 헛걸음했어요", "계산 줄이 문밖까지 길어요"],
+    clean: ["집게와 트레이가 깨끗하지 않았어요", "테이블에 부스러기가 그대로예요", "진열장 유리가 뿌옇네요"],
+    quality: ["빵이 퍽퍽하고 눅눅해요", "크림이 상한 것 같아요", "식빵이 너무 빨리 굳었어요"],
+    price: ["빵 하나에 이 가격은 좀 세네요", "포장비가 따로 붙어 있어요"],
+    staff: ["알레르기 재료를 물었는데 모르신대요", "예약한 케이크가 준비 안 돼 있었어요"],
+    facility: ["좌석이 너무 좁아요", "매장에 기름 냄새가 배어 있어요"],
+  },
+  "치킨·호프": {
+    wait: ["치킨이 50분 넘게 안 나와요", "생맥주 잔이 안 나와서 한참 기다렸어요", "주문이 두 번 누락됐어요"],
+    clean: ["테이블이 끈적거려요", "앞치마에 기름이 묻은 채로 나오셨어요", "화장실이 지저분해요"],
+    quality: ["치킨이 눅눅하고 기름이 많아요", "생맥주가 미지근해요", "무가 너무 매워요"],
+    price: ["기본 안주 값이 너무 비싸요", "콜라 리필이 안 된대요"],
+    staff: ["주문을 잘못 받아 왔어요", "직원이 너무 불친절했어요"],
+    facility: ["자리가 좁고 시끄러워요", "환풍이 안 돼서 옷에 냄새가 배요"],
+  },
+  "PC방": {
+    wait: ["자리가 없어서 30분 기다렸어요", "결제 줄이 너무 길어요"],
+    clean: ["키보드에 먼지가 끼어 있어요", "헤드셋에서 냄새가 나요", "바닥에 과자 부스러기가 그대로예요"],
+    quality: ["컴퓨터가 계속 끊겨요", "마우스 클릭이 잘 안 돼요", "인터넷이 자꾸 끊기네요"],
+    price: ["시간당 요금이 올랐네요", "음료 값이 너무 비싸요"],
+    staff: ["자리 안내를 못 받았어요", "요청해도 직원이 안 오세요"],
+    facility: ["에어컨이 너무 세서 추워요", "의자가 불편해요"],
   },
 };
 
@@ -5895,26 +5948,46 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return card;
   }
 
-  /* 미분양 층 — 업종을 고르고 [개업]. */
+  /* 미분양 층 — 업종을 고르고 [개업]. 고른 업종의 성격 한 줄과 그 업종 개업비가
+     버튼에 바로 반영된다(2026-12-14 새 업종 3종). */
   function openFloorRow(business, level) {
     const wrap = node("div", "", "bld-floor-row");
     const defaultShop = FLOOR_DEFAULT_SHOP[level] || FLOOR_SHOPS[0];
+    const note = node("small", "", "");
+    note.classList.add("bld-shop-trait");
+    let action = null;
+    const refresh = shop => {
+      const info = shopInfoOf(shop);
+      note.textContent = (info.trait ? info.trait + " · " : "") + "개업비 " + formatWon(info.cost)
+        + " · 정산 " + formatWon(info.income) + "/회";
+      if (action) {
+        action.textContent = "개업 · " + formatWon(info.cost);
+        action.disabled = getBusiness().cash < info.cost;
+      }
+    };
     const select = dropdown(level + "층 업종", FLOOR_SHOPS.map(shop => [shop, shop]),
-      selectedFloorShops.get(level) || defaultShop, shop => selectedFloorShops.set(level, shop));
+      selectedFloorShops.get(level) || defaultShop, shop => {
+        selectedFloorShops.set(level, shop);
+        refresh(shop);
+      });
     select.setAttribute("data-floor-shop", String(level));
     const label = node("label", "업종", "bld-field-label");
     label.append(select);
     wrap.append(label);
-    wrap.append(button("개업 · " + formatWon(ECONOMY.buildCost), () => {
-      const result = openVacantFloor(getBusiness(), level, select.value);
+    wrap.append(note);
+    action = button("개업 · " + formatWon(shopInfoOf(select.value).cost), () => {
+      const chosen = select.value;
+      const result = openVacantFloor(getBusiness(), level, chosen);
       if (result === "cash") {
-        update("현금이 부족합니다.");
+        update("현금이 부족합니다 · " + chosen + " 개업비 " + formatWon(shopInfoOf(chosen).cost));
         return;
       }
       if (result !== "opened") return;
       selectedFloorShops.delete(level);
-      update(level + "층 " + select.value + " 개업 완료 · 간판과 분양 현수막이 바뀌었습니다");
-    }, business.cash < ECONOMY.buildCost));
+      update(level + "층 " + chosen + " 개업 완료 · 간판과 분양 현수막이 바뀌었습니다");
+    }, business.cash < shopInfoOf(select.value).cost);
+    wrap.append(action);
+    refresh(select.value);
     return wrap;
   }
 
