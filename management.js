@@ -1779,7 +1779,7 @@ function monthRevenueSoFar(business) {
   return total + salesTodayAmount(business);
 }
 
-/* 이번 달 내야 될 비용 — 전기·수도·관리비·소득세(예상). 매장 수·층수·인테리어·매출에서 계산한다. */
+/* 이번 달 세금 — 전기·수도·관리비·소득세(예상). 매장 수·층수·인테리어·매출에서 계산한다. */
 function monthlyCostBreakdown(business) {
   const stores = storeList(business);
   const openFloors = (Array.isArray(business?.floors) ? business.floors : []).filter(storeIsOpen).length;
@@ -7746,7 +7746,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const business = getBusiness();
     const record = taxSettlementOf(business, monthKey) || taxHistoryOf(business)[0];
     if (!record) {
-      update("아직 정산한 세금이 없습니다 · 「이번 달 내야 될 비용」에서 세금 정산을 눌러 주세요");
+      update("아직 정산한 세금이 없습니다 · 「이번 달 세금」에서 세금 정산을 눌러 주세요");
       return;
     }
     renderTaxReceipt(business, record);
@@ -7829,7 +7829,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       taxContent.append(section);
     }
 
-    taxContent.append(node("p", "이번 달 합계를 한 달에 한 번 낼 수 있습니다 · 금액은 「이번 달 내야 될 비용」과 같은 계산입니다", "tax-foot-note"));
+    taxContent.append(node("p", "이번 달 합계를 한 달에 한 번 낼 수 있습니다 · 금액은 「이번 달 세금」과 같은 계산입니다", "tax-foot-note"));
   }
 
   function renderOwnerProfile(business) {
@@ -7917,7 +7917,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     stats.append(opsTile.tile, income.tile, revenue.tile, cash.tile);
     left.append(stats);
 
-    /* ---------- 2-2. 내 자산 · 이번 달 내야 될 비용 ----------
+    /* ---------- 2-2. 내 자산 · 이번 달 세금 ----------
        현민 님 2026-12-13 — "내자산 얼마나 있는지 이번달 내야될 전기세 수도세 관리비
        소득세 내야될것들". 자산은 현금 + 건물·부지 감정가(buildingValue),
        비용은 매장 수·인테리어 단계·층수·이번 달 매출에서 monthlyCostBreakdown이 계산한다. */
@@ -7948,14 +7948,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     left.append(assets.section);
 
     const costs = monthlyCostBreakdown(business);
-    const bills = moneySection("이번 달 내야 될 비용", costs.monthLabel + " 합계 " + ownerWonShort(costs.total));
+    const bills = moneySection("이번 달 세금", costs.monthLabel + " 합계 " + ownerWonShort(costs.total));
     for (const bill of costs.rows) {
       billRow(bills.list, bill.name, formatWon(bill.amount), bill.note, bill.key === "tax" ? "is-tax" : "");
     }
     billRow(bills.list, "합계", formatWon(costs.total),
       "전기·수도·관리비 " + monthDayLabel(costs.dueUtility) + " · 소득세 " + monthDayLabel(costs.dueTax), "is-total");
 
-    /* ── 세금 정산 — 「이번 달 내야 될 비용」 제일 아래 (현민 님 2026-12-13)
+    /* ── 세금 정산 — 「이번 달 세금」 제일 아래 (현민 님 2026-12-13)
        누르면 보유 현금에서 합계가 실제로 빠지고, 곧바로 「세금 내역」 영수증이 뜬다.
        이미 낸 달이면 「이번 달 정산 완료」로 바뀌고 [세금 내역 보기]만 남는다. */
     const paidTax = taxSettlementOf(business);
@@ -8002,7 +8002,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     bills.section.append(taxBar);
     left.append(bills.section);
     const wages = monthlyWages(business);
-    const payBox = moneySection("이번 달 급여", "지급 완료 " + formatWon(wages.paid));
+    const payBox = moneySection("급여 정산", "지급 완료 " + formatWon(wages.paid));
     billRow(payBox.list, "미지급 " + wages.rows.length + "명", formatWon(wages.total), "점장·부점장·직원 합계");
     const payButton = node("button", wages.total ? "월급 지급 · " + formatWon(wages.total) :
       (wages.paid ? "이번 달 지급 완료" : "지급 대상 없음"), "op-tax-btn");
