@@ -150,7 +150,12 @@
       desks: {
         manager: {x: 39, y: 64},
         vice: {x: 56.5, y: 64},
-        staff: [{x: 42, y: 86}, {x: 63, y: 86}, {x: 84, y: 86}]
+        staff: [
+          {x: 42, y: 86}, {x: 63, y: 86}, {x: 84, y: 86},
+          {x: 22, y: 86}, {x: 93, y: 86},
+          {x: 15, y: 71}, {x: 31, y: 71}, {x: 49, y: 71},
+          {x: 70, y: 71}, {x: 89, y: 71}
+        ]
       },
       guest: {x0: 12, y0: 87, x1: 24, y1: 94},
       greetLines: ["어서 오세요!", "이쪽으로 오세요", "미팅실 준비됐어요", "제안서 잘 봤어요"],
@@ -790,7 +795,7 @@
       var artName = open ? (SHOP_ART[store.shop] || "convenience") : VACANT_ART;
       currentProfile = profile;
       currentArt = artName;
-      guestGoal = guestTarget(profile, popularity);
+      guestGoal = guestTarget(profile, popularity, store);
       guestGoalPending = 0;
       nextAppointmentAt = performance.now() + rand(4500, 7500);
       seats = [];
@@ -854,7 +859,7 @@
       var guests = node("span", "int-guests");
       var guestNum = null;
       if (currentProfile?.reception) {
-        guests.textContent = "업무 중 · 방문 1명씩";
+        guests.textContent = "광고 프로젝트 진행 중 · 손님 없음";
       } else {
         guestNum = node("b", "", String(guestGoal));
         guests.append(guestNum, document.createTextNode("명 구경 중"));
@@ -934,18 +939,10 @@
       return profile.guestLines;
     }
 
-    /* 인기 단계별 손님 수 — 영업 전 0, 평소 3~4명, 오르면 6명, 북적이면 최대 20명.
-       업종 정원(capacity: 좌석·통행로 자리)을 넘지 않는다. */
-    function guestTarget(profile, popularity) {
-      if (!profile || profile.reception || !(popularity > 0)) return 0;
-      var cap = Math.max(1, Number(profile.capacity) || 10);
-      var p = clamp(popularity, 1, 100);
-      var n;
-      if (p < 25) n = 3;
-      else if (p < 50) n = 4;
-      else if (p < 75) n = 6;
-      else n = Math.round(6 + ((p - 75) / 25) * 14);  /* 75~100 → 6~20 */
-      return Math.min(cap, Math.max(3, n));
+    /* 인테리어 단계별 방문 손님 정원: 1단계 10명, 2단계 15명, 3단계 25명. */
+    function guestTarget(profile, popularity, store) {
+      if (!profile || profile.reception || !(popularity > 0) || !store) return 0;
+      return shopGuestCountFromPopularity(store, popularity);
     }
 
     function sdPath(name) {
@@ -1094,8 +1091,8 @@
     }
 
     function buildFloorActors(business, store, profile, popularity, artName) {
-      var staffCount = Math.min(3, Math.max(0, Number(store.staffAssigned) || 0));
-      var guestCount = guestTarget(profile, popularity);
+      var staffCount = Math.min(profile.desks ? officeStaffLimit(store) : 3, Math.max(0, Number(store.staffAssigned) || 0));
+      var guestCount = guestTarget(profile, popularity, store);
       var namedStaff = staffOnFloor(business, level);
       if (profile.desks) {
         var vice = viceManagerOf(store);
@@ -1421,7 +1418,9 @@
       if (person && person.name) options.person = person.name;
       if (profile.desks) {
         options.lines = profile.staffLines;
-        return seatOfficeWorker("staff", profile.desks.staff[index], options);
+        var worker = seatOfficeWorker("staff", profile.desks.staff[index], options);
+        if (index >= 5) { worker.sitScale = .86; placeActor(worker, true); }
+        return worker;
       }
       var actor = addActor("staff", profile.staff, options);
       actor.speed = rand(7, 9.4);
@@ -2195,8 +2194,11 @@
       var staffTotalsNow = staffTotals(business);
       var staffCard = node("div", "int-card");
       var staffText = node("div", "int-card-text");
-      staffText.append(node("b", "", "일하는 직원 · " + storeStaffOf(store) + "명"));
-      staffText.append(node("small", "", "대기 " + staffTotalsNow.waiting + "명 · 총 직원 " + staffTotalsNow.total + "명"));
+      staffText.append(node("b", "", "일하는 직원 · " + storeStaffOf(store)
+        + (store.shop === "광고회사" ? " / " + officeStaffLimit(store) : "") + "명"));
+      staffText.append(node("small", "", (store.shop === "광고회사"
+        ? "점장·부점장 별도 · 인테리어 " + interiorLevelOf(store) + "단계 정원 · " : "")
+        + "대기 " + staffTotalsNow.waiting + "명 · 총 직원 " + staffTotalsNow.total + "명"));
       var steps = node("div", "int-steps");
       var minus = node("button", "int-btn", "−");
       minus.type = "button";
@@ -2211,7 +2213,7 @@
       var plus = node("button", "int-btn", "+");
       plus.type = "button";
       plus.setAttribute("aria-label", "이 층 직원 늘리기");
-      plus.disabled = staffTotalsNow.waiting <= 0;
+      plus.disabled = staffTotalsNow.waiting <= 0 || storeStaffOf(store) >= officeStaffLimit(store);
       plus.addEventListener("click", function () {
         if (!adjustStoreStaff(business, store, 1)) return;
         onChange();
@@ -2227,7 +2229,7 @@
       var moneyCard = node("div", "int-card int-money");
       var gain = node("span", "int-gain");
       var moneyText = node("div", "int-card-text");
-      moneyText.append(node("b", "", "이 층 매출 " + formatWon(sales)));
+      moneyText.append(node("b", "", "이 층 매출 " + formatWon(sales) + " / " + salesIntervalText(store)));
       moneyText.append(node("small", "", "누적 매출 " + formatWon(business.revenue)
         + " · 보유 현금 " + formatWon(business.cash)));
       var settleButton = node("button", "int-btn primary", "매출 받기");
@@ -2237,7 +2239,7 @@
         var result = settleSales(business, store);
         if (!result.ok) {
           status = {text: result.reason === "interval"
-            ? "직전 정산 후 " + salesIntervalText() + "가 지나면 다시 받을 수 있어요."
+            ? "직전 정산 후 " + salesIntervalText(store) + "가 지나면 다시 받을 수 있어요."
             : "점장을 배치해야 매출이 잡힙니다.", bad: true};
           build();
           return;
@@ -2252,6 +2254,41 @@
       cardsEl.append(moneyCard);
 
       appendFoot(store);
+      appendIncomeGuide(business, store);
+    }
+
+    /* 매장 하단 수익 설명 — 업종·단계·고객 수·직원 수·주기를 한눈에 표시. */
+    function appendIncomeGuide(business, store) {
+      var office = store.shop === "광고회사";
+      var interval = salesIntervalText(store);
+      var box = node("section", "int-income-guide");
+      box.append(node("div", "int-income-guide-title", "매장 수익 안내"));
+      var stats = node("div", "int-income-stats");
+      function stat(title, value) {
+        var cell = node("div", "int-income-stat");
+        cell.append(node("small", "", title), node("strong", "", value));
+        stats.append(cell);
+      }
+      if (office) {
+        stat("직원 수 (점장·부점장 제외)", storeStaffOf(store) + " / " + officeStaffLimit(store) + "명");
+        stat("직원 1명당 매출", formatWon(shopInfoOf(store.shop).income));
+      } else {
+        var guests = shopEstimatedGuests(business, store);
+        stat("손님 수 / 최대", guests + " / " + shopGuestCapacity(store) + "명");
+        stat("결제 손님 / 회", shopBuyingGuests(business, store) + "명");
+      }
+      stat("정산 주기", interval);
+      stat(office ? "기본 프로젝트 단가" : "손님 1명당 결제", formatWon(shopInfoOf(store.shop).income));
+      box.append(stats);
+      var total = store.manager ? storeSalesAmount(business, store) : 0;
+      var totalRow = node("div", "int-income-total");
+      totalRow.append(node("span", "", "현재 예상 매출"),
+        node("strong", "", formatWon(total) + " / " + interval));
+      box.append(totalRow);
+      box.append(node("small", "int-income-hint", office
+        ? "직원 수 × 1명당 매출 · 점장과 부점장은 수익 인원에서 제외 · 광고/인테리어 보너스 별도 적용"
+        : "구경 손님 중 약 20%가 매회 결제 · 인기도에 따라 실제 수익 변동 · 보너스 별도 적용"));
+      cardsEl.append(box);
     }
 
     function refreshMoney(business, store) {
@@ -2261,7 +2298,7 @@
       var small = card.querySelector("small");
       var b = card.querySelector("b");
       var sales = store && store.manager ? storeSalesAmount(business, store) : 0;
-      if (b) b.textContent = "이 층 매출 " + formatWon(sales);
+      if (b) b.textContent = "이 층 매출 " + formatWon(sales) + " / " + salesIntervalText(store);
       if (small) small.textContent = "누적 매출 " + formatWon(business.revenue) + " · 보유 현금 " + formatWon(business.cash);
       var button = card.querySelector("button");
       if (button) button.disabled = !(store && store.manager);
@@ -3973,7 +4010,7 @@
       settleButton.addEventListener("click", function () {
         var result = settleSales(business);
         if (!result.ok) {
-          status = {text: "직전 정산 후 " + salesIntervalText() + "가 지나면 다시 받을 수 있어요.", bad: true};
+          status = {text: "직전 정산 후 " + salesIntervalText(store) + "가 지나면 다시 받을 수 있어요.", bad: true};
           var statusEl = body.querySelector(".int-status");
           if (statusEl) statusEl.textContent = status.text;
           return;
@@ -4188,7 +4225,7 @@
         spawnVisitor();
         nextVisitorAt = now + rand(5200, 9400);
       }
-      if (mode === "floor" && currentProfile?.reception && now >= nextAppointmentAt
+      if (mode === "floor" && currentProfile?.reception && currentProfile !== SHOPS["광고회사"] && now >= nextAppointmentAt
           && !actors.some(function (actor) { return actor.mode === "appointment"; })) {
         spawnGuest(currentProfile, nextGuestSprite());
       }
@@ -4210,7 +4247,7 @@
       popEls.grade.className = "int-pop-grade t" + grade.tier;
       popEls.fill.style.width = popularity + "%";
       if (popEls.guestNum) {
-        var guests = guestTarget(currentProfile, popularity);
+        var guests = guestTarget(currentProfile, popularity, store);
         /* 값이 바로 바뀔 때는 잠시 지켜보고, 2.5초 이상 유지되면 반영한다 */
         if (guests !== guestGoal) {
           if (guestGoalPending !== guests) { guestGoalPending = guests; guestGoalSince = performance.now(); }
@@ -4239,7 +4276,7 @@
     /* 알바 수가 바뀌면(다른 패널에서 배치) 인물 수를 맞춘다 */
     function syncStaffCount(store) {
       if (!figuresEl || mode !== "floor") return;
-      var want = Math.min(3, Math.max(0, Number(store.staffAssigned) || 0));
+      var want = Math.min(store.shop === "광고회사" ? officeStaffLimit(store) : 3, Math.max(0, Number(store.staffAssigned) || 0));
       var staff = actors.filter(function (a) { return a.kind === "staff"; });
       var profile = SHOPS[store.shop] || SHOPS["편의점"];
       while (staff.length < want) {
