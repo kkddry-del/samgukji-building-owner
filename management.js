@@ -2201,15 +2201,17 @@ function duesLedgerOf(business) {
   return dues;
 }
 
-/* 그 달 월급 총액 — 매장에 앉은 점장·부점장·이름 있는 직원·이름 없는 직원·비서. */
-function duesPayrollTotal(business) {
+/* 게임 월말에는 대기 인원도 포함한다. 실월 지급 내역은 청구서 한 장에만 반영한다. */
+function duesPayrollTotal(business, breakdown = null) {
   if (!business) return 0;
   let total = 0;
   const counted = new Set();
   const pay = (name) => {
     if (!name || counted.has(name)) return;
     counted.add(name);
-    total += Math.max(0, salaryOf(business, name));
+    const amount = Math.max(0, salaryOf(business, name));
+    if (breakdown) breakdown[name] = amount;
+    total += amount;
   };
   const anonymousRate = salaryBase("staff");
   const lots = Array.isArray(business.lots) ? business.lots : [];
@@ -2227,6 +2229,10 @@ function duesPayrollTotal(business) {
   }
   const secretary = business.secretary && business.secretary.name;
   if (secretary) pay(secretary);
+  for (const name of business.employees || []) pay(name);
+  const waiting = waitingNamedStaff(business);
+  waiting.forEach(person => pay(person.name));
+  total += Math.max(0, staffTotals(business).waiting - waiting.length) * anonymousRate;
   return Math.round(total);
 }
 
@@ -2240,11 +2246,27 @@ function duesTaxForMonth(business) {
 /* 달 하나를 마감해 청구서를 쌓는다 — 금액이 0·0이면 청구서만 남기고 독촉하지 않는다. */
 function closeDuesMonth(business, dues, index) {
   const tax = duesTaxForMonth(business);
-  const wage = duesPayrollTotal(business);
+  const wageByName = Object.create(null);
+  let wage = duesPayrollTotal(business, wageByName);
+  const wageMonth = taxMonthKey();
+  const paid = business.wageLedger?.[wageMonth] || {};
+  if (dues.creditMonth !== wageMonth) {
+    dues.creditMonth = wageMonth;
+    dues.usedCredits = {};
+  }
+  dues.usedCredits ||= {};
+  for (const name of Object.keys(wageByName)) {
+    const prepaid = dues.nextWageCredits?.[name] === index;
+    if (!prepaid && (!Object.hasOwn(paid, name) || Object.hasOwn(dues.usedCredits, name))) continue;
+    wage -= wageByName[name];
+    delete wageByName[name];
+    if (Object.hasOwn(paid, name)) dues.usedCredits[name] = index;
+  }
+  delete dues.nextWageCredits;
   dues.months.push({
     index, openedAt: dues.startedAt + (index - 1) * DUES_MONTH_MS, closedAt: Date.now(),
     playedAt: Math.max(0, Number(dues.playedMs) || 0),
-    tax, wage, taxPaidAt: 0, wagePaidAt: 0, paidAt: 0, deferredAt: 0,
+    tax, wage, wageMonth, wageByName, taxPaidAt: 0, wagePaidAt: 0, paidAt: 0, deferredAt: 0,
   });
   if (dues.months.length > DUES_KEEP_MONTHS) dues.months = dues.months.slice(-DUES_KEEP_MONTHS);
 }
@@ -2344,7 +2366,17 @@ function payDues(business) {
     const wagePay = Number(month.wage) > 0 && !Number(month.wagePaidAt);
     if (!taxPay && !wagePay) continue;
     if (taxPay) month.taxPaidAt = now;
-    if (wagePay) month.wagePaidAt = now;
+    if (wagePay) {
+      month.wagePaidAt = now;
+      if (month.wageByName && month.wageMonth) {
+        business.wageLedger ||= {};
+        const paid = business.wageLedger[month.wageMonth] ||= {};
+        for (const [name, amount] of Object.entries(month.wageByName)) {
+          if (!Object.hasOwn(paid, name)) paid[name] = amount;
+          if (dues.creditMonth === month.wageMonth) dues.usedCredits[name] = month.index;
+        }
+      }
+    }
     if (Number(month.taxPaidAt) && Number(month.wagePaidAt)) month.paidAt = now;
     receipt.months.push({index: Number(month.index) || 0, tax: taxPay ? Number(month.tax) : 0,
       wage: wagePay ? Number(month.wage) : 0});
@@ -2566,6 +2598,21 @@ function payMonthlyWages(business) {
   if (!total || !(business.cash >= total)) return 0;
   business.wageLedger ||= {};
   business.wageLedger[month] = {...business.wageLedger[month], ...Object.fromEntries(rows.map(r => [r.name, r.salary]))};
+  // 이미 발행된 월급 청구서는 같은 사람의 지급분을 한 번만 상계한다.
+  const dues = duesLedgerOf(business);
+  for (const row of rows) {
+    const bill = dues?.months?.find(m => m?.wageMonth === month && !m.wagePaidAt
+      && m.wageByName && Object.hasOwn(m.wageByName, row.name));
+    if (!bill) {
+      dues.nextWageCredits ||= {};
+      dues.nextWageCredits[row.name] = Math.floor(dues.playedMs / DUES_MONTH_MS) + 1;
+      continue;
+    }
+    bill.wage = Math.max(0, bill.wage - bill.wageByName[row.name]);
+    delete bill.wageByName[row.name];
+    if (!bill.wage) bill.wagePaidAt = Date.now();
+    if (dues.creditMonth === month) dues.usedCredits[row.name] = bill.index;
+  }
   business.cash -= total;
   return total;
 }
