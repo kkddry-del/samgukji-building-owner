@@ -668,12 +668,12 @@ body:has(.draw-reveal[open][data-phase="reveal"]) #betaPanel::backdrop{backgroun
 .ssr-sparks {position:absolute;inset:0;pointer-events:none;z-index:3}
 .ssr-sparks i {position:absolute;left:10%;top:12%;opacity:0;color:white;font:900 clamp(10px,4vw,22px)/1 sans-serif;text-shadow:0 0 4px #fff,0 0 8px #ffb000}
 .ssr-sparks i:nth-child(even){left:90%}
-.ssr-sparks i:nth-child(3),.ssr-sparks i:nth-child(4){top:37%;--t:.74s}
-.ssr-sparks i:nth-child(5),.ssr-sparks i:nth-child(6){top:63%;--t:.83s}
-.ssr-sparks i:nth-child(7),.ssr-sparks i:nth-child(8){top:84%;--t:.92s}
+.ssr-sparks i:nth-child(3),.ssr-sparks i:nth-child(4){top:37%;--t:.84s}
+.ssr-sparks i:nth-child(5),.ssr-sparks i:nth-child(6){top:63%;--t:.9s}
+.ssr-sparks i:nth-child(7),.ssr-sparks i:nth-child(8){top:84%;--t:.96s}
 @media (prefers-reduced-motion:no-preference){
-  .draw-reveal[data-phase="reveal"]:not(.is-closing):not(.is-settled) .ssr-reveal .dr-card-frame {animation:ssr-sweep .82s .6s ease-out both}
-  .draw-reveal[data-phase="reveal"]:not(.is-closing):not(.is-settled) .ssr-sparks i {animation:ssr-star .54s var(--t,.65s) ease-out both}
+  .draw-reveal[data-phase="reveal"]:not(.is-closing):not(.is-settled) .ssr-reveal .dr-card-frame {animation:ssr-sweep 1.42s .65s ease-out both}
+  .draw-reveal[data-phase="reveal"]:not(.is-closing):not(.is-settled) .ssr-sparks i {animation:ssr-star .69s var(--t,.78s) ease-out 2 both}
 }
 @keyframes ssr-sweep {from{background-position:100% 0}to{background-position:0 0}}
 @keyframes ssr-star {
@@ -691,3 +691,63 @@ body:has(.draw-reveal[open][data-phase="reveal"]) #betaPanel::backdrop{backgroun
 .ssr-featured .ssr-tile img,.ssr-featured .catalog-placeholder {display:block;width:100%;height:clamp(55px,18vw,98px);object-fit:cover;object-position:50% 18%;border-radius:5px;background:#ffebbc}
 .ssr-featured .ssr-tile strong {font:800 12px/1.6 sans-serif;color:#fff}
 .ssr-featured .ssr-tile small {display:block;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.04em;font:800 clamp(10px,2.6vw,12px)/1.35 sans-serif;color:#ffdf85;padding-bottom:2px}
+
+/* SSR 공개 순간 — 카드 바깥의 후광과 금빛 입자는 앞면의 글자를 가리지 않는다. */
+.dr-person.ssr-reveal {position:relative;isolation:isolate}
+.ssr-nova {display:none;position:absolute;inset:0;z-index:-1;pointer-events:none}
+.draw-reveal[data-phase="reveal"] .ssr-reveal .dr-role {
+  justify-self:center;padding:1px 9%;border-radius:100px;color:#402049;
+  background:linear-gradient(120deg,#ffb82b,#fffbd6,#ffc03b);text-shadow:none;
+  box-shadow:0 0 6px #ffaf23;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .draw-reveal[data-phase="reveal"]:not(.is-settled):not(.is-closing) .ssr-reveal {
+    z-index:2;animation:ssr-arrival 2.25s ease-out both;
+  }
+  .draw-reveal[data-phase="reveal"]:not(.is-settled):not(.is-closing) .ssr-nova {
+    display:block;
+  }
+  .ssr-nova::before,.ssr-nova::after {
+    content:"";position:absolute;left:50%;top:50%;width:164%;aspect-ratio:1;
+    border-radius:50%;animation:ssr-rays 1.48s .64s ease-out both;
+    background:repeating-conic-gradient(#fff6a6 0deg,#ffb833aa 4deg,transparent 8deg 18deg);
+    mask-image:radial-gradient(black 22%,transparent 70%);
+    -webkit-mask-image:radial-gradient(black 22%,transparent 70%);
+  }
+  .ssr-nova::after {
+    width:120%;background:transparent;border:3px solid #fff4b3;
+    box-shadow:0 0 14px 5px #ffb327,inset 0 0 12px #ffc331;
+    mask-image:none;-webkit-mask-image:none;animation:ssr-ring .86s .71s ease-out both;
+  }
+  .ssr-nova i {
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    color:#fffad5;text-shadow:0 0 3px #ff8a00,0 0 6px #ffcb42;
+    font:900 clamp(10px,3.8vw,21px)/1 sans-serif;animation:ssr-mote 1.12s var(--lag) ease-out both;
+  }
+  .ssr-nova i:nth-child(even){color:#ffd04d;font-size:10px}
+}
+@keyframes ssr-arrival {
+  0%{opacity:0;transform:translateY(48px) scale(.42) rotate(var(--sway))}
+  23%{opacity:1;transform:scale(.9)}
+  34%{transform:scale(.96)}
+  43%{transform:scale(1.13) translateY(-3%)}
+  57%{transform:scale(1.035)}
+  80%{transform:scale(1.045)}
+  100%{opacity:1;transform:scale(1)}
+}
+@keyframes ssr-rays {
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.45)}
+  22%{opacity:1}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1.44) rotate(52deg)}
+}
+@keyframes ssr-ring {
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}
+  25%{opacity:1}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1.55)}
+}
+@keyframes ssr-mote {
+  0%{opacity:0;transform:rotate(var(--angle)) translateY(-27%) scale(.2)}
+  26%{opacity:1}
+  48%{opacity:1;transform:rotate(var(--angle)) translateY(-60%) scale(1)}
+  100%{opacity:0;transform:rotate(var(--angle)) translateY(-78%) scale(.35)}
+}

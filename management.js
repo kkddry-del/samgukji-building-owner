@@ -4952,6 +4952,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         sparks.setAttribute("aria-hidden", "true");
         for (let j = 0; j < 8; j++) sparks.append(node("i", "✦"));
         plate.append(sparks);
+        const nova = node("span", "", "ssr-nova");
+        nova.setAttribute("aria-hidden", "true");
+        for (let ray = 0; ray < 16; ray++) {
+          const mote = node("i", ray % 2 ? "✦" : "◆");
+          mote.style.setProperty("--angle", (ray * 22.5) + "deg");
+          mote.style.setProperty("--lag", (720 + (ray % 3) * 95) + "ms");
+          nova.append(mote);
+        }
+        card.append(nova);
       }
       const picture = node("div", "", "dr-portrait");
       const face = drawFace(person);
@@ -4995,7 +5004,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     /* 결과 연출도 두 단계로 건너뛴다 — 첫 탭은 뽑는 장면(기계), 두 번째 탭은 카드 뒤집기.
        2026-12-06 현민 님 "처음 한 번 눌렀을 때는 뽑는 장면이 스킵되고, 두 번 눌렀을 때는
        카드 뒤집히는 장면이 스킵되게". */
-    const FLIP_MS = 1500;
+    const ssrCount = managers ? people.filter(p => p.rarity === "SSR").length : 0;
+    const FLIP_MS = ssrCount ? 2350 : 1500;
     let flipSettled = false, flipTimer = 0;
     function settleFlip(){
       if (flipSettled) return;
@@ -5075,7 +5085,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         window.clearTimeout(flipTimer);
         flipTimer = window.setTimeout(settleFlip, FLIP_MS);
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) settleFlip();
-        title.textContent = people.length + "명 채용 완료!";
+        title.textContent = (ssrCount ? "SSR " + ssrCount + "명 포함 · " : "") + people.length + "명 채용 완료!";
         status.textContent = formatWon(cost) + " 사용 · 채용 명단에 추가됐어요.";
         cards.removeAttribute("aria-hidden");
         close.disabled = false;
