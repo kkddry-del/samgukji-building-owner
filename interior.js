@@ -3059,11 +3059,32 @@
         }
         const note = node("small", "ss-note");
         note.setAttribute("role", "status");
-        card.append(all, note);
+        const autoStatus = node("div", "ss-auto-status");
+        autoStatus.setAttribute("role", "status");
+        const buttons = node("div", "ss-payment-actions");
+        const auto = node("button", "ss-pay ss-auto", "자동 납부");
+        auto.type = "button";
+        auto.addEventListener("click", () => {
+          const b = getBusiness();
+          b.secretaryAutoPay = !b.secretaryAutoPay;
+          if (b.secretaryAutoPay) {
+            delete b.secretaryAutoMonth;
+            runSecretaryAutoPay(b);
+          }
+          onChange();
+          refreshSales();
+        });
+        buttons.append(auto, all);
+        card.append(autoStatus, buttons, note);
         function refreshSales() {
           const b = getBusiness();
           normalizeSalesHistory(b);
           const m = secretarySummary(b);
+          const enabled = Boolean(b.secretaryAutoPay);
+          const message = enabled ? "자동납부 중입니다" : "";
+          if (autoStatus.textContent !== message) autoStatus.textContent = message;
+          auto.textContent = enabled ? "자동 납부 취소" : "자동 납부";
+          auto.setAttribute("aria-pressed", String(enabled));
           [m.revenue, m.management, m.costOnly, m.salary, m.advertising, m.net].forEach((v, i) => {
             fields[i].textContent = formatWon(v);
           });
@@ -3072,7 +3093,7 @@
             [management, m.managementDue, "납부", "완료"],
             [tax, m.tax, "납부", "완료"], [pay, m.pay, "지급", m.salary ? "완료" : "없음"],
             [ad, m.ad, "납부", m.advertising ? "완료" : "없음"],
-            [all, m.all, "한 번에 납부 · " + formatWon(m.all), "납부 완료"]
+            [all, m.all, "한 번에 납부\n" + formatWon(m.all), "납부 완료"]
           ]) {
             btn.dataset.month = m.month;
             btn.dataset.due = String(amount);

@@ -988,7 +988,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="interior.css?v=revenue-tier-1214">
 <link rel="stylesheet" href="hud.css?v=ext-5f-1">
 <link rel="stylesheet" href="extension.css?v=sky2f-smooth-1214">
-<link rel="stylesheet" href="staff-draw.css?v=ssrnova-1214">
+<link rel="stylesheet" href="staff-draw.css?v=gold-1214a">
 <link rel="stylesheet" href="create.css?v=char-1214b">
 <link rel="stylesheet" href="market.css?v=pets-4-1214">
 <link rel="stylesheet" href="real-estate-map.css?v=toon-2">
@@ -1145,7 +1145,11 @@ img,svg{display:block;}
 .secretary-sales .ss-btns .ss-detail-open{background:#fff6e0;border-color:#d8bb8c;color:#7b5427}
 .secretary-sales .ss-row b{margin-left:0}
 .secretary-sales .ss-pay{border:1px solid #caa15e;border-radius:8px;min-height:34px;padding:4px 8px;background:#ffebbc;color:#62390e;font:700 12px/1.25 sans-serif}
-.secretary-sales>.ss-pay{width:100%;min-height:40px;background:#704522;color:white;font-size:13px}
+.secretary-sales .ss-payment-actions{display:grid;grid-template-columns:1fr 1.2fr;gap:7px}
+.secretary-sales .ss-payment-actions .ss-pay{min-width:0;min-height:46px;white-space:pre-line;overflow-wrap:anywhere;padding:5px;line-height:1.45}
+.secretary-sales .ss-payment-actions .ss-pay:last-child:enabled{background:#704522;color:white}
+.secretary-sales .ss-auto[aria-pressed="true"]{background:#fff3e4;color:#963f1c;border-color:#c5875c}
+.secretary-sales .ss-auto-status:not(:empty){margin:3px 0 7px;text-align:center;font-weight:800;color:#116447;background:#e3f4df;padding:5px;border-radius:7px}
 .secretary-sales .ss-pay:disabled{background:#eee5d5;border-color:transparent;color:#74644c}
 .secretary-sales .ss-note{text-align:center;margin:5px 0 0}
 .secretary-sales .ss-note:empty{display:none}
@@ -2051,8 +2055,8 @@ img,svg{display:block;}
 <script src="market-data.js?v=trucks-side-1214"></script>
 <script src="market.js?v=moran-dba3d2b"></script>
 <script src="garden.js?v=crew-1214t"></script>
-<script src="management.js?v=model-240b0d9"></script>
-<script src="interior.js?v=revenue-tier-1214"></script>
+<script src="management.js?v=auto-pay-1214a"></script>
+<script src="interior.js?v=auto-pay-1214a"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=start-2f-bg-1214"></script>
 <script src="ambient.js?v=ssr-1214"></script>

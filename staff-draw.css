@@ -683,14 +683,24 @@ body:has(.draw-reveal[open][data-phase="reveal"]) #betaPanel::backdrop{backgroun
 }
 
 .ssr-featured {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(3px,1vw,8px);margin:4px 0 10px}
-.ssr-heading {display:flex;align-items:center;gap:8px;margin:4px 0 6px;font:900 15px/1.4 sans-serif;color:#54265b}
+.ssr-heading {display:flex;align-items:center;gap:8px;margin:4px 0 6px;font:900 15px/1.4 sans-serif;color:#804600}
 .ssr-heading::after {content:"";height:2px;flex:1;background:linear-gradient(90deg,#ba7620,#f6ce70,transparent)}
-.ssr-featured .ssr-faction {color:#f2e1ff;font:700 10px/1.4 sans-serif;word-break:keep-all;letter-spacing:-.04em;margin:0 0 3px}
-.ssr-featured .ssr-tile {display:grid;grid-template-rows:auto auto auto auto 1fr;align-items:center;min-width:0;width:100%;padding:2px;margin:0;border:2px solid #ffca47;border-radius:9px;box-sizing:border-box;box-shadow:0 1px 3px #67380d88,inset 0 0 0 1px #ad6514;background:linear-gradient(140deg,#59295e,#281738);color:#fff7dd;cursor:pointer;white-space:normal;overflow:hidden}
-.ssr-featured .ssr-tag {font:900 10px/1.5 sans-serif;color:#ffe07c;letter-spacing:.06em}
+.ssr-featured .ssr-faction {color:#593603;font:700 10px/1.4 sans-serif;word-break:keep-all;letter-spacing:-.04em;margin:0 0 3px}
+.ssr-featured .ssr-tile {display:grid;grid-template-rows:auto auto auto auto 1fr;align-items:center;min-width:0;width:100%;padding:2px;margin:0;border:1px solid #99631f;border-radius:10px;box-sizing:border-box;box-shadow:0 2px 5px #522d0933,inset 0 0 0 1px #fff8cd,inset 0 0 0 2px #be9048;position:relative;background:linear-gradient(135deg,#fff8de,#dfb96d 29%,#fff3ca 55%,#f7dda0 78%,#c79b4e);color:#412000;cursor:pointer;white-space:normal;overflow:hidden}
+.ssr-featured .ssr-tag {font:900 10px/1.5 sans-serif;background:linear-gradient(90deg,#392013,#67421e,#392013);color:#ffe5a1;border-radius:7px 7px 1px 1px;letter-spacing:.06em;padding:2px 0;margin-bottom:2px}
 .ssr-featured .ssr-tile img,.ssr-featured .catalog-placeholder {display:block;width:100%;height:clamp(55px,18vw,98px);object-fit:cover;object-position:50% 18%;border-radius:5px;background:#ffebbc}
-.ssr-featured .ssr-tile strong {font:800 12px/1.6 sans-serif;color:#fff}
-.ssr-featured .ssr-tile small {display:block;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.04em;font:800 clamp(10px,2.6vw,12px)/1.35 sans-serif;color:#ffdf85;padding-bottom:2px}
+.ssr-featured .ssr-tile strong {font:800 12px/1.6 sans-serif;color:#412000}
+.ssr-featured .ssr-tile small {display:block;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.04em;font:800 clamp(10px,2.6vw,12px)/1.35 sans-serif;color:#593603;padding-bottom:2px}
+
+.ssr-featured .ssr-tile::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 36%,#fff9cc22 45%,#fffde660 50%,#fff9cc22 55%,transparent 64%);transform:translateX(-115%)}
+.ssr-featured .ssr-tile::before{content:"";position:absolute;top:4px;right:3px;width:12px;height:12px;pointer-events:none;background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+@media(prefers-reduced-motion:no-preference){
+  .ssr-featured .ssr-tile::after{animation:recruitGoldSweep 3.8s ease-in-out infinite}
+  .ssr-featured .ssr-tile::before{animation:recruitGoldStar 1.35s ease-in-out infinite alternate}
+  .ssr-featured .ssr-tile:nth-child(even)::after{animation-delay:.32s}
+}
+@keyframes recruitGoldSweep{0%{transform:translateX(-115%)}55%,100%{transform:translateX(115%)}}
+@keyframes recruitGoldStar{from{transform:scale(.4);opacity:.45}to{transform:scale(1);opacity:1}}
 
 /* SSR 공개 순간 — 카드 바깥의 후광과 금빛 입자는 앞면의 글자를 가리지 않는다. */
 .dr-person.ssr-reveal {position:relative;isolation:isolate}

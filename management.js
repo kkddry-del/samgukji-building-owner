@@ -2611,6 +2611,15 @@ function secretarySummary(business) {
     tax, pay: wages.total, ad, all: tax + managementDue + wages.total + ad};
 }
 
+/* 비서의 이번 달 정산과 같은 달력·영수증을 쓴다. 부족하면 다음 tick에서 재시도. */
+function runSecretaryAutoPay(business) {
+  if (!business?.secretaryAutoPay || business.secretaryAutoMonth === taxMonthKey()) return false;
+  const bill = secretarySummary(business);
+  if (bill.all && !settleSecretary(business, "all", bill.month, bill.all)) return false;
+  business.secretaryAutoMonth = bill.month;
+  return true;
+}
+
 function settleSecretary(business, kind, month, due) {
   const summary = secretarySummary(business);
   const dueKey = kind === "management" ? "managementDue" : kind;
@@ -10142,6 +10151,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const business = getBusiness();
       if (!business) return {changed: false, closed: 0};
       const result = advanceDues(business, now || Date.now());
+      if (runSecretaryAutoPay(business)) result.changed = true;
       if (result.changed) onChange();
       return result;
     },
