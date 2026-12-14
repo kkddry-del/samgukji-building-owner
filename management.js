@@ -5378,7 +5378,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      점장 배치·관리 버튼은 이 화면에서 뺐다(직원 관리에서 한다).
      --------------------------------------------------------- */
   function renderBuilding(business) {
-    const sales = settlementAmount(business);
     const openFloors = business.floors.filter(storeIsOpen).length;
     const buildingCount = buildingFloors(business).length;
     body.append(node("p", "건물 가치 " + formatWon(buildingValue(business)) + " · " + business.floors.length
@@ -5403,8 +5402,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       + business.floors.length + "장입니다. 모양과 색을 고르면 바로 저장됩니다.", "panel-section-note"));
     body.append(bannerPicker(business));
 
-    row("영업 정산", "점장 배치 매장당 " + formatWon(ECONOMY.revenuePerManager) + " · " + salesIntervalText() + " 간격" + salesNote(business),
-      button("매출 받기", () => settle(business), sales === 0));
     if (window.SGBInterior) {
       body.append(button("건물주 사무실", () => { dialog.close(); window.SGBInterior.open("office"); }));
     }
