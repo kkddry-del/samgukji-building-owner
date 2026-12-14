@@ -1125,6 +1125,12 @@ img.ls-grass{
     rgba(255,198,116,.3) 46%, rgba(255,190,110,0) 78%);
   transition:opacity .6s ease;
 }
+/* 2026-12-14 — 왼쪽 부지 가로등(lamp-left-clean.webp)의 박스를 오린 자리(그림 x 389~441 · y 448~694,
+   52×246)로 맞추면서, 박스 안에서 등잔이 차지하는 비율이 오른쪽 가로등과 달라졌다.
+   왼쪽 가로등만 등잔(가로 4~96% · 세로 5~25%)과 후광 자리를 그 박스 기준으로 다시 잡는다. */
+.lot-lamp[data-lamp="1"]::before{ left:4%; top:5%; width:92%; height:20%; }
+.lot-lamp[data-lamp="1"] .ll-glow{ top:-18%; }
+
 /* 밤에는 배경(.frame .design)과 똑같은 필터 — 실루엣 가장자리 픽셀이 배경과 어긋나지 않는다.
    불빛은 필터가 아니라 아래 ::before(등잔)·ll-glow(후광)가 맡는다. */
 #s-main.is-night .lot-lamp .ll-art{filter:brightness(.63) saturate(.8) hue-rotate(8deg);}

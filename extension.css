@@ -59,7 +59,7 @@
 .ef-sky2f{
   position:absolute; left:29.042%; width:42.335%; top:27.736%; height:27.630%;
   pointer-events:none;
-  background:url(assets/extension/sky-2f.webp?v=start-2f-bg-1214) 0 0/100% 100% no-repeat;
+  background:url(assets/extension/sky-2f.webp?v=sky2f-smooth-1214) 0 0/100% 100% no-repeat;
 }
 .ef-sky2f[hidden]{ display:none; }
 /* 밤 — 1~3층 그림과 똑같은 야경 필터(같은 어둡기)를 건다.
