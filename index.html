@@ -2078,27 +2078,35 @@ img,svg{display:block;}
   };
 
   /* ---------------------------------------------------------
-     3D 기본 세트 (2026-12-07)
-     주인공을 3D 카툰 화풍으로 바꾸는 1단계 — 남·여 한 벌씩만 그려 두었다.
-     그 한 벌과 똑같은 차림일 때만 이 그림을 쓰고, 다른 파츠를 고르면
-     원래 2D 레이어(charStack)로 돌아간다. 다른 인물·손님·직원은 그대로 2D다.
-     · hero-m/f.webp       전신(투명) — 무대 640x960 안에서 2D 그림과 같은 발높이(y 917)
-     · hero-m/f-face.webp  머리 초상(정사각) — 상단 프로필·프로필 패널
-
-     남자 옷장 19벌 3겹 (2026-12-07)
-     남자 주인공은 옷만 바꿔도 3D를 유지한다 — 맨몸 베이스 위에 하의·상의를
-     body → bottom → top 순서로 겹쳐 한 벌씩 조합한다. 그림 20장은 모두
-     무대 640x960에 미리 맞춰 두어 겹치기만 하면 된다.
-     · assets/create/hero3d/m/body_m_base.webp
-     · assets/create/hero3d/m/bottom_{id}.webp (9) · top_{id}.webp (10)
+     3D 캐릭터 레이어 (2026-12-14)
+     주인공은 이제 머리·얼굴형·수염/메이크업·상의·하의·신발까지 전부
+     3D 카툰 파츠로 조합한다 — 하나라도 2D 로 떨어지지 않는다.
+     모든 파츠는 무대 640x960 에 미리 맞춰 두어 겹치기만 하면 된다.
+       · body_{g}.webp        맨몸(속옷을 살색으로 칠해 허리 틈에도 흰 속옷이 안 보인다)
+       · head_{g}_{얼굴형}     머리(목 아래는 잘라 상의 깃을 덮지 않는다)
+       · hair_{g}_{헤어}       머리 위에 얹는 헤어(정수리까지 덮도록 살짝 키워 둠)
+       · beard_{m}_{수염} · make_{f}_{메이크업}
+       · shoes_{g}_{신발} · top_{id} · bottom_{id}
+     피부 톤은 몸·머리 두 레이어에만 CSS 필터로 건다(옷·머리카락은 그대로).
+     목록에 없는 파츠가 오면 그때만 2D 로 돌아간다.
+     · hero-m/f.webp       옛 한 장 그림 — 앉은 상체 기본 컷·예전 저장본 호환용
+     · hero-m/f-seat.webp  사무실 테이블 건너편 앉은 상체
      --------------------------------------------------------- */
+  var HERO3D_V = "?v=char1214";
   var HERO3D = {
     m: {
-      body: "assets/create/hero3d/hero-m.webp",
+      dir: "assets/create/hero3d/m/",
+      body: "assets/create/hero3d/m/body_m.webp",
       face: "assets/create/hero3d/hero-m-face.webp",
       seat: "assets/create/hero3d/hero-m-seat.webp",
       set: {hair:"pomade", face:"round", skin:"light", beard:"none", top:"suit", bottom:"slacks", shoes:"derby"},
-      /* 3겹 옷장 — 상의·하의는 CLOSET_ITEMS.m과 같은 19벌, 나머지 부위는 기본형이어야 한다. */
+      heads: ["diamond", "heart", "heavy", "long", "oval", "round", "sharp", "square", "wide"],
+      hairs: ["buzz", "curl", "long", "part", "pomade", "ponytail", "slick", "topknot", "undercut"],
+      beards: ["box", "chin", "chinstrap", "full", "goatee", "handlebar", "long", "mustache", "stubble"],
+      shoes: ["boot", "chelsea", "derby", "dress", "hightop", "loafer", "run", "sandal", "slipper", "sneaker"],
+      tops: ["suit", "shirt", "train", "hoodie", "robe", "knit", "leather", "polo", "varsity", "padding"],
+      bottoms: ["slacks", "jeans", "jogger", "cargo", "hanbok", "chino", "check", "wide", "train"],
+      /* 옛 3겹 옷장 — 앉은 상체(seat_top_*)가 있는 상의 목록 */
       outfitDir: "assets/create/hero3d/m/",
       outfitBase: "assets/create/hero3d/m/body_m_base.webp",
       outfitTops: ["suit", "shirt", "polo", "knit", "hoodie", "train", "varsity", "padding", "leather", "robe"],
@@ -2106,12 +2114,66 @@ img,svg{display:block;}
       outfitSet: {hair:"pomade", face:"round", skin:"light", beard:"none", shoes:"derby"}
     },
     f: {
-      body: "assets/create/hero3d/hero-f.webp",
+      dir: "assets/create/hero3d/f/",
+      body: "assets/create/hero3d/f/body_f.webp",
       face: "assets/create/hero3d/hero-f-face.webp",
       seat: "assets/create/hero3d/hero-f-seat.webp",
-      set: {hair:"straight", face:"oval", skin:"light", make:"none", top:"blazer", bottom:"mini", shoes:"pumps"}
+      set: {hair:"straight", face:"oval", skin:"light", make:"none", top:"blazer", bottom:"mini", shoes:"pumps"},
+      heads: ["baby", "heart", "lively", "long", "oval", "round", "sharp", "square"],
+      hairs: ["bob", "braid", "bun", "curl", "fringe", "halfup", "hightwin", "ponytail", "straight", "twin", "wave"],
+      makes: ["cherry", "glam", "glow", "pink", "red"],
+      shoes: ["boots", "flats", "loafer", "loafersock", "maryjane", "pumps", "sneaker"],
+      tops: ["blazer", "blouse", "knit", "vest", "ribbon", "cropped", "denim", "sweat", "cardigan", "hoodie", "trench"],
+      bottoms: ["mini", "slacks", "jeans", "check", "denim", "overall", "pencil", "pleats", "wide"]
     }
   };
+
+  function hero3dHas(def, list, id){
+    return !!def && Array.isArray(def[list]) && def[list].indexOf(id) >= 0;
+  }
+
+  /* 파츠 파일 이름 — 상의·하의는 옷장 이름 그대로, 나머지는 성별이 붙는다. */
+  function hero3dFile(def, gx, kind, id){
+    if (kind === "top" || kind === "bottom") return def.dir + kind + "_" + id + ".webp" + HERO3D_V;
+    return def.dir + kind + "_" + gx + "_" + id + ".webp" + HERO3D_V;
+  }
+
+  /* 지금 차림을 3D 레이어로 다 그릴 수 있으면 레이어 마크업을, 아니면 null */
+  function hero3dStack(cfg, gx){
+    var def = HERO3D[gx];
+    if (!def) return null;
+    if (!hero3dHas(def, "heads", cfg.face)) return null;
+    if (!hero3dHas(def, "hairs", cfg.hair)) return null;
+    if (!hero3dHas(def, "tops", cfg.top)) return null;
+    if (!hero3dHas(def, "bottoms", cfg.bottom)) return null;
+    if (!hero3dHas(def, "shoes", cfg.shoes)) return null;
+    var extra = "";
+    if (gx === "f"){
+      var mk = cfg.make || "none";
+      if (mk !== "none"){
+        if (!hero3dHas(def, "makes", mk)) return null;
+        extra = hero3dFile(def, gx, "make", mk);
+      }
+    } else {
+      var bd = cfg.beard || "none";
+      if (bd !== "none"){
+        if (!hero3dHas(def, "beards", bd)) return null;
+        extra = hero3dFile(def, gx, "beard", bd);
+      }
+    }
+    var skin = " style=\"" + skinFilter(cfg.skin) + "\"";
+    var imgs = [
+      '<img data-hero3d-layer="body" data-skin="1" src="' + def.body + HERO3D_V + '"' + skin + ' alt="" draggable="false">',
+      '<img data-hero3d-layer="bottom" src="' + hero3dFile(def, gx, "bottom", cfg.bottom) + '" alt="" draggable="false">',
+      '<img data-hero3d-layer="top" src="' + hero3dFile(def, gx, "top", cfg.top) + '" alt="" draggable="false">',
+      '<img data-hero3d-layer="shoes" src="' + hero3dFile(def, gx, "shoes", cfg.shoes) + '" alt="" draggable="false">',
+      '<img data-hero3d-layer="head" data-skin="1" src="' + hero3dFile(def, gx, "head", cfg.face) + '"' + skin + ' alt="" draggable="false">'
+    ];
+    if (extra) imgs.push('<img data-hero3d-layer="extra" src="' + extra + '" alt="" draggable="false">');
+    imgs.push('<img data-hero3d-layer="hair" src="' + hero3dFile(def, gx, "hair", cfg.hair) + '" alt="" draggable="false">');
+    return '<div class="cc cc--' + gx + ' cc-hero3d" data-hero3d="1"><div class="cc-hero3d-fit">' +
+      imgs.join("") + '</div></div>';
+  }
 
   /* 차림이 3D 기본 세트와 같은가 — 다르면 null */
   function hero3dSet(cfg, gx){
@@ -2124,8 +2186,7 @@ img,svg{display:block;}
     return def;
   }
 
-  /* 남자 옷장 19벌 3겹 — 겹칠 그림 3장(몸 → 하의 → 상의)을 돌려준다.
-     머리·얼굴·피부·수염·신발이 기본형이고 상의·하의가 3D 옷장 목록에 있으면 조합한다. */
+  /* 남자 옷장 19벌 3겹 — 겹칠 그림 3장(몸 → 하의 → 상의)을 돌려준다. */
   function hero3dLayers(cfg, gx){
     var def = HERO3D[gx];
     if (!def || !def.outfitBase) return null;
@@ -2140,37 +2201,29 @@ img,svg{display:block;}
       def.outfitDir + "top_" + cfg.top + ".webp"];
   }
 
-  /* 3D 얼굴 초상 — 기본 한 벌이거나 옷장 3겹이면 얼굴은 그대로 3D 초상이다. */
-  function hero3dPortrait(cfg, gx){
-    var def = HERO3D[gx];
-    if (!def) return null;
-    if (hero3dSet(cfg, gx) || hero3dLayers(cfg, gx)) return def;
-    return null;
-  }
-
   /* 3D 그림 — 썸네일(부품 크롭)은 2D 부품을 그대로 보여 준다 */
   function hero3dArt(cfg, opts){
     if (opts.thumb) return null;
     var gx = genderOf(cfg);
     if (opts.crop && opts.crop !== "hud" && opts.crop !== "bust") return null;
-    if (opts.frame === "full"){
-      var layers = hero3dLayers(cfg, gx);
-      if (layers){
-        var names = ["body", "bottom", "top"];
-        return '<div class="cc cc--' + gx + ' cc-hero3d" data-hero3d="1"><div class="cc-hero3d-fit">' +
-          layers.map(function(src, i){
-            return '<img class="cc-hero3d-l" data-hero3d-layer="' + names[i] + '" src="' + src + '" alt="" draggable="false">';
-          }).join("") + '</div></div>';
-      }
-      var full = hero3dSet(cfg, gx);
-      if (!full) return null;
-      return '<div class="cc cc--' + gx + ' cc-hero3d" data-hero3d="1"><img class="cc-l cc-hero3d-body" src="' +
-        full.body + '" alt="" draggable="false"></div>';
+    var stack = hero3dStack(cfg, gx);
+    if (stack){
+      if (opts.frame === "full") return stack;
+      return '<div class="cc-bust cc-hero3d" data-hero3d="1">' + cropWrap("bust", stack, gx) + '</div>';
     }
-    var bust = hero3dPortrait(cfg, gx);
-    if (!bust) return null;
-    return '<div class="cc-bust cc-hero3d" data-hero3d="1"><img class="cc-l cc-hero3d-face" src="' +
-      bust.face + '" alt="" draggable="false"></div>';
+    if (opts.frame !== "full") return null;
+    var layers = hero3dLayers(cfg, gx);
+    if (layers){
+      var names = ["body", "bottom", "top"];
+      return '<div class="cc cc--' + gx + ' cc-hero3d" data-hero3d="1"><div class="cc-hero3d-fit">' +
+        layers.map(function(src, i){
+          return '<img class="cc-hero3d-l" data-hero3d-layer="' + names[i] + '" src="' + src + '" alt="" draggable="false">';
+        }).join("") + '</div></div>';
+    }
+    var full = hero3dSet(cfg, gx);
+    if (!full) return null;
+    return '<div class="cc cc--' + gx + ' cc-hero3d" data-hero3d="1"><img class="cc-l cc-hero3d-body" src="' +
+      full.body + '" alt="" draggable="false"></div>';
   }
 
   /* 사무실 테이블 건너편 의자에 앉은 상체 컷 (2026-12-07 → 2026-12-08 옷별 9종)
