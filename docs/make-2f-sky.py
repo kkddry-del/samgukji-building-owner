@@ -21,10 +21,10 @@ import numpy as np
 SRC = "assets/main-3d-toon-clean.webp"
 OUT = "assets/extension/sky-2f.webp"
 X0, X1 = 521, 1182          # 옥상 캡과 같은 가로 폭(그림 px)
-Y0, Y1 = 262, 519           # 지울 띠 — 옥상 윗부분 + 인쇄된 3층(2층 석재 띠 바로 위까지)
-FEATHER_X, FEATHER_TOP, FEATHER_BOTTOM = 46, 8, 10
+Y0, Y1 = 214, 519           # 지울 띠 — 옥상 윗부분 + 인쇄된 3층(2층 석재 띠 바로 위까지)
+FEATHER_X, FEATHER_TOP, FEATHER_BOTTOM = 46, 96, 10
 EDGE_BLEND = 80             # 좌우 이웃 색으로 되돌리는 폭
-BANK = Y0 + 38              # 먼 도시가 끝나고 강둑·강이 시작되는 줄
+BANK = 300              # 먼 도시가 끝나고 강둑·강이 시작되는 줄
 
 im = Image.open(SRC).convert("RGB")
 a = np.asarray(im).astype(np.float32)
@@ -48,11 +48,15 @@ def edge_color(y, side):
     return seg.mean(axis=0)
 
 
+# 하늘 구름결 — 옥상 위 띠가 매끈하게 비지 않도록, 위쪽 하늘의 구름을 옅게 겹친다.
+_sky_src = Image.fromarray(np.clip(a[120:214, X0:X1], 0, 255).astype(np.uint8))
+_sky = np.asarray(_sky_src.resize((X1 - X0, 56), Image.BILINEAR)).astype(np.float32)
+
 # 좌우 이웃 색 (row 별)
 left_edge = np.stack([edge_color(y, "l") for y in range(Y0, Y1)])
 right_edge = np.stack([edge_color(y, "r") for y in range(Y0, Y1)])
 
-colavg = np.mean(a[236:Y0, X0:X1], axis=0)        # 먼 도시 기둥 빛깔
+colavg = np.mean(a[150:262, X0:X1], axis=0)        # 먼 도시 기둥 빛깔
 vshade = np.linspace(1.02, 0.92, Y1 - Y0)[:, None, None]
 top_row = a[Y0, X0:X1]
 
@@ -74,18 +78,32 @@ for i, y in enumerate(range(Y0, Y1)):
     sy = min(y, SAMPLE_MAX) - Y0
     river = left_edge[sy] * (1 - t) + right_edge[sy] * t
     # 먼 도시 — 기둥 빛깔에 바로 위 줄을 거울처럼 겹쳐 창문 결을 조금 남긴다.
-    city = colavg * vshade[i] * 0.62 + a[Y0 - 1 - i, X0:X1] * 0.38
+    src = a[max(0, Y0 - 1 - i), X0:X1] if Y0 - 1 - i >= 0 else a[0, X0:X1]
+    city = colavg * vshade[i] * 0.7 + src * 0.3
     wt = float(smooth(i / 6.0))
     city = top_row * (1 - wt) + city * wt
-    # 좌우 끝은 이웃 줄 색으로 되돌린다(먼 도시·강 모두).
-    city = city * (1 - w_edge) + river * w_edge
+    # 좌우 끝은 이웃 줄 색으로 되돌리고, 먼 도시 띠도 이웃 줄 색 쪽으로 절반쯤 눅인다
+    # (그림 밝은 하늘색이 옥상 위에서 띠처럼 떠 보이던 것 — 2026-12-14).
+    w_mix = np.maximum(w_edge, 0.25 * (1 - smooth((y - Y0) / 80.0)))
+    city = city * (1 - w_mix) + river * w_mix
     # 강둑·강으로 넘어가는 자리 — 먼 도시가 물 위에서 끝난다.
     wr = smooth((y - (BANK - 6 + jitter)) / 14.0)[:, None]
     v = city * (1 - wr) + river * wr
+    # 위쪽 몇 줄은 하늘 구름결을 아주 옅게 섞어 공기처럼 풀린다.
+    wsky = 0.18 * (1 - float(smooth((y - Y0) / 30.0)))
+    if wsky > 0:
+        v = v * (1 - wsky) + _sky[min(55, i)].astype(np.float32) * wsky
     # 지평선 쪽 옅은 아지랑이 — 먼 도시가 하얗게 풀린다.
     hz = float(smooth((y - (Y0 + 16)) / 26.0) * (1 - smooth((y - (BANK + 6)) / 26.0)))
     v = v * (1 - 0.08 * hz) + np.array([232, 242, 250], np.float32) * (0.08 * hz)
     fill[i] = v
+
+# 세로로 한 번 풀어 준다 — 먼 도시에서 강으로 넘어가는 자리가 띠처럼 끊기지 않게.
+from PIL import ImageFilter as _IF
+fill = np.asarray(Image.fromarray(np.clip(fill, 0, 255).astype(np.uint8)).filter(
+    _IF.GaussianBlur(0.6))).astype(np.float32)
+fill = np.asarray(Image.fromarray(np.clip(fill, 0, 255).astype(np.uint8)).filter(
+    _IF.GaussianBlur(1.2))).astype(np.float32)
 
 # 강물의 가로 반짝임 — 이웃 강처럼 가로로 긴 잔물결·반사 줄을 옅게 얹는다.
 #   (매끈한 그라데이션만 남으면 옥상 뒤가 유리판처럼 비쳐 보인다)
