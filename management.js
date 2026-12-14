@@ -2957,7 +2957,9 @@ function normalizeStaffModel(business) {
   sanitizePosts(business);
   normalizeFloorInteriors(business);
   /* 기존 저장 데이터가 업그레이드 전 한도를 넘겼으면 초과 직원은 대기로 이동. */
-  for (const floor of business.floors || []) floor.staffAssigned = Math.min(storeStaffOf(floor), officeStaffLimit(floor));
+  for (const floor of business.floors || []) {
+    if (floor) floor.staffAssigned = Math.min(storeStaffOf(floor), officeStaffLimit(floor));
+  }
   normalizeFamousItems(business);
   normalizeSecretary(business);
   normalizeRivals(business);
