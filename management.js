@@ -545,7 +545,7 @@ function rivalBuildingName(slot, owner) {
 /* 그 세력의 건물주 후보 — CHARACTERS에서 세력이 같고 직업(role)이 있는 장수. */
 function rivalCandidates(faction) {
   const list = typeof CHARACTERS === "undefined" ? [] : CHARACTERS;
-  return list.filter(person => person && person.name && person.faction === faction && person.role)
+  return list.filter(person => person && person.name && person.faction === faction && person.role && !DRAW_ONLY_MANAGERS.has(person.name))
     .map(person => person.name);
 }
 
@@ -652,7 +652,7 @@ function rivalGroups(business) {
    같은 세력에 남는 사람이 있으면 그중에서, 없으면 다른 세력에서 데려온다. */
 function rivalRecruitPool(faction, blocked) {
   const taken = blocked instanceof Set ? blocked : new Set(blocked || []);
-  const free = CHARACTERS.filter(person => person && person.name && person.role && !taken.has(person.name));
+  const free = CHARACTERS.filter(person => person && person.name && person.role && !DRAW_ONLY_MANAGERS.has(person.name) && !taken.has(person.name));
   const same = free.filter(person => person.faction === faction);
   return shuffled((same.length ? same : free).map(person => person.name));
 }
@@ -750,7 +750,7 @@ function normalizeRivals(business) {
     /* 점장 자리 — 저장본에 있던 이름 가운데 아직 장수로 남아 있고 겹치지 않는 사람만 남긴다. */
     const staff = [];
     for (const name of rivalStaffNames(entry)) {
-      if (name === picked || used.has(name) || hired.has(name)) continue;
+      if (DRAW_ONLY_MANAGERS.has(name) || name === picked || used.has(name) || hired.has(name)) continue;
       if (!CHARACTERS.some(person => person && person.name === name && person.role)) continue;
       used.add(name);
       staff.push(name);
@@ -3854,7 +3854,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
        (현민 님 2026-12-04: "다른 그룹에서 일하는 장수는 채용이 아니라 스카우트 제의로
         버튼 다르게 해서 보여줘" · "위촉오군웅 다른 그룹에는 4명씩 일하게 해줘") */
     const rivals = rivalWorkerSet(business);
-    const candidates = CHARACTERS.filter(person => person.role && !rivals.has(person.name));
+    const candidates = CHARACTERS.filter(person => person.role && !DRAW_ONLY_MANAGERS.has(person.name) && !rivals.has(person.name));
     const hiredPeople = [...hiredNames].map(personOf);
     const remaining = candidates.filter(person => !hiredNames.has(person.name));
     /* 스카우트 대상 — 세력 순서(위·촉·오·군웅)대로 건물주·점장 자리를 붙여 모은다. */
@@ -3862,7 +3862,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     for (const group of rivalGroups(business)) {
       for (const member of group.members) {
         const person = personOf(member.name);
-        if (!person || hiredNames.has(person.name)) continue;
+        if (!person || DRAW_ONLY_MANAGERS.has(person.name) || hiredNames.has(person.name)) continue;
         scoutTargets.push({person, post: member.post, employer: member.rival.name, faction: group.faction});
       }
     }
@@ -3873,15 +3873,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
     body.append(hiredPortraits("채용한 점장", hiredPeople, "data-hired-manager", portrait,
       (person, thumb) => openProfile(person.name, thumb)));
-    const candidateCount = node("p", "점장 후보 장수 " + managerDrawPool(business).length + "명 · 채용비 150만~300만 원"
+    const candidateCount = node("p", "점장 뽑기 후보 " + managerDrawPool(business).length + "명 · 채용비 150만~300만 원"
       + " · 보유 현금 " + formatWon(business.cash), "panel-status");
     candidateCount.setAttribute("data-manager-candidate-count", "");
-    body.append(candidateCount);
+    body.append(candidateCount, node("p", "SSR · 점장 뽑기 전용 — " + [...DRAW_ONLY_MANAGERS].join(", "), "panel-section-note"));
     renderStaffDraw(business, body, true);
     body.append(node("p", "채용한 장수는 직원 관리에서 매장마다 점장으로 배치합니다.", "panel-section-note"));
 
     if (!remaining.length) {
-      body.append(node("p", "모든 점장 후보를 채용했습니다.", "panel-section-note"));
+      body.append(node("p", "일반 채용 가능한 점장이 없습니다.", "panel-section-note"));
       /* scoutGroup은 스스로 body에 붙인다 — 돌려주는 값이 없어 append로 감싸면 "undefined"가 찍힌다. */
       if (scoutTargets.length) scoutGroup(scoutTargets, business);
       return;
@@ -3974,7 +3974,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       mini.setAttribute("aria-label", person.name + " 채용 · " + formatWon(recruitmentCost(person, "manager")));
       mini.addEventListener("click", () => {
         const business = getBusiness();
-        if (business.employees.includes(person.name)) return;
+        if (DRAW_ONLY_MANAGERS.has(person.name) || business.employees.includes(person.name)) return;
         if (business.cash < recruitmentCost(person, "manager")) { update("현금이 부족합니다."); return; }
         /* 매장 줄 [채용]에서 들어왔으면 방금 뽑은 장수를 그 매장 그 자리에 바로 앉힌다. */
         const target = hirePendingPost;
@@ -4650,7 +4650,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const list = [];
     const seen = new Set();
     const add = candidate => {
-      if (!candidate || !candidate.name || seen.has(candidate.name)) return;
+      if (!candidate || !candidate.name || DRAW_ONLY_MANAGERS.has(candidate.name) || seen.has(candidate.name)) return;
       seen.add(candidate.name);
       list.push(candidate);
     };
@@ -4933,7 +4933,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const face = drawFace(person);
       if (face.tagName === "IMG") face.loading = "eager";
       picture.append(face);
-      const role = managers ? (person.faction || "점장 후보") : person.drawRole;
+      const role = managers ? (person.rarity || person.faction || "점장 후보") : person.drawRole;
       plate.append(node("small", role, "dr-role"), picture);
       plate.append(node("strong", person.name, "dr-name"));
       spin.append(plate,back);
@@ -5435,7 +5435,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const pool = typeof PART_TIME_CHARACTERS !== "undefined" ? PART_TIME_CHARACTERS
       : (window.PART_TIME_CHARACTERS || null);
     if (!Array.isArray(pool)) return [];
-    return pool.filter(person => person && person.name
+    return pool.filter(person => person && person.name && !DRAW_ONLY_MANAGERS.has(person.name)
       && (!person.eventGroup || person.eventGroup === "일반인"));
   }
 
@@ -7051,7 +7051,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   function hireFromProfile(person) {
     const business = getBusiness();
-    if (!person || isRivalOwner(business, person.name)) return;
+    if (!person || DRAW_ONLY_MANAGERS.has(person.name) || isRivalOwner(business, person.name)) return;
     if (business.employees.includes(person.name)) return;
     if (business.cash < recruitmentCost(person, "manager")) {
       message = "현금이 부족합니다.";
@@ -7380,25 +7380,26 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     photo.append(fullPortrait(person), famousSlot(person, equipped));
     left.append(photo);
     left.append(node("b", person.name, "profile-name"));
-    left.append(node("small", [person.faction, roleText(person.role), rival ? rival.name + " " + rivalSpot.post : ""]
+    left.append(node("small", [person.rarity, person.faction, roleText(person.role), rival ? rival.name + " " + rivalSpot.post : ""]
       .filter(Boolean).join(" · "), "profile-meta"));
 
     /* 다른 건물 소속이면 [채용하기] 대신 [스카우트 제의 · 채용비 × 1.5] — 조건 창을 한 번 거친다. */
     const hired = business.employees.includes(person.name);
     const cost = isRival ? scoutFee(person) : recruitmentCost(person, "manager");
     const affordable = business.cash >= cost;
-    const label = hired ? "채용 완료"
+    const drawOnly = DRAW_ONLY_MANAGERS.has(person.name);
+    const label = hired ? "채용 완료" : drawOnly ? "점장 뽑기 전용"
       : isRival ? (affordable ? "스카우트 제의 · " + formatWon(cost) : "현금 부족")
         : affordable ? "채용하기" : "현금 부족";
     const hire = button(label, () => (isRival ? openScoutOffer(person, hire) : hireFromProfile(person)),
-      hired || !affordable);
+      hired || drawOnly || !affordable);
     hire.classList.add("profile-hire");
     if (isRival) hire.classList.add("is-scout");
     hire.setAttribute(isRival ? "data-scout" : "data-hire", person.name);
     const monthly = hired ? salaryOf(business, person.name) : managerPay(person);
     const payLine = node("small", "연봉 " + (monthly * 12 / 10000).toLocaleString("ko-KR") + "만 · 월급 " + monthly / 10000 + "만", "manager-pay");
     payLine.title = "연봉 " + formatWon(monthly * 12) + " · 월급 " + formatWon(monthly);
-    if (!hired && !isRival && affordable) hire.textContent = "채용 " + cost / 10000 + "만 원";
+    if (!drawOnly && !hired && !isRival && affordable) hire.textContent = "채용 " + cost / 10000 + "만 원";
     left.append(payLine, hire);
 
     const right = node("div", "", "profile-right");
@@ -9909,6 +9910,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   }
 
   function hireNamedStaff(name, sprite, lines) {
+    if (DRAW_ONLY_MANAGERS.has(name)) return {ok: false, reason: "drawOnly"};
     const business = getBusiness();
     if (!name) return {ok: false, reason: "unknown"};
     if (hiredStaffNames(business).has(name)) return {ok: false, reason: "hired"};
@@ -9943,6 +9945,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   }
 
   function hireCharacterCard(name) {
+    if (DRAW_ONLY_MANAGERS.has(name)) return {ok: false, reason: "drawOnly"};
     const business = getBusiness();
     const person = CHARACTERS.find(entry => entry.name === name);
     if (!person) return {ok: false, reason: "unknown"};
@@ -9964,6 +9967,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      · 그가 앉아 있던 자리는 아직 채용하지 않은 장수(같은 세력 우선) 한 명이 대신 들어가,
        경쟁 건물은 늘 위·촉·오·군웅 4명씩을 유지한다. */
   function scoutCharacterCard(name) {
+    if (DRAW_ONLY_MANAGERS.has(name)) return {ok: false, reason: "drawOnly"};
     const business = getBusiness();
     const person = CHARACTERS.find(entry => entry.name === name);
     if (!person) return {ok: false, reason: "unknown"};
@@ -9993,6 +9997,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const spot = rivalPostOf(business, name);
     return {
       cash: business.cash,
+      drawOnly: DRAW_ONLY_MANAGERS.has(name),
       hiredCharacter: business.employees.includes(name),
       rival: Boolean(spot),
       rivalBuilding: spot ? spot.rival.name : "",

@@ -1261,6 +1261,7 @@
       if (st.cash < cost) return { label: "현금 부족 · 스카우트 " + won(cost), disabled: true, cls: "scout" };
       return { label: "스카우트 · " + won(cost), disabled: false, cls: "scout" };
     }
+    if (st.drawOnly && !st.hiredCharacter) return { label: "SSR · 점장 뽑기 전용", disabled: true, cls: "" };
     if (st.hiredCharacter) return { label: "채용됨", disabled: true, cls: "" };
     /* 다른 건물에서 일하는 장수 — 거리 카드에서도 [채용] 대신 [스카우트]를 보낸다. */
     if (st.rival) {

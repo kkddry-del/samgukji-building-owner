@@ -5,7 +5,7 @@
 // bio — 삼국지 원전의 성격을 현대 사업가 설정에 옮긴 한두 문장.
 const CHARACTERS = [
   // 위
-  {"name": "조조", "pitch": "점장으로 지원합니다. 2호점 자리는 이미 봐 뒀습니다.", "faction": "위", "role": "예전 커피숍 사장", "portrait": true,
+  {"name": "조조", "rarity": "SSR", "pitch": "점장으로 지원합니다. 2호점 자리는 이미 봐 뒀습니다.", "faction": "위", "role": "예전 커피숍 사장", "portrait": true,
     "stats": {"diligence": 97, "skill": 99, "chemistry": 76, "reputation": 98},
     "bio": "직원 교육과 매장 확장에 물불 가리지 않는 승부사. 다만 윗사람 노릇이 아직 익숙지 않아 가끔 직원과 부딪힌다."},
   {"name": "전위", "pitch": "사장님은 먼저 들어가십시오. 셔터는 제가 내립니다.", "faction": "위", "role": "예전 경호업체 사장", "portrait": true,
@@ -84,7 +84,7 @@ const CHARACTERS = [
   {"name": "장비", "pitch": "고기 한 근은 정확히 잽니다. 목소리 크기는 조절 중입니다.", "faction": "촉", "role": "예전 정육점 사장", "portrait": true,
     "stats": {"diligence": 83, "skill": 96, "chemistry": 53, "reputation": 96},
     "bio": "목소리 하나로 시장을 울리는 정육점 사장. 손은 거칠어도 손님 고기는 정직하게 저울에 올린다."},
-  {"name": "제갈량", "pitch": "세 번 찾아오시기 번거로우실까 봐 제가 지원했습니다.", "faction": "촉", "role": "예전 경영 컨설팅 회사 대표", "portrait": true,
+  {"name": "제갈량", "rarity": "SSR", "pitch": "세 번 찾아오시기 번거로우실까 봐 제가 지원했습니다.", "faction": "촉", "role": "예전 경영 컨설팅 회사 대표", "portrait": true,
     "stats": {"diligence": 100, "skill": 100, "chemistry": 86, "reputation": 100},
     "bio": "무에서 유를 만들어 내는 전략가. 다만 혼자 다 해내려는 버릇 때문에 직원이 설 자리가 좁다."},
   {"name": "황월영", "pitch": "대기 시간이 길다고 해서 접수대부터 진찰해 봤습니다.", "faction": "촉", "role": "예전 의사", "portrait": true,
@@ -215,7 +215,7 @@ const CHARACTERS = [
     "stats": {"diligence": 54, "skill": 60, "chemistry": 25, "reputation": 21},
     "bio": "빚쟁이 물건을 척척 찾아내는 경매 대행 사장. 실적은 좋지만 돈 앞에서 눈이 뒤집힌다는 평이 있다."},
   // 군웅
-  {"name": "여포", "pitch": "실적은 자신 있습니다. 전 직장에 전화는 몇 군데나 하실 겁니까?", "faction": "군웅", "role": "예전 종합격투기 선수", "portrait": true,
+  {"name": "여포", "rarity": "SSR", "pitch": "실적은 자신 있습니다. 전 직장에 전화는 몇 군데나 하실 겁니까?", "faction": "군웅", "role": "예전 종합격투기 선수", "portrait": true,
     "stats": {"diligence": 94, "skill": 100, "chemistry": 72, "reputation": 100},
     "bio": "체급을 뛰어넘는 괴물 파이터. 실력은 최강이지만 소속을 세 번 바꾼 이력이 늘 따라다닌다."},
   {"name": "원술", "pitch": "관리비 고지서는 많이 받아 봤습니다. 이번엔 보내는 쪽이 좋겠습니다.", "faction": "군웅", "role": "예전 건물주 집안의 아들", "portrait": true,
@@ -279,3 +279,5 @@ const CHARACTERS = [
     "stats": {"diligence": 46, "skill": 55, "chemistry": 33, "reputation": 26},
     "bio": "큰 호숫가 마리나를 운영하는 사장. 배 다루는 솜씨는 확실하지만 편이 바뀌는 속도도 빠르다."},
 ];
+
+const DRAW_ONLY_MANAGERS = new Set(CHARACTERS.filter(p => p.rarity === "SSR").map(p => p.name));

@@ -3728,7 +3728,7 @@
       (Array.isArray(business.employees) ? business.employees : []).forEach(function (name) { hired[name] = 1; });
       var rivals = rivalNameSet(business);
       return CHARACTERS.filter(function (person) {
-        return person && person.name && !hired[person.name] && !rivals[person.name];
+        return person && person.name && !DRAW_ONLY_MANAGERS.has(person.name) && !hired[person.name] && !rivals[person.name];
       }).map(function (person) {
         return {
           name: person.name, kind: "general", sprite: "", owned: false,
@@ -3880,6 +3880,7 @@
     }
 
     function chooseSecretary(cand) {
+      if (!cand.owned && DRAW_ONLY_MANAGERS.has(cand.name)) return;
       var business = getBusiness();
       if (!cand.owned) {
         if (business.cash < cand.cost) {
