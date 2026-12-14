@@ -647,3 +647,37 @@ body:has(.draw-reveal[open][data-phase="reveal"]) #betaPanel::backdrop{backgroun
 .staff-draw-toggle:focus-visible{outline:none}
 .staff-draw-toggle:focus-visible .sdt-plate{outline:3px solid #3f78e0;outline-offset:2px}
 .staff-draw-toggle:focus-visible .sdd-tag{outline:2px solid #3f78e0;outline-offset:1px}
+
+/* SSR 점장 — 카드 앞면이 보일 때만 빛나고 이후 금테를 남긴다. */
+.hired-thumb.ssr-gold,.profile-photo.ssr-gold,.catalog-card.ssr-gold {
+  outline:2px solid #ffcb39;outline-offset:-2px;
+  box-shadow:inset 0 0 0 4px #91500b,0 0 6px #ffb113ab;
+}
+.ssr-reveal .dr-card-frame {
+  background:linear-gradient(125deg,#ffae14 5%,#fffbd6 14%,#ffc324 22%,#db7014 35%,#ffcb37 43%,#fff 50%,#ffe784 54%,#ff9900 65%,#fff5a0 80%,#ffad12);
+  background-size:260% 100%;
+}
+.ssr-reveal .dr-card-frame::before {
+  inset:clamp(3px,1vw,6px);
+  background:radial-gradient(ellipse at 50% 42%,#ae5a80,#542465 55%,#281743 80%);
+}
+.ssr-reveal .dr-role {color:#fff3a8;letter-spacing:.13em;text-shadow:0 0 5px #ff9700}
+.draw-reveal[data-phase="reveal"] .dr-person.ssr-reveal {
+  filter:drop-shadow(0 0 4px #ffb41e) drop-shadow(0 4px 5px #471344);
+}
+.ssr-sparks {position:absolute;inset:0;pointer-events:none;z-index:3}
+.ssr-sparks i {position:absolute;left:10%;top:12%;opacity:0;color:white;font:900 clamp(10px,4vw,22px)/1 sans-serif;text-shadow:0 0 4px #fff,0 0 8px #ffb000}
+.ssr-sparks i:nth-child(even){left:90%}
+.ssr-sparks i:nth-child(3),.ssr-sparks i:nth-child(4){top:37%;--t:.74s}
+.ssr-sparks i:nth-child(5),.ssr-sparks i:nth-child(6){top:63%;--t:.83s}
+.ssr-sparks i:nth-child(7),.ssr-sparks i:nth-child(8){top:84%;--t:.92s}
+@media (prefers-reduced-motion:no-preference){
+  .draw-reveal[data-phase="reveal"]:not(.is-closing):not(.is-settled) .ssr-reveal .dr-card-frame {animation:ssr-sweep .82s .6s ease-out both}
+  .draw-reveal[data-phase="reveal"]:not(.is-closing):not(.is-settled) .ssr-sparks i {animation:ssr-star .54s var(--t,.65s) ease-out both}
+}
+@keyframes ssr-sweep {from{background-position:100% 0}to{background-position:0 0}}
+@keyframes ssr-star {
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.1) rotate(-45deg)}
+  42%{opacity:1;transform:translate(-50%,-50%) scale(1.25) rotate(0)}
+  100%{opacity:0;transform:translate(-50%,-85%) scale(.25) rotate(60deg)}
+}

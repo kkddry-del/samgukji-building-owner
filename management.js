@@ -3814,6 +3814,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const thumb = node("button", "", "hired-thumb");
       thumb.type = "button";
       thumb.setAttribute(nameAttribute, person.name);
+      if (person.rarity === "SSR") thumb.classList.add("ssr-gold");
       thumb.setAttribute("aria-label", person.name + " 프로필 보기");
       thumb.title = person.name;
       thumb.append(getPortrait(person));
@@ -4929,6 +4930,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const back = node("span", "✦", "dr-card-back");
       back.setAttribute("aria-hidden", "true");
       const plate = node("div", "", "dr-card-frame");
+      if (managers && person.rarity === "SSR") {
+        card.classList.add("ssr-reveal");
+        const sparks = node("span", "", "ssr-sparks");
+        sparks.setAttribute("aria-hidden", "true");
+        for (let j = 0; j < 8; j++) sparks.append(node("i", "✦"));
+        plate.append(sparks);
+      }
       const picture = node("div", "", "dr-portrait");
       const face = drawFace(person);
       if (face.tagName === "IMG") face.loading = "eager";
@@ -7378,6 +7386,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const left = node("div", "", "profile-left");
     const photo = node("div", "", "profile-photo");
     photo.append(fullPortrait(person), famousSlot(person, equipped));
+      if (person.rarity === "SSR") photo.classList.add("ssr-gold");
     left.append(photo);
     left.append(node("b", person.name, "profile-name"));
     left.append(node("small", [person.rarity, person.faction, roleText(person.role), rival ? rival.name + " " + rivalSpot.post : ""]
@@ -7485,6 +7494,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const grid = node("div", "", "catalog-grid");
     for (const person of CHARACTERS.filter(person => faction === "전체" || person.faction === faction)) {
       const card = node("button", "", "catalog-card");
+      if (person.rarity === "SSR") card.classList.add("ssr-gold");
       card.type = "button";
       card.append(portrait(person), node("b", person.name), node("small", person.faction));
       card.addEventListener("click", () => { characterName = person.name; render(); });
