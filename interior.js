@@ -3613,7 +3613,7 @@
       /* 2026-12-13 — 사장 그림을 누르면 내 프로필(자산·이번 달 비용)이 열린다는 안내 */
       var ownerHint = node("button", "int-owner-hint", "내 프로필");
       ownerHint.type = "button";
-      ownerHint.setAttribute("aria-label", "내 프로필 열기 · 자산과 이번 달 내야 될 비용");
+      ownerHint.setAttribute("aria-label", "내 프로필 열기 · 자산과 이번 달 세금");
       ownerHint.addEventListener("click", function () { openPanel("owner-profile"); });
       summaryCard.append(text, ownerHint);
       cardsEl.append(summaryCard);
