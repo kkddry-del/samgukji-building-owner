@@ -4155,6 +4155,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   function staffRosterRow(entry, business) {
     const row = node("div", "", "st-row is-" + entry.rank);
     row.setAttribute("data-staff", entry.name);
+    if (entry.character && entry.person?.rarity === "SSR") row.classList.add("is-ssr");
     /* 퇴사 확인·직급변경을 펼친 카드는 4칸을 다 쓰게 표시한다 — 좁은 카드 안에
        확인줄이 끼면 글자가 잘린다. */
     if (staffAction.name === entry.name && staffAction.kind) row.classList.add("is-open");
