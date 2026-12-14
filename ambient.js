@@ -1245,7 +1245,7 @@
     if (action.type === "scout") {
       if (st.activeInfluencer) {
         return {
-          label: st.activeInfluencer === action.name ? "섭외 중 · " + st.influencerSeconds + "초" : "다른 섭외 진행 중",
+          label: st.activeInfluencer === action.name ? "내 건물 광고 모델" : "다른 섭외 진행 중",
           disabled: true, cls: "scout"
         };
       }
