@@ -743,10 +743,10 @@ function normalizeRivals(business) {
    > 라이징 스타(라이징 가수·신인 유튜버·기자·아이돌 지망생) > 로컬 크리에이터(로컬 가수·블로거·커버송 유튜버).
    bonus는 매출 증가율(0.15 = +15%). */
 const INFLUENCER_TIERS = {
-  top: {label: "탑클래스", bonus: 0.50, cost: 4_000_000, durationMs: 150_000},
-  star: {label: "스타 크리에이터", bonus: 0.35, cost: 2_500_000, durationMs: 120_000},
-  rising: {label: "라이징 스타", bonus: 0.25, cost: 1_500_000, durationMs: 90_000},
-  local: {label: "로컬 크리에이터", bonus: 0.15, cost: 800_000, durationMs: 60_000},
+  top: {label: "탑클래스", bonus: 0.30, cost: 4_000_000, durationMs: 150_000},
+  star: {label: "스타 크리에이터", bonus: 0.20, cost: 2_500_000, durationMs: 120_000},
+  rising: {label: "라이징 스타", bonus: 0.12, cost: 1_500_000, durationMs: 90_000},
+  local: {label: "로컬 크리에이터", bonus: 0.05, cost: 800_000, durationMs: 60_000},
 };
 
 /* 캐릭터 하나에 붙는 등급 — 연예인은 탑클래스 가수·배우가 top, 스타 가수 star, 라이징 가수 rising,
@@ -9177,7 +9177,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (activeInfluencer(business)) return {ok: false, reason: "busy", name: business.influencer.name};
     const celebrity = tier === "연예인";
     const cost = celebrity ? 2_500_000 : 1_500_000;
-    const bonus = celebrity ? 0.35 : 0.25;
+    const bonus = influencerRanking().find(candidate => candidate.name === name)?.bonus
+      ?? (celebrity ? INFLUENCER_TIERS.star.bonus : INFLUENCER_TIERS.rising.bonus);
     if (business.cash < cost) return {ok: false, reason: "cash"};
     business.cash -= cost;
     recordAdvertisingFee(business, cost);
