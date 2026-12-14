@@ -8002,7 +8002,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     bills.section.append(taxBar);
     left.append(bills.section);
     const wages = monthlyWages(business);
-    const payBox = moneySection("급여 정산", "지급 완료 " + formatWon(wages.paid));
+    const payBox = moneySection("이번 달 급여", "지급 완료 " + formatWon(wages.paid));
     billRow(payBox.list, "미지급 " + wages.rows.length + "명", formatWon(wages.total), "점장·부점장·직원 합계");
     const payButton = node("button", wages.total ? "월급 지급 · " + formatWon(wages.total) :
       (wages.paid ? "이번 달 지급 완료" : "지급 대상 없음"), "op-tax-btn");
