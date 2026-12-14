@@ -7856,7 +7856,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     info.append(node("small", influencerSubtitle(person)));
     const model = activeInfluencer(getBusiness());
     const effect = model?.name === person.name
-      ? "계약 중 · 매출 " + formatMultiplier(influencerMultiplier(getBusiness()))
+      ? "계약 중 · 매출 " + formatSignedPercent((influencerMultiplier(getBusiness()) - 1) * 100)
       : "매출 +" + Math.round(person.bonus * 100) + "%";
     info.append(node("small", formatViewers(person.viewers) + " · " + person.tierLabel + " · " + effect));
     const fee = model?.name === person.name ? model.cost : person.cost;
@@ -8282,7 +8282,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       personRow(talent, [
         influencerSubtitle(talent),
         "월 광고료 " + formatWon(influencer.cost),
-        "매출 " + formatMultiplier(influencerMultiplier(business)) + " · 해지 시까지",
+        "매출 " + formatSignedPercent((influencerMultiplier(business) - 1) * 100) + " · 해지 시까지",
       ], cancelModel);
       body.append(node("p", "계약을 해지하면 매출 상승 효과가 바로 사라지고 다른 모델을 섭외할 수 있습니다.", "influencer-section-note"));
     } else {
