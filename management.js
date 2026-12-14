@@ -3906,7 +3906,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   function hiringWarning() {
     const warning = node("p", "일하지 않는 직원도 매월 월급이 나갑니다. 직원 수를 늘리는 게 현명한 선택이 아닐 수도 있습니다.", "panel-status");
     warning.style.whiteSpace = "normal";
-    warning.style.textAlign = "right";
+    warning.style.textAlign = "left";
     warning.style.color = "#bd1717";
     return warning;
   }
