@@ -34,6 +34,9 @@
   var options = null;
   var lastTickAt = 0;
   var timer = 0;
+  var paidAt = Object.create(null);
+  var activeBusiness = null;
+  var HEARTBEAT_MS = 500;    /* 2.5초 주기까지 정확히 정산할 수 있도록 0.5초 간격 감시 */
 
   function intervalMs() {
     var value = typeof ECONOMY !== "undefined" && ECONOMY ? Number(ECONOMY.salesIntervalMs) : NaN;
@@ -100,7 +103,7 @@
       var amount = salesOf(business, store);
       var spot = amount > 0 ? floorSpot(i + 1) : null;
       /* 자리(spot)를 못 찾아도 수익은 넣는다 — 증축 층이 정산에서 빠지면 안 된다. */
-      if (amount > 0) list.push({amount: amount, spot: spot});
+      if (amount > 0) list.push({key: "floor:" + i, intervalMs: shopSalesIntervalMs(store), amount: amount, spot: spot});
     }
 
     var lots = Array.isArray(business.lots) ? business.lots : [];
@@ -115,7 +118,7 @@
         lotAmount = salesOf(business, lot);
       }
       var lotSpot = lotAmount > 0 ? spotOf(lotPlate(j), 0.95) : null;
-      if (lotAmount > 0) list.push({amount: Math.round(lotAmount), spot: lotSpot});
+      if (lotAmount > 0) list.push({key: "lot:" + j, intervalMs: def ? intervalMs() : shopSalesIntervalMs(lot), amount: Math.round(lotAmount), spot: lotSpot});
     }
     return list;
   }
@@ -165,39 +168,48 @@
     showTick(target.spot, amount, times);
   }
 
-  function runCycle(times) {
+  /* 업종마다 독립적인 2.5~10초 수익 주기. 같은 틱에서 중복 지급하지 않는다.
+     기존 5초 단위 부지 정산은 그대로 유지한다. */
+  function runCycle() {
     var business = businessOf();
     if (!business) return;
-    var list = incomeTargets(business);
-    if (!list.length) return;
-
-    if (times > 1) {
-      /* 백그라운드에서 밀린 회차 — 시차 없이 한 번에 더하고 팝업에 ×n을 붙인다 */
-      list.forEach(function (target) { applyTick(business, target, times); });
-      return;
+    if (activeBusiness !== business) {
+      paidAt = Object.create(null);
+      activeBusiness = business;
     }
-
-    list.forEach(function (target) {
-      window.setTimeout(function () { applyTick(business, target, 1); },
-        Math.round(Math.random() * STAGGER_MS));
+    var now = Date.now();
+    var targets = incomeTargets(business);
+    var seen = Object.create(null);
+    targets.forEach(function (target) {
+      var key = target.key;
+      var gap = Math.max(500, Number(target.intervalMs) || intervalMs());
+      seen[key] = true;
+      if (!Number.isFinite(paidAt[key])) {
+        paidAt[key] = now;
+        return;
+      }
+      var elapsed = now - paidAt[key];
+      if (elapsed < gap) return;
+      var due = Math.floor(elapsed / gap);
+      /* 최대 2분치만 뒤늦게 지급해 화면을 오래 닫았을 때 돈이 폭증하지 않게. */
+      var cap = Math.max(1, Math.floor(120000 / gap));
+      var count = Math.min(due, cap);
+      paidAt[key] = due > cap ? now : paidAt[key] + due * gap;
+      applyTick(business, target, count);
+    });
+    Object.keys(paidAt).forEach(function (key) {
+      if (!seen[key]) delete paidAt[key];
     });
   }
 
   function schedule() {
     window.clearTimeout(timer);
-    var wait = Math.max(0, lastTickAt + intervalMs() - Date.now());
-    timer = window.setTimeout(heartbeat, wait);
+    timer = window.setTimeout(heartbeat, HEARTBEAT_MS);
   }
 
   function heartbeat() {
-    var step = intervalMs();
-    var now = Date.now();
-    var elapsed = lastTickAt ? now - lastTickAt : step;
-    var missed = Math.max(1, Math.round(elapsed / step));
-    var capped = missed > MAX_CATCHUP;
-    if (capped) missed = MAX_CATCHUP;
-    lastTickAt = capped ? now : lastTickAt + missed * step;
-    runCycle(missed);
+    lastTickAt = Date.now();
+    runCycle();
     schedule();
   }
 
@@ -208,16 +220,17 @@
     schedule();
   }
 
-  /* [매출 받기]로 한 번에 받았으면 그 시점부터 주기를 다시 센다 — 같은 회차를 두 번 주지 않는다. */
+  /* [매출 받기] 수동 정산 후 모든 주기를 현재 시점부터 다시 센다. */
   function pullForward() {
-    lastTickAt = Date.now();
+    var now = Date.now();
+    Object.keys(paidAt).forEach(function (key) { paidAt[key] = now; });
+    lastTickAt = now;
     schedule();
   }
 
-  /* 탭으로 돌아오면 밀린 회차를 바로 따라잡는다 */
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) return;
-    if (Date.now() - lastTickAt >= intervalMs()) heartbeat();
+    if (Date.now() - lastTickAt >= HEARTBEAT_MS) heartbeat();
   });
 
   window.SGBIncome = {
