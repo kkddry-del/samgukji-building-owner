@@ -989,7 +989,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="hud.css?v=ext-5f-1">
 <link rel="stylesheet" href="extension.css?v=sky2f-smooth-1214">
 <link rel="stylesheet" href="staff-draw.css?v=ssr-full-1214b">
-<link rel="stylesheet" href="create.css?v=char-1214b">
+<link rel="stylesheet" href="create.css?v=char-1215a">
 <link rel="stylesheet" href="market.css?v=pets-4-1214">
 <link rel="stylesheet" href="real-estate-map.css?v=toon-2">
 <link rel="stylesheet" href="garden.css?v=1212-pm2">
@@ -2056,7 +2056,7 @@ img,svg{display:block;}
 <script src="market.js?v=moran-dba3d2b"></script>
 <script src="garden.js?v=crew-1214t"></script>
 <script src="management.js?v=staff-sd-1215"></script>
-<script src="interior.js?v=auto-pay-1214a"></script>
+<script src="interior.js?v=seatfix-1215"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=start-2f-bg-1214"></script>
 <script src="ambient.js?v=staff-sd-1215"></script>
@@ -2109,13 +2109,16 @@ img,svg{display:block;}
       hud:   [104, 0, 432, 432]
     },
     f: {
-      hair:  [150, 8, 340, 300],
-      face:  [176, 30, 288, 288],
+      /* 여자 3D 레이어는 남자보다 키가 작고 허리·무릎이 더 위에 있다 —
+         2026-12-15 썸네일을 3D 레이어로 바꾸면서 창을 3D 부품 자리에 맞춰 옮겼다
+         (그 전 2D 좌표로는 하의 칸에 맨 다리가 잡혔다). */
+      hair:  [150, 0, 340, 330],
+      face:  [185, 22, 270, 270],
       skin:  [216, 96, 208, 208],
-      make:  [220, 150, 200, 200],
-      top:   [140, 292, 340, 340],
-      bottom:[150, 460, 340, 340],
-      shoes: [168, 688, 304, 272],
+      make:  [250, 150, 140, 150],
+      top:   [150, 180, 340, 360],
+      bottom:[160, 330, 320, 270],
+      shoes: [210, 800, 220, 140],
       bust:  [150, 20, 340, 340],
       hud:   [118, 6, 404, 404]
     }
@@ -2136,7 +2139,7 @@ img,svg{display:block;}
      · hero-m/f.webp       옛 한 장 그림 — 앉은 상체 기본 컷·예전 저장본 호환용
      · hero-m/f-seat.webp  사무실 테이블 건너편 앉은 상체
      --------------------------------------------------------- */
-  var HERO3D_V = "?v=char1214j";
+  var HERO3D_V = "?v=char1215a";
   var HERO3D = {
     m: {
       dir: "assets/create/hero3d/m/",
@@ -2176,14 +2179,17 @@ img,svg{display:block;}
     return !!def && Array.isArray(def[list]) && def[list].indexOf(id) >= 0;
   }
 
-  /* 파츠 파일 이름 — 상의·하의는 옷장 이름 그대로, 나머지는 성별이 붙는다. */
-  function hero3dFile(def, gx, kind, id){
-    if (kind === "top" || kind === "bottom") return def.dir + kind + "_" + id + ".webp" + HERO3D_V;
-    return def.dir + kind + "_" + gx + "_" + id + ".webp" + HERO3D_V;
+  /* 파츠 파일 이름 — 상의·하의는 옷장 이름 그대로, 나머지는 성별이 붙는다.
+     썸네일(thumb)은 같은 그림의 240x360 작은 판(tn/)을 쓴다 — 목록에 서른 장 넘게
+     깔려도 휴대폰이 감당하도록, 무대 좌표는 그대로 두고 해상도만 낮춘다. */
+  function hero3dFile(def, gx, kind, id, thumb){
+    var base = def.dir + (thumb ? "tn/" : "");
+    if (kind === "top" || kind === "bottom") return base + kind + "_" + id + ".webp" + HERO3D_V;
+    return base + kind + "_" + gx + "_" + id + ".webp" + HERO3D_V;
   }
 
   /* 지금 차림을 3D 레이어로 다 그릴 수 있으면 레이어 마크업을, 아니면 null */
-  function hero3dStack(cfg, gx){
+  function hero3dStack(cfg, gx, thumb){
     var def = HERO3D[gx];
     if (!def) return null;
     if (!hero3dHas(def, "heads", cfg.face)) return null;
@@ -2196,25 +2202,26 @@ img,svg{display:block;}
       var mk = cfg.make || "none";
       if (mk !== "none"){
         if (!hero3dHas(def, "makes", mk)) return null;
-        extra = hero3dFile(def, gx, "make", mk);
+        extra = hero3dFile(def, gx, "make", mk, thumb);
       }
     } else {
       var bd = cfg.beard || "none";
       if (bd !== "none"){
         if (!hero3dHas(def, "beards", bd)) return null;
-        extra = hero3dFile(def, gx, "beard", bd);
+        extra = hero3dFile(def, gx, "beard", bd, thumb);
       }
     }
     var skin = " style=\"" + skinFilter(cfg.skin) + "\"";
+    var bodySrc = thumb ? def.body.replace(def.dir, def.dir + "tn/") : def.body;
     var imgs = [
-      '<img data-hero3d-layer="body" data-skin="1" src="' + def.body + HERO3D_V + '"' + skin + ' alt="" draggable="false">',
-      '<img data-hero3d-layer="bottom" src="' + hero3dFile(def, gx, "bottom", cfg.bottom) + '" alt="" draggable="false">',
-      '<img data-hero3d-layer="top" src="' + hero3dFile(def, gx, "top", cfg.top) + '" alt="" draggable="false">',
-      '<img data-hero3d-layer="shoes" src="' + hero3dFile(def, gx, "shoes", cfg.shoes) + '" alt="" draggable="false">',
-      '<img data-hero3d-layer="head" data-skin="1" src="' + hero3dFile(def, gx, "head", cfg.face) + '"' + skin + ' alt="" draggable="false">'
+      '<img data-hero3d-layer="body" data-skin="1" src="' + bodySrc + HERO3D_V + '"' + skin + ' alt="" draggable="false">',
+      '<img data-hero3d-layer="bottom" src="' + hero3dFile(def, gx, "bottom", cfg.bottom, thumb) + '" alt="" draggable="false">',
+      '<img data-hero3d-layer="top" src="' + hero3dFile(def, gx, "top", cfg.top, thumb) + '" alt="" draggable="false">',
+      '<img data-hero3d-layer="shoes" src="' + hero3dFile(def, gx, "shoes", cfg.shoes, thumb) + '" alt="" draggable="false">',
+      '<img data-hero3d-layer="head" data-skin="1" src="' + hero3dFile(def, gx, "head", cfg.face, thumb) + '"' + skin + ' alt="" draggable="false">'
     ];
     if (extra) imgs.push('<img data-hero3d-layer="extra" src="' + extra + '" alt="" draggable="false">');
-    imgs.push('<img data-hero3d-layer="hair" src="' + hero3dFile(def, gx, "hair", cfg.hair) + '" alt="" draggable="false">');
+    imgs.push('<img data-hero3d-layer="hair" src="' + hero3dFile(def, gx, "hair", cfg.hair, thumb) + '" alt="" draggable="false">');
     return '<div class="cc cc--' + gx + ' cc-hero3d" data-hero3d="1"><div class="cc-hero3d-fit">' +
       imgs.join("") + '</div></div>';
   }
@@ -2245,12 +2252,17 @@ img,svg{display:block;}
       def.outfitDir + "top_" + cfg.top + ".webp"];
   }
 
-  /* 3D 그림 — 썸네일(부품 크롭)은 2D 부품을 그대로 보여 준다 */
+  /* 3D 그림 — 크롭 썸네일(부품 칸·옷장 카드)도 3D 레이어로 그린다 (2026-12-15)
+     2D 부품 그림은 예전 2D 시절 그림이라 정장 밑단·넥타이 같은 잔재가 옷 조각에
+     섞여 있어, 목록 썸네일에서 옷이 겹쳐 보였다(현민 님 2026-12-15
+     "옷갈아입을때도 겹쳐서 나와"). 그래서 크롭 썸네일도 같은 3D 레이어를
+     크롭 상자에 담아 그린다 — 목록과 실제 캐릭터가 언제나 같은 그림이 된다.
+     썸네일은 해상도만 낮춘 tn/ 판을 쓰고, hud·bust(초상)는 원본 해상도로 그린다. */
   function hero3dArt(cfg, opts){
     if (opts.thumb) return null;
     var gx = genderOf(cfg);
-    if (opts.crop && opts.crop !== "hud" && opts.crop !== "bust") return null;
-    var stack = hero3dStack(cfg, gx);
+    var thumb = !!opts.crop && opts.crop !== "hud" && opts.crop !== "bust";
+    var stack = hero3dStack(cfg, gx, thumb);
     if (stack){
       if (opts.frame === "full") return stack;
       return '<div class="cc-bust cc-hero3d" data-hero3d="1">' + cropWrap(opts.crop || "bust", stack, gx) + '</div>';
@@ -2270,22 +2282,48 @@ img,svg{display:block;}
       full.body + '" alt="" draggable="false"></div>';
   }
 
-  /* 사무실 테이블 건너편 의자에 앉은 상체 컷 (2026-12-07 → 2026-12-08 옷별 9종)
+  /* 사무실 테이블 건너편 의자에 앉힌다 (2026-12-07 → 2026-12-08 옷별 9종 → 2026-12-15)
      · 기본 세트(정장)   — hero-m-seat.webp / hero-f-seat.webp
-     · 남자 옷장 19벌    — 상의 10벌마다 앉은 컷이 있어 옷을 갈아입어도 사장실에서는 앉아 있다.
-       정장 상의는 기본 컷을 그대로 쓰고, 나머지 9벌은 m/seat_top_{top}.webp.
+     · 남자 옷장 10벌    — 상의마다 앉은 컷(m/seat_top_{top}.webp)이 있어 옷을 갈아입어도 앉아 있다.
        앉은 구도에서는 하의가 테이블에 가려 보이지 않으므로 하의는 따지지 않는다.
-     · 여자 옷장·2D 옷 — 앉은 3D 컷이 없어 null(2D 앉은 레이어로 그대로 그린다). */
+     · 그 밖(여자 옷장·바꾼 머리·얼굴) — 앉은 컷이 없어 예전에는 **테이블 앞에 서 있는** 전신으로
+       떨어졌다(현민 님 2026-12-15 "옷갈아입으면 사무실 책상에 앉질 않아"). 이제는 그 차림 그대로를
+       가슴 위로 잘라(SEAT_CROP) 테이블 건너편 자리에 올려, 남녀·어떤 옷이든 책상에 앉아 있게 한다.
+     돌려주는 값: {src} 그림 한 장 · {html, box} 레이어 상체 · null(그릴 수 없음) */
   var HERO3D_SEAT_V = "?v=seat3d-outfit-1";
-  function hero3dSeatSrc(cfg){
+  /* 앉은 상체로 잘라 쓸 때의 창 — 무대(640x960) 좌표 [x, y, w, h].
+     머리 꼭대기부터 가슴께까지라 테이블 윗선(56.5%) 위로 머리·어깨가 보이고,
+     상자 밑동은 앉은 그림들(seatM/seatF)과 같은 자리라 테이블에 가려진다. */
+  var SEAT_CROP = {
+    m: [158, 30, 324, 470],
+    f: [152, 20, 336, 470]
+  };
+  var SEAT_BOX = {
+    m: {x: 55.0, y: 63.5, h: 19.5},
+    f: {x: 55.0, y: 63.5, h: 19.5}
+  };
+  function hero3dSeatArt(cfg){
     var gx = genderOf(cfg);
     var def = hero3dSet(cfg, gx);
-    if (def && def.seat) return def.seat;
-    if (!hero3dLayers(cfg, gx)) return null;
-    if (cfg.top === "suit") return HERO3D[gx].seat;
-    var dir = (HERO3D[gx] && HERO3D[gx].outfitDir) || "";
-    if (!dir) return null;
-    return dir + "seat_top_" + cfg.top + ".webp" + HERO3D_SEAT_V;
+    if (def && def.seat) return {src: def.seat};
+    if (hero3dLayers(cfg, gx)){
+      if (cfg.top === "suit") return {src: HERO3D[gx].seat};
+      var dir = (HERO3D[gx] && HERO3D[gx].outfitDir) || "";
+      if (dir) return {src: dir + "seat_top_" + cfg.top + ".webp" + HERO3D_SEAT_V};
+    }
+    var stack = hero3dStack(cfg, gx);
+    if (!stack) return null;
+    var c = SEAT_CROP[gx];
+    var html = '<div class="cc-hero3d cc-hero3d-seat" data-hero3d="1">' +
+      '<div class="cc-crop cc-crop--seat" style="--cw:640;--ch:960;--cx:' + c[0] + ';--cy:' + c[1] +
+      ';--cropw:' + c[2] + ';--croph:' + c[3] + '">' + stack + '</div></div>';
+    return {html: html, box: SEAT_BOX[gx]};
+  }
+
+  /* 그림 한 장만 돌려주던 예전 입구 — 호출부 호환 */
+  function hero3dSeatSrc(cfg){
+    var art = hero3dSeatArt(cfg);
+    return (art && art.src) || null;
   }
 
   function genderOf(cfg){ return (cfg && cfg.gender === "f") ? "f" : "m"; }
@@ -2769,6 +2807,36 @@ img,svg{display:block;}
       var stack = card.querySelector(".cc");
       if (stack && group === "top") stack.dataset.fit = cfg.top;
       if (stack && group === "shoes") stack.dataset.shoes = cfg.shoes;
+      /* 3D 레이어 썸네일(2026-12-15) — 바뀐 항목에 해당하는 레이어 그림만 갈아 끼운다.
+         · top/bottom · hair · shoes 는 한 겹씩, face 는 head, make·beard 는 extra
+         · skin 은 몸·머리 두 겹의 색 필터를 같이 바꾼다 */
+      if (stack && stack.dataset.hero3d === "1"){
+        var def = HERO3D[gx];
+        if (def){
+          card.querySelectorAll("img[data-hero3d-layer]").forEach(function(img){
+            var layer = img.getAttribute("data-hero3d-layer");
+            if (layer === "body" || layer === "head"){
+              if (group === "skin") img.style.cssText = skinFilter(cfg.skin);
+              if (layer === "head" && group === "face"){
+                img.setAttribute("src", hero3dFile(def, gx, "head", cfg.face, true));
+              }
+              return;
+            }
+            if (layer === "extra"){
+              if (group !== "make" && group !== "beard") return;
+              var xkind = gx === "f" ? "make" : "beard";
+              var xid = gx === "f" ? (cfg.make || "none") : (cfg.beard || "none");
+              if (xid === "none"){ img.style.display = "none"; img.removeAttribute("src"); return; }
+              img.style.display = "";
+              img.setAttribute("src", hero3dFile(def, gx, xkind, xid, true));
+              return;
+            }
+            if (group !== layer) return;
+            img.setAttribute("src", hero3dFile(def, gx, layer, cfg[layer], true));
+          });
+        }
+        return;
+      }
       card.querySelectorAll('img[data-layer]').forEach(function(img){
         var layer = img.dataset.layer;
         if (layer === "hands"){
@@ -4058,6 +4126,7 @@ img,svg{display:block;}
     getPlayer: () => ({char: state.char, charName: state.charName.trim(), buildingName: state.buildingName.trim()}),
     charSVG: charSVG,
     hero3dSeatSrc: hero3dSeatSrc,
+    hero3dSeatArt: hero3dSeatArt,
     openPanel: (key) => management.open(key),
     /* 매장 안에서 점장·직원·알바를 누르면 레벨·상태창 (2026-12-13) */
     openStatus: (name) => management.openStatus(name),

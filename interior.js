@@ -497,8 +497,9 @@
     var getBusiness = config.getBusiness;
     var onChange = config.onChange || function () {};
     var charSVG = config.charSVG || null;
-    /* 사무실 테이블 의자에 앉은 상체 컷이 있으면 그 그림 경로를 돌려주는 함수(2026-12-07) */
+    /* 사무실 테이블 의자에 앉힌 상체 — 앉은 그림 한 장(src)이나, 그 차림을 잘라 만든 레이어(html)를 돌려주는 함수 */
     var hero3dSeatSrc = config.hero3dSeatSrc || null;
+    var hero3dSeatArt = config.hero3dSeatArt || null;
     var getPlayer = config.getPlayer || function () { return {char: {}, charName: "", buildingName: ""}; };
     var openPanel = config.openPanel || function () {};
 
@@ -3492,29 +3493,40 @@
       if (moveActor(actor, dt)) fadeOutActor(actor);
     }
 
-    /* 사무실 테이블 건너편 의자에 앉은 상체 컷으로 바꾼다 — 기본 세트 3D와 남자 옷장 19벌(2026-12-08).
-       옷장 19벌은 상의마다 앉은 컷(seat_top_{top}.webp)이 있어 옷을 갈아입어도 앉은 채로 남는다.
-       앉은 컷이 없는 차림(여자 옷장·2D 옷)이면 null을 돌려주고 부르는 쪽이 선 자세를 둔다.
+    /* 사무실 테이블 건너편 의자에 앉힌다 (2026-12-08 → 2026-12-15).
+       · 앉은 컷이 있는 차림(기본 세트·남자 옷장 10벌)은 그 그림 한 장으로 바꾼다.
+       · 앉은 컷이 없으면(여자 옷장·바꾼 머리·얼굴) 그 차림의 3D 레이어를 가슴 위로 잘라
+         상체로 올린다 — 예전에는 테이블 앞에 서 있게 되어 "앉질 않아" 보였다.
        바꿨으면 그 자리(스테이지 %)를, 아니면 null을 돌려준다. */
     function boss3dSeat(el, art, player, seat) {
       if (!art || typeof hero3dSeatSrc !== "function") return null;
-      var src = hero3dSeatSrc(player && player.char);
-      if (!src) return null;
+      var cfg = player && player.char;
+      var made = (typeof hero3dSeatArt === "function") ? hero3dSeatArt(cfg) : null;
+      var src = made ? made.src : hero3dSeatSrc(cfg);
+      var box = made && made.box;
+      if (!src && !(made && made.html)) return null;
       var wrap = art.querySelector(".cc-hero3d");
       if (!wrap) return null;
-      var img = art.querySelector(".cc-hero3d-body");
-      if (img) img.src = src;
-      /* 옷장 3겹 그림이면 겹친 그림을 지우고 앉은 상체 한 장으로 바꾼다. */
-      else {
-        var seated = document.createElement("img");
-        seated.className = "cc-l cc-hero3d-body";
-        seated.src = src;
-        seated.alt = "";
-        seated.draggable = false;
-        wrap.replaceChildren(seated);
+      if (src){
+        var img = art.querySelector(".cc-hero3d-body");
+        if (img) img.src = src;
+        /* 옷장 3겹 그림이면 겹친 그림을 지우고 앉은 상체 한 장으로 바꾼다. */
+        else {
+          var seated = document.createElement("img");
+          seated.className = "cc-l cc-hero3d-body";
+          seated.src = src;
+          seated.alt = "";
+          seated.draggable = false;
+          wrap.replaceChildren(seated);
+        }
+        wrap.classList.add("cc-hero3d-seated");
+      } else {
+        /* 앉은 그림이 없는 차림 — 그 차림 그대로를 가슴 위로 잘라 올린다.
+           레이어라서 옷·머리·얼굴이 지금 고른 그대로 보인다. */
+        wrap.innerHTML = made.html;
       }
-      wrap.classList.add("cc-hero3d-seated");
       el.classList.add("is-hero3d-seat");
+      if (box) return {x: box.x, y: box.y, h: box.h};
       var key = (player && player.char && player.char.gender === "f") ? "seatF" : "seatM";
       return seat[key] || null;
     }
