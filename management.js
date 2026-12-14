@@ -218,21 +218,57 @@ const FLOOR_DEFAULT_SHOP = {1: "편의점", 2: "카페", 3: "광고회사"};
    새 업종이 기존 업종보다 유리하지 않게 같은 값으로 맞췄다. 업종마다 다르게 하고
    싶으면 이 표의 숫자만 고치면 개업 화면·층 카드·정산이 함께 따라간다. */
 const SHOP_INFO = {
-  "편의점": {trait: "불이 꺼지지 않는 동네 창고 · 야식과 생필품", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
-  "카페": {trait: "커피 향으로 발길을 붙잡는 대기실", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
-  "광고회사": {trait: "시안과 캠페인으로 브랜드를 파는 사무실", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
-  "배달 전문점": {trait: "홀 없이 주방과 라이더만 도는 포장점", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
-  "뷰티 스토어": {trait: "상담·시술·화장품까지 한자리에서", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
-  "약국": {trait: "처방전과 영양제로 동네 건강을 맡는 가게", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
-  "베이커리": {trait: "아침마다 갓 구운 빵 냄새로 줄을 세우는 빵집", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
-  "치킨·호프": {trait: "저녁·밤에 퇴근길 손님을 불러 모으는 치킨 호프", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
-  "PC방": {trait: "밤늦게까지 불 꺼지지 않는 게임방", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
-  "헬스·필라테스": {trait: "PT·기구·필라테스로 몸을 만드는 동네 헬스장", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
-  "스터디카페": {trait: "칸막이 자리와 커피로 공부를 돕는 독서실형 카페", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
-  "펫샵": {trait: "사료·용품부터 미용까지 맡는 동네 반려동물 가게", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager},
+  "편의점": {trait: "불이 꺼지지 않는 동네 창고 · 야식과 생필품", cost: ECONOMY.buildCost, income: 2_200, intervalMs: 4_000},
+  "카페": {trait: "커피 향으로 발길을 붙잡는 대기실", cost: ECONOMY.buildCost, income: 3_500, intervalMs: 4_000},
+  "광고회사": {trait: "시안과 캠페인으로 브랜드를 파는 사무실", cost: ECONOMY.buildCost, income: 10_000, intervalMs: 10_000},
+  "배달 전문점": {trait: "홀 없이 주방과 라이더만 도는 포장점", cost: ECONOMY.buildCost, income: 4_800, intervalMs: 5_000},
+  "뷰티 스토어": {trait: "상담·시술·화장품까지 한자리에서", cost: ECONOMY.buildCost, income: 1_800, intervalMs: 2_500},
+  "약국": {trait: "처방전과 영양제로 동네 건강을 맡는 가게", cost: ECONOMY.buildCost, income: 4_700, intervalMs: 6_000},
+  "베이커리": {trait: "아침마다 갓 구운 빵 냄새로 줄을 세우는 빵집", cost: ECONOMY.buildCost, income: 3_000, intervalMs: 4_000},
+  "치킨·호프": {trait: "저녁·밤에 퇴근길 손님을 불러 모으는 치킨 호프", cost: ECONOMY.buildCost, income: 10_000, intervalMs: 5_000},
+  "PC방": {trait: "밤늦게까지 불 꺼지지 않는 게임방", cost: ECONOMY.buildCost, income: 7_000, intervalMs: 8_000},
+  "헬스·필라테스": {trait: "PT·기구·필라테스로 몸을 만드는 동네 헬스장", cost: ECONOMY.buildCost, income: 10_000, intervalMs: 10_000},
+  "스터디카페": {trait: "칸막이 자리와 커피로 공부를 돕는 독서실형 카페", cost: ECONOMY.buildCost, income: 5_400, intervalMs: 8_000},
+  "펫샵": {trait: "사료·용품부터 미용까지 맡는 동네 반려동물 가게", cost: ECONOMY.buildCost, income: 5_200, intervalMs: 6_000},
 };
 function shopInfoOf(shop) {
   return SHOP_INFO[shop] || {trait: "", cost: ECONOMY.buildCost, income: ECONOMY.revenuePerManager};
+}
+
+/* 광고대행사 직원 배치 한도는 점장·부점장을 빼고 인테리어 단계별 3·5·10명. */
+function officeStaffLimit(store) {
+  return store?.shop === "광고회사" ? [3, 5, 10][interiorLevelOf(store) - 1] : Infinity;
+}
+
+/* 업종마다 정산 주기(밀리초)와 기본 고객 수를 따로 둔다. 부지는 기존 5초 유지. */
+function shopSalesIntervalMs(store) {
+  const value = Number(shopInfoOf(store?.shop).intervalMs);
+  return Number.isFinite(value) && value > 0 ? value : ECONOMY.salesIntervalMs;
+}
+function shopGuestCapacity(store) {
+  return [10, 15, 25][interiorLevelOf(store) - 1] || 10;
+}
+function shopGuestCountFromPopularity(store, popularity) {
+  if (!store?.shop || store.shop === "광고회사" || !store.manager) return 0;
+  const max = shopGuestCapacity(store);
+  const p = Math.max(0, Math.min(100, Number(popularity) || 0));
+  if (!p) return 0;
+  /* 인기 낮을 땐 소수, 매우 인기 있으면 해당 인테리어 최대 인원까지. */
+  const ratio = p <= 25 ? 0.3 : p <= 50 ? 0.3 + (p - 25) / 25 * 0.2
+    : p <= 75 ? 0.5 + (p - 50) / 25 * 0.2 : 0.7 + (p - 75) / 25 * 0.3;
+  return Math.min(max, Math.max(1, Math.round(max * ratio)));
+}
+function shopEstimatedGuests(business, store) {
+  if (!store?.manager) return 0;
+  /* 매장 내부 인기도와 같은 배치 요소를 이용한 정산용 예상 손님 수. */
+  let score = 28 + Math.min(3, storeStaffOf(store)) * 6 + 30 + interiorGuestBonus(store);
+  if (viceManagerOf(store)) score += 12;
+  if (activeInfluencer(business)) score += 8;
+  return shopGuestCountFromPopularity(store, score);
+}
+function shopBuyingGuests(business, store) {
+  /* 구경 손님 중 약 20%가 이번 정산 주기에 결제한다. */
+  return Math.max(1, Math.ceil(shopEstimatedGuests(business, store) * 0.2));
 }
 
 /* 알바(일반 직원) — 현민 님 지시대로 이름 목록 없이 숫자로만 모집한다.
@@ -1409,7 +1445,8 @@ function moveNamedStaff(business, person, level) {
   const source = business.floors[previous - 1];
   const target = business.floors[level - 1];
   if (previous === level && previousLot < 0) return false;
-  if (level && (!storeIsOpen(target) || person.name === business.secretary?.name)) return false;
+  if (level && (!storeIsOpen(target) || person.name === business.secretary?.name
+    || storeStaffOf(target) >= officeStaffLimit(target))) return false;
   if (level && !previous && previousLot < 0 && !staffTotals(business).waiting) return false;
 
   /* 부지에서 올라온 사람은 그 부지의 직원 자리를 비우고 온다. */
@@ -1488,6 +1525,7 @@ function adjustStoreStaff(business, store, change) {
   const count = storeStaffOf(store);
   const level = business.floors.indexOf(store) + 1;
   if (change > 0) {
+    if (count >= officeStaffLimit(store)) return false;
     if (!availableStaffFor(business, store)) return false;
     const waiting = waitingNamedStaff(business);
     if (level && waiting.length >= staffTotals(business).waiting) return moveNamedStaff(business, waiting[0], level);
@@ -1539,8 +1577,12 @@ function interiorGuestBonus(store) {
    매장 내부가 모두 이 함수 하나를 쓰므로 어디서 보든 같은 금액이 나온다. */
 const VICE_SALES_BOOST = 1.15;
 function storeSalesAmount(business, store) {
-  /* 업종별 기본 매출 — 지금은 12업종 모두 같은 5,000원이다(SHOP_INFO 참고). */
-  const base = shopInfoOf(store?.shop).income * (viceManagerOf(store) ? VICE_SALES_BOOST : 1);
+  /* 광고회사는 일반 직원 수만큼 프로젝트 수익, 그 외는 실제 방문·구매 고객의 결제 합산. */
+  const unit = shopInfoOf(store?.shop).income;
+  const volume = store?.shop === "광고회사"
+    ? Math.min(officeStaffLimit(store), storeStaffOf(store))
+    : shopBuyingGuests(business, store);
+  const base = unit * volume * (viceManagerOf(store) ? VICE_SALES_BOOST : 1);
   return Math.round(base * bondSalesMultiplier(business, store) * interiorSalesMultiplier(store)
     * (1 + staffMoraleBonus(business, store))
     * bookingRevenueMultiplier(business)
@@ -2914,6 +2956,8 @@ function normalizeStaffModel(business) {
   }
   sanitizePosts(business);
   normalizeFloorInteriors(business);
+  /* 기존 저장 데이터가 업그레이드 전 한도를 넘겼으면 초과 직원은 대기로 이동. */
+  for (const floor of business.floors || []) floor.staffAssigned = Math.min(storeStaffOf(floor), officeStaffLimit(floor));
   normalizeFamousItems(business);
   normalizeSecretary(business);
   normalizeRivals(business);
@@ -3085,8 +3129,8 @@ function updateStaffBadge(business) {
 
 /* 정산 주기 문구 — 화면 곳곳의 "5초"를 ECONOMY.salesIntervalMs 한 값에서 꺼내 쓴다.
    주기를 바꾸면 패널·매장 내부·부지 안내 문구가 같이 따라온다. */
-function salesIntervalText() {
-  return Math.max(1, Math.round(ECONOMY.salesIntervalMs / 1000)) + "초";
+function salesIntervalText(store) {
+  return (shopSalesIntervalMs(store || {}) / 1000).toLocaleString("ko-KR", {maximumFractionDigits: 1}) + "초";
 }
 
 /* 건물 전체 정산 — 매장마다 점장 매출(+부점장 15%)을 더하고, 부지 소형 건물 수익을 보탠다. */
@@ -3094,7 +3138,7 @@ function settlementAmount(business) {
   let total = 0;
   for (const store of storeList(business)) {
     if (!store.manager) continue;
-    total += storeSalesAmount(business, store);
+    total += storeSalesAmount(business, store) * ECONOMY.salesIntervalMs / shopSalesIntervalMs(store);
   }
   return total + lotIncomeTotal(business);
 }
@@ -3301,7 +3345,7 @@ function revenueStoreTick(business, store) {
   if (!storeIsOpen(store)) return 0;
   if (lotIsSmallBuilding(store)) return lotIncomeAmount(business, store);
   if (!store.manager) return 0;
-  return storeSalesAmount(business, store);
+  return Math.round(storeSalesAmount(business, store) * ECONOMY.salesIntervalMs / shopSalesIntervalMs(store));
 }
 
 /* 층수·부지별 매출 한 줄 — 업종·인테리어·점장·5초 수익을 한곳에서 만든다. */
@@ -3325,7 +3369,8 @@ function revenueBreakdown(business) {
       name: open ? floor.shop : "미분양",
       note,
       badge,
-      tick: open && floor.manager ? storeSalesAmount(business, floor) : 0,
+      tick: open && floor.manager
+        ? Math.round(storeSalesAmount(business, floor) * ECONOMY.salesIntervalMs / shopSalesIntervalMs(floor)) : 0,
       vacant: !open,
       where: "floor",
       floor: index + 1,
@@ -3432,7 +3477,7 @@ function payStoreBonus(business, store) {
 
 function settleSales(business, store = null) {
   const lastSale = Number.isFinite(business.lastSale) ? business.lastSale : 0;
-  if (Date.now() - lastSale < ECONOMY.salesIntervalMs) return {ok: false, sales: 0, reason: "interval"};
+  if (Date.now() - lastSale < (store ? shopSalesIntervalMs(store) : ECONOMY.salesIntervalMs)) return {ok: false, sales: 0, reason: "interval"};
   if (store && !store.manager) return {ok: false, sales: 0, reason: "nomanager"};
   const sales = store
     ? storeSalesAmount(business, store)
