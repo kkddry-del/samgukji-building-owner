@@ -983,8 +983,8 @@
 /* ---------- 명물 장착 줄 ---------- */
 .op-relics { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .op-relic {
-  display: block; width: 46px; height: 46px; flex: none;
-  border-radius: 10px; overflow: hidden; background: #efe0c2;
+  display: block; width: 30px; height: 30px; flex: none;
+  border-radius: 7px; overflow: hidden; background: #efe0c2;
   border: 1px solid var(--line-soft);
 }
 .op-relic img { display: block; width: 100%; height: 100%; object-fit: cover; }
