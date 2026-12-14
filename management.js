@@ -3903,13 +3903,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   }
 
   /* 채용한 점장은 상단 썸네일 줄에, 아직 채용하지 않은 점장은 지원 카드에 표시한다. */
-  function hiringStatus(text) {
-    const line = node("p", text, "panel-status");
-    const warning = node("span", "일하지 않는 직원도 매월 월급이 나갑니다. 직원 수를 늘리는 게 현명한 선택이 아닐 수도 있습니다.");
-    warning.style.font = "inherit";
+  function hiringWarning() {
+    const warning = node("p", "일하지 않는 직원도 매월 월급이 나갑니다. 직원 수를 늘리는 게 현명한 선택이 아닐 수도 있습니다.", "panel-status");
+    warning.style.whiteSpace = "normal";
+    warning.style.textAlign = "right";
     warning.style.color = "#bd1717";
-    line.append("  ", warning);
-    return line;
+    return warning;
   }
 
   function renderHiring(business) {
@@ -3955,10 +3954,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
     body.append(hiredPortraits("채용한 점장", hiredPeople, "data-hired-manager", portrait,
       (person, thumb) => openProfile(person.name, thumb)));
-    const candidateCount = hiringStatus("점장 뽑기 후보 " + managerDrawPool(business).length + "명 · 채용비 150만~300만 원"
-      + " · 보유 현금 " + formatWon(business.cash));
+    const candidateCount = node("점장 뽑기 후보 " + managerDrawPool(business).length + "명 · 채용비 150만~300만 원"
+      + " · 보유 현금 " + formatWon(business.cash), "panel-status");
     candidateCount.setAttribute("data-manager-candidate-count", "");
-    body.append(candidateCount);
+    body.append(candidateCount, hiringWarning());
     renderStaffDraw(business, body, true);
     body.append(node("p", "채용한 장수는 직원 관리에서 매장마다 점장으로 배치합니다.", "panel-section-note"));
 
@@ -5502,12 +5501,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (hiredRow && previousRow) {
       hiredRow.scrollLeft = hiredPeople.size > previousCount ? hiredRow.scrollWidth : previousScroll;
     }
-    body.append(hiringStatus("직원 후보 " + remaining.length + "명 · 채용비 50만~150만 원"
-      + " · 보유 현금 " + formatWon(business.cash)));
+    body.append(node("직원 후보 " + remaining.length + "명 · 채용비 50만~150만 원"
+      + " · 보유 현금 " + formatWon(business.cash), "panel-status"));
     const summaryLine = node("p", "보유 직원 " + staff.total + "명 · 배치 " + staff.assigned
       + "명 · 대기 " + staff.waiting + "명", "panel-status staff-count-line");
     summaryLine.setAttribute("data-staff-count", "");
-    body.append(summaryLine);
+    body.append(summaryLine, hiringWarning());
     renderStaffDraw(business, body);
     body.append(node("p", "얼굴을 누르면 프로필, 카드의 [채용]을 누르면 바로 채용합니다. 채용한 직원은 매장 안에 그 사람이 서고, 직원 관리에서 매장 배치를 바꿀 수 있습니다.",
       "panel-section-note"));
