@@ -47,6 +47,43 @@
   display: grid; place-items: center; width: 100%; height: 100%;
   font: 700 30px/1 var(--font-serif); color: #8a6423; background: #f2e4c8;
 }
+
+/* ---------- 명패 사진 → SD 캐릭터 (2026-12-15) ----------
+   프로필(상태창)의 사진을 누르면 그 사람 SD 전신으로 바뀌고, 다시 누르면 원래 사진으로 돌아온다.
+   .sst-photo-tap 은 사진 틀 전체를 덮는 투명 버튼 — 사진 어디를 눌러도 열린다. */
+.sst-photo .sst-photo-art { display: block; width: 100%; height: 100%; }
+.sst-photo .sst-photo-art > img {
+  display: block; width: 100%; height: 100%;
+  object-fit: cover; object-position: 50% 18%;
+}
+.sst-photo-art[hidden] { display: none; }
+.sst-photo > img.sst-photo-sd {
+  display: block; width: 100%; height: 100%;
+  padding: 5% 5% 7%; box-sizing: border-box;
+  object-fit: contain; object-position: 50% 100%;
+  background: radial-gradient(ellipse at 50% 74%, #fff8e3, #ecdbc0 78%);
+}
+.sst-photo > img.sst-photo-sd[hidden] { display: none; }
+.sst-photo.is-sd { width: 104px; height: 132px; background: #f6ead2; }
+.sst-photo-tap {
+  position: absolute; inset: 0; padding: 0; margin: 0; border: 0;
+  background: transparent; cursor: pointer; touch-action: manipulation;
+  border-radius: 10px;
+}
+.sst-photo-tap:focus-visible { outline: 2px solid #8a5d12; outline-offset: -2px; }
+.sst-photo-badge {
+  position: absolute; right: 3px; bottom: 3px;
+  padding: 1px 5px 2px; border-radius: 999px;
+  border: 1px solid rgba(183, 138, 60, .75);
+  background: rgba(255, 247, 223, .95); color: #6b4a12;
+  font: 900 8.5px/1.2 var(--font-sans); letter-spacing: .02em;
+  box-shadow: 0 1px 3px rgba(60, 40, 15, .3);
+  pointer-events: none;
+}
+.sst-photo-note {
+  margin: -2px 0 0; color: var(--ink-mute);
+  font-size: 10px; font-weight: 700; line-height: 1.4; word-break: keep-all;
+}
 .sst-id { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; }
 .sst-name { margin: 0; font: 700 20px/1.2 var(--font-serif); color: var(--ink); letter-spacing: -.02em; }
 .sst-sub { margin: 0; color: var(--ink-soft); font-size: 11.5px; font-weight: 700; line-height: 1.35; word-break: keep-all; }
@@ -325,6 +362,7 @@
 @media (max-width: 560px) {
   .sst-grid { grid-template-columns: minmax(0, 1fr); }
   .sst-photo { width: 76px; height: 94px; }
+  .sst-photo.is-sd { width: 92px; height: 118px; }
   .sst-name { font-size: 18px; }
   .sst-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .op-bills { gap: 4px 8px; }

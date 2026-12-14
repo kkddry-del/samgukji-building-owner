@@ -9063,6 +9063,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
        「고객 불평사항」(이번 주 악플러 N명 포함)을 붙인다.
      --------------------------------------------------------- */
   let statusTarget = "";
+  /* 명패 사진이 SD로 바뀐 상태인지 — 레벨업으로 창을 다시 그려도 보던 화면이 그대로 남는다. */
+  let statusSdView = false;
   let statusLiveTimer = 0;
   let statusLiveTick = null;
 
@@ -9169,6 +9171,78 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return Math.max(1, Math.min(5, 5 - Math.floor((ratio - 1) * 10 + 1e-6)));
   }
 
+  /* 명패 사진 — 누르면 그 사람의 SD 캐릭터로 바뀐다.
+     (현민 님 2026-12-15: "직원관리에서 사진 누르면 직원 프로필 먼저 보이고 프로필에서
+      사진 눌렀을때 sd캐릭 보이게 해줄래?")
+     · 사진(전신 프로필)을 한 번 누르면 SD 전신, 다시 누르면 원래 사진으로 돌아온다.
+     · 장수는 assets/sd/{이름}.webp. 일반인은 후보 그림 자체가 SD(같은 파일)라서
+       바뀔 그림이 없으니 누를 것도 두지 않는다.
+     · SD 파일이 없는 사람(인플루언서 등)에게 빈 버튼이 생기지 않게, 그림이 실제로
+       뜨는 것을 먼저 확인한 뒤에 누를 수 있게 만든다. */
+  function statusPortrait(info, note) {
+    const photo = node("div", "", "sst-photo");
+    const base = node("div", "", "sst-photo-art");
+    if (info.person) {
+      const encoded = encodeURIComponent(info.person.name);
+      const image = document.createElement("img");
+      image.alt = info.person.name + " 프로필";
+      image.decoding = "async";
+      image.addEventListener("error", () => {
+        if (image.dataset.fallback === "1") return;
+        image.dataset.fallback = "1";
+        missingFullPortraits.add(info.person.name);
+        image.src = "assets/" + encoded + ".webp";
+      });
+      image.src = missingFullPortraits.has(info.person.name)
+        ? "assets/" + encoded + ".webp" : "assets/full/" + encoded + ".webp";
+      base.append(image);
+    } else if (info.candidate && info.candidate.image) {
+      const image = document.createElement("img");
+      image.src = info.candidate.image;
+      image.alt = info.name + " 얼굴";
+      image.decoding = "async";
+      base.append(image);
+    } else {
+      base.append(node("span", info.name.slice(0, 1), "sst-photo-fallback"));
+    }
+    photo.append(base);
+
+    if (!info.person) return photo;
+    const sdSrc = "assets/sd/" + encodeURIComponent(info.person.name) + ".webp";
+    const probe = new Image();
+    probe.addEventListener("error", () => { if (note) note.hidden = true; });
+    probe.addEventListener("load", () => {
+      const sd = document.createElement("img");
+      sd.className = "sst-photo-sd";
+      sd.alt = info.name + " SD 캐릭터";
+      sd.decoding = "async";
+      sd.hidden = !statusSdView;
+      sd.src = sdSrc;
+      const badge = node("span", statusSdView ? "사진" : "SD", "sst-photo-badge");
+      const tap = node("button", "", "sst-photo-tap");
+      tap.type = "button";
+      tap.setAttribute("aria-label", info.name + (statusSdView ? " 원래 사진 보기" : " SD 캐릭터 보기"));
+      tap.setAttribute("aria-pressed", String(statusSdView));
+      tap.append(badge);
+      tap.addEventListener("click", () => {
+        const active = tap.getAttribute("aria-pressed") !== "true";
+        statusSdView = active;
+        sd.hidden = !active;
+        base.hidden = active;
+        photo.classList.toggle("is-sd", active);
+        tap.setAttribute("aria-pressed", String(active));
+        tap.setAttribute("aria-label", active
+          ? info.name + " 원래 사진 보기" : info.name + " SD 캐릭터 보기");
+        badge.textContent = active ? "사진" : "SD";
+      });
+      base.hidden = statusSdView;
+      photo.classList.toggle("is-sd", statusSdView);
+      photo.append(sd, tap);
+    });
+    probe.src = sdSrc;
+    return photo;
+  }
+
   function renderStaffStatus(business) {
     const info = staffStatusInfo(business, statusTarget);
     if (!info) {
@@ -9181,19 +9255,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
     /* ---------- 1. 명패 — 얼굴 · 이름 · 자리 · 레벨 ---------- */
     const hero = node("div", "", "sst-hero");
-    const photo = node("div", "", "sst-photo");
-    if (info.person) {
-      photo.append(fullPortrait(info.person));
-    } else if (info.candidate && info.candidate.image) {
-      const image = document.createElement("img");
-      image.src = info.candidate.image;
-      image.alt = info.name + " 얼굴";
-      image.decoding = "async";
-      photo.append(image);
-    } else {
-      photo.append(node("span", info.name.slice(0, 1), "sst-photo-fallback"));
-    }
-    hero.append(photo);
+    const photoNote = info.person
+      ? node("p", "사진을 누르면 SD 캐릭터로 바뀝니다 · 다시 누르면 원래 사진", "sst-photo-note")
+      : null;
+    hero.append(statusPortrait(info, photoNote));
 
     const idBox = node("div", "", "sst-id");
     idBox.append(node("h3", info.name, "sst-name"));
@@ -9215,6 +9280,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     idBox.append(expBar, expText);
     hero.append(idBox);
     root.append(hero);
+    if (photoNote) root.append(photoNote);
 
     if (!info.working) {
       root.append(node("p", "매장에 배치되지 않아 일하지 않고 있습니다 · 경험치는 매장에 나와 일할 때만 쌓입니다 (Lv." + info.record.level + " 유지)", "sst-idle-note"));
@@ -9377,6 +9443,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const business = getBusiness();
     if (!staffStatusInfo(business, name)) return false;
     statusTarget = name;
+    statusSdView = false;
     open("staff-status");
     return true;
   }
