@@ -1,0 +1,315 @@
+/* =========================================================
+   은행 — 하단 [은행] 버튼과 예금·대출 창 (2026-12-15 현민 님)
+     · 통화 "부동산 왼쪽으로 은행 버튼 하나 만들어 줄래?" → "예금·대출 같은 은행 화면"
+     · 버튼은 하단 5칸(nav-row)이 6칸이 되면서 부동산(nav-estate) 바로 왼쪽에 앉는다.
+       폭은 기존처럼 flex가 똑같이 나누므로 화면 비율이 달라져도 겹치지 않는다.
+     · 창은 금고 같은 어두운 남색 바탕 + 금빛 테두리(#betaPanel.panel-bank).
+       이 클래스는 management.js의 open()이 은행을 열 때만 붙이고 닫을 때 뗀다.
+   ========================================================= */
+
+/* ---------- 1) 하단 [은행] 버튼 — 부동산 금색 옆에 놓이는 남색·금테 ---------- */
+.nav-btn.nav-bank{
+  --sk1:#8fb6e8; --sk2:#2f62a8; --sk3:#142f5e;
+  --sk-edge:#0a1c3a; --sk-rim:#ffe9b8; --sk-ico:#ffe6a2;
+  --sk-txt:rgba(4,18,44,.62);
+}
+/* 세로 화면에서 여섯 칸이 되면 글자가 빠듯하다 — 아이콘을 조금 줄이고 간격을 좁힌다. */
+@media (max-aspect-ratio: 13/10){
+  .nav-row:has(.nav-bank){ gap:.35%; }
+  .nav-row:has(.nav-bank) .nav-btn{ gap:.25cqw; letter-spacing:-.045em; }
+  .nav-row:has(.nav-bank) .nav-btn svg{ width:2.35cqw; height:2.35cqw; }
+}
+@media (max-width: 380px){
+  .nav-row:has(.nav-bank) .nav-btn{ font-size:7px; }
+  .nav-row:has(.nav-bank) .nav-btn svg{ width:2.1cqw; height:2.1cqw; }
+}
+
+/* ---------- 2) 창 — 어두운 금고 바탕 + 금빛 테두리 ---------- */
+#betaPanel.panel-bank{
+  width: min(calc(100% - 18px), 520px);
+  max-height: min(calc(100dvh - 20px), 820px);
+  padding: 0 12px 14px;
+  border: 2px solid #e0b463 !important;
+  border-radius: 18px;
+  color: #f6e9cd;
+  background:
+    radial-gradient(120% 78% at 50% 0%, #2b3752 0%, #1a2236 42%, #0d1220 100%);
+  box-shadow:
+    0 0 0 2px #7a5619,
+    0 0 0 3px #241a08,
+    0 20px 46px -14px #000d,
+    inset 0 1px 0 #ffffff2e;
+}
+#betaPanel.panel-bank::backdrop{ background: #060910d9; }
+
+#betaPanel.panel-bank .panel-head{
+  margin: 0 -12px;
+  padding: 12px 13px 9px;
+  border-radius: 16px 16px 0 0;
+  border-bottom: 1px solid #e0b46345;
+  background: linear-gradient(180deg, #2a3550 0%, #1d2740 68%, #1a2338 100%);
+  box-shadow: 0 6px 12px -8px #000c;
+}
+#betaPanel.panel-bank .panel-head h2{
+  color: #ffe9b6;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  letter-spacing: -.03em;
+  text-shadow: 0 1px 0 #4a3410, 0 0 12px #ffcc6655;
+}
+#betaPanel.panel-bank .panel-head .beta-action{
+  color: #3d2703;
+  font-weight: 800;
+  border: 1px solid #f7dc9f;
+  border-radius: 10px;
+  background: linear-gradient(#ffe9b3, #d8a63f);
+  box-shadow: 0 2px 0 #8a5f16, inset 0 1px 0 #fff8e0;
+}
+#betaPanel.panel-bank .panel-status{
+  margin: 10px 0 4px;
+  padding: 8px 10px;
+  border: 1px solid #e0b46345;
+  border-radius: 10px;
+  background: #0c1322aa;
+  color: #ffe2a8;
+  font-size: 12.5px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+/* ---------- 3) 윗줄 세 칸 — 보유 현금 · 예금 · 대출 ---------- */
+.bank-ledger{
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0 4px;
+}
+.bank-tile{
+  min-width: 0;
+  padding: 8px 8px 7px;
+  border: 1px solid #e0b46333;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #1b2740 0%, #121a2b 100%);
+  box-shadow: inset 0 1px 0 #ffffff14;
+  text-align: center;
+}
+.bank-tile-label{
+  display: block;
+  color: #a9b7cf;
+  font-size: 11px;
+  letter-spacing: -.02em;
+}
+.bank-tile-value{
+  display: block;
+  margin-top: 2px;
+  color: #ffe7b0;
+  font-size: 15px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.03em;
+  overflow-wrap: anywhere;
+}
+.bank-tile-sub{
+  display: block;
+  margin-top: 2px;
+  color: #8e9cb6;
+  font-size: 10px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.bank-tile--savings .bank-tile-value{ color: #b9f0c8; }
+.bank-tile--loan .bank-tile-value{ color: #ffc9a6; }
+
+/* ---------- 4) 예금·대출 카드 ---------- */
+.bank-card{
+  margin: 10px 0 0;
+  padding: 10px 11px 11px;
+  border: 1px solid #e0b46340;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #1c2740 0%, #121a2a 100%);
+  box-shadow: inset 0 1px 0 #ffffff18, 0 6px 14px -10px #000c;
+}
+.bank-card--loan{
+  border-color: #e0b46355;
+  background: linear-gradient(180deg, #262235 0%, #171524 100%);
+}
+.bank-card-head{
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed #e0b46333;
+}
+.bank-card-title{
+  color: #ffe9b6;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  letter-spacing: -.03em;
+}
+.bank-card-rate{
+  color: #d8b877;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bank-balance{
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 6px;
+}
+.bank-balance-label{ color: #a9b7cf; font-size: 12px; }
+.bank-balance-value{
+  color: #ffe7b0;
+  font-size: 21px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.03em;
+}
+.bank-meta{
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0 0 8px;
+}
+.bank-meta-item{
+  min-width: 0;
+  padding: 5px 6px;
+  border-radius: 8px;
+  background: #0a1020a8;
+  color: #94a3bd;
+  font-size: 10.5px;
+  line-height: 1.3;
+  text-align: center;
+}
+.bank-meta-value{
+  display: block;
+  margin-top: 1px;
+  color: #ffe3a6;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 5) 금액 입력 · 버튼 ---------- */
+.bank-action{ margin-top: 7px; }
+.bank-line{
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+.bank-field{ flex: 1 1 auto; min-width: 0; display: block; }
+.bank-field-label{
+  display: block;
+  margin-bottom: 3px;
+  color: #94a3bd;
+  font-size: 10.5px;
+}
+.bank-input{
+  width: 100%;
+  min-height: 36px;
+  padding: 5px 8px;
+  border: 1px solid #e0b46355;
+  border-radius: 9px;
+  background: #070c17;
+  color: #ffe9b6;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 1px 3px #000a;
+}
+.bank-input:focus-visible{ outline: 2px solid #ffd77a; outline-offset: 1px; }
+.bank-line .beta-action{ flex: 0 0 auto; min-width: 74px; }
+.bank-chips{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+.bank-chips .beta-action,
+.bank-chip{
+  min-height: 32px;
+  padding: 3px 9px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#betaPanel.panel-bank .bank-line .beta-action{
+  border: 1px solid #f7dc9f;
+  color: #3d2703;
+  background: linear-gradient(#ffe9b3, #d8a63f);
+  box-shadow: 0 2px 0 #8a5f16, inset 0 1px 0 #fff8e0;
+}
+#betaPanel.panel-bank .bank-line .beta-action:active{ transform: translateY(1px); box-shadow: 0 1px 0 #8a5f16; }
+#betaPanel.panel-bank .bank-line .beta-action:disabled{ opacity: .5; filter: grayscale(.3); }
+.bank-chip{
+  border: 1px solid #e0b46366;
+  background: #131c2e;
+  color: #ffdf9f;
+  box-shadow: inset 0 1px 0 #ffffff12;
+}
+.bank-chip:active{ transform: translateY(1px); }
+.bank-chip:disabled{
+  opacity: .42;
+  cursor: default;
+  transform: none;
+}
+.bank-note{
+  margin: 8px 0 0;
+  color: #8e9cb6;
+  font-size: 10.5px;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.bank-note--foot{
+  margin: 12px 0 2px;
+  padding-top: 8px;
+  border-top: 1px solid #e0b46326;
+  color: #7f8ca4;
+  text-align: center;
+}
+
+/* ---------- 6) 정산 기록 ---------- */
+.bank-card--log{ padding-bottom: 6px; }
+.bank-log{
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 3px;
+}
+.bank-log-item{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  background: #0a102090;
+  font-size: 11.5px;
+}
+.bank-log-kind{ color: #9fd8ae; }
+.bank-log-item.is-loan .bank-log-kind{ color: #ffbe9a; }
+.bank-log-amount{
+  color: #ffe3a6;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 좁은 화면 — 세 칸 요약은 그대로 두고 글자만 조금 줄인다. */
+@media (max-width: 380px){
+  .bank-tile-value{ font-size: 13.5px; }
+  .bank-balance-value{ font-size: 19px; }
+  .bank-meta-item{ font-size: 10px; }
+  .bank-meta-value{ font-size: 11.5px; }
+  .bank-buttons .beta-action, .bank-chip{ font-size: 11.5px; padding: 4px 7px; }
+  .bank-chips .beta-action, .bank-chip{ font-size: 11.5px; padding: 3px 7px; }
+  .bank-line .beta-action{ min-width: 64px; }
+}

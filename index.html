@@ -997,6 +997,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="audio.css">
 <link rel="stylesheet" href="haptics.css?v=vibe-1212">
 <link rel="stylesheet" href="skin-toon.css?v=toon-1">
+<link rel="stylesheet" href="bank.css?v=bank-1">
 <link rel="stylesheet" href="night-windows.css?v=win-1">
 <link rel="stylesheet" href="event-booth.css?v=1212-pm2">
 <link rel="stylesheet" href="street.css?v=1214-osign">
@@ -1857,6 +1858,14 @@ img,svg{display:block;}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.6" cy="8.2" r="3.4"/><path d="M3.4 19.4c0-3.3 2.7-5.5 6.2-5.5 1.1 0 2.1.2 3 .6"/><path d="M17.8 14.4v5.4M15.1 17.1h5.4"/></svg>
             <span>직원 채용</span>
           </button>
+          <!-- 2026-12-15 현민 님 통화 "부동산 왼쪽으로 은행 버튼 하나 만들어 줄래?" →
+               "눌렀을 때 예금·대출 같은 은행 화면". 부동산(nav-estate) 바로 왼쪽에 같은 계열로
+               넣어 하단 버튼이 다섯 칸에서 여섯 칸이 된다(폭은 flex가 똑같이 나눈다).
+               누르면 management.js의 은행 패널(예금·대출)이 열린다. -->
+          <button class="nav-btn nav-bank press" data-nav="bank" aria-label="은행">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 9.3 12 4.1l8.8 5.2"/><path d="M4.9 9.4v8.5M9.6 9.4v8.5M14.4 9.4v8.5M19.1 9.4v8.5"/><path d="M3.2 20.4h17.6"/></svg>
+            <span>은행</span>
+          </button>
           <button class="nav-btn nav-estate press" data-nav="estate" data-panel="market" aria-label="부동산">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 20.6h17.2"/><path d="M5.2 20.6V8.1l6.8-3.5 6.8 3.5v12.5"/><path d="M9.4 20.6v-4.9h5.2v4.9"/><path d="M9.3 10.6h1.7M13 10.6h1.7"/><path d="M18.9 4.3l.65 1.55 1.55.65-1.55.65-.65 1.55-.65-1.55-1.55-.65 1.55-.65Z" fill="currentColor" stroke="none"/></svg>
             <span>부동산</span>
@@ -2056,7 +2065,7 @@ img,svg{display:block;}
 <script src="market-data.js?v=trucks-side-1214"></script>
 <script src="market.js?v=moran-dba3d2b"></script>
 <script src="garden.js?v=crew-1214t"></script>
-<script src="management.js?v=staff-sd-1215"></script>
+<script src="management.js?v=bank-guide-1215"></script>
 <script src="guide.js?v=guide-namhwa-1215"></script>
 <script src="interior.js?v=seatfix-1215"></script>
 <script src="hud.js?v=ext-5f-1"></script>
