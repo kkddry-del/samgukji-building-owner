@@ -7945,7 +7945,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     billRow(assets.list, "건물·부지 평가액", ownerWonShort(propertyValue), "증축·인테리어 투자 반영");
     billRow(assets.list, "총자산", ownerWonShort(cashNow + propertyValue),
       formatWon(cashNow + propertyValue), "is-total");
-    left.append(assets.section);
+    right.append(assets.section);
 
     const costs = monthlyCostBreakdown(business);
     const bills = moneySection("이번 달 세금", costs.monthLabel + " 합계 " + ownerWonShort(costs.total));
@@ -7959,6 +7959,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
        누르면 보유 현금에서 합계가 실제로 빠지고, 곧바로 「세금 내역」 영수증이 뜬다.
        이미 낸 달이면 「이번 달 정산 완료」로 바뀌고 [세금 내역 보기]만 남는다. */
     const paidTax = taxSettlementOf(business);
+    billRow(bills.list, "납부할 세금", formatWon(paidTax ? 0 : costs.total), "", "is-total");
     const taxBar = node("div", "", "op-tax");
     let taxButton = null;
     let taxNote = null;
@@ -8000,7 +8001,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       taxBar.append(taxButton, taxNote);
     }
     bills.section.append(taxBar);
-    left.append(bills.section);
+    right.append(bills.section);
     const wages = monthlyWages(business);
     const payBox = moneySection("이번 달 급여", "지급 완료 " + formatWon(wages.paid));
     billRow(payBox.list, "미지급 " + wages.rows.length + "명", formatWon(wages.total), "점장·부점장·직원 합계");
@@ -8018,7 +8019,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const payBar = node("div", "", "op-tax");
     payBar.append(payButton);
     payBox.section.append(payBar);
-    left.append(payBox.section);
+    right.append(payBox.section);
+
+    const monthly = secretarySummary(business);
+    const adBox = moneySection("이번 달 광고비", "합계 " + ownerWonShort(monthly.advertising));
+    const model = activeInfluencer(business);
+    if (model) billRow(adBox.list, "모델 월 광고료", formatWon(model.cost), model.name);
+    billRow(adBox.list, "결제 완료", formatWon(monthly.advertising - monthly.ad), "모델 섭외·1회 협찬 포함");
+    billRow(adBox.list, "납부할 광고비", formatWon(monthly.ad), monthly.ad ? "비서에게 납부" : "", "is-total");
+    right.append(adBox.section);
 
     const summary = staffSummary(business);
     const alba = staffTotals(business).total;
@@ -8028,7 +8037,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const staffTotal = summary.managerCount + summary.viceCount + alba + waiting;
     const staffCard = node("div", "", "op-staff");
     const staffHead = node("div", "", "op-staff-head");
-    staffHead.append(node("b", "총 " + staffTotal + "명", "op-staff-total"));
+    staffHead.append(node("b", "직원 총 " + staffTotal + "명", "op-staff-total"));
     staffHead.append(node("small", waiting ? "대기 " + waiting + "명 포함"
       : (staffTotal ? "전원 배치 완료" : "아직 채용 없음"), "op-staff-note"));
     staffCard.append(staffHead);
@@ -8045,35 +8054,31 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     staffCard.append(staffGrid);
     left.append(staffCard);
 
-    /* 명물(보물) — 장수들에게 장착해 둔 내 명물. 한 줄 썸네일로만 보여 주고
-       장착·교체는 각 장수 프로필에서 한다(명물 관리 패널과 같은 규칙). */
-    const owned = typeof famousEquippedList === "function" ? famousEquippedList(business) : [];
+    const equippedItems = famousEquippedList(business);
+    const owned = [...new Set([...(business.craftedFamous || []), ...equippedItems.map(e => e.item.owner)])]
+      .map(famousItemOf).filter(Boolean);
     const relics = node("section", "", "op-sec");
     const relicTitle = node("h4", "", "op-sec-title");
-    relicTitle.append(node("span", "장착한 명물"), node("small", owned.length ? owned.length + "종" : "없음", "op-sec-count"));
+    relicTitle.append(node("span", "보유 명물"), node("small", owned.length ? owned.length + "종" : "없음", "op-sec-count"));
     relics.append(relicTitle);
     if (owned.length) {
-      const strip = node("div", "", "op-relics");
-      for (const entry of owned.slice(0, 3)) {
-        const thumb = node("span", "", "op-relic g-" + (typeof famousGradeClass === "function" ? famousGradeClass(entry.item.grade) : "normal"));
-        thumb.title = entry.item.name + " · " + entry.item.grade + " · " + entry.character + " 장착";
+      const strip = node("div", "", "op-owned-grid");
+      for (const item of owned) {
+        const card = node("div", "", "op-owned-item");
+        const thumb = node("span", "", "op-relic g-" + famousGradeClass(item.grade));
         const image = document.createElement("img");
-        image.src = typeof famousItemImage === "function" ? famousItemImage(entry.item) : "";
+        image.src = famousItemImage(item);
         image.alt = "";
         image.loading = "lazy";
-        image.decoding = "async";
         thumb.append(image);
-        strip.append(thumb);
+        const wearers = equippedItems.filter(e => e.item.owner === item.owner).map(e => e.character);
+        card.append(thumb, node("b", item.name), node("small", wearers.length ? wearers.join(" · ") + " 장착" : "미장착"));
+        strip.append(card);
       }
-      if (owned.length > 3) strip.append(node("span", "+" + (owned.length - 3), "op-relic-more"));
-      const who = owned.slice(0, 3).map(entry => entry.character).join(" · ")
-        + (owned.length > 3 ? " 외 " + (owned.length - 3) + "명" : "");
       relics.append(strip);
-      relics.append(node("p", who + "에게 장착", "op-relic-note"));
     } else {
-      relics.append(node("p", "아직 장착한 명물이 없습니다. 명물 관리에서 장수에게 장착할 수 있습니다.", "op-empty"));
+      relics.append(node("p", "보유한 명물이 없습니다. 명물 관리에서 제작할 수 있습니다.", "op-empty"));
     }
-    left.append(relics);
 
     /* 운영 업종 — 업종 이름 뱃지를 한 줄로 */
     const ops = node("section", "", "op-sec");
@@ -8093,7 +8098,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
     if (chips.childElementCount) ops.append(chips);
     else ops.append(node("p", "아직 개업한 매장이 없습니다 — 건물 관리에서 빈 층을 채워 보세요.", "op-empty"));
-    /* 업종 뱃지는 왼쪽 칸(매출 타일 아래, 직원 위)에 둔다 — 오른쪽은 이력이 차지한다. */
+    /* 업종 뱃지는 왼쪽 칸(매출 타일 아래, 직원 위)에 둔다. */
     left.insertBefore(ops, staffCard);
 
     /* 과거 이력 — 지금이 맨 위, 아래로 거슬러 올라가는 연대기 */
@@ -8112,7 +8117,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       list.append(item);
     }
     cv.append(list);
-    right.append(cv);
+    left.append(cv, relics);
 
     cols.append(left, right);
     wrap.append(cols);
@@ -8146,7 +8151,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         if (!dd || !dd.firstChild) return;
         dd.firstChild.textContent = formatWon(bill.amount);
       });
-      const totalDd = billDds[billDds.length - 1];
+      const totalDd = billDds[fresh.rows.length];
+      const dueDd = billDds[fresh.rows.length + 1];
+      if (dueDd) dueDd.textContent = formatWon(taxSettlementOf(live) ? 0 : fresh.total);
       if (totalDd && totalDd.firstChild) totalDd.firstChild.textContent = formatWon(fresh.total);
       const billHead = bills.section.querySelector(".op-sec-count");
       if (billHead) billHead.textContent = fresh.monthLabel + " 합계 " + ownerWonShort(fresh.total);
