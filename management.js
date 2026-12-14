@@ -3870,6 +3870,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
     /* 매장 줄 [채용]에서 들어왔으면 어느 매장 어느 자리를 채울지 맨 위에 적어 둔다 —
        채용·뽑기를 마치면 그 자리에 바로 앉히고 직원 관리로 돌아간다. */
+    body.append(node("h3", "SSR 캐릭터", "ssr-heading"));
     const featured = node("div", "", "ssr-featured");
     featured.setAttribute("role", "group");
     featured.setAttribute("aria-label", "SSR 점장 뽑기 전용");
@@ -3877,9 +3878,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const person = personOf(name);
       const tile = node("button", "", "ssr-tile");
       tile.type = "button";
-      tile.setAttribute("aria-label", name + " SSR · 뽑기로만 가능 · 프로필 보기");
+      tile.setAttribute("aria-label", name + " SSR · 전 소속 " + person.faction + " · 뽑기로만 가능 · 프로필 보기");
       tile.append(node("span", hiredNames.has(name) ? "SSR · 보유" : "SSR", "ssr-tag"),
-        portrait(person), node("strong", name), node("small", "뽑기로만 가능"));
+        portrait(person), node("strong", name),
+        node("span", "전 소속 · " + person.faction, "ssr-faction"), node("small", "뽑기로만 가능"));
       tile.addEventListener("click", () => openProfile(name, tile));
       featured.append(tile);
     }
