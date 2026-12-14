@@ -3954,7 +3954,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
     body.append(hiredPortraits("채용한 점장", hiredPeople, "data-hired-manager", portrait,
       (person, thumb) => openProfile(person.name, thumb)));
-    const candidateCount = node("점장 뽑기 후보 " + managerDrawPool(business).length + "명 · 채용비 150만~300만 원"
+    const candidateCount = node("p", "점장 뽑기 후보 " + managerDrawPool(business).length + "명 · 채용비 150만~300만 원"
       + " · 보유 현금 " + formatWon(business.cash), "panel-status");
     candidateCount.setAttribute("data-manager-candidate-count", "");
     body.append(candidateCount, hiringWarning());
@@ -5501,7 +5501,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (hiredRow && previousRow) {
       hiredRow.scrollLeft = hiredPeople.size > previousCount ? hiredRow.scrollWidth : previousScroll;
     }
-    body.append(node("직원 후보 " + remaining.length + "명 · 채용비 50만~150만 원"
+    body.append(node("p", "직원 후보 " + remaining.length + "명 · 채용비 50만~150만 원"
       + " · 보유 현금 " + formatWon(business.cash), "panel-status"));
     const summaryLine = node("p", "보유 직원 " + staff.total + "명 · 배치 " + staff.assigned
       + "명 · 대기 " + staff.waiting + "명", "panel-status staff-count-line");
