@@ -5579,42 +5579,94 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const badge = node("span", "공사 중", "bld-build-badge");
       head.append(badge);
     }
+    /* 층 카드 버튼 — 매장 보기(왼쪽) · 매장 폐업(가운데) · 층 철거(오른쪽).
+       현민 님 2026-12-14: "매장 폐업 버튼 하나 만들어주고, 우측에 건물 층 철거로 바꿔줄래?"
+       · 매장 폐업 = 업종만 비워 미분양으로 되돌린다(층은 그대로 남는다)
+       · 층 철거 = 그 층을 건물에서 없앤다(맨 윗층만, 기본 층수 아래로는 못 내린다) */
+    const actions = node("div", "", "bld-floor-actions");
+    const warning = node("div", "", "floor-remove-check");
+    warning.hidden = true;
+    let warningMode = "";   // "" 닫힘 · "close" 매장 폐업 · "raze" 층 철거
+    let closeBtn = null;
+    let razeBtn = null;
+
+    function closeWarning() {
+      warningMode = "";
+      warning.hidden = true;
+      warning.replaceChildren();
+      if (closeBtn) closeBtn.setAttribute("aria-expanded", "false");
+      if (razeBtn) razeBtn.setAttribute("aria-expanded", "false");
+    }
+
+    function showWarning(mode, trigger) {
+      const same = warningMode === mode;
+      closeWarning();
+      if (same) { trigger.focus(); return; }
+      warningMode = mode;
+      trigger.setAttribute("aria-expanded", "true");
+      const cancel = button("취소", () => { closeWarning(); trigger.focus(); });
+      let text;
+      let confirm;
+      if (mode === "close") {
+        const shop = floor.shop;
+        text = level + "층 " + shop + "을 폐업할까요? 직원은 대기로 돌아가고 인테리어는 초기화됩니다. 층은 그대로 남고, 다시 개업하면 " + formatWon(ECONOMY.buildCost) + "이 필요합니다.";
+        confirm = button("폐업 확정", () => {
+          const live = getBusiness();
+          if (live.floors[level - 1] !== floor || floor.shop !== shop || !storeIsOpen(floor)) return;
+          staffOnFloor(live, level).forEach(person => { person.floor = 0; });
+          Object.assign(floor, {shop: "", manager: "", viceManager: "", staffAssigned: 0, interiorLevel: 1});
+          delete floor.interiorStyle;
+          selectedFloorShops.delete(level);
+          update(level + "층 " + shop + " 폐업 완료 · 미분양");
+        });
+      } else {
+        text = level + "층을 건물에서 철거할까요? 이 층의 직원 배치·인테리어가 모두 사라지고 건물은 "
+          + (level - 1) + "층이 됩니다. 철거비 환급은 없습니다.";
+        confirm = button("층 철거 확정", () => {
+          const live = getBusiness();
+          if (live.floors[level - 1] !== floor || live.floors.length !== level) return;
+          if (live.floors.length <= START_FLOOR_SHOPS.length) return;
+          staffOnFloor(live, level).forEach(person => { person.floor = 0; });
+          live.floors.pop();
+          selectedFloorShops.delete(level);
+          update(level + "층 철거 완료 · 건물 " + live.floors.length + "층");
+        });
+      }
+      confirm.classList.add("floor-remove");
+      warning.append(node("p", text), cancel, confirm);
+      warning.hidden = false;
+      cancel.focus();
+    }
+
     if (openStore && window.SGBInterior) {
       const view = button("매장 보기", () => { dialog.close(); window.SGBInterior.open(level); });
       view.classList.add("bld-floor-view");
-      head.append(view);
+      actions.append(view);
     }
+    if (openStore) {
+      closeBtn = button("매장 폐업", () => showWarning("close", closeBtn));
+      closeBtn.classList.add("floor-close");
+      closeBtn.setAttribute("aria-expanded", "false");
+      actions.append(closeBtn);
+    }
+    /* 층 철거는 매장 폐업을 마친 뒤에만 — 맨 윗층이 미분양일 때만 나온다(현민 님 2026-12-14). */
+    if (!building && !openStore && level === business.floors.length
+      && business.floors.length > START_FLOOR_SHOPS.length) {
+      razeBtn = button("층 철거", () => showWarning("raze", razeBtn));
+      razeBtn.classList.add("floor-remove");
+      razeBtn.setAttribute("aria-expanded", "false");
+      actions.append(razeBtn);
+    }
+    if (actions.childElementCount) head.append(actions);
+
     if (openStore) {
       const details = title.querySelector("small");
       details.classList.add("floor-income-note");
-      const warning = node("div", "", "floor-remove-check");
-      warning.hidden = true;
-      const remove = button("매장 철거", () => {
-        warning.hidden = !warning.hidden;
-        remove.setAttribute("aria-expanded", String(!warning.hidden));
-        if (!warning.hidden) cancel.focus();
-      });
-      remove.classList.add("floor-remove");
-      remove.setAttribute("aria-expanded", "false");
-      const cancel = button("취소", () => {
-        warning.hidden = true;
-        remove.setAttribute("aria-expanded", "false");
-        remove.focus();
-      });
-      const shop = floor.shop;
-      const confirm = button("철거 확정", () => {
-        if (getBusiness().floors[level - 1] !== floor || floor.shop !== shop || !storeIsOpen(floor)) return;
-        staffOnFloor(business, level).forEach(person => { person.floor = 0; });
-        Object.assign(floor, {shop: "", manager: "", viceManager: "", staffAssigned: 0, interiorLevel: 1});
-        delete floor.interiorStyle;
-        selectedFloorShops.delete(level);
-        update(level + "층 " + shop + " 철거 완료 · 미분양");
-      });
-      confirm.classList.add("floor-remove");
-      warning.append(node("p", level + "층 " + shop + "을 철거할까요? 직원은 대기로 돌아가고 인테리어는 초기화됩니다. 철거비와 환급은 없으며 다시 개업하면 " + formatWon(ECONOMY.buildCost) + "이 필요합니다."), cancel, confirm);
-      head.append(remove);
       card.append(head, details, warning);
-    } else card.append(head);
+    } else {
+      card.append(head);
+      if (actions.childElementCount) card.append(warning);
+    }
 
 
     /* 공사 중 — 업종·인테리어·매장 보기는 모두 잠기고 진행만 보인다. */
