@@ -968,7 +968,7 @@ function formatViewers(count) {
 
 /* 무대 「행사 섭외」 전용 출연료·공연 효과 — 2026-12-10 현민 님 "섭외비 유명한 가수는 더 올려주고".
    오른쪽 메뉴 인플루언서 창의 광고 단가(INFLUENCER_TIERS)는 그대로 두고, 무대에서 부를 때만
-   이 표를 쓴다. 탑클래스는 로컬 가수의 열 배 가까이 되고, 아이돌 지망생·댄서(rookie)는
+   이 표를 쓴다. 탑클래스는 로컬 가수의 다섯 배이고, 아이돌 지망생·댄서(rookie)는
    가장 싸다 — 이름값과 공연 규모에 따른 격차를 그대로 보여 준다. */
 const PLAZA_DURATION_MS = 60_000;
 function plazaBoothActive(business, now = Date.now()) {
@@ -980,11 +980,11 @@ function plazaBoothActive(business, now = Date.now()) {
   return false;
 }
 const STAGE_FEES = {
-  top: {label: "탑클래스 가수", cost: 24_000_000, bonus: 0.90, durationMs: PLAZA_DURATION_MS},
-  star: {label: "스타 가수", cost: 12_000_000, bonus: 0.60, durationMs: PLAZA_DURATION_MS},
-  rising: {label: "라이징 가수", cost: 6_000_000, bonus: 0.42, durationMs: PLAZA_DURATION_MS},
-  local: {label: "로컬 가수", cost: 2_600_000, bonus: 0.26, durationMs: PLAZA_DURATION_MS},
-  rookie: {label: "신인 · 무대 지망생", cost: 900_000, bonus: 0.14, durationMs: PLAZA_DURATION_MS},
+  top: {label: "탑클래스 가수", cost: 3_000_000, bonus: 0.90, durationMs: PLAZA_DURATION_MS},
+  star: {label: "스타 가수", cost: 2_000_000, bonus: 0.60, durationMs: PLAZA_DURATION_MS},
+  rising: {label: "라이징 가수", cost: 1_200_000, bonus: 0.42, durationMs: PLAZA_DURATION_MS},
+  local: {label: "로컬 가수", cost: 600_000, bonus: 0.26, durationMs: PLAZA_DURATION_MS},
+  rookie: {label: "신인 · 무대 지망생", cost: 300_000, bonus: 0.14, durationMs: PLAZA_DURATION_MS},
 };
 
 /* 행사 섭외 카드에 적는 장르·대표곡·동원 규모 — 이름이 없으면 직업으로 대신한다. */
@@ -1056,7 +1056,7 @@ function stageLineup() {
   return lineup;
 }
 
-/* 출연료 표기 — 카드에서는 "2,400만 원"처럼 짧게. */
+/* 출연료 표기 — 카드에서는 "300만 원"처럼 짧게. */
 function formatFee(amount) {
   if (amount >= 100_000_000) return (amount / 100_000_000).toFixed(1).replace(/\.0$/, "") + "억";
   if (amount >= 10_000) return new Intl.NumberFormat("ko-KR").format(Math.round(amount / 10_000)) + "만";
