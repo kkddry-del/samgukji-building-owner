@@ -7883,7 +7883,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         };
       }, person.name + " 섭외 완료 · 매출 +" + Math.round(person.bonus * 100) + "% · 직접 해지 시까지");
     }, Boolean(influencer) || !affordable));
-    const ad = button(bookingWord("광고 문의", "행사 문의"), () => {
+    const adLabel = influencer?.name === person.name ? "계약 중" : "광고 문의";
+    const ad = button(bookingWord(adLabel, "행사 문의"), () => {
       adTarget = person;
       adResult = null;
       influencerView = "ad";
