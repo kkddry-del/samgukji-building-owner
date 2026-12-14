@@ -3951,7 +3951,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   /* 채용한 점장은 상단 썸네일 줄에, 아직 채용하지 않은 점장은 지원 카드에 표시한다. */
   function hiringWarning() {
-    const warning = node("p", "일하지 않는 직원도 매월 월급이 나갑니다. 직원 수를 늘리는 게 현명한 선택이 아닐 수도 있습니다.", "panel-status");
+    const warning = node("p", "[경고] 일하지 않는 직원도 매월 월급이 나갑니다. 직원 수를 늘리는 게 현명한 선택이 아닐 수도 있습니다.", "panel-status");
     warning.style.whiteSpace = "normal";
     warning.style.textAlign = "left";
     warning.style.color = "#bd1717";
