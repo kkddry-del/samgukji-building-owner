@@ -983,6 +983,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="event-booking.css?v=ebk-1">
 <link rel="stylesheet" href="profile-plus.css?v=ssrborder-1214">
 <link rel="stylesheet" href="staff-status.css?v=staff-sd-1215">
+<link rel="stylesheet" href="guide.css?v=guide-namhwa-1215">
 <link rel="stylesheet" href="revenue-stock.css?v=1">
 <link rel="stylesheet" href="famous-chest.css?v=famous-craft-1214">
 <link rel="stylesheet" href="interior.css?v=revenue-tier-1214">
@@ -2056,6 +2057,7 @@ img,svg{display:block;}
 <script src="market.js?v=moran-dba3d2b"></script>
 <script src="garden.js?v=crew-1214t"></script>
 <script src="management.js?v=staff-sd-1215"></script>
+<script src="guide.js?v=guide-namhwa-1215"></script>
 <script src="interior.js?v=auto-pay-1214a"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=start-2f-bg-1214"></script>
@@ -4012,10 +4014,14 @@ img,svg{display:block;}
       return;
     }
     function complete() {
+      /* 이번이 진짜 새 게임인가 — 서명 연출을 마치고 처음 메인에 들어오는 순간에만
+         초반 가이드(남화노선)가 첫 계약 장면으로 나온다. */
+      const freshGame = !state.onboardingDone || !state.business;
       state.business ||= newBusiness();
       state.onboardingDone = true;
       saveProfile();
       go("main");
+      if (freshGame && guide) guide.trigger("contract");
     }
     if (state.onboardingDone) complete();
     else playSigning(complete);
@@ -4024,6 +4030,12 @@ img,svg{display:block;}
   /* ---------------------------------------------------------
      메인 화면
      --------------------------------------------------------- */
+  /* 초반 가이드 — 남화노선 (guide.js).
+     첫 계약서 서명 → 첫 사무실 → 첫 개업 → 첫 부지 매입 → 첫 직원 채용,
+     다섯 지점에만 잠깐 나와 한마디하고 사라진다. 본 지점은 저장본(business.guide)에 남는다.
+     (management가 만들 때 guide를 먼저 참조하므로 비워 두고 아래에서 채운다) */
+  let guide = null;
+
   const management = createManagement({
     renderOwnerFace: () => charSVG(state.char),
     getBusiness: () => state.business,
@@ -4048,7 +4060,15 @@ img,svg{display:block;}
       return true;
     },
     onChange: () => { saveProfile(); renderMain(); },
+    /* 첫 개업·첫 부지 매입·첫 채용을 초반 가이드에 알린다(management.js → guide.js). */
+    onGuide: (key) => { if (guide) guide.trigger(key); },
   });
+
+  /* 초반 가이드(남화노선) — 화면 위에 대화창 한 장을 띄우는 역할만 한다. */
+  guide = window.SGBGuide ? window.SGBGuide.create({
+    getBusiness: () => state.business,
+    save: saveProfile,
+  }) : null;
 
   /* 층별 매장 내부·건물주 사무실 — 메인의 층 간판·옥상 간판이 연다.
      배경·점장·직원·손님·인기 지수는 interior.js가 그린다. */
@@ -4289,6 +4309,8 @@ img,svg{display:block;}
       const layer = trigger.getAttribute("data-interior");
       if (layer) {
         interior.open(layer === "office" ? "office" : Number(layer));
+        /* 첫 사무실에 들어올 때 초반 가이드가 사장실에 잠깐 서 있다(한 번만). */
+        if (layer === "office" && guide) guide.trigger("office");
         return;
       }
       /* 부지 — 건물이 서 있으면 그 건물 내부를 열고, 빈 땅·미매입이면 부동산 패널.
