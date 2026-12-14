@@ -875,7 +875,16 @@ function influencerRanking() {
   }
   const rows = roster.map(person => ({...person, viewers: viewers[person.name]}));
   rows.sort((a, b) => b.viewers - a.viewers || String(a.name).localeCompare(String(b.name), "ko"));
-  rows.forEach((person, index) => { person.rank = index + 1; });
+  // 오늘의 순위로 신규 계약 월액을 정하고, 고용 시 계약서에 그대로 저장한다.
+  const high = INFLUENCER_TIERS.top.cost;
+  const low = INFLUENCER_TIERS.local.cost;
+  rows.forEach((person, index) => {
+    person.rank = index + 1;
+    const fraction = index / Math.max(1, rows.length - 1);
+    person.cost = Math.round((high - (high - low) * fraction) / 10000) * 10000;
+    const {top, local} = INFLUENCER_TIERS;
+    person.bonus = Math.round(100 * (top.bonus - (top.bonus - local.bonus) * fraction)) / 100;
+  });
   return rows;
 }
 
@@ -7085,9 +7094,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const info = node("div", "", "influencer-info");
     info.append(node("strong", person.name));
     info.append(node("small", influencerSubtitle(person)));
-    info.append(node("small", formatViewers(person.viewers) + " · " + person.tierLabel + " · 매출 +"
-      + Math.round(person.bonus * 100) + "%"));
     const model = activeInfluencer(getBusiness());
+    const effect = model?.name === person.name
+      ? "계약 중 · 매출 " + formatMultiplier(influencerMultiplier(getBusiness()))
+      : "매출 +" + Math.round(person.bonus * 100) + "%";
+    info.append(node("small", formatViewers(person.viewers) + " · " + person.tierLabel + " · " + effect));
     const fee = model?.name === person.name ? model.cost : person.cost;
     info.append(node("b", "월 광고료 " + formatWon(fee), "model-monthly-fee"));
     text.append(info);
@@ -7537,7 +7548,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     body.append(node("h3", eventBooking ? "행사 섭외 후보 · 오늘의 인기 순위" : "전체 인플루언서 · 오늘의 시청자수 순위", "influencer-section-title"));
     body.append(node("p", eventBooking
       ? "오늘의 인기 순위는 하루에 한 번 새로 매겨집니다 · " + todayKey() + " 기준 · 출연료도 오늘 순위로 정해집니다"
-      : "첫 달 광고료는 섭외 즉시 결제됩니다. 다음 달부터는 비서에게 같은 금액을 납부하세요. 광고 문의의 1회 협찬비는 별도입니다.", "influencer-section-note"));
+      : "신규 월 광고료와 매출 상승률은 오늘 시청자 순위에 따라 달라집니다. 첫 달은 섭외 즉시 결제됩니다. 다음 달부터는 비서에게 같은 금액을 납부하세요. 광고 문의의 1회 협찬비는 별도입니다.", "influencer-section-note"));
 
     const ranking = influencerRanking();
     if (!ranking.length) {
