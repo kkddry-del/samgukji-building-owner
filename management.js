@@ -1824,16 +1824,26 @@ function monthRevenueSoFar(business) {
 }
 
 /* 이번 달 세금 — 전기·수도·관리비·소득세(예상). 매장 수·층수·인테리어·매출에서 계산한다. */
+/* 관리비 산출 단위 — 2026-12-14 부터 비서 정산창에서 관리비를 따로 떼어 보여 주므로
+   금액 규칙은 여기 한 곳만 고친다(monthlyCostBreakdown과 managementFeeRows가 함께 쓴다). */
+const MANAGEMENT_BASE = 90_000;
+const MANAGEMENT_PER_FLOOR = 25_000;
+
+function buildingFloorCount(business) {
+  return Math.max(START_FLOOR_SHOPS.length,
+    Array.isArray(business?.floors) ? business.floors.length : START_FLOOR_SHOPS.length);
+}
+
 function monthlyCostBreakdown(business) {
   const stores = storeList(business);
   const openFloors = (Array.isArray(business?.floors) ? business.floors : []).filter(storeIsOpen).length;
   const shopCount = stores.length;
   const interiorSum = stores.reduce((sum, store) => sum + interiorLevelOf(store), 0);
   const extraInterior = Math.max(0, interiorSum - shopCount);
-  const buildingFloors = Math.max(START_FLOOR_SHOPS.length, Array.isArray(business?.floors) ? business.floors.length : START_FLOOR_SHOPS.length);
+  const buildingFloors = buildingFloorCount(business);
   const electricity = shopCount * 18_000 + extraInterior * 6_000 + openFloors * 4_000;
   const water = shopCount * 8_000 + openFloors * 2_000;
-  const management = 90_000 + buildingFloors * 25_000;
+  const management = MANAGEMENT_BASE + buildingFloors * MANAGEMENT_PER_FLOOR;
   const revenue = monthRevenueSoFar(business);
   const taxBase = Math.min(revenue, 10_000_000);
   const taxTop = Math.max(0, revenue - 10_000_000);
@@ -1900,28 +1910,101 @@ function taxHistoryOf(business) {
     .sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
 }
 
-/* 이번 달 세금을 한 번에 낸다 — 현금에서 합계가 실제로 빠지고 영수증을 돌려준다. */
+/* 이번 달 세금을 한 번에 낸다 — 현금에서 합계가 실제로 빠지고 영수증을 돌려준다.
+   ── 2026-12-14 관리비 분리 ──
+   관리비를 비서 정산창에서 먼저 따로 냈다면 이 영수증에는 넣지 않는다(같은 돈을 두 번 묻지 않는다).
+   따로 내지 않았으면 예전처럼 전기·수도·관리비·소득세를 한 장에 담아 한 번에 낸다 —
+   그래서 어느 쪽으로 내든 그 달에 나가는 돈의 합계는 달라지지 않는다. */
 function settleMonthlyTax(business) {
   if (!business) return {ok: false, reason: "unknown"};
   const monthKey = taxMonthKey();
   if (taxSettlementOf(business, monthKey)) return {ok: false, reason: "settled", monthKey};
   const costs = monthlyCostBreakdown(business);
+  const managementPaid = Boolean(managementSettlementOf(business, monthKey));
+  const rows = managementPaid ? costs.rows.filter(bill => bill.key !== "management") : costs.rows;
+  const total = rows.reduce((sum, bill) => sum + Math.max(0, Math.round(Number(bill.amount) || 0)), 0);
   const cashBefore = Math.max(0, Math.round(Number(business.cash) || 0));
-  if (cashBefore < costs.total) {
-    return {ok: false, reason: "cash", monthKey, total: costs.total, cash: cashBefore, need: costs.total - cashBefore};
+  if (cashBefore < total) {
+    return {ok: false, reason: "cash", monthKey, total, cash: cashBefore, need: total - cashBefore};
   }
-  business.cash = cashBefore - costs.total;
+  business.cash = cashBefore - total;
   const record = {
     month: monthKey,
     at: Date.now(),
-    rows: costs.rows.map(bill => ({key: bill.key, name: bill.name, amount: bill.amount, note: bill.note})),
-    total: costs.total,
+    rows: rows.map(bill => ({key: bill.key, name: bill.name, amount: bill.amount, note: bill.note})),
+    total,
     cashBefore,
     cashAfter: business.cash,
   };
   taxLedgerOf(business)[monthKey] = record;
   /* 세금을 냈으니 독촉(국세청) 청구서도 함께 정리한다 — 같은 돈을 두 번 묻지 않는다. */
   clearDuesTaxBySettlement(business, record.at);
+  return {ok: true, reason: "paid", monthKey, record};
+}
+
+/* ── 관리비 따로 내기 (현민 님 2026-12-14) ────────────────────────────
+   "건물주 사무실 비서 눌렀을때 세금내역에서 관리비만 제일위칸에 빼줄래?"
+   · 관리비는 건물 공용부 청소·경비라 세금(전기·수도·소득세)과 따로 낸다.
+     business.managementLedger = { "2026-12": {month, at, amount, rows[], cashBefore, cashAfter} }
+   · 예전 영수증(내 프로필의 [세금 정산])에 관리비가 함께 들어 있으면 이미 낸 것으로 본다 —
+     같은 돈을 두 번 묻지 않고, 비서 정산창의 관리비 칸도 「완료」로 맞춘다. */
+function managementLedgerOf(business) {
+  if (!business) return {};
+  if (!business.managementLedger || typeof business.managementLedger !== "object" || Array.isArray(business.managementLedger)) {
+    business.managementLedger = {};
+  }
+  return business.managementLedger;
+}
+
+/* 관리비 산출 내역 — 기본료 + 층수 할증. 합계는 monthlyCostBreakdown의 관리비 줄과 같다. */
+function managementFeeRows(business) {
+  const floors = buildingFloorCount(business);
+  return [
+    {key: "management-base", name: "기본 관리비", amount: MANAGEMENT_BASE, note: "공용부 청소·경비"},
+    {key: "management-floors", name: "층수 할증", amount: floors * MANAGEMENT_PER_FLOOR, note: "건물 " + floors + "층 × " + formatWon(MANAGEMENT_PER_FLOOR)},
+  ];
+}
+
+function managementAmountOf(business) {
+  const costs = monthlyCostBreakdown(business);
+  const row = Array.isArray(costs.rows) ? costs.rows.find(bill => bill.key === "management") : null;
+  return Math.max(0, Math.round(Number(row && row.amount) || 0));
+}
+
+/* 그 달 관리비를 낸 기록 — 따로 낸 장부가 먼저, 없으면 세금 영수증 안의 관리비 줄. */
+function managementSettlementOf(business, monthKey = taxMonthKey()) {
+  const saved = managementLedgerOf(business)[monthKey];
+  if (saved && typeof saved === "object" && Number.isFinite(Number(saved.amount))) {
+    return {month: monthKey, at: Number(saved.at) || 0, amount: Math.max(0, Math.round(Number(saved.amount) || 0)),
+      rows: Array.isArray(saved.rows) ? saved.rows : [],
+      cashBefore: Number(saved.cashBefore) || 0, cashAfter: Number(saved.cashAfter) || 0};
+  }
+  const receipt = taxSettlementOf(business, monthKey);
+  if (!receipt) return null;
+  const row = receipt.rows.find(bill => bill && bill.key === "management");
+  if (!row) return null;
+  const amount = Math.max(0, Math.round(Number(row.amount) || 0));
+  return {month: monthKey, at: Number(receipt.at) || 0, amount,
+    rows: [{key: "management", name: row.name || "관리비", amount, note: row.note || ""}],
+    cashBefore: Number(receipt.cashBefore) || 0, cashAfter: Number(receipt.cashAfter) || 0,
+    fromTaxReceipt: true};
+}
+
+/* 이번 달 관리비만 낸다 — 현금에서 관리비만 빠진다. */
+function settleManagementFee(business) {
+  if (!business) return {ok: false, reason: "unknown"};
+  const monthKey = taxMonthKey();
+  if (managementSettlementOf(business, monthKey)) return {ok: false, reason: "settled", monthKey};
+  const rows = managementFeeRows(business);
+  const total = rows.reduce((sum, row) => sum + Math.max(0, Math.round(Number(row.amount) || 0)), 0);
+  const cashBefore = Math.max(0, Math.round(Number(business.cash) || 0));
+  if (cashBefore < total) {
+    return {ok: false, reason: "cash", monthKey, total, cash: cashBefore, need: total - cashBefore};
+  }
+  business.cash = cashBefore - total;
+  const record = {month: monthKey, at: Date.now(), rows, total, amount: total,
+    cashBefore, cashAfter: business.cash};
+  managementLedgerOf(business)[monthKey] = record;
   return {ok: true, reason: "paid", monthKey, record};
 }
 
@@ -2364,11 +2447,20 @@ function payMonthlyWages(business) {
   return total;
 }
 
-function recordAdvertisingFee(business, fee) {
+function recordAdvertisingFee(business, fee, label, kind) {
   if (!Number.isFinite(fee) || fee <= 0) return;
   const month = taxMonthKey();
   business.adFeeLedger ||= {};
   business.adFeeLedger[month] = (Number(business.adFeeLedger[month]) || 0) + fee;
+  /* ── 항목별 기록 (현민 님 2026-12-14 비서 정산창 「내역확인」) ──────────
+     예전에는 달마다 합계(adFeeLedger)만 남겨 무엇에 얼마를 냈는지 알 수 없었다.
+     비서 정산창에서 결제한 광고비를 항목으로 보여 주려고 같은 돈을 목록에도 쌓는다.
+     (합계는 그대로 adFeeLedger를 쓴다 — 두 숫자가 어긋나면 화면이 차액을 따로 적는다) */
+  business.adFeeItems ||= {};
+  const list = Array.isArray(business.adFeeItems[month]) ? business.adFeeItems[month] : [];
+  list.push({label: String(label || "광고비"), kind: String(kind || "etc"),
+    amount: Math.max(0, Math.round(fee)), at: Date.now()});
+  business.adFeeItems[month] = list;
 }
 
 function monthlyModelDue(business, month) {
@@ -2378,30 +2470,152 @@ function monthlyModelDue(business, month) {
 
 function secretarySummary(business) {
   const receipt = taxSettlementOf(business);
-  const cost = receipt ? receipt.total : monthlyCostBreakdown(business).total;
+  const costs = monthlyCostBreakdown(business);
+  const management = managementAmountOf(business);
+  const managementSettled = Boolean(managementSettlementOf(business));
+  /* 영수증이 관리비를 함께 담고 있으면(예전 정산) 그 달 관리비도 이미 낸 것이다. */
+  const receiptHasManagement = Boolean(receipt && receipt.rows.some(row => row && row.key === "management"));
+  const cost = receipt ? receipt.total + (receiptHasManagement ? 0 : management) : costs.total;
   const wages = monthlyWages(business);
   const revenue = monthRevenueSoFar(business);
   const salary = wages.paid + wages.total;
-  const tax = receipt ? 0 : cost;
+  const managementDue = managementSettled ? 0 : management;
+  const tax = receipt ? 0 : Math.max(0, costs.total - management);
   const ad = monthlyModelDue(business, wages.month) + (business.adDueLedger?.[wages.month] || 0);
   const advertising = (Number(business.adFeeLedger?.[wages.month]) || 0) + ad;
-  return {month: wages.month, revenue, cost, salary, advertising, net: revenue - cost - salary - advertising,
-    tax, pay: wages.total, ad, all: tax + wages.total + ad};
+  return {month: wages.month, revenue, cost, costOnly: Math.max(0, cost - management), management, managementDue,
+    salary, advertising, net: revenue - cost - salary - advertising,
+    tax, pay: wages.total, ad, all: tax + managementDue + wages.total + ad};
 }
 
 function settleSecretary(business, kind, month, due) {
   const summary = secretarySummary(business);
-  if (!["tax", "pay", "ad", "all"].includes(kind) || month !== summary.month ||
-      !due || due !== summary[kind] || !(business.cash >= due)) return 0;
+  const dueKey = kind === "management" ? "managementDue" : kind;
+  if (!["tax", "pay", "ad", "management", "all"].includes(kind) || month !== summary.month ||
+      !due || due !== summary[dueKey] || !(business.cash >= due)) return 0;
+  /* 관리비를 먼저 내고 세금을 냅다 — 세금 영수증은 이미 낸 관리비를 빼고 만들어진다. */
+  if ((kind === "all" || kind === "management") && summary.managementDue && !settleManagementFee(business).ok) return 0;
   if ((kind === "all" || kind === "tax") && summary.tax && !settleMonthlyTax(business).ok) return 0;
   if ((kind === "all" || kind === "pay") && summary.pay) payMonthlyWages(business);
   if ((kind === "all" || kind === "ad") && summary.ad) {
     business.cash -= summary.ad;
-    recordAdvertisingFee(business, summary.ad);
+    const modelName = business.influencer?.name ? " · " + business.influencer.name : "";
+    recordAdvertisingFee(business, summary.ad, "모델 월 광고료" + modelName, "model");
     if (business.influencer) business.influencer.paidMonth = month;
     if (business.adDueLedger) delete business.adDueLedger[month];
   }
   return due;
+}
+
+/* ── 비서 정산창 「내역확인」 — 세 줄의 속을 펼쳐 보는 자료 (현민 님 2026-12-14) ──
+   "삼국지어플 비서눌렀을때 내야될 금액 옆에 완료 옆에 내역확인 버튼 만들어줄래?"
+   · 계산은 전부 이 파일에서 하고, 사무실 화면(interior.js)은 돌려받은 목록만 그린다.
+   · 세 함수 모두 저장본의 실제 숫자를 그대로 읽는다 — 비서 창의 합계와 어긋나지 않는다.
+     (세금 = monthlyCostBreakdown/정산 영수증 · 월급 = wageLedger+salaryOf · 광고료 = adFeeLedger+미납)
+   · 이미 냈든 아직 안 냈든 둘 다 보여 준다. 예전 저장본에 없는 기록은 없는 대로 표시한다. */
+function taxDetailOf(business) {
+  const month = taxMonthKey();
+  const receipt = taxSettlementOf(business, month);
+  const live = monthlyCostBreakdown(business);
+  /* 관리비는 2026-12-14부터 제일 위 칸에서 따로 보여 준다 — 이 창에는 싣지 않는다. */
+  const receiptRows = receipt ? receipt.rows.filter(row => row && row.key !== "management") : null;
+  const droppedManagement = receipt
+    ? receipt.rows.filter(row => row && row.key === "management").reduce((sum, row) => sum + Math.max(0, Math.round(Number(row.amount) || 0)), 0)
+    : 0;
+  const rows = receipt ? receiptRows : live.rows.filter(bill => bill.key !== "management");
+  return {
+    month,
+    monthLabel: taxMonthLabel(month),
+    settled: Boolean(receipt),
+    at: receipt ? Number(receipt.at) || 0 : 0,
+    rows: rows.map(row => ({key: String(row.key || ""), name: String(row.name || ""),
+      amount: Math.max(0, Math.round(Number(row.amount) || 0)), note: String(row.note || "")})),
+    total: Math.max(0, Math.round(Number(receipt ? receipt.total - droppedManagement : live.total - managementAmountOf(business)) || 0)),
+    dueUtility: live.dueUtility,
+    dueTax: live.dueTax,
+    management: managementAmountOf(business),
+    managementSettled: Boolean(managementSettlementOf(business, month)),
+    cashBefore: receipt ? Number(receipt.cashBefore) || 0 : null,
+    cashAfter: receipt ? Number(receipt.cashAfter) || 0 : null,
+  };
+}
+
+/* 관리비 칸의 내역 — 기본료 + 층수 할증과 납부 상태. */
+function managementDetailOf(business) {
+  const month = taxMonthKey();
+  const record = managementSettlementOf(business, month);
+  const parts = managementFeeRows(business);
+  const costs = monthlyCostBreakdown(business);
+  const rows = record && Array.isArray(record.rows) && record.rows.length ? record.rows : parts;
+  return {
+    month,
+    monthLabel: taxMonthLabel(month),
+    settled: Boolean(record),
+    at: record ? Number(record.at) || 0 : 0,
+    viaTax: Boolean(record && record.fromTaxReceipt),
+    rows: rows.map(row => ({key: String(row.key || ""), name: String(row.name || ""),
+      amount: Math.max(0, Math.round(Number(row.amount) || 0)), note: String(row.note || "")})),
+    total: Math.max(0, Math.round(Number(record ? record.amount : managementAmountOf(business)) || 0)),
+    due: costs.dueUtility,
+    cashBefore: record ? Number(record.cashBefore) || 0 : null,
+    cashAfter: record ? Number(record.cashAfter) || 0 : null,
+  };
+}
+
+function wageDetailOf(business) {
+  const month = taxMonthKey();
+  const raw = business?.wageLedger?.[month];
+  const paid = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const names = [...new Set([...(Array.isArray(business?.employees) ? business.employees : []),
+    ...namedStaffList(business).map(person => person?.name).filter(Boolean)])];
+  const rows = names.map(name => {
+    const done = Object.hasOwn(paid, name);
+    const isSecretary = business?.secretary?.name === name;
+    const rankKey = isSecretary ? 3 : (RANK_ORDER[rankOf(business, name)] ?? 2);
+    return {
+      name,
+      rank: isSecretary ? "비서" : (RANK_LABELS[rankOf(business, name)] || "직원"),
+      amount: done ? Math.max(0, Math.round(Number(paid[name]) || 0)) : salaryOf(business, name),
+      paid: done,
+      rankKey,
+    };
+  });
+  /* 지급한 뒤 퇴사한 사람도 함께 적는다 — 비서 창의 월급 합계와 어긋나지 않게. */
+  for (const [name, value] of Object.entries(paid)) {
+    if (names.includes(name)) continue;
+    rows.push({name, rank: "퇴사", amount: Math.max(0, Math.round(Number(value) || 0)), paid: true, rankKey: 4});
+  }
+  rows.sort((a, b) => (a.rankKey - b.rankKey) || a.name.localeCompare(b.name, "ko"));
+  const total = rows.reduce((sum, row) => sum + row.amount, 0);
+  const paidTotal = rows.filter(row => row.paid).reduce((sum, row) => sum + row.amount, 0);
+  return {month, monthLabel: taxMonthLabel(month), rows, total, paidTotal,
+    dueTotal: total - paidTotal, paidCount: rows.filter(row => row.paid).length};
+}
+
+function adDetailOf(business) {
+  const month = taxMonthKey();
+  const model = activeInfluencer(business);
+  const modelDue = monthlyModelDue(business, month);
+  const carried = Math.max(0, Math.round(Number(business?.adDueLedger?.[month]) || 0));
+  const paidTotal = Math.max(0, Math.round(Number(business?.adFeeLedger?.[month]) || 0));
+  const raw = Array.isArray(business?.adFeeItems?.[month]) ? business.adFeeItems[month] : [];
+  const items = raw.filter(row => row && typeof row === "object")
+    .map(row => ({label: String(row.label || "광고비"), kind: String(row.kind || "etc"),
+      amount: Math.max(0, Math.round(Number(row.amount) || 0))}));
+  /* 항목 기록이 생기기 전에 낸 돈은 합계에만 있다 — 차액을 한 줄로 남겨 합계를 맞춘다. */
+  const etc = Math.max(0, paidTotal - items.reduce((sum, row) => sum + row.amount, 0));
+  if (etc) items.push({label: "그 밖의 광고비", kind: "etc", amount: etc});
+  return {
+    month,
+    monthLabel: taxMonthLabel(month),
+    model: model ? {name: String(model.name || "광고 모델"), cost: Math.max(0, Math.round(Number(model.cost) || 0)),
+      paid: model.paidMonth === month} : null,
+    modelDue,
+    carried,
+    items,
+    paidTotal,
+    total: paidTotal + modelDue + carried,
+  };
 }
 
 function moraleOf(business, name) {
@@ -2592,7 +2806,8 @@ function normalizeStaffModel(business) {
     business.influencer = null;
   } else if (activeInfluencer(business)) {
     if (!business.influencer.untilCancelled) {
-      recordAdvertisingFee(business, business.influencer.cost);
+      recordAdvertisingFee(business, business.influencer.cost,
+        "모델 월 광고료 · " + (business.influencer.name || "광고 모델"), "model");
       business.influencer.paidMonth = taxMonthKey();
     }
     business.influencer.untilCancelled = true;
@@ -7475,7 +7690,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     wrap.append(button(influencer ? "활동 중" : affordable ? "섭외" : "현금 부족", () => {
       if (activeInfluencer(getBusiness())) return;
       buy(person.cost, () => {
-        recordAdvertisingFee(getBusiness(), person.cost);
+        recordAdvertisingFee(getBusiness(), person.cost, "모델 섭외 · " + person.name, "model");
         getBusiness().influencer = {
           name: person.name,
           multiplier: clampMultiplier(1 + person.bonus),
@@ -7624,7 +7839,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const result = eventBooking ? {...picked, durationMs: PLAZA_DURATION_MS} : picked;
     const before = adMultiplier(business, eventBooking);
     business.cash -= rate;
-    if (!eventBooking) recordAdvertisingFee(business, rate);
+    if (!eventBooking) recordAdvertisingFee(business, rate, "1회 협찬 · " + target.name, "campaign");
     const after = clampAdMultiplier(result.multiplier);
     business[eventBooking ? "stageCampaign" : "adCampaign"] = {
       name: target.name,
@@ -8321,7 +8536,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
        누르면 보유 현금에서 합계가 실제로 빠지고, 곧바로 「세금 내역」 영수증이 뜬다.
        이미 낸 달이면 「이번 달 정산 완료」로 바뀌고 [세금 내역 보기]만 남는다. */
     const paidTax = taxSettlementOf(business);
-    billRow(bills.list, "납부할 세금", formatWon(paidTax ? 0 : costs.total), "", "is-total");
+    /* 관리비를 비서 정산창에서 먼저 냈으면 이 버튼은 나머지(전기·수도·소득세)만 낸다. */
+    const paidManagement = managementSettlementOf(business);
+    const taxDueNow = Math.max(0, costs.total - (paidManagement ? managementAmountOf(business) : 0));
+    billRow(bills.list, "납부할 세금", formatWon(paidTax ? 0 : taxDueNow),
+      paidManagement && !paidTax ? "관리비는 낸 상태" : "", "is-total");
     const taxBar = node("div", "", "op-tax");
     let taxButton = null;
     let taxNote = null;
@@ -8351,15 +8570,16 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       see.addEventListener("click", () => openTaxReceipt(paidTax.month));
       taxBar.append(done, see);
     } else {
-      taxButton = node("button", "세금 정산 · " + formatWon(costs.total), "op-tax-btn");
+      taxButton = node("button", "세금 정산 · " + formatWon(taxDueNow), "op-tax-btn");
       taxButton.type = "button";
       taxButton.setAttribute("data-tax-settle", "");
-      taxButton.setAttribute("aria-label", costs.monthLabel + " 세금 " + formatWon(costs.total) + " 정산");
-      taxButton.disabled = cashNow < costs.total;
+      taxButton.setAttribute("aria-label", costs.monthLabel + " 세금 " + formatWon(taxDueNow) + " 정산");
+      taxButton.disabled = cashNow < taxDueNow;
       taxButton.addEventListener("click", payTaxNow);
-      taxNote = node("small", cashNow < costs.total
-        ? "보유 현금이 " + formatWon(costs.total - cashNow) + " 부족합니다"
-        : costs.monthLabel + " 전기·수도·관리비·소득세를 한 번에 냅니다", "op-tax-note");
+      taxNote = node("small", cashNow < taxDueNow
+        ? "보유 현금이 " + formatWon(taxDueNow - cashNow) + " 부족합니다"
+        : (paidManagement ? costs.monthLabel + " 전기·수도·소득세를 냅니다 (관리비는 이미 냈습니다)"
+          : costs.monthLabel + " 전기·수도·관리비·소득세를 한 번에 냅니다"), "op-tax-note");
       taxBar.append(taxButton, taxNote);
     }
     bills.section.append(taxBar);
@@ -8515,19 +8735,25 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       });
       const totalDd = billDds[fresh.rows.length];
       const dueDd = billDds[fresh.rows.length + 1];
-      if (dueDd) dueDd.textContent = formatWon(taxSettlementOf(live) ? 0 : fresh.total);
+      /* 관리비를 따로 냈으면 남은 세금(전기·수도·소득세)만 한다 — 버튼 금액과 실제 차감이 같다. */
+      const taxDueFresh = Math.max(0, fresh.total - (managementSettlementOf(live) ? managementAmountOf(live) : 0));
+      if (dueDd) dueDd.textContent = formatWon(taxSettlementOf(live) ? 0 : taxDueFresh);
       if (totalDd && totalDd.firstChild) totalDd.firstChild.textContent = formatWon(fresh.total);
       const billHead = bills.section.querySelector(".op-sec-count");
       if (billHead) billHead.textContent = fresh.monthLabel + " 합계 " + ownerWonShort(fresh.total);
       /* 세금 정산 버튼의 금액·활성 여부도 같이 맞춘다 — 매출이 늘면 예상 소득세도 오른다. */
       if (taxButton) {
-        taxButton.textContent = "세금 정산 · " + formatWon(fresh.total);
-        taxButton.setAttribute("aria-label", fresh.monthLabel + " 세금 " + formatWon(fresh.total) + " 정산");
-        taxButton.disabled = cashValue < fresh.total;
+        taxButton.textContent = "세금 정산 · " + formatWon(taxDueFresh);
+        taxButton.setAttribute("aria-label", taxDueFresh > 0
+          ? fresh.monthLabel + " 세금 " + formatWon(taxDueFresh) + " 정산"
+          : fresh.monthLabel + " 세금 정산");
+        taxButton.disabled = cashValue < taxDueFresh;
         if (taxNote) {
-          taxNote.textContent = cashValue < fresh.total
-            ? "보유 현금이 " + formatWon(fresh.total - cashValue) + " 부족합니다"
-            : fresh.monthLabel + " 전기·수도·관리비·소득세를 한 번에 냅니다";
+          taxNote.textContent = cashValue < taxDueFresh
+            ? "보유 현금이 " + formatWon(taxDueFresh - cashValue) + " 부족합니다"
+            : (managementSettlementOf(live)
+              ? fresh.monthLabel + " 전기·수도·소득세를 냅니다 (관리비는 이미 냈습니다)"
+              : fresh.monthLabel + " 전기·수도·관리비·소득세를 한 번에 냅니다");
         }
       }
     });
@@ -9550,7 +9776,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       ?? (celebrity ? INFLUENCER_TIERS.star.bonus : INFLUENCER_TIERS.rising.bonus);
     if (business.cash < cost) return {ok: false, reason: "cash"};
     business.cash -= cost;
-    recordAdvertisingFee(business, cost);
+    recordAdvertisingFee(business, cost, "모델 섭외 · " + name, "model");
     business.influencer = {
       name: name,
       multiplier: clampMultiplier(1 + bonus),

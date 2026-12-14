@@ -2684,27 +2684,181 @@
           btn.type = "button";
           btn.addEventListener("click", () => {
             const b = getBusiness();
-            const amount = settleSecretary(b, kind, btn.dataset.month, Number(btn.dataset.due));
+            /* 세금 줄은 매출이 늘 때마다 예상 소득세가 몇 원씩 올라 1초 전 숫자와 어긋나기 쉽다.
+               누르는 순간의 금액으로 다시 맞춰 납부한다 — 버튼에 적힌 금액과 실제로 나가는 돈은 같다. */
+            const summary = secretarySummary(b);
+            const amount = settleSecretary(b, kind, summary.month, summary[kind === "management" ? "managementDue" : kind]);
             if (amount) onChange();
             refreshSales();
             note.textContent = amount ? formatWon(amount) + " 납부 완료" : "잔액과 납부액을 확인해 주세요";
           });
           return btn;
         }
+        const management = action("management", "납부");
         const tax = action("tax", "납부");
         const pay = action("pay", "지급");
         const ad = action("ad", "납부");
         const all = action("all", "한 번에 납부");
-        const fields = ["매출", "세금·공과금", "월급", "광고료", "순이익"].map((label, i) => {
-          const row = node("div", "ss-row");
+        /* ── 내역확인 (현민 님 2026-12-14) ──────────────────────────────
+           "삼국지어플 비서눌렀을때 내야될 금액 옆에 완료 옆에 내역확인 버튼 만들어줄래?"
+           납부·지급 버튼 바로 옆에 붙여, 각 줄의 속을 따로 펼쳐 보는 작은 창을 연다.
+           낸 뒤에도(완료·없음) 그대로 눌러 볼 수 있다. */
+        let detailCard = null;
+        function detailButton(kind, label) {
+          const btn = node("button", "ss-pay ss-detail-open", "내역확인");
+          btn.type = "button";
+          btn.dataset.detail = kind;
+          btn.setAttribute("aria-label", label + " 내역확인");
+          btn.addEventListener("click", () => openDetail(kind, label, btn));
+          return btn;
+        }
+        const managementDetail = detailButton("management", "관리비");
+        const taxDetail = detailButton("tax", "세금·공과금");
+        const wageDetail = detailButton("wage", "월급");
+        const adDetail = detailButton("ad", "광고료");
+        function payPair(kind, payBtn, viewBtn) {
+          const box = node("div", "ss-btns");
+          box.dataset.kind = kind;
+          box.append(payBtn, viewBtn);
+          return box;
+        }
+        /* 줄 순서 — 2026-12-14 현민 님 "세금내역에서 관리비만 제일위칸에 빼줄래?"
+           관리비를 세금·공과금에서 떼어 맨 윗줄에 따로 두고, 그만큼 세금 줄에서 뺀다.
+           (관리비 + 세금 합계는 예전 한 줄 금액과 같다 — 돈이 달라지지 않는다) */
+        const rowDefs = [
+          {label: "관리비", kind: "management", pay: management, view: managementDetail},
+          {label: "매출", cls: "is-revenue"},
+          {label: "세금·공과금", kind: "tax", pay: tax, view: taxDetail},
+          {label: "월급", kind: "wage", pay: pay, view: wageDetail},
+          {label: "광고료", kind: "ad", pay: ad, view: adDetail},
+          {label: "순이익", cls: "is-net"},
+        ];
+        const fields = rowDefs.map(def => {
+          const row = node("div", def.cls ? "ss-row " + def.cls : "ss-row");
           const value = node("b");
-          row.append(node("span", "", label), value);
-          if (i === 1) row.append(tax);
-          if (i === 2) row.append(pay);
-          if (i === 3) row.append(ad);
+          row.append(node("span", "", def.label), value);
+          if (def.pay) row.append(payPair(def.kind, def.pay, def.view));
           card.append(row);
           return value;
         });
+        /* 그 줄의 상세 창 — 비서 창 위에 한 장 더 띄운다(닫으면 비서 창으로 돌아온다). */
+        function openDetail(kind, label, from) {
+          if (detailCard) { detailCard.close(); detailCard = null; }
+          const b = getBusiness();
+          const title = {management: "관리비 내역", tax: "세금·공과금 내역", wage: "월급 내역", ad: "광고료 내역"}[kind] || "내역";
+          const sheet = node("dialog", "secretary-sales ss-detail");
+          sheet.setAttribute("data-secretary-sales", "");
+          sheet.setAttribute("aria-label", label + " " + title);
+          const head = node("div", "ss-heading");
+          const dismiss = node("button", "ss-close", "×");
+          dismiss.type = "button";
+          dismiss.setAttribute("aria-label", title + " 닫기");
+          dismiss.addEventListener("click", () => sheet.close());
+          head.append(node("strong", "", title), dismiss);
+          sheet.append(head);
+          function line(name, note, amount, badge, tone) {
+            const row = node("div", "ds-row");
+            const left = node("div", "ds-name");
+            left.append(node("b", "", name));
+            if (note) left.append(node("small", "", note));
+            const right = node("div", "ds-right");
+            if (badge) right.append(node("span", "ds-badge " + (tone || "") , badge));
+            right.append(node("b", "", formatWon(amount)));
+            row.append(left, right);
+            return row;
+          }
+          function total(label, amount) {
+            const row = node("div", "ds-total");
+            row.append(node("span", "", label), node("b", "", formatWon(amount)));
+            return row;
+          }
+          function foot(text) {
+            return node("p", "ds-foot", text);
+          }
+          function stampText(at) {
+            const date = new Date(Number(at) || Date.now());
+            const two = value => String(value).padStart(2, "0");
+            return (date.getMonth() + 1) + "/" + date.getDate() + " " + two(date.getHours()) + ":" + two(date.getMinutes());
+          }
+          if (kind === "management") {
+            const d = managementDetailOf(b);
+            sheet.append(node("p", "ds-sub", d.monthLabel + " · "
+              + (d.settled ? (d.viaTax ? "납부 완료 · 세금과 함께 정산" : "납부 완료 · " + stampText(d.at)) : "아직 내지 않았습니다 · 미납")));
+            for (const row of d.rows) sheet.append(line(row.name, row.note, row.amount));
+            sheet.append(total("관리비 합계", d.total));
+            sheet.append(foot(d.settled
+              ? (d.viaTax ? "세금·공과금을 한 번에 낼 때 관리비도 함께 낸 달입니다"
+                : "낸 뒤 현금 " + formatWon(d.cashBefore) + " → " + formatWon(d.cashAfter))
+              : "납부 기한 " + monthDayLabel(d.due) + " · 건물 공용부 청소·경비를 층수로 나누어 잡은 금액"));
+          } else if (kind === "tax") {
+            const d = taxDetailOf(b);
+            sheet.append(node("p", "ds-sub", d.monthLabel + " · "
+              + (d.settled ? "정산 완료 · " + stampText(d.at) : "아직 내지 않았습니다 · 미납")));
+            for (const row of d.rows) sheet.append(line(row.name, row.note, row.amount));
+            sheet.append(total(d.rows.length + "항목 합계", d.total));
+            const taxFoot = (d.settled
+              ? "정산한 뒤 현금 " + formatWon(d.cashBefore) + " → " + formatWon(d.cashAfter)
+              : "납부 기한 · 전기·수도 " + monthDayLabel(d.dueUtility)
+                + " · 소득세 " + monthDayLabel(d.dueTax) + " (소득세는 지금까지 매출로 잡은 예상액)")
+              + "\n관리비 " + formatWon(d.management) + "는 맨 위 칸에서 따로 냅니다"
+              + (d.managementSettled ? " (이번 달은 이미 냈습니다)" : "");
+            sheet.append(foot(taxFoot));
+          } else if (kind === "wage") {
+            const d = wageDetailOf(b);
+            sheet.append(node("p", "ds-sub", d.monthLabel + " · 급여 대상 " + d.rows.length + "명 · "
+              + (d.dueTotal ? "미지급 " + (d.rows.length - d.paidCount) + "명" : "모두 지급 완료")));
+            if (!d.rows.length) sheet.append(node("p", "ds-foot", "이번 달 월급을 받을 사람이 없습니다."));
+            for (const row of d.rows) {
+              sheet.append(line(row.name, row.rank, row.amount,
+                row.paid ? "지급 완료" : "미지급", row.paid ? "is-paid" : "is-due"));
+            }
+            sheet.append(total(d.rows.length + "명 합계", d.total));
+            sheet.append(foot("지급 완료 " + formatWon(d.paidTotal) + " · 미지급 " + formatWon(d.dueTotal)
+              + (d.dueTotal ? "\n비서 창의 「지급」을 누르면 미지급분을 한 번에 냅니다" : "")));
+          } else {
+            const d = adDetailOf(b);
+            sheet.append(node("p", "ds-sub", d.monthLabel + " · 광고 모델과 결제한 광고비"));
+            sheet.append(node("h4", "", "모델 월 광고료"));
+            if (d.model) {
+              sheet.append(line(d.model.name, "계약 중인 광고 모델 · 월 광고료", d.model.cost,
+                d.model.paid ? "납부 완료" : "미납", d.model.paid ? "is-paid" : "is-due"));
+            }
+            if (d.carried) {
+              sheet.append(line("해지한 모델의 남은 광고료", "계약을 해지할 때 남아 있던 그 달 몫",
+                d.carried, "미납", "is-due"));
+            }
+            if (!d.model && !d.carried) {
+              sheet.append(node("p", "ds-foot", "이번 달에 낼 모델 월 광고료가 없습니다."));
+            }
+            sheet.append(node("h4", "", "이번 달 결제한 광고비"));
+            if (d.items.length) {
+              for (const item of d.items) {
+                const note = item.kind === "campaign" ? "1회 협찬비 결제"
+                  : item.kind === "model" ? "월 광고료 결제"
+                  : item.kind === "etc" ? "이전에 결제한 광고비 합계" : "결제 완료";
+                sheet.append(line(item.label, note, item.amount, "결제 완료", "is-paid"));
+              }
+            } else {
+              sheet.append(node("p", "ds-foot", "이번 달에 결제한 광고비가 없습니다."));
+            }
+            sheet.append(total("이번 달 총 광고비", d.total));
+            sheet.append(foot("결제 완료 " + formatWon(d.paidTotal) + " · 미납 " + formatWon(d.modelDue + d.carried)
+              + "\n모델 월 광고료는 섭외한 달 바로 결제되고, 다음 달부터는 비서에게 「납부」로 냅니다. 1회 협찬비는 별도입니다."));
+          }
+          const close = node("button", "ss-pay", "닫기");
+          close.type = "button";
+          close.addEventListener("click", () => sheet.close());
+          sheet.append(close);
+          document.body.append(sheet);
+          sheet.showModal();
+          detailCard = sheet;
+          sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
+          sheet.addEventListener("close", () => {
+            if (detailCard === sheet) detailCard = null;
+            sheet.remove();
+            if (from && document.contains(from)) from.focus();
+          }, {once: true});
+        }
         const note = node("small", "ss-note");
         note.setAttribute("role", "status");
         card.append(all, note);
@@ -2712,11 +2866,12 @@
           const b = getBusiness();
           normalizeSalesHistory(b);
           const m = secretarySummary(b);
-          [m.revenue, m.cost, m.salary, m.advertising, m.net].forEach((v, i) => {
+          [m.management, m.revenue, m.costOnly, m.salary, m.advertising, m.net].forEach((v, i) => {
             fields[i].textContent = formatWon(v);
           });
-          fields[4].style.color = m.net < 0 ? "#a32d21" : "#127050";
+          fields[5].style.color = m.net < 0 ? "#a32d21" : "#127050";
           for (const [btn, amount, label, done] of [
+            [management, m.managementDue, "납부", "완료"],
             [tax, m.tax, "납부", "완료"], [pay, m.pay, "지급", m.salary ? "완료" : "없음"],
             [ad, m.ad, "납부", m.advertising ? "완료" : "없음"],
             [all, m.all, "한 번에 납부 · " + formatWon(m.all), "납부 완료"]
@@ -2726,6 +2881,7 @@
             btn.textContent = amount ? label : done;
             btn.disabled = !amount || b.cash < amount;
           }
+          management.setAttribute("aria-label", "관리비 " + management.textContent + " " + formatWon(m.managementDue));
           tax.setAttribute("aria-label", "세금·공과금 " + tax.textContent + " " + formatWon(m.tax));
           ad.setAttribute("aria-label", "광고료 " + ad.textContent + " " + formatWon(m.ad));
           pay.setAttribute("aria-label", "월급 " + pay.textContent + " " + formatWon(m.pay));
@@ -2741,6 +2897,7 @@
         card.addEventListener("close", () => {
           window.clearInterval(clock);
           dialog.removeEventListener("close", hide);
+          if (detailCard) { const open = detailCard; detailCard = null; open.close(); }
           card.remove();
         }, {once:true});
       }

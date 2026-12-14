@@ -1124,22 +1124,46 @@ img,svg{display:block;}
 #betaPanel:is(.team-book,.building-plan) .panel-head form .beta-action:active {
   background:#ffdf8c;
 }
-.secretary-sales{box-sizing:border-box;width:min(290px,88vw);max-height:85dvh;overflow:auto;margin:auto;padding:12px 16px 15px;border:2px solid #bd9155;border-radius:16px;background:#fff9ec;color:#53371c;box-shadow:0 12px 36px #40200044;font:13px/1.4 sans-serif}
+.secretary-sales{box-sizing:border-box;width:min(340px,92vw);max-height:85dvh;overflow:auto;margin:auto;padding:12px 14px 15px;border:2px solid #bd9155;border-radius:16px;background:#fff9ec;color:#53371c;box-shadow:0 12px 36px #40200044;font:13px/1.4 sans-serif}
 .secretary-sales::backdrop{background:#28180338}
-.secretary-sales .ss-heading,.secretary-sales .ss-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.secretary-sales .ss-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .secretary-sales .ss-heading{font-size:16px}
 .secretary-sales .ss-close{width:32px;height:32px;background:#f8e4bf;color:#604020;border:0;border-radius:50%;font-size:21px;cursor:pointer}
-.secretary-sales .ss-row{padding:8px 0;border-top:1px solid #eadbc2;font-variant-numeric:tabular-nums}
+.secretary-sales .ss-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;padding:8px 0;border-top:1px solid #eadbc2;font-variant-numeric:tabular-nums}
 .secretary-sales small{display:block;margin:0 0 9px;color:#866745}
-.secretary-sales .ss-row b{margin-left:auto}
+.secretary-sales .ss-btns{display:flex;flex:none;gap:5px}
+.secretary-sales .ss-btns .ss-pay{min-height:32px;padding:4px 7px;font-size:11.5px}
+.secretary-sales .ss-btns .ss-detail-open{background:#fff6e0;border-color:#d8bb8c;color:#7b5427}
+.secretary-sales .ss-row b{margin-left:0}
 .secretary-sales .ss-pay{border:1px solid #caa15e;border-radius:8px;min-height:34px;padding:4px 8px;background:#ffebbc;color:#62390e;font:700 12px/1.25 sans-serif}
 .secretary-sales>.ss-pay{width:100%;min-height:40px;background:#704522;color:white;font-size:13px}
 .secretary-sales .ss-pay:disabled{background:#eee5d5;border-color:transparent;color:#74644c}
 .secretary-sales .ss-note{text-align:center;margin:5px 0 0}
 .secretary-sales .ss-note:empty{display:none}
-.secretary-sales .ss-row span{flex:none}
+.secretary-sales .ss-row span{flex:none;margin-right:auto}
 .secretary-sales .ss-row b{text-align:right;overflow-wrap:anywhere}
-.secretary-sales .ss-row:first-of-type,.secretary-sales small+.ss-row{color:#127050}
+.secretary-sales .ss-row.is-revenue,.secretary-sales .ss-row.is-net{color:#127050}
+/* ── 내역확인 창 (현민 님 2026-12-14) — 비서 정산창 위에 한 장 더 뜨는 종이 ──
+   같은 .secretary-sales 종이 질감을 쓰되, 항목 줄(.ds-row)은 이름/설명과 금액·상태를
+   좌우로 나눠 쌓는다. 390px 모바일에서 금액이 길어도 이름 칸이 먼저 줄어든다. */
+.secretary-sales.ss-detail{width:min(340px,92vw);max-height:86dvh}
+.ss-detail .ds-sub{margin:-2px 0 8px;color:#866745;font-size:12px}
+.ss-detail h4{margin:13px 0 0;padding:0;font-size:12.5px;color:#7a5a34}
+.ss-detail h4+small{display:block;margin:2px 0 0;font-size:10.5px}
+.ss-detail .ds-row{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-top:1px solid #eadbc2;font-variant-numeric:tabular-nums}
+.ss-detail h4+.ds-row{margin-top:2px}
+.ss-detail .ds-name{flex:1 1 auto;min-width:0}
+.ss-detail .ds-name>b{display:block;font-size:12.5px;overflow-wrap:anywhere}
+.ss-detail .ds-name>small{font-size:10.5px;line-height:1.35;margin:1px 0 0;color:#93744f;overflow-wrap:anywhere}
+.ss-detail .ds-right{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.ss-detail .ds-right>b{font-size:12.5px;white-space:nowrap}
+.ss-detail .ds-badge{display:inline-block;padding:1px 6px;border-radius:999px;font:700 10px/1.5 sans-serif;white-space:nowrap;border:1px solid transparent}
+.ss-detail .ds-badge.is-paid{background:#e2f2e7;color:#136c4a;border-color:#a9d3ba}
+.ss-detail .ds-badge.is-due{background:#ffe6d6;color:#9c3418;border-color:#e6b196}
+.ss-detail .ds-total{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;padding:9px 0 0;border-top:2px solid #d6bf99;font-size:12.5px;font-variant-numeric:tabular-nums}
+.ss-detail .ds-total>b{font-size:14px}
+.ss-detail .ds-foot{margin:7px 0 0;color:#93744f;font-size:10.5px;line-height:1.5;white-space:pre-line}
+.ss-detail>.ss-pay{width:100%;min-height:38px;margin-top:12px;background:#704522;color:#fff;font-size:12.5px;border-color:#57351a}
 .gd-crew .gd-choice,.gd-crew .gd-auto{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:3px 6px;min-height:34px;border-radius:8px;border:1px solid #c8cd9c;background:#fff6e4;color:#334831;font:bold 12px sans-serif;cursor:pointer}
 .gd-crew .gd-auto{width:100%;margin-top:6px;background:#e5efc5}
 .gd-crew .gd-avatar{flex:none;display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#efe1bd;overflow:hidden}
@@ -2018,8 +2042,8 @@ img,svg{display:block;}
 <script src="market-data.js?v=trucks-side-1214"></script>
 <script src="market.js?v=moran-dba3d2b"></script>
 <script src="garden.js?v=crew-1214t"></script>
-<script src="management.js?v=bundle-1214bm1"></script>
-<script src="interior.js?v=bundle-1214bm1"></script>
+<script src="management.js?v=sec-detail-1214"></script>
+<script src="interior.js?v=sec-detail-1214"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=start-2f-1214v"></script>
 <script src="ambient.js?v=model-month-1214a"></script>
