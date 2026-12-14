@@ -2287,7 +2287,9 @@ function advanceDues(business, now = Date.now()) {
     closeDuesMonth(business, dues, i + 1);
     closed += 1;
   }
-  return {changed: closed > 0, closed};
+  /* 같은 시계로 은행 이자도 굴린다 — 하루가 차면 예금·대출 이자가 붙는다(2026-12-15). */
+  const bank = settleBankDays(business, dues.playedMs);
+  return {changed: closed > 0 || bank.changed, closed, bank};
 }
 
 /* 미납 현황 — 국세청·노동청 두 줄과 합계, 다음 정산까지 남은 게임 시간. */
@@ -2438,7 +2440,9 @@ function advanceDuesBy(business, ms) {
     closeDuesMonth(business, dues, i + 1);
     closed += 1;
   }
-  return {changed: closed > 0, closed};
+  /* 점검용으로 시간을 흘려도 은행 이자는 같은 규칙으로 붙는다. */
+  const bank = settleBankDays(business, dues.playedMs);
+  return {changed: closed > 0 || bank.changed, closed, bank};
 }
 
 /* ── 악플러 매출 패널티 · 식자재 재고 보너스 ──────────────────────
@@ -3607,7 +3611,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     estate: "부동산", market: "부동산 • 지도", event: "행사·이벤트", catalog: "캐릭터 도감",
     revenue: "매출 관리", influencer: "광고모델 섭외", myeongmul: "명물 관리",
     interview: "인터뷰 전화", "owner-profile": "내 프로필", ingredient: "식자재 구입", garden: "텃밭 관리",
-    closet: "내 옷장", "staff-status": "직원 상태창",
+    closet: "내 옷장", "staff-status": "직원 상태창", bank: "은행",
   };
   let panel = "";
   let disposeGarden = null;
@@ -3647,6 +3651,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   let revenueView = "day";     // 매출 관리 — 일별/주별 탭 (패널을 닫아도 마지막 본 탭을 기억)
   let revenueLiveTimer = 0;    // 매출 관리가 열려 있는 동안 도는 1초 시계
   let revenueLiveTick = null;
+  /* 은행 창(2026-12-15) — 입력 중인 금액은 창을 다시 그려도 그대로 남긴다.
+     bankShown 은 "지금 화면에 그려 둔 예금·대출 잔액"의 서명이라, 1초 시계가
+     이자로 잔액이 바뀐 것을 알아챘을 때만 그 부분을 다시 그린다. */
+  let bankLiveTimer = 0;
+  let bankLiveTick = null;
+  let bankDraft = {deposit: 10_000_000, withdraw: 10_000_000, borrow: 10_000_000, repay: 10_000_000};
+  let bankShown = "";
   /* 직원 관리에서 어느 사람의 어떤 버튼([퇴사]·[직급변경])을 열어 두었는지.
      패널을 다시 그려도 확인 줄·직급 선택이 그대로 남도록 여기에 둔다. */
   let staffAction = {name: "", kind: ""};
@@ -3774,7 +3785,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     hirePendingPost = null;
     stopOwnerLive();
     stopRevenueLive();
-    dialog.classList.remove("panel-hire-wide", "panel-shop", "panel-owner", "panel-revenue", "panel-closet", CLOSET_SKIN);
+    stopBankLive();
+    dialog.classList.remove("panel-hire-wide", "panel-shop", "panel-owner", "panel-revenue", "panel-closet", "panel-bank", CLOSET_SKIN);
   });
 
   /* 화면 폭이 바뀌면(세로↔가로 회전) 매출 그래프를 그 폭에 맞춰 다시 그린다 —
@@ -8582,6 +8594,23 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }, 1000);
   }
 
+  /* 은행 창의 1초 시계 — 「다음 이자까지」만 다시 쓴다. 이자가 붙어 잔액이 바뀌면
+     (하루가 차면) 그때만 창을 다시 그린다. 그래서 입력 중인 금액이 멋대로 지워지지 않는다. */
+  function stopBankLive() {
+    if (bankLiveTimer) window.clearInterval(bankLiveTimer);
+    bankLiveTimer = 0;
+    bankLiveTick = null;
+  }
+
+  function startBankLive(tick) {
+    stopBankLive();
+    bankLiveTick = tick;
+    bankLiveTimer = window.setInterval(() => {
+      if (panel !== "bank" || !dialog.open) { stopBankLive(); return; }
+      if (bankLiveTick) bankLiveTick(getBusiness());
+    }, 1000);
+  }
+
   /* 자정이 지나면 어제까지의 매출을 확정해 저장한다 — 매출 관리를 열지 않아도 하루 기록이 남는다. */
   window.setInterval(() => {
     const business = getBusiness();
@@ -9883,6 +9912,262 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     });
   }
 
+  /* ── 은행 화면 (2026-12-15 현민 님) ─────────────────────────────
+     부동산 왼쪽의 [은행] 버튼이 연다. 위에는 현금·예금·대출 세 칸,
+     아래로 예금 카드 → 대출 카드 → 정산 기록 순이다. 이자율·한도는
+     management.js 아래 BANK 한 곳에서만 정한다(여기서는 읽기만 한다). */
+  function bankPercentText(rate) {
+    return Number((Number(rate) * 100).toFixed(3)) + "%";
+  }
+
+  function bankReasonText(result, kind) {
+    switch (result && result.reason) {
+      case "cash":
+        return "현금이 모자랍니다" + (Number.isFinite(result.cash) ? " · 보유 현금 " + bankWon(result.cash) : "");
+      case "min": return "한 번에 " + bankWon(result.min) + "부터 됩니다";
+      case "amount": return "금액을 적어 주세요";
+      case "limit": return "대출 한도를 넘습니다 · 남은 한도 " + bankWon(result.available);
+      case "over": return "예금 잔액보다 많이 찾을 수 없습니다 · 잔액 " + bankWon(result.balance);
+      case "empty": return kind === "loan" ? "갚을 대출이 없습니다" : "맡긴 돈이 없습니다";
+      default: return "지금은 할 수 없습니다";
+    }
+  }
+
+  function renderBank(business) {
+    if (!business) {
+      body.append(node("p", "게임을 시작하면 은행을 쓸 수 있습니다.", "panel-status"));
+      return;
+    }
+    /* 창을 열 때도 한 번 맞춘다 — 하루가 지난 뒤 처음 열었으면 그 자리에서 이자가 붙는다. */
+    const settled = settleBankDays(business);
+    if (settled.changed) onChange();
+    const bank = bankRecord(business);
+    const cash = Math.max(0, Math.round(Number(business.cash) || 0));
+    const savings = bank.savings.balance;
+    const loan = bank.loan.balance;
+    const limit = bankLimit(business);
+    const available = Math.max(0, limit - loan);
+    bankShown = [savings, loan].join("|");
+
+    /* 윗줄 세 칸 — 보유 현금 · 예금 · 대출 */
+    const ledger = node("div", "", "bank-ledger");
+    const tile = (label, value, sub, kind) => {
+      const cell = node("div", "", "bank-tile bank-tile--" + kind);
+      cell.append(node("span", label, "bank-tile-label"));
+      const strong = node("b", value, "bank-tile-value");
+      /* 현금만 1초 시계가 제자리에서 갈아 끼운다 — 창을 통째로 다시 그리면
+         입력 중인 금액 칸에서 초점이 빠지기 때문이다. */
+      strong.setAttribute("data-bank", "tile-" + kind);
+      cell.append(strong);
+      if (sub) cell.append(node("small", sub, "bank-tile-sub"));
+      return cell;
+    };
+    ledger.append(
+      tile("보유 현금", bankWonShort(cash), "지갑에 있는 돈", "cash"),
+      tile("예금", bankWonShort(savings), "하루 " + bankPercentText(BANK.savingsRate), "savings"),
+      tile("대출", bankWonShort(loan), "한도 " + bankWonShort(limit), "loan"),
+    );
+    body.append(ledger);
+
+    /* 금액 입력 칸 — 입력한 값은 창을 다시 그려도 bankDraft에 남아 있다. */
+    const field = (key, label) => {
+      const wrap = node("label", "", "bank-field");
+      wrap.append(node("span", label, "bank-field-label"));
+      const input = node("input", "", "bank-input");
+      input.type = "number";
+      input.setAttribute("inputmode", "numeric");
+      input.min = "0";
+      input.step = "1000000";
+      input.value = String(Math.max(0, Math.round(Number(bankDraft[key]) || 0)));
+      input.setAttribute("aria-label", label);
+      input.addEventListener("input", () => {
+        bankDraft[key] = Math.max(0, Math.round(Number(input.value) || 0));
+      });
+      wrap.append(input);
+      return wrap;
+    };
+
+    const chip = (label, onClick, disabled = false) => {
+      const element = node("button", label, "bank-chip");
+      element.type = "button";
+      element.disabled = disabled;
+      element.addEventListener("click", onClick);
+      return element;
+    };
+
+    const action = (parent, key, fieldLabel, primary, chips) => {
+      const wrap = node("div", "", "bank-action");
+      const line = node("div", "", "bank-line");
+      line.append(field(key, fieldLabel), primary);
+      wrap.append(line);
+      const chipRow = node("div", "", "bank-chips");
+      for (const item of chips) chipRow.append(item);
+      wrap.append(chipRow);
+      parent.append(wrap);
+      return wrap;
+    };
+
+    const meta = (parent, nextKey, nextText, nextInterest, extra) => {
+      const box = node("div", "", "bank-meta");
+      const next = node("span", "다음 이자까지 ", "bank-meta-item");
+      const value = node("b", nextText, "bank-meta-value");
+      value.setAttribute("data-bank", nextKey);
+      next.append(value);
+      box.append(next);
+      const interest = node("span", "다음 이자 ", "bank-meta-item");
+      interest.append(node("b", nextInterest, "bank-meta-value"));
+      box.append(interest);
+      box.append(extra);
+      parent.append(box);
+      return box;
+    };
+
+    /* ── 예금 ─────────────────────────────────────────── */
+    const savingsCard = node("section", "", "bank-card bank-card--savings");
+    const sHead = node("header", "", "bank-card-head");
+    sHead.append(node("b", "예금", "bank-card-title"));
+    sHead.append(node("span", "하루 " + bankPercentText(BANK.savingsRate) + " · 복리", "bank-card-rate"));
+    savingsCard.append(sHead);
+    const sBalance = node("p", "", "bank-balance");
+    sBalance.append(node("span", "예금 잔액", "bank-balance-label"), node("b", bankWon(savings), "bank-balance-value"));
+    savingsCard.append(sBalance);
+    const sEarned = node("span", "받은 이자 ", "bank-meta-item");
+    sEarned.append(node("b", bankWon(bank.earned), "bank-meta-value"));
+    meta(savingsCard, "savings-next",
+      savings > 0 ? bankLeftText(bankLeftMs(business, "savings")) : "—",
+      savings > 0 ? "+" + bankWon(Math.round(savings * BANK.savingsRate)) : "—",
+      sEarned);
+    action(savingsCard, "deposit", "맡길 금액",
+      button("맡기기", () => {
+        const result = bankDeposit(getBusiness(), bankDraft.deposit);
+        message = result.ok
+          ? "예금 " + bankWon(result.amount) + " 맡김 · 잔액 " + bankWon(result.balance)
+            + " · 보유 현금 " + bankWon(result.cash)
+          : bankReasonText(result, "savings");
+        refreshOpenPanel();
+      }),
+      [
+        chip("1,000만", () => { bankDraft.deposit = 10_000_000; render(); }),
+        chip("1억", () => { bankDraft.deposit = 100_000_000; render(); }),
+        chip("전액", () => { bankDraft.deposit = Math.max(0, getBusiness().cash); render(); }),
+      ]);
+    action(savingsCard, "withdraw", "찾을 금액",
+      button("찾기", () => {
+        const result = bankWithdraw(getBusiness(), bankDraft.withdraw);
+        message = result.ok
+          ? "예금 " + bankWon(result.amount) + " 찾음 · 잔액 " + bankWon(result.balance)
+            + " · 보유 현금 " + bankWon(result.cash)
+          : bankReasonText(result, "savings");
+        refreshOpenPanel();
+      }),
+      [
+        chip("1,000만", () => { bankDraft.withdraw = 10_000_000; render(); }, savings < 10_000_000),
+        chip("전액 해지", () => {
+          const result = bankWithdrawAll(getBusiness());
+          message = result.ok
+            ? "예금 전액 해지 · " + bankWon(result.amount) + " · 보유 현금 " + bankWon(result.cash)
+            : bankReasonText(result, "savings");
+          refreshOpenPanel();
+        }, savings <= 0),
+      ]);
+    savingsCard.append(node("p", "받은 이자는 그대로 남습니다. 아직 차지 않은 하루의 이자는 붙지 않습니다.", "bank-note"));
+    body.append(savingsCard);
+
+    /* ── 대출 ─────────────────────────────────────────── */
+    const loanCard = node("section", "", "bank-card bank-card--loan");
+    const lHead = node("header", "", "bank-card-head");
+    lHead.append(node("b", "대출", "bank-card-title"));
+    lHead.append(node("span", "하루 " + bankPercentText(BANK.loanRate) + " · 복리", "bank-card-rate"));
+    loanCard.append(lHead);
+    const lBalance = node("p", "", "bank-balance");
+    lBalance.append(node("span", loan > 0 ? "대출 원금" : "대출 한도", "bank-balance-label"),
+      node("b", loan > 0 ? bankWon(loan) : bankWon(limit), "bank-balance-value"));
+    loanCard.append(lBalance);
+    const lPaid = node("span", "낸 이자 ", "bank-meta-item");
+    lPaid.append(node("b", bankWon(bank.paid), "bank-meta-value"));
+    meta(loanCard, "loan-next",
+      loan > 0 ? bankLeftText(bankLeftMs(business, "loan")) : "—",
+      loan > 0 ? "+" + bankWon(Math.round(loan * BANK.loanRate)) : "—",
+      lPaid);
+    const lNote = node("p", "", "bank-note");
+    lNote.textContent = loan > 0
+      ? "남은 한도 " + bankWonShort(available) + " · 이자는 하루마다 원금에 더해집니다."
+      : "건물 가치의 " + Math.round(BANK.loanLimitRatio * 100) + "%까지 빌릴 수 있습니다(최소 "
+        + bankWonShort(BANK.loanLimitMin) + " · 최대 " + bankWonShort(BANK.loanLimitMax) + ")";
+    loanCard.append(lNote);
+    action(loanCard, "borrow", "빌릴 금액",
+      button("빌리기", () => {
+        const result = bankBorrow(getBusiness(), bankDraft.borrow);
+        message = result.ok
+          ? "대출 " + bankWon(result.amount) + " · 대출 원금 " + bankWon(result.balance)
+            + " · 보유 현금 " + bankWon(result.cash)
+          : bankReasonText(result, "loan");
+        refreshOpenPanel();
+      }),
+      [
+        chip("1,000만", () => { bankDraft.borrow = 10_000_000; render(); }, available < 10_000_000),
+        chip("한도까지", () => { bankDraft.borrow = Math.max(0, available); render(); }, available <= 0),
+      ]);
+    action(loanCard, "repay", "갚을 금액",
+      button("갚기", () => {
+        const result = bankRepay(getBusiness(), bankDraft.repay);
+        message = result.ok
+          ? "대출 " + bankWon(result.amount) + " 상환 · 남은 원금 " + bankWon(result.balance)
+            + " · 보유 현금 " + bankWon(result.cash)
+          : bankReasonText(result, "loan");
+        refreshOpenPanel();
+      }),
+      [
+        chip("전액 상환", () => {
+          const result = bankRepayAll(getBusiness());
+          message = result.ok
+            ? "대출 전액 상환 · " + bankWon(result.amount) + " · 보유 현금 " + bankWon(result.cash)
+            : bankReasonText(result, "loan");
+          refreshOpenPanel();
+        }, loan <= 0),
+      ]);
+    body.append(loanCard);
+
+    /* ── 정산 기록 — 하루가 찼던 순간의 이자만 남긴다 ─────────────── */
+    const logs = bank.log.slice(-BANK.keepLogs).reverse();
+    if (logs.length) {
+      const logCard = node("section", "", "bank-card bank-card--log");
+      const logHead = node("header", "", "bank-card-head");
+      logHead.append(node("b", "정산 기록", "bank-card-title"));
+      logHead.append(node("span", "게임 " + bank.days + "일째", "bank-card-rate"));
+      logCard.append(logHead);
+      const list = node("ul", "", "bank-log");
+      for (const entry of logs) {
+        const item = node("li", "", "bank-log-item" + (entry.kind === "loan" ? " is-loan" : ""));
+        item.append(node("span", entry.kind === "loan" ? "대출 이자" : "예금 이자", "bank-log-kind"));
+        item.append(node("b", "+" + bankWon(entry.amount), "bank-log-amount"));
+        list.append(item);
+      }
+      logCard.append(list);
+      body.append(logCard);
+    }
+
+    body.append(node("p", "게임 하루는 1시간(플레이 기준)이고, 세금·월급 달력과 같은 시계를 씁니다.", "bank-note bank-note--foot"));
+
+    /* 1초 시계 — 다음 이자까지의 시간만 다시 쓴다. 이자로 잔액이 바뀌면 그때만 창을 다시 그린다. */
+    startBankLive(() => {
+      const current = getBusiness();
+      const record = bankRecord(current);
+      if (!current || !record) return;
+      const signature = [record.savings.balance, record.loan.balance].join("|");
+      if (signature !== bankShown) { render(); return; }
+      body.querySelectorAll('[data-bank="tile-cash"]').forEach(element => {
+        element.textContent = bankWonShort(Math.max(0, Math.round(Number(current.cash) || 0)));
+      });
+      body.querySelectorAll('[data-bank="savings-next"]').forEach(element => {
+        element.textContent = record.savings.balance > 0 ? bankLeftText(bankLeftMs(current, "savings")) : "—";
+      });
+      body.querySelectorAll('[data-bank="loan-next"]').forEach(element => {
+        element.textContent = record.loan.balance > 0 ? bankLeftText(bankLeftMs(current, "loan")) : "—";
+      });
+    });
+  }
+
   const renderers = {
     shop: renderShop,
     staff: renderStaff, hire: renderHiring, staffHire: renderStaffHire, bld: renderBuilding,
@@ -9890,6 +10175,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     market: renderMarket, event: renderEvent, catalog: renderCatalog, influencer: renderInfluencer,
     myeongmul: renderMyeongmul, "owner-profile": renderOwnerProfile, ingredient: renderIngredient, garden: renderGarden,
     closet: renderCloset, "staff-status": renderStaffStatus,
+    bank: renderBank,
   };
 
   let renderedInfluencerView = null;
@@ -9958,6 +10244,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     clearInterval(plazaTick);
     if (disposeGarden) { disposeGarden(); disposeGarden = null; }
     stopRevenueLive();
+    stopBankLive();
     title.textContent = (panel === "influencer" && eventBooking) ? "행사 섭외" : panelNames[panel];
     const showStaffRoster = panel === "staffHire";
     head.classList.toggle("panel-head--staff-hire", showStaffRoster);
@@ -9984,6 +10271,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     stopOwnerLive();
     stopRevenueLive();
     stopStatusLive();
+    stopBankLive();
     panel = key;
     selectedFloorShops.clear();
     staffHireRoster.replaceChildren();
@@ -10014,6 +10302,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     dialog.classList.toggle("panel-revenue", key === "revenue");
     // 내 옷장은 옷 카드만 들어가므로 폭을 넓히지 않는다(좁은 화면은 꽉 차게).
     dialog.classList.toggle("panel-closet", key === "closet");
+    // 은행은 금고 같은 어두운 금빛 창으로 연다(bank.css, 2026-12-15).
+    dialog.classList.toggle("panel-bank", key === "bank");
     // 직원 상태창은 한 사람 카드라 적당한 폭으로 연다.
     dialog.classList.toggle("panel-status-card", key === "staff-status");
     // 내 옷장 기본 스킨은 C안(카탈로그) — 2026-12-11 현민 님 선택.
@@ -10303,6 +10593,50 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     rates: function () { return {tax: DUES_TAX_RATE, wage: DUES_WAGE_RATE, monthHours: DUES_MONTH_MS / 60 / 60 / 1000}; },
   };
 
+  /* ── 은행 통로 (2026-12-15) ─────────────────────────────────
+     화면과 점검 스크립트가 은행 숫자를 한 곳에서만 읽고 바꾸게 하는 작은 API다.
+     실제 게임에서는 [은행] 버튼 → 은행 패널이 쓰고, 점검은 advanceBy로 하루를 흘린다.
+     이자 정산은 세금·월급과 같은 게임 시계(SGBDues.tick → advanceDues)에서 돈다. */
+  window.SGBBank = {
+    state: function () {
+      const business = getBusiness();
+      if (!business) return null;
+      settleBankDays(business);
+      return bankSummary(business);
+    },
+    open: function () { open("bank"); },
+    deposit: function (amount) {
+      const result = bankDeposit(getBusiness(), amount);
+      if (result.ok) onChange();
+      return result;
+    },
+    withdraw: function (amount) {
+      const result = bankWithdraw(getBusiness(), amount);
+      if (result.ok) onChange();
+      return result;
+    },
+    borrow: function (amount) {
+      const result = bankBorrow(getBusiness(), amount);
+      if (result.ok) onChange();
+      return result;
+    },
+    repay: function (amount) {
+      const result = bankRepay(getBusiness(), amount);
+      if (result.ok) onChange();
+      return result;
+    },
+    /* 점검용 — 게임 시간을 흘려 하루를 넘긴다. 이자도 같은 시계에서 붙는다. */
+    advanceBy: function (ms) {
+      if (window.SGBDues) window.SGBDues.advanceBy(ms);
+      onChange();
+      return bankSummary(getBusiness());
+    },
+    rates: function () {
+      return {savings: BANK.savingsRate, loan: BANK.loanRate, dayMs: BANK.dayMs,
+        limitRatio: BANK.loanLimitRatio, limitMin: BANK.loanLimitMin, limitMax: BANK.loanLimitMax};
+    },
+  };
+
   window.SGBStaffStatus = {
     open: openStatus,
     info: function (name) { return staffStatusInfo(getBusiness(), name); },
@@ -10539,4 +10873,295 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   };
 
   return {open, openStatus};
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   은행 — 예금 · 대출 (2026-12-15 현민 님)
+     · 통화 "부동산 왼쪽으로 은행 버튼 하나 만들어 줄래?" →
+       "눌렀을 때 예금·대출 같은 은행 화면"으로 확인받아 만든 화면이다.
+     · 게임 하루는 세금·월급 달력과 **같은 시계**를 쓴다 — business.dues.playedMs
+       (플레이한 시간을 세는 값, 1게임일 = 1시간). 이자는 그 시계가 하루를 넘길 때
+       advanceDues 안에서 함께 정산된다(따로 도는 시계를 만들지 않는다).
+     · 저장 구조 — business.bank = {
+         savings: {balance, markedAt, openedAt},   예금 잔액 · 마지막 정산 게임시각
+         loan:    {balance, markedAt, openedAt},   대출 원금(이자 포함) · 같은 값
+         earned, paid, days, log[]                 받은 예금 이자 · 낸 대출 이자 · 정산 일수 · 기록
+       }
+       예전 저장본에는 bank 필드가 아예 없다 — 없으면 지금 시각부터 새로 세므로 그대로 열린다.
+     · 이자율·한도·최소 금액은 아래 BANK 한 곳에서만 정한다(화면·계산 모두 이 값을 읽는다).
+   ═══════════════════════════════════════════════════════════════ */
+const BANK = {
+  dayMs: 60 * 60 * 1000,      /* 게임 하루 = 1시간 (DUES_DAY_MS와 같은 값) */
+  savingsRate: 0.005,         /* 예금 — 하루 0.5% 복리 (게임 한 달 30일이면 약 +16%) */
+  loanRate: 0.008,            /* 대출 — 하루 0.8% 복리 (게임 한 달 30일이면 약 +27%) */
+  depositMin: 1_000_000,      /* 한 번에 맡기는 최소 금액 — 100만 원 */
+  withdrawMin: 1_000_000,     /* 한 번에 찾는 최소 금액 — 100만 원 */
+  loanMin: 1_000_000,         /* 한 번에 빌리는 최소 금액 — 100만 원 */
+  loanLimitRatio: 0.5,        /* 대출 한도 = 건물 가치의 50% */
+  loanLimitMin: 50_000_000,   /* 한도 하한 — 5,000만 원 */
+  loanLimitMax: 500_000_000,  /* 한도 상한 — 5억 원 */
+  maxDaysPerSettle: 24,       /* 한 번에 굴리는 게임 일수 상한(저장본이 어긋났을 때의 안전장치) */
+  keepLogs: 6,                /* 화면에 남기는 정산 기록 수 */
+};
+
+/* 금액은 1만 원 단위로 내린다 — 원 단위 자투리는 다루지 않는다. */
+function bankAmountOf(value) {
+  const raw = Math.round(Number(value) || 0);
+  if (!Number.isFinite(raw) || raw <= 0) return 0;
+  return Math.floor(raw / 10_000) * 10_000;
+}
+
+function bankSlotOf(slot) {
+  if (!slot || typeof slot !== "object" || Array.isArray(slot)) slot = {};
+  const balance = Number(slot.balance);
+  slot.balance = Number.isFinite(balance) ? Math.max(0, Math.round(balance)) : 0;
+  const markedAt = Number(slot.markedAt);
+  slot.markedAt = Number.isFinite(markedAt) ? Math.max(0, Math.round(markedAt)) : 0;
+  const openedAt = Number(slot.openedAt);
+  slot.openedAt = Number.isFinite(openedAt) ? Math.max(0, Math.round(openedAt)) : 0;
+  return slot;
+}
+
+/* 게임 시계 — 세금·월급 달력이 세는 그 값(playedMs). */
+function bankClock(business) {
+  const dues = duesLedgerOf(business);
+  return dues ? Math.max(0, Number(dues.playedMs) || 0) : 0;
+}
+
+/* business.bank를 읽거나 새로 만든다. 처음 만든 칸은 지금 시각에서 세기 시작한다. */
+function bankRecord(business) {
+  if (!business || typeof business !== "object") return null;
+  let bank = business.bank;
+  if (!bank || typeof bank !== "object" || Array.isArray(bank)) bank = business.bank = {};
+  const clock = bankClock(business);
+  for (const key of ["savings", "loan"]) {
+    const slot = bankSlotOf(bank[key]);
+    if (!slot.markedAt) slot.markedAt = clock;
+    if (slot.markedAt > clock) slot.markedAt = clock;
+    bank[key] = slot;
+  }
+  if (!Number.isFinite(Number(bank.earned))) bank.earned = 0;
+  if (!Number.isFinite(Number(bank.paid))) bank.paid = 0;
+  if (!Number.isFinite(Number(bank.days))) bank.days = 0;
+  if (!Array.isArray(bank.log)) bank.log = [];
+  return bank;
+}
+
+/* 게임 하루가 지날 때마다 이자를 굴린다 — advanceDues가 게임 시간을 흘릴 때 함께 부른다. */
+function settleBankDays(business, clock = null) {
+  const bank = bankRecord(business);
+  const out = {changed: false, days: 0, savingsDays: 0, loanDays: 0, savingsInterest: 0, loanInterest: 0};
+  if (!bank) return out;
+  const now = (clock === null || clock === undefined || clock === "")
+    ? bankClock(business)
+    : Math.max(0, Math.round(Number(clock)) || 0);
+  const take = (slot, rate) => {
+    if (slot.markedAt > now) slot.markedAt = now;
+    let days = Math.floor((now - slot.markedAt) / BANK.dayMs);
+    if (days <= 0) return {days: 0, interest: 0};
+    if (days > BANK.maxDaysPerSettle) days = BANK.maxDaysPerSettle;
+    slot.markedAt += days * BANK.dayMs;
+    if (slot.balance <= 0) return {days, interest: 0};
+    const interest = Math.round(slot.balance * (Math.pow(1 + rate, days) - 1));
+    if (interest > 0) slot.balance += interest;
+    return {days, interest: interest > 0 ? interest : 0};
+  };
+  const savings = take(bank.savings, BANK.savingsRate);
+  const loan = take(bank.loan, BANK.loanRate);
+  if (savings.days > 0 || loan.days > 0) {
+    out.changed = true;
+    out.days = Math.max(savings.days, loan.days);
+    out.savingsDays = savings.days;
+    out.loanDays = loan.days;
+    out.savingsInterest = savings.interest;
+    out.loanInterest = loan.interest;
+    if (savings.interest) bank.earned += savings.interest;
+    if (loan.interest) bank.paid += loan.interest;
+    bank.days += out.days;
+    const at = now;
+    if (savings.interest) bank.log.push({at, kind: "savings", amount: savings.interest});
+    if (loan.interest) bank.log.push({at, kind: "loan", amount: loan.interest});
+    if (bank.log.length > BANK.keepLogs * 3) bank.log = bank.log.slice(-BANK.keepLogs * 3);
+  }
+  return out;
+}
+
+/* 대출 한도 — 건물 가치의 절반(최소 5,000만 · 최대 5억). */
+function bankLimit(business) {
+  if (!business || !Array.isArray(business.lots)) return BANK.loanLimitMin;
+  let worth = 0;
+  try { worth = Math.max(0, Number(buildingValue(business)) || 0); } catch (error) { worth = 0; }
+  const raw = Math.round(worth * BANK.loanLimitRatio);
+  return Math.max(BANK.loanLimitMin, Math.min(BANK.loanLimitMax, raw));
+}
+
+/* 화면·API가 같이 쓰는 한 벌의 숫자 (정산은 하지 않는다 — settleBankDays가 먼저). */
+function bankSummary(business) {
+  const bank = bankRecord(business);
+  if (!bank) return null;
+  const clock = bankClock(business);
+  const limit = bankLimit(business);
+  const leftMs = slot => (slot.balance > 0
+    ? Math.max(0, BANK.dayMs - ((clock - slot.markedAt) % BANK.dayMs))
+    : 0);
+  return {
+    cash: Math.max(0, Math.round(Number(business.cash) || 0)),
+    clock,
+    dayMs: BANK.dayMs,
+    days: bank.days,
+    savings: {
+      balance: bank.savings.balance,
+      rate: BANK.savingsRate,
+      nextInMs: leftMs(bank.savings),
+      nextInterest: Math.round(bank.savings.balance * BANK.savingsRate),
+      earned: bank.earned,
+    },
+    loan: {
+      balance: bank.loan.balance,
+      rate: BANK.loanRate,
+      limit,
+      available: Math.max(0, limit - bank.loan.balance),
+      nextInMs: leftMs(bank.loan),
+      nextInterest: Math.round(bank.loan.balance * BANK.loanRate),
+      paid: bank.paid,
+    },
+    min: {deposit: BANK.depositMin, withdraw: BANK.withdrawMin, loan: BANK.loanMin},
+    logs: bank.log.slice(-BANK.keepLogs).reverse(),
+  };
+}
+
+/* 예금에 맡긴다 — 현금에서 빼서 예금 잔액에 넣는다. */
+function bankDeposit(business, value) {
+  const bank = bankRecord(business);
+  if (!bank) return {ok: false, reason: "none"};
+  settleBankDays(business);
+  const amount = bankAmountOf(value);
+  if (amount <= 0) return {ok: false, reason: "amount"};
+  if (amount < BANK.depositMin) return {ok: false, reason: "min", min: BANK.depositMin};
+  if ((Number(business.cash) || 0) < amount) return {ok: false, reason: "cash", cash: business.cash};
+  const clock = bankClock(business);
+  business.cash -= amount;
+  if (bank.savings.balance <= 0) bank.savings.openedAt = clock;
+  bank.savings.balance += amount;
+  return {ok: true, amount, balance: bank.savings.balance, cash: business.cash, state: bankSummary(business)};
+}
+
+/* 중도 해지·출금 — 받은 이자는 그대로 두고 잔액에서 뺀다(아직 차지 않은 하루는 이자가 없다). */
+function bankWithdraw(business, value) {
+  const bank = bankRecord(business);
+  if (!bank) return {ok: false, reason: "none"};
+  settleBankDays(business);
+  if (bank.savings.balance <= 0) return {ok: false, reason: "empty"};
+  const amount = bankAmountOf(value);
+  if (amount <= 0) return {ok: false, reason: "amount"};
+  if (amount > bank.savings.balance) return {ok: false, reason: "over", balance: bank.savings.balance};
+  if (amount < bank.savings.balance && amount < BANK.withdrawMin) {
+    return {ok: false, reason: "min", min: BANK.withdrawMin};
+  }
+  const clock = bankClock(business);
+  bank.savings.balance -= amount;
+  business.cash += amount;
+  /* 다 찾아 비우면 시계를 지금으로 되돌린다 — 다음에 맡긴 돈이 예전 하루를 물려받지 않게. */
+  if (bank.savings.balance <= 0) {
+    bank.savings.balance = 0;
+    bank.savings.openedAt = 0;
+    bank.savings.markedAt = clock;
+  }
+  return {ok: true, amount, balance: bank.savings.balance, cash: business.cash, state: bankSummary(business)};
+}
+
+/* 전액 해지 — 정산을 먼저 맞춘 뒤 그때의 잔액을 모두 찾는다(자투리 안 남게). */
+function bankWithdrawAll(business) {
+  const bank = bankRecord(business);
+  if (!bank) return {ok: false, reason: "none"};
+  settleBankDays(business);
+  if (bank.savings.balance <= 0) return {ok: false, reason: "empty"};
+  return bankWithdraw(business, bank.savings.balance);
+}
+
+/* 대출 — 한도 안에서 빌린다. 이자는 하루마다 원금에 더해진다(복리). */
+function bankBorrow(business, value) {
+  const bank = bankRecord(business);
+  if (!bank) return {ok: false, reason: "none"};
+  settleBankDays(business);
+  const amount = bankAmountOf(value);
+  if (amount <= 0) return {ok: false, reason: "amount"};
+  if (amount < BANK.loanMin) return {ok: false, reason: "min", min: BANK.loanMin};
+  const limit = bankLimit(business);
+  if (bank.loan.balance + amount > limit) {
+    return {ok: false, reason: "limit", limit, available: Math.max(0, limit - bank.loan.balance)};
+  }
+  const clock = bankClock(business);
+  if (bank.loan.balance <= 0) {
+    bank.loan.openedAt = clock;
+    bank.loan.markedAt = clock;
+  }
+  bank.loan.balance += amount;
+  business.cash += amount;
+  return {ok: true, amount, balance: bank.loan.balance, cash: business.cash, state: bankSummary(business)};
+}
+
+/* 상환 — 현금에서 갚는다. 전액이면 대출 칸을 비우고 시계를 되돌린다. */
+function bankRepay(business, value) {
+  const bank = bankRecord(business);
+  if (!bank) return {ok: false, reason: "none"};
+  settleBankDays(business);
+  if (bank.loan.balance <= 0) return {ok: false, reason: "empty"};
+  let amount = bankAmountOf(value);
+  if (amount <= 0) return {ok: false, reason: "amount"};
+  if (amount > bank.loan.balance) amount = bank.loan.balance;
+  if ((Number(business.cash) || 0) < amount) {
+    return {ok: false, reason: "cash", cash: business.cash, balance: bank.loan.balance};
+  }
+  const clock = bankClock(business);
+  business.cash -= amount;
+  bank.loan.balance -= amount;
+  if (bank.loan.balance <= 0) {
+    bank.loan.balance = 0;
+    bank.loan.openedAt = 0;
+    bank.loan.markedAt = clock;
+  }
+  return {ok: true, amount, balance: bank.loan.balance, cash: business.cash, state: bankSummary(business)};
+}
+
+/* 그 칸의 다음 이자까지 남은 게임 시간(ms) — 잔액이 없으면 0. */
+function bankLeftMs(business, key) {
+  const bank = bankRecord(business);
+  if (!bank) return 0;
+  const slot = bank[key];
+  if (!slot || slot.balance <= 0) return 0;
+  const clock = bankClock(business);
+  return Math.max(0, BANK.dayMs - ((clock - slot.markedAt) % BANK.dayMs));
+}
+
+/* 다음 이자까지 남은 게임 시간 — 하루(1시간) 안이라 "42분 13초"로 읽힌다. */
+function bankLeftText(ms) {
+  const total = Math.max(0, Math.round((Number(ms) || 0) / 1000));
+  if (total >= 3600) return "1시간";
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  if (minutes <= 0) return seconds + "초";
+  return minutes + "분 " + String(seconds).padStart(2, "0") + "초";
+}
+
+/* 전액 상환 — 정산을 먼저 맞춘 뒤 그때의 원금을 다 갚는다. */
+function bankRepayAll(business) {
+  const bank = bankRecord(business);
+  if (!bank) return {ok: false, reason: "none"};
+  settleBankDays(business);
+  if (bank.loan.balance <= 0) return {ok: false, reason: "empty"};
+  return bankRepay(business, bank.loan.balance);
+}
+
+/* 금액 표기 — 화면·알림이 같이 쓴다("1억 2,000만원"). */
+function bankWon(amount) {
+  const value = Math.max(0, Math.round(Number(amount) || 0));
+  if (value >= 100_000_000) return shortWon(value) + "원";
+  return formatWon(value);
+}
+
+/* 한도·최소 금액용 짧은 표기 — 1억 아래도 "5,000만원"처럼 읽는다. */
+function bankWonShort(amount) {
+  const text = shortWon(Math.max(0, Math.round(Number(amount) || 0)));
+  return text.slice(-1) === "원" ? text : text + "원";
 }
