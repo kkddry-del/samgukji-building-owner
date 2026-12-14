@@ -1062,7 +1062,7 @@ const INTERVIEW_RESULTS = {
   great: {image: "assets/events/interview-great.webp", title: "방송 대박", factor: 1.5, bonusCash: 1_500_000},
   good: {image: "assets/events/interview-good.webp", title: "방송이 좋았어요", factor: 1.2, bonusCash: 0},
   fail: {image: "assets/events/interview-fail.webp", title: "방송 떡락", factor: 0.75, bonusCash: 0},
-  ruin: {image: "assets/events/interview-ruin.webp", title: "방송 나락", factor: 0.5, bonusCash: 0, end: true},
+  ruin: {image: "assets/events/interview-ruin.webp", title: "방송 나락", factor: 0.5, bonusCash: 0},
 };
 
 function newBusiness() {
@@ -1105,7 +1105,9 @@ function formatWon(amount) {
 function activeInfluencer(business, stage = false) {
   const influencer = stage ? business?.stageArtist : business?.influencer;
   if (!influencer || typeof influencer !== "object") return null;
-  if (!Number.isFinite(influencer.expiresAt) || !Number.isFinite(influencer.multiplier)) return null;
+  if (!Number.isFinite(influencer.multiplier)) return null;
+  if (!stage && influencer.untilCancelled === true) return influencer;
+  if (!Number.isFinite(influencer.expiresAt)) return null;
   return influencer.expiresAt > Date.now() ? influencer : null;
 }
 
@@ -2060,6 +2062,18 @@ function payMonthlyWages(business) {
   return total;
 }
 
+function recordAdvertisingFee(business, fee) {
+  if (!Number.isFinite(fee) || fee <= 0) return;
+  const month = taxMonthKey();
+  business.adFeeLedger ||= {};
+  business.adFeeLedger[month] = (Number(business.adFeeLedger[month]) || 0) + fee;
+}
+
+function monthlyModelDue(business, month) {
+  const model = activeInfluencer(business);
+  return model && model.paidMonth !== month ? Math.max(0, Number(model.cost) || 0) : 0;
+}
+
 function secretarySummary(business) {
   const receipt = taxSettlementOf(business);
   const cost = receipt ? receipt.total : monthlyCostBreakdown(business).total;
@@ -2067,16 +2081,24 @@ function secretarySummary(business) {
   const revenue = monthRevenueSoFar(business);
   const salary = wages.paid + wages.total;
   const tax = receipt ? 0 : cost;
-  return {month: wages.month, revenue, cost, salary, net: revenue - cost - salary,
-    tax, pay: wages.total, all: tax + wages.total};
+  const ad = monthlyModelDue(business, wages.month) + (business.adDueLedger?.[wages.month] || 0);
+  const advertising = (Number(business.adFeeLedger?.[wages.month]) || 0) + ad;
+  return {month: wages.month, revenue, cost, salary, advertising, net: revenue - cost - salary - advertising,
+    tax, pay: wages.total, ad, all: tax + wages.total + ad};
 }
 
 function settleSecretary(business, kind, month, due) {
   const summary = secretarySummary(business);
-  if (!["tax", "pay", "all"].includes(kind) || month !== summary.month ||
+  if (!["tax", "pay", "ad", "all"].includes(kind) || month !== summary.month ||
       !due || due !== summary[kind] || !(business.cash >= due)) return 0;
-  if (kind !== "pay" && summary.tax && !settleMonthlyTax(business).ok) return 0;
-  if (kind !== "tax" && summary.pay) payMonthlyWages(business);
+  if ((kind === "all" || kind === "tax") && summary.tax && !settleMonthlyTax(business).ok) return 0;
+  if ((kind === "all" || kind === "pay") && summary.pay) payMonthlyWages(business);
+  if ((kind === "all" || kind === "ad") && summary.ad) {
+    business.cash -= summary.ad;
+    recordAdvertisingFee(business, summary.ad);
+    if (business.influencer) business.influencer.paidMonth = month;
+    if (business.adDueLedger) delete business.adDueLedger[month];
+  }
   return due;
 }
 
@@ -2266,6 +2288,13 @@ function normalizeStaffModel(business) {
   if (business.influencer?.stage === true) {
     business.stageArtist = business.influencer;
     business.influencer = null;
+  } else if (activeInfluencer(business)) {
+    if (!business.influencer.untilCancelled) {
+      recordAdvertisingFee(business, business.influencer.cost);
+      business.influencer.paidMonth = taxMonthKey();
+    }
+    business.influencer.untilCancelled = true;
+    delete business.influencer.expiresAt;
   }
   normalizeShopNames(business);
   normalizeLots(business);
@@ -5721,7 +5750,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (liveInfluencer) {
         boostRow.append(node("b", liveInfluencer.name), node("i", "인플루언서 "
           + formatMultiplier(influencerMultiplier(live)) + " · "
-          + revenueDurationText(influencerSecondsLeft(liveInfluencer)) + " 남음"));
+          + "해지 시까지"));
       }
       pull.disabled = total === 0;
       items.forEach((item, index) => {
@@ -6933,13 +6962,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     let after;
     let bonusCash = 0;
     influencer.interviewed = true;
-    if (result.end) {
-      business.influencer = null;
-      after = 1;
-    } else {
-      influencer.multiplier = clampMultiplier(before * result.factor);
-      after = influencer.multiplier;
-    }
+    influencer.multiplier = clampMultiplier(before * result.factor);
+    after = influencer.multiplier;
     if (result.bonusCash) {
       bonusCash = result.bonusCash;
       business.cash += bonusCash;
@@ -6987,7 +7011,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const verdict = eventBooking ? result.config.title.replace("광고", "행사") : result.config.title;
     body.append(node("h3", verdict, "influencer-verdict"));
     body.append(node("p", "매출 배율 " + formatMultiplier(result.before) + " → " + formatMultiplier(result.after)
-      + (result.config.end ? " · " + result.name + " 계약 종료" : "")
       + (result.bonusCash ? " · 보너스 " + formatWon(result.bonusCash) + " 지급" : ""), "panel-status"));
     body.append(button("확인", () => { influencerResult = null; influencerView = ""; render(); }));
   }
@@ -7063,8 +7086,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     info.append(node("strong", person.name));
     info.append(node("small", influencerSubtitle(person)));
     info.append(node("small", formatViewers(person.viewers) + " · " + person.tierLabel + " · 매출 +"
-      + Math.round(person.bonus * 100) + "% · " + Math.round(person.durationMs / 1000) + "초 · "
-      + formatWon(person.cost)));
+      + Math.round(person.bonus * 100) + "%"));
+    const model = activeInfluencer(getBusiness());
+    const fee = model?.name === person.name ? model.cost : person.cost;
+    info.append(node("b", "월 광고료 " + formatWon(fee), "model-monthly-fee"));
     text.append(info);
     item.append(text);
     if (actions) item.append(actions);
@@ -7077,15 +7102,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     wrap.append(button(influencer ? "활동 중" : affordable ? "섭외" : "현금 부족", () => {
       if (activeInfluencer(getBusiness())) return;
       buy(person.cost, () => {
+        recordAdvertisingFee(getBusiness(), person.cost);
         getBusiness().influencer = {
           name: person.name,
           multiplier: clampMultiplier(1 + person.bonus),
-          expiresAt: Date.now() + person.durationMs,
+          untilCancelled: true, paidMonth: taxMonthKey(),
           cost: person.cost,
           interviewed: false,
         };
-      }, person.name + " 섭외 완료 · 매출 +" + Math.round(person.bonus * 100) + "% · " + Math.round(person.durationMs / 1000) + "초"
-        + (eventBooking ? " · 무대에 올랐습니다" : ""));
+      }, person.name + " 섭외 완료 · 매출 +" + Math.round(person.bonus * 100) + "% · 직접 해지 시까지");
     }, Boolean(influencer) || !affordable));
     const ad = button(bookingWord("광고 문의", "행사 문의"), () => {
       adTarget = person;
@@ -7123,17 +7148,16 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     body.append(card);
     if (person.concept) body.append(node("p", "성향 · " + person.concept, "influencer-ad-trait"));
     if (person.bio) body.append(node("p", person.bio, "influencer-ad-bio"));
+    if (!eventBooking) {
+      const model = activeInfluencer(getBusiness());
+      body.append(node("b", "월 광고료 " + formatWon(model?.name === target.name ? model.cost : target.cost), "model-monthly-fee"));
+    }
   }
 
   /* 행사 섭외 모드의 말투 — 무대에서 연 패널은 '광고'가 아니라 '행사'로 읽혀야 한다.
      다른 건물의 광고 캠페인 흐름은 eventBooking=false 라 그대로 '광고'로 남는다. */
   function bookingWord(ad, event) { return eventBooking ? event : ad; }
 
-  /* 가수 여부는 광고 계약 기간에만 사용한다. */
-  function isStageSinger(name) {
-    const singers = Array.isArray(window.SINGER_CHARACTERS) ? window.SINGER_CHARACTERS : [];
-    return singers.some((person) => person && person.name === name);
-  }
   function isOnStage(influencer) {
     return influencer?.stage === true;
   }
@@ -7192,7 +7216,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     body.append(node("h3", bookingWord("광고 문의", "행사 문의") + " · " + target.name, "influencer-section-title"));
     renderAdProfile(person, target);
     const box = node("div", "", "influencer-ad-rate");
-    const rateLine = node("div", bookingWord("광고료 ", "출연료 "));
+    const rateLine = node("div", bookingWord("1회 협찬비 ", "출연료 "));
     rateLine.append(node("b", formatWon(rate)));
     rateLine.append(node("small", stage
       ? stage.tierLabel + " · " + formatViewers(target.viewers) + " · 공연 초청은 라인업의 초청 버튼을 이용하세요"
@@ -7227,6 +7251,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const result = eventBooking ? {...picked, durationMs: PLAZA_DURATION_MS} : picked;
     const before = adMultiplier(business, eventBooking);
     business.cash -= rate;
+    if (!eventBooking) recordAdvertisingFee(business, rate);
     const after = clampAdMultiplier(result.multiplier);
     business[eventBooking ? "stageCampaign" : "adCampaign"] = {
       name: target.name,
@@ -7468,13 +7493,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       body.append(node("p", influencer.name + " 공연 중 · 무대에 선 가수 · 남은 "
         + influencerSecondsLeft(influencer) + "초", "panel-status"));
     }
-    body.append(node("h3", eventBooking ? "무대에 선 가수" : "내가 고용한 인플루언서", "influencer-section-title"));
+    body.append(node("h3", eventBooking ? "무대에 선 가수" : "내가 고용한 광고 모델", "influencer-section-title"));
     if (influencer) {
       const talent = personOf(influencer.name);
       personRow(talent, [
         influencerSubtitle(talent),
-        "매출 " + formatMultiplier(influencerMultiplier(business)) + " · 남은 " + influencerSecondsLeft(influencer)
-          + "초 · 인터뷰는 계약당 1회",
+        "월 광고료 " + formatWon(influencer.cost),
+        "매출 " + formatMultiplier(influencerMultiplier(business)) + " · 해지 시까지 · 인터뷰는 계약당 1회",
       ], button(influencer.interviewed ? "인터뷰 완료" : "인터뷰 받기", () => {
         influencerQuestion = createInterviewQuestion();
         influencerView = "question";
@@ -7485,18 +7510,24 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
          떨어진다, 이런 설명을 넣어줄래?" · "지금 고용한 사람이 있으면 그 고용한 사람 옆에다가
          넣어줘. 그 바로 밑에다가." → 고용 중인 모델 카드 바로 아래에 작은 회색 설명 한 줄.
          실제 규칙(INTERVIEW_RESULTS)과 같은 숫자를 쓴다 — 잘 고른 답 ×1.6 · 어긋난 답 ×0.55. */
-      body.append(node("p", "인터뷰 답에 따라 매출이 오르내립니다 · 잘 고른 답은 최대 ×1.6, 어긋난 답은 ×0.55까지(나락은 계약 종료)", "influencer-section-note"));
-      row("계약 해지", "해지하면 남은 시간의 매출 배율이 바로 사라집니다.", button("해지", () => {
+      body.append(node("p", "인터뷰 답에 따라 매출이 오르내립니다 · 잘 고른 답은 최대 ×1.6, 나락은 ×0.5 · 계약은 유지됩니다", "influencer-section-note"));
+      row("계약 해지", "해지하면 광고 모델의 매출 효과가 바로 사라집니다.", button("해지", () => {
+        const month = taxMonthKey();
+        const due = monthlyModelDue(business, month);
+        if (due) {
+          business.adDueLedger ||= {};
+          business.adDueLedger[month] = (business.adDueLedger[month] || 0) + due;
+        }
         business.influencer = null;
         update(influencer.name + " 계약을 해지했습니다.");
       }));
       /* 2026-12-11 — 패널 맨 아래 말풍선 모양 상자를 없애고, 같은 문장을 계약 해지 바로 밑
          작은 설명으로 옮겼다(⑩·⑫). 상자(panel-status)를 쓰지 않아 여백도 남지 않는다. */
-      body.append(node("p", "진행 중인 계약이 끝나거나 해지한 뒤에 다른 후보를 섭외할 수 있습니다.", "influencer-section-note"));
+      body.append(node("p", "현재 광고 모델과 계약을 해지한 뒤에 다른 후보를 섭외할 수 있습니다.", "influencer-section-note"));
     } else {
       body.append(node("p", eventBooking
         ? "아직 무대에 세운 가수가 없습니다. 아래 순위에서 한 명을 섭외하면 노래무대에 올라 행사 매출을 올립니다."
-        : "고용한 인플루언서가 없습니다. 아래 순위에서 한 명을 섭외하면 방송에 나가 매출을 올립니다.", "panel-status"));
+        : "계약 중인 광고 모델이 없습니다. 아래 순위에서 한 명을 섭외하면 방송에 나가 매출을 올립니다.", "panel-status"));
     }
     if (campaign) {
       body.append(node("p", bookingWord("광고 캠페인", "행사 계약") + " 진행 중 · " + campaign.name + " · 매출 " + formatMultiplier(adMultiplier(business))
@@ -7506,7 +7537,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     body.append(node("h3", eventBooking ? "행사 섭외 후보 · 오늘의 인기 순위" : "전체 인플루언서 · 오늘의 시청자수 순위", "influencer-section-title"));
     body.append(node("p", eventBooking
       ? "오늘의 인기 순위는 하루에 한 번 새로 매겨집니다 · " + todayKey() + " 기준 · 출연료도 오늘 순위로 정해집니다"
-      : "시청자수 순위는 하루에 한 번 새로 매겨집니다 · " + todayKey() + " 기준 · 광고료는 오늘 순위로 정해집니다", "influencer-section-note"));
+      : "첫 달 광고료는 섭외 즉시 결제됩니다. 다음 달부터는 비서에게 같은 금액을 납부하세요. 광고 문의의 1회 협찬비는 별도입니다.", "influencer-section-note"));
 
     const ranking = influencerRanking();
     if (!ranking.length) {
@@ -9136,17 +9167,17 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const celebrity = tier === "연예인";
     const cost = celebrity ? 2_500_000 : 1_500_000;
     const bonus = celebrity ? 0.35 : 0.25;
-    const duration = isStageSinger(name) ? PLAZA_DURATION_MS : celebrity ? 120_000 : 90_000;
     if (business.cash < cost) return {ok: false, reason: "cash"};
     business.cash -= cost;
+    recordAdvertisingFee(business, cost);
     business.influencer = {
       name: name,
       multiplier: clampMultiplier(1 + bonus),
-      expiresAt: Date.now() + duration,
+      untilCancelled: true, paidMonth: taxMonthKey(),
       cost: cost,
       interviewed: false,
     };
-    message = name + " 섭외 완료 · 매출 +" + Math.round(bonus * 100) + "% · " + Math.round(duration / 1000) + "초";
+    message = name + " 섭외 완료 · 매출 +" + Math.round(bonus * 100) + "% · 직접 해지 시까지";
     refreshOpenPanel();
     return {ok: true, message: message, multiplier: business.influencer.multiplier};
   }
@@ -9209,7 +9240,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       scoutCost: scoutFee(personOf(name)),
       hiredStaff: namedStaffList(business).some(person => person.name === name),
       activeInfluencer: influencer ? influencer.name : "",
-      influencerSeconds: influencer ? influencerSecondsLeft(influencer) : 0,
       albaCost: namedRecruitmentCost(name),
       characterCost: recruitmentCost(CHARACTERS.find(p => p.name === name), "manager"),
       celebrityCost: 2_500_000,
