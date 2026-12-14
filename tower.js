@@ -537,14 +537,18 @@
 
   /* 2층 건물의 빈 3층 자리 — 2026-12-14 현민 님 "시작 층수를 2층으로".
      배경 그림에는 3층 벽과 옥상 테라스까지 그려져 있다. 옥상 캡을 한 층 내리면
-     그림에 인쇄된 옥상의 윗부분(관목·난간·에어컨) 82px이 지울 자리 없이 남으므로,
-     그 자리(캡과 같은 가로 폭 31.2~70.8% · y 262~519px)에 '강 건너 먼 도시' 판을 깐다.
-     층을 올리는 동안에는 아직 차오르지 않은 자리가 이 판으로 비쳐, 옛 3층 창문·간판이
-     남아 있지 않고 '아직 없는 층'으로 보인다.
-     판은 배경 그림 자기 픽셀에서 만들어(docs/make-2f-sky.py) 색이 원화와 같다 —
-     좌우 이웃의 같은 줄 색을 이어 붙여 이음매가 없고, 가장자리는 부드럽게 풀린다.
-     층이 하나라도 서면(3층 이상) 캡이 제자리로 돌아가므로 판은 숨긴다. */
+     그림에 인쇄된 옥상 테라스가 캡보다 한 층(82px) 위에 그대로 남으므로,
+     그 남는 자리에 배경판을 깐다.
+     판은 사각형이 아니라 '인쇄된 테라스의 윤곽에서 캡이 이미 덮는 부분을 뺀' 모양이다
+     (docs/make-2f-sky.py가 캡 스프라이트 알파에서 그 모양을 만든다). 그래서 판 끝이
+     건물 윤곽을 따라가고, 하늘·강 한가운데에 판 경계(세로선)가 생기지 않는다.
+     채우는 그림은 판 좌우 바깥의 진짜 배경(강·강 건너 둔덕·먼 도시)을 1:1 거울로
+     끌어온 것이라 색·결이 원화와 같다.
+     2026-12-14 현민 님 "옆에 그 건물 잔상 남은 거랑… 부드럽게" — 예전 판은 x 521~1182
+     사각형으로 하늘까지 덮어 하늘에 물이 떠 보이고 좌우에 판 경계 세로선이 보였다. */
   var sky2fEl = null;
+  var sky2fHideTimer = null;
+  var lastSky2fCount = -1;   // 첫 렌더에서는 애니메이션 없이 바로 정한다
   function placeSky2f(count) {
     if (!sky2fEl) {
       sky2fEl = document.createElement("div");
@@ -556,9 +560,25 @@
       if (nightCity) frame.insertBefore(sky2fEl, nightCity);
       else frame.insertBefore(sky2fEl, frame.firstChild);
     }
-    /* 층이 다 서면 옥상 캡·층이 이 판을 통째로 덮으므로 늘 켜 둬도 보이지 않는다.
-       (3층을 올리는 동안 차오르지 않은 자리가 옅은 강물로 비쳐 '빈 3층'으로 읽힌다) */
-    sky2fEl.hidden = false;
+    /* 판은 '캡이 한 층 내려앉은 자리'에 맞춰 만든 그림이라 2층(증축 0)에서만 맞는다.
+       층이 하나라도 서면 캡이 제자리로 돌아가 그 위 하늘이 드러나므로 판을 끈다
+       (그리지 않아도 되고, 켜 두면 진짜 하늘 위에 배경판이 겹쳐 보인다).
+       다만 2층 → 3층으로 올리는 순간에는 캡이 .42s 동안 미끄러져 오르므로, 그동안은
+       판을 남겨 두어 옛 테라스가 잠깐 드러나지 않게 하고 캡이 다 오른 뒤에 끈다. */
+    if (count === 0) {
+      if (sky2fHideTimer) { window.clearTimeout(sky2fHideTimer); sky2fHideTimer = null; }
+      lastSky2fCount = 0;
+      sky2fEl.hidden = false;
+    } else if (lastSky2fCount === 0) {
+      lastSky2fCount = count;
+      if (sky2fHideTimer) window.clearTimeout(sky2fHideTimer);
+      sky2fHideTimer = window.setTimeout(function () {
+        sky2fEl.hidden = true;
+        sky2fHideTimer = null;
+      }, 460);
+    } else {
+      sky2fEl.hidden = true;
+    }
   }
 
   /* 좌우 모서리 벽 — 옥상이 올라간 만큼 건물 왼쪽 모서리 기둥과 오른쪽 옆면을
