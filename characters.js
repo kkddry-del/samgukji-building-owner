@@ -78,7 +78,7 @@ const CHARACTERS = [
   {"name": "유비", "pitch": "신발 한 켤레 팔러 나갔다가 평생 같이 일할 동생 둘을 얻었습니다.", "faction": "촉", "role": "예전 건물주 겸 신발회사 사장", "portrait": true,
     "stats": {"diligence": 94, "skill": 83, "chemistry": 100, "reputation": 99},
     "bio": "사람을 모으는 재주가 재산보다 큰 사장. 직원들의 사정을 먼저 묻는 몇 안 되는 건물주."},
-  {"name": "관우", "pitch": "면은 제가 뽑겠습니다. 저를 뽑는 건 사장님 몫입니다.", "faction": "촉", "role": "예전 칼국수집 사장", "portrait": true,
+  {"name": "관우", "rarity": "SSR", "pitch": "면은 제가 뽑겠습니다. 저를 뽑는 건 사장님 몫입니다.", "faction": "촉", "role": "예전 칼국수집 사장", "portrait": true,
     "stats": {"diligence": 97, "skill": 96, "chemistry": 65, "reputation": 100},
     "bio": "국물을 하루도 거르지 않는 칼국수집 사장. 의리는 두텁지만 자기가 옳다 싶으면 좀처럼 굽히지 않는다."},
   {"name": "장비", "pitch": "고기 한 근은 정확히 잽니다. 목소리 크기는 조절 중입니다.", "faction": "촉", "role": "예전 정육점 사장", "portrait": true,
