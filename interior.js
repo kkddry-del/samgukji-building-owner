@@ -2722,12 +2722,12 @@
           box.append(payBtn, viewBtn);
           return box;
         }
-        /* 줄 순서 — 2026-12-14 현민 님 "세금내역에서 관리비만 제일위칸에 빼줄래?"
-           관리비를 세금·공과금에서 떼어 맨 윗줄에 따로 두고, 그만큼 세금 줄에서 뺀다.
+        /* 줄 순서 — 2026-12-14 현민 님 "세금내역에서 관리비만 제일위칸에 빼줄래?" →
+           "관리비 매출내역 아래로 내려줘". 관리비는 세금·공과금에서 떼어 매출 바로 아래 줄에 둔다.
            (관리비 + 세금 합계는 예전 한 줄 금액과 같다 — 돈이 달라지지 않는다) */
         const rowDefs = [
-          {label: "관리비", kind: "management", pay: management, view: managementDetail},
           {label: "매출", cls: "is-revenue"},
+          {label: "관리비", kind: "management", pay: management, view: managementDetail},
           {label: "세금·공과금", kind: "tax", pay: tax, view: taxDetail},
           {label: "월급", kind: "wage", pay: pay, view: wageDetail},
           {label: "광고료", kind: "ad", pay: ad, view: adDetail},
@@ -2800,7 +2800,7 @@
               ? "정산한 뒤 현금 " + formatWon(d.cashBefore) + " → " + formatWon(d.cashAfter)
               : "납부 기한 · 전기·수도 " + monthDayLabel(d.dueUtility)
                 + " · 소득세 " + monthDayLabel(d.dueTax) + " (소득세는 지금까지 매출로 잡은 예상액)")
-              + "\n관리비 " + formatWon(d.management) + "는 맨 위 칸에서 따로 냅니다"
+              + "\n관리비 " + formatWon(d.management) + "는 매출 아래 칸에서 따로 냅니다"
               + (d.managementSettled ? " (이번 달은 이미 냈습니다)" : "");
             sheet.append(foot(taxFoot));
           } else if (kind === "wage") {
@@ -2866,7 +2866,7 @@
           const b = getBusiness();
           normalizeSalesHistory(b);
           const m = secretarySummary(b);
-          [m.management, m.revenue, m.costOnly, m.salary, m.advertising, m.net].forEach((v, i) => {
+          [m.revenue, m.management, m.costOnly, m.salary, m.advertising, m.net].forEach((v, i) => {
             fields[i].textContent = formatWon(v);
           });
           fields[5].style.color = m.net < 0 ? "#a32d21" : "#127050";
