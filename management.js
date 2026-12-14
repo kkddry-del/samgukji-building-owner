@@ -3577,8 +3577,11 @@ function staffHiringText(text) {
     .replace(/알바/g, "직원");
 }
 
-function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFace, getPlayer, charSVG, setCharPart}) {
+function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFace, getPlayer, charSVG, setCharPart, onGuide}) {
   const options = {getPlayer: getPlayer || null, charSVG: charSVG || null, setCharPart: setCharPart || null};
+  /* 초반 가이드(남화노선)가 볼 지점을 알린다 — index.html이 guide.js로 넘긴다.
+     여기서는 "무엇을 했는가"만 알리고, 한 번만 보여 줄지는 guide.js가 저장본으로 판단한다. */
+  const guide = typeof onGuide === "function" ? onGuide : function () {};
   const dialog = document.getElementById("betaPanel");
   const title = document.getElementById("panelTitle");
   const body = document.getElementById("panelBody");
@@ -3966,7 +3969,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
        (현민 님 2026-12-04: "다른 그룹에서 일하는 장수는 채용이 아니라 스카우트 제의로
         버튼 다르게 해서 보여줘" · "위촉오군웅 다른 그룹에는 4명씩 일하게 해줘") */
     const rivals = rivalWorkerSet(business);
-    const candidates = CHARACTERS.filter(person => person.role && !DRAW_ONLY_MANAGERS.has(person.name) && !rivals.has(person.name));
+    const candidates = CHARACTERS.filter(person => person.role && !DRAW_ONLY_MANAGERS.has(person.name)
+      && !isGuideOnlyCharacter(person.name) && !rivals.has(person.name));
     const hiredPeople = [...hiredNames].map(personOf);
     const remaining = candidates.filter(person => !hiredNames.has(person.name));
     /* 스카우트 대상 — 세력 순서(위·촉·오·군웅)대로 건물주·점장 자리를 붙여 모은다. */
@@ -4111,6 +4115,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         const placed = placeHiredAt(person.name, target);
         hirePendingPost = null;
         onChange();
+        /* 첫 채용이면 초반 가이드가 사람 보는 법을 한마디 한다. */
+        guide("hire");
         if (placed) { open("staff", {message: placed, storeFocus: target.label}); return; }
         message = person.name + " 채용 완료";
         render();
@@ -4834,14 +4840,17 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     for (const person of partTimePool()) {
       if (!pool.has(person.name)) pool.set(person.name, {...partTimeCandidate(person), drawRole: "아르바이트생"});
     }
-    return [...pool.values()].filter(candidate => !hired.has(candidate.name));
+    return [...pool.values()].filter(candidate => !hired.has(candidate.name)
+      && !isGuideOnlyCharacter(candidate.name));
   }
 
   function managerDrawPool(business) {
     const unavailable = rivalWorkerSet(business);
     for (const name of business.employees) unavailable.add(name);
     for (const name of hiredStaffNames(business)) unavailable.add(name);
-    return CHARACTERS.filter(person => person.role && !unavailable.has(person.name));
+    /* 가이드 전용 인물(남화노선)은 뽑기 풀에 절대 넣지 않는다 — characters.js의 GUIDE_ONLY_CHARACTERS. */
+    return CHARACTERS.filter(person => person.role && !isGuideOnlyCharacter(person.name)
+      && !unavailable.has(person.name));
   }
 
   function drawMachineArt(art, managers, artworkKey = "stage") {
@@ -5496,6 +5505,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const beginReveal = () => {
         const revealStage = openStaffDrawStage(label, selected, managers, drawFace, action, () => {
           if (placedText) open("staff", {message: placedText, storeFocus: postTarget.label});
+          /* 뽑기로 처음 사람을 들인 경우에도 채용 가이드가 한 번 나온다(무대를 닫은 뒤). */
+          guide("hire");
         });
         line.textContent = "캡슐을 돌리는 중…";
         revealStage.arm(() => {
@@ -5888,7 +5899,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     body.append(bannerPicker(business));
 
     if (window.SGBInterior) {
-      body.append(button("건물주 사무실", () => { dialog.close(); window.SGBInterior.open("office"); }));
+      body.append(button("건물주 사무실", () => {
+        dialog.close();
+        window.SGBInterior.open("office");
+        /* 이 길로 처음 사무실에 들어와도 초반 가이드가 한 번 나온다. */
+        guide("office");
+      }));
     }
   }
 
@@ -6202,6 +6218,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (result !== "opened") return;
       selectedFloorShops.delete(level);
       update(level + "층 " + chosen + " 개업 완료 · 간판과 분양 현수막이 바뀌었습니다");
+      /* 첫 개업이면 초반 가이드(남화노선)가 한마디 하고 사라진다. */
+      guide("open");
     }, business.cash < shopInfoOf(select.value).cost);
     wrap.append(action);
     refresh(select.value);
@@ -6763,6 +6781,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         buy(ECONOMY.lotCost, () => {
           business.lots[index] = {building: "", shop: "", manager: "", staffAssigned: 0};
         }, LOT_NAMES[index] + " 매입 완료 · 이제 소형 건물을 올릴 수 있습니다");
+        /* 첫 부지 매입이면 초반 가이드가 한마디 하고 사라진다 — 매입 실패(현금 부족)면 그대로. */
+        if (business.lots[index]) guide("lot");
       }));
       block.append(head);
       return block;
@@ -10118,6 +10138,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   function hireNamedStaff(name, sprite, lines) {
     if (DRAW_ONLY_MANAGERS.has(name)) return {ok: false, reason: "drawOnly"};
+    if (isGuideOnlyCharacter(name)) return {ok: false, reason: "guideOnly"};
     const business = getBusiness();
     if (!name) return {ok: false, reason: "unknown"};
     if (hiredStaffNames(business).has(name)) return {ok: false, reason: "hired"};
@@ -10125,6 +10146,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const floor = addNamedStaff(business, name, sprite, lines);
     message = name + " 직원 채용 완료 · " + formatWon(namedRecruitmentCost(name)) + (floor ? " · " + floor + "층 배치" : " · 대기");
     refreshOpenPanel();
+    guide("hire");
     return {ok: true, message: message, floor: floor};
   }
 
@@ -10153,6 +10175,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   function hireCharacterCard(name) {
     if (DRAW_ONLY_MANAGERS.has(name)) return {ok: false, reason: "drawOnly"};
+    if (isGuideOnlyCharacter(name)) return {ok: false, reason: "guideOnly"};
     const business = getBusiness();
     const person = CHARACTERS.find(entry => entry.name === name);
     if (!person) return {ok: false, reason: "unknown"};
@@ -10166,6 +10189,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     hirePendingPost = null;
     message = placed || (name + " 채용 완료");
     refreshOpenPanel();
+    guide("hire");
     return {ok: true, message: message};
   }
 
@@ -10175,6 +10199,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
        경쟁 건물은 늘 위·촉·오·군웅 4명씩을 유지한다. */
   function scoutCharacterCard(name) {
     if (DRAW_ONLY_MANAGERS.has(name)) return {ok: false, reason: "drawOnly"};
+    if (isGuideOnlyCharacter(name)) return {ok: false, reason: "guideOnly"};
     const business = getBusiness();
     const person = CHARACTERS.find(entry => entry.name === name);
     if (!person) return {ok: false, reason: "unknown"};
@@ -10193,6 +10218,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     message = name + " 스카우트 완료 · " + formatWon(cost)
       + (successor.name ? " · " + employer + " " + spot.post + " → " + successor.name + " " + successor.post : "")
       + (placed ? " · " + placed : "");
+    guide("hire");
     refreshOpenPanel();
     return {ok: true, message: message, employer: employer, successor: successor.name, successorPost: successor.post};
   }

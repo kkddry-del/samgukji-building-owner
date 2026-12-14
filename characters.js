@@ -281,3 +281,15 @@ const CHARACTERS = [
 ];
 
 const DRAW_ONLY_MANAGERS = new Set(CHARACTERS.filter(p => p.rarity === "SSR").map(p => p.name));
+
+/* ── 가이드 전용 인물 (2026-12-15 현민 님) ─────────────────────────────────
+   남화노선 — 초반 가이드로만 잠깐 나오는 인물. 장각에게 태평요술서를 준 노인이고,
+   주인공 아버지의 옛 친구다. 화면에는 guide.js의 대화창으로만 등장한다.
+   현민 님: "캐릭터 자체가 뽑히면 안 된다. 그 점장 캐릭터에서도."
+   → 이 이름들은 **어떤 경로로도 얻을 수 없다**. CHARACTERS(도감)에 넣지 않고,
+     점장 뽑기·직원 뽑기·채용·스카우트·SSR 목록 어디에도 올리지 않는다.
+     풀을 만드는 곳(management.js)이 이 목록을 한 번 더 걸러 낸다. */
+const GUIDE_ONLY_CHARACTERS = new Set(["남화노선"]);
+function isGuideOnlyCharacter(name) {
+  return GUIDE_ONLY_CHARACTERS.has(name);
+}
