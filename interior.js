@@ -2800,7 +2800,7 @@
               ? "정산한 뒤 현금 " + formatWon(d.cashBefore) + " → " + formatWon(d.cashAfter)
               : "납부 기한 · 전기·수도 " + monthDayLabel(d.dueUtility)
                 + " · 소득세 " + monthDayLabel(d.dueTax) + " (소득세는 지금까지 매출로 잡은 예상액)")
-              + "\n관리비 " + formatWon(d.management) + "는 매출 아래 칸에서 따로 냅니다"
+              + "\n관리비 " + formatWon(d.management) + "은 매출 아래 칸에서 따로 냅니다"
               + (d.managementSettled ? " (이번 달은 이미 냈습니다)" : "");
             sheet.append(foot(taxFoot));
           } else if (kind === "wage") {
