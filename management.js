@@ -2961,6 +2961,49 @@ function craftFamousItem(business, item) {
   return true;
 }
 
+/* 명물 상세 창의 「전용 장착 점장」 한 줄 — 그 장수가 어디에 앉아 있는지와 지금 장착 상태.
+   (2026-12-14 현민 님 "내가 만든 명물 사진 누르면 … 아래에 전용 장착 점장 뜨게 해줘") */
+function famousOwnerSpot(business, item) {
+  if (!business || !item) return null;
+  const name = item.owner;
+  const person = (Array.isArray(CHARACTERS) ? CHARACTERS : []).find(entry => entry.name === name) || null;
+  const postStore = staffableStoreList(business)
+    .find(store => store.manager === name || viceManagerOf(store) === name) || null;
+  const rival = rivalPostOf(business, name);
+  const hired = Array.isArray(business.employees) && business.employees.includes(name);
+  let post = "";
+  if (postStore) post = storeLabelOf(business, postStore) + (postStore.manager === name ? " 점장" : " 부점장");
+  else if (rival) post = rival.rival.name + " " + (rival.post === RIVAL_OWNER_POST ? RIVAL_OWNER_POST : RIVAL_STAFF_POST);
+  else if (hired) post = "내 직원 · 매장 대기";
+  else post = "아직 내 점장이 아님";
+  return {
+    name,
+    faction: (person && person.faction) || item.faction || "",
+    role: roleText(person && person.role),
+    post,
+    equipped: Boolean(business.famousItems && business.famousItems[name] === item.owner),
+    hired,
+  };
+}
+
+/* 전용 점장에게 바로 장착 / 장착 해제 — 명물 상세 창의 버튼이 쓴다.
+   명물은 하나뿐이므로 같은 명물을 다른 사람이 들고 있었으면 그 자리에서 넘겨받는다. */
+function setFamousOwnerEquip(business, item, on) {
+  if (!business || !item) return false;
+  normalizeFamousItems(business);
+  if (on) {
+    if (!business.craftedFamous.includes(item.owner)) return false;
+    for (const [who, whose] of Object.entries(business.famousItems)) {
+      if (whose === item.owner && who !== item.owner) delete business.famousItems[who];
+    }
+    business.famousItems[item.owner] = item.owner;
+    return true;
+  }
+  if (business.famousItems[item.owner] !== item.owner) return true;
+  delete business.famousItems[item.owner];
+  return true;
+}
+
 function normalizeFamousItems(business) {
   if (!business || typeof business !== "object") return business;
   const saved = business.famousItems && typeof business.famousItems === "object" && !Array.isArray(business.famousItems)
@@ -8219,11 +8262,20 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       return;
     }
     normalizeFamousItems(business);
-    renderFamousPanel({business, body, node, openProfile, recipeFor: famousRecipe, onCraft: item => {
-      if (!craftFamousItem(business, item)) return false;
-      onChange();
-      return true;
-    }});
+    renderFamousPanel({business, body, node, openProfile, recipeFor: famousRecipe,
+      ownerSpot: item => famousOwnerSpot(business, item),
+      setOwnerEquip: (item, on) => {
+        if (!setFamousOwnerEquip(business, item, on)) return false;
+        message = item.owner + " — " + item.name + (on ? " 장착" : " 장착 해제");
+        onChange();
+        return true;
+      },
+      refreshPanel: () => render(),
+      onCraft: item => {
+        if (!craftFamousItem(business, item)) return false;
+        onChange();
+        return true;
+      }});
   }
 
   /* ---------------------------------------------------------

@@ -10,6 +10,415 @@
 let famousPanelGrade = "전체";
 let famousPanelQuery = "";
 
+/* =========================================================
+   명물 창 세 개 (2026-12-14 현민 님)
+   ① [제작]을 누르면 화면 가운데에서 금빛 광선·불꽃·별이 터지는 연출이 약 1초 돈다.
+   ② 연출이 끝나면 「내가 만든 명물」 완성 창이 뜬다.
+   ③ 만든 명물 사진을 누르면 상세 창 — 위에 사진과 옆에 효과, 아래에 전용 장착 점장.
+
+   창은 패널(<dialog>) 바로 아래에 얹는다. 패널 본문(body)은 장착할 때 통째로 다시
+   그려지는데, 창을 body 안에 두면 그때 사라진다. dialog에 붙이면 다시 그려도 살아 있고,
+   프로필 팝업(.profile-modal)과 같은 방식으로 dialog 안쪽 최상위에 뜬다.
+   ========================================================= */
+
+let famousWindowHost = null;
+
+function famousReduceMotion() {
+  return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+
+/* 명물 스태프가 부르는 이름 — 등급 색(g-legend/g-rare/g-normal)은 management.js의 famousGradeClass. */
+function famousGradeOf(item) {
+  return typeof famousGradeClass === "function" ? famousGradeClass(item.grade) : "normal";
+}
+
+function famousEl(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined && text !== null) element.textContent = text;
+  return element;
+}
+
+/* 인연 효과 한 줄 — "관우 장착 시 매출 +3%" (bondText의 "인연 · " 머리말 없이). */
+function famousBondEffect(item) {
+  const labels = typeof STAT_LABELS === "object" && STAT_LABELS ? STAT_LABELS : {};
+  const effect = item.bond === "sales" ? "매출 +3%"
+    : (item.bond === "chemistry" ? "케미" : (labels[item.bond] || item.bond)) + " +3";
+  return item.owner + " 장착 시 " + effect;
+}
+
+/* 전신 프로필 — assets/full/{이름}.webp 를 먼저 쓰고, 없으면 초상(assets/{이름}.webp)으로 넘어간다. */
+function famousSetFace(image, name) {
+  if (!image || !name) return;
+  const fallback = "assets/" + encodeURIComponent(name) + ".webp";
+  image.dataset.fallback = "";
+  image.onerror = () => {
+    if (image.dataset.fallback === "1") return;
+    image.dataset.fallback = "1";
+    image.src = fallback;
+  };
+  image.src = "assets/full/" + encodeURIComponent(name) + ".webp";
+}
+
+/* 패널이 스크롤되어 있던 자리 — 장착하고 다시 그려도 목록을 처음으로 되돌리지 않는다. */
+function famousPanelScroll(host) {
+  const panelBody = document.getElementById("panelBody");
+  return {
+    host: host && typeof host.scrollTop === "number" ? host.scrollTop : 0,
+    body: panelBody ? panelBody.scrollTop : 0,
+  };
+}
+
+function famousRestoreScroll(host, saved) {
+  const panelBody = document.getElementById("panelBody");
+  if (host && typeof host.scrollTop === "number") host.scrollTop = saved.host;
+  if (panelBody) panelBody.scrollTop = saved.body;
+}
+
+function buildFamousWindows(host, dialog) {
+  /* ---------- ① 제작 연출 ---------- */
+  const fx = famousEl("div", "fm-fx");
+  fx.hidden = true;
+  fx.setAttribute("aria-hidden", "true");
+  const fxVeil = famousEl("div", "fm-fx-veil");
+  const fxGlow = famousEl("div", "fm-fx-glow");
+  const fxBeams = famousEl("div", "fm-fx-beams");
+  const fxRing = famousEl("div", "fm-fx-ring");
+  const fxStars = famousEl("div", "fm-fx-stars");
+  const fxCore = famousEl("div", "fm-fx-core");
+  const fxImage = famousEl("img", "fm-fx-img");
+  fxImage.alt = "";
+  fxImage.decoding = "async";
+  fxCore.append(fxImage);
+  const fxWords = famousEl("div", "fm-fx-words");
+  const fxTitle = famousEl("p", "fm-fx-title", "✨ 명물 완성! ✨");
+  const fxName = famousEl("b", "fm-fx-name");
+  fxWords.append(fxTitle, fxName);
+  fx.append(fxVeil, fxGlow, fxBeams, fxRing, fxStars, fxCore, fxWords);
+
+  /* ---------- ② 완성 창 ---------- */
+  const done = famousEl("div", "fm-modal fm-done");
+  done.hidden = true;
+  done.setAttribute("role", "dialog");
+  done.setAttribute("aria-modal", "true");
+  done.setAttribute("aria-labelledby", "fmDoneTitle");
+  const doneBackdrop = famousEl("div", "fm-backdrop");
+  const doneSheet = famousEl("div", "fm-sheet fm-done-sheet");
+  doneSheet.tabIndex = -1;
+  const doneClose = famousEl("button", "fm-close", "×");
+  doneClose.type = "button";
+  doneClose.setAttribute("aria-label", "완성 창 닫기");
+  const doneKicker = famousEl("p", "fm-kicker", "내가 만든 명물");
+  const doneTitle = famousEl("h2", "fm-title", "✨ 명물 제작 완료! ✨");
+  doneTitle.id = "fmDoneTitle";
+  const doneHero = famousEl("div", "fm-hero");
+  const doneImage = famousEl("img", "fm-hero-img");
+  doneImage.alt = "";
+  doneImage.decoding = "async";
+  doneHero.append(doneImage);
+  const doneNameRow = famousEl("p", "fm-name-row");
+  const doneName = famousEl("b", "fm-name");
+  const doneGrade = famousEl("em", "item-grade");
+  doneNameRow.append(doneName, doneGrade);
+  const doneEffects = famousEl("div", "fm-effects");
+  const doneBase = famousEl("div", "fm-effect");
+  const doneBaseLabel = famousEl("b", "", "기본 효과");
+  const doneBaseValue = famousEl("span", "");
+  doneBase.append(doneBaseLabel, doneBaseValue);
+  const doneBond = famousEl("div", "fm-effect is-bond");
+  const doneBondLabel = famousEl("b", "", "인연 효과");
+  const doneBondValue = famousEl("span", "");
+  doneBond.append(doneBondLabel, doneBondValue);
+  const doneDesc = famousEl("p", "fm-desc");
+  doneEffects.append(doneBase, doneBond, doneDesc);
+  const doneNote = famousEl("p", "fm-note", "새로운 명물이 제작되어 보관함에 등록되었습니다!");
+  const doneActions = famousEl("div", "fm-actions");
+  const doneEquip = famousEl("button", "beta-action fm-primary", "장착하러 가기");
+  doneEquip.type = "button";
+  const doneOk = famousEl("button", "beta-action", "확인");
+  doneOk.type = "button";
+  doneActions.append(doneEquip, doneOk);
+  doneSheet.append(doneClose, doneKicker, doneTitle, doneHero, doneNameRow, doneEffects, doneNote, doneActions);
+  done.append(doneBackdrop, doneSheet);
+
+  /* ---------- ③ 상세 창 ---------- */
+  const detail = famousEl("div", "fm-modal fm-detail");
+  detail.hidden = true;
+  detail.setAttribute("role", "dialog");
+  detail.setAttribute("aria-modal", "true");
+  detail.setAttribute("aria-labelledby", "fmDetailTitle");
+  const detailBackdrop = famousEl("div", "fm-backdrop");
+  const detailSheet = famousEl("div", "fm-sheet fm-detail-sheet");
+  detailSheet.tabIndex = -1;
+  const detailClose = famousEl("button", "fm-close", "×");
+  detailClose.type = "button";
+  detailClose.setAttribute("aria-label", "명물 상세 창 닫기");
+  /* 위 — 명물 사진 + 옆에 명물 효과 */
+  const detailTop = famousEl("div", "fm-top");
+  const detailPhoto = famousEl("div", "fm-photo");
+  const detailImage = famousEl("img", "fm-photo-img");
+  detailImage.alt = "";
+  detailImage.decoding = "async";
+  detailPhoto.append(detailImage);
+  const detailInfo = famousEl("div", "fm-info");
+  const detailKicker = famousEl("p", "fm-kicker");
+  const detailTitle = famousEl("h2", "fm-name");
+  detailTitle.id = "fmDetailTitle";
+  const detailDesc = famousEl("p", "fm-desc");
+  const detailBase = famousEl("div", "fm-effect");
+  const detailBaseLabel = famousEl("b", "", "기본 효과");
+  const detailBaseValue = famousEl("span", "");
+  detailBase.append(detailBaseLabel, detailBaseValue);
+  const detailBond = famousEl("div", "fm-effect is-bond");
+  const detailBondLabel = famousEl("b", "", "인연 효과");
+  const detailBondValue = famousEl("span", "");
+  detailBond.append(detailBondLabel, detailBondValue);
+  detailInfo.append(detailKicker, detailTitle, detailDesc, detailBase, detailBond);
+  detailTop.append(detailPhoto, detailInfo);
+  /* 아래 — 전용 장착 점장 */
+  const detailOwnerSection = famousEl("div", "fm-owner-section");
+  const detailOwnerTitle = famousEl("h3", "fm-section-title", "전용 장착 점장");
+  const detailOwnerCard = famousEl("div", "fm-owner");
+  const detailOwnerFace = famousEl("div", "fm-owner-face");
+  const detailOwnerImg = famousEl("img");
+  detailOwnerImg.alt = "";
+  detailOwnerImg.decoding = "async";
+  detailOwnerFace.append(detailOwnerImg);
+  const detailOwnerText = famousEl("div", "fm-owner-text");
+  const detailOwnerName = famousEl("b", "fm-owner-name");
+  const detailOwnerMeta = famousEl("small", "fm-owner-meta");
+  const detailOwnerBadge = famousEl("span", "fm-badge");
+  detailOwnerText.append(detailOwnerName, detailOwnerMeta, detailOwnerBadge);
+  detailOwnerCard.append(detailOwnerFace, detailOwnerText);
+  const detailActions = famousEl("div", "fm-actions");
+  const detailEquipBtn = famousEl("button", "beta-action fm-primary");
+  detailEquipBtn.type = "button";
+  const detailProfileBtn = famousEl("button", "beta-action", "점장 프로필 상세 보기");
+  detailProfileBtn.type = "button";
+  detailActions.append(detailEquipBtn, detailProfileBtn);
+  const detailFoot = famousEl("button", "beta-action fm-close-button", "닫기");
+  detailFoot.type = "button";
+  detailOwnerSection.append(detailOwnerTitle, detailOwnerCard, detailActions);
+  detailSheet.append(detailClose, detailTop, detailOwnerSection, detailFoot);
+  detail.append(detailBackdrop, detailSheet);
+
+  host.append(fx, done, detail);
+
+  const windows = {
+    host, dialog, fx, fxStars, fxImage, fxName, fxTitle,
+    done, doneClose, doneSheet, doneKicker, doneImage, doneName, doneGrade,
+    doneBaseValue, doneBondValue, doneDesc, doneEquip, doneOk,
+    detail, detailClose, detailSheet, detailPhoto, detailImage, detailKicker, detailTitle,
+    detailDesc, detailBaseValue, detailBondValue,
+    detailOwnerImg, detailOwnerName, detailOwnerMeta, detailOwnerBadge,
+    detailEquipBtn, detailProfileBtn, detailFoot,
+    item: null,        // 완성 창이 보여 주는 명물
+    detailItem: null,  // 상세 창이 보여 주는 명물
+    trigger: null,     // 창을 닫은 뒤 초점을 돌려놓을 패널 요소
+    context: null,     // {business, openProfile, ownerSpot, setOwnerEquip, refreshPanel}
+    fxTimer: 0,
+  };
+
+  /* 닫기 · 배경 · Esc — 내 창이 떠 있으면 그 창부터 닫는다(패널은 그대로). */
+  doneClose.addEventListener("click", () => closeFamousDone());
+  doneOk.addEventListener("click", () => closeFamousDone());
+  doneBackdrop.addEventListener("click", () => closeFamousDone());
+  doneEquip.addEventListener("click", () => {
+    const current = windows.item;
+    const context = windows.context || {};
+    closeFamousDone(false);
+    if (current && typeof context.openProfile === "function") context.openProfile(current.owner);
+  });
+
+  detailClose.addEventListener("click", () => closeFamousDetail());
+  detailFoot.addEventListener("click", () => closeFamousDetail());
+  detailBackdrop.addEventListener("click", () => closeFamousDetail());
+  detailProfileBtn.addEventListener("click", () => {
+    const current = windows.detailItem;
+    const context = windows.context || {};
+    const trigger = windows.trigger;
+    closeFamousDetail(false);
+    if (current && typeof context.openProfile === "function") context.openProfile(current.owner, trigger);
+  });
+  detailEquipBtn.addEventListener("click", () => {
+    const current = windows.detailItem;
+    const context = windows.context || {};
+    if (!current || typeof context.setOwnerEquip !== "function") return;
+    const equipped = Boolean(context.ownerSpot && context.ownerSpot(current).equipped);
+    const saved = famousPanelScroll(host);
+    context.setOwnerEquip(current, !equipped);
+    if (typeof context.refreshPanel === "function") context.refreshPanel();
+    famousRestoreScroll(host, saved);
+    window.requestAnimationFrame(() => famousRestoreScroll(host, saved));
+    fillFamousDetail(windows, current, context);
+  });
+
+  if (dialog) {
+    dialog.addEventListener("close", () => hideFamousWindows());
+    dialog.addEventListener("cancel", event => {
+      if (windows.done.hidden && windows.detail.hidden && windows.fx.hidden) return;
+      /* 프로필 팝업이 위에 떠 있으면 그 창이 먼저 닫히게 둔다. */
+      if (dialog.querySelector(".profile-modal:not([hidden])")) return;
+      event.preventDefault();
+      if (!windows.fx.hidden) return;
+      if (!windows.detail.hidden) closeFamousDetail();
+      else closeFamousDone();
+    });
+  }
+
+  return windows;
+}
+
+/* 그 패널이 쓰는 창 묶음 — 한 번 만들고 계속 재사용한다. */
+function famousWindows(body) {
+  const dialog = body && typeof body.closest === "function" ? body.closest("dialog") : null;
+  const host = dialog || document.body;
+  if (famousWindowHost && famousWindowHost.host === host && host.contains(famousWindowHost.done)) {
+    return famousWindowHost;
+  }
+  famousWindowHost = buildFamousWindows(host, dialog);
+  return famousWindowHost;
+}
+
+function hideFamousWindows() {
+  if (!famousWindowHost) return;
+  window.clearTimeout(famousWindowHost.fxTimer);
+  famousWindowHost.fx.hidden = true;
+  famousWindowHost.fx.classList.remove("is-out");
+  famousWindowHost.done.hidden = true;
+  famousWindowHost.detail.hidden = true;
+}
+
+/* 초점을 패널로 돌려놓는다 — 다시 그려져 원래 요소가 사라졌으면 같은 명물 줄로. */
+function famousReturnFocus(windows) {
+  const context = windows.context || {};
+  const owner = windows.trigger && windows.trigger.getAttribute("data-owner");
+  const target = windows.trigger && document.contains(windows.trigger) ? windows.trigger
+    : owner ? document.querySelector('.famous-item-row[data-owner="' + owner + '"]')
+      || document.querySelector('.famous-owned-card[data-owner="' + owner + '"]')
+      : null;
+  windows.trigger = null;
+  if (target) target.focus({preventScroll: true});
+}
+
+/* ---------- ① 제작 연출 → ② 완성 창 ---------- */
+function playFamousCraftFx(windows, item, onFinish) {
+  const reduce = famousReduceMotion();
+  windows.fxImage.src = famousItemImage(item);
+  windows.fxImage.className = "fm-fx-img g-" + famousGradeOf(item);
+  windows.fxImage.alt = "";
+  windows.fxName.textContent = item.name;
+  windows.fx.classList.remove("is-out");
+
+  /* 별·불꽃 파편 — 매번 다른 각도로 터진다. */
+  windows.fxStars.replaceChildren();
+  for (let index = 0; index < 18; index += 1) {
+    const star = famousEl("span", index % 3 === 0 ? "fm-star is-spark" : "fm-star");
+    const angle = Math.round((360 / 18) * index + Math.random() * 14);
+    const distance = 78 + Math.round(Math.random() * 92);
+    star.style.setProperty("--a", angle + "deg");
+    star.style.setProperty("--d", distance + "px");
+    star.style.setProperty("--s", (0.62 + Math.random() * 0.75).toFixed(2));
+    star.style.setProperty("--t", (index * 26 + Math.round(Math.random() * 70)) + "ms");
+    star.textContent = index % 5 === 0 ? "⭐" : index % 3 === 0 ? "💫" : "✦";
+    windows.fxStars.append(star);
+  }
+
+  windows.fx.hidden = false;
+  window.clearTimeout(windows.fxTimer);
+  windows.fxTimer = window.setTimeout(() => {
+    windows.fx.classList.add("is-out");
+    window.setTimeout(() => {
+      windows.fx.hidden = true;
+      windows.fx.classList.remove("is-out");
+    }, reduce ? 0 : 190);
+    if (typeof onFinish === "function") onFinish();
+  }, reduce ? 260 : 1020);
+}
+
+function showFamousDone(item, trigger) {
+  const windows = famousWindowHost;
+  if (!windows) return;
+  windows.item = item;
+  windows.trigger = trigger || null;
+  windows.doneImage.src = famousItemImage(item);
+  windows.doneImage.className = "fm-hero-img g-" + famousGradeOf(item);
+  windows.doneImage.alt = item.name + " 아이콘";
+  windows.doneName.textContent = item.name;
+  windows.doneGrade.textContent = item.grade;
+  windows.doneGrade.className = "item-grade g-" + famousGradeOf(item);
+  windows.doneBaseValue.textContent = famousBonusText(item) || "능력치 보정 없음";
+  windows.doneBondValue.textContent = famousBondEffect(item);
+  windows.doneDesc.textContent = item.desc || "";
+  windows.done.hidden = false;
+  windows.doneSheet.focus({preventScroll: true});
+}
+
+function closeFamousDone(restoreFocus = true) {
+  const windows = famousWindowHost;
+  if (!windows || windows.done.hidden) return;
+  windows.done.hidden = true;
+  windows.item = null;
+  if (restoreFocus) famousReturnFocus(windows);
+}
+
+/* ---------- ③ 상세 창 — 사진 + 옆 효과, 아래 전용 장착 점장 ---------- */
+function fillFamousDetail(windows, item, context) {
+  const business = context.business;
+  const spot = typeof context.ownerSpot === "function" ? context.ownerSpot(item) : null;
+  const wearer = business ? famousWearerOf(business, item.owner) : "";
+  const equipped = Boolean(spot ? spot.equipped : wearer === item.owner);
+
+  windows.detailImage.src = famousItemImage(item);
+  windows.detailImage.alt = item.name + " 사진";
+  windows.detailPhoto.className = "fm-photo g-" + famousGradeOf(item);
+  windows.detailKicker.textContent = item.grade + " · " + item.faction;
+  windows.detailTitle.textContent = item.name;
+  windows.detailDesc.textContent = item.desc || "";
+  windows.detailBaseValue.textContent = famousBonusText(item) || "능력치 보정 없음";
+  windows.detailBondValue.textContent = famousBondEffect(item);
+
+  famousSetFace(windows.detailOwnerImg, item.owner);
+  windows.detailOwnerImg.alt = item.owner + " 프로필";
+  windows.detailOwnerName.textContent = spot ? spot.name : item.owner;
+  windows.detailOwnerMeta.textContent = spot
+    ? [spot.faction, spot.role, spot.post].filter(Boolean).join(" · ")
+    : item.faction;
+
+  windows.detailOwnerBadge.className = "fm-badge";
+  if (equipped) {
+    windows.detailOwnerBadge.classList.add("is-on");
+    windows.detailOwnerBadge.textContent = "전용 점장 장착 중";
+  } else if (wearer) {
+    windows.detailOwnerBadge.classList.add("is-worn");
+    windows.detailOwnerBadge.textContent = wearer + " 장착 중";
+  } else {
+    windows.detailOwnerBadge.textContent = "아직 미장착";
+  }
+
+  windows.detailEquipBtn.textContent = equipped ? "장착 해제" : "전용 점장에게 장착";
+  windows.detailEquipBtn.classList.toggle("fm-primary", !equipped);
+  windows.detailEquipBtn.classList.toggle("fm-release", equipped);
+}
+
+function showFamousDetail(item, business, trigger, context) {
+  const windows = famousWindows(document.getElementById("panelBody") || document.body);
+  windows.detailItem = item;
+  windows.trigger = trigger || null;
+  windows.context = {...context, business};
+  fillFamousDetail(windows, item, windows.context);
+  windows.detail.hidden = false;
+  windows.detailSheet.focus({preventScroll: true});
+}
+
+function closeFamousDetail(restoreFocus = true) {
+  const windows = famousWindowHost;
+  if (!windows || windows.detail.hidden) return;
+  windows.detail.hidden = true;
+  windows.detailItem = null;
+  if (restoreFocus) famousReturnFocus(windows);
+}
+
 /* 장착 상태 → [{ character, item }] — 장수 이름 순서는 저장된 순서대로. */
 function famousEquippedList(business) {
   const map = business && typeof business.famousItems === "object" && business.famousItems
@@ -41,10 +450,13 @@ function famousItemMatches(item, grade, query) {
   return haystack.includes(text);
 }
 
-function renderFamousPanel({business, body, node, openProfile, onCraft, recipeFor}) {
+function renderFamousPanel({business, body, node, openProfile, onCraft, recipeFor, ownerSpot, setOwnerEquip, refreshPanel}) {
   if (!Array.isArray(business.craftedFamous)) business.craftedFamous = [...new Set(Object.values(business.famousItems || {}))];
   const equipped = famousEquippedList(business);
   const total = FAMOUS_ITEMS.length;
+  /* 창 세 개 — 이 패널이 쓰는 것을 한 번 만들고 계속 재사용한다. */
+  const windows = famousWindows(body);
+  const context = {business, openProfile, ownerSpot, setOwnerEquip, refreshPanel};
 
   /* ---------- 요약 ---------- */
   const summary = node("p", "", "panel-status famous-summary");
@@ -63,14 +475,14 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, recipeFo
       const card = node("button", "", "famous-owned-card");
       card.type = "button";
       card.setAttribute("data-owner", item.owner);
-      card.setAttribute("aria-label", item.name + " · " + item.grade + " · " + character + " 장착 · 프로필 열기");
+      card.setAttribute("aria-label", item.name + " · " + item.grade + " · " + character + " 장착 · 명물 상세 보기");
       card.title = item.name + " · " + item.grade;
       const image = document.createElement("img");
       image.src = famousItemImage(item);
       image.alt = "";
       image.loading = "lazy";
       image.decoding = "async";
-      image.className = "g-" + famousGradeClass(item.grade);
+      image.className = "g-" + famousGradeOf(item);
       const info = node("span", "", "fim-body");
       const title = node("span", "", "fim-name");
       title.textContent = item.name;
@@ -81,9 +493,9 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, recipeFo
       info.append(title, meta, bonus, bondLine(node, item, character));
       card.setAttribute("aria-label", card.getAttribute("aria-label") + " · " + bonus.textContent + " · " + bondText(item, character));
       const side = node("span", "", "fim-side");
-      side.append(node("em", item.grade, "item-grade g-" + famousGradeClass(item.grade)));
+      side.append(node("em", item.grade, "item-grade g-" + famousGradeOf(item)));
       card.append(image, info, side);
-      card.addEventListener("click", () => openProfile(character, card));
+      card.addEventListener("click", () => showFamousDetail(item, business, card, context));
       grid.append(card);
     }
     body.append(grid);
@@ -132,7 +544,7 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, recipeFo
     open.setAttribute("data-grade", item.grade);
     open.setAttribute("data-search", [item.name, item.owner, item.faction, item.desc].join(" ").toLowerCase());
     open.setAttribute("aria-label", item.name + " · " + item.grade + " · " + item.owner + "(" + item.faction + ") · "
-      + (wearer ? wearer + " 장착" : "미장착") + " · 프로필 열기");
+      + (wearer ? wearer + " 장착" : "미장착") + " · 명물 상세 보기");
     const image = document.createElement("img");
     image.src = famousItemImage(item);
     image.alt = "";
@@ -148,12 +560,12 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, recipeFo
     info.append(name, meta, bonus, bondLine(node, item, wearer));
     open.setAttribute("aria-label", open.getAttribute("aria-label") + " · " + bonus.textContent + " · " + bondText(item, wearer));
     const side = node("span", "", "fim-side");
-    side.append(node("em", item.grade, "item-grade g-" + famousGradeClass(item.grade)));
+    side.append(node("em", item.grade, "item-grade g-" + famousGradeOf(item)));
     const state = node("span", "", "fim-equip" + (wearer ? " on" : ""));
     state.textContent = wearer ? "장착: " + wearer : "미장착";
     side.append(state);
     open.append(image, info, side);
-    open.addEventListener("click", () => openProfile(item.owner, open));
+    open.addEventListener("click", () => showFamousDetail(item, business, open, context));
     row.append(open);
     if (recipeFor && onCraft && !business.craftedFamous.includes(item.owner)) {
       const readyLabel = open.getAttribute("aria-label");
@@ -192,6 +604,7 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, recipeFo
           state.textContent = business.cash < cost ? "자금 부족" : "수확물 부족";
           return;
         }
+        /* 제작 성공 — 줄을 먼저 원래 모습으로 되돌리고, 화려한 연출 뒤에 완성 창을 띄운다. */
         refreshers.delete(refresh);
         details.remove();
         for (const update of refreshers) update();
@@ -201,7 +614,9 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, recipeFo
         state.textContent = "미장착";
         craft.remove();
         refreshSummary();
-        open.focus({preventScroll:true});
+        windows.trigger = open;
+        windows.context = {...context, business};
+        playFamousCraftFx(windows, item, () => showFamousDone(item, open));
       });
       row.append(craft, details);
     }
