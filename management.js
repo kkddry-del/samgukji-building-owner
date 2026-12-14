@@ -810,10 +810,10 @@ function normalizeRivals(business) {
    > 라이징 스타(라이징 가수·신인 유튜버·기자·아이돌 지망생) > 로컬 크리에이터(로컬 가수·블로거·커버송 유튜버).
    bonus는 매출 증가율(0.15 = +15%). */
 const INFLUENCER_TIERS = {
-  top: {label: "탑클래스", bonus: 0.30, cost: 4_000_000, durationMs: 150_000},
+  top: {label: "탑클래스", bonus: 0.30, cost: 5_000_000, durationMs: 150_000},
   star: {label: "스타 크리에이터", bonus: 0.20, cost: 2_500_000, durationMs: 120_000},
   rising: {label: "라이징 스타", bonus: 0.12, cost: 1_500_000, durationMs: 90_000},
-  local: {label: "로컬 크리에이터", bonus: 0.05, cost: 800_000, durationMs: 60_000},
+  local: {label: "로컬 크리에이터", bonus: 0.05, cost: 300_000, durationMs: 60_000},
 };
 
 /* 캐릭터 하나에 붙는 등급 — 연예인은 탑클래스 가수·배우가 top, 스타 가수 star, 라이징 가수 rising,
@@ -8346,7 +8346,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     body.append(node("h3", eventBooking ? "행사 섭외 후보 · 오늘의 인기 순위" : "전체 인플루언서 · 오늘의 시청자수 순위", "influencer-section-title"));
     body.append(node("p", eventBooking
       ? "오늘의 인기 순위는 하루에 한 번 새로 매겨집니다 · " + todayKey() + " 기준 · 출연료도 오늘 순위로 정해집니다"
-      : "신규 월 광고료와 매출 상승률은 오늘 시청자 순위에 따라 달라집니다. 첫 달은 섭외 즉시 결제됩니다. 다음 달부터는 비서에게 같은 금액을 납부하세요. 광고 문의의 1회 협찬비는 별도입니다.", "influencer-section-note"));
+      : "신규 월 광고료(30만~500만 원)와 매출 상승률은 오늘 시청자 순위에 따라 달라집니다. 첫 달은 섭외 즉시 결제됩니다. 다음 달부터는 비서에게 같은 금액을 납부하세요. 광고 문의의 1회 협찬비는 별도입니다.", "influencer-section-note"));
 
     const ranking = influencerRanking();
     if (!ranking.length) {
