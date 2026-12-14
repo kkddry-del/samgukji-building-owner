@@ -2693,13 +2693,15 @@
         }
         const tax = action("tax", "납부");
         const pay = action("pay", "지급");
+        const ad = action("ad", "납부");
         const all = action("all", "한 번에 납부");
-        const fields = ["매출", "세금·공과금", "월급", "순이익"].map((label, i) => {
+        const fields = ["매출", "세금·공과금", "월급", "광고료", "순이익"].map((label, i) => {
           const row = node("div", "ss-row");
           const value = node("b");
           row.append(node("span", "", label), value);
           if (i === 1) row.append(tax);
           if (i === 2) row.append(pay);
+          if (i === 3) row.append(ad);
           card.append(row);
           return value;
         });
@@ -2710,12 +2712,13 @@
           const b = getBusiness();
           normalizeSalesHistory(b);
           const m = secretarySummary(b);
-          [m.revenue, m.cost, m.salary, m.net].forEach((v, i) => {
+          [m.revenue, m.cost, m.salary, m.advertising, m.net].forEach((v, i) => {
             fields[i].textContent = formatWon(v);
           });
-          fields[3].style.color = m.net < 0 ? "#a32d21" : "#127050";
+          fields[4].style.color = m.net < 0 ? "#a32d21" : "#127050";
           for (const [btn, amount, label, done] of [
             [tax, m.tax, "납부", "완료"], [pay, m.pay, "지급", m.salary ? "완료" : "없음"],
+            [ad, m.ad, "납부", m.advertising ? "완료" : "없음"],
             [all, m.all, "한 번에 납부 · " + formatWon(m.all), "납부 완료"]
           ]) {
             btn.dataset.month = m.month;
@@ -2724,6 +2727,7 @@
             btn.disabled = !amount || b.cash < amount;
           }
           tax.setAttribute("aria-label", "세금·공과금 " + tax.textContent + " " + formatWon(m.tax));
+          ad.setAttribute("aria-label", "광고료 " + ad.textContent + " " + formatWon(m.ad));
           pay.setAttribute("aria-label", "월급 " + pay.textContent + " " + formatWon(m.pay));
           note.textContent = m.all > b.cash ? formatWon(m.all - b.cash) + " 부족" : "";
         }
