@@ -615,10 +615,26 @@
     closeForm.append(autoButton, closeButton);
     head.append(heading, closeForm);
 
-    var body = node("div", "int-body");
+    var body = node("div", "int-body has-elev");
     panel.append(head, body);
     dialog.append(panel);
     document.body.append(dialog);
+
+    /* ---------- 엘리베이터 문 (2026-12-15) ----------
+       층을 고르면 금속 두 짝이 가운데에서 마주 닫혀 화면을 덮고, 그 사이에
+       interior.open(대상 층)으로 매장을 바꾼 뒤 다시 열린다.
+       문은 .int-panel에 붙여 두어 build()가 본문을 다시 그려도 살아 있다. */
+    var doorsEl = node("div", "int-doors");
+    doorsEl.setAttribute("aria-hidden", "true");
+    var doorsPlate = node("div", "int-doors-plate");
+    var doorsFrom = node("span", "dp-from", "");
+    var doorsArrow = node("i", "dp-arrow", "");
+    var doorsTo = node("span", "dp-to", "");
+    doorsPlate.append(doorsFrom, doorsArrow, doorsTo);
+    var doorsLeft = node("div", "int-door l");
+    var doorsRight = node("div", "int-door r");
+    doorsEl.append(doorsPlate, doorsLeft, doorsRight);
+    panel.append(doorsEl);
 
     /* 상태 */
     var mode = "floor";        // "floor" | "office"
@@ -671,10 +687,18 @@
     var lastVisitor = "";
     var pickerEl = null;
     var secretaryMore = {owned: 5, normal: 6, general: 6};  // 비서 피커에서 처음 보여 줄 후보 수
+    /* 층 이동 엘리베이터 (2026-12-15) */
+    var elevatorEl = null;     // 지금 그려진 조작반(층 버튼·램프)
+    var traveling = false;     // 문이 닫히고 열리는 동안 — 연달아 누른 요청은 무시한다
+    var travelTop = 0;         // 문닫힘 → 교체 → 문열림 타이머
+    var travelBottom = 0;
+    var elevRoll = "";         // 다음에 그릴 조작반에서 층 표시등을 굴릴 방향(up/down)
+    var elevLitKey = null;     // 방금 누른 층 — 새 조작반에서 잠깐 램프를 켠다
 
     dialog.addEventListener("close", function () {
       stopLoop();
       closePostPicker();
+      endTravel();
       actors = [];
       if (stageEl) { stageEl = null; figuresEl = null; }
       /* 그냥 닫았으면 대기 상태를 지운다(패널로 가는 길이면 유지) */
@@ -768,6 +792,232 @@
       dialog.setAttribute("aria-label", level + "층 " + shopName + " 매장 내부");
     }
 
+    /* =====================================================================
+       층 이동 엘리베이터 (2026-12-15 현민 님)
+       ---------------------------------------------------------------------
+       "왼쪽에 매장 그림 나오는 데랑 그 상태창 사이에 엘리베이터 버튼이랑
+        층수 버튼 만들어서, 층수 엘리베이터 누르면 그 매장에 바로 갈 수 있게"
+       · 매장 안 어느 층에서든 오른쪽 상태창 앞에 금속 조작반이 서고,
+         맨 위 옥상(사장실)부터 1층까지 위에서 아래로 층 버튼이 놓인다.
+       · 버튼을 누르면 엘리베이터 문이 닫혔다 열리는 사이에 기존
+         interior.open(층)으로 그 층 매장을 바로 연다(새 이동 로직 없음).
+       ===================================================================== */
+    var SHOP_BADGE = {
+      "편의점": "편의", "카페": "카페", "광고회사": "광고", "배달 전문점": "배달",
+      "뷰티 스토어": "뷰티", "약국": "약국", "베이커리": "베이커", "치킨·호프": "치킨",
+      "PC방": "PC방", "헬스·필라테스": "헬스", "스터디카페": "스터디", "펫샵": "펫샵"
+    };
+
+    function currentKey() { return mode === "office" ? "office" : level; }
+
+    function floorLabel(key) { return key === "office" ? "옥상" : key + "F"; }
+
+    /* 건물에 실제로 있는 층 — 저장본의 business.floors 길이에서 읽는다.
+       맨 위가 옥상(사장실), 그 아래로 높은 층 → 낮은 층. */
+    function floorKeys(business) {
+      var keys = ["office"];
+      var max = (typeof ECONOMY !== "undefined" && ECONOMY.maxFloors) ? ECONOMY.maxFloors : 5;
+      var n = business && business.floors ? Math.min(business.floors.length, max) : 0;
+      for (var i = n; i >= 1; i -= 1) keys.push(i);
+      return keys;
+    }
+
+    /* 버튼 아래 짧은 라벨 — 업종 이니셜, 비었으면 흐리게 「공실」, 공사 중이면「공사중」 */
+    function floorBadge(business, key) {
+      if (key === "office") return "사장실";
+      var store = business.floors[key - 1];
+      if (!store || !store.shop) return store && store.status === "building" ? "공사중" : "공실";
+      return SHOP_BADGE[store.shop] || String(store.shop).slice(0, 3);
+    }
+
+    function floorStore(business, key) {
+      return key === "office" ? null : business.floors[key - 1];
+    }
+    function floorBusy(business, key) {
+      var store = floorStore(business, key);
+      return !!(store && !store.shop && store.status === "building");
+    }
+
+    /* 조작반 한 벌 그리기 */
+    function buildElevator(business) {
+      var keys = floorKeys(business);
+      var here = currentKey();
+      var hereIndex = keys.indexOf(here);
+      var wrap = node("nav", "int-elev");
+      wrap.setAttribute("aria-label", "층 이동 엘리베이터");
+
+      /* 상단 — 엘리베이터 문 모양 표시와 현재 층 표시등 */
+      var cap = node("div", "int-elev-cap");
+      var cab = node("div", "int-elev-cab");
+      cab.setAttribute("aria-hidden", "true");
+      cab.append(node("i", "", ""), node("i", "", ""));
+      var lcd = node("div", "int-elev-lcd");
+      lcd.setAttribute("aria-hidden", "true");
+      var lcdFrom = floorLabel(here);
+      var lcdNum = node("b", "", lcdFrom);
+      var lcdArrow = node("i", "", "");
+      lcd.append(lcdNum, lcdArrow);
+      cap.append(cab, lcd);
+      if (elevRoll === "up") lcd.classList.add("roll-up");
+      else if (elevRoll === "down") lcd.classList.add("roll-down");
+      elevRoll = "";
+      wrap.append(cap);
+
+      /* 층 버튼 — 옥상(사장실)부터 1층까지 */
+      var list = node("div", "int-elev-list");
+      list.setAttribute("role", "group");
+      list.setAttribute("aria-label", "층 선택");
+      keys.forEach(function (key) {
+        var store = floorStore(business, key);
+        var badge = floorBadge(business, key);
+        var busy = floorBusy(business, key);
+        var vacant = key !== "office" && !busy && !(store && store.shop);
+        var btn = node("button", "int-elev-btn");
+        btn.type = "button";
+        btn.dataset.floorKey = String(key);
+        if (key === here) { btn.classList.add("is-here"); btn.setAttribute("aria-current", "true"); }
+        if (vacant) btn.classList.add("is-vacant");
+        if (busy) btn.classList.add("is-building");
+        if (elevLitKey !== null && String(elevLitKey) === String(key)) btn.classList.add("is-lit");
+        var num = node("span", "eb-num", floorLabel(key));
+        var lab = node("span", "eb-lab", badge);
+        btn.append(num, lab);
+        var shopName = key === "office" ? "건물주 사무실" : (store && store.shop ? store.shop : busy ? "증축 공사 중" : "미분양");
+        btn.setAttribute("aria-label", floorLabel(key) + " " + shopName + " 열기");
+        btn.addEventListener("click", function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+          pressLamp(btn);
+          if (busy) {
+            if (traveling) return;
+            status = {text: key + "층은 증축 공사 중입니다 · 공사가 끝나면 들어갈 수 있어요.", bad: true};
+            build();
+            return;
+          }
+          elevatorTravel(key);
+        });
+        list.append(btn);
+      });
+      wrap.append(list);
+
+      /* ▲ ▼ — 실제 엘리베이터처럼 층 버튼 아래에 위아래로. 스크롤 밖에 고정 */
+      var pad = node("div", "int-elev-pad");
+      var up = node("button", "int-elev-arrow up");
+      up.type = "button";
+      up.setAttribute("aria-label", "한 층 위로");
+      up.disabled = hereIndex <= 0;
+      var down = node("button", "int-elev-arrow down");
+      down.type = "button";
+      down.setAttribute("aria-label", "한 층 아래로");
+      down.disabled = hereIndex < 0 || hereIndex >= keys.length - 1;
+      up.addEventListener("click", function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        pressLamp(up);
+        if (up.disabled || traveling) return;
+        elevatorTravel(keys[hereIndex - 1]);
+      });
+      down.addEventListener("click", function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        pressLamp(down);
+        if (down.disabled || traveling) return;
+        elevatorTravel(keys[hereIndex + 1]);
+      });
+      pad.append(up, down);
+      wrap.append(pad);
+
+      /* 이동 중 표시 — 기둥을 타고 흐르는 램프 */
+      var spark = node("i", "int-elev-spark");
+      spark.setAttribute("aria-hidden", "true");
+      wrap.append(spark);
+      if (traveling) wrap.classList.add("is-moving");
+
+      /* 지금 층 버튼이 목록 밖으로 밀렸으면 보이게 맞춘다 */
+      window.requestAnimationFrame(function () {
+        var on = list.querySelector(".is-here");
+        if (!on) return;
+        var top = on.offsetTop - list.offsetTop;
+        if (top < list.scrollTop || top + on.offsetHeight > list.scrollTop + list.clientHeight) {
+          list.scrollTop = Math.max(0, top - (list.clientHeight - on.offsetHeight) / 2);
+        }
+      });
+      return wrap;
+    }
+
+    function appendElevator(business) {
+      elevatorEl = buildElevator(business);
+      body.append(elevatorEl);
+    }
+
+    /* 버튼 누름 — 0.1초 들어갔다 돌아오고 램프가 짧게 켜진다 */
+    function pressLamp(btn) {
+      if (!btn) return;
+      btn.classList.add("is-pressed", "is-lit");
+      window.setTimeout(function () { btn.classList.remove("is-pressed"); }, 120);
+      window.setTimeout(function () { btn.classList.remove("is-lit"); }, 620);
+    }
+
+    /* 문이 열려 있으면 다시 닫고, 그 사이에 층을 바꿔 문을 연다 */
+    function elevatorTravel(target) {
+      if (traveling) return;
+      var business = getBusiness();
+      if (!business) return;
+      if (String(target) === String(currentKey())) return;     // 지금 보고 있는 층
+      var keys = floorKeys(business);
+      if (keys.indexOf(target) < 0) return;
+      var from = keys.indexOf(currentKey());
+      var to = keys.indexOf(target);
+      var dir = to <= from ? "up" : "down";
+      if (reduceMotion.matches) { open(target); return; }
+
+      traveling = true;
+      elevRoll = dir;
+      elevLitKey = target;
+      window.clearTimeout(travelTop);
+      window.clearTimeout(travelBottom);
+      /* 조작반 쪽 점등 — 지금 패널이 문에 가려지기 전까지 보인다 */
+      if (elevatorEl) {
+        elevatorEl.classList.add("is-moving");
+        var lit = elevatorEl.querySelector('[data-floor-key="' + target + '"]');
+        if (lit) lit.classList.add("is-lit");
+      }
+
+      doorsFrom.textContent = floorLabel(currentKey());
+      doorsTo.textContent = floorLabel(target);
+      doorsPlate.classList.toggle("is-up", dir === "up");
+      /* 문은 머리(층 이름·닫기)는 남기고 본문만 덮는다 */
+      doorsEl.style.top = head.getBoundingClientRect().height + "px";
+      doorsEl.classList.add("is-visible");
+      doorsEl.classList.remove("is-shut");
+      window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(function () { doorsEl.classList.add("is-shut"); });
+      });
+
+      travelTop = window.setTimeout(function () {
+        if (!dialog.open) { endTravel(); return; }
+        open(target);                       // 문이 닫힌 사이에 그 층 매장으로 교체
+        doorsEl.classList.add("is-arrived");
+        body.classList.remove("arrive-up", "arrive-down");
+        body.classList.add(dir === "up" ? "arrive-up" : "arrive-down");
+        window.requestAnimationFrame(function () { doorsEl.classList.remove("is-shut"); });
+        travelBottom = window.setTimeout(function () {
+          endTravel();
+        }, 450);
+      }, 450);
+    }
+
+    function endTravel() {
+      window.clearTimeout(travelTop);
+      window.clearTimeout(travelBottom);
+      traveling = false;
+      elevLitKey = null;
+      doorsEl.classList.remove("is-visible", "is-shut", "is-arrived");
+      doorsEl.style.top = "";
+      body.classList.remove("arrive-up", "arrive-down");
+      if (elevatorEl) elevatorEl.classList.remove("is-moving");
+    }
+
     /* ---------- 전체 그리기 ---------- */
     function build() {
       var business = getBusiness();
@@ -785,8 +1035,8 @@
       popEls = null;
       cardsEl = null;
       body.replaceChildren();
+      elevatorEl = null;
       headFor(business, store);
-
       if (status) {
         var statusEl = node("p", "int-status" + (status.bad ? " bad" : ""), status.text);
         statusEl.setAttribute("role", "status");
@@ -796,6 +1046,7 @@
       if (mode === "office") {
         currentProfile = null;
         buildOffice(business);
+        appendElevator(business);
         startLoop();
         return;
       }
@@ -851,6 +1102,7 @@
       body.append(cardsEl);
       renderCards(business, store, profile, popularity);
       if (open) renderHaterBar(business);
+      appendElevator(business);
 
       startLoop();
     }
@@ -3289,7 +3541,8 @@
     function buildOffice(business) {
       var stage = node("div", "int-stage office");
       stage.style.backgroundImage = "url('assets/interiors/" + OFFICE_ART + ".webp')";
-      stage.style.aspectRatio = "3 / 2";
+      /* 비율(3:2)은 interior.css가 잡는다 — 인라인으로 박으면 엘리베이터 기둥과 같이 쓰는
+         그리드에서 행 높이가 0으로 잡혀 상태 카드가 그림 위로 올라온다(2026-12-15). */
       var figures = node("div", "int-figures");
       stage.append(figures);
       body.append(stage);
