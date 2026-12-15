@@ -3090,11 +3090,36 @@
           refreshSales();
         });
         buttons.append(auto, all);
-        card.append(autoStatus, buttons, note);
+        const bankPanel = node("section", "ss-bank");
+        bankPanel.append(node("strong", "", "은행"));
+        const bankRows = [
+          ["savings", "맡긴 돈 · 예금"], ["balance", "빌린 돈 · 이자 포함"],
+          ["annual", "예상 연이자"], ["monthly", "예상 월이자"],
+          ["accrued", "쌓인 이자"], ["installment", "월 상환 원금"], ["due", "이번 납부액"]
+        ].map(([key, label]) => {
+          const row = node("div", "ss-row" + (key === "due" ? " is-net" : ""));
+          const title = node("span", "", label);
+          const value = node("b");
+          row.append(title, value);
+          bankPanel.append(row);
+          return {key, title, value};
+        });
+        const bankHelp = node("small");
+        bankPanel.append(bankHelp);
+        card.append(bankPanel, autoStatus, buttons, note);
         function refreshSales() {
           const b = getBusiness();
           normalizeSalesHistory(b);
           const m = secretarySummary(b);
+          const loan = m.bank;
+          for (const {key, title, value} of bankRows) {
+            const upcoming = key === "installment" && !loan.due && loan.balance;
+            if (key === "installment") title.textContent = upcoming ? "다음 달 상환 원금" : "납부할 원금";
+            value.textContent = formatWon(upcoming ? loan.next : loan[key]);
+          }
+          bankHelp.textContent = loan.balance
+            ? "예상 이자는 현재 잔액을 갚지 않을 때의 30일·360일 복리 기준입니다. 30일마다 원금 1/12과 쌓인 이자가 전체·자동 납부에 포함됩니다."
+            : "현재 갚을 대출이 없습니다.";
           const enabled = Boolean(b.secretaryAutoPay);
           const message = enabled ? "자동납부 중입니다" : "";
           if (autoStatus.textContent !== message) autoStatus.textContent = message;

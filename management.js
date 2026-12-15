@@ -2684,6 +2684,30 @@ function monthlyModelDue(business, month) {
   return model && model.paidMonth !== month ? Math.max(0, Number(model.cost) || 0) : 0;
 }
 
+// 대출별 원금만 추적한다. 은행 잔액과 남은 원금의 차이가 이미 반영된 이자다.
+function loanPlan(amount, start) {
+  return {amount, start, remaining: amount};
+}
+
+function loanPrincipalDue(plan, now) {
+  const months = Math.max(0, Math.floor((now - plan.start) / DUES_MONTH_MS));
+  const scheduled = Math.min(plan.amount, months * Math.ceil(plan.amount / BANK.termMonths));
+  return Math.max(0, scheduled - (plan.amount - plan.remaining));
+}
+
+function secretaryBank(business) {
+  const {loan, savings} = bankRecord(business);
+  const now = bankClock(business);
+  const principal = loan.plans.reduce((sum, p) => sum + p.remaining, 0);
+  const accrued = Math.max(0, loan.balance - principal);
+  const installment = loan.plans.reduce((sum, p) => sum + loanPrincipalDue(p, now), 0);
+  const forecast = days => Math.round(loan.balance * (Math.pow(1 + BANK.loanRate, days) - 1));
+  return {savings: savings.balance, balance: loan.balance, principal, accrued, installment,
+    due: installment ? installment + accrued : 0,
+    monthly: forecast(DUES_MONTH_DAYS), annual: forecast(12 * DUES_MONTH_DAYS),
+    next: loan.plans.reduce((sum, p) => sum + loanPrincipalDue(p, now + DUES_MONTH_MS), 0)};
+}
+
 function secretarySummary(business) {
   const receipt = taxSettlementOf(business);
   const costs = monthlyCostBreakdown(business);
@@ -2699,14 +2723,18 @@ function secretarySummary(business) {
   const tax = receipt ? 0 : Math.max(0, costs.total - management);
   const ad = monthlyModelDue(business, wages.month) + (business.adDueLedger?.[wages.month] || 0);
   const advertising = (Number(business.adFeeLedger?.[wages.month]) || 0) + ad;
-  return {month: wages.month, revenue, cost, costOnly: Math.max(0, cost - management), management, managementDue,
+  const bank = secretaryBank(business);
+  return {bank, month: wages.month, revenue, cost, costOnly: Math.max(0, cost - management), management, managementDue,
     salary, advertising, net: revenue - cost - salary - advertising,
-    tax, pay: wages.total, ad, all: tax + managementDue + wages.total + ad};
+    tax, pay: wages.total, ad, all: tax + managementDue + wages.total + ad + bank.due};
 }
 
 /* 비서의 이번 달 정산과 같은 달력·영수증을 쓴다. 부족하면 다음 tick에서 재시도. */
 function runSecretaryAutoPay(business) {
-  if (!business?.secretaryAutoPay || business.secretaryAutoMonth === taxMonthKey()) return false;
+  if (!business?.secretaryAutoPay) return false;
+  // 한 달력 달 안에도 여러 게임 월이 지난다.
+  if (business.secretaryAutoMonth === taxMonthKey() &&
+      !business.bank?.loan?.plans?.some(p => loanPrincipalDue(p, bankClock(business)))) return false;
   const bill = secretarySummary(business);
   if (bill.all && !settleSecretary(business, "all", bill.month, bill.all)) return false;
   business.secretaryAutoMonth = bill.month;
@@ -2728,6 +2756,9 @@ function settleSecretary(business, kind, month, due) {
     recordAdvertisingFee(business, summary.ad, "모델 월 광고료" + modelName, "model");
     if (business.influencer) business.influencer.paidMonth = month;
     if (business.adDueLedger) delete business.adDueLedger[month];
+  }
+  if (kind === "all" && summary.bank.due) {
+    applyBankPayment(business, summary.bank.due);
   }
   return due;
 }
@@ -10834,7 +10865,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     lHead.append(node("span", "하루 " + bankPercentText(BANK.loanRate) + " · 복리", "bank-card-rate"));
     loanCard.append(lHead);
     const lBalance = node("p", "", "bank-balance");
-    lBalance.append(node("span", loan > 0 ? "대출 원금" : "대출 한도", "bank-balance-label"),
+    lBalance.append(node("span", loan > 0 ? "대출 잔액" : "대출 한도", "bank-balance-label"),
       node("b", loan > 0 ? bankWon(loan) : bankWon(limit), "bank-balance-value"));
     loanCard.append(lBalance);
     const lPaid = node("span", "낸 이자 ", "bank-meta-item");
@@ -10845,7 +10876,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       lPaid);
     const lNote = node("p", "", "bank-note");
     lNote.textContent = loan > 0
-      ? "남은 한도 " + bankWonShort(available) + " · 이자는 하루마다 원금에 더해집니다."
+      ? "남은 한도 " + bankWonShort(available) + " · 매일 복리로 이자가 쌓입니다. 비서 정산에서 30일마다 원금 1/12과 이자를 납부할 수 있습니다."
       : "건물 가치의 " + Math.round(BANK.loanLimitRatio * 100) + "%까지 빌릴 수 있습니다(최소 "
         + bankWonShort(BANK.loanLimitMin) + " · 최대 " + bankWonShort(BANK.loanLimitMax) + ")";
     loanCard.append(lNote);
@@ -10853,7 +10884,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       button("빌리기", () => {
         const result = bankBorrow(getBusiness(), bankDraft.borrow);
         message = result.ok
-          ? "대출 " + bankWon(result.amount) + " · 대출 원금 " + bankWon(result.balance)
+          ? "대출 " + bankWon(result.amount) + " · 대출 잔액 " + bankWon(result.balance)
             + " · 보유 현금 " + bankWon(result.cash)
           : bankReasonText(result, "loan");
         refreshOpenPanel();
@@ -10866,7 +10897,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       button("갚기", () => {
         const result = bankRepay(getBusiness(), bankDraft.repay);
         message = result.ok
-          ? "대출 " + bankWon(result.amount) + " 상환 · 남은 원금 " + bankWon(result.balance)
+          ? "대출 " + bankWon(result.amount) + " 상환 · 남은 잔액 " + bankWon(result.balance)
             + " · 보유 현금 " + bankWon(result.cash)
           : bankReasonText(result, "loan");
         refreshOpenPanel();
@@ -11678,6 +11709,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 const BANK = {
   dayMs: 60 * 60 * 1000,      /* 게임 하루 = 1시간 (DUES_DAY_MS와 같은 값) */
   savingsRate: 0.005,         /* 예금 — 하루 0.5% 복리 (게임 한 달 30일이면 약 +16%) */
+  termMonths: 12,
   loanRate: 0.008,            /* 대출 — 하루 0.8% 복리 (게임 한 달 30일이면 약 +27%) */
   depositMin: 1_000_000,      /* 한 번에 맡기는 최소 금액 — 100만 원 */
   withdrawMin: 1_000_000,     /* 한 번에 찾는 최소 금액 — 100만 원 */
@@ -11721,9 +11753,13 @@ function bankRecord(business) {
   const clock = bankClock(business);
   for (const key of ["savings", "loan"]) {
     const slot = bankSlotOf(bank[key]);
-    if (!slot.markedAt) slot.markedAt = clock;
+    if (!slot.markedAt && !slot.balance) slot.markedAt = clock;
     if (slot.markedAt > clock) slot.markedAt = clock;
     bank[key] = slot;
+  }
+  // 이전 저장본은 원금과 이자가 구분되지 않아 기존 잔액에서 새 상환 일정을 시작한다.
+  if (!Array.isArray(bank.loan.plans) || !bank.loan.balance) {
+    bank.loan.plans = bank.loan.balance ? [loanPlan(bank.loan.balance, clock)] : [];
   }
   if (!Number.isFinite(Number(bank.earned))) bank.earned = 0;
   if (!Number.isFinite(Number(bank.paid))) bank.paid = 0;
@@ -11881,6 +11917,7 @@ function bankBorrow(business, value) {
     bank.loan.openedAt = clock;
     bank.loan.markedAt = clock;
   }
+  bank.loan.plans.push(loanPlan(amount, clock));
   bank.loan.balance += amount;
   business.cash += amount;
   return {ok: true, amount, balance: bank.loan.balance, cash: business.cash, state: bankSummary(business)};
@@ -11892,13 +11929,28 @@ function bankRepay(business, value) {
   if (!bank) return {ok: false, reason: "none"};
   settleBankDays(business);
   if (bank.loan.balance <= 0) return {ok: false, reason: "empty"};
-  let amount = bankAmountOf(value);
+  const amount = Number(value) >= bank.loan.balance ? bank.loan.balance : bankAmountOf(value);
   if (amount <= 0) return {ok: false, reason: "amount"};
-  if (amount > bank.loan.balance) amount = bank.loan.balance;
   if ((Number(business.cash) || 0) < amount) {
     return {ok: false, reason: "cash", cash: business.cash, balance: bank.loan.balance};
   }
+  return applyBankPayment(business, amount);
+}
+
+// 검증된 금액을 원 단위로 차감한다. 이자 → 기한이 된 원금 → 선납 순서.
+function applyBankPayment(business, amount) {
+  const bank = bankRecord(business);
   const clock = bankClock(business);
+  let left = Math.max(0, amount - secretaryBank(business).accrued);
+  for (const advance of [false, true]) {
+    for (const plan of bank.loan.plans) {
+      if (!left) break;
+      const part = Math.min(left, advance ? plan.remaining : loanPrincipalDue(plan, clock));
+      plan.remaining -= part;
+      left -= part;
+    }
+  }
+  bank.loan.plans = bank.loan.plans.filter(p => p.remaining > 0);
   business.cash -= amount;
   bank.loan.balance -= amount;
   if (bank.loan.balance <= 0) {
