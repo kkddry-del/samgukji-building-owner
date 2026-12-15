@@ -3346,16 +3346,14 @@
           delete business.pressReporter;
           var kind = business.pressCallKind;
           delete business.pressCallKind;
-          /* 기자 인터뷰를 마치면 ① 횟수를 하나 올리고 ② 남아 있던 기자 전화는 모두 완료로 내려
-             전화 옆 빨간 점이 남지 않게 하며 ③ 다음 기자 전화는 5분 뒤로 미룬다
-             (촬영 중에 들어온 요청이 바로 또 울리지 않도록). */
+          /* 기자 인터뷰를 마치면 ① 횟수를 하나 올리고 ② 다음 기자 전화는 5분 뒤로 미룬다
+             (촬영 중에 들어온 요청이 바로 또 울리지 않도록).
+             남아 있던 다른 기자 전화는 대기 그대로 둔다 — 응대한 그 한 건만 완료다.
+             (현민 님 2026-12-15 "난 응대를 1명밖에 안 했는데" → "어, 한 건씩 남겨") */
           if (!(isHater || kind === "hater")) {
             business.interviewCount = (Number(business.interviewCount) || 0) + 1;
             business.nextPressCallAt = Date.now() + 5 * 60 * 1000;
           }
-          (business.callLog || []).forEach(function (entry) {
-            if ((entry.kind === "press" || entry.kind === "influencer") && entry.state !== "done") entry.state = "done";
-          });
           /* 인터뷰 신청자(기자·인플루언서)는 인터뷰가 끝나는 순간 매장에서 사라진다. */
           if (!(isHater || kind === "hater")) business.pressGuest = null;
           /* 악플러 인터뷰를 마치면 매장에서도 내쫓는다 — 매출 패널티도 같이 끝난다. */
