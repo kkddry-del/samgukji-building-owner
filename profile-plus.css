@@ -832,7 +832,7 @@
 .op-id { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; }
 .op-name {
   margin: 0; font: 700 21px/1.2 var(--font-serif); color: var(--ink);
-  letter-spacing: -.02em; word-break: keep-all;
+  letter-spacing: -.02em; word-break: keep-all; overflow-wrap: anywhere;
 }
 .op-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .op-lv {
@@ -857,6 +857,8 @@
   min-width: 0; word-break: keep-all;
 }
 .op-bld-icon { flex: none; display: block; width: 15px; height: 15px; color: var(--gold); }
+/* 장착 칸이 붙은 뒤로는 이름표 폭이 좁아진다 — 긴 건물 이름은 잘리지 않고 줄을 바꾼다. */
+.op-bld > span:not(.op-bld-icon) { min-width: 0; overflow-wrap: anywhere; }
 .op-bld-icon svg { width: 100%; height: 100%; }
 
 /* 인주 도장 — 명패 오른쪽 위에 살짝 기울여 찍는다 */
@@ -868,6 +870,79 @@
   color: #b3261e; font: 700 15px/1 var(--font-serif);
   transform: rotate(-4deg); opacity: .9;
 }
+
+/* ---------- 명패 오른쪽 명물 장착 칸 (현민 님 2026-12-15) ---------- */
+.op-slot {
+  flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  width: 62px; max-width: 62px;
+}
+.op-slot-btn {
+  position: relative; display: grid; place-items: center;
+  width: 62px; height: 62px; min-height: 0; padding: 0;
+  border: 1.5px dashed rgba(183, 138, 60, .72); border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 253, 247, .95), rgba(243, 229, 199, .95));
+  color: #8a6423; cursor: pointer; touch-action: manipulation;
+  transition: transform .12s ease, filter .12s ease;
+}
+.op-slot-btn::before { content: ""; position: absolute; inset: -7px; }
+.op-slot-btn:hover { filter: brightness(1.05); }
+.op-slot-btn:active { transform: scale(.94); }
+.op-slot-btn:focus-visible { outline: 3px solid #ffe066; outline-offset: 2px; }
+.op-slot-plus { font: 900 26px/1 var(--font-sans); color: #b58b3f; margin-top: -2px; }
+.op-slot-btn.is-filled {
+  border-style: solid; border-width: 2px; background: #2a211a;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35), 0 4px 10px -6px rgba(40, 25, 5, .7);
+}
+.op-slot-btn.is-filled img {
+  display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 11px;
+}
+.op-slot-btn.g-legend {
+  border-color: #e0b158;
+  box-shadow: 0 0 0 1.5px rgba(255, 226, 160, .85), 0 4px 10px -6px rgba(40, 18, 0, .7);
+}
+.op-slot-btn.g-rare {
+  border-color: #86b6ea;
+  box-shadow: 0 0 0 1.5px rgba(206, 230, 255, .8), 0 4px 10px -6px rgba(10, 24, 44, .6);
+}
+.op-slot-btn.g-normal { border-color: #d9b96b; }
+.op-slot-cap {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; width: 100%; max-width: 100%;
+  color: var(--ink-2); font-size: 9.5px; font-weight: 800; line-height: 1.25;
+  letter-spacing: -.01em; text-align: center; word-break: keep-all;
+}
+.op-slot.is-filled .op-slot-cap { color: var(--ink); }
+
+/* 넓은 화면에서는 초상(86px)에 맞춰 칸도 조금 크게 */
+@media (min-width: 700px) {
+  .op-slot { width: 72px; max-width: 72px; }
+  .op-slot-btn { width: 72px; height: 72px; border-radius: 16px; }
+  .op-slot-btn.is-filled img { border-radius: 13px; }
+  .op-slot-cap { font-size: 10px; }
+  .op-slot-plus { font-size: 30px; }
+}
+
+/* 장착·교체·해제 결과 한 줄 */
+.op-relic-notice { margin: 0; }
+
+/* 장착한 명물의 효과 한 줄 — 장수 프로필의 「명물 보정 포함 · …」와 같은 모양 */
+.op-relic-effect {
+  margin: 0; padding: 0 2px;
+  color: var(--ink-soft); font-size: 10.5px; line-height: 1.45; word-break: keep-all;
+}
+.op-relic-effect b { color: var(--ink-2); font-weight: 800; margin-right: 1px; }
+
+/* 펼친 보유 명물 목록 — 패널 몸통이 이미 스크롤되므로 격자는 스스로 굴리지 않는다. */
+.op-relic-sheet { margin-top: 0; padding-top: 8px; }
+.op-relic-sheet .famous-grid { max-height: none; overflow: visible; }
+.op-relic-sheet .famous-cell img { max-height: 74px; }
+.op-relic-wearer {
+  display: block; font-size: 9.5px; font-weight: 800; line-height: 1.3;
+  color: #a03a13; word-break: keep-all;
+}
+.op-relic-sheet .famous-sheet-note { margin-bottom: 0; }
+.op-relic-go { align-self: flex-start; margin-top: 2px; }
 
 /* ---------- 2. 두 칸 ---------- */
 .op-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; align-items: start; }
@@ -1011,6 +1086,18 @@
   .op-stat-value { font-size: 15px; }
   .op-staff-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .op-cv-desc { font-size: 10.5px; }
+  /* 아주 좁은 폰 — 간격을 좁혀 이름표 자리를 지킨다(칸 크기는 그대로 두어 명물 이름이 읽히게). */
+  .op-hero { gap: 9px; }
+  .op-slot-cap { font-size: 9px; }
+}
+@media (max-width: 340px) {
+  /* 320px 폰 — 초상·도장·칸을 한 단계 줄여 이름표가 글자를 쓸 자리를 남긴다. */
+  .op-face { width: 60px; height: 60px; }
+  .op-name { font-size: 17px; }
+  .op-seal { width: 22px; height: 22px; font-size: 11px; }
+  .op-slot { width: 56px; max-width: 56px; }
+  .op-slot-btn { width: 56px; height: 56px; border-radius: 12px; }
+  .op-slot-btn.is-filled img { border-radius: 10px; }
 }
 /* 가로로 아주 짧은 화면( landscape 폰 )은 명패와 타일을 눌러 한눈에 */
 @media (max-height: 520px) and (min-width: 700px) {
