@@ -313,3 +313,17 @@
   .bank-chips .beta-action, .bank-chip{ font-size: 11.5px; padding: 3px 7px; }
   .bank-line .beta-action{ min-width: 64px; }
 }
+
+/* 대출 조건 — 작은 화면에서는 금액을 자르지 않고 항목별로 표시 */
+.bank-card-head.bank-loan-head { align-items:center; gap:10px; }
+.bank-loan-head .bank-card-title { flex:none; }
+.bank-loan-facts { flex:1; min-width:0; display:grid; grid-template-columns:1.1fr 1fr 1.1fr; }
+.bank-loan-fact { min-width:0; padding:2px 4px; border-left:1px solid #e0b46340; text-align:center; color:#e6cca3; font-size:11px; line-height:1.45; word-break:keep-all; overflow-wrap:anywhere; }
+.bank-loan-fact b { display:block; color:#fff5dc; font-size:12px; font-variant-numeric:tabular-nums; }
+.bank-loan-fact:first-child b { color:#94efd5; }
+.bank-loan-fact:last-child b { color:#ffc9a6; }
+@media(max-width:440px) {
+  .bank-loan-facts { grid-template-columns:1fr; }
+  .bank-loan-fact { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:2px 0 2px 9px; text-align:left; }
+  .bank-loan-fact b { text-align:right; }
+}
