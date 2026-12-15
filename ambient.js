@@ -765,8 +765,38 @@
   /* ---------------------------------------------------------------
      5. 움직임
      --------------------------------------------------------------- */
+  /* 화면을 거의 다 덮는 창(시장·텃밭·옷장 같은 큰 패널)이 떠 있으면 멈춘다.
+     거리 행인·차·구름이 패널 뒤에서 계속 움직이며 매 프레임 스타일·레이아웃·
+     페인트를 다시 하던 것을 막는다(2026-12-15 성능 진단). 작은 말풍선·확인 카드나
+     캐릭터 공개 연출처럼 뒤가 보이는 창에서는 그대로 돈다. */
+  var coverCheckedAt = 0, coverCached = false;
+  function panelCovers() {
+    var now = performance.now();
+    if (now - coverCheckedAt < 500) return coverCached;
+    coverCheckedAt = now;
+    var area = window.innerWidth * window.innerHeight;
+    var ds = document.querySelectorAll("dialog[open]");
+    coverCached = false;
+    for (var i = 0; i < ds.length; i += 1) {
+      if (ds[i].classList.contains("draw-reveal")) continue;   /* 뒤가 보이는 공개 연출 */
+      var r = ds[i].getBoundingClientRect();
+      if (r.width * r.height < area * 0.55) continue;
+      /* 뒤를 어둡게 덮는 창이어야 한다 — 뒤가 비치는 창이면 거리는 계속 움직여야 한다 */
+      var bd = getComputedStyle(ds[i], "::backdrop").backgroundColor || "";
+      var am = /rgba?\(([^)]+)\)/.exec(bd);
+      var alpha = 1;
+      if (am) {
+        var parts = am[1].split(",");
+        alpha = parts.length > 3 ? parseFloat(parts[3]) : 1;
+      }
+      if (alpha >= 0.6) { coverCached = true; break; }
+    }
+    /* 가려진 동안에는 메인 화면의 CSS 연출(간판 불빛·층 올라오기·행인 흔들림)도 멈춘다 */
+    if (document.body) document.body.classList.toggle("is-panel-cover", coverCached);
+    return coverCached;
+  }
   function isRunning() {
-    return mainScreen.classList.contains("is-active") && !document.hidden;
+    return mainScreen.classList.contains("is-active") && !document.hidden && !panelCovers();
   }
 
   var bubble = null;              // { actor, until }
