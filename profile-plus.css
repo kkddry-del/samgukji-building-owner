@@ -200,12 +200,12 @@
    접고 펴는 조작은 각 메뉴 아래(왼쪽: 공지 아래, 오른쪽: 매출 관리 아래)의
    반투명 토글이 맡고, 접히면 토글도 맨 위 첫 버튼 자리로 함께 올라간다.
    --------------------------------------------------------- */
-.hs.side-attend, .hs.side-achieve, .hs.side-notice,
+.hs:is(.side-quest, .side-attend), .hs.side-achieve, .hs.side-notice,
 .hs.pill-staff, .hs.pill-myeongmul, .hs.pill-bld, .hs.pill-influencer, .hs.pill-market, .hs.pill-garden,
 .hs.pill-closet, .pill-sales {
   transition: opacity .3s ease, transform .3s ease, visibility .3s ease;
 }
-.frame.left-menu-collapsed .hs.side-attend,
+.frame.left-menu-collapsed .hs:is(.side-quest, .side-attend),
 .frame.left-menu-collapsed .hs.side-achieve,
 .frame.left-menu-collapsed .hs.side-notice {
   opacity: 0; visibility: hidden; pointer-events: none;
@@ -224,10 +224,10 @@
 }
 
 /* ---------------------------------------------------------
-   왼쪽 세로 3버튼(출석 · 업적 · 공지) — 배경 그림에서 인쇄된 버튼을 지웠으므로
+   왼쪽 세로 4버튼(출석 · 업적 · 공지) — 배경 그림에서 인쇄된 버튼을 지웠으므로
    오른쪽 버튼과 같은 결로 여기서 직접 그린다(남색 원판 + 유리광 + 아이콘 + 글자).
    --------------------------------------------------------- */
-.hs.side-attend, .hs.side-achieve, .hs.side-notice {
+.hs:is(.side-quest, .side-attend), .hs.side-achieve, .hs.side-notice {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: .15cqh; overflow: visible; padding-bottom: 1.3cqh;
   border-radius: 50%; border: .32cqw solid rgba(228, 238, 252, .92);
@@ -237,26 +237,26 @@
     inset 0 .45cqh 1cqh rgba(255, 255, 255, .2), inset 0 -1cqh 1.2cqh rgba(0, 0, 0, .5);
   text-shadow: 0 .18cqh .34cqh rgba(0, 0, 0, .8);
 }
-.hs.side-attend::before, .hs.side-achieve::before, .hs.side-notice::before {
+.hs:is(.side-quest, .side-attend)::before, .hs.side-achieve::before, .hs.side-notice::before {
   content: ""; position: absolute; left: 12%; right: 12%; top: 5%; height: 38%;
   border-radius: 50% 50% 60% 60% / 100% 100% 60% 60%;
   background: linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, 0));
   pointer-events: none;
 }
-.hs.side-attend svg, .hs.side-achieve svg, .hs.side-notice svg {
+.hs:is(.side-quest, .side-attend) svg, .hs.side-achieve svg, .hs.side-notice svg {
   position: relative; z-index: 1; flex: none;
   width: 3.1cqw; height: 3.1cqw; min-width: 13px; min-height: 13px;
   filter: drop-shadow(0 .12cqh .18cqh rgba(0, 0, 0, .55));
 }
-.hs.side-attend svg { color: #e8f4ff; }
+.hs:is(.side-quest, .side-attend) svg { color: #e8f4ff; }
 .hs.side-achieve svg { color: #ffd45e; }
 .hs.side-notice svg { color: #ffe6ee; }
-.hs.side-attend .lbl, .hs.side-achieve .lbl, .hs.side-notice .lbl {
+.hs:is(.side-quest, .side-attend) .lbl, .hs.side-achieve .lbl, .hs.side-notice .lbl {
   position: relative; z-index: 1; white-space: nowrap;
   font-size: clamp(6.5px, 1.55cqw, 13px); font-weight: 900; letter-spacing: -.03em;
   color: #fff;
 }
-.hs.side-achieve .side-badge {
+.hs:is(.side-quest, .side-achieve) .side-badge {
   position: absolute; right: 6%; top: 9%; width: 1.9cqw; height: 1.9cqw; min-width: 7px; min-height: 7px;
   border-radius: 50%; z-index: 2;
   background: radial-gradient(circle at 36% 30%, #ff8a8a, #e8262b 58%, #9d0b12 100%);
@@ -290,9 +290,9 @@
 
 /* 펼쳤을 때는 각 메뉴 맨 아래, 접히면 맨 위 첫 버튼 자리로 올라간다. */
 .right-menu-toggle { left: 87.6%; top: 71.9%; width: 11.9%; height: 6.2%; }
-.left-menu-toggle  { left: 1%;    top: 61.6%; width: 7.1%;  height: 6.2%; }
+.left-menu-toggle  { left: 1%;    top: 67%; width: 7.1%;  height: 6.2%; }
 .frame.right-menu-collapsed .right-menu-toggle { top: 10.7%; }
-.frame.left-menu-collapsed  .left-menu-toggle  { top: 23.9%; }
+.frame.left-menu-collapsed  .left-menu-toggle  { top: 21.1%; }
 .frame.right-menu-collapsed .right-menu-toggle svg,
 .frame.left-menu-collapsed  .left-menu-toggle  svg { transform: rotate(180deg); }
 
@@ -1991,3 +1991,40 @@
     }
   }
 }
+
+/* 프로필 아래부터 왼쪽 메뉴 접기 버튼까지 같은 간격으로 배치 */
+.hs:is(.side-quest, .side-attend, .side-achieve, .side-notice) {
+  left:1%; width:7.1%; height:10.5%;
+}
+.hs.side-quest { top:19%; }
+.hs.side-attend { top:31%; }
+.hs.side-achieve { top:43%; }
+.hs.side-notice { top:55%; }
+
+/* 남화노선의 퀘스트 수첩 */
+.nq-book { color:#392819; padding:4px 0 12px; }
+.nq-head { display:flex; align-items:center; gap:12px; padding:12px; border:1px solid #ae8749; border-radius:14px; background:linear-gradient(120deg,#173f42,#203043); color:#fff8df; }
+.nq-head img { flex:none; width:65px; height:78px; border:2px solid #edcd85; border-radius:11px; object-fit:cover; object-position:center 10%; background:#eddbb7; }
+.nq-head b { color:#ffdc8b; font-size:15px; }
+.nq-head p,.nq-row p { font-size:12px; line-height:1.55; margin:4px 0; word-break:keep-all; }
+.nq-head small { font-weight:800; color:#a2ecdf; font-size:11px; }
+.nq-tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:10px 0 6px; }
+#betaPanel .nq-tabs button { position:relative; font-weight:850; font-size:12px; padding:7px 3px; }
+#betaPanel .nq-tabs [aria-pressed=true] { background:#244647; color:#fff6dc; border-color:#153433; }
+.nq-ready::after { content:""; position:absolute; top:3px; right:4px; width:7px; height:7px; border-radius:50%; background:#f35b45; border:1px solid #fff; }
+.nq-note { font-size:11px; color:#785331; margin:7px 0; }
+.nq-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:9px; align-items:center; padding:11px; margin:7px 0; background:#fffaf0; border:1px solid #dac7a4; border-radius:12px; }
+.nq-row b { font-size:14px; }
+.nq-row small,.nq-row strong { display:block; font-size:11px; margin-top:3px; }
+.nq-row strong { color:#92510c; }
+.nq-row.ready { background:#fff1c5; border-color:#d8a441; }
+.nq-row.done { opacity:.72; }
+#betaPanel .nq-row button { padding:6px 8px; min-width:72px; font-size:11px; }
+#betaPanel .nq-row.ready button { background:linear-gradient(#ffdb78,#eda632); color:#462c0a; border-color:#bc7b16; font-weight:900; }
+#betaPanel .nq-methods { display:grid; width:100%; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+#betaPanel .nq-methods button { min-width:0; min-height:43px; height:44px; padding:0 2px; border-radius:10px; white-space:nowrap; }
+#betaPanel .nq-methods .sdd-draw-face,#betaPanel .nq-methods .nq-coins { font:900 clamp(10px,2.85vw,14px)/1.2 system-ui; letter-spacing:-.06em; }
+#betaPanel .nq-methods .nq-coins { color:#513109; background:linear-gradient(#fff2af,#edac28); border:2px solid #986014; box-shadow:0 2px 0 #895418; cursor:pointer; }
+#betaPanel .nq-methods .nq-coins:disabled { filter:grayscale(.8); cursor:default; }
+.nq-wallet { color:#6a400f; font-size:11px; text-align:center; }
+.staff-draw .nq-warning { white-space:pre-line; color:#913314; text-align:center; font-size:10.5px; font-weight:800; line-height:1.4; word-break:keep-all; margin:1px 0; }
