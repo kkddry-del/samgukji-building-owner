@@ -325,52 +325,49 @@
     /* 방진망 — 타설 선과 같은 속도로 아래에서 위로 차오른다 */
     span("ef-net", el);
 
-    /* 안전 비계 — 강관 기둥 셋 · 장선 둘 · 발판 · 안전 난간 · 대각 버팀대 */
-    var scaf = span("ef-scaf", el);
-    part("ef-post is-l", scaf);
-    part("ef-post is-m", scaf);
-    part("ef-post is-r", scaf);
-    part("ef-ledger is-hi", scaf);
-    part("ef-ledger is-lo", scaf);
-    part("ef-plank", scaf);
-    part("ef-rail", scaf);
-    part("ef-brace", scaf);
+    /* 안전 비계 — 강관 기둥·장선·버팀대 (한 베이 그림을 기둥 간격으로 이어 붙임) */
+    span("ef-scaf", el);
+    /* 나무 발판 — 일꾼이 서는 작업대 */
+    span("ef-deck", el);
 
-    /* 일꾼 셋 — 안전모·형광 조끼·반사띠. 망치질 둘과 자재를 나르는 하나. */
+    /* 거푸집 — 합판·동바리 띠가 타설 선을 따라 오른다 */
+    span("ef-form", el);
+
+    /* 일꾼 셋 — 망치질 둘(a·b)과 합판을 나르는 하나(c).
+       3D 카툰 스프라이트 세 장을 겹쳐 두고, 자세 두 장을 번갈아 켜 망치질을 만든다. */
     ["a", "b", "c"].forEach(function (who) {
       var worker = span("ef-worker is-" + who, el);
-      part("ew-legs", worker);
-      part("ew-body", worker);
-      part("ew-vest", worker);
-      var arm = part("ew-arm", worker);
-      part("ew-hand", arm);
-      part("ew-tool", arm);
-      part("ew-head", worker);
-      part("ew-helmet", worker);
+      part("ew-up", worker);
+      part("ew-down", worker);
+      part("ew-carry", worker);
     });
 
-    /* 타워 크레인 — 마스트 · 지브 · 카운터 지브 · 균형추 · 운전석 · 트롤리 · 걸이줄 · 고리 */
     /* 크레인은 비계보다 멀리(건물 뒤)에 서므로 따로 얕은 레이어에 세운다 —
-       옥상 캡·증축 층이 그 앞을 가려, 마스트가 옥상 위로만 솟아 보인다. */
+       옥상 캡·증축 층이 그 앞을 가려, 마스트가 옥상 위로만 솟아 보인다.
+       그림 한 장(마스트·지브·균형추·운전석)이고, 걸이줄·고리만 이 무대 안에 따로 둔다.
+       크기는 건물이 높아질수록 마스트가 길어지되 꼭대기가 화면 위로 잘리지 않게 맞추고,
+       그림(1252x913)의 비율을 지켜 폭을 높이에서 뽑는다. */
+    var basePct = 100 - SLIM_TOP + (level - BASE_FLOOR - 1) * SLIM_H;
+    var craneH = Math.min(50, Math.max(22, 100 - basePct - 2));
+    var craneW = craneH * 0.7725;
+    var craneLeft = 64 - craneW * 0.70;
     var crane = span("ef-crane", craneLayer());
     crane.dataset.level = String(level);
     crane.style.bottom = el.style.bottom;
-    part("ec-mast", crane);
-    part("ec-jib", crane);
-    part("ec-tie", crane);
-    part("ec-counter", crane);
-    part("ec-weight", crane);
-    part("ec-cab", crane);
-    var trolley = part("ec-trolley", crane);
-    part("ec-cable", trolley);
-    part("ec-hook", trolley);
+    crane.style.height = craneH.toFixed(2) + "cqh";
+    crane.style.width = craneW.toFixed(2) + "cqw";
+    crane.style.left = craneLeft.toFixed(2) + "cqw";
 
-    /* 자재 — 벽돌 팔레트 둘 · 시멘트 포대 더미 · 파이프 다발 */
-    var mats = span("ef-mats", el);
-    part("em-pallet is-a", mats);
-    part("em-pallet is-b", mats);
-    part("em-bags", mats);
-    part("em-pipes", mats);
+    /* 지브 밑 트롤리에서 내려온 걸이줄·고리 — 이 무대 안(층 앞)에서 오르내린다.
+       트롤리 자리는 크레인 그림의 32%, 지브 아랫면은 높이의 65.4% 지점. */
+    var hook = span("ef-hook", el);
+    hook.style.left = (craneLeft + craneW * 0.32 - 35.9).toFixed(2) + "cqw";
+    hook.style.top = (-(craneH * 0.654 - SLIM_H)).toFixed(2) + "cqh";
+    part("eh-cable", hook);
+    part("eh-block", hook);
+
+    /* 자재 — 합판·각재·동바리·시멘트 포대·벽돌 팔레트 */
+    span("ef-mats", el);
 
     /* 먼지 네 덩이 · 용접불 세 점 — 자리만 다르게, 움직임은 CSS */
     var dust = span("ef-dust", el);

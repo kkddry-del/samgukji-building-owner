@@ -352,12 +352,20 @@
 }
 
 /* ---------- 공사 무대 ----------
-   2026-12-14 현민 님: "증축시 공사하는 장면도 현실감있게 수정해줘 인부랑 크레인
-   공사 부분이 너무 어색하고 안 어울려" → 3D 카툰 건물과 같은 재질·비율로 다시 지었다.
-   · 무대는 그 자체가 "공사 중" 안내를 띄우는 누를 수 있는 자리다 —
-     손님이 공사 층을 눌러도 매장 내부가 아니라 남은 시간 안내가 뜬다.
-   · 순서대로: 위험 표시 띠 → 방진망 → 비계 → 일꾼 → 자재 → 크레인 → 먼지 → 타설 선.
-   · 색은 건물과 같은 따뜻한 3D 카툰 톤(석재 크림·나무 발판·주황 크레인·노랑 안전모). */
+   2026-12-15 현민 님(음성): "그 층수 올릴 때 나오는 인부들 있잖아. 좀 현실적으로 바꿔줄 수
+   있을까? 너무 이게 애니메이션도 아니고... 인형같이 나와 있다고. 인부들이."
+   "크레인이랑, 위에 올라가는 나무 구조물. 그런 것들도 좀 현실적으로 바꿔줘. 디자인 자체를
+   바꿔줘."
+   → CSS 사각형 조립을 버리고 3D 카툰 스프라이트(assets/build/)로 다시 지었다.
+     · 인부   : 안전모·형광 조끼·공구 벨트를 찬 실제 비율(6등신) 작업자 3D 카툰 렌더.
+                망치 자세 두 장(올림/내림)을 번갈아 켜 망치질을 만들고, 발판 위에 세운다.
+     · 비계   : 강관 기둥·장선·대각 버팀대·나무 발판·안전 발끝막이를 한 베이로 그린 그림을
+                기둥 간격(4.76cqw)에 맞춰 이어 붙인다. 이음매가 기둥 위에 오도록 잘랐다.
+     · 크레인 : 격자 마스트·지브·카운터 지브·균형추·운전석까지 그린 타워크레인 한 장.
+                지브 아래 트롤리는 그대로 두고, 걸이줄·고리만 떼어 위아래로 오르내린다.
+     · 거푸집 : 합판 거푸집·동바리(서포트) 띠 — 타설 선과 같은 속도로 함께 오른다.
+     · 자재   : 합판·각재·동바리·시멘트 포대·벽돌 팔레트 더미를 바닥에 쌓아 둔다.
+   움직임은 전부 CSS @keyframes — DOM은 공사가 시작될 때 한 번만 만든다. */
 .ef-works{
   position:absolute; left:35.9%; width:30.2%;
   z-index:3; pointer-events:auto; cursor:default;
@@ -366,301 +374,155 @@
 
 /* 노랑·검정 위험 표시 띠 — 공사 층 바닥선 */
 .ef-works .ef-tape{
-  position:absolute; left:-1%; right:-1%; bottom:0; height:1.02cqh;
-  border-radius:.12cqw;
-  background:repeating-linear-gradient(125deg,#f6c73a 0 .88cqw,#2b2418 .88cqw 1.76cqw);
-  box-shadow:0 .08cqh .22cqh rgba(40,24,6,.45), inset 0 .08cqh 0 rgba(255,255,255,.22);
-  opacity:.95;
+  position:absolute; left:-1%; right:-1%; bottom:0; height:.86cqh;
+  border-radius:.1cqw;
+  background:repeating-linear-gradient(125deg,#efc23a 0 .6cqw,#2f2a22 .6cqw 1.2cqw);
+  box-shadow:0 .06cqh .16cqh rgba(40,24,6,.4), inset 0 .06cqh 0 rgba(255,255,255,.2);
+  opacity:.92;
 }
 
-/* ---------- 방진망 — 초록 그물이 타설 선과 함께 아래에서 위로 올라온다 ----------
-   공사 중인 층 앞을 덮는 가림막. 반투명이라 뒤에서 창문이 차오르는 것이 비친다.
-   높이는 층이 차오르는 것과 같은 animation-delay 로 맞춘다(새로고침해도 그 자리부터). */
+/* ---------- 방진망 — 초록 그물이 타설 선과 함께 아래에서 위로 ----------
+   공사 중인 층 앞을 덮는 가림막. 비계·일꾼 뒤에 깔아 두어야 사람이 또렷하게 읽힌다. */
 .ef-works .ef-net{
-  position:absolute; left:2%; right:25%; bottom:.55cqh;
-  border-radius:.16cqw .16cqw 0 0;
+  position:absolute; left:0; right:0; bottom:.4cqh;
+  border-radius:.14cqw .14cqw 0 0;
   background:
-    repeating-linear-gradient(90deg, rgba(214,242,176,.22) 0 .07cqw, rgba(0,0,0,0) .07cqw .46cqw),
-    repeating-linear-gradient(0deg, rgba(226,246,190,.18) 0 .07cqh, rgba(0,0,0,0) .07cqh .42cqh),
-    linear-gradient(180deg, rgba(150,204,124,.34) 0%, rgba(120,180,108,.28) 58%, rgba(96,156,96,.31) 100%);
-  box-shadow:inset 0 .08cqh 0 rgba(240,255,220,.26), 0 0 .24cqw rgba(50,100,52,.12);
+    repeating-linear-gradient(64deg, rgba(224,246,196,.16) 0 .06cqw, rgba(0,0,0,0) .06cqw .4cqw),
+    repeating-linear-gradient(-64deg, rgba(224,246,196,.13) 0 .06cqw, rgba(0,0,0,0) .06cqw .4cqw),
+    linear-gradient(180deg, rgba(112,158,104,.34) 0%, rgba(94,140,98,.3) 60%, rgba(78,120,86,.34) 100%);
+  box-shadow:inset 0 .06cqh 0 rgba(240,255,220,.2);
   animation:ef-net-grow var(--build-ms,10000ms) linear var(--build-delay,0ms) both;
 }
 @keyframes ef-net-grow{
   from{ height:0; }
-  to{ height:calc(100% - 1.1cqh); }
+  to{ height:calc(100% - 1cqh); }
 }
 
-/* ---------- 안전 비계 — 강관 기둥 셋 · 장선 둘 · 나무 발판 · 안전 난간 · 버팀대 ---------- */
-.ef-works .ef-scaf{ position:absolute; left:1.5%; right:24%; bottom:.5cqh; top:0; }
-.ef-works .ef-post{
-  position:absolute; top:0; bottom:0; width:.46cqw; border-radius:.1cqw;
-  background:linear-gradient(90deg,#7f97ab 0%,#cfe0ec 30%,#ffffff 46%,#aec3d2 64%,#76909f 100%);
-  box-shadow:0 0 .12cqw rgba(30,52,72,.32);
+/* ---------- 안전 비계 — 강관 기둥·장선·버팀대·나무 발판 (한 베이 반복) ---------- */
+.ef-works .ef-scaf{
+  position:absolute; left:-.4cqw; right:-.4cqw; top:0; bottom:0;
+  background:url(assets/build/scaffold-frame.webp?v=construction-1215) left bottom/4.76cqw 100% repeat-x;
 }
-.ef-works .ef-post.is-l{ left:0; }
-.ef-works .ef-post.is-m{ left:46%; }
-.ef-works .ef-post.is-r{ right:0; }
-.ef-works .ef-ledger{
-  position:absolute; left:-1%; right:-1%; height:.2cqh; border-radius:.09cqw;
-  background:linear-gradient(180deg,#eef6fb 0%,#bed0dc 42%,#8ba1b3 100%);
-  box-shadow:0 .05cqh .1cqh rgba(30,52,72,.28);
-}
-.ef-works .ef-ledger.is-hi{ bottom:64%; }
-.ef-works .ef-ledger.is-lo{ bottom:29%; }
-.ef-works .ef-plank{
-  position:absolute; left:-1%; right:-1%; bottom:29%; height:.6cqh;
-  border-radius:.05cqw;
-  background:
-    repeating-linear-gradient(90deg, rgba(126,82,32,.3) 0 .08cqw, rgba(0,0,0,0) .08cqw 1.85cqw),
-    linear-gradient(180deg,#e6bd80 0%,#d2a463 36%,#a97c3d 100%);
-  box-shadow:0 .1cqh .2cqh rgba(40,26,6,.34);
-}
-.ef-works .ef-rail{
-  position:absolute; left:-1%; right:-1%; bottom:60%; height:.14cqh; border-radius:.07cqw;
-  background:linear-gradient(180deg,#ffeaa8,#dcae46);
-  opacity:.85;
-}
-.ef-works .ef-brace{
-  position:absolute; left:0; right:0; top:0; bottom:0; opacity:.42;
-  background:
-    linear-gradient(61deg, rgba(0,0,0,0) 47.4%, rgba(176,196,212,.9) 47.9% 48.6%, rgba(0,0,0,0) 49.1%),
-    linear-gradient(-61deg, rgba(0,0,0,0) 47.4%, rgba(176,196,212,.6) 47.9% 48.5%, rgba(0,0,0,0) 49%);
+/* 발판 — 일꾼이 서는 작업대. 비계 기둥 간격과 같은 주기로 깔린다. */
+.ef-works .ef-deck{
+  position:absolute; left:-.4cqw; right:-.4cqw; bottom:2cqh; height:1.32cqh;
+  background:url(assets/build/scaffold-deck.webp?v=construction-1215) left bottom/4.76cqw auto repeat-x;
+  filter:drop-shadow(0 .05cqh .1cqh rgba(28,22,10,.3));
 }
 
-/* ---------- 일꾼 셋 — 안전모·형광 조끼·반사띠를 두른 3D 카툰 작업자 ----------
-   a · b 는 발판 위에서 망치질과 용접, c 는 아래층에서 자재를 나른다. */
-.ef-works .ef-worker{ position:absolute; width:2.5cqw; height:5.1cqh; }
-.ef-works .ef-worker.is-a{ left:10%; bottom:31%; }
-.ef-works .ef-worker.is-b{ left:25%; bottom:31%; }
-.ef-works .ef-worker.is-c{ left:60%; bottom:6.5%; width:2.3cqw; height:4.7cqh; }
-.ef-works .ew-legs{
-  position:absolute; left:26%; bottom:0; width:48%; height:40%;
-  background:linear-gradient(180deg,#3d63940f,#27456b 40%,#1e3653 100%);
-  border-radius:.1cqw .1cqw .05cqw .05cqw;
-  background-color:#31517c;
-}
-.ef-works .ew-legs::after{
-  content:""; position:absolute; left:34%; right:34%; top:0; bottom:0;
-  background:rgba(22,38,60,.55);
-}
-.ef-works .ew-body{
-  position:absolute; left:15%; bottom:35%; width:70%; height:37%;
-  border-radius:.18cqw .18cqw .08cqw .08cqw;
-  background:linear-gradient(180deg,#dbe9f5 0%,#b3c9dc 70%,#93aec5 100%);
-}
-.ef-works .ew-vest{
-  position:absolute; left:18%; bottom:35%; width:64%; height:30%;
-  border-radius:.1cqw;
-  background:linear-gradient(180deg,#ffa63f 0%,#f4762a 100%);
-  box-shadow:
-    inset 0 .2cqh 0 rgba(255,255,255,.85),
-    inset 0 -.18cqh 0 rgba(255,255,255,.6),
-    inset 0 0 0 .06cqw rgba(120,50,10,.35);
-}
-.ef-works .ew-head{
-  position:absolute; left:50%; bottom:69%; width:1cqw; height:1cqw; transform:translateX(-50%);
-  border-radius:50%;
-  background:radial-gradient(circle at 38% 34%,#f8d9b2,#d9a877 80%);
-}
-.ef-works .ew-helmet{
-  position:absolute; left:50%; bottom:80%; width:1.22cqw; height:.58cqw; transform:translateX(-50%);
-  border-radius:54% 54% 14% 14%;
-  background:linear-gradient(180deg,#ffe680 0%,#f7bd22 58%,#d6980f 100%);
-  box-shadow:0 .06cqh .12cqh rgba(60,36,6,.35), inset 0 .06cqh 0 rgba(255,255,255,.55);
-}
-.ef-works .ew-helmet::after{
-  content:""; position:absolute; left:-16%; right:-16%; bottom:-16%; height:36%;
-  border-radius:0 0 46% 46%;
-  background:linear-gradient(180deg,#f2b81c,#cb8b0b);
-  box-shadow:0 .05cqh .1cqh rgba(50,30,4,.35);
-}
-.ef-works .ew-arm{
-  position:absolute; left:64%; bottom:38%; width:.4cqw; height:2cqh;
-  transform-origin:50% 8%; transform:rotate(30deg);
-  border-radius:.2cqw;
-  background:linear-gradient(180deg,#a9c4da 0%,#7f9fba 60%,#6b8aa5 100%);
-  box-shadow:inset 0 .1cqh 0 rgba(255,255,255,.45), 0 .04cqh .08cqh rgba(30,50,70,.3);
-  animation:ef-arm-swing .8s steps(2,end) infinite;
-}
-.ef-works .ef-worker.is-b .ew-arm{ animation-duration:.62s; animation-delay:.14s; }
-.ef-works .ef-worker.is-c .ew-arm{ animation-duration:1.15s; transform:rotate(-14deg); }
-.ef-works .ew-hand{
-  position:absolute; left:50%; bottom:0; width:.4cqw; height:.4cqw; transform:translate(-50%,40%);
-  border-radius:50%; background:#f0c69a;
-  box-shadow:inset 0 -.05cqw 0 rgba(150,100,60,.35);
-}
-.ef-works .ew-tool{
-  position:absolute; left:50%; bottom:-.05cqh; width:.13cqw; height:1.05cqh;
-  transform:translateX(-50%); border-radius:.05cqw;
-  background:linear-gradient(180deg,#cfd9e2,#8b98a4);
-}
-.ef-works .ef-worker.is-b .ew-tool{
-  height:.7cqh;
-  background:linear-gradient(180deg,#ffe9a8,#f0a93a);
-  box-shadow:0 0 .3cqw rgba(255,196,84,.9);
-}
-@keyframes ef-arm-swing{
-  0%,100%{ transform:rotate(30deg); }
-  34%{ transform:rotate(-24deg); }
-  62%{ transform:rotate(16deg); }
+/* ---------- 거푸집 — 합판·동바리 띠가 타설 선을 따라 오른다 ---------- */
+.ef-works .ef-form{
+  position:absolute; left:20.4cqw; width:7.6cqw; height:4.26cqh;
+  background:url(assets/build/formwork.webp?v=construction-1215) center bottom/100% 100% no-repeat;
+  animation:ef-edge-rise var(--build-ms,10000ms) linear var(--build-delay,0ms) both;
 }
 
-/* ---------- 자재 — 벽돌 팔레트 둘 · 시멘트 포대 · 파이프 다발 ---------- */
-.ef-works .ef-mats{ position:absolute; left:1.5%; bottom:1.1cqh; width:18%; height:24%; }
-.ef-works .em-pallet{
-  position:absolute; bottom:0; border-radius:.06cqw;
-  background:
-    repeating-linear-gradient(90deg, rgba(150,66,42,.9) 0 .5cqw, rgba(196,104,70,.95) .5cqw 1cqw),
-    linear-gradient(180deg,#d68f68,#a95d3c);
-  box-shadow:0 .07cqh .16cqh rgba(40,24,6,.34), inset 0 .1cqh 0 rgba(255,255,255,.28);
+/* ---------- 일꾼 셋 — 안전모·형광 조끼·공구 벨트를 찬 3D 카툰 작업자 ----------
+   a·b 는 발판 위에서 망치질(자세 두 장을 번갈아), c 는 아래에서 합판을 나른다.
+   세 장은 발 중심을 같은 캔버스 가운데로 맞춰 두어 자세를 바꿔도 몸이 튀지 않는다. */
+.ef-works .ef-worker{ position:absolute; width:1.97cqh; height:4.1cqh; }
+.ef-works .ef-worker.is-a{ left:6.1cqw; bottom:3.32cqh; }
+.ef-works .ef-worker.is-b{ left:15.6cqw; bottom:3.32cqh; }
+.ef-works .ef-worker.is-c{ left:12.6cqw; bottom:.2cqh; width:2.12cqh; height:4.4cqh; }
+.ef-works .ef-worker i{
+  position:absolute; inset:0; opacity:0;
+  background-size:100% 100%; background-repeat:no-repeat;
 }
-.ef-works .em-pallet.is-a{ left:0; width:3.4cqw; height:.95cqh; }
-.ef-works .em-pallet.is-a::after{
-  content:""; position:absolute; left:.1cqw; right:.1cqw; bottom:100%;
-  height:.75cqh; border-radius:.04cqw;
-  background:
-    repeating-linear-gradient(90deg, rgba(255,214,190,.35) 0 .07cqw, rgba(0,0,0,0) .07cqw .58cqw),
-    repeating-linear-gradient(0deg, rgba(120,52,32,.85) 0 .09cqh, rgba(0,0,0,0) .09cqh .36cqh),
-    linear-gradient(180deg,#d4835c,#ad5f3d);
-  box-shadow:0 -.05cqh 0 rgba(255,255,255,.18);
+/* 애니메이션을 끄면(움직임 줄이기) 망치 올린 자세 한 장으로 선다 — 사라지지 않게. */
+.ef-works .ef-worker .ew-up{ opacity:1; }
+.ef-works .ef-worker.is-c .ew-up,
+.ef-works .ef-worker.is-c .ew-down{ opacity:0; }
+.ef-works .ew-up{ background-image:url(assets/build/worker-hammer-up.webp?v=construction-1215); }
+.ef-works .ew-down{ background-image:url(assets/build/worker-hammer-down.webp?v=construction-1215); }
+.ef-works .ew-carry{ background-image:url(assets/build/worker-carry.webp?v=construction-1215); }
+.ef-works .is-a .ew-up{ animation:ef-pose-up 1.45s steps(1,end) infinite; }
+.ef-works .is-a .ew-down{ animation:ef-pose-down 1.45s steps(1,end) infinite; }
+.ef-works .is-b .ew-up{ animation:ef-pose-up 1.18s steps(1,end) -.52s infinite; }
+.ef-works .is-b .ew-down{ animation:ef-pose-down 1.18s steps(1,end) -.52s infinite; }
+.ef-works .is-c .ew-carry{ opacity:1; animation:ef-walk 2.4s ease-in-out infinite; }
+@keyframes ef-pose-up{
+  0%{ opacity:1; } 30%{ opacity:0; }
+  100%{ opacity:1; }
 }
-.ef-works .em-pallet.is-b{ left:3.5cqw; width:2.4cqw; height:.95cqh; }
-.ef-works .em-bags{
-  position:absolute; left:6.4cqw; bottom:0; width:2.8cqw; height:1.35cqh;
-  border-radius:.3cqw .3cqw .1cqw .1cqw;
-  background:linear-gradient(180deg,#f2ecdc 0%,#ddd4bd 60%,#c3b79c 100%);
-  box-shadow:0 .07cqh .16cqh rgba(40,24,6,.3), inset 0 .14cqh 0 rgba(255,255,255,.6);
+@keyframes ef-pose-down{
+  0%{ opacity:0; } 30%{ opacity:1; }
+  70%{ opacity:1; } 100%{ opacity:0; }
 }
-.ef-works .em-pipes{
-  position:absolute; left:0; bottom:1.05cqh; width:3.1cqw; height:.6cqh;
-  border-radius:.1cqw;
-  background:
-    repeating-linear-gradient(180deg, rgba(255,255,255,.55) 0 .1cqh, rgba(0,0,0,0) .1cqh .22cqh),
-    linear-gradient(180deg,#c9d6df,#8fa3b3);
-  box-shadow:0 .05cqh .12cqh rgba(30,52,72,.35);
+@keyframes ef-walk{
+  0%,100%{ transform:translate(0,0); }
+  50%{ transform:translate(.16cqw,-.1cqh); }
 }
 
-/* ---------- 타워 크레인 — 마스트·지브·균형추·운전석·트롤리·걸이줄·고리 ----------
-   마스트는 공사 층 위로 두 층 가까이 솟는다(옥상 간판 오른쪽, 61% 바깥이라 가리지 않는다).
-   지브는 건물 위를 향해 뻗고, 트롤리가 천천히 오가며 벽돌 팔레트를 올리고 내린다. */
+/* ---------- 자재 — 합판·각재·동바리·시멘트 포대·벽돌 팔레트 ---------- */
+.ef-works .ef-mats{
+  position:absolute; left:.1cqw; bottom:.2cqh; width:2.78cqh; height:2.25cqh;
+  background:url(assets/build/materials.webp?v=construction-1215) left bottom/100% 100% no-repeat;
+  filter:drop-shadow(0 .05cqh .12cqh rgba(28,22,10,.28));
+}
+
 /* 크레인 레이어 — 건물·옥상 캡보다 뒤(z-index 1). 마스트 아래쪽은 건물에 가리고
-   옥상 위로 솟은 부분만 보여, 크레인이 건물 뒤에 서 있는 것처럼 읽힌다.
-   (앞에 두면 마스트가 옥상 화단·간판을 뚫고 지나가 어색했다 — 2026-12-14) */
+   옥상 위로 솟은 부분만 보여, 크레인이 건물 뒤에 서 있는 것처럼 읽힌다. */
 .ef-crane-layer{ position:absolute; inset:0; z-index:1; pointer-events:none; }
-.ef-crane{ position:absolute; left:63.4%; bottom:0; width:0; height:0; }
-.ef-crane.is-folding{ opacity:0; transition:opacity .8s ease .2s; }
+
+/* ---------- 타워 크레인 — 지브 아래 트롤리에서 걸이줄·고리가 오르내린다 ----------
+   크레인은 비계보다 멀리(건물 뒤)에 서므로 따로 얕은 레이어에 세운다. 마스트 아래쪽은
+   증축 층·옥상 캡이 가려, 옥상 위로 솟은 부분만 보인다. */
+.ef-crane{
+  position:absolute; left:37cqw; width:38.6cqw; height:50cqh;
+  background:url(assets/build/crane-body.webp?v=construction-1215) center bottom/100% 100% no-repeat;
+  transform-origin:70% 100%;
+  animation:ef-crane-sway 26s ease-in-out infinite;
+}
+.ef-crane.is-folding{ opacity:0; transition:opacity .8s ease .2s; animation:none; }
+@keyframes ef-crane-sway{
+  0%,100%{ transform:rotate(-.32deg); }
+  50%{ transform:rotate(.32deg); }
+}
 #s-main.is-night .ef-crane-layer{ filter:brightness(.7) saturate(.88) hue-rotate(7deg); }
 
-/* 마스트 — 옥상 위로 두 층 남짓 솟는다(옥상 간판 오른쪽 61.45% 바깥이라 가리지 않는다) */
-.ec-mast{
-  position:absolute; left:-.36cqw; bottom:0; width:.72cqw; height:34cqh;
-  border-radius:.04cqw;
-  background:
-    repeating-linear-gradient(0deg,
-      rgba(236,124,64,.95) 0 .1cqh, rgba(0,0,0,0) .1cqh .2cqh),
-    repeating-linear-gradient(-58deg,
-      rgba(230,110,52,.96) 0 .26cqh, rgba(255,242,226,.9) .26cqh .32cqh, rgba(190,68,26,.96) .32cqh .58cqh);
-  box-shadow:0 0 .14cqw rgba(60,30,8,.4), inset 0 0 0 .04cqw rgba(120,50,16,.4);
+/* 걸이줄·고리 — 지브 밑 트롤리에서 내려와 천천히 오르내린다.
+   .ef-works 안에 두어 공사 층 앞으로 지나가게 한다(건물 뒤에 두면 층에 가려 보이지 않는다). */
+.ef-works .ef-hook{ position:absolute; left:9.4cqw; top:-23.9cqh; width:.9cqw; }
+.ef-works .eh-cable{
+  display:block; position:relative; width:.085cqw; height:4.4cqh; margin:0 auto;
+  background:linear-gradient(180deg,rgba(52,46,60,.9),rgba(52,46,60,.55));
+  animation:ef-cable-len 9s cubic-bezier(.45,0,.55,1) infinite;
 }
-/* 지브 — 마스트 꼭대기에서 건물 위로 뻗는다 */
-.ec-jib{
-  position:absolute; left:0; bottom:34cqh; width:15cqw; height:.38cqh;
-  transform:translateX(-14.4cqw); transform-origin:14.4cqw 50%;
-  border-radius:.03cqw;
-  background:
-    repeating-linear-gradient(90deg, rgba(232,118,58,.9) 0 .16cqw, rgba(0,0,0,0) .16cqw .34cqw),
-    linear-gradient(180deg, rgba(255,226,192,.95) 0%, rgba(226,110,50,.95) 42%, rgba(178,64,24,.95) 100%);
-  box-shadow:0 .05cqh .12cqh rgba(60,30,8,.32), inset 0 .1cqh 0 rgba(255,255,255,.5);
-}
-/* 지브를 매단 버팀줄 — 마스트 꼭대기에서 지브 끝으로 */
-.ec-tie{
-  position:absolute; left:-13.4cqw; bottom:34cqh; width:13.4cqw; height:2.2cqh;
-  transform-origin:100% 100%;
-  background:linear-gradient(180deg, rgba(255,238,212,.8), rgba(214,120,60,.45));
-  clip-path:polygon(100% 100%, 0 0, 100% 10%);
-  opacity:.45;
-}
-.ec-counter{
-  position:absolute; left:.2cqw; bottom:34cqh; width:3.2cqw; height:.38cqh;
-  border-radius:.05cqw;
-  background:linear-gradient(180deg,#ec8442,#b8491e);
-  box-shadow:0 .05cqh .12cqh rgba(60,30,8,.35);
-}
-.ec-weight{
-  position:absolute; left:2.5cqw; bottom:33.5cqh; width:1cqw; height:.85cqh;
-  border-radius:.08cqw;
-  background:linear-gradient(180deg,#ccd3da 0%,#9aa4ad 55%,#7b858d 100%);
-  box-shadow:0 .07cqh .16cqh rgba(30,40,50,.4), inset 0 .1cqh 0 rgba(255,255,255,.45);
-}
-.ec-cab{
-  position:absolute; left:-1cqw; bottom:34.3cqh; width:1.25cqw; height:1.15cqh;
-  border-radius:.12cqw .12cqw .06cqw .06cqw;
-  background:linear-gradient(180deg,#e2f4ff 0%,#a2d2ec 55%,#6fabc9 100%);
-  box-shadow:inset 0 0 0 .07cqw rgba(216,124,52,.9), 0 .06cqh .14cqh rgba(40,60,80,.35);
-}
-/* 트롤리 — 지브를 따라 천천히 오가며 자재를 옥상 위로 올리고 내린다 */
-.ec-trolley{
-  position:absolute; left:-9.4cqw; bottom:34cqh; width:.8cqw; height:.36cqh;
-  border-radius:.06cqw;
-  background:linear-gradient(180deg,#f2a45f,#c05a24);
-  box-shadow:0 .05cqh .1cqh rgba(60,30,8,.4);
-  animation:ef-trolley 13s cubic-bezier(.45,0,.55,1) infinite;
-}
-.ec-cable{
-  position:absolute; left:50%; bottom:-1.5cqh; width:.09cqw; height:1.5cqh;
+.ef-works .eh-block{
+  position:absolute; top:100%; left:50%; width:1.05cqh; height:1.23cqh;
   transform:translateX(-50%);
-  background:linear-gradient(180deg, rgba(64,54,40,.8), rgba(64,54,40,.4));
-  animation:ef-cable 13s cubic-bezier(.45,0,.55,1) infinite;
+  background:url(assets/build/crane-hook.webp?v=construction-1215) center top/100% 100% no-repeat;
 }
-.ec-hook{
-  position:absolute; left:50%; bottom:-2.9cqh; width:1.05cqw; height:.72cqh;
-  transform:translateX(-50%);
-  border-radius:.05cqw;
-  background:
-    repeating-linear-gradient(90deg, rgba(178,86,54,.96) 0 .34cqw, rgba(214,124,84,.96) .34cqw .68cqw),
-    linear-gradient(180deg,#db9c72,#b3653f);
-  box-shadow:0 .08cqh .18cqh rgba(40,24,6,.4), inset 0 .08cqh 0 rgba(255,255,255,.3);
-  animation:ef-hook 13s cubic-bezier(.45,0,.55,1) infinite;
-}
-@keyframes ef-trolley{
-  0%,100%{ left:-9.4cqw; }
-  44%,62%{ left:-2.6cqw; }
-}
-@keyframes ef-cable{
-  0%,100%{ height:1.4cqh; }
-  44%,62%{ height:2.8cqh; }
-}
-@keyframes ef-hook{
-  0%,100%{ bottom:-2.8cqh; }
-  44%,62%{ bottom:-4.2cqh; }
+@keyframes ef-cable-len{
+  0%,100%{ height:4.4cqh; }
+  44%,62%{ height:6cqh; }
 }
 
 /* ---------- 차오르는 타설 선 — 층과 같은 속도로 아래에서 위로 ---------- */
 .ef-works .ef-edge{
-  position:absolute; left:0; right:0; bottom:0; height:.8cqh;
-  border-radius:.2cqw;
+  position:absolute; left:0; right:0; bottom:0; height:.7cqh;
+  border-radius:.16cqw;
   background:linear-gradient(180deg,#fffaea 0%,#f3dcb4 56%,#cda269 100%);
-  box-shadow:0 -.16cqh .4cqh rgba(255,240,200,.55), 0 .1cqh .26cqh rgba(60,36,10,.4);
+  box-shadow:0 -.14cqh .34cqh rgba(255,240,200,.5), 0 .08cqh .22cqh rgba(60,36,10,.35);
   animation:ef-edge-rise var(--build-ms,10000ms) linear var(--build-delay,0ms) both;
 }
 @keyframes ef-edge-rise{
   from{ bottom:0; }
-  to{ bottom:calc(100% - .8cqh); }
+  to{ bottom:calc(100% - .7cqh); }
 }
 
 /* ---------- 먼지 · 용접불 — 작은 점만 띄운다 ---------- */
-.ef-works .ef-dust{ position:absolute; left:0; right:0; bottom:1.4cqh; height:6cqh; }
+.ef-works .ef-dust{ position:absolute; left:0; right:0; bottom:1.2cqh; height:6cqh; }
 .ef-works .ef-dust i{
-  position:absolute; bottom:0; width:1.6cqw; height:1.6cqw; border-radius:50%;
-  background:radial-gradient(circle,rgba(242,224,192,.8) 0%,rgba(202,172,130,0) 72%);
+  position:absolute; bottom:0; width:1.4cqw; height:1.4cqw; border-radius:50%;
+  background:radial-gradient(circle,rgba(242,224,192,.72) 0%,rgba(202,172,130,0) 72%);
   opacity:0;
   animation:ef-dust-rise 4.2s ease-out infinite var(--d,0s);
 }
 @keyframes ef-dust-rise{
   0%{ opacity:0; transform:translate(0,0) scale(.55); }
-  18%{ opacity:.7; }
-  100%{ opacity:0; transform:translate(1.4cqw,-4.6cqh) scale(1.5); }
+  18%{ opacity:.62; }
+  100%{ opacity:0; transform:translate(1.2cqw,-4.4cqh) scale(1.5); }
 }
 .ef-works .ef-sparks{ position:absolute; inset:0; }
 .ef-works .ef-sparks i{
@@ -701,9 +563,11 @@
   .ext-floor.is-building{ animation:none; -webkit-clip-path:none; clip-path:none; }
   .ext-floor.is-just-built{ animation:none; }
   .ef-works,
-  .ef-works *{ animation:none !important; }
-  .ef-works .ef-edge{ bottom:calc(100% - .8cqh); }
-  .ef-works .ef-net{ height:calc(100% - 1.1cqh); }
+  .ef-works *,
+  .ef-crane{ animation:none !important; }
+  .ef-works .ef-edge,
+  .ef-works .ef-form{ bottom:calc(100% - .7cqh); }
+  .ef-works .ef-net{ height:calc(100% - 1cqh); }
 }
 
 /* =========================================================================
