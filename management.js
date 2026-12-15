@@ -3482,7 +3482,13 @@ function famousOwnerSpot(business, item) {
   };
 }
 
-/* 한 장수에 한 명물, 한 명물에 한 장수. 대기 중인 장수도 선택할 수 있다. */
+/* 명물 관리의 장착 목록과 실제 장착에서 같은 승급 조건을 사용한다. */
+function famousStaffEligible(business, name) {
+  return rankUpGradeOf(business, name) >= 2 &&
+    namedStaffList(business).some(person => person?.name === name);
+}
+
+/* 한 사람에 한 명물. 대기 중인 장수, 승급한 직원과 알바도 선택할 수 있다. */
 function setFamousOwnerEquip(business, item, on, name = item?.owner) {
   if (!business || !item || !name) return false;
   normalizeFamousItems(business);
@@ -3492,7 +3498,7 @@ function setFamousOwnerEquip(business, item, on, name = item?.owner) {
     delete business.famousItems[name];
     return true;
   }
-  if (!Array.isArray(business.employees) || !business.employees.includes(name)) return false;
+  if (!business.employees?.includes(name) && !famousStaffEligible(business, name)) return false;
   for (const [who, whose] of Object.entries(business.famousItems)) {
     if (whose === item.owner) delete business.famousItems[who];
   }
@@ -8858,6 +8864,17 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     normalizeFamousItems(business);
     renderFamousPanel({business, body, node, openProfile, recipeFor: famousRecipe,
       ownerSpot: item => famousOwnerSpot(business, item),
+      equipStaff: () => {
+        const members = new Map();
+        for (const entry of staffRoster(business)) {
+          if (entry.character || !famousStaffEligible(business, entry.name)) continue;
+          members.set(entry.name, {
+            image: entry.image,
+            label: (entry.partTime ? "알바" : "직원") + " · " + rankUpLabel(rankUpGradeOf(business, entry.name)),
+          });
+        }
+        return members;
+      },
       setOwnerEquip: (item, on, name = item.owner) => {
         if (!setFamousOwnerEquip(business, item, on, name)) return false;
         message = name + " — " + item.name + (on ? " 장착" : " 장착 해제");
