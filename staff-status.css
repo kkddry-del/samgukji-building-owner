@@ -85,8 +85,8 @@
   font-size: 10px; font-weight: 700; line-height: 1.4; word-break: keep-all;
 }
 .sst-id { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; }
-.sst-name { margin: 0; font: 700 20px/1.2 var(--font-serif); color: var(--ink); letter-spacing: -.02em; }
-.sst-sub { margin: 0; color: var(--ink-soft); font-size: 11.5px; font-weight: 700; line-height: 1.35; word-break: keep-all; }
+.sst-name { margin: 0; font: 700 20px/1.2 var(--font-serif); color: var(--ink); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.sst-sub { margin: 0; color: var(--ink-soft); font-size: 11.5px; font-weight: 700; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
 .sst-level-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 2px; }
 .sst-lv {
   flex: none; padding: 2px 9px 3px; border-radius: 999px;
@@ -96,7 +96,7 @@
   font-variant-numeric: tabular-nums;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8);
 }
-.sst-level-note { color: var(--ink-mute); font-size: 10px; font-weight: 700; line-height: 1.3; }
+.sst-level-note { color: var(--ink-mute); font-size: 10px; font-weight: 700; line-height: 1.3; word-break: keep-all; }
 .sst-exp {
   position: relative; height: 9px; margin-top: 3px; overflow: hidden;
   border-radius: 999px; border: 1px solid rgba(160, 120, 60, .35);
@@ -110,11 +110,34 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55);
   transition: width .45s ease;
 }
-.sst-exp-text { color: var(--ink-mute); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sst-exp-text { color: var(--ink-mute); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; word-break: keep-all; }
 .sst-idle-note {
   margin: 0; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 9px;
   background: rgba(255, 250, 240, .6); color: var(--ink-soft);
   font-size: 11px; line-height: 1.5; word-break: keep-all;
+}
+
+/* ---------- 명패 오른쪽 명물 장착 칸 (현민 님 2026-12-15) ----------
+   점장·부점장·직원·알바 상태창의 명패(.sst-hero) 오른쪽 끝 한 칸.
+   칸·목록 생김새는 내 프로필(profile-plus.css의 .op-slot / .op-relic-sheet)을 그대로 쓰고,
+   이 화면에서는 초상(76~88px)과 나란히 앉도록 폭·간격만 조금 다듬는다. */
+.sst-hero .op-slot { align-self: center; width: 58px; max-width: 58px; gap: 3px; }
+.sst-hero .op-slot-btn { width: 58px; height: 58px; border-radius: 13px; }
+.sst-hero .op-slot-btn.is-filled img { border-radius: 10px; }
+/* 칸 테두리가 이름줄을 덮지 않게 누를 수 있는 여백을 조금만 남깁니다. */
+.sst-hero .op-slot-btn::before { inset: -4px; }
+.sst-hero .op-slot-plus { font-size: 24px; }
+.sst-hero .op-slot-cap { font-size: 9px; }
+/* 명물 효과·안내 한 줄은 명패 바로 아래에 붙여 읽힌다. */
+.sst-root .op-relic-effect { margin-top: -2px; }
+.sst-root .op-relic-notice { margin-top: -2px; }
+@media (min-width: 700px) {
+  /* 넓은 화면(1280)에서는 초상(88px)에 맞춰 칸도 한 단계 크게 — 내 프로필과 같은 결. */
+  .sst-hero .op-slot { width: 68px; max-width: 68px; }
+  .sst-hero .op-slot-btn { width: 68px; height: 68px; border-radius: 15px; }
+  .sst-hero .op-slot-btn.is-filled img { border-radius: 12px; }
+  .sst-hero .op-slot-cap { font-size: 9.5px; }
+  .sst-hero .op-slot-plus { font-size: 28px; }
 }
 
 /* ---------- 2. 카드 두 칸 ---------- */
@@ -369,4 +392,24 @@
   .op-bills dd { font-size: 11.5px; }
   .tax-row-amount { font-size: 12.5px; }
   .tax-total b { font-size: 16.5px; }
+  /* 명패가 좁아지는 폰 — 칸과 간격을 한 단계 줄여 이름·직급·경험치 바 자리를 지킨다. */
+  .sst-hero { gap: 9px; }
+  .sst-hero .op-slot { width: 54px; max-width: 54px; }
+  .sst-hero .op-slot-btn { width: 54px; height: 54px; border-radius: 12px; }
+  .sst-hero .op-slot-btn.is-filled img { border-radius: 9px; }
+  .sst-hero .op-slot-cap { font-size: 8.5px; }
+  .sst-hero .op-slot-plus { font-size: 22px; }
+  .sst-level-note, .sst-exp-text { font-size: 9.5px; }
+}
+@media (max-width: 360px) {
+  /* 360·320px 폰 — 초상·칸을 함께 줄여 긴 이름도 두 줄 안에 앉힌다. */
+  .sst-hero { gap: 8px; padding: 9px 9px 9px 8px; }
+  .sst-photo { width: 68px; height: 86px; }
+  .sst-photo.is-sd { width: 84px; height: 106px; }
+  .sst-name { font-size: 16.5px; }
+  .sst-hero .op-slot { width: 50px; max-width: 50px; }
+  .sst-hero .op-slot-btn { width: 50px; height: 50px; border-radius: 11px; }
+  .sst-hero .op-slot-btn.is-filled img { border-radius: 8px; }
+  .sst-hero .op-slot-cap { font-size: 8px; }
+  .sst-level-note, .sst-exp-text { font-size: 9px; }
 }

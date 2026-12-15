@@ -9103,22 +9103,26 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   }
 
   /* ---------------------------------------------------------
-     내 명물 장착 칸 (현민 님 2026-12-15 "프로필 옆에 장착 아이템칸
-      만들어줘 영물 장착 칸으로") — 명패 오른쪽, 초상 옆 한 칸.
+     명물 장착 칸 — 명패 오른쪽, 초상 옆 한 칸 (현민 님 2026-12-15)
+       "프로필 옆에 장착 아이템칸 만들어줘 영물 장착 칸으로"
+       → 바로잡음 "내프로필이 아니고 점장이랑 직원 알바 캐릭터들"
+     · 내 프로필(.op-hero)과 점장·부점장·직원·알바 상태창(.sst-hero)이 이 한 벌을 같이 쓴다 —
+       두 화면의 칸·목록 생김새가 같고, 한쪽만 고쳐 어긋나는 일이 없다.
      · 누르면 명패 아래로 보유 명물 목록(내가 만든 것만)이 펼쳐진다.
        모양은 장수·직원 프로필의 명물 시트(.famous-grid/.famous-cell)를 그대로 쓴다.
-     · 장착 상태는 장수·직원과 똑같이 business.famousItems[내 이름] 한 칸에 둔다.
+     · 장착 상태는 장수·직원과 똑같이 business.famousItems[그 사람 이름] 한 칸에 둔다.
        그래서 새로고침해도 그대로 남고, 명물 관리의 「장착 중인 명물」과
-       내 프로필 「보유 명물」 목록에도 내 이름이 그대로 뜬다.
+       프로필의 「보유 명물」 목록에도 그 이름이 그대로 뜬다.
      · 명물은 하나뿐 — 다른 사람이 들고 있던 것을 고르면 그 사람에게서 옮겨 온다.
      --------------------------------------------------------- */
-  let ownerRelicOpen = false;
-  let ownerRelicGrade = "전체";
-  let ownerRelicNotice = "";
-  let ownerRelicFocus = "";
+  /* 화면마다 하나씩 — 열림 여부·등급 필터·안내 문구·초점 자리를 따로 기억한다. */
+  const ownerRelicView = {open: false, grade: "전체", notice: "", focus: "",
+    action: "owner-relic-slot", id: "ownerRelicSheet", label: "내 명물 장착"};
+  const staffRelicView = {open: false, grade: "전체", notice: "", focus: "",
+    action: "staff-relic-slot", id: "staffRelicSheet", label: "명물 장착"};
 
-  /* 내 캐릭터가 지금 장착한 명물 — 없으면 null. */
-  function ownerRelicItem(business, name) {
+  /* 그 사람이 지금 장착한 명물 — 없으면 null. */
+  function relicItem(business, name) {
     if (!business || !name) return null;
     const map = business.famousItems;
     if (!map || typeof map !== "object") return null;
@@ -9126,14 +9130,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   }
 
   /* 명패 오른쪽 칸 — 미장착이면 +, 장착 중이면 그 명물 그림에 등급 테두리. */
-  function ownerRelicSlot(business, name, famous) {
-    const item = ownerRelicItem(business, name);
-    const grade = famous && famous.grade && famous.grade !== "none" ? famous.grade : "normal";
+  function relicSlotColumn(view, business, name, gradeClass) {
+    const item = relicItem(business, name);
+    const grade = gradeClass || "normal";
     const col = node("div", "", "op-slot" + (item ? " is-filled" : ""));
     const btn = node("button", "", "op-slot-btn" + (item ? " is-filled g-" + grade : ""));
     btn.type = "button";
-    btn.setAttribute("data-action", "owner-relic-slot");
-    btn.setAttribute("aria-expanded", String(ownerRelicOpen));
+    btn.setAttribute("data-action", view.action);
+    btn.setAttribute("aria-expanded", String(view.open));
     if (item) {
       const image = document.createElement("img");
       image.src = famousItemImage(item);
@@ -9150,23 +9154,34 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       btn.title = "명물 장착";
     }
     btn.addEventListener("click", () => {
-      ownerRelicOpen = !ownerRelicOpen;
-      ownerRelicNotice = "";
-      ownerRelicFocus = ownerRelicOpen ? ".op-relic-sheet .famous-cell" : '[data-action="owner-relic-slot"]';
+      view.open = !view.open;
+      view.notice = "";
+      view.focus = view.open ? ".op-relic-sheet .famous-cell" : '[data-action="' + view.action + '"]';
       refreshOpenPanel();
     });
     col.append(btn, node("span", item ? item.name : "명물 장착", "op-slot-cap"));
     return col;
   }
 
+  /* 장착한 명물의 효과 한 줄 — 명패 바로 아래, 장착 중일 때만. */
+  function relicEffectLine(business, name) {
+    const item = relicItem(business, name);
+    if (!item) return null;
+    const effect = node("p", "", "op-relic-effect");
+    effect.append(node("b", "명물 효과"));
+    effect.append(document.createTextNode(" · " + (famousBonusText(item) || "능력치 보정 없음")
+      + " · " + bondText(item, name)));
+    return effect;
+  }
+
   /* 보유 명물 목록 — 내가 만든 것만. 고르면 바로 장착(다른 사람 것이면 옮겨 온다). */
-  function ownerRelicSheet(business, name) {
-    const current = ownerRelicItem(business, name);
+  function relicSheet(view, business, name) {
+    const current = relicItem(business, name);
     const owned = [...new Set(Array.isArray(business.craftedFamous) ? business.craftedFamous : [])]
       .map(famousItemOf).filter(Boolean);
     const sheet = node("section", "", "famous-sheet op-relic-sheet");
-    sheet.id = "ownerRelicSheet";
-    sheet.setAttribute("aria-label", "내 명물 장착");
+    sheet.id = view.id;
+    sheet.setAttribute("aria-label", view.label);
 
     const head = node("div", "", "famous-sheet-head");
     const title = node("span", "", "famous-sheet-title");
@@ -9177,8 +9192,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const close = node("button", "닫기", "famous-sheet-close");
     close.type = "button";
     close.addEventListener("click", () => {
-      ownerRelicOpen = false;
-      ownerRelicFocus = '[data-action="owner-relic-slot"]';
+      view.open = false;
+      view.focus = '[data-action="' + view.action + '"]';
       refreshOpenPanel();
     });
     head.append(title, close);
@@ -9192,10 +9207,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         const chip = node("button", grade, "famous-filter");
         chip.type = "button";
         chip.setAttribute("data-op-grade", grade);
-        chip.setAttribute("aria-pressed", String(ownerRelicGrade === grade));
+        chip.setAttribute("aria-pressed", String(view.grade === grade));
         chip.addEventListener("click", () => {
-          ownerRelicGrade = grade;
-          ownerRelicFocus = '.op-relic-sheet .famous-filter[data-op-grade="' + grade + '"]';
+          view.grade = grade;
+          view.focus = '.op-relic-sheet .famous-filter[data-op-grade="' + grade + '"]';
           refreshOpenPanel();
         });
         filters.append(chip);
@@ -9209,11 +9224,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       off.setAttribute("aria-label", current.name + " 장착 해제");
       off.append(node("b", "장착 해제"));
       off.append(node("small", current.name + " · " + current.grade));
-      off.addEventListener("click", () => unequipOwnerRelic(name));
+      off.addEventListener("click", () => unequipRelic(view, name));
       sheet.append(off);
     }
 
-    const list = owned.filter(item => ownerRelicGrade === "전체" || item.grade === ownerRelicGrade);
+    const list = owned.filter(item => view.grade === "전체" || item.grade === view.grade);
     if (list.length) {
       const grid = node("div", "", "famous-grid");
       for (const item of list) {
@@ -9237,7 +9252,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         cell.append(node("small", famousBonusText(item) || "능력치 보정 없음", "fim-bonus"));
         cell.append(bondLine(node, item, on ? name : ""));
         if (wearer && !on) cell.append(node("small", wearer + " 장착 중", "op-relic-wearer"));
-        cell.addEventListener("click", () => equipOwnerRelic(name, item));
+        cell.addEventListener("click", () => equipRelic(view, name, item));
         grid.append(cell);
       }
       sheet.append(grid);
@@ -9260,14 +9275,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   }
 
   /* 장착 — 명물 하나는 한 사람만. 다른 사람이 들고 있었으면 그 자리에서 넘겨받는다. */
-  function equipOwnerRelic(name, item) {
+  function equipRelic(view, name, item) {
     const live = getBusiness();
     normalizeFamousItems(live);
     if (!item || !live.craftedFamous.includes(item.owner)) return;
-    const current = ownerRelicItem(live, name);
+    const current = relicItem(live, name);
     if (current && current.owner === item.owner) {
-      ownerRelicNotice = "이미 " + item.name + " 을(를) 장착하고 있습니다.";
-      ownerRelicFocus = ".op-relic-sheet .famous-cell.on";
+      view.notice = "이미 " + item.name + " 을(를) 장착하고 있습니다.";
+      view.focus = ".op-relic-sheet .famous-cell.on";
       refreshOpenPanel();
       return;
     }
@@ -9279,21 +9294,43 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       }
     }
     live.famousItems[name] = item.owner;
-    ownerRelicOpen = false;
-    ownerRelicNotice = item.name + " 장착" + (from ? " · " + from + "에게서 옮겨 옴" : "");
-    ownerRelicFocus = '[data-action="owner-relic-slot"]';
+    view.open = false;
+    view.notice = item.name + " 장착" + (from ? " · " + from + "에게서 옮겨 옴" : "");
+    view.focus = '[data-action="' + view.action + '"]';
     refreshOpenPanel();
   }
 
-  function unequipOwnerRelic(name) {
+  function unequipRelic(view, name) {
     const live = getBusiness();
     normalizeFamousItems(live);
-    const was = ownerRelicItem(live, name);
+    const was = relicItem(live, name);
     delete live.famousItems[name];
-    ownerRelicOpen = false;
-    ownerRelicNotice = (was ? was.name + " " : "") + "장착을 해제했습니다.";
-    ownerRelicFocus = '[data-action="owner-relic-slot"]';
+    view.open = false;
+    view.notice = (was ? was.name + " " : "") + "장착을 해제했습니다.";
+    view.focus = '[data-action="' + view.action + '"]';
     refreshOpenPanel();
+  }
+
+  /* 내 프로필 명패 오른쪽 칸 — 등급은 명물의 등급(전설/희귀/일반)을 그대로 쓴다. */
+  function ownerRelicSlot(business, name, famous) {
+    const grade = famous && famous.grade && famous.grade !== "none" ? famous.grade : "normal";
+    return relicSlotColumn(ownerRelicView, business, name, grade);
+  }
+
+  /* 다시 그린 뒤 키보드 초점을 잃지 않게 — 누른 자리로 돌아간다.
+     목록에서 골라 장착·교체·해제하면 목록이 닫히므로, 명패와 결과 한 줄이 보이도록
+     창을 맨 위로 되돌린다(가로 화면처럼 창이 짧아도 이름표가 잘리지 않게). */
+  function restoreRelicFocus(view, root) {
+    const target = view.focus ? root.querySelector(view.focus) : null;
+    view.focus = "";
+    if (!target) return;
+    target.focus({preventScroll: true});
+    if (view.open) target.scrollIntoView({block: "nearest"});
+    else {
+      dialog.scrollTop = 0;
+      /* 긴 목록이 걷힌 직후 한 프레임 뒤에 브라우저가 스크롤을 다시 맞추는 경우가 있어 한 번 더 올린다. */
+      window.requestAnimationFrame(() => { if (dialog.open) dialog.scrollTop = 0; });
+    }
   }
 
   function renderOwnerProfile(business) {
@@ -9347,21 +9384,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
     /* 장착·교체·해제 결과 한 줄 — 명패 바로 아래 */
     /* 장착 중이면 그 명물의 효과를 한 줄로 — 이름은 칸 아래, 효과는 이 줄에 */
-    const myRelic = ownerRelicItem(business, name);
-    if (myRelic) {
-      const effect = node("p", "", "op-relic-effect");
-      effect.append(node("b", "명물 효과"));
-      effect.append(document.createTextNode(" · " + (famousBonusText(myRelic) || "능력치 보정 없음")
-        + " · " + bondText(myRelic, name)));
-      wrap.append(effect);
-    }
-    if (ownerRelicNotice) {
-      const relicNotice = node("p", ownerRelicNotice, "famous-notice op-relic-notice");
+    const effectLine = relicEffectLine(business, name);
+    if (effectLine) wrap.append(effectLine);
+    if (ownerRelicView.notice) {
+      const relicNotice = node("p", ownerRelicView.notice, "famous-notice op-relic-notice");
       relicNotice.setAttribute("role", "status");
       wrap.append(relicNotice);
     }
     /* 슬롯을 누르면 명패 아래로 펼치는 보유 명물 목록 */
-    if (ownerRelicOpen) wrap.append(ownerRelicSheet(business, name));
+    if (ownerRelicView.open) wrap.append(relicSheet(ownerRelicView, business, name));
 
     /* ---------- 1-2. 내 캐릭터 소개 — 레벨 없이 사람을 설명하는 한 문단 ---------- */
     const intro = node("p", "", "op-desc");
@@ -9608,12 +9639,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     body.append(wrap);
 
     /* 다시 그린 뒤 키보드 초점을 잃지 않게 — 슬롯·목록을 누른 자리로 돌아간다. */
-    const relicFocus = ownerRelicFocus ? wrap.querySelector(ownerRelicFocus) : null;
-    ownerRelicFocus = "";
-    if (relicFocus) {
-      relicFocus.focus({preventScroll: true});
-      if (ownerRelicOpen) relicFocus.scrollIntoView({block: "nearest"});
-    }
+    restoreRelicFocus(ownerRelicView, wrap);
 
     /* 열려 있는 동안 숫자만 갱신 — 그리는 순서·높이는 그대로 둔다. */
     startOwnerLive(live => {
@@ -10001,8 +10027,24 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     expBar.append(expFill);
     idBox.append(expBar, expText);
     hero.append(idBox);
+    /* 명패 오른쪽 명물 장착 칸 — 점장·부점장·직원·알바 모두 같은 칸을 쓴다 (현민 님 2026-12-15).
+       테두리 색은 그 사람이 든 명물의 등급(전설·희귀·일반)을 따른다. */
+    const staffRelic = relicItem(business, info.name);
+    hero.append(relicSlotColumn(staffRelicView, business, info.name,
+      staffRelic ? famousGradeClass(staffRelic.grade) : "normal"));
     root.append(hero);
     if (photoNote) root.append(photoNote);
+
+    /* 장착 중이면 명물 효과 한 줄, 그리고 장착·교체·해제 결과 한 줄 — 명패 바로 아래 */
+    const staffEffect = relicEffectLine(business, info.name);
+    if (staffEffect) root.append(staffEffect);
+    if (staffRelicView.notice) {
+      const relicNotice = node("p", staffRelicView.notice, "famous-notice op-relic-notice");
+      relicNotice.setAttribute("role", "status");
+      root.append(relicNotice);
+    }
+    /* 칸을 누르면 명패 아래로 펼치는 보유 명물 목록 */
+    if (staffRelicView.open) root.append(relicSheet(staffRelicView, business, info.name));
 
     if (!info.working) {
       root.append(node("p", "매장에 배치되지 않아 일하지 않고 있습니다 · 경험치는 매장에 나와 일할 때만 쌓입니다 (Lv." + info.record.level + " 유지)", "sst-idle-note"));
@@ -10122,6 +10164,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     root.append(node("p", "승급(급여 등급)은 위 카드에서, 월급인상은 직원 관리에서 할 수 있습니다 · 레벨은 일하는 동안 저절로 오릅니다", "sst-foot-note"));
     root.append(node("p", "직급이 오르면 기본 능력치도 함께 올라갑니다 — 알바 → 직원 → 부점장 → 점장", "sst-foot-note"));
     body.append(root);
+
+    /* 다시 그린 뒤 키보드 초점을 잃지 않게 — 명물 칸·목록을 누른 자리로 돌아간다. */
+    restoreRelicFocus(staffRelicView, root);
 
     /* ---------- 1초마다 경험치·숫자만 다시 쓴다(스크롤·초점 유지) ---------- */
     const paint = live => {
@@ -11020,11 +11065,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     famousSheetOpen = false;
     famousGrade = "전체";
     famousNotice = "";
-    /* 내 프로필 명물 장착 칸도 새로 열 때는 접힌 채로, 안내 문구도 지운다. */
-    ownerRelicOpen = false;
-    ownerRelicGrade = "전체";
-    ownerRelicNotice = "";
-    ownerRelicFocus = "";
+    /* 명물 장착 칸(내 프로필·직원 상태창)도 새로 열 때는 접힌 채로, 안내 문구도 지운다. */
+    for (const view of [ownerRelicView, staffRelicView]) {
+      view.open = false;
+      view.grade = "전체";
+      view.notice = "";
+      view.focus = "";
+    }
     staffAction = {name: "", kind: ""};
     /* 부지 그림에서 열면 그 부지를 강조한다 — 그냥 부동산 버튼으로 열면 강조 없음(-1). */
     /* 2026-12-11 부지가 한 칸뿐이라 1 이상은 받지 않는다(예전 오른쪽 부지 버튼·호출 대비). */
