@@ -1205,9 +1205,20 @@ function activeInfluencer(business, stage = false) {
   const influencer = stage ? business?.stageArtist : business?.influencer;
   if (!influencer || typeof influencer !== "object") return null;
   if (!Number.isFinite(influencer.multiplier)) return null;
-  if (!stage && influencer.untilCancelled === true) return influencer;
   if (!Number.isFinite(influencer.expiresAt)) return null;
   return influencer.expiresAt > Date.now() ? influencer : null;
+}
+
+function modelContractEnd() {
+  return Date.now() + 100 * DUES_DAY_MS;
+}
+
+function modelTimeLeft(model) {
+  const seconds = influencerSecondsLeft(model);
+  if (!seconds) return "계약 만료";
+  if (seconds < 60) return "남은 시간 " + seconds + "초";
+  const minutes = Math.ceil(seconds / 60);
+  return "남은 시간 " + Math.floor(minutes / 60) + "시간 " + minutes % 60 + "분";
 }
 
 function influencerMultiplier(business, stage = false) {
@@ -3310,14 +3321,10 @@ function normalizeStaffModel(business) {
   if (business.influencer?.stage === true) {
     business.stageArtist = business.influencer;
     business.influencer = null;
-  } else if (activeInfluencer(business)) {
-    if (!business.influencer.untilCancelled) {
-      recordAdvertisingFee(business, business.influencer.cost,
-        "모델 월 광고료 · " + (business.influencer.name || "광고 모델"), "model");
-      business.influencer.paidMonth = taxMonthKey();
-    }
-    business.influencer.untilCancelled = true;
-    delete business.influencer.expiresAt;
+  } else if (business.influencer?.untilCancelled === true) {
+    // 기존 무기한 계약은 최초 불러오기부터 시작하며 섭외비를 다시 청구하지 않는다.
+    business.influencer.expiresAt = modelContractEnd();
+    delete business.influencer.untilCancelled;
   }
   normalizeShopNames(business);
   normalizeLots(business);
@@ -7011,7 +7018,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (liveInfluencer) {
         boostRow.append(node("b", liveInfluencer.name), node("i", "인플루언서 "
           + formatMultiplier(influencerMultiplier(live)) + " · "
-          + "해지 시까지"));
+          + modelTimeLeft(liveInfluencer)));
       }
       pull.disabled = total === 0;
       items.forEach((item, index) => {
@@ -8371,11 +8378,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         getBusiness().influencer = {
           name: person.name,
           multiplier: clampMultiplier(1 + person.bonus),
-          untilCancelled: true, paidMonth: taxMonthKey(),
+          expiresAt: modelContractEnd(), paidMonth: taxMonthKey(),
           cost: person.cost,
           interviewed: false,
         };
-      }, person.name + " 섭외 완료 · 매출 +" + Math.round(person.bonus * 100) + "% · 직접 해지 시까지");
+      }, person.name + " 섭외 완료 · 매출 +" + Math.round(person.bonus * 100) + "% · 게임 100일(실제 100시간)");
     }, Boolean(influencer) || !affordable));
     const adLabel = influencer?.name === person.name ? "계약 중" : "광고 문의";
     const ad = button(bookingWord(adLabel, "행사 문의"), () => {
@@ -8776,9 +8783,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       personRow(talent, [
         influencerSubtitle(talent),
         "월 광고료 " + formatWon(influencer.cost),
-        "매출 " + formatSignedPercent((influencerMultiplier(business) - 1) * 100) + " · 해지 시까지",
+        "매출 " + formatSignedPercent((influencerMultiplier(business) - 1) * 100),
       ], cancelModel);
-      body.append(node("p", "계약을 해지하면 매출 상승 효과가 바로 사라지고 다른 모델을 섭외할 수 있습니다.", "influencer-section-note"));
+      const remaining = node("p", modelTimeLeft(influencer), "panel-status");
+      body.append(remaining);
+      watchPlaza(influencer.expiresAt, () => {
+        const label = modelTimeLeft(influencer);
+        if (remaining.textContent !== label) remaining.textContent = label;
+      });
+      body.append(node("p", "계약이 만료되거나 해지되면 매출 상승 효과가 바로 사라지고 다른 모델을 섭외할 수 있습니다.", "influencer-section-note"));
     } else {
       body.append(node("p", eventBooking
         ? "아직 무대에 세운 가수가 없습니다. 아래 순위에서 한 명을 섭외하면 노래무대에 올라 행사 매출을 올립니다."
@@ -8792,7 +8805,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     body.append(node("h3", eventBooking ? "행사 섭외 후보 · 오늘의 인기 순위" : "전체 인플루언서 · 오늘의 시청자수 순위", "influencer-section-title"));
     body.append(node("p", eventBooking
       ? "오늘의 인기 순위는 하루에 한 번 새로 매겨집니다 · " + todayKey() + " 기준 · 출연료도 오늘 순위로 정해집니다"
-      : "신규 월 광고료(30만~500만 원)와 매출 상승률은 오늘 시청자 순위에 따라 달라집니다. 첫 달은 섭외 즉시 결제됩니다. 다음 달부터는 비서에게 같은 금액을 납부하세요. 광고 문의의 1회 협찬비는 별도입니다.", "influencer-section-note"));
+      : "계약 기간은 게임 100일(실제 100시간)이며 자동 연장되지 않습니다. 신규 월 광고료(30만~500만 원)와 매출 상승률은 오늘 시청자 순위에 따라 달라집니다. 첫 달은 섭외 즉시 결제됩니다. 다음 달부터는 비서에게 같은 금액을 납부하세요. 광고 문의의 1회 협찬비는 별도입니다.", "influencer-section-note"));
 
     const ranking = influencerRanking();
     if (!ranking.length) {
@@ -11182,11 +11195,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     business.influencer = {
       name: name,
       multiplier: clampMultiplier(1 + bonus),
-      untilCancelled: true, paidMonth: taxMonthKey(),
+      expiresAt: modelContractEnd(), paidMonth: taxMonthKey(),
       cost: cost,
       interviewed: false,
     };
-    message = name + " 섭외 완료 · 매출 +" + Math.round(bonus * 100) + "% · 직접 해지 시까지";
+    message = name + " 섭외 완료 · 매출 +" + Math.round(bonus * 100) + "% · 게임 100일(실제 100시간)";
     refreshOpenPanel();
     return {ok: true, message: message, multiplier: business.influencer.multiplier};
   }
