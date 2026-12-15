@@ -177,7 +177,7 @@ function buildFamousWindows(host, dialog) {
   detailTop.append(detailPhoto, detailInfo);
   /* 아래 — 전용 장착 점장 */
   const detailOwnerSection = famousEl("div", "fm-owner-section");
-  const detailOwnerTitle = famousEl("h3", "fm-section-title", "전용 장수 정보");
+  const detailOwnerTitle = famousEl("h3", "fm-section-title", "전용 장수");
   const detailOwnerCard = famousEl("div", "fm-owner");
   const detailOwnerFace = famousEl("div", "fm-owner-face");
   const detailOwnerImg = famousEl("img");
@@ -192,13 +192,13 @@ function buildFamousWindows(host, dialog) {
   detailOwnerCard.append(detailOwnerFace, detailOwnerText);
   const detailActions = famousEl("div", "fm-actions");
   const roster = famousEl("div", "fm-owner-section");
-  const detailProfileBtn = famousEl("button", "beta-action", "점장 프로필 상세 보기");
+  const detailProfileBtn = famousEl("button", "beta-action", "프로필");
   detailProfileBtn.type = "button";
-  detailActions.append(detailProfileBtn);
+  detailOwnerCard.append(detailActions);
   const detailFoot = famousEl("button", "beta-action fm-close-button", "닫기");
   detailFoot.type = "button";
-  detailOwnerSection.append(detailOwnerTitle, detailOwnerCard, detailActions);
-  detailSheet.append(detailClose, detailTop, roster, detailOwnerSection, detailFoot);
+  detailOwnerSection.append(detailOwnerTitle, detailOwnerCard);
+  detailSheet.append(detailClose, detailTop, detailOwnerSection, roster, detailFoot);
   detail.append(detailBackdrop, detailSheet);
 
   host.append(fx, done, detail);
@@ -210,7 +210,7 @@ function buildFamousWindows(host, dialog) {
     detail, detailClose, detailSheet, detailPhoto, detailImage, detailKicker, detailTitle,
     detailDesc, detailBaseValue, detailBondValue,
     detailOwnerImg, detailOwnerName, detailOwnerMeta, detailOwnerBadge,
-    roster, detailProfileBtn, detailFoot,
+    roster, detailActions, detailProfileBtn, detailFoot,
     item: null,        // 완성 창이 보여 주는 명물
     detailItem: null,  // 상세 창이 보여 주는 명물
     trigger: null,     // 창을 닫은 뒤 초점을 돌려놓을 패널 요소
@@ -391,19 +391,31 @@ function fillFamousRoster(windows, item, context, wearer) {
   const {business, setOwnerEquip, refreshPanel} = context;
   const roster = windows.roster;
   const names = [...new Set(business.employees || [])];
-  names.sort((a, b) => Number(b === item.owner) - Number(a === item.owner));
-  roster.replaceChildren(famousEl("h3", "fm-section-title", "장착할 장수 선택 · 보유 " + names.length + "명"));
+  const others = names.filter(name => name !== item.owner);
+  const owned = names.includes(item.owner);
+  const ownerItem = famousEquipped(business, item.owner);
+  const ownerWearing = wearer === item.owner;
+  const direct = famousEl("button", "beta-action " + (ownerWearing ? "fm-release" : "fm-primary"),
+    !owned ? "미보유" : ownerWearing ? "해제" : ownerItem ? "바로 교체" : "바로 장착");
+  direct.type = "button";
+  direct.disabled = !owned;
+  direct.setAttribute("aria-label", item.owner + " · " + item.name + " " + direct.textContent);
+  direct.addEventListener("click", () => change(item.owner, !ownerWearing));
+  windows.detailActions.replaceChildren(direct, windows.detailProfileBtn);
+  if (owned && ownerItem && !ownerWearing) {
+    windows.detailOwnerBadge.textContent = ownerItem.name + " 장착 중";
+  }
+  roster.replaceChildren(famousEl("h3", "fm-section-title", "보유 장수 · 총 " + names.length + "명"));
   const status = famousEl("p", "fm-note", wearer ? wearer + " 장착 중 · 다른 장수를 선택하면 명물이 이동합니다." :
-    names.length ? "장수 한 명당 명물 한 개를 장착할 수 있습니다." : "보유한 장수가 없습니다. 장수를 채용한 뒤 다시 열어 주세요.");
+    owned && !others.length ? "위 전용 장수의 버튼을 눌러 장착하세요." : names.length ? "장수 한 명당 명물 한 개를 장착할 수 있습니다." : "보유한 장수가 없습니다. 장수를 채용한 뒤 다시 열어 주세요.");
   status.setAttribute("role", "status");
   roster.append(status);
   const list = famousEl("div", "fm-roster-list");
-  list.style.cssText = "display:grid;grid-template-columns:minmax(0,1fr);gap:6px;max-height:42dvh;overflow-y:auto;overscroll-behavior:contain;padding:2px";
   roster.append(list);
 
   function change(name, on) {
     const saved = famousPanelScroll(windows.host);
-    const offset = list.scrollTop;
+    const offset = windows.detailSheet.scrollTop;
     if (!setOwnerEquip(item, on, name)) {
       status.textContent = "장착 상태를 변경할 수 없습니다. 보유 장수를 확인해 주세요.";
       return;
@@ -412,8 +424,8 @@ function fillFamousRoster(windows, item, context, wearer) {
     famousRestoreScroll(windows.host, saved);
     fillFamousDetail(windows, item, context);
     const next = roster.querySelector(".fm-roster-list");
-    next.scrollTop = offset;
-    const button = next.querySelectorAll("button")[names.indexOf(name)];
+    windows.detailSheet.scrollTop = offset;
+    const button = name === item.owner && owned ? windows.detailActions.querySelector("button") : next.querySelectorAll("button")[others.indexOf(name)];
     (button || windows.detailSheet).focus({preventScroll:true});
   }
 
@@ -424,7 +436,7 @@ function fillFamousRoster(windows, item, context, wearer) {
     off.addEventListener("click", () => change(wearer, false));
     roster.append(off);
   }
-  for (const name of names) {
+  for (const name of others) {
     const current = famousEquipped(business, name);
     const wearing = name === wearer;
     const row = famousEl("div", "fm-owner");
@@ -435,10 +447,9 @@ function fillFamousRoster(windows, item, context, wearer) {
     famousSetFace(image, name);
     face.append(image);
     const info = famousEl("div", "fm-owner-text");
-    info.append(famousEl("b", "fm-owner-name", name + (name === item.owner ? " · 전용" : "")),
+    info.append(famousEl("b", "fm-owner-name", name),
       famousEl("small", "fm-owner-meta", current ? current.name + " 장착 중" : "미장착"));
     const actions = famousEl("div", "fm-actions");
-    actions.style.cssText = "margin:0;flex:0 0 68px";
     const label = wearing ? "해제" : current ? "교체" : "장착";
     const button = famousEl("button", "beta-action " + (wearing ? "fm-release" : "fm-primary"), label);
     button.type = "button";
