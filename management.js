@@ -9009,18 +9009,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     ];
   }
 
-  /* 명물 — 내 캐릭터가 장착한 것이 있으면 그 이름을, 없으면 없다고 적는다. */
-  function ownerFamousLine(business, name) {
-    const equipped = typeof famousEquippedList === "function" ? famousEquippedList(business) : [];
-    const mine = equipped.find(entry => entry.character === name);
-    if (!mine) return {text: "장착한 명물 없음", grade: "none", note: ""};
-    return {
-      text: mine.item.name,
-      grade: typeof famousGradeClass === "function" ? famousGradeClass(mine.item.grade) : "normal",
-      note: typeof famousBonusText === "function" ? famousBonusText(mine.item) : "",
-    };
-  }
-
   function stopOwnerLive() {
     if (ownerLiveTimer) window.clearInterval(ownerLiveTimer);
     ownerLiveTimer = 0;
@@ -9185,8 +9173,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      명물 장착 칸 — 명패 오른쪽, 초상 옆 한 칸 (현민 님 2026-12-15)
        "프로필 옆에 장착 아이템칸 만들어줘 영물 장착 칸으로"
        → 바로잡음 "내프로필이 아니고 점장이랑 직원 알바 캐릭터들"
-     · 내 프로필(.op-hero)과 점장·부점장·직원·알바 상태창(.sst-hero)이 이 한 벌을 같이 쓴다 —
-       두 화면의 칸·목록 생김새가 같고, 한쪽만 고쳐 어긋나는 일이 없다.
      · 누르면 명패 아래로 보유 명물 목록(내가 만든 것만)이 펼쳐진다.
        모양은 장수·직원 프로필의 명물 시트(.famous-grid/.famous-cell)를 그대로 쓴다.
      · 장착 상태는 장수·직원과 똑같이 business.famousItems[그 사람 이름] 한 칸에 둔다.
@@ -9194,9 +9180,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
        프로필의 「보유 명물」 목록에도 그 이름이 그대로 뜬다.
      · 명물은 하나뿐 — 다른 사람이 들고 있던 것을 고르면 그 사람에게서 옮겨 온다.
      --------------------------------------------------------- */
-  /* 화면마다 하나씩 — 열림 여부·등급 필터·안내 문구·초점 자리를 따로 기억한다. */
-  const ownerRelicView = {open: false, grade: "전체", notice: "", focus: "",
-    action: "owner-relic-slot", id: "ownerRelicSheet", label: "내 명물 장착"};
   const staffRelicView = {open: false, grade: "전체", notice: "", focus: "",
     action: "staff-relic-slot", id: "staffRelicSheet", label: "명물 장착"};
 
@@ -9402,12 +9385,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     refreshOpenPanel();
   }
 
-  /* 내 프로필 명패 오른쪽 칸 — 등급은 명물의 등급(전설/희귀/일반)을 그대로 쓴다. */
-  function ownerRelicSlot(business, name, famous) {
-    const grade = famous && famous.grade && famous.grade !== "none" ? famous.grade : "normal";
-    return relicSlotColumn(ownerRelicView, business, name, grade);
-  }
-
   /* 다시 그린 뒤 키보드 초점을 잃지 않게 — 누른 자리로 돌아간다.
      목록에서 골라 장착·교체·해제하면 목록이 닫히므로, 명패와 결과 한 줄이 보이도록
      창을 맨 위로 되돌린다(가로 화면처럼 창이 짧아도 이름표가 잘리지 않게). */
@@ -9430,7 +9407,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const name = (saved?.charName || hudName.replace(/\s*\(건물주\)\s*$/, "")).trim() || "건물주";
     const building = (getBuildingName() || saved?.buildingName || "내 건물").trim();
     const operations = ownerOperations(business);
-    const famous = ownerFamousLine(business, name);
 
     const wrap = node("div", "", "op-root");
 
@@ -9456,8 +9432,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     /* 내 캐릭터는 레벨을 쓰지 않는다 — 현민 님 2026-12-13 "점장 직원 알바 내캐릭 빼고 전부 레벨".
        자리(건물주)만 표시하고, 자산·이번 달 비용·소개를 아래에 정리한다. */
     tags.append(node("span", "건물주", "op-role"));
-    /* 장착한 명물 이름은 명패 오른쪽 장착 칸 아래(.op-slot-cap)에 붙는다 —
-       같은 이름을 두 번 쓰지 않도록 이름표 옆 칩은 두지 않는다(2026-12-15). */
     const bldLine = node("p", "", "op-bld");
     const bldIcon = node("span", "", "op-bld-icon");
     bldIcon.setAttribute("aria-hidden", "true");
@@ -9469,21 +9443,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     id.append(tags, bldLine);
     const seal = node("span", "主", "op-seal");
     seal.setAttribute("aria-hidden", "true");
-    /* 명물 장착 칸 — 인주 도장 왼쪽, 이름표 바로 옆 (현민 님 2026-12-15) */
-    hero.append(id, ownerRelicSlot(business, name, famous), seal);
+    hero.append(id, seal);
     wrap.append(hero);
 
-    /* 장착·교체·해제 결과 한 줄 — 명패 바로 아래 */
-    /* 장착 중이면 그 명물의 효과를 한 줄로 — 이름은 칸 아래, 효과는 이 줄에 */
     const effectLine = relicEffectLine(business, name);
     if (effectLine) wrap.append(effectLine);
-    if (ownerRelicView.notice) {
-      const relicNotice = node("p", ownerRelicView.notice, "famous-notice op-relic-notice");
-      relicNotice.setAttribute("role", "status");
-      wrap.append(relicNotice);
-    }
-    /* 슬롯을 누르면 명패 아래로 펼치는 보유 명물 목록 */
-    if (ownerRelicView.open) wrap.append(relicSheet(ownerRelicView, business, name));
 
     /* ---------- 1-2. 내 캐릭터 소개 — 레벨 없이 사람을 설명하는 한 문단 ---------- */
     const intro = node("p", "", "op-desc");
@@ -9728,9 +9692,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     cols.append(left, right);
     wrap.append(cols);
     body.append(wrap);
-
-    /* 다시 그린 뒤 키보드 초점을 잃지 않게 — 슬롯·목록을 누른 자리로 돌아간다. */
-    restoreRelicFocus(ownerRelicView, wrap);
 
     /* 열려 있는 동안 숫자만 갱신 — 그리는 순서·높이는 그대로 둔다. */
     startOwnerLive(live => {
@@ -11156,13 +11117,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     famousSheetOpen = false;
     famousGrade = "전체";
     famousNotice = "";
-    /* 명물 장착 칸(내 프로필·직원 상태창)도 새로 열 때는 접힌 채로, 안내 문구도 지운다. */
-    for (const view of [ownerRelicView, staffRelicView]) {
-      view.open = false;
-      view.grade = "전체";
-      view.notice = "";
-      view.focus = "";
-    }
+    Object.assign(staffRelicView, {open: false, grade: "전체", notice: "", focus: ""});
     staffAction = {name: "", kind: ""};
     /* 부지 그림에서 열면 그 부지를 강조한다 — 그냥 부동산 버튼으로 열면 강조 없음(-1). */
     /* 2026-12-11 부지가 한 칸뿐이라 1 이상은 받지 않는다(예전 오른쪽 부지 버튼·호출 대비). */
