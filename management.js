@@ -3482,21 +3482,21 @@ function famousOwnerSpot(business, item) {
   };
 }
 
-/* 전용 점장에게 바로 장착 / 장착 해제 — 명물 상세 창의 버튼이 쓴다.
-   명물은 하나뿐이므로 같은 명물을 다른 사람이 들고 있었으면 그 자리에서 넘겨받는다. */
-function setFamousOwnerEquip(business, item, on) {
-  if (!business || !item) return false;
+/* 한 장수에 한 명물, 한 명물에 한 장수. 대기 중인 장수도 선택할 수 있다. */
+function setFamousOwnerEquip(business, item, on, name = item?.owner) {
+  if (!business || !item || !name) return false;
   normalizeFamousItems(business);
-  if (on) {
-    if (!business.craftedFamous.includes(item.owner)) return false;
-    for (const [who, whose] of Object.entries(business.famousItems)) {
-      if (whose === item.owner && who !== item.owner) delete business.famousItems[who];
-    }
-    business.famousItems[item.owner] = item.owner;
+  if (!business.craftedFamous.includes(item.owner)) return false;
+  if (!on) {
+    if (business.famousItems[name] !== item.owner) return false;
+    delete business.famousItems[name];
     return true;
   }
-  if (business.famousItems[item.owner] !== item.owner) return true;
-  delete business.famousItems[item.owner];
+  if (!Array.isArray(business.employees) || !business.employees.includes(name)) return false;
+  for (const [who, whose] of Object.entries(business.famousItems)) {
+    if (whose === item.owner) delete business.famousItems[who];
+  }
+  business.famousItems[name] = item.owner;
   return true;
 }
 
@@ -8859,9 +8859,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     normalizeFamousItems(business);
     renderFamousPanel({business, body, node, openProfile, recipeFor: famousRecipe,
       ownerSpot: item => famousOwnerSpot(business, item),
-      setOwnerEquip: (item, on) => {
-        if (!setFamousOwnerEquip(business, item, on)) return false;
-        message = item.owner + " — " + item.name + (on ? " 장착" : " 장착 해제");
+      setOwnerEquip: (item, on, name = item.owner) => {
+        if (!setFamousOwnerEquip(business, item, on, name)) return false;
+        message = name + " — " + item.name + (on ? " 장착" : " 장착 해제");
         onChange();
         return true;
       },
