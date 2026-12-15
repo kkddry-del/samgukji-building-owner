@@ -39,6 +39,161 @@ const ECONOMY = {
   ],
 };
 
+/* ── 근처 텃밭·논밭 — 부동산에서 임대하거나 사는 땅 (2026-12-15 현민 님) ─────────
+   현민 님 통화: "그리고 부동산 버튼에서. 근처 텃밭. 논밭. 임대나 구매가 가능하게 해줄래? 땅을."
+   · 부동산 창과 부동산·지도 창 **아래에 같은 목록**이 붙는다(두 버튼이 모두 부동산을 연다).
+   · 사면 그 땅의 밭칸이 텃밭에 영구히 붙고, 빌리면 한 달 동안만 붙는다.
+   · 임대료는 **선불 한 달치** — 세금·관리비와 같은 실제 달력 기준(12월 15일 ~ 1월 14일).
+     기간이 끝나면 밭칸이 잠기고 [한 달 연장]을 눌러야 다시 쓴다 — 화면을 안 볼 때
+     돈이 저절로 빠져나가는 일이 없게 하려고 자동 갱신은 두지 않았다.
+   · 저장본 business.nearbyLand = {owned: [땅 id], leased: {땅 id: 만료 시각}}
+     — 예전 저장본엔 이 칸이 없으므로 언제나 빈 값으로 읽는다(깨지지 않는다).
+   · 값: 부지 매입 300만·증축 400만, 점장 월급 60만·관리비 9만, 채소 1개 3,000원이 기준이다.
+     임대료는 매매가의 10분의 1로 두어 "열 달이면 값"이 되고 암산도 쉽다. */
+const NEARBY_LANDS = [
+  {id: "sangdaewon", name: "상대원 텃밭", kind: "텃밭", where: "상대원동 · 걸어서 10분", plots: 1,
+    buy: 900_000, rent: 90_000, trait: "자그마한 밭 한 칸 · 처음 빌려 볼 땅"},
+  {id: "seongnam-paddy", name: "성남 들논", kind: "논", where: "성남동 · 자전거로 15분", plots: 1,
+    buy: 1_500_000, rent: 150_000, trait: "물을 대는 논 한 칸 · 배추가 잘 큼"},
+  {id: "wirye", name: "위례 밭", kind: "텃밭", where: "위례 · 차로 20분", plots: 2,
+    buy: 3_000_000, rent: 300_000, trait: "두 칸 · 부지 한 칸과 같은 값"},
+  {id: "pangyo", name: "판교 논밭", kind: "논밭", where: "판교 · 차로 25분", plots: 2,
+    buy: 4_500_000, rent: 450_000, trait: "논·밭 두 칸 · 물길이 좋아 자람이 고름"},
+  {id: "moran", name: "모란 들판", kind: "들판", where: "모란 · 차로 30분", plots: 3,
+    buy: 7_500_000, rent: 750_000, trait: "세 칸 · 한 번에 많이 거두는 들판"},
+];
+
+/* 텃밭 장면에 원래 있는 밭 4구획 — 근처 땅의 밭칸은 이 뒤(4번)부터 이어진다. */
+const GARDEN_BASE_BEDS = 4;
+
+/* 땅 종류별 이름 — 목록·텃밭 타일이 함께 쓴다. */
+const LAND_PLOT_NAME = {텃밭: "밭", 논: "논", 논밭: "논밭", 들판: "들판"};
+function nearbyLandPlotText(land) {
+  return (LAND_PLOT_NAME[land.kind] || "밭") + " " + land.plots + "칸";
+}
+
+/* 저장본 읽기 — 없거나 이상하면 빈 장부로 돌려준다. */
+function nearbyLandRecord(business) {
+  const raw = business && typeof business === "object" ? business.nearbyLand : null;
+  const owned = Array.isArray(raw && raw.owned)
+    ? raw.owned.filter(id => NEARBY_LANDS.some(land => land.id === id)) : [];
+  const leased = {};
+  const savedLeases = raw && raw.leased && typeof raw.leased === "object" ? raw.leased : {};
+  for (const land of NEARBY_LANDS) {
+    const until = Number(savedLeases[land.id]);
+    if (Number.isFinite(until) && until > 0 && !owned.includes(land.id)) leased[land.id] = until;
+  }
+  return {owned: owned, leased: leased};
+}
+
+/* 땅 하나가 지금 어느 상태인지 — none(미보유) · owned(보유) · leased(임대중) · expired(임대 만료) */
+function nearbyLandStatus(business, landOrId) {
+  const id = typeof landOrId === "string" ? landOrId : landOrId && landOrId.id;
+  const record = nearbyLandRecord(business);
+  if (record.owned.includes(id)) return {state: "owned", until: 0};
+  const until = record.leased[id] || 0;
+  if (!until) return {state: "none", until: 0};
+  return {state: until > Date.now() ? "leased" : "expired", until: until};
+}
+
+/* 이 땅의 밭칸을 지금 쓸 수 있는가 — 샀거나, 임대 기간이 남아 있어야 한다. */
+function nearbyLandUsable(business, landOrId) {
+  const state = nearbyLandStatus(business, landOrId).state;
+  return state === "owned" || state === "leased";
+}
+
+/* 근처 땅이 텃밭에 더하는 밭칸 수(= 산 땅 + 빌린 땅의 칸 합계) */
+function nearbyLandPlotCount() {
+  return NEARBY_LANDS.reduce((sum, land) => sum + land.plots, 0);
+}
+function gardenBedCount() {
+  return GARDEN_BASE_BEDS + nearbyLandPlotCount();
+}
+
+/* 땅 id + 몇 번째 칸 → 텃밭 밭 번호(0부터). 목록 순서가 고정이라 저장본에도 그대로 맞는다. */
+function nearbyLandBedIndex(landId, plotNo = 1) {
+  let offset = GARDEN_BASE_BEDS;
+  for (const land of NEARBY_LANDS) {
+    if (land.id === landId) return offset + Math.max(0, Math.min(land.plots - 1, Math.round(plotNo) - 1));
+    offset += land.plots;
+  }
+  return -1;
+}
+
+/* 밭 번호 → 그 밭이 속한 땅(원래 텃밭 4칸이면 null) */
+function nearbyLandOfBed(bedIndex) {
+  const index = Number(bedIndex);
+  if (!Number.isFinite(index) || index < GARDEN_BASE_BEDS) return null;
+  for (const land of NEARBY_LANDS) {
+    for (let i = 0; i < land.plots; i++) {
+      if (nearbyLandBedIndex(land.id, i + 1) === index) return {land: land, plotNo: i + 1};
+    }
+  }
+  return null;
+}
+
+/* 그 밭칸을 지금 쓸 수 있는가 — 원래 텃밭 4칸은 늘 쓸 수 있다. */
+function nearbyLandBedUsable(business, bedIndex) {
+  const owner = nearbyLandOfBed(bedIndex);
+  return owner ? nearbyLandUsable(business, owner.land) : true;
+}
+
+/* 한 달 뒤 — 실제 달력 기준(1월 31일에서 한 달 뒤는 2월 말). */
+function addOneMonth(timestamp) {
+  const date = new Date(Number(timestamp) || Date.now());
+  const day = date.getDate();
+  date.setDate(1);
+  date.setMonth(date.getMonth() + 1);
+  const last = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+  date.setDate(Math.min(day, last));
+  return date.getTime();
+}
+function nearbyLandDateText(timestamp) {
+  const date = new Date(Number(timestamp) || Date.now());
+  return (date.getMonth() + 1) + "월 " + date.getDate() + "일";
+}
+function nearbyLandPeriodText(from, until) {
+  return nearbyLandDateText(from) + " ~ " + nearbyLandDateText(until) + " (한 달)";
+}
+/* 남은 기간 — 12시간 남음 / 3일 남음 / 오늘까지 */
+function nearbyLandLeftText(until) {
+  const left = Math.max(0, Number(until) - Date.now());
+  if (!left) return "오늘까지";
+  const hours = Math.floor(left / 3600000);
+  if (hours < 1) return Math.max(1, Math.floor(left / 60000)) + "분 남음";
+  if (hours < 24) return hours + "시간 남음";
+  return Math.floor(hours / 24) + "일 남음";
+}
+
+/* 텃밭 타일·부동산 목록이 함께 쓰는 땅 그림 — 흙·이랑 느낌의 작은 일러스트.
+   논은 물이 고인 이랑, 들판은 넓게 뻗은 이랑으로 조금 다르게 그린다. */
+function nearbyLandArtSvg(kind) {
+  const wet = kind === "논" || kind === "논밭";
+  const wide = kind === "들판";
+  const rows = wide ? 5 : 4;
+  let furrows = "";
+  for (let i = 0; i < rows; i++) {
+    const y = 20 + i * (wide ? 7 : 8);
+    furrows += '<path d="M6 ' + y + 'H58" stroke="' + (wet ? "#5d7f56" : "#7a4f2a")
+      + '" stroke-width="' + (wide ? 2.6 : 3.2) + '" stroke-linecap="round" opacity="'
+      + (wet ? ".85" : ".75") + '"/>';
+    if (wet) furrows += '<path d="M6 ' + (y + 3) + 'H58" stroke="#79b3c8" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>';
+  }
+  const sprouts = [[17, 30], [32, 38], [47, 26]].map(([x, y], i) =>
+    '<g transform="translate(' + x + ' ' + y + ')">'
+    + '<path d="M0 0V-9" stroke="#4c7233" stroke-width="2" stroke-linecap="round"/>'
+    + '<path d="M0-6C-5-6-7-10-7-10C-3-11-1-9 0-7" fill="#79b262"/>'
+    + '<path d="M0-8C5-8 7-12 7-12C3-13 1-11 0-9" fill="#8fc274"/>'
+    + '</g>');
+  return '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">'
+    + '<rect x="2" y="6" width="60" height="52" rx="9" fill="' + (wet ? "#8fae7a" : "#c8a76f") + '"/>'
+    + '<rect x="6" y="14" width="52" height="42" rx="6" fill="' + (wet ? "#6f5236" : "#8a5c32") + '"/>'
+    + furrows + sprouts.join("")
+    + '<path d="M4 14h56" stroke="#a87c46" stroke-width="3.4" stroke-linecap="round"/>'
+    + '<path d="M4 54h56" stroke="#a87c46" stroke-width="3.4" stroke-linecap="round"/>'
+    + '</svg>';
+}
+
 /* 프로필 팝업·도감 상세의 능력치 줄 — 순서와 이름을 한 곳에서 정한다.
    characters.js의 stats 키(diligence·skill·chemistry·reputation)와 짝을 이룬다. */
 const STAT_ROWS = [
@@ -7380,6 +7535,204 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      · 부지 1칸당 소형 건물 1칸, 층 증축 없음, 철거·교체 자유
      · 미매입 → [부지 매입], 빈 땅 → 건물 목록에서 [건설], 건물이 서면 정보와 [철거 / 교체]
      --------------------------------------------------------- */
+  /* ── 근처 텃밭·논밭 (2026-12-15 현민 님) ─────────────────────────────
+     "부동산 버튼에서 근처 텃밭·논밭 임대나 구매가 가능하게 해줄래? 땅을."
+     · 부동산(estate) 창과 부동산·지도(market) 창 아래에 같은 목록을 붙인다 —
+       하단 「부동산」 버튼은 지도 창을, 오른쪽 「동네 상권」은 부동산 창을 열기 때문이다.
+     · [임대하기]·[사기]를 누르면 그 자리에 계약서 카드가 펼쳐지고,
+       [계약하기]를 한 번 더 눌러야 현금이 나간다(실수로 눌러 사지 않게).
+     · 사면 그 땅의 밭칸이 텃밭에 영구히 붙고, 빌리면 한 달 동안 붙는다. */
+  let landConfirm = null;
+
+  function nearbyLandSection(business) {
+    const section = node("section", "", "near-lands");
+    const states = NEARBY_LANDS.map(land => nearbyLandStatus(business, land).state);
+    const ownedCount = states.filter(state => state === "owned").length;
+    const leasedCount = states.filter(state => state === "leased").length;
+    const usablePlots = NEARBY_LANDS.reduce((sum, land) =>
+      sum + (nearbyLandUsable(business, land) ? land.plots : 0), 0);
+    section.append(node("h3", "근처 텃밭·논밭", "panel-section-title"));
+    section.append(node("p", "지도 둘레에서 땅을 빌리거나 삽니다. 산 땅·임대한 땅은 텃밭 화면에 "
+      + "새 밭칸으로 이어져 작물을 심고 거둘 수 있습니다.", "panel-section-note"));
+    section.append(node("p", "내 땅 " + ownedCount + "곳"
+      + (leasedCount ? " · 임대중 " + leasedCount + "곳" : "")
+      + " · 지금 쓰는 밭 " + usablePlots + "칸 · 보유 현금 " + formatWon(business.cash), "near-land-summary"));
+    const list = node("div", "", "near-land-list");
+    for (const land of NEARBY_LANDS) list.append(nearbyLandCard(business, land));
+    section.append(list);
+    const foot = node("div", "", "near-land-foot");
+    foot.append(node("small", "임대료는 한 달치를 미리 냅니다. 기간이 끝나면 밭칸이 잠기고, "
+      + "[한 달 연장]을 누르면 다시 쓸 수 있습니다.", "near-land-foot-note"));
+    if (usablePlots > 0) {
+      foot.append(button("텃밭에서 내 밭 보기", () => open("garden")));
+    }
+    section.append(foot);
+    body.append(section);
+    return section;
+  }
+
+  /* 땅 한 장 — 그림·이름·면적·값·상태·버튼. 확인 중이면 그 아래에 계약서 카드. */
+  function nearbyLandCard(business, land) {
+    const status = nearbyLandStatus(business, land);
+    const usable = status.state === "owned" || status.state === "leased";
+    const card = node("div", "", "near-land-card is-" + status.state);
+    card.setAttribute("data-land", land.id);
+
+    const art = node("div", "", "near-land-art");
+    art.innerHTML = nearbyLandArtSvg(land.kind);
+    art.append(node("span", land.kind, "near-land-kind"));
+
+    const info = node("div", "", "near-land-info");
+    info.append(node("strong", land.name));
+    info.append(node("small", land.where + " · " + nearbyLandPlotText(land)));
+    info.append(node("small", land.trait, "near-land-trait"));
+    const badge = node("span", landStatusText(business, land), "near-land-badge is-" + status.state);
+    info.append(badge);
+    const price = node("small", "임대 " + formatWon(land.rent) + "/월 · 구매 " + formatWon(land.buy),
+      "near-land-price");
+    info.append(price);
+    card.append(art, info);
+
+    const actions = node("div", "", "near-land-actions");
+    if (status.state === "owned") {
+      actions.append(button("텃밭에서 보기", () => open("garden")));
+    } else {
+      /* 버튼 글자는 짧게 — 임대료는 바로 위 줄(임대 …원/월)과 계약서 카드에 있다.
+         좁은 화면에서 글자가 두 줄로 접히지 않게. */
+      const leaseLabel = status.state === "none" ? "임대하기" : "한 달 연장 · " + formatWon(land.rent);
+      actions.append(button(leaseLabel, () => {
+        landConfirm = {id: land.id, mode: "lease", extend: status.state !== "none"};
+        render();
+      }, business.cash < land.rent));
+      actions.append(button("사기 · " + formatWon(land.buy), () => {
+        landConfirm = {id: land.id, mode: "buy"};
+        render();
+      }, business.cash < land.buy));
+      if (status.state !== "none") {
+        actions.append(button("해지", () => releaseNearbyLand(land)));
+      }
+    }
+    if (!usable && status.state === "expired") {
+      actions.append(node("small", "임대 기간이 끝나 밭칸이 잠겼습니다 · 연장하면 다시 씁니다", "near-land-warn"));
+    }
+    card.append(actions);
+
+    if (landConfirm && landConfirm.id === land.id) {
+      card.append(nearbyLandDeed(business, land, landConfirm.mode, landConfirm.extend));
+    }
+    return card;
+  }
+
+  function landStatusText(business, land) {
+    const status = nearbyLandStatus(business, land);
+    if (status.state === "owned") return "보유 · 밭 " + land.plots + "칸 사용 중";
+    if (status.state === "leased") {
+      return "임대중 · " + nearbyLandDateText(status.until) + "까지 (" + nearbyLandLeftText(status.until) + ")";
+    }
+    if (status.state === "expired") return "임대 만료 · " + nearbyLandDateText(status.until) + "까지였음";
+    return "미보유";
+  }
+
+  /* 계약서 카드 — 구매·임대 어느 쪽이든 한 번 더 확인받고 현금이 나간다. */
+  function nearbyLandDeed(business, land, mode, extend) {
+    const buying = mode === "buy";
+    const cost = buying ? land.buy : land.rent;
+    const from = buying ? 0 : (extend ? Math.max(Date.now(), nearbyLandStatus(business, land).until || 0) : Date.now());
+    const until = buying ? 0 : addOneMonth(from);
+    const box = node("div", "", "land-deed");
+    box.append(node("b", buying ? "부동산 매매계약서" : "부동산 임대차계약서", "land-deed-title"));
+    box.append(node("span", buying ? "매매" : "임대", "land-deed-stamp"));
+    const terms = node("dl", "", "land-deed-terms");
+    const term = (label, value) => terms.append(node("dt", label), node("dd", value));
+    term("계약물건", land.name + " · " + land.where);
+    term("면적", nearbyLandPlotText(land) + " (텃밭 밭 " + land.plots + "칸)");
+    if (buying) {
+      term("매매금액", formatWon(land.buy));
+    } else {
+      term("임대기간", nearbyLandPeriodText(from, until));
+      term("임대료", formatWon(land.rent) + " · 한 달치를 미리 냅니다");
+    }
+    term("남는 현금", formatWon(Math.max(0, business.cash - cost)) + " (보유 " + formatWon(business.cash) + ")");
+    term("계약하면", buying
+      ? "내 땅이 되어 밭 " + land.plots + "칸이 텃밭에 그대로 남습니다"
+      : land.plots + "칸을 " + nearbyLandDateText(until) + "까지 씁니다 · 기간이 끝나면 잠깁니다");
+    box.append(terms);
+    const actions = node("div", "", "land-deed-actions");
+    actions.append(button((buying ? "계약하기 · " : "계약하고 한 달 치르기 · ") + formatWon(cost), () => {
+      if (buying) buyNearbyLand(land); else leaseNearbyLand(land, extend);
+    }, business.cash < cost));
+    actions.append(button("취소", () => { landConfirm = null; render(); }));
+    box.append(actions);
+    return box;
+  }
+
+  function buyNearbyLand(land) {
+    const business = getBusiness();
+    if (!business) return;
+    if (nearbyLandStatus(business, land).state === "owned") { landConfirm = null; render(); return; }
+    if (business.cash < land.buy) {
+      update("현금이 부족합니다 · " + land.name + " " + formatWon(land.buy));
+      return;
+    }
+    business.cash -= land.buy;
+    const record = nearbyLandRecord(business);
+    if (!record.owned.includes(land.id)) record.owned.push(land.id);
+    delete record.leased[land.id];
+    business.nearbyLand = record;
+    landConfirm = null;
+    update(land.name + " 매입 완료 · " + formatWon(land.buy) + " 차감 · 텃밭에 "
+      + nearbyLandPlotText(land) + "이 붙었습니다");
+  }
+
+  function leaseNearbyLand(land, extend) {
+    const business = getBusiness();
+    if (!business) return;
+    const record = nearbyLandRecord(business);
+    if (record.owned.includes(land.id)) { landConfirm = null; render(); return; }
+    if (business.cash < land.rent) {
+      update("현금이 부족합니다 · 임대료 " + formatWon(land.rent));
+      return;
+    }
+    const from = extend ? Math.max(Date.now(), Number(record.leased[land.id]) || 0) : Date.now();
+    const until = addOneMonth(from);
+    business.cash -= land.rent;
+    record.leased[land.id] = until;
+    business.nearbyLand = record;
+    landConfirm = null;
+    update(land.name + " 임대 계약 · " + formatWon(land.rent) + " 차감 · "
+      + nearbyLandDateText(until) + "까지 씁니다 (텃밭 " + nearbyLandPlotText(land) + ")");
+  }
+
+  /* 해지 — 밭을 반납한다. 그 칸에 자라던 작물도 함께 정리한다(다음에 다시 빌리면 빈 밭). */
+  function releaseNearbyLand(land) {
+    const business = getBusiness();
+    if (!business) return;
+    const record = nearbyLandRecord(business);
+    if (record.owned.includes(land.id) || !record.leased[land.id]) return;
+    delete record.leased[land.id];
+    business.nearbyLand = record;
+    clearNearbyLandCrops(business, land);
+    landConfirm = null;
+    update(land.name + " 임대 해지 · " + nearbyLandPlotText(land) + "을 반납했습니다");
+  }
+
+  /* 그 땅의 밭칸에 심어 둔 것을 지운다 — 해지·만료로 땅을 잃으면 작물도 남기지 않는다. */
+  function clearNearbyLandCrops(business, land) {
+    const list = Array.isArray(business.gardenPlots) ? business.gardenPlots : null;
+    if (!list) return;
+    for (let i = 0; i < land.plots; i++) {
+      const bed = nearbyLandBedIndex(land.id, i + 1);
+      if (bed >= 0) list[bed] = null;
+    }
+    business.gardenPlots = list;
+    if (Array.isArray(business.gardenSeeds)) {
+      for (let i = 0; i < land.plots; i++) {
+        const bed = nearbyLandBedIndex(land.id, i + 1);
+        if (bed >= 0) business.gardenSeeds[bed] = null;
+      }
+    }
+  }
+
   function renderEstate(business) {
     const built = business.lots.filter(lot => lot && lot.shop).length;
     body.append(node("p", "보유 현금 " + formatWon(business.cash) + " · 부지 매입 " + formatWon(ECONOMY.lotCost)
@@ -7405,6 +7758,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
     row("내 상가 증축", business.floors.length + "층 / " + ECONOMY.maxFloors + "층 · " + formatWon(ECONOMY.expansionCost)
       + (estateBuilding ? " · " + floorBuildLabel(estateBuilding) : ""), expand);
+
+    /* 근처 텃밭·논밭 — 부지 아래에 이어 붙는다(2026-12-15). */
+    nearbyLandSection(business);
   }
 
   /* 부지 철거·교체 — 그 부지에 배치된 점장·직원을 먼저 내리고 빈 땅으로 되돌린다.
@@ -7760,6 +8116,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     overview.append(filters, map, info);
     body.append(overview);
     showSelection();
+
+    /* 근처 텃밭·논밭 — 지도 아래에 붙인다. 하단 「부동산」 버튼이 여는 창이 바로 이 창이라,
+       땅을 찾는 사람이 지도부터 보게 된다(2026-12-15). */
+    nearbyLandSection(business);
 
     /* 세력별 근무 장수 — 위·촉·오·군웅 각 4명씩 16명이 경쟁 건물에서 일한다.
        스카우트로 한 명이 빠져도 빈자리는 미채용 장수가 메워 이 명단은 늘 4명씩이다. */
@@ -10857,25 +11217,53 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const assigned = [0, 1].map(i => available.has(slots[i]) && (i === 0 || slots[i] !== slots[0]) ? slots[i] : "");
       return {choices, assigned};
     };
-    /* 텃밭 밭 4구획의 작물 — 2026-12-09 현민 님
+    /* 텃밭 밭의 작물 — 2026-12-09 현민 님
        business.gardenPlots = [{crop, plantedAt} | null] × 4.
        기존 세이브에 없어도 네 칸 모두 빈 밭으로 읽고, 심기·수확은 onChange로 저장한다.
-       수확은 식자재 창고(business.pantry.veg)에 쌓는다 — 시장에서 사는 '채소·과일'과 같은 칸. */
-    const readPlots = () => [0, 1, 2, 3].map(i => {
+       수확은 식자재 창고(business.pantry.veg)에 쌓는다 — 시장에서 사는 '채소·과일'과 같은 칸.
+       2026-12-15 — 근처 텃밭·논밭을 사거나 빌리면 밭칸이 4번 뒤로 이어진다(gardenBedCount()).
+       원래 4칸은 늘 쓰고, 근처 땅의 칸은 샀거나 임대 기간이 남아 있을 때만 쓴다. */
+    const readPlots = () => Array.from({length: gardenBedCount()}, (_, i) => {
       const list = Array.isArray(business.gardenPlots) ? business.gardenPlots : [];
       const plot = list[i];
       return plot && typeof plot === "object" && typeof plot.crop === "string" && Number.isFinite(Number(plot.plantedAt))
         ? {crop: plot.crop, plantedAt: Number(plot.plantedAt)}
         : null;
     });
+    const plotUsable = i => Number.isInteger(i) && i >= 0 && i < gardenBedCount()
+      && nearbyLandBedUsable(business, i);
     const plantPlot = (i, crop) => {
-      if (!(i >= 0 && i < 4) || typeof crop !== "string" || !crop) return {ok: false, reason: "plot"};
+      if (!plotUsable(i) || typeof crop !== "string" || !crop) return {ok: false, reason: "plot"};
       const list = readPlots();
       if (list[i]) return {ok: false, reason: "planted"};
       list[i] = {crop: crop, plantedAt: Date.now()};
       business.gardenPlots = list;
       onChange();
       return {ok: true};
+    };
+    /* 근처 땅의 밭칸 목록 — 텃밭 화면이 밭 타일을 그릴 때 쓴다(원래 4칸은 장면 안에 있다).
+       아직 안 산·안 빈 땅은 타일로 그리지 않는다 — 내가 가진 땅만 보인다. */
+    const readLand = () => {
+      const out = [];
+      for (const land of NEARBY_LANDS) {
+        const status = nearbyLandStatus(business, land);
+        if (status.state === "none") continue;
+        const usable = status.state === "owned" || status.state === "leased";
+        for (let i = 0; i < land.plots; i++) {
+          out.push({
+            index: nearbyLandBedIndex(land.id, i + 1),
+            landId: land.id,
+            landName: land.name,
+            plotNo: i + 1,
+            kind: land.kind,
+            owned: status.state === "owned",
+            usable: usable,
+            until: status.state === "leased" ? status.until : 0,
+            state: status.state,
+          });
+        }
+      }
+      return out;
     };
     const seedFor = (i, fallback) => {
       const key = business.gardenSeeds?.[i];
@@ -10885,11 +11273,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const list = readPlots();
       if (list.every(Boolean) || !readCrew().assigned.some(Boolean)) return false;
       const now = Date.now();
-      business.gardenPlots = list.map((plot, i) => plot || {crop:seedFor(i, "lettuce"), plantedAt:now});
+      /* 잠긴 밭칸(임대가 끝난 땅)은 건너뛰고 빈 칸만 심는다. */
+      business.gardenPlots = list.map((plot, i) =>
+        plot || (plotUsable(i) ? {crop:seedFor(i, "lettuce"), plantedAt:now} : null));
       onChange();
       return true;
     }
     const harvestPlot = (i, units, automatic = false) => {
+      if (!plotUsable(i)) return {ok: false, reason: "lease"};
       const list = readPlots();
       const plot = list[i];
       if (!plot) return {ok: false, reason: "empty"};
@@ -10920,7 +11311,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return {
       readCrew, autoPlant, seedFor,
       setSeed(i, key) {
-        if (!Number.isInteger(i) || i < 0 || i > 3 || !window.SGBGarden.isCrop(key)) return;
+        if (!Number.isInteger(i) || i < 0 || i >= gardenBedCount() || !window.SGBGarden.isCrop(key)) return;
         if (!Array.isArray(business.gardenSeeds)) business.gardenSeeds = [];
         business.gardenSeeds[i] = key;
         onChange();
@@ -10946,6 +11337,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         onChange();
       },
       readPlots,
+      readLand,
       plantPlot,
       harvestPlot,
       /* 예전 세이브에 gardenHarvest가 없어도 빈 값으로 읽는다 */
@@ -10968,8 +11360,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     actions.autoPlant();
     if (!business.gardenPlots || !actions.readCrew().assigned.every(Boolean)) return;
     const now = Date.now();
-    const ready = business.gardenPlots.slice(0, 4).map(p => window.SGBGarden.growthOf(p, now)?.stage === 3);
-    ready.forEach((yes,i) => { if (yes) actions.harvestPlot(i, null, true); });
+    /* 원래 4칸 + 근처 땅의 밭칸까지 돌본다 — 잠긴 칸(임대 만료)은 harvestPlot이 걸러 낸다. */
+    const ready = actions.readPlots().map(p => window.SGBGarden.growthOf(p, now)?.stage === 3);
+    ready.forEach((yes, i) => { if (yes) actions.harvestPlot(i, null, true); });
   }
 
   function renderGarden(business) {
@@ -11498,6 +11891,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       && Number(options.lot) === 0 ? 0 : -1;
     lotTeardown = -1;
     lotBuildOpen.clear();
+    /* 근처 텃밭·논밭 계약서 카드는 창을 새로 열 때마다 접는다(다른 창에 남지 않게). */
+    landConfirm = null;
     influencerView = "";
     influencerQuestion = null;
     influencerResult = null;

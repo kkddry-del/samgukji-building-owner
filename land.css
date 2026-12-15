@@ -1,0 +1,91 @@
+/* =========================================================
+   근처 텃밭·논밭 — 부동산 창 · 부동산·지도 창 아래 목록 (2026-12-15 현민 님)
+   "부동산 버튼에서 근처 텃밭·논밭 임대나 구매가 가능하게 해줄래? 땅을."
+   · 기존 부동산 매물 카드(.lot-build-card)의 종이·황토 톤을 그대로 따르고,
+     텃밭 매물만 흙·이랑 그림(카드 썸네일)으로 건물 매물과 구분한다.
+   · 계약서 카드(.land-deed)는 시작 화면의 매매계약서 분위기(크림 종이 + 점선 + 도장)를
+     작은 카드로 옮긴 것이다 — 한 번 더 확인받는 자리.
+   ========================================================= */
+
+.near-lands { margin-top: 14px; }
+.near-land-summary {
+  margin: 0 0 8px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px;
+  background: rgba(224, 205, 172, .45); font-size: 11.5px; font-weight: 700; color: var(--ink-soft);
+  line-height: 1.4; word-break: keep-all;
+}
+.near-land-list { display: grid; gap: 8px; }
+
+/* 한 장 — 왼쪽 흙 그림 / 오른쪽 이름·면적·값·상태, 아래에 버튼 줄 */
+.near-land-card {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 9px;
+  padding: 9px; border: 1px solid var(--line); border-radius: 11px;
+  background: linear-gradient(#fffdf4, #f7efe0);
+}
+.near-land-card.is-owned { border-color: #9cb877; background: linear-gradient(#f8fdf1, #eef6e2); }
+.near-land-card.is-leased { border-color: #cfae6b; background: linear-gradient(#fffaea, #f8eed6); }
+.near-land-card.is-expired { border-color: #d2a695; background: linear-gradient(#fff6f1, #f7e7dd); }
+
+.near-land-art {
+  position: relative; width: 64px; height: 64px; border-radius: 9px; overflow: hidden;
+  background: #e7dcc2; box-shadow: inset 0 0 0 1px #00000012;
+}
+.near-land-art svg { display: block; width: 100%; height: 100%; }
+.near-land-kind {
+  position: absolute; left: 3px; bottom: 3px; padding: 1px 5px; border-radius: 99px;
+  background: #fffdf0d9; color: #6d5330; font-size: 8.5px; font-weight: 900; letter-spacing: -.01em;
+}
+
+.near-land-info { min-width: 0; display: grid; gap: 2px; align-content: start; }
+.near-land-info strong { font-size: 13.5px; line-height: 1.25; color: #40311c; }
+.near-land-info small { display: block; font-size: 10.5px; line-height: 1.35; color: #7c6b51; font-weight: 700; word-break: keep-all; }
+.near-land-trait { color: #8d7c5f !important; }
+.near-land-price { color: #6e5227 !important; font-weight: 800 !important; }
+
+.near-land-badge {
+  justify-self: start; margin-top: 2px; padding: 2px 7px; border-radius: 99px;
+  background: #ece3c9; color: #6d5c3c; font-size: 9.5px; font-weight: 900; line-height: 1.35;
+}
+.near-land-badge.is-owned { background: #e2f0c8; color: #3f6425; }
+.near-land-badge.is-leased { background: #fbeac0; color: #8a6316; }
+.near-land-badge.is-expired { background: #f4d9ce; color: #8c3f2a; }
+
+.near-land-actions {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+}
+.near-land-actions .beta-action {
+  flex: 1 1 132px; min-height: 34px; font-size: 12.5px; font-weight: 800;
+  background: linear-gradient(#f7ecd4, #eddcb8);
+}
+.near-land-actions .beta-action:last-of-type { background: linear-gradient(#efe3c6, #e2cfa6); }
+.near-land-warn { flex: 1 1 100%; font-size: 10.5px; font-weight: 800; color: #8c3f2a; }
+.near-land-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.near-land-foot-note { flex: 1 1 180px; font-size: 10.5px; line-height: 1.4; color: var(--ink-soft); font-weight: 700; word-break: keep-all; }
+.near-land-foot .beta-action { flex: 0 0 auto; min-height: 32px; font-size: 12px; font-weight: 800; }
+
+/* 계약서 카드 — 매매계약서 분위기의 크림 종이 + 점선 + 도장 */
+.land-deed {
+  position: relative; grid-column: 1 / -1; margin-top: 3px; padding: 9px 10px 10px;
+  border: 1px dashed #b79457; border-radius: 10px;
+  background:
+    repeating-linear-gradient(0deg, #a06e2d0d 0 1px, transparent 1px 20px),
+    linear-gradient(#fffdf6, #f8f0da);
+  box-shadow: inset 0 1px 0 #ffffffb3;
+}
+.land-deed-title { display: block; padding-right: 44px; font-size: 12.5px; font-weight: 900; color: #553d1b; letter-spacing: .01em; }
+.land-deed-stamp {
+  position: absolute; top: 7px; right: 9px; display: grid; place-items: center;
+  width: 34px; height: 34px; border: 2px solid #b3402ecc; border-radius: 50%;
+  color: #b3402ecc; font-size: 10px; font-weight: 900; letter-spacing: -.02em;
+  transform: rotate(-9deg);
+}
+.land-deed-terms { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 8px; margin: 7px 0 8px; }
+.land-deed-terms dt { font-size: 10px; font-weight: 900; color: #96794f; white-space: nowrap; }
+.land-deed-terms dd { margin: 0; font-size: 10.5px; font-weight: 800; color: #4d3b22; line-height: 1.4; word-break: keep-all; }
+.land-deed-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.land-deed-actions .beta-action { flex: 1 1 140px; min-height: 36px; font-size: 12.5px; font-weight: 900; background: linear-gradient(#fdf0cd, #efd9a6); }
+.land-deed-actions .beta-action:last-child { flex: 0 0 auto; background: #f3ecdc; font-weight: 800; }
+
+/* 넓은 화면 — 두 칸씩 놓아 스크롤을 줄인다 */
+@media (min-width: 620px) {
+  .near-land-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
