@@ -1025,7 +1025,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="beta.css?v=perf-1215">
 <link rel="stylesheet" href="influencer-phone.css?v=1">
 <link rel="stylesheet" href="event-booking.css?v=ebk-1">
-<link rel="stylesheet" href="profile-plus.css?v=ownerrelic-1215">
+<link rel="stylesheet" href="profile-plus.css?v=quest-menu-1215">
 <link rel="stylesheet" href="staff-status.css?v=staff-relic-1215">
 <link rel="stylesheet" href="guide.css?v=guide-namhwa-1215">
 <link rel="stylesheet" href="revenue-stock.css?v=1">
@@ -1040,7 +1040,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="garden.css?v=crops-1215">
 <link rel="stylesheet" href="audio.css">
 <link rel="stylesheet" href="haptics.css?v=vibe-1212">
-<link rel="stylesheet" href="skin-toon.css?v=right-clean-1215">
+<link rel="stylesheet" href="skin-toon.css?v=quest-menu-1215">
 <link rel="stylesheet" href="bank.css?v=loan-info-1215">
 <link rel="stylesheet" href="night-windows.css?v=win-1">
 <link rel="stylesheet" href="event-booth.css?v=1212-pm2">
@@ -1834,7 +1834,16 @@ img,svg{display:block;}
           <span class="l2" id="hudManagerCount">점장 0/3</span>
         </button>
 
-        <!-- 왼쪽 세로 3버튼 (오른쪽과 똑같이 20초 뒤 접히고, 공지 아래 토글이 여닫는다) -->
+        <!-- 왼쪽 세로 4버튼 (오른쪽과 똑같이 20초 뒤 접히고, 공지 아래 토글이 여닫는다) -->
+        <button class="hs side-quest press" data-nav="quest" aria-label="퀘스트">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="4.5" width="16" height="17" rx="2.5"/>
+            <rect x="8.5" y="2" width="7" height="5" rx="1.5" fill="#263650"/>
+            <path d="m8 14 2.7 2.7L16.5 11"/>
+          </svg>
+          <span class="lbl">퀘스트</span>
+          <i class="side-badge" hidden aria-hidden="true"></i>
+        </button>
         <button class="hs side-attend press" data-soon="출석" aria-label="출석">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.6" y="5.2" width="16.8" height="15" rx="2.6"/><path d="M3.6 9.6h16.8"/><path d="M8 3.4v3.6M16 3.4v3.6"/><path d="M7.8 13.3l2 2 1.9-2M14 13.3l2 2"/></svg>
           <span class="lbl">출석</span>
@@ -1850,7 +1859,7 @@ img,svg{display:block;}
         </button>
 
         <!-- 공지 바로 밑 — 왼쪽 버튼들을 접고 펴는 반투명 토글.
-             접히면 이 버튼도 맨 위 출석 자리로 함께 올라간다. -->
+             접히면 이 버튼도 맨 위 퀘스트 자리로 함께 올라간다. -->
         <button class="left-menu-toggle menu-toggle press" id="leftMenuToggle"
                 aria-expanded="true" aria-label="왼쪽 메뉴 접기" title="왼쪽 메뉴 접기">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 14.5 12 8.5l6.5 6"/></svg>
@@ -2142,9 +2151,9 @@ img,svg{display:block;}
   </div>
   <div id="panelBody"></div>
 </dialog>
-<script src="characters.js?v=namhwa-1215"></script>
+<script src="characters.js?v=mentor-quest-1215"></script>
 <script src="items.js?v=bond-pay-1214"></script>
-<script src="myeongmul.js?v=staff-grid-1215"></script>
+<script src="myeongmul.js?v=quest-menu-1215"></script>
 <script src="normal-characters.js"></script>
 <script src="promo-girls.js"></script>
 <script src="student-girls.js"></script>
@@ -2157,7 +2166,7 @@ img,svg{display:block;}
 <script src="market-data.js?v=trucks-side-1214"></script>
 <script src="market.js?v=perf-1215"></script>
 <script src="garden.js?v=crops-1215"></script>
-<script src="management.js?v=loan-info-1215"></script>
+<script src="management.js?v=quest-menu-1215"></script>
 <script src="guide.js?v=manager-guide-1215"></script>
 <script src="interior.js?v=approval-1215a"></script>
 <script src="hud.js?v=ext-5f-1"></script>
@@ -2625,6 +2634,7 @@ img,svg{display:block;}
   function saveProfile() {
     if (!state.onboardingDone) return;
     const {char, charName, buildingName, business} = state;
+    if (business && typeof questSync === "function") questSync(business);
     const job = state.job;
     if (!setStorage(SAVE_KEY, JSON.stringify({version: 1, char, job, charName, buildingName, business}))) {
       toast("이 브라우저에서 진행 정보를 저장할 수 없습니다.");
@@ -4805,6 +4815,7 @@ img,svg{display:block;}
   });
 
   loadProfile();
+  if (state.onboardingDone && typeof questSync === "function") questSync(state.business);
   $("inpName").value = state.charName;
   $("inpBld").value = state.buildingName;
   $("keepLogin").checked = readStorage(AUTO_LOGIN_KEY) !== "0";
