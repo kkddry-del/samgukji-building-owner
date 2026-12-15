@@ -278,17 +278,16 @@ const CHARACTERS = [
   {"name": "채모", "pitch": "바람 바뀌는 건 금방 알아챕니다. 회의실에서도 그렇습니다.", "faction": "군웅", "role": "예전 마리나 사장", "portrait": true,
     "stats": {"diligence": 46, "skill": 55, "chemistry": 33, "reputation": 26},
     "bio": "큰 호숫가 마리나를 운영하는 사장. 배 다루는 솜씨는 확실하지만 편이 바뀌는 속도도 빠르다."},
+  {name:"남화노선", faction:"군웅", role:"남화막걸리 회장", rarity:"특별",
+    portraitImage:"assets/guide/남화노선.webp", sdImage:"assets/sd/남화노선.webp",
+    pitch:"이제는 내가 자네 가게의 문을 열어 볼 차례로군.",
+    stats:{diligence:94,skill:90,chemistry:97,reputation:99},
+    bio:"아버지의 오랜 벗이자 경영 수업을 맡은 멘토. 열 번의 수업을 마친 제자에게 점장으로 함께 일하겠다는 약속을 지켰다네."},
 ];
 
 const DRAW_ONLY_MANAGERS = new Set(CHARACTERS.filter(p => p.rarity === "SSR").map(p => p.name));
 
-/* ── 가이드 전용 인물 (2026-12-15 현민 님) ─────────────────────────────────
-   남화노선 — 초반 가이드로만 잠깐 나오는 인물. 장각에게 태평요술서를 준 노인이고,
-   주인공 아버지의 옛 친구다. 화면에는 guide.js의 대화창으로만 등장한다.
-   현민 님: "캐릭터 자체가 뽑히면 안 된다. 그 점장 캐릭터에서도."
-   → 이 이름들은 **어떤 경로로도 얻을 수 없다**. CHARACTERS(도감)에 넣지 않고,
-     점장 뽑기·직원 뽑기·채용·스카우트·SSR 목록 어디에도 올리지 않는다.
-     풀을 만드는 곳(management.js)이 이 목록을 한 번 더 걸러 낸다. */
+/* 남화노선은 메인 퀘스트 보상으로만 영입한다. 일반 채용·뽑기·스카우트에서는 제외. */
 const GUIDE_ONLY_CHARACTERS = new Set(["남화노선"]);
 function isGuideOnlyCharacter(name) {
   return GUIDE_ONLY_CHARACTERS.has(name);
