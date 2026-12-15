@@ -6,7 +6,7 @@
      · 사무실에 상주하는 NPC가 아니라 "첫 장면에 잠깐잠깐씩 나가서" 초반 가이드만 잡아 준다.
      · "아버지 친구였었다" — 주인공 아버지의 옛 친구. 그 인연으로 초반에만 나타난다.
    -------------------------------------------------------------------------
-   · 등장 지점은 다섯 곳뿐이다(아래 POINTS 순서대로):
+   · 기본 안내는 다섯 곳이며 첫 점장 뽑기 안내는 별도로 기록한다(아래 POINTS 순서대로):
        contract 첫 계약서 서명 → office 첫 사무실 → open 첫 개업
        → lot 첫 부지 매입 → hire 첫 직원 채용
    · 한 지점에서 한 번만 나온다. 본 지점은 business.guide.seen 에 남아 다시 나오지 않고,
@@ -54,6 +54,10 @@
     lot: [
       "부지 하나 얻는 건 판을 넓히는 일이지. 옆 건물 눈치도 보면서 사게.",
       "작게 세우고 크게 굴리게. 나도 그렇게 시작했네.",
+    ],
+    managerDraw: [
+      "너무 많은 사람을 거느리는 것은 그만큼의 소비도 따른다네.",
+      "많은 사람을 직원으로 데리고 있으면 쓰든 안 쓰든 월급이 계속 나가니 그 점 유의하게.",
     ],
     hire: [
       "사람을 들일 땐 실력만 보지 말게. 그 사람이 어디서 무엇을 배웠는지를 보게.",
@@ -267,14 +271,14 @@
     }
 
     /* ---------- 등장 ---------- */
-    function show(key) {
+    function show(key, extraLines) {
       build();
       var body = LINES[key];
       if (!body || !body.length) return false;
       var state = guideStateOf(getBusiness());
       /* 이번 지점은 아직 저장 전에 보여 주므로(trigger가 먼저 mark한다) 지금 지점을 다시 넣어 센다. */
       var unseen = POINTS.filter(function (point) { return point === key || !state.seen[point]; });
-      var lines = body.slice();
+      var lines = body.concat(extraLines || []);
       /* 이번이 마지막 지점이면 작별 인사를 덧붙이고 초반 가이드를 끝낸다. */
       var closing = unseen.length === 1 && unseen[0] === key;
       if (closing) lines = lines.concat(CLOSING);
@@ -299,25 +303,32 @@
        <dialog>는 나중에 연 것이 가장 위에 앉아서, 가이드를 닫으면 원래 창이 그대로 남는다.
        지점을 미뤄 두면 놓칠 수 있어 대기열은 두지 않았다. */
     function trigger(key) {
-      if (POINTS.indexOf(key) < 0) return false;
+      if (key !== "managerDraw" && POINTS.indexOf(key) < 0) return false;
       var business = getBusiness();
       if (!business) return false;
       var state = guideStateOf(business);
-      if (state.done || state.seen[key]) return false;
       if (dialog && dialog.open) return false;
+      if (state.seen[key]) return false;
+      // 첫 채용과 첫 점장 뽑기가 겹치면 같은 대화에서 작별 인사 전에 안내한다.
+      if (key === "managerDraw") {
+        var firstHire = !state.done && !state.seen.hire;
+        mark(key, firstHire);
+        return firstHire ? show("hire", LINES.managerDraw) : show(key);
+      }
+      if (state.done) return false;
       mark(key);
       return show(key);
     }
 
     /* 본 지점을 저장본에 남긴다 — 한 번 본 가이드는 다시 나오지 않는다. */
-    function mark(key) {
+    function mark(key, firstHire) {
       var business = getBusiness();
       if (!business) return;
       var state = guideStateOf(business);
-      var seen = {};
-      POINTS.forEach(function (point) { if (state.seen[point]) seen[point] = true; });
+      var seen = Object.assign({}, state.seen);
+      if (firstHire) seen.hire = true;
       seen[key] = true;
-      var done = POINTS.every(function (point) { return Boolean(seen[point]); });
+      var done = state.done || POINTS.every(function (point) { return Boolean(seen[point]); });
       business.guide = { seen: seen, done: done, updatedAt: Date.now() };
       save();
     }
