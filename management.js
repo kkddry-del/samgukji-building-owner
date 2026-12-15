@@ -1144,6 +1144,21 @@ const INTERVIEW_RESULTS = {
   ruin: {image: "assets/events/interview-ruin.webp", title: "방송 나락", factor: 0.5, bonusCash: 0},
 };
 
+/* ── 새 게임 시작 작물 (현민 님 2026-12-15) ─────────────────────────────
+   "테스트하려고 그러는데, 지금 내가 텃밭 가지는 거 있잖아. 작물들.
+    그거를 첫 시작을 20개씩으로 해줄래, 다?"
+   · 새 게임(newBusiness)에서만 채운다 — 진행 중인 저장본의 gardenHarvest·pantry는
+     불러오기(loadProfile)에서 손대지 않으므로 기존 세이브는 그대로 남는다.
+   · 키·순서는 garden.js 의 CROPS 6종과 같다. 개수를 바꾸려면 START_CROP_EACH만 고친다. */
+const START_CROP_KEYS = ["lettuce", "tomato", "chili", "cucumber", "cabbage", "strawberry"];
+const START_CROP_EACH = 20;
+
+function startingGardenHarvest() {
+  const out = {};
+  for (const key of START_CROP_KEYS) out[key] = START_CROP_EACH;
+  return out;
+}
+
 function newBusiness() {
   return {
     cash: ECONOMY.cash,
@@ -1159,6 +1174,11 @@ function newBusiness() {
     eventEndsAt: 0,
     influencer: null, stageArtist: null, stageCampaign: null,
     famousItems: {},
+    /* 텃밭 작물 6종을 각 20개 들고 시작한다(새 게임만).
+       수확은 언제나 gardenHarvest와 pantry.veg 양쪽에 쌓이므로, 시작 창고(채소·과일)도
+       같은 120개로 맞춰 둔다 — 시장 총 재고·명물 제작 재료가 서로 어긋나지 않게. */
+    gardenHarvest: startingGardenHarvest(),
+    pantry: {veg: START_CROP_KEYS.length * START_CROP_EACH},
   };
 }
 
