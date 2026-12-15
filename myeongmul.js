@@ -570,7 +570,12 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, recipeFo
     if (recipeFor && onCraft && !business.craftedFamous.includes(item.owner)) {
       const readyLabel = open.getAttribute("aria-label");
       open.disabled = true;
-      open.setAttribute("aria-label", item.name + " · 미제작");
+      const owned = business.employees?.includes(item.owner) === true;
+      const ownership = node("span", owned ? "전용캐릭 : 보유" : "전용캐릭 : 미보유", "fim-ownership");
+      ownership.style.cssText = "display:block;font-size:11px;font-weight:700;line-height:1.4;white-space:nowrap;color:"
+        + (owned ? "#176441" : "#953b2b");
+      side.insertBefore(ownership, state);
+      open.setAttribute("aria-label", item.name + " · 미제작 · " + ownership.textContent);
       image.style.filter = "grayscale(1)";
       state.textContent = "미제작";
       const {cost, parts} = recipeFor(item);
@@ -606,6 +611,7 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, recipeFo
         }
         /* 제작 성공 — 줄을 먼저 원래 모습으로 되돌리고, 화려한 연출 뒤에 완성 창을 띄운다. */
         refreshers.delete(refresh);
+        ownership.remove();
         details.remove();
         for (const update of refreshers) update();
         image.style.filter = "";
