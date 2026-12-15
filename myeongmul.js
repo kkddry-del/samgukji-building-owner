@@ -214,7 +214,7 @@ function buildFamousWindows(host, dialog) {
     item: null,        // 완성 창이 보여 주는 명물
     detailItem: null,  // 상세 창이 보여 주는 명물
     trigger: null,     // 창을 닫은 뒤 초점을 돌려놓을 패널 요소
-    context: null,     // {business, openProfile, ownerSpot, setOwnerEquip, refreshPanel}
+    context: null,     // {business, openProfile, ownerSpot, setOwnerEquip, equipStaff, refreshPanel}
     fxTimer: 0,
   };
 
@@ -390,7 +390,8 @@ function fillFamousDetail(windows, item, context) {
 function fillFamousRoster(windows, item, context, wearer) {
   const {business, setOwnerEquip, refreshPanel} = context;
   const roster = windows.roster;
-  const names = [...new Set(business.employees || [])];
+  const staff = context.equipStaff ? context.equipStaff() : new Map();
+  const names = [...new Set([...(business.employees || []), ...staff.keys()])];
   const others = names.filter(name => name !== item.owner);
   const owned = names.includes(item.owner);
   const ownerItem = famousEquipped(business, item.owner);
@@ -405,9 +406,9 @@ function fillFamousRoster(windows, item, context, wearer) {
   if (owned && ownerItem && !ownerWearing) {
     windows.detailOwnerBadge.textContent = ownerItem.name + " 장착 중";
   }
-  roster.replaceChildren(famousEl("h3", "fm-section-title", "보유 장수 · 총 " + names.length + "명"));
-  const status = famousEl("p", "fm-note", wearer ? wearer + " 장착 중 · 다른 장수를 선택하면 명물이 이동합니다." :
-    owned && !others.length ? "위 전용 장수의 버튼을 눌러 장착하세요." : names.length ? "장수 한 명당 명물 한 개를 장착할 수 있습니다." : "보유한 장수가 없습니다. 장수를 채용한 뒤 다시 열어 주세요.");
+  roster.replaceChildren(famousEl("h3", "fm-section-title", "장착 대상 · 총 " + names.length + "명"));
+  const status = famousEl("p", "fm-note", wearer ? wearer + " 장착 중 · 다른 사람을 선택하면 명물이 이동합니다." :
+    owned && !others.length ? "위 전용 장수의 버튼을 눌러 장착하세요." : names.length ? "한 사람당 명물 한 개를 장착할 수 있습니다." : "장착할 수 있는 사람이 없습니다.");
   status.setAttribute("role", "status");
   roster.append(status);
   const list = famousEl("div", "fm-roster-list");
@@ -417,7 +418,7 @@ function fillFamousRoster(windows, item, context, wearer) {
     const saved = famousPanelScroll(windows.host);
     const offset = windows.detailSheet.scrollTop;
     if (!setOwnerEquip(item, on, name)) {
-      status.textContent = "장착 상태를 변경할 수 없습니다. 보유 장수를 확인해 주세요.";
+      status.textContent = "장착 상태를 변경할 수 없습니다. 보유 인원과 등급을 확인해 주세요.";
       return;
     }
     if (refreshPanel) refreshPanel();
@@ -444,9 +445,20 @@ function fillFamousRoster(windows, item, context, wearer) {
     const image = famousEl("img");
     image.alt = "";
     image.loading = "lazy";
-    famousSetFace(image, name);
-    face.append(image);
+    const member = staff.get(name);
+    if (member) {
+      if (member.image) {
+        image.src = member.image;
+        image.style.objectFit = "contain";
+        image.onerror = () => { face.textContent = name.slice(0, 1); };
+        face.append(image);
+      } else face.textContent = name.slice(0, 1);
+    } else {
+      famousSetFace(image, name);
+      face.append(image);
+    }
     const info = famousEl("div", "fm-owner-text");
+    if (member) info.append(famousEl("small", "fm-owner-meta", member.label));
     info.append(famousEl("b", "fm-owner-name", name),
       famousEl("small", "fm-owner-meta", current ? current.name + " 장착 중" : "미장착"));
     const actions = famousEl("div", "fm-actions");
@@ -511,13 +523,13 @@ function famousItemMatches(item, grade, query) {
   return haystack.includes(text);
 }
 
-function renderFamousPanel({business, body, node, openProfile, onCraft, recipeFor, ownerSpot, setOwnerEquip, refreshPanel}) {
+function renderFamousPanel({business, body, node, openProfile, onCraft, recipeFor, ownerSpot, setOwnerEquip, equipStaff, refreshPanel}) {
   if (!Array.isArray(business.craftedFamous)) business.craftedFamous = [...new Set(Object.values(business.famousItems || {}))];
   const equipped = famousEquippedList(business);
   const total = FAMOUS_ITEMS.length;
   /* 창 세 개 — 이 패널이 쓰는 것을 한 번 만들고 계속 재사용한다. */
   const windows = famousWindows(body);
-  const context = {business, openProfile, ownerSpot, setOwnerEquip, refreshPanel};
+  const context = {business, openProfile, ownerSpot, setOwnerEquip, equipStaff, refreshPanel};
 
   /* ---------- 요약 ---------- */
   const summary = node("p", "", "panel-status famous-summary");
