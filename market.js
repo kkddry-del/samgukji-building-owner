@@ -2320,8 +2320,13 @@
     /* ── 사장 그리기 ───────────────────────────────────────── */
     function refreshPlayer() {
       var ph = D.actorHeight * HI.player * depthScale(me.y);
-      playerEl.style.width = (ph * 0.62) + "px";
-      playerEl.style.height = ph + "px";
+      /* 깊이 크기는 1.5px 넘게 달라질 때만 다시 쓴다 — 매 프레임 그림 크기를 바꾸면
+         브라우저가 그 캐릭터 그림을 매번 다시 그려(래스터) 화면이 끊긴다(2026-12-15). */
+      if (!playerEl.__ph || Math.abs(playerEl.__ph - ph) >= 1.5) {
+        playerEl.__ph = ph;
+        playerEl.style.width = (ph * 0.62) + "px";
+        playerEl.style.height = ph + "px";
+      }
       playerEl.style.left = sx(me.x) + "px";
       playerEl.style.top = sy(me.y) + "px";
       playerEl.style.zIndex = 100 + Math.round(me.y / 4);
@@ -2366,7 +2371,10 @@
         if (Math.abs(dx) > 1) sec.face = dx < 0 ? -1 : 1;
       }
       var sh = D.actorHeight * HI.sec * depthScale(sec.y);
-      secEl.style.height = sh + "px";
+      if (!secEl.__sh || Math.abs(secEl.__sh - sh) >= 1.5) {
+        secEl.__sh = sh;
+        secEl.style.height = sh + "px";
+      }
       secEl.style.left = sx(sec.x) + "px";
       secEl.style.top = sy(sec.y) + "px";
       secEl.style.zIndex = 100 + Math.round(sec.y / 4) - 1;
@@ -2832,7 +2840,11 @@
             if (off !== p.off) { p.el.style.display = off ? "none" : ""; p.off = off; }
             if (off) return;
           }
-          p.img.style.height = (D.actorHeight * HI.passer * (d.stature || 1) * depthScale(p.y)) + "px";
+          var phP = D.actorHeight * HI.passer * (d.stature || 1) * depthScale(p.y);
+          if (!p.__ph || Math.abs(p.__ph - phP) >= 1.5) {
+            p.__ph = phP;
+            p.img.style.height = phP + "px";
+          }
           p.el.style.left = sx(p.x) + "px";
           p.el.style.top = sy(p.y) + "px";
           p.el.style.zIndex = 100 + Math.round(p.y / 4);

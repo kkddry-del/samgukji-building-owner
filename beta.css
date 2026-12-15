@@ -2564,3 +2564,9 @@ img.le-grass{
   background:var(--post) left top / 11% 100% no-repeat,
              var(--post) right top / 11% 100% no-repeat;
 }
+
+/* 큰 창이 화면을 거의 다 덮는 동안에는 가려진 메인 화면의 CSS 연출을 멈춘다.
+   (간판 불빛·층 올라오기·행인 흔들림 등이 창 뒤에서 매 프레임 스타일·페인트를
+   다시 하던 것 — 2026-12-15 성능 진단. 창을 닫으면 그 자리에서 다시 돈다.) */
+body.is-panel-cover #s-main,
+body.is-panel-cover #s-main * { animation-play-state: paused !important; }
