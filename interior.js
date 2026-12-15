@@ -2883,15 +2883,26 @@
         if (mode !== "office" || !dialog.open || readSecretary(getBusiness())?.name !== sec.name) return;
         event.stopPropagation();
         event.preventDefault();
-        const card = node("dialog", "secretary-sales");
-        card.setAttribute("aria-label", sec.name + " 비서 · 이번 달 정산");
+        const card = node("dialog", "secretary-sales ss-doc");
+        card.setAttribute("aria-label", sec.name + " 비서 · 월간 지출 결재서");
         const header = node("div", "ss-heading");
         const dismiss = node("button", "ss-close", "×");
         dismiss.type = "button";
         dismiss.setAttribute("aria-label", "정산 닫기");
         dismiss.addEventListener("click", () => card.close());
-        header.append(node("strong", "", "이번 달 정산"), dismiss);
-        card.append(header);
+        const heading = node("div", "doc-title");
+        const period = node("small");
+        heading.append(period, node("strong", "", "월간 지출 결재서"));
+        const sign = node("div", "doc-sign");
+        const seal = node("b", "doc-seal");
+        sign.append(node("span", "", "기안 · 비서"), node("span", "", "결재 · 사장"),
+          node("b", "", sec.name), seal);
+        header.append(heading, sign, dismiss);
+        const body = node("div", "doc-body");
+        const ledger = node("section", "doc-ledger");
+        ledger.append(node("strong", "", "01   월간 손익"));
+        body.append(ledger);
+        card.append(header, body);
         function action(kind, label) {
           const btn = node("button", "ss-pay", label);
           btn.type = "button";
@@ -2951,7 +2962,7 @@
           const value = node("b");
           row.append(node("span", "", def.label), value);
           if (def.pay) row.append(payPair(def.kind, def.pay, def.view));
-          card.append(row);
+          ledger.append(row);
           return value;
         });
         /* 그 줄의 상세 창 — 비서 창 위에 한 장 더 띄운다(닫으면 비서 창으로 돌아온다). */
@@ -3091,7 +3102,7 @@
         });
         buttons.append(auto, all);
         const bankPanel = node("section", "ss-bank");
-        bankPanel.append(node("strong", "", "은행"));
+        bankPanel.append(node("strong", "", "02   은행 거래 및 상환"));
         const bankRows = [
           ["savings", "맡긴 돈 · 예금"], ["balance", "빌린 돈 · 이자 포함"],
           ["annual", "예상 연이자"], ["monthly", "예상 월이자"],
@@ -3106,11 +3117,17 @@
         });
         const bankHelp = node("small");
         bankPanel.append(bankHelp);
-        card.append(bankPanel, autoStatus, buttons, note);
+        body.append(bankPanel);
+        const footer = node("footer", "doc-foot");
+        footer.append(autoStatus, buttons, note);
+        card.append(footer);
         function refreshSales() {
           const b = getBusiness();
           normalizeSalesHistory(b);
           const m = secretarySummary(b);
+          period.textContent = "경영지원실  /  " + m.month.replace("-", "년 ") + "월";
+          seal.textContent = m.all ? "대기" : "완료";
+          seal.classList.toggle("signed", !m.all);
           const loan = m.bank;
           for (const {key, title, value} of bankRows) {
             const upcoming = key === "installment" && !loan.due && loan.balance;
@@ -3133,7 +3150,7 @@
             [management, m.managementDue, "납부", "완료"],
             [tax, m.tax, "납부", "완료"], [pay, m.pay, "지급", m.salary ? "완료" : "없음"],
             [ad, m.ad, "납부", m.advertising ? "완료" : "없음"],
-            [all, m.all, "한 번에 납부\n" + formatWon(m.all), "납부 완료"]
+            [all, m.all, "결재 후 전체 납부\n" + formatWon(m.all), "납부 완료"]
           ]) {
             btn.dataset.month = m.month;
             btn.dataset.due = String(amount);
@@ -3152,7 +3169,9 @@
         const clock = window.setInterval(refreshSales, 1000);
         const hide = () => card.close();
         dialog.addEventListener("close", hide);
-        card.addEventListener("click", e => { if (e.target === card) hide(); });
+        card.addEventListener("click", e => { if (e.target !== card) return;
+          const r = card.getBoundingClientRect();
+          if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) hide(); });
         card.addEventListener("close", () => {
           window.clearInterval(clock);
           dialog.removeEventListener("close", hide);

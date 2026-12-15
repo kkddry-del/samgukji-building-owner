@@ -1204,6 +1204,48 @@ img,svg{display:block;}
 .secretary-sales .ss-bank .ss-row{padding:5px 0;font-size:12px;font-variant-numeric:tabular-nums}
 .secretary-sales .ss-bank strong{display:block;margin-bottom:5px;font-size:14px}
 .secretary-sales .ss-bank small{font-size:11px;line-height:1.5;word-break:keep-all}
+/* 월간 지출 결재서 */
+.secretary-sales.ss-doc{width:min(448px,96vw);max-width:none;max-height:94dvh;padding:0;border:1px solid #d6c8ab;border-radius:5px;background:linear-gradient(100deg,#f5ecd8,transparent 8%),#fffcf3;color:#213447;font:13px/1.4 sans-serif;box-shadow:0 12px 50px #14223170, inset 0 0 0 4px #f3ebd9;overscroll-behavior:contain}
+.ss-doc::backdrop{background:#101d2b88}
+.ss-doc .ss-heading{padding:14px 14px 12px;border-top:5px solid #203b54;gap:6px}
+.ss-doc .doc-title{flex:1;font:bold clamp(17px,5vw,23px)/1.3 "Noto Serif CJK KR",serif;word-break:keep-all}
+.ss-doc .doc-title small{font:600 11px sans-serif;color:#706242;margin:0 0 5px}
+.ss-doc .doc-sign{display:grid;grid-template-columns:repeat(2,minmax(52px,65px));border:1px solid #89929a;text-align:center;font-size:11px}
+.doc-sign span{background:#e7e9e6;padding:2px 0;border-bottom:1px solid #89929a}
+.doc-sign :nth-child(odd){border-right:1px solid #89929a}
+.doc-sign b{display:grid;place-items:center;min-height:36px;overflow-wrap:anywhere}
+.doc-seal{color:#827b6e}
+.doc-seal.signed{justify-self:center;transform:rotate(-12deg);border:3px double;border-radius:50%;color:#ba3328;width:32px;min-height:32px;box-sizing:border-box;margin:2px;font:900 12px serif}
+.ss-doc .ss-close{align-self:flex-start;background:transparent;color:#23394d;flex:none}
+.doc-body{padding:0 15px}
+.ss-doc .ss-bank{padding:0;margin:12px 0 0;background:none;color:inherit}
+.doc-body section>strong{display:block;margin:0 0 2px;padding:5px 7px;border-block:1px solid #778493;background:#ebefee;color:#213c55;font-size:13px;white-space:pre}
+.ss-doc .ss-row,.ss-doc .ss-bank .ss-row{border-color:#dcd9cc;padding:4px 3px;gap:5px;font-size:13px}
+.ss-doc .ss-row b{max-width:100%}
+.ss-doc .ss-row.is-net{border-top:2px solid #627180;padding-block:7px;font-weight:bold;color:#1f405b}
+.ss-doc .ss-pay{border:1px solid #8394a1;background:#eef2f2;color:#203952;border-radius:4px}
+.ss-doc .ss-btns .ss-detail-open{color:#465e72;background:transparent;border-color:#c2c8c8}
+.ss-doc .ss-pay:disabled{background:#eeeae1;color:#686459}
+.ss-doc .ss-bank small{margin:3px;color:#696457}
+.doc-foot{position:sticky;bottom:0;padding:9px 15px 12px;background:#faf6ea;border-top:1px solid #b4ac9c}
+.ss-doc .ss-payment-actions{grid-template-columns:2fr 3fr}
+.ss-doc .ss-payment-actions .ss-pay:last-child:enabled{background:#1c3e5b;color:#fff;border-color:#19364d;font-size:14px}
+.ss-doc .ss-note{color:#a43727;font-weight:bold}
+@media(max-width:389px){
+.ss-doc .ss-heading{padding:9px 6px 9px 10px;gap:2px}
+.ss-doc .doc-sign{grid-template-columns:repeat(2,51px)}
+.doc-body{padding:0 9px}
+.ss-doc .ss-btns .ss-pay{padding:4px}
+}
+@media(min-width:720px) and (orientation:landscape){
+.secretary-sales.ss-doc{width:min(820px,96vw)}
+.doc-body{display:grid;grid-template-columns:1.12fr 1fr;gap:18px}
+.ss-doc .ss-bank{margin:0}
+.ss-doc .ss-heading{padding:7px 15px}
+.ss-doc .doc-title{font-size:22px}
+.doc-foot{padding-block:6px}
+}
+@media(max-height:460px){.doc-foot{position:static}}
 .secretary-sales .ss-note:empty{display:none}
 .secretary-sales .ss-row span{flex:none;margin-right:auto}
 .secretary-sales .ss-row b{text-align:right;overflow-wrap:anywhere}
@@ -2119,7 +2161,7 @@ img,svg{display:block;}
 <script src="garden.js?v=crops-1215"></script>
 <script src="management.js?v=model100-bank12-1215"></script>
 <script src="guide.js?v=guide-namhwa-1215"></script>
-<script src="interior.js?v=rankup-bank12-1215"></script>
+<script src="interior.js?v=approval-1215a"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=construction-1215"></script>
 <script src="ambient.js?v=perf-1215"></script>
