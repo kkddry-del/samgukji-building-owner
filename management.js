@@ -3488,6 +3488,12 @@ function famousStaffEligible(business, name) {
     namedStaffList(business).some(person => person?.name === name);
 }
 
+const FAMOUS_PROMOTION_NOTICE = "대리 이상 진급 하셔야 영물사용이 가능합니다.";
+
+function canWearFamous(business, name) {
+  return Boolean(business.employees?.includes(name)) || famousStaffEligible(business, name);
+}
+
 /* 한 사람에 한 명물. 대기 중인 장수, 승급한 직원과 알바도 선택할 수 있다. */
 function setFamousOwnerEquip(business, item, on, name = item?.owner) {
   if (!business || !item || !name) return false;
@@ -3498,7 +3504,7 @@ function setFamousOwnerEquip(business, item, on, name = item?.owner) {
     delete business.famousItems[name];
     return true;
   }
-  if (!business.employees?.includes(name) && !famousStaffEligible(business, name)) return false;
+  if (!canWearFamous(business, name)) return false;
   for (const [who, whose] of Object.entries(business.famousItems)) {
     if (whose === item.owner) delete business.famousItems[who];
   }
@@ -7750,6 +7756,16 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   /* 사진 우하단의 작은 슬롯 — 미장착이면 조그만 +, 장착 중이면 그 명물의 썸네일.
      사진 틀(.profile-portrait) 바깥 래퍼에 얹어 둥근 테두리에 가려지지 않는다.
      누르면 아래로 명물 목록이 열리고, 다시 누르면 닫힌다. */
+  function blockUnpromotedProfile(name) {
+    const business = getBusiness();
+    if (!namedStaffList(business).some(person => person?.name === name) || canWearFamous(business, name)) return false;
+    famousSheetOpen = false;
+    famousNotice = FAMOUS_PROMOTION_NOTICE;
+    profileFocus = '[data-action="famous-slot"]';
+    renderProfile();
+    return true;
+  }
+
   function famousSlot(person, equipped) {
     const slot = node("button", equipped ? "" : "+",
       "profile-item-slot" + (equipped ? " is-equipped g-" + famousGradeClass(equipped.grade) : ""));
@@ -7770,6 +7786,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       slot.title = "명물 아이템 장착";
     }
     slot.addEventListener("click", () => {
+      if (blockUnpromotedProfile(person.name)) return;
       famousSheetOpen = !famousSheetOpen;
       famousNotice = "";
       profileFocus = famousSheetOpen ? ".famous-cell" : '[data-action="famous-slot"]';
@@ -7812,6 +7829,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       ? "명물 " + equipped.name + " · " + equipped.grade + " · " + famousBonusText(equipped) + " · " + bondText(equipped, person.name) + " · 눌러서 바꾸기"
       : person.name + "에게 명물 아이템 장착 · 목록 열기");
     card.addEventListener("click", () => {
+      if (blockUnpromotedProfile(person.name)) return;
       famousSheetOpen = true;
       famousNotice = "";
       profileFocus = ".famous-cell";
@@ -7903,6 +7921,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   /* 장착 — 장수 한 명에게 한 개만. 다른 아이템을 고르면 기존 것은 그대로 교체된다.
      FAMOUS_OWNER_ONLY(items.js)를 켜면 그 명물의 원래 주인에게만 붙는다. */
   function equipFamous(person, item) {
+    if (blockUnpromotedProfile(person.name)) return;
     const business = getBusiness();
     normalizeFamousItems(business);
     if (!business.craftedFamous.includes(item.owner)) return;
@@ -9189,6 +9208,16 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return famousItemOf(map[name]) || null;
   }
 
+  // 장착 창을 여는 순간과 실제로 선택하는 순간 모두 현재 등급을 확인한다.
+  function blockStaffRelic(view, name) {
+    if (view !== staffRelicView || canWearFamous(getBusiness(), name)) return false;
+    view.open = false;
+    view.notice = FAMOUS_PROMOTION_NOTICE;
+    view.focus = '[data-action="' + view.action + '"]';
+    refreshOpenPanel();
+    return true;
+  }
+
   /* 명패 오른쪽 칸 — 미장착이면 +, 장착 중이면 그 명물 그림에 등급 테두리. */
   function relicSlotColumn(view, business, name, gradeClass) {
     const item = relicItem(business, name);
@@ -9214,6 +9243,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       btn.title = "명물 장착";
     }
     btn.addEventListener("click", () => {
+      if (blockStaffRelic(view, name)) return;
       view.open = !view.open;
       view.notice = "";
       view.focus = view.open ? ".op-relic-sheet .famous-cell" : '[data-action="' + view.action + '"]';
@@ -9336,6 +9366,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   /* 장착 — 명물 하나는 한 사람만. 다른 사람이 들고 있었으면 그 자리에서 넘겨받는다. */
   function equipRelic(view, name, item) {
+    if (blockStaffRelic(view, name)) return;
     const live = getBusiness();
     normalizeFamousItems(live);
     if (!item || !live.craftedFamous.includes(item.owner)) return;
