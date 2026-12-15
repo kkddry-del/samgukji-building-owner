@@ -10867,7 +10867,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const available = room >= BANK.loanMin ? room : 0;
     bankShown = [savings, loan, limit].join("|");
 
-    /* 윗줄 세 칸 — 보유 현금 · 예금 · 대출 */
+    /* 윗줄 세 칸 — 보유 현금 · 대출 · 예금 */
     const ledger = node("div", "", "bank-ledger");
     const tile = (label, value, sub, kind) => {
       const cell = node("div", "", "bank-tile bank-tile--" + kind);
@@ -10882,8 +10882,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     };
     ledger.append(
       tile("보유 현금", bankWonShort(cash), "지갑에 있는 돈", "cash"),
-      tile("예금", bankWonShort(savings), "하루 " + bankPercentText(BANK.savingsRate), "savings"),
       tile("대출", bankWonShort(loan), "한도 " + bankWonShort(limit), "loan"),
+      tile("예금", bankWonShort(savings), "하루 " + bankPercentText(BANK.savingsRate), "savings"),
     );
     body.append(ledger);
 
@@ -10989,7 +10989,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         }, savings <= 0),
       ]);
     savingsCard.append(node("p", "받은 이자는 그대로 남습니다. 아직 차지 않은 하루의 이자는 붙지 않습니다.", "bank-note"));
-    body.append(savingsCard);
 
     /* ── 대출 ─────────────────────────────────────────── */
     const loanCard = node("section", "", "bank-card bank-card--loan");
@@ -11057,7 +11056,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           refreshOpenPanel();
         }, loan <= 0),
       ]);
-    body.append(loanCard);
+    body.append(loanCard, savingsCard);
 
     /* ── 정산 기록 — 하루가 찼던 순간의 이자만 남긴다 ─────────────── */
     const logs = bank.log.slice(-BANK.keepLogs).reverse();
