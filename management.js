@@ -63,7 +63,8 @@ const STAT_BANDS = {
   staff: {min: 38, max: 55},
   part: {min: 22, max: 38},
 };
-const STAT_BAND_LABELS = {manager: "점장", vice: "부점장", staff: "직원", part: "아르바이트생"};
+/* 직책(점장·부점장)과 사원·알바 구간의 이름 — 등급 이름은 RANK_TITLES 한 표가 정한다. */
+const STAT_BAND_LABELS = {manager: "점장", vice: "부점장", staff: "사원", part: "알바"};
 
 /* 이름과 항목에서 뽑는 0~1 개성값 — 같은 이름이면 언제나 같은 값이 나온다. */
 function statTalentSeed(name, key) {
@@ -2657,6 +2658,8 @@ const PAYROLL_RAISE_UNIT = 10_000;
 const PAYROLL_BONUS_STEP = 0.02;
 const PAYROLL_BONUS_MAX = 0.20;
 const RANK_LABELS = {manager: "점장", vice: "부점장", staff: "직원"};
+/* 직책 이름 — 등급(알바~사장, RANK_TITLES)과 별개 축. 직책이 없는 사람은 빈 문자열이다. */
+const RANK_POST_TITLES = {manager: "점장", vice: "부점장", staff: ""};
 const RANK_ORDER = {manager: 0, vice: 1, staff: 2};
 
 function recruitmentTier(stats, thresholds) {
@@ -2707,8 +2710,8 @@ function salaryOfUnranked(business, name) {
   return Number.isFinite(saved) && saved > 0 ? Math.max(base, Math.round(saved)) : base;
 }
 
-/* 그 사람이 지금 받는 월급 — 개인 월급 × 승급 등급 배율(1급 ×1 · 2급 ×1.15 · 3급 ×1.32).
-   화면 표시·월별 지급·인건비·세금이 모두 이 값을 쓴다. */
+/* 그 사람이 지금 받는 월급 — 개인 월급 × 승급 등급 배율(알바 ×1 · 사원 ×1.15 · 대리 ×1.32 ·
+   과장 ×1.52 · 사장 ×1.75). 화면 표시·월별 지급·인건비·세금이 모두 이 값을 쓴다. */
 function salaryOf(business, name) {
   return Math.round(salaryOfUnranked(business, name) * rankUpSalaryMul(rankUpGradeOf(business, name)));
 }
@@ -2932,7 +2935,9 @@ function wageDetailOf(business) {
     const rankKey = isSecretary ? 3 : (RANK_ORDER[rankOf(business, name)] ?? 2);
     return {
       name,
-      rank: isSecretary ? "비서" : (RANK_LABELS[rankOf(business, name)] || "직원"),
+      rank: isSecretary ? "비서"
+        : [(RANK_POST_TITLES[rankOf(business, name)] || ""), rankUpLabel(rankUpGradeOf(business, name))]
+          .filter(Boolean).join(" · "),
       amount: done ? Math.max(0, Math.round(Number(paid[name]) || 0)) : salaryOf(business, name),
       paid: done,
       rankKey,
@@ -3105,45 +3110,75 @@ const INGREDIENTS = [
 ];
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   캐릭터 승급(급여 등급) — 2026-12-15 현민 님
+   캐릭터 승급 · 직급 5단계 — 2026-12-15 현민 님
    "일정 기간 월급 인상을 하면 승급 버튼이 생기고, 승급 버튼 누르면 그 필요 재료를,
     식자재에서 사서 식자재랑 내가 필요한 재화 모아서 승급을 하게. 일정 레벨, 일정 월급
     인상, 그리고 일정 재화. 이런 식으로." · "캐릭터마다 좀 틀리긴 해야 할 것 같아.
-    시장에서 판매되는 물건 중에." · "5급은 너무 많은 것 같아. 3급으로 하자."
-    · "승급될 때마다 캐릭터를 좀 바꿀 거거든."
+    시장에서 판매되는 물건 중에." · "승급될 때마다 캐릭터를 좀 바꿀 거거든."
+   → 같은 날 오전: "승급 단계를 5단계로 맞춰줘" · "알바 등급부터 사원, 대리, 과장"
+     · "사장으로 나눠줘" · "점장은 대리부터 시작해" — 아래 두 축으로 정리했다.
 
-   · 승급 = 급여 등급 1급 → 2급 → 3급. **3급이 맥시멈**이고, 직급(진급: 알바→직원→
-     부점장→점장)과는 별개다. 등급은 business.rankGrades[이름] 에 남는다(기존 저장본은 1급).
+   ★ 두 축을 섞지 말 것 ★
+   · 등급(grade) = 알바(1) → 사원(2) → 대리(3) → 과장(4) → 사장(5). 사장이 맥시멈.
+     business.rankGrades[이름] 에 1~5로 남고, 저장본에 값이 없으면 기본값을 쓴다
+     (점장 자리 = 대리 · 장수·일반 직원 = 사원 · 아르바이트생 = 알바).
+   · 직책(post) = 점장 · 부점장 · 매장 직원. 배치 구조 그대로다(점장 = store.manager,
+     부점장 = store.viceManager, 나머지 = 매장 근무·대기). **점장 자리는 대리 등급부터**이고,
+     자리에 앉히면 그 자리에서 최소 등급을 맞춰 준다(등급은 내려가지 않는다).
+     점장이 더 올라가면 대리 → 과장 → 사장으로 이어진다.
    · [승급] 버튼은 세 조건을 **모두** 채워야 나타난다 — ① 레벨 ② 월급인상 누적 횟수
      ③ 현금 + 시장 식자재 재료(품목·수량). 모자란 것은 상태창에 하나씩 적어 준다.
    · 승급하면 재료·현금을 실제로 차감하고 등급이 +1. 등급이 오르면 급여(salaryMul)와
-     직급 구간 능력치(statAdd)가 함께 오르고, 명단·상태창·매장 안 모습의 등급 표시도 바뀐다.
+     자리 구간 능력치(statAdd)가 함께 오르고, 명단·상태창·매장 안 모습의 등급 표시도 바뀐다.
    · 월급인상 누적 횟수는 business.payroll[이름].raises 에 쌓인다(기존 저장본은 0회부터).
+   · 예전 저장본 호칭 마이그레이션은 RANK_TITLE_LEGACY 한 표가 정한다
+     ('직원' → 사원, '점장' → 직책 점장 + 등급 대리).
 
    ★★★ 숫자를 바꿀 곳은 이 표(RANK_UP) 하나뿐이다 ★★★
+     · titles       등급 1~5의 이름(RANK_TITLES 한 줄) — 화면·저장본·마이그레이션이 모두 이걸 읽는다
+     · postMin      직책별 최소 등급(점장은 대리부터) · legacy 예전 이름 → 등급 숫자
      · steps        등급별 기본 요구치(레벨·월급인상 횟수·현금·재료 종류·수량) — 직원 기준
-     · rankScale    직급 배율(점장·부점장은 더 많이, 알바는 덜)
+     · rankScale    직책 배율(점장·부점장은 더 많이, 알바는 덜)
      · jitter       사람마다 흔들리는 폭(이름 시드라 같은 사람은 늘 같은 값)
      · salaryMul    등급별 급여 배율 · statAdd 등급별 능력치 +점
      · tastes       성격(직업·소개글 낱말)별 재료 묶음 · tasteDefault 어디에도 안 걸릴 때
      · overrides    한 사람·한 등급만 콕 집어 요구치를 바꾸고 싶을 때
      · itemOverride 한 사람의 재료 품목만 지정하고 싶을 때
    ═══════════════════════════════════════════════════════════════════════════ */
+/* ── 직급 5단계의 이름 (2026-12-15 현민 님) ──────────────────────────────
+   "알바는 알바로 시작하는 거고. 사원은 사원, 그리고 대리. 점장은 대리부터 시작해.
+    그래서 올라가는 게 과장, 사장." → 알바 · 사원 · 대리 · 과장 · 사장
+   · 이 한 줄만 고치면 화면·재료 요구치·마이그레이션·계급장 색이 함께 따라간다.
+     (등급 번호 1~5는 저장본(business.rankGrades)에 그대로 남으므로 번호는 건드리지 않는다) */
+const RANK_TITLES = ["알바", "사원", "대리", "과장", "사장"];
+/* 직책별 최소 등급 — 점장·부점장 자리에 앉으면 이 칸부터 시작한다(등급은 내려가지 않는다).
+   2026-12-15 현민 님: "점장은 대리부터 시작해" → 점장 3(대리). 부점장은 예전 그대로 제한 없음. */
+const RANK_POST_MIN_GRADE = {manager: 3, vice: 0};
+/* 예전 저장본·예전 문구의 직급 이름 → 등급 숫자. 마이그레이션은 이 표 하나만 본다.
+   '직원'은 '사원'(2)으로, '점장'은 직책 점장 + 등급 '대리'(3)로 옮긴다. */
+const RANK_TITLE_LEGACY = {"알바": 1, "아르바이트생": 1, "사원": 2, "직원": 2,
+  "대리": 3, "부점장": 3, "과장": 4, "점장": 3, "사장": 5};
+
 const RANK_UP = {
-  max: 3,
-  /* 등급이 오르면 급여·능력치가 오른다 — 급여는 기본 월급에 곱하고, 능력치는 네 항목에 더한다. */
-  salaryMul: {1: 1, 2: 1.15, 3: 1.32},
-  statAdd: {1: 0, 2: 4, 3: 9},
-  /* 등급 목표별 기본 요구치 — 직원(장수 직원) 기준 값이다. */
+  max: RANK_TITLES.length,
+  /* 등급이 오르면 급여·능력치가 오른다 — 급여는 기본 월급에 곱하고, 능력치는 네 항목에 더한다.
+     급여는 ×1.15씩 이어 붙인다(1 → 1.15 → 1.32 → 1.52 → 1.75), 능력치는 +4 · +5 · +6 · +7. */
+  salaryMul: {1: 1, 2: 1.15, 3: 1.32, 4: 1.52, 5: 1.75},
+  statAdd: {1: 0, 2: 4, 3: 9, 4: 15, 5: 22},
+  /* 등급 목표별 기본 요구치 — 직원(장수 직원) 기준 값이다.
+     1→2 Lv.5 · 2회 · 150만 / 2→3 Lv.10 · 4회 · 350만 /
+     3→4 Lv.14 · 6회 · 700만 / 4→5 Lv.17 · 8회 · 1,200만 */
   steps: {
     2: {level: 5, raises: 2, cash: 1_500_000, kinds: 2, qty: 4},
     3: {level: 10, raises: 4, cash: 3_500_000, kinds: 3, qty: 6},
+    4: {level: 14, raises: 6, cash: 7_000_000, kinds: 3, qty: 8},
+    5: {level: 17, raises: 8, cash: 12_000_000, kinds: 3, qty: 10},
   },
   /* 직급 배율 — 점장 자리는 요구치가 가장 높고 알바는 가장 낮다. */
   rankScale: {manager: 1.6, vice: 1.3, staff: 1, part: 0.7},
   /* 사람마다 다른 폭 — 이름 시드로 흔들어 같은 사람은 늘 같은 값이 나온다. */
   jitter: {level: 2, raises: 1, cash: 0.15, qty: 2},
-  gradeLabel: {1: "1급", 2: "2급", 3: "3급"},
+  gradeLabel: Object.fromEntries(RANK_TITLES.map((title, index) => [index + 1, title])),
   /* 성격별 재료 — 그 사람의 직업·소개글에 이 낱말이 있으면 그 줄의 재료를 쓴다.
      (예: 주점·유흥 → 술안주(건어물·어묵·엿), 정육·헬스 → 고기·감자) */
   tastes: [
@@ -3172,14 +3207,76 @@ const RANK_UP = {
 };
 
 /* ── 승급 요구치에 쓰는 값 읽기 ─────────────────────────────────────── */
+/* 아르바이트생 명단에 있는 이름인지 — 등급 기본값(알바 1 · 사원 2)을 가르는 데 쓴다. */
+function rankUpIsPartTimer(name) {
+  if (!name) return false;
+  const pool = (typeof PART_TIME_CHARACTERS !== "undefined" && Array.isArray(PART_TIME_CHARACTERS))
+    ? PART_TIME_CHARACTERS
+    : (Array.isArray(window.PART_TIME_CHARACTERS) ? window.PART_TIME_CHARACTERS : []);
+  return pool.some(person => person && person.name === name);
+}
+
+/* 저장본에 등급이 없을 때의 기본값 — 예전 화면의 직급 이름을 그대로 등급으로 옮긴다.
+   · 장수 채용(employees) → 사원(2)   · 이름 있는 일반 직원 → 사원(2)   · 아르바이트생 → 알바(1)
+   (자리와 상관없는 순수 기본값 — 점장 자리 하한은 rankUpDefaultGrade가 따로 본다) */
+function rankUpBaseGrade(business, name) {
+  if (!name) return 1;
+  if (Array.isArray(business?.employees) && business.employees.includes(name)) return 2;
+  if (rankUpIsPartTimer(name)) return 1;
+  return 2;
+}
+
+/* 그 사람의 등급 기본값 — 점장 자리에 있으면 대리(3)부터, 나머지는 직원 기본값.
+   (예전 화면의 '점장'은 직책 점장 + 등급 대리로, '직원'은 사원으로 옮긴다) */
+function rankUpDefaultGrade(business, name) {
+  if (!name) return 1;
+  if (rankOf(business, name) === "manager") return Math.max(1, Number(RANK_POST_MIN_GRADE.manager) || 1);
+  return rankUpBaseGrade(business, name);
+}
+
 function rankUpGradeOf(business, name) {
   const table = business && business.rankGrades && typeof business.rankGrades === "object" ? business.rankGrades : null;
-  const grade = Math.floor(Number(table && table[name]) || 1);
+  const saved = table ? Math.floor(Number(table[name])) : NaN;
+  const grade = Number.isFinite(saved) && saved >= 1 ? saved : rankUpDefaultGrade(business, name);
   return Math.max(1, Math.min(RANK_UP.max, grade));
 }
 
 function rankUpLabel(grade) {
-  return RANK_UP.gradeLabel[grade] || (grade + "급");
+  const value = Math.max(1, Math.min(RANK_UP.max, Math.floor(Number(grade) || 1)));
+  return RANK_TITLES[value - 1] || (value + "급");
+}
+
+/* 직책(점장·부점장) 이름 — 등급(알바~사장)과 별개 축이다. 직책이 없으면 빈 문자열. */
+function rankUpPostLabel(business, name) {
+  return RANK_POST_TITLES[rankOf(business, name)] || "";
+}
+
+/* 받침에 따라 조사를 고른다 — "대리가 되면" · "과장이 되면" · "알바로" · "사원으로".
+   (등급 이름을 문장에 넣을 때 '대리이 되면' 같은 어색한 말이 나오지 않게) */
+function rankUpParticle(word, withBatchim, withoutBatchim) {
+  const text = String(word || "");
+  const code = text.charCodeAt(text.length - 1);
+  if (!(code >= 0xac00 && code <= 0xd7a3)) return withoutBatchim;
+  return (code - 0xac00) % 28 ? withBatchim : withoutBatchim;
+}
+
+/* 점장·부점장 자리에 앉힐 때 그 자리의 최소 등급까지 올린다 — 등급은 내려가지 않는다.
+   (2026-12-15 현민 님 "점장은 대리부터 시작해" → 사원을 점장에 앉히면 대리가 된다)
+   · 기본값으로 이미 대리 이상이어도(장수·점장 자리) 저장본에 남긴다 — 나중에 자리에서
+     내려가도 등급이 사원으로 떨어지지 않게. */
+function rankUpEnsurePostGrade(business, name, post) {
+  const need = Math.max(0, Math.floor(Number(RANK_POST_MIN_GRADE[post]) || 0));
+  if (!business || !name || !need) return {changed: false, grade: rankUpGradeOf(business, name)};
+  const table = business.rankGrades && typeof business.rankGrades === "object" ? business.rankGrades : null;
+  const stored = table ? Math.floor(Number(table[name])) : NaN;
+  /* 자리에 앉히기 전의 등급 — 장수·일반 직원은 사원, 아르바이트생은 알바에서 시작한다.
+     (자리를 먼저 적고 나서 부르므로, 자리 기본값이 아니라 사람 기본값을 본다) */
+  const before = Number.isFinite(stored) && stored >= 1 ? stored : rankUpBaseGrade(business, name);
+  const target = Math.max(before, need);
+  if (Number.isFinite(stored) && stored >= target) return {changed: false, grade: stored};
+  if (!business.rankGrades || typeof business.rankGrades !== "object") business.rankGrades = {};
+  business.rankGrades[name] = target;
+  return {changed: before < need, from: before, grade: target};
 }
 
 function rankUpSalaryMul(grade) {
@@ -3300,8 +3397,12 @@ function rankUpPlan(business, name) {
   const ready = Boolean(req && levelOk && raisesOk && cashOk && itemsOk);
   const salaryNow = salaryOf(business, name);
   const salaryNext = req ? Math.round(salaryOfUnranked(business, name) * rankUpSalaryMul(next)) : salaryNow;
+  const post = rankUpPostLabel(business, name);
+  const postMin = Math.max(0, Math.floor(Number(RANK_POST_MIN_GRADE[rankOf(business, name)]) || 0));
   return {
     name, grade, next, maxed, max: RANK_UP.max, req, items,
+    gradeTitle: rankUpLabel(grade), nextTitle: maxed ? rankUpLabel(grade) : rankUpLabel(next),
+    post, postMin,
     level, raises, cash, salaryNow, salaryNext,
     salaryMul: rankUpSalaryMul(grade), nextSalaryMul: rankUpSalaryMul(next || grade),
     statAdd: Number(RANK_UP.statAdd[grade]) || 0, nextStatAdd: Number(RANK_UP.statAdd[next || grade]) || 0,
@@ -3326,9 +3427,11 @@ function rankUpPromote(business, name) {
     items: plan.req.items, salaryBefore: plan.salaryNow, salaryAfter: plan.salaryNext};
 }
 
-/* 등급 표시용 클래스·문구 — 명단·상태창·매장 안 캐릭터가 같은 이름을 쓴다. */
+/* 등급 표시용 클래스·문구 — 명단·상태창·매장 안 캐릭터가 같은 이름을 쓴다.
+   is-rank1(알바) ~ is-rank5(사장) — 색은 rankup.css가 등급마다 정한다. */
 function rankUpClass(grade) {
-  return grade >= 3 ? "is-rank3" : (grade >= 2 ? "is-rank2" : "is-rank1");
+  const value = Math.max(1, Math.min(RANK_UP.max, Math.floor(Number(grade) || 1)));
+  return "is-rank" + value;
 }
 
 /* 상태창·명단에 적는 한 줄 — 무엇이 모자란지. 다 채웠으면 빈 배열. */
@@ -3350,10 +3453,16 @@ function markRankLook(el, business, name) {
   if (!el || !name) return;
   const grade = rankUpGradeOf(business, name);
   el.setAttribute("data-sgb-grade", String(grade));
-  for (const cls of ["is-rank1", "is-rank2", "is-rank3"]) el.classList.toggle(cls, cls === rankUpClass(grade));
+  el.setAttribute("data-sgb-grade-title", rankUpLabel(grade));
+  for (let value = 1; value <= RANK_UP.max; value += 1) {
+    el.classList.toggle("is-rank" + value, value === grade);
+  }
 }
 
-/* 저장본 다듬기 — 지금 고용한 사람 것만 남기고 1~3급 범위로 맞춘다. 두 번 불러도 같다. */
+/* 저장본 다듬기 — 지금 고용한 사람 것만 남기고 1~5급 범위로 맞춘다. 두 번 불러도 같다.
+   · 예전 저장본의 1~3급 값은 번호 그대로 1~5급 안에서 뜻이 이어진다(2 → 사원, 3 → 대리).
+   · 점장 자리에 앉은 사람은 대리(3) 미만이면 대리로 올려 둔다 — 자리에서 내려가도 등급은 남는다.
+   · 등급이 기본값과 같은 사람은 굳이 저장하지 않는다(장수·일반 직원 기본값 사원, 알바 기본값 알바). */
 function normalizeRankGrades(business) {
   if (!business || typeof business !== "object") return business;
   const raw = business.rankGrades && typeof business.rankGrades === "object" && !Array.isArray(business.rankGrades)
@@ -3364,6 +3473,12 @@ function normalizeRankGrades(business) {
   for (const [name, value] of Object.entries(raw)) {
     if (!known.has(name)) continue;
     const grade = Math.max(1, Math.min(RANK_UP.max, Math.floor(Number(value) || 1)));
+    if (grade > 1) clean[name] = grade;
+  }
+  for (const name of known) {
+    if (!name) continue;
+    const floor = rankOf(business, name) === "manager" ? Math.max(1, Number(RANK_POST_MIN_GRADE.manager) || 1) : 1;
+    const grade = Math.max(floor, Math.min(RANK_UP.max, Math.floor(Number(clean[name]) || 1)));
     if (grade > 1) clean[name] = grade;
   }
   business.rankGrades = clean;
@@ -3423,8 +3538,11 @@ function setStaffRank(business, name, rank) {
       bonus: Math.max(0, Math.min(PAYROLL_BONUS_MAX, Number(record.bonus) || 0)),
     };
   }
+  /* 점장 자리는 대리 등급부터 — 자리에 올린 그 자리에서 최소 등급을 맞춰 둔다. */
+  const gradeUp = rankUpEnsurePostGrade(business, name, rank);
   const where = target ? " · " + storeLabelOf(business, target) + (rank === "manager" ? " 점장" : " 부점장") : "";
-  return {ok: true, message: name + " 님을 " + label + "으로 바꿨습니다" + where};
+  return {ok: true, message: name + " 님을 " + label + "으로 바꿨습니다" + where
+    + (gradeUp.changed ? " · 등급은 " + rankUpLabel(gradeUp.grade) + "부터 시작합니다" : "")};
 }
 
 /* ── 업종 이름 정리 — 2026-12-14 현민 님 "업종 '사무실'을 '광고회사'로 변경" ──
@@ -4772,20 +4890,24 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const grade = upPlan ? upPlan.grade : 1;
     face.classList.add(rankUpClass(grade));
     face.setAttribute("data-grade", String(grade));
-    face.append(node("i", grade >= 3 ? "★" : "✦", "st-face-star"));
+    /* 알바(1급)는 예전 그대로 두고, 사원부터 왼쪽 위에 별을 붙인다. */
+    if (grade >= 2) face.append(node("i", grade >= 3 ? "★" : "✦", "st-face-star"));
 
     const main = node("div", "", "st-main");
     const head = node("div", "", "st-head");
     head.append(node("b", entry.name, "st-name"));
-    head.append(node("span", entry.partTime ? "알바" : RANK_LABELS[entry.rank], "st-rank"));
-    /* 급여 등급(승급) — 좁은 카드라 이름줄 대신 얼굴 오른쪽 아래에 계급장처럼 붙인다.
+    /* 이름 옆 — 직책(점장·부점장)이 있으면 직책 · 등급, 없으면 비워 둔다.
+       (직책이 없는 사람은 등급을 얼굴 계급장이 이미 보여 주므로 '사원 사원'처럼 겹치지 않게) */
+    const postTitle = entry.partTime ? "" : (RANK_POST_TITLES[entry.rank] || "");
+    if (postTitle) head.append(node("span", postTitle + " · " + rankUpLabel(grade), "st-rank"));
+    /* 등급 계급장 — 좁은 카드라 이름줄 대신 얼굴 오른쪽 아래에 붙인다.
        모자란 것이 있으면 풍선말로 이유를 적어 둔다(상태창에는 한 줄씩 자세히). */
     const gradeChip = node("span", rankUpLabel(grade), "st-face-grade " + rankUpClass(grade));
-    if (upPlan && upPlan.maxed) gradeChip.title = "3급 · 승급 맥시멈";
+    if (upPlan && upPlan.maxed) gradeChip.title = rankUpLabel(grade) + " · 승급 맥시멈";
     else if (upPlan && !upPlan.ready) gradeChip.title = rankUpLabel(upPlan.next) + "까지 · " + rankUpMissingLines(upPlan).join(" · ");
     else if (upPlan) gradeChip.title = rankUpLabel(upPlan.next) + " 승급할 수 있습니다";
     face.append(gradeChip);
-    if (upPlan) face.setAttribute("aria-label", entry.name + " 프로필 보기 · 급여 " + rankUpLabel(grade));
+    if (upPlan) face.setAttribute("aria-label", entry.name + " 프로필 보기 · 등급 " + rankUpLabel(grade));
     main.append(head);
     main.append(node("small", ["Lv." + staffLevelOf(business, entry.name), entry.job, entry.post]
       .filter(Boolean).join(" · "), "st-meta"));
@@ -4803,7 +4925,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       promote.setAttribute("data-staff-rankup", entry.name);
       promote.setAttribute("aria-label", entry.name + " " + rankUpLabel(upPlan.next) + " 승급 · 현금 "
         + formatWon(upPlan.req.cash) + " · 재료 " + upPlan.items.map(row => row.name + " " + row.qty + "개").join(", "));
-      promote.title = rankUpLabel(upPlan.next) + "으로 승급";
+      promote.title = rankUpLabel(upPlan.next) + rankUpParticle(rankUpLabel(upPlan.next), "으로", "로") + " 승급";
       promote.addEventListener("click", () => {
         const result = rankUpPromote(getBusiness(), entry.name);
         staffAction = {name: "", kind: ""};
@@ -4839,9 +4961,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         + (result.capped ? " · 사기 최대" : " · 사기 +" + Math.round(result.moraleAfter * 100) + "%"));
     });
 
-    const rank = node("button", "직급변경", "st-btn");
+    const rank = node("button", "직책변경", "st-btn");
     rank.type = "button";
-    rank.setAttribute("aria-label", entry.name + " 직급변경 · 지금 " + RANK_LABELS[entry.rank]);
+    rank.setAttribute("aria-label", entry.name + " 직책변경 · 지금 "
+      + ((RANK_POST_TITLES[entry.rank] || "") || "매장 직원") + " · 등급 " + rankUpLabel(grade));
     rank.addEventListener("click", () => {
       const open_ = staffAction.name === entry.name && staffAction.kind === "rank";
       staffAction = {name: open_ ? "" : entry.name, kind: open_ ? "" : "rank"};
@@ -4883,18 +5006,20 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return box;
   }
 
-  /* 직급 선택 — 세 직급을 한 번에 보여 주고, 지금 못 가는 직급은 이유를 적어 둔다. */
+  /* 직책 선택 — 자리(점장·부점장·매장 직원)를 한 번에 보여 주고, 지금 못 가는 자리는 이유를 적어 둔다.
+     등급(알바~사장)은 여기가 아니라 승급으로 오른다 — 점장 자리만 대리 등급부터다. */
   function staffRankPicker(entry) {
     const business = getBusiness();
     const box = node("div", "", "st-rankbox");
-    box.append(node("p", "직급을 바꿉니다 · 직급마다 맡는 자리와 월급이 다릅니다.", "st-confirm-text"));
+    box.append(node("p", "직책을 바꿉니다 · 자리마다 맡는 일과 월급이 다릅니다. 점장 자리는 "
+      + rankUpLabel(RANK_POST_MIN_GRADE.manager) + " 등급부터입니다.", "st-confirm-text"));
     const stores = storeList(business);
     const freeManager = stores.some(store => !store.manager);
     const freeVice = stores.some(store => store.manager && store.manager !== entry.name && !viceManagerOf(store));
     const options = [
-      ["manager", "점장", "매장 하나를 맡아 그 매장 매출의 주인이 됩니다", salaryBase("manager", entry.name)],
+      ["manager", "점장", "매장 하나를 맡아 그 매장 매출의 주인이 됩니다 · " + rankUpLabel(RANK_POST_MIN_GRADE.manager) + " 등급부터", salaryBase("manager", entry.name)],
       ["vice", "부점장", "점장을 도와 인기 +8 · 매출 +15%를 더합니다", salaryBase("vice")],
-      ["staff", "직원", "점장 자리에서 내려와 매장 알바로 서거나 대기합니다", salaryBase("staff")],
+      ["staff", "매장 직원", "점장·부점장 자리에서 내려와 매장 직원으로 서거나 대기합니다", salaryBase("staff")],
     ];
     const grid = node("div", "", "st-rank-grid");
     for (const [rank, label, note, base] of options) {
@@ -4979,7 +5104,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       store.manager = name;
       post = "점장";
     }
-    return entry.label + " " + post + "으로 " + name + " 채용 및 배치 완료!";
+    /* 점장 자리는 대리 등급부터 — 새로 앉힌 사람의 등급을 최소 대리로 맞춘다. */
+    const gradeUp = rankUpEnsurePostGrade(getBusiness(), name, target.role === "vice" ? "vice" : "manager");
+    return entry.label + " " + post + "으로 " + name + " 채용 및 배치 완료!"
+      + (gradeUp.changed ? " (" + rankUpLabel(gradeUp.grade) + " 등급으로 시작)" : "");
   }
 
   /* 매장 줄의 [채용] — 채용할 자리를 기억해 두고 점장 채용 화면을 연다. */
@@ -5183,7 +5311,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         if (name === viceManagerOf(store)) store.viceManager = "";
       }
       store.manager = name;
-      update(name ? name + " 점장 배치 완료" + vacated : "점장 배치를 해제했습니다.");
+      /* 점장 자리는 대리 등급부터 — 앉힐 때 최소 등급을 함께 맞춘다. */
+      const gradeUp = name ? rankUpEnsurePostGrade(business, name, "manager") : {changed: false};
+      update(name ? name + " 점장 배치 완료" + vacated
+        + (gradeUp.changed ? " · 등급은 " + rankUpLabel(gradeUp.grade) + "부터입니다" : "")
+        : "점장 배치를 해제했습니다.");
     });
     managerSelect.classList.add("post-select");
     const managerPair = node("div", "", "post-pair");
@@ -9925,19 +10057,22 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (!employed && !postStore) return null;
     const label = postStore
       ? (postStore.manager === name ? "점장" : "부점장")
-      : (part ? "아르바이트생" : "직원");
+      : rankUpLabel(rankUpGradeOf(business, name));
     const record = staffLevelRecord(business, name);
-    /* 능력치 구간을 정하는 직급 — 점장·부점장은 자리 그대로, 나머지는 알바/직원을 가른다.
-       승급(직급변경)하면 이 값이 바뀌어 같은 사람의 기본 능력치가 더 높은 구간으로 올라간다. */
+    /* 능력치 구간을 정하는 자리 — 점장·부점장은 자리 그대로, 나머지는 알바/사원을 가른다.
+       (등급이 오르면 RANK_UP.statAdd가 이 구간 위에 더해진다) */
     const gradeRank = rank === "manager" || rank === "vice" ? rank : (part ? "part" : "staff");
-    /* 급여 등급(승급) — 직급·레벨과 별개로 저장본에 남는 1~3급 */
+    /* 등급(알바·사원·대리·과장·사장)과 직책(점장·부점장)은 별개 축이다. */
     const grade = rankUpGradeOf(business, name);
+    const postTitle = RANK_POST_TITLES[rank] || "";
     return {
-      name, person, candidate, part, rank, gradeRank, grade, store, floor, employed,
+      name, person, candidate, part, rank, gradeRank, grade,
+      gradeTitle: rankUpLabel(grade), postTitle,
+      store, floor, employed,
       working: Boolean(store), label, record,
       need: staffExpNeed(record.level),
       storeLabel: store ? storeLabelOf(business, store) : "",
-      postLabel: postStore ? (postStore.manager === name ? "점장" : "부점장") : (store ? "근무" : "대기"),
+      postLabel: postTitle || (store ? "근무" : "대기"),
     };
   }
 
@@ -9983,16 +10118,16 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return {label: "보통", tone: "normal", note: "월급인상 없음"};
   }
 
-  /* 급여 등급 — 2026-12-15부터는 저장된 승급 등급(1~3급)을 그대로 쓴다.
-     (예전에는 월급이 기본값보다 얼마나 올랐는지로 5급~1급을 계산했는데, 승급이 생기면서
-      등급이 사람마다 남는 값이 되었으므로 그 계산은 쓰지 않는다.) */
+  /* 직급 값 — 2026-12-15부터는 저장된 승급 등급(1~5)을 그대로 쓴다.
+     (급여 줄의 '×1.32' 같은 배율은 rankUpSalaryMul을 직접 읽으므로 지금은 상태창 코드가 안 부른다 —
+      점검용·다른 화면이 쓸 때를 위해 남겨 둔다.) */
   function staffPayGrade(business, name) {
     return rankUpGradeOf(business, name);
   }
 
   /* ---------------------------------------------------------
      승급 카드 — 상태창의 「레벨·상태」 아래에 붙는다 (2026-12-15 현민 님)
-     · 1급 → 2급 → 3급 사다리와 지금 등급, 등급이 오르면 달라지는 것(급여·능력치).
+     · 알바 → 사원 → 대리 → 과장 → 사장 사다리와 지금 등급, 등급이 오르면 달라지는 것(급여·능력치).
      · 세 조건(레벨 · 월급인상 누적 횟수 · 현금+시장 재료)을 한 줄씩 ✓/✗로 보인다 —
        버튼이 아직 안 뜰 때 무엇이 모자란지 여기서 보이게 한다.
      · 다 채웠으면 [승급하기]가 열리고, 재료는 [재료 사러 가기]로 시장(식자재 구입)에 간다.
@@ -10002,8 +10137,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const card = node("section", "", "sst-card sst-rank " + rankUpClass(plan ? plan.grade : 1));
     card.setAttribute("data-rank-card", info.name);
     const head = node("div", "", "sst-card-head");
-    head.append(node("b", "승급 · 급여 등급"));
-    head.append(node("small", "직급과 별개 · 3급이 맥시멈"));
+    head.append(node("b", "승급 · 직급"));
+    head.append(node("small", RANK_TITLES.join(" → ") + " · " + rankUpLabel(RANK_UP.max) + "이 맥시멈"));
     card.append(head);
     if (!plan) return card;
 
@@ -10020,15 +10155,30 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const mulText = value => "×" + Number(value).toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
     const effect = node("p", "", "ru-effect");
     effect.append(node("b", "지금 " + rankUpLabel(plan.grade)));
+    if (plan.post && plan.postMin) {
+      effect.append(node("span", "· 직책 " + plan.post + " (" + rankUpLabel(plan.postMin) + "부터)"));
+    } else if (plan.post) {
+      effect.append(node("span", "· 직책 " + plan.post));
+    }
     effect.append(node("span", "· 급여 " + mulText(plan.salaryMul) + (plan.statAdd ? " · 능력치 +" + plan.statAdd : "")));
     if (!plan.maxed) {
-      effect.append(node("em", "→ " + rankUpLabel(plan.next) + "이 되면 급여 " + mulText(plan.nextSalaryMul)
-        + (plan.nextStatAdd ? " · 능력치 +" + plan.nextStatAdd : "")));
+      const nextTitle = rankUpLabel(plan.next);
+      effect.append(node("em", "→ " + nextTitle + rankUpParticle(nextTitle, "이", "가") + " 되면 급여 "
+        + mulText(plan.nextSalaryMul) + (plan.nextStatAdd ? " · 능력치 +" + plan.nextStatAdd : "")));
     }
     card.append(effect);
 
     if (plan.maxed) {
-      card.append(node("p", "3급 · 승급은 여기까지입니다(맥시멈). 여기서 더 오르지 않습니다.", "ru-max"));
+      card.append(node("p", rankUpLabel(plan.grade) + " · 승급은 여기까지입니다(맥시멈). 여기서 더 오르지 않습니다.", "ru-max"));
+      /* 최고 등급일 때도 버튼 자리를 비우지 않고 「최고 등급」으로 보여 준다. */
+      const topActions = node("div", "", "ru-actions");
+      const topBtn = node("button", "최고 등급", "ru-btn is-go");
+      topBtn.type = "button";
+      topBtn.disabled = true;
+      topBtn.setAttribute("data-rank-max", info.name);
+      topBtn.setAttribute("aria-label", info.name + " " + rankUpLabel(plan.max) + " · 최고 등급");
+      topActions.append(topBtn);
+      card.append(topActions);
       return card;
     }
 
@@ -10072,7 +10222,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     go.addEventListener("click", () => {
       const result = rankUpPromote(getBusiness(), info.name);
       if (!result.ok) {
-        if (result.reason === "max") update("3급 · 승급은 여기까지입니다.");
+        if (result.reason === "max") update("최고 등급입니다 · " + rankUpLabel(RANK_UP.max) + "에서 더 오르지 않습니다.");
         else update("아직 조건이 모자랍니다 · " + rankUpMissingLines(result.plan).join(" · "));
         return;
       }
@@ -10183,12 +10333,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
     const idBox = node("div", "", "sst-id");
     idBox.append(node("h3", info.name, "sst-name"));
-    const line = [info.label, info.storeLabel, info.working ? "근무 중" : "대기 중"]
+    /* 직책(점장·부점장)과 등급(알바~사장)을 한 줄에 — 예: "점장 · 대리 · 1층 편의점 · 근무 중" */
+    const line = [info.postTitle, info.gradeTitle, info.storeLabel, info.working ? "근무 중" : "대기 중"]
       .filter(Boolean).join(" · ");
     idBox.append(node("p", line, "sst-sub"));
     const levelRow = node("div", "", "sst-level-row");
     const gradeBadge = node("span", rankUpLabel(info.grade), "sst-grade " + rankUpClass(info.grade));
-    gradeBadge.title = "급여 등급 · 직급과 별개 (3급이 맥시멈)";
+    gradeBadge.title = "직급 " + rankUpLabel(info.grade) + " · " + RANK_TITLES[0] + "~" + RANK_TITLES[RANK_UP.max - 1]
+      + " (" + rankUpLabel(RANK_UP.max) + "이 맥시멈)";
     levelRow.append(gradeBadge);
     const lvBadge = node("span", "Lv." + info.record.level, "sst-lv");
     levelRow.append(lvBadge);
@@ -10257,7 +10409,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     };
     row("컨디션", condition.label, condition.note, condition.tone);
     row("월급", formatWon(salaryOf(business, info.name)),
-      "급여 " + staffPayGrade(business, info.name) + "급 · " + (info.part ? "아르바이트생" : RANK_LABELS[info.rank]), "");
+      "급여 ×" + String(rankUpSalaryMul(info.grade)).replace(/0+$/, "").replace(/\.$/, "")
+      + " · 월급인상 " + rankUpRaisesOf(business, info.name) + "회", "");
     row("근무지", info.storeLabel || "미배치", info.working ? "일하는 중" : "배치 대기", info.working ? "good" : "normal");
     const salesBonus = info.working && info.store ? staffLevelSalesBonus(business, info.store) : 0;
     const bonusText = (1 + salesBonus).toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
@@ -10267,7 +10420,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     stage.append(statusCard);
     root.append(stage);
 
-    /* ---------- 2-2. 승급(급여 등급) — 직급과 별개인 1~3급 ---------- */
+    /* ---------- 2-2. 승급 — 알바 → 사원 → 대리 → 과장 → 사장 ---------- */
     root.append(rankUpCard(business, info));
 
     /* ---------- 3. 점장만 — 운영 중인 매장의 월매출 ---------- */
@@ -11657,10 +11810,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     },
   };
 
-  /* 승급(급여 등급) 점검용 통로 — 실제 화면은 상태창·명단의 버튼을 쓴다.
+  /* 승급(직급 5단계) 점검용 통로 — 실제 화면은 상태창·명단의 버튼을 쓴다.
      interior.js가 매장·사무실 인물에 등급 표시를 붙일 때도 mark()를 부른다. */
   window.SGBRankUp = {
     max: RANK_UP.max,
+    titles: RANK_TITLES.slice(),
+    legacyTitles: {...RANK_TITLE_LEGACY},
+    postMin: {...RANK_POST_MIN_GRADE},
+    title: rankUpLabel,
+    postOf: function (name) { return rankUpPostLabel(getBusiness(), name); },
     grade: function (name) { return rankUpGradeOf(getBusiness(), name); },
     plan: function (name) { return rankUpPlan(getBusiness(), name); },
     promote: function (name) {
@@ -11787,8 +11945,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       }
     }
     lot.manager = name || "";
+    /* 부지 상점 점장 자리도 대리 등급부터 — 앉힌 그 자리에서 최소 등급을 맞춘다. */
+    const gradeUp = name ? rankUpEnsurePostGrade(business, name, "manager") : {changed: false};
     onChange();
-    return {ok: true, state: lotStaffState(at)};
+    return {ok: true, state: lotStaffState(at),
+      gradeUp: gradeUp.changed ? {grade: gradeUp.grade, title: rankUpLabel(gradeUp.grade)} : null};
   }
 
   function setLotStaffPost(index, name) {
@@ -11863,6 +12024,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         })[0] || "";
       if (manager) {
         lot.manager = manager;
+        rankUpEnsurePostGrade(business, manager, "manager");
         used.add(manager);
       }
     }
