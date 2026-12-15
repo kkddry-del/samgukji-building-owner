@@ -503,7 +503,7 @@
     var getPlayer = config.getPlayer || function () { return {char: {}, charName: "", buildingName: ""}; };
     var openPanel = config.openPanel || function () {};
 
-    /* 승급(급여 등급) 표시 — 매장·사무실에 서 있는 모습도 명단·상태창과 같은 등급 색·오라를 쓴다.
+    /* 승급(직급 5단계: 알바~사장) 표시 — 매장·사무실에 서 있는 모습도 명단·상태창과 같은 등급 색·오라를 쓴다.
        (2026-12-15 현민 님: "승급될 때마다 캐릭터를 좀 바꿀 거거든.")
        등급 계산은 management.js의 markRankLook 한 곳이 하고, 여기서는 요소에 붙이기만 한다.
        등급 표시가 없어도 화면은 그대로 돌아가도록 감싼다. */
@@ -1919,7 +1919,9 @@
         markRank(face, name);
         face.setAttribute("role", "button");
         face.setAttribute("tabindex", "0");
-        face.setAttribute("aria-label", name + " " + (isVice ? "부점장" : "점장") + " 상태창 열기");
+        face.setAttribute("aria-label", name + " " + (isVice ? "부점장" : "점장")
+          + (typeof rankUpGradeOf === "function" ? " " + rankUpLabel(rankUpGradeOf(business, name)) : "")
+          + " 상태창 열기");
         var src = portraitPath(name);
         if (src) {
           var img = document.createElement("img");
@@ -1934,9 +1936,16 @@
         face.textContent = "빈자리";
       }
       var textBox = node("div", "int-card-text");
-      textBox.append(node("b", "", name
+      var nameLine = node("b", "", name
         ? (isVice ? "부점장 · " : "점장 · ") + name
-        : (isVice ? "부점장 미배치" : "점장 미배치")));
+        : (isVice ? "부점장 미배치" : "점장 미배치"));
+      /* 등급(알바~사장)을 이름 옆에 작게 붙인다 — 직책(점장)과 등급(대리)이 한 줄에서 같이 읽힌다. */
+      if (name && typeof rankUpLabel === "function" && typeof rankUpGradeOf === "function") {
+        var gradeNow = rankUpGradeOf(business, name);
+        nameLine.append(document.createTextNode(" "));
+        nameLine.append(node("i", "int-post-grade is-rank" + gradeNow, rankUpLabel(gradeNow)));
+      }
+      textBox.append(nameLine);
       if (name) {
         /* 이름줄도 같은 상태창으로 */
         textBox.setAttribute("data-sgb-person", name);
@@ -2075,8 +2084,16 @@
         }
       }
       closePostPicker();
+      /* 점장 자리는 대리 등급부터 — 앉힐 때 그 사람의 등급을 최소 대리로 맞춘다(등급은 안 내려간다). */
+      var gradeUp = null;
+      if (name) {
+        var post = isVice ? "vice" : "manager";
+        if (typeof rankUpEnsurePostGrade === "function") gradeUp = rankUpEnsurePostGrade(business, name, post);
+      }
       status = {text: name
         ? (isVice ? "부점장 " + name + " 배치 완료 · 이 층 인기와 매출이 올랐습니다" : "점장 " + name + " 배치 완료")
+          + (gradeUp && gradeUp.changed && typeof rankUpLabel === "function"
+            ? " · 등급은 " + rankUpLabel(gradeUp.grade) + "부터입니다" : "")
           + (releasedSecretary ? " · 사무실 비서 자리는 비웠습니다" : "")
         : (isVice ? "부점장 자리를 비웠습니다." : "점장 자리를 비웠습니다.")};
       onChange();
