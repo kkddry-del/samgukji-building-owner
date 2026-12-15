@@ -50,6 +50,11 @@ function famousBondEffect(item) {
 /* 전신 프로필 — assets/full/{이름}.webp 를 먼저 쓰고, 없으면 초상(assets/{이름}.webp)으로 넘어간다. */
 function famousSetFace(image, name) {
   if (!image || !name) return;
+  if (name === "남화노선") {
+    image.onerror = null;
+    image.src = "assets/guide/남화노선.webp";
+    return;
+  }
   const fallback = "assets/" + encodeURIComponent(name) + ".webp";
   image.dataset.fallback = "";
   image.onerror = () => {
