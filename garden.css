@@ -206,8 +206,8 @@
   0%{opacity:0;transform:translate(-50%,-150%) scale(.65)}
   60%{opacity:1;transform:translate(-50%,-42%) scale(1.1)}
   100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
-/* 상한을 넘은 수확량은 상자 옆 숫자 배지로 */
-.gd-crate-count{position:absolute;left:102%;top:-14%;padding:1px 5px;border-radius:99px;
+/* 상한을 넘은 수확량은 상자 왼쪽 위 숫자 배지로 — 밭 3번 칩(상자 오른쪽)과 겹치지 않게 왼쪽 위에 단다. */
+.gd-crate-count{position:absolute;left:-10%;top:-30%;padding:1px 5px;border-radius:99px;
   background:#fff3c4;border:1.5px solid #8a5b23;color:#4a2c07;line-height:1.5;
   font-size:clamp(8px,1.9vw,12px);font-weight:900;white-space:nowrap;box-shadow:0 2px 0 #6b441a55;}
 .gd-crate-count[hidden]{display:none;}
@@ -219,6 +219,50 @@
 .gd-crate-puff.is-puff{animation:gd-puff .64s ease-out 1;}
 @keyframes gd-puff{0%{opacity:0;scale:.4}35%{opacity:.9;scale:1}100%{opacity:0;scale:1.28}}
 .gd-stage[data-sky="night"] .gd-crate{filter:brightness(.72) saturate(.8);}
+
+/* ---------- 나무통(좌측 아래 상자) — 누르면 보유 작물 창 (2026-12-15 현민 님） ---------- */
+/* 상자 그림(x 30~147 · y 449~555 / 960×570)보다 손가락이 닿기 쉽게 조금 크게 잡는다.
+   밭 3번 버튼(z 3)과 조금 겹치므로 그보다 위에 둔다. */
+.gd-crate-hit{position:absolute;left:2%;top:76.4%;width:14.6%;height:23%;z-index:5;
+  margin:0;padding:0;border:0;background:transparent;cursor:pointer;border-radius:14px;
+  -webkit-tap-highlight-color:transparent;}
+.gd-crate-hit:hover{background:radial-gradient(ellipse at 50% 56%,#fff3c43d,transparent 72%);}
+.gd-crate-hit:focus-visible{outline:2px solid #ffe08a;outline-offset:1px;background:#ffe9a42e;}
+
+/* 창 — 화면 가운데에 뜨는 나무색 창. 상점 장부(market.css .mkt-sheet)와 같은 결로 맞췄다.
+   초반 가이드(guide.js .gd-dialog)처럼 모달 <dialog>라 패널 위로 겹쳐 뜰다. */
+.gd-crop-dialog{width:min(340px,calc(100vw - 40px));max-width:none;max-height:min(80dvh,520px);
+  overflow:auto;margin:auto;padding:10px 12px 11px;border:1.5px solid #c9a55f;border-radius:16px;
+  background:repeating-linear-gradient(0deg,#a06e2d0b 0 1px,transparent 1px 22px),
+             linear-gradient(180deg,#fffaf0,#f6e9cf);
+  box-shadow:0 18px 40px #160c0099,inset 0 1px 0 #ffffffcc;color:#4a3524;}
+.gd-crop-dialog::backdrop{background:#100a04a6;}
+.gd-crop-dialog:not([open]){display:none;}
+.gd-crop-dialog[open]{animation:gd-crop-pop .2s cubic-bezier(.2,1.3,.5,1) both;}
+@keyframes gd-crop-pop{from{opacity:0;transform:translateY(6%) scale(.94)}to{opacity:1;transform:none}}
+.gd-crop-head{display:flex;align-items:baseline;gap:6px;padding-right:2px;}
+.gd-crop-head b{font-size:15px;color:#3d2f14;line-height:1.2;}
+.gd-crop-sub{font-size:10px;font-weight:700;color:#8a6a3a;}
+.gd-crop-close{margin-left:auto;align-self:center;width:26px;height:26px;flex:none;display:grid;place-items:center;
+  border:1px solid #cbb98f;border-radius:50%;background:#fff7e6;color:#6b4a24;
+  font-size:12px;font-weight:900;line-height:1;cursor:pointer;}
+.gd-crop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:9px;}
+.gd-crop-cell{display:grid;justify-items:center;align-content:center;gap:2px;padding:7px 4px 8px;
+  border:1px solid #e0d3ab;border-radius:12px;background:#fffdf4;box-shadow:inset 0 -2px 0 #f0e4c6;}
+.gd-crop-cell img{width:min(100%,42px);height:auto;filter:drop-shadow(0 2px 2px #2b241a55);}
+.gd-crop-name{font-size:11px;font-weight:800;color:#5c4a2c;line-height:1.2;white-space:nowrap;}
+.gd-crop-num{display:flex;align-items:baseline;gap:1px;color:#2f4a23;line-height:1;}
+.gd-crop-num b{font-size:16px;font-weight:900;}
+.gd-crop-num small{font-size:9px;font-weight:800;color:#8a7a58;}
+.gd-crop-cell.is-empty{opacity:.4;filter:grayscale(.6);}
+.gd-crop-foot{display:grid;gap:1px;margin:8px 2px 0;padding-top:7px;border-top:1px dashed #d8c9a3;}
+.gd-crop-foot b{font-size:11px;font-weight:900;color:#4a6a2e;line-height:1.3;}
+.gd-crop-foot small{font-size:10px;font-weight:700;color:#8a7648;line-height:1.35;word-break:keep-all;}
+/* 가로·넓은 화면에서는 6종을 한 줄로 */
+@media (min-width:560px){
+  .gd-crop-dialog{width:min(520px,calc(100vw - 60px));}
+  .gd-crop-grid{grid-template-columns:repeat(6,minmax(0,1fr));}
+}
 
 /* ---------- 적재함 → 상자로 나는 수확물 ---------- */
 .gd-fly{position:absolute;width:3.1%;height:auto;pointer-events:none;
@@ -330,7 +374,8 @@
  .gd-sec.is-walk .gd-sec-img,
  .gd-harvest:not(:disabled),.gd-chip.is-ready,.gd-working-art,.gd-tractor.is-working .gd-tractor-rig,
  .gd-tractor.is-driving:not(.is-working) .gd-tractor-rig,.gd-cart-load.is-loaded img,.gd-cart-load.is-dumping img,
- .gd-harvest-item.is-new,.gd-crate-crop.is-new,.gd-crate-puff.is-puff,.gd-fly,.gd-tractor.is-turning .gd-tractor-rig{animation:none!important;}
+ .gd-harvest-item.is-new,.gd-crate-crop.is-new,.gd-crate-puff.is-puff,.gd-fly,.gd-tractor.is-turning .gd-tractor-rig,
+ .gd-crop-dialog[open]{animation:none!important;}
  .gd-cart-load.is-loaded img{opacity:1;}
  .gd-crate-crop.is-new{opacity:1;}
  .gd-crate-puff{display:none;}

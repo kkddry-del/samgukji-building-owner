@@ -149,7 +149,7 @@ window.SGBGarden = (() => {
   function mount(root, api) {
     const stage = make("div", "gd-stage");
     stage.tabIndex = 0;
-    stage.setAttribute("aria-label", "호숫가 텃밭. 밭을 누르면 심을 작물을 고를 수 있어요.");
+    stage.setAttribute("aria-label", "호숫가 텃밭. 밭을 누르면 심을 작물을 고를 수 있고, 왼쪽 아래 나무통을 누르면 지금 가진 작물을 볼 수 있어요.");
     stage.dataset.sky = skyNow();
 
     const bg = make("img", "gd-bg");
@@ -343,7 +343,8 @@ window.SGBGarden = (() => {
     stage.append(fieldActor);
 
     /* ---------- 도착 표시·말풍선·수확 숫자 ---------- */
-    const badge = make("div", "gd-feedback", "밭을 눌러 다가가 봐");
+    /* 처음 한 줄에 나무통도 알려 준다 — 누르면 가진 작물 창이 뜬다(2026-12-15) */
+    const badge = make("div", "gd-feedback", "밭을 눌러 다가가 봐 · 왼쪽 아래 나무통을 누르면 가진 작물이 보여");
     badge.setAttribute("aria-live", "polite");
     /* 장면 바로 아래: 지금까지 수확한 작물 띠 — business.gardenHarvest를 그대로 보여 준다 */
     const harvestStrip = make("div", "gd-harvest-strip");
@@ -376,6 +377,8 @@ window.SGBGarden = (() => {
         harvestList.querySelectorAll(".is-new").forEach(el => el.classList.remove("is-new"));
         harvestNewTimer = 0;
       }, 1700);
+      /* 보유 작물 창을 열어 둔 채 수확했으면 숫자를 그 자리에서 갱신한다 */
+      if (cropOpen) renderCropSheet();
     }
     const cursor = make("div", "gd-destination");
     cursor.hidden = true;
@@ -396,6 +399,91 @@ window.SGBGarden = (() => {
     const cratePuff = make("i", "gd-crate-puff");
     crate.append(cratePile, crateHeap, crateCount, cratePuff);
     stage.append(crate);
+
+    /* ---------- 나무통을 누르면 보유 작물 창 (2026-12-15 현민 님) ----------
+       "그 나무통 안에 있는 작물을 누르면 내가 가지고 있는 현재 작물들이 보이게 해줘. 창으로 뜨게."
+       · 상자 그림은 그대로 두고 같은 자리에 투명한 버튼을 얹어 누를 수 있게 한다.
+       · 창은 무대 안이 아니라 화면 가운데 모달(<dialog>)로 띄운다 — 텃밭 무대는 390에서
+         204px뿐이라 작물 6칸을 담으면 잘린다. 초반 가이드(guide.js)와 같은 방식이라
+         패널 위에 겹쳐 뜨고, Esc·바깥 누르기·✕로 닫힌다.
+       · 숫자는 business.gardenHarvest(작물별 보유량 — 수확할 때마다 늘고 명물 제작에 쓰인다)를
+         그대로 읽는다. */
+    const crateHit = make("button", "gd-crate-hit");
+    crateHit.type = "button";
+    crateHit.dataset.crate = "1";
+    crateHit.setAttribute("aria-label", "나무통 · 내가 가진 작물 보기");
+    stage.append(crateHit);
+
+    const cropDialog = make("dialog", "gd-crop-dialog");
+    cropDialog.setAttribute("aria-labelledby", "gdCropName");
+    const cropHead = make("div", "gd-crop-head");
+    const cropClose = make("button", "gd-crop-close", "✕");
+    cropClose.type = "button";
+    cropClose.setAttribute("aria-label", "닫기");
+    const cropTitle = make("b", "", "보유 작물");
+    cropTitle.id = "gdCropName";
+    cropHead.append(cropTitle, make("small", "gd-crop-sub", "식자재 창고 · 채소·과일"), cropClose);
+    const cropGrid = make("div", "gd-crop-grid");
+    const cropFoot = make("p", "gd-crop-foot");
+    cropDialog.append(cropHead, cropGrid, cropFoot);
+    document.body.append(cropDialog);
+    let cropOpen = false;
+
+    /* 보유량 — api.readHarvest()가 business.gardenHarvest에서 0보다 큰 값만 돌려준다 */
+    function readStock() {
+      if (typeof api.readHarvest !== "function") return {};
+      let got = null;
+      try { got = api.readHarvest(); } catch { got = null; }
+      return got && typeof got === "object" ? got : {};
+    }
+
+    function renderCropSheet() {
+      const got = readStock();
+      let total = 0, kinds = 0;
+      cropGrid.replaceChildren();
+      for (const key of ORDER) {
+        const n = Math.max(0, Math.floor(Number(got[key]) || 0));
+        total += n;
+        if (n > 0) kinds++;
+        const cell = make("div", "gd-crop-cell");
+        cell.dataset.crop = key;
+        if (!n) cell.classList.add("is-empty");
+        const img = make("img");
+        img.src = cropSrc(key, 3);
+        img.alt = "";
+        img.decoding = "async";
+        const num = make("span", "gd-crop-num");
+        num.append(make("b", "", String(n)), make("small", "", "개"));
+        cell.append(img, make("span", "gd-crop-name", CROPS[key].name), num);
+        cropGrid.append(cell);
+      }
+      cropFoot.replaceChildren(
+        make("b", "", total ? kinds + "종 · 모두 " + total + "개" : "아직 가진 작물이 없어"),
+        make("small", "", total
+          ? "수확할 때마다 나무통에 쌓이고, 식자재 창고(채소·과일)에도 함께 들어가요"
+          : "밭을 눌러 작물을 심고 수확해 봐"));
+    }
+
+    function openCropSheet() {
+      closeCard();
+      renderCropSheet();
+      cropOpen = true;
+      if (typeof cropDialog.showModal === "function") {
+        if (!cropDialog.open) cropDialog.showModal();
+      } else cropDialog.setAttribute("open", "");
+      cropClose.focus({preventScroll: true});
+    }
+    function hideCropSheet(refocus) {
+      cropOpen = false;
+      if (cropDialog.open) cropDialog.close();
+      if (refocus) crateHit.focus({preventScroll: true});
+    }
+    crateHit.addEventListener("click", e => { e.stopPropagation(); openCropSheet(); });
+    cropClose.addEventListener("click", () => hideCropSheet(true));
+    /* 바깥(backdrop) 누르기 — native dialog는 바깥 클릭이 dialog 자신으로 온다 */
+    cropDialog.addEventListener("click", e => { if (e.target === cropDialog) hideCropSheet(true); });
+    cropDialog.addEventListener("cancel", e => { e.preventDefault(); hideCropSheet(true); });
+    cropDialog.addEventListener("close", () => { cropOpen = false; });
 
     /* ---------- 밭일 직원 순찰 ---------- */
     /* 새 배경의 흙길: 가로길 y≈305, 세로길 x≈480 — 밭 위를 걷지 않게 길만 따라간다. */
@@ -902,6 +990,7 @@ window.SGBGarden = (() => {
       walk(project((e.clientX - rect.left) / rect.width * W, (e.clientY - rect.top) / rect.height * H));
     });
     stage.addEventListener("keydown", e => {
+      if (cropOpen) return;
       const move = {ArrowUp: [0, -40], ArrowDown: [0, 40], ArrowLeft: [-46, 0], ArrowRight: [46, 0]}[e.key];
       if (!move || e.target !== stage) return;
       e.preventDefault();
@@ -1263,6 +1352,9 @@ window.SGBGarden = (() => {
       clearInterval(skyTimer);
       clearInterval(growTimer);
       clearInterval(autoTimer);
+      /* 보유 작물 창은 body에 붙는다 — 텃밭을 닫으면 같이 걷어낸다 */
+      if (cropDialog.open) cropDialog.close();
+      cropDialog.remove();
     };
   }
 
