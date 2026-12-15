@@ -769,7 +769,7 @@ window.SGBGarden = (() => {
       badge.textContent = hasDriver
         ? (hasHelper ? "경운기와 직원이 " : "경운기가 ") + g.crop.name + "를 거둬 상자에 담으러 가요"
         : (hasHelper ? "직원이 " + g.crop.name + "를 거둬 상자에 담으러 가요" : "직접 " + g.crop.name + "를 거뒬어요");
-      if (cardBed === bed) renderCard(bed);
+      if (cardSlot && cardSlot.bed === bed) renderCard(cardSlot);
     }
 
     /* 밭에서 거둔 수확물을 상자에 붓는다 — 마차를 비우고 상자에 쌓는다 */
@@ -801,7 +801,7 @@ window.SGBGarden = (() => {
       badge.textContent = m.crop + " " + m.units + "개를 거둬 상자에 담았어 — 식자재 창고에 넣었어";
       readPlots();
       if (m.repeat) badge.textContent = m.crop + " " + m.units + "개 수확 · " + m.nextCrop + " 심기 완료";
-      if (cardBed === m.bed) renderCard(m.bed);
+      if (cardSlot && cardSlot.bed === m.bed) renderCard(cardSlot);
       refreshBeds();
       refreshHarvest(m.cropKey);
     }
@@ -998,11 +998,17 @@ window.SGBGarden = (() => {
       walk(project(pos[0] + move[0], pos[1] + move[1]));
     });
 
-    /* ---------- 밭 상태 그리기 ---------- */
-    let plots = [null, null, null, null];
+    /* ---------- 밭 상태 그리기 ----------
+       · plots[0~3] = 장면의 밭 4구획, plots[4…] = 부동산에서 사거나 빌린 근처 땅의 밭칸.
+       · 근처 땅 목록은 management.js가 api.readLand()로 넘긴다(저장본 business.nearbyLand). */
+    const LAND_START = BEDS.length;
+    const landSlots = typeof api.readLand === "function" ? (api.readLand() || []) : [];
+    let plots = [];
     function readPlots() {
       const list = api.readPlots ? api.readPlots() : [];
-      plots = [0, 1, 2, 3].map(i => {
+      /* 목록 길이를 그대로 따른다 — 근처 땅 칸은 4번 뒤 아무 자리(예: 5·8·12)에나 붙을 수 있다. */
+      const total = Math.max(Array.isArray(list) ? list.length : 0, LAND_START + landSlots.length);
+      plots = Array.from({length: total}, (_, i) => {
         const p = Array.isArray(list) ? list[i] : null;
         return p && CROPS[p.crop] && Number.isFinite(Number(p.plantedAt))
           ? {crop: p.crop, plantedAt: Number(p.plantedAt)} : null;
@@ -1050,7 +1056,7 @@ window.SGBGarden = (() => {
       bedButtons[bed.n - 1].addEventListener("click", e => {
         e.stopPropagation();
         closeCard();
-        walk(bed.walk, bed.n + "번 밭 앞에 도착했어", () => openCard(bed));
+        walk(bed.walk, bed.n + "번 밭 앞에 도착했어", () => openCard(bedSlot(bed)));
       });
     }
 
@@ -1066,48 +1072,65 @@ window.SGBGarden = (() => {
     cardHead.append(cardTitle, cardSky, cardClose);
     const cardBody = make("div", "gd-card-body");
     card.append(cardHead, cardBody);
-    let cardBed = null;
+    /* 카드가 지금 그리고 있는 칸 — {index, bed} (장면의 밭) 또는 {index, landName, plotNo} (근처 땅). */
+    let cardSlot = null;
     let cardTimer = 0;
+
+    const bedSlot = bed => ({index: bed.n - 1, bed: bed, landName: "", plotNo: 0});
+    const landSlot = slot => ({index: slot.index, bed: null, landName: slot.landName, plotNo: slot.plotNo, usable: slot.usable, state: slot.state});
+    const slotTitle = slot => slot.bed ? slot.bed.n + "번 밭" : slot.landName + " " + slot.plotNo + "번";
+    const slotSub = slot => skyLabel(stage.dataset.sky) + (slot.bed ? " · 호숫가 텃밭" : " · 근처 들논");
 
     cardClose.addEventListener("click", () => closeCard());
 
-    function openCard(bed) {
-      cardBed = bed;
+    function openCard(slot) {
+      cardSlot = slot;
       card.hidden = false;
-      bedChips.forEach((chip, i) => chip.classList.toggle("is-focus", i === bed.n - 1));
-      renderCard(bed);
+      bedChips.forEach((chip, i) => chip.classList.toggle("is-focus", Boolean(slot.bed) && i === slot.bed.n - 1));
+      landTiles.forEach(tile => tile.classList.toggle("is-focus", tile.dataset.bed === String(slot.index)));
+      renderCard(slot);
       card.scrollIntoView({block: "nearest"});
       if (cardTimer) clearInterval(cardTimer);
       cardTimer = setInterval(() => {
-        if (!cardBed || card.hidden) return;
-        const plot = plots[cardBed.n - 1];
+        if (!cardSlot || card.hidden) return;
+        const plot = plots[cardSlot.index];
         if (!plot) return;
         const before = cardBody.dataset.stage;
         const g = growthOf(plot, Date.now());
         if (!g) return;
         if (String(g.stage) !== before) {
-          drawBed(cardBed.n);
-          refreshBeds();
-          renderCard(cardBed);
+          if (cardSlot.bed) { drawBed(cardSlot.bed.n); refreshBeds(); }
+          else paintLand();
+          renderCard(cardSlot);
         } else {
-          paintLive(cardBed, g);
+          paintLive(cardSlot, g);
         }
       }, 1000);
     }
     function closeCard() {
       card.hidden = true;
-      cardBed = null;
+      cardSlot = null;
       bedChips.forEach(chip => chip.classList.remove("is-focus"));
+      landTiles.forEach(tile => tile.classList.remove("is-focus"));
       if (cardTimer) { clearInterval(cardTimer); cardTimer = 0; }
     }
 
-    function renderCard(bed) {
-      cardTitle.textContent = bed.n + "번 밭";
-      cardSky.textContent = skyLabel(stage.dataset.sky) + " · 호숫가 텃밭";
+    function renderCard(slot) {
+      cardTitle.textContent = slotTitle(slot);
+      cardSky.textContent = slotSub(slot);
       cardBody.replaceChildren();
-      const plot = plots[bed.n - 1];
+      const plot = plots[slot.index];
+      const locked = slot.bed ? false : !slot.usable;
 
-      if (mission && mission.bed.n === bed.n) {
+      if (locked) {
+        /* 임대 기간이 끝난 땅 — 밭이 잠겨 있다. 부동산에서 한 달 연장하면 다시 쓴다. */
+        cardBody.dataset.mode = "locked";
+        cardBody.append(make("p", "gd-ask", "임대 기간이 끝나 이 밭은 잠겨 있어"));
+        cardBody.append(make("p", "gd-note", "부동산 창의 [한 달 연장]을 누르면 다시 심고 거둘 수 있어요."));
+        return;
+      }
+
+      if (slot.bed && mission && mission.bed.n === slot.bed.n) {
         cardBody.dataset.mode = "working";
         const wrap = make("div", "gd-working");
         const art = make("img", "gd-working-art");
@@ -1139,12 +1162,16 @@ window.SGBGarden = (() => {
           const meta = make("small", "", c.min + "분 · 채소 " + c.units);
           b.append(img, nm, meta);
           b.addEventListener("click", () => {
-            const r = api.plantPlot ? api.plantPlot(bed.n - 1, key) : null;
-            if (!r || !r.ok) { badge.textContent = "지금은 심을 수 없어"; return; }
+            const r = api.plantPlot ? api.plantPlot(slot.index, key) : null;
+            if (!r || !r.ok) {
+              badge.textContent = r && r.reason === "lease"
+                ? "임대 기간이 끝나 심을 수 없어 — 부동산에서 연장해 줘" : "지금은 심을 수 없어";
+              return;
+            }
             readPlots();
-            refreshBeds();
-            badge.textContent = bed.n + "번 밭에 " + c.name + " 모종을 심었어";
-            renderCard(bed);
+            if (slot.bed) refreshBeds(); else paintLand();
+            badge.textContent = slotTitle(slot) + "에 " + c.name + " 모종을 심었어";
+            renderCard(slot);
           });
           grid.append(b);
         }
@@ -1163,7 +1190,7 @@ window.SGBGarden = (() => {
       artBox.append(art);
       const info = make("div", "gd-live-info");
       const head = make("div", "gd-live-head");
-      head.append(make("b", "", g.crop.name), make("span", "gd-tag", STAGE_NAME[g.stage]));
+      head.append(make("b", "", g.crop.name), make("span", "gd-crop-tag", STAGE_NAME[g.stage]));
       const bar = make("div", "gd-bar");
       const fill = make("i");
       fill.dataset.role = "live-fill";
@@ -1177,28 +1204,31 @@ window.SGBGarden = (() => {
       const harvest = make("button", "gd-harvest", g.stage === 3 ? "수확하기" : "다 자라면 수확");
       harvest.type = "button";
       harvest.disabled = g.stage !== 3;
-      harvest.addEventListener("click", () => startHarvest(bed));
+      harvest.addEventListener("click", () => {
+        if (slot.bed) startHarvest(slot.bed);
+        else harvestLand(slot);
+      });
       if (api.readCrew().assigned.some(Boolean)) {
         const label = make("label", "gd-next-seed", "다음 작물 ");
         const select = make("select");
         for (const key of ORDER) select.add(new Option(CROPS[key].name, key));
-        select.value = api.seedFor(bed.n - 1, plot.crop);
-        select.addEventListener("change", () => api.setSeed(bed.n - 1, select.value));
+        select.value = api.seedFor(slot.index, plot.crop);
+        select.addEventListener("change", () => api.setSeed(slot.index, select.value));
         label.append(select);
         actions.append(label);
       }
       actions.append(harvest);
       cardBody.append(live, actions);
-      paintLive(bed, g);
+      paintLive(slot, g);
     }
 
-    function paintLive(bed, g) {
+    function paintLive(slot, g) {
       const fill = cardBody.querySelector('[data-role="live-fill"]');
       if (!fill) return;
       const art = cardBody.querySelector('[data-role="live-art"]');
       const left = cardBody.querySelector('[data-role="live-left"]');
       const btn = cardBody.querySelector(".gd-harvest");
-      const tag = cardBody.querySelector(".gd-tag");
+      const tag = cardBody.querySelector(".gd-crop-tag");
       fill.style.width = Math.round(g.t * 100) + "%";
       if (left) left.textContent = g.stage === 3 ? "다 자랐어 — 지금 수확할 수 있어" : leftText(g.left);
       if (tag) tag.textContent = STAGE_NAME[g.stage];
@@ -1266,7 +1296,7 @@ window.SGBGarden = (() => {
         readPlots();
         refreshBeds();
       }
-      if (cardBed && !mission) renderCard(cardBed);
+      if (cardSlot && !mission) renderCard(cardSlot);
       optionsBox.hidden = expanded < 0;
       optionsBox.replaceChildren();
       if (expanded >= 0) {
@@ -1302,13 +1332,118 @@ window.SGBGarden = (() => {
       });
     }
 
+    /* ---------- 근처 땅의 밭칸 (2026-12-15 현민 님) ----------
+       부동상에서 사거나 빈 땅은 장면(호숫가 텃밭) 밖에 있다 — 그림에 그려진 밭은 네 구획뿐이라
+       새 칸은 장면 아래 「내 들논」 띠에 흙·이랑 타일로 이어 붙인다. 타일을 누르면 장면 밭과
+       같은 카드가 열려 심기·수확을 똑같이 한다(management.js api.readLand / plantPlot / harvestPlot). */
+    const landBox = make("section", "gd-lands");
+    landBox.hidden = !landSlots.length;
+    const landHead = make("div", "gd-lands-head");
+    const landCount = make("span", "gd-lands-count");
+    landHead.append(make("b", "", "내 들논"), make("small", "", "부동상에서 빌리거나 산 땅"), landCount);
+    const landGrid = make("div", "gd-lands-grid");
+    landBox.append(landHead, landGrid,
+      make("p", "gd-lands-note", "타일을 누르면 심고 거둘 수 있어요. 임대 기간이 끝나면 잠기고, 부동상에서 한 달 연장하면 다시 씁니다."));
+    const landTiles = landSlots.map(slot => {
+      const tile = make("button", "gd-land");
+      tile.type = "button";
+      tile.dataset.bed = String(slot.index);
+      if (slot.kind === "논" || slot.kind === "논밭") tile.classList.add("is-paddy");
+      const soil = make("span", "gd-land-soil");
+      soil.append(make("i", "gd-land-furrow"));
+      const crop = make("img", "gd-land-crop");
+      crop.alt = "";
+      crop.decoding = "async";
+      crop.hidden = true;
+      const plus = make("span", "gd-land-plus");
+      soil.append(crop, plus);
+      tile.append(soil,
+        make("b", "gd-land-name", slot.landName + " " + slot.plotNo + "번"),
+        make("small", "gd-land-state", "빈 밭"));
+      tile.gdSlot = slot;
+      tile.gdCrop = crop;
+      tile.gdState = tile.lastElementChild;
+      tile.gdPlus = plus;
+      tile.addEventListener("click", () => {
+        if (!slot.usable) {
+          badge.textContent = "임대 기간이 끝나 잠긴 밭이야 — 부동산에서 한 달 연장하면 다시 써";
+          return;
+        }
+        openCard(landSlot(slot));
+        card.scrollIntoView({block: "nearest"});
+      });
+      landGrid.append(tile);
+      return tile;
+    });
+
+    /* 타일 다시 그리기 — 빈 밭 / 자라는 중 / 다 자랐어 / 임대 만료 */
+    function paintLand() {
+      if (!landTiles.length) return;
+      let usable = 0;
+      for (const tile of landTiles) {
+        const slot = tile.gdSlot;
+        const plot = plots[slot.index];
+        const locked = !slot.usable;
+        if (!locked) usable++;
+        const g = plot ? growthOf(plot, Date.now()) : null;
+        tile.classList.toggle("is-locked", locked);
+        tile.classList.toggle("is-ready", Boolean(g && g.stage === 3 && !locked));
+        if (g) {
+          tile.gdCrop.hidden = false;
+          tile.gdCrop.dataset.stage = String(g.stage);
+          tile.gdCrop.src = cropSrc(plot.crop, g.stage);
+        } else {
+          tile.gdCrop.hidden = true;
+          tile.gdCrop.removeAttribute("src");
+        }
+        const stateText = locked ? "임대 만료 · 연장 필요"
+          : g ? (g.stage === 3 ? g.crop.name + " · 다 자랐어" : g.crop.name + " · " + leftText(g.left))
+            : "빈 밭";
+        if (tile.gdState.textContent !== stateText) tile.gdState.textContent = stateText;
+        tile.setAttribute("aria-label", slot.landName + " " + slot.plotNo + "번 · " + stateText);
+      }
+      const text = usable + "/" + landTiles.length + "칸";
+      if (landCount.textContent !== text) landCount.textContent = text;
+    }
+
+    /* 근처 땅은 장면 밖이라 경운기·직원이 가지 않는다 — 누르면 바로 거둔다. */
+    function flashLand(tile, text) {
+      if (!tile) return;
+      const plus = tile.gdPlus;
+      plus.textContent = text;
+      plus.classList.remove("is-on");
+      void plus.offsetWidth;
+      plus.classList.add("is-on");
+    }
+
+    function harvestLand(slot, automatic = false) {
+      const plot = plots[slot.index];
+      if (!plot) return;
+      const g = growthOf(plot, Date.now());
+      if (!g || g.stage < 3) return;
+      const result = api.harvestPlot ? api.harvestPlot(slot.index, g.crop.units, automatic) : null;
+      if (!result || !result.ok) {
+        badge.textContent = result && result.reason === "lease" ? "임대 기간이 끝나 못 거둬" : "지금은 거둘 수 없어";
+        return;
+      }
+      readPlots();
+      paintLand();
+      if (cardSlot && cardSlot.index === slot.index) renderCard(cardSlot);
+      fillBox(plot.crop, result.units, 0);
+      puffCrate();
+      refreshHarvest(plot.crop);
+      flashLand(landTiles.find(tile => tile.gdSlot.index === slot.index), "+" + result.units);
+      badge.textContent = slotTitle(slot) + "에서 " + g.crop.name + " " + result.units + "개를 거뒀이";
+    }
+
     /* ---------- 조립 ---------- */
-    view.append(stage, harvestStrip, badge, card);
+    view.append(stage, harvestStrip, landBox, badge, card);
     const scene = make("div", "gd-layout");
     scene.append(view, crew);
     root.append(scene);
     readPlots();
     refreshBeds();
+    paintLand();
     refreshCrew();
     refreshHarvest();
     restoreCrate();
@@ -1319,7 +1454,7 @@ window.SGBGarden = (() => {
       const k = skyNow();
       if (k !== stage.dataset.sky) {
         stage.dataset.sky = k;
-        if (cardBed) cardSky.textContent = skyLabel(k) + " · 호숫가 텃밭";
+        if (cardSlot) cardSky.textContent = slotSub(cardSlot);
       }
     }, 60000);
 
@@ -1327,7 +1462,21 @@ window.SGBGarden = (() => {
     const autoTimer = setInterval(() => {
       if (mission || !assignedDriver || fieldActor.hidden) return;
       const ready = BEDS.find(b => growthOf(plots[b.n - 1], Date.now())?.stage === 3);
-      if (ready) startHarvest(ready, true);
+      if (ready) { startHarvest(ready, true); return; }
+      /* 근처 땅의 밭칸도 같은 규칙으로 거둔다 — 장면 밭이 없을 때만, 다 자란 칸부터.
+         (경운기·직원이 가지 않는 자리라 연출 없이 바로 담는다. 직원 2명이어야 자동 수확) */
+      const landReady = landTiles.find(tile => !tile.classList.contains("is-locked")
+        && plots[tile.gdSlot.index] && growthOf(plots[tile.gdSlot.index], Date.now())?.stage === 3);
+      if (landReady) harvestLand(landSlot(landReady.gdSlot), true);
+    }, 1000);
+    /* 근처 땅의 밭칸 — 1초마다 상태 글자를 다시 쓴다(남은 시간). 직원이 자동으로 거둬 가도
+       여기서 바로 알아채 타일이 실제 저장본과 어긋나지 않는다. */
+    const landTimer = setInterval(() => {
+      if (!landTiles.length) return;
+      const before = JSON.stringify(plots.slice(LAND_START));
+      readPlots();
+      paintLand();
+      if (JSON.stringify(plots.slice(LAND_START)) !== before && cardSlot && !cardSlot.bed) renderCard(cardSlot);
     }, 1000);
     const growTimer = setInterval(() => {
       for (const bed of BEDS) {
@@ -1352,6 +1501,7 @@ window.SGBGarden = (() => {
       clearInterval(skyTimer);
       clearInterval(growTimer);
       clearInterval(autoTimer);
+      clearInterval(landTimer);
       /* 보유 작물 창은 body에 붙는다 — 텃밭을 닫으면 같이 걷어낸다 */
       if (cropDialog.open) cropDialog.close();
       cropDialog.remove();
