@@ -376,3 +376,22 @@
   .fm-fx-beams, .fm-fx-glow, .fm-fx-ring, .fm-star, .fm-fx-core, .fm-fx-core::before, .fm-fx-core::after, .fm-fx-name, .fm-fx-veil { animation:none !important; }
   .fm-star { opacity:0; }
 }
+
+/* 명물 장착 창 — 전용 장수 한 줄, 나머지는 한 줄에 네 명 */
+.fm-detail-sheet { width:min(100%,540px); }
+.fm-owner-section > .fm-owner { border-color:#c69036; background:linear-gradient(#fff6d8,#f6e3b5); }
+.fm-owner > .fm-actions { margin:0; }
+.fm-owner-section > .fm-owner > .fm-actions { flex:0 0 80px; flex-direction:column; gap:4px; }
+.fm-owner-section > .fm-owner .beta-action { flex:auto; min-height:34px; }
+.fm-owner-section > .fm-owner .beta-action:disabled { background:#e6dfd0; color:#675c4a; border-color:#bcac90; box-shadow:none; opacity:1; }
+.fm-roster-list { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-top:8px; }
+.fm-roster-list .fm-owner { flex-direction:column; gap:5px; min-width:0; padding:6px 3px; text-align:center; }
+.fm-roster-list .fm-owner-face { box-sizing:border-box; width:min(100%,64px); height:auto; aspect-ratio:7/8; }
+.fm-roster-list .fm-owner-text, .fm-roster-list .fm-actions { width:100%; }
+.fm-roster-list .fm-owner-name { font-size:13px; overflow-wrap:anywhere; }
+.fm-roster-list .beta-action { min-height:38px; padding:3px 0; }
+@media (max-width:380px) {
+  .fm-roster-list { gap:4px; }
+  .fm-owner-section > .fm-owner { padding:6px; gap:6px; }
+  .fm-owner-section > .fm-owner > .fm-actions { flex-basis:68px; }
+}
