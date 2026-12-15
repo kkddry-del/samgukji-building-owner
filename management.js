@@ -5910,8 +5910,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const beginReveal = () => {
         const revealStage = openStaffDrawStage(label, selected, managers, drawFace, action, () => {
           if (placedText) open("staff", {message: placedText, storeFocus: postTarget.label});
-          /* 뽑기로 처음 사람을 들인 경우에도 채용 가이드가 한 번 나온다(무대를 닫은 뒤). */
-          guide("hire");
+          guide(managers ? "managerDraw" : "hire");
         });
         line.textContent = "캡슐을 돌리는 중…";
         revealStage.arm(() => {
