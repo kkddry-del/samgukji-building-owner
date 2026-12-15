@@ -584,7 +584,7 @@ function rivalBuildingName(slot, owner) {
 /* 그 세력의 건물주 후보 — CHARACTERS에서 세력이 같고 직업(role)이 있는 장수. */
 function rivalCandidates(faction) {
   const list = typeof CHARACTERS === "undefined" ? [] : CHARACTERS;
-  return list.filter(person => person && person.name && person.faction === faction && person.role && !DRAW_ONLY_MANAGERS.has(person.name))
+  return list.filter(person => person && person.name && person.faction === faction && person.role && !isGuideOnlyCharacter(person.name) && !DRAW_ONLY_MANAGERS.has(person.name))
     .map(person => person.name);
 }
 
@@ -691,7 +691,7 @@ function rivalGroups(business) {
    같은 세력에 남는 사람이 있으면 그중에서, 없으면 다른 세력에서 데려온다. */
 function rivalRecruitPool(faction, blocked) {
   const taken = blocked instanceof Set ? blocked : new Set(blocked || []);
-  const free = CHARACTERS.filter(person => person && person.name && person.role && !DRAW_ONLY_MANAGERS.has(person.name) && !taken.has(person.name));
+  const free = CHARACTERS.filter(person => person && person.name && person.role && !isGuideOnlyCharacter(person.name) && !DRAW_ONLY_MANAGERS.has(person.name) && !taken.has(person.name));
   const same = free.filter(person => person.faction === faction);
   return shuffled((same.length ? same : free).map(person => person.name));
 }
@@ -790,7 +790,7 @@ function normalizeRivals(business) {
     const staff = [];
     for (const name of rivalStaffNames(entry)) {
       if (DRAW_ONLY_MANAGERS.has(name) || name === picked || used.has(name) || hired.has(name)) continue;
-      if (!CHARACTERS.some(person => person && person.name === name && person.role)) continue;
+      if (isGuideOnlyCharacter(name) || !CHARACTERS.some(person => person && person.name === name && person.role)) continue;
       used.add(name);
       staff.push(name);
     }
@@ -1157,6 +1157,90 @@ function startingGardenHarvest() {
   const out = {};
   for (const key of START_CROP_KEYS) out[key] = START_CROP_EACH;
   return out;
+}
+
+/* 남화노선의 경영 수업. 일일 기록은 한국 시간 자정에 교체한다. */
+const MANAGER_DRAW_PRICE = 2_000_000;
+const STAFF_DRAW_PRICE = 500_000;
+const QUEST_MAIN = [
+  ["open","첫 가게의 문을 열게","건물 관리에서 미분양 층을 골라 업종을 정하고 개업하게.","bld","manager",1],
+  ["hire","점장을 모셔 오게","점장 채용에서 장수 한 명을 영입하게. 받은 점장 코인을 쓰면 채용비를 아낄 수 있네.","hire","cash",300000],
+  ["lead","가게를 맡길 사람","직원 관리에서 영업 중인 층의 점장 자리에 장수를 배치하게. 그래야 매출이 생긴다네.","staff","staff",1],
+  ["sales","첫 매출을 확인하게","가게를 열고 점장을 앉힌 뒤 매출이 들어올 때까지 기다리게. 매출 관리에서 흐름을 읽어 보게나.","revenue","cash",200000],
+  ["team","함께 일할 직원","직원 채용에서 직원이나 알바를 한 명 데려오게. 대기 중에도 월급이 나가니 한 명이면 충분하네.","staffHire","cash",200000],
+  ["work","일손이 필요한 곳","직원 관리에서 영업 중인 매장에 직원이나 알바 한 명을 배치하게. 이미 일하고 있다면 됐네.","staff","cash",300000],
+  ["crop","텃밭에서 거둔 결실","텃밭에서 작물을 심고 다 자라면 한 번 수확하게. 일손 둘을 두면 수확도 맡길 수 있네.","garden","cash",500000],
+  ["craft","첫 명물 제작","명물 관리에서 작물 두 가지와 제작비를 확인하고 명물 하나를 만들어 보게.","myeongmul","cash",500000],
+  ["wear","명물의 주인","만든 명물 하나를 장수에게 장착하게. 전용 장수라면 인연 효과까지 얻는다네.","myeongmul","manager",1],
+  ["upgrade","더 넓은 영업의 길","건물 관리에서 매장 한 곳을 인테리어 2단계로 올려 보게. 앞선 수업을 모두 마치면 나도 점장으로 합류하겠네.","bld","mentor",1]
+];
+const QUEST_DAILY = [
+  ["staff","오늘의 근무표","직원 관리를 열어 누가 일하고 누가 대기 중인지 살펴보게.","staff","cash",30000],
+  ["revenue","매출 장부 펴기","매출 관리에서 오늘 어느 층이 잘되는지 확인하게.","revenue","cash",30000],
+  ["bank","은행에 들르기","은행에서 대출 한도와 이자를 확인하게. 돈을 빌릴 필요는 없네.","bank","cash",40000],
+  ["harvest","오늘의 수확","텃밭에서 한 번 수확하게. 자동 수확도 인정해 주지.","garden","staff",1],
+  ["earn","오늘 매출 10만 원","점장을 배치하고 오늘 매출 10만 원을 달성하게. 보상으로 받은 돈은 매출에 넣지 않네.","revenue","manager",1]
+];
+function questDay(now = Date.now()) {
+  return new Date(now + 9 * 3600000).toISOString().slice(0,10);
+}
+function questCoins(b, kind) {
+  return Math.max(0, Math.floor(Number(b.drawCoins?.[kind]) || 0));
+}
+function questSync(b, event = "", day = questDay()) {
+  const q = b.quests ||= {main:{}, claimed:{}, lastRevenue:b.revenue};
+  if (q.day !== day) {
+    q.day = day;
+    q.daily = {};
+    q.taken = {};
+    q.sales = 0;
+  }
+  q.sales += Math.max(0, b.revenue - q.lastRevenue);
+  q.lastRevenue = b.revenue;
+  if (["bank","staff","revenue","harvest"].includes(event)) q.daily[event] = true;
+  if (event === "harvest") q.main.crop = true;
+  if (q.sales >= 100000) q.daily.earn = true;
+  const f = b.floors.filter(storeIsOpen);
+  if (f.length) q.main.open = true;
+  if (b.employees.length) q.main.hire = true;
+  if (f.some(s => s.manager)) q.main.lead = true;
+  if (b.revenue > 0) q.main.sales = true;
+  if (b.staffCount > 0 || b.namedStaff?.length) q.main.team = true;
+  if (f.some(s => storeStaffOf(s) > 0)) q.main.work = true;
+  if (b.craftedFamous?.length) q.main.craft = true;
+  if (b.employees.some(name => b.famousItems?.[name])) q.main.wear = true;
+  if (f.some(s => interiorLevelOf(s) >= 2)) q.main.upgrade = true;
+  const badge = document.querySelector(".side-quest .side-badge");
+  if (badge) badge.hidden = ![...QUEST_MAIN,...QUEST_DAILY].some(task => questReady(q,task));
+  return q;
+}
+function questReady(q, task) {
+  const id = task[0];
+  if (QUEST_DAILY.includes(task)) return q.daily[id] && !q.taken[id];
+  return q.main[id] && !q.claimed[id] &&
+    (task[4] !== "mentor" || QUEST_MAIN.slice(0,-1).every(t => q.claimed[t[0]]));
+}
+function questReward(task) {
+  const [, , , ,kind,n] = task;
+  if (kind === "mentor") return "남화노선 영입";
+  if (kind === "cash") return "현금 " + formatWon(n);
+  return (kind === "manager" ? "점장" : "직원") + " 뽑기 코인 " + n + "개";
+}
+function questClaim(b, task, day) {
+  const q = questSync(b);
+  const daily = QUEST_DAILY.includes(task);
+  if ((!daily && !QUEST_MAIN.includes(task)) || (daily && day !== q.day) || !questReady(q, task)) return false;
+  const [id,,,,kind,n] = task;
+  (daily ? q.taken : q.claimed)[id] = true;
+  if (kind === "mentor") {
+    if (!b.employees.includes("남화노선")) b.employees.push("남화노선");
+  } else if (kind === "cash") b.cash += n;
+  else {
+    b.drawCoins ||= {};
+    b.drawCoins[kind] = questCoins(b,kind) + n;
+  }
+  questSync(b);
+  return true;
 }
 
 function newBusiness() {
@@ -3953,6 +4037,7 @@ function shortWon(amount) {
 
 function portraitPath(name) {
   const character = CHARACTERS.find(person => person.name === name);
+  if (character?.portraitImage) return character.portraitImage;
   return character?.portrait ? "assets/" + encodeURIComponent(name) + ".webp" : "";
 }
 
@@ -4001,6 +4086,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   phoneHome.setAttribute("aria-hidden", "true");
   dialog.append(phoneHome);
   const panelNames = {
+    quest: "퀘스트",
     shop: "상점", staff: "직원 관리", hire: "점장 채용", staffHire: "직원 채용", bld: "건물 관리",
     estate: "부동산", market: "부동산 • 지도", event: "행사·이벤트", catalog: "캐릭터 도감",
     revenue: "매출 관리", influencer: "광고모델 섭외", myeongmul: "명물 관리",
@@ -4408,7 +4494,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
     body.append(hiredPortraits("채용한 점장", hiredPeople, "data-hired-manager", portrait,
       (person, thumb) => openProfile(person.name, thumb)));
-    const candidateCount = node("p", "점장 뽑기 후보 " + managerDrawPool(business).length + "명 · 채용비 150만~300만 원"
+    const candidateCount = node("p", "점장 뽑기 후보 " + managerDrawPool(business).length + "명 · 1명당 " + (MANAGER_DRAW_PRICE / 10000) + "만 원 고정"
       + " · 보유 현금 " + formatWon(business.cash), "panel-status");
     candidateCount.setAttribute("data-manager-candidate-count", "");
     body.append(candidateCount, hiringWarning());
@@ -5634,14 +5720,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         finishArm = run;
         finishTimer = window.setTimeout(finishNow, 2920);
       },
-      reveal(cost) {
+      reveal(payment) {
         if (!stage.open) return;
         stage.dataset.phase = "reveal";
         window.clearTimeout(flipTimer);
         flipTimer = window.setTimeout(settleFlip, FLIP_MS);
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) settleFlip();
         title.textContent = (ssrCount ? "SSR " + ssrCount + "명 포함 · " : "") + people.length + "명 채용 완료!";
-        status.textContent = formatWon(cost) + " 사용 · 채용 명단에 추가됐어요.";
+        status.textContent = payment + " 사용 · 채용 명단에 추가됐어요.";
         cards.removeAttribute("aria-hidden");
         close.disabled = false;
         close.focus({preventScroll:true});
@@ -5659,8 +5745,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const countId = managers ? "managerDrawCount" : "staffDrawCount";
     const label = managers ? "점장" : "직원";
     const drawPool = managers ? managerDrawPool : staffDrawPool;
-    const minPrice = managers ? 1500000 : 200000;
-    const maxPrice = managers ? 3000000 : 1500000;
+    const unitPrice = managers ? MANAGER_DRAW_PRICE : STAFF_DRAW_PRICE;
+    const drawPrice = n => shortWon(n * unitPrice);
     const drawFace = managers ? portrait : staffFace;
     const box = node("section", "", "staff-draw" + (managers ? " is-manager" : ""));
     box.dataset.drawKind = kind;
@@ -5713,10 +5799,18 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     action.type = "submit";
     action.setAttribute("form", formId);
     action.setAttribute("aria-disabled", "true");
-    const drawFaceEl = node("span", label + " 뽑기", "sdd-draw-face");
+    const drawFaceEl = node("span", "현금 뽑기", "sdd-draw-face");
     action.append(drawFaceEl);
     const drawState = node("span", "눌러서 뽑기", "sdd-state sdd-draw-state");
-    deck.append(pair, action, drawState);
+    const wallet = node("b","","nq-wallet");
+    const methods = node("div","","nq-methods");
+    const coins = node("button","코인 뽑기","nq-coins");
+    coins.type = "submit";
+    coins.setAttribute("form",formId);
+    const warning = node("p","","nq-warning");
+    warning.setAttribute("aria-live","polite");
+    methods.append(action,coins);
+    deck.append(pair,wallet,methods,warning,drawState);
 
     let slotBusy = false;
     let slotTimer = 0;
@@ -5727,13 +5821,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     let coinIn = true;
     let poolMax = 0;
     /* 지금 설정(뽑을 인원)에서 뽑기를 시작하는 데 필요한 최소 금액 —
-       form 제출부의 `current.cash < minPrice * n`과 같은 값·같은 기준(최소 채용비 × 인원)을 쓴다.
+       form 제출부의 `current.cash < unitPrice * n`과 같은 값·같은 기준(최소 채용비 × 인원)을 쓴다.
        판정·확률·비용 자체는 건드리지 않고 버튼 표시에만 쓴다. */
     function drawNeed() {
       const n = count.valueAsNumber;
       const cap = Math.min(10, poolMax || 1);
       const want = Number.isFinite(n) ? Math.min(Math.max(1, Math.floor(n)), cap) : 1;
-      return minPrice * want;
+      return unitPrice * want;
     }
     /* 좁은 버튼 안에 들어가는 짧은 금액 표기 — 62만원 · 1.2억원 */
     function shortWon(amount) {
@@ -5771,6 +5865,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const max = Number(count.max) || 1;
       const n = Math.max(1, Math.min(max, Math.floor(count.valueAsNumber) || 1));
       coinIn = n >= 1;
+      const held = questCoins(business,kind);
+      const extra = Math.max(0,n-held);
+      wallet.textContent = label + " 코인 보유 " + held + "개";
+      warning.hidden = !poolMax || !extra;
+      warning.textContent = extra ? "부족한 코인은 돈으로 대체 됩니다.\n" + extra + "명 · 현금 " + drawPrice(extra) : "";
+      coins.disabled = busy || !poolMax || (extra > 0 && business.cash < extra*unitPrice);
+      coins.setAttribute("aria-label",label + " 코인 뽑기 · 코인 " + Math.min(n,held) + "개 · 현금 " + extra + "명");
       const need = poolMax > 0 ? drawNeed() : 0;
       const short = need > 0 && business.cash < need;
       const canDraw = poolMax > 0 && !short;   // 뽑을 수 있는가 = 버튼 색의 유일한 기준
@@ -5779,20 +5880,18 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       box.classList.toggle("is-coin", coinIn);
       box.classList.toggle("is-ready", ready);
       box.classList.toggle("is-locked", !canDraw);
-      slotState.textContent = coinIn ? "동전 들어감" : "눌러서 넣기";
+      slotState.textContent = n + "명 선택";
       toggle.setAttribute("aria-label", coinIn
         ? "동전 투입구 · 동전이 " + n + "개 들어 있어요. 누르면 하나 더 들어갑니다."
         : "동전 투입구 · 눌러서 동전을 넣어요.");
-      drawState.textContent = poolMax <= 0 ? "뽑을 후보가 없어요"
-        : short ? "현금 " + shortWon(need - business.cash) + " 부족"
-        : coinIn ? "눌러서 뽑기" : "동전을 먼저 넣어요";
-      action.setAttribute("aria-label", label + " 뽑기" + (poolMax <= 0 ? " · 뽑을 후보가 없어요"
+      drawState.textContent = poolMax <= 0 ? "뽑을 후보가 없어요" : short ? "현금 뽑기 잔액 부족" : "코인 1개당 1명";
+      action.setAttribute("aria-label", label + " 현금 뽑기" + (poolMax <= 0 ? " · 뽑을 후보가 없어요"
         : short ? " · 현금이 " + formatWon(need - business.cash) + " 모자라요"
         : coinIn ? " · " + n + "명 뽑기" : " · 동전을 먼저 넣어 주세요"));
     }
     /* 동전 투입구 — 누를 때마다 같은 숫자가 1씩 오른다(화살표를 올려도 똑같이 1 오른다). */
     toggle.addEventListener("click", () => {
-      if (slotBusy) return;
+      if (slotBusy || busy) return;
       const max = Number(count.max) || 1;
       const cur = Number.isFinite(count.valueAsNumber) ? Math.floor(count.valueAsNumber) : 1;
       if (cur >= max) {
@@ -5866,7 +5965,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       up.disabled = count.disabled || (Number.isFinite(n) && n >= max);
       down.disabled = count.disabled || (Number.isFinite(n) && n <= 1);
       costLine.textContent = Number.isInteger(n) && n >= 1 && n <= max && !count.disabled
-        ? "뽑기 비용 " + shortWon(n * minPrice) + "~" + shortWon(n * maxPrice) : "";
+        ? "현금 뽑기 " + drawPrice(n) : "";
     }
     function announceLimit() {
       const total = drawPool(getBusiness()).length;
@@ -5884,7 +5983,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     count.addEventListener("input", () => { updateCost(); syncDeck(); });
     form.addEventListener("submit", event => {
       event.preventDefault();
-      if (busy) return;
+      if (busy || slotBusy) return;
       const pool = drawPool(getBusiness());
       const n = count.valueAsNumber;
       if (!Number.isInteger(n) || n < 1 || n > Math.min(10, pool.length)) {
@@ -5894,10 +5993,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const current = getBusiness();
       if (!pool.length) { announceLimit(); return; }
       /* 금액이 모자라면 — 회색 버튼이 짧게 흔들리며 모자란 금액만 알려 준다(뽑기·차감 없음). */
-      if (current.cash < minPrice * n) {
+      const coinMode = event.submitter === coins;
+      const used = coinMode ? Math.min(n,questCoins(current,kind)) : 0;
+      const paidCount = n - used;
+      if (paidCount && current.cash < unitPrice * paidCount) {
         denyDraw();
         syncDeck();
-        line.textContent = "게임 내 현금이 부족해요 · " + formatWon(minPrice * n - current.cash)
+        line.textContent = "게임 내 현금이 부족해요 · " + formatWon(unitPrice * paidCount - current.cash)
           + " 모자라요. 차감된 금액은 없어요.";
         return;
       }
@@ -5908,15 +6010,16 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         [pool[i], pool[j]] = [pool[j], pool[i]];
       }
       const selected = pool.slice(0, n);
-      const cost = selected.reduce((sum,p)=>sum+(managers ? recruitmentCost(p,"manager") : namedRecruitmentCost(p.name)),0);
-      if (current.cash < cost) { line.textContent = "채용비가 부족합니다. 차감된 금액은 없어요."; return; }
+      const cost = paidCount * unitPrice;
+      if (used) current.drawCoins[kind] -= used;
+      const payment = (used ? label + " 코인 " + used + "개" : "") + (used && cost ? " + " : "") + (cost ? formatWon(cost) : "");
       // 결제와 채용을 함께 저장하므로 연출 중에 닫아도 비용만 사라지지 않는다.
       /* 매장 줄 [채용]에서 들어왔으면·뽑힌 첫 사람을 그 매장 그 자리에 바로 앉힌다.
          (나머지는 점장 후보로 남고, 결과 무대를 닫으면 직원 관리로 돌아간다) */
       const postTarget = managers ? hirePendingPost : null;
       let placedText = "";
+      current.cash -= cost;
       if (managers){
-        current.cash -= cost;
         current.employees.push(...selected.map(person => person.name));
         if (postTarget) {
           placedText = placeHiredAt(selected[0].name, postTarget);
@@ -5927,6 +6030,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       }
       busy = true;
       onChange();
+      coins.disabled = true;
+      wallet.textContent = label + " 코인 보유 " + questCoins(current,kind) + "개";
       count.disabled = true; action.setAttribute("aria-disabled", "true");
       updateCost();
       /* 레버를 먼저 돌리고 0.44초 뒤에 결과 무대를 연다 — 손잡이가 도는 장면이 화면에 보이도록.
@@ -5937,7 +6042,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       line.textContent = "레버를 돌리는 중…";
 
       const beginReveal = () => {
-        const revealStage = openStaffDrawStage(label, selected, managers, drawFace, action, () => {
+        const revealStage = openStaffDrawStage(label, selected, managers, drawFace, coinMode ? coins : action, () => {
           if (placedText) open("staff", {message: placedText, storeFocus: postTarget.label});
           guide(managers ? "managerDraw" : "hire");
         });
@@ -5952,8 +6057,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           machine.classList.add("is-revealed");
           busy = false;
           announceLimit();
-          revealStage.reveal(cost);
-          line.textContent = n + "명 채용 완료 · " + formatWon(cost) + " 사용" + (placedText ? " · " + placedText : "");
+          revealStage.reveal(payment);
+          line.textContent = n + "명 채용 완료 · " + payment + " 사용" + (placedText ? " · " + placedText : "");
         });
       };
       window.setTimeout(beginReveal, 440);
@@ -5992,7 +6097,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (hiredRow && previousRow) {
       hiredRow.scrollLeft = hiredPeople.size > previousCount ? hiredRow.scrollWidth : previousScroll;
     }
-    body.append(node("p", "직원 후보 " + remaining.length + "명 · 채용비 50만~150만 원"
+    body.append(node("p", "직원 후보 " + remaining.length + "명 · 뽑기 1명당 " + (STAFF_DRAW_PRICE / 10000) + "만 원 고정"
       + " · 보유 현금 " + formatWon(business.cash), "panel-status"));
     const summaryLine = node("p", "보유 직원 " + staff.total + "명 · 배치 " + staff.assigned
       + "명 · 대기 " + staff.waiting + "명", "panel-status staff-count-line");
@@ -7589,7 +7694,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       missingFullPortraits.add(person.name);
       image.src = fallback;
     });
-    image.src = missingFullPortraits.has(person.name) ? fallback : "assets/full/" + encoded + ".webp";
+    image.src = person.portraitImage || (missingFullPortraits.has(person.name) ? fallback : "assets/full/" + encoded + ".webp");
     frame.append(image);
     if (newSdProfiles.has(person.name)) {
       const preview = node("img", "", "profile-sd-sprite");
@@ -8105,6 +8210,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     body.append(filters);
     const grid = node("div", "", "catalog-grid");
     for (const person of CHARACTERS.filter(person => faction === "전체" || person.faction === faction)) {
+      if (isGuideOnlyCharacter(person.name) && !getBusiness().employees.includes(person.name)) continue;
       const card = node("button", "", "catalog-card");
       if (person.rarity === "SSR") card.classList.add("ssr-gold");
       card.type = "button";
@@ -10001,8 +10107,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         missingFullPortraits.add(info.person.name);
         image.src = "assets/" + encoded + ".webp";
       });
-      image.src = missingFullPortraits.has(info.person.name)
-        ? "assets/" + encoded + ".webp" : "assets/full/" + encoded + ".webp";
+      image.src = info.person.portraitImage || (missingFullPortraits.has(info.person.name)
+        ? "assets/" + encoded + ".webp" : "assets/full/" + encoded + ".webp");
       base.append(image);
     } else if (info.candidate && info.candidate.image) {
       const image = document.createElement("img");
@@ -10649,6 +10755,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       delete harvest[plot.crop];
       harvest[plot.crop] = next;
       business.gardenHarvest = harvest;
+      questSync(business,"harvest");
       const nextCrop = seedFor(i, plot.crop);
       list[i] = repeat ? {crop:nextCrop, plantedAt:now} : null;
       if (Array.isArray(business.gardenSeeds)) business.gardenSeeds[i] = null;
@@ -10994,7 +11101,82 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     });
   }
 
+  let dailyTab = false;
+  let questTimer = 0;
+  dialog.addEventListener("close", () => clearInterval(questTimer));
+  function renderQuests(business) {
+    const q = questSync(business);
+    const day = q.day;
+    const book = node("section","","nq-book");
+    const header = node("div","","nq-head");
+    const face = node("img");
+    face.src = "assets/guide/남화노선.webp";
+    face.alt = "남화노선";
+    const copy = node("div");
+    copy.append(node("b","남화노선 · 경영 수업"),
+      node("p",dailyTab ? "오늘 할 일부터 챙겨 보세. 자정 전에 보상도 잊지 말게." :
+        q.claimed.upgrade ? "이제 자네와 함께 일할 때군. 직원 관리에서 내 자리를 정해 주게." :
+        "열 가지 수업을 마치면 내가 직접 자네 가게의 점장을 맡겠네."),
+      node("small","보유 코인  ·  점장 " + questCoins(business,"manager") + "개  /  직원 " + questCoins(business,"staff") + "개"));
+    header.append(face,copy);
+    const tabs = node("div","","nq-tabs");
+    for (const daily of [false,true]) {
+      const all = daily ? QUEST_DAILY : QUEST_MAIN;
+      const taken = daily ? q.taken : q.claimed;
+      const total = all.filter(t => taken[t[0]]).length;
+      const tab = button((daily ? "일일" : "메인") + " 퀘스트  " + total + "/" + all.length, () => {
+        dailyTab = daily; message = ""; render(); dialog.scrollTop = 0;
+      });
+      tab.setAttribute("aria-pressed",String(daily === dailyTab));
+      if (all.some(t => questReady(q,t))) tab.classList.add("nq-ready");
+      tabs.append(tab);
+    }
+    book.append(header,tabs,node("p",dailyTab ? "매일 한국 시간 00시에 초기화 · 미수령 보상도 사라집니다." :
+      "완료한 수업의 보상을 받으세요. 남화노선 영입 후에는 월급이 지급됩니다.", "nq-note"));
+    const all = dailyTab ? QUEST_DAILY : QUEST_MAIN;
+    const taken = dailyTab ? q.taken : q.claimed;
+    const tasks = all.slice().sort((a,b) => Number(!!taken[a[0]])-Number(!!taken[b[0]]));
+    for (const task of tasks) {
+      const [id,title,hint,destination,kind] = task;
+      const finished = !!taken[id];
+      const ready = questReady(q,task);
+      const pending = kind === "mentor" && q.main.upgrade && !ready && !finished;
+      const row = node("div","", "nq-row" + (finished ? " done" : ready ? " ready" : ""));
+      const desc = node("div");
+      desc.append(node("b", (dailyTab ? "" : String(all.indexOf(task)+1).padStart(2,"0")+"  ") + title));
+      if (!finished) desc.append(node("p",hint));
+      if (id === "earn" && !finished) desc.append(node("small",formatWon(Math.min(q.sales,100000)) + " / 100,000원"));
+      if (pending) desc.append(node("small","앞선 수업 보상 " + QUEST_MAIN.slice(0,-1).filter(t=>q.claimed[t[0]]).length + "/9 수령"));
+      desc.append(node("strong",questReward(task)));
+      const action = button(finished ? "수령 완료" : ready ? "보상 받기" : pending ? "수업 진행 중" : "바로가기", () => {
+        if (!ready) { open(destination); return; }
+        if (questClaim(business,task,day)) {
+          message = kind === "mentor" ? "남화노선이 합류했습니다. 직원 관리에서 점장으로 배치하세요." : questReward(task) + " 받았습니다.";
+          onChange();
+        } else message = "퀘스트 상태가 바뀌었습니다. 목록을 확인하세요.";
+        render(); dialog.scrollTop = 0;
+      }, finished || pending);
+      action.setAttribute("aria-label", title + " " + action.textContent);
+      row.append(desc,action);
+      book.append(row);
+    }
+    body.append(book);
+    const stamp = () => JSON.stringify([q.day,q.main,q.daily,Math.min(100000,q.sales)]);
+    const before = stamp();
+    questTimer = setInterval(() => {
+      if (!dialog.open || panel !== "quest") return;
+      questSync(business);
+      if (stamp() !== before) {
+        if (q.day !== day) { message = ""; onChange(); }
+        const y = dialog.scrollTop;
+        render();
+        dialog.scrollTop = y;
+      }
+    },1000);
+  }
+
   const renderers = {
+    quest: renderQuests,
     shop: renderShop,
     staff: renderStaff, hire: renderHiring, staffHire: renderStaffHire, bld: renderBuilding,
     interview: renderPressCall, revenue: renderRevenue, estate: renderEstate,
@@ -11067,6 +11249,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   document.addEventListener("sgb-floor-builds-settled", () => onChange());
 
   function render() {
+    clearInterval(questTimer);
     clearInterval(plazaTick);
     if (disposeGarden) { disposeGarden(); disposeGarden = null; }
     stopRevenueLive();
@@ -11099,6 +11282,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     stopStatusLive();
     stopBankLive();
     panel = key;
+    if (["staff","bank","revenue","quest"].includes(key)) {
+      questSync(getBusiness(), key);
+      onChange();
+    }
     selectedFloorShops.clear();
     staffHireRoster.replaceChildren();
     buildingFocusFloor = key === "bld" ? Number(options.floor) || 0 : 0;
@@ -11218,7 +11405,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   function addNamedStaff(business, name, sprite, lines) {
     const list = namedStaffList(business);
-    business.cash -= namedRecruitmentCost(name);
     business.staffCount = staffTotalOf(business) + 1;
     /* 점장이 있는 매장부터 3명까지 차례로 배치하고, 자리가 없으면 대기로 둔다 */
     let floor = 0;
@@ -11240,6 +11426,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (!name) return {ok: false, reason: "unknown"};
     if (hiredStaffNames(business).has(name)) return {ok: false, reason: "hired"};
     if (business.cash < namedRecruitmentCost(name)) return {ok: false, reason: "cash"};
+    business.cash -= namedRecruitmentCost(name);
     const floor = addNamedStaff(business, name, sprite, lines);
     message = name + " 직원 채용 완료 · " + formatWon(namedRecruitmentCost(name)) + (floor ? " · " + floor + "층 배치" : " · 대기");
     refreshOpenPanel();
