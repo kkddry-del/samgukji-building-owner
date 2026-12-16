@@ -1403,6 +1403,16 @@ img,svg{display:block;}
 
 .panel-real-map .market-marker[data-terrain-faction="남화그룹"]{position:absolute;transform:translate(-50%,-50%);width:68px;height:83px;padding:0;background:none;border:none;display:grid}
 .panel-real-map [data-terrain-faction="남화그룹"] .market-building-chip{bottom:0;background:#123f49;border:1px solid #efca79;color:#fff0b4;font-size:11px;padding:2px 6px;box-shadow:0 2px 3px #17383b55}
+/* 두 지역 모두 밭의 원래 좌표와 크기를 유지하고 보이는 영역만 제한한다. */
+#betaPanel.panel-garden .gd-region .gd-viewport{
+  box-sizing:border-box;width:100%;min-width:0;min-height:0;height:auto;aspect-ratio:auto;
+  max-height:clamp(140px,calc(90vh - 210px),600px);
+  max-height:clamp(140px,calc(90dvh - 210px),600px);
+  overflow-x:hidden;overflow-y:auto;touch-action:pan-y pinch-zoom;
+  overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch;
+}
+#betaPanel.panel-garden .gd-world{height:auto;touch-action:pan-y pinch-zoom}
+#betaPanel.panel-garden .panel-head{z-index:50}
 </style></head>
 <body>
 <!-- 세력 엠블럼 그라데이션 — 점장 채용 카드의 작은 세력 마크가 참조한다.
