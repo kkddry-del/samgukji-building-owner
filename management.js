@@ -8194,7 +8194,49 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       scene.setAttribute("aria-hidden", "true");
       scene.classList.add(start ? "farm-bundang" : "farm-seongnam");
       const slots = node("div", "", "farm-slots");
-      group.forEach((bed,i) => slots.append(node("span", (i+1) + "번 · " + (!bed.owned ? "미계약" : bed.kind === "rent" ? "임대" : "소유"), !bed.owned ? "" : bed.kind === "rent" ? "leased" : "owned")));
+      group.forEach((bed, i) => {
+        const index = start + i;
+        const number = (i + 1) + "번";
+        if (!bed.owned || bed.kind === "rent") {
+          slots.append(node("span", number + " · " + (bed.owned ? "임대" : "미계약"), bed.owned ? "leased" : ""));
+          return;
+        }
+        const label = title + " " + number;
+        const price = Math.floor(ECONOMY.gardenPlotBuy * 70 / 100);
+        const trigger = node("button", number + " · 소유", "owned");
+        trigger.type = "button";
+        trigger.append(node("span", "판매", "sale-label"));
+        trigger.setAttribute("aria-label", label + " 소유 부지 판매");
+        trigger.addEventListener("click", () => {
+          if (!box.isConnected || getBusiness() !== business) return;
+          body.querySelector(".farm-sale")?.remove();
+          const confirm = node("div", "", "farm-sale");
+          const planted = Boolean(business.gardenPlots?.[index]?.crop);
+          confirm.append(node("strong", label + " 부지를 판매할까요?"),
+            node("small", "받을 금액 " + formatWon(price) + " · 매입가의 70%"));
+          if (planted) confirm.append(node("small", "판매하면 이 칸의 작물이 사라집니다. 보관하려면 먼저 수확하세요.", "sale-warning"));
+          const cancel = button("취소", () => { confirm.remove(); trigger.focus(); });
+          const sell = button("판매 확정", () => {
+            if (!confirm.isConnected || getBusiness() !== business) return;
+            const current = gardenBedSlots(business);
+            const selected = current[index];
+            if (!selected?.owned || selected.kind !== bed.kind || selected.at !== bed.at || selected.kind === "rent") return render();
+            if (!planted && business.gardenPlots?.[index]?.crop) return trigger.click();
+            confirm.remove();
+            current[index] = {owned:false, kind:"", at:0, deposit:0};
+            business.gardenBeds = current;
+            if (Array.isArray(business.gardenPlots)) business.gardenPlots[index] = null;
+            if (Array.isArray(business.gardenSeeds)) business.gardenSeeds[index] = null;
+            business.cash += price;
+            update(label + " 판매 완료 · " + formatWon(price) + " 입금");
+          });
+          confirm.append(cancel, sell);
+          slots.after(confirm);
+          cancel.focus({preventScroll:true});
+          confirm.scrollIntoView({block:"nearest"});
+        });
+        slots.append(trigger);
+      });
       box.append(scene, node("strong", title), slots, node("small",
         "소유 " + (4 - empty - rented) + "칸 · 임대 " + rented + "칸 · 남은 " + empty + "칸"));
       if (empty) {
