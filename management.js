@@ -8189,7 +8189,21 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const rented = group.filter(b => b.kind === "rent").length;
       const title = start ? "분당 텃밭" : "성남 텃밭";
       const box = node("div", "", "gd-deed");
-      box.append(node("strong", title), node("small",
+      box.classList.add("property-farm");
+      const scene = node("div", "", "farm-view");
+      scene.setAttribute("aria-hidden", "true");
+      scene.innerHTML = `<svg viewBox="0 0 360 88" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">
+        <rect width="360" height="88" fill="${start?"#ffe3bb":"#baeaff"}"/>
+        <circle cx="279" cy="19" r="14" fill="#fffadd"/>
+        <path d="M0 31Q40 0 90 27T190 26T300 30T380 16V88H0Z" fill="#82bbb0"/>
+        <path d="M0 48Q84 13 182 36T360 28V88H0Z" fill="#85b74d"/>
+        <path d="M0 51Q190 37 360 51V88H0Z" fill="#c7dc71"/>
+        <path d="M234 46V21h38v25" fill="#fff4da"/><path d="M227 24l12-15h27l12 15Z" fill="${start?"#407790":"#bd5441"}"/><path d="M242 46V32h10v14M257 29h9v8h-9" fill="#614937"/>
+        ${[13,36,67,211,297,324,349].map((x,i)=>`<g transform="translate(${x} ${44+i%3*3})"><path d="M0 0v-17" stroke="#795335" stroke-width="4"/><circle cy="-18" r="14" fill="${start?"#ce7893":"#4b934d"}"/><circle cx="-4" cy="-23" r="11" fill="${start?"#ffb7ca":"#9ed04c"}"/></g>`).join("")}
+        ${group.map((bed,i)=>`<g transform="translate(${12+i*86} 52)"><rect width="78" height="31" rx="6" fill="#915532"/><path d="M6 6H72M6 15H72M6 24H72" stroke="#c68652" stroke-width="5"/>${bed.owned?[12,29,46,63].map(x=>`<path d="M${x} 12q-14-12 0-7q12-9 0 7m0 13q-14-12 0-7q12-9 0 7" fill="#a8e64c" stroke="#527826"/>`).join(""):""}</g>`).join("")}</svg>`;
+      const slots = node("div", "", "farm-slots");
+      group.forEach((bed,i) => slots.append(node("span", (i+1) + "번 · " + (!bed.owned ? "미계약" : bed.kind === "rent" ? "임대" : "소유"), !bed.owned ? "" : bed.kind === "rent" ? "leased" : "owned")));
+      box.append(scene, node("strong", title), slots, node("small",
         "소유 " + (4 - empty - rented) + "칸 · 임대 " + rented + "칸 · 남은 " + empty + "칸"));
       if (empty) {
         const deposit = ECONOMY.gardenPlotDeposit;
@@ -8206,7 +8220,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         };
         box.append(node("small", "남은 " + empty + "칸 일괄 계약 · 임대 시 월 " + formatWon(empty * ECONOMY.gardenPlotRent)),
           button("임대 · 보증금 " + formatWon(empty * deposit), () => contract("rent")),
-          button("구매 · " + formatWon(empty * ECONOMY.gardenPlotBuy), () => contract("buy")));
+          button("매입 총액 " + formatWon(empty * ECONOMY.gardenPlotBuy), () => contract("buy")));
       }
       body.append(box);
     }
@@ -8451,18 +8465,27 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     map.setAttribute("aria-label", "홍대·연남·합정·상수 약도");
     const terrain = node("div", "", "market-terrain");
     terrain.setAttribute("aria-hidden", "true");
-    terrain.innerHTML = '<svg viewBox="0 0 600 400" preserveAspectRatio="none"><defs><g id="map-toon-tree"><ellipse cx="3" cy="4" rx="9" ry="3" fill="#557955" opacity=".21"/><path d="M0 2V-11" stroke="#806443" stroke-width="2"/><path d="M0-21C-7-23-11-14-8-8C-7-3 2-2 6-6C12-7 11-15 7-17C5-21 2-22 0-21Z" fill="#83bd86" stroke="#659a6e" stroke-width="1.2"/><path d="M-7-12Q-6-19 1-18" fill="none" stroke="#c2e6a6" stroke-width="2" stroke-linecap="round"/></g></defs>'
-      + '<path class="market-blocks" d="M12 51L101 20 156 58 119 111 20 118ZM194 12L280 5 319 62 273 101 169 49ZM15 149L130 123 188 163 160 210 6 230ZM307 196L352 158 439 171 463 230 423 254 328 238ZM494 82L585 46 602 94 535 154 493 140ZM458 260L527 238 590 253 598 325 513 335ZM327 281L389 268 444 313 417 368 311 359Z"/>'
-      + '<path class="market-river" d="M-4 318C91 324 145 353 186 370S272 386 315 406H-4Z"/>'
-      + '<path class="market-green" d="M291 113Q368 78 442 66T600 18L600 43Q493 100 442 95T307 143Z M12 269Q57 245 122 259L135 278Q75 276 36 298L0 302Z M526 365L592 347 609 387 548 404Z"/>'
-      + '<path class="market-local-roads" d="M-9 132L132 114 185 151 273 131 340 125 405 109 499 115 612 73M-12 73L110 39 182 79 256 96 331 106M69 -8L114 58 137 114 155 197 177 234M207 -6L216 60 268 99 289 150M-8 290L79 268 156 263 206 224 261 239 312 273 396 257 459 222 514 189 605 197M161 357L186 313 230 281 261 239 310 209 350 173M255 392L310 347 319 294 382 267 422 203 470 160 513 137M413 401L451 351 493 331 603 311M470 396L513 363 526 314 552 279 609 281M550 61L557 126 595 166 613 172"/>'
-      + '<path class="market-roads" d="M-12 239Q116 269 210 229T614 54M63 406Q111 293 241 186L386 -10M292 410Q341 327 375 278T593 231"/>'
-      + '<path class="market-road-centers" d="M-12 239Q116 269 210 229T614 54M63 406Q111 293 241 186L386 -10M292 410Q341 327 375 278T593 231"/>'
-      + '<path class="market-water-lines" d="M-6 346Q52 344 116 370 M-6 355Q52 354 109 380 M27 386Q51 387 75 396 M138 379Q155 385 177 393"/>'
-      + '<g class="market-toon-trees" aria-hidden="true">'
-      + [[42,285],[63,278],[86,273],[108,276],[333,119],[351,113],[374,107],[401,96],[460,84],[479,78],[514,66],[542,57],[563,55],[541,385],[575,379],[589,367]]
-        .map(([x,y]) => '<use href="#map-toon-tree" x="' + x + '" y="' + y + '"/>').join("")
-      + '</g></svg>';
+    const avenue = "M-12 239Q116 269 210 229T614 54M63 406Q111 293 241 186L386 -10M292 410Q341 327 375 278T593 231";
+    const lanes = "M-9 132L132 114 185 151 273 131 340 125 405 109 499 115 612 73M-12 73L110 39 182 79 256 96 331 106M69 -8L114 58 137 114 155 197 177 234M207 -6L216 60 268 99 289 150M-8 290L79 268 156 263 206 224 261 239 312 273 396 257 459 222 514 189 605 197M161 357L186 313 230 281 261 239 310 209 350 173M255 392L310 347 319 294 382 267 422 203 470 160 513 137M413 401L451 351 493 331 603 311M470 396L513 363 526 314 552 279 609 281M550 61L557 126 595 166 613 172";
+    const groves = [[23,88],[46,82],[68,76],[126,60],[146,74],[190,115],[217,120],[12,211],[32,206],[52,201],[80,195],[338,118],[360,110],[383,104],[404,96],[464,81],[484,74],[507,66],[569,42],[581,57],[573,172],[551,166],[522,167],[411,218],[434,207],[471,196],[24,305],[45,310],[68,315],[111,325],[133,337],[173,351],[191,358],[215,365],[244,373],[262,380],[374,378],[398,369],[421,360],[550,286],[573,289]];
+    terrain.innerHTML = `<svg viewBox="0 0 600 400" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="park" x2=".3" y2="1"><stop stop-color="#e1efac"/><stop offset="1" stop-color="#91c88b"/></linearGradient>
+        <linearGradient id="water" x2="0" y2="1"><stop stop-color="#8ae6ed"/><stop offset="1" stop-color="#42a8dc"/></linearGradient>
+        <radialGradient id="leaf" cx=".32" cy=".22" r=".8"><stop stop-color="#ebf999"/><stop offset=".56" stop-color="#89c849"/><stop offset="1" stop-color="#388459"/></radialGradient>
+        <radialGradient id="bloom" cx=".32" cy=".22" r=".8"><stop stop-color="#fff6ef"/><stop offset=".55" stop-color="#ffb6c5"/><stop offset="1" stop-color="#ce6685"/></radialGradient>
+        <pattern id="paving" width="16" height="10" patternUnits="userSpaceOnUse"><path d="M0 0H16M0 5H16M0 0V5M8 5V10" stroke="#a28262" opacity=".16" fill="none"/></pattern>
+        <g id="taxi"><ellipse rx="12" ry="5" cy="2" fill="#304658" opacity=".4"/><rect x="-11" y="-5" width="22" height="10" rx="4" fill="currentColor"/><rect x="-7" y="-4" width="13" height="8" rx="3" fill="#35566c"/><rect x="-4" y="-4" width="7" height="8" rx="2" fill="currentColor"/><path d="M-8-4H8" stroke="#fff9" stroke-width="1.6"/></g>
+      </defs>
+      <rect width="600" height="400" fill="#eee1c9"/><rect width="600" height="400" fill="url(#paving)"/>
+      <path d="M-5 103L176 50 223 115 4 158ZM280 108L600 0V50L315 146ZM0 170L90 150 130 200 0 228ZM340 236L438 165 510 198 463 240ZM306 400L408 339 470 355 430 400Z" fill="url(#park)"/>
+      <path d="M-4 322Q102 325 174 363T315 406H-4Z" fill="url(#water)" stroke="#fff9dd" stroke-width="7"/>
+      <path d="M5 342q52 4 88 19M34 362l30 7m11 3 27 9M4 382l25 5" stroke="white" opacity=".65" fill="none" stroke-width="3" stroke-linecap="round"/>
+      <g fill="none"><path d="${lanes}" stroke="#fff8e8" stroke-width="13"/><path d="${lanes}" stroke="#b9b7ae" stroke-width="8"/>
+      <path d="${avenue}" stroke="#fff9e9" stroke-width="33"/><path d="${avenue}" stroke="#858d95" stroke-width="25"/><path d="${avenue}" stroke="#656f7c" stroke-width="21"/><path d="${avenue}" stroke="#ffdf87" stroke-width="1.7" stroke-dasharray="10 5"/></g>
+      ${[[120,247,0],[273,201,-23],[352,312,-55],[526,226,1]].map(([x,y,r])=>`<path transform="translate(${x} ${y}) rotate(${r})" d="M-6 0H7" stroke="white" stroke-width="18" stroke-dasharray="2 2"/>`).join("")}
+      ${[[53,243,5,"#ffae31"],[218,221,-24,"#fff"],[323,75,-52,"#f87553"],[491,229,-3,"#7fdcec"],[335,350,-58,"#fff"]].map(([x,y,r,c])=>`<use href="#taxi" transform="translate(${x} ${y}) rotate(${r})" color="${c}"/>`).join("")}
+      ${groves.map(([x,y],i)=>`<g transform="translate(${x} ${y}) scale(${.8+i%4*.11})"><ellipse cx="6" rx="13" ry="5" fill="#50583d" opacity=".24"/><path d="M0 0V-12" stroke="#82563c" stroke-width="4"/><g fill="url(#${i%5<2?"bloom":"leaf"})"><circle cx="-5" cy="-13" r="8"/><circle cx="5" cy="-14" r="8"/><circle cy="-20" r="10"/></g></g>`).join("")}</svg>`;
     map.append(terrain);
     const info = node("section", "", "market-details");
     const mapLabel = node("p", "홍대 · 연남 · 합정 · 상수", "market-map-label");
@@ -8575,20 +8598,18 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (building === player) marker.classList.add("market-marker--own");
       const art = node("span", "", "market-building-art");
       art.setAttribute("aria-hidden", "true");
-      const top = 41 - floors * 5 - (isLandmark ? 5 : 0);
-      const windows = Array.from({length: floors}, (_, floor) => {
-        const y = top + 7 + floor * 5;
-        return '<path class="market-building-window" d="M13 ' + y + 'h4m4 0h4m4 0h4"/>'
-          + '<path class="market-building-side-window" d="M34 ' + (y - 2) + 'l4 -2"/>';
-      }).join("");
-      art.innerHTML = '<svg viewBox="0 0 50 52" focusable="false">'
-        + '<ellipse class="market-building-shadow" cx="26" cy="47" rx="21" ry="4"/>'
-        + '<path class="market-building-front" d="M8 ' + top + 'H32V44H8Z"/>'
-        + '<path class="market-building-side" d="M32 ' + top + 'L43 ' + (top - 8) + 'V36L32 44Z"/>'
-        + '<path class="market-building-roof" d="M8 ' + top + 'L20 ' + (top - 8) + 'H43L32 ' + top + 'Z"/>'
-        + windows
-        + '<path class="market-building-door" d="M18 44v-5h5v5"/>'
-        + '</svg>';
+      const top = 33 - floors * 5;
+      art.innerHTML = `<svg viewBox="0 0 50 52" focusable="false">
+        <ellipse cx="26" cy="44" rx="23" ry="5" fill="#443224" opacity=".29"/>
+        <path d="M33 ${top}l11-7v${43-top}l-11 7" fill="var(--side)" stroke="#635446"/>
+        <rect x="5" y="${top}" width="29" height="${43-top}" rx="2" fill="#fff1ce" stroke="#715944"/>
+        <path d="M4 ${top}l10-7h31l-11 7Z" fill="var(--roof)" stroke="#725e52" stroke-linejoin="round"/>
+        <path d="M13 ${top-2}l5-3h18l-5 3Z" fill="var(--side)"/>
+        ${Array.from({length:floors},(_,i)=>`<g transform="translate(7 ${top+1+i*5})"><rect width="25" height="4" rx="1" fill="#275477"/><path d="M1 1H24" stroke="#9cdff5"/><path d="M8 0v4m9 0v4" stroke="#ffe9bd"/><path d="M29 0l6-4v3l-6 4" fill="#35506b"/></g>`).join("")}
+        <rect x="7" y="34" width="25" height="9" fill="#845438"/><path d="M8 39h8m7 0h8" stroke="#ffda76" stroke-width="5"/>
+        <path d="M6 33h27l2 4H4Z" fill="var(--facade)" stroke="var(--window)"/><path d="M10 35h21" stroke="#fff" stroke-width="3" stroke-dasharray="3 4"/>
+        <circle cx="5" cy="40" r="3" fill="#75ae36"/><circle cx="36" cy="39" r="4" fill="#ff9fb6"/>
+      </svg>`;
       marker.append(art);
       if (isLandmark) marker.append(node("span", building === player ? "내 건물" : building.faction, "market-building-chip"));
       marker.addEventListener("click", () => openBuilding(building));
