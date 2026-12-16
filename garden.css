@@ -378,3 +378,16 @@
 .gd-deed strong,.gd-deed small{grid-column:1/-1}
 .gd-deed .beta-action{white-space:normal;height:auto;min-height:42px;font-size:12px;padding:5px}
 .gd-tractor.is-off .gd-driver-img,.gd-tractor.is-off .gd-driver-name{display:none}
+
+.gd-region{min-width:0;width:100%}
+.gd-region .gd-viewport{height:auto;aspect-ratio:1024/864;overflow:hidden}
+.gd-region .gd-world{aspect-ratio:1024/864;overflow:hidden}
+.gd-region .gd-bg{height:177.77778%;object-fit:fill;max-height:none}
+.gd-region[data-region="1"] .gd-bg{transform:scaleX(-1)}
+.gd-region .gd-land-nav button[aria-pressed="false"]{background:#fff9e7;color:#425731;border-color:#bbc89e}
+.gd-region[data-region="1"] .gd-land-nav button[aria-pressed="true"]{background:#226675;border-color:#154c58}
+.gd-region .gd-slots{grid-template-columns:1fr}
+.gd-region .gd-team-slots{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gd-region .gd-team-label{font-size:13px}
+.gd-region .gd-choice small{font-size:10px;color:#934214;white-space:normal}
+@media(min-width:700px){.gd-region .gd-team-slots{grid-template-columns:1fr}}

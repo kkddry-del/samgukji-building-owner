@@ -18,8 +18,8 @@
 
 window.SGBGarden = (() => {
   /* ---------- 무대 좌표 — 배경 그림 1024×1536 ---------- */
-  const W = 1024, WORLD_H = 1536;
-  const ROWS = 4, COLS = 2, MAX_BEDS = ROWS * COLS;
+  const W = 1024, WORLD_H = 864;
+  const ROWS = 2, COLS = 2, MAX_BEDS = ROWS * COLS;
 
   /* 밭 그림(bed8.webp 822×474, 1배 좌표 411×237) — 그림 안에서 흙이 놓인 네 귀퉁이 */
   const SPRITE = {w: 411, h: 237};
@@ -33,7 +33,7 @@ window.SGBGarden = (() => {
     {cx: 235, cy: 1268, s: 1.06}, {cx: 790, cy: 1268, s: 1.06},
   ];
   /* 줄 앞 흙길 — 캐릭터가 걷는 길(밭을 밟지 않는다) */
-  const LANES = [578, 805, 1110, 1440];
+  const LANES = [578, 805];
   const PATH_X = 504;                  /* 가운데 세로 흙길 */
 
   const CRATE_AT = [26, 430];          /* 수확 나무통 — 왼쪽 위 */
@@ -188,11 +188,56 @@ window.SGBGarden = (() => {
   /* 밭일꾼 기본 그림 — 밭마다 한 명씩 서는 사람들(직원을 배치하지 않아도 텃밭이 비지 않게) */
   const HAND_SPRITES = Array.from({length: 10}, (_, i) => "assets/ambient/ped-normal-" + String(i + 1).padStart(2, "0") + ".webp");
 
-  function mount(root, api) {
+  const places = ["성남", "분당"];
+  function mount(root, source) {
+    let active = -1, dispose;
+    const host = make("div", "gd-region");
+    root.append(host);
+    function visit(region) {
+      if (active === region) return;
+      dispose?.();
+      host.replaceChildren();
+      active = region;
+      host.dataset.region = String(region);
+      const start = region * MAX_BEDS, slot = region * 2;
+      const local = list => list.slice(start, start + MAX_BEDS);
+      const api = {
+        ...source,
+        readBeds: () => local(source.readBeds()),
+        readPlots: () => local(source.readPlots()),
+        seedFor: (i, key) => source.seedFor(start + i, key),
+        setSeed: (i, key) => source.setSeed(start + i, key),
+        plantPlot: (i, key) => source.plantPlot(start + i, key),
+        harvestPlot: (i, units, auto) => source.harvestPlot(start + i, units, auto),
+        buyBed: (kind, i) => source.buyBed(kind, start + i),
+        autoAssign: () => source.autoAssign(region),
+        setSlot: (i, name) => source.setSlot(slot + i, name, true),
+        readCrew() {
+          const crew = source.readCrew();
+          const assigned = crew.assigned.slice(slot, slot + 2);
+          const other = crew.assigned.slice(2 - slot, 4 - slot);
+          return {assigned, other, choices:crew.choices, canAuto:assigned.every(Boolean)};
+        },
+        tendOther() {
+          const other = 1 - region;
+          if (!source.readCrew().ready[other]) return false;
+          source.autoPlant();
+          const list = source.readPlots();
+          const i = list.findIndex((p, n) => Math.floor(n / MAX_BEDS) === other && p && growthOf(p, Date.now())?.stage === 3);
+          return i >= 0 && source.harvestPlot(i, null, true).ok;
+        }
+      };
+      dispose = mountRegion(host, api, region, visit);
+    }
+    visit(0);
+    return () => { dispose?.(); host.remove(); };
+  }
+
+  function mountRegion(root, api, region, visit) {
     /* ---------- 화면 뼈대 ---------- */
     const view = make("div", "gd-view");
     const bar = make("div", "gd-bar");
-    const barTitle = make("b", "", "텃밭");
+    const barTitle = make("b", "", places[region] + " 텃밭");
     const barCount = make("span", "gd-bar-count", "");
     const barSky = make("span", "gd-bar-sky", "");
     bar.append(barTitle, barCount, barSky);
@@ -383,29 +428,6 @@ window.SGBGarden = (() => {
       '<svg viewBox="0 0 32 26"><path fill="none" stroke="#285355" stroke-width="2.5" d="M9 13Q8 3 18 4q6 0 6 8M24 15l6-5"/><path d="M10 12h13l2 10H8Z" fill="#68a5a2" stroke="#285355" stroke-width="1.6"/><path d="m24 15 5-8 2 1-4 9" fill="#9cc3ae" stroke="#285355" stroke-width="1.4"/><path d="M28 7h4" stroke="#285355" stroke-width="2"/></svg>',
       '<svg viewBox="0 0 32 29"><path d="M7 25 24 5" stroke="#65422b" stroke-width="4" stroke-linecap="round"/><path d="M7 25 24 5" stroke="#d5a05f" stroke-width="2" stroke-linecap="round"/><path d="m19 4 9-2 3 5-9 2Z" fill="#99a9aa" stroke="#435459" stroke-width="1.5" stroke-linejoin="round"/></svg>',
     ];
-    /* ---------- 밭마다 한 명씩 — 밭일꾼 ---------- */
-    /* 직원을 아직 배치하지 않은 새 게임에서도 텃밭이 비어 보이지 않게,
-       가진 밭마다 일꾼이 한 명 서서 호미질·물주기를 한다. */
-    const hands = BEDS.map((bed, i) => {
-      const el = make("div", "gd-actor gd-hand");
-      el.setAttribute("aria-hidden", "true");
-      const fig = make("span", "gd-worker-figure");
-      const t = make("span", "gd-worker-tool");
-      const im = make("img", "gd-worker-img");
-      im.alt = "";
-      im.src = HAND_SPRITES[i % HAND_SPRITES.length];
-      t.setAttribute("aria-hidden", "true");
-      t.innerHTML = toolMarkup[i % 2 ? 0 : 1];
-      fig.append(im, t, make("i", "gd-work-fx"));
-      el.append(make("div", "gd-feet"), fig);
-      el.dataset.task = i % 2 ? "water" : "hoe";
-      el.dataset.phase = "work";
-      el.classList.toggle("is-left", i % 2 === 1);
-      el.style.animationDelay = (-0.6 * i).toFixed(2) + "s";
-      world.append(el);
-      return {el, img: im, tool: t, bed: bed, task: i % 2 ? "water" : "hoe"};
-    });
-
     /* ---------- 도착 표시·말풍선·수확 숫자 ---------- */
     const cursor = make("div", "gd-destination");
     cursor.hidden = true;
@@ -416,7 +438,7 @@ window.SGBGarden = (() => {
 
     /* ---------- 상태 띠·카드 ---------- */
     const strip = make("div", "gd-harvest-strip");
-    const stripTitle = make("span", "gd-harvest-title", "수확한 작물");
+    const stripTitle = make("span", "gd-harvest-title", "공동 창고 · 수확한 작물");
     const stripList = make("span", "gd-harvest-list");
     strip.append(stripTitle, stripList);
     strip.hidden = typeof api.readHarvest !== "function";
@@ -460,17 +482,14 @@ window.SGBGarden = (() => {
 
     /* ---------- 화면 조립 ---------- */
     const nav = make("div", "gd-land-nav");
-    for (const [i, label] of ["↑ 1번 땅 · 1조", "↓ 2번 땅 · 2조"].entries()) {
-      const btn = make("button", "", label);
+    places.forEach((place, i) => {
+      const btn = make("button", "", place + " · " + (i + 1) + "조");
       btn.type = "button";
-      btn.addEventListener("click", () => {
-        const target = BEDS[i * 4];
-        viewport.scrollTo({top: (target.top - 65) * world.clientHeight / WORLD_H,
-          behavior: reduced ? "instant" : "smooth"});
-      });
+      btn.setAttribute("aria-pressed", String(i === region));
+      btn.addEventListener("click", () => visit(i));
       nav.append(btn);
-    }
-    view.append(bar, strip, nav, viewport, badge, card);
+    });
+    view.append(nav, bar, strip, viewport, badge, card);
     const scene = make("div", "gd-layout");
     scene.append(view);
     root.append(scene);
@@ -509,18 +528,12 @@ window.SGBGarden = (() => {
         c.cell.classList.toggle("is-empty", !st.owned);
         c.art.hidden = !st.owned;
         c.btn.hidden = !st.owned;
-        c.plus.hidden = st.owned || beds.slice(i < 4 ? 0 : 4, i).some(b => !b.owned);
-        c.lot.hidden = st.owned || beds.slice(i < 4 ? 0 : 4, i).some(b => !b.owned);
+        c.plus.hidden = st.owned || beds.slice(0, i).some(b => !b.owned);
+        c.lot.hidden = st.owned || beds.slice(0, i).some(b => !b.owned);
         c.tag.hidden = !st.owned;
         c.tag.textContent = kindLabel(st.kind) + " " + bed.n;
         c.tag.dataset.kind = st.owned ? st.kind : "";
         c.chip.hidden = !st.owned;
-        const hand = hands[i];
-        hand.el.hidden = !st.owned;
-        if (st.owned) {
-          place(hand.el, bed.hand[0], bed.hand[1]);
-          setTall(hand.el, 114 * depth(bed.hand[1]));
-        }
       });
     }
 
@@ -863,7 +876,7 @@ window.SGBGarden = (() => {
       harvest.disabled = g.stage !== 3;
       harvest.addEventListener("click", () => startHarvest(bed));
       const crewNow = api.readCrew();
-      if ((bed.n <= 4 ? crewNow.assigned.slice(0, 2) : crewNow.assigned.slice(2)).some(Boolean)) {
+      if (crewNow.assigned.some(Boolean)) {
         const label = make("label", "gd-next-seed", "다음 작물 ");
         const select = make("select");
         for (const key of ORDER) select.add(new Option(CROPS[key].name, key));
@@ -1159,9 +1172,9 @@ window.SGBGarden = (() => {
       }
       return {assign, startHarvest, paintIdle, paintMission};
     }
-    const teams = [makeTeam(0), makeTeam(1)];
+    const teams = [makeTeam(0)];
     function startHarvest(bed, automatic = false) {
-      teams[bed.n <= 4 ? 0 : 1].startHarvest(bed, automatic);
+      teams[0].startHarvest(bed, automatic);
     }
     let ambientRaf = 0, ambientOrigin = 0;
     function paintAmbient(now) {
@@ -1184,7 +1197,7 @@ window.SGBGarden = (() => {
     auto.type = "button";
     const notice = make("p", "gd-crew-notice");
     const note = make("p", "gd-crew-note",
-      "한 조는 2명 — 한 명은 경운기, 한 명은 밭일. 한 조가 밭 4칸을 맡아요.\n2번 땅을 한 칸이라도 계약하면 두 조(4명)가 있어야 자동으로 돌아요. 빈 밭에는 상추를 심어요.");
+      "경운기와 밭일에 한 명씩 배치하면 이 농장이 자동으로 돌아요. 다른 지역 직원은 선택해서 옮길 수 있어요.");
     let expanded = -1;
     function showFace(button, person) {
       const avatar = make("span", "gd-avatar", person ? person.name[0] : "–");
@@ -1197,9 +1210,9 @@ window.SGBGarden = (() => {
       }
       button.replaceChildren(avatar, make("span", "gd-worker-name", person?.name || "미배치"));
     }
-    for (let t = 0; t < 2; t++) {
+    for (let t = 0; t < 1; t++) {
       const team = make("div", "gd-team");
-      team.append(make("span", "gd-team-label", (t + 1) + "조"));
+      team.append(make("span", "gd-team-label", places[region] + " " + (region + 1) + "조"));
       const row = make("div", "gd-team-slots");
       for (let s = 0; s < 2; s++) {
         const i = t * 2 + s;
@@ -1220,7 +1233,7 @@ window.SGBGarden = (() => {
       expanded = -1;
       refreshCrew();
       badge.textContent = added ? "텃밭 직원 " + added + "명 배치 완료" :
-        api.readCrew().assigned.every(Boolean) ? "네 자리 모두 배치됐어" : "대기 중인 직원이 없어";
+        api.readCrew().assigned.every(Boolean) ? "두 자리 모두 배치됐어" : "대기 중인 직원이 없어";
     });
     crew.append(header, slots, optionsBox, auto, notice, note);
     scene.append(crew);
@@ -1229,11 +1242,10 @@ window.SGBGarden = (() => {
       const data = api.readCrew();
       const {choices, assigned} = data;
       const staff = assigned.filter(Boolean).length;
-      const teamsHave = data.teams.have;
-      count.textContent = teamsHave + "/" + data.teams.need + "조 · " + staff + "명";
-      const enough = data.canAuto;
+      count.textContent = staff + "/2명";
+      const enough = data.canAuto && beds.some(b => b.owned);
       notice.hidden = enough;
-      notice.textContent = enough ? "" : "조가 부족해 자동으로 돌지 않습니다 (필요 " + data.teams.need + "조 / 현재 " + teamsHave + "조)";
+      notice.textContent = enough ? "" : beds.some(b => b.owned) ? "자동 농사에 직원 " + (2 - staff) + "명이 더 필요해요." : places[region] + "에서 밭을 임대하거나 구매하세요.";
       crew.classList.toggle("is-short", !enough);
       if (enough && api.autoPlant()) {
         readPlots();
@@ -1248,6 +1260,7 @@ window.SGBGarden = (() => {
           const option = make("button", "gd-choice");
           option.type = "button";
           showFace(option, p);
+          if (p && data.other.includes(p.name)) option.append(make("small", "", places[1 - region] + "에서 이동"));
           option.setAttribute("aria-pressed", String((p?.name || "") === assigned[slot]));
           option.addEventListener("click", () => {
             api.setSlot(slot, p?.name || "");
@@ -1307,6 +1320,7 @@ window.SGBGarden = (() => {
 
     /* ---------- 직원 자동 수확 ---------- */
     const autoTimer = setInterval(() => {
+      if (api.tendOther()) refreshHarvest();
       if (mission) return;
       const crewNow = api.readCrew();
       if (!crewNow.canAuto) return;
@@ -1324,5 +1338,5 @@ window.SGBGarden = (() => {
     };
   }
 
-  return {mount, growthOf, isCrop: key => ORDER.includes(key), maxBeds: MAX_BEDS};
+  return {mount, growthOf, isCrop: key => ORDER.includes(key), maxBeds: MAX_BEDS * 2};
 })();

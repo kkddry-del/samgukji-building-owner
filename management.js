@@ -8187,7 +8187,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const group = beds.slice(start, start + 4);
       const empty = group.filter(b => !b.owned).length;
       const rented = group.filter(b => b.kind === "rent").length;
-      const title = start ? "2번 땅 · 아래쪽 2조" : "1번 땅 · 위쪽 1조";
+      const title = start ? "분당 텃밭 · 2조" : "성남 텃밭 · 1조";
       const box = node("div", "", "gd-deed");
       box.append(node("strong", title), node("small",
         "소유 " + (4 - empty - rented) + "칸 · 임대 " + rented + "칸 · 남은 " + empty + "칸"));
@@ -11828,10 +11828,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const need = gardenTeamNeed(business);
       const staff = assigned.filter(Boolean).length;
       const have = [0, 2].filter(i => assigned[i] && assigned[i + 1]).length;
-      return {choices, assigned, need,
+      const ready = [0, 2].map(i => Boolean(assigned[i] && assigned[i + 1]));
+      return {choices, assigned, need, ready,
         staffNeed: need * GARDEN_TEAM_SIZE, staffHave: staff,
         teams: {need, have},
-        canAuto: assigned.slice(0, need * GARDEN_TEAM_SIZE).every(Boolean)};
+        canAuto: ready.some(Boolean)};
     };
     /* 텃밭 밭 8칸의 작물 — 2026-12-16 현민 님
        business.gardenPlots = [{crop, plantedAt} | null] × ECONOMY.gardenBedsMax.
@@ -11888,13 +11889,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       return window.SGBGarden.isCrop(key) ? key : fallback;
     };
     function autoPlant() {
-      if (!readCrew().canAuto) return false;
+      const {ready} = readCrew();
+      const enabled = i => ready[Math.floor(i / GARDEN_BEDS_PER_TEAM)];
+      if (!ready.some(Boolean)) return false;
       const list = readPlots();
       const owned = gardenBedSlots(business);
-      const empty = list.some((plot, i) => owned[i].owned && !plot);
+      const empty = list.some((plot, i) => enabled(i) && owned[i].owned && !plot);
       if (!empty) return false;
       const now = Date.now();
-      business.gardenPlots = list.map((plot, i) => (owned[i].owned ? (plot || {crop:seedFor(i, "lettuce"), plantedAt:now}) : null));
+      business.gardenPlots = list.map((plot, i) => !enabled(i) ? plot : (owned[i].owned ? (plot || {crop:seedFor(i, "lettuce"), plantedAt:now}) : null));
       onChange();
       return true;
     }
@@ -11907,7 +11910,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const growth = window.SGBGarden.growthOf(plot, now);
       if (!growth || growth.stage !== 3) return {ok:false};
       const crew = readCrew();
-      if (automatic && !crew.canAuto) return {ok:false};
+      if (automatic && !crew.ready[Math.floor(i / GARDEN_BEDS_PER_TEAM)]) return {ok:false};
       const repeat = (i < 4 ? crew.assigned.slice(0, 2) : crew.assigned.slice(2)).some(Boolean);
       const count = growth.crop.units;
       const pantry = pantryOf(business);
@@ -11956,27 +11959,29 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         business.gardenSeeds[i] = key;
         onChange();
       },
-      autoAssign() {
+      autoAssign(region = 0) {
         const crew = readCrew();
         const {choices, assigned} = crew;
         const free = choices.filter(p => !assigned.includes(p.name));
-        /* 지금 필요한 조(밭 4칸당 1조)만큼만 채운다 — 남는 자리는 비워 둔다 */
-        const want = Math.min(GARDEN_TEAM_SIZE * 2, crew.need * GARDEN_TEAM_SIZE);
-        let filled = assigned.slice(0, want).filter(Boolean).length;
+        const start = region * 2;
         let added = 0;
-        for (let i = 0; i < GARDEN_TEAM_SIZE * 2 && free.length && filled < want; i++) {
+        for (let i = start; i < start + 2 && free.length; i++) {
           if (assigned[i]) continue;
           assigned[i] = free.shift().name;
-          filled += 1;
           added += 1;
         }
         if (added) { business.gardenWorkers = assigned; onChange(); }
         return added;
       },
-      setSlot(i, name) {
+      setSlot(i, name, transfer = false) {
         if (!(i >= 0 && i < GARDEN_TEAM_SIZE * 2)) return;
         const {choices, assigned} = readCrew();
-        if (name && (!choices.some(entry => entry.name === name) || assigned.some((entry, j) => j !== i && entry === name))) return;
+        if (name && !choices.some(entry => entry.name === name)) return;
+        const from = name ? assigned.indexOf(name) : -1;
+        if (from >= 0 && from !== i) {
+          if (!transfer || Math.floor(from / 2) === Math.floor(i / 2)) return;
+          assigned[from] = "";
+        }
         assigned[i] = name;
         business.gardenWorkers = assigned;
         onChange();
