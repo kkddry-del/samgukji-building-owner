@@ -2061,6 +2061,15 @@
 .nq-row strong { color:#92510c; }
 .nq-row.ready { background:#fff1c5; border-color:#d8a441; }
 .nq-row.done { opacity:.72; }
+/* ── 메인 스토리 탭 — 9장 · 14항목 (quest-story.js · 2026-12-16 현민 님) ──
+   기존 nq-* 톤을 그대로 쓰고, 세 탭 너비와 장 제목 줄만 더한다. */
+.nq-tabs.nq-tabs--3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.nq-chapter { display:flex; justify-content:space-between; gap:8px; align-items:baseline; margin:12px 2px 2px; font-size:12.5px; font-weight:900; color:#5a3a12; }
+.nq-chapter span:last-child { flex:none; font-size:11px; font-weight:800; color:#8a6a3a; }
+.nq-chapter.nq-story-next { margin-top:14px; padding-top:8px; border-top:1px dashed #cdb894; font-weight:800; color:#8a7963; }
+.nq-story-row strong { color:#7d4a08; }
+.nq-story-past { padding:8px 11px; }
+.nq-story-past b { font-size:13px; }
 #betaPanel .nq-row button { padding:6px 8px; min-width:72px; font-size:11px; }
 #betaPanel .nq-row.ready button { background:linear-gradient(#ffdb78,#eda632); color:#462c0a; border-color:#bc7b16; font-weight:900; }
 #betaPanel .nq-methods { display:grid; width:100%; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
