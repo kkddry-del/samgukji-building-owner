@@ -33,6 +33,13 @@
   var FIGURE_SRC = "assets/guide/" + encodeURIComponent(GUIDE_NAME) + ".webp";
   var SD_SRC = "assets/sd/" + encodeURIComponent(GUIDE_NAME) + ".webp";
 
+  /* 흑화(반전 뒤) 그림 — 같은 인물의 두 번째 모습(2026-12-16). STORY 와 연결은
+     아직 없다. story.js 의 SGBStory.setNamhwaDark(true) 가 setDark 를 부르면
+     그때만 전신·명패 사진·SD·명패 한 줄이 아래 흑화판으로 바뀐다. */
+  var FIGURE_DARK_SRC = "assets/guide/" + encodeURIComponent(GUIDE_NAME + "_흑화") + ".webp";
+  var SD_DARK_SRC = "assets/sd/" + encodeURIComponent(GUIDE_NAME + "_흑화") + ".webp";
+  var GUIDE_NOTE_DARK = "남화막걸리 회장";
+
   var POINTS = ["contract", "office", "open", "lot", "hire"];
 
   /* ---------- 대사 — 고칠 곳은 여기 한 곳 ----------
@@ -70,6 +77,50 @@
     "내 볼일은 여기까지네. 아버지 친구 노릇도 이쯤이면 충분하지.",
     "돈이 급해도, 이 건물에 건 이름은 팔지 말게. …그럼, 잘해 보게나.",
   ];
+
+  /* ---------- 흑화 대사 — 반전 뒤에만 쓰는 말 ----------
+     노션 「메인 게임 시나리오」 5·6장의 확정 흐름과 대사 초안을 여기에 옮겼다.
+     지금은 아무도 부르지 않는다(반전 전에는 화면·대사·도감 어디에도 안 나온다).
+     story.js 가 setDark(true) 를 부르면 show(key) 가 같은 지점에서 이 대사를 고른다. */
+  var DARK_LINES = {
+    /* 반전 장면 — 아버지의 유품 세 가지를 다 모은 뒤 */
+    reversal: [
+      "결국 알게 되었군.",
+      "……어디까지 알아낸 건가?",
+      "그래. 자네도 결국 아버지를 닮았군. 그렇다면 어디 한번 해보게.",
+    ],
+    /* 1억 원을 돌려주는 장면 — 채무 상환이 아니라 관계 단절 */
+    returnMoney: [
+      "갑자기 이게 무슨 짓인가? 갚지 않아도 된다고 했을 텐데.",
+      "이 돈이 어떤 마음으로 주신 돈인지 이제 알겠습니다.",
+      "……그 돈으로 내 회사를 사겠다는 건가. 제법인데.",
+    ],
+    /* 회사를 장악해 들어올 때 */
+    takeover: [
+      "자네가 감히 내 자리를 넘보려는 건가?",
+      "내가 만든 판일세. 자네 아버지도 여기서 끝났지.",
+    ],
+    /* 초반 다섯 지점을 흑화 상태에서 다시 지나갈 때(스토리 재시작·회상용) */
+    contract: [
+      "그 서명이 자네 아버지 목을 매단 서명이었지.",
+      "빌린 돈은 갚게. 내 회사 몫은 내가 정하게.",
+    ],
+    office: [
+      "사장실은 넓을 필요 없네. 내 눈에 띄지 않게 앉게.",
+    ],
+    open: [
+      "문을 여는 건 쉽지. 문제는 닫히지 않게 하는 일이지.",
+    ],
+    lot: [
+      "부지 하나로 판이 바뀌진 않네. 땅은 내가 더 많이 가졌으니까.",
+    ],
+    managerDraw: [
+      "사람을 사 모으는군. 월급은 감당할 수 있겠나?",
+    ],
+    hire: [
+      "사람을 들일 땐 어디서 무엇을 배웠는지 보게. 그게 자네의 약점일세.",
+    ],
+  };
 
   /* ---------- 저장본 ---------- */
 
@@ -117,12 +168,14 @@
     var photoTap = null;
     var photoBadge = null;
     var nameEl = null;
+    var noteEl = null;
     var lineEl = null;
     var stepEl = null;
     var nextBtn = null;
 
     var current = null;      /* { key, lines, index } */
     var sdView = false;
+    var dark = false;        /* 흑화 전환 — 지금은 아무도 true 로 바꾸지 않는다 */
 
     /* ---------- 화면 만들기 ---------- */
     function build() {
@@ -190,7 +243,7 @@
       nameEl.className = "gd-name";
       nameEl.id = "gdGuideName";
       nameEl.textContent = GUIDE_NAME;
-      var noteEl = document.createElement("small");
+      noteEl = document.createElement("small");
       noteEl.className = "gd-note";
       noteEl.textContent = GUIDE_NOTE;
       idBox.append(nameEl, noteEl);
@@ -231,7 +284,20 @@
       });
 
       document.body.append(dialog);
+      applyDark();
       return dialog;
+    }
+
+    /* 흑화 그림·명패로 바꾼다 — 그림이 아직 안 만들어졌으면 빌드할 때 한 번 더 적용된다. */
+    function applyDark() {
+      if (dialog) dialog.classList.toggle("is-dark", dark);
+      if (noteEl) noteEl.textContent = dark ? GUIDE_NOTE_DARK : GUIDE_NOTE;
+      if (figure) figure.src = dark ? FIGURE_DARK_SRC : FIGURE_SRC;
+      if (photoArt) {
+        var art = photoArt.querySelector("img");
+        if (art) art.src = dark ? FIGURE_DARK_SRC : FIGURE_SRC;
+      }
+      if (photoSd) photoSd.src = dark ? SD_DARK_SRC : SD_SRC;
     }
 
     function toggleSd() {
@@ -273,7 +339,7 @@
     /* ---------- 등장 ---------- */
     function show(key, extraLines) {
       build();
-      var body = LINES[key];
+      var body = (dark && DARK_LINES[key]) ? DARK_LINES[key] : LINES[key];
       if (!body || !body.length) return false;
       var state = guideStateOf(getBusiness());
       /* 이번 지점은 아직 저장 전에 보여 주므로(trigger가 먼저 mark한다) 지금 지점을 다시 넣어 센다. */
@@ -337,8 +403,16 @@
       trigger: trigger,
       show: show,
       close: close,
+      /* 흑화 전환 — story.js 의 setNamhwaDark 만 부른다. 그림·명패·대사가 함께 바뀐다. */
+      setDark: function (on) {
+        dark = Boolean(on);
+        applyDark();
+        return dark;
+      },
+      isDark: function () { return dark; },
       state: function () { return guideStateOf(getBusiness()); },
       lines: LINES,
+      darkLines: DARK_LINES,
       closing: CLOSING,
       points: POINTS.slice(),
       name: GUIDE_NAME,
@@ -350,6 +424,7 @@
     GUIDE_NAME: GUIDE_NAME,
     POINTS: POINTS,
     LINES: LINES,
+    DARK_LINES: DARK_LINES,
     CLOSING: CLOSING,
     /* 뽑기·채용·스카우트 풀에서 빼야 하는 이름 — characters.js 의 목록과 같은 곳을 본다. */
     isGuideOnly: function (name) {

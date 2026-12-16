@@ -751,7 +751,7 @@ function rivalBuildingName(slot, owner) {
 /* 그 세력의 건물주 후보 — CHARACTERS에서 세력이 같고 직업(role)이 있는 장수. */
 function rivalCandidates(faction) {
   const list = typeof CHARACTERS === "undefined" ? [] : CHARACTERS;
-  return list.filter(person => person && person.name && person.faction === faction && person.role && !isGuideOnlyCharacter(person.name) && !DRAW_ONLY_MANAGERS.has(person.name))
+  return list.filter(person => person && person.name && person.faction === faction && person.role && !isStoryPoolBlocked(person.name) && !DRAW_ONLY_MANAGERS.has(person.name))
     .map(person => person.name);
 }
 
@@ -858,7 +858,7 @@ function rivalGroups(business) {
    같은 세력에 남는 사람이 있으면 그중에서, 없으면 다른 세력에서 데려온다. */
 function rivalRecruitPool(faction, blocked) {
   const taken = blocked instanceof Set ? blocked : new Set(blocked || []);
-  const free = CHARACTERS.filter(person => person && person.name && person.role && !isGuideOnlyCharacter(person.name) && !DRAW_ONLY_MANAGERS.has(person.name) && !taken.has(person.name));
+  const free = CHARACTERS.filter(person => person && person.name && person.role && !isStoryPoolBlocked(person.name) && !DRAW_ONLY_MANAGERS.has(person.name) && !taken.has(person.name));
   const same = free.filter(person => person.faction === faction);
   return shuffled((same.length ? same : free).map(person => person.name));
 }
@@ -957,7 +957,7 @@ function normalizeRivals(business) {
     const staff = [];
     for (const name of rivalStaffNames(entry)) {
       if (DRAW_ONLY_MANAGERS.has(name) || name === picked || used.has(name) || hired.has(name)) continue;
-      if (isGuideOnlyCharacter(name) || !CHARACTERS.some(person => person && person.name === name && person.role)) continue;
+      if (isStoryPoolBlocked(name) || !CHARACTERS.some(person => person && person.name === name && person.role)) continue;
       used.add(name);
       staff.push(name);
     }
@@ -1391,6 +1391,7 @@ function questReady(q, task) {
 function questReward(task) {
   const [, , , ,kind,n] = task;
   if (kind === "mentor") return "남화노선 영입";
+  if (kind === "story") return n + " 합류";
   if (kind === "cash") return "현금 " + formatWon(n);
   return (kind === "manager" ? "점장" : "직원") + " 뽑기 코인 " + n + "개";
 }
@@ -1402,6 +1403,13 @@ function questClaim(b, task, day) {
   (daily ? q.taken : q.claimed)[id] = true;
   if (kind === "mentor") {
     if (!b.employees.includes("남화노선")) b.employees.push("남화노선");
+  } else if (kind === "story") {
+    /* 메인 퀘스트 보상으로 스토리 캐릭터 해금 — n 은 characters.js 의 이름("장보" 등).
+       해금하면 기존 채용 화면에 서고, 채용비를 내면 합류한다(새 화면 없음).
+       지금 QUEST_MAIN 에는 아직 이런 보상이 없다 — 스토리 퀘스트가 생기면
+       ["jangbo","장보 영입","…","hire","story","장보"] 처럼 한 줄만 더하면 된다. */
+    if (typeof unlockStoryCharacter === "function") unlockStoryCharacter(n);
+    if (window.SGBStory && typeof window.SGBStory.unlock === "function") window.SGBStory.unlock(n);
   } else if (kind === "cash") b.cash += n;
   else {
     b.drawCoins ||= {};
@@ -4793,7 +4801,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         버튼 다르게 해서 보여줘" · "위촉오군웅 다른 그룹에는 4명씩 일하게 해줘") */
     const rivals = rivalWorkerSet(business);
     const candidates = CHARACTERS.filter(person => person.role && !DRAW_ONLY_MANAGERS.has(person.name)
-      && !isGuideOnlyCharacter(person.name) && !rivals.has(person.name));
+      && !isRecruitBlocked(person.name) && !isStoryFigureOnlyCharacter(person.name) && !rivals.has(person.name));
     const hiredPeople = [...hiredNames].map(personOf);
     const remaining = candidates.filter(person => !hiredNames.has(person.name));
     /* 스카우트 대상 — 세력 순서(위·촉·오·군웅)대로 건물주·점장 자리를 붙여 모은다. */
@@ -5709,15 +5717,16 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (!pool.has(person.name)) pool.set(person.name, {...partTimeCandidate(person), drawRole: "아르바이트생"});
     }
     return [...pool.values()].filter(candidate => !hired.has(candidate.name)
-      && !isGuideOnlyCharacter(candidate.name));
+      && !isRecruitBlocked(candidate.name));
   }
 
   function managerDrawPool(business) {
     const unavailable = rivalWorkerSet(business);
     for (const name of business.employees) unavailable.add(name);
     for (const name of hiredStaffNames(business)) unavailable.add(name);
-    /* 가이드 전용 인물(남화노선)은 뽑기 풀에 절대 넣지 않는다 — characters.js의 GUIDE_ONLY_CHARACTERS. */
-    return CHARACTERS.filter(person => person.role && !isGuideOnlyCharacter(person.name)
+    /* 가이드 전용 인물(남화노선)과 스토리 캐릭터(남화 그룹)는 뽑기 풀에 절대 넣지 않는다
+       — characters.js의 GUIDE_ONLY_CHARACTERS · STORY_* 목록. 해금 뒤에도 채용으로만 합류한다. */
+    return CHARACTERS.filter(person => person.role && !isStoryPoolBlocked(person.name)
       && !unavailable.has(person.name));
   }
 
@@ -8239,7 +8248,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      기존 초상(assets/{이름}.webp)으로 조용히 넘어간다. (목록 썸네일은 그대로 기존 초상)
      한 번 없는 것으로 확인된 인물은 다시 요청하지 않는다. */
   const missingFullPortraits = new Set();
-  const newSdProfiles = new Set(["우금", "악진", "이전", "문빙", "조홍", "만총", "엄안", "왕평", "요화", "장익", "이엄", "뇌동", "능통", "감택", "장흠", "서성", "손환", "반장", "공융", "유장", "왕윤", "이각", "곽사", "채모"]);
+  const newSdProfiles = new Set(["우금", "악진", "이전", "문빙", "조홍", "만총", "엄안", "왕평", "요화", "장익", "이엄", "뇌동", "능통", "감택", "장흠", "서성", "손환", "반장", "공융", "유장", "왕윤", "이각", "곽사", "채모", "장보", "장량"]);
   function fullPortrait(person) {
     const frame = node("div", "", "profile-portrait");
     const image = document.createElement("img");
@@ -8769,7 +8778,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     body.append(filters);
     const grid = node("div", "", "catalog-grid");
     for (const person of CHARACTERS.filter(person => faction === "전체" || person.faction === faction)) {
-      if (isGuideOnlyCharacter(person.name) && !getBusiness().employees.includes(person.name)) continue;
+      /* 가이드 전용은 영입했을 때만, 스토리 캐릭터는 해금된 뒤에만 도감에 선다.
+         흑화 남화노선은 같은 인물의 연출용 그림이라 도감에는 넣지 않는다. */
+      if (isStoryFigureOnlyCharacter(person.name)) continue;
+      if (isRecruitBlocked(person.name) && !getBusiness().employees.includes(person.name)) continue;
       const card = node("button", "", "catalog-card");
       if (person.rarity === "SSR") card.classList.add("ssr-gold");
       card.type = "button";
@@ -12094,6 +12106,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   function hireNamedStaff(name, sprite, lines) {
     if (DRAW_ONLY_MANAGERS.has(name)) return {ok: false, reason: "drawOnly"};
     if (isGuideOnlyCharacter(name)) return {ok: false, reason: "guideOnly"};
+    if (isStoryLockedCharacter(name)) return {ok: false, reason: "storyLocked"};
     const business = getBusiness();
     if (!name) return {ok: false, reason: "unknown"};
     if (hiredStaffNames(business).has(name)) return {ok: false, reason: "hired"};
@@ -12132,6 +12145,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   function hireCharacterCard(name) {
     if (DRAW_ONLY_MANAGERS.has(name)) return {ok: false, reason: "drawOnly"};
     if (isGuideOnlyCharacter(name)) return {ok: false, reason: "guideOnly"};
+    /* 스토리 캐릭터는 메인 퀘스트로 해금된 뒤에만 채용된다(characters.js 의 STORY_* 목록). */
+    if (isStoryLockedCharacter(name)) return {ok: false, reason: "storyLocked"};
+    if (isStoryFigureOnlyCharacter(name)) return {ok: false, reason: "storyOnly"};
     const business = getBusiness();
     const person = CHARACTERS.find(entry => entry.name === name);
     if (!person) return {ok: false, reason: "unknown"};
@@ -12156,6 +12172,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   function scoutCharacterCard(name) {
     if (DRAW_ONLY_MANAGERS.has(name)) return {ok: false, reason: "drawOnly"};
     if (isGuideOnlyCharacter(name)) return {ok: false, reason: "guideOnly"};
+    /* 남화 그룹 스토리 캐릭터는 다른 건물에서 스카우트되지 않는다 — 채용으로만 합류. */
+    if (isStoryCharacter(name)) return {ok: false, reason: "storyOnly"};
     const business = getBusiness();
     const person = CHARACTERS.find(entry => entry.name === name);
     if (!person) return {ok: false, reason: "unknown"};

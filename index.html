@@ -2152,7 +2152,7 @@ img,svg{display:block;}
   </div>
   <div id="panelBody"></div>
 </dialog>
-<script src="characters.js?v=mentor-quest-1215"></script>
+<script src="characters.js?v=story-1216"></script>
 <script src="items.js?v=bond-pay-1214"></script>
 <script src="myeongmul.js?v=quest-menu-1215"></script>
 <script src="normal-characters.js"></script>
@@ -2168,8 +2168,9 @@ img,svg{display:block;}
 <script src="market.js?v=perf-1215"></script>
 <script src="garden.js?v=garden8-invest-1216"></script>
 <script src="invest.js?v=garden8-invest-1216"></script>
-<script src="management.js?v=garden8-invest-1216"></script>
-<script src="guide.js?v=manager-guide-1215"></script>
+<script src="management.js?v=story-level-1216"></script>
+<script src="guide.js?v=story-level-1216"></script>
+<script src="story.js?v=story-level-1216"></script>
 <script src="interior.js?v=all-1215"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=construction-1215"></script>
@@ -4384,6 +4385,8 @@ img,svg{display:block;}
       const freshGame = !state.onboardingDone || !state.business;
       state.business ||= newBusiness();
       state.onboardingDone = true;
+      /* 스토리 저장값(남화 그룹 해금·흑화 전환)을 새 저장본에 맞춘다 — story.js */
+      if (window.SGBStory) window.SGBStory.restore();
       saveProfile();
       go("main");
       if (freshGame && guide) guide.trigger("contract");
@@ -4434,6 +4437,14 @@ img,svg{display:block;}
     getBusiness: () => state.business,
     save: saveProfile,
   }) : null;
+
+  /* 스토리 상태(남화 그룹 캐릭터 해금·흑화 전환) — story.js 가 저장본 business.story 를
+     읽어 잠금 목록과 흑화 외형을 맞춘다. 지금은 아무 값도 없어 예전 화면 그대로다. */
+  if (window.SGBStory) window.SGBStory.init({
+    getBusiness: () => state.business,
+    save: saveProfile,
+    guide: guide,
+  });
 
   /* 층별 매장 내부·건물주 사무실 — 메인의 층 간판·옥상 간판이 연다.
      배경·점장·직원·손님·인기 지수는 interior.js가 그린다. */
@@ -4818,6 +4829,8 @@ img,svg{display:block;}
 
   loadProfile();
   if (state.onboardingDone && typeof questSync === "function") questSync(state.business);
+  /* 불러온 저장본의 스토리 값(해금·흑화)을 잠금 목록·가이드 그림에 되살린다. */
+  if (window.SGBStory) window.SGBStory.restore();
   $("inpName").value = state.charName;
   $("inpBld").value = state.buildingName;
   $("keepLogin").checked = readStorage(AUTO_LOGIN_KEY) !== "0";
