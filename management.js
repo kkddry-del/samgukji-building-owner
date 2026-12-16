@@ -11612,42 +11612,64 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const items = CLOSET_ITEMS[f?"f":"m"];
     const tone = (key, colors) => "#" + (colors.split(" ")[items[key].findIndex(x=>x.id===c[key])] || "293952");
     const shirt = tone("top", f?"172545 fff8eb f3e9cd e9d7ad fff8ef e990a5 77aeda bdbdc1 f6edd7 cf8fcd c28750":"152e64 8ac2f2 f9f9f5 e9d6b8 30302f e1e1df 142144 354628 211e19 122a60");
-    const pants = tone("bottom", f?"13213f 262422 9ec7df 695441 6c9bba 14476e 19191b fff4e3 f8e8d2":"24242a d6bb93 286598 c2bfb8 252522 58592d 343532 242420 efe2c9");
+    const pants = tone("bottom", f?"13213f 262422 9ec7df 29253b 6c9bba 14476e 19191b fff4e3 f8e8d2":"24242a d6bb93 286598 c2bfb8 252522 58592d 343532 242420 efe2c9");
     const skirt = f && !["slacks","jeans","wide"].includes(c.bottom);
     const long = ["trench","robe"].includes(c.top);
     const skin = ({tan:"#dea270",bronze:"#b97546",ebony:"#754126",cocoa:"#995c40"})[c.skin] || "#f3bd8e";
     const hair = c.hair;
     const flowing = ["straight","wave","halfup","fringe","long","curl"].includes(hair);
     const pony = ["ponytail","braid"].includes(hair);
-    const hem = long?145:c.top==="cropped"?94:110;
+    const hem = long?(f?127:146):c.top==="cropped"?94:f?102:110;
+    const sleeves = ({varsity:"#f2dab1",padding:"#eee",vest:"#fffbf1",polo:skin})[c.top] || shirt;
+    const skirtEnd = ["pleats","pencil"].includes(c.bottom)?155:121;
+    const shape = "M31 96H69L76 "+skirtEnd+"H24Z";
+    const strokes = (d,stroke="#0003",width=1) => `<path d="${d}" stroke="${stroke}" stroke-width="${width}" fill="none" stroke-linecap="round"/>`;
+    const plaid = (x,y,w,h) => Array.from({length:Math.floor(h/6)},(_,i)=>strokes("M"+x+" "+(y+3+i*6)+"h"+w,"#f7d59899",1.4)).join("")+Array.from({length:Math.floor(w/7)},(_,i)=>strokes("M"+(x+3+i*7)+" "+y+"v"+h,"#ffe6ab99",1.3)).join("");
+    const jacket = ["suit","blazer","trench","denim","leather"].includes(c.top);
+    const details = () => ({
+      varsity: strokes("M30 105Q50 109 70 105M30 109Q50 113 70 109","#f2cb83",1.7),
+      padding: Array.from({length:6},(_,i)=>strokes("M31 "+(68+7*i)+"q18 4 36 0","#0b190a77",2)).join(""),
+      train: strokes("M28 66L20 89L27 103M74 66L79 89L73 103","#767e8b",2),
+      trench: strokes("M28 92H73", "#875029",5)+strokes("M45 90l12 6-1 17","#975827",4),
+      polo: piece("M28 64Q19 66 17 80L31 84L37 70Z",shirt)+piece("M73 63Q81 66 84 80L69 84L64 69Z",shirt),
+      robe: strokes("M30 91H71","#17223b",7),
+      denim: strokes("M31 74H69M36 75L39 103M63 75L60 103","#f6ddae",1.1)
+    });
     const shoe = ["sneaker","run","flats"].includes(c.shoes)?"#eee":"#25212a";
     const left = f?32:27, right=100-left;
-    const gradient = (id,color) => `<linearGradient id="rear-${id}"><stop stop-color="#000" stop-opacity=".52"/><stop offset=".28" stop-color="#fff" stop-opacity=".14"/><stop offset=".67" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient>`;
+    const gradient = (id) => `<linearGradient id="rear-${id}"><stop stop-color="#000" stop-opacity=".52"/><stop offset=".28" stop-color="#fff" stop-opacity=".14"/><stop offset=".67" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient>`;
     const piece = (d,color) => `<path d="${d}" fill="${color}"/><path d="${d}" fill="url(#rear-fold)"/>`;
     return `<svg viewBox="0 0 100 204" aria-hidden="true"><defs>${gradient("fold")}</defs>
       <ellipse cx="49" cy="198" rx="40" ry="5" fill="#51341c44"/>
-      <g transform="skewX(2) translate(-3 0)">
+      <g transform="translate(50 197) scale(${f?.79:.92} ${f?.975:.94}) translate(-50 -197) skewX(1)">
       ${[38,61].map((x,i)=>`<g transform="translate(${x} ${i?0:-3})">
-        ${piece("M-11 99H11L8 187H-6Z",skirt?skin:pants)}
+        ${piece("M-11 99H11L7 186H-7Z",skirt?skin:pants)}
+        ${!skirt&&c.bottom==="check"?plaid(-7,112,14,66).replaceAll("#f7d59899","#99938444").replaceAll("#ffe6ab99","#99938444"):""}
+        ${c.bottom==="cargo"?piece("M-10 125H9V141H-10Z",pants)+strokes("M-9 129H8"):""}
         ${c.bottom==="wide"?piece("M-10 106H11L13 187H-12Z",pants):""}
         ${piece("M-6 182H8Q12 187 10 197Q1 200-13 196Q-16 190-6 182",shoe)}
         <path d="M-12 195h22" stroke="#1118" stroke-width="2"/>
         ${skirt?"":'<path d="M-7 110H7V119L0 122L-7 119Z" fill="none" stroke="#fff3"/>'}</g>`).join("")}
-      ${skirt?piece("M31 96H69L76 "+(["pleats","pencil"].includes(c.bottom)?153:126)+"H24Z",pants):""}
+      ${skirt?piece(shape,pants)+(c.bottom==="check"?plaid(27,105,46,16):"")+(["pleats","check"].includes(c.bottom)?[-2,-1,0,1,2].map(n=>strokes("M"+(50+n*7)+" 105L"+(50+n*9)+" "+skirtEnd,"#281c2c55",2)).join(""):""):""}
       ${piece("M43 42H57V67H43Z",skin)}
-      ${piece("M"+left+" 64Q18 66 15 90L26 108L33 98L28 89L36 72Z",c.top==="polo"?skin:shirt)}
+      ${piece("M"+left+" 64Q18 66 15 90L26 108L33 98L28 89L36 72Z",sleeves)}
       ${piece("M42 56L"+left+" 63L30 88L"+(long?23:28)+" "+hem+"Q50 "+(hem+4)+" "+(long?77:72)+" "+hem+"L70 88L"+right+" 63L58 56Z",shirt)}
       <path d="M50 62V${hem}M30 72Q50 78 70 72" stroke="#0002" fill="none"/>
-      ${piece("M"+right+" 63Q85 67 84 91L77 110L66 106L71 88L64 74Z",c.top==="polo"?skin:shirt)}
+      ${piece("M"+right+" 63Q85 67 84 91L77 110L66 106L71 88L64 74Z",sleeves)}
       ${piece("M68 106Q64 121 72 121L78 109Z",skin)}
       ${["gold","silver","leather"].includes(c.accessory)?'<path d="M67 106L78 109" stroke="'+(c.accessory==="gold"?"#efb740":c.accessory==="silver"?"#b7ceda":"#844122")+'" stroke-width="4"/>':""}
+      ${jacket?strokes("M33 62Q50 71 67 62M50 67V"+hem,"#120e1855",1.3):""}
+      ${details()[c.top]||""}
+      ${strokes("M31 84l8 3m28-9-7 4M31 90q10-3 16 0","#ffffff30",1.3)}
       ${c.top==="hoodie"?piece("M30 57Q51 49 70 59Q67 78 51 83Q29 77 30 57",shirt):""}
-      <g transform="rotate(-8 47 47)">
+      <g transform="translate(47 57) rotate(-9) scale(${f?.75:.78} ${f?.79:.84}) translate(-47 -57)">
       <ellipse cx="44" cy="34" rx="25" ry="25" fill="${skin}"/>
       <ellipse cx="26" cy="41" rx="5" ry="8" fill="${skin}"/>
-      ${piece("M19 34Q10 9 39 6Q72 1 76 26Q78 48 62 55L38 55Q33 51 29 35Z","#292125")}
+      ${piece("M19 34Q9 7 39 6Q73 1 76 26Q78 48 62 55Q48 59 38 55Q33 51 29 35Z","#292125")}
+      <ellipse cx="26" cy="40" rx="4" ry="7" fill="${skin}"/>
       ${flowing?piece("M22 20Q18 51 16 80Q27 89 40 82L44 90Q72 91 76 77L74 23Z","#302327"):""}
       <path d="M25 23Q45 1 68 22M32 27Q47 11 63 24" fill="none" stroke="#fff2" stroke-width="2"/>
+      ${Array.from({length:9},(_,i)=>strokes("M"+(27+4*i)+" 15q13 15 6 "+(flowing?64:34),"#ffffff17",1.3)).join("")}
       ${["topknot","bun"].includes(hair)?'<circle cx="52" cy="10" r="10" fill="#292125"/>':""}
       ${pony?piece("M48 28Q83 23 65 90Q47 79 48 28","#2f2525"):""}
       ${["twin","hightwin"].includes(hair)?'<path d="M23 22Q12 38 16 75M70 22Q87 49 78 75" stroke="#241b20" fill="none" stroke-width="13"/>':""}
