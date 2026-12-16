@@ -1816,6 +1816,9 @@ img,svg{display:block;}
         <button class="hs profile press" data-nav="owner-profile" aria-label="내 프로필 열기">
           <span class="hs-profile-face" id="ownerFace" aria-hidden="true"></span>
           <span class="hs-profile-name" id="profileName">주인공 (건물주)</span>
+          <!-- 주인공 레벨 — 그림에 인쇄된 "Lv.12"와 노란 게이지 위에 실제 값을 덮는다(2026-12-16). -->
+          <span class="hs-profile-lv" id="profileLevel" aria-hidden="true">Lv.1</span>
+          <span class="hs-profile-exp" aria-hidden="true"><i id="profileExpFill"></i></span>
         </button>
         <button class="hs res-gold press" data-soon="골드 충전" aria-label="골드 충전"></button>
         <button class="hs res-dia press" data-soon="다이아 충전" aria-label="다이아 충전"></button>
@@ -2153,7 +2156,7 @@ img,svg{display:block;}
   <div id="panelBody"></div>
 </dialog>
 <script src="characters.js?v=mentor-quest-1215"></script>
-<script src="items.js?v=bond-pay-1214"></script>
+<script src="items.js?v=yupum-1216"></script>
 <script src="myeongmul.js?v=quest-menu-1215"></script>
 <script src="normal-characters.js"></script>
 <script src="promo-girls.js"></script>
@@ -2167,7 +2170,7 @@ img,svg{display:block;}
 <script src="market-data.js?v=trucks-side-1214"></script>
 <script src="market.js?v=perf-1215"></script>
 <script src="garden.js?v=land-1215"></script>
-<script src="management.js?v=all-1215"></script>
+<script src="management.js?v=player-1216"></script>
 <script src="guide.js?v=manager-guide-1215"></script>
 <script src="interior.js?v=all-1215"></script>
 <script src="hud.js?v=ext-5f-1"></script>
@@ -4428,6 +4431,14 @@ img,svg{display:block;}
     onGuide: (key) => { if (guide) guide.trigger(key); },
   });
 
+  /* 주인공 레벨업 알림 — management.js가 sgb-player-levelup 이벤트로 알려 오면
+     게임 토스트로 한 번만 띄운다(2026-12-16 "주인공 Lv.N"). 화면 흐름은 건드리지 않는다. */
+  document.addEventListener("sgb-player-levelup", (event) => {
+    const detail = event && event.detail ? event.detail : {};
+    const level = Math.round(Number(detail.level) || 0);
+    if (level > 0) toast("주인공 Lv." + level + " 달성");
+  });
+
   /* 초반 가이드(남화노선) — 화면 위에 대화창 한 장을 띄우는 역할만 한다. */
   guide = window.SGBGuide ? window.SGBGuide.create({
     getBusiness: () => state.business,
@@ -4576,6 +4587,14 @@ img,svg{display:block;}
     const ownerName = (state.charName || "").trim() || "주인공";
     const profileNameEl = $("profileName");
     if (profileNameEl) profileNameEl.textContent = ownerName + " (건물주)";
+    /* 주인공 레벨 — 숫자는 management.js의 SGBPlayer.info() 하나를 그대로 쓴다(내 프로필·점검과 같은 값).
+       배경 그림에 인쇄된 "Lv.12"와 노란 게이지 위를 덮는다(2026-12-16). */
+    const playerInfo = window.SGBPlayer && state.business
+      ? window.SGBPlayer.info() : {level: 1, percent: 0};
+    const profileLevelEl = $("profileLevel");
+    if (profileLevelEl) profileLevelEl.textContent = "Lv." + playerInfo.level;
+    const profileExpFill = $("profileExpFill");
+    if (profileExpFill) profileExpFill.style.width = Math.max(0, Math.min(100, playerInfo.percent)).toFixed(1) + "%";
     paintCharacter($("ownerFace"), state.char, {crop: "hud"});
     /* 얼굴 원 배경 — 성별 + 6시간 구간(새벽·아침·오후·저녁)에 따라 색이 바뀐다(현민 님 2026-12-15). */
     const ownerFaceEl = $("ownerFace");
@@ -4584,7 +4603,7 @@ img,svg{display:block;}
       ownerFaceEl.dataset.tod = faceTod();
     }
     const profileBtn = document.querySelector("#s-main .hs.profile");
-    if (profileBtn) profileBtn.setAttribute("aria-label", "프로필 · " + ownerName);
+    if (profileBtn) profileBtn.setAttribute("aria-label", "프로필 · " + ownerName + " · Lv." + playerInfo.level);
     $("roofSign").setAttribute("aria-label", buildingName + " · 건물주 사무실 열기");
 
     [["leftLot", 0]].forEach(([id, index]) => {

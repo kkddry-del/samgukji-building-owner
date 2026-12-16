@@ -1415,6 +1415,9 @@ function newBusiness() {
     eventEndsAt: 0,
     influencer: null, stageArtist: null, stageCampaign: null,
     famousItems: {},
+    /* 주인공 레벨·경험치와 아버지의 유품 3칸 (2026-12-16) — 새 게임은 Lv.1 · 미발견 0칸으로 시작한다.
+       값의 규칙은 normalizePlayer·playerYupum이 한 곳에서 맞춘다. */
+    player: {level: 1, exp: 0},
     /* 텃밭 작물 6종을 각 10개 들고 시작한다(새 게임만).
        수확은 언제나 gardenHarvest와 pantry.veg 양쪽에 쌓이므로, 시작 창고(채소·과일)도
        같은 60개로 맞춰 둔다 — 시장 총 재고·명물 제작 재료가 서로 어긋나지 않게. */
@@ -1547,6 +1550,8 @@ function openVacantFloor(business, level, shop) {
 
   business.cash -= cost;
   Object.assign(floor, {shop, manager: "", viceManager: "", staffAssigned: 0, interiorLevel: 1});
+  /* 매장 개업 — 주인공 경험치(2026-12-16). 개업이 실제로 끝난 뒤에만 준다. */
+  addPlayerExp(business, PLAYER_EXP.shopOpen, "shopOpen");
   return "opened";
 }
 
@@ -1646,6 +1651,8 @@ function expandFloor(business) {
   floor.buildStartAt = Date.now();
   floor.buildMs = buildDurationOf(null);
   business.floors.push(floor);
+  /* 층 증축 — 주인공 경험치(2026-12-16). 공사가 시작된 순간에 한 번만 준다. */
+  addPlayerExp(business, PLAYER_EXP.floorExpand, "floorExpand");
   return floor;
 }
 
@@ -2012,6 +2019,313 @@ function normalizeStaffLevels(business) {
   }
   business.staffLevels = clean;
   return business;
+}
+
+/* ── 주인공 레벨 · 경험치 (현민 님 2026-12-16) ───────────────────────────────
+   현민 님 통화: "그래, 주인공 레벨도 만들자." / 경험치 획득처는 "어, 그렇게 잡자".
+   · 지금까지 레벨은 매장에 나와 일하는 점장·직원·알바에게만 있었다(위 STAFF_LEVEL).
+     주인공(건물주)은 상태창에 Lv. 없이 자산·비용만 보여 줬는데, 이제 business.player 에
+     {level, exp} 를 두고 주인공도 레벨이 오른다.
+   · 필요 경험치 곡선은 직원과 같은 해석(필요치 = base + (Lv-1) × step)이되 규모는 크게 잡았다 —
+     Lv.1→2 에 60, 레벨마다 +40, 최대 Lv.50(최대에서는 더 쌓지 않는다).
+   · 경험치 지급처 셋 — 현민 님이 정한 비중대로 "정산은 조금, 큰 행동은 크게, 퀘스트는 제일 크게":
+       1) 매출 정산 — 누적 매출(business.revenue)이 늘어난 만큼 10만 원당 1
+       2) 큰 행동 — 부지 매입 · 매장 개업 · 층 증축 · 직원 채용 · 직원 승급
+       3) 퀘스트 — 퀘스트 시스템이 아직 없으므로 SGBPlayer.addExp 하나만 열어 둔다
+   · 지급 횟수가 부풀지 않게: 매출은 '누적 매출' 하나를 기준점으로 세므로 자동 정산(income.js)과
+     [매출 받기](settleSales)가 겹쳐 돌아도 두 번 세지 않는다. 채용·승급도 이름·등급을 적어 두고
+     늘어난 만큼만 주므로 같은 사람을 두 번 세지 않는다.
+   · 저장: business.player = {level, exp, carry, revenueCounted, hires[], ranks{}, yupum{}}
+     — 예전 저장본에는 이 칸이 없으므로 Lv.1 · exp 0 으로 읽고, 그때의 누적 매출·직원·직급을
+       기준점으로 삼아 지난 몫을 몰아 주지 않는다.
+   ───────────────────────────────────────────────────────────────────────── */
+const PLAYER_LEVEL = {
+  max: 50,
+  baseNeed: 60,                          /* Lv.1 → Lv.2 에 필요한 경험치 */
+  stepNeed: 40,                          /* 레벨마다 늘어나는 필요 경험치 */
+};
+
+/* 경험치 지급 표 — 값은 여기 한 곳에서만 고친다(화면·점검·보고가 같은 표를 본다). */
+const PLAYER_EXP = {
+  revenueWonPerExp: 100_000,             /* 매출 10만 원당 1 (10만 원 미만 몫은 다음 회차로 미룸) */
+  revenueCapPerCall: 60,                 /* 정산 1회 지급 상한 — 넘는 몫은 다음 회차에 준다 */
+  lotBuy: 300,                           /* 부지 매입 */
+  lotBuild: 200,                         /* 부지에 소형 건물 건설(그 자리의 매장 개업) */
+  shopOpen: 200,                         /* 층 매장 개업 */
+  floorExpand: 250,                      /* 층 증축 */
+  hire: 120,                             /* 직원·점장 채용(뽑기·스카우트 포함) */
+  promote: 150,                          /* 직원 승급 1단계 */
+  quest: 400,                            /* 퀘스트 완료 권장치 — 퀘스트가 정한 값을 addExp로 준다 */
+};
+
+function playerExpNeed(level) {
+  const lv = Math.max(1, Math.floor(Number(level) || 1));
+  return PLAYER_LEVEL.baseNeed + (lv - 1) * PLAYER_LEVEL.stepNeed;
+}
+
+/* 주인공 저장칸 — 없으면 만들고 값의 범위를 맞춰 돌려준다. 두 번 불러도 같다. */
+function playerOf(business) {
+  if (!business || typeof business !== "object") return null;
+  const raw = business.player;
+  const record = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  business.player = record;
+  const level = Math.max(1, Math.min(PLAYER_LEVEL.max, Math.floor(Number(record.level) || 1)));
+  record.level = level;
+  record.exp = level >= PLAYER_LEVEL.max ? 0
+    : Math.max(0, Math.min(playerExpNeed(level) - 1, Math.floor(Number(record.exp) || 0)));
+  /* 1 미만의 몫(소수 경험치)만 carry에 남긴다 — 정수 경험치는 exp로 옮겨 간다. */
+  const carry = Number(record.carry);
+  record.carry = Number.isFinite(carry) && carry > 0 ? carry % 1 : 0;
+  const counted = Number(record.revenueCounted);
+  record.revenueCounted = Number.isFinite(counted) && counted > 0 ? counted : 0;
+  record.hires = Array.isArray(record.hires)
+    ? [...new Set(record.hires.filter(name => typeof name === "string" && name))] : [];
+  record.ranks = record.ranks && typeof record.ranks === "object" && !Array.isArray(record.ranks)
+    ? record.ranks : {};
+  return record;
+}
+
+/* 지금 레벨·경험치 — 화면(HUD·내 프로필)이 읽는 한 값. */
+function playerLevelInfo(business) {
+  const record = playerOf(business);
+  const level = record ? record.level : 1;
+  const maxed = level >= PLAYER_LEVEL.max;
+  const need = maxed ? 0 : playerExpNeed(level);
+  const exp = record ? record.exp : 0;
+  return {
+    level, exp, need, maxed,
+    percent: maxed ? 100 : Math.max(0, Math.min(100, need ? (exp / need) * 100 : 100)),
+    expBonus: yupumExpBonus(business),
+  };
+}
+
+/* 레벨업 알림 — index.html이 이 이벤트를 받아 게임 토스트로 한 번 띄운다.
+   management.js는 index.html 안쪽의 toast()를 직접 부를 수 없어 이벤트로만 알린다. */
+function notifyPlayerLevelUp(result) {
+  if (typeof document === "undefined" || !document.dispatchEvent) return;
+  const detail = {level: result.level, levels: result.leveled.slice(), reason: result.reason || ""};
+  try {
+    document.dispatchEvent(new CustomEvent("sgb-player-levelup", {detail}));
+  } catch {
+    const event = document.createEvent("CustomEvent");
+    event.initCustomEvent("sgb-player-levelup", false, false, detail);
+    document.dispatchEvent(event);
+  }
+}
+
+/* 주인공 경험치를 주는 유일한 함수 — 장착한 유품의 획득률(expBonus)을 여기서 곱한다.
+   amount 는 '기본 경험치', 돌려주는 값은 {ok, base, gain, level, exp, leveled[], maxed}. */
+function addPlayerExp(business, amount, reason = "") {
+  const record = playerOf(business);
+  const result = {ok: false, base: 0, gain: 0, level: 1, exp: 0, leveled: [], maxed: false, reason};
+  if (!record) return result;
+  result.level = record.level;
+  result.exp = record.exp;
+  result.maxed = record.level >= PLAYER_LEVEL.max;
+  const base = Number(amount);
+  if (!Number.isFinite(base) || base <= 0) return result;
+  result.ok = true;
+  result.base = base;
+  if (result.maxed) return result;              /* 최대 레벨 — 경험치를 더 쌓지 않는다 */
+  const raw = base * (1 + yupumExpBonus(business)) + record.carry;
+  const gain = Math.max(0, Math.floor(raw + 1e-9));
+  record.carry = Math.max(0, Math.min(0.999999, raw - gain));
+  if (!gain) return result;
+  let exp = record.exp + gain;
+  let level = record.level;
+  while (level < PLAYER_LEVEL.max && exp >= playerExpNeed(level)) {
+    exp -= playerExpNeed(level);
+    level += 1;
+    result.leveled.push(level);
+  }
+  if (level >= PLAYER_LEVEL.max) exp = 0;
+  record.level = level;
+  record.exp = exp;
+  result.gain = gain;
+  result.level = level;
+  result.exp = exp;
+  result.maxed = level >= PLAYER_LEVEL.max;
+  if (result.leveled.length) notifyPlayerLevelUp(result);
+  return result;
+}
+
+/* 매출 정산 경험치 — 누적 매출이 늘어난 만큼만 준다.
+   10만 원 미만 몫은 revenueCounted를 그대로 두어 다음 회차에 함께 세고,
+   1회 상한(revenueCapPerCall)을 넘는 몫도 다음 회차로 미룬다(잃지 않는다).
+   자동 정산(income.js)과 [매출 받기](settleSales)가 겹쳐 돌아도 '누적 매출' 하나만 보므로
+   같은 돈을 두 번 세지 않는다. */
+function advancePlayerSalesExp(business) {
+  const record = playerOf(business);
+  if (!record) return {gain: 0, level: 1};
+  const revenue = Math.max(0, Number(business.revenue) || 0);
+  if (revenue < record.revenueCounted) record.revenueCounted = 0;   /* 새 게임·되돌림 */
+  const wonPerExp = Math.max(1, Math.floor(Number(PLAYER_EXP.revenueWonPerExp) || 100_000));
+  let expGain = Math.floor((revenue - record.revenueCounted) / wonPerExp);
+  if (expGain <= 0) return {gain: 0, level: record.level};
+  expGain = Math.min(expGain, Math.max(1, Math.floor(Number(PLAYER_EXP.revenueCapPerCall) || 60)));
+  record.revenueCounted += expGain * wonPerExp;
+  return addPlayerExp(business, expGain, "sales");
+}
+
+/* 지금 명단에 있는 사람 — 채용·승급 경험치가 세는 대상(점장 후보 + 이름 있는 직원·알바). */
+function knownPlayerRoster(business) {
+  const names = new Set();
+  for (const name of Array.isArray(business?.employees) ? business.employees : []) {
+    if (typeof name === "string" && name) names.add(name);
+  }
+  for (const person of namedStaffList(business)) {
+    if (person && typeof person.name === "string" && person.name) names.add(person.name);
+  }
+  return [...names];
+}
+
+/* 채용 경험치 — 아직 세지 않은 사람만 센다.
+   채용 경로가 여럿이라(직원 관리·뽑기·프로필·스카우트·매장 줄 채용) 경로마다 부르지 않고,
+   5초 시계에서 명단을 한 번 훑어 '새 이름'만 센다 — 어느 경로로 들어온 사람도 빠지지 않고,
+   같은 사람을 두 번 세지도 않는다. seedOnly면 기준점만 적고 경험치는 주지 않는다. */
+function reconcilePlayerHires(business, seedOnly = false) {
+  const record = playerOf(business);
+  if (!record) return {count: 0, names: [], result: null};
+  const seen = new Set(record.hires);
+  const fresh = [];
+  for (const name of knownPlayerRoster(business)) {
+    if (seen.has(name)) continue;
+    seen.add(name);
+    record.hires.push(name);
+    fresh.push(name);
+  }
+  if (seedOnly || !fresh.length) return {count: 0, names: fresh, result: null};
+  return {count: fresh.length, names: fresh,
+    result: addPlayerExp(business, PLAYER_EXP.hire * fresh.length, "hire")};
+}
+
+/* 승급 경험치 — 직급(등급)이 오른 만큼만. 처음 보는 사람은 지금 등급을 시작점으로 삼는다. */
+function reconcilePlayerRanks(business, seedOnly = false) {
+  const record = playerOf(business);
+  if (!record) return {steps: 0, result: null};
+  let steps = 0;
+  for (const name of knownPlayerRoster(business)) {
+    const grade = rankUpGradeOf(business, name);
+    const before = Math.max(0, Math.floor(Number(record.ranks[name]) || 0));
+    if (grade <= before) continue;
+    record.ranks[name] = grade;
+    if (!before || seedOnly) continue;           /* 처음 본 사람은 시작점만 적는다 */
+    steps += grade - before;
+  }
+  if (seedOnly || !steps) return {steps: 0, result: null};
+  return {steps, result: addPlayerExp(business, PLAYER_EXP.promote * steps, "promote")};
+}
+
+/* 5초 정산 시계가 부른다 — 매출·채용·승급에서 밀린 경험치를 한 번에 맞춘다. */
+function advancePlayerProgress(business) {
+  if (!business) return {sales: 0, hires: 0, steps: 0, level: 1};
+  const sales = advancePlayerSalesExp(business);
+  const hires = reconcilePlayerHires(business);
+  const ranks = reconcilePlayerRanks(business);
+  return {sales: sales.gain || 0, hires: hires.count || 0, steps: ranks.steps || 0,
+    level: playerLevelInfo(business).level};
+}
+
+/* 저장본 다듬기 — 예전 저장본에 없는 business.player를 Lv.1로 만들고,
+   그때의 누적 매출·직원·직급을 '기준점'으로 적어 지난 몫을 몰아 주지 않는다.
+   두 번 불러도 같다(revenueCounted가 적혀 있으면 다시 기준점을 잡지 않는다). */
+function normalizePlayer(business) {
+  if (!business || typeof business !== "object") return business;
+  const raw = business.player && typeof business.player === "object" && !Array.isArray(business.player)
+    ? business.player : null;
+  /* revenueCounted와 hires가 둘 다 적혀 있어야 '이미 읽은 저장본'이다. 하나라도 없으면
+     지금 매출·직원·직급을 기준점으로 삼는다 — 과거 몫을 몰아 주지 않게. */
+  const fresh = !raw || !Number.isFinite(Number(raw.revenueCounted)) || !Array.isArray(raw.hires);
+  const record = playerOf(business);
+  playerYupum(business);
+  if (fresh) {
+    record.revenueCounted = Math.max(0, Math.round(Number(business.revenue) || 0));
+    record.hires = [];
+    record.ranks = {};
+    reconcilePlayerHires(business, true);
+    reconcilePlayerRanks(business, true);
+  }
+  return business;
+}
+
+/* ── 주인공 영물 3칸 · 아버지의 유품 (현민 님 2026-12-16) ────────────────────
+   "주인공 영물은 3칸 만들어갖고 그 아버지 유품 있지?" · "그거를 하나씩 장착할 수 있게."
+   · 지금까지 영물 한 칸은 점장·직원·알바(business.famousItems[이름])에게만 있었다. 주인공은 그 칸을
+     건드리지 않고 business.player.yupum 에 3칸을 따로 둔다.
+       business.player.yupum = {unlocked: 0~3, slots: [1|null, 2|null, 3|null]}
+         unlocked  지금까지 발견한 유품 수 — 1 → 2 → 3 순서로만 열린다(건너뛰기 없음)
+         slots[i]  i번 칸에 장착한 유품 번호(칸 번호 = 유품 번호). 미장착이면 null
+   · 발견했지만 미장착이면 "+", 장착하면 그림+등급 테두리, 미발견은 잠긴 「미발견」 칸.
+   · 퀘스트가 부를 훅은 SGBStory.unlockYupum(number) 하나 — 실제 퀘스트 연결은 아직 하지 않았다.
+   ─────────────────────────────────────────────────────────────────────── */
+function playerYupum(business) {
+  const record = playerOf(business);
+  if (!record) return null;
+  const raw = record.yupum && typeof record.yupum === "object" && !Array.isArray(record.yupum)
+    ? record.yupum : {};
+  record.yupum = raw;
+  raw.unlocked = Math.max(0, Math.min(YUPUM_ITEMS.length, Math.floor(Number(raw.unlocked) || 0)));
+  const saved = Array.isArray(raw.slots) ? raw.slots : [];
+  raw.slots = YUPUM_ITEMS.map((item, index) => {
+    const value = Math.floor(Number(saved[index]) || 0);
+    return value === item.id && item.id <= raw.unlocked ? item.id : null;
+  });
+  return raw;
+}
+
+/* 화면이 읽는 유품 3칸 상태 — 잠김·발견·장착을 한 번에. */
+function yupumStateOf(business) {
+  const state = playerYupum(business);
+  return {
+    unlocked: state ? state.unlocked : 0,
+    total: YUPUM_ITEMS.length,
+    slots: YUPUM_ITEMS.map((item, index) => ({
+      index, id: item.id, item,
+      unlocked: Boolean(state) && item.id <= state.unlocked,
+      equipped: Boolean(state) && state.slots[index] === item.id,
+    })),
+  };
+}
+
+/* 유품을 발견한다 — 1 → 2 → 3 순서로만 열린다. 2·3만 열리는 일은 없다. */
+function unlockYupum(business, number) {
+  const state = playerYupum(business);
+  const id = Math.floor(Number(number) || 0);
+  const item = yupumItemOf(id);
+  if (!state || !item) return {ok: false, reason: "unknown", unlocked: state ? state.unlocked : 0};
+  if (id <= state.unlocked) {
+    return {ok: true, already: true, unlocked: state.unlocked, item,
+      equipped: state.slots[id - 1] === id};
+  }
+  if (id !== state.unlocked + 1) {
+    return {ok: false, reason: "order", unlocked: state.unlocked, item,
+      message: "유품은 " + (state.unlocked + 1) + "번부터 차례로 발견됩니다"};
+  }
+  state.unlocked = id;
+  return {ok: true, unlocked: state.unlocked, item, equipped: false};
+}
+
+/* 장착·해제 — 칸 번호와 유품 번호가 같다. 발견하지 않은 유품은 장착되지 않는다. */
+function setYupumEquipped(business, number, on) {
+  const state = playerYupum(business);
+  const id = Math.floor(Number(number) || 0);
+  const item = yupumItemOf(id);
+  if (!state || !item) return {ok: false, reason: "unknown"};
+  if (id > state.unlocked) return {ok: false, reason: "locked", unlocked: state.unlocked, item};
+  state.slots[id - 1] = on === false ? null : id;
+  return {ok: true, equipped: state.slots[id - 1] === id, item, unlocked: state.unlocked};
+}
+
+/* 장착한 유품이 주는 경험치 획득률 — 수첩 +5% · 계약서 +10% · 녹음기 +15%(합계 +30%). */
+function yupumExpBonus(business) {
+  const state = playerYupum(business);
+  if (!state) return 0;
+  let bonus = 0;
+  for (const id of state.slots) {
+    const item = yupumItemOf(id);
+    if (item) bonus += Math.max(0, Number(item.expBonus) || 0);
+  }
+  return Math.min(60, bonus) / 100;
 }
 
 /* 이번 주(월요일 시작) 악플러 등장 횟수 — 고객 불평 구역이 읽는다. */
@@ -3762,6 +4076,7 @@ function normalizeStaffModel(business) {
   normalizePayroll(business);
   normalizeStaffLevels(business);
   normalizeRankGrades(business);
+  normalizePlayer(business);
   normalizeTaxLedger(business);
   for (const [index, store] of business.floors.entries()) {
     const allowed = storeIsOpen(store) ? storeStaffOf(store) : 0;
@@ -7807,6 +8122,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         if (business.lots[index]) return;
         buy(ECONOMY.lotCost, () => {
           business.lots[index] = {building: "", shop: "", manager: "", staffAssigned: 0};
+          /* 부지 매입 — 주인공 경험치(2026-12-16). buy()가 현금을 뺀 뒤에만 불린다. */
+          addPlayerExp(business, PLAYER_EXP.lotBuy, "lotBuy");
         }, LOT_NAMES[index] + " 매입 완료 · 이제 소형 건물을 올릴 수 있습니다");
         /* 첫 부지 매입이면 초반 가이드가 한마디 하고 사라진다 — 매입 실패(현금 부족)면 그대로. */
         if (business.lots[index]) guide("lot");
@@ -7891,6 +8208,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     };
     lotBuildOpen.delete(index);
     lotTeardown = -1;
+    /* 부지에 건물을 올렸다 = 그 자리의 매장 개업 — 주인공 경험치(2026-12-16).
+       교체도 새로 값을 내고 세우는 일이라 같이 준다. */
+    addPlayerExp(business, PLAYER_EXP.lotBuild, "lotBuild");
     update(LOT_NAMES[index] + "에 " + def.name + " " + (replacing ? "교체" : "건설") + " 완료 · 정산 +"
       + formatWon(lotIncomeAmount(business, business.lots[index])) + "/회");
   }
@@ -10017,6 +10337,104 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
   }
 
+  /* ── 주인공 레벨·경험치 줄 (현민 님 2026-12-16 "주인공 레벨도 만들자") ────────
+     숫자는 playerLevelInfo 한 곳에서만 나온다 — 상단 HUD와 이 줄과 점검이 같은 값을 본다. */
+  function ownerLevelRow(business) {
+    const info = playerLevelInfo(business);
+    const line = node("div", "", "op-lv" + (info.maxed ? " is-max" : ""));
+    line.setAttribute("aria-label", "주인공 Lv." + info.level
+      + (info.maxed ? " · 최고 레벨" : " · 경험치 " + info.exp + " / " + info.need));
+    line.append(node("b", "Lv." + info.level, "op-lv-chip"));
+    const bar = node("div", "", "op-lv-bar");
+    bar.setAttribute("role", "progressbar");
+    bar.setAttribute("aria-valuemin", "0");
+    bar.setAttribute("aria-valuemax", String(info.maxed ? 1 : info.need));
+    bar.setAttribute("aria-valuenow", String(info.maxed ? 1 : info.exp));
+    const fill = node("i", "", "op-lv-fill");
+    fill.style.width = info.percent.toFixed(1) + "%";
+    bar.append(fill);
+    line.append(bar);
+    line.append(node("small", info.maxed ? "최고 레벨" : info.exp + " / " + info.need, "op-lv-num"));
+    return line;
+  }
+
+  /* ── 아버지의 유품 3칸 (현민 님 2026-12-16) ──────────────────────────────
+     "주인공 영물은 3칸 만들어갖고 그 아버지 유품 있지?" · "그거를 하나씩 장착할 수 있게."
+     · 잠긴 칸은 「미발견」, 발견했지만 미장착은 「+」, 장착은 그림 + 등급 테두리 — 기존 .op-slot 톤 그대로.
+     · 장수·직원의 영물 칸(business.famousItems)과 저장 자리가 다르므로 서로 섞이지 않는다. */
+  function ownerYupumBlock(business) {
+    const state = yupumStateOf(business);
+    const section = node("section", "", "op-sec op-yupum");
+    const title = node("h4", "", "op-sec-title");
+    title.append(node("span", "아버지의 유품"),
+      node("small", state.unlocked + " / " + state.total, "op-sec-count"));
+    section.append(title);
+    const row = node("div", "", "op-slot-row");
+    for (const slot of state.slots) row.append(yupumSlot(slot));
+    section.append(row);
+    const equipped = state.slots.filter(slot => slot.equipped);
+    const bonusPercent = Math.round(yupumExpBonus(business) * 100);
+    const note = node("p", "", "op-yupum-note");
+    if (!state.unlocked) {
+      note.textContent = "퀘스트를 진행하면 차례대로 발견됩니다 — 아직 찾은 유품이 없습니다.";
+    } else if (!equipped.length) {
+      note.textContent = "발견한 유품을 누르면 장착됩니다";
+    } else {
+      note.textContent = "장착 " + equipped.length + " / " + state.unlocked
+        + (bonusPercent ? " · 경험치 획득 +" + bonusPercent + "%" : "");
+    }
+    section.append(note);
+    return section;
+  }
+
+  /* 유품 한 칸 — 칸 번호와 유품 번호가 같다(1번 칸 = 수첩 …). */
+  function yupumSlot(slot) {
+    const item = slot.item;
+    const col = node("div", "", "op-slot" + (slot.equipped ? " is-filled" : "")
+      + (slot.unlocked ? "" : " is-locked"));
+    const btn = node("button", "", "op-slot-btn"
+      + (slot.equipped ? " is-filled g-" + famousGradeClass(item.grade) : "")
+      + (slot.unlocked ? "" : " is-locked"));
+    btn.type = "button";
+    btn.setAttribute("data-action", "yupum-slot-" + item.id);
+    if (!slot.unlocked) {
+      btn.disabled = true;
+      btn.append(node("span", "?", "op-slot-plus"));
+      btn.setAttribute("aria-label", (slot.index + 1) + "번 유품 칸 · 아직 발견하지 못했습니다");
+      btn.title = "미발견";
+    } else if (!slot.equipped) {
+      btn.append(node("span", "+", "op-slot-plus"));
+      btn.setAttribute("aria-label", item.name + " 장착 · " + item.grade + " · " + (item.found || ""));
+      btn.title = item.name + " · " + item.grade + "\n" + (item.desc || "");
+      btn.addEventListener("click", () => equipYupumSlot(item.id, true));
+    } else {
+      const image = document.createElement("img");
+      image.src = yupumItemImage(item);
+      image.alt = "";
+      image.decoding = "async";
+      btn.append(image);
+      btn.setAttribute("aria-label", item.name + " · " + item.grade + " · 장착 중 · 눌러서 해제");
+      btn.title = item.name + " · " + item.grade + "\n" + (item.desc || "");
+      btn.addEventListener("click", () => equipYupumSlot(item.id, false));
+    }
+    col.append(btn, node("span", slot.unlocked ? item.name : "미발견", "op-slot-cap"));
+    return col;
+  }
+
+  /* 다시 그린 뒤 키보드 초점을 잃지 않게 — 누른 칸으로 돌아간다. */
+  let yupumFocus = "";
+  function equipYupumSlot(id, on) {
+    const result = setYupumEquipped(getBusiness(), id, on);
+    if (!result.ok) {
+      if (result.reason === "locked") update("아직 발견하지 못한 유품입니다");
+      return;
+    }
+    yupumFocus = '[data-action="yupum-slot-' + id + '"]';
+    const bonusPercent = Math.round(yupumExpBonus(getBusiness()) * 100);
+    update(result.item.name + (result.equipped ? " 장착" : " 해제")
+      + (bonusPercent ? " · 경험치 획득 +" + bonusPercent + "%" : ""));
+  }
+
   function renderOwnerProfile(business) {
     const saved = savedOwnerProfile();
     const hudName = document.getElementById("profileName")?.textContent || "";
@@ -10045,8 +10463,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const id = node("div", "", "op-id");
     id.append(node("h3", name, "op-name"));
     const tags = node("div", "", "op-tags");
-    /* 내 캐릭터는 레벨을 쓰지 않는다 — 현민 님 2026-12-13 "점장 직원 알바 내캐릭 빼고 전부 레벨".
-       자리(건물주)만 표시하고, 자산·이번 달 비용·소개를 아래에 정리한다. */
+    /* 자리(건물주) 표시. 2026-12-13에는 내 캐릭터에 레벨을 두지 않았지만,
+       2026-12-16 현민 님 "주인공 레벨도 만들자"로 주인공도 레벨을 쓴다 —
+       아래 ownerLevelRow가 Lv.과 경험치 막대를 그린다. */
     tags.append(node("span", "건물주", "op-role"));
     const bldLine = node("p", "", "op-bld");
     const bldIcon = node("span", "", "op-bld-icon");
@@ -10061,6 +10480,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     seal.setAttribute("aria-hidden", "true");
     hero.append(id, seal);
     wrap.append(hero);
+
+    /* 주인공 레벨·경험치 줄과 아버지의 유품 3칸 — 명패 바로 아래 (현민 님 2026-12-16). */
+    wrap.append(ownerLevelRow(business));
+    wrap.append(ownerYupumBlock(business));
 
     const effectLine = relicEffectLine(business, name);
     if (effectLine) wrap.append(effectLine);
@@ -10308,6 +10731,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     cols.append(left, right);
     wrap.append(cols);
     body.append(wrap);
+
+    /* 유품 칸을 눌러 다시 그렸으면 그 칸으로 초점을 돌려준다. */
+    if (yupumFocus) {
+      const target = wrap.querySelector(yupumFocus);
+      yupumFocus = "";
+      if (target) target.focus({preventScroll: true});
+    }
 
     /* 열려 있는 동안 숫자만 갱신 — 그리는 순서·높이는 그대로 둔다. */
     startOwnerLive(live => {
@@ -12099,6 +12529,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       staffLevelLastAt = now;
       tendGarden(business);
       const result = advanceStaffLevels(business, rounds);
+      /* 주인공 레벨 — 매출·채용·승급에서 밀린 경험치를 같은 5초 시계에서 맞춘다(2026-12-16).
+         자동 정산(income.js)·[매출 받기]·채용·승급이 언제 끝났든 이 시계가 한 번에 따라잡는다. */
+      advancePlayerProgress(business);
       onChange();
       if (result.leveled.length && panel === "staff-status" && dialog.open) {
         const mine = result.leveled.find(entry => entry.name === statusTarget);
@@ -12225,6 +12658,59 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     mark: function (el, name) { markRankLook(el, getBusiness(), name); },
     requirements: function (name, grade) { return rankUpRequirements(getBusiness(), name, grade); },
     table: function () { return RANK_UP; },
+  };
+
+  /* ── 주인공 레벨·아버지의 유품 통로 (현민 님 2026-12-16) ─────────────────
+     화면(상단 HUD·내 프로필)과 점검 스크립트·퀘스트가 같은 규칙을 쓰게 하는 작은 API다.
+     퀘스트 시스템이 생기면 이 두 줄만 이으면 된다.
+       SGBStory.unlockYupum(1|2|3)   — 유품 발견(순서대로 하나씩)
+       SGBPlayer.addExp(amount, "quest") — 퀘스트 완료 경험치
+     패널이 닫혀 있을 때는 화면 문구를 쓰지 않는다(render는 열린 패널을 전제로 한다). */
+  function playerStatusText(text) {
+    if (panel && dialog.open) update(text);
+    else onChange();
+  }
+
+  window.SGBPlayer = {
+    info: function () { return playerLevelInfo(getBusiness()); },
+    addExp: function (amount, reason) {
+      const result = addPlayerExp(getBusiness(), amount, reason || "manual");
+      if (result.ok && result.gain) onChange();
+      return result;
+    },
+    /* 점검용 — 누적 매출·채용·승급에서 밀린 경험치를 지금 맞춘다. */
+    sync: function () {
+      const result = advancePlayerProgress(getBusiness());
+      onChange();
+      return result;
+    },
+    table: function () { return {...PLAYER_EXP}; },
+    curve: function (level) { return playerExpNeed(level); },
+    max: PLAYER_LEVEL.max,
+  };
+
+  window.SGBStory = {
+    /* 아버지의 유품 발견 — 퀘스트가 이 한 줄을 부르면 그 유품이 장착 가능해진다. */
+    unlockYupum: function (number) {
+      const result = unlockYupum(getBusiness(), number);
+      if (!result.ok) {
+        if (result.message) playerStatusText(result.message);
+        return result;
+      }
+      playerStatusText(result.already
+        ? result.item.name + " 유품은 이미 발견했습니다"
+        : "아버지의 유품 발견 · " + result.item.name + " · 영물 칸에서 장착할 수 있습니다");
+      return result;
+    },
+    equipYupum: function (number, on) {
+      const result = setYupumEquipped(getBusiness(), number, on);
+      if (!result.ok) return result;
+      onChange();
+      if (panel && dialog.open) render();
+      return result;
+    },
+    state: function () { return yupumStateOf(getBusiness()); },
+    items: function () { return YUPUM_ITEMS.map(item => ({...item})); },
   };
 
   window.SGBStaffStatus = {
