@@ -370,3 +370,11 @@
  .gd-live-art{width:76px;height:76px;}
  .gd-live-art-img{max-width:70px;max-height:70px;}
 }
+
+.gd-land-nav,.gd-deed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}
+.gd-land-nav button{min-height:36px;border:1px solid #446138;border-radius:11px;background:#426637;color:#fffbe5;font-weight:800;cursor:pointer}
+.gd-land-nav button:active{background:#254023}
+.gd-deed{background:#fff9e9;color:#354b32;padding:10px;border-radius:12px;border:1px solid #cfd4a3}
+.gd-deed strong,.gd-deed small{grid-column:1/-1}
+.gd-deed .beta-action{white-space:normal;height:auto;min-height:42px;font-size:12px;padding:5px}
+.gd-tractor.is-off .gd-driver-img,.gd-tractor.is-off .gd-driver-name{display:none}

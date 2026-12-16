@@ -378,40 +378,11 @@ window.SGBGarden = (() => {
     }
 
     /* ---------- 경운기(3D 카툰 스프라이트) + 운전자 ---------- */
-    const tractor = make("div", "gd-tractor");
-    tractor.setAttribute("aria-hidden", "true");
-    const rig = make("span", "gd-tractor-rig");
-    const tractorImg = make("img", "gd-tractor-img");
-    tractorImg.src = "assets/garden/tractor.webp";
-    tractorImg.alt = "";
-    const driver = make("img", "gd-driver-img");
-    driver.alt = "";
-    const cartMask = make("img", "gd-cart-mask");
-    cartMask.src = tractorImg.src; cartMask.alt = "";
-    const seatMask = make("img", "gd-seat-mask");
-    seatMask.src = tractorImg.src; seatMask.alt = "";
-    const driverName = make("span", "gd-driver-name");
-    rig.append(tractorImg, driver, cartMask, seatMask);
-    tractor.append(rig, driverName);
-    world.append(tractor);
-
     /* ---------- 밭일 직원(배치한 직원 — 통로 순찰·수확 도우미) ---------- */
     const toolMarkup = [
       '<svg viewBox="0 0 32 26"><path fill="none" stroke="#285355" stroke-width="2.5" d="M9 13Q8 3 18 4q6 0 6 8M24 15l6-5"/><path d="M10 12h13l2 10H8Z" fill="#68a5a2" stroke="#285355" stroke-width="1.6"/><path d="m24 15 5-8 2 1-4 9" fill="#9cc3ae" stroke="#285355" stroke-width="1.4"/><path d="M28 7h4" stroke="#285355" stroke-width="2"/></svg>',
       '<svg viewBox="0 0 32 29"><path d="M7 25 24 5" stroke="#65422b" stroke-width="4" stroke-linecap="round"/><path d="M7 25 24 5" stroke="#d5a05f" stroke-width="2" stroke-linecap="round"/><path d="m19 4 9-2 3 5-9 2Z" fill="#99a9aa" stroke="#435459" stroke-width="1.5" stroke-linejoin="round"/></svg>',
     ];
-    const fieldActor = make("div", "gd-actor gd-worker");
-    const figure = make("span", "gd-worker-figure");
-    const tool = make("span", "gd-worker-tool");
-    const workerImg = make("img", "gd-worker-img");
-    workerImg.alt = "";
-    tool.setAttribute("aria-hidden", "true");
-    figure.append(workerImg, tool, make("i", "gd-work-fx"));
-    const fieldName = make("span", "gd-worker-name");
-    fieldActor.append(make("div", "gd-feet"), figure, fieldName);
-    fieldActor.hidden = true;
-    world.append(fieldActor);
-
     /* ---------- 밭마다 한 명씩 — 밭일꾼 ---------- */
     /* 직원을 아직 배치하지 않은 새 게임에서도 텃밭이 비어 보이지 않게,
        가진 밭마다 일꾼이 한 명 서서 호미질·물주기를 한다. */
@@ -488,7 +459,18 @@ window.SGBGarden = (() => {
     let cardTimer = 0;
 
     /* ---------- 화면 조립 ---------- */
-    view.append(bar, viewport, strip, badge, card);
+    const nav = make("div", "gd-land-nav");
+    for (const [i, label] of ["↑ 1번 땅 · 1조", "↓ 2번 땅 · 2조"].entries()) {
+      const btn = make("button", "", label);
+      btn.type = "button";
+      btn.addEventListener("click", () => {
+        const target = BEDS[i * 4];
+        viewport.scrollTo({top: (target.top - 65) * world.clientHeight / WORLD_H,
+          behavior: reduced ? "instant" : "smooth"});
+      });
+      nav.append(btn);
+    }
+    view.append(bar, strip, nav, viewport, badge, card);
     const scene = make("div", "gd-layout");
     scene.append(view);
     root.append(scene);
@@ -515,12 +497,7 @@ window.SGBGarden = (() => {
     function kindLabel(kind) {
       return kind === "rent" ? "임대" : "부지";
     }
-    function nextBed() {
-      const i = beds.findIndex(b => !b.owned);
-      return i < 0 ? null : BEDS[i];
-    }
     function refreshCells() {
-      const next = nextBed();
       const owned = beds.filter(b => b.owned).length;
       const rent = beds.filter(b => b.owned && b.kind === "rent").length;
       barCount.textContent = owned + "/" + MAX_BEDS + "칸"
@@ -532,8 +509,8 @@ window.SGBGarden = (() => {
         c.cell.classList.toggle("is-empty", !st.owned);
         c.art.hidden = !st.owned;
         c.btn.hidden = !st.owned;
-        c.plus.hidden = !(next && next.n === bed.n);
-        c.lot.hidden = !(next && next.n === bed.n);
+        c.plus.hidden = st.owned || beds.slice(i < 4 ? 0 : 4, i).some(b => !b.owned);
+        c.lot.hidden = st.owned || beds.slice(i < 4 ? 0 : 4, i).some(b => !b.owned);
         c.tag.hidden = !st.owned;
         c.tag.textContent = kindLabel(st.kind) + " " + bed.n;
         c.tag.dataset.kind = st.owned ? st.kind : "";
@@ -752,7 +729,7 @@ window.SGBGarden = (() => {
     }
     function roundBuy(kind) {
       if (!buyBedN) return;
-      const r = typeof api.buyBed === "function" ? api.buyBed(kind) : null;
+      const r = typeof api.buyBed === "function" ? api.buyBed(kind, buyBedN - 1) : null;
       if (!r || !r.ok) {
         if (r && r.reason === "cash") badge.textContent = "현금이 모자라요 — " + won(r.need) + " 더 필요해요";
         else if (r && r.reason === "full") badge.textContent = "밭을 더 만들 수 없어 (최대 " + MAX_BEDS + "칸)";
@@ -932,216 +909,265 @@ window.SGBGarden = (() => {
     /* ---------- 수확 연출 ----------
        경운기·직원이 밭으로 가 → 거둔다 → 수확물이 왼쪽 위 나무통으로 날아간다 → 제자리로. */
     let mission = null;
-    let assignedDriver = false;
-    let tractorPark = [TRACTOR_PARK[0], TRACTOR_PARK[1]];
-    let tractorDepth = 1;
-    let workerHome = [PLAYER_START[0] + 90, PLAYER_START[1]];
+    function makeTeam(team) {
+      const tractor = make("div", "gd-tractor");
+      tractor.setAttribute("aria-hidden", "true");
+      const rig = make("span", "gd-tractor-rig");
+      const tractorImg = make("img", "gd-tractor-img");
+      tractorImg.src = "assets/garden/tractor.webp";
+      tractorImg.alt = "";
+      const driver = make("img", "gd-driver-img");
+      driver.alt = "";
+      const cartMask = make("img", "gd-cart-mask");
+      cartMask.src = tractorImg.src; cartMask.alt = "";
+      const seatMask = make("img", "gd-seat-mask");
+      seatMask.src = tractorImg.src; seatMask.alt = "";
+      const driverName = make("span", "gd-driver-name");
+      rig.append(tractorImg, driver, cartMask, seatMask);
+      tractor.append(rig, driverName);
+      world.append(tractor);
 
-    const sumDur = list => list.reduce((s, leg) => s + leg.dur, 0);
-    function legs(from, to) {
-      const list = [];
-      let cur = {x: from.x, y: from.y};
-      const push = pt => {
-        const d = Math.hypot(pt.x - cur.x, pt.y - cur.y);
-        if (d < 3) return;
-        list.push({from: {x: cur.x, y: cur.y}, to: {x: pt.x, y: pt.y}, dur: clamp(d / 0.5, 220, 2400)});
-        cur = pt;
-      };
-      if (Math.abs(cur.x - PATH_X) > 3) push({x: PATH_X, y: cur.y});
-      if (Math.abs(cur.y - to.y) > 3) push({x: PATH_X, y: to.y});
-      push({x: to.x, y: to.y});
-      return list;
-    }
-    function atLegs(list, t) {
-      for (const leg of list) {
-        if (t <= leg.dur) {
-          const q = Math.max(0, t) / leg.dur;
-          return {
-            x: leg.from.x + (leg.to.x - leg.from.x) * q,
-            y: leg.from.y + (leg.to.y - leg.from.y) * q,
-            rev: leg.to.x < leg.from.x - 0.5,
-          };
+      const fieldActor = make("div", "gd-actor gd-worker");
+      const figure = make("span", "gd-worker-figure");
+      const tool = make("span", "gd-worker-tool");
+      const workerImg = make("img", "gd-worker-img");
+      workerImg.alt = "";
+      tool.setAttribute("aria-hidden", "true");
+      figure.append(workerImg, tool, make("i", "gd-work-fx"));
+      const fieldName = make("span", "gd-worker-name");
+      fieldActor.append(make("div", "gd-feet"), figure, fieldName);
+      fieldActor.hidden = true;
+      world.append(fieldActor);
+
+      let assignedDriver = false;
+      let tractorPark = [TRACTOR_PARK[0], LANES[team * 2]];
+      let tractorDepth = 1;
+      let workerHome = [PLAYER_START[0] + 90, LANES[team * 2]];
+
+      const sumDur = list => list.reduce((s, leg) => s + leg.dur, 0);
+      function legs(from, to) {
+        const list = [];
+        let cur = {x: from.x, y: from.y};
+        const push = pt => {
+          const d = Math.hypot(pt.x - cur.x, pt.y - cur.y);
+          if (d < 3) return;
+          list.push({from: {x: cur.x, y: cur.y}, to: {x: pt.x, y: pt.y}, dur: clamp(d / 0.5, 220, 2400)});
+          cur = pt;
+        };
+        if (Math.abs(cur.x - PATH_X) > 3) push({x: PATH_X, y: cur.y});
+        if (Math.abs(cur.y - to.y) > 3) push({x: PATH_X, y: to.y});
+        push({x: to.x, y: to.y});
+        return list;
+      }
+      function atLegs(list, t) {
+        for (const leg of list) {
+          if (t <= leg.dur) {
+            const q = Math.max(0, t) / leg.dur;
+            return {
+              x: leg.from.x + (leg.to.x - leg.from.x) * q,
+              y: leg.from.y + (leg.to.y - leg.from.y) * q,
+              rev: leg.to.x < leg.from.x - 0.5,
+            };
+          }
+          t -= leg.dur;
         }
-        t -= leg.dur;
+        return null;
       }
-      return null;
-    }
-    let tractorAt = null;
-    function placeTractor(x, y, rev) {
-      tractorAt = [x, y];
-      tractor.hidden = false;
-      place(tractor, x, y);
-      tractorDepth = depth(y);
-      tractor.style.width = 190 * tractorDepth / W * 100 + "%";
-      tractor.style.setProperty("--flip", rev ? -1 : 1);
-    }
-    let workerAt = [workerHome[0], workerHome[1]];
-    function placeWorker(x, y, opts) {
-      const o = opts || {};
-      workerAt = [x, y];
-      place(fieldActor, x, y);
-      setTall(fieldActor, 124 * depth(y));
-      fieldActor.dataset.phase = o.moving ? "walk" : "work";
-      fieldActor.classList.toggle("is-left", Boolean(o.left));
-      if (fieldActor.dataset.task !== "hoe") {
-        fieldActor.dataset.task = "hoe";
-        tool.innerHTML = toolMarkup[o.water ? 0 : 1];
+      let tractorAt = null;
+      function placeTractor(x, y, rev) {
+        tractorAt = [x, y];
+        tractor.hidden = false;
+        place(tractor, x, y);
+        tractorDepth = depth(y);
+        tractor.style.width = 190 * tractorDepth / W * 100 + "%";
+        tractor.style.setProperty("--flip", rev ? -1 : 1);
       }
-    }
-    function setDriving(on) { tractor.classList.toggle("is-driving", on); }
+      let workerAt = [workerHome[0], workerHome[1]];
+      function placeWorker(x, y, opts) {
+        const o = opts || {};
+        workerAt = [x, y];
+        place(fieldActor, x, y);
+        setTall(fieldActor, 124 * depth(y));
+        fieldActor.dataset.phase = o.moving ? "walk" : "work";
+        fieldActor.classList.toggle("is-left", Boolean(o.left));
+        if (fieldActor.dataset.task !== "hoe") {
+          fieldActor.dataset.task = "hoe";
+          tool.innerHTML = toolMarkup[o.water ? 0 : 1];
+        }
+      }
+      function setDriving(on) { tractor.classList.toggle("is-driving", on); }
 
-    function cutNow(m) {
-      m.cut = true;
-      clearBed(m.bed.n);
-      pileFloat(m.bed, "+" + m.units + " 채소·과일");
-      cells[m.bed.n - 1].btn.classList.add("is-picked");
-      setTimeout(() => cells[m.bed.n - 1].btn.classList.remove("is-picked"), 900);
-    }
-    function dumpIntoBox(m) {
-      if (m.dumped) return;
-      m.dumped = true;
-      puffCrate();
-      const from = [m.bed.cx, m.bed.bottom - 20 * m.bed.s];
-      const n = Math.max(1, Math.min(5, Math.floor(Number(m.units) || 1)));
-      for (let i = 0; i < n; i++) flyToCrate(from, m.icon, 60 + i * 80);
-    }
-    function completeHarvest(m, now) {
-      if (!m.cut) cutNow(m);
-      if (!m.dumped) dumpIntoBox(m);
-      setDriving(false);
-      tractor.classList.remove("is-mission", "is-working");
-      chips[m.bed.n - 1].classList.remove("is-mission");
-      if (m.driver) { tractor.hidden = !assignedDriver; if (assignedDriver) placeTractor(tractorPark[0], tractorPark[1], true); }
-      badge.textContent = m.crop + " " + m.units + "개를 거둬 나무통에 담았어 — 식자재 창고에 넣었어";
-      readPlots();
-      if (m.repeat) badge.textContent = m.crop + " " + m.units + "개 수확 · " + m.nextCrop + " 심기 완료";
-      else if (!beds[m.bed.n - 1].owned) badge.textContent = m.crop + " " + m.units + "개 수확";
-      if (cardBed === m.bed) renderCard(m.bed);
-      refreshBeds();
-      refreshHarvest(m.cropKey);
-      if (m.helper) placeWorker(workerHome[0], workerHome[1], {left: true});
-      ambientOrigin = now;
-    }
-    function finishMission(now) {
-      if (!mission) return;
-      const m = mission;
-      mission = null;
-      completeHarvest(m, now || performance.now());
-    }
-    function paintMission(now) {
-      const m = mission;
-      const el = now - m.since;
-      const t1 = m.travel, t2 = t1 + m.work, t3 = t2 + m.toBox, t4 = t3 + m.dump;
-      if (!m.cut && el >= m.cutAt) cutNow(m);
-      if (m.driver) {
-        if (el < t1) {
-          const p = atLegs(m.tractorLegs, el);
-          setDriving(true);
-          if (p) placeTractor(p.x, p.y, p.rev);
-        } else if (el < t2) {
-          setDriving(false);
-          placeTractor(m.bed.spot[0], m.bed.spot[1], m.bed.spot[0] < PATH_X);
-          tractor.classList.add("is-working");
-        } else if (el < t3) {
-          tractor.classList.remove("is-working");
-        } else if (el < t4) {
+      function cutNow(m) {
+        m.cut = true;
+        clearBed(m.bed.n);
+        pileFloat(m.bed, "+" + m.units + " 채소·과일");
+        cells[m.bed.n - 1].btn.classList.add("is-picked");
+        setTimeout(() => cells[m.bed.n - 1].btn.classList.remove("is-picked"), 900);
+      }
+      function dumpIntoBox(m) {
+        if (m.dumped) return;
+        m.dumped = true;
+        puffCrate();
+        const from = [m.bed.cx, m.bed.bottom - 20 * m.bed.s];
+        const n = Math.max(1, Math.min(5, Math.floor(Number(m.units) || 1)));
+        for (let i = 0; i < n; i++) flyToCrate(from, m.icon, 60 + i * 80);
+      }
+      function completeHarvest(m, now) {
+        if (!m.cut) cutNow(m);
+        if (!m.dumped) dumpIntoBox(m);
+        setDriving(false);
+        tractor.classList.remove("is-mission", "is-working");
+        chips[m.bed.n - 1].classList.remove("is-mission");
+        if (m.driver) { tractor.hidden = !assignedDriver; if (assignedDriver) placeTractor(tractorPark[0], tractorPark[1], true); }
+        badge.textContent = m.crop + " " + m.units + "개를 거둬 나무통에 담았어 — 식자재 창고에 넣었어";
+        readPlots();
+        if (m.repeat) badge.textContent = m.crop + " " + m.units + "개 수확 · " + m.nextCrop + " 심기 완료";
+        else if (!beds[m.bed.n - 1].owned) badge.textContent = m.crop + " " + m.units + "개 수확";
+        if (cardBed === m.bed) renderCard(m.bed);
+        refreshBeds();
+        refreshHarvest(m.cropKey);
+        if (m.helper) placeWorker(workerHome[0], workerHome[1], {left: true});
+        ambientOrigin = now;
+      }
+      function finishMission(now) {
+        if (!mission) return;
+        const m = mission;
+        mission = null;
+        completeHarvest(m, now || performance.now());
+      }
+      function paintMission(now) {
+        const m = mission;
+        const el = now - m.since;
+        const t1 = m.travel, t2 = t1 + m.work, t3 = t2 + m.toBox, t4 = t3 + m.dump;
+        if (!m.cut && el >= m.cutAt) cutNow(m);
+        if (m.driver) {
+          if (el < t1) {
+            const p = atLegs(m.tractorLegs, el);
+            setDriving(true);
+            if (p) placeTractor(p.x, p.y, p.rev);
+          } else if (el < t2) {
+            setDriving(false);
+            placeTractor(m.bed.spot[0], m.bed.spot[1], m.bed.spot[0] < PATH_X);
+            tractor.classList.add("is-working");
+          } else if (el < t3) {
+            tractor.classList.remove("is-working");
+          } else if (el < t4) {
+            if (!m.dumped) dumpIntoBox(m);
+          } else {
+            finishMission(now);
+            return;
+          }
+        } else if (el >= t3) {
           if (!m.dumped) dumpIntoBox(m);
-        } else {
-          finishMission(now);
+          if (el >= t4) { finishMission(now); return; }
+        }
+        if (m.helper) {
+          const w1 = sumDur(m.helperLegs), w2 = w1 + m.work;
+          if (el < w1) {
+            const p = atLegs(m.helperLegs, el) || {x: m.bed.walk[0], y: m.bed.walk[1], rev: true};
+            placeWorker(p.x, p.y, {moving: true, left: p.rev});
+          } else if (el < w2) {
+            placeWorker(m.bed.walk[0], m.bed.walk[1], {left: m.bed.col === 1, water: true});
+          }
+        }
+      }
+
+      function startHarvest(bed, automatic = false) {
+        if (mission) return;
+        const idx = bed.n - 1;
+        const plot = plots[idx];
+        if (!plot) return;
+        const g = growthOf(plot, Date.now());
+        if (!g || g.stage < 3) return;
+        const result = api.harvestPlot ? api.harvestPlot(idx, g.crop.units, automatic) : null;
+        if (!result || !result.ok) {
+          badge.textContent = automatic ? "자동 수확을 할 수 없어" : "지금은 수확할 수 없어";
           return;
         }
-      } else if (el >= t3) {
-        if (!m.dumped) dumpIntoBox(m);
-        if (el >= t4) { finishMission(now); return; }
+        plots[idx] = null;
+        const hasDriver = Boolean(assignedDriver);
+        const hasHelper = !fieldActor.hidden;
+        const scene = {
+          bed: bed, nextCrop: CROPS[result.nextCrop]?.name, repeat: result.repeat,
+          units: result.units, crop: g.crop.name, cropKey: plot.crop,
+          icon: cropSrc(plot.crop, 3), driver: hasDriver, helper: hasHelper,
+          cut: false, loaded: false, dumped: false,
+        };
+        if (reduced) { completeHarvest(scene, performance.now()); return; }
+        const tractorLegs = hasDriver ? legs({x: tractorAt ? tractorAt[0] : tractorPark[0], y: tractorAt ? tractorAt[1] : tractorPark[1]}, {x: bed.spot[0], y: bed.spot[1]}) : [];
+        const helperLegs = hasHelper ? legs({x: workerAt[0], y: workerAt[1]}, {x: bed.walk[0], y: bed.walk[1]}) : [];
+        const travel = Math.max(sumDur(tractorLegs), sumDur(helperLegs));
+        Object.assign(scene, {
+          since: performance.now(),
+          travel: travel,
+          work: hasDriver ? 1300 : (hasHelper ? 1000 : 480),
+          toBox: 420,
+          dump: 760,
+          cutAt: (hasDriver || hasHelper) ? travel + 420 : 260,
+          tractorLegs: tractorLegs, helperLegs: helperLegs,
+        });
+        scene.team = team;
+        mission = scene;
+        tractor.classList.add("is-mission");
+        chips[bed.n - 1].classList.add("is-mission");
+        badge.textContent = hasDriver
+          ? (hasHelper ? "경운기와 직원이 " : "경운기가 ") + g.crop.name + "를 거둬 나무통에 담으러 가요"
+          : (hasHelper ? "직원이 " + g.crop.name + "를 거둬 나무통에 담으러 갈게요" : "직접 " + g.crop.name + "를 거뒀어");
+        if (cardBed === bed) renderCard(cardBed);
       }
-      if (m.helper) {
-        const w1 = sumDur(m.helperLegs), w2 = w1 + m.work;
-        if (el < w1) {
-          const p = atLegs(m.helperLegs, el) || {x: m.bed.walk[0], y: m.bed.walk[1], rev: true};
-          placeWorker(p.x, p.y, {moving: true, left: p.rev});
-        } else if (el < w2) {
-          placeWorker(m.bed.walk[0], m.bed.walk[1], {left: m.bed.col === 1, water: true});
+
+      /* ---------- 밭일 직원 순찰 ---------- */
+      /* 배치한 직원이 각 줄 앞 통로를 한 줄씩 오가며 호미질·물주기를 한다. 미션 중에는 멈춘다. */
+      const patrolLanes = LANES.slice(team * 2, team * 2 + 2).map((y, i) => y - 18);
+      const PATROL_WALK = 5200, PATROL_PAUSE = 900;
+      function paintWorkerPatrol(now) {
+        const span = PATROL_WALK + PATROL_PAUSE;
+        const total = patrolLanes.length * span;
+        const t = ((now - (ambientOrigin || now)) % total + total) % total;
+        const idx = Math.min(patrolLanes.length - 1, Math.floor(t / span));
+        const phase = t - idx * span;
+        const forward = idx % 2 === 0;
+        const q = Math.min(1, phase / PATROL_WALK);
+        const x = forward ? 150 + q * 700 : 860 - q * 700;
+        const y = patrolLanes[idx];
+        const walking = phase < PATROL_WALK;
+        placeWorker(x, y, {moving: walking, left: !forward, water: idx % 3 === 1});
+      }
+
+      function paintIdle(now) {
+        if (mission?.team === team) return;
+        if (assignedDriver) {
+          tractor.hidden = false;
+          setDriving(false);
+          placeTractor(tractorPark[0], tractorPark[1], true);
+        } else {
+          placeTractor(...tractorPark, true);
+        }
+        if (!fieldActor.hidden) paintWorkerPatrol(now);
+      }
+
+      function assign(i, person) {
+        if (i === 0) {
+          assignedDriver = Boolean(person);
+          driver.hidden = driverName.hidden = !person;
+          if (person) { driver.src = person.image || ""; driverName.textContent = person.name; }
+          tractor.classList.toggle("is-off", !assignedDriver);
+        } else if (i === 1) {
+          fieldActor.hidden = !person;
+          if (person) { workerImg.src = person.image || ""; fieldName.textContent = person.name; }
         }
       }
+      return {assign, startHarvest, paintIdle, paintMission};
     }
-
+    const teams = [makeTeam(0), makeTeam(1)];
     function startHarvest(bed, automatic = false) {
-      if (mission) return;
-      const idx = bed.n - 1;
-      const plot = plots[idx];
-      if (!plot) return;
-      const g = growthOf(plot, Date.now());
-      if (!g || g.stage < 3) return;
-      const result = api.harvestPlot ? api.harvestPlot(idx, g.crop.units, automatic) : null;
-      if (!result || !result.ok) {
-        badge.textContent = automatic ? "자동 수확을 할 수 없어" : "지금은 수확할 수 없어";
-        return;
-      }
-      plots[idx] = null;
-      const hasDriver = Boolean(assignedDriver);
-      const hasHelper = !fieldActor.hidden;
-      const scene = {
-        bed: bed, nextCrop: CROPS[result.nextCrop]?.name, repeat: result.repeat,
-        units: result.units, crop: g.crop.name, cropKey: plot.crop,
-        icon: cropSrc(plot.crop, 3), driver: hasDriver, helper: hasHelper,
-        cut: false, loaded: false, dumped: false,
-      };
-      if (reduced) { completeHarvest(scene, performance.now()); return; }
-      const tractorLegs = hasDriver ? legs({x: tractorAt ? tractorAt[0] : tractorPark[0], y: tractorAt ? tractorAt[1] : tractorPark[1]}, {x: bed.spot[0], y: bed.spot[1]}) : [];
-      const helperLegs = hasHelper ? legs({x: workerAt[0], y: workerAt[1]}, {x: bed.walk[0], y: bed.walk[1]}) : [];
-      const travel = Math.max(sumDur(tractorLegs), sumDur(helperLegs));
-      Object.assign(scene, {
-        since: performance.now(),
-        travel: travel,
-        work: hasDriver ? 1300 : (hasHelper ? 1000 : 480),
-        toBox: 420,
-        dump: 760,
-        cutAt: (hasDriver || hasHelper) ? travel + 420 : 260,
-        tractorLegs: tractorLegs, helperLegs: helperLegs,
-      });
-      mission = scene;
-      tractor.classList.add("is-mission");
-      chips[bed.n - 1].classList.add("is-mission");
-      badge.textContent = hasDriver
-        ? (hasHelper ? "경운기와 직원이 " : "경운기가 ") + g.crop.name + "를 거둬 나무통에 담으러 가요"
-        : (hasHelper ? "직원이 " + g.crop.name + "를 거둬 나무통에 담으러 갈게요" : "직접 " + g.crop.name + "를 거뒀어");
-      if (cardBed === bed) renderCard(cardBed);
-    }
-
-    /* ---------- 밭일 직원 순찰 ---------- */
-    /* 배치한 직원이 각 줄 앞 통로를 한 줄씩 오가며 호미질·물주기를 한다. 미션 중에는 멈춘다. */
-    const patrolLanes = LANES.slice(0, ROWS).map((y, i) => y - 18);
-    const PATROL_WALK = 5200, PATROL_PAUSE = 900;
-    function paintWorkerPatrol(now) {
-      const span = PATROL_WALK + PATROL_PAUSE;
-      const total = patrolLanes.length * span;
-      const t = ((now - (ambientOrigin || now)) % total + total) % total;
-      const idx = Math.min(patrolLanes.length - 1, Math.floor(t / span));
-      const phase = t - idx * span;
-      const forward = idx % 2 === 0;
-      const q = Math.min(1, phase / PATROL_WALK);
-      const x = forward ? 150 + q * 700 : 860 - q * 700;
-      const y = patrolLanes[idx];
-      const walking = phase < PATROL_WALK;
-      placeWorker(x, y, {moving: walking, left: !forward, water: idx % 3 === 1});
-    }
-
-    function paintIdle(now) {
-      if (mission) return;
-      if (assignedDriver) {
-        tractor.hidden = false;
-        setDriving(false);
-        placeTractor(tractorPark[0], tractorPark[1], true);
-      } else {
-        tractor.hidden = true;
-      }
-      if (!fieldActor.hidden) paintWorkerPatrol(now);
+      teams[bed.n <= 4 ? 0 : 1].startHarvest(bed, automatic);
     }
     let ambientRaf = 0, ambientOrigin = 0;
     function paintAmbient(now) {
       if (!ambientOrigin) ambientOrigin = now;
-      paintIdle(now);
-      if (mission) paintMission(now);
+      teams.forEach(team => team.paintIdle(now));
+      if (mission) teams[mission.team].paintMission(now);
       stepSecretary(now);
       ambientRaf = requestAnimationFrame(paintAmbient);
     }
@@ -1158,7 +1184,7 @@ window.SGBGarden = (() => {
     auto.type = "button";
     const notice = make("p", "gd-crew-notice");
     const note = make("p", "gd-crew-note",
-      "한 조는 2명 — 한 명은 경운기, 한 명은 밭일. 한 조가 밭 4칸을 맡아요.\n밭 5칸부터는 두 조(4명)가 있어야 자동으로 돌아요. 빈 밭에는 상추를 심어요.");
+      "한 조는 2명 — 한 명은 경운기, 한 명은 밭일. 한 조가 밭 4칸을 맡아요.\n2번 땅을 한 칸이라도 계약하면 두 조(4명)가 있어야 자동으로 돌아요. 빈 밭에는 상추를 심어요.");
     let expanded = -1;
     function showFace(button, person) {
       const avatar = make("span", "gd-avatar", person ? person.name[0] : "–");
@@ -1203,9 +1229,9 @@ window.SGBGarden = (() => {
       const data = api.readCrew();
       const {choices, assigned} = data;
       const staff = assigned.filter(Boolean).length;
-      const teamsHave = Math.floor(staff / 2);
+      const teamsHave = data.teams.have;
       count.textContent = teamsHave + "/" + data.teams.need + "조 · " + staff + "명";
-      const enough = staff >= data.teams.need * 2;
+      const enough = data.canAuto;
       notice.hidden = enough;
       notice.textContent = enough ? "" : "조가 부족해 자동으로 돌지 않습니다 (필요 " + data.teams.need + "조 / 현재 " + teamsHave + "조)";
       crew.classList.toggle("is-short", !enough);
@@ -1238,14 +1264,7 @@ window.SGBGarden = (() => {
         sel.append(make("span", "", expanded === i ? "▴" : "▾"));
         sel.setAttribute("aria-expanded", String(expanded === i));
         sel.setAttribute("aria-label", (i % 2 ? "밭일" : "경운기") + " 직원 선택 · " + (person?.name || "미배치"));
-        if (i === 0) {
-          assignedDriver = Boolean(person);
-          if (person) { driver.src = person.image || ""; driverName.textContent = person.name; }
-          tractor.classList.toggle("is-off", !assignedDriver);
-        } else if (i === 1) {
-          fieldActor.hidden = !person;
-          if (person) { workerImg.src = person.image || ""; fieldName.textContent = person.name; }
-        }
+        teams[Math.floor(i / 2)].assign(i % 2, person);
       });
     }
 
