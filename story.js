@@ -147,4 +147,11 @@
     darkLines: darkLines,
     status: status,
   };
+
+  /* 아버지의 유품 API 별칭 — management.js 가 window.SGBYupum 으로 먼저 만들어 두고,
+     이 파일이 SGBStory 를 새로 세우면 그때 붙인다(2026-12-16 통합).
+     두 이름 모두 같은 함수를 가리키므로 SGBStory.unlockYupum(1) / SGBYupum.unlock(1) 이 동일하다. */
+  if (window.SGBYupum && typeof window.SGBYupum.attach === "function") {
+    window.SGBYupum.attach(window.SGBStory);
+  }
 })();

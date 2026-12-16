@@ -914,6 +914,48 @@
 }
 .op-slot.is-filled .op-slot-cap { color: var(--ink); }
 
+/* ---------- 주인공 레벨·경험치 줄 (현민 님 2026-12-16 "주인공 레벨도 만들자") ---------- */
+.op-lv {
+  display: flex; align-items: center; gap: 8px;
+  margin: -2px 0 0; padding: 7px 10px;
+  border: 1px solid var(--line-soft); border-radius: 10px;
+  background: linear-gradient(180deg, rgba(255, 253, 246, .97), rgba(245, 234, 212, .97));
+}
+.op-lv-chip {
+  flex: none; padding: 3px 7px 4px; border-radius: 7px;
+  background: linear-gradient(180deg, #2c3d6d, #1a2749);
+  color: #ffe6a8; font: 800 11.5px/1 var(--font-sans); letter-spacing: -.02em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 1px 2px rgba(20, 14, 4, .25);
+}
+.op-lv-bar {
+  flex: 1 1 auto; min-width: 0; height: 9px; border-radius: 999px;
+  background: #e1d2b2; box-shadow: inset 0 1px 2px rgba(90, 62, 20, .3);
+  overflow: hidden;
+}
+.op-lv-fill {
+  display: block; height: 100%; border-radius: inherit;
+  background: linear-gradient(180deg, #ffd97a, #e8a52c 55%, #c9821c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55);
+  transition: width .35s ease;
+}
+.op-lv-num { flex: none; color: var(--ink-mute); font-size: 10px; font-weight: 800; letter-spacing: -.01em; }
+.op-lv.is-max .op-lv-fill { background: linear-gradient(180deg, #ffe9a8, #e0b158); }
+.op-lv.is-max .op-lv-num { color: #a8792a; }
+
+/* ---------- 주인공 아버지의 유품 3칸 — 기존 .op-slot 톤 그대로 ---------- */
+.op-yupum .op-sec-title { margin-bottom: 7px; }
+.op-slot-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 4px; }
+.op-slot.is-locked .op-slot-btn {
+  border-style: dashed; border-color: rgba(150, 132, 100, .5);
+  background: rgba(226, 214, 189, .78); cursor: default;
+}
+.op-slot.is-locked .op-slot-plus { color: #a2916f; opacity: .85; }
+.op-slot.is-locked .op-slot-cap { color: var(--ink-mute); }
+.op-yupum-note {
+  margin: 0; padding: 0 2px;
+  color: var(--ink-mute); font-size: 10.5px; line-height: 1.45; word-break: keep-all;
+}
+
 /* 넓은 화면에서는 초상(86px)에 맞춰 칸도 조금 크게 */
 @media (min-width: 700px) {
   .op-slot { width: 72px; max-width: 72px; }

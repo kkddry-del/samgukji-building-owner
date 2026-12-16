@@ -155,3 +155,45 @@ function famousItemOf(owner){
 function famousItemImage(item){
   return "assets/items/" + encodeURIComponent(item.owner) + ".webp";
 }
+
+/* ── 아버지의 유품 3종 — 영물 등급의 스토리 아이템 (현민 님 2026-12-16) ───────────
+   현민 님 통화: "주인공 영물은 3칸 만들어갖고 그 아버지 유품 있지?" · "그거를 하나씩 장착할 수 있게."
+   · 기존 명물(FAMOUS_ITEMS)과 **같은 모양**을 쓴다 — owner·name·grade·motif·bond·stats·desc.
+     거기에 story:"yupum" 플래그만 더해 일반 명물과 구분한다.
+   · 뽑기·제작·보관함은 FAMOUS_ITEMS 배열과 famousItemOf()만 보므로, 유품은 그 배열에 넣지 않고
+     여기 따로 둔다. 그래서 66종의 순서·번호·뽑기 확률은 하나도 바뀌지 않고, 유품이 목록에 섞이지 않는다.
+     (같은 모양의 과일을 다른 바구니에 담아 둔 것 — 형식은 같고 목록만 다르다.)
+   · 퀘스트 진행 순서대로 1 → 2 → 3 만 열린다(건너뛰기 없음). 여는 훅은 SGBStory.unlockYupum.
+   · 그림: assets/items/yupum/yupum-{id}.svg — 실제 그림이 나오면 이 파일만 바꾸면 된다.
+   · expBonus: 주인공은 능력치가 없어서, 유품 효과를 경험치 획득률(%)로 준다(임시 기획값). */
+const YUPUM_ITEMS = [
+  {id: 1, story: "yupum", owner: "yupum-1", faction: "", name: "아버지의 낡은 수첩",
+   grade: "희귀", motif: "옛 사무실 서랍", bond: "diligence",
+   stats: {"diligence": 2, "reputation": 1}, expBonus: 5,
+   found: "옛 사무실에서 발견",
+   desc: "남화노선과의 갈등이 처음 적힌 페이지"},
+  {id: 2, story: "yupum", owner: "yupum-2", faction: "", name: "아버지의 창업 계약서",
+   grade: "희귀", motif: "옛 직원의 증언", bond: "skill",
+   stats: {"skill": 2, "reputation": 1}, expBonus: 10,
+   found: "옛 직원의 도움으로 발견",
+   desc: "사업상 배신의 단서가 남은 조항"},
+  {id: 3, story: "yupum", owner: "yupum-3", faction: "", name: "아버지의 마지막 녹음기",
+   grade: "전설", motif: "테이프 한 개", bond: "reputation",
+   stats: {"reputation": 2, "chemistry": 1}, expBonus: 15,
+   found: "앞선 단서를 조사한 뒤 획득",
+   desc: "죽음과 남화노선의 관계가 담긴 목소리"},
+];
+
+const YUPUM_BY_ID = {};
+for (const item of YUPUM_ITEMS) YUPUM_BY_ID[item.id] = item;
+
+/* 유품 번호(1·2·3) → 유품. 없으면 null. */
+function yupumItemOf(id){
+  const key = Math.floor(Number(id) || 0);
+  return YUPUM_BY_ID[key] || null;
+}
+
+/* 유품 그림 경로 — 그림을 바꿀 때는 이 한 줄만 고치면 된다. */
+function yupumItemImage(item){
+  return "assets/items/yupum/yupum-" + (Math.floor(Number(item && item.id) || 0)) + ".svg";
+}
