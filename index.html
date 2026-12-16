@@ -1037,12 +1037,12 @@ img,svg{display:block;}
 <link rel="stylesheet" href="create.css?v=char-1215a">
 <link rel="stylesheet" href="market.css?v=pets-4-1214">
 <link rel="stylesheet" href="real-estate-map.css?v=toon-2">
-<link rel="stylesheet" href="garden.css?v=land-1215">
+<link rel="stylesheet" href="garden.css?v=garden8-invest-1216">
 <link rel="stylesheet" href="land.css?v=land-1215">
 <link rel="stylesheet" href="audio.css">
 <link rel="stylesheet" href="haptics.css?v=vibe-1212">
 <link rel="stylesheet" href="skin-toon.css?v=quest-menu-1215">
-<link rel="stylesheet" href="bank.css?v=loan-info-1215">
+<link rel="stylesheet" href="bank.css?v=garden8-invest-1216">
 <link rel="stylesheet" href="night-windows.css?v=win-1">
 <link rel="stylesheet" href="event-booth.css?v=1212-pm2">
 <link rel="stylesheet" href="street.css?v=1214-osign">
@@ -1927,7 +1927,7 @@ img,svg{display:block;}
         </button>
         <!-- 2026-12-11 현민 님 "오른쪽 부지는 아예 없애버리고 … 왼쪽 부지 하나만 남기고."
              부지는 왼쪽 한 칸뿐이라 오른쪽 버튼은 없앴다(그 자리에는 노래 무대가 들어온다). -->
-        <button class="hs lot-left press" id="leftLot" data-nav="estate" data-lot="0" aria-label="왼쪽 부지 매입 · 부동산"></button>
+        <button class="hs lot-left press" id="leftLot" data-nav="estate" data-lot="0" aria-label="왼쪽 토지 매입 · 부동산"></button>
         <button class="hs event press" id="eventSign" data-nav="event" aria-label="행사·이벤트 설치">
           <span class="ev-plus" aria-hidden="true">+</span><span class="ev-label">이벤트</span>
         </button>
@@ -2166,8 +2166,9 @@ img,svg{display:block;}
 <script src="bad-creators.js"></script>
 <script src="market-data.js?v=trucks-side-1214"></script>
 <script src="market.js?v=perf-1215"></script>
-<script src="garden.js?v=land-1215"></script>
-<script src="management.js?v=all-1215"></script>
+<script src="garden.js?v=garden8-invest-1216"></script>
+<script src="invest.js?v=garden8-invest-1216"></script>
+<script src="management.js?v=garden8-invest-1216"></script>
 <script src="guide.js?v=manager-guide-1215"></script>
 <script src="interior.js?v=all-1215"></script>
 <script src="hud.js?v=ext-5f-1"></script>
@@ -4595,9 +4596,9 @@ img,svg{display:block;}
       /* 소형 건물이 서 있으면 그 부지를 누를 때 매장 내부가 열린다(lot-interior.js). */
       const built = lot ? (typeof lotBuildingDef === "function" ? lotBuildingDef(lot) : null) : null;
       el.setAttribute("aria-label", lot
-        ? side + " 부지 " + (built ? built.name : (lot.shop || "매입 완료"))
+        ? side + " 부지 " + (built ? built.name : (lot.shop || "토지 매입 완료"))
           + (built ? " · 매장 내부 열기" : " · 부동산 열기")
-        : side + " 부지 매입 가능 · 부동산 열기");
+        : side + " 토지 매입 가능 · 부동산 열기");
     });
 
     const event = $("eventSign");

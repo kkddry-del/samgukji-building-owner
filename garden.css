@@ -8,80 +8,112 @@
 .panel-garden .panel-head h2{color:#354b32;font-weight:900;}
 .panel-garden .panel-head .beta-action{border-radius:14px;background:#fffbeb;color:#38513a;border-color:#cfd4a3;}
 
-/* ---------- 무대: 3D 카툰 배경 한 장 ---------- */
-.gd-stage {
-  position:relative;isolation:isolate;aspect-ratio:960/570;overflow:hidden;
-  margin-top:8px;border-radius:15px;border:1px solid #7f9455;
-  background:#8fb45e;
-  box-shadow:inset 0 0 0 1px #ffffef85,0 2px 6px #3f4a2b33;
-}
-.gd-bg {
-  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;
-  transition:filter .6s ease;user-select:none;-webkit-user-drag:none;
-}
-.gd-tint {position:absolute;inset:0;pointer-events:none;transition:background .8s ease;}
-.gd-lamps {position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .8s ease;
-  background:
-    radial-gradient(ellipse 6% 9% at 50% 57%,#ffd8944d,transparent 72%),
-    radial-gradient(ellipse 5% 8% at 12% 64%,#ffd8943d,transparent 72%),
-    radial-gradient(ellipse 5% 8% at 89% 62%,#ffd8943d,transparent 72%),
-    radial-gradient(ellipse 26% 16% at 71% 19%,#cfe0ff2e,transparent 76%),
-    radial-gradient(ellipse 40% 26% at 22% 12%,#cfe0ff24,transparent 78%);
-  mix-blend-mode:screen;}
-.gd-glow {position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .8s ease;
-  box-shadow:inset 0 0 60px 10px #0a133099;}
-.gd-stage[data-sky="night"] .gd-plants{filter:brightness(.70) saturate(.74);}
-.gd-stage[data-sky="dusk"] .gd-plants{filter:brightness(.88) saturate(.9);}
-.gd-stage[data-sky="night"] .gd-actor,
-.gd-stage[data-sky="night"] .gd-tractor{filter:brightness(.74) saturate(.8) drop-shadow(0 3px 3px #0b12204d);}
-.gd-stage[data-sky="dawn"] .gd-plants{filter:brightness(1.02) saturate(1.04);}
+/* ---------- 텃밭 화면 ---------- */
+.gd-view{position:relative;min-width:0;}
+.gd-layout{display:grid;gap:6px;}
 
-/* 시간대 — ambient.js와 같은 서울 시각(18~6시 밤) */
-.gd-stage[data-sky="dawn"] .gd-bg {filter:brightness(.97) saturate(1.0) sepia(.26) hue-rotate(4deg);}
-.gd-stage[data-sky="dawn"] .gd-tint {background:linear-gradient(180deg,#ffb08c66 0%,#ffe3c24d 38%,#9fb4c429 100%);}
-.gd-stage[data-sky="day"] .gd-bg {filter:none;}
-.gd-stage[data-sky="dusk"] .gd-bg {filter:brightness(.93) saturate(1.14) sepia(.34) hue-rotate(-12deg);}
-.gd-stage[data-sky="dusk"] .gd-tint {background:linear-gradient(180deg,#ff6a2e5c 0%,#ffa05540 42%,#3a2f6b4d 100%);}
-.gd-stage[data-sky="night"] .gd-bg {filter:brightness(.68) saturate(.72) hue-rotate(14deg) contrast(1.02);}
-.gd-stage[data-sky="night"] .gd-tint {background:linear-gradient(180deg,#0b1a4a70 0%,#0a173a55 55%,#1d3a6338 100%);}
-.gd-stage[data-sky="night"] .gd-lamps {opacity:1;}
-.gd-stage[data-sky="night"] .gd-glow {opacity:1;}
-.gd-stage[data-sky="night"] .gd-chip {background:#22304ee6;color:#ffe9b8;border-color:#7f8fbd;}
-.gd-stage[data-sky="night"] .gd-hud {background:#1b2740e8;border-color:#8a99c4;color:#ffe9b8;}
+/* 위쪽 띠 — 스크롤 밖에 두어 장면을 내려도 따라오지 않는다 */
+.gd-bar{display:flex;align-items:center;gap:6px;margin:8px 1px 5px;padding:5px 9px;
+  border:1px solid #cfd4a3;border-radius:11px;background:linear-gradient(#fffdf0,#f4efd6);color:#354b32;}
+.gd-bar b{font-size:13px;font-weight:900;}
+.gd-bar-count{font-size:10px;font-weight:800;color:#5d6b45;background:#eef2d5;border:1px solid #d3d9ad;border-radius:99px;padding:2px 6px;}
+.gd-bar-sky{margin-left:auto;font-size:10px;font-weight:800;color:#7b7f5c;}
 
-.gd-hud{position:absolute;top:5%;left:4%;display:grid;gap:2px;padding:5px 8px;
-  border:1px solid #fdedb3;border-radius:10px;background:#384d38e8;color:#fff2c8;
-  box-shadow:0 2px 4px #273d3266;pointer-events:none;z-index:6;}
-.gd-hud b{font-size:clamp(10px,2.5vw,17px);line-height:1.1;}
-.gd-hud small{color:#eee6bd;font-size:clamp(7px,1.6vw,11px);}
+/* 밭 8칸을 담는 세로 스크롤 창 — 배경은 이어진 한 장, 칸마다 액자는 없다 */
+.gd-viewport{position:relative;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;touch-action:pan-y;
+  height:clamp(300px,50vh,520px);border-radius:15px;border:1px solid #7f9455;
+  background:#8fb45e;box-shadow:inset 0 0 0 1px #ffffef85,0 2px 6px #3f4a2b33;
+  scrollbar-width:thin;scrollbar-color:#9db270 #d8e0bb;}
+.gd-viewport:focus-visible{outline:2px solid #286a65;outline-offset:2px;}
+.gd-viewport::-webkit-scrollbar{width:7px;}
+.gd-viewport::-webkit-scrollbar-thumb{background:#9db270;border-radius:99px;}
+.gd-viewport::-webkit-scrollbar-track{background:#d8e0bb;}
 
-/* ---------- 밭 4구획: 흙 자리를 그대로 누를 수 있다 ---------- */
-.gd-bed{position:absolute;z-index:3;margin:0;padding:0;border:0;background:transparent;cursor:pointer;
-  -webkit-clip-path:polygon(0 0,100% 0,100% 100%,0 100%);}
+.gd-world{position:relative;width:100%;aspect-ratio:1024 / 1536;background:#8fb45e;}
+.gd-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;
+  transition:filter .6s ease;user-select:none;-webkit-user-drag:none;z-index:0;}
+
+/* 시간대 — 서울 시각(18~6시 밤). 배경 한 장에 색만 얹는다 */
+.gd-tint{position:absolute;inset:0;z-index:8;pointer-events:none;transition:background .8s ease;}
+.gd-world[data-sky="dawn"] .gd-bg{filter:brightness(.97) saturate(1.0) sepia(.25) hue-rotate(4deg);}
+.gd-world[data-sky="dawn"] .gd-tint{background:linear-gradient(180deg,#ffb08c59 0%,#ffe3c244 38%,#9fb4c422 100%);}
+.gd-world[data-sky="day"] .gd-bg{filter:none;}
+.gd-world[data-sky="dusk"] .gd-bg{filter:brightness(.93) saturate(1.12) sepia(.32) hue-rotate(-12deg);}
+.gd-world[data-sky="dusk"] .gd-tint{background:linear-gradient(180deg,#ff6a2e50 0%,#ffa05538 42%,#3a2f6b40 100%);}
+.gd-world[data-sky="night"] .gd-bg{filter:brightness(.66) saturate(.7) hue-rotate(14deg) contrast(1.03);}
+.gd-world[data-sky="night"] .gd-tint{background:linear-gradient(180deg,#0b1a4a75 0%,#0a173a58 55%,#1d3a6340 100%);}
+.gd-world[data-sky="night"] .gd-bed-art,
+.gd-world[data-sky="night"] .gd-hand,
+.gd-world[data-sky="night"] .gd-worker{filter:brightness(.82) saturate(.86);}
+.gd-world[data-sky="night"] .gd-actor,
+.gd-world[data-sky="night"] .gd-tractor{filter:brightness(.76) saturate(.82) drop-shadow(0 3px 3px #0b12204d);}
+.gd-world[data-sky="night"] .gd-chip{background:#22304ee6;color:#ffe9b8;border-color:#7f8fbd;}
+
+/* ---------- 밭 한 칸 — 나무 테두리 밭 그림 한 장을 그 자리에 얹는다 ---------- */
+.gd-cell{position:absolute;z-index:1;}
+.gd-cell.is-new{animation:gd-cell-pop .7s cubic-bezier(.2,1.5,.5,1) 1;}
+@keyframes gd-cell-pop{0%{transform:scale(.9);filter:brightness(1.3)}60%{transform:scale(1.02)}100%{transform:none;filter:none}}
+.gd-bed-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;user-select:none;-webkit-user-drag:none;}
+.gd-bed-art[hidden]{display:none;}
+
+/* 빈 터 — 다음에 살 한 칸에만 흐린 점선으로 자리를 표시한다(액자 아님) */
+.gd-lot{position:absolute;left:8%;top:14%;width:84%;height:70%;z-index:1;
+  border-radius:14px;border:2px dashed #fffcead9;
+  background:radial-gradient(ellipse at 50% 55%,#2b3a1e33,#2b3a1e14 62%,transparent 82%);
+  box-shadow:inset 0 0 16px #2b3a1e2e,0 0 0 1px #2b3a1e26;pointer-events:none;}
+.gd-lot[hidden]{display:none;}
+.gd-lot-txt{display:none;}
+
+/* 칸 이름표 — 밭 왼쪽 위 나무 팻말 */
+.gd-bed-tag{position:absolute;z-index:3;transform:translate(0,-92%);
+  padding:1px 6px;border-radius:5px;white-space:nowrap;line-height:1.55;
+  font-size:clamp(8px,1.5vw,11px);font-weight:900;
+  background:linear-gradient(#f6e3b4,#e2bd7c);color:#4a3312;
+  border:1px solid #a97c3c;box-shadow:0 2px 0 #7d562266;}
+.gd-bed-tag[hidden]{display:none;}
+.gd-bed-tag[data-kind="rent"]{background:linear-gradient(#dfeeff,#b6d3ef);color:#153f63;border-color:#7fa2c4;box-shadow:0 2px 0 #4d6c8a66;}
+
+/* 밭(흙) 클릭 자리 — 그림 위에 그대로 얹는다 */
+.gd-bed{position:absolute;z-index:2;margin:0;padding:0;border:0;background:transparent;cursor:pointer;}
+.gd-bed[hidden]{display:none;}
 .gd-bed:hover{background:#ffe9a41f;}
 .gd-bed:focus-visible{background:#ffe9a43d;outline:none;}
 .gd-bed.is-picked{filter:brightness(1.15);}
-.gd-chip{position:absolute;z-index:4;transform:translate(-50%,-50%);pointer-events:none;
-  padding:2px 6px;border-radius:99px;border:1px solid #cfa96c;background:#ffedbde6;color:#4a3524;
-  font-size:clamp(7px,1.7vw,11px);font-weight:850;white-space:nowrap;box-shadow:0 2px 0 #5c432a55;}
-.gd-chip.is-mission,.gd-chip.is-focus{display:none;}
-.gd-chip.is-ready{background:#ffe27c;border-color:#c98f22;color:#5a3c05;
-  animation:gd-chip-pulse 1.6s ease-in-out infinite;}
-@keyframes gd-chip-pulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.07)}}
 
-/* ---------- 밭 위의 작물 ---------- */
+/* 빈 터의 ＋ — 다음 칸에만 하나 뜬다 */
+.gd-plus{position:absolute;transform:translate(-50%,-50%);z-index:4;
+  display:grid;place-items:center;gap:0;padding:3px 6px 4px;cursor:pointer;
+  border-radius:13px;border:2px solid #f7e6b6;
+  background:linear-gradient(#ffd479,#e8a83a);color:#4a2f06;
+  box-shadow:0 3px 0 #9b6a1d, 0 5px 10px #2b241a66;
+  font:inherit;animation:gd-plus-bob 2.4s ease-in-out infinite;}
+.gd-plus[hidden]{display:none;}
+.gd-plus-mark{display:block;font-size:clamp(12px,2.6vw,18px);font-weight:900;line-height:.9;text-shadow:0 1px 0 #fff6c9;}
+.gd-plus-txt{display:block;font-size:clamp(7px,1.4vw,9px);font-weight:900;white-space:nowrap;}
+.gd-plus:active{transform:translate(-50%,-46%);box-shadow:0 2px 0 #9b6a1d;}
+@keyframes gd-plus-bob{0%,100%{box-shadow:0 3px 0 #9b6a1d, 0 5px 10px #2b241a66}50%{box-shadow:0 5px 0 #9b6a1d, 0 9px 14px #2b241a77}}
+
+/* 밭 위의 작물 */
 .gd-plants{position:absolute;inset:0;pointer-events:none;z-index:2;}
 .gd-plant{position:absolute;transform:translate(-50%,-100%);
-  filter:drop-shadow(0 2px 2px #2c241448);
-  transition:height .5s ease;
+  filter:drop-shadow(0 2px 2px #2c241448);transition:height .5s ease;
   animation:gd-plant-in .45s cubic-bezier(.2,1.5,.5,1);}
 @keyframes gd-plant-in{from{opacity:0;transform:translate(-50%,-100%) scale(.7)}to{opacity:1;transform:translate(-50%,-100%) scale(1)}}
 .gd-plant.is-ready{animation:gd-sway 3.4s ease-in-out infinite;}
 @keyframes gd-sway{0%,100%{rotate:-1.6deg}50%{rotate:1.6deg}}
 
-/* ---------- 걷는 주인공·밭일 직원 ---------- */
-.gd-stage:focus-visible{outline:2px solid #286a65;outline-offset:2px;}
-.gd-actor {position:absolute;z-index:5;width:6.7%;height:16.9%;transform:translate(-50%,-99%);pointer-events:none;}
+.gd-chip{position:absolute;z-index:3;transform:translate(-50%,-50%);pointer-events:none;
+  padding:1px 6px;border-radius:99px;border:1px solid #cfa96c;background:#ffedbdf2;color:#4a3524;
+  font-size:clamp(7px,1.5vw,10px);font-weight:850;white-space:nowrap;box-shadow:0 2px 0 #5c432a55;}
+.gd-chip[hidden]{display:none;}
+.gd-chip.is-mission,.gd-chip.is-focus{display:none;}
+.gd-chip.is-ready{background:#ffe27c;border-color:#c98f22;color:#5a3c05;
+  animation:gd-chip-pulse 1.6s ease-in-out infinite;}
+@keyframes gd-chip-pulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.07)}}
+
+/* ---------- 걷는 주인공·밭일꾼·직원·비서 ---------- */
+.gd-actor{position:absolute;z-index:6;aspect-ratio:2 / 3;transform:translate(-50%,-99%);pointer-events:none;}
 .gd-actor[hidden],.gd-destination[hidden]{display:none;}
 .gd-feet{position:absolute;left:12%;right:12%;height:12%;bottom:-4%;
   border-radius:50%;background:radial-gradient(#3a382b95,transparent 75%);}
@@ -90,88 +122,112 @@
 .gd-player.is-left .gd-art{scale:-1 1;}
 .gd-player.is-moving .gd-art{animation:gd-step .26s ease-in-out infinite alternate;}
 @keyframes gd-step{from{transform:translateY(0)}to{transform:translateY(-6%)}}
-.gd-worker{width:6%;height:14.5%;z-index:4;}
-.gd-worker-img{width:100%;height:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 1px 1px #41372880);}
-.gd-worker-name{position:absolute;left:50%;bottom:-13%;transform:translateX(-50%);white-space:nowrap;padding:1px 3px;
-  color:#fff7d5;background:#2f4436d9;border-radius:4px;font-size:clamp(7px,1.8vw,11px);font-weight:700;}
 
-/* ---------- 뽑은 비서 동행 (텃밭) ----------
-   시장·사무실과 같은 규칙 — 사장(5)보다 한 겹 뒤(z 4)에 서고, 발끝은 사장과 같은 선을 딛는다.
-   밭일 직원(.gd-worker)·경운기와 같은 겹이라, 겹치면 나중에 그린 그쪽이 앞에 선다.
-   수확 연출에서 경운기가 z 6으로 올라가도 비서는 그 뒤에 남는다. */
-.gd-sec{width:4.9%;height:13%;z-index:4;}
+/* 밭일꾼 — 밭마다 한 명. 서서 호미질·물주기(작게 오르내린다) */
+.gd-hand{aspect-ratio:0.72;z-index:5;animation:gd-hand-bob 3.6s ease-in-out infinite;}
+@keyframes gd-hand-bob{0%,100%{transform:translate(-50%,-99%)}50%{transform:translate(-50%,-101.5%)}}
+
+/* 텃밭 직원 — 이름표를 달고 통로를 순찰한다 */
+.gd-worker{aspect-ratio:0.7;z-index:5;}
+.gd-worker-img{width:100%;height:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 1px 1px #41372880);}
+.gd-worker-name{position:absolute;left:50%;bottom:-16%;transform:translateX(-50%);white-space:nowrap;padding:1px 4px;
+  color:#fff7d5;background:#2f4436d9;border-radius:4px;font-size:clamp(8px,1.8vw,11px);font-weight:700;}
+
+/* 뽑은 비서 동행 */
+.gd-sec{aspect-ratio:0.7;z-index:5;}
 .gd-sec-flip{position:absolute;inset:0;transform-origin:50% 90%;}
 .gd-sec.is-left .gd-sec-flip{scale:-1 1;}
 .gd-sec-img{width:100%;height:100%;object-fit:contain;object-position:bottom;
   transform:translateY(3.5%);filter:drop-shadow(0 1px 1px #41372880);}
 .gd-sec .gd-feet{left:14%;right:14%;}
 .gd-sec.is-walk .gd-sec-img{animation:gd-step .26s ease-in-out infinite alternate;}
-/* 이름표 — 사무실·시장 비서와 같은 파란 "비서 · 이름" */
-.gd-sec-name{position:absolute;left:50%;bottom:-11%;transform:translateX(-50%);white-space:nowrap;
+.gd-sec-name{position:absolute;left:50%;bottom:-13%;transform:translateX(-50%);white-space:nowrap;
   display:flex;align-items:center;gap:2px;padding:0 4px;border-radius:99px;
   background:#e3f0ff;color:#1e466b;border:1px solid #9abad8;
-  font-size:clamp(6px,1.55vw,9px);font-weight:800;line-height:1.45;box-shadow:0 1px 2px #1a1c124d;}
+  font-size:clamp(7px,1.55vw,9px);font-weight:800;line-height:1.45;box-shadow:0 1px 2px #1a1c124d;}
 .gd-sec-dot{width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.85;}
 .gd-avatar-fallback{display:grid;place-items:center;width:100%;height:100%;border-radius:30%;background:#507755;color:#fff;}
 .gd-destination{position:absolute;z-index:2;width:3%;height:2%;transform:translate(-50%,-50%);
   border:1.5px solid #7d5c34;border-radius:100%;background:#ffeba4aa;pointer-events:none;}
 .gd-feedback{margin:5px 1px 6px;font-size:12px;font-weight:700;color:#526540;}
 
-/* ---------- 장면 아래: 내 들논 — 부동산에서 사거나 빌린 땅의 밭칸 (2026-12-15) ----------
-   장면 그림에 그려진 밭은 네 구획뿐이라, 새로 얻은 칸은 장면 아래 흙·이랑 타일로 잇는다.
-   타일을 누르면 장면 밭과 같은 카드(.gd-card)가 열린다. */
-.gd-lands{margin:6px 1px 0;padding:7px 8px 8px;border:1px solid #d6cba6;border-radius:12px;
-  background:linear-gradient(#fffdf0,#f3eed6);}
-.gd-lands[hidden]{display:none;}
-.gd-lands-head{display:flex;align-items:center;gap:5px;margin-bottom:6px;min-width:0;}
-.gd-lands-head b{font-size:12px;color:#4a6039;white-space:nowrap;}
-.gd-lands-head small{font-size:9.5px;color:#8a855f;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.gd-lands-count{margin-left:auto;flex:none;font-size:10px;font-weight:900;color:#4d6b34;background:#e7efcc;
-  border:1px solid #cfdba6;border-radius:99px;padding:2px 7px;}
-.gd-lands-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;}
-.gd-land{display:grid;gap:3px;min-width:0;padding:5px;text-align:center;cursor:pointer;
-  border:1.5px solid #b9925c;border-radius:10px;background:#fffdf2;
-  box-shadow:inset 0 -2px 0 #f0e4c6;transition:transform .12s ease,border-color .12s ease;}
-.gd-land:hover{border-color:#9a7239;}
-.gd-land:focus-visible{outline:2px solid #286a65;outline-offset:1px;}
-.gd-land.is-focus{border-color:#4d7f45;box-shadow:0 0 0 2px #7fae6644;} 
-.gd-land-soil{position:relative;display:block;height:44px;border-radius:7px;overflow:hidden;
-  border:1px solid #8a5f34;
-  box-shadow:inset 0 2px 5px #0000003d, inset 0 -1px 0 #ffffff1f;
-  background:
-    repeating-linear-gradient(176deg,#8a5c32 0 5px,#764c28 5px 9px),
-    #764c28;}
-/* 흙 위 둑길 — 그림 속 밭처럼 네 둘레만 조금 밝게 */
-.gd-land-soil .gd-land-furrow::before{content:"";position:absolute;inset:0;
-  border-radius:6px;box-shadow:inset 0 0 0 3px #6a421f66, inset 0 0 0 4px #a87c4655;}
-.gd-land.is-paddy .gd-land-soil{
-  background:
-    repeating-linear-gradient(176deg,#6f5236 0 5px,#5d452e 5px 9px),
-    #5d452e;}
-/* 이랑 사이로 비치는 물그림 — 논·논밭만 */
-.gd-land.is-paddy .gd-land-soil::before{content:"";position:absolute;inset:0;
-  background:repeating-linear-gradient(180deg,transparent 0 5px,#7bb3c855 5px 6px);}
-.gd-land-soil::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(70% 60% at 50% 118%,#00000033,transparent 72%);}
-.gd-land-furrow{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;}
-.gd-land-crop{position:absolute;left:50%;bottom:1px;transform:translateX(-50%);height:30px;
-  filter:drop-shadow(0 1px 1px #2b241a66);z-index:1;}
-.gd-land-crop[data-stage="1"]{height:20px;}
-.gd-land-crop[data-stage="2"]{height:25px;}
-.gd-land-crop[data-stage="3"]{height:34px;}
-.gd-land-plus{position:absolute;left:50%;top:4px;transform:translateX(-50%);z-index:2;
-  font-size:10px;font-weight:900;color:#fff8d6;text-shadow:0 1px 2px #000000a6;opacity:0;pointer-events:none;}
-.gd-land-plus.is-on{animation:gd-land-plus 1.1s ease-out 1;}
-@keyframes gd-land-plus{0%{opacity:0;transform:translate(-50%,4px)}30%{opacity:1;transform:translate(-50%,-2px)}100%{opacity:0;transform:translate(-50%,-10px)}}
-.gd-land-name{font-size:9.5px;font-weight:900;color:#5a4326;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.gd-land-state{font-size:9px;font-weight:700;color:#7c7550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.gd-land.is-ready{border-color:#c99a2e;background:#fff8dd;}
-.gd-land.is-ready .gd-land-state{color:#8a6316;font-weight:900;}
-.gd-land.is-locked{filter:grayscale(.55) brightness(.98);border-color:#bda88c;}
-.gd-land.is-locked .gd-land-state{color:#8c3f2a;font-weight:900;}
-.gd-lands-note{margin:6px 0 0;font-size:9.5px;line-height:1.4;color:#7b7a58;font-weight:700;word-break:keep-all;}
+/* ---------- 수확물 나무통 — 장면 왼쪽 위 ---------- */
+.gd-crate{position:absolute;z-index:4;aspect-ratio:1000 / 837;filter:drop-shadow(0 3px 3px #2b241a44);}
+.gd-crate-img{width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;}
+.gd-crate-count{position:absolute;right:-2%;top:-6%;padding:1px 5px;border-radius:99px;
+  background:#fff3c4;border:1.5px solid #8a5b23;color:#4a2c07;line-height:1.5;
+  font-size:clamp(8px,1.9vw,12px);font-weight:900;white-space:nowrap;box-shadow:0 2px 0 #6b441a55;}
+.gd-crate-count[hidden]{display:none;}
+.gd-crate-puff{position:absolute;left:48%;top:42%;width:150%;height:80%;transform:translate(-50%,-50%);
+  opacity:0;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 38% 62%,#fff7e0c8,transparent 62%),
+             radial-gradient(circle at 66% 44%,#ffe9b4a0,transparent 60%);}
+.gd-crate-puff.is-puff{animation:gd-puff .64s ease-out 1;}
+@keyframes gd-puff{0%{opacity:0;scale:.4}35%{opacity:.9;scale:1}100%{opacity:0;scale:1.28}}
 
-/* ---------- 장면 아래: 지금까지 수확한 작물 ---------- */
+/* ---------- 경운기(3D 카툰 스프라이트) + 운전자 ---------- */
+.gd-tractor{position:absolute;z-index:5;transform:translate(-50%,-100%) scaleX(var(--flip,1));
+  transform-origin:50% 100%;pointer-events:none;filter:drop-shadow(0 3px 3px #2b241a4d);}
+.gd-tractor[hidden]{display:none;}
+.gd-tractor-rig{position:relative;display:block;transform-origin:50% 100%;}
+.gd-tractor-img{display:block;width:100%;height:auto;}
+.gd-tractor.is-mission{z-index:7;}
+.gd-tractor.is-working .gd-tractor-rig{animation:gd-work-shake .32s ease-in-out infinite;}
+.gd-tractor.is-driving:not(.is-working) .gd-tractor-rig{animation:gd-ride-bob .92s ease-in-out infinite;}
+@keyframes gd-work-shake{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-2px) rotate(1deg)}}
+@keyframes gd-ride-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
+.gd-driver-img{position:absolute;left:55.3%;bottom:56.8%;width:auto;height:38%;max-width:none;z-index:3;
+  clip-path:inset(0 0 20% 0);transform-origin:50% 100%;filter:drop-shadow(0 1px 0 #463229);}
+.gd-seat-mask{position:absolute;left:0;top:0;width:100%;height:auto;z-index:5;pointer-events:none;
+  clip-path:polygon(46% 30%,50% 32%,55% 32.4%,60% 32.8%,64% 34.6%,66.6% 38%,67.6% 42%,67.6% 49%,46% 49%);}
+.gd-cart-mask{position:absolute;left:0;top:0;width:100%;height:auto;z-index:4;pointer-events:none;
+  clip-path:polygon(0 29%,6% 31%,14% 33.4%,22% 36.2%,30% 39%,36% 41.6%,42% 44.6%,42% 72%,0 72%);}
+.gd-driver-name{position:absolute;bottom:94%;left:60%;transform:translateX(-50%) scaleX(var(--flip,1));white-space:nowrap;
+  padding:1px 4px;border-radius:5px;background:#32453ada;color:#fff7d6;font-size:clamp(7px,1.7vw,10px);font-weight:750;}
+
+/* ---------- 밭일 직원 도구 ---------- */
+.gd-worker-figure{position:absolute;inset:0;}
+.gd-worker.is-left .gd-worker-figure,
+.gd-hand.is-left .gd-worker-figure{scale:-1 1;}
+.gd-worker-tool{position:absolute;left:59%;top:49%;width:43%;height:33%;transform-origin:12% 75%;filter:drop-shadow(0 1px 0 #44362270);}
+.gd-worker-tool svg{width:100%;height:100%;overflow:visible;}
+.gd-worker[data-phase="walk"] .gd-worker-figure{animation:gd-step .25s ease-in-out infinite alternate;}
+.gd-worker[data-task="water"][data-phase="work"] .gd-worker-tool,
+.gd-hand[data-task="water"] .gd-worker-tool{animation:gd-pour 1.5s ease-in-out infinite;}
+.gd-worker[data-task="hoe"][data-phase="work"] .gd-worker-tool,
+.gd-hand[data-task="hoe"] .gd-worker-tool{animation:gd-hoe .82s ease-in-out infinite;}
+.gd-work-fx{position:absolute;left:88%;top:78%;width:35%;height:24%;opacity:0;pointer-events:none;}
+.gd-worker[data-task="water"] .gd-work-fx,
+.gd-hand[data-task="water"] .gd-work-fx{background:radial-gradient(circle at 28% 25%,#b3e8ee 9%,transparent 13%),radial-gradient(circle at 53% 55%,#ace3ed 12%,transparent 16%),radial-gradient(circle at 78% 82%,#a6d7e9 9%,transparent 14%);}
+.gd-worker[data-task="hoe"] .gd-work-fx,
+.gd-hand[data-task="hoe"] .gd-work-fx{background:radial-gradient(ellipse at 36% 72%,#ddbb78 12%,transparent 19%),radial-gradient(ellipse at 64% 55%,#ddbb78 10%,transparent 18%);}
+.gd-worker[data-phase="work"] .gd-work-fx,
+.gd-hand .gd-work-fx{animation:gd-scatter 1s ease-in infinite;}
+@keyframes gd-pour{0%,100%{transform:rotate(-10deg)}45%,65%{transform:rotate(38deg)}}
+@keyframes gd-hoe{0%,100%{transform:rotate(-36deg)}55%,75%{transform:rotate(28deg)}}
+@keyframes gd-scatter{0%,32%,100%{opacity:0;transform:translate(0,-20%)}55%{opacity:.95}80%{opacity:.2;transform:translate(22%,20%)}}
+
+/* ---------- 수확 숫자·날아가는 수확물 ---------- */
+.gd-floats{position:absolute;inset:0;pointer-events:none;z-index:9;}
+.gd-float{position:absolute;transform:translate(-50%,-50%);
+  padding:3px 8px;border-radius:99px;background:#fff7d9f2;border:1px solid #d9a94b;color:#5a3c05;
+  font-size:clamp(9px,2.1vw,13px);font-weight:900;white-space:nowrap;
+  box-shadow:0 3px 8px #2b241a4d;animation:gd-float-up 1.7s ease-out forwards;}
+@keyframes gd-float-up{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}
+  18%{opacity:1;transform:translate(-50%,-90%) scale(1.06)}
+  70%{opacity:1}
+  100%{opacity:0;transform:translate(-50%,-210%) scale(1)}}
+.gd-fly{position:absolute;width:3.4%;height:auto;pointer-events:none;
+  filter:drop-shadow(0 1px 2px #2b241a66);
+  animation:gd-fly-to-box .58s cubic-bezier(.4,.05,.6,1) both;}
+@keyframes gd-fly-to-box{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.72)}
+  18%{opacity:1;transform:translate(-50%,-64%) scale(1.02)}
+  62%{transform:translate(calc(-50% + var(--dx) * .62),calc(-50% + var(--dy) * .44 - 24px)) scale(.98)}
+  100%{opacity:.85;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.6)}}
+
+/* ---------- 장면 아래: 수확한 작물 띠 ---------- */
 .gd-harvest-strip{margin:6px 1px 0;padding:5px 7px;border:1px solid #d8d7b3;border-radius:11px;
   background:linear-gradient(#fffdf0,#f6f2db);display:flex;align-items:center;gap:6px;min-width:0;}
 .gd-harvest-title{flex:0 0 auto;font-size:10px;font-weight:900;color:#4a6039;letter-spacing:-.01em;}
@@ -189,184 +245,38 @@
   55%{background:#ffe894;border-color:#d7a637}
   100%{background:#eef3d6;border-color:#cdd6a4;transform:none}}
 
-/* ---------- 경운기(3D 카툰 스프라이트) + 운전자 ---------- */
-.gd-tractor{position:absolute;z-index:4;width:17%;transform:translate(-50%,-100%) scaleX(var(--flip,1));
-  transform-origin:50% 100%;pointer-events:none;
-  filter:drop-shadow(0 3px 3px #2b241a4d);}
-.gd-tractor[hidden]{display:none;}
-/* 흔들림·보빙은 그림 한 장이 아니라 차체 전체(운전자·마차 적재물 포함)에 건다 */
-.gd-tractor-rig{position:relative;display:block;transform-origin:50% 100%;}
-.gd-tractor-img{display:block;width:100%;height:auto;}
-.gd-tractor.is-mission{z-index:6;}
-.gd-tractor.is-working .gd-tractor-rig{animation:gd-work-shake .32s ease-in-out infinite;}
-.gd-tractor.is-driving:not(.is-working) .gd-tractor-rig{animation:gd-ride-bob .92s ease-in-out infinite;}
-@keyframes gd-work-shake{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-2px) rotate(1deg)}}
-/* 상자 앞에서 차를 돌릴 때 — 짧게 접혔다 펴지는 한 번의 회전 */
-.gd-tractor.is-turning .gd-tractor-rig{animation:gd-turn .26s ease-in-out 1;}
-@keyframes gd-turn{0%{transform:scaleX(1)}45%,55%{transform:scaleX(.16)}100%{transform:scaleX(1)}}
-@keyframes gd-ride-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
-
-/* 운전자 — 전신 SD 그림을 좌석 상판 높이에 앉히고, 허리 아래는 차체 그림이 가린다.
-   좌석·차체 그림을 같은 파일에서 그대로 떠 올려(=.gd-seat-mask, .gd-cart-mask) 하반신과
-   적재물 아래쪽을 덮으므로, 잘린 단면이 드러나지 않는다. */
-.gd-driver-img{position:absolute;left:55.3%;bottom:56.8%;width:auto;height:38%;max-width:none;z-index:3;
-  clip-path:inset(0 0 20% 0);transform-origin:50% 100%;
-  filter:drop-shadow(0 1px 0 #463229);}
-.gd-seat-mask{position:absolute;left:0;top:0;width:100%;height:auto;z-index:5;pointer-events:none;
-  clip-path:polygon(46% 30%,50% 32%,55% 32.4%,60% 32.8%,64% 34.6%,66.6% 38%,67.6% 42%,67.6% 49%,46% 49%);}
-.gd-cart-mask{position:absolute;left:0;top:0;width:100%;height:auto;z-index:4;pointer-events:none;
-  clip-path:polygon(0 29%,6% 31%,14% 33.4%,22% 36.2%,30% 39%,36% 41.6%,42% 44.6%,42% 72%,0 72%);}
-.gd-driver-name{position:absolute;bottom:94%;left:60%;transform:translateX(-50%) scaleX(var(--flip,1));white-space:nowrap;
-  padding:1px 4px;border-radius:5px;background:#32453ada;color:#fff7d6;font-size:clamp(7px,1.7vw,10px);font-weight:750;}
-
-/* ---------- 수확물 적재함(마차 위) ---------- */
-.gd-cart-load{position:absolute;inset:0;z-index:2;pointer-events:none;}
-.gd-cart-load img{position:absolute;width:auto;height:13%;object-fit:contain;opacity:0;
-  filter:drop-shadow(0 1px 1px #2b241a70);transform-origin:50% 100%;}
-.gd-cart-load img:nth-child(1){left:8%;bottom:58%;height:20%;rotate:-14deg;}
-.gd-cart-load img:nth-child(2){left:15%;bottom:58%;height:18%;rotate:7deg;animation-delay:.08s!important;}
-.gd-cart-load img:nth-child(3){left:22%;bottom:56.5%;height:19%;rotate:-6deg;animation-delay:.16s!important;}
-.gd-cart-load img:nth-child(4){left:11.5%;bottom:62.5%;height:16%;rotate:3deg;animation-delay:.24s!important;}
-.gd-cart-load.is-loaded img{opacity:1;animation:gd-load-pop .52s cubic-bezier(.2,1.55,.5,1) both;}
-.gd-cart-load.is-dumping img{opacity:1;animation:gd-load-out .34s ease-out both;}
-@keyframes gd-load-pop{
-  0%{opacity:0;transform:translateY(-170%) scale(.5)}
-  62%{opacity:1;transform:translateY(7%) scale(1.07)}
-  100%{opacity:1;transform:none}}
-@keyframes gd-load-out{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-26%) scale(.86)}}
-
-/* ---------- 좌측 아래 나무 상자 — 수확물이 담기는 곳 ---------- */
-/* 배경 그림(garden-bg.webp)에 그려진 상자(x 30~147 · y 449~555 / 960×570)와 같은 자리에 겹치고,
-   그 위에 수확물 아이콘만 얹는다. 화면 조작은 건드리지 않게 pointer-events:none. */
-.gd-crate{position:absolute;left:3.125%;top:78.77%;width:12.19%;height:18.6%;z-index:3;pointer-events:none;}
-.gd-crate-pile,.gd-crate-heap{position:absolute;inset:0;pointer-events:none;}
-/* 상자 입구(안쪽) 밖으로 나간 부분은 잘라 '안에 담긴' 것처럼 보이게 */
-.gd-crate-pile{clip-path:polygon(17% 11%,93% 9%,96% 56%,21% 57%);}
-.gd-crate-crop{position:absolute;width:24%;height:24%;object-fit:contain;transform:translate(-50%,-50%);
-  filter:drop-shadow(0 1px 1px #2b241a88);}
-.gd-crate-pile .gd-crate-crop:nth-child(1){left:33%;top:43%;}
-.gd-crate-pile .gd-crate-crop:nth-child(2){left:52%;top:45%;}
-.gd-crate-pile .gd-crate-crop:nth-child(3){left:71%;top:43%;}
-.gd-crate-pile .gd-crate-crop:nth-child(4){left:41%;top:31%;}
-.gd-crate-pile .gd-crate-crop:nth-child(5){left:61%;top:30%;}
-.gd-crate-pile .gd-crate-crop:only-child{left:49%;top:40%;}
-.gd-crate-heap .gd-crate-crop:nth-child(1){left:34%;top:22%;}
-.gd-crate-heap .gd-crate-crop:nth-child(2){left:54%;top:20%;}
-.gd-crate-heap .gd-crate-crop:nth-child(3){left:71%;top:23%;}
-.gd-crate-heap .gd-crate-crop:nth-child(4){left:43%;top:10%;}
-.gd-crate-heap .gd-crate-crop:nth-child(5){left:61%;top:5%;}
-.gd-crate-crop.is-new{animation:gd-crate-drop .52s cubic-bezier(.2,1.5,.5,1) both;}
-@keyframes gd-crate-drop{
-  0%{opacity:0;transform:translate(-50%,-150%) scale(.65)}
-  60%{opacity:1;transform:translate(-50%,-42%) scale(1.1)}
-  100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
-/* 상한을 넘은 수확량은 상자 왼쪽 위 숫자 배지로 — 밭 3번 칩(상자 오른쪽)과 겹치지 않게 왼쪽 위에 단다. */
-.gd-crate-count{position:absolute;left:-10%;top:-30%;padding:1px 5px;border-radius:99px;
-  background:#fff3c4;border:1.5px solid #8a5b23;color:#4a2c07;line-height:1.5;
-  font-size:clamp(8px,1.9vw,12px);font-weight:900;white-space:nowrap;box-shadow:0 2px 0 #6b441a55;}
-.gd-crate-count[hidden]{display:none;}
-/* 부을 때 퍼지는 먼지 */
-.gd-crate-puff{position:absolute;left:48%;top:42%;width:160%;height:70%;transform:translate(-50%,-50%);
-  opacity:0;border-radius:50%;pointer-events:none;
-  background:radial-gradient(circle at 38% 62%,#fff7e0c8,transparent 62%),
-             radial-gradient(circle at 66% 44%,#ffe9b4a0,transparent 60%);}
-.gd-crate-puff.is-puff{animation:gd-puff .64s ease-out 1;}
-@keyframes gd-puff{0%{opacity:0;scale:.4}35%{opacity:.9;scale:1}100%{opacity:0;scale:1.28}}
-.gd-stage[data-sky="night"] .gd-crate{filter:brightness(.72) saturate(.8);}
-
-/* ---------- 나무통(좌측 아래 상자) — 누르면 보유 작물 창 (2026-12-15 현민 님） ---------- */
-/* 상자 그림(x 30~147 · y 449~555 / 960×570)보다 손가락이 닿기 쉽게 조금 크게 잡는다.
-   밭 3번 버튼(z 3)과 조금 겹치므로 그보다 위에 둔다. */
-.gd-crate-hit{position:absolute;left:2%;top:76.4%;width:14.6%;height:23%;z-index:5;
-  margin:0;padding:0;border:0;background:transparent;cursor:pointer;border-radius:14px;
-  -webkit-tap-highlight-color:transparent;}
-.gd-crate-hit:hover{background:radial-gradient(ellipse at 50% 56%,#fff3c43d,transparent 72%);}
-.gd-crate-hit:focus-visible{outline:2px solid #ffe08a;outline-offset:1px;background:#ffe9a42e;}
-
-/* 창 — 화면 가운데에 뜨는 나무색 창. 상점 장부(market.css .mkt-sheet)와 같은 결로 맞췄다.
-   초반 가이드(guide.js .gd-dialog)처럼 모달 <dialog>라 패널 위로 겹쳐 뜰다. */
-.gd-crop-dialog{width:min(340px,calc(100vw - 40px));max-width:none;max-height:min(80dvh,520px);
-  overflow:auto;margin:auto;padding:10px 12px 11px;border:1.5px solid #c9a55f;border-radius:16px;
-  background:repeating-linear-gradient(0deg,#a06e2d0b 0 1px,transparent 1px 22px),
-             linear-gradient(180deg,#fffaf0,#f6e9cf);
-  box-shadow:0 18px 40px #160c0099,inset 0 1px 0 #ffffffcc;color:#4a3524;}
-.gd-crop-dialog::backdrop{background:#100a04a6;}
-.gd-crop-dialog:not([open]){display:none;}
-.gd-crop-dialog[open]{animation:gd-crop-pop .2s cubic-bezier(.2,1.3,.5,1) both;}
-@keyframes gd-crop-pop{from{opacity:0;transform:translateY(6%) scale(.94)}to{opacity:1;transform:none}}
-.gd-crop-head{display:flex;align-items:baseline;gap:6px;padding-right:2px;}
-.gd-crop-head b{font-size:15px;color:#3d2f14;line-height:1.2;}
-.gd-crop-sub{font-size:10px;font-weight:700;color:#8a6a3a;}
-.gd-crop-close{margin-left:auto;align-self:center;width:26px;height:26px;flex:none;display:grid;place-items:center;
-  border:1px solid #cbb98f;border-radius:50%;background:#fff7e6;color:#6b4a24;
-  font-size:12px;font-weight:900;line-height:1;cursor:pointer;}
-.gd-crop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:9px;}
-.gd-crop-cell{display:grid;justify-items:center;align-content:center;gap:2px;padding:7px 4px 8px;
-  border:1px solid #e0d3ab;border-radius:12px;background:#fffdf4;box-shadow:inset 0 -2px 0 #f0e4c6;}
-.gd-crop-cell img{width:min(100%,42px);height:auto;filter:drop-shadow(0 2px 2px #2b241a55);}
-.gd-crop-name{font-size:11px;font-weight:800;color:#5c4a2c;line-height:1.2;white-space:nowrap;}
-.gd-crop-num{display:flex;align-items:baseline;gap:1px;color:#2f4a23;line-height:1;}
-.gd-crop-num b{font-size:16px;font-weight:900;}
-.gd-crop-num small{font-size:9px;font-weight:800;color:#8a7a58;}
-.gd-crop-cell.is-empty{opacity:.4;filter:grayscale(.6);}
-.gd-crop-foot{display:grid;gap:1px;margin:8px 2px 0;padding-top:7px;border-top:1px dashed #d8c9a3;}
-.gd-crop-foot b{font-size:11px;font-weight:900;color:#4a6a2e;line-height:1.3;}
-.gd-crop-foot small{font-size:10px;font-weight:700;color:#8a7648;line-height:1.35;word-break:keep-all;}
-/* 가로·넓은 화면에서는 6종을 한 줄로 */
-@media (min-width:560px){
-  .gd-crop-dialog{width:min(520px,calc(100vw - 60px));}
-  .gd-crop-grid{grid-template-columns:repeat(6,minmax(0,1fr));}
-}
-
-/* ---------- 적재함 → 상자로 나는 수확물 ---------- */
-.gd-fly{position:absolute;width:3.1%;height:auto;pointer-events:none;
-  filter:drop-shadow(0 1px 2px #2b241a66);
-  animation:gd-fly-to-box .54s cubic-bezier(.4,.05,.6,1) both;}
-@keyframes gd-fly-to-box{
-  0%{opacity:0;transform:translate(-50%,-50%) scale(.72)}
-  18%{opacity:1;transform:translate(-50%,-64%) scale(1.02)}
-  62%{transform:translate(calc(-50% + var(--dx) * .62),calc(-50% + var(--dy) * .44 - 20px)) scale(.98)}
-  100%{opacity:.85;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.6)}}
-
-/* ---------- 밭일 직원 도구 ---------- */
-.gd-worker-figure{position:absolute;inset:0;}
-.gd-worker.is-left .gd-worker-figure{scale:-1 1;}
-.gd-worker-tool{position:absolute;left:59%;top:49%;width:43%;height:33%;transform-origin:12% 75%;filter:drop-shadow(0 1px 0 #44362270);}
-.gd-worker-tool svg{width:100%;height:100%;overflow:visible;}
-.gd-worker[data-phase="walk"] .gd-worker-figure{animation:gd-step .25s ease-in-out infinite alternate;}
-.gd-worker[data-task="water"][data-phase="work"] .gd-worker-tool{animation:gd-pour 1.5s ease-in-out infinite;}
-.gd-worker[data-task="hoe"][data-phase="work"] .gd-worker-tool{animation:gd-hoe .82s ease-in-out infinite;}
-.gd-work-fx{position:absolute;left:88%;top:78%;width:35%;height:24%;opacity:0;pointer-events:none;}
-.gd-worker[data-task="water"] .gd-work-fx{background:radial-gradient(circle at 28% 25%,#b3e8ee 9%,transparent 13%),radial-gradient(circle at 53% 55%,#ace3ed 12%,transparent 16%),radial-gradient(circle at 78% 82%,#a6d7e9 9%,transparent 14%);}
-.gd-worker[data-task="hoe"] .gd-work-fx{background:radial-gradient(ellipse at 36% 72%,#ddbb78 12%,transparent 19%),radial-gradient(ellipse at 64% 55%,#ddbb78 10%,transparent 18%);}
-.gd-worker[data-phase="work"] .gd-work-fx{animation:gd-scatter 1s ease-in infinite;}
-@keyframes gd-pour{0%,100%{transform:rotate(-10deg)}45%,65%{transform:rotate(38deg)}}
-@keyframes gd-hoe{0%,100%{transform:rotate(-36deg)}55%,75%{transform:rotate(28deg)}}
-@keyframes gd-scatter{0%,32%,100%{opacity:0;transform:translate(0,-20%)}55%{opacity:.95}80%{opacity:.2;transform:translate(22%,20%)}}
-.gd-worker-cart{position:absolute;right:54%;top:68%;width:67%;height:32%;filter:drop-shadow(0 1px 0 #43382188);}
-.gd-worker-cart svg{width:100%;height:100%;overflow:visible;}
-.gd-worker-cart[hidden],.gd-worker-tool[hidden]{display:none;}
-
-/* ---------- 수확 숫자 ---------- */
-.gd-floats{position:absolute;inset:0;pointer-events:none;z-index:7;}
-.gd-float{position:absolute;transform:translate(-50%,-50%);
-  padding:3px 8px;border-radius:99px;background:#fff7d9f2;border:1px solid #d9a94b;color:#5a3c05;
-  font-size:clamp(9px,2.1vw,13px);font-weight:900;white-space:nowrap;
-  box-shadow:0 3px 8px #2b241a4d;animation:gd-float-up 1.7s ease-out forwards;}
-@keyframes gd-float-up{
-  0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}
-  18%{opacity:1;transform:translate(-50%,-90%) scale(1.06)}
-  70%{opacity:1}
-  100%{opacity:0;transform:translate(-50%,-210%) scale(1)}
-}
+/* ---------- 밭 칸 사기(매입·임대) 창 ---------- */
+.gd-buy{position:absolute;inset:0;z-index:20;display:grid;place-items:center;
+  background:#22301a66;border-radius:15px;padding:10px;}
+.gd-buy[hidden]{display:none;}
+.gd-buy-card{width:min(100%,320px);display:grid;gap:6px;padding:11px 11px 10px;border-radius:15px;
+  border:2px solid #d9c489;background:linear-gradient(#fffdf1,#f7f1d7);
+  box-shadow:0 10px 24px #1d2612aa;}
+.gd-buy-title{font-size:14px;color:#37492f;}
+.gd-buy-sub{margin:0;font-size:11px;font-weight:700;color:#6b7152;}
+.gd-buy-opt{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 8px;text-align:left;
+  padding:8px 10px;border-radius:12px;cursor:pointer;font:inherit;
+  border:1px solid #c7ae72;background:linear-gradient(#fff9e2,#f3e6bf);color:#402f0d;
+  box-shadow:0 2px 0 #a58a4c;}
+.gd-buy-opt i{font-style:normal;font-size:11px;font-weight:900;color:#7a5a12;background:#ffe9a9;
+  border:1px solid #d3b371;border-radius:99px;padding:1px 7px;}
+.gd-buy-opt b{font-size:14px;font-weight:900;}
+.gd-buy-opt small{grid-column:2;font-size:10px;color:#6f6440;font-weight:700;}
+.gd-buy-opt:nth-of-type(2) i{background:#dceaf8;border-color:#a9c4dd;color:#1c4364;}
+.gd-buy-opt.is-short{opacity:.55;}
+.gd-buy-opt:disabled{cursor:default;box-shadow:none;filter:grayscale(.35);}
+.gd-buy-note{margin:0;font-size:10px;line-height:1.4;color:#6b7152;}
+.gd-buy-card.is-short .gd-buy-note{color:#a8442a;font-weight:800;}
+.gd-buy-close{justify-self:end;border:1px solid #cfcba6;background:#fffdf0;color:#5a5c46;border-radius:9px;
+  padding:4px 10px;font-size:11px;font-weight:800;cursor:pointer;}
 
 /* ---------- 밭 카드 ---------- */
 .gd-card{margin:6px 1px 4px;border:1px solid #d8d3a8;border-radius:13px;background:#fffdf1;
   box-shadow:0 2px 7px #4a463018;overflow:hidden;}
 .gd-card[hidden]{display:none;}
 .gd-card-head{display:flex;align-items:center;gap:6px;padding:6px 9px;background:#f3efd2;border-bottom:1px solid #e2dcc0;}
-.gd-card-head b{font-size:13px;color:#37492f;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.gd-card-sky{font-size:10px;color:#7c7f5a;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.gd-card-head b{font-size:13px;color:#37492f;}
+.gd-card-sky{font-size:10px;color:#7c7f5a;font-weight:700;}
 .gd-card-close{margin-left:auto;border:1px solid #cfcba6;background:#fffdf0;color:#5a5c46;border-radius:9px;
   padding:3px 8px;font-size:10px;font-weight:800;cursor:pointer;}
 .gd-card-body{padding:8px 9px 9px;}
@@ -381,6 +291,7 @@
 .gd-seed b{font-size:12px;line-height:1.1;}
 .gd-seed small{font-size:9px;color:#6f7551;font-weight:700;}
 .gd-note{margin:7px 0 0;font-size:10px;line-height:1.35;color:#6b7152;}
+.gd-rent-note{color:#2b5a80;font-weight:800;}
 .gd-live{display:flex;align-items:center;gap:9px;}
 .gd-live-art{flex:0 0 auto;width:64px;height:64px;display:grid;place-items:center;
   border-radius:11px;background:#f0ecd2;border:1px solid #ded7b4;}
@@ -388,15 +299,14 @@
 .gd-live-info{flex:1 1 auto;min-width:0;display:grid;gap:3px;}
 .gd-live-head{display:flex;align-items:center;gap:6px;}
 .gd-live-head b{font-size:13px;color:#37492f;}
-/* 이름이 guide.css의 .gd-tag(초반 안내 표식, position:absolute)와 겹쳐 카드 안 태그가
-   카드 머리로 튀어 올랐다 — 밭 카드 태그는 .gd-crop-tag로 따로 둔다(2026-12-15). */
-.gd-crop-tag{font-size:9px;font-weight:850;padding:2px 6px;border-radius:99px;background:#e3ecc4;color:#46602f;}
+.gd-tag{font-size:9px;font-weight:850;padding:2px 6px;border-radius:99px;background:#e3ecc4;color:#46602f;}
 .gd-bar{height:8px;border-radius:99px;background:#e6e2c6;overflow:hidden;}
 .gd-bar i{display:block;height:100%;width:0;border-radius:99px;
   background:linear-gradient(90deg,#8fc24a,#5c9c33);transition:width .6s ease;}
 .gd-left{font-size:10px;font-weight:800;color:#5d6844;}
 .gd-bonus{font-size:10px;color:#8a7a3f;font-weight:700;}
 .gd-live-actions{margin-top:8px;}
+.gd-next-seed{display:flex;align-items:center;gap:5px;margin-bottom:6px;font-size:11px;font-weight:800;color:#5d6844;}
 .gd-harvest{width:100%;min-height:40px;border-radius:12px;border:1px solid #3f6f28;cursor:pointer;
   background:linear-gradient(#9bd24f,#6aa531);color:#173309;font-size:13px;font-weight:900;
   box-shadow:0 3px 0 #3c6320;text-shadow:0 1px 0 #ffffff55;}
@@ -412,40 +322,50 @@
 .gd-skip{flex:0 0 auto;border:1px solid #cfcba6;background:#fffdf0;color:#5a5c46;border-radius:10px;
   padding:6px 9px;font-size:11px;font-weight:800;cursor:pointer;}
 
-/* ---------- 직원 2슬롯 ---------- */
+/* ---------- 직원 — 조(2명) 단위 ---------- */
 .gd-crew{padding:7px 9px;border:1px solid #d8d9b2;border-radius:11px;background:#fffae9;color:#334831;}
 .gd-crew-head{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:5px;}
 .gd-crew-head h3{margin:0;font-size:14px;}
 .gd-crew-count{font-size:11px;font-weight:800;background:#e8edca;border-radius:99px;padding:3px 7px;}
+.gd-crew.is-short .gd-crew-count{background:#ffe0d2;color:#8c3a1c;}
 .gd-slots{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
-.gd-slot{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;font-size:12px;font-weight:800;}
-#betaPanel .gd-slot select{min-height:31px;min-width:0;max-width:70%;background:#fcf4dc;}
-.gd-crew-note{margin:5px 0 0;font-size:10px;color:#596443;}
-
-.gd-layout{display:grid;gap:6px;}
-.gd-view{min-width:0;}
+.gd-team{display:grid;gap:3px;min-width:0;}
+.gd-team-label{font-size:10px;font-weight:900;color:#4a6039;}
+.gd-team-slots{display:grid;gap:4px;}
+.gd-slot{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;font-size:11px;font-weight:800;}
+.gd-role{flex:0 0 auto;font-size:10px;color:#6b7152;font-weight:800;}
+.gd-crew-notice{margin:6px 0 0;padding:5px 7px;border-radius:9px;background:#ffe7d8;border:1px solid #e0a886;
+  color:#8c3a1c;font-size:10px;font-weight:800;line-height:1.35;}
+.gd-crew-notice[hidden]{display:none;}
+.gd-crew-note{margin:5px 0 0;font-size:10px;color:#596443;white-space:pre-line;}
+.gd-choice{display:flex;align-items:center;gap:4px;min-width:0;max-width:100%;cursor:pointer;
+  border:1px solid #cfcba6;border-radius:9px;background:#fcf8e6;color:#3f4a30;padding:2px 5px;font:inherit;font-size:11px;}
+.gd-avatar{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;overflow:hidden;
+  background:#dfe6c2;color:#4a5c33;font-size:10px;font-weight:900;flex:0 0 auto;}
+.gd-avatar img{width:100%;height:100%;object-fit:cover;}
+.gd-worker-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.gd-team .gd-worker-name{font-size:10px;}
+.gd-options{display:grid;gap:4px;margin-top:5px;}
+.gd-options[hidden]{display:none;}
+.gd-auto{width:100%;margin-top:6px;padding:6px;border-radius:10px;cursor:pointer;font:inherit;font-size:11px;font-weight:800;
+  border:1px solid #b7c08c;background:linear-gradient(#f6fadf,#e6edc8);color:#3d4f2c;}
 
 @media (prefers-reduced-motion:reduce){
  .gd-player.is-moving .gd-art,.gd-worker-figure,.gd-worker-tool,.gd-work-fx,.gd-plant,.gd-plant.is-ready,
- .gd-sec.is-walk .gd-sec-img,
- .gd-harvest:not(:disabled),.gd-chip.is-ready,.gd-working-art,.gd-tractor.is-working .gd-tractor-rig,
- .gd-tractor.is-driving:not(.is-working) .gd-tractor-rig,.gd-cart-load.is-loaded img,.gd-cart-load.is-dumping img,
- .gd-harvest-item.is-new,.gd-crate-crop.is-new,.gd-crate-puff.is-puff,.gd-fly,.gd-tractor.is-turning .gd-tractor-rig,
- .gd-crop-dialog[open]{animation:none!important;}
- .gd-cart-load.is-loaded img{opacity:1;}
- .gd-crate-crop.is-new{opacity:1;}
- .gd-crate-puff{display:none;}
- .gd-bg,.gd-tint{transition:none;}
+ .gd-sec.is-walk .gd-sec-img,.gd-harvest:not(:disabled),.gd-chip.is-ready,.gd-working-art,
+ .gd-tractor.is-working .gd-tractor-rig,.gd-tractor.is-driving:not(.is-working) .gd-tractor-rig,
+ .gd-harvest-item.is-new,.gd-crate-puff.is-puff,.gd-fly,.gd-cell.is-new,.gd-plus,.gd-hand{animation:none!important;}
+ .gd-tint{transition:none;}
+ .gd-viewport{scroll-behavior:auto;}
 }
 @media (orientation:landscape) and (min-width:600px){
  #betaPanel.panel-garden{width:min(calc(100% - 14px),max(540px,calc((100dvh - 101px) * 1.684 + 165px)),1030px);max-height:min(97dvh,900px);padding-inline:7px;}
  .panel-garden .panel-head{padding:5px 2px;}
  .panel-garden .panel-head .beta-action{min-height:30px;}
- .gd-layout{grid-template-columns:minmax(0,1fr) clamp(118px,17vw,164px);gap:7px;align-items:start;}
- .gd-crew{margin-top:8px;}
+ .gd-layout{grid-template-columns:minmax(0,1fr) clamp(132px,17vw,180px);gap:7px;align-items:start;}
+ .gd-viewport{height:clamp(320px,72vh,700px);}
+ .gd-crew{margin-top:0;}
  .gd-slots{grid-template-columns:minmax(0,1fr);}
- .gd-slot{align-items:stretch;flex-direction:column;gap:2px;}
- #betaPanel .gd-slot select{max-width:none;}
  .gd-seeds{grid-template-columns:repeat(6,minmax(0,1fr));}
  .gd-live-art{width:76px;height:76px;}
  .gd-live-art-img{max-width:70px;max-height:70px;}

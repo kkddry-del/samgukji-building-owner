@@ -20,6 +20,17 @@ const ECONOMY = {
   /* 업종 변경비 — 영업 중인 층의 간판·업종만 바꾸는 값(개업비와 별도). */
   renovationCost: 1_000_000,
   revenuePerManager: 5_000,
+  /* ── 텃밭 밭 칸 (현민 님 2026-12-16) ──────────────────────────
+     "밭 하나는 미리 갖고 시작" · "누르면 매입이나 임대… 하면 그때부터 밭이 생기는 걸로"
+     · gardenPlotBuy     매입 — 한 칸을 영구히 산다
+     · gardenPlotDeposit 임대 — 계약할 때 내는 보증금
+     · gardenPlotRent    임대 — 매달 정산에서 빠지는 임대료(임대한 칸 수만큼)
+     · gardenBedsMax     밭 자리 수(2열 × 4행 = 8칸)
+     숫자를 바꾸면 화면 금액·정산이 이 한 곳을 따라간다. */
+  gardenPlotBuy: 500_000,
+  gardenPlotDeposit: 200_000,
+  gardenPlotRent: 30_000,
+  gardenBedsMax: 8,
   salesIntervalMs: 5_000,
   visitBonus: 100_000,
   /* 월급 — 직급마다 기본값. 직원 관리에서 [월급인상]을 누르면 10% 오르고,
@@ -1409,6 +1420,11 @@ function newBusiness() {
     staffCount: 0,
     floors: START_FLOOR_SHOPS.map(shop => ({shop, manager: "", viceManager: "", staffAssigned: 0})),
     lots: [null],
+    /* 새 게임은 텃밭 두 칸(부지 1·부지 2)을 갖고 시작한다(현민 님 2026-12-16).
+       나머지 여섯 칸은 텃밭에서 매입하거나 임대해 하나씩 늘린다. */
+    gardenBeds: [{owned: true, kind: "free", at: 0, deposit: 0},
+                 {owned: true, kind: "free", at: 0, deposit: 0}],
+    gardenPlots: [null, null],
     /* 새 게임(초기화)마다 위·촉·오·군웅 건물주를 다시 뽑는다. */
     rivals: randomRivalBoard(),
     eventActive: false,
@@ -1422,6 +1438,45 @@ function newBusiness() {
     pantry: {veg: START_CROP_KEYS.length * START_CROP_EACH},
   };
 }
+
+/* ── 텃밭 밭 칸 상태 (현민 님 2026-12-16) ──────────────────────────────
+   business.gardenBeds = [{owned, kind:"free"|"buy"|"rent", at, deposit}] × ECONOMY.gardenBedsMax
+   · free 처음부터 갖고 시작한 1번 칸 · buy 매입한 칸 · rent 임대한 칸
+   · 예전 저장본에는 이 값이 없다 — 그때는 밭 4칸이 처음부터 있었으므로
+     앞 4칸을 '매입한 칸'으로 옮겨 심어 둔 작물을 잃지 않게 한다. */
+function gardenBedSlots(business) {
+  const max = Math.max(1, Number(ECONOMY.gardenBedsMax) || 8);
+  const raw = business && Array.isArray(business.gardenBeds) ? business.gardenBeds : null;
+  const legacy = !raw;
+  const out = [];
+  for (let i = 0; i < max; i++) {
+    const bed = raw ? raw[i] : (i < 4 ? {owned: true, kind: "buy", at: 0} : null);
+    if (bed && typeof bed === "object" && bed.owned) {
+      const kind = bed.kind === "rent" ? "rent" : (bed.kind === "free" ? "free" : "buy");
+      out.push({owned: true, kind: kind, at: Number(bed.at) || 0, deposit: Number(bed.deposit) || 0});
+    } else {
+      out.push({owned: false, kind: "", at: 0, deposit: 0});
+    }
+  }
+  if (legacy || !raw || raw.length !== max) business.gardenBeds = out;
+  return out;
+}
+
+function gardenOwnedBeds(business) {
+  return gardenBedSlots(business).filter(bed => bed.owned).length;
+}
+
+function gardenRentedBeds(business) {
+  return gardenBedSlots(business).filter(bed => bed.owned && bed.kind === "rent").length;
+}
+
+/* 한 조는 2명(경운기 1 · 밭일 1)이고 밭 4칸을 맡는다 — 밭이 5칸을 넘으면 두 조가 필요하다. */
+const GARDEN_TEAM_SIZE = 2;
+const GARDEN_BEDS_PER_TEAM = 4;
+function gardenTeamNeed(business) {
+  return Math.max(1, Math.ceil(gardenOwnedBeds(business) / GARDEN_BEDS_PER_TEAM));
+}
+
 
 function buildingValue(business) {
   const owned = business.lots.filter(Boolean);
@@ -2246,6 +2301,9 @@ function monthlyCostBreakdown(business) {
   const taxBase = Math.min(revenue, 10_000_000);
   const taxTop = Math.max(0, revenue - 10_000_000);
   const incomeTax = Math.round(taxBase * 0.08 + taxTop * 0.12);
+  /* 텃밭 임대료 — 임대한 밭 칸 수 × 한 달 임대료. 임대가 없으면 줄도 만들지 않는다. */
+  const rentBeds = gardenRentedBeds(business);
+  const gardenRent = rentBeds * (Number(ECONOMY.gardenPlotRent) || 0);
   const now = new Date();
   const thisMonth = new Date(now.getFullYear(), now.getMonth());
   const dueUtility = new Date(now.getFullYear(), now.getMonth(), 25);
@@ -2256,8 +2314,10 @@ function monthlyCostBreakdown(business) {
       {key: "water", name: "수도세", amount: water, note: "매장 " + shopCount + "곳 · 화장실·주방 사용량", due: dueUtility},
       {key: "management", name: "관리비", amount: management, note: "건물 " + buildingFloors + "층 공용부 청소·경비", due: dueUtility},
       {key: "tax", name: "소득세", amount: incomeTax, note: "이번 달 매출 " + formatWon(revenue) + "의 8% (1,000만 원 초과분 12%) · 예상액", due: dueTax},
+      ...(gardenRent > 0 ? [{key: "gardenRent", name: "텃밭 임대료", amount: gardenRent,
+        note: "임대한 밭 " + rentBeds + "칸 · 칸당 " + formatWon(ECONOMY.gardenPlotRent), due: dueUtility}] : []),
     ],
-    total: electricity + water + management + incomeTax,
+    total: electricity + water + management + incomeTax + gardenRent,
     revenue,
     monthLabel: (thisMonth.getMonth() + 1) + "월",
     dueUtility,
@@ -7735,7 +7795,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   function renderEstate(business) {
     const built = business.lots.filter(lot => lot && lot.shop).length;
-    body.append(node("p", "보유 현금 " + formatWon(business.cash) + " · 부지 매입 " + formatWon(ECONOMY.lotCost)
+    body.append(node("p", "보유 현금 " + formatWon(business.cash) + " · 토지 매입 " + formatWon(ECONOMY.lotCost)
       + " · 소형 건물은 무인으로도 돌아가고, 점장 1명·직원 1명을 두면 정산이 더 오릅니다", "panel-status"));
     body.append(node("h3", "부지 " + built + "/" + business.lots.length + "곳 사용", "panel-section-title"));
     body.append(node("p", "부지 한 칸에는 작은 건물 한 채만 올릴 수 있습니다. 층을 더 올릴 수는 없고, 철거해 다른 건물로 바꿀 수 있습니다.", "panel-section-note"));
@@ -7759,8 +7819,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     row("내 상가 증축", business.floors.length + "층 / " + ECONOMY.maxFloors + "층 · " + formatWon(ECONOMY.expansionCost)
       + (estateBuilding ? " · " + floorBuildLabel(estateBuilding) : ""), expand);
 
-    /* 근처 텃밭·논밭 — 부지 아래에 이어 붙는다(2026-12-15). */
-    nearbyLandSection(business);
+    /* 근처 텃밭·논밭 — 부지 아래에 이어 붙는다(2026-12-15).
+       2026-12-16 잠시 감춤 — 현민 님이 텃밭을 '8칸 한 화면 + 화면 안에서 부지 매입·임대'로
+       새로 정해, 근처 땅의 밭칸이 텃밭에 이어지지 않게 됐다. 그대로 두면 땅을 사도 밭칸이 생기지 않아
+       돈만 나가므로 목록을 감춘다. NEARBY_LANDS 코드와 nearbyLandSection()은 그대로 남기므로
+       되살리려면 이 줄의 주석만 지우면 된다(지도 창 쪽 호출도 함께). */
+    // nearbyLandSection(business);
   }
 
   /* 부지 철거·교체 — 그 부지에 배치된 점장·직원을 먼저 내리고 빈 땅으로 되돌린다.
@@ -7795,19 +7859,19 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         + " · 소형 건물로 바꾸려면 교체하세요"));
     } else if (lot) {
       text.append(node("strong", side + " 부지 · 빈 땅"));
-      text.append(node("small", "매입 완료 · 아래에서 올릴 건물을 고르세요"));
+      text.append(node("small", "토지 매입 완료 · 아래에서 올릴 건물을 고르세요"));
     } else {
       text.append(node("strong", side + " 부지"));
-      text.append(node("small", "매입 " + formatWon(ECONOMY.lotCost) + " · 소형 건물 1채를 올릴 수 있습니다"));
+      text.append(node("small", "토지 매입 " + formatWon(ECONOMY.lotCost) + " · 소형 건물 1채를 올릴 수 있습니다"));
     }
     head.append(text);
 
     if (!lot) {
-      head.append(button("부지 매입 · " + formatWon(ECONOMY.lotCost), () => {
+      head.append(button("토지 매입 · " + formatWon(ECONOMY.lotCost), () => {
         if (business.lots[index]) return;
         buy(ECONOMY.lotCost, () => {
           business.lots[index] = {building: "", shop: "", manager: "", staffAssigned: 0};
-        }, LOT_NAMES[index] + " 매입 완료 · 이제 소형 건물을 올릴 수 있습니다");
+        }, LOT_NAMES[index] + " 토지 매입 완료 · 이제 소형 건물을 올릴 수 있습니다");
         /* 첫 부지 매입이면 초반 가이드가 한마디 하고 사라진다 — 매입 실패(현금 부족)면 그대로. */
         if (business.lots[index]) guide("lot");
       }));
@@ -8118,8 +8182,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     showSelection();
 
     /* 근처 텃밭·논밭 — 지도 아래에 붙인다. 하단 「부동산」 버튼이 여는 창이 바로 이 창이라,
-       땅을 찾는 사람이 지도부터 보게 된다(2026-12-15). */
-    nearbyLandSection(business);
+       땅을 찾는 사람이 지도부터 보게 된다(2026-12-15).
+       2026-12-16 잠시 감춤 — 위 reqEstate 쪽과 같은 이유(8칸 텃밭에서 부지 매입·임대로 통합).
+       되살리려면 이 줄의 주석을 지운다. */
+    // nearbyLandSection(business);
 
     /* 세력별 근무 장수 — 위·촉·오·군웅 각 4명씩 16명이 경쟁 건물에서 일한다.
        스카우트로 한 명이 빠져도 빈자리는 미채용 장수가 메워 이 명단은 늘 4명씩이다. */
@@ -11210,30 +11276,47 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       }).map(entry => ({name: entry.name,
         image: entry.character ? "assets/sd/" + encodeURIComponent(entry.name) + ".webp" : entry.image}));
     };
+    /* 밭 칸 — business.gardenBeds × ECONOMY.gardenBedsMax (2열 × 4행, 2026-12-16 현민 님).
+       앞에서부터 차례로 채우고, 보유하지 않은 칸은 밭이 없는 빈 터다. */
+    const readBeds = () => gardenBedSlots(business).map((bed, index) => ({index, owned: bed.owned, kind: bed.owned ? bed.kind : ""}));
+    const ownedCount = () => gardenOwnedBeds(business);
+    const bedOfOwned = i => Number.isInteger(i) && gardenBedSlots(business)[i]?.owned === true;
+    /* 한 조 2명(경운기·밭일)이 밭 4칸을 맡는다 — 모자라면 자동 심기·수확을 켜지 않는다. */
     const readCrew = () => {
       const choices = waiting();
       const available = new Set(choices.map(entry => entry.name));
       const slots = Array.isArray(business.gardenWorkers) ? business.gardenWorkers : [];
-      const assigned = [0, 1].map(i => available.has(slots[i]) && (i === 0 || slots[i] !== slots[0]) ? slots[i] : "");
-      return {choices, assigned};
+      const assigned = [];
+      for (let i = 0; i < GARDEN_TEAM_SIZE * 2; i += 1) {
+        const name = slots[i];
+        assigned.push(name && available.has(name) && !assigned.includes(name) ? name : "");
+      }
+      const need = gardenTeamNeed(business);
+      const staff = assigned.filter(Boolean).length;
+      return {choices, assigned, need,
+        staffNeed: need * GARDEN_TEAM_SIZE, staffHave: staff,
+        teams: {need, have: Math.floor(staff / GARDEN_TEAM_SIZE)},
+        canAuto: staff >= need * GARDEN_TEAM_SIZE};
     };
-    /* 텃밭 밭의 작물 — 2026-12-09 현민 님
-       business.gardenPlots = [{crop, plantedAt} | null] × 4.
-       기존 세이브에 없어도 네 칸 모두 빈 밭으로 읽고, 심기·수확은 onChange로 저장한다.
+    /* 텃밭 밭 8칸의 작물 — 2026-12-16 현민 님
+       business.gardenPlots = [{crop, plantedAt} | null] × ECONOMY.gardenBedsMax.
+       기존 세이브에 없어도 빈 밭으로 읽고, 심기·수확은 onChange로 저장한다.
        수확은 식자재 창고(business.pantry.veg)에 쌓는다 — 시장에서 사는 '채소·과일'과 같은 칸.
-       2026-12-15 — 근처 텃밭·논밭을 사거나 빌리면 밭칸이 4번 뒤로 이어진다(gardenBedCount()).
-       원래 4칸은 늘 쓰고, 근처 땅의 칸은 샀거나 임대 기간이 남아 있을 때만 쓴다. */
-    const readPlots = () => Array.from({length: gardenBedCount()}, (_, i) => {
+       밭을 사지 않은 칸은 작물이 없어도 null로 읽는다(밭이 없는 빈 터). */
+    const readPlots = () => gardenBedSlots(business).map((bed, i) => {
       const list = Array.isArray(business.gardenPlots) ? business.gardenPlots : [];
       const plot = list[i];
+      if (!bed.owned) return null;
       return plot && typeof plot === "object" && typeof plot.crop === "string" && Number.isFinite(Number(plot.plantedAt))
         ? {crop: plot.crop, plantedAt: Number(plot.plantedAt)}
         : null;
     });
-    const plotUsable = i => Number.isInteger(i) && i >= 0 && i < gardenBedCount()
-      && nearbyLandBedUsable(business, i);
+    /* 심고 거둘 수 있는 칸 = 내가 산·빌린 칸 */
+    const plotUsable = i => bedOfOwned(i);
     const plantPlot = (i, crop) => {
-      if (!plotUsable(i) || typeof crop !== "string" || !crop) return {ok: false, reason: "plot"};
+      const max = gardenBedSlots(business).length;
+      if (!(i >= 0 && i < max) || typeof crop !== "string" || !crop) return {ok: false, reason: "plot"};
+      if (!bedOfOwned(i)) return {ok: false, reason: "bed"};
       const list = readPlots();
       if (list[i]) return {ok: false, reason: "planted"};
       list[i] = {crop: crop, plantedAt: Date.now()};
@@ -11270,26 +11353,27 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       return window.SGBGarden.isCrop(key) ? key : fallback;
     };
     function autoPlant() {
+      if (!readCrew().canAuto) return false;
       const list = readPlots();
-      if (list.every(Boolean) || !readCrew().assigned.some(Boolean)) return false;
+      const owned = gardenBedSlots(business);
+      const empty = list.some((plot, i) => owned[i].owned && !plot);
+      if (!empty) return false;
       const now = Date.now();
-      /* 잠긴 밭칸(임대가 끝난 땅)은 건너뛰고 빈 칸만 심는다. */
-      business.gardenPlots = list.map((plot, i) =>
-        plot || (plotUsable(i) ? {crop:seedFor(i, "lettuce"), plantedAt:now} : null));
+      business.gardenPlots = list.map((plot, i) => (owned[i].owned ? (plot || {crop:seedFor(i, "lettuce"), plantedAt:now}) : null));
       onChange();
       return true;
     }
     const harvestPlot = (i, units, automatic = false) => {
-      if (!plotUsable(i)) return {ok: false, reason: "lease"};
+      if (!bedOfOwned(i)) return {ok: false, reason: "bed"};
       const list = readPlots();
       const plot = list[i];
       if (!plot) return {ok: false, reason: "empty"};
       const now = Date.now();
       const growth = window.SGBGarden.growthOf(plot, now);
       if (!growth || growth.stage !== 3) return {ok:false};
-      const workers = readCrew().assigned.filter(Boolean).length;
-      const repeat = workers >= 1;
-      if (automatic && workers < 2) return {ok:false};
+      const crew = readCrew();
+      if (automatic && !crew.canAuto) return {ok:false};
+      const repeat = crew.staffHave >= 1;
       const count = growth.crop.units;
       const pantry = pantryOf(business);
       pantry.veg = (Number(pantry.veg) || 0) + count;
@@ -11308,30 +11392,55 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       onChange();
       return {ok: true, repeat, nextCrop, crop: plot.crop, units: count, stock: pantry.veg, unitsTotal: pantryUnits(business)};
     };
+    /* 밭 한 칸 사기 — 매입(영구) 또는 임대(보증금 + 매달 임대료). 다음 빈 칸이 바로 생긴다. */
+    const buyBed = kind => {
+      const beds = gardenBedSlots(business);
+      const index = beds.findIndex(bed => !bed.owned);
+      if (index < 0) return {ok: false, reason: "full"};
+      const rent = kind === "rent";
+      const cost = rent ? Number(ECONOMY.gardenPlotDeposit) || 0 : Number(ECONOMY.gardenPlotBuy) || 0;
+      const cash = Math.max(0, Math.round(Number(business.cash) || 0));
+      if (cost > 0 && cash < cost) return {ok: false, reason: "cash", cost, cash, need: cost - cash};
+      business.cash = cash - cost;
+      beds[index] = {owned: true, kind: rent ? "rent" : "buy", at: Date.now(), deposit: rent ? cost : 0};
+      business.gardenBeds = beds;
+      onChange();
+      return {ok: true, index, kind: beds[index].kind, cost, cashAfter: business.cash,
+        owned: beds.filter(bed => bed.owned).length};
+    };
     return {
-      readCrew, autoPlant, seedFor,
+      readCrew, autoPlant, seedFor, readBeds, ownedCount, buyBed,
+      /* 지금 가격 — 화면이 ECONOMY 한 곳의 값을 그대로 보여 준다 */
+      costs: () => ({buy: ECONOMY.gardenPlotBuy, deposit: ECONOMY.gardenPlotDeposit, rent: ECONOMY.gardenPlotRent}),
+      readCash: () => Math.max(0, Math.round(Number(business.cash) || 0)),
       setSeed(i, key) {
-        if (!Number.isInteger(i) || i < 0 || i >= gardenBedCount() || !window.SGBGarden.isCrop(key)) return;
+        const max = gardenBedSlots(business).length;
+        if (!Number.isInteger(i) || i < 0 || i >= max || !window.SGBGarden.isCrop(key)) return;
         if (!Array.isArray(business.gardenSeeds)) business.gardenSeeds = [];
         business.gardenSeeds[i] = key;
         onChange();
       },
       autoAssign() {
-        const {choices, assigned} = readCrew();
+        const crew = readCrew();
+        const {choices, assigned} = crew;
         const free = choices.filter(p => !assigned.includes(p.name));
+        /* 지금 필요한 조(밭 4칸당 1조)만큼만 채운다 — 남는 자리는 비워 둔다 */
+        const want = Math.min(GARDEN_TEAM_SIZE * 2, crew.need * GARDEN_TEAM_SIZE);
+        let filled = assigned.filter(Boolean).length;
         let added = 0;
-        for (let i = 0; i < 2 && free.length; i++) {
+        for (let i = 0; i < GARDEN_TEAM_SIZE * 2 && free.length && filled < want; i++) {
           if (assigned[i]) continue;
           assigned[i] = free.shift().name;
-          added++;
+          filled += 1;
+          added += 1;
         }
         if (added) { business.gardenWorkers = assigned; onChange(); }
         return added;
       },
       setSlot(i, name) {
-        if (i !== 0 && i !== 1) return;
+        if (!(i >= 0 && i < GARDEN_TEAM_SIZE * 2)) return;
         const {choices, assigned} = readCrew();
-        if (name && (!choices.some(entry => entry.name === name) || assigned[1-i] === name)) return;
+        if (name && (!choices.some(entry => entry.name === name) || assigned.some((entry, j) => j !== i && entry === name))) return;
         assigned[i] = name;
         business.gardenWorkers = assigned;
         onChange();
@@ -11357,11 +11466,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   function tendGarden(business) {
     if (disposeGarden || !window.SGBGarden?.growthOf || !business.gardenWorkers?.some(Boolean)) return;
     const actions = gardenActions(business);
+    const crew = actions.readCrew();
+    if (!crew.canAuto) return;
     actions.autoPlant();
-    if (!business.gardenPlots || !actions.readCrew().assigned.every(Boolean)) return;
+    if (!business.gardenPlots) return;
     const now = Date.now();
-    /* 원래 4칸 + 근처 땅의 밭칸까지 돌본다 — 잠긴 칸(임대 만료)은 harvestPlot이 걸러 낸다. */
-    const ready = actions.readPlots().map(p => window.SGBGarden.growthOf(p, now)?.stage === 3);
+    /* 내가 산·밑인 밭칸만 돌본다 — 사지 않은 칸은 비어 있다 */
+    const ready = actions.readPlots().map(p => p && window.SGBGarden.growthOf(p, now)?.stage === 3);
     ready.forEach((yes, i) => { if (yes) actions.harvestPlot(i, null, true); });
   }
 
@@ -11624,6 +11735,17 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       body.append(logCard);
     }
 
+    /* ── 투자 — 은행 칸 제일 밑 (2026-12-16 현민 님 "은행 칸 제일 밑에 주식 살 수 있게") ──
+       막걸리 주식 5종의 시세·보유·지분율과 매수·매도를 invest.js가 그린다.
+       시세는 이 창의 1초 시계가 paint()로 제자리에서 갈아 끼운다. */
+    if (window.SGBInvest) {
+      window.SGBInvest.mount(body, {
+        getBusiness: getBusiness,
+        refresh: refreshOpenPanel,
+        say: function (text) { message = text; },
+      });
+    }
+
     body.append(node("p", "게임 하루는 1시간(플레이 기준)이고, 세금·월급 달력과 같은 시계를 씁니다.", "bank-note bank-note--foot"));
 
     /* 1초 시계 — 다음 이자까지의 시간만 다시 쓴다. 이자로 잔액이 바뀌면 그때만 창을 다시 그린다. */
@@ -11631,6 +11753,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const current = getBusiness();
       const record = bankRecord(current);
       if (!current || !record) return;
+      /* 투자 시세는 저장값이 아니라 시계의 함수라, 창을 다시 그리지 않고 가격만 갈아 끼운다. */
+      if (window.SGBInvest) window.SGBInvest.paint(body, current);
       const signature = [record.savings.balance, record.loan.balance, bankLimit(current)].join("|");
       if (signature !== bankShown) { render(); return; }
       const dueLabel = bankRepaymentText(record.loan, bankClock(current));
