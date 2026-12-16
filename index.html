@@ -1334,6 +1334,34 @@ img,svg{display:block;}
 #betaPanel .property-farm .beta-action{background:#fff3d7;color:#60411b;border:1px solid #d7ae72;border-radius:12px;line-height:1.45;min-height:46px;word-break:keep-all}
 #betaPanel .property-farm .beta-action:last-child{background:linear-gradient(#337e64,#195843);color:white;border-color:#174c39}
 </style>
+<style>/* 내 옷장 · 두 목록과 종류별 전체 보기 */
+#betaPanel.panel-closet{background:#fff;color:#181818}
+.panel-closet .closet-root{gap:8px}
+.panel-closet .closet-head,.panel-closet .closet-tabs{width:100%}
+.panel-closet .closet-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.panel-closet .closet-tabs .closet-tab{color:white;background:#171717;border:0;border-radius:5px;min-height:42px;font-size:14px}
+.panel-closet .closet-tab::after{content:"전체 보기 〉";margin-left:8px;font-size:10px;color:#ddd}
+.panel-closet .closet-wearing{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#betaPanel .closet-stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:8px;border:0;background:white;box-shadow:none;flex-shrink:0}
+#betaPanel .closet-stage .closet-pane{height:100%;min-width:0;opacity:1;pointer-events:auto}
+#betaPanel .closet-pane-head{padding:4px 2px 8px}
+#betaPanel .closet-pane-head small{color:#444;font-size:12px}
+#betaPanel .closet-grid{flex:1;align-content:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,106px),1fr));gap:14px 8px;padding:0 2px 12px;touch-action:pan-y}
+#betaPanel .closet-card{padding:0 0 6px;align-items:stretch;gap:7px;border:0;border-radius:0;background:white;box-shadow:none;text-align:left;color:#181818}
+#betaPanel .closet-thumb{background:#f3f4f6;border-radius:4px}
+#betaPanel .closet-card.is-on .closet-thumb{outline:2px solid #171717;outline-offset:-2px}
+#betaPanel .closet-on{background:#151515;color:white;border-radius:3px;font-size:10px;padding:3px 6px;box-shadow:none}
+#betaPanel .closet-name{font-size:12px;padding:0 3px}
+#betaPanel .closet-collection{width:min(94vw,760px);height:min(88vh,760px);height:min(88dvh,760px);box-sizing:border-box;margin:auto;padding:0 14px;border:0;border-radius:14px;background:white;color:#171717;overflow:hidden}
+#betaPanel .closet-collection[open]{display:flex;flex-direction:column}
+.closet-collection::backdrop{background:rgba(15,17,22,.56)}
+#betaPanel .collection-bar{display:flex;align-items:center;gap:8px;padding:8px 0;flex:none}
+.collection-bar strong{font-size:18px}
+.collection-bar small{font-size:12px;color:#666}
+#betaPanel .collection-close{margin-left:auto;min-height:42px;padding:0 12px;border:none;border-radius:6px;background:#eee;color:#111;font-weight:bold;cursor:pointer}
+#betaPanel .closet-collection .closet-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,128px),1fr));gap:18px 10px}
+@media(max-width:400px){#betaPanel .closet-collection .closet-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel-closet .closet-tabs .closet-tab{padding-inline:3px}}
+</style>
 </head>
 <body>
 <!-- 세력 엠블럼 그라데이션 — 점장 채용 카드의 작은 세력 마크가 참조한다.
@@ -2195,7 +2223,7 @@ img,svg{display:block;}
 <script src="market.js?v=perf-1215"></script>
 <script src="garden.js?v=crate-e53e79d"></script>
 <script src="invest.js?v=names-d68d90e"></script>
-<script src="management.js?v=farm-sale-70-1216"></script>
+<script src="management.js?v=closet-shop-1216"></script>
 <script src="guide.js?v=story-level-1216"></script>
 <script src="story.js?v=story-level-1216"></script>
 <!-- 메인 스토리 퀘스트 9장 · 14항목 — 관리 화면(management.js) 뒤에 붙어 퀘스트 패널의 '스토리' 탭을 그린다 -->

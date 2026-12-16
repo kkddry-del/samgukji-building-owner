@@ -4836,11 +4836,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   let famousNotice = "";
   let lotFocus = 0;            // 부동산 패널을 특정 부지로 열 때 (0 = 왼쪽, 1 = 오른쪽)
   let lotTeardown = -1;        // 철거 확인 중인 부지
-  let closetTab = "top";       // 내 옷장 — 상의/하의 중 보고 있는 탭
-  /* 2026-12-11 현민 님 "지금은 하의가 접혀 있잖아. 접힌 게 아니라 계속 나와 있는 상태에서."
-     → 옷장을 열면 하의 칸이 나와 있는 상태(반반)로 시작하고, 그 창을 닫았다 다시 열어도
-     마지막으로 맞춘 칸 나누기를 그대로 기억한다(앱을 새로 고치면 기본 반반). */
-  let closetSplit = 0.55;
   /* 2026-12-11 현민 님 시안 선택 "c" — 내 옷장은 세 시안 중 **C안(카탈로그)** 으로 연다.
      종이 질감 바탕에 점선 칸·영문 라벨·색인 번호가 붙는 스킨(.closet-c)이다.
      A(원목)·B(부티크) 스킨은 profile-plus.css에 그대로 남겨 두었으니, 이 한 줄만 바꾸면 갈아탈 수 있다.
@@ -11620,31 +11615,18 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const catalog = CLOSET_ITEMS[owner.gender];
     const wrap = node("div", "", "closet-root");
 
-    /* 2026-12-11 현민 님 — "넓고 깔끔하게" · "상하로 위에 창이 나뉘는데, 상이 밑으로
-       쭉 내렸을 때 아래쪽에서 하가 나오게".
-       → 패널을 넓히고(최대 780px), 상의·하의를 **위아래 두 칸**으로 두었다. 가운데
-         손잡이(그립)를 아래로 끌면 상의 칸이 줄면서 아래에서 하의 칸이 올라온다.
-         ??: 0(상의만) · 0.55(반반) · 0.9(하의만) 세 단에 맞춰 멈추고, 끌기는
-         포인터(마우스·터치) 하나로 처리한다. 탭은 같은 이동을 바로 하는 지름길이다. */
     const stage = node("div", "", "closet-stage");
     const head = node("div", "", "closet-head");
     const tabs = node("div", "", "closet-tabs");
-    tabs.setAttribute("role", "tablist");
-    tabs.setAttribute("aria-label", "옷장 종류");
-    const tabButtons = {};
+    tabs.setAttribute("role", "group");
+    tabs.setAttribute("aria-label", "종류별 전체 보기");
+    let expanded = null;
     CLOSET_TABS.forEach(tab => {
       const btn = node("button", tab.label, "closet-tab");
       btn.type = "button";
-      btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-controls", "closetGrid-" + tab.key);
       btn.dataset.closetTab = tab.key;
-      btn.addEventListener("click", () => {
-        if (closetTab === tab.key) return;
-        closetTab = tab.key;
-        paint();
-        setSplit(tab.key === "bottom" ? 1 : 0, true);
-      });
-      tabButtons[tab.key] = btn;
+      btn.setAttribute("aria-haspopup", "dialog");
+      btn.addEventListener("click", () => openCollection(tab));
       tabs.append(btn);
     });
     const wearing = node("p", "", "closet-wearing");
@@ -11672,7 +11654,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const mirrorArt = mirror.querySelector(".cm-art");
     const mirrorTop = mirror.querySelector(".cm-top");
     const mirrorBottom = mirror.querySelector(".cm-bottom");
-    wrap.append(mirror, head, node("p", "옷을 누르면 바로 갈아입어요 · 프로필·메인·사무실이 함께 바뀝니다 · 가운데 손잡이를 아래로 끌면 하의가 올라옵니다", "closet-note"));
+    wrap.append(mirror, head);
 
     const buildGrid = key => {
       const grid = node("div", "", "closet-grid");
@@ -11699,15 +11681,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const gridTop = buildGrid("top");
     paneTop.append(paneHeadTop, gridTop);
 
-    const grip = node("button", "", "closet-grip");
-    grip.type = "button";
-    grip.setAttribute("role", "separator");
-    grip.setAttribute("aria-orientation", "horizontal");
-    grip.setAttribute("aria-label", "상의·하의 칸 나누기 — 아래로 끌면 하의가 올라옵니다");
-    grip.innerHTML = '<i class="cg-line"></i><span class="cg-label"><svg viewBox="0 0 24 24" fill="none" '
-      + 'stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" '
-      + 'aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>하의 옷</span>';
-
     const paneBottom = node("section", "", "closet-pane is-bottom");
     const paneHeadBottom = node("div", "", "closet-pane-head");
     const bottomCount = node("small", "", "");
@@ -11715,76 +11688,33 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const gridBottom = buildGrid("bottom");
     paneBottom.append(paneHeadBottom, gridBottom);
 
-    stage.append(paneTop, grip, paneBottom);
+    stage.append(paneTop, paneBottom);
     wrap.append(stage);
     body.append(wrap);
 
-    /* ---- 칸 나누기(분할) ---- */
-    const SNAPS = [0, 0.55, 0.9];
-    let split = 0;
-    function applySplit(value) {
-      split = Math.min(1, Math.max(0, value));
-      closetSplit = split;
-      stage.style.setProperty("--s", split.toFixed(3));
-      stage.classList.toggle("is-open", split > 0.02);
-      grip.setAttribute("aria-valuenow", String(Math.round(split * 100)));
-      grip.setAttribute("aria-valuetext", split < 0.02 ? "상의만 보기"
-        : split > 0.85 ? "하의만 보기" : "상의·하의 반반");
-      grip.querySelector(".cg-label").lastChild.textContent = split < 0.02 ? "하의 옷" : "접기";
+    function openCollection(tab) {
+      if (expanded) return;
+      const modal = node("dialog", "", "closet-collection");
+      modal.setAttribute("aria-label", tab.label + " 전체 보기");
+      const bar = node("header", "", "collection-bar");
+      const close = node("button", "닫기", "collection-close");
+      close.type = "button";
+      close.addEventListener("click", () => modal.close());
+      const items = catalog[tab.key] || [];
+      bar.append(node("strong", tab.label + " 전체"), node("small", items.length + "벌"), close);
+      const grid = buildGrid(tab.key);
+      grid.id += "-all";
+      expanded = {grid, key:tab.key};
+      grid.replaceChildren(...items.map(item => cardOf(tab.key, item)));
+      modal.append(bar, grid);
+      modal.addEventListener("cancel", event => event.stopPropagation());
+      modal.addEventListener("close", () => {
+        expanded = null;
+        modal.remove();
+      }, {once:true});
+      wrap.append(modal);
+      modal.showModal();
     }
-    function setSplit(value, animate) {
-      stage.classList.toggle("is-dragging", !animate);
-      applySplit(value);
-      if (!animate) return;
-      window.clearTimeout(setSplit.timer);
-      setSplit.timer = window.setTimeout(() => stage.classList.remove("is-dragging"), 240);
-    }
-    /* 손을 뗄 때 가까운 단에 맞춘다. 다만 15% 넘게 끌어내렸으면 0으로 되돌리지 않고
-       반쯤 열린 단으로 붙여, 조금만 끌어도 하의가 보이게 한다. */
-    function snapSplit(value) {
-      let best = SNAPS[0];
-      for (const point of SNAPS) if (Math.abs(point - value) < Math.abs(best - value)) best = point;
-      if (best === 0 && value > 0.06) best = SNAPS[1];
-      return best;
-    }
-    let drag = null;
-    grip.addEventListener("pointerdown", event => {
-      if (event.button !== undefined && event.button !== 0) return;
-      event.preventDefault();
-      const height = stage.getBoundingClientRect().height || 1;
-      drag = {startY: event.clientY, startSplit: split, height: height, moved: false};
-      stage.classList.add("is-dragging");
-      if (grip.setPointerCapture) { try { grip.setPointerCapture(event.pointerId); } catch (e) { /* 무시 */ } }
-    });
-    grip.addEventListener("pointermove", event => {
-      if (!drag) return;
-      const dy = event.clientY - drag.startY;
-      if (Math.abs(dy) > 3) drag.moved = true;
-      applySplit(drag.startSplit + dy / drag.height);
-    });
-    function endDrag(event) {
-      if (!drag) return;
-      const dy = (event && event.clientY !== undefined ? event.clientY : drag.startY) - drag.startY;
-      const target = drag.moved ? snapSplit(drag.startSplit + dy / drag.height)
-        : (split > 0.02 ? 0 : 0.9);
-      drag = null;
-      stage.classList.remove("is-dragging");
-      setSplit(target, true);
-      if (target > 0.02) closetTab = "bottom";
-      else closetTab = "top";
-      paint();
-    }
-    grip.addEventListener("pointerup", endDrag);
-    grip.addEventListener("pointercancel", endDrag);
-    grip.addEventListener("keydown", event => {
-      const step = event.key === "ArrowDown" ? 0.1 : event.key === "ArrowUp" ? -0.1 : 0;
-      if (!step) {
-        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSplit(split > 0.02 ? 0 : 0.9, true); }
-        return;
-      }
-      event.preventDefault();
-      setSplit(split + step, false);
-    });
 
     function cardOf(key, item) {
       const worn = owner.char[key] === item.id;
@@ -11805,24 +11735,16 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
 
     function paint(fadeMirror) {
-      const tab = CLOSET_TABS.filter(entry => entry.key === closetTab)[0] || CLOSET_TABS[0];
-      closetTab = tab.key;
-      CLOSET_TABS.forEach(entry => {
-        const btn = tabButtons[entry.key];
-        const on = entry.key === tab.key;
-        btn.setAttribute("aria-selected", String(on));
-        btn.classList.toggle("on", on);
-      });
       const tops = catalog.top || [];
       const bottoms = catalog.bottom || [];
       gridTop.replaceChildren(...tops.map(item => cardOf("top", item)));
       gridBottom.replaceChildren(...bottoms.map(item => cardOf("bottom", item)));
-      paneTop.classList.toggle("is-worn-tab", closetTab === "top");
-      paneBottom.classList.toggle("is-worn-tab", closetTab === "bottom");
-
-      const wornName = (list, id) => (list.filter(i => i.id === id)[0] || {}).name || "";
-      topCount.textContent = tops.length + "벌 · 입은 옷 " + (wornName(tops, owner.char.top) || "없음");
-      bottomCount.textContent = bottoms.length + "벌 · 입은 옷 " + (wornName(bottoms, owner.char.bottom) || "없음");
+      if (expanded) {
+        const {grid, key} = expanded;
+        grid.replaceChildren(...catalog[key].map(item => cardOf(key, item)));
+      }
+      topCount.textContent = "상의  " + tops.length + "벌";
+      bottomCount.textContent = "하의  " + bottoms.length + "벌";
       const names = CLOSET_TABS.map(entry => {
         const found = (catalog[entry.key] || []).filter(item => item.id === owner.char[entry.key])[0];
         return found ? found.name : "";
@@ -11850,8 +11772,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         window.setTimeout(() => mirrorArt.classList.remove("is-in"), 260);
       }, 110);
     }
-    applySplit(closetSplit);
-    closetTab = closetSplit > 0.8 ? "bottom" : "top";
     paint();
   }
 
@@ -12648,7 +12568,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     adTarget = null;
     adResult = null;
     eventBooking = eventMode;
-    closetTab = "top";
+
     render();
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
