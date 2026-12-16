@@ -8700,12 +8700,19 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     }
     body.append(roster);
 
-    const entries = [player, ...board.map(rankEntry)]
+    // 순위표에서만 세력 이름을 사용한다. 기존 저장 데이터와 스카우트 정보는 유지한다.
+    const rankNames = {
+      wei: "위 건물", shu: "촉 건물", wu: "오 건물",
+      warlord: "군웅 건물 1호", warlord2: "군웅 건물 2호", warlord3: "군웅 건물 3호",
+    };
+    const entries = [player, ...board.map(rival => ({
+      ...rankEntry(rival), name: rankNames[rival.key] || rival.faction + " 건물",
+    })), {...namhwa, owner: "남화노선", value: 500_000_000, assets: 500_000_000, sales: 16_000_000}]
       .sort((a, b) => b.assets - a.assets);
     body.append(node("h3", "총자산 순위", "panel-section-title"));
-    body.append(node("p", "라이벌 매출은 게임 내 예시 수치입니다.", "market-hint"));
+    body.append(node("p", "라이벌 건물 가치와 매출은 게임 내 예시 수치입니다.", "market-hint"));
     for (const [index, item] of entries.entries()) {
-      const label = item.owner ? item.owner + "(" + item.faction + ")" : item.faction;
+      const label = item.owner || item.faction;
       row((index + 1) + "위 · " + item.name + " · " + label, "건물 가치 " + formatWon(item.value) + " / 매출 " + formatWon(item.sales));
     }
   }
