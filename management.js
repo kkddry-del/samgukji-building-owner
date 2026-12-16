@@ -8192,15 +8192,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       box.classList.add("property-farm");
       const scene = node("div", "", "farm-view");
       scene.setAttribute("aria-hidden", "true");
-      scene.innerHTML = `<svg viewBox="0 0 360 88" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">
-        <rect width="360" height="88" fill="${start?"#ffe3bb":"#baeaff"}"/>
-        <circle cx="279" cy="19" r="14" fill="#fffadd"/>
-        <path d="M0 31Q40 0 90 27T190 26T300 30T380 16V88H0Z" fill="#82bbb0"/>
-        <path d="M0 48Q84 13 182 36T360 28V88H0Z" fill="#85b74d"/>
-        <path d="M0 51Q190 37 360 51V88H0Z" fill="#c7dc71"/>
-        <path d="M234 46V21h38v25" fill="#fff4da"/><path d="M227 24l12-15h27l12 15Z" fill="${start?"#407790":"#bd5441"}"/><path d="M242 46V32h10v14M257 29h9v8h-9" fill="#614937"/>
-        ${[13,36,67,211,297,324,349].map((x,i)=>`<g transform="translate(${x} ${44+i%3*3})"><path d="M0 0v-17" stroke="#795335" stroke-width="4"/><circle cy="-18" r="14" fill="${start?"#ce7893":"#4b934d"}"/><circle cx="-4" cy="-23" r="11" fill="${start?"#ffb7ca":"#9ed04c"}"/></g>`).join("")}
-        ${group.map((bed,i)=>`<g transform="translate(${12+i*86} 52)"><rect width="78" height="31" rx="6" fill="#915532"/><path d="M6 6H72M6 15H72M6 24H72" stroke="#c68652" stroke-width="5"/>${bed.owned?[12,29,46,63].map(x=>`<path d="M${x} 12q-14-12 0-7q12-9 0 7m0 13q-14-12 0-7q12-9 0 7" fill="#a8e64c" stroke="#527826"/>`).join(""):""}</g>`).join("")}</svg>`;
+      scene.classList.add(start ? "farm-bundang" : "farm-seongnam");
       const slots = node("div", "", "farm-slots");
       group.forEach((bed,i) => slots.append(node("span", (i+1) + "번 · " + (!bed.owned ? "미계약" : bed.kind === "rent" ? "임대" : "소유"), !bed.owned ? "" : bed.kind === "rent" ? "leased" : "owned")));
       box.append(scene, node("strong", title), slots, node("small",
