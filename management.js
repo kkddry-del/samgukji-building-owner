@@ -4777,7 +4777,7 @@ function staffHiringText(text) {
     .replace(/알바/g, "직원");
 }
 
-function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFace, getPlayer, charSVG, setCharPart, onGuide}) {
+function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFace, getPlayer, charSVG, setCharPart, getStyles, onGuide}) {
   const options = {getPlayer: getPlayer || null, charSVG: charSVG || null, setCharPart: setCharPart || null};
   /* 초반 가이드(남화노선)가 볼 지점을 알린다 — index.html이 guide.js로 넘긴다.
      여기서는 "무엇을 했는가"만 알리고, 한 번만 보여 줄지는 guide.js가 저장본으로 판단한다. */
@@ -11606,13 +11606,65 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return {char: player.char, gender: player.char.gender === "f" ? "f" : "m"};
   }
 
+  // 옷장 전용 후면 그림. 같은 옷 ID에서 색과 실루엣을 선택한다.
+  function backView(c) {
+    const f = c.gender === "f";
+    const items = CLOSET_ITEMS[f?"f":"m"];
+    const tone = (key, colors) => "#" + (colors.split(" ")[items[key].findIndex(x=>x.id===c[key])] || "293952");
+    const shirt = tone("top", f?"172545 fff8eb f3e9cd e9d7ad fff8ef e990a5 77aeda bdbdc1 f6edd7 cf8fcd c28750":"152e64 8ac2f2 f9f9f5 e9d6b8 30302f e1e1df 142144 354628 211e19 122a60");
+    const pants = tone("bottom", f?"13213f 262422 9ec7df 695441 6c9bba 14476e 19191b fff4e3 f8e8d2":"24242a d6bb93 286598 c2bfb8 252522 58592d 343532 242420 efe2c9");
+    const skirt = f && !["slacks","jeans","wide"].includes(c.bottom);
+    const long = ["trench","robe"].includes(c.top);
+    const skin = ({tan:"#dea270",bronze:"#b97546",ebony:"#754126",cocoa:"#995c40"})[c.skin] || "#f3bd8e";
+    const hair = c.hair;
+    const flowing = ["straight","wave","halfup","fringe","long","curl"].includes(hair);
+    const pony = ["ponytail","braid"].includes(hair);
+    const hem = long?145:c.top==="cropped"?94:110;
+    const shoe = ["sneaker","run","flats"].includes(c.shoes)?"#eee":"#25212a";
+    const left = f?32:27, right=100-left;
+    const gradient = (id,color) => `<linearGradient id="rear-${id}"><stop stop-color="#000" stop-opacity=".52"/><stop offset=".28" stop-color="#fff" stop-opacity=".14"/><stop offset=".67" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient>`;
+    const piece = (d,color) => `<path d="${d}" fill="${color}"/><path d="${d}" fill="url(#rear-fold)"/>`;
+    return `<svg viewBox="0 0 100 204" aria-hidden="true"><defs>${gradient("fold")}</defs>
+      <ellipse cx="49" cy="198" rx="40" ry="5" fill="#51341c44"/>
+      <g transform="skewX(2) translate(-3 0)">
+      ${[38,61].map((x,i)=>`<g transform="translate(${x} ${i?0:-3})">
+        ${piece("M-11 99H11L8 187H-6Z",skirt?skin:pants)}
+        ${c.bottom==="wide"?piece("M-10 106H11L13 187H-12Z",pants):""}
+        ${piece("M-6 182H8Q12 187 10 197Q1 200-13 196Q-16 190-6 182",shoe)}
+        <path d="M-12 195h22" stroke="#1118" stroke-width="2"/>
+        ${skirt?"":'<path d="M-7 110H7V119L0 122L-7 119Z" fill="none" stroke="#fff3"/>'}</g>`).join("")}
+      ${skirt?piece("M31 96H69L76 "+(["pleats","pencil"].includes(c.bottom)?153:126)+"H24Z",pants):""}
+      ${piece("M43 42H57V67H43Z",skin)}
+      ${piece("M"+left+" 64Q18 66 15 90L26 108L33 98L28 89L36 72Z",c.top==="polo"?skin:shirt)}
+      ${piece("M42 56L"+left+" 63L30 88L"+(long?23:28)+" "+hem+"Q50 "+(hem+4)+" "+(long?77:72)+" "+hem+"L70 88L"+right+" 63L58 56Z",shirt)}
+      <path d="M50 62V${hem}M30 72Q50 78 70 72" stroke="#0002" fill="none"/>
+      ${piece("M"+right+" 63Q85 67 84 91L77 110L66 106L71 88L64 74Z",c.top==="polo"?skin:shirt)}
+      ${piece("M68 106Q64 121 72 121L78 109Z",skin)}
+      ${["gold","silver","leather"].includes(c.accessory)?'<path d="M67 106L78 109" stroke="'+(c.accessory==="gold"?"#efb740":c.accessory==="silver"?"#b7ceda":"#844122")+'" stroke-width="4"/>':""}
+      ${c.top==="hoodie"?piece("M30 57Q51 49 70 59Q67 78 51 83Q29 77 30 57",shirt):""}
+      <g transform="rotate(-8 47 47)">
+      <ellipse cx="44" cy="34" rx="25" ry="25" fill="${skin}"/>
+      <ellipse cx="26" cy="41" rx="5" ry="8" fill="${skin}"/>
+      ${piece("M19 34Q10 9 39 6Q72 1 76 26Q78 48 62 55L38 55Q33 51 29 35Z","#292125")}
+      ${flowing?piece("M22 20Q18 51 16 80Q27 89 40 82L44 90Q72 91 76 77L74 23Z","#302327"):""}
+      <path d="M25 23Q45 1 68 22M32 27Q47 11 63 24" fill="none" stroke="#fff2" stroke-width="2"/>
+      ${["topknot","bun"].includes(hair)?'<circle cx="52" cy="10" r="10" fill="#292125"/>':""}
+      ${pony?piece("M48 28Q83 23 65 90Q47 79 48 28","#2f2525"):""}
+      ${["twin","hightwin"].includes(hair)?'<path d="M23 22Q12 38 16 75M70 22Q87 49 78 75" stroke="#241b20" fill="none" stroke-width="13"/>':""}
+      </g></g></svg>`;
+  }
+
   function renderCloset() {
     const owner = closetOwner();
     if (!owner || !options.charSVG) {
       body.append(node("p", "아직 사장님 옷장을 열 수 없어요.", "panel-status"));
       return;
     }
-    const catalog = CLOSET_ITEMS[owner.gender];
+    const styles = getStyles();
+    const catalog = {...CLOSET_ITEMS[owner.gender]};
+    for (const g of styles) if (!catalog[g.key]) catalog[g.key] = g.items;
+    const extra = styles.find(g => g.key === "accessory");
+    const salon = styles.filter(g => ["hair","face","beard","make"].includes(g.key));
     const wrap = node("div", "", "closet-root");
 
     const stage = node("div", "", "closet-stage");
@@ -11621,7 +11673,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     tabs.setAttribute("role", "group");
     tabs.setAttribute("aria-label", "종류별 전체 보기");
     let expanded = null;
-    CLOSET_TABS.forEach(tab => {
+    [...CLOSET_TABS, extra].forEach(tab => {
       const btn = node("button", tab.label, "closet-tab");
       btn.type = "button";
       btn.dataset.closetTab = tab.key;
@@ -11640,9 +11692,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
        창 안에서 고정된다. */
     const mirror = node("div", "", "closet-mirror");
     mirror.innerHTML =
-      '<div class="cm-frame" aria-hidden="true">'
+      '<div class="look-room"><div class="cm-frame" aria-hidden="true">'
       + '  <div class="cm-glass"><div class="cm-art"></div><i class="cm-shine"></i><i class="cm-floor"></i></div>'
-      + '</div>'
+      + '</div><div class="look-back"></div></div>'
       + '<div class="cm-side">'
       + '  <b class="cm-title">거울 앞</b>'
       + '  <div class="cm-wear">'
@@ -11654,6 +11706,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const mirrorArt = mirror.querySelector(".cm-art");
     const mirrorTop = mirror.querySelector(".cm-top");
     const mirrorBottom = mirror.querySelector(".cm-bottom");
+    const salonBtn = node("button","미용실","salon-open");
+    salonBtn.type = "button";
+    salonBtn.addEventListener("click", () => openCollection(salon[0], true));
+    mirror.querySelector(".cm-side").append(salonBtn);
+    const back = mirror.querySelector(".look-back");
     wrap.append(mirror, head);
 
     const buildGrid = key => {
@@ -11692,24 +11749,45 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     wrap.append(stage);
     body.append(wrap);
 
-    function openCollection(tab) {
+    function openCollection(tab, beauty=false) {
       if (expanded) return;
       const modal = node("dialog", "", "closet-collection");
-      modal.setAttribute("aria-label", tab.label + " 전체 보기");
+      const title = beauty ? "미용실" : tab.label + " 전체";
+      modal.setAttribute("aria-label", title);
       const bar = node("header", "", "collection-bar");
       const close = node("button", "닫기", "collection-close");
       close.type = "button";
       close.addEventListener("click", () => modal.close());
-      const items = catalog[tab.key] || [];
-      bar.append(node("strong", tab.label + " 전체"), node("small", items.length + "벌"), close);
-      const grid = buildGrid(tab.key);
-      grid.id += "-all";
-      expanded = {grid, key:tab.key};
-      grid.replaceChildren(...items.map(item => cardOf(tab.key, item)));
-      modal.append(bar, grid);
+      const count = node("small");
+      bar.append(node("strong", title), count, close);
+      modal.append(bar, mirror);
+      const filters = node("div","","salon-tabs");
+      function show(entry) {
+        const items = catalog[entry.key];
+        count.textContent = items.length + (beauty || entry === extra ? "종" : "벌");
+        const grid = buildGrid(entry.key);
+        grid.id += "-all";
+        grid.replaceChildren(...items.map(item => cardOf(entry.key,item)));
+        if (expanded) expanded.grid.remove();
+        expanded = {grid,key:entry.key};
+        modal.append(grid);
+        for (const b of filters.children) b.setAttribute("aria-pressed", String(b.dataset.key === entry.key));
+      }
+      if (beauty) {
+        salon.forEach(entry => {
+          const b = node("button",entry.label);
+          b.type = "button";
+          b.dataset.key = entry.key;
+          b.addEventListener("click",()=>show(entry));
+          filters.append(b);
+        });
+        modal.append(filters);
+      }
+      show(tab);
       modal.addEventListener("cancel", event => event.stopPropagation());
       modal.addEventListener("close", () => {
         expanded = null;
+        wrap.prepend(mirror);
         modal.remove();
       }, {once:true});
       wrap.append(modal);
@@ -11717,7 +11795,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
 
     function cardOf(key, item) {
-      const worn = owner.char[key] === item.id;
+      const worn = (owner.char[key] || "none") === item.id;
       const card = node("button", "", "closet-card" + (worn ? " is-on" : ""));
       card.type = "button";
       card.dataset.closetGroup = key;
@@ -11728,7 +11806,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       cfg[key] = item.id;
       const thumb = node("span", "", "closet-thumb");
       thumb.setAttribute("aria-hidden", "true");
-      thumb.innerHTML = options.charSVG(cfg, {crop: key});
+      const crop = key === "accessory" ? (["silver","gold","leather"].includes(item.id) ? "top" : "face") : key;
+      thumb.innerHTML = options.charSVG(cfg, {crop});
       card.append(thumb, node("span", item.name, "closet-name"));
       if (worn) card.append(node("span", "착용 중", "closet-on"));
       return card;
@@ -11759,18 +11838,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const nameOf = (list, id) => (list.filter(i => i.id === id)[0] || {}).name || "—";
       if (mirrorTop) mirrorTop.textContent = nameOf(catalog.top || [], owner.char.top);
       if (mirrorBottom) mirrorBottom.textContent = nameOf(catalog.bottom || [], owner.char.bottom);
-      const draw = () => {
-        mirrorArt.innerHTML = options.charSVG(owner.char, {frame: "full"});
-      };
-      if (!fade) { draw(); return; }
-      mirrorArt.classList.add("is-swap");
-      window.clearTimeout(paintMirror.timer);
-      paintMirror.timer = window.setTimeout(() => {
-        draw();
-        mirrorArt.classList.remove("is-swap");
-        mirrorArt.classList.add("is-in");
-        window.setTimeout(() => mirrorArt.classList.remove("is-in"), 260);
-      }, 110);
+      mirrorArt.innerHTML = options.charSVG(owner.char, {frame:"full"});
+      back.innerHTML = backView(owner.char);
     }
     paint();
   }
