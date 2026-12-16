@@ -331,7 +331,11 @@ window.SGBGarden = (() => {
     }
 
     /* ---------- 수확물 나무통 — 왼쪽 위 ---------- */
-    const crate = make("div", "gd-crate");
+    const crate = make("button", "gd-crate");
+    crate.type = "button";
+    crate.setAttribute("aria-label", "공동 창고 수확물 보기");
+    crate.setAttribute("aria-haspopup", "dialog");
+    crate.style.cssText = "padding:0;border:0;background:none;box-shadow:none;cursor:pointer;touch-action:manipulation";
     crate.style.left = CRATE_AT[0] / W * 100 + "%";
     crate.style.top = CRATE_AT[1] / WORLD_H * 100 + "%";
     crate.style.width = CRATE_W / W * 100 + "%";
@@ -582,6 +586,28 @@ window.SGBGarden = (() => {
     }
 
     /* ---------- 수확물 띠·나무통 ---------- */
+    const storage = make("dialog");
+    storage.setAttribute("aria-label", "공동 창고");
+    storage.style.cssText = "margin:auto;padding:0;border:0;border-radius:15px;width:min(86vw,320px);max-height:85dvh;overflow:auto";
+    const storageTitle = make("b", "gd-buy-title");
+    const storageList = make("div");
+    storageList.style.cssText = "display:grid;gap:6px";
+    const storageClose = make("button", "gd-buy-close", "닫기");
+    storageClose.type = "button";
+    const storageCard = make("div", "gd-buy-card");
+    storageCard.style.boxSizing = "border-box";
+    storageCard.append(storageTitle, storageList, storageClose);
+    storage.append(storageCard);
+    view.append(storage);
+    storageClose.addEventListener("click", () => storage.close());
+    storage.addEventListener("click", e => { if (e.target === storage) storage.close(); });
+    crate.addEventListener("click", e => {
+      e.stopPropagation();
+      closeCard();
+      storage.showModal();
+      refreshHarvest();
+    });
+
     let harvestNewTimer = 0;
     function refreshHarvest(highlightKey) {
       if (typeof api.readHarvest !== "function") { strip.hidden = true; return; }
@@ -608,6 +634,20 @@ window.SGBGarden = (() => {
         }, 1700);
       }
       const total = entries.reduce((s, [, n]) => s + Math.floor(Number(n) || 0), 0);
+      if (storage.open) {
+        storageTitle.textContent = "공동 창고 · 총 " + total.toLocaleString("ko-KR") + "개";
+        storageList.replaceChildren(...Array.from(stripList.children, item => {
+          const row = item.cloneNode(true);
+          row.classList.remove("is-new");
+          row.style.cssText = "gap:8px;padding:6px 10px;font-size:14px";
+          const count = row.querySelector("b");
+          if (count) {
+            count.style.cssText = "margin-left:auto;font-size:14px";
+            count.textContent += "개";
+          }
+          return row;
+        }));
+      }
       crateCount.hidden = total <= 0;
       crateCount.textContent = total > 0 ? "×" + total : "";
     }
