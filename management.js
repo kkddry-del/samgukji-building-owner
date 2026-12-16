@@ -247,7 +247,7 @@ function statTalentSeed(name, key) {
    능력치도 오른다는 2026-12-15 규칙(RANK_UP.statAdd)의 한 곳이다. */
 function gradeStatsOf(name, rank, person, grade) {
   const band = STAT_BANDS[rank] || STAT_BANDS.staff;
-  const add = Number((typeof RANK_UP !== "undefined" && RANK_UP.statAdd[grade]) || 0);
+  const add = typeof rankUpStatAdd === "function" ? rankUpStatAdd(grade) : 0;
   const out = {};
   for (const [key] of STAT_ROWS) {
     const raw = Number(person?.stats?.[key]);
@@ -3748,6 +3748,47 @@ const RANK_UP = {
   itemOverride: {},
 };
 
+/* ── 이름→등급 예외 두 가지 (2026-12-16 현민 님) ──────────────────────────
+   ① 장각 — "사장까지 올려 줘. 처음부터."
+      (앞서 "장각은 지금 진급이 사장까지 돼 있게"하고 하셨고, 사다리 끝이 이미 사장이라는 설명 뒤에 확정)
+      → 처음부터 사장(5등급). 5등급은 맥시멈이라 더 승급되지 않고, 급여 ×1.75 · 능력치 +22가 붙는다.
+   ② 남화노선 — "나만호선만 유일하게. 진급을 회장 등급으로 올려 줘."
+      · "나만 노선 1개만 있는 등급이야, 그게." (음성 인식 '나만호선' = 남화노선)
+      → 남화노선 한 사람만 있는 회장(6등급). RANK_TITLES 는 알바~사장 5단계 그대로 두고,
+        이 표에 등재된 이름만 6등급(회장)을 쓴다.
+      · 회장은 남화노선 전용이다 — 다른 캐릭터의 승급 사다리에는 회장 칸 자체가 없다.
+        뽑기·채용·도감 어느 경로로도 다른 이름이 6등급에 닿지 못하고, 저장본에 다른 이름으로
+        6이 섞여 들어와도 5(사장)로 내려 읽는다.
+   · 이 두 표(이름 키)만 예외다. 장보·장량을 포함한 다른 캐릭터는 RANK_UP 기본값 그대로다.
+   · 저장본에 낮은 등급이 적혀 있으면 불러올 때 올리기만 한다 — 내리지는 않는다. */
+const RANK_UP_START_GRADE = {"장각": 5};
+const RANK_SPECIAL = {
+  "남화노선": {grade: 6, title: "회장", salaryMul: 2.00, statAdd: 28},
+};
+/* 등급 번호(6) → 그 이름 전용 표 한 줄. 번호는 RANK_TITLES 밖이라 화면·마이그레이션만 이 표를 본다. */
+const RANK_SPECIAL_BY_GRADE = Object.fromEntries(Object.values(RANK_SPECIAL).map(entry => [entry.grade, entry]));
+/* 계급장 클래스(is-rankN)·저장본 범위가 쓰는 천장 — 회장(6)까지. 다른 사람의 천장은 rankUpMaxGrade가 따로 본다. */
+const RANK_CLASS_MAX = Math.max(RANK_UP.max, ...Object.values(RANK_SPECIAL).map(entry => entry.grade));
+function rankUpSpecial(name) {
+  return name && Object.prototype.hasOwnProperty.call(RANK_SPECIAL, name) ? RANK_SPECIAL[name] : null;
+}
+function rankUpMaxGrade(name) {
+  const special = rankUpSpecial(name);
+  return special ? special.grade : RANK_UP.max;
+}
+function rankUpStartGrade(name) {
+  const starts = Math.max(0, Math.floor(Number(RANK_UP_START_GRADE[name]) || 0));
+  const special = rankUpSpecial(name);
+  const value = Math.max(starts, special ? special.grade : 0);
+  return Math.max(0, Math.min(rankUpMaxGrade(name), value));
+}
+function rankUpStatAdd(grade) {
+  const value = Math.floor(Number(grade) || 1);
+  const special = RANK_SPECIAL_BY_GRADE[value];
+  if (special) return Number(special.statAdd) || 0;
+  return Number(RANK_UP.statAdd[value]) || 0;
+}
+
 /* ── 승급 요구치에 쓰는 값 읽기 ─────────────────────────────────────── */
 /* 아르바이트생 명단에 있는 이름인지 — 등급 기본값(알바 1 · 사원 2)을 가르는 데 쓴다. */
 function rankUpIsPartTimer(name) {
@@ -3763,16 +3804,19 @@ function rankUpIsPartTimer(name) {
    (자리와 상관없는 순수 기본값 — 점장 자리 하한은 rankUpDefaultGrade가 따로 본다) */
 function rankUpBaseGrade(business, name) {
   if (!name) return 1;
-  if (Array.isArray(business?.employees) && business.employees.includes(name)) return 2;
-  if (rankUpIsPartTimer(name)) return 1;
-  return 2;
+  const base = (Array.isArray(business?.employees) && business.employees.includes(name)) ? 2
+    : (rankUpIsPartTimer(name) ? 1 : 2);
+  /* 장각처럼 시작 등급을 정해 둔 사람은 새로 채용해도 그 등급부터(2026-12-16). */
+  return Math.max(base, rankUpStartGrade(name));
 }
 
 /* 그 사람의 등급 기본값 — 점장 자리에 있으면 대리(3)부터, 나머지는 직원 기본값.
    (예전 화면의 '점장'은 직책 점장 + 등급 대리로, '직원'은 사원으로 옮긴다) */
 function rankUpDefaultGrade(business, name) {
   if (!name) return 1;
-  if (rankOf(business, name) === "manager") return Math.max(1, Number(RANK_POST_MIN_GRADE.manager) || 1);
+  if (rankOf(business, name) === "manager") {
+    return Math.max(1, Number(RANK_POST_MIN_GRADE.manager) || 1, rankUpStartGrade(name));
+  }
   return rankUpBaseGrade(business, name);
 }
 
@@ -3780,12 +3824,17 @@ function rankUpGradeOf(business, name) {
   const table = business && business.rankGrades && typeof business.rankGrades === "object" ? business.rankGrades : null;
   const saved = table ? Math.floor(Number(table[name])) : NaN;
   const grade = Number.isFinite(saved) && saved >= 1 ? saved : rankUpDefaultGrade(business, name);
-  return Math.max(1, Math.min(RANK_UP.max, grade));
+  /* 시작 등급(장각 5 · 남화노선 6) 아래로는 내려가지 않는다. 천장은 사람마다 다르다 —
+     회장(6)은 남화노선 전용이라, 다른 이름에 저장된 6은 5(사장)로 내려 읽는다(2026-12-16). */
+  return Math.max(1, rankUpStartGrade(name), Math.min(rankUpMaxGrade(name), grade));
 }
 
 function rankUpLabel(grade) {
-  const value = Math.max(1, Math.min(RANK_UP.max, Math.floor(Number(grade) || 1)));
-  return RANK_TITLES[value - 1] || (value + "급");
+  const value = Math.floor(Number(grade) || 1);
+  const special = RANK_SPECIAL_BY_GRADE[value];
+  if (special) return special.title;          /* 6 = 회장 (남화노선 전용) */
+  const clamped = Math.max(1, Math.min(RANK_UP.max, value));
+  return RANK_TITLES[clamped - 1] || (clamped + "급");
 }
 
 /* 직책(점장·부점장) 이름 — 등급(알바~사장)과 별개 축이다. 직책이 없으면 빈 문자열. */
@@ -3813,7 +3862,8 @@ function rankUpEnsurePostGrade(business, name, post) {
   const stored = table ? Math.floor(Number(table[name])) : NaN;
   /* 자리에 앉히기 전의 등급 — 장수·일반 직원은 사원, 아르바이트생은 알바에서 시작한다.
      (자리를 먼저 적고 나서 부르므로, 자리 기본값이 아니라 사람 기본값을 본다) */
-  const before = Number.isFinite(stored) && stored >= 1 ? stored : rankUpBaseGrade(business, name);
+  const start = rankUpStartGrade(name);
+  const before = Number.isFinite(stored) && stored >= 1 ? Math.max(stored, start) : Math.max(rankUpBaseGrade(business, name), start);
   const target = Math.max(before, need);
   if (Number.isFinite(stored) && stored >= target) return {changed: false, grade: stored};
   if (!business.rankGrades || typeof business.rankGrades !== "object") business.rankGrades = {};
@@ -3822,7 +3872,10 @@ function rankUpEnsurePostGrade(business, name, post) {
 }
 
 function rankUpSalaryMul(grade) {
-  return Number(RANK_UP.salaryMul[grade]) || 1;
+  const value = Math.floor(Number(grade) || 1);
+  const special = RANK_SPECIAL_BY_GRADE[value];
+  if (special) return Number(special.salaryMul) || 1;   /* 회장 ×2.00 */
+  return Number(RANK_UP.salaryMul[value]) || 1;
 }
 
 /* 월급인상 누적 횟수 — 예전 저장본에는 없으므로 0회부터 센다. */
@@ -3924,7 +3977,8 @@ function rankUpRequirements(business, name, grade) {
 function rankUpPlan(business, name) {
   if (!business || !name) return null;
   const grade = rankUpGradeOf(business, name);
-  const maxed = grade >= RANK_UP.max;
+  const max = rankUpMaxGrade(name);
+  const maxed = grade >= max;
   const next = maxed ? 0 : grade + 1;
   const req = maxed ? null : rankUpRequirements(business, name, next);
   const pantry = pantryOf(business);
@@ -3942,12 +3996,12 @@ function rankUpPlan(business, name) {
   const post = rankUpPostLabel(business, name);
   const postMin = Math.max(0, Math.floor(Number(RANK_POST_MIN_GRADE[rankOf(business, name)]) || 0));
   return {
-    name, grade, next, maxed, max: RANK_UP.max, req, items,
+    name, grade, next, maxed, max: max, req, items,
     gradeTitle: rankUpLabel(grade), nextTitle: maxed ? rankUpLabel(grade) : rankUpLabel(next),
     post, postMin,
     level, raises, cash, salaryNow, salaryNext,
     salaryMul: rankUpSalaryMul(grade), nextSalaryMul: rankUpSalaryMul(next || grade),
-    statAdd: Number(RANK_UP.statAdd[grade]) || 0, nextStatAdd: Number(RANK_UP.statAdd[next || grade]) || 0,
+    statAdd: rankUpStatAdd(grade), nextStatAdd: rankUpStatAdd(next || grade),
     levelOk, raisesOk, cashOk, itemsOk, ready, taste: rankUpTasteOf(name),
   };
 }
@@ -3970,10 +4024,11 @@ function rankUpPromote(business, name) {
 }
 
 /* 등급 표시용 클래스·문구 — 명단·상태창·매장 안 캐릭터가 같은 이름을 쓴다.
-   is-rank1(알바) ~ is-rank5(사장) — 색은 rankup.css가 등급마다 정한다. */
+   is-rank1(알바) ~ is-rank5(사장) + is-rank6(회장, 남화노선 전용) — 색은 rankup.css가 등급마다 정한다. */
 function rankUpClass(grade) {
-  const value = Math.max(1, Math.min(RANK_UP.max, Math.floor(Number(grade) || 1)));
-  return "is-rank" + value;
+  const value = Math.floor(Number(grade) || 1);
+  const clamped = Math.max(1, Math.min(RANK_CLASS_MAX, value));
+  return "is-rank" + clamped;
 }
 
 /* 상태창·명단에 적는 한 줄 — 무엇이 모자란지. 다 채웠으면 빈 배열. */
@@ -3996,7 +4051,7 @@ function markRankLook(el, business, name) {
   const grade = rankUpGradeOf(business, name);
   el.setAttribute("data-sgb-grade", String(grade));
   el.setAttribute("data-sgb-grade-title", rankUpLabel(grade));
-  for (let value = 1; value <= RANK_UP.max; value += 1) {
+  for (let value = 1; value <= RANK_CLASS_MAX; value += 1) {
     el.classList.toggle("is-rank" + value, value === grade);
   }
 }
@@ -4014,13 +4069,16 @@ function normalizeRankGrades(business) {
   const clean = {};
   for (const [name, value] of Object.entries(raw)) {
     if (!known.has(name)) continue;
-    const grade = Math.max(1, Math.min(RANK_UP.max, Math.floor(Number(value) || 1)));
+    const grade = Math.max(1, Math.min(rankUpMaxGrade(name), Math.floor(Number(value) || 1)));
     if (grade > 1) clean[name] = grade;
   }
   for (const name of known) {
     if (!name) continue;
-    const floor = rankOf(business, name) === "manager" ? Math.max(1, Number(RANK_POST_MIN_GRADE.manager) || 1) : 1;
-    const grade = Math.max(floor, Math.min(RANK_UP.max, Math.floor(Number(clean[name]) || 1)));
+    /* 2026-12-16: 장각(5) · 남화노선(6)처럼 시작 등급을 정해 둔 사람은 불러올 때 그 등급 이상으로만 올린다(내리지 않는다).
+       천장도 사람마다 다르다 — 회장(6)은 남화노선 전용이라 다른 이름은 5(사장)로 내려 읽는다. */
+    const floor = Math.max(rankOf(business, name) === "manager" ? Math.max(1, Number(RANK_POST_MIN_GRADE.manager) || 1) : 1,
+      rankUpStartGrade(name));
+    const grade = Math.max(floor, Math.min(rankUpMaxGrade(name), Math.floor(Number(clean[name]) || 1)));
     if (grade > 1) clean[name] = grade;
   }
   business.rankGrades = clean;
@@ -11011,7 +11069,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     card.setAttribute("data-rank-card", info.name);
     const head = node("div", "", "sst-card-head");
     head.append(node("b", "승급 · 직급"));
-    head.append(node("small", RANK_TITLES.join(" → ") + " · " + rankUpLabel(RANK_UP.max) + "이 맥시멈"));
+    /* 사다리 끝은 사람마다 다르다 — 일반 직원·장각은 사장(5)에서 끝나고 회장 칸 자체가 없다.
+       남화노선만 회장(6)까지 보인다(2026-12-16). */
+    const maxGrade = plan ? plan.max : RANK_UP.max;
+    const ladderText = RANK_TITLES.slice(0, Math.min(RANK_TITLES.length, maxGrade)).join(" → ")
+      + (maxGrade > RANK_TITLES.length ? " → " + rankUpLabel(maxGrade) : "");
+    head.append(node("small", ladderText + " · " + rankUpLabel(maxGrade) + "이 맥시멈"));
     card.append(head);
     if (!plan) return card;
 
@@ -11095,7 +11158,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     go.addEventListener("click", () => {
       const result = rankUpPromote(getBusiness(), info.name);
       if (!result.ok) {
-        if (result.reason === "max") update("최고 등급입니다 · " + rankUpLabel(RANK_UP.max) + "에서 더 오르지 않습니다.");
+        if (result.reason === "max") update("최고 등급입니다 · " + rankUpLabel(rankUpMaxGrade(info.name)) + "에서 더 오르지 않습니다.");
         else update("아직 조건이 모자랍니다 · " + rankUpMissingLines(result.plan).join(" · "));
         return;
       }
@@ -11212,8 +11275,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     idBox.append(node("p", line, "sst-sub"));
     const levelRow = node("div", "", "sst-level-row");
     const gradeBadge = node("span", rankUpLabel(info.grade), "sst-grade " + rankUpClass(info.grade));
-    gradeBadge.title = "직급 " + rankUpLabel(info.grade) + " · " + RANK_TITLES[0] + "~" + RANK_TITLES[RANK_UP.max - 1]
-      + " (" + rankUpLabel(RANK_UP.max) + "이 맥시멈)";
+    const topGradeTitle = rankUpLabel(rankUpMaxGrade(info.name));
+    gradeBadge.title = "직급 " + rankUpLabel(info.grade) + " · " + RANK_TITLES[0] + "~" + topGradeTitle
+      + " (" + topGradeTitle + "이 맥시멈)";
     levelRow.append(gradeBadge);
     const lvBadge = node("span", "Lv." + info.record.level, "sst-lv");
     levelRow.append(lvBadge);
@@ -12819,6 +12883,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   window.SGBRankUp = {
     max: RANK_UP.max,
     titles: RANK_TITLES.slice(),
+    special: {...RANK_SPECIAL},
+    maxOf: function (name) { return rankUpMaxGrade(name); },
     legacyTitles: {...RANK_TITLE_LEGACY},
     postMin: {...RANK_POST_MIN_GRADE},
     title: rankUpLabel,
