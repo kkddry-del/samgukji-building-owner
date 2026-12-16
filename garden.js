@@ -483,7 +483,7 @@ window.SGBGarden = (() => {
     /* ---------- 화면 조립 ---------- */
     const nav = make("div", "gd-land-nav");
     places.forEach((place, i) => {
-      const btn = make("button", "", place + " · " + (i + 1) + "조");
+      const btn = make("button", "", place);
       btn.type = "button";
       btn.setAttribute("aria-pressed", String(i === region));
       btn.addEventListener("click", () => visit(i));
@@ -1212,7 +1212,7 @@ window.SGBGarden = (() => {
     }
     for (let t = 0; t < 1; t++) {
       const team = make("div", "gd-team");
-      team.append(make("span", "gd-team-label", places[region] + " " + (region + 1) + "조"));
+      team.append(make("span", "gd-team-label", places[region]));
       const row = make("div", "gd-team-slots");
       for (let s = 0; s < 2; s++) {
         const i = t * 2 + s;

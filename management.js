@@ -8187,7 +8187,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const group = beds.slice(start, start + 4);
       const empty = group.filter(b => !b.owned).length;
       const rented = group.filter(b => b.kind === "rent").length;
-      const title = start ? "분당 텃밭 · 2조" : "성남 텃밭 · 1조";
+      const title = start ? "분당 텃밭" : "성남 텃밭";
       const box = node("div", "", "gd-deed");
       box.append(node("strong", title), node("small",
         "소유 " + (4 - empty - rented) + "칸 · 임대 " + rented + "칸 · 남은 " + empty + "칸"));
