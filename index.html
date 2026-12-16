@@ -1395,7 +1395,9 @@ img,svg{display:block;}
 #betaPanel .look-room .cm-frame::before{content:"❦";position:absolute;left:50%;top:-6%;transform:translateX(-50%);font:22px/1 Georgia,serif;color:#b88035;text-shadow:0 1px #533011,0 -1px #fff1af;z-index:2}
 #betaPanel .look-room .cm-glass{position:relative;overflow:hidden;width:100%;height:100%;border-radius:inherit;background:linear-gradient(110deg,#a2acb2,#f7f2e8 54%,#c4c2bf 54% 75%,#e6dfd6);box-shadow:inset 0 0 5px #443222}
 #betaPanel .look-room .cm-art{position:absolute;inset:0;container-type:size;transform:translateX(2%) scaleX(-1)}
-#betaPanel .look-room .cm-art .cc{position:absolute;inset:50% auto auto 50%;margin:0;transform:translate(-50%,-50%);height:96%;height:min(100%,260cqw);width:auto;aspect-ratio:2/3;max-width:none}
+#betaPanel .look-room .cm-art .cc{position:absolute;inset:auto auto 0 50%;margin:0;transform:translateX(-50%);height:96%;height:min(100%,260cqw);width:auto;aspect-ratio:2/3;max-width:none}
+/* 거울 속 전신만 신발 아래 투명 여백(960px 중 39~42px)을 보정한다. */
+#betaPanel .look-room .cm-art .cc-hero3d .cc-hero3d-fit{bottom:-3.65%}
 #betaPanel .look-room .cm-shine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(116deg,#ffffff50,transparent 31%,#ffffff48 32%,transparent 46%,#ffffff25 47%,transparent 49%),linear-gradient(90deg,#afc4d72e,transparent)}
 #betaPanel .look-back{position:absolute;left:68%;right:auto;bottom:0;width:auto;height:92%;aspect-ratio:2/3;transform:translateX(-50%) rotate(-2deg);pointer-events:none}
 #betaPanel .look-back svg{display:block;width:100%;height:100%}
