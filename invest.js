@@ -1,10 +1,8 @@
 /* =========================================================
-   은행 — 투자(막걸리 주식) 2026-12-16 현민 님
+   은행 — 투자(주식) 2026-12-16 현민 님
      · 통화 "은행 칸 제일 밑에 주식 살 수 있게" / "주식 살 수 있게 좀" / "계속 움직이게 해줘"
        → 은행 패널 맨 아래에 5종목 투자 칸을 두고, 시세가 게임 시간에 따라 계속 움직이게 한다.
-     · 종목은 스토리 문서 그대로 — 위 · 촉 · 오 · 군웅 막걸리, 그리고 남화 그룹.
-       (2026-12-16 지시: "남화 막걸리가 그냥 남화 그룹으로 해줘. 남화 기업."
-        → 화면·기록 어디에도 '남화 막걸리'라는 표기를 쓰지 않는다. 저장 키만 namhwa.)
+     · 종목명은 위 · 촉 · 오 · 군웅 · 남화그룹으로 표시하고 기존 저장 키를 유지한다.
      · 시세는 저장하지 않고 **게임 시계(business.dues.playedMs)의 함수**로 계산한다.
        같은 시각이면 어느 기기·새로고침에서도 같은 값이 나오고, 시계가 흐르면 저절로 움직인다.
        (하루 = 1시간은 세금·월급·은행 이자와 같은 시계 — BANK.dayMs와 같은 값)
@@ -26,11 +24,11 @@
 
   /* 종목 5개 — base는 시초가(원). drift는 게임 하루당 추세, vol은 물결의 크기. */
   var STOCKS = [
-    {id: "wi",     name: "위 막걸리",   tag: "대형 · 안정",     base: 9600,  drift: 0.0035, vol: 0.030, seed: 11},
-    {id: "chok",   name: "촉 막걸리",   tag: "중형 · 성장",     base: 6400,  drift: 0.0030, vol: 0.042, seed: 23},
-    {id: "o",      name: "오 막걸리",   tag: "중소형 · 순환",   base: 4200,  drift: 0.0015, vol: 0.052, seed: 37},
-    {id: "gon",    name: "군웅 막걸리", tag: "소형 · 변동 큼",  base: 2300,  drift: 0.0020, vol: 0.090, seed: 41},
-    {id: "namhwa", name: "남화 그룹",   tag: "우량 · 완만 상승", base: 13000, drift: 0.0090, vol: 0.032, seed: 53}
+    {id: "wi",     name: "위",   tag: "대형 · 안정",     base: 9600,  drift: 0.0035, vol: 0.030, seed: 11},
+    {id: "chok",   name: "촉",   tag: "중형 · 성장",     base: 6400,  drift: 0.0030, vol: 0.042, seed: 23},
+    {id: "o",      name: "오",   tag: "중소형 · 순환",   base: 4200,  drift: 0.0015, vol: 0.052, seed: 37},
+    {id: "gon",    name: "군웅", tag: "소형 · 변동 큼",  base: 2300,  drift: 0.0020, vol: 0.090, seed: 41},
+    {id: "namhwa", name: "남화그룹",   tag: "우량 · 완만 상승", base: 13000, drift: 0.0090, vol: 0.032, seed: 53}
   ];
 
   /* 스토리 목표는 반전 이전에 노출하지 않는다 — 지분율만 중립적으로 보여 주고,
@@ -278,10 +276,10 @@
     /* 제목 */
     var head = el("header", "bank-card-head");
     head.append(el("b", "bank-card-title", "투자"));
-    head.append(el("span", "bank-card-rate", "막걸리 주식 5종 · 실시간"));
+    head.append(el("span", "bank-card-rate", "주식 5종 · 실시간"));
     card.append(head);
 
-    /* 요약 세 칸 — 투자 평가금 · 평가손익 · 남화 그룹 지분(중립 표기) */
+    /* 요약 세 칸 — 투자 평가금 · 평가손익 · 남화그룹 지분(중립 표기) */
     var summary = el("div", "bank-meta inv-sum");
     function tile(label, key) {
       var item = el("span", "bank-meta-item", label);
@@ -290,14 +288,14 @@
       item.append(value);
       return item;
     }
-    summary.append(tile("투자 평가금", "total"), tile("평가손익", "pnl"), tile("남화 그룹 지분", "namhwa"));
+    summary.append(tile("투자 평가금", "total"), tile("평가손익", "pnl"), tile("남화그룹 지분", "namhwa"));
     card.append(summary);
 
     /* 목표 줄 — 스토리 플래그를 켤 때만 나온다(지금은 지분율만 중립적으로) */
     var goalRow = el("div", "inv-goal");
     goalRow.hidden = !model.goal.visible;
     if (model.goal.visible) {
-      var goalText = el("span", "inv-goal-text", "남화 그룹 지분 " + model.goal.stake + "% — 최종 목표");
+      var goalText = el("span", "inv-goal-text", "남화그룹 지분 " + model.goal.stake + "% — 최종 목표");
       var goalBar = el("i", "inv-goal-bar");
       var goalFill = el("u");
       goalFill.style.width = Math.min(100, model.namhwa.stake / model.goal.stake * 100).toFixed(1) + "%";
