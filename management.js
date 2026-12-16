@@ -8434,6 +8434,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       {name: "상수", feature: "작업실 골목", icon: "✎", x: 77, y: 77},
     ];
     const layouts = {
+      "본사 로비": ["안내 데스크","방문객 라운지"],
+      "경영기획실": ["기획팀","회의실"],
+      "회장실": ["비서실","남화노선 회장실"],
       "카페": ["주문대", "바리스타 바", "손님 좌석", "창가 좌석"],
       "광고회사": ["접수대", "회의실", "제작 스튜디오", "휴게실"],
       "분식집": ["주문대", "조리실", "테이블", "식재료 창고"],
@@ -8473,7 +8476,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       shops: business.floors.map(floor => floor.shop || "미분양"),
       value: ownValue, sales: business.revenue, assets: ownValue + business.cash,
     };
-    const landmarks = [player, ...landmarkRivals.map(rival => {
+    const namhwa = {name:"남화그룹 본사", faction:"남화그룹", district:"합정", x:20, y:31, shops:["본사 로비","경영기획실","회장실"]};
+    const landmarks = [player, namhwa, ...landmarkRivals.map(rival => {
       const entry = rankEntry(rival);
       const location = rivalLocations[entry.faction] || {district: "합정", x: 25, y: 72};
       return {...entry, ...location, shops: location.shops || [rivalShopOf(rival), "광고회사"]};
@@ -8596,7 +8600,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const choices = node("div", "", "market-choices");
       for (const building of [...landmarks, ...smallBuildings]) {
         if (area && building.district !== area.name) continue;
-        const label = building.faction ? building.faction + " · " + building.name : building.name;
+        const label = building === namhwa ? building.name : building.faction ? building.faction + " · " + building.name : building.name;
         choices.append(button(label, () => openBuilding(building)));
       }
       info.append(choices);
@@ -8628,7 +8632,23 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const art = node("span", "", "market-building-art");
       art.setAttribute("aria-hidden", "true");
       const top = 33 - floors * 5;
-      art.innerHTML = `<svg viewBox="0 0 50 52" focusable="false">
+      art.innerHTML = building === namhwa ? `<svg viewBox="0 0 80 98" focusable="false">
+<defs>
+<linearGradient id="nh-glass" x2=".92" y2=".4"><stop stop-color="#146582"/><stop offset=".44" stop-color="#84e0dc"/><stop offset=".5" stop-color="#45bfc9"/><stop offset="1" stop-color="#13657b"/></linearGradient>
+<linearGradient id="nh-gold"><stop stop-color="#af7328"/><stop offset=".42" stop-color="#fff3b6"/><stop offset="1" stop-color="#d8a34a"/></linearGradient></defs>
+<ellipse cx="41" cy="80" rx="37" ry="7" fill="#163b47" opacity=".32"/>
+<path d="M6 70L40 60 76 68V78L47 87 6 80Z" fill="#e4cc99" stroke="#775534"/>
+<path d="M13 75V32L33 24 33 74M53 73V31L69 37V73" fill="url(#nh-glass)" stroke="#194e60" stroke-width="2"/>
+<path d="M24 76V18L46 23V81Z" fill="url(#nh-glass)" stroke="#175365"/>
+<path d="M46 23L59 16V75L46 81Z" fill="#155368"/>
+<path d="M25 18L40 11 59 16 46 24Z M32 17L40 4 50 17 44 19Z" fill="url(#nh-gold)" stroke="#946329"/>
+<path d="M40 4V0M24 18V76M46 23V79M59 16V75M13 32L24 28M59 32L69 37" stroke="#ffdf88" stroke-width="2"/>
+<path d="M31 21V76M39 23V76M53 21V77" stroke="#d7fffa" opacity=".65"/>
+${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#163c54" stroke-width="1.5" opacity=".65" fill="none"/>').join("")}
+<path d="M29 78V67L43 70V81Z" fill="#153448" stroke="#ffe493" stroke-width="2"/>
+<path d="M21 65L43 69 62 61" stroke="url(#nh-gold)" stroke-width="4" fill="none"/>
+<g fill="#45966d" stroke="#23624b"><circle cx="12" cy="72" r="6"/><circle cx="68" cy="71" r="6"/></g>
+<path d="M16 15l1 5 5 1-5 1-1 5-1-5-5-1 5-1Z" fill="white"/></svg>` : `<svg viewBox="0 0 50 52" focusable="false">
         <ellipse cx="26" cy="44" rx="23" ry="5" fill="#443224" opacity=".29"/>
         <path d="M33 ${top}l11-7v${43-top}l-11 7" fill="var(--side)" stroke="#635446"/>
         <rect x="5" y="${top}" width="29" height="${43-top}" rx="2" fill="#fff1ce" stroke="#715944"/>
@@ -11606,74 +11626,55 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return {char: player.char, gender: player.char.gender === "f" ? "f" : "m"};
   }
 
-  // 옷장 전용 후면 그림. 같은 옷 ID에서 색과 실루엣을 선택한다.
-  function backView(c) {
+  // 옷장 전용. 정면과 같은 전신 파츠를 240 × 360 좌표에서 조합한다.
+  function backView(c, front) {
     const f = c.gender === "f";
-    const items = CLOSET_ITEMS[f?"f":"m"];
-    const tone = (key, colors) => "#" + (colors.split(" ")[items[key].findIndex(x=>x.id===c[key])] || "293952");
-    const shirt = tone("top", f?"172545 fff8eb f3e9cd e9d7ad fff8ef e990a5 77aeda bdbdc1 f6edd7 cf8fcd c28750":"152e64 8ac2f2 f9f9f5 e9d6b8 30302f e1e1df 142144 354628 211e19 122a60");
-    const pants = tone("bottom", f?"13213f 262422 9ec7df 29253b 6c9bba 14476e 19191b fff4e3 f8e8d2":"24242a d6bb93 286598 c2bfb8 252522 58592d 343532 242420 efe2c9");
-    const skirt = f && !["slacks","jeans","wide"].includes(c.bottom);
-    const long = ["trench","robe"].includes(c.top);
-    const skin = ({tan:"#dea270",bronze:"#b97546",ebony:"#754126",cocoa:"#995c40"})[c.skin] || "#f3bd8e";
-    const hair = c.hair;
-    const flowing = ["straight","wave","halfup","fringe","long","curl"].includes(hair);
-    const pony = ["ponytail","braid"].includes(hair);
-    const hem = long?(f?127:146):c.top==="cropped"?94:f?102:110;
-    const sleeves = ({varsity:"#f2dab1",padding:"#eee",vest:"#fffbf1",polo:skin})[c.top] || shirt;
-    const skirtEnd = ["pleats","pencil"].includes(c.bottom)?155:121;
-    const shape = "M31 96H69L76 "+skirtEnd+"H24Z";
-    const strokes = (d,stroke="#0003",width=1) => `<path d="${d}" stroke="${stroke}" stroke-width="${width}" fill="none" stroke-linecap="round"/>`;
-    const plaid = (x,y,w,h) => Array.from({length:Math.floor(h/6)},(_,i)=>strokes("M"+x+" "+(y+3+i*6)+"h"+w,"#f7d59899",1.4)).join("")+Array.from({length:Math.floor(w/7)},(_,i)=>strokes("M"+(x+3+i*7)+" "+y+"v"+h,"#ffe6ab99",1.3)).join("");
-    const jacket = ["suit","blazer","trench","denim","leather"].includes(c.top);
-    const details = () => ({
-      varsity: strokes("M30 105Q50 109 70 105M30 109Q50 113 70 109","#f2cb83",1.7),
-      padding: Array.from({length:6},(_,i)=>strokes("M31 "+(68+7*i)+"q18 4 36 0","#0b190a77",2)).join(""),
-      train: strokes("M28 66L20 89L27 103M74 66L79 89L73 103","#767e8b",2),
-      trench: strokes("M28 92H73", "#875029",5)+strokes("M45 90l12 6-1 17","#975827",4),
-      polo: piece("M28 64Q19 66 17 80L31 84L37 70Z",shirt)+piece("M73 63Q81 66 84 80L69 84L64 69Z",shirt),
-      robe: strokes("M30 91H71","#17223b",7),
-      denim: strokes("M31 74H69M36 75L39 103M63 75L60 103","#f6ddae",1.1)
-    });
-    const shoe = ["sneaker","run","flats"].includes(c.shoes)?"#eee":"#25212a";
-    const left = f?32:27, right=100-left;
-    const gradient = (id) => `<linearGradient id="rear-${id}"><stop stop-color="#000" stop-opacity=".52"/><stop offset=".28" stop-color="#fff" stop-opacity=".14"/><stop offset=".67" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient>`;
-    const piece = (d,color) => `<path d="${d}" fill="${color}"/><path d="${d}" fill="url(#rear-fold)"/>`;
-    return `<svg viewBox="0 0 100 204" aria-hidden="true"><defs>${gradient("fold")}</defs>
-      <ellipse cx="49" cy="198" rx="40" ry="5" fill="#51341c44"/>
-      <g transform="translate(50 197) scale(${f?.79:.92} ${f?.975:.94}) translate(-50 -197) skewX(1)">
-      ${[38,61].map((x,i)=>`<g transform="translate(${x} ${i?0:-3})">
-        ${piece("M-11 99H11L7 186H-7Z",skirt?skin:pants)}
-        ${!skirt&&c.bottom==="check"?plaid(-7,112,14,66).replaceAll("#f7d59899","#99938444").replaceAll("#ffe6ab99","#99938444"):""}
-        ${c.bottom==="cargo"?piece("M-10 125H9V141H-10Z",pants)+strokes("M-9 129H8"):""}
-        ${c.bottom==="wide"?piece("M-10 106H11L13 187H-12Z",pants):""}
-        ${piece("M-6 182H8Q12 187 10 197Q1 200-13 196Q-16 190-6 182",shoe)}
-        <path d="M-12 195h22" stroke="#1118" stroke-width="2"/>
-        ${skirt?"":'<path d="M-7 110H7V119L0 122L-7 119Z" fill="none" stroke="#fff3"/>'}</g>`).join("")}
-      ${skirt?piece(shape,pants)+(c.bottom==="check"?plaid(27,105,46,16):"")+(["pleats","check"].includes(c.bottom)?[-2,-1,0,1,2].map(n=>strokes("M"+(50+n*7)+" 105L"+(50+n*9)+" "+skirtEnd,"#281c2c55",2)).join(""):""):""}
-      ${piece("M43 42H57V67H43Z",skin)}
-      ${piece("M"+left+" 64Q18 66 15 90L26 108L33 98L28 89L36 72Z",sleeves)}
-      ${piece("M42 56L"+left+" 63L30 88L"+(long?23:28)+" "+hem+"Q50 "+(hem+4)+" "+(long?77:72)+" "+hem+"L70 88L"+right+" 63L58 56Z",shirt)}
-      <path d="M50 62V${hem}M30 72Q50 78 70 72" stroke="#0002" fill="none"/>
-      ${piece("M"+right+" 63Q85 67 84 91L77 110L66 106L71 88L64 74Z",sleeves)}
-      ${piece("M68 106Q64 121 72 121L78 109Z",skin)}
-      ${["gold","silver","leather"].includes(c.accessory)?'<path d="M67 106L78 109" stroke="'+(c.accessory==="gold"?"#efb740":c.accessory==="silver"?"#b7ceda":"#844122")+'" stroke-width="4"/>':""}
-      ${jacket?strokes("M33 62Q50 71 67 62M50 67V"+hem,"#120e1855",1.3):""}
-      ${details()[c.top]||""}
-      ${strokes("M31 84l8 3m28-9-7 4M31 90q10-3 16 0","#ffffff30",1.3)}
-      ${c.top==="hoodie"?piece("M30 57Q51 49 70 59Q67 78 51 83Q29 77 30 57",shirt):""}
-      <g transform="translate(47 57) rotate(-9) scale(${f?.75:.78} ${f?.79:.84}) translate(-47 -57)">
-      <ellipse cx="44" cy="34" rx="25" ry="25" fill="${skin}"/>
-      <ellipse cx="26" cy="41" rx="5" ry="8" fill="${skin}"/>
-      ${piece("M19 34Q9 7 39 6Q73 1 76 26Q78 48 62 55Q48 59 38 55Q33 51 29 35Z","#292125")}
-      <ellipse cx="26" cy="40" rx="4" ry="7" fill="${skin}"/>
-      ${flowing?piece("M22 20Q18 51 16 80Q27 89 40 82L44 90Q72 91 76 77L74 23Z","#302327"):""}
-      <path d="M25 23Q45 1 68 22M32 27Q47 11 63 24" fill="none" stroke="#fff2" stroke-width="2"/>
-      ${Array.from({length:9},(_,i)=>strokes("M"+(27+4*i)+" 15q13 15 6 "+(flowing?64:34),"#ffffff17",1.3)).join("")}
-      ${["topknot","bun"].includes(hair)?'<circle cx="52" cy="10" r="10" fill="#292125"/>':""}
-      ${pony?piece("M48 28Q83 23 65 90Q47 79 48 28","#2f2525"):""}
-      ${["twin","hightwin"].includes(hair)?'<path d="M23 22Q12 38 16 75M70 22Q87 49 78 75" stroke="#241b20" fill="none" stroke-width="13"/>':""}
-      </g></g></svg>`;
+    const color = (f ? {
+      blazer:"172545",blouse:"fff8eb",knit:"f3e9cd",vest:"e9d7ad",ribbon:"fff8ef",cropped:"e990a5",denim:"497da9",sweat:"bdbdc1",cardigan:"f6edd7",hoodie:"cf8fcd",trench:"c28750"
+    } : {
+      suit:"10285e",shirt:"8ac2f2",polo:"f9f9f5",knit:"e9d6b8",hoodie:"30302f",train:"e1e1df",varsity:"142144",padding:"354628",leather:"211e19",robe:"122a60"
+    })[c.top] || "293952";
+    const part = key => {
+      const img = front.querySelector('[data-hero3d-layer="'+key+'"],[data-layer="'+key+'"]');
+      if (!img) return "";
+      const src = img.getAttribute("src").replace(/&/g,"&amp;").replace(/"/g,"&quot;");
+      return '<image width="240" height="360" href="'+src+'" style="filter:'+(img.style.filter || "none")+'"/>';
+    };
+    const long = ["straight","wave","halfup","fringe","long","curl"].includes(c.hair);
+    const length = long ? (f ? 134 : 106) : c.hair==="bob" ? 92 : f ? 75 : c.hair==="buzz" ? 83 : 93;
+    const y = f ? 36 : 49, w = f ? 23 : 26;
+    const hem = ({trench:215,robe:248,cropped:133,blazer:172,suit:200})[c.top] || (f?149:179);
+    const panel = f ? `M96 86L111 79Q120 83 129 79L144 86Q135 114 138 133L143 ${hem}Q120 ${hem+4} 97 ${hem}L102 133Q105 110 96 86Z`
+      : `M85 107L108 95Q120 99 133 95L154 106Q150 126 154 150L149 160L154 ${hem}Q124 ${hem+3} 92 ${hem}L95 153Q96 127 82 107Z`;
+    const shoe = ({sneaker:"#e1ded6",run:"#8593a1",sandal:"#815846",slipper:"#b48a55",flats:"#dcc5ac",boots:"#392826",boot:"#69432a",chelsea:"#43332c"})[c.shoes] || "#28232a";
+    const heels = (f ? [111,128] : [90,137]).map(x =>
+      `<g transform="translate(${x} ${f?328:315}) scale(${f ? .59 : 1} ${f ? .55 : 1})">
+        <path d="M-10 1Q0 5 10 1L12 23Q0 27-12 23Z" fill="${shoe}"/>
+        <path d="M-10 1Q0 5 10 1L12 23Q0 27-12 23Z" fill="url(#coat-fold)"/>
+        <path d="M-12 22Q0 25 12 22V27Q0 30-12 27Z" fill="${["sneaker","run"].includes(c.shoes)?"#eee":"#201d20"}"/>
+        <path d="M0 6V20" stroke="#fff" opacity=".22"/></g>`).join("");
+    const strands = Array.from({length:17},(_,i)=>{
+      const x = 120+(i-8)*2.5;
+      return `<path d="M${x} ${y-4}q${(i-8)*1.3} 17 ${(8-i)*.35} ${length-y-(long?2:Math.abs(i)*1.6)}" stroke="${i%3?"#fff":"#000"}" opacity="${i%3 ? .045 : .22}" fill="none"/>`;
+    }).join("");
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 360" aria-hidden="true">
+      <defs>
+        <linearGradient id="coat-fold"><stop stop-opacity=".6"/><stop offset=".18" stop-opacity=".04"/><stop offset=".36" stop-color="white" stop-opacity=".11"/><stop offset=".55" stop-opacity=".08"/><stop offset=".83" stop-opacity=".19"/><stop offset="1" stop-opacity=".6"/></linearGradient>
+        <radialGradient id="nape" cx=".37" cy=".2" r=".8"><stop stop-color="#392a24"/><stop offset=".46" stop-color="#281f20"/><stop offset="1" stop-color="#100d11"/></radialGradient>
+        <clipPath id="rear-ankle"><rect width="240" height="${f?330:317}"/></clipPath>
+        <clipPath id="rear-crown"><rect width="240" height="${y+3}"/></clipPath>
+        <clipPath id="rear-body"><rect y="${f?75:91}" width="240" height="270"/></clipPath>
+      </defs>
+      <ellipse cx="120" cy="342" rx="50" ry="5" fill="#38220d" opacity=".21"/>
+      <g clip-path="url(#rear-body)">${part("body")}</g><g clip-path="url(#rear-ankle)">${part("bottom")}</g>${part("top")}<g clip-path="url(#rear-ankle)">${part("shoes")}</g>${heels}
+      <path d="${panel}" fill="#${color}"/><path d="${panel}" fill="url(#coat-fold)"/>
+      <path d="M120 ${f?83:98}V${hem}M${f?"100 95Q120 101 140 95":"92 114Q120 121 150 114"}" fill="none" stroke="#000" opacity=".19"/>
+      ${c.top==="hoodie"?'<path d="M96 92Q97 124 120 130Q143 123 144 92Z" fill="#'+color+'" stroke="#0004" stroke-width="2"/>':""}
+      <path d="M${120-w} ${y}Q120 ${y-32} ${120+w} ${y}Q${120+w+2} ${length-4} ${long?147:129} ${length-3}Q120 ${length+2} ${long?93:111} ${length-3}Q${120-w-2} ${length-5} ${120-w} ${y}Z" fill="url(#nape)"/>
+      ${strands}<g clip-path="url(#rear-crown)">${part("hair")}</g>
+      ${["ponytail","braid"].includes(c.hair)?'<path d="M119 49Q144 62 128 127Q105 112 112 75Z" fill="url(#nape)"/>':""}
+      ${["twin","hightwin"].includes(c.hair)?'<path d="M98 44Q81 67 91 111M142 44Q159 67 149 111" fill="none" stroke="#251c1b" stroke-width="13"/>':""}
+    </svg>`;
   }
 
   function renderCloset() {
@@ -11861,7 +11862,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (mirrorTop) mirrorTop.textContent = nameOf(catalog.top || [], owner.char.top);
       if (mirrorBottom) mirrorBottom.textContent = nameOf(catalog.bottom || [], owner.char.bottom);
       mirrorArt.innerHTML = options.charSVG(owner.char, {frame:"full"});
-      back.innerHTML = backView(owner.char);
+      back.innerHTML = backView(owner.char, mirrorArt);
     }
     paint();
   }

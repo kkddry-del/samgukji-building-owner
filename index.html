@@ -1390,6 +1390,19 @@ img,svg{display:block;}
 #betaPanel .closet-collection .look-room{height:100%;max-height:235px}
 #betaPanel .salon-tabs{grid-column:2;grid-row:2}
 #betaPanel .closet-collection .closet-grid{grid-column:2;grid-row:3;grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}}
+#betaPanel .look-room{width:auto;aspect-ratio:.76;max-width:100%;justify-self:center;position:relative;margin:auto}
+#betaPanel .look-room .cm-frame{top:5%;left:6%;width:48%;height:88%;border-radius:50% 50% 9% 9% / 23% 23% 4% 4%;padding:5px;background:linear-gradient(118deg,#44250e,#e6af59 15%,#fff2bc 21%,#754015 37%,#bd853a 60%,#fbe5a3 74%,#603913);box-shadow:inset 0 0 0 1px #70491f,inset 0 0 0 2px #fff0b98c,3px 5px 6px #43230655;transform:perspective(550px) rotateY(10deg)}
+#betaPanel .look-room .cm-frame::before{content:"❦";position:absolute;left:50%;top:-6%;transform:translateX(-50%);font:22px/1 Georgia,serif;color:#b88035;text-shadow:0 1px #533011,0 -1px #fff1af;z-index:2}
+#betaPanel .look-room .cm-glass{position:relative;overflow:hidden;width:100%;height:100%;border-radius:inherit;background:linear-gradient(110deg,#a2acb2,#f7f2e8 54%,#c4c2bf 54% 75%,#e6dfd6);box-shadow:inset 0 0 5px #443222}
+#betaPanel .look-room .cm-art{position:absolute;inset:0;display:grid;place-items:center;transform:scaleX(-1)}
+#betaPanel .look-room .cm-art .cc{position:absolute;inset:0;margin:auto;height:100%;width:auto;aspect-ratio:2/3;max-width:none}
+#betaPanel .look-room .cm-shine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(116deg,#ffffff50,transparent 31%,#ffffff48 32%,transparent 46%,#ffffff25 47%,transparent 49%),linear-gradient(90deg,#afc4d72e,transparent)}
+#betaPanel .look-back{position:absolute;left:68%;right:auto;bottom:0;width:auto;height:92%;aspect-ratio:2/3;transform:translateX(-50%) rotate(-2deg);pointer-events:none}
+#betaPanel .look-back svg{display:block;width:100%;height:100%}
+#betaPanel .closet-collection .look-room{max-width:100%;flex-shrink:0}
+
+.panel-real-map .market-marker[data-terrain-faction="남화그룹"]{position:absolute;transform:translate(-50%,-50%);width:68px;height:83px;padding:0;background:none;border:none;display:grid}
+.panel-real-map [data-terrain-faction="남화그룹"] .market-building-chip{bottom:0;background:#123f49;border:1px solid #efca79;color:#fff0b4;font-size:11px;padding:2px 6px;box-shadow:0 2px 3px #17383b55}
 </style></head>
 <body>
 <!-- 세력 엠블럼 그라데이션 — 점장 채용 카드의 작은 세력 마크가 참조한다.
@@ -2251,7 +2264,7 @@ img,svg{display:block;}
 <script src="market.js?v=perf-1215"></script>
 <script src="garden.js?v=crate-e53e79d"></script>
 <script src="invest.js?v=names-d68d90e"></script>
-<script src="management.js?v=mirror-fabric-1216"></script>
+<script src="management.js?v=namhwa-mirror-1216b"></script>
 <script src="guide.js?v=story-level-1216"></script>
 <script src="story.js?v=story-level-1216"></script>
 <!-- 메인 스토리 퀘스트 9장 · 14항목 — 관리 화면(management.js) 뒤에 붙어 퀘스트 패널의 '스토리' 탭을 그린다 -->
