@@ -863,7 +863,7 @@ window.SGBGarden = (() => {
       harvest.disabled = g.stage !== 3;
       harvest.addEventListener("click", () => startHarvest(bed));
       const crewNow = api.readCrew();
-      if (crewNow.assigned.some(Boolean)) {
+      if ((bed.n <= 4 ? crewNow.assigned.slice(0, 2) : crewNow.assigned.slice(2)).some(Boolean)) {
         const label = make("label", "gd-next-seed", "다음 작물 ");
         const select = make("select");
         for (const key of ORDER) select.add(new Option(CROPS[key].name, key));

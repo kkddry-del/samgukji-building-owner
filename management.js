@@ -11962,7 +11962,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         const free = choices.filter(p => !assigned.includes(p.name));
         /* 지금 필요한 조(밭 4칸당 1조)만큼만 채운다 — 남는 자리는 비워 둔다 */
         const want = Math.min(GARDEN_TEAM_SIZE * 2, crew.need * GARDEN_TEAM_SIZE);
-        let filled = assigned.filter(Boolean).length;
+        let filled = assigned.slice(0, want).filter(Boolean).length;
         let added = 0;
         for (let i = 0; i < GARDEN_TEAM_SIZE * 2 && free.length && filled < want; i++) {
           if (assigned[i]) continue;
