@@ -203,27 +203,42 @@ img,svg{display:block;}
 
 /* 계약서 서명 연출 */
 .signing-scene {
-  position: absolute; inset: 0; z-index: 20; display: grid; place-items: center;
-  padding: 16px; visibility: hidden; opacity: 0; background: #292014a6;
-  transition: opacity .18s; pointer-events: none;
+  position:absolute; inset:0; z-index:20; display:grid; place-items:center; overflow:hidden;
+  padding:16px; visibility:hidden; opacity:0; pointer-events:none; perspective:880px;
+  background:radial-gradient(ellipse at 42% 39%,transparent 20%,#030608a8 100%),
+    linear-gradient(122deg,#657179 0%,#414d54 22%,#343f45 25%,#4c595f 31%,#303a40 49%,#1b2228 53%,#11191e 100%);
+  transition:opacity .18s;
 }
-.signing-scene.on { visibility: visible; opacity: 1; pointer-events: auto; }
+.signing-scene::before {
+  content:""; position:absolute; inset:0; pointer-events:none; opacity:.22;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.49 .73' numOctaves='3' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2' diffuseConstant='1' lighting-color='white'%3E%3CfeDistantLight azimuth='225' elevation='35'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode:soft-light;
+}
+.signing-scene.on { visibility:visible; opacity:1; pointer-events:auto; }
 .signing-paper {
-  box-sizing: border-box; width: min(100%, 500px); padding: clamp(12px, 4vw, 26px);
-  border: 1px solid #a78658; border-radius: 14px; color: #37291c;
-  background: linear-gradient(145deg, #fffaf0, #f2dfba);
-  box-shadow: 0 20px 60px #21170b73, inset 0 0 0 4px #fff8e8;
+  box-sizing:border-box; width:min(100%,500px); padding:clamp(16px,5vw,28px);
+  position:relative; color:#30241b; border:1px solid #fff4d8; border-radius:2px;
+  background:linear-gradient(120deg,#fffdf4,#fbf4e4 49%,#ece0c9);
+  box-shadow:0 2px #b6a88f,0 4px #efe6d0,0 6px #a69479,0 12px 16px #160c07a1,0 0 0 13px #1c2328,0 0 0 15px #847458,0 24px 32px 12px #04070ac9;
+  transform:rotateX(16deg) rotateZ(-3deg) scale(.95);
 }
-.signing-paper h2 { text-align: center; font: 700 20px var(--font-serif); margin: 0 0 12px; }
-.signing-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.signing-field { margin: 0; padding: 8px; min-width: 0; border: 1px solid #cbb186; border-radius: 7px; }
-.signing-field svg { display: block; width: 100%; overflow: visible; }
-.signing-field figcaption { display: grid; gap: 3px; overflow-wrap: anywhere; font-size: 13px; }
-.signing-field figcaption small { font-size: 11px; color: #705c45; }
-.signing-line { stroke: #b99a6e; stroke-width: 1; }
-.signing-stroke { fill: none; stroke: #3b2920; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
-.signing-pen { opacity: 0; }
-.signing-status { margin: 12px 0 0; min-height: 1.5em; text-align: center; font-size: 12px; font-weight: 700; }
+.signing-paper::before {content:"";position:absolute;inset:7px;border:1px solid #ad8a515c;pointer-events:none}
+.signing-paper h2 { text-align:center; font:700 clamp(17px,5vw,24px) var(--font-serif,serif); letter-spacing:.09em; margin:0 0 16px; padding:6px 0 14px; border-bottom:3px double #ab946b; }
+.signing-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.signing-field {margin:0;min-width:0;padding:4px}
+.signing-field figcaption {display:grid;gap:4px;overflow-wrap:anywhere;font-size:14px}
+.signing-field figcaption small {font-size:11px;color:#806441;letter-spacing:.2em}
+.signing-area {position:relative}
+.signing-area svg {display:block;width:100%;overflow:visible}
+.signing-line {stroke:#ad9879;stroke-width:1}
+.signing-stroke {fill:none;stroke:#122e50;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.signing-pen {position:absolute;z-index:2;pointer-events:none;width:112.19512%;height:auto;max-width:none;transform:translate(-13.04348%,-81.25%);opacity:0}
+.signing-status {margin:16px 0 0;min-height:1.5em;text-align:center;font-size:12px;font-weight:700;letter-spacing:.14em;color:#775932}
+.signing-paper.done .signing-status {color:#a13223}
+@media (prefers-reduced-motion:no-preference) {
+  .signing-scene.on .signing-paper {animation:signingFocus 2.22s ease-out both}
+  @keyframes signingFocus {from{transform:rotateX(28deg) rotateZ(-6deg) scale(.89)}to{transform:rotateX(10deg) rotateZ(-1deg) scale(.974)}}
+}
 @media (prefers-reduced-motion: reduce) { .signing-scene { transition: none; } }
 
 @media (max-width: 390px) {
@@ -1598,27 +1613,17 @@ img,svg{display:block;}
         <div class="signing-pair">
           <figure class="signing-field">
             <figcaption><small>매도인</small><b>매도인 서명</b></figcaption>
-            <svg viewBox="0 0 164 78" aria-hidden="true">
+            <div class="signing-area"><svg viewBox="0 0 164 78" aria-hidden="true">
               <path class="signing-line" d="M6 67H158"/>
               <path class="signing-stroke" d="M18 57 C33 46 51 18 43 21 C33 24 20 69 34 67 C46 65 66 32 64 40 C61 51 57 63 63 60 C72 54 75 42 83 43 C93 44 75 64 88 61 C103 56 119 46 134 47 C148 49 118 71 84 73 C60 74 47 70 38 68"/>
-              <g class="signing-pen">
-                <path d="M0 0L5 -13 36 -44 43 -37 12 -6Z" fill="#613f2c" stroke="#32221b" stroke-width="1"/>
-                <path d="M0 0L5 -13 12 -6Z" fill="#c59b51"/>
-                <path d="M30 -38L37 -31" stroke="#e7c077" stroke-width="3"/>
-              </g>
-            </svg>
+              </svg><canvas class="signing-pen" width="368" height="320" aria-hidden="true"></canvas></div>
           </figure>
           <figure class="signing-field">
             <figcaption><small>매수인</small><b id="signingBuyer"></b></figcaption>
-            <svg viewBox="0 0 164 78" aria-hidden="true">
+            <div class="signing-area"><svg viewBox="0 0 164 78" aria-hidden="true">
               <path class="signing-line" d="M6 67H158"/>
               <path class="signing-stroke" d="M17 60 C29 53 61 15 64 21 C69 30 44 49 41 57 C39 65 52 67 62 58 C70 50 73 37 78 39 C87 42 65 67 79 65 C90 62 101 42 107 45 C114 49 93 64 112 60 C128 56 142 52 149 54 C132 67 95 75 52 72"/>
-              <g class="signing-pen">
-                <path d="M0 0L5 -13 36 -44 43 -37 12 -6Z" fill="#613f2c" stroke="#32221b" stroke-width="1"/>
-                <path d="M0 0L5 -13 12 -6Z" fill="#c59b51"/>
-                <path d="M30 -38L37 -31" stroke="#e7c077" stroke-width="3"/>
-              </g>
-            </svg>
+              </svg><canvas class="signing-pen" width="368" height="320" aria-hidden="true"></canvas></div>
           </figure>
         </div>
         <p class="signing-status" id="signingStatus" role="status"></p>
@@ -4549,6 +4554,54 @@ img,svg{display:block;}
   });
 
   /* 계약서에 매도인과 매수인이 차례로 서명한다. */
+  // Project the circular sections of the pen onto the contract, anchored at the nib.
+  function renderSigningPen(canvas, progress) {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const phase = progress * Math.PI;
+    const lift = Math.max(0, (progress - .99) * 800);
+    const pitch = .68 + .065 * Math.sin(phase * 4);
+    const yaw = -1.02 + .06 * progress + .045 * Math.cos(phase * 6);
+    ctx.setTransform(2,0,0,2,48,260);
+    ctx.clearRect(-24,-130,184,160);
+    ctx.save();
+    ctx.rotate(yaw + .52);
+    const shade = ctx.createLinearGradient(0,0,120,0);
+    shade.addColorStop(0,"rgba(43,24,8," + (.08 - lift*.005) + ")");
+    shade.addColorStop(1,"rgba(43,24,8,0)");
+    ctx.fillStyle = shade;
+    for(let w=4;w<=24;w+=4) {
+      ctx.beginPath();
+      ctx.moveTo(0,0); ctx.lineTo(120,-w); ctx.lineTo(120,w); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    ctx.translate(lift*.38,-lift);
+    ctx.rotate(yaw);
+    const gold = ["#68401a","#f0c36b","#fff6cd","#c68c35","#593611","#efc77e"];
+    const ebony = ["#030408","#41464e","#999da1","#1a1d25","#06070b","#49423e"];
+    const barrel = [[0,.7,gold],[4,1.5,gold],[21,6,gold],[23,7,ebony],[26,7,gold],
+      [28,6.7,ebony],[54,7.5,ebony],[56,7.7,gold],[59,7.7,ebony],[110,7.1,ebony],
+      [112,7,gold],[116,7,ebony],[145,6,ebony],[148,5.5,gold],[151,4,ebony],[153,1,ebony]];
+    const project = (t,r,a) => {
+      const depth = t*Math.sin(pitch) + r*Math.cos(a)*Math.cos(pitch);
+      const k = 620/(620-depth);
+      return [(t*Math.cos(pitch)-r*Math.cos(a)*Math.sin(pitch))*k,r*Math.sin(a)*k];
+    };
+    for(let i=1;i<barrel.length;i++){
+      const [t,r,colors] = barrel[i], [prev,r0] = barrel[i-1];
+      const radius = project(t,r,Math.PI/2)[1];
+      const g = ctx.createLinearGradient(0,-radius,0,radius);
+      colors.forEach((color,j)=>g.addColorStop([0,.15,.24,.39,.79,1][j],color));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      for(let j=0;j<=16;j++) ctx.lineTo(...project(prev-.25,r0,Math.PI*(j/16-.5)));
+      for(let j=0;j<=16;j++) ctx.lineTo(...project(t,r,Math.PI*(j/16+.5)));
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.strokeStyle="#e7c37f"; ctx.lineWidth=2.2; ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(...project(145,6.5,.4));ctx.lineTo(...project(105,8,.4));ctx.stroke();
+  }
+
   let playingSigning = false;
 
   function playSigning(onFinish) {
@@ -4567,6 +4620,7 @@ img,svg{display:block;}
     buttons.forEach(button => { button.disabled = true; });
     $("signingBuyer").textContent = state.charName.trim() || "매수인 서명";
     status.textContent = "계약서 서명 중";
+    scene.querySelector(".signing-paper").classList.remove("done");
     scene.classList.add("on");
     scene.setAttribute("aria-hidden", "false");
 
@@ -4580,11 +4634,17 @@ img,svg{display:block;}
       const distance = signature.length * progress;
       const point = signature.stroke.getPointAtLength(distance);
       signature.stroke.style.strokeDashoffset = signature.length - distance;
-      signature.pen.setAttribute("transform", "translate(" + point.x + " " + point.y + ")");
-      signature.pen.style.opacity = progress > 0 && progress < 1 ? "1" : "0";
+      const active = progress > 0 && progress < 1;
+      signature.pen.style.opacity = active ? "1" : "0";
+      if (active) {
+        signature.pen.style.left = (100 * point.x / 164) + "%";
+        signature.pen.style.top = (100 * point.y / 78) + "%";
+        renderSigningPen(signature.pen, progress);
+      }
     }
 
     function finish() {
+      scene.querySelector(".signing-paper").classList.add("done");
       status.textContent = "계약 성립";
       setTimeout(() => {
         scene.classList.remove("on");
