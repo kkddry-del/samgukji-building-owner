@@ -205,8 +205,8 @@ img,svg{display:block;}
 .signing-scene {
   position:absolute; inset:0; z-index:20; display:grid; place-items:center; overflow:hidden;
   padding:16px; visibility:hidden; opacity:0; pointer-events:none; perspective:880px;
-  background:radial-gradient(ellipse at 42% 39%,transparent 20%,#030608a8 100%),
-    linear-gradient(122deg,#657179 0%,#414d54 22%,#343f45 25%,#4c595f 31%,#303a40 49%,#1b2228 53%,#11191e 100%);
+  background:radial-gradient(ellipse at 42% 39%,transparent 20%,#713e3559 100%),
+    linear-gradient(122deg,#ffefd1 0%,#edc9a2 22%,#e5b991 25%,#f6d6ac 31%,#e6b78f 49%,#d49b79 53%,#bb805f 100%);
   transition:opacity .18s;
 }
 .signing-scene::before {
@@ -217,12 +217,12 @@ img,svg{display:block;}
 .signing-scene.on { visibility:visible; opacity:1; pointer-events:auto; }
 .signing-paper {
   box-sizing:border-box; width:min(100%,500px); padding:clamp(16px,5vw,28px);
-  position:relative; color:#30241b; border:1px solid #fff4d8; border-radius:2px;
+  position:relative; color:#30241b; border:1px solid #fff4d8; border-radius:9px;
   background:linear-gradient(120deg,#fffdf4,#fbf4e4 49%,#ece0c9);
-  box-shadow:0 2px #b6a88f,0 4px #efe6d0,0 6px #a69479,0 12px 16px #160c07a1,0 0 0 13px #1c2328,0 0 0 15px #847458,0 24px 32px 12px #04070ac9;
+  box-shadow:0 2px #b6a88f,0 4px #efe6d0,0 6px #a69479,0 12px 16px #160c07a1,0 0 0 13px #985c49,0 0 0 15px #ffda8c,0 24px 32px 12px #59241b78;
   transform:rotateX(16deg) rotateZ(-3deg) scale(.95);
 }
-.signing-paper::before {content:"";position:absolute;inset:7px;border:1px solid #ad8a515c;pointer-events:none}
+.signing-paper::before {content:"";position:absolute;inset:7px;border-radius:5px;border:1px solid #ad8a515c;pointer-events:none}
 .signing-paper h2 { text-align:center; font:700 clamp(17px,5vw,24px) var(--font-serif,serif); letter-spacing:.09em; margin:0 0 16px; padding:6px 0 14px; border-bottom:3px double #ab946b; }
 .signing-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .signing-field {margin:0;min-width:0;padding:4px}
@@ -234,10 +234,28 @@ img,svg{display:block;}
 .signing-stroke {fill:none;stroke:#122e50;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .signing-pen {position:absolute;z-index:2;pointer-events:none;width:112.19512%;height:auto;max-width:none;transform:translate(-13.04348%,-81.25%);opacity:0}
 .signing-status {margin:16px 0 0;min-height:1.5em;text-align:center;font-size:12px;font-weight:700;letter-spacing:.14em;color:#775932}
-.signing-paper.done .signing-status {color:#a13223}
+.signing-paper.done .signing-status {color:#b84932}
 @media (prefers-reduced-motion:no-preference) {
   .signing-scene.on .signing-paper {animation:signingFocus 2.22s ease-out both}
   @keyframes signingFocus {from{transform:rotateX(28deg) rotateZ(-6deg) scale(.89)}to{transform:rotateX(10deg) rotateZ(-1deg) scale(.974)}}
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .signing-scene.on .signing-paper.done::after {
+    content:"✦"; position:absolute; left:12%; bottom:7%; font:24px/1 serif; color:#fff9cf;
+    text-shadow:0 0 5px #ffa11f, 6vw -16px #ffc256, -4vw 9px #ffd375;
+    animation:contractTwinkle .44s ease-out both; pointer-events:none;
+  }
+  .signing-scene.on .done .signing-status::after {
+    content:"✦"; position:absolute; right:12%; bottom:7%; font:24px/1 serif; color:#fff9cf;
+    text-shadow:0 0 5px #ffa11f, -6vw -16px #ffc256, 4vw 9px #ffd375;
+    animation:contractTwinkle .44s ease-out both;
+  }
+  @keyframes contractTwinkle {
+    0% {opacity:0;transform:scale(.3)}
+    45% {opacity:1;transform:translateY(-4px) scale(1.15)}
+    100% {opacity:0;transform:translateY(-12px) scale(.91)}
+  }
 }
 @media (prefers-reduced-motion: reduce) { .signing-scene { transition: none; } }
 
@@ -4600,6 +4618,20 @@ img,svg{display:block;}
     }
     ctx.strokeStyle="#e7c37f"; ctx.lineWidth=2.2; ctx.lineCap="round";
     ctx.beginPath();ctx.moveTo(...project(145,6.5,.4));ctx.lineTo(...project(105,8,.4));ctx.stroke();
+    ctx.rotate(-yaw);
+    const glow = 3 + 3 * Math.pow(Math.sin(phase * 4), 2);
+    ctx.translate(-6,-8);
+    ctx.fillStyle = "#fffde4";
+    ctx.shadowColor = "#ffae19";
+    ctx.shadowBlur = 6;
+    ctx.beginPath();
+    for (let i=0; i<8; i++) {
+      const angle = i*Math.PI/4;
+      const radius = i%2 ? glow*.32 : glow;
+      ctx.lineTo(radius*Math.cos(angle),radius*Math.sin(angle)*1.24);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0;
   }
 
   let playingSigning = false;
