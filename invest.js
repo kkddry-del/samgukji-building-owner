@@ -19,6 +19,15 @@
          오르면 붉게, 내리면 푸르게(종목 줄과 같은 색). 종목 줄을 누르면 그래프도 그 종목으로 바뀐다.
          이력은 세이브에 넣지 않고 메모리에만 쌓으며, 로드·재오픈 때는 시세가 시계의 함수라는
          점을 이용해 최근 180틱을 역산해 채운다(저장 용량 증가 없음).
+     · 2026-12-17 현민 님 "주식 그래프처럼 은행 주식 그래프 봉차트(캔들)로 변경"
+       → 선 그래프를 10초 봉 30개(최근 5분) 캔들차트로 바꾼다.
+         봉마다 시가·고가·저가·종가를 1초 틱에서 뽑고, 한국 주식 관례대로
+         양봉은 빨강(#ef5350), 음봉은 파랑(#42a5f5), 보합은 회색으로 그린다.
+         봉은 메모리에 쌓지 않고 그릴 때마다 게임 시계로 다시 계산한다 — 새로고침해도
+         지난 봉이 곧바로 차고(저장 용량 증가 없음), 1초마다 마지막 봉이 움직이며
+         10초가 지나면 새 봉이 하나씩 붙는다.
+         봉 개수는 390px(그래프 폭 280px)와 360px(250px)에서 5초 봉 36개와 10초 봉 30개를
+         견줘 보고 30개로 정했다 — 36개는 몸통과 몸통 사이가 붙어 막대처럼 보였다.
    ========================================================= */
 (function () {
   "use strict";
@@ -77,8 +86,12 @@
     var t = f * f * (3 - 2 * f);          /* 부드럽게 잇는다 */
     return a + (b - a) * t;               /* 0 ~ 1 */
   }
-  function priceOf(stock, clock) {
-    var day = Math.max(0, Number(clock) || 0) / DAY_MS;
+  /* 시세의 원값 — 화면에 쓰는 값은 10원 단위로 다듬지만(priceOf),
+     봉차트의 시가·고가·저가·종가는 10원 아래 움직임도 담아야 봉이 서므로 원값을 쓴다. */
+  function rawPrice(stock, clock) {
+    /* 게임 시작(0ms)보다 이른 시각도 그대로 센다 — 새 게임을 시작한 직후에도
+       봉차트의 최근 5분이 비지 않고 채워진다(장 시작 전 시세처럼). */
+    var day = (Number(clock) || 0) / DAY_MS;
     var drift = stock.drift * day;
     var wobble =
       (wave(day * 2, stock.seed + 1) - 0.5) * 1.10 +    /* 30분 주기 — 큰 흐름 */
@@ -87,52 +100,68 @@
     var ratio = Math.exp(drift + stock.vol * wobble);
     if (ratio > 4) ratio = 4;
     if (ratio < 0.3) ratio = 0.3;
-    return Math.max(10, Math.round(stock.base * ratio / 10) * 10);
+    return Math.max(1, stock.base * ratio);
+  }
+  function priceOf(stock, clock) {
+    return Math.max(10, Math.round(rawPrice(stock, clock) / 10) * 10);
   }
   function stockOf(id) {
     for (var i = 0; i < STOCKS.length; i += 1) if (STOCKS[i].id === id) return STOCKS[i];
     return null;
   }
 
-  /* ── 그래프 — 최근 180틱(3분) 시세 이력 ────────────────────
-     게임 시계 1초 틱마다 종목별 가격을 메모리 링 버퍼에 쌓는다.
-     세이브(localStorage)에는 넣지 않고, 로드·재오픈 때는 시세가 시계의 함수라는 점을 이용해
-     최근 180틱을 그대로 역산해 채운다 — 저장 용량 부담 없이 열자마자 그래프가 찬다. */
-  var HISTORY_TICKS = 180;
-  var HISTORY_STEP_MS = 1000;
-  var history = Object.create(null);     /* id → {clock, prices: [최근 180개]} */
+  /* ── 봉차트 — 최근 5분을 10초 봉 30개로 묶는다 ───────────────
+     시세가 게임 시계의 함수라는 점을 그대로 쓴다. 봉을 쌓아 두지 않고 그릴 때마다
+     봉마다의 1초 틱을 다시 계산하므로, 세이브(localStorage)에 아무것도 늘지 않고
+     새로고침·재오픈해도 지난 봉이 곧바로 차 있다. */
+  var TICK_MS = 1000;                    /* 시세가 움직이는 최소 단위 */
+  var CANDLE_STEP_MS = 10 * TICK_MS;     /* 10초 = 1봉 */
+  var CANDLE_COUNT = 30;                 /* 30봉 = 최근 5분 */
+  var CANDLE_SEC = Math.round(CANDLE_STEP_MS / TICK_MS);                 /* 봉 하나 = 5초 */
+  var CANDLE_WINDOW_MIN = Math.round(CANDLE_STEP_MS * CANDLE_COUNT / 60000);  /* 화면에 담는 구간 = 5분 */
+  var CHART_WINDOW = "최근 " + CANDLE_WINDOW_MIN + "분 · " + CANDLE_SEC + "초봉";
+  var HISTORY_TICKS = 180;               /* (예전 선 그래프 호환) 최근 180틱 = 3분 */
 
-  function backfillHistory(stock, clock) {
-    var prices = [];
-    for (var i = HISTORY_TICKS - 1; i >= 0; i -= 1) prices.push(priceOf(stock, clock - i * HISTORY_STEP_MS));
-    return {clock: clock, prices: prices};
-  }
-
-  function syncHistory(clock) {
-    for (var s = 0; s < STOCKS.length; s += 1) {
-      var stock = STOCKS[s];
-      var entry = history[stock.id];
-      /* 처음이거나, 시계가 되감겼거나, 3틱 넘게 건너뛰었으면 시계 함수로 다시 채운다. */
-      if (!entry || !entry.prices || !entry.prices.length || clock < entry.clock || clock - entry.clock > HISTORY_STEP_MS * 3) {
-        history[stock.id] = backfillHistory(stock, clock);
-        continue;
-      }
-      var added = false;
-      while (entry.clock + HISTORY_STEP_MS <= clock) {
-        entry.clock += HISTORY_STEP_MS;
-        entry.prices.push(priceOf(stock, entry.clock));
-        added = true;
-      }
-      if (added && entry.prices.length > HISTORY_TICKS) entry.prices.splice(0, entry.prices.length - HISTORY_TICKS);
+  /* 봉 하나 — start(봉 시작)부터 end(지금 또는 봉 끝)까지의 시가·고가·저가·종가 */
+  function candleOf(stock, start, end) {
+    var open = rawPrice(stock, start);
+    var high = open, low = open, close = open;
+    for (var t = start + TICK_MS; ; t += TICK_MS) {
+      var at = t >= end ? end : t;          /* 진행 중인 봉은 지금 시세에서 끊는다 */
+      var price = rawPrice(stock, at);
+      if (price > high) high = price;
+      if (price < low) low = price;
+      close = price;
+      if (at >= end) break;
     }
+    return {open: open, high: high, low: low, close: close};
   }
 
+  /* 고른 종목의 최근 봉 30개 — 마지막 봉은 지금 진행 중이다 */
+  function candlesOf(id, business) {
+    var stock = stockOf(id);
+    if (!stock) return [];
+    var clock = clockOf(business);
+    var lastStart = Math.floor(clock / CANDLE_STEP_MS) * CANDLE_STEP_MS;
+    var list = [];
+    for (var i = CANDLE_COUNT - 1; i >= 0; i -= 1) {
+      var start = lastStart - i * CANDLE_STEP_MS;
+      var end = start + CANDLE_STEP_MS;
+      if (end > clock) end = clock;
+      if (end < start) end = start;
+      list.push(candleOf(stock, start, end));
+    }
+    return list;
+  }
+
+  /* (예전 선 그래프 호환) 최근 180틱 가격 — 검증 스크립트가 쓴다 */
   function historyOf(id, business) {
     var stock = stockOf(id);
     if (!stock) return [];
-    syncHistory(clockOf(business));
-    var entry = history[id];
-    return entry ? entry.prices.slice() : [];
+    var clock = clockOf(business);
+    var prices = [];
+    for (var i = HISTORY_TICKS - 1; i >= 0; i -= 1) prices.push(priceOf(stock, clock - i * TICK_MS));
+    return prices;
   }
 
   /* ── 저장 구조 ─────────────────────────────────────────── */
@@ -407,13 +436,13 @@
     });
     card.append(list);
 
-    /* 시세 그래프 — 고른 종목의 최근 3분 선 그래프. 종목 줄을 누르면 이 그래프가 그 종목으로 바뀐다. */
+    /* 봉차트 — 고른 종목의 최근 5분 봉차트. 종목 줄을 누르면 이 그래프가 그 종목으로 바뀐다. */
     var chart = el("section", "inv-chart");
     var chartHead = el("div", "inv-chart-head");
     var chartTitle = el("span", "inv-chart-title");
     var chartName = el("b", "", "");
     chartName.setAttribute("data-inv", "chart-name");
-    chartTitle.append(chartName, el("small", "", "최근 3분"));
+    chartTitle.append(chartName, el("small", "", CHART_WINDOW));
     var chartQuote = el("span", "inv-chart-quote");
     var chartPrice = el("b", "", "");
     chartPrice.setAttribute("data-inv", "chart-price");
@@ -669,16 +698,16 @@
     drawChart(host, business);
   }
 
-  /* ── 시세 그래프 그리기 ───────────────────────────────────
-     선택 종목의 최근 180틱을 캔버스에 선 그래프로 그린다.
-     오르면 붉게(#ff9a9a) 내리면 푸르게(#8fb6e8) — 종목 줄·등락 표기와 같은 색. */
+  /* ── 봉차트 그리기 ──────────────────────────────────────
+     고른 종목의 10초 봉 30개를 캔버스에 그린다. 한국 주식 관례 그대로
+     양봉(종가 > 시가)은 빨강 #ef5350, 음봉(종가 < 시가)은 파랑 #42a5f5, 보합은 회색 선. */
   var CHART = {
-    padX: 7,
-    padTop: 10,
-    padBottom: 8,
-    up: {line: "#ff9a9a", rgb: "255,154,154"},
-    down: {line: "#8fb6e8", rgb: "143,182,232"},
-    flat: {line: "#d8c08a", rgb: "216,192,138"}
+    padX: 4,
+    padTop: 9,
+    padBottom: 7,
+    up: {line: "#ef5350", rgb: "239,83,80"},
+    down: {line: "#42a5f5", rgb: "66,165,245"},
+    flat: {line: "#93a3b8", rgb: "147,163,184"}
   };
 
   var chartHost = null;
@@ -700,13 +729,11 @@
     }
     var model = state(business);
     if (!model) return;
-    syncHistory(model.clock);
     var row = null;
     for (var i = 0; i < model.rows.length; i += 1) if (model.rows[i].id === selectedId) row = model.rows[i];
     if (!row) row = model.rows[0];
     if (!row) return;
-    var entry = history[row.id];
-    var prices = entry ? entry.prices : [];
+    var candles = candlesOf(row.id, business);
 
     var nameEl = host.querySelector('[data-inv="chart-name"]');
     if (nameEl) nameEl.textContent = row.name;
@@ -715,23 +742,35 @@
     var chgEl = host.querySelector('[data-inv="chart-chg"]');
     if (chgEl) { chgEl.textContent = percent(row.change); changeClass(chgEl, row.change); }
 
-    var lo = prices.length ? Math.min.apply(null, prices) : row.price;
-    var hi = prices.length ? Math.max.apply(null, prices) : row.price;
+    var lo = candles.length ? candles[0].low : row.price;
+    var hi = candles.length ? candles[0].high : row.price;
+    for (var c = 1; c < candles.length; c += 1) {
+      if (candles[c].low < lo) lo = candles[c].low;
+      if (candles[c].high > hi) hi = candles[c].high;
+    }
     var loEl = host.querySelector('[data-inv="chart-lo"]');
     if (loEl) loEl.textContent = "최저 " + won(lo);
     var hiEl = host.querySelector('[data-inv="chart-hi"]');
     if (hiEl) hiEl.textContent = "최고 " + won(hi);
-    canvas.setAttribute("aria-label", row.name + " 최근 3분 시세 그래프 · 현재 " + won(row.price)
-      + " " + percent(row.change) + " · 최저 " + won(lo) + " · 최고 " + won(hi));
 
-    var palette = row.change > 0 ? CHART.up : row.change < 0 ? CHART.down : CHART.flat;
-    paintChartCanvas(canvas, prices, palette, row.base);
+    /* 양봉·음봉 개수 — 봉 색이 제대로 갈렸는지 화면에서도 읽을 수 있게 aria에 적는다 */
+    var ups = 0, downs = 0;
+    for (var k = 0; k < candles.length; k += 1) {
+      if (candles[k].close > candles[k].open) ups += 1;
+      else if (candles[k].close < candles[k].open) downs += 1;
+    }
+    canvas.setAttribute("aria-label", row.name + " " + CHART_WINDOW + " 봉차트(" + candles.length + "개, 양봉 "
+      + ups + " · 음봉 " + downs + ") · 현재 " + won(row.price) + " " + percent(row.change)
+      + " · 최저 " + won(lo) + " · 최고 " + won(hi));
+
+    paintCandles(canvas, candles, row.price, row.base);
   }
 
-  function paintChartCanvas(canvas, prices, palette, base) {
+  /* 봉 30개를 캔버스에 그린다 — 심지(고가~저가) + 몸통(시가~종가), 현재가 점선 */
+  function paintCandles(canvas, candles, current, base) {
     var w = Math.round(canvas.clientWidth);
     var h = Math.round(canvas.clientHeight);
-    if (!w || !h || prices.length < 2) return;
+    if (!w || !h || !candles.length) return;
     var dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
     var pw = Math.round(w * dpr), ph = Math.round(h * dpr);
     if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
@@ -741,74 +780,82 @@
     g.clearRect(0, 0, w, h);
 
     var padL = CHART.padX, padR = CHART.padX, padT = CHART.padTop, padB = CHART.padBottom;
-    var lo = prices[0], hi = prices[0];
-    for (var i = 1; i < prices.length; i += 1) { if (prices[i] < lo) lo = prices[i]; if (prices[i] > hi) hi = prices[i]; }
+    var lo = candles[0].low, hi = candles[0].high;
+    for (var i = 1; i < candles.length; i += 1) { if (candles[i].low < lo) lo = candles[i].low; if (candles[i].high > hi) hi = candles[i].high; }
+    if (current < lo) lo = current;
+    if (current > hi) hi = current;
     var span = hi - lo;
-    if (!(span > 0)) span = Math.max(hi * 0.004, 10);
-    var min = lo - span * 0.18, max = hi + span * 0.18;
+    if (!(span > 0)) span = Math.max(hi * 0.003, 4);
+    var min = lo - span * 0.10, max = hi + span * 0.10;
     var left = padL, right = w - padR, top = padT, bottom = h - padB;
-    var stepX = (right - left) / (prices.length - 1);
-    var px = function (index) { return left + stepX * index; };
+    var slot = (right - left) / candles.length;
+    var bodyW = Math.max(2, Math.min(9, Math.round(slot * 0.40)));
+    var px = function (index) { return left + slot * (index + 0.5); };
     var py = function (price) { return top + (bottom - top) * (1 - (price - min) / (max - min)); };
 
     /* 가로 눈금 두 줄 */
-    g.strokeStyle = "rgba(224,180,99,0.14)";
+    g.strokeStyle = "rgba(224,180,99,0.12)";
     g.lineWidth = 1;
     for (var line = 1; line <= 2; line += 1) {
       var gy = Math.round(top + (bottom - top) * line / 3) + 0.5;
       g.beginPath(); g.moveTo(left, gy); g.lineTo(right, gy); g.stroke();
     }
 
-    /* 시초가 기준선 — 범위 안에 들어올 때만 점선으로 */
+    /* 시초가 기준선 — 범위 안에 들어올 때만 옅은 점선으로(봉보다 뒤에 둔다) */
     if (base > min && base < max) {
       var by = Math.round(py(base)) + 0.5;
       g.save();
-      g.strokeStyle = "rgba(224,180,99,0.45)";
-      g.setLineDash([3, 3]);
+      g.strokeStyle = "rgba(224,180,99,0.26)";
+      g.setLineDash([2, 4]);
       g.beginPath(); g.moveTo(left, by); g.lineTo(right, by); g.stroke();
       g.setLineDash([]);
-      g.fillStyle = "rgba(224,180,99,0.8)";
-      g.font = "800 9px system-ui, -apple-system, sans-serif";
+      g.fillStyle = "rgba(224,180,99,0.55)";
+      g.font = "800 8px system-ui, -apple-system, sans-serif";
       g.textAlign = "left";
       g.textBaseline = "bottom";
-      g.fillText("시초가", left + 2, by - 2);
+      g.fillText("시초가", left + 1, by - 1);
       g.restore();
     }
 
-    /* 선 아래 옅은 그라데이션 */
-    var grad = g.createLinearGradient(0, top, 0, bottom);
-    grad.addColorStop(0, "rgba(" + palette.rgb + ",0.32)");
-    grad.addColorStop(1, "rgba(" + palette.rgb + ",0)");
-    g.beginPath();
-    for (var a = 0; a < prices.length; a += 1) {
-      var ax = px(a), ay = py(prices[a]);
-      if (a === 0) g.moveTo(ax, ay); else g.lineTo(ax, ay);
-    }
-    g.lineTo(right, bottom);
-    g.lineTo(left, bottom);
-    g.closePath();
-    g.fillStyle = grad;
-    g.fill();
+    /* 봉 — 심지 다음 몸통, 보합은 회색 실선 */
+    for (var b = 0; b < candles.length; b += 1) {
+      var cd = candles[b];
+      var tone = cd.close > cd.open ? CHART.up : cd.close < cd.open ? CHART.down : CHART.flat;
+      var cx = Math.round(px(b)) + 0.5;
+      var yHigh = Math.round(py(cd.high)) + 0.5;
+      var yLow = Math.round(py(cd.low)) + 0.5;
+      g.strokeStyle = tone.line;
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(cx, yHigh);
+      g.lineTo(cx, Math.max(yHigh, yLow));
+      g.stroke();
 
-    /* 시세 선 */
-    g.beginPath();
-    for (var b = 0; b < prices.length; b += 1) {
-      var bx = px(b), by2 = py(prices[b]);
-      if (b === 0) g.moveTo(bx, by2); else g.lineTo(bx, by2);
+      var yOpen = py(cd.open), yClose = py(cd.close);
+      var bodyTop = Math.round(Math.min(yOpen, yClose));
+      var bodyBottom = Math.round(Math.max(yOpen, yClose));
+      if (bodyBottom - bodyTop < 1) bodyBottom = bodyTop + 1;
+      g.fillStyle = tone.line;
+      g.fillRect(Math.round(px(b) - bodyW / 2), bodyTop, bodyW, bodyBottom - bodyTop);
     }
-    g.strokeStyle = palette.line;
-    g.lineWidth = 2;
-    g.lineJoin = "round";
-    g.lineCap = "round";
-    g.shadowColor = "rgba(" + palette.rgb + ",0.55)";
-    g.shadowBlur = 6;
-    g.stroke();
-    g.shadowBlur = 0;
 
-    /* 지금 값 점 */
-    var ex = px(prices.length - 1), ey = py(prices[prices.length - 1]);
-    g.beginPath(); g.arc(ex, ey, 3.6, 0, Math.PI * 2); g.fillStyle = palette.line; g.fill();
-    g.beginPath(); g.arc(ex, ey, 1.5, 0, Math.PI * 2); g.fillStyle = "#ffffff"; g.fill();
+    /* 현재가 가로 점선 — 지금 값이 어느 높이인지 바로 보이게 */
+    var cy = Math.round(py(current)) + 0.5;
+    g.save();
+    g.strokeStyle = "rgba(255,232,178,0.62)";
+    g.lineWidth = 1;
+    g.setLineDash([4, 3]);
+    g.beginPath(); g.moveTo(left, cy); g.lineTo(right, cy); g.stroke();
+    g.restore();
+
+    /* 마지막 봉의 종가 점 — 1초마다 이 점이 움직인다 */
+    var last = candles[candles.length - 1];
+    var lastTone = last.close > last.open ? CHART.up : last.close < last.open ? CHART.down : CHART.flat;
+    var ex = Math.round(px(candles.length - 1)) + 0.5, ey = py(current);
+    g.beginPath(); g.arc(ex, ey, 2.6, 0, Math.PI * 2);
+    g.fillStyle = lastTone.line; g.fill();
+    g.beginPath(); g.arc(ex, ey, 1.1, 0, Math.PI * 2);
+    g.fillStyle = "#ffffff"; g.fill();
   }
 
   window.SGBInvest = {
@@ -824,6 +871,9 @@
     mount: mount,
     paint: paint,
     select: function (id) { if (stockOf(id)) selectedId = id; },
+    candles: candlesOf,
+    CANDLE_STEP_MS: CANDLE_STEP_MS,
+    CANDLE_COUNT: CANDLE_COUNT,
     history: historyOf,
     reasonText: reasonText,
     setGoalVisible: function (visible) { GOAL.visible = Boolean(visible); }
