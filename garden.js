@@ -267,7 +267,7 @@ window.SGBGarden = (() => {
     const setTall = (el, worldPx) => { el.style.height = worldPx / WORLD_H * 100 + "%"; };
 
     /* ---------- 밭 8칸 ---------- */
-    const cells = [], plantBoxes = [], chips = [], tags = [], plusBtns = [];
+    const cells = [], plantBoxes = [], chips = [], tags = [], plusBtns = [], nextBtns = [];
     for (const bed of BEDS) {
       const cell = make("div", "gd-cell");
       cell.style.left = bed.left / W * 100 + "%";
@@ -311,13 +311,25 @@ window.SGBGarden = (() => {
       const chip = make("span", "gd-chip");
       chip.style.left = (bed.chip[0] - bed.left) / bed.w * 100 + "%";
       chip.style.top = (bed.chip[1] - bed.top) / bed.h * 100 + "%";
-      cell.append(art, lot, plants, btn, tag, plus, chip);
+      /* 밭 아래쪽 가장자리의 '다음 작물' 배지 — 누르면 이 밭의 다음 작물 고르기 팝업이 뜬다 */
+      const nextBtn = make("button", "gd-next");
+      nextBtn.type = "button";
+      nextBtn.hidden = true;
+      const nextBtnImg = make("img");
+      nextBtnImg.alt = "";
+      nextBtn.append(nextBtnImg, make("span", "gd-next-txt"));
+      cell.append(art, lot, plants, btn, tag, plus, chip, nextBtn);
       world.append(cell);
-      cells.push({cell, art, lot, tag, plus, btn, plants, chip, bed});
+      cells.push({cell, art, lot, tag, plus, btn, plants, chip, next: nextBtn, bed});
       plantBoxes.push(plants);
       chips.push(chip);
       tags.push(tag);
       plusBtns.push(plus);
+      nextBtns.push(nextBtn);
+      nextBtn.addEventListener("click", e => {
+        e.stopPropagation();
+        openNextDialog(bed);
+      });
       plus.addEventListener("click", e => {
         e.stopPropagation();
         openBuy(bed.n);
@@ -484,6 +496,97 @@ window.SGBGarden = (() => {
     let cardBed = null;
     let cardTimer = 0;
 
+    /* ---------- 다음 작물 고르기 팝업 (밭 위 배지·밭 카드의 '다음 작물' 버튼이 연다) ----------
+       제목에 지역과 밭 번호를 적어 두어 어느 밭을 바꾸는 중인지 헷갈리지 않게 한다.
+       작물 카드(아이콘·이름·성장/수확 정보)를 2열로 한눈에 보여 주고, 고르면 바로 저장하고 닫는다. */
+    const nextDialog = make("dialog", "gd-next-dialog");
+    nextDialog.setAttribute("aria-label", "다음 작물 고르기");
+    const nextCard = make("div", "gd-next-card");
+    const nextHead = make("div", "gd-next-head");
+    const nextTitle = make("b", "gd-next-title", "");
+    const nextX = make("button", "gd-next-x", "✕");
+    nextX.type = "button";
+    nextX.setAttribute("aria-label", "닫기");
+    nextHead.append(nextTitle, nextX);
+    const nextSub = make("p", "gd-next-sub", "");
+    const nextGrid = make("div", "gd-next-grid");
+    const nextFoot = make("p", "gd-next-foot", "");
+    const nextClose = make("button", "gd-next-close", "닫기");
+    nextClose.type = "button";
+    nextCard.append(nextHead, nextSub, nextGrid, nextFoot, nextClose);
+    nextDialog.append(nextCard);
+    view.append(nextDialog);
+    let nextBedN = 0;
+
+    function closeNextDialog() {
+      nextBedN = 0;
+      if (nextDialog.open) nextDialog.close();
+    }
+    nextX.addEventListener("click", closeNextDialog);
+    nextClose.addEventListener("click", closeNextDialog);
+    nextDialog.addEventListener("click", e => { if (e.target === nextDialog) closeNextDialog(); });
+    nextDialog.addEventListener("close", () => { nextBedN = 0; });
+
+    function chooseNext(key) {
+      const n = nextBedN;
+      if (!n || !CROPS[key]) return;
+      api.setSeed(n - 1, key);
+      readPlots();
+      refreshBeds();
+      if (cardBed && cardBed.n === n) renderCard(cardBed);
+      const curKey = plots[n - 1] ? plots[n - 1].crop : "";
+      badge.textContent = places[region] + " " + n + "번 밭 다음 작물 → " + CROPS[key].name
+        + (curKey === key ? " (지금 작물 그대로)" : "");
+      closeNextDialog();
+    }
+
+    function openNextDialog(bed) {
+      if (!beds[bed.n - 1].owned) return;
+      if (cardBed && cardBed.n !== bed.n) closeCard();
+      nextBedN = bed.n;
+      const idx = bed.n - 1, plot = plots[idx], curKey = plot ? plot.crop : "", nextKey = nextSeedOf(idx);
+      nextTitle.textContent = places[region] + " · " + bed.n + "번 밭 — 다음 작물 고르기";
+      nextDialog.setAttribute("aria-label", nextTitle.textContent);
+      nextSub.textContent = plot
+        ? "지금 자라는 작물: " + CROPS[curKey].name + " · 수확이 끝나면 이 밭에 심을 작물을 골라요"
+        : "빈 밭이에요 · 이 밭에 다음으로 심을 작물을 골라요";
+      const crewNow = api.readCrew();
+      nextFoot.textContent = crewNow.assigned.some(Boolean)
+        ? "작물을 고르면 바로 저장돼요. 배치된 직원이 수확을 마치면 이 밭에 고른 작물을 이어 심어요."
+        : "작물을 고르면 바로 저장돼요. 수확 뒤 자동으로 이어 심으려면 텃밭 직원을 배치해 주세요.";
+      nextGrid.replaceChildren();
+      for (const key of ORDER) {
+        const c = CROPS[key];
+        const opt = make("button", "gd-next-opt");
+        opt.type = "button";
+        opt.dataset.crop = key;
+        const on = key === nextKey;
+        opt.classList.toggle("is-on", on);
+        opt.setAttribute("aria-pressed", String(on));
+        const img = make("img");
+        img.src = cropSrc(key, 3); img.alt = "";
+        const txt = make("span", "gd-next-opt-txt");
+        const nameRow = make("span", "gd-next-opt-name");
+        nameRow.append(document.createTextNode(c.name));
+        if (key === curKey) nameRow.append(make("i", "gd-next-cur", "지금 자람"));
+        const perHour = Math.round(c.units * 60 / c.min * 10) / 10;
+        txt.append(nameRow,
+          make("small", "gd-next-opt-info", c.min + "분 · 수확 " + c.units + "개"),
+          make("small", "gd-next-opt-info", "시간당 " + perHour + "개"));
+        const check = make("span", "gd-next-opt-check", "✓");
+        check.setAttribute("aria-hidden", "true");
+        opt.append(img, txt, check);
+        opt.addEventListener("click", () => chooseNext(key));
+        nextGrid.append(opt);
+      }
+      if (typeof nextDialog.showModal === "function") {
+        if (!nextDialog.open) nextDialog.showModal();
+      } else {
+        nextDialog.setAttribute("open", "");
+      }
+      nextDialog.scrollTop = 0;
+    }
+
     /* ---------- 화면 조립 ---------- */
     const nav = make("div", "gd-land-nav");
     places.forEach((place, i) => {
@@ -520,6 +623,40 @@ window.SGBGarden = (() => {
     function kindLabel(kind) {
       return kind === "rent" ? "임대" : "부지";
     }
+
+    /* ---------- 밭마다 '다음 작물' ----------
+       business.gardenSeeds[i]에 예약된 다음 작물(api.seedFor)이 있으면 그것, 없으면 지금 자라는 작물을
+       이어 심는다. 빈 밭이면 직원이 자동으로 심을 첫 작물(기본 상추)이다.
+       밭 칸 아래쪽 배지에 그대로 보여 주고, 누르면 그 밭 전용 고르기 팝업이 뜬다. */
+    function nextSeedOf(i) {
+      const plot = plots[i];
+      const fallback = plot ? plot.crop : "lettuce";
+      const key = api.seedFor(i, fallback);
+      return CROPS[key] ? key : fallback;
+    }
+    function nextIsChange(i) {
+      const plot = plots[i];
+      return Boolean(plot) && nextSeedOf(i) !== plot.crop;
+    }
+    function nextLabelOf(i) {
+      const plot = plots[i], key = nextSeedOf(i), name = CROPS[key].name;
+      if (plot && key !== plot.crop) return "→ 다음: " + name;
+      if (plot) return "다음: " + name + "(유지)";
+      return "다음: " + name;
+    }
+    function paintNext(i) {
+      const el = nextBtns[i], bed = BEDS[i], st = beds[i];
+      el.hidden = !st.owned;
+      if (!st.owned) return;
+      const key = nextSeedOf(i), change = nextIsChange(i), plot = plots[i];
+      el.classList.toggle("is-change", change);
+      el.classList.toggle("is-same", !change);
+      el.firstElementChild.src = cropSrc(key, 3);
+      el.lastElementChild.textContent = nextLabelOf(i);
+      el.setAttribute("aria-label", places[region] + " " + bed.n + "번 밭 다음 작물=" + CROPS[key].name
+        + (change ? " (지금 " + CROPS[plot.crop].name + " 자라는 중)" : plot ? " (지금 작물과 같음)" : "")
+        + " · 눌러서 바꾸기");
+    }
     function refreshCells() {
       const owned = beds.filter(b => b.owned).length;
       const rent = beds.filter(b => b.owned && b.kind === "rent").length;
@@ -538,7 +675,9 @@ window.SGBGarden = (() => {
         c.tag.textContent = kindLabel(st.kind) + " " + bed.n;
         c.tag.dataset.kind = st.owned ? st.kind : "";
         c.chip.hidden = !st.owned;
+        c.next.hidden = !st.owned;
       });
+      BEDS.forEach((bed, i) => paintNext(i));
     }
 
     /* ---------- 밭 위 작물 ---------- */
@@ -575,6 +714,7 @@ window.SGBGarden = (() => {
     }
     function refreshBeds() {
       BEDS.forEach(bed => {
+        paintNext(bed.n - 1);
         if (!beds[bed.n - 1].owned) { plantBoxes[bed.n - 1].replaceChildren(); return; }
         drawBed(bed.n);
         const plot = plots[bed.n - 1];
@@ -915,17 +1055,21 @@ window.SGBGarden = (() => {
       harvest.type = "button";
       harvest.disabled = g.stage !== 3;
       harvest.addEventListener("click", () => startHarvest(bed));
-      const crewNow = api.readCrew();
-      if (crewNow.assigned.some(Boolean)) {
-        const label = make("label", "gd-next-seed", "다음 작물 ");
-        const select = make("select");
-        for (const key of ORDER) select.add(new Option(CROPS[key].name, key));
-        select.value = api.seedFor(bed.n - 1, plot.crop);
-        select.addEventListener("change", () => api.setSeed(bed.n - 1, select.value));
-        label.append(select);
-        actions.append(label);
-      }
-      actions.append(harvest);
+      const nextKey = nextSeedOf(bed.n - 1);
+      const nextRow = make("button", "gd-next-row");
+      nextRow.type = "button";
+      const nextRowImg = make("img");
+      nextRowImg.alt = "";
+      nextRowImg.src = cropSrc(nextKey, 3);
+      nextRow.append(
+        make("span", "gd-next-row-k", "다음 작물"),
+        nextRowImg,
+        make("b", "gd-next-row-name", CROPS[nextKey].name + (nextKey === plot.crop ? " (유지)" : "")),
+        make("span", "gd-next-row-go", "바꾸기 ▾"));
+      nextRow.setAttribute("aria-label",
+        places[region] + " " + bed.n + "번 밭 다음 작물 " + CROPS[nextKey].name + " · 눌러서 바꾸기");
+      nextRow.addEventListener("click", () => openNextDialog(bed));
+      actions.append(nextRow, harvest);
       cardBody.append(live, actions);
       paintLive(bed, g);
       if (st.kind === "rent") cardBody.append(make("p", "gd-note gd-rent-note", "임대한 밭이에요 · 매달 임대료 " + won(costInfo.rent) + "이 정산에서 나가요"));
@@ -1375,6 +1519,7 @@ window.SGBGarden = (() => {
       clearInterval(skyTimer);
       clearInterval(growTimer);
       clearInterval(autoTimer);
+      if (nextDialog.open) nextDialog.close();
     };
   }
 
