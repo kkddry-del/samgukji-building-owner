@@ -270,8 +270,9 @@
       scene.append(card);
       dialog.append(scene);
 
-      /* 카드 아무 곳이나 눌러도 다음 줄 — 버튼·사진 토글은 각자 동작을 먼저 한다. */
-      card.addEventListener("click", function (event) {
+      /* 배경·인물·카드 탭은 한 줄씩 진행하고, 버튼과 사진은 고유 동작만 처리한다. */
+      dialog.addEventListener("click", function (event) {
+        event.stopPropagation();
         if (event.target.closest("button")) return;
         advance();
       });
