@@ -3381,7 +3381,7 @@ img,svg{display:block;}
     if (!business) return 0;
     const stored = Math.max(0, Number(business.interviewCount) || 0);
     const fromLog = (Array.isArray(business.callLog) ? business.callLog : [])
-      .filter(entry => (entry.kind === "press" || entry.kind === "influencer") && entry.state === "done").length;
+      .filter(entry => (entry.kind === "press" || entry.kind === "influencer") && entry.state === "done" && !entry.autoAnswered).length;
     const count = Math.max(stored, fromLog);
     if (count !== stored) business.interviewCount = count;
     return count;
@@ -3419,6 +3419,31 @@ img,svg{display:block;}
       if (pick < 0) return INTERVIEW_OUTCOME_TABLE[i];
     }
     return INTERVIEW_OUTCOME_TABLE[INTERVIEW_OUTCOME_TABLE.length - 1];
+  }
+
+  /* ---------------------------------------------------------
+     비서 자동 응대 — 사장이 실제 시간 10분 동안 응대하지 않은 전화를 비서가 대신 받는다
+     ---------------------------------------------------------
+     (현민 님 2026-12-17 "실제시간 10분으로 해줘" · "이익 없이 응대완료나 손실만")
+     · 결과는 0% · -1% · -2% 중 하나 — 플러스 수익은 절대 나오지 않는다.
+     · 기자·인플루언서·악플러 모두 entry.effectPercent에 남고, 직접 응대와 같은
+       business.interviewEffect 배율 경로로 매출에 반영된다.
+     · 악플러가 자동 응대되면 직접 맞서지 못한 손실(-1%·-2%)만 남는다. */
+  var SECRETARY_AUTO_ANSWER_MS = 10 * 60 * 1000;
+  var SECRETARY_OUTCOME_TABLE = [
+    {percent: 0, weight: 40, label: "비서 응대 · 변동 없음"},
+    {percent: -1, weight: 35, label: "비서 응대 · 매출 -1%"},
+    {percent: -2, weight: 25, label: "비서 응대 · 매출 -2%"}
+  ];
+
+  function rollSecretaryOutcome(){
+    var total = SECRETARY_OUTCOME_TABLE.reduce(function(sum, row){ return sum + row.weight; }, 0);
+    var pick = Math.random() * total;
+    for (var i = 0; i < SECRETARY_OUTCOME_TABLE.length; i += 1) {
+      pick -= SECRETARY_OUTCOME_TABLE[i].weight;
+      if (pick < 0) return SECRETARY_OUTCOME_TABLE[i];
+    }
+    return SECRETARY_OUTCOME_TABLE[0];
   }
 
   function interviewEffectPercent(business){
@@ -3513,9 +3538,32 @@ img,svg{display:block;}
      ─ 인플루언서가 지금 계약 중이면 그 계약 배율(×1.30 = +30%)이 그 사람으로 인해 매출에 걸린 값이다.
      ─ 악플러(hater): 머무는 층 매출이 -35%(management.js HATER_PENALTY), 내쫓으면 0%.
      값·설명은 모두 실제 매출 계산(management.js)과 같은 숫자를 쓴다. */
+  /* 인터뷰 결과가 붙은 카드 하나의 매출 변동 — 직접 응대·비서 자동 응대가 같은 경로를 쓴다. */
+  function interviewEntryEffect(business, entry, log){
+    var percent = Math.round(entry.effectPercent);
+    /* 지금 적용 중인지 — 저장본에 어느 응대의 결과인지(callId)가 적혀 있으면 그걸로,
+       예전 저장본처럼 없으면 가장 최근에 응대한 카드로 판단한다. */
+    var active = business.interviewEffect || null;
+    var current = (active && active.callId)
+      ? active.callId === entry.id
+      : latestInterviewEntry(log) === entry;
+    var amount = interviewEffectAmount(business, percent);
+    return {
+      percent: percent,
+      amount: amount,
+      title: (entry.effectLabel || "인터뷰 결과") + " · 이 응대로 매출이 " + signedWonText(amount)
+        + " 바뀌었습니다 (5초 정산 1회 기준)"
+        + (current ? " · 지금 적용 중" : " · 지난 응대 결과")
+    };
+  }
+
   function callRevenueEffect(business, entry, log){
     if (!business || !entry) return null;
     if (entry.kind === "hater") {
+      /* 비서가 대신 응대한 악플러 — 직접 맞서지 못한 손실(0%·-1%·-2%)이 배율로 남는다. */
+      if (entry.state === "done" && Number.isFinite(entry.effectPercent)) {
+        return interviewEntryEffect(business, entry, log);
+      }
       var hater = business.hater;
       var staying = hater && hater.name === entry.name && Number(hater.until) > Date.now();
       if (staying && !hater.confronting) {
@@ -3528,26 +3576,16 @@ img,svg{display:block;}
       return {percent: 0, title: "악플러 해소됨 · 지금은 매출 영향이 없습니다"};
     }
 
+    /* 비서가 대신 응대한 카드는 계약 여부와 상관없이 그 결과(0%·-1%·-2%)를 보여 준다. */
+    if (entry.autoAnswered && Number.isFinite(entry.effectPercent)) {
+      return interviewEntryEffect(business, entry, log);
+    }
     var contract = contractEffectPercent(business, entry.name);
     if (entry.kind === "influencer" && contract !== null) {
       return {percent: contract, title: entry.name + " 님 섭외 계약 중 · 매출 ×" + (1 + contract / 100).toFixed(2)};
     }
     if (Number.isFinite(entry.effectPercent)) {
-      var percent = Math.round(entry.effectPercent);
-      /* 지금 적용 중인지 — 저장본에 어느 응대의 결과인지(callId)가 적혀 있으면 그걸로,
-         예전 저장본처럼 없으면 가장 최근에 응대한 카드로 판단한다. */
-      var active = business.interviewEffect || null;
-      var current = (active && active.callId)
-        ? active.callId === entry.id
-        : latestInterviewEntry(log) === entry;
-      var amount = interviewEffectAmount(business, percent);
-      return {
-        percent: percent,
-        amount: amount,
-        title: (entry.effectLabel || "인터뷰 결과") + " · 이 응대로 매출이 " + signedWonText(amount)
-          + " 바뀌었습니다 (5초 정산 1회 기준)"
-          + (current ? " · 지금 적용 중" : " · 지난 응대 결과")
-      };
+      return interviewEntryEffect(business, entry, log);
     }
     if (entry.state === "done") return {percent: 0, amount: 0, title: "응대 완료 · 기록된 인터뷰 결과가 없습니다"};
     /* 아직 응대하지 않은 기자·인플루언서 — 변동 금액이 아직 없으므로 배지를 달지 않는다. */
@@ -3787,6 +3825,53 @@ img,svg{display:block;}
     return true;
   }
 
+  /* 일정 시간(10분) 넘게 응대하지 않은 대기 전화(new·seen)를 비서가 대신 응대한다.
+     · 사장이 사무실에서 촬영 중(pressCall === "filming")일 때는 건드리지 않는다.
+     · 결과는 0% · -1% · -2%만 굴린다(플러스 없음). */
+  function autoAnswerOverdueCalls(business, now){
+    if (!business || !Array.isArray(business.callLog)) return false;
+    if (business.pressCall === "filming") return false;
+    const stamp = Number.isFinite(now) ? now : Date.now();
+    let changed = false;
+    /* callLog는 최신이 앞이다 — 오래된 것부터 처리해 최신 자동 응대 결과가 마지막에 남게 한다. */
+    for (let i = business.callLog.length - 1; i >= 0; i -= 1) {
+      const entry = business.callLog[i];
+      if (!entry || (entry.state !== "new" && entry.state !== "seen")) continue;
+      const at = Number(entry.at);
+      if (!Number.isFinite(at) || stamp - at < SECRETARY_AUTO_ANSWER_MS) continue;
+      const rolled = rollSecretaryOutcome();
+      const percent = Math.min(0, Math.round(Number(rolled.percent) || 0));
+      entry.state = "done";
+      entry.doneAt = stamp;
+      entry.doneClock = gameClockMs(business);
+      entry.autoAnswered = true;
+      entry.answeredBy = "secretary";
+      entry.effectPercent = percent;
+      entry.effectLabel = rolled.label;
+      business.interviewEffect = {
+        percent: percent,
+        label: rolled.label,
+        name: String(entry.name || ""),
+        kind: entry.kind === "influencer" ? "influencer" : entry.kind === "hater" ? "hater" : "press",
+        at: stamp,
+        callId: entry.id,
+        autoAnswered: true,
+        answeredBy: "secretary"
+      };
+      /* 악플러가 자동 응대되면 매장에 있던 악플러도 정리한다 — 직접 맞서지 못한
+         손실(-1%·-2%)은 위 interviewEffect 배율로 남는다. */
+      if (entry.kind === "hater" && business.hater && business.hater.name === entry.name) {
+        business.hater = null;
+      }
+      /* 기자·인플루언서가 매장에 머무는 중이었다면 함께 정리한다. */
+      if (entry.kind !== "hater" && business.pressGuest && business.pressGuest.name === entry.name) {
+        business.pressGuest = null;
+      }
+      changed = true;
+    }
+    return changed;
+  }
+
   function syncEventCalls(){
     if (state.screen !== "main" || document.hidden) return;
     const business = state.business;
@@ -3816,9 +3901,12 @@ img,svg{display:block;}
       business.hater = null;
       changed = true;
     }
+    /* 10분 넘게 응대하지 않은 전화는 비서가 대신 받는다 */
+    changed = autoAnswerOverdueCalls(business, now) || changed;
     if (changed) {
       saveProfile();
       renderMain();
+      if (callScreen && callScreen.open) renderCallScreen();
     }
   }
   window.setInterval(syncEventCalls, 1000);
@@ -3859,7 +3947,7 @@ img,svg{display:block;}
     card.setAttribute("aria-label", entry.name + " " + callLabel(entry)
       + (effect && Number.isFinite(effect.amount) ? " · 매출 " + signedWonText(effect.amount)
         : effect && !effect.pending ? " · 매출 " + effectPercentText(effect.percent) : "")
-      + (done ? " · 대응 완료" : " · 대응 열기"));
+      + (done ? (entry.autoAnswered ? " · 비서 응대 완료" : " · 대응 완료") : " · 대응 열기"));
 
     const faceWrap = document.createElement("span");
     faceWrap.className = "ce-face-wrap";
@@ -3896,9 +3984,12 @@ img,svg{display:block;}
     name.textContent = entry.name;
     nameRow.append(name);
     const line = document.createElement("small");
-    /* 응대를 마친 카드에는 결과 이름을 한 줄로 붙인다(금액은 사진 옆 배지가 맡는다). */
+    /* 응대를 마친 카드에는 결과 이름을 한 줄로 붙인다(금액은 사진 옆 배지가 맡는다).
+       비서가 대신 응대한 카드는 ‘비서 응대 · -2%’ · ‘비서 응대 · 0%’처럼 구분해 적는다. */
     line.textContent = done
-      ? "대응 완료" + (entry.effectLabel ? " · " + entry.effectLabel : "")
+      ? (entry.autoAnswered
+          ? "비서 응대 · " + effectPercentText(entry.effectPercent)
+          : "대응 완료" + (entry.effectLabel ? " · " + entry.effectLabel : ""))
       : callLine(entry, business);
     main.append(nameRow, line);
     /* 응대를 마친 카드에는 응대한 게임 날짜·시간을 적는다(현민 님 2026-12-15). */
@@ -4327,6 +4418,8 @@ img,svg{display:block;}
     if (!business) return;
     ensureCallState(business);
     let changed = markCallsSeen();
+    /* 전화 화면을 여는 순간 이미 10분이 지난 대기 전화는 비서 응대로 넘긴다. */
+    if (autoAnswerOverdueCalls(business, Date.now())) changed = true;
     /* 독촉 전화도 열어 보면 울림이 멈춘다 — 빨간 느낌표는 납부할 때까지 남는다. */
     if (window.SGBDues && typeof window.SGBDues.seen === "function") {
       try { if (window.SGBDues.seen().changed) changed = true; } catch (error) { /* 무시 */ }
