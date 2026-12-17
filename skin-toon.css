@@ -237,9 +237,9 @@
 }
 
 /* ---------------------------------------------------------
-   5) 왼쪽 원형 4버튼 — 남색 에나멜 + 황동 테두리（HUD 재질과 같은 계열）
+   5) 왼쪽 원형 5버튼 — 남색 에나멜 + 황동 테두리（HUD 재질과 같은 계열）
    --------------------------------------------------------- */
-.hs:is(.side-quest, .side-attend), .hs.side-achieve, .hs.side-notice{
+.hs:is(.side-story, .side-quest, .side-attend), .hs.side-achieve, .hs.side-notice{
   border:.28cqw solid #f0d79c;
   background:
     radial-gradient(72% 58% at 34% 16%, rgba(255,255,255,.34) 0%, rgba(255,255,255,0) 62%),
@@ -252,24 +252,25 @@
     inset 0 -.55cqh .95cqh rgba(0,0,0,.5),
     inset 0 0 0 .09cqw rgba(255,214,140,.35);
 }
-.hs:is(.side-quest, .side-attend)::before, .hs.side-achieve::before, .hs.side-notice::before{
+.hs:is(.side-story, .side-quest, .side-attend)::before, .hs.side-achieve::before, .hs.side-notice::before{
   left:14%; right:14%; top:6%; height:36%;
   border-radius:50% 50% 60% 60% / 100% 100% 60% 60%;
   background:
     radial-gradient(60% 130% at 30% 0%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 70%),
     linear-gradient(180deg, rgba(255,255,255,.30), rgba(255,255,255,0));
 }
-.hs:is(.side-quest, .side-attend) svg, .hs.side-achieve svg, .hs.side-notice svg{
+.hs:is(.side-story, .side-quest, .side-attend) svg, .hs.side-achieve svg, .hs.side-notice svg{
   stroke-width:2.1;
   filter:
     drop-shadow(0 .1cqh 0 rgba(0,8,20,.7))
     drop-shadow(0 -.06cqh 0 rgba(255,255,255,.28));
 }
-.hs:is(.side-quest, .side-attend) svg{color:#aef4df;}
+.hs:is(.side-story, .side-quest, .side-attend) svg{color:#aef4df;}
+.hs.side-story svg{color:#ffdca8;}
 .hs.side-quest svg{color:#badeff;}
 .hs.side-achieve svg{color:#ffd25e;}
 .hs.side-notice svg{color:#ffd2b8;}
-.hs:is(.side-quest, .side-attend) .lbl, .hs.side-achieve .lbl, .hs.side-notice .lbl{
+.hs:is(.side-story, .side-quest, .side-attend) .lbl, .hs.side-achieve .lbl, .hs.side-notice .lbl{
   color:#fffdf4;
   text-shadow:0 .1cqh 0 rgba(255,255,255,.22), 0 .22cqh .34cqh rgba(0,6,18,.8);
 }

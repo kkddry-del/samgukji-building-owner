@@ -1379,10 +1379,13 @@ function questSync(b, event = "", day = questDay()) {
   if (b.employees.some(name => b.famousItems?.[name])) q.main.wear = true;
   if (f.some(s => interiorLevelOf(s) >= 2)) q.main.upgrade = true;
   const badge = document.querySelector(".side-quest .side-badge");
-  /* 스토리 항목도 빨간 점에 넣는다 — quest-story.js 가 지금 장의 항목만 본다. */
+  /* 스토리는 2026-12-17에 퀘스트 밖으로 나왔다 — 스토리 항목의 빨간 점은
+     스토리 버튼이 따로 맡고, 퀘스트 버튼은 메인·일일만 본다. */
+  const storyBadge = document.querySelector(".side-story .side-badge");
   const storyReady = Boolean(window.SGBQuestStory && typeof window.SGBQuestStory.hasReady === "function"
     && window.SGBQuestStory.hasReady(b));
-  if (badge) badge.hidden = !storyReady && ![...QUEST_MAIN,...QUEST_DAILY].some(task => questReady(q,task));
+  if (badge) badge.hidden = ![...QUEST_MAIN,...QUEST_DAILY].some(task => questReady(q,task));
+  if (storyBadge) storyBadge.hidden = !storyReady;
   return q;
 }
 function questReady(q, task) {
@@ -4807,6 +4810,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   dialog.append(phoneHome);
   const panelNames = {
     quest: "퀘스트",
+    story: "스토리",
     shop: "상점", staff: "직원 관리", hire: "점장 채용", staffHire: "직원 채용", bld: "건물 관리",
     estate: "부동산", market: "부동산 • 지도", event: "행사·이벤트", catalog: "캐릭터 도감",
     revenue: "매출 관리", influencer: "광고모델 섭외", myeongmul: "명물 관리",
@@ -12389,8 +12393,6 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   }
 
   let dailyTab = false;
-  /* 스토리 탭 — 9장 · 14항목(quest-story.js). 메인·일일 옆의 세 번째 탭이다. */
-  let storyTab = false;
   let questTimer = 0;
   dialog.addEventListener("close", () => clearInterval(questTimer));
   function renderQuests(business) {
@@ -12403,49 +12405,24 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       ? "assets/guide/남화노선_흑화.webp" : "assets/guide/남화노선.webp";
     face.alt = "남화노선";
     const copy = node("div");
-    copy.append(node("b",storyTab ? "남화노선 · 메인 스토리" : "남화노선 · 경영 수업"),
-      node("p",storyTab ? (window.SGBQuestStory ? window.SGBQuestStory.state(business).line : "자네 이야기는 내가 준비해 두었네.") :
+    copy.append(node("b","남화노선 · 경영 수업"),
+      node("p",
         dailyTab ? "오늘 할 일부터 챙겨 보세. 자정 전에 보상도 잊지 말게." :
         q.claimed.upgrade ? "이제 자네와 함께 일할 때군. 직원 관리에서 내 자리를 정해 주게." :
         "열 가지 수업을 마치면 내가 직접 자네 가게의 점장을 맡겠네."),
       node("small","보유 코인  ·  점장 " + questCoins(business,"manager") + "개  /  직원 " + questCoins(business,"staff") + "개"));
     header.append(face,copy);
-    const tabs = node("div","","nq-tabs nq-tabs--3");
+    const tabs = node("div","","nq-tabs");
     for (const daily of [false,true]) {
       const all = daily ? QUEST_DAILY : QUEST_MAIN;
       const taken = daily ? q.taken : q.claimed;
       const total = all.filter(t => taken[t[0]]).length;
       const tab = button((daily ? "일일" : "메인") + " " + total + "/" + all.length, () => {
-        dailyTab = daily; storyTab = false; message = ""; render(); dialog.scrollTop = 0;
+        dailyTab = daily; message = ""; render(); dialog.scrollTop = 0;
       });
-      tab.setAttribute("aria-pressed",String(!storyTab && daily === dailyTab));
+      tab.setAttribute("aria-pressed",String(daily === dailyTab));
       if (all.some(t => questReady(q,t))) tab.classList.add("nq-ready");
       tabs.append(tab);
-    }
-    /* 스토리 탭 — 지금 장/전체 장 수만 보여 준다. 안쪽 목록은 quest-story.js 가 그린다. */
-    if (window.SGBQuestStory) {
-      const storyState = window.SGBQuestStory.state(business);
-      const storyButton = button("스토리 " + storyState.chapter + "/" + storyState.chapters, () => {
-        storyTab = true; message = ""; render(); dialog.scrollTop = 0;
-      });
-      storyButton.setAttribute("aria-pressed", String(storyTab));
-      storyButton.setAttribute("data-quest-tab", "story");
-      if (window.SGBQuestStory.hasReady(business)) storyButton.classList.add("nq-ready");
-      tabs.append(storyButton);
-    }
-    if (storyTab) {
-      /* 스토리는 머리글을 quest-story.js 가 직접 그린다 — 같은 인물·문구가 두 번 나오지 않게. */
-      book.append(tabs,node("p","지금 장의 항목만 판정합니다 · 지난 장은 접혀 있고 다시 세지 않습니다.","nq-note"));
-      body.append(book);
-      if (window.SGBQuestStory) {
-        window.SGBQuestStory.mount(body, {
-          getBusiness: getBusiness,
-          refresh: () => { onChange(); render(); },
-          open: open,
-          notice: text => { message = text; },
-        });
-      }
-      return;
     }
     book.append(header,tabs,node("p",dailyTab ? "매일 한국 시간 00시에 초기화 · 미수령 보상도 사라집니다." :
       "완료한 수업의 보상을 받으세요. 남화노선 영입 후에는 월급이 지급됩니다.", "nq-note"));
@@ -12491,8 +12468,22 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     },1000);
   }
 
+  /* ── 스토리 창 — 2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에"
+     퀘스트 패널의 '스토리' 탭이 그리던 9장 · 14항목을 그대로 이 창으로 옮겼다.
+     내용·판정·보상·저장은 quest-story.js 를 그대로 쓰고, 여기서는 창과 닫기만 맡는다. */
+  function renderStory(business) {
+    body.append(node("p","지금 장의 항목만 판정합니다 · 지난 장은 접혀 있고 다시 세지 않습니다.","nq-note"));
+    if (!window.SGBQuestStory) return;
+    window.SGBQuestStory.mount(body, {
+      getBusiness: getBusiness,
+      refresh: () => { onChange(); render(); },
+      open: open,
+      notice: text => { message = text; },
+    });
+  }
+
   const renderers = {
-    quest: renderQuests,
+    quest: renderQuests, story: renderStory,
     shop: renderShop,
     staff: renderStaff, hire: renderHiring, staffHire: renderStaffHire, bld: renderBuilding,
     interview: renderPressCall, revenue: renderRevenue, estate: renderEstate,
@@ -12598,7 +12589,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     stopStatusLive();
     stopBankLive();
     panel = key;
-    if (["staff","bank","revenue","quest"].includes(key)) {
+    if (["staff","bank","revenue","quest","story"].includes(key)) {
       questSync(getBusiness(), key);
       onChange();
     }

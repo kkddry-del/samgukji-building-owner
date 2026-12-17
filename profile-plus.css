@@ -200,12 +200,12 @@
    접고 펴는 조작은 각 메뉴 아래(왼쪽: 공지 아래, 오른쪽: 매출 관리 아래)의
    반투명 토글이 맡고, 접히면 토글도 맨 위 첫 버튼 자리로 함께 올라간다.
    --------------------------------------------------------- */
-.hs:is(.side-quest, .side-attend), .hs.side-achieve, .hs.side-notice,
+.hs:is(.side-story, .side-quest, .side-attend), .hs.side-achieve, .hs.side-notice,
 .hs.pill-staff, .hs.pill-myeongmul, .hs.pill-bld, .hs.pill-influencer, .hs.pill-market, .hs.pill-garden,
 .hs.pill-closet, .pill-sales {
   transition: opacity .3s ease, transform .3s ease, visibility .3s ease;
 }
-.frame.left-menu-collapsed .hs:is(.side-quest, .side-attend),
+.frame.left-menu-collapsed .hs:is(.side-story, .side-quest, .side-attend),
 .frame.left-menu-collapsed .hs.side-achieve,
 .frame.left-menu-collapsed .hs.side-notice {
   opacity: 0; visibility: hidden; pointer-events: none;
@@ -224,12 +224,14 @@
 }
 
 /* ---------------------------------------------------------
-   왼쪽 세로 4버튼(출석 · 업적 · 공지) — 배경 그림에서 인쇄된 버튼을 지웠으므로
+   왼쪽 세로 5버튼(스토리 · 퀘스트 · 출석 · 업적 · 공지) — 배경 그림에서 인쇄된 버튼을 지웠으므로
    오른쪽 버튼과 같은 결로 여기서 직접 그린다(남색 원판 + 유리광 + 아이콘 + 글자).
+   2026-12-17 스토리를 맨 위에 더해 다섯 칸이 되었다 — 간격·지름을 조금씩 줄여
+   공지 아래 토글이 예전 자리 근처에 남게 했다(자리 값은 아래 '프로필 아래부터…').
    --------------------------------------------------------- */
-.hs:is(.side-quest, .side-attend), .hs.side-achieve, .hs.side-notice {
+.hs:is(.side-story, .side-quest, .side-attend), .hs.side-achieve, .hs.side-notice {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: .15cqh; overflow: visible; padding-bottom: 1.3cqh;
+  gap: .15cqh; overflow: visible; padding-bottom: 1cqh;
   border-radius: 50%; border: .32cqw solid rgba(228, 238, 252, .92);
   background: radial-gradient(circle at 50% 14%, #3a4964 0%, #1e2740 44%, #080d16 100%);
   color: #fff;
@@ -237,26 +239,27 @@
     inset 0 .45cqh 1cqh rgba(255, 255, 255, .2), inset 0 -1cqh 1.2cqh rgba(0, 0, 0, .5);
   text-shadow: 0 .18cqh .34cqh rgba(0, 0, 0, .8);
 }
-.hs:is(.side-quest, .side-attend)::before, .hs.side-achieve::before, .hs.side-notice::before {
+.hs:is(.side-story, .side-quest, .side-attend)::before, .hs.side-achieve::before, .hs.side-notice::before {
   content: ""; position: absolute; left: 12%; right: 12%; top: 5%; height: 38%;
   border-radius: 50% 50% 60% 60% / 100% 100% 60% 60%;
   background: linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, 0));
   pointer-events: none;
 }
-.hs:is(.side-quest, .side-attend) svg, .hs.side-achieve svg, .hs.side-notice svg {
+.hs:is(.side-story, .side-quest, .side-attend) svg, .hs.side-achieve svg, .hs.side-notice svg {
   position: relative; z-index: 1; flex: none;
-  width: 3.1cqw; height: 3.1cqw; min-width: 13px; min-height: 13px;
+  width: 2.95cqw; height: 2.95cqw; min-width: 13px; min-height: 13px;
   filter: drop-shadow(0 .12cqh .18cqh rgba(0, 0, 0, .55));
 }
-.hs:is(.side-quest, .side-attend) svg { color: #e8f4ff; }
+.hs:is(.side-story, .side-quest, .side-attend) svg { color: #e8f4ff; }
+.hs.side-story svg { color: #ffdca8; }
 .hs.side-achieve svg { color: #ffd45e; }
 .hs.side-notice svg { color: #ffe6ee; }
-.hs:is(.side-quest, .side-attend) .lbl, .hs.side-achieve .lbl, .hs.side-notice .lbl {
+.hs:is(.side-story, .side-quest, .side-attend) .lbl, .hs.side-achieve .lbl, .hs.side-notice .lbl {
   position: relative; z-index: 1; white-space: nowrap;
   font-size: clamp(6.5px, 1.55cqw, 13px); font-weight: 900; letter-spacing: -.03em;
   color: #fff;
 }
-.hs:is(.side-quest, .side-achieve) .side-badge {
+.hs:is(.side-story, .side-quest, .side-achieve) .side-badge {
   position: absolute; right: 6%; top: 9%; width: 1.9cqw; height: 1.9cqw; min-width: 7px; min-height: 7px;
   border-radius: 50%; z-index: 2;
   background: radial-gradient(circle at 36% 30%, #ff8a8a, #e8262b 58%, #9d0b12 100%);
@@ -290,9 +293,9 @@
 
 /* 펼쳤을 때는 각 메뉴 맨 아래, 접히면 맨 위 첫 버튼 자리로 올라간다. */
 .right-menu-toggle { left: 87.6%; top: 71.9%; width: 11.9%; height: 6.2%; }
-.left-menu-toggle  { left: 1%;    top: 67%; width: 7.1%;  height: 6.2%; }
+.left-menu-toggle  { left: 1%;    top: 68.4%; width: 7.1%;  height: 6.2%; }
 .frame.right-menu-collapsed .right-menu-toggle { top: 10.7%; }
-.frame.left-menu-collapsed  .left-menu-toggle  { top: 21.1%; }
+.frame.left-menu-collapsed  .left-menu-toggle  { top: 18.15%; }
 .frame.right-menu-collapsed .right-menu-toggle svg,
 .frame.left-menu-collapsed  .left-menu-toggle  svg { transform: rotate(180deg); }
 
@@ -2034,14 +2037,17 @@
   }
 }
 
-/* 프로필 아래부터 왼쪽 메뉴 접기 버튼까지 같은 간격으로 배치 */
-.hs:is(.side-quest, .side-attend, .side-achieve, .side-notice) {
-  left:1%; width:7.1%; height:10.5%;
+/* 프로필 아래부터 왼쪽 메뉴 접기 버튼까지 같은 간격으로 배치
+   2026-12-17 스토리 버튼을 맨 위에 더해 다섯 칸 — 지름 9.3% · 간격 10.3%(1% 틈)로 줄여
+   다섯 칸이 공지 아래 토글(아래 .left-menu-toggle)과 겹치지 않게 앉힌다. */
+.hs:is(.side-story, .side-quest, .side-attend, .side-achieve, .side-notice) {
+  left:1%; width:7.1%; height:9.3%;
 }
-.hs.side-quest { top:19%; }
-.hs.side-attend { top:31%; }
-.hs.side-achieve { top:43%; }
-.hs.side-notice { top:55%; }
+.hs.side-story { top:16.6%; }
+.hs.side-quest { top:26.9%; }
+.hs.side-attend { top:37.2%; }
+.hs.side-achieve { top:47.5%; }
+.hs.side-notice { top:57.8%; }
 
 /* 남화노선의 퀘스트 수첩 */
 .nq-book { color:#392819; padding:4px 0 12px; }
@@ -2061,9 +2067,9 @@
 .nq-row strong { color:#92510c; }
 .nq-row.ready { background:#fff1c5; border-color:#d8a441; }
 .nq-row.done { opacity:.72; }
-/* ── 메인 스토리 탭 — 9장 · 14항목 (quest-story.js · 2026-12-16 현민 님) ──
-   기존 nq-* 톤을 그대로 쓰고, 세 탭 너비와 장 제목 줄만 더한다. */
-.nq-tabs.nq-tabs--3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+/* ── 메인 스토리 — 9장 · 14항목 (quest-story.js · 2026-12-16 현민 님)
+   2026-12-17 스토리는 퀘스트 창의 탭에서 빠져 왼쪽 첫 버튼(`스토리`)의 전용 창이 되었다 —
+   퀘스트 창은 다시 메인·일일 두 탭이다. 아래 nq-* 톤은 두 창이 같이 쓴다. */
 .nq-chapter { display:flex; justify-content:space-between; gap:8px; align-items:baseline; margin:12px 2px 2px; font-size:12.5px; font-weight:900; color:#5a3a12; }
 .nq-chapter span:last-child { flex:none; font-size:11px; font-weight:800; color:#8a6a3a; }
 .nq-chapter.nq-story-next { margin-top:14px; padding-top:8px; border-top:1px dashed #cdb894; font-weight:800; color:#8a7963; }

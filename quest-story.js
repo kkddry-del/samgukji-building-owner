@@ -31,6 +31,10 @@
      }
    화면: 새 패널을 만들지 않고 기존 퀘스트 패널(왼쪽 `퀘스트`)에 '스토리' 탭 하나를 더한다.
         management.js renderQuests 가 SGBQuestStory.mount(body, api) 로 이 파일을 부른다.
+     → 2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에":
+        퀘스트 창의 탭을 없애고, 왼쪽 첫 버튼(`스토리`)이 여는 전용 창
+        (management.js renderStory)이 SGBQuestStory.mount(body, api) 로 부른다.
+        이 파일 안의 판정·보상·저장은 그대로다.
    ========================================================================= */
 (function () {
   "use strict";
