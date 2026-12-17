@@ -336,6 +336,150 @@
   box-shadow: none; cursor: not-allowed; opacity: 1;
 }
 
+/* ─────────────── 3-b. 직원 관리 카드의 진급 화면 (2026-12-17 현민 님) ───────────────
+   [진급]을 누르면 그 카드가 한 줄(4칸)을 다 쓰고, 얼굴·이름 **아래 줄**에 진급 화면이 펼쳐진다.
+   · 머리 한 줄: 「진급」 + 사다리(지나온 등급 은빛 ✓ · 지금 등급 등급색 · 다음 등급 점선)
+     + 오른쪽 상태 칩(「진급 가능」·「2개 모자람」). 예전의 「진급 알바 → 사원」과
+     사다리가 같은 말을 두 번 하던 줄, 조건 아래 길게 붙던 「조건 미달 · 모자람: …」 문장은 걷어냈다.
+   · 다음 등급 보너스: 왼쪽 이름 / 오른쪽 수치 두 줄(「급여 배율」「예상 월급」) — 「원 · 능력치」가
+     어색하게 끊기지 않는다.
+   · 조건: 왼쪽 ✓/✗ + 조건명, 오른쪽 현재 / 필요. 재료의 시장 단가는 맨 오른쪽 작은 회색 글씨.
+   · 버튼: 42px 높이 · 11px 둥글기 — 큰 알약 대신 게임 UI다운 단정한 막대.
+   · 넓은 화면(가로 844)은 왼쪽에 보상·버튼, 오른쪽에 조건 목록을 놓는 두 칸 배치로 높이를 줄인다. */
+.st-row.is-open { flex-wrap: wrap; }
+.st-rankupbox {
+  flex: 1 0 100%;
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "head" "bonus" "req" "cost" "actions" "note";
+  gap: 6px; padding: 9px 10px 10px; border-radius: 10px; align-items: start;
+}
+.st-rankup-head { grid-area: head; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.st-rankup-word {
+  flex: none; font: 900 11px/1.2 var(--font-serif, serif);
+  color: var(--ink, #2a211a); letter-spacing: .04em;
+}
+.st-rankup-head .ru-ladder { flex: 1 1 auto; align-items: center; gap: 0; flex-wrap: nowrap; min-width: 0; }
+.st-rankup-head .ru-arrow { font-size: 8px; line-height: 1; margin: 0 1px; color: #a2957d; }
+.st-rankupbox .ru-step {
+  flex: none; padding: 1px 2px 2px; border: 1px solid transparent; background: none;
+  color: #b0a48c; font-size: 9px; font-weight: 900; letter-spacing: -.02em;
+}
+.st-rankupbox .ru-step.is-done { color: #7d8f9f; border-color: transparent; background: none; }
+/* 지나온 등급 — 은빛 글자 앞에 작은 체크 */
+.st-rankupbox .ru-step.is-done::before { content: "✓"; margin-right: 1px; font-size: 8px; opacity: .9; }
+.st-rankupbox .ru-step.is-next {
+  color: #4f6a84; border: 1px dashed rgba(110, 145, 178, .85); background: rgba(236, 246, 255, .95);
+}
+/* 지금 등급 — 등급마다 다른 진한 바탕(위 「등급 색」과 같은 값). 위의 background:none 을
+   덮어야 알바(1급)도 먹빛 알약으로 보인다. */
+.st-rankupbox .ru-step.is-now {
+  color: #fff8e8; border-color: #2a211a; padding: 1px 6px 2px;
+  background: linear-gradient(180deg, #5f4f36, #3a2f21);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .22), 0 2px 5px -3px rgba(40, 28, 10, .85);
+}
+.st-rankupbox .ru-step.is-rank2.is-now { background: linear-gradient(180deg, #6a7f93, #3f5163); }
+.st-rankupbox .ru-step.is-rank3.is-now { background: linear-gradient(180deg, #9a6c14, #6b4a08); }
+.st-rankupbox .ru-step.is-rank4.is-now { background: linear-gradient(180deg, #a4462a, #6f2a13); }
+.st-rankupbox .ru-step.is-rank5.is-now { background: linear-gradient(180deg, #5b3aa8, #3a2270); }
+.st-rankupbox .ru-step.is-rank6.is-now { background: linear-gradient(180deg, #8a6a16, #4a3708); }
+.st-rankup-chip {
+  flex: none; margin-left: auto; padding: 2px 7px 3px; border-radius: 999px;
+  border: 1px solid rgba(183, 138, 60, .42); background: rgba(255, 250, 238, .9);
+  color: #8a7c62; font: 900 9px/1.2 var(--font-sans, system-ui); white-space: nowrap;
+}
+.st-rankup-chip.is-ready {
+  border-color: rgba(70, 140, 88, .55); background: linear-gradient(180deg, #f0faf2, #d5efdd);
+  color: #22643a;
+}
+.st-rankup-chip.is-short {
+  border-color: rgba(179, 38, 30, .38); background: linear-gradient(180deg, #fdf2ed, #f7ddd3);
+  color: #93401f;
+}
+/* 다음 등급 보너스 — 왼쪽 이름 / 오른쪽 수치 */
+.ru-bonus {
+  grid-area: bonus; display: flex; flex-direction: column; gap: 2px;
+  padding: 7px 9px 8px; border-radius: 9px;
+  border: 1px dashed rgba(183, 138, 60, .42); background: rgba(255, 251, 241, .85);
+}
+.ru-bonus-cap {
+  font: 800 8.5px/1.3 var(--font-sans, system-ui);
+  letter-spacing: .06em; color: #a2906f;
+}
+.ru-bonus-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.ru-bonus-k { font-size: 10px; font-weight: 800; color: #7c6b4e; }
+.ru-bonus-v {
+  font-size: 11px; font-weight: 900; color: var(--ink, #2a211a);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+/* 진급 조건 — 왼쪽 ✓/✗ + 이름, 오른쪽 현재 / 필요 */
+.st-rankupbox .ru-req { grid-area: req; gap: 3px; }
+.st-rankupbox .ru-req li {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  flex-wrap: nowrap; padding: 6px 8px; border-radius: 7px; font-size: 10.5px; line-height: 1.3;
+}
+.ru-left { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.ru-left .ru-tick { flex: none; width: 9px; font-size: 10.5px; text-align: center; }
+.ru-left .ru-label { font-weight: 800; white-space: nowrap; }
+.ru-right { display: flex; align-items: baseline; gap: 5px; flex: none; }
+.st-rankupbox .ru-right .ru-value { font-size: 10.5px; font-weight: 900; white-space: nowrap; }
+.st-rankupbox .ru-right .ru-note { font-size: 8.5px; font-weight: 700; color: #a2947c; white-space: nowrap; }
+/* 조건을 다 채웠을 때 한 줄 — 진급하면 무엇이 빠져나가는지 */
+.ru-ready {
+  grid-area: cost; margin: 0; font-size: 9.5px; font-weight: 600;
+  color: #4d7359; line-height: 1.35; word-break: keep-all;
+}
+/* 버튼 — grid로 놓아 flex에서 높이가 늘어나던 문제(66px)를 없앤다 */
+.st-rankupbox .ru-actions {
+  grid-area: actions; display: grid;
+  grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px;
+}
+.st-rankupbox .ru-btn {
+  height: auto; min-height: 42px; padding: 0 10px; border-radius: 11px;
+  border: 1px solid rgba(150, 122, 76, .55);
+  background: linear-gradient(180deg, #fdf7e8, #efdfc1);
+  color: #4a3a22; font: 800 12px/1.1 var(--font-sans, system-ui); white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 2px rgba(60, 40, 10, .16);
+}
+.st-rankupbox .ru-btn:hover:not(:disabled) { background: linear-gradient(180deg, #fdf4dd, #ebd8b2); }
+.st-rankupbox .ru-btn.is-go {
+  border-color: #b07c22; color: #5a3208;
+  background: linear-gradient(180deg, #ffe9ad, #ffc95c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), 0 2px 0 #c08a2a, 0 2px 3px rgba(110, 75, 10, .22);
+}
+.st-rankupbox .ru-btn.is-go:disabled {
+  border-color: rgba(150, 140, 122, .5); color: #8b8172;
+  background: linear-gradient(180deg, #f1ede4, #e2dbcd);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7);
+}
+.st-rankupbox .ru-max {
+  grid-area: bonus; font-size: 11px; line-height: 1.45; word-break: keep-all;
+}
+.st-rankup-note {
+  grid-area: note; margin: 0; font-size: 11px; font-weight: 600;
+  color: #a2957f; line-height: 1.4; letter-spacing: -.01em; word-break: keep-all;
+}
+/* 넓은 화면(가로 844 등) — 왼쪽 보상·버튼, 오른쪽 조건 목록 */
+@media (min-width: 620px) {
+  .st-rankupbox {
+    grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+    grid-template-areas:
+      "head head"
+      "bonus req"
+      "cost req"
+      "actions req"
+      "note note";
+    gap: 5px 12px; padding: 8px 10px 9px;
+  }
+  /* 가로는 세로보다 보이는 높이가 짧다(390px) — 조건 줄을 조금 더 눌러 카드·버튼·캡션이 한 화면에 들어오게 */
+  .st-rankupbox .ru-req li { padding: 4px 8px; }
+  .st-rankupbox .st-rankup-note { line-height: 1.3; }
+  /* 조건 목록이 왼쪽 칸보다 길어도 왼쪽은 「보너스 위 · 버튼 아래」로 벌려 놓아
+     가운데가 비어 보이지 않는다(칸을 나눠 쓰면 가운데가 붕 뜬다). */
+  .st-rankupbox .ru-ready,
+  .st-rankupbox .ru-actions { align-self: end; }
+  .st-rankupbox .ru-btn { min-height: 40px; }
+}
+
 /* ─────────────── 4. 사무실 명패 카드 · 배치 직원 얼굴 ─────────────── */
 .int-face[data-sgb-grade="2"],
 .hired-thumb[data-sgb-grade="2"] {

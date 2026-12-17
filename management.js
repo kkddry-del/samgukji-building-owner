@@ -4857,7 +4857,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   let bankLiveTick = null;
   let bankDraft = {deposit: 10_000_000, withdraw: 10_000_000, borrow: 10_000_000, repay: 10_000_000};
   let bankShown = "";
-  /* 직원 관리에서 어느 사람의 어떤 버튼([퇴사]·[직급변경])을 열어 두었는지.
+  /* 직원 관리에서 어느 사람의 어떤 버튼([퇴사]·[진급])을 열어 두었는지.
      패널을 다시 그려도 확인 줄·직급 선택이 그대로 남도록 여기에 둔다. */
   let staffAction = {name: "", kind: ""};
   let drawCarry = null; // 채용 후 목록을 갱신하면서 열린 캡슐 결과는 유지한다.
@@ -5405,7 +5405,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   }
 
   /* ---------------------------------------------------------
-     직원 관리 — 맨 위칸이 「내가 뽑은 직원」 명단이다. 사람마다 [퇴사]·[월급인상]·[직급변경]
+     직원 관리 — 맨 위칸이 「내가 뽑은 직원」 명단이다. 사람마다 [퇴사]·[월급인상]·[진급]
      세 버튼이 붙고, 그 아래에 매장별 점장·부점장·알바 배치가 이어진다.
      (현민 님 2026-12-03: "직원관리에서 나오는창 위칸에는 내가뽑은 직원 나오게 해주고
       퇴사 월급인상 직급변경 으로 버튼 바꿔줄래")
@@ -5483,7 +5483,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const row = node("div", "", "st-row is-" + entry.rank);
     row.setAttribute("data-staff", entry.name);
     if (entry.character && entry.person?.rarity === "SSR") row.classList.add("is-ssr");
-    /* 퇴사 확인·직급변경을 펼친 카드는 4칸을 다 쓰게 표시한다 — 좁은 카드 안에
+    /* 퇴사 확인·진급 화면을 펼친 카드는 4칸을 다 쓰게 표시한다 — 좁은 카드 안에
        확인줄이 끼면 글자가 잘린다. */
     if (staffAction.name === entry.name && staffAction.kind) row.classList.add("is-open");
 
@@ -5505,9 +5505,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     /* 등급 계급장 — 좁은 카드라 이름줄 대신 얼굴 오른쪽 아래에 붙인다.
        모자란 것이 있으면 풍선말로 이유를 적어 둔다(상태창에는 한 줄씩 자세히). */
     const gradeChip = node("span", rankUpLabel(grade), "st-face-grade " + rankUpClass(grade));
-    if (upPlan && upPlan.maxed) gradeChip.title = rankUpLabel(grade) + " · 승급 맥시멈";
+    if (upPlan && upPlan.maxed) gradeChip.title = rankUpLabel(grade) + " · 진급 맥시멈";
     else if (upPlan && !upPlan.ready) gradeChip.title = rankUpLabel(upPlan.next) + "까지 · " + rankUpMissingLines(upPlan).join(" · ");
-    else if (upPlan) gradeChip.title = rankUpLabel(upPlan.next) + " 승급할 수 있습니다";
+    else if (upPlan) gradeChip.title = rankUpLabel(upPlan.next) + " 진급할 수 있습니다";
     face.append(gradeChip);
     if (upPlan) face.setAttribute("aria-label", entry.name + " 프로필 보기 · 등급 " + rankUpLabel(grade));
     main.append(head);
@@ -5519,25 +5519,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     main.append(node("small", "월급 " + formatWon(salary)
       + (morale > 0 ? " · 사기 +" + Math.round(morale * 100) + "%" : " · 사기 보통"), "st-pay"));
 
-    /* 승급 버튼은 세 조건(레벨 · 월급인상 누적 · 현금+시장 재료)을 다 채웠을 때만 생긴다. */
     const actions = node("div", "", "st-actions");
-    if (upPlan && upPlan.ready) {
-      const promote = node("button", "승급", "st-btn is-rankup");
-      promote.type = "button";
-      promote.setAttribute("data-staff-rankup", entry.name);
-      promote.setAttribute("aria-label", entry.name + " " + rankUpLabel(upPlan.next) + " 승급 · 현금 "
-        + formatWon(upPlan.req.cash) + " · 재료 " + upPlan.items.map(row => row.name + " " + row.qty + "개").join(", "));
-      promote.title = rankUpLabel(upPlan.next) + rankUpParticle(rankUpLabel(upPlan.next), "으로", "로") + " 승급";
-      promote.addEventListener("click", () => {
-        const result = rankUpPromote(getBusiness(), entry.name);
-        staffAction = {name: "", kind: ""};
-        if (!result.ok) { update("승급하지 못했습니다 · 조건을 다시 확인해 주세요."); return; }
-        update(entry.name + " " + rankUpLabel(result.from) + " → " + rankUpLabel(result.to) + " 승급!"
-          + " · 월급 " + formatWon(result.salaryBefore) + " → " + formatWon(result.salaryAfter)
-          + " · 재료 " + result.items.map(row => row.name + " " + row.qty + "개").join(", "));
-      });
-      actions.append(promote);
-    }
     const fire = node("button", "해고", "st-btn is-fire");
     fire.type = "button";
     fire.setAttribute("aria-label", entry.name + " 해고");
@@ -5563,26 +5545,42 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         + (result.capped ? " · 사기 최대" : " · 사기 +" + Math.round(result.moraleAfter * 100) + "%"));
     });
 
-    const rank = node("button", "직책변경", "st-btn");
-    rank.type = "button";
-    rank.setAttribute("aria-label", entry.name + " 직책변경 · 지금 "
-      + ((RANK_POST_TITLES[entry.rank] || "") || "매장 직원") + " · 등급 " + rankUpLabel(grade));
-    rank.addEventListener("click", () => {
-      const open_ = staffAction.name === entry.name && staffAction.kind === "rank";
-      staffAction = {name: open_ ? "" : entry.name, kind: open_ ? "" : "rank"};
+    /* [진급] — 누르면 이 카드 안에 「지금 등급 → 다음 등급」과 진급 조건이 펼쳐진다(2026-12-17 현민 님).
+       "직책변경 버튼 점장 부점장 직원 선택이 아니고 진급 레벨업 나오는 걸로 보면 어떨까?
+        진급 조건 나오고 완료돼면 진급 가능하게"
+       · 예전에는 조건을 다 채워야만 [승급]이 생겼고 [직책변경]은 점장·부점장 자리를 골랐다.
+         이제 그 둘을 [진급] 하나로 합친다 — 조건은 늘 보이고, 다 채우면 그 자리에서 진급한다.
+       · 점장·부점장 자리(직책)는 이 카드가 아니라 아래 「매장 배치」에서 바꾼다. */
+    const rankup = node("button", "진급", "st-btn is-rankbtn" + (upPlan && upPlan.ready ? " is-rankup" : ""));
+    rankup.type = "button";
+    rankup.setAttribute("data-staff-rankup", entry.name);
+    rankup.setAttribute("aria-label", entry.name + " 진급 · 지금 " + rankUpLabel(grade)
+      + (upPlan && upPlan.maxed ? " · 최고 등급"
+        : " · 다음 " + rankUpLabel(upPlan ? upPlan.next : grade)
+          + (upPlan && upPlan.ready ? " · 조건을 다 채웠습니다" : " · 조건 미달")));
+    rankup.title = upPlan && upPlan.ready
+      ? rankUpLabel(upPlan.next) + rankUpParticle(rankUpLabel(upPlan.next), "으로", "로") + " 진급할 수 있습니다"
+      : "진급 조건을 봅니다";
+    rankup.addEventListener("click", () => {
+      const open_ = staffAction.name === entry.name && staffAction.kind === "rankup";
+      staffAction = {name: open_ ? "" : entry.name, kind: open_ ? "" : "rankup"};
       render();
     });
 
-    actions.append(fire, raise, rank);
+    actions.append(fire, raise, rankup);
     main.append(actions);
 
     if (staffAction.name === entry.name && staffAction.kind === "fire") {
       main.append(staffFireConfirm(entry));
-    } else if (staffAction.name === entry.name && staffAction.kind === "rank") {
-      main.append(staffRankPicker(entry));
     }
 
     row.append(face, main);
+    /* 진급 화면은 얼굴·이름 옆이 아니라 카드 폭을 다 쓰는 아래 줄에 펼친다(2026-12-17).
+       좁은 오른쪽 칸(237px)에 넣으면 조건 줄이 두 줄로 접혀 카드가 길어지고 「원 · 능력치」가
+       어색하게 끊긴다. 카드 전체 폭을 쓰면 조건 하나가 한 줄에 떨어진다. */
+    if (staffAction.name === entry.name && staffAction.kind === "rankup") {
+      row.append(staffRankupPanel(entry));
+    }
     return row;
   }
 
@@ -5608,62 +5606,145 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return box;
   }
 
-  /* 직책 선택 — 자리(점장·부점장·매장 직원)를 한 번에 보여 주고, 지금 못 가는 자리는 이유를 적어 둔다.
-     등급(알바~사장)은 여기가 아니라 승급으로 오른다 — 점장 자리만 대리 등급부터다. */
-  function staffRankPicker(entry) {
+  /* 진급 화면 — 카드 안에서 「지금 등급 → 다음 등급」, 진급 단계(사다리), 조건 한 줄씩 ✓/✗을
+     보여 주고, 조건을 다 채우면 [진급하기]가 열려 그 자리에서 등급이 오른다(2026-12-17 현민 님).
+       "직책변경 버튼 점장 부점장 직원 선택이 아니고 진급 레벨업 나오는 걸로 보면 어떨까?
+        진급 조건 나오고 완료돼면 진급 가능하게"
+     · 조건은 상태창 승급 카드와 같은 계산(rankUpPlan)을 쓰므로 두 화면 숫자가 늘 같다.
+       레벨 · 월급인상 누적 횟수 · 현금 · 시장 재료(품목·수량) — 진급하면 현금·재료가 실제로 빠진다.
+     · 사다리 끝은 사람마다 다르다 — 일반·장각은 사장(5), 남화노선만 회장(6) (2026-12-16).
+     · 점장·부점장 자리(직책)는 여기가 아니라 아래 「매장 배치」에서 바꾼다(등급과 별개 축).
+     · 진급한 뒤에도 이 화면을 접지 않는다 — 다음 등급에 무엇이 모자란지 바로 이어서 보인다.
+     · 2026-12-17 디자인 다듬기 — 「진급 알바 → 사원」과 사다리가 같은 말을 두 번 하던 머리줄을
+       사다리 한 줄 + 상태 칩(「진급 가능」·「2개 모자람」)으로 합치고, 조건 목록 아래에 또 길게
+       적히던 「조건 미달 · 모자람: …」 문장을 걷어냈다(조건 줄의 ✗가 이미 같은 말을 한다).
+       보상은 「급여 배율 / 예상 월급」 두 줄로, 조건은 왼쪽 이름 · 오른쪽 수치로 줄을 맞췄다. */
+  function staffRankupPanel(entry) {
     const business = getBusiness();
-    const box = node("div", "", "st-rankbox");
-    box.append(node("p", "직책을 바꿉니다 · 자리마다 맡는 일과 월급이 다릅니다. 점장 자리는 "
-      + rankUpLabel(RANK_POST_MIN_GRADE.manager) + " 등급부터입니다.", "st-confirm-text"));
-    const stores = storeList(business);
-    const freeManager = stores.some(store => !store.manager);
-    const freeVice = stores.some(store => store.manager && store.manager !== entry.name && !viceManagerOf(store));
-    const options = [
-      ["manager", "점장", "매장 하나를 맡아 그 매장 매출의 주인이 됩니다 · " + rankUpLabel(RANK_POST_MIN_GRADE.manager) + " 등급부터", salaryBase("manager", entry.name)],
-      ["vice", "부점장", "점장을 도와 인기 +8 · 매출 +15%를 더합니다", salaryBase("vice")],
-      ["staff", "매장 직원", "점장·부점장 자리에서 내려와 매장 직원으로 서거나 대기합니다", salaryBase("staff")],
-    ];
-    const grid = node("div", "", "st-rank-grid");
-    for (const [rank, label, note, base] of options) {
-      const option = node("button", "", "st-rank-opt" + (entry.rank === rank ? " is-now" : ""));
-      option.type = "button";
-      option.setAttribute("data-staff-rank", rank);
-      const nameLine = node("b", label, "st-rank-name");
-      option.append(nameLine);
-      option.append(node("small", note, "st-rank-note"));
-      option.append(node("small", "월급 " + formatWon(Math.max(base, salaryOf(business, entry.name)))
-        + "부터", "st-rank-pay"));
-      let blocked = "";
-      if (!entry.character) blocked = "점장·부점장은 점장 채용에서 뽑은 장수만 맡을 수 있습니다.";
-      else if (entry.rank === rank) blocked = "지금 이 직급입니다.";
-      else if (rank === "manager" && !freeManager && entry.rank !== "manager") {
-        blocked = "점장 자리가 빈 매장이 없습니다 — 미분양 층을 개업하거나 다른 점장을 먼저 옮기세요.";
-      } else if (rank === "vice" && !freeVice) {
-        blocked = "부점장은 점장이 있는 매장에만 둘 수 있고, 그 매장의 부점장 자리가 비어 있어야 합니다.";
-      }
-      if (blocked) {
-        option.disabled = true;
-        option.title = blocked;
-        option.append(node("small", blocked, "st-rank-block"));
-      }
-      option.addEventListener("click", () => {
-        const result = setStaffRank(getBusiness(), entry.name, rank);
-        staffAction = {name: "", kind: ""};
-        if (!result.ok) {
-          update(result.reason === "nopost" ? "바꿀 자리가 없습니다 — 매장 배치를 먼저 확인해 주세요."
-            : result.reason === "character" ? "점장·부점장은 장수만 맡을 수 있습니다."
-              : "직급을 바꾸지 못했습니다.");
-          return;
-        }
-        update(result.message);
-      });
-      grid.append(option);
+    const plan = rankUpPlan(business, entry.name);
+    const box = node("div", "", "st-rankbox st-rankupbox");
+    box.setAttribute("data-rankup-panel", entry.name);
+    if (!plan) return box;
+
+    const mulText = value => "×" + Number(value).toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+    const missing = rankUpMissingLines(plan);
+
+    /* 머리 한 줄 — [진급] · 사다리(지나온 등급 은빛 ✓, 지금 등급은 등급색 알약, 다음 등급 점선) · 상태 칩 */
+    const head = node("div", "", "st-rankup-head");
+    head.append(node("b", "진급", "st-rankup-word"));
+    const ladder = node("div", "", "ru-ladder");
+    for (let step = 1; step <= plan.max; step += 1) {
+      if (step > 1) ladder.append(node("span", "→", "ru-arrow"));
+      ladder.append(node("span", rankUpLabel(step), "ru-step " + rankUpClass(step)
+        + (step === plan.grade ? " is-now"
+          : step < plan.grade ? " is-done"
+            : (step === plan.next ? " is-next" : " is-far"))));
     }
-    box.append(grid);
-    const close = node("button", "닫기", "st-btn");
+    head.append(ladder);
+    /* 최고 등급일 때는 칩을 달지 않는다 — 바로 아래 ru-max 줄이 「최고 등급」을 이미 말한다(중복 제거). */
+    if (!plan.maxed) {
+      const chip = node("span", missing.length ? missing.length + "개 모자람" : "진급 가능",
+        "st-rankup-chip" + (missing.length ? " is-short" : " is-ready"));
+      /* 모자란 내역은 조건 줄의 ✗가 이미 보여 준다 — 칩에는 개수만 쓰고 자세한 말은 설명으로만 붙인다. */
+      if (missing.length) chip.title = "모자람 · " + missing.join(" · ");
+      head.append(chip);
+    }
+    box.append(head);
+
+    const close = node("button", "닫기", "ru-btn");
     close.type = "button";
+    close.setAttribute("data-rankup-close", entry.name);
     close.addEventListener("click", () => { staffAction = {name: "", kind: ""}; render(); });
-    box.append(close);
+    /* 캡션은 옅은 회색 한 줄 — 직책은 아래 「매장 배치」에서 바꾼다는 것만 조용히 알린다. */
+    const note = node("p", "직책(점장·부점장)은 아래 「매장 배치」에서 바꿉니다.", "st-rankup-note");
+
+    if (plan.maxed) {
+      /* 한 줄로 끝난다 — 「여기서 더 오르지 않습니다」는 「진급은 여기까지입니다」와 같은 말이라 뺐다. */
+      box.append(node("p", rankUpLabel(plan.grade) + " · 진급은 여기까지입니다(최고 등급).", "ru-max"));
+      const maxActions = node("div", "", "ru-actions");
+      const top = node("button", "최고 등급", "ru-btn is-go");
+      top.type = "button";
+      top.disabled = true;
+      top.setAttribute("data-rankup-max", entry.name);
+      top.setAttribute("aria-label", entry.name + " " + rankUpLabel(plan.max) + " · 최고 등급");
+      maxActions.append(top, close);
+      box.append(maxActions, note);
+      return box;
+    }
+
+    /* 다음 등급 보너스 — 왼쪽 이름 / 오른쪽 수치 두 줄. 「원 · 능력치 +4」처럼 어색하게
+       줄바꿈되지 않도록 한 줄에 한 항목만 둔다. */
+    const bonus = node("div", "", "ru-bonus");
+    bonus.append(node("small", "다음 등급 보너스", "ru-bonus-cap"));
+    const bonusRow = (label, value) => {
+      const line = node("div", "", "ru-bonus-row");
+      line.append(node("span", label, "ru-bonus-k"));
+      line.append(node("b", value, "ru-bonus-v"));
+      bonus.append(line);
+    };
+    bonusRow("급여 배율", mulText(plan.salaryMul) + " → " + mulText(plan.nextSalaryMul));
+    bonusRow("예상 월급", formatWon(plan.salaryNext) + (plan.nextStatAdd ? " · 능력치 +" + plan.nextStatAdd : ""));
+    box.append(bonus);
+
+    /* 진급 조건 — 왼쪽에 ✓/✗ + 조건명, 오른쪽에 지금 값 / 목표 값.
+       재료는 시장 단가를 오른쪽 끝에 작은 회색 글씨로 붙여 한 줄에 들어가게 한다. */
+    const req = plan.req;
+    const list = node("ul", "", "ru-req");
+    const row = (ok, label, value, hint) => {
+      const item = node("li", "", ok ? "is-ok" : "is-no");
+      const left = node("span", "", "ru-left");
+      left.append(node("i", ok ? "✓" : "✗", "ru-tick"));
+      left.append(node("span", label, "ru-label"));
+      const right = node("span", "", "ru-right");
+      right.append(node("b", value, "ru-value"));
+      if (hint) right.append(node("small", hint, "ru-note"));
+      item.append(left, right);
+      list.append(item);
+    };
+    row(plan.levelOk, "레벨", "Lv." + plan.level + " / Lv." + req.level);
+    row(plan.raisesOk, "월급인상 누적", plan.raises + " / " + req.raises + "회");
+    row(plan.cashOk, "현금", formatWon(plan.cash) + " / " + formatWon(req.cash));
+    for (const item of plan.items) {
+      row(item.have >= item.qty, "재료 · " + item.name, item.have + " / " + item.qty + "개",
+        "시장 " + formatWon(item.unit) + "/개");
+    }
+    box.append(list);
+
+    /* 조건을 다 채웠을 때만 — 진급하면 무엇이 빠져나가는지 한 줄로. 모자랄 때는 칩과 ✗가 말한다. */
+    if (plan.ready) {
+      box.append(node("p", "진급하면 현금 " + formatWon(req.cash) + "과 재료 "
+        + plan.items.length + "종이 빠져나갑니다.", "ru-ready"));
+    }
+
+    const actions = node("div", "", "ru-actions");
+    const shop = node("button", "재료 사러 가기", "ru-btn");
+    shop.type = "button";
+    shop.setAttribute("data-rank-shop", entry.name);
+    shop.addEventListener("click", () => { staffAction = {name: "", kind: ""}; open("ingredient"); });
+
+    const go = node("button", plan.ready ? "진급하기" : "조건 미달", "ru-btn is-go");
+    go.type = "button";
+    go.disabled = !plan.ready;
+    go.setAttribute("data-rankup-go", entry.name);
+    go.setAttribute("aria-label", entry.name + " " + rankUpLabel(plan.next) + " 진급"
+      + (plan.ready ? " · 현금 " + formatWon(req.cash) + " · 재료 "
+        + plan.items.map(item => item.name + " " + item.qty + "개").join(", ")
+        : " · " + missing.join(" · ")));
+    go.addEventListener("click", () => {
+      const result = rankUpPromote(getBusiness(), entry.name);
+      if (!result.ok) {
+        if (result.reason === "max") update("최고 등급입니다 · " + rankUpLabel(rankUpMaxGrade(entry.name)) + "에서 더 오르지 않습니다.");
+        else update("아직 조건이 모자랍니다 · " + rankUpMissingLines(result.plan).join(" · "));
+        return;
+      }
+      /* 진급한 카드는 그대로 펼쳐 둔다 — 바로 다음 등급의 진급 조건이 이어진다. */
+      update(entry.name + " " + rankUpLabel(result.from) + " → " + rankUpLabel(result.to) + " 진급!"
+        + " · 월급 " + formatWon(result.salaryBefore) + " → " + formatWon(result.salaryAfter)
+        + " · 현금 " + formatWon(result.cash) + " 차감 · 재료 "
+        + result.items.map(row_ => row_.name + " " + row_.qty + "개").join(", "));
+    });
+    actions.append(shop, go);
+    box.append(actions, note);
     return box;
   }
 
@@ -5735,7 +5816,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       }
       body.append(empty);
     } else {
-      body.append(node("p", "점장 채용·직원 채용에서 뽑은 이름 있는 직원입니다. 얼굴을 누르면 레벨·상태창이 열리고, 한 사람씩 해고·월급인상·직급변경을 할 수 있습니다. 이름 없이 숫자로 모집한 알바는 아래 「일반 직원(알바)」에서 봅니다.", "panel-section-note"));
+      body.append(node("p", "점장 채용·직원 채용에서 뽑은 이름 있는 직원입니다. 얼굴을 누르면 레벨·상태창이 열리고, 한 사람씩 해고·월급인상·진급을 할 수 있습니다. 이름 없이 숫자로 모집한 알바는 아래 「일반 직원(알바)」에서 봅니다.", "panel-section-note"));
       for (const [title, group] of [
         ["점장 · 부점장", roster.filter(entry => entry.character)],
         ["직원 · 알바", roster.filter(entry => !entry.character)],
@@ -11176,7 +11257,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const card = node("section", "", "sst-card sst-rank " + rankUpClass(plan ? plan.grade : 1));
     card.setAttribute("data-rank-card", info.name);
     const head = node("div", "", "sst-card-head");
-    head.append(node("b", "승급 · 직급"));
+    /* 이름은 「진급」 하나로 맞춘다 — 직원 관리 카드의 [진급]과 같은 사다리·같은 조건이다(2026-12-17). */
+    head.append(node("b", "진급 · 등급"));
     /* 사다리 끝은 사람마다 다르다 — 일반 직원·장각은 사장(5)에서 끝나고 회장 칸 자체가 없다.
        남화노선만 회장(6)까지 보인다(2026-12-16). */
     const maxGrade = plan ? plan.max : RANK_UP.max;
@@ -11213,7 +11295,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     card.append(effect);
 
     if (plan.maxed) {
-      card.append(node("p", rankUpLabel(plan.grade) + " · 승급은 여기까지입니다(맥시멈). 여기서 더 오르지 않습니다.", "ru-max"));
+      card.append(node("p", rankUpLabel(plan.grade) + " · 진급은 여기까지입니다(최고 등급). 여기서 더 오르지 않습니다.", "ru-max"));
       /* 최고 등급일 때도 버튼 자리를 비우지 않고 「최고 등급」으로 보여 준다. */
       const topActions = node("div", "", "ru-actions");
       const topBtn = node("button", "최고 등급", "ru-btn is-go");
@@ -11236,7 +11318,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (note) item.append(node("small", note, "ru-note"));
       list.append(item);
     };
-    row(plan.levelOk, "레벨", "Lv." + plan.level + " / " + req.level);
+    row(plan.levelOk, "레벨", "Lv." + plan.level + " / Lv." + req.level);
     row(plan.raisesOk, "월급인상 누적", plan.raises + " / " + req.raises + "회");
     row(plan.cashOk, "현금", formatWon(plan.cash) + " / " + formatWon(req.cash));
     for (const item of plan.items) {
@@ -11247,7 +11329,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const missing = rankUpMissingLines(plan);
     card.append(node("p", missing.length
       ? "모자람: " + missing.join(" · ") + " · 재료는 시장 「장보기 목록」에서 그 줄을 누르면 그 좌판으로 갑니다."
-      : "조건을 다 채웠습니다 · 승급하면 현금 " + formatWon(req.cash) + "과 재료가 빠져나갑니다.",
+      : "조건을 다 채웠습니다 · 진급하면 현금 " + formatWon(req.cash) + "과 재료가 빠져나갑니다.",
       "ru-missing" + (missing.length ? "" : " is-ready")));
 
     const actions = node("div", "", "ru-actions");
@@ -11257,11 +11339,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     shop.addEventListener("click", () => open("ingredient"));
     actions.append(shop);
 
-    const go = node("button", plan.ready ? "승급하기" : "조건 미달", "ru-btn is-go");
+    const go = node("button", plan.ready ? "진급하기" : "조건 미달", "ru-btn is-go");
     go.type = "button";
     go.disabled = !plan.ready;
     go.setAttribute("data-rank-go", info.name);
-    go.setAttribute("aria-label", info.name + " " + rankUpLabel(plan.next) + " 승급"
+    go.setAttribute("aria-label", info.name + " " + rankUpLabel(plan.next) + " 진급"
       + (plan.ready ? "" : " · " + missing.join(" · ")));
     go.addEventListener("click", () => {
       const result = rankUpPromote(getBusiness(), info.name);
@@ -11270,7 +11352,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         else update("아직 조건이 모자랍니다 · " + rankUpMissingLines(result.plan).join(" · "));
         return;
       }
-      update(info.name + " " + rankUpLabel(result.from) + " → " + rankUpLabel(result.to) + " 승급!"
+      update(info.name + " " + rankUpLabel(result.from) + " → " + rankUpLabel(result.to) + " 진급!"
         + " · 월급 " + formatWon(result.salaryBefore) + " → " + formatWon(result.salaryAfter)
         + " · 현금 " + formatWon(result.cash) + " 차감 · 재료 "
         + result.items.map(item => item.name + " " + item.qty + "개").join(", "));
@@ -11535,8 +11617,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       voiceRefs = {haterChip, names};
     }
 
-    root.append(node("p", "승급(급여 등급)은 위 카드에서, 월급인상은 직원 관리에서 할 수 있습니다 · 레벨은 일하는 동안 저절로 오릅니다", "sst-foot-note"));
-    root.append(node("p", "직급이 오르면 기본 능력치도 함께 올라갑니다 — 알바 → 직원 → 부점장 → 점장", "sst-foot-note"));
+    root.append(node("p", "진급(등급)은 위 카드에서, 월급인상은 직원 관리에서 할 수 있습니다 · 레벨은 일하는 동안 저절로 오릅니다", "sst-foot-note"));
+    root.append(node("p", "등급이 오르면 기본 능력치도 함께 올라갑니다 — " + RANK_TITLES.join(" → "), "sst-foot-note"));
     body.append(root);
 
     /* 다시 그린 뒤 키보드 초점을 잃지 않게 — 명물 칸·목록을 누른 자리로 돌아간다. */
