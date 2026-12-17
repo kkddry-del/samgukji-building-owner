@@ -1448,7 +1448,39 @@ img,svg{display:block;}
 }
 #betaPanel.panel-garden .gd-world{height:auto;touch-action:pan-y pinch-zoom}
 #betaPanel.panel-garden .panel-head{z-index:50}
-</style></head>
+</style><style>
+#s-contract { padding:0; background:linear-gradient(105deg,#efc087,#b67b51); }
+#s-contract .contract-content {
+  position:relative; isolation:isolate; width:100%; max-width:min(100%,max(320px,72dvh));
+  margin:auto; padding:0; flex:none; height:min(100%,190vw); min-height:min(100%,420px);
+  overflow:auto; container-type:inline-size; box-shadow:0 0 36px #58331d55;
+}
+#s-contract .desk-sheet {
+  position:relative; height:100%; min-height:max(400px,121cqw);
+  background:#f3ddba url("assets/contract-desk.webp") center/100% 100% no-repeat;
+}
+#s-contract .contract-data {
+  position:absolute; inset:21% 16% 25%; margin:0; padding:0; display:flex;
+  flex-direction:column; justify-content:space-evenly; color:#422e20; text-align:center;
+}
+#s-contract .contract-data h2 {font:800 5.45cqw/1.3 var(--font-serif,serif); letter-spacing:.055em; margin:0}
+#s-contract .deed-brand {font-size:3cqw; font-weight:800; letter-spacing:.16em; color:#69714b}
+#s-contract .deed-table {width:100%;table-layout:fixed;border-block:1px solid #ad926e}
+#s-contract .deed-table th,#s-contract .deed-table td {
+  font-size:clamp(11px,3.55cqw,19px); line-height:1.3; color:#443123; padding:1.55cqw .6cqw;
+  background:none; border-bottom:1px solid #c6ab844f; text-align:right; font-weight:700; overflow-wrap:anywhere;
+}
+#s-contract .deed-table th {width:31%;text-align:left;color:#846849;font-size:3.2cqw;font-weight:500}
+#s-contract #startBtn {
+  position:static; align-self:center; width:76%; height:auto; min-height:44px;
+  border:1px solid #a04b32; border-radius:999px; padding:2.5cqw 0;
+  font:bold 4.5cqw/1.2 system-ui; color:#fff9e9; letter-spacing:.12em;
+  background:linear-gradient(#ee9168,#cd593e); box-shadow:inset 0 2px 0 #ffffff61,0 3px #963f2c,0 6px 10px #7f451735;
+}
+#s-contract #startBtn:active {transform:translateY(2px);box-shadow:0 1px #963f2c}
+#s-contract #backToCreate {position:absolute; bottom:4%;left:50%;transform:translateX(-50%);min-height:44px;width:auto;padding:0 4cqw;border-radius:30px;background:#fff6e5ed;color:#503624;border:1px solid #98623c55;font-size:clamp(12px,3.3cqw,18px)}
+</style>
+</head>
 <body>
 <!-- 세력 엠블럼 그라데이션 — 점장 채용 카드의 작은 세력 마크가 참조한다.
      카드마다 그라데이션을 다시 만들지 않도록 여기 한 번만 정의한다. -->
@@ -1610,19 +1642,20 @@ img,svg{display:block;}
   <!-- ============ 3~4. 계약서 + 서명 ============ -->
   <section class="screen" id="s-contract" aria-label="계약서 시작 화면">
     <div class="contract-content">
-      <div class="art contract-art">
-        <img src="assets/contract.webp" alt="삼국지 건물주 부동산 매매계약서 · 건물 도면과 옥새">
-        <button class="art-start" id="startBtn" type="button" aria-label="계약하고 게임 시작"></button>
-      </div>
-      <div class="card contract-data">
-        <table class="deed-table">
+      <div class="desk-sheet">
+        <div class="contract-data">
+          <span class="deed-brand">삼국지 건물주</span>
+          <h2>부동산 매매계약서</h2>
+          <table class="deed-table">
           <tr><th scope="row">계약물건</th><td id="cItem">상업용 3층 상가</td></tr>
           <tr><th scope="row">매수인</th><td id="cBuyer"></td></tr>
           <tr><th scope="row">매매금액</th><td>320,000,000원</td></tr>
           <tr><th scope="row">계약일</th><td id="cDate"></td></tr>
         </table>
+          <button id="startBtn" type="button" aria-label="계약하고 게임 시작">START</button>
+        </div>
+        <button class="btn btn-ghost press" id="backToCreate" type="button">← 이전</button>
       </div>
-      <div class="contract-controls"><button class="btn btn-ghost press" id="backToCreate">← 이전</button></div>
     </div>
 
     <div class="signing-scene" id="signingScene" aria-hidden="true">
