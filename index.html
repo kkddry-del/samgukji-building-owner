@@ -1022,7 +1022,7 @@ img,svg{display:block;}
   .market-roster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 </style>
-<link rel="stylesheet" href="beta.css?v=story-level-1216">
+<link rel="stylesheet" href="beta.css?v=deploy-all-1217">
 <link rel="stylesheet" href="influencer-phone.css?v=1">
 <link rel="stylesheet" href="event-booking.css?v=ebk-1">
 <link rel="stylesheet" href="profile-plus.css?v=story-btn-1217">
@@ -1747,6 +1747,16 @@ img,svg{display:block;}
         </div>
         <div class="wu-group-front"><span>오그룹</span></div>
 
+        <!-- 🏢 남화 그룹 본사 — 강 건너 원경. 2026-12-16 현민 님 "건물부터 만들자.
+             뒤편에도 살짝 보이게. 네, 배경 뒤편에도."
+             배경 그림(1670×941)은 한 픽셀도 손대지 않고, 그 위에 본사 그림만 원경 톤으로
+             얹는다. 밤 어둡기(night-city)보다 위에 두어 밤에도 실루엣이 남고, 누르는 자리가
+             아니라(pointer-events:none) 상가·UI 클릭을 가리지 않는다. 자리·크기·안개는
+             beta.css의 .namhwa-hq 한 곳에서 바꾼다. -->
+        <div class="namhwa-hq" aria-hidden="true">
+          <img src="assets/namhwa/namhwa-hq-far.webp?v=deploy-all-1217" alt="">
+        </div>
+
         <!-- 증축 층(4·5층) — 현민 님이 2026-12-02 통화에서 정한 방식. 시안 그림은 한
              픽셀도 손대지 않고, 그림 위에 층판 띠·유리창(그림의 2·3층 창을 그대로 잘라 옴)·
              층 간판·미분양 현수막을 얹는다. 층이 생기면 옥상 간판도 같은 높이만큼
@@ -2271,7 +2281,7 @@ img,svg{display:block;}
   </div>
   <div id="panelBody"></div>
 </dialog>
-<script src="characters.js?v=story-level-1216"></script>
+<script src="characters.js?v=deploy-all-1217"></script>
 <script src="items.js?v=story-level-1216"></script>
 <script src="myeongmul.js?v=quest-menu-1215"></script>
 <script src="normal-characters.js"></script>

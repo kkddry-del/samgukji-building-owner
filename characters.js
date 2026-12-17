@@ -5,9 +5,9 @@
 // bio — 삼국지 원전의 성격을 현대 사업가 설정에 옮긴 한두 문장.
 const CHARACTERS = [
   // 위
-  {"name": "조조", "rarity": "SSR", "pitch": "점장으로 지원합니다. 2호점 자리는 이미 봐 뒀습니다.", "faction": "위", "role": "예전 커피숍 사장", "portrait": true,
+  {"name": "조조", "rarity": "SSR", "pitch": "재무와 투자는 제가 맡죠. 돈은 거짓말을 못 하니까요.", "faction": "위", "role": "예전 증권사 금융 전문가", "portrait": true,
     "stats": {"diligence": 97, "skill": 99, "chemistry": 76, "reputation": 98},
-    "bio": "직원 교육과 매장 확장에 물불 가리지 않는 승부사. 다만 윗사람 노릇이 아직 익숙지 않아 가끔 직원과 부딪힌다."},
+    "bio": "기업 인수와 주식 판을 읽는 금융 전문가. 숫자 하나로 회사 속을 꿰뚫지만 윗사람 노릇은 아직 익숙지 않다."},
   {"name": "전위", "pitch": "사장님은 먼저 들어가십시오. 셔터는 제가 내립니다.", "faction": "위", "role": "예전 경호업체 사장", "portrait": true,
     "stats": {"diligence": 85, "skill": 99, "chemistry": 70, "reputation": 68},
     "bio": "몸으로 때우는 경호의 달인. 말보다 주먹이 먼저 나가지만 현장에서는 누구보다 든든하다."},
@@ -227,12 +227,12 @@ const CHARACTERS = [
   {"name": "동탁", "pitch": "회식 장소는 제가 잡겠습니다. 예산 얘기는 식사 후에 하시죠.", "faction": "군웅", "role": "예전 유흥업 사장", "portrait": true,
     "stats": {"diligence": 76, "skill": 86, "chemistry": 73, "reputation": 49},
     "bio": "돈줄을 쥐고 판을 흔드는 유흥업 사장. 화려하지만 신용은 거의 없다."},
-  {"name": "원소", "pitch": "추천인 칸이 한 줄뿐이길래 가계도를 별첨했습니다.", "faction": "군웅", "role": "예전 명문가 건물주", "portrait": true,
+  {"name": "원소", "pitch": "추천인 칸이 한 줄뿐이길래 가계도를 별첨했습니다.", "faction": "군웅", "role": "예전 인사 컨설팅 사장", "portrait": true,
     "stats": {"diligence": 67, "skill": 74, "chemistry": 70, "reputation": 74},
-    "bio": "4대째 건물을 물려받은 명문가. 체면과 격식을 중시해 겉모습은 늘 화려하다."},
-  {"name": "공손찬", "pitch": "출퇴근 수단은 자가용입니다. 주차장에 건초 좀 둬도 될까요?", "faction": "군웅", "role": "예전 승마클럽 사장", "portrait": true,
+    "bio": "4대째 이름을 이어 온 명문가 출신 인사 전문가. 사람 보는 눈과 체면은 여전하고, 겉모습은 늘 화려하다."},
+  {"name": "공손찬", "pitch": "서류는 제가 다 되찾아 오겠습니다. 오래된 금고까지도요.", "faction": "군웅", "role": "예전 총무팀장", "portrait": true,
     "stats": {"diligence": 77, "skill": 81, "chemistry": 60, "reputation": 65},
-    "bio": "변방에서 말과 함께 자란 승마클럽 사장. 말 관리 하나는 따라올 사람이 없다."},
+    "bio": "아버지 회사의 옛 직원. 서류 보관실과 오래된 금고까지 꿰고 있어, 묻혀 있던 기록을 찾아내는 데는 따라올 사람이 없다."},
   {"name": "장각", "pitch": "제 수업은 입소문으로 찼습니다. 다들 노란 수건은 직접 사 오셨고요.", "faction": "군웅", "role": "예전 명상 힐링센터 원장", "portrait": true, "company": "남화막걸리",
     "stats": {"diligence": 74, "skill": 68, "chemistry": 85, "reputation": 57},
     "bio": "사람 마음을 끌어당기는 명상 원장. 원생들의 충성심은 뜨겁지만 세간의 평판은 갈린다."},

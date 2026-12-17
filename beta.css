@@ -2552,6 +2552,27 @@ img.le-grass{
 #s-main.is-night .sky-cloud { display: none; }
 #s-main.is-night .amb img { filter: brightness(.79) saturate(.87); }
 .night-city-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ---------- 🏢 남화 그룹 본사 (2026-12-16) ----------
+   현민 님 "건물부터 만들자. 뒤편에도 살짝 보이게. 네, 배경 뒤편에도."
+   · 자리 — 배경 그림(1670×941) 기준 강 건너 스카이라인 띠에 세운다. 밑변 y 260px,
+     높이 140px, 가로 67px(4.01%) → 그림에서 x 788~855px · y 120~260px.
+     위에는 상단 HUD(연 금색 게이지 y~95), 오른쪽에는 N서울타워(x 1100)가 있어 그 사이
+     빈 하늘에 둔다. 상가·부지·UI와 겹치지 않는다.
+   · 톤 — 원경이라 안개를 섞은 namhwa-hq-far.webp(채도·대비 낮춤)를 쓰고, 화면에서
+     한 번 더 살짝 눌러 뒤로 물러나 보이게 한다. 크게 보이게 하려면 이 width·top 값만 고친다.
+   · 밤 — 배경(.design)과 같은 필터를 걸어 톤을 맞추고, 조금 더 어둡게 둔다. */
+.namhwa-hq{
+  position:absolute;left:47.2%;top:12.75%;width:4.01%;z-index:0;
+  pointer-events:none;-webkit-user-select:none;user-select:none;
+}
+.namhwa-hq img{
+  display:block;width:100%;height:auto;
+  /* 멀리 있는 느낌 — 안개 섞은 그림에 살짝만 더 보태고, 배경의 원경처럼 흐리게 둔다. */
+  filter:saturate(1.05) brightness(1.07) contrast(.94) blur(.4px);
+  opacity:.95;
+}
+#s-main.is-night .namhwa-hq img{filter:brightness(.62) saturate(.8) hue-rotate(8deg);opacity:.85;}
 .night-sign {
   position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%);
   padding: .22cqw .42cqw; border: .12cqw solid var(--neon); border-radius: .34cqw;
