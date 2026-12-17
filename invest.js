@@ -14,6 +14,11 @@
        }
        예전 저장본에는 invest 칸이 없다 — 없으면 빈 보유로 새로 만들므로 그대로 열린다.
      · 화면은 management.js의 renderBank가 mount()로 붙이고, 1초 시계가 paint()로 가격만 갈아 끼운다.
+     · 2026-12-17 현민 님 "아래쪽에 그래프 좀 만들어 줄 수 있을까? 주식 그래프처럼"
+       → 종목 줄 아래에 고른 종목의 최근 3분(1초 틱 180개) 시세 선 그래프(캔버스)를 붙인다.
+         오르면 붉게, 내리면 푸르게(종목 줄과 같은 색). 종목 줄을 누르면 그래프도 그 종목으로 바뀐다.
+         이력은 세이브에 넣지 않고 메모리에만 쌓으며, 로드·재오픈 때는 시세가 시계의 함수라는
+         점을 이용해 최근 180틱을 역산해 채운다(저장 용량 증가 없음).
    ========================================================= */
 (function () {
   "use strict";
@@ -87,6 +92,47 @@
   function stockOf(id) {
     for (var i = 0; i < STOCKS.length; i += 1) if (STOCKS[i].id === id) return STOCKS[i];
     return null;
+  }
+
+  /* ── 그래프 — 최근 180틱(3분) 시세 이력 ────────────────────
+     게임 시계 1초 틱마다 종목별 가격을 메모리 링 버퍼에 쌓는다.
+     세이브(localStorage)에는 넣지 않고, 로드·재오픈 때는 시세가 시계의 함수라는 점을 이용해
+     최근 180틱을 그대로 역산해 채운다 — 저장 용량 부담 없이 열자마자 그래프가 찬다. */
+  var HISTORY_TICKS = 180;
+  var HISTORY_STEP_MS = 1000;
+  var history = Object.create(null);     /* id → {clock, prices: [최근 180개]} */
+
+  function backfillHistory(stock, clock) {
+    var prices = [];
+    for (var i = HISTORY_TICKS - 1; i >= 0; i -= 1) prices.push(priceOf(stock, clock - i * HISTORY_STEP_MS));
+    return {clock: clock, prices: prices};
+  }
+
+  function syncHistory(clock) {
+    for (var s = 0; s < STOCKS.length; s += 1) {
+      var stock = STOCKS[s];
+      var entry = history[stock.id];
+      /* 처음이거나, 시계가 되감겼거나, 3틱 넘게 건너뛰었으면 시계 함수로 다시 채운다. */
+      if (!entry || !entry.prices || !entry.prices.length || clock < entry.clock || clock - entry.clock > HISTORY_STEP_MS * 3) {
+        history[stock.id] = backfillHistory(stock, clock);
+        continue;
+      }
+      var added = false;
+      while (entry.clock + HISTORY_STEP_MS <= clock) {
+        entry.clock += HISTORY_STEP_MS;
+        entry.prices.push(priceOf(stock, entry.clock));
+        added = true;
+      }
+      if (added && entry.prices.length > HISTORY_TICKS) entry.prices.splice(0, entry.prices.length - HISTORY_TICKS);
+    }
+  }
+
+  function historyOf(id, business) {
+    var stock = stockOf(id);
+    if (!stock) return [];
+    syncHistory(clockOf(business));
+    var entry = history[id];
+    return entry ? entry.prices.slice() : [];
   }
 
   /* ── 저장 구조 ─────────────────────────────────────────── */
@@ -334,11 +380,39 @@
           rows[key].setAttribute("aria-pressed", String(key === row.id));
         });
         buildDetail();
+        drawChart(host, ctx.getBusiness());
       });
       rows[row.id] = item;
       list.append(item);
     });
     card.append(list);
+
+    /* 시세 그래프 — 고른 종목의 최근 3분 선 그래프. 종목 줄을 누르면 이 그래프가 그 종목으로 바뀐다. */
+    var chart = el("section", "inv-chart");
+    var chartHead = el("div", "inv-chart-head");
+    var chartTitle = el("span", "inv-chart-title");
+    var chartName = el("b", "", "");
+    chartName.setAttribute("data-inv", "chart-name");
+    chartTitle.append(chartName, el("small", "", "최근 3분"));
+    var chartQuote = el("span", "inv-chart-quote");
+    var chartPrice = el("b", "", "");
+    chartPrice.setAttribute("data-inv", "chart-price");
+    var chartChange = el("em", "", "");
+    chartChange.setAttribute("data-inv", "chart-chg");
+    chartQuote.append(chartPrice, chartChange);
+    chartHead.append(chartTitle, chartQuote);
+    var chartStage = el("div", "inv-chart-stage");
+    var chartCanvas = el("canvas", "inv-chart-canvas");
+    chartCanvas.setAttribute("role", "img");
+    chartStage.append(chartCanvas);
+    var chartFoot = el("div", "inv-chart-foot");
+    var chartLo = el("span", "", "");
+    chartLo.setAttribute("data-inv", "chart-lo");
+    var chartHi = el("span", "", "");
+    chartHi.setAttribute("data-inv", "chart-hi");
+    chartFoot.append(chartLo, chartHi);
+    chart.append(chartHead, chartStage, chartFoot);
+    card.append(chart);
 
     /* 선택 종목 상세 + 거래 */
     var detail = el("div", "inv-detail");
@@ -463,6 +537,11 @@
 
     host.append(card);
     paint(host, business);
+    /* 패널은 render() 뒤에 showModal()로 열려서 그 순간 캔버스 폭이 0이다 —
+       다음 프레임(창이 화면에 붙은 뒤) 한 번 더 그려 열자마자 그래프가 차게 한다. */
+    if (typeof window.requestAnimationFrame === "function") {
+      window.requestAnimationFrame(function () { drawChart(host, ctx.getBusiness()); });
+    }
   }
 
   /* 1초 시계가 부른다 — 가격·등락·보유 줄·요약만 제자리에서 갈아 끼운다. */
@@ -514,6 +593,149 @@
       var fill = goal.querySelector(".inv-goal-bar u");
       if (fill) fill.style.width = Math.min(100, model.namhwa.stake / model.goal.stake * 100).toFixed(1) + "%";
     }
+    drawChart(host, business);
+  }
+
+  /* ── 시세 그래프 그리기 ───────────────────────────────────
+     선택 종목의 최근 180틱을 캔버스에 선 그래프로 그린다.
+     오르면 붉게(#ff9a9a) 내리면 푸르게(#8fb6e8) — 종목 줄·등락 표기와 같은 색. */
+  var CHART = {
+    padX: 7,
+    padTop: 10,
+    padBottom: 8,
+    up: {line: "#ff9a9a", rgb: "255,154,154"},
+    down: {line: "#8fb6e8", rgb: "143,182,232"},
+    flat: {line: "#d8c08a", rgb: "216,192,138"}
+  };
+
+  var chartHost = null;
+  var chartBusiness = null;
+  var chartResizeBound = false;
+
+  function drawChart(host, business) {
+    var canvas = host.querySelector(".inv-chart-canvas");
+    if (!canvas) return;
+    chartHost = host;
+    chartBusiness = business;
+    if (!chartResizeBound && window.addEventListener) {
+      chartResizeBound = true;
+      var redraw = function () {
+        if (chartHost && document.body.contains(chartHost)) drawChart(chartHost, chartBusiness);
+      };
+      window.addEventListener("resize", redraw);
+      window.addEventListener("orientationchange", redraw);
+    }
+    var model = state(business);
+    if (!model) return;
+    syncHistory(model.clock);
+    var row = null;
+    for (var i = 0; i < model.rows.length; i += 1) if (model.rows[i].id === selectedId) row = model.rows[i];
+    if (!row) row = model.rows[0];
+    if (!row) return;
+    var entry = history[row.id];
+    var prices = entry ? entry.prices : [];
+
+    var nameEl = host.querySelector('[data-inv="chart-name"]');
+    if (nameEl) nameEl.textContent = row.name;
+    var priceEl = host.querySelector('[data-inv="chart-price"]');
+    if (priceEl) { priceEl.textContent = won(row.price); changeClass(priceEl, row.change); }
+    var chgEl = host.querySelector('[data-inv="chart-chg"]');
+    if (chgEl) { chgEl.textContent = percent(row.change); changeClass(chgEl, row.change); }
+
+    var lo = prices.length ? Math.min.apply(null, prices) : row.price;
+    var hi = prices.length ? Math.max.apply(null, prices) : row.price;
+    var loEl = host.querySelector('[data-inv="chart-lo"]');
+    if (loEl) loEl.textContent = "최저 " + won(lo);
+    var hiEl = host.querySelector('[data-inv="chart-hi"]');
+    if (hiEl) hiEl.textContent = "최고 " + won(hi);
+    canvas.setAttribute("aria-label", row.name + " 최근 3분 시세 그래프 · 현재 " + won(row.price)
+      + " " + percent(row.change) + " · 최저 " + won(lo) + " · 최고 " + won(hi));
+
+    var palette = row.change > 0 ? CHART.up : row.change < 0 ? CHART.down : CHART.flat;
+    paintChartCanvas(canvas, prices, palette, row.base);
+  }
+
+  function paintChartCanvas(canvas, prices, palette, base) {
+    var w = Math.round(canvas.clientWidth);
+    var h = Math.round(canvas.clientHeight);
+    if (!w || !h || prices.length < 2) return;
+    var dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    var pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+    var g = canvas.getContext("2d");
+    if (!g) return;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+
+    var padL = CHART.padX, padR = CHART.padX, padT = CHART.padTop, padB = CHART.padBottom;
+    var lo = prices[0], hi = prices[0];
+    for (var i = 1; i < prices.length; i += 1) { if (prices[i] < lo) lo = prices[i]; if (prices[i] > hi) hi = prices[i]; }
+    var span = hi - lo;
+    if (!(span > 0)) span = Math.max(hi * 0.004, 10);
+    var min = lo - span * 0.18, max = hi + span * 0.18;
+    var left = padL, right = w - padR, top = padT, bottom = h - padB;
+    var stepX = (right - left) / (prices.length - 1);
+    var px = function (index) { return left + stepX * index; };
+    var py = function (price) { return top + (bottom - top) * (1 - (price - min) / (max - min)); };
+
+    /* 가로 눈금 두 줄 */
+    g.strokeStyle = "rgba(224,180,99,0.14)";
+    g.lineWidth = 1;
+    for (var line = 1; line <= 2; line += 1) {
+      var gy = Math.round(top + (bottom - top) * line / 3) + 0.5;
+      g.beginPath(); g.moveTo(left, gy); g.lineTo(right, gy); g.stroke();
+    }
+
+    /* 시초가 기준선 — 범위 안에 들어올 때만 점선으로 */
+    if (base > min && base < max) {
+      var by = Math.round(py(base)) + 0.5;
+      g.save();
+      g.strokeStyle = "rgba(224,180,99,0.45)";
+      g.setLineDash([3, 3]);
+      g.beginPath(); g.moveTo(left, by); g.lineTo(right, by); g.stroke();
+      g.setLineDash([]);
+      g.fillStyle = "rgba(224,180,99,0.8)";
+      g.font = "800 9px system-ui, -apple-system, sans-serif";
+      g.textAlign = "left";
+      g.textBaseline = "bottom";
+      g.fillText("시초가", left + 2, by - 2);
+      g.restore();
+    }
+
+    /* 선 아래 옅은 그라데이션 */
+    var grad = g.createLinearGradient(0, top, 0, bottom);
+    grad.addColorStop(0, "rgba(" + palette.rgb + ",0.32)");
+    grad.addColorStop(1, "rgba(" + palette.rgb + ",0)");
+    g.beginPath();
+    for (var a = 0; a < prices.length; a += 1) {
+      var ax = px(a), ay = py(prices[a]);
+      if (a === 0) g.moveTo(ax, ay); else g.lineTo(ax, ay);
+    }
+    g.lineTo(right, bottom);
+    g.lineTo(left, bottom);
+    g.closePath();
+    g.fillStyle = grad;
+    g.fill();
+
+    /* 시세 선 */
+    g.beginPath();
+    for (var b = 0; b < prices.length; b += 1) {
+      var bx = px(b), by2 = py(prices[b]);
+      if (b === 0) g.moveTo(bx, by2); else g.lineTo(bx, by2);
+    }
+    g.strokeStyle = palette.line;
+    g.lineWidth = 2;
+    g.lineJoin = "round";
+    g.lineCap = "round";
+    g.shadowColor = "rgba(" + palette.rgb + ",0.55)";
+    g.shadowBlur = 6;
+    g.stroke();
+    g.shadowBlur = 0;
+
+    /* 지금 값 점 */
+    var ex = px(prices.length - 1), ey = py(prices[prices.length - 1]);
+    g.beginPath(); g.arc(ex, ey, 3.6, 0, Math.PI * 2); g.fillStyle = palette.line; g.fill();
+    g.beginPath(); g.arc(ex, ey, 1.5, 0, Math.PI * 2); g.fillStyle = "#ffffff"; g.fill();
   }
 
   window.SGBInvest = {
@@ -529,6 +751,7 @@
     mount: mount,
     paint: paint,
     select: function (id) { if (stockOf(id)) selectedId = id; },
+    history: historyOf,
     reasonText: reasonText,
     setGoalVisible: function (visible) { GOAL.visible = Boolean(visible); }
   };

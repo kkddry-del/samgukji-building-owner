@@ -458,9 +458,95 @@
 #betaPanel.panel-bank .inv-buttons .beta-action:disabled{ opacity: .45; filter: grayscale(.4); }
 .inv-chips{ justify-content: flex-start; }
 
+/* 시세 그래프 — 고른 종목의 최근 3분 선 그래프 (2026-12-17 현민 님 "주식 그래프처럼") */
+.inv-chart{
+  margin-top: 7px;
+  padding: 8px 9px 6px;
+  border: 1px solid #e0b46338;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #0c1526 0%, #080e1a 100%);
+  box-shadow: inset 0 1px 0 #ffffff12;
+}
+.inv-chart-head{
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.inv-chart-title{
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.inv-chart-title b{
+  color: #ffe9b6;
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: -.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.inv-chart-title small{
+  flex: 0 0 auto;
+  color: #8e9cb6;
+  font-size: 10px;
+  letter-spacing: -.02em;
+  white-space: nowrap;
+}
+.inv-chart-quote{
+  flex: 0 0 auto;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.inv-chart-quote b{
+  color: #fff5dc;
+  font-size: 13.5px;
+  font-weight: 900;
+  letter-spacing: -.03em;
+}
+.inv-chart-quote em{
+  color: #b7c3d6;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+}
+.inv-chart-quote b.is-up, .inv-chart-quote em.is-up{ color: #ff9a9a; }
+.inv-chart-quote b.is-down, .inv-chart-quote em.is-down{ color: #8fb6e8; }
+.inv-chart-stage{
+  position: relative;
+  height: 104px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #050a13 0%, #091120 100%);
+  box-shadow: inset 0 1px 3px #000a, inset 0 0 0 1px #ffffff08;
+  overflow: hidden;
+}
+.inv-chart-canvas{
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.inv-chart-foot{
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  color: #8e9cb6;
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 @media (max-width: 380px){
   .inv-name b{ font-size: 12px; }
   .inv-quote b{ font-size: 12px; }
   .inv-hold{ min-width: 42px; font-size: 9.5px; }
   .inv-buttons .beta-action{ min-width: 52px; padding: 4px 8px; font-size: 12px; }
+  .inv-chart-quote b{ font-size: 12.5px; }
+  .inv-chart-stage{ height: 96px; }
 }
