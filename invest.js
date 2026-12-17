@@ -297,6 +297,26 @@
     return element;
   }
 
+  /* 주문 한 건의 금액 글 — 매수·매도 금액과 '현금 부족/보유 초과' 표시를 한 곳에서 정한다.
+     거래 칸(처음 그릴 때·수량 바꿀 때)과 1초 시계가 같은 함수를 써서 숫자가 어긋나지 않는다. */
+  function orderOf(row, qty, cash) {
+    var count = Math.max(0, Math.floor(Number(qty) || 0));
+    var total = row.price * count;
+    var result = {qty: count, buy: won(total), over: count > 0 && total > (Number(cash) || 0)};
+    if (row.shares <= 0) {
+      result.sell = "—";
+      result.sellEmpty = true;
+    } else if (count > row.shares) {
+      /* 보유보다 많이 적었을 때는 금액 대신 팔 수 있는 주수를 알려 준다(매도는 거절된다). */
+      result.sell = "보유 " + row.shares.toLocaleString("ko-KR") + "주까지";
+      result.sellEmpty = true;
+    } else {
+      result.sell = won(total);
+      result.sellEmpty = count <= 0;
+    }
+    return result;
+  }
+
   function setQuote(element, price, dir) {
     element.textContent = won(price);
     element.classList.toggle("is-up", dir > 0);
@@ -443,7 +463,13 @@
 
       var line = el("div", "bank-line inv-line");
       var field = el("label", "bank-field");
-      field.append(el("span", "bank-field-label", "수량(주)"));
+      /* 수량(주) 라벨 옆에 지금 수량을 같이 — "수량(주) · 100주" (2026-12-17 현민 님) */
+      var fieldLabel = el("span", "bank-field-label");
+      fieldLabel.append(el("span", "", "수량(주)"), el("span", "inv-qty-dot", "·"));
+      var qtyNow = el("b", "inv-qty-now", "0주");
+      qtyNow.setAttribute("data-inv", "qty-now");
+      fieldLabel.append(qtyNow);
+      field.append(fieldLabel);
       var input = el("input", "bank-input");
       input.type = "number";
       input.setAttribute("inputmode", "numeric");
@@ -453,6 +479,7 @@
       input.setAttribute("aria-label", "수량(주)");
       input.addEventListener("input", function () {
         qtyById[row.id] = Math.max(0, Math.floor(Number(input.value) || 0));
+        paintOrder();
       });
       field.append(input);
 
@@ -482,6 +509,35 @@
       line.append(field, buttons);
       detail.append(line);
 
+      /* 주문 금액 — 고른 수량 × 지금 시세를 매수 칸에 바로 보여 준다.
+         (2026-12-17 현민 님 "매수부분 금액으로 보여주고 주식 량을 수량(주) 옆으로") */
+      var order = el("div", "inv-order");
+      var buyCell = el("span", "inv-order-cell inv-order-cell--buy");
+      var buyLabel = el("span", "inv-order-label", "매수 금액");
+      buyCell.append(buyLabel);
+      var buyValue = el("b", "inv-order-value", "0원");
+      buyValue.setAttribute("data-inv", "order-buy");
+      buyCell.append(buyValue);
+      var sellCell = el("span", "inv-order-cell inv-order-cell--sell");
+      sellCell.append(el("span", "inv-order-label", "매도 금액"));
+      var sellValue = el("b", "inv-order-value is-empty", "—");
+      sellValue.setAttribute("data-inv", "order-sell");
+      sellCell.append(sellValue);
+      order.append(buyCell, sellCell);
+      detail.append(order);
+
+      /* 수량·시세가 바뀔 때마다 수량 라벨과 두 금액칸을 다시 쓴다. */
+      function paintOrder() {
+        var view = orderOf(row, qtyById[row.id], current.cash);
+        qtyNow.textContent = view.qty.toLocaleString("ko-KR") + "주";
+        buyValue.textContent = view.buy;
+        /* 현금보다 비싸면 그 자리에서 알려 준다 — 매수는 거절된다. */
+        buyCell.classList.toggle("is-over", view.over);
+        buyLabel.textContent = view.over ? "매수 금액 · 현금 부족" : "매수 금액";
+        sellValue.textContent = view.sell;
+        sellValue.classList.toggle("is-empty", view.sellEmpty);
+      }
+
       var chips = el("div", "bank-chips inv-chips");
       function chip(label, apply, disabled) {
         var element = el("button", "bank-chip", label);
@@ -491,6 +547,7 @@
           var value = apply();
           qtyById[row.id] = Math.max(0, Math.floor(value));
           input.value = String(qtyById[row.id]);
+          paintOrder();
         });
         return element;
       }
@@ -514,6 +571,7 @@
         "시초가 " + won(row.base) + " · 총발행 " + TOTAL_SHARES.toLocaleString("ko-KR") + "주 · 체결은 지금 시세, 수수료 없음"));
 
       paintDetail(row);
+      paintOrder();
     }
 
     /* 상세 칸의 숫자를 지금 시세로 다시 쓴다(입력·초점은 건드리지 않는다). */
@@ -586,6 +644,21 @@
         put2("d-pnl", row.shares > 0 ? signed(won(row.profit), row.profit) : "—", row.profit);
         put2("d-rate", row.shares > 0 ? percent(row.rate) : "—", row.rate);
         put2("d-stake", row.stake > 0 ? row.stake.toFixed(2) + "%" : "—");
+        /* 수량 라벨·주문 금액도 지금 시세로 맞춘다(1초 시세가 움직이므로). */
+        var order = orderOf(row, qtyById[selectedId], model.cash);
+        put2("qty-now", order.qty.toLocaleString("ko-KR") + "주");
+        put2("order-buy", order.buy);
+        var buyCell = detail.querySelector(".inv-order-cell--buy");
+        if (buyCell) {
+          buyCell.classList.toggle("is-over", order.over);
+          var buyLabel = buyCell.querySelector(".inv-order-label");
+          if (buyLabel) buyLabel.textContent = order.over ? "매수 금액 · 현금 부족" : "매수 금액";
+        }
+        var sellValue = detail.querySelector('[data-inv="order-sell"]');
+        if (sellValue) {
+          sellValue.textContent = order.sell;
+          sellValue.classList.toggle("is-empty", order.sellEmpty);
+        }
       }
     }
     var goal = host.querySelector(".inv-goal");

@@ -84,6 +84,29 @@
   gap: 6px;
   margin: 12px 0 4px;
 }
+
+/* 창을 아래로 굴려도 세 칸은 머리줄(은행 · 닫기) 바로 아래에 붙어 있게 한다
+   (2026-12-17 현민 님 "보유현금 대출 예금 칸은 아래로 내려도 위에서 고정되게").
+   --bank-head-h는 management.js의 pinBankLedger()가 열린 창의 머리줄 높이를 재서 넣는다. */
+#betaPanel.panel-bank .bank-ledger{
+  position: sticky;
+  top: var(--bank-head-h, 59px);
+  z-index: 3;
+  margin: 0 -12px 4px;
+  padding: 7px 12px 8px;
+  border-bottom: 1px solid #e0b46345;
+  background: linear-gradient(180deg, #26314c 0%, #1b2338 100%);
+  box-shadow: 0 10px 16px -12px #000f;
+}
+/* 머리줄은 세 칸보다 위에 — 굴릴 때 겹치지 않는다. */
+#betaPanel.panel-bank .panel-head{ z-index: 4; }
+/* 가로 화면처럼 창이 낮으면 붙어 있는 세 칸이 화면을 너무 많이 먹는다 — 조금 납작하게. */
+@media (max-height: 520px){
+  #betaPanel.panel-bank .bank-ledger{ gap: 5px; padding: 5px 12px 6px; }
+  #betaPanel.panel-bank .bank-tile{ padding: 5px 7px 4px; }
+  #betaPanel.panel-bank .bank-tile-value{ font-size: 13.5px; }
+  #betaPanel.panel-bank .bank-tile-sub{ font-size: 9.5px; }
+}
 .bank-tile{
   min-width: 0;
   padding: 8px 8px 7px;
@@ -458,6 +481,69 @@
 #betaPanel.panel-bank .inv-buttons .beta-action:disabled{ opacity: .45; filter: grayscale(.4); }
 .inv-chips{ justify-content: flex-start; }
 
+/* 수량(주) 라벨 옆에 지금 수량 — "수량(주) · 100주" (2026-12-17 현민 님) */
+.inv-line .bank-field-label{
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+.inv-qty-dot{ color: #5f6c85; }
+.inv-qty-now{
+  color: #ffe3a6;
+  font-size: 11.5px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+}
+
+/* 주문 금액 — 매수·매도 칸에 금액을 바로 (2026-12-17 현민 님 "매수부분 금액으로 보여주고") */
+.inv-order{
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-top: 6px;
+}
+.inv-order-cell{
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 5px 8px 6px;
+  border: 1px solid #e0b46333;
+  border-radius: 9px;
+  background: #0a1020a8;
+}
+.inv-order-cell--buy{
+  border-color: #e0b46370;
+  background: linear-gradient(180deg, #241f14 0%, #14120c 100%);
+  box-shadow: inset 0 1px 0 #ffffff1a;
+}
+.inv-order-cell--sell{
+  border-color: #7fa7d83d;
+  background: linear-gradient(180deg, #111a2a 0%, #0a1018 100%);
+}
+.inv-order-label{ color: #94a3bd; font-size: 10px; letter-spacing: -.02em; }
+.inv-order-value{
+  color: #ffe7b0;
+  font-size: 15px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.inv-order-cell--sell .inv-order-value{ color: #a8c8ef; font-size: 13px; font-weight: 800; }
+.inv-order-value.is-empty{ color: #6d7b93; }
+/* 현금보다 비싼 주문 — 금액칸이 붉어지고 라벨이 '현금 부족'으로 바뀐다. */
+.inv-order-cell--buy.is-over{
+  border-color: #ff9a9a80;
+  background: linear-gradient(180deg, #2a1717 0%, #180d0d 100%);
+}
+.inv-order-cell--buy.is-over .inv-order-value{ color: #ff9a9a; }
+.inv-order-cell--buy.is-over .inv-order-label{ color: #e8a9a9; }
+
 /* 시세 그래프 — 고른 종목의 최근 3분 선 그래프 (2026-12-17 현민 님 "주식 그래프처럼") */
 .inv-chart{
   margin-top: 7px;
@@ -549,4 +635,6 @@
   .inv-buttons .beta-action{ min-width: 52px; padding: 4px 8px; font-size: 12px; }
   .inv-chart-quote b{ font-size: 12.5px; }
   .inv-chart-stage{ height: 96px; }
+  .inv-order-value{ font-size: 13.5px; }
+  .inv-order-cell--sell .inv-order-value{ font-size: 12px; }
 }

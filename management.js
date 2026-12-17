@@ -4992,6 +4992,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      그래프는 패널 폭을 재서 그리므로, 다시 그리지 않으면 글자가 늘어나거나 잘린다. */
   let revenueResizeTimer = 0;
   window.addEventListener("resize", () => {
+    /* 은행 창의 머리줄 높이가 달라지면(회전) 붙어 있는 세 칸의 위치도 다시 맞춘다. */
+    if (panel === "bank" && dialog.open) pinBankLedger();
     if (panel !== "revenue" || !dialog.open) return;
     window.clearTimeout(revenueResizeTimer);
     revenueResizeTimer = window.setTimeout(() => {
@@ -12129,6 +12131,23 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     }
   }
 
+  /* 창을 아래로 굴려도 보유 현금·대출·예금 세 칸은 머리줄(은행 · 닫기) 바로 아래에 붙어 있게 한다
+     (2026-12-17 현민 님 "보유현금 대출 예금 칸은 아래로 내려도 위에서 고정되게").
+     머리줄 높이는 글자 크기·가로/세로에 따라 달라서 CSS에 숫자를 박지 않고 열린 뒤에 재서 넣는다
+     — render()는 showModal()보다 먼저 불려서 그 순간에는 높이가 0이다. */
+  let bankPinFrame = 0;
+  function pinBankLedger() {
+    const measure = () => {
+      if (!dialog.open) return;
+      const headBar = dialog.querySelector(".panel-head");
+      const height = headBar ? Math.round(headBar.getBoundingClientRect().height) : 0;
+      dialog.style.setProperty("--bank-head-h", Math.max(0, height) + "px");
+    };
+    measure();
+    if (bankPinFrame) window.cancelAnimationFrame(bankPinFrame);
+    bankPinFrame = window.requestAnimationFrame(() => { bankPinFrame = 0; measure(); });
+  }
+
   function renderBank(business) {
     if (!business) {
       body.append(node("p", "게임을 시작하면 은행을 쓸 수 있습니다.", "panel-status"));
@@ -12165,6 +12184,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       tile("예금", bankWonShort(savings), "하루 " + bankPercentText(BANK.savingsRate), "savings"),
     );
     body.append(ledger);
+    pinBankLedger();
 
     /* 금액 입력 칸 — 입력한 값은 창을 다시 그려도 bankDraft에 남아 있다. */
     const field = (key, label) => {
