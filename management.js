@@ -6833,7 +6833,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         node("span", String(held), "nq-coin-num"));
       wallet.setAttribute("aria-label", label + " 코인 " + held + "개");
       warning.hidden = !poolMax || !extra;
-      warning.textContent = extra ? "부족한 코인은 돈으로 대체 됩니다.\n" + extra + "명 · 현금 " + drawPrice(extra) : "";
+      warning.textContent = extra
+        ? (held <= 0 ? "코인이 부족합니다.\n" : "") + "부족한 코인은 돈으로 대체 됩니다.\n" + extra + "명 · 현금 " + drawPrice(extra)
+        : "";
       coins.disabled = busy || !poolMax || (extra > 0 && business.cash < extra*unitPrice);
       coins.setAttribute("aria-label",label + " 코인 뽑기 · 코인 " + Math.min(n,held) + "개 · 현금 " + extra + "명");
       const need = poolMax > 0 ? drawNeed() : 0;
@@ -6848,7 +6850,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       toggle.setAttribute("aria-label", coinIn
         ? "동전 투입구 · 동전이 " + n + "개 들어 있어요. 누르면 하나 더 들어갑니다."
         : "동전 투입구 · 눌러서 동전을 넣어요.");
-      drawState.textContent = poolMax <= 0 ? "뽑을 후보가 없어요" : short ? "현금 뽑기 잔액 부족" : "코인 1개당 1명";
+      drawState.textContent = poolMax <= 0 ? "뽑을 후보가 없어요" : held <= 0 ? "코인이 부족합니다." : short ? "현금 뽑기 잔액 부족" : "코인 1개당 1명";
       action.setAttribute("aria-label", label + " 현금 뽑기" + (poolMax <= 0 ? " · 뽑을 후보가 없어요"
         : short ? " · 현금이 " + formatWon(need - business.cash) + " 모자라요"
         : coinIn ? " · " + n + "명 뽑기" : " · 동전을 먼저 넣어 주세요"));
