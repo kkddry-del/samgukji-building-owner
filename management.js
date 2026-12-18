@@ -8812,6 +8812,44 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     screen.append(summary, layout);
     body.append(screen);
 
+    /* 2026-12-18 현민 님 — 사람이 오갈 때 유동인구·가게 앞/안 숫자도 실시간으로 증감 */
+    const peopleSub = peopleCell.querySelectorAll("small")[1];
+    const rowRefs = new Map();
+    for (const alley of model.alleys) {
+      alley.liveTraffic = alley.traffic;
+      const rBtn = rows.get(alley.key);
+      if (rBtn) {
+        const bs = rBtn.querySelectorAll(".alley-num b");
+        rowRefs.set(alley.key, { draw: bs[0], front: bs[1], inside: bs[2] });
+      }
+    }
+    const liveTimer = setInterval(() => {
+      if (!screen.isConnected) { clearInterval(liveTimer); return; }
+      for (const alley of model.alleys) {
+        if (alley.traffic <= 0) continue;
+        const delta = Math.random() < 0.55 ? (Math.random() < 0.5 ? 1 : -1) : 0;
+        if (!delta) continue;
+        const minT = Math.max(1, alley.traffic - 4);
+        const maxT = alley.traffic + 5;
+        alley.liveTraffic = Math.max(minT, Math.min(maxT, alley.liveTraffic + delta));
+        const lf = Math.max(1, Math.round(alley.liveTraffic * 0.45));
+        const li = alley.open ? Math.max(1, Math.round(alley.liveTraffic * 0.17)) : 0;
+        const sp = spots.get(alley.key);
+        const cntEl = sp && sp.querySelector(".alley-count");
+        if (cntEl) cntEl.innerHTML = ALLEY_WALKER_SVG + alley.liveTraffic + "명";
+        const rf = rowRefs.get(alley.key);
+        if (rf) {
+          if (rf.draw) rf.draw.textContent = alley.liveTraffic + "명";
+          if (rf.front) rf.front.textContent = lf + "명";
+          if (rf.inside) rf.inside.textContent = li + "명";
+        }
+      }
+      const totalLive = model.alleys.reduce((sum, a) => sum + (a.liveTraffic || 0), 0);
+      const ownLive = (model.own && model.own.liveTraffic) || 0;
+      if (peopleBig.firstChild) peopleBig.firstChild.nodeValue = String(totalLive);
+      if (peopleSub) peopleSub.textContent = "내 골목 " + ownLive + "명";
+    }, 5000);
+
     function setActive(key) {
       for (const [spotKey, spotEl] of spots) {
         spotEl.classList.toggle("is-active", spotKey === key);
