@@ -6851,7 +6851,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       toggle.setAttribute("aria-label", coinIn
         ? "동전 투입구 · 동전이 " + n + "개 들어 있어요. 누르면 하나 더 들어갑니다."
         : "동전 투입구 · 눌러서 동전을 넣어요.");
-      drawState.textContent = poolMax <= 0 ? "뽑을 후보가 없어요" : held <= 0 ? "코인이 부족합니다." : short ? "현금 뽑기 잔액 부족" : "코인 1개당 1명";
+      drawState.textContent = poolMax <= 0 ? "뽑을 후보가 없어요" : short ? "현금 뽑기 잔액 부족" : "코인 1개당 1명";
       action.setAttribute("aria-label", label + " 현금 뽑기" + (poolMax <= 0 ? " · 뽑을 후보가 없어요"
         : short ? " · 현금이 " + formatWon(need - business.cash) + " 모자라요"
         : coinIn ? " · " + n + "명 뽑기" : " · 동전을 먼저 넣어 주세요"));

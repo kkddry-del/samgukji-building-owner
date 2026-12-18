@@ -761,3 +761,21 @@ body:has(.draw-reveal[open][data-phase="reveal"]) #betaPanel::backdrop{backgroun
   48%{opacity:1;transform:rotate(var(--angle)) translateY(-60%) scale(1)}
   100%{opacity:0;transform:rotate(var(--angle)) translateY(-78%) scale(.35)}
 }
+
+/* 2026-12-18 현민 님 — 좌측 뽑기 그림을 위로 늘리고 우측 뽑기 창을 살짝 줄여 둘이 같은 크기로 */
+.staff-draw-body{align-items:stretch !important;}
+.staff-draw-body > .staff-draw-machine{
+  display:flex !important; align-items:center; justify-content:center;
+  height:100%; min-height:0;
+}
+.staff-draw-body > .staff-draw-machine > .dr-automaton-svg{
+  width:100%; height:100%; max-height:100%;
+}
+.staff-draw-controls{gap:2px !important; justify-content:space-between;}
+.staff-draw-form input{height:40px !important; min-height:40px !important; font-size:23px !important;}
+.staff-draw .staff-draw-step{height:19px !important; min-height:19px !important;}
+.sdd-deck{gap:3px !important;}
+.sdd-pair{padding:3px 5px !important;}
+.sdd-pair .sdt-plate{height:68px !important;}
+.sdd-lever{height:68px !important;}
+.staff-draw .sdd-deck .sdd-draw{height:40px !important; min-height:40px !important;}
