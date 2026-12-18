@@ -287,8 +287,8 @@
           cond: {kind: "crafted", n: 3}, cash: 500000, exp: 500 },
         { id: "b8-3", lane: "기록과 자산", title: "남화 막걸리 10% 확보", go: "bank",
           desc: "8-2 은행 투자가 열린 뒤, 남화 막걸리 지분을 10% 이상 확보한다.",
-          cond: {kind: "stake", n: 10}, unlock: "장보", cash: 500000, exp: 600,
-          memo: "노션 — 10%에서 장보 등장" },
+          cond: {kind: "stake", n: 10}, cash: 500000, exp: 600,
+          memo: "10% 지분 확보 — 장각 쪽 장보가 견제하러 나온다(적대 인물, 영입 불가)" },
       ],
     },
     {

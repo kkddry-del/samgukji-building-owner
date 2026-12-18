@@ -351,8 +351,11 @@ function isGuideOnlyCharacter(name) {
      채용·뽑기·도감에 넣지 않는다.
    · 잠금은 characters.js 이 목록 하나로 관리한다 — guide.js 의 GUIDE_ONLY_CHARACTERS
      와 같은 방식이고, management.js 는 아래 세 함수만 본다. */
-const STORY_HIRE_ONLY_CHARACTERS = new Set(["장보", "장량"]);
-const STORY_FIGURE_ONLY_CHARACTERS = new Set(["남화노선(흑화)"]);
+const STORY_HIRE_ONLY_CHARACTERS = new Set([]);
+/* 장보·장량 — 2026-12-18 현민 님 "장보 장량은 장각 사람이라. 나랑 적대 관계야".
+   장각 휘하의 남화 막걸리 인물이라 우리 편으로 영입되지 않는다. 연출 전용으로 두어
+   해금해도 채용·뽑기·도감에 서지 않는다. */
+const STORY_FIGURE_ONLY_CHARACTERS = new Set(["남화노선(흑화)", "장보", "장량"]);
 /* 서하(2026-12-18) — 잠금 없는 연출 인물. 처음부터 채용 목록·도감에 서고 뽑기·스카우트에는 없다. */
 const STORY_RECRUIT_ONLY_CHARACTERS = new Set(["서하"]);
 const STORY_LOCKED_CHARACTERS = new Set([...STORY_HIRE_ONLY_CHARACTERS, ...STORY_FIGURE_ONLY_CHARACTERS]);
