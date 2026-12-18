@@ -1455,11 +1455,13 @@ window.SGBGarden = (() => {
     const crew = make("section", "gd-crew");
     const header = make("div", "gd-crew-head");
     const count = make("span", "gd-crew-count");
-    header.append(make("h3", "", "텃밭 직원"), count);
-    const slots = make("div", "gd-slots"), selects = [];
-    const optionsBox = make("div", "gd-options");
     const auto = make("button", "gd-auto", "직원 자동 배치");
     auto.type = "button";
+    const headerRight = make("div", "gd-crew-right");
+    headerRight.append(auto, count);
+    header.append(make("h3", "", "텃밭 직원"), headerRight);
+    const slots = make("div", "gd-slots"), selects = [];
+    const optionsBox = make("div", "gd-options");
     const notice = make("p", "gd-crew-notice");
     const note = make("p", "gd-crew-note",
       "경운기와 밭일에 한 명씩 배치하면 이 농장이 자동으로 돌아요. 다른 지역 직원은 선택해서 옮길 수 있어요.");
@@ -1501,7 +1503,7 @@ window.SGBGarden = (() => {
         api.readCrew().assigned.every(Boolean) ? "두 자리 모두 배치됐어" : "대기 중인 직원이 없어";
     });
     /* 2026-12-18 현민 님: 자동 배치 버튼을 카드 오른쪽 아래로 — 안내문 아래 맨 끝에 둔다. */
-    crew.append(header, slots, optionsBox, notice, note, auto);
+    crew.append(header, slots, optionsBox, notice, note);
     scene.append(crew);
 
     function refreshCrew() {

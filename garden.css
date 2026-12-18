@@ -483,3 +483,13 @@
 .gd-mini-next{ width:13px; height:13px; object-fit:contain; filter:drop-shadow(0 1px 1px #2c241438); }
 .gd-mini-lock{ font-size:12px; font-weight:900; color:#868968; line-height:1; }
 .gd-mini-blank{ font-size:8.5px; font-weight:800; color:#858865; }
+
+/* 2026-12-18 현민 님 — 직원 자동 배치 버튼을 작게 줄여 텃밭 직원 우측·직원수 왼쪽으로 */
+.gd-crew-right{display:inline-flex;align-items:center;gap:5px;}
+#betaPanel .gd-crew-head .gd-auto{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:auto !important;min-width:0 !important;min-height:0 !important;height:auto !important;
+  margin:0;padding:3px 8px;border-radius:99px;white-space:nowrap;
+  font-size:10.5px;font-weight:800;line-height:1.2;
+  border:1px solid #b7c08c;background:linear-gradient(#f6fadf,#e6edc8);color:#3d4f2c;box-shadow:none;
+}
