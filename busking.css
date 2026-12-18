@@ -1,0 +1,153 @@
+/* =========================================================================
+   🎸 메인 화면 버스킹 — 728 버스 정류장 옆 보도에서 공연하는 거리 공연자
+   -------------------------------------------------------------------------
+   2026-12-18 현민 님 통화: "버스 옆으로 공간 하나 남거든", "버스킹 하는 그
+   사람들 하나 만들어 놓고, 거기다 공연하는 모습을 찍게 할까?",
+   "이거는 좀 장사랑 관련 없는 길 하는 건데", "또 움직이는 모습으로."
+
+   · 장사·매출과 무관한 거리 분위기 연출이다. 수익 계산에 연결하지 않는다.
+   · 낮과 밤에 서로 다른 팀이 선다(ambient.js가 붙이는 #s-main.is-night 로 바뀐다).
+       낮 — 어쿠스틱 기타 듀오
+       밤 — 루프스테이션(기타로 리듬을 쌓고 그 위에 노래) + 보컬
+   · 움직임은 두 겹이다. ① 두 프레임 스프라이트를 번갈아 바꿔 기타를 치는
+     손이 실제로 움직이고, ② 몸 흔들림·발장단·고개 끄덕임은 CSS 키프레임이 맡는다.
+     프레임 교체는 busking.js가 8분의 1초 간격으로 .bk-f2 클래스를 토글한다.
+   · 좌표·크기는 ambient.js와 같은 방식(그림 1670×941 기준 %, 발 높이는
+     yAt(x, base) = base + (x-50)×0.05 로 도로 사선을 따라 내려간다).
+   · 레이어 전체가 pointer-events:none 이라 버튼 클릭을 가로막지 않는다.
+   ========================================================================= */
+
+.bk-root{
+  position:absolute;inset:0;overflow:hidden;
+  pointer-events:none;-webkit-user-select:none;user-select:none;
+}
+
+/* ---- 공연자·구경꾼 공통 ---- */
+.bk-actor{
+  position:absolute;margin:0;padding:0;
+  transform:translateX(-50%);
+  transform-origin:50% 100%;
+  will-change:transform;
+}
+.bk-art{position:relative;transform-origin:50% 100%;}
+/* 오른쪽을 봐야 할 때 — 몸째 뒤집는다(가운데 정렬은 유지) */
+.bk-actor.flip{transform:translateX(-50%) scaleX(-1);}
+.bk-crowd{position:absolute;inset:0;}
+.bk-art img{
+  display:block;width:100%;height:auto;
+  -webkit-user-drag:none;user-select:none;
+}
+/* 두 번째 프레임 — 기본은 감춰 두고 .bk-frame2 가 붙으면 서로 바뀐다 */
+.bk-f2{position:absolute;left:0;top:0;opacity:0;}
+.bk-root.bk-frame2 .bk-f2{opacity:1;}
+.bk-root.bk-frame2 .bk-f1{opacity:0;}
+
+/* 바닥 그림자 — 스프라이트가 보도에 붙어 있게 해 준다 */
+.bk-actor::after{
+  content:"";position:absolute;left:50%;bottom:-2%;
+  width:78%;height:12%;transform:translateX(-50%);
+  pointer-events:none;
+  background:radial-gradient(50% 50% at 50% 50%,rgba(24,13,38,.34),rgba(24,13,38,0) 72%);
+}
+
+/* ---- 낮·밤 팀 교대 ---- */
+.bk-team{position:absolute;inset:0;transition:opacity .8s ease;}
+#s-main .bk-night{opacity:0;}
+#s-main.is-night .bk-day{opacity:0;}
+#s-main.is-night .bk-night{opacity:1;}
+
+/* ---- 공연자 움직임 ---- */
+/* 몸 흔들기 — 기타에 맞춰 좌우로 조금씩. 팀원마다 박자를 어긋나게 둔다. */
+@keyframes bk-sway{
+  0%{transform:rotate(-1.8deg) translateY(0);}
+  25%{transform:rotate(-.4deg) translateY(-1.2%);}
+  50%{transform:rotate(1.8deg) translateY(0);}
+  75%{transform:rotate(.4deg) translateY(-1.2%);}
+  100%{transform:rotate(-1.8deg) translateY(0);}
+}
+/* 발장단 — 몸 전체가 아주 작게 통통 튄다 */
+@keyframes bk-tap{
+  0%,100%{transform:translateY(0);}
+  12%{transform:translateY(-1.6%);}
+  24%{transform:translateY(0);}
+}
+/* 구경꾼 — 걷지 않고 서서 봐 주므로 기다리는 시민과 같은 느린 흔들림 */
+@keyframes bk-watch{
+  0%{transform:rotate(-1deg) translateY(0);}
+  30%{transform:rotate(.3deg) translateY(-.5%);}
+  60%{transform:rotate(1deg) translateY(0);}
+  82%{transform:rotate(-.2deg) translateY(-.25%);}
+  100%{transform:rotate(-1deg) translateY(0);}
+}
+.bk-performer .bk-art{animation:bk-sway 1.9s ease-in-out infinite;}
+.bk-performer .bk-art img{animation:bk-tap .95s ease-in-out infinite;}
+.bk-fan .bk-art{animation:bk-watch 5.2s ease-in-out infinite;}
+.bk-fan .bk-art img{animation:bk-tap 1.9s ease-in-out infinite;animation-delay:-.6s;}
+
+/* 밤 — 배경·행인은 beta.css가 brightness(.79)로 어둡게 깔아 준다(.amb img).
+   구경꾼은 그 행인과 같은 밝기로 맞추고, 공연자만 조금 덜 어둡게 두어
+   발밑 조명을 받은 것처럼 보이게 한다. */
+#s-main.is-night .bk-fan img{filter:brightness(.79) saturate(.87);}
+#s-main.is-night .bk-performer img{filter:brightness(.94) saturate(.95);}
+
+/* ---- 소품 ---- */
+.bk-prop{position:absolute;transform:translateX(-50%);transform-origin:50% 100%;}
+.bk-prop img{display:block;width:100%;height:auto;}
+
+/* ---- 밤 조명 — 공연자 발밑에 번지는 무대 불빛 ---- */
+.bk-glow{
+  position:absolute;transform:translateX(-50%);
+  pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(50% 50% at 50% 50%,rgba(255,226,168,.62),rgba(255,183,92,.28) 46%,rgba(255,150,60,0) 78%);
+  animation:bk-glow-breathe 5.4s ease-in-out infinite;
+}
+@keyframes bk-glow-breathe{
+  0%,100%{opacity:.62;transform:translateX(-50%) scale(1);}
+  45%{opacity:.95;transform:translateX(-50%) scale(1.08);}
+}
+/* 루프스테이션 페달 위 LED — 초록·주황이 번갈아 깜박인다 */
+.bk-led{
+  position:absolute;width:1.1%;height:.5%;border-radius:50%;
+  background:#ffe6a8;box-shadow:0 0 7px 2px rgba(255,214,140,.9);
+  animation:bk-led 1.1s steps(2,end) infinite;
+}
+.bk-led.alt{background:#bff0ff;box-shadow:0 0 7px 2px rgba(160,226,255,.9);animation-delay:-.55s;}
+@keyframes bk-led{0%,49%{opacity:1;}50%,100%{opacity:.25;}}
+
+/* 루프가 한 바퀴 도는 표시 — 페달에서 옅은 고리가 퍼진다 */
+.bk-ripple{
+  position:absolute;transform:translateX(-50%);
+  border-radius:50%;border:1px solid rgba(255,226,170,.75);
+  pointer-events:none;opacity:0;
+  animation:bk-ripple 2.6s ease-out infinite;
+}
+@keyframes bk-ripple{
+  0%{opacity:0;transform:translateX(-50%) scale(.35);}
+  18%{opacity:.8;}
+  100%{opacity:0;transform:translateX(-50%) scale(1.9);}
+}
+
+/* 흘러가는 음표 — 공연자 머리 위로 둥실 떠오른다 */
+.bk-note{
+  position:absolute;transform:translateX(-50%);
+  font-weight:900;line-height:1;pointer-events:none;
+  color:#fff6df;text-shadow:0 1px 2px rgba(60,34,0,.45);
+  opacity:0;animation:bk-note 4.2s ease-out infinite;
+}
+.bk-note.n2{color:#ffe9a8;}
+@keyframes bk-note{
+  0%{opacity:0;transform:translateX(-50%) translateY(0) scale(.7) rotate(-8deg);}
+  18%{opacity:.95;}
+  70%{opacity:.75;}
+  100%{opacity:0;transform:translateX(-50%) translateY(-190%) scale(1.05) rotate(9deg);}
+}
+
+/* 밤 — 음표는 네온빛으로 */
+#s-main.is-night .bk-note{color:#9fe8ff;text-shadow:0 0 6px rgba(120,220,255,.8);}
+
+@media (prefers-reduced-motion: reduce){
+  .bk-performer .bk-art,.bk-performer .bk-art img,
+  .bk-fan .bk-art,.bk-fan .bk-art img,.bk-glow,.bk-led,.bk-note{animation:none;}
+  .bk-note{opacity:.55;}
+  .bk-team{transition:none;}
+}
