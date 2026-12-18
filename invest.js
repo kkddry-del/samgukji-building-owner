@@ -629,8 +629,9 @@
       detail.append(el("p", "bank-note",
         "시초가 " + won(row.base) + " · 총발행 " + TOTAL_SHARES.toLocaleString("ko-KR") + "주 · 체결은 지금 시세, 수수료 없음"));
 
+      /* 거래 칸(매수·매도)은 tradeCard 가 각자 paintOrder() 로 그린다 — 여기서 부르면
+         tradeCard 안에만 있는 함수라 ReferenceError 가 나 상세 칸이 통째로 안 그려진다. */
       paintDetail(row);
-      paintOrder();
     }
 
     /* 상세 칸의 숫자를 지금 시세로 다시 쓴다(입력·초점은 건드리지 않는다). */

@@ -13586,11 +13586,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       for (const line of (pres.scene.lines || [])) lines.append(node("p", line, "sm-scene-line"));
       card.append(sceneHead, lines);
       wrap.append(card);
-      /* 9장 이사회 장면이 뜰 때 녹음기 봉인이 풀린다 — 그전에는 재생되지 않는다. */
-      if (pres.playRecorder && typeof playRecorder === "function") {
-        playRecorder(business);
-        onChange();
-      }
+      /* 2026-12-19 — 녹음기 봉인은 스토리 창을 열기만 해도 풀리면 안 된다.
+         이사회 장면(guide.js renderStory)이 실제로 틀어질 때 SGBEvidence.playRecorder 가 푼다. */
     } else if (screen === "done") {
       const card = node("div", "", "sm-scene is-done");
       card.append(node("span", "스토리 완료", "sm-scene-kicker"),
@@ -13698,6 +13695,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         render();
       },
       open: open,
+      close: () => { if (dialog && dialog.open) dialog.close(); },
       notice: text => { message = text; },
     }, {mode: "items"});
   }
@@ -14170,6 +14168,15 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
 
   /* 퀘스트 완료 팝업의 [이동] — 그 항목을 할 수 있는 화면을 연다(2026-12-18). */
   window.SGBOpenPanel = function (key) { if (key) open(key); };
+
+  /* 자동 완료 팝업(SGBCheckAutoQuest, 파일 바깥의 전역 함수)이 [보상 받기]를 처리한 뒤
+     저장·메인 화면·스토리 HUD 를 맞추고 열려 있던 패널을 닫는 통로.
+     그 함수는 이 클로저의 onChange·dialog·getBusiness 를 볼 수 없어 여기서 연결한다. */
+  window.SGBQuestRefresh = function () {
+    onChange();
+    if (dialog && dialog.open) dialog.close();
+    if (typeof window.SGBSyncStoryHud === "function") window.SGBSyncStoryHud();
+  };
 
   /* 상태창·레벨 — 매장 안 클릭(interior.js)·명단·시험 등이 같이 쓴다. */
   /* ── 미납 독촉(국세청·노동청) 통로 (2026-12-14) ─────────────────
@@ -15128,18 +15135,19 @@ function SGBCheckAutoQuest(businessArg) {
       go: next.go,
       button: "보상 받기",
       onAction: () => {
-        const cur = typeof getBusiness === "function" ? getBusiness() : b;
+        const cur = b;
         if (!cur) return;
         const res = next.claim(cur);
         if (res && typeof res === "object" && res.ok === false) return;
-        if (typeof onChange === "function") onChange();
-        if (typeof window.SGBSyncStoryHud === "function") window.SGBSyncStoryHud();
-        if (dialog && dialog.open) dialog.close();
-        window.setTimeout(() => SGBCheckAutoQuest(typeof getBusiness === "function" ? getBusiness() : cur), 220);
+        /* 이 함수는 createManagement 바깥(전역)이라 그 안의 onChange·dialog 를 직접 못 본다 —
+           저장·메인 화면·스토리 HUD 갱신과 패널 닫기는 SGBQuestRefresh 로 맡긴다. */
+        if (typeof window.SGBQuestRefresh === "function") window.SGBQuestRefresh();
+        else if (typeof window.SGBSyncStoryHud === "function") window.SGBSyncStoryHud();
+        window.setTimeout(() => SGBCheckAutoQuest(cur), 220);
       },
       onDismiss: () => {
         dismissedAutoPrompts.add(next.key);
-        window.setTimeout(() => SGBCheckAutoQuest(typeof getBusiness === "function" ? getBusiness() : b), 180);
+        window.setTimeout(() => SGBCheckAutoQuest(b), 180);
       }
     });
   }, 90);

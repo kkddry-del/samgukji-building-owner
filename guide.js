@@ -39,17 +39,15 @@
      · 저장은 business.guide 한 곳에 모은다 — 기존 seen/done 모양은 그대로 두고
        deferred·chapters 두 칸만 더했다(없는 저장본은 빈 값으로 채운다).
    -------------------------------------------------------------------------
-   ▶ 2026-12-18 (2차) 현민 님 — 첫 매장 개업 직후 서하(첫 알바) · 원소(첫 점장) 무료 합류
+   ▶ 2026-12-18 (2차) 현민 님 — 첫 매장 개업 직후 서하(첫 알바) · 원소(첫 점장) 지원 장면
      "서하는 초반에 시작과 거의 동시에 매장을 임대하면, 그 가이드 캐릭터처럼 떠갖고,
       첫 알바생으로 지원하는 걸로 뜨게 해줘, 구입 안 하고." → "원소가 나을 것 같아."(첫 점장)
-     · 첫 매장 개업(open 지점)의 제안은 서하 — '스토리 받기' → 스토리 장면 → 남화노선 대사 →
-       창이 닫힐 때 서하가 **첫 알바**로 합류한다(비용 0 · namedStaff 알바).
-     · 그 창이 닫히면 같은 첫 매장에서 이어서 원소가 **첫 점장** 제안으로 뜬다.
-       '스토리 받기' → 스토리 장면 → 창이 닫힐 때 원소가 점장 후보로 합류해(비용 0)
-       점장이 빈 첫 매장의 점장 자리에 앉는다. 원소 제안은 seen.openManager 로 남겨
-       다시 뜨지 않는다(나중에 미루기·재제안도 같은 저장칸을 쓴다).
-     · 서하의 이 스토리로 3장(서하 차례)을 대신하므로 chapters["3"] 을 함께 적는다 —
-       3장이 열릴 때 서하가 또 제안으로 나오지 않는다.
+     · 첫 매장 개업(open 지점)의 제안은 서하, 그 창이 닫히면 같은 자리에서 원소(openManager).
+     · 2026-12-19 — 무료 합류·점장 자리 자동 배치(join)와 '서하 이야기로 3장 대신(chapter 3)'을
+       거두었다. 비용 0으로 바로 들어오면 2장(점장 1명·점장 배치)과 3장(직원 1명·첫 매출)이
+       열리자마자 완료되고 3장 장면('건물의 부활')도 건너뛰어졌다.
+       이제 장면은 '지원'까지고, 합류는 2장 점장 채용 · 3장 직원 채용에서 플레이어가 하며,
+       3장은 열릴 때 서하가 장면과 함께 정상으로 나온다.
    ========================================================================= */
 (function () {
   "use strict";
@@ -106,7 +104,9 @@
       ],
     },
     /* 첫 매장 개업 — 서하가 첫 알바로 지원한다 (2026-12-18 현민 님).
-       join: 창이 닫힐 때 서하가 비용 0으로 합류(첫 알바). chapter 3: 이 이야기로 3장을 대신한다. */
+       2026-12-19 — 무료 합류·자동 배치를 거두었다: 서하·원소가 비용 0으로 바로 들어오면
+       2장(점장 1명·점장 배치)과 3장(직원 1명·첫 매출)이 열리자마자 다 완료돼 버린다.
+       이 장면은 '지원'까지고, 실제 합류는 2장 점장 채용 · 3장 직원 채용에서 플레이어가 한다. */
     open: {
       char: "서하",
       title: "첫 알바 지원",
@@ -114,13 +114,11 @@
       lines: [
         "첫 매장에 불이 들어온 날, 한 여자가 카운터 앞에서 앞치마를 집어 들었다.",
         "그의 이름은 서하. 학교를 잠시 쉬고 있는 학생이다.",
-        "'사장님, 첫 매장 열었으면 첫 알바는 있어야지. 내가 할게.' 서하는 채용비도 없이 그렇게 첫 알바 자리에 들어왔다.",
+        "'사장님, 첫 매장 열었으면 첫 알바는 있어야지. 내가 할게.' 서하가 채용비도 없이 그렇게 첫 알바 자리에 지원했다.",
       ],
-      join: { name: "서하", role: "part" },
-      chapter: 3,
     },
-    /* 첫 매장 개업 직후 — 서하 다음에 원소가 첫 점장으로 지원한다.
-       join: 창이 닫힐 때 원소가 비용 0으로 합류해 점장이 빈 첫 매장에 앉는다. afterStory: 장면 뒤 대사 없이 닫는다. */
+    /* 첫 매장 개업 직후 — 서하 다음에 원소가 첫 점장 자리에 지원한다.
+       2026-12-19 — 자동 합류·점장 자리 배치는 없다(2장 점장 채용에서 플레이어가 모신다). afterStory: 장면 뒤 대사 없이 닫는다. */
     openManager: {
       char: "원소",
       title: "첫 점장 지원",
@@ -128,9 +126,8 @@
       lines: [
         "첫 매장 문이 열리자, 정장 차림의 남자가 가게 앞에 서서 명함을 내밀었다.",
         "예전 인사 컨설팅 사장 원소. 네 대째 이어 온 명문가 출신답게, 그는 점장 자리가 빈 매장을 먼저 가리켰다.",
-        "'사람은 제가 제대로 골라 보겠습니다. 첫 점장은 저로 하시죠.' 원소가 그렇게 첫 점장 자리에 올랐다.",
+        "'사람은 제가 제대로 골라 보겠습니다. 첫 점장은 저로 하시죠.' 원소가 그렇게 첫 점장 자리에 지원했다.",
       ],
-      join: { name: "원소", role: "manager" },
       afterStory: "close",
     },
     lot: {
@@ -197,6 +194,18 @@
       figure: "assets/full/장량.webp", photo: "assets/장량.webp", sd: "assets/sd/장량.webp",
       framed: true, initial: "장",
       offer: "다음 이야기, 숫자처럼 차근차근 짚어 드리죠.",
+    },
+    "공손찬": {
+      name: "공손찬", note: "남화 막걸리 인사과장 · 아버지의 옛 직원",
+      figure: "assets/full/공손찬.webp", photo: "assets/공손찬.webp", sd: "assets/sd/공손찬.webp",
+      framed: true, initial: "공",
+      offer: "사장님, 아버지가 남기신 서류부터 같이 맞춰 보시죠.",
+    },
+    "조조": {
+      name: "조조", note: "예전 증권사 금융 전문가 · 재무·투자 조력자",
+      figure: "assets/full/조조.webp", photo: "assets/조조.webp", sd: "assets/sd/조조.webp",
+      framed: true, initial: "조",
+      offer: "사장님, 돈은 거짓말을 못 합니다. 이사회 준비를 시작하시죠.",
     },
   };
 
@@ -428,6 +437,7 @@
     var pendingJoin = null;    /* 창이 닫힐 때 합류할 인물 { name, role:"part"|"manager" } — 서하·원소 (2026-12-18) */
     var nextAfterClose = null; /* 창이 닫힌 뒤 이어서 띄울 제안 { kind:"point", key:"openManager" } */
     var phase = null;          /* null | "offer" | "story" | "guide" | "quest" */
+    var closeTimer = 0;        /* close() 가 예약한 지연 닫기 — 새 대사창이 열리면 취소한다 */
     var currentCharInfo = null;
     var sdView = false;
     var dark = false;          /* 흑화 전환 — story.js 의 setDark 가 바꾼다 */
@@ -731,6 +741,9 @@
     }
 
     function openDialog() {
+      /* close() 가 예약한 180ms 지연 닫기를 취소한다 — 그 사이 새 대사창(예: 8장 2억 반환 뒤
+         흑화 대사)이 열리면 예약된 닫기 타이머가 방금 연 창까지 닫아 버리기 때문이다. */
+      if (closeTimer) { window.clearTimeout(closeTimer); closeTimer = 0; }
       if (!dialog.open) dialog.showModal();
       dialog.classList.add("is-on");
       /* 대사창이 떠 있는 동안에는 미뤄 둔 스토리 칩을 감춘다(뒤에서 겹쳐 보이지 않게). */
@@ -757,10 +770,14 @@
     function close() {
       if (!dialog || !dialog.open) { current = null; phase = null; return; }
       dialog.classList.remove("is-on");
+      if (closeTimer) { window.clearTimeout(closeTimer); closeTimer = 0; }
       /* 접히는 동안 그림이 남지 않게 잠깐 뒤에 닫는다(모션 줄이기면 바로). */
       var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduced) { dialog.close(); return; }
-      window.setTimeout(function () { if (dialog.open) dialog.close(); }, 180);
+      closeTimer = window.setTimeout(function () {
+        closeTimer = 0;
+        if (dialog.open) dialog.close();
+      }, 180);
     }
 
     /* ---------- 단계 그리기 ---------- */
@@ -948,7 +965,9 @@
         return;
       }
       paybackBox.hidden = true;
-      var extra = result.moved ? result.moved + "장이 열렸습니다" : "";
+      /* result.moved 는 넘어간 장 수(1)라 그대로 쓰면 '1장이 열렸습니다'가 된다 — 새 장 번호를 쓴다. */
+      var extra = result.moved && result.state && result.state.chapter
+        ? result.state.chapter + "장이 열렸습니다" : "";
       if (typeof window.SGBShowQuestPopup === "function") {
         window.SGBShowQuestPopup({
           badge: "스토리 퀘스트",
@@ -1070,9 +1089,10 @@
         mark(offer.key);
         var st = STORY[offer.key];
         if (!st) { close(); return; }
-        /* 이 스토리로 합류하는 인물(서하·원소) — 창이 닫힐 때 비용 0으로 들어온다. */
+        /* 이 스토리로 합류하는 인물 — join 이 있는 항목만 창이 닫힐 때 비용 0으로 들어온다.
+           (2026-12-19 — 서하·원소 항목의 join 을 거둬 지금은 해당 항목이 없다.) */
         if (st.join) pendingJoin = { name: st.join.name, role: st.join.role };
-        /* 서하의 스토리로 3장을 대신한다 — 3장이 열릴 때 서하가 또 제안으로 뜨지 않는다. */
+        /* chapter 가 적힌 항목만 그 장을 본 것으로 표시한다(3장 건너뛰기 방지로 지금은 없음). */
         if (st.chapter) markChapter(st.chapter);
         /* 첫 매장 개업(open) 다음에는 원소(첫 점장) 제안을 이어서 띄운다. */
         if (offer.key === "open") nextAfterClose = { kind: "point", key: "openManager" };
@@ -1153,8 +1173,9 @@
 
     /* ---------- 스토리 합류 · 이어지는 제안 (2026-12-18) ---------- */
 
-    /* 창이 닫힐 때 한 번만 — 서하(첫 알바)·원소(첫 점장)를 비용 0으로 합류시킨다.
-       실제 합류는 management.js 의 joinStoryStaff 가 맡는다(현금 차감 없음). */
+    /* 창이 닫힐 때 한 번만 — join 이 있는 스토리 항목의 인물을 비용 0으로 합류시킨다.
+       실제 합류는 management.js 의 joinStoryStaff 가 맡는다(현금 차감 없음).
+       2026-12-19 — 서하·원소가 자동 합류하면 2·3장 퀘스트가 미리 끝나 join 을 거두었다(통로만 남김). */
     function flushJoin() {
       if (!pendingJoin) return false;
       var join = pendingJoin;

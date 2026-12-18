@@ -31,8 +31,8 @@
   var NEVER = 9;                       /* 마지막 장 번호 */
   var DEBT = 100000000;                /* 아버지의 빚 1억 · 5장에서 갚는다 */
   var SUPPORT = 200000000;             /* 남화노선의 지원금 2억 · 8장에서 돌려준다 (2026-12-18 현민 님 "나눠 놓아서 2억") */
-  var NAMHWA_STAKE = 52;               /* 최종 목표 — 남화 막걸리 지분 25% (2026-12-18) */
-  var BOARD_STAKE = 52;                /* 이사회가 열리는 최소 지분 — 20%에서는 열리지 않는다 */
+  var NAMHWA_STAKE = 25;               /* 최종 목표 — 남화 막걸리 지분 25% (2026-12-18) */
+  var BOARD_STAKE = 25;                /* 이사회가 열리는 최소 지분 — 20%에서는 열리지 않는다 */
 
   /* ── 조력자 3인 — 채용(사서)으로 합류 (노션 §14-7) ─────────────────────
      원소 1장 · 공손찬 3장 · 조조 8장(전반에 걸쳐 곁에 있는 금융 전문가).
@@ -436,6 +436,14 @@
     }
     return total;
   }
+  /* 2026-12-19 — 8장 '첫 주식 매입'은 설명대로 남화 막걸리 주식만 본다(다른 종목 1주로는 안 된다). */
+  function namhwaShares(business) {
+    var bank = business && business.bank;
+    var invest = bank && bank.invest;
+    var holdings = invest && invest.holdings;
+    var entry = holdings && holdings.namhwa;
+    return Math.max(0, Math.floor(Number(entry && entry.shares) || 0));
+  }
   function namhwaStake(business) {
     /* invest.js 가 계산한 지분율을 그대로 읽는다(총발행주식수는 그 파일이 정한다). */
     if (window.SGBInvest && typeof window.SGBInvest.state === "function") {
@@ -593,7 +601,7 @@
       case "equip":
         for (var i = 1; i <= (cond.n || 1); i += 1) if (!yupumEquipped(business, i)) return false;
         return yupumUnlocked(business) >= (cond.n || 1);
-      case "stocks": return anyShares(business) >= (cond.n || 1);
+      case "stocks": return namhwaShares(business) >= (cond.n || 1);
       case "stake": return namhwaStake(business) >= (cond.n || 1);
       case "stakeSteps": return stakeStepsDone(business, cond.steps);
       case "check": return checkDone(business, cond.key);
@@ -618,6 +626,9 @@
   function ready(quest, business) {
     var story = storyOf(business);
     if (!story || story.cleared.indexOf(quest.id) >= 0) return false;
+    /* 2026-12-19 — 9장 이사회(s9-1)는 이사회 장면(스토리 모드 장면·인물 연출)을 본 뒤에만 보상받는다.
+       지분 25%에 닿자마자 자동 팝업이 장면보다 먼저 떠 선클레임되지 않게 막는다. */
+    if (quest.id === "s9-1" && !sceneSeen(business, 9)) return false;
     return condOk(quest, business);
   }
   function subReady(sub, business) {
@@ -641,7 +652,7 @@
       case "lots": now = "지금 " + lotsOwned(business) + "칸"; break;
       case "yupum": now = "발견 " + yupumUnlocked(business) + "개"; break;
       case "equip": now = "장착 " + [1, 2].filter(function (n) { return yupumEquipped(business, n); }).length + "/" + (cond.n || 1); break;
-      case "stocks": now = "보유 " + anyShares(business) + "주"; break;
+      case "stocks": now = "남화 막걸리 " + namhwaShares(business).toLocaleString("ko-KR") + "주"; break;
       case "stake": now = "지분 " + namhwaStake(business).toFixed(1) + "%"; break;
       case "stakeSteps": now = (cond.steps || []).map(function (step) {
         return step + "% " + (story && story.stakeRecord[String(step)] ? "✓" : "—");
@@ -1062,8 +1073,9 @@
       action.disabled = true;
       action.textContent = won(quest.pay) + " 필요";
     }
-    if (!done && quest.id === "s9-1" && !isReady && !boardGate(business).ok) {
-      action.textContent = "지분 25% 필요";
+    if (!done && quest.id === "s9-1" && !isReady) {
+      if (!boardGate(business).ok) action.textContent = "지분 25% 필요";
+      else if (!sceneSeen(business, 9)) action.textContent = "이사회 장면 보기";
     }
     action.addEventListener("click", function () {
       if (done) return;
@@ -1085,6 +1097,13 @@
         }
       }
       if (!isReady && quest.pay <= 0) {
+        /* 9장 이사회 — 지분은 찼지만 장면을 아직 안 봤으면 장면부터 띄운다. */
+        if (quest.id === "s9-1" && boardGate(business).ok
+          && window.SGBGuide && typeof window.SGBGuide.chapterFromStory === "function") {
+          if (api && typeof api.close === "function") api.close();
+          window.setTimeout(function () { window.SGBGuide.chapterFromStory(9); }, 200);
+          return;
+        }
         if (api && typeof api.open === "function" && quest.go) api.open(quest.go);
         return;
       }
@@ -1251,7 +1270,7 @@
         else if (c.kind === "lots") prog = lotsOwned(business) + "/" + (c.n || 1);
         else if (c.kind === "yupum") prog = yupumUnlocked(business) + "/" + (c.n || 1);
         else if (c.kind === "equip") prog = [1, 2].filter(function (n) { return yupumEquipped(business, n); }).length + "/" + (c.n || 1);
-        else if (c.kind === "stocks") prog = (anyShares(business) > 0 ? 1 : 0) + "/1";
+        else if (c.kind === "stocks") prog = namhwaShares(business).toLocaleString("ko-KR") + "주";
         else if (c.kind === "stake") prog = namhwaStake(business).toFixed(1) + "%/" + (c.n || 1) + "%";
         else if (c.kind === "revenue") prog = won(Number(business.revenue) || 0) + "/" + won(c.n || 0);
         else if (c.kind === "debt") prog = (story && story.debtPaid ? "1/1" : "0/1");
