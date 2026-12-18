@@ -114,10 +114,10 @@ window.SGBGarden = (() => {
   }
 
   /* 자란 정도 → 단계(1 새싹 / 2 자람 / 3 다 자람)와 크기 */
-  function growthOf(plot, now) {
+  function growthOf(plot, now, speed = 1) {
     const crop = plot && CROPS[plot.crop];
     if (!crop) return null;
-    const ms = crop.min * 60000;
+    const ms = Math.max(10000, Math.round((crop.min * 60000) / Math.max(1, Number(speed) || 1)));
     const raw = now - Number(plot.plantedAt);
     const t = clamp(raw / ms, 0, 1);
     const stage = t >= 1 ? 3 : (t >= 0.45 ? 2 : 1);
@@ -199,7 +199,7 @@ window.SGBGarden = (() => {
       host.replaceChildren();
       active = region;
       host.dataset.region = String(region);
-      const start = region * MAX_BEDS, slot = region * 2;
+      const start = region * MAX_BEDS, slot = region * 4;
       const local = list => list.slice(start, start + MAX_BEDS);
       const api = {
         ...source,
@@ -215,18 +215,21 @@ window.SGBGarden = (() => {
         buyBed: (kind, i) => source.buyBed(kind, start + i),
         autoAssign: () => source.autoAssign(region),
         setSlot: (i, name) => source.setSlot(slot + i, name, true),
+        readSpeed: () => (source.readSpeed ? source.readSpeed(region) : 1),
+        readAllSpeed: i => (source.readSpeed ? source.readSpeed(Math.floor(i / MAX_BEDS)) : 1),
         readCrew() {
           const crew = source.readCrew();
-          const assigned = crew.assigned.slice(slot, slot + 2);
-          const other = crew.assigned.slice(2 - slot, 4 - slot);
-          return {assigned, other, choices:crew.choices, canAuto:assigned.every(Boolean)};
+          const assigned = crew.assigned.slice(slot, slot + 4);
+          const other = crew.assigned.slice(4 - slot, 8 - slot);
+          return {assigned, other, choices:crew.choices, canAuto:Boolean(assigned[0] && assigned[1])};
         },
         tendOther() {
           const other = 1 - region;
           if (!source.readCrew().ready[other]) return false;
           source.autoPlant();
           const list = source.readPlots();
-          const i = list.findIndex((p, n) => Math.floor(n / MAX_BEDS) === other && p && growthOf(p, Date.now())?.stage === 3);
+          const sp = source.readSpeed ? source.readSpeed(other) : 1;
+          const i = list.findIndex((p, n) => Math.floor(n / MAX_BEDS) === other && p && growthOf(p, Date.now(), sp)?.stage === 3);
           return i >= 0 && source.harvestPlot(i, null, true).ok;
         }
       };
@@ -768,7 +771,7 @@ window.SGBGarden = (() => {
       const bed = bedByN(n), box = plantBoxes[n - 1], plot = plots[n - 1];
       box.replaceChildren();
       if (!plot || !beds[n - 1].owned) return;
-      const g = growthOf(plot, Date.now());
+      const g = growthOf(plot, Date.now(), api.readSpeed());
       if (!g) return;
       for (const row of PLANT_ROWS) {
         for (const u of row.u) {
@@ -788,7 +791,7 @@ window.SGBGarden = (() => {
     function chipText(n) {
       const plot = plots[n - 1];
       if (!plot) return "비었어";
-      const g = growthOf(plot, Date.now());
+      const g = growthOf(plot, Date.now(), api.readSpeed());
       if (!g) return "비었어";
       return g.crop.name + (g.stage === 3 ? " · 수확!" : " · 자라는 중");
     }
@@ -799,7 +802,7 @@ window.SGBGarden = (() => {
         drawBed(bed.n);
         const plot = plots[bed.n - 1];
         chips[bed.n - 1].textContent = chipText(bed.n);
-        chips[bed.n - 1].classList.toggle("is-ready", Boolean(plot && growthOf(plot, Date.now()).stage === 3));
+        chips[bed.n - 1].classList.toggle("is-ready", Boolean(plot && growthOf(plot, Date.now(), api.readSpeed()).stage === 3));
         paintMiniSlot(bed.n - 1);
         cells[bed.n - 1].btn.setAttribute("aria-label",
           kindLabel(beds[bed.n - 1].kind) + " " + bed.n + " · " + chipText(bed.n) + " · 눌러서 다가가기");
@@ -1042,7 +1045,7 @@ window.SGBGarden = (() => {
         const plot = plots[cardBed.n - 1];
         if (!plot) return;
         const before = cardBody.dataset.stage;
-        const g = growthOf(plot, Date.now());
+        const g = growthOf(plot, Date.now(), api.readSpeed());
         if (!g) return;
         if (String(g.stage) !== before) {
           drawBed(cardBed.n);
@@ -1111,7 +1114,7 @@ window.SGBGarden = (() => {
         if (st.kind === "rent") cardBody.append(make("p", "gd-note gd-rent-note", "임대한 밭이에요 · 매달 임대료 " + won(costInfo.rent) + "이 정산에서 나가요"));
         return;
       }
-      const g = growthOf(plot, Date.now());
+      const g = growthOf(plot, Date.now(), api.readSpeed());
       cardBody.dataset.mode = "live";
       cardBody.dataset.stage = String(g.stage);
       const live = make("div", "gd-live");
@@ -1355,7 +1358,7 @@ window.SGBGarden = (() => {
         const idx = bed.n - 1;
         const plot = plots[idx];
         if (!plot) return;
-        const g = growthOf(plot, Date.now());
+        const g = growthOf(plot, Date.now(), api.readSpeed());
         if (!g || g.stage < 3) return;
         const result = api.harvestPlot ? api.harvestPlot(idx, g.crop.units, automatic) : null;
         if (!result || !result.ok) {
@@ -1463,8 +1466,7 @@ window.SGBGarden = (() => {
     const slots = make("div", "gd-slots"), selects = [];
     const optionsBox = make("div", "gd-options");
     const notice = make("p", "gd-crew-notice");
-    const note = make("p", "gd-crew-note",
-      "경운기와 밭일에 한 명씩 배치하면 이 농장이 자동으로 돌아요. 다른 지역 직원은 선택해서 옮길 수 있어요.");
+    const note = make("p", "gd-crew-note");
     let expanded = -1;
     function showFace(button, person) {
       const avatar = make("span", "gd-avatar", person ? person.name[0] : "–");
@@ -1481,13 +1483,14 @@ window.SGBGarden = (() => {
       const team = make("div", "gd-team");
       team.append(make("span", "gd-team-label", places[region]));
       const row = make("div", "gd-team-slots");
-      for (let s = 0; s < 2; s++) {
-        const i = t * 2 + s;
+      const roleNames = ["점장 1 · 경운기", "점장 2 · 밭일", "직원 1 · 물주기", "직원 2 · 거름주기"];
+      for (let s = 0; s < 4; s++) {
+        const i = t * 4 + s;
         const label = make("div", "gd-slot");
         const select = make("button", "gd-choice");
         select.type = "button";
         select.dataset.gardenSlot = String(i);
-        label.append(make("span", "gd-role", s === 0 ? "경운기" : "밭일"), select);
+        label.append(make("span", "gd-role", roleNames[s]), select);
         row.append(label);
         selects.push(select);
         select.addEventListener("click", () => { expanded = expanded === i ? -1 : i; refreshCrew(); });
@@ -1500,7 +1503,7 @@ window.SGBGarden = (() => {
       expanded = -1;
       refreshCrew();
       badge.textContent = added ? "텃밭 직원 " + added + "명 배치 완료" :
-        api.readCrew().assigned.every(Boolean) ? "두 자리 모두 배치됐어" : "대기 중인 직원이 없어";
+        api.readCrew().assigned.every(Boolean) ? "네 자리 모두 배치됐어" : "대기 중인 직원이 없어";
     });
     /* 2026-12-18 현민 님: 자동 배치 버튼을 카드 오른쪽 아래로 — 안내문 아래 맨 끝에 둔다. */
     crew.append(header, slots, optionsBox, notice, note);
@@ -1510,10 +1513,14 @@ window.SGBGarden = (() => {
       const data = api.readCrew();
       const {choices, assigned} = data;
       const staff = assigned.filter(Boolean).length;
-      count.textContent = staff + "/2명";
+      const sp = api.readSpeed ? api.readSpeed() : 1;
+      count.textContent = staff + "/4명 · ×" + sp.toFixed(2).replace(/\.?0+$/, "");
+      note.textContent = "동네당 점장 2명(경운기·밭일) + 직원 2명(물주기·거름주기)을 둘 수 있어요. 점장 2명이면 자동 농사가 켜지고, 인원이 많을수록 작물 성장이 빨라져요 (현재 ×"
+        + sp.toFixed(2).replace(/\.?0+$/, "") + " · 4명 최대 ×1.9).";
       const enough = data.canAuto && beds.some(b => b.owned);
       notice.hidden = enough;
-      notice.textContent = enough ? "" : beds.some(b => b.owned) ? "자동 농사에 직원 " + (2 - staff) + "명이 더 필요해요." : places[region] + "에서 밭을 임대하거나 구매하세요.";
+      const autoMissing = [0, 1].filter(idx => !assigned[idx]).length;
+      notice.textContent = enough ? "" : beds.some(b => b.owned) ? "자동 농사에 점장 " + autoMissing + "명이 더 필요해요." : places[region] + "에서 밭을 임대하거나 구매하세요.";
       crew.classList.toggle("is-short", !enough);
       if (enough && api.autoPlant()) {
         readPlots();
@@ -1524,7 +1531,8 @@ window.SGBGarden = (() => {
       optionsBox.replaceChildren();
       if (expanded >= 0) {
         const slot = expanded;
-        for (const p of [null, ...choices.filter(x => !assigned.includes(x.name))]) {
+        const wantKind = slot < 2 ? "manager" : "staff";
+        for (const p of [null, ...choices.filter(x => x.kind === wantKind && !assigned.includes(x.name))]) {
           const option = make("button", "gd-choice");
           option.type = "button";
           showFace(option, p);
@@ -1575,7 +1583,7 @@ window.SGBGarden = (() => {
         if (!plot || !beds[bed.n - 1].owned) return;
         const box = plantBoxes[bed.n - 1];
         const first = box.firstElementChild;
-        const g = growthOf(plot, Date.now());
+        const g = growthOf(plot, Date.now(), api.readSpeed());
         if (!g) return;
         if (!first || first.dataset.stage !== String(g.stage) || box.dataset.scale !== String(g.scale.toFixed(2))) {
           box.dataset.scale = String(g.scale.toFixed(2));
@@ -1592,7 +1600,7 @@ window.SGBGarden = (() => {
       if (mission) return;
       const crewNow = api.readCrew();
       if (!crewNow.canAuto) return;
-      const ready = BEDS.find(bed => beds[bed.n - 1].owned && growthOf(plots[bed.n - 1], Date.now())?.stage === 3);
+      const ready = BEDS.find(bed => beds[bed.n - 1].owned && growthOf(plots[bed.n - 1], Date.now(), api.readSpeed())?.stage === 3);
       if (ready) startHarvest(ready, true);
     }, 1000);
 

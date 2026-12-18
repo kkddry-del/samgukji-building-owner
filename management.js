@@ -1494,7 +1494,7 @@ function gardenRentedBeds(business) {
 }
 
 /* 한 조는 2명(경운기 1 · 밭일 1)이고 밭 4칸을 맡는다 — 밭이 5칸을 넘으면 두 조가 필요하다. */
-const GARDEN_TEAM_SIZE = 2;
+const GARDEN_TEAM_SIZE = 4;
 const GARDEN_BEDS_PER_TEAM = 4;
 function gardenTeamNeed(business) {
   return gardenBedSlots(business).slice(GARDEN_BEDS_PER_TEAM).some(b => b.owned) ? 2 : 1;
@@ -12495,7 +12495,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         if (!entry.waiting || entry.name === business.secretary?.name || names.has(entry.name)) return false;
         names.add(entry.name);
         return true;
-      }).map(entry => ({name: entry.name,
+      }).map(entry => ({name: entry.name, kind: entry.character ? "manager" : "staff",
         image: entry.character ? "assets/sd/" + encodeURIComponent(entry.name) + ".webp" : entry.image}));
     };
     /* 밭 칸 — business.gardenBeds × ECONOMY.gardenBedsMax (2열 × 4행, 2026-12-16 현민 님).
@@ -12506,19 +12506,21 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* 한 조 2명(경운기·밭일)이 밭 4칸을 맡는다 — 모자라면 자동 심기·수확을 켜지 않는다. */
     const readCrew = () => {
       const choices = waiting();
-      const available = new Set(choices.map(entry => entry.name));
+      const byName = new Map(choices.map(entry => [entry.name, entry]));
       const slots = Array.isArray(business.gardenWorkers) ? business.gardenWorkers : [];
       const assigned = [];
       for (let i = 0; i < GARDEN_TEAM_SIZE * 2; i += 1) {
         const name = slots[i];
-        assigned.push(name && available.has(name) && !assigned.includes(name) ? name : "");
+        const want = (i % 4) < 2 ? "manager" : "staff";
+        const hit = name && byName.get(name);
+        assigned.push(hit && hit.kind === want && !assigned.includes(name) ? name : "");
       }
       const need = gardenTeamNeed(business);
       const staff = assigned.filter(Boolean).length;
-      const have = [0, 2].filter(i => assigned[i] && assigned[i + 1]).length;
-      const ready = [0, 2].map(i => Boolean(assigned[i] && assigned[i + 1]));
+      const have = [0, 4].filter(i => assigned[i] && assigned[i + 1]).length;
+      const ready = [0, 4].map(i => Boolean(assigned[i] && assigned[i + 1]));
       return {choices, assigned, need, ready,
-        staffNeed: need * GARDEN_TEAM_SIZE, staffHave: staff,
+        staffNeed: need * 2, staffHave: staff,
         teams: {need, have},
         canAuto: ready.some(Boolean)};
     };
@@ -12647,15 +12649,25 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         business.gardenSeeds[i] = key;
         onChange();
       },
+      readSpeed(region = 0) {
+        const crew = readCrew();
+        const start = region * 4;
+        const n = crew.assigned.slice(start, start + 4).filter(Boolean).length;
+        return [1, 1.15, 1.35, 1.6, 1.9][Math.min(4, Math.max(0, n))];
+      },
       autoAssign(region = 0) {
         const crew = readCrew();
         const {choices, assigned} = crew;
         const free = choices.filter(p => !assigned.includes(p.name));
-        const start = region * 2;
+        const freeMgr = free.filter(p => p.kind === "manager");
+        const freeStaff = free.filter(p => p.kind === "staff");
+        const start = region * 4;
         let added = 0;
-        for (let i = start; i < start + 2 && free.length; i++) {
+        for (let i = start; i < start + 4; i++) {
           if (assigned[i]) continue;
-          assigned[i] = free.shift().name;
+          const pool = (i % 4) < 2 ? freeMgr : freeStaff;
+          if (!pool.length) continue;
+          assigned[i] = pool.shift().name;
           added += 1;
         }
         if (added) { business.gardenWorkers = assigned; onChange(); }
@@ -12664,10 +12676,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       setSlot(i, name, transfer = false) {
         if (!(i >= 0 && i < GARDEN_TEAM_SIZE * 2)) return;
         const {choices, assigned} = readCrew();
-        if (name && !choices.some(entry => entry.name === name)) return;
+        const want = (i % 4) < 2 ? "manager" : "staff";
+        if (name && !choices.some(entry => entry.name === name && entry.kind === want)) return;
         const from = name ? assigned.indexOf(name) : -1;
         if (from >= 0 && from !== i) {
-          if (!transfer || Math.floor(from / 2) === Math.floor(i / 2)) return;
+          if (!transfer || Math.floor(from / 4) === Math.floor(i / 4)) return;
           assigned[from] = "";
         }
         assigned[i] = name;
@@ -12701,7 +12714,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     if (!business.gardenPlots) return;
     const now = Date.now();
     /* 내가 산·밑인 밭칸만 돌본다 — 사지 않은 칸은 비어 있다 */
-    const ready = actions.readPlots().map(p => p && window.SGBGarden.growthOf(p, now)?.stage === 3);
+    const ready = actions.readPlots().map((p, idx) => p && window.SGBGarden.growthOf(p, now, actions.readSpeed(Math.floor(idx / 4)))?.stage === 3);
     ready.forEach((yes, i) => { if (yes) actions.harvestPlot(i, null, true); });
   }
 
