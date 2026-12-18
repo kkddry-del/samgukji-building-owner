@@ -769,6 +769,7 @@
           id: q.id, title: q.title, desc: q.desc,
           cond: "조건 · " + conditionText(q, business),
           reward: rewardText(q),
+          go: q.go || "",
           pay: q.pay || 0,
           cleared: story ? story.cleared.indexOf(q.id) >= 0 : false,
         };
@@ -778,6 +779,7 @@
           id: sb.id, lane: sb.lane || "", title: sb.title, desc: sb.desc,
           cond: "조건 · " + conditionText(sb, business),
           reward: rewardText(sb),
+          go: sb.go || "",
           cleared: story ? story.subs.indexOf(sb.id) >= 0 : false,
         };
       }),
@@ -1208,6 +1210,7 @@
             id: q.id,
             badge: "스토리 퀘스트 · " + ch.n + "장",
             title: q.title,
+            go: q.go || "",
             reward: rewardText(q) || "보상 지급",
             claim: function (b) { return claim(q, b); }
           });
@@ -1222,6 +1225,7 @@
             id: sb.id,
             badge: "스토리 서브 미션 · " + ch.n + "장",
             title: sb.title,
+            go: sb.go || "",
             reward: rewardText(sb) || "보상 지급",
             claim: function (b) { return claimSub(sb, b); }
           });

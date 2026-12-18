@@ -838,6 +838,26 @@
         var meta = document.createElement("small");
         meta.textContent = [q.cond, q.reward].filter(Boolean).join(" · ");
         row.append(meta);
+        /* [이동] — 알겠습니다로 닫아 버리지 않고, 그 항목을 할 수 있는 화면을 바로 연다.
+           두 항목의 버튼이 같은 세로줄에 서도록 오른쪽 위에 고정한다(2026-12-18). */
+        if (typeof opts.openPanel === "function" && q.go && !q.cleared) {
+          var goBtn = document.createElement("button");
+          goBtn.type = "button";
+          goBtn.className = "gd-quest-go";
+          goBtn.textContent = "이동";
+          goBtn.setAttribute("data-go", q.go);
+          goBtn.setAttribute("aria-label", q.title + " 하러 이동");
+          goBtn.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            var key = this.getAttribute("data-go");
+            if (!key || typeof opts.openPanel !== "function") return;
+            /* 닫기 연출을 기다리지 않고 바로 닫은 뒤 그 화면을 연다. */
+            if (dialog.open) dialog.close();
+            opts.openPanel(key);
+          });
+          row.append(goBtn);
+        }
         questBox.append(row);
       }
       if (nextBtn) nextBtn.focus({ preventScroll: true });

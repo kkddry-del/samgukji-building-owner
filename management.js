@@ -13442,6 +13442,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
               badge: dailyTab ? "일일 퀘스트" : "메인 퀘스트",
               title: title,
               rewards: rewardText,
+              go: destination,
             });
           }
           onChange();
@@ -13483,6 +13484,27 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       return dark ? "assets/guide/남화노선_흑화.webp" : "assets/guide/남화노선.webp";
     }
     return "assets/" + encodeURIComponent(name) + ".webp";
+  }
+
+  /* 남은 항목 목록 — 항목마다 [이동]을 달아 그 항목을 할 수 있는 화면을 바로 연다.
+     2026-12-18 현민 님 "알겠습니다로 끝나는 게 아니라 옆에 이동 버튼". */
+  function storyRemainingList(remaining) {
+    const list = node("ul", "", "sm-remaining");
+    list.setAttribute("aria-label", "남은 항목");
+    for (const quest of remaining) {
+      const li = node("li", "", "sm-remaining-row");
+      li.append(node("b", quest.title, "sm-remaining-title"), node("small", quest.desc, "sm-remaining-desc"));
+      if (quest.go) {
+        const goBtn = node("button", "", "sm-remaining-go");
+        goBtn.type = "button";
+        goBtn.textContent = "이동";
+        goBtn.setAttribute("aria-label", quest.title + " 하러 이동");
+        goBtn.addEventListener("click", () => { dialog.close(); open(quest.go); });
+        li.append(goBtn);
+      }
+      list.append(li);
+    }
+    return list;
   }
 
   function renderStory(business) {
@@ -13530,14 +13552,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       card.append(summary);
       card.append(node("p", "", gate.text, "sm-note sm-gate-text"));
       if (remaining.length) {
-        const list = node("ul", "", "sm-remaining");
-        list.setAttribute("aria-label", "남은 항목");
-        for (const quest of remaining) {
-          const li = node("li", "", "sm-remaining-row");
-          li.append(node("b", quest.title, "sm-remaining-title"), node("small", quest.desc, "sm-remaining-desc"));
-          list.append(li);
-        }
-        card.append(list);
+        card.append(storyRemainingList(remaining));
       }
       wrap.append(card);
     } else if (screen === "scene") {
@@ -13571,14 +13586,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           + " · 전체 " + state.cleared + "/" + state.total, "sm-progress-count"));
       card.append(summary);
       if (remaining.length) {
-        const list = node("ul", "", "sm-remaining");
-        list.setAttribute("aria-label", "남은 항목");
-        for (const quest of remaining) {
-          const li = node("li", "", "sm-remaining-row");
-          li.append(node("b", quest.title, "sm-remaining-title"), node("small", quest.desc, "sm-remaining-desc"));
-          list.append(li);
-        }
-        card.append(list);
+        card.append(storyRemainingList(remaining));
       } else {
         card.append(node("p", "남은 항목이 없습니다. 다음 장이 곧 열립니다.", "sm-note"));
       }
@@ -14138,6 +14146,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     scout: scoutInfluencer,
     openPanel: function (key) { open(key); },
   };
+
+  /* 퀘스트 완료 팝업의 [이동] — 그 항목을 할 수 있는 화면을 연다(2026-12-18). */
+  window.SGBOpenPanel = function (key) { if (key) open(key); };
 
   /* 상태창·레벨 — 매장 안 클릭(interior.js)·명단·시험 등이 같이 쓴다. */
   /* ── 미납 독촉(국세청·노동청) 통로 (2026-12-14) ─────────────────
@@ -14980,7 +14991,26 @@ function SGBShowQuestPopup(opts) {
     close();
   });
   backdrop.addEventListener("click", e => { if (e.target === backdrop) dismiss(); });
-  pop.append(ok);
+  /* [이동] — 닫기만 하지 않고 그 항목을 할 수 있는 화면(bld·estate·staff 등)으로 간다.
+     2026-12-18 현민 님 "압겠습니다로 끝나는 게 아니라 옆에 이동 버튼". */
+  if (opts.go && typeof window.SGBOpenPanel === "function") {
+    const actions = document.createElement("div");
+    actions.className = "sgb-quest-pop-actions";
+    const goBtn = document.createElement("button");
+    goBtn.type = "button";
+    goBtn.className = "sgb-quest-pop-go";
+    goBtn.textContent = "이동";
+    goBtn.setAttribute("aria-label", (opts.title || "이 항목") + " 하러 이동");
+    goBtn.addEventListener("click", () => {
+      const key = opts.go;
+      backdrop.remove();
+      window.SGBOpenPanel(key);
+    });
+    actions.append(goBtn, ok);
+    pop.append(actions);
+  } else {
+    pop.append(ok);
+  }
   backdrop.append(pop);
   /* 열려 있는 모달 대화상자(패널·가이드)는 바깥 요소를 inert 로 만든다 — 가장 위에 열린 대화상자 안에 넣어야
      팝업의 [확인] 버튼을 누를 수 있다. 없으면 body 에 붙인다. */
@@ -15023,6 +15053,7 @@ function SGBCheckAutoQuest(businessArg) {
       title: next.title,
       rewardLabel: "받을 보상",
       rewards: next.reward,
+      go: next.go,
       button: "보상 받기",
       onAction: () => {
         const cur = typeof getBusiness === "function" ? getBusiness() : b;
