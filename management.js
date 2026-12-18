@@ -13122,7 +13122,15 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const action = button(finished ? "수령 완료" : ready ? "보상 받기" : pending ? "수업 진행 중" : "바로가기", () => {
         if (!ready) { open(destination); return; }
         if (questClaim(business,task,day)) {
-          message = kind === "mentor" ? "남화노선이 합류했습니다. 직원 관리에서 점장으로 배치하세요." : questReward(task) + " 받았습니다.";
+          const rewardText = kind === "mentor" ? "남화노선 합류 (점장 배치 가능)" : questReward(task);
+          message = kind === "mentor" ? "남화노선이 합류했습니다. 직원 관리에서 점장으로 배치하세요." : rewardText + " 받았습니다.";
+          if (typeof window.SGBShowQuestPopup === "function") {
+            window.SGBShowQuestPopup({
+              badge: dailyTab ? "일일 퀘스트" : "메인 퀘스트",
+              title: title,
+              rewards: rewardText,
+            });
+          }
           onChange();
         } else message = "퀘스트 상태가 바뀌었습니다. 목록을 확인하세요.";
         render(); dialog.scrollTop = 0;

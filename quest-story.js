@@ -614,11 +614,23 @@
             ? "현금이 모자랍니다 · " + won(quest.pay) + " 필요"
             : "조건을 다시 확인해 주세요.");
         }
-      } else if (api && typeof api.notice === "function") {
-        var text = quest.title + " 완료" + (result.told ? " · " + result.told : "");
-        if (result.moved) text += "  ·  " + result.state.chapter + "장이 열렸습니다";
-        if (result.state.chapter === NEVER && quest.id === "s9-1") text += "  ·  스토리 완결";
-        api.notice(text);
+      } else {
+        var extra = "";
+        if (result.state.chapter === NEVER && quest.id === "s9-1") extra = "스토리 완결!";
+        else if (result.moved) extra = result.state.chapter + "장이 열렸습니다";
+        if (typeof window.SGBShowQuestPopup === "function") {
+          window.SGBShowQuestPopup({
+            badge: "스토리 퀘스트",
+            title: quest.title,
+            rewards: result.told || "보상 지급 완료",
+            extra: extra
+          });
+        }
+        if (api && typeof api.notice === "function") {
+          var text = quest.title + " 완료" + (result.told ? " · " + result.told : "");
+          if (extra) text += "  ·  " + extra;
+          api.notice(text);
+        }
       }
       if (api && typeof api.refresh === "function") api.refresh();
     });

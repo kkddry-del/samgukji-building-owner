@@ -2099,3 +2099,44 @@
 .nq-coin-x { font-weight:900; font-size:12px; color:#8a5a17; line-height:1; }
 .nq-coin-num { font-weight:900; font-size:13px; color:#5b3708; line-height:1; }
 .staff-draw .nq-warning { white-space:pre-line; color:#913314; text-align:center; font-size:10.5px; font-weight:800; line-height:1.4; word-break:keep-all; margin:1px 0; }
+
+/* 2026-12-18 현민 님 — 스토리·메인·일일 퀘스트 완료 및 보상 안내 팝업 */
+.sgb-quest-pop-backdrop{
+  position:fixed; inset:0; z-index:9999;
+  display:flex; align-items:center; justify-content:center; padding:18px;
+  background:rgba(15,10,5,.58); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px);
+}
+.sgb-quest-pop{
+  width:min(320px, 92vw); border-radius:16px; padding:18px 18px 16px;
+  background:linear-gradient(180deg, #fffaf0, #f5e8cc);
+  border:2px solid #b88a44; box-shadow:0 14px 34px rgba(0,0,0,.38);
+  color:#2b1e10; text-align:center; font-family:system-ui,-apple-system,sans-serif;
+}
+.sgb-quest-pop-badge{
+  display:inline-block; padding:3px 10px; border-radius:999px;
+  background:#5c3d1e; color:#ffe699; font-size:11px; font-weight:800; letter-spacing:-.2px;
+}
+.sgb-quest-pop h3{
+  margin:10px 0 4px; font-size:17px; font-weight:900; color:#2b1e10;
+}
+.sgb-quest-pop-title{
+  margin:0 0 12px; font-size:13px; font-weight:700; color:#6b4c28;
+}
+.sgb-quest-pop-rewards{
+  margin:0 0 10px; padding:10px 12px; border-radius:10px;
+  background:rgba(184,138,68,.14); border:1px solid rgba(184,138,68,.4);
+}
+.sgb-quest-pop-rewards small{
+  display:block; margin-bottom:4px; font-size:11px; font-weight:700; color:#7a5629;
+}
+.sgb-quest-pop-rewards strong{
+  display:block; font-size:14px; font-weight:800; color:#1f5e2c; line-height:1.4;
+}
+.sgb-quest-pop-extra{
+  margin:0 0 12px; font-size:12px; font-weight:700; color:#8a4f16;
+}
+.sgb-quest-pop-btn{
+  width:100%; height:38px; border:0; border-radius:10px; cursor:pointer;
+  background:linear-gradient(180deg, #e0a746, #b87b1e); color:#fff;
+  font-size:14px; font-weight:800; box-shadow:0 2px 6px rgba(0,0,0,.18);
+}
