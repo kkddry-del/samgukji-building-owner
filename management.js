@@ -13281,6 +13281,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
             + " · 보유 현금 " + bankWon(result.cash)
           : bankReasonText(result, "loan");
         refreshOpenPanel();
+        if (result.ok) questSync();
       }),
       [
         chip("전액 상환", () => {
@@ -13289,6 +13290,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
             ? "대출 전액 상환 · " + bankWon(result.amount) + " · 보유 현금 " + bankWon(result.cash)
             : bankReasonText(result, "loan");
           refreshOpenPanel();
+          if (result.ok) questSync();
         }, loan <= 0),
       ]);
     body.append(loanCard, savingsCard);
@@ -14914,6 +14916,7 @@ function bankLeftText(ms) {
 }
 
 /* 전액 상환 — 정산을 먼저 맞춘 뒤 그때의 원금을 다 갚는다. */
+window.SGBBankRepay = bankRepay;
 function bankRepayAll(business) {
   const bank = bankRecord(business);
   if (!bank) return {ok: false, reason: "none"};

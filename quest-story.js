@@ -94,7 +94,7 @@
       ],
     },
     {
-      n: 2, title: "첫 개업", guide: "장각",
+      n: 2, title: "첫 개업", guide: "원소",
       from: "초반 ①", line: "첫 매장 문을 여는 날, 아버지의 옛 거래처에서 사람을 보내 왔다.",
       scene: { title: "첫 개업", lines: [
         "첫 매장 문을 여는 날, 아버지의 옛 거래처에서 한 사람이 찾아왔다.",
@@ -151,7 +151,7 @@
       ],
     },
     {
-      n: 4, title: "낡은 수첩", guide: "장보",
+      n: 4, title: "낡은 수첩", guide: "원소",
       from: "성장 ①", line: "옛 사무실에서 흩어진 수첩 조각을 찾는다. 복원 재료와 합쳐 수첩을 완성하면 아버지가 적어 둔 숫자가 보인다.",
       scene: { title: "낡은 수첩", lines: [
         "옛 사무실을 정리하다, 책상 서랍 안쪽에서 흩어진 낡은 수첩 조각을 찾았다.",
@@ -179,7 +179,7 @@
       ],
     },
     {
-      n: 5, title: "아버지의 빚", guide: "원소",
+      n: 5, title: "아버지의 빚", guide: "공손찬",
       from: "성장 ②", line: "공손찬이 건넨 찢어진 계약서를 아버지의 인감 자료와 대조해 복원한다. 아버지의 빚 1억 원은 별도로 상환한다.",
       scene: { title: "아버지의 빚", lines: [
         "빚 1억. 갚고 나면 이 건물은 온전히 내 것이 된다.",
@@ -209,7 +209,7 @@
       ],
     },
     {
-      n: 6, title: "깊어지는 의심", guide: "남화노선",
+      n: 6, title: "깊어지는 의심", guide: "공손찬",
       from: "중반", line: "수첩과 계약서의 숫자가 어긋난다. 아버지가 마지막 증거를 남겼다는 단서만 드러난다.",
       scene: { title: "깊어지는 의심", lines: [
         "수첩과 계약서, 그리고 회사 문서의 숫자가 한 줄씩 어긋났다. 아직 결정적인 증거는 없었다.",
@@ -237,7 +237,7 @@
       ],
     },
     {
-      n: 7, title: "배신의 진실", guide: "장각",
+      n: 7, title: "배신의 진실", guide: "공손찬",
       from: "반전", line: "공손찬이 금고에서 찾은 고장 난 녹음기와 SD 카드를 건넨다. 부품을 넣고 수리하면 봉인 상태로 획득한다.",
       scene: { title: "배신의 진실", lines: [
         "찢어진 계약서와 수첩은 한 곳을 가리켰다. 남화 막걸리의 오래된 금고였다.",
@@ -264,7 +264,7 @@
       ],
     },
     {
-      n: 8, title: "선전포고", guide: "장보",
+      n: 8, title: "선전포고", guide: "조조",
       from: "후반", line: "남화노선에게 지원금 1억 원을 반환하고, 은행에서 남화 막걸리 주식을 사기 시작한다.",
       scene: { title: "선전포고", lines: [
         "아버지에게서 빼앗아 간 모든 것을 되찾겠다고 다짐했다. 먼저, 남화노선이 건넨 지원금 1억 원을 돌려준다.",
@@ -296,7 +296,7 @@
       ],
     },
     {
-      n: 9, title: "마지막 이사회", guide: "공손찬",
+      n: 9, title: "마지막 이사회", guide: "조조",
       from: "최종", line: "지분 25%. 이사회에서 아버지의 이름으로 진실을 공개한다.",
       /* 9장 장면은 이사회 순서 그대로 — 장부 공개 → 원소의 설득 → 공손찬의 회계 서류 →
          남화노선의 부인 → 녹음기 재생 → 서하의 반응 → 회장 해임.
@@ -585,7 +585,9 @@
       case "staffCount": return staffTotal(business) >= (cond.n || 1);
       case "revenue": return (Number(business.revenue) || 0) >= (cond.n || 1);
       case "lots": return lotsOwned(business) >= (cond.n || 1);
-      case "debt": return Boolean(story && story.debtPaid);
+      case "debt":
+        return Boolean(story && story.debtPaid)
+          || Boolean(business && business.bank && business.bank.loan && Number(business.bank.loan.balance) <= 0);
       case "returnMoney": return Boolean(story && story.moneyReturned);
       case "yupum": return yupumUnlocked(business) >= (cond.n || 1);
       case "equip":
@@ -644,7 +646,7 @@
       case "stakeSteps": now = (cond.steps || []).map(function (step) {
         return step + "% " + (story && story.stakeRecord[String(step)] ? "✓" : "—");
       }).join(" · ") + " · 현재 " + namhwaStake(business).toFixed(1) + "%"; break;
-      case "debt": now = story.debtPaid ? "상환 완료" : "현금 1억 필요"; break;
+      case "debt": now = condOk(quest, business) ? "상환 완료" : "은행 대출 " + won(business && business.bank && business.bank.loan ? business.bank.loan.balance : DEBT) + " 남음"; break;
       case "returnMoney": now = story.moneyReturned ? "반환 완료" : "현금 1억 필요"; break;
       case "check": now = checkDone(business, cond.key) ? "확인 완료" : "화면에서 확인"; break;
       case "interior": now = "최고 " + interiorMax(business) + "단계"; break;
@@ -825,12 +827,24 @@
     if (!story) return {ok: false, reason: "none"};
     if (story.cleared.indexOf(quest.id) >= 0) return {ok: false, reason: "done"};
     if (quest.chapter !== story.chapter) return {ok: false, reason: "chapter"};
-    /* 상환·반환 — 누르는 순간 현금이 빠지고 깃발이 선다. 현금이 모자라면 아무것도 하지 않는다. */
+    /* 상환·반환 — 5장 debt는 은행 대출 잔액과 연동한다(이미 갚았으면 무료 완료, 아니면 은행 대출 상환). */
     if (quest.pay > 0) {
-      if ((Number(business.cash) || 0) < quest.pay) return {ok: false, reason: "cash"};
-      business.cash = (Number(business.cash) || 0) - quest.pay;
-      if (quest.cond.kind === "debt") story.debtPaid = true;
-      if (quest.cond.kind === "returnMoney") story.moneyReturned = true;
+      if (quest.cond.kind === "debt") {
+        if (!condOk(quest, business)) {
+          if (typeof window.SGBBankRepay === "function") {
+            var repayRes = window.SGBBankRepay(business, quest.pay, false);
+            if (!repayRes || !repayRes.ok) return {ok: false, reason: (repayRes && repayRes.reason) || "cash"};
+          } else {
+            if ((Number(business.cash) || 0) < quest.pay) return {ok: false, reason: "cash"};
+            business.cash = (Number(business.cash) || 0) - quest.pay;
+          }
+        }
+        story.debtPaid = true;
+      } else {
+        if ((Number(business.cash) || 0) < quest.pay) return {ok: false, reason: "cash"};
+        business.cash = (Number(business.cash) || 0) - quest.pay;
+        if (quest.cond.kind === "returnMoney") story.moneyReturned = true;
+      }
     } else if (!condOk(quest, business)) {
       return {ok: false, reason: "cond"};
     }
@@ -1008,13 +1022,14 @@
     desc.append(el("strong", "", (quest.pay > 0 ? "비용 " + won(quest.pay) + " · " : "") + rewardText(quest)));
     row.append(desc);
 
-    var action = el("button", "", done ? "완료" : quest.pay > 0
-      ? (quest.cond && quest.cond.kind === "returnMoney" ? "1억 반환" : "1억 상환")
-      : isReady ? "보상 받기" : "바로가기");
+    var action = el("button", "", done ? "완료" : isReady ? "보상 받기"
+      : quest.pay > 0
+        ? (quest.cond && quest.cond.kind === "returnMoney" ? "1억 반환" : "1억 상환")
+        : "바로가기");
     action.type = "button";
     action.setAttribute("data-story-action", quest.id);
     if (done) action.disabled = true;
-    if (!done && quest.pay > 0 && (Number(business.cash) || 0) < quest.pay) {
+    if (!done && quest.pay > 0 && !isReady && (Number(business.cash) || 0) < quest.pay) {
       action.disabled = true;
       action.textContent = won(quest.pay) + " 필요";
     }
@@ -1215,7 +1230,7 @@
       var out = [];
       for (var i = 0; i < ch.quests.length; i += 1) {
         (function (q) {
-          if (q.pay > 0 || !ready(q, business)) return;
+          if ((q.pay > 0 && !condOk(q, business)) || !ready(q, business)) return;
           out.push({
             key: "story:" + q.id,
             kind: "story",
