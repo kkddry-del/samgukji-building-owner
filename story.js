@@ -26,6 +26,12 @@
   var api = null;          /* { getBusiness, save, guide } */
   var restoredOnce = false;
 
+  /* 2026-12-18 테스트 기간 한정 — 현민 님: "테스트 메인 스토리 캐릭터를 주는 걸로 할까?"
+     스토리 흐름(남화노선 → 장각 → 서하 → 장보·장량)을 바로 확인할 수 있게
+     장보·장량을 처음부터 잠금 해제한다. 정식 배포 전에 이 목록을 비우면 다시 잠긴다.
+     서하는 characters.js 에서 처음부터 잠금 없이 채용 목록에 서므로 여기에 없다. */
+  var TEST_UNLOCK = ["장보", "장량"];
+
   function storyOf(business) {
     if (!business || typeof business !== "object") return null;
     var raw = business.story;
@@ -51,9 +57,18 @@
     var story = storyOf(business);
     if (typeof lockAllStoryCharacters === "function") lockAllStoryCharacters();
     if (!story) return { namhwaDark: false, unlocked: [] };
+    /* 테스트 기간 미리 해금하는 인물 — 저장본 unlocked 에도 남겨 다음 불러오기에서도 풀려 있게. */
+    var testChanged = false;
+    for (var t = 0; t < TEST_UNLOCK.length; t += 1) {
+      if (story.unlocked.indexOf(TEST_UNLOCK[t]) < 0) {
+        story.unlocked.push(TEST_UNLOCK[t]);
+        testChanged = true;
+      }
+    }
     for (var i = 0; i < story.unlocked.length; i += 1) {
       if (typeof unlockStoryCharacter === "function") unlockStoryCharacter(story.unlocked[i]);
     }
+    if (testChanged) save();
     var guide = guideOf();
     if (guide && typeof guide.setDark === "function") guide.setDark(story.namhwaDark);
     restoredOnce = true;

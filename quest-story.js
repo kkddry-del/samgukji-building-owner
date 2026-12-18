@@ -57,10 +57,20 @@
        memo                 이 항목에 붙는 한 줄(사용자 확인이 필요한 곳에 쓴다)
      }
      ─────────────────────────────────────────────────────────────────────── */
+  /* 2026-12-18 — 장마다 그 장의 스토리를 들려주고 퀘스트를 주는 인물(guide)과
+     스토리 장면(scene: {title, lines})을 붙였다. 순서는
+       남화노선 → 장각 → 서하 → 장보 → 장량 (1~5장) → 다시 남화노선 → 장각 → 장보 → 장량.
+     장이 넘어갈 때(claim → advance) guide.js 의 offerChapter 가 그 장의 인물을 화면에 세우고
+     '스토리 받기 / 나중에 미루기' → 스토리 장면 → 이 장의 퀘스트 제시 로 이어진다.
+     (흑화는 7장 s7-1 에서 일어나므로 그 뒤 8·9장은 흑화 규칙에 따라 스토리 장면이 뜨지 않는다.) */
   var CHAPTERS = [
     {
-      n: 1, title: "아버지의 유산",
+      n: 1, title: "아버지의 유산", guide: "남화노선",
       from: "프롤로그", line: "남화노선이 놓고 간 1억과 아버지의 건물. 닫힌 1층에 다시 불을 켠다.",
+      scene: { title: "아버지의 유산", lines: [
+        "남화노선이 놓고 간 1억과 아버지의 건물. 닫힌 1층에 다시 불을 켠다.",
+        "남화노선은 그 불빛을 멀리서 오래 바라보았다. 기대와, 지우지 못한 미안함이 함께 스쳐 지나갔다.",
+      ] },
       quests: [
         { id: "s1-1", title: "1호점의 불", go: "bld",
           desc: "건물 관리에서 1층 미분양 자리를 골라 업종을 정하고 개업한다.",
@@ -68,8 +78,12 @@
       ],
     },
     {
-      n: 2, title: "사람을 세우다",
+      n: 2, title: "사람을 세우다", guide: "장각",
       from: "초반 ①", line: "가게는 혼자 돌아가지 않는다. 아버지의 옛 거래처가 사람을 보낸다.",
+      scene: { title: "사람을 세우다", lines: [
+        "가게는 혼자 돌아가지 않는다. 아버지의 옛 거래처가 사람을 보낸다.",
+        "사람을 보낸 것은 남화막걸리의 핵심 임원 장각이었다. 그는 정중하게 웃으면서도, 장부 냄새가 나는 서류 가방을 놓지 않았다.",
+      ] },
       quests: [
         { id: "s2-1", title: "점장 한 사람", go: "hire",
           desc: "점장 채용에서 장수 한 명을 모신다.",
@@ -80,8 +94,13 @@
       ],
     },
     {
-      n: 3, title: "손님과 일손",
+      n: 3, title: "손님과 일손", guide: "서하",
       from: "초반 ②", line: "첫 매출이 찍히면, 그 돈으로 사람을 더 들인다.",
+      scene: { title: "손님과 일손", lines: [
+        "첫 매출이 찍히면, 그 돈으로 사람을 더 들인다.",
+        "그날 저녁, 장각의 딸 서하가 가게 앞에 잠깐 모습을 비췄다.",
+        "주인공의 어릴 적 동창인 그는, 아버지 이야기가 나오자 슬쩍 화제를 돌렸다.",
+      ] },
       quests: [
         { id: "s3-1", title: "함께 일할 사람", go: "staffHire",
           desc: "직원 채용에서 직원이나 알바 한 명을 데려온다.",
@@ -92,8 +111,12 @@
       ],
     },
     {
-      n: 4, title: "자리를 넓히다",
+      n: 4, title: "자리를 넓히다", guide: "장보",
       from: "성장 ①", line: "건물 옆 빈터까지 손에 넣는다. 아버지가 마지막까지 보던 자리다.",
+      scene: { title: "자리를 넓히다", lines: [
+        "건물 옆 빈터까지 손에 넣는다. 아버지가 마지막까지 보던 자리다.",
+        "남화막걸리 영업·현장 관리 이사 장보가 현장을 한 바퀴 돌더니, 낡은 창고 자리를 발끝으로 가리켰다.",
+      ] },
       quests: [
         { id: "s4-1", title: "옆 부지 매입", go: "estate",
           desc: "부동산에서 건물 옆 부지를 한 칸 산다.",
@@ -104,8 +127,13 @@
       ],
     },
     {
-      n: 5, title: "아버지의 빚",
+      n: 5, title: "아버지의 빚", guide: "장량",
       from: "성장 ②", line: "빚 1억. 갚고 나면 이 건물은 온전히 내 것이 된다.",
+      scene: { title: "아버지의 빚", lines: [
+        "빚 1억. 갚고 나면 이 건물은 온전히 내 것이 된다.",
+        "남화막걸리 자금·회계 이사 장량은 장부를 넘기다가, 숫자 한 줄에서 손을 멈췄다.",
+        "'이 빚, 기록이 두 군데 다릅니다. 어느 쪽이 진짜인지는 아직 말하지 않겠습니다.'",
+      ] },
       quests: [
         { id: "s5-1", title: "1억 상환", go: "bank", pay: DEBT,
           desc: "아버지가 남긴 빚 1억을 갚는다. 현금 1억이 있어야 한다.",
@@ -114,8 +142,13 @@
       ],
     },
     {
-      n: 6, title: "아버지의 유품",
+      n: 6, title: "아버지의 유품", guide: "남화노선",
       from: "중반", line: "옛 사무실 책상 서랍에서, 아버지가 남긴 것이 나온다.",
+      scene: { title: "아버지의 유품", lines: [
+        "옛 사무실 책상 서랍에서, 아버지가 남긴 것이 나온다.",
+        "남화노선은 낡은 수첩과 창업 계약서를 보더니 잠시 눈을 내리깠다.",
+        "'아버지가…… 이런 걸 남기셨나.' 그 목소리에는 안도와 두려움이 함께 섞여 있었다.",
+      ] },
       quests: [
         { id: "s6-1", title: "낡은 수첩", go: "owner-profile",
           desc: "옛 사무실에서 아버지의 낡은 수첩을 찾는다. (누적 매출 100만)",
@@ -126,8 +159,13 @@
       ],
     },
     {
-      n: 7, title: "배신의 진실",
+      n: 7, title: "배신의 진실", guide: "장각",
       from: "반전", line: "계약서와 수첩이 어긋난다. 마지막 녹음기에서 그 목소리가 나온다.",
+      scene: { title: "배신의 진실", lines: [
+        "계약서와 수첩이 어긋난다. 마지막 녹음기에서 그 목소리가 나온다.",
+        "장각은 처음으로 웃지 않았다. '오래된 금고는…… 아직 그대로일 겁니다.'",
+        "그 말이, 아버지가 남긴 마지막 물건을 찾아야 할 이유가 되었다.",
+      ] },
       quests: [
         { id: "s7-1", title: "마지막 녹음기", go: "owner-profile",
           desc: "계약서를 장착해 조사한다. 녹음기에서 남화노선과 장각의 대화가 흘러나온다.",
@@ -136,8 +174,12 @@
       ],
     },
     {
-      n: 8, title: "반환과 복수",
+      n: 8, title: "반환과 복수", guide: "장보",
       from: "후반", line: "받은 1억을 돌려주고, 은행에서 남화 그룹 주식을 산다.",
+      scene: { title: "반환과 복수", lines: [
+        "받은 1억을 돌려주고, 은행에서 남화 그룹 주식을 산다.",
+        "장보는 현장 직원들의 이야기를 모으기 시작했다. 회사 안의 공기가 조금씩 달라지고 있었다.",
+      ] },
       quests: [
         { id: "s8-1", title: "1억 반환", go: "bank", pay: SUPPORT, say: "returnMoney",
           desc: "남화노선이 주었던 1억을 돌려준다. 현금 1억이 있어야 한다.",
@@ -150,8 +192,12 @@
       ],
     },
     {
-      n: 9, title: "회사 장악",
+      n: 9, title: "회사 장악", guide: "장량",
       from: "최종", line: "지분 50%. 회장 자리에서 남화노선이 일어선다.",
+      scene: { title: "회사 장악", lines: [
+        "지분 50%. 회장 자리에서 남화노선이 일어선다.",
+        "장량은 장부를 덮으며 말했다. '이제 남은 숫자는, 사장님 쪽이더군요.'",
+      ] },
       quests: [
         { id: "s9-1", title: "회사 장악", go: "bank", say: "takeover",
           desc: "남화 그룹 지분 50%를 넘긴다.",
@@ -395,6 +441,31 @@
     };
   }
 
+  /* ── 스토리 인물에게 장을 넘겨주는 자료 (2026-12-18) ─────────────────────
+     guide.js 의 스토리 제안·장면·퀘스트 제시가 이 함수 하나로 CHAPTERS 를 그대로 읽는다.
+     장 정의를 두 군데 붙여 쓰지 않기 위한 통로다. */
+  function presentation(n, business) {
+    var ch = chapterOf(Math.floor(Number(n) || 1));
+    var story = storyOf(business);
+    var guideName = ch.guide || "남화노선";
+    var scene = ch.scene && Array.isArray(ch.scene.lines) && ch.scene.lines.length
+      ? { title: ch.scene.title || ch.title, lines: ch.scene.lines.slice() }
+      : { title: ch.title, lines: [ch.line] };
+    return {
+      n: ch.n, title: ch.title, from: ch.from, line: ch.line,
+      guide: guideName, scene: scene,
+      quests: ch.quests.map(function (q) {
+        return {
+          id: q.id, title: q.title, desc: q.desc,
+          cond: "조건 · " + conditionText(q, business),
+          reward: rewardText(q),
+          pay: q.pay || 0,
+          cleared: story ? story.cleared.indexOf(q.id) >= 0 : false,
+        };
+      }),
+    };
+  }
+
   function headLine(business) {
     var state = stateOf(business);
     return state.chapter + "장 · " + state.title + "  ·  항목 " + state.cleared + "/" + state.total;
@@ -425,6 +496,11 @@
     story.cleared.push(quest.id);
     var told = applyReward(quest, business);
     var moved = advance(business);
+    /* 장이 넘어갔으면 그 장의 인물이 화면에 서서 스토리 장면→스토리 퀘스트를 준다(2026-12-18).
+       흑화 뒤에는 guide.js 가 offerChapter 를 무시한다. */
+    if (moved > 0 && window.SGBGuide && typeof window.SGBGuide.offerChapter === "function") {
+      window.SGBGuide.offerChapter(story.chapter);
+    }
     return {ok: true, told: told, moved: moved, state: stateOf(business)};
   }
 
@@ -490,6 +566,15 @@
       book.append(soon);
     }
     body.append(book);
+    /* 미뤄 둔 스토리가 있으면 스토리 창을 열 때 그 인물이 다시 나타나 제안한다(2026-12-18).
+       이 창은 management.js renderStory 가 열 때마다 mount 한다 — 같은 창을 다시 열면 다시 묻는다. */
+    if (window.setTimeout) {
+      window.setTimeout(function () {
+        if (window.SGBGuide && typeof window.SGBGuide.reofferPending === "function") {
+          window.SGBGuide.reofferPending();
+        }
+      }, 320);
+    }
     return state;
   }
 
@@ -546,6 +631,9 @@
     state: stateOf,
     head: headLine,
     hasReady: hasReady,
+    /* guide.js 가 장의 인물·장면·퀘스트 목록을 그대로 읽는 통로 */
+    guideFor: function (n) { return chapterOf(Math.floor(Number(n) || 1)).guide || "남화노선"; },
+    presentation: presentation,
     /* 점검용 — 항목 하나를 강제로 클리어(보상 포함). business 를 넘겨야 한다. */
     claim: function (id, business) {
       var rows = allQuests();

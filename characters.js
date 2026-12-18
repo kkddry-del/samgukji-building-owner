@@ -308,6 +308,22 @@ const CHARACTERS = [
     stats:{diligence:91,skill:86,chemistry:58,reputation:61},
     bio:"남화 그룹의 돈줄을 쥔 자금·회계 이사. 숫자가 한 줄이라도 어긋나면 밤새 장부를 뒤진다."},
 
+  /* 서하 — 장각의 딸, 주인공의 어릴 적 동창 (2026-12-17 확정 · 2026-12-18 추가)
+     · 노션 시나리오에만 있던 인물을 스토리 연출용으로 characters.js 에 처음 넣었다.
+       "이름은 서하, 장각의 딸. 어머니 성을 따라 '서하'가 되었고, 주인공은 그 동창인 줄 모른다."
+     · 아직 그림이 없다 — 새로 그리지 않고 기본 실루엣·이니셜로 보여 준다(placeholder).
+       portraitImage 는 이니셜 실루엣 SVG 한 장뿐이고, guide.js 대사창은 .is-fallback 실루엣으로 세운다.
+       남화노선 그림을 대신 쓰지 않는다(2026-12-18 현민 님).
+     · 잠금 없음(STORY_RECRUIT_ONLY_CHARACTERS) — 처음부터 채용 목록·도감에 서고,
+       뽑기·스카우트·라이벌 자리에는 서지 않는다. */
+  {name:"서하", faction:"군웅", role:"남화막걸리 막내 이사 · 장각의 딸", rarity:"SR",
+    portrait:false, placeholder:true,
+    portraitImage:"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><rect width='200' height='200' fill='%23f2e4c8'/><circle cx='100' cy='76' r='33' fill='%23b99a63'/><path d='M38 200c0-40 26-66 62-66s62 26 62 66z' fill='%23b99a63'/><text x='100' y='102' text-anchor='middle' font-size='42' font-family='serif' font-weight='700' fill='%23fffaf0'>서</text></svg>",
+    story:"namhwa", company:"남화막걸리",
+    pitch:"어릴 적부터 알던 얼굴인데…… 미안, 지금은 아무 말도 못 하겠어.",
+    stats:{diligence:61,skill:58,chemistry:76,reputation:54},
+    bio:"장각의 딸이자 주인공의 어릴 적 동창. 어머니 성을 따라 '서하'가 되었고, 아버지 쪽에 뭔가 잘못됐다는 걸 어렴풋이 눈치채고 있다."},
+
   /* 흑화 남화노선 — 같은 인물의 두 번째 모습(반전 뒤). 이름 키가 겹치지 않게
      "남화노선(흑화)"로 두고, 기존 "남화노선" 항목·세이브는 그대로 둔다.
      이 항목은 채용·뽑기·도감 어디에도 서지 않는 연출 전용이다 — guide.js 의
@@ -338,6 +354,8 @@ function isGuideOnlyCharacter(name) {
      와 같은 방식이고, management.js 는 아래 세 함수만 본다. */
 const STORY_HIRE_ONLY_CHARACTERS = new Set(["장보", "장량"]);
 const STORY_FIGURE_ONLY_CHARACTERS = new Set(["남화노선(흑화)"]);
+/* 서하(2026-12-18) — 잠금 없는 연출 인물. 처음부터 채용 목록·도감에 서고 뽑기·스카우트에는 없다. */
+const STORY_RECRUIT_ONLY_CHARACTERS = new Set(["서하"]);
 const STORY_LOCKED_CHARACTERS = new Set([...STORY_HIRE_ONLY_CHARACTERS, ...STORY_FIGURE_ONLY_CHARACTERS]);
 
 function isStoryHireOnlyCharacter(name) {
@@ -346,9 +364,12 @@ function isStoryHireOnlyCharacter(name) {
 function isStoryFigureOnlyCharacter(name) {
   return STORY_FIGURE_ONLY_CHARACTERS.has(name);
 }
+function isStoryRecruitOnlyCharacter(name) {
+  return STORY_RECRUIT_ONLY_CHARACTERS.has(name);
+}
 /* 스토리 캐릭터인가(해금 여부와 무관) — 뽑기·스카우트·라이벌 자리에서 빼는 기준. */
 function isStoryCharacter(name) {
-  return isStoryHireOnlyCharacter(name) || isStoryFigureOnlyCharacter(name);
+  return isStoryHireOnlyCharacter(name) || isStoryFigureOnlyCharacter(name) || isStoryRecruitOnlyCharacter(name);
 }
 /* 아직 잠겨 있는가 — 채용 목록·도감에서 빼는 기준. */
 function isStoryLockedCharacter(name) {

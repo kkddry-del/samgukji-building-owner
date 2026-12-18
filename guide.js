@@ -1,5 +1,5 @@
 /* =========================================================================
-   초반 가이드 — 남화노선 (2026-12-15)
+   초반 가이드 — 남화노선 (2026-12-15) · 스토리 장면·스토리 인물 (2026-12-18)
    -------------------------------------------------------------------------
    현민 님 통화: "장각한테 예전에 태평요술서를 준 인물" = 남화노선.
      · "약간 재벌집 회장님 느낌" · "내 멘토 느낌"
@@ -17,6 +17,25 @@
      없고(현민 님: "캐릭터 자체가 뽑히면 안 된다. 그 점장 캐릭터에서도."), 그 제외 목록은
      characters.js 의 GUIDE_ONLY_CHARACTERS 하나로 관리한다.
    · 이 파일은 화면 위에 <dialog> 한 장을 띄울 뿐이고, 게임 상태는 business.guide 만 만진다.
+   -------------------------------------------------------------------------
+   ▶ 2026-12-18 현민 님 — 스토리 장면 + 스토리 인물 + '스토리 받기 / 나중에 미루기'
+     "처음에 가이드 캐릭터 나오잖아, 남화노선" → "흑화되기 전까지 남화노선이 가이드로
+      나오면 스토리 … 테스트 주는 걸로 할까?" → "나오면서."
+     "그 스토리상 가이드 캐릭터들이 하나씩 나와갖고" → "스토리 퀘스트를 하나씩 깨다 보면
+      계속 다른 캐릭터가 나와서, 스토리 흐름상 캐릭터가 나와서 스토리 퀘스트를 주는 걸로."
+     · 가이드 지점(contract·office·open·lot·hire)에 들어가면 그 지점의 **스토리 인물**이
+       화면에 서서 '스토리 받기(지금 듣기)' / '나중에 미루기' 두 버튼을 보여 준다.
+       순서는 남화노선 → 장각 → 서하 → 장보 → 장량 (STORY 표의 char).
+     · '스토리 받기' → 서술체 내레이션 카드(장면 제목 + 2~3줄) → 이어서 원래 가이드 대사
+       (LINES[key], 마지막 지점이면 CLOSING).
+     · '나중에 미루기' → 본 것으로 처리하지 않고 business.guide.deferred 에만 남긴다.
+       다음에 그 인물이 다시 뜨거나(같은 지점 trigger / 스토리 창 열기 / 상단 칩) 다시 제안한다.
+     · 스토리 퀘스트 장이 넘어갈 때도(quest-story.js claim → offerChapter) 그 장의 인물이
+       나타나 '스토리 받기 / 나중에 미루기' → 스토리 장면 → 그 인물이 주는 스토리 퀘스트(제시)
+       순서로 이어진다. 장↔인물 연결은 quest-story.js CHAPTERS 의 guide·scene 이 정한다.
+     · 흑화 뒤(SGBStory.isNamhwaDark)에는 스토리 장면·제안·미뤄 둔 칩을 절대 내보내지 않는다.
+     · 저장은 business.guide 한 곳에 모은다 — 기존 seen/done 모양은 그대로 두고
+       deferred·chapters 두 칸만 더했다(없는 저장본은 빈 값으로 채운다).
    ========================================================================= */
 (function () {
   "use strict";
@@ -33,14 +52,111 @@
   var FIGURE_SRC = "assets/guide/" + encodeURIComponent(GUIDE_NAME) + ".webp";
   var SD_SRC = "assets/sd/" + encodeURIComponent(GUIDE_NAME) + ".webp";
 
-  /* 흑화(반전 뒤) 그림 — 같은 인물의 두 번째 모습(2026-12-16). STORY 와 연결은
-     아직 없다. story.js 의 SGBStory.setNamhwaDark(true) 가 setDark 를 부르면
-     그때만 전신·명패 사진·SD·명패 한 줄이 아래 흑화판으로 바뀐다. */
+  /* 흑화(반전 뒤) 그림 — 같은 인물의 두 번째 모습(2026-12-16). story.js 의
+     SGBStory.setNamhwaDark(true) 가 setDark 를 부르면 그때만 전신·명패 사진·SD·명패 한 줄이
+     아래 흑화판으로 바뀐다. 흑화 뒤에는 스토리 장면(제안·내레이션)을 붙이지 않는다. */
   var FIGURE_DARK_SRC = "assets/guide/" + encodeURIComponent(GUIDE_NAME + "_흑화") + ".webp";
   var SD_DARK_SRC = "assets/sd/" + encodeURIComponent(GUIDE_NAME + "_흑화") + ".webp";
   var GUIDE_NOTE_DARK = "남화막걸리 회장";
 
   var POINTS = ["contract", "office", "open", "lot", "hire"];
+
+  /* ---------- 스토리 장면 — 지점마다 차례로 서는 인물 (2026-12-18) ----------
+     char : 그 장면에 서는 스토리 인물 (STORY_CHARS 키)
+     offer: 인물이 '스토리 받기 / 나중에 미루기' 앞에서 건네는 한 마디
+     title / lines: 전신 그림 위 반투명 카드에 얹는 서술체 내레이션 (2~3줄)
+     · 아버지의 유품(낡은 수첩·창업 계약서·마지막 녹음기)의 복선은 깔되 7장 이전에
+       반전(남화노선의 배신)을 미리 드러내지 않는다. */
+  var STORY = {
+    contract: {
+      char: "남화노선",
+      title: "아버지의 인연",
+      offer: "자네 아버지에 얽힌 이야기부터 해 두지.",
+      lines: [
+        "도장이 찍힌 계약서 끝에, 낯선 노인의 서명이 나란히 놓인다. 남화막걸리 회장 남화노선 — 아버지의 오랜 친구이자 창업 동료였다.",
+        "그는 건물을 팔지 말라며 1억 원을 건넸다. '미안한 마음'이라는 말을 입에 남기고서.",
+        "아버지가 남긴 것들 가운데, 아직 아무도 펼쳐 보지 못한 이야기가 하나 있었다.",
+      ],
+    },
+    office: {
+      char: "장각",
+      title: "낯선 방문객",
+      offer: "회장님이 아끼시던 건물입니다. 옛이야기를 하나 들려드리죠.",
+      lines: [
+        "첫 사무실의 먼지를 털던 날, 정장 차림의 남자가 문을 두드린다. 남화막걸리의 핵심 임원 장각이다.",
+        "그는 사무실 구석의 옛 서랍을 오래 바라보다가, 회장님이 보던 자리라며 옅게 웃었다.",
+        "그가 떠난 뒤에도 서랍 안쪽에는, 아버지가 쓰던 서류 뭉치가 켜켜이 쌓여 있었다.",
+      ],
+    },
+    open: {
+      char: "서하",
+      title: "개업 날의 얼굴",
+      offer: "있잖아, 이 건물에 대해 할 얘기가 있어.",
+      lines: [
+        "첫 매장에 불이 들어온 날, 손님들 틈에서 한 여자가 오래 간판을 올려다본다.",
+        "그의 이름은 서하. 주인공의 어릴 적 동창이자, 장각의 딸이다. 그러나 주인공은 그를 알아보지 못한다.",
+        "아버지 이야기가 나오자 서하는 슬쩍 화제를 돌리며, 작은 목소리로 '축하해'라고 말했다.",
+      ],
+    },
+    lot: {
+      char: "장보",
+      title: "옆 땅과 옛 창고",
+      offer: "사장님, 이 땅에 얽힌 사정부터 아셔야 합니다.",
+      lines: [
+        "옆 부지의 계약서에 서명하던 날, 공사장 모자를 눌러쓴 남자가 땅을 한 바퀴 돌아본다.",
+        "남화막걸리 영업·현장 관리 이사 장보. 그는 낡은 창고가 있던 자리를 발끝으로 가리켰다.",
+        "아버지가 한때 그 자리까지 욕심을 냈다고, 그는 낮게 중얼거렸다.",
+      ],
+    },
+    hire: {
+      char: "장량",
+      title: "맞지 않는 숫자",
+      offer: "숫자 이야기부터 해 두죠. 나중에 후회하지 않게요.",
+      lines: [
+        "첫 직원 면접을 보던 날, 지원서 더미 옆에 낡은 장부 한 권이 놓여 있었다.",
+        "남화막걸리 자금·회계 이사 장량은 합격자 명단을 훑더니, 숫자 한 줄에서 손을 멈췄다.",
+        "'아버지 때 장부에도 이 숫자가 어긋나 있었습니다. ……몇 년째 그대로더군요.'",
+      ],
+    },
+  };
+
+  /* ---------- 스토리 인물 정보 ----------
+     새 그림은 만들지 않는다(2026-12-18 현민 님).
+     · 남화노선: 기존 전신(투명, assets/guide) + 명패 사진 + SD.
+     · 장각·장보·장량: characters.js 에 이미 있는 전신(assets/full)·초상(assets/…)·SD(assets/sd)
+       를 그대로 쓴다. 전신은 배경이 있는 3:4 그림이라 대화창에서 액자 틀로 세운다(framed).
+     · 서하: 그림이 없다 — 남화노선 그림을 빌려 쓰지 않고 이니셜 실루엣으로 세운다.
+     note 는 characters.js 직책과 별개로 스토리 설명 한 줄. */
+  var STORY_CHARS = {
+    "남화노선": {
+      name: GUIDE_NAME, note: GUIDE_NOTE,
+      figure: FIGURE_SRC, photo: FIGURE_SRC, sd: SD_SRC, framed: false, initial: "남",
+      offer: "이야기가 하나 있네. 잠깐 듣게.",
+    },
+    "장각": {
+      name: "장각", note: "남화막걸리 핵심 임원 · 예전 명상 힐링센터 원장",
+      figure: "assets/full/장각.webp", photo: "assets/장각.webp", sd: "assets/sd/장각.webp",
+      framed: true, initial: "장",
+      offer: "다음 이야기를 들려드리겠습니다. 잠시 시간을 내 주시죠.",
+    },
+    "서하": {
+      name: "서하", note: "장각의 딸 · 주인공의 어릴 적 동창",
+      figure: "", photo: "", sd: "", framed: false, initial: "서",
+      offer: "다음 얘기도 들려줄게. 지금 들을래?",
+    },
+    "장보": {
+      name: "장보", note: "남화막걸리 영업·현장 관리 이사",
+      figure: "assets/full/장보.webp", photo: "assets/장보.webp", sd: "assets/sd/장보.webp",
+      framed: true, initial: "장",
+      offer: "다음 단계 이야기가 있습니다. 지금 들으시겠습니까?",
+    },
+    "장량": {
+      name: "장량", note: "남화막걸리 자금·회계 이사",
+      figure: "assets/full/장량.webp", photo: "assets/장량.webp", sd: "assets/sd/장량.webp",
+      framed: true, initial: "장",
+      offer: "다음 이야기, 숫자처럼 차근차근 짚어 드리죠.",
+    },
+  };
 
   /* ---------- 대사 — 고칠 곳은 여기 한 곳 ----------
      회장님 말투(하게체)로 짧게. 아버지 친구라는 설정은 contract 첫 줄에서 한 번만 암시한다. */
@@ -80,7 +196,7 @@
 
   /* ---------- 흑화 대사 — 반전 뒤에만 쓰는 말 ----------
      노션 「메인 게임 시나리오」 5·6장의 확정 흐름과 대사 초안을 여기에 옮겼다.
-     지금은 아무도 부르지 않는다(반전 전에는 화면·대사·도감 어디에도 안 나온다).
+     흑화 전에는 화면·대사·도감 어디에도 안 나온다.
      story.js 가 setDark(true) 를 부르면 show(key) 가 같은 지점에서 이 대사를 고른다. */
   var DARK_LINES = {
     /* 반전 장면 — 아버지의 유품 세 가지를 다 모은 뒤 */
@@ -122,6 +238,69 @@
     ],
   };
 
+  /* ---------- 인물 정보 만들기 ---------- */
+
+  function findCharacter(name) {
+    if (typeof CHARACTERS === "undefined" || !Array.isArray(CHARACTERS)) return null;
+    for (var i = 0; i < CHARACTERS.length; i += 1) {
+      if (CHARACTERS[i] && CHARACTERS[i].name === name) return CHARACTERS[i];
+    }
+    return null;
+  }
+
+  function guideInfo(on) {
+    var darkNow = typeof on === "boolean" ? on : false;
+    return {
+      name: GUIDE_NAME,
+      note: darkNow ? GUIDE_NOTE_DARK : GUIDE_NOTE,
+      figure: darkNow ? FIGURE_DARK_SRC : FIGURE_SRC,
+      photo: darkNow ? FIGURE_DARK_SRC : FIGURE_SRC,
+      sd: darkNow ? SD_DARK_SRC : SD_SRC,
+      framed: false,
+      initial: "남",
+      isGuide: true,
+    };
+  }
+
+  /* 스토리 인물 한 명의 그림 경로 — characters.js 에 그림이 있는 인물만 쓰고,
+     그림이 없는 인물(placeholder)은 경로를 비워 이니셜 실루엣으로 세운다. */
+  function storyCharInfo(name) {
+    var base = STORY_CHARS[name];
+    if (!base) return guideInfo(false);
+    var info = {
+      name: base.name,
+      note: base.note,
+      figure: base.figure || "",
+      photo: base.photo || "",
+      sd: base.sd || "",
+      framed: Boolean(base.framed),
+      initial: base.initial || String(base.name || "").slice(0, 1),
+      offer: base.offer || "",
+      isGuide: false,
+    };
+    var person = findCharacter(name);
+    if (person) {
+      if (!info.note && person.role) info.note = person.role;
+      if (person.placeholder || !(person.portrait || person.portraitImage)) {
+        info.figure = "";
+        info.photo = "";
+        info.sd = "";
+      } else {
+        info.photo = person.portraitImage || ("assets/" + encodeURIComponent(name) + ".webp");
+        info.sd = person.sdImage || ("assets/sd/" + encodeURIComponent(name) + ".webp");
+        info.figure = base.figure || ("assets/full/" + encodeURIComponent(name) + ".webp");
+      }
+    }
+    return info;
+  }
+
+  /* ---------- 스토리 퀘스트 장 정보 — quest-story.js 의 CHAPTERS 재사용 ---------- */
+  function chapterPresentation(n, business) {
+    var qs = window.SGBQuestStory;
+    if (!qs || typeof qs.presentation !== "function") return null;
+    try { return qs.presentation(n, business); } catch (error) { return null; }
+  }
+
   /* ---------- 저장본 ---------- */
 
   /* 예전 저장본의 짐작 — 이미 지나온 지점은 본 것으로 친다.
@@ -144,15 +323,22 @@
     return seen;
   }
 
+  /* business.guide — 2026-12-15 모양 { seen, done } 을 그대로 두고,
+     2026-12-18 에 deferred(미뤄 둔 스토리)·chapters(인물이 이미 준 장) 두 칸을 더했다.
+     없으면 빈 값으로 채운다(기존 저장본 호환). */
   function guideStateOf(business) {
     var raw = business && business.guide;
     var saved = raw && typeof raw === "object" && raw.seen && typeof raw.seen === "object" ? raw.seen : null;
     var seen = saved ? saved : inferSeen(business);
     var allSeen = POINTS.every(function (key) { return Boolean(seen[key]); });
+    var deferred = raw && raw.deferred && typeof raw.deferred === "object" ? raw.deferred : {};
+    var chapters = raw && raw.chapters && typeof raw.chapters === "object" ? raw.chapters : {};
     return {
       seen: seen,
       done: Boolean(raw && raw.done) || allSeen,
       legacy: !saved,
+      deferred: deferred,
+      chapters: chapters,
     };
   }
 
@@ -162,20 +348,56 @@
     var save = typeof opts.save === "function" ? opts.save : function () {};
 
     var dialog = null;
+    var figureWrap = null;
     var figure = null;
+    var figureFallback = null;
     var photoArt = null;
+    var photoImg = null;
+    var photoFallback = null;
     var photoSd = null;
     var photoTap = null;
     var photoBadge = null;
     var nameEl = null;
     var noteEl = null;
+    var tagEl = null;
     var lineEl = null;
     var stepEl = null;
     var nextBtn = null;
+    var cardEl = null;
+    var footEl = null;
+    var choiceBox = null;
+    var yesBtn = null;
+    var laterBtn = null;
+    var questBox = null;
+    var storyEl = null;
+    var storyKickerEl = null;
+    var storyTitleEl = null;
+    var storyLinesEl = null;
+    var storyGoBtn = null;
+    var chipEl = null;
+    var chipWhoEl = null;
 
-    var current = null;      /* { key, lines, index } */
+    var current = null;        /* { mode:"guide", key, lines, index } · { mode:"offer"|"story"|"quest" } */
+    var pending = null;        /* { kind:"point", key, line } | { kind:"chapter", chapter, line } — 선택 대기 */
+    var storyNext = null;      /* 스토리 장면이 끝난 뒤 갈 곳 { kind:"guide", key } | { kind:"chapter", chapter } */
+    var phase = null;          /* null | "offer" | "story" | "guide" | "quest" */
+    var currentCharInfo = null;
     var sdView = false;
-    var dark = false;        /* 흑화 전환 — 지금은 아무도 true 로 바꾸지 않는다 */
+    var dark = false;          /* 흑화 전환 — story.js 의 setDark 가 바꾼다 */
+
+    function isDarkNow() {
+      if (dark) return true;
+      try {
+        if (window.SGBStory && typeof window.SGBStory.isNamhwaDark === "function") {
+          return Boolean(window.SGBStory.isNamhwaDark());
+        }
+      } catch (error) { /* ignore */ }
+      return false;
+    }
+
+    function isDialogShowing() {
+      return Boolean(dialog && dialog.open && dialog.classList.contains("is-on"));
+    }
 
     /* ---------- 화면 만들기 ---------- */
     function build() {
@@ -188,23 +410,58 @@
       var scene = document.createElement("div");
       scene.className = "gd-scene";
 
-      /* 초반 가이드 표식 — 화면 맨 위에 조용히 얹는다. */
-      var tag = document.createElement("span");
-      tag.className = "gd-tag";
-      tag.textContent = "첫걸음 길잡이";
-      scene.append(tag);
+      /* 맨 위 작은 표식 — 어떤 단계인지 한눈에(첫걸음 길잡이 / 스토리 제안 / 스토리 장면 / 스토리 퀘스트). */
+      tagEl = document.createElement("span");
+      tagEl.className = "gd-tag";
+      tagEl.textContent = "첫걸음 길잡이";
+      scene.append(tagEl);
 
-      var figureWrap = document.createElement("div");
-      figureWrap.className = "gd-figure";
+      var figureWrapNode = document.createElement("div");
+      figureWrapNode.className = "gd-figure";
+      figureWrap = figureWrapNode;
       figure = document.createElement("img");
       figure.src = FIGURE_SRC;
       figure.alt = GUIDE_NAME;
       figure.decoding = "async";
-      figureWrap.append(figure);
+      figure.addEventListener("error", function () {
+        if (figure.dataset.fallback === "1") return;
+        figure.dataset.fallback = "1";
+        if (currentCharInfo && !currentCharInfo.isGuide) showFigureFallback(currentCharInfo);
+      });
+      figureFallback = document.createElement("div");
+      figureFallback.className = "gd-figure-fallback";
+      figureFallback.hidden = true;
+      figureFallback.innerHTML = '<svg viewBox="0 0 120 150" aria-hidden="true"><circle cx="60" cy="50" r="25"/><path d="M12 150c0-31 21-52 48-52s48 21 48 52z"/></svg><span class="gd-figure-initial"></span>';
+      figureWrap.append(figure, figureFallback);
       scene.append(figureWrap);
 
-      var card = document.createElement("div");
-      card.className = "gd-card";
+      /* 스토리 장면 — 전신 그림 위에 얹는 반투명 내레이션 카드(서술체). */
+      storyEl = document.createElement("div");
+      storyEl.className = "gd-story";
+      storyEl.hidden = true;
+      var storyCard = document.createElement("div");
+      storyCard.className = "gd-story-card";
+      storyKickerEl = document.createElement("span");
+      storyKickerEl.className = "gd-story-kicker";
+      storyKickerEl.textContent = "스토리";
+      storyTitleEl = document.createElement("h2");
+      storyTitleEl.className = "gd-story-title";
+      storyLinesEl = document.createElement("div");
+      storyLinesEl.className = "gd-story-lines";
+      storyGoBtn = document.createElement("button");
+      storyGoBtn.type = "button";
+      storyGoBtn.className = "gd-story-next";
+      storyGoBtn.textContent = "계속";
+      storyGoBtn.addEventListener("click", function (event) {
+        event.stopPropagation();
+        endStory();
+      });
+      storyCard.append(storyKickerEl, storyTitleEl, storyLinesEl, storyGoBtn);
+      storyEl.append(storyCard);
+      scene.append(storyEl);
+
+      cardEl = document.createElement("div");
+      cardEl.className = "gd-card";
 
       var head = document.createElement("div");
       head.className = "gd-head";
@@ -214,11 +471,14 @@
       photo.className = "sst-photo gd-photo";
       photoArt = document.createElement("div");
       photoArt.className = "sst-photo-art";
-      var photoImg = document.createElement("img");
+      photoImg = document.createElement("img");
       photoImg.src = FIGURE_SRC;
       photoImg.alt = GUIDE_NAME + " 사진";
       photoImg.decoding = "async";
-      photoArt.append(photoImg);
+      photoFallback = document.createElement("span");
+      photoFallback.className = "sst-photo-fallback";
+      photoFallback.hidden = true;
+      photoArt.append(photoImg, photoFallback);
       photoSd = document.createElement("img");
       photoSd.className = "sst-photo-sd";
       photoSd.src = SD_SRC;
@@ -248,33 +508,64 @@
       noteEl.textContent = GUIDE_NOTE;
       idBox.append(nameEl, noteEl);
       head.append(photo, idBox);
-      card.append(head);
+      cardEl.append(head);
 
       lineEl = document.createElement("p");
       lineEl.className = "gd-line";
       lineEl.setAttribute("aria-live", "polite");
-      card.append(lineEl);
+      cardEl.append(lineEl);
 
-      var foot = document.createElement("div");
-      foot.className = "gd-foot";
+      /* 스토리 퀘스트 제시 — 장의 항목 목록(quest-story.js 의 CHAPTERS 재사용). */
+      questBox = document.createElement("div");
+      questBox.className = "gd-quest";
+      questBox.hidden = true;
+      cardEl.append(questBox);
+
+      /* 선택 단계 전용 — '스토리 받기(지금 듣기)' / '나중에 미루기'.
+         가이드 대사의 '다음' 버튼(gd-foot)과 섞지 않는다: 이 단계에서는 gd-foot 을 숨긴다. */
+      choiceBox = document.createElement("div");
+      choiceBox.className = "gd-choice";
+      choiceBox.hidden = true;
+      yesBtn = document.createElement("button");
+      yesBtn.type = "button";
+      yesBtn.className = "gd-choice-btn gd-choice-yes";
+      yesBtn.innerHTML = '<span class="gd-choice-main">스토리 받기</span><span class="gd-choice-sub">지금 듣기</span>';
+      yesBtn.addEventListener("click", function (event) { event.stopPropagation(); acceptOffer(); });
+      laterBtn = document.createElement("button");
+      laterBtn.type = "button";
+      laterBtn.className = "gd-choice-btn gd-choice-later";
+      laterBtn.textContent = "나중에 미루기";
+      laterBtn.addEventListener("click", function (event) { event.stopPropagation(); deferOffer(); });
+      choiceBox.append(yesBtn, laterBtn);
+      cardEl.append(choiceBox);
+
+      footEl = document.createElement("div");
+      footEl.className = "gd-foot";
       stepEl = document.createElement("span");
       stepEl.className = "gd-step";
       nextBtn = document.createElement("button");
       nextBtn.type = "button";
       nextBtn.className = "gd-next";
       nextBtn.textContent = "다음";
-      nextBtn.addEventListener("click", advance);
-      foot.append(stepEl, nextBtn);
-      card.append(foot);
+      nextBtn.addEventListener("click", function (event) {
+        event.stopPropagation();
+        if (current && current.mode === "quest") { finishQuest(); return; }
+        advance();
+      });
+      footEl.append(stepEl, nextBtn);
+      cardEl.append(footEl);
 
-      scene.append(card);
+      scene.append(cardEl);
       dialog.append(scene);
 
-      /* 배경·인물·카드 탭은 한 줄씩 진행하고, 버튼과 사진은 고유 동작만 처리한다. */
+      /* 배경·인물·카드 탭은 한 줄씩 진행하고, 버튼과 사진은 고유 동작만 처리한다.
+         선택(offer)·퀘스트 제시(quest) 단계는 빈 곳을 눌러도 넘어가지 않는다 — 버튼으로만 고른다. */
       dialog.addEventListener("click", function (event) {
         event.stopPropagation();
         if (event.target.closest("button")) return;
-        advance();
+        if (!current) return;
+        if (current.mode === "story") { endStory(); return; }
+        if (current.mode === "guide") advance();
       });
       dialog.addEventListener("cancel", function (event) {
         event.preventDefault();
@@ -282,6 +573,12 @@
       });
       dialog.addEventListener("close", function () {
         current = null;
+        pending = null;
+        storyNext = null;
+        phase = null;
+        dialog.classList.remove("is-on");
+        dialog.classList.remove("is-story");
+        refreshChip();
       });
 
       document.body.append(dialog);
@@ -289,37 +586,102 @@
       return dialog;
     }
 
-    /* 흑화 그림·명패로 바꾼다 — 그림이 아직 안 만들어졌으면 빌드할 때 한 번 더 적용된다. */
-    function applyDark() {
-      if (dialog) dialog.classList.toggle("is-dark", dark);
-      if (noteEl) noteEl.textContent = dark ? GUIDE_NOTE_DARK : GUIDE_NOTE;
-      if (figure) figure.src = dark ? FIGURE_DARK_SRC : FIGURE_SRC;
-      if (photoArt) {
-        var art = photoArt.querySelector("img");
-        if (art) art.src = dark ? FIGURE_DARK_SRC : FIGURE_SRC;
+    function showFigureFallback(info) {
+      if (!figure || !figureFallback) return;
+      figure.hidden = true;
+      figureFallback.hidden = false;
+      var initialEl = figureFallback.querySelector(".gd-figure-initial");
+      if (initialEl) initialEl.textContent = info && (info.initial || info.name)
+        ? (info.initial || String(info.name).slice(0, 1)) : "";
+      if (figureWrap) {
+        figureWrap.classList.remove("is-framed");
+        figureWrap.classList.add("is-fallback");
       }
-      if (photoSd) photoSd.src = dark ? SD_DARK_SRC : SD_SRC;
+    }
+
+    /* 인물 한 명을 명패·그림·카드에 세운다. 그림이 없으면 이니셜 실루엣(다른 그림을 빌리지 않는다). */
+    function setCharacter(info) {
+      currentCharInfo = info;
+      if (!dialog) return;
+      nameEl.textContent = info.name;
+      noteEl.textContent = info.note || "";
+      if (info.figure) {
+        figure.hidden = false;
+        figureFallback.hidden = true;
+        figure.dataset.fallback = "0";
+        figure.src = info.figure;
+        figure.alt = info.name;
+        figureWrap.classList.toggle("is-framed", Boolean(info.framed));
+        figureWrap.classList.remove("is-fallback");
+      } else {
+        showFigureFallback(info);
+      }
+      if (info.photo) {
+        photoImg.hidden = false;
+        photoImg.src = info.photo;
+        photoImg.alt = info.name + " 사진";
+        photoFallback.hidden = true;
+      } else {
+        photoImg.hidden = true;
+        photoFallback.hidden = false;
+        photoFallback.textContent = info.initial || String(info.name || "").slice(0, 1);
+      }
+      if (info.sd) {
+        photoSd.src = info.sd;
+        photoSd.alt = info.name + " SD 캐릭터";
+        photoTap.hidden = false;
+        photoTap.disabled = false;
+      } else {
+        photoSd.hidden = true;
+        photoTap.hidden = true;
+        photoTap.disabled = true;
+      }
+      /* 사진↔SD 토글은 새 인물을 세울 때마다 사진 쪽으로 되돌린다. */
+      sdView = false;
+      photoArt.hidden = false;
+      photoSd.hidden = true;
+      var frame = photoTap.closest(".sst-photo");
+      if (frame) frame.classList.remove("is-sd");
+      photoTap.setAttribute("aria-pressed", "false");
+      photoTap.setAttribute("aria-label", info.name + " SD 캐릭터 보기");
+      photoBadge.textContent = "SD";
+    }
+
+    /* 흑화 그림·명패로 바꾼다 — 가이드(남화노선)가 서 있을 때만. */
+    function applyDark() {
+      var on = isDarkNow();
+      if (dialog) dialog.classList.toggle("is-dark", on);
+      if (!dialog) return;
+      if (phase === null || phase === "guide") setCharacter(guideInfo(on));
     }
 
     function toggleSd() {
+      if (!currentCharInfo || !currentCharInfo.sd) return;
       sdView = !sdView;
       photoArt.hidden = sdView;
       photoSd.hidden = !sdView;
       photoTap.closest(".sst-photo").classList.toggle("is-sd", sdView);
       photoTap.setAttribute("aria-pressed", String(sdView));
-      photoTap.setAttribute("aria-label", GUIDE_NAME + (sdView ? " 원래 사진 보기" : " SD 캐릭터 보기"));
+      photoTap.setAttribute("aria-label", currentCharInfo.name + (sdView ? " 원래 사진 보기" : " SD 캐릭터 보기"));
       photoBadge.textContent = sdView ? "사진" : "SD";
     }
 
+    function openDialog() {
+      if (!dialog.open) dialog.showModal();
+      dialog.classList.add("is-on");
+      /* 대사창이 떠 있는 동안에는 미뤄 둔 스토리 칩을 감춘다(뒤에서 겹쳐 보이지 않게). */
+      refreshChip();
+    }
+
     function paintLine() {
-      if (!current) return;
+      if (!current || current.mode !== "guide") return;
       lineEl.textContent = current.lines[current.index];
       stepEl.textContent = (current.index + 1) + " / " + current.lines.length;
       nextBtn.textContent = current.index >= current.lines.length - 1 ? "알겠습니다" : "다음";
     }
 
     function advance() {
-      if (!current) return;
+      if (!current || current.mode !== "guide") return;
       if (current.index >= current.lines.length - 1) {
         close();
         return;
@@ -329,7 +691,7 @@
     }
 
     function close() {
-      if (!dialog || !dialog.open) { current = null; return; }
+      if (!dialog || !dialog.open) { current = null; phase = null; return; }
       dialog.classList.remove("is-on");
       /* 접히는 동안 그림이 남지 않게 잠깐 뒤에 닫는다(모션 줄이기면 바로). */
       var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -337,12 +699,131 @@
       window.setTimeout(function () { if (dialog.open) dialog.close(); }, 180);
     }
 
-    /* ---------- 등장 ---------- */
-    function show(key, extraLines) {
-      build();
-      var body = (dark && DARK_LINES[key]) ? DARK_LINES[key] : LINES[key];
+    /* ---------- 단계 그리기 ---------- */
+
+    function renderOffer(offer, info) {
+      phase = "offer";
+      current = { mode: "offer" };
+      dialog.classList.remove("is-story");
+      setCharacter(info);
+      tagEl.textContent = "스토리 제안";
+      storyEl.hidden = true;
+      cardEl.hidden = false;
+      choiceBox.hidden = false;
+      questBox.hidden = true;
+      footEl.hidden = true;
+      lineEl.hidden = false;
+      lineEl.textContent = offer.line || info.offer || "";
+      openDialog();
+      if (yesBtn) yesBtn.focus({ preventScroll: true });
+    }
+
+    function renderStory(scene, info) {
+      phase = "story";
+      current = { mode: "story" };
+      dialog.classList.add("is-story");
+      tagEl.textContent = "스토리 장면";
+      storyKickerEl.textContent = "스토리 · " + (info ? info.name : GUIDE_NAME);
+      storyTitleEl.textContent = scene.title || "";
+      storyLinesEl.replaceChildren();
+      var list = Array.isArray(scene.lines) ? scene.lines : [];
+      for (var i = 0; i < list.length; i += 1) {
+        var line = document.createElement("p");
+        line.className = "gd-story-line";
+        line.textContent = list[i];
+        storyLinesEl.append(line);
+      }
+      storyEl.hidden = false;
+      cardEl.hidden = true;
+      if (storyGoBtn) storyGoBtn.focus({ preventScroll: true });
+    }
+
+    function renderQuest(pres, info) {
+      phase = "quest";
+      current = { mode: "quest", chapter: pres.n };
+      dialog.classList.remove("is-story");
+      tagEl.textContent = "스토리 퀘스트";
+      storyEl.hidden = true;
+      cardEl.hidden = false;
+      choiceBox.hidden = true;
+      questBox.hidden = false;
+      footEl.hidden = false;
+      lineEl.hidden = false;
+      lineEl.textContent = pres.line || "";
+      stepEl.textContent = pres.n + "장";
+      nextBtn.textContent = typeof opts.openStory === "function" ? "스토리 창 열기" : "알겠습니다";
+      questBox.replaceChildren();
+
+      var qhead = document.createElement("div");
+      qhead.className = "gd-quest-head";
+      var qtitle = document.createElement("b");
+      qtitle.textContent = pres.n + "장 · " + pres.title;
+      var qwho = document.createElement("small");
+      qwho.textContent = (info ? info.name : GUIDE_NAME) + "가 주는 스토리 퀘스트";
+      qhead.append(qtitle, qwho);
+      questBox.append(qhead);
+
+      var list = Array.isArray(pres.quests) ? pres.quests : [];
+      for (var i = 0; i < list.length; i += 1) {
+        var q = list[i];
+        var row = document.createElement("div");
+        row.className = "gd-quest-row" + (q.cleared ? " done" : "");
+        var title = document.createElement("b");
+        title.textContent = q.title;
+        row.append(title);
+        if (q.desc) {
+          var desc = document.createElement("p");
+          desc.textContent = q.desc;
+          row.append(desc);
+        }
+        var meta = document.createElement("small");
+        meta.textContent = [q.cond, q.reward].filter(Boolean).join(" · ");
+        row.append(meta);
+        questBox.append(row);
+      }
+      if (nextBtn) nextBtn.focus({ preventScroll: true });
+    }
+
+    function renderGuideLines() {
+      phase = "guide";
+      dialog.classList.remove("is-story");
+      tagEl.textContent = "첫걸음 길잡이";
+      storyEl.hidden = true;
+      cardEl.hidden = false;
+      choiceBox.hidden = true;
+      questBox.hidden = true;
+      footEl.hidden = false;
+      lineEl.hidden = false;
+    }
+
+    /* ---------- 대사 흐름 ---------- */
+
+    function markChapter(n) {
+      var business = getBusiness();
+      if (!business) return;
+      var state = guideStateOf(business);
+      var chapters = Object.assign({}, state.chapters);
+      chapters[String(n)] = true;
+      var deferred = Object.assign({}, state.deferred);
+      delete deferred["ch:" + n];
+      business.guide = {
+        seen: Object.assign({}, state.seen),
+        done: state.done,
+        deferred: deferred,
+        chapters: chapters,
+        updatedAt: Date.now(),
+      };
+      save();
+      refreshChip();
+    }
+
+    function beginGuideLines(key, extraLines) {
+      var business = getBusiness();
+      if (!business) return false;
+      var state = guideStateOf(business);
+      var darkNow = isDarkNow();
+      var body = (darkNow && DARK_LINES[key]) ? DARK_LINES[key] : LINES[key];
       if (!body || !body.length) return false;
-      var state = guideStateOf(getBusiness());
       /* 이번 지점은 아직 저장 전에 보여 주므로(trigger가 먼저 mark한다) 지금 지점을 다시 넣어 센다. */
       var unseen = POINTS.filter(function (point) { return point === key || !state.seen[point]; });
       var lines = body.concat(extraLines || []);
@@ -350,23 +831,136 @@
       var closing = unseen.length === 1 && unseen[0] === key;
       if (closing) lines = lines.concat(CLOSING);
 
-      current = { key: key, lines: lines, index: 0 };
-      sdView = false;
-      photoArt.hidden = false;
-      photoSd.hidden = true;
-      photoTap.closest(".sst-photo").classList.remove("is-sd");
-      photoTap.setAttribute("aria-pressed", "false");
-      photoTap.setAttribute("aria-label", GUIDE_NAME + " SD 캐릭터 보기");
-      photoBadge.textContent = "SD";
+      pending = null;
+      storyNext = null;
+      setCharacter(guideInfo(darkNow));
+      current = { mode: "guide", key: key, lines: lines, index: 0 };
+      renderGuideLines();
       paintLine();
-
-      if (!dialog.open) dialog.showModal();
-      dialog.classList.add("is-on");
+      openDialog();
       if (nextBtn) nextBtn.focus({ preventScroll: true });
       return true;
     }
 
-    /* 다른 창(건물 관리·부지·채용·뽑기 무대)이 떠 있어도 그 위에 겹쳐 뜨게 한다 —
+    /* ---------- 선택(스토리 받기 / 나중에 미루기) ---------- */
+
+    function infoForName(name) {
+      if (!name || name === GUIDE_NAME) return guideInfo(false);
+      return storyCharInfo(name);
+    }
+
+    function openOffer(offer) {
+      var business = getBusiness();
+      if (!business) return false;
+      if (isDarkNow()) return false;
+      var info = null;
+      var line = "";
+      var normalized = null;
+      if (offer && offer.kind === "point") {
+        var st = STORY[offer.key];
+        if (!st) return false;
+        info = infoForName(st.char);
+        line = st.offer || info.offer || "";
+        normalized = { kind: "point", key: offer.key, line: line };
+      } else if (offer && offer.kind === "chapter") {
+        var pres = chapterPresentation(offer.chapter, business);
+        if (!pres) return false;
+        info = infoForName(pres.guide || GUIDE_NAME);
+        line = pres.offer || info.offer || "";
+        normalized = { kind: "chapter", chapter: pres.n, line: line };
+      } else {
+        return false;
+      }
+      build();
+      pending = normalized;
+      storyNext = null;
+      renderOffer(normalized, info);
+      return true;
+    }
+
+    function acceptOffer() {
+      if (!pending) return;
+      var business = getBusiness();
+      if (!business) return;
+      var offer = pending;
+      pending = null;
+      if (offer.kind === "point") {
+        mark(offer.key);
+        var st = STORY[offer.key];
+        storyNext = { kind: "guide", key: offer.key };
+        renderStory(st, infoForName(st.char));
+      } else if (offer.kind === "chapter") {
+        markChapter(offer.chapter);
+        var pres = chapterPresentation(offer.chapter, business);
+        if (!pres) { close(); return; }
+        storyNext = { kind: "chapter", chapter: offer.chapter };
+        renderStory(pres.scene, infoForName(pres.guide || GUIDE_NAME));
+      }
+    }
+
+    function deferOffer() {
+      if (!pending) return;
+      var business = getBusiness();
+      if (!business) return;
+      var state = guideStateOf(business);
+      var deferred = Object.assign({}, state.deferred);
+      if (pending.kind === "point") {
+        var st = STORY[pending.key];
+        deferred[pending.key] = {
+          kind: "point", key: pending.key, char: st ? st.char : GUIDE_NAME, at: Date.now(),
+        };
+      } else if (pending.kind === "chapter") {
+        var pres = chapterPresentation(pending.chapter, business);
+        deferred["ch:" + pending.chapter] = {
+          kind: "chapter", chapter: pending.chapter,
+          char: pres ? pres.guide : GUIDE_NAME, at: Date.now(),
+        };
+      }
+      /* 본 것으로 처리하지 않는다 — seen/chapters 는 그대로 두고 deferred 에만 남긴다. */
+      business.guide = {
+        seen: Object.assign({}, state.seen),
+        done: state.done,
+        deferred: deferred,
+        chapters: Object.assign({}, state.chapters),
+        updatedAt: Date.now(),
+      };
+      save();
+      pending = null;
+      storyNext = null;
+      close();
+      refreshChip();
+    }
+
+    function endStory() {
+      if (phase !== "story" || !storyNext) return;
+      var next = storyNext;
+      storyNext = null;
+      if (next.kind === "guide") {
+        /* 스토리 장면이 끝나면 원래 가이드(남화노선)의 대사 흐름으로 돌아간다. */
+        beginGuideLines(next.key, null);
+      } else if (next.kind === "chapter") {
+        var business = getBusiness();
+        var pres = chapterPresentation(next.chapter, business);
+        if (!pres) { close(); return; }
+        renderQuest(pres, infoForName(pres.guide || GUIDE_NAME));
+      }
+    }
+
+    function finishQuest() {
+      close();
+      var openStory = opts.openStory;
+      if (typeof openStory === "function") {
+        window.setTimeout(function () { openStory(); }, 220);
+      }
+    }
+
+    /* ---------- 등장 ---------- */
+    function show(key, extraLines) {
+      build();
+      return beginGuideLines(key, extraLines);
+    }
+
+    /* 다른 창(건물 관리·부지·채용·뽑기 무대·스토리 창)이 떠 있어도 그 위에 겹쳐 뜨게 한다 —
        <dialog>는 나중에 연 것이 가장 위에 앉아서, 가이드를 닫으면 원래 창이 그대로 남는다.
        지점을 미뤄 두면 놓칠 수 있어 대기열은 두지 않았다. */
     function trigger(key) {
@@ -374,50 +968,218 @@
       var business = getBusiness();
       if (!business) return false;
       var state = guideStateOf(business);
-      if (dialog && dialog.open) return false;
+      if (isDialogShowing()) return false;
       if (state.seen[key]) return false;
-      // 첫 채용과 첫 점장 뽑기가 겹치면 같은 대화에서 작별 인사 전에 안내한다.
+
+      /* 첫 채용과 첫 점장 뽑기가 겹치면 같은 대화에서 작별 인사 전에 안내한다.
+         점장 뽑기는 스토리 장면 없이 기존처럼 가이드 대사만 보여 준다. */
       if (key === "managerDraw") {
         var firstHire = !state.done && !state.seen.hire;
         mark(key, firstHire);
         return firstHire ? show("hire", LINES.managerDraw) : show(key);
       }
       if (state.done) return false;
-      mark(key);
-      return show(key);
+
+      /* 흑화 뒤에는 스토리 장면을 절대 붙이지 않는다 — 예전처럼 흑화 대사만. */
+      if (isDarkNow()) {
+        mark(key);
+        return show(key);
+      }
+      /* 가이드 지점 — 그 지점의 스토리 인물이 서서 '스토리 받기 / 나중에 미루기'를 묻는다.
+         '나중에 미루기'를 누르면 본 것으로 처리하지 않으므로 다음에 이 지점이 다시 뜰 때 또 묻는다. */
+      return openOffer({ kind: "point", key: key });
     }
 
-    /* 본 지점을 저장본에 남긴다 — 한 번 본 가이드는 다시 나오지 않는다. */
+    /* 스토리 퀘스트 장이 넘어갔을 때 — 그 장의 인물이 서서 스토리 장면 → 스토리 퀘스트를 준다.
+       이미 그 장의 인물을 봤거나(state.chapters), 흑화 뒤면 아무것도 하지 않는다. */
+    function offerChapter(n) {
+      var business = getBusiness();
+      if (!business) return false;
+      if (isDarkNow()) return false;
+      if (isDialogShowing()) return false;
+      var num = Math.floor(Number(n) || 0);
+      if (num < 1) return false;
+      var pres = chapterPresentation(num, business);
+      if (!pres) return false;
+      var state = guideStateOf(business);
+      if (state.chapters[String(num)]) return false;
+      return openOffer({ kind: "chapter", chapter: num });
+    }
+
+    /* 미뤄 둔 스토리가 있으면 그 인물이 다시 나타나 같은 선택을 묻는다.
+       (상단 칩 · 스토리 창을 열 때 · 테스트에서 직접 호출) */
+    function reofferPending() {
+      var business = getBusiness();
+      if (!business) return false;
+      if (isDarkNow() || isDialogShowing()) return false;
+      var state = guideStateOf(business);
+      var ids = Object.keys(state.deferred);
+      if (!ids.length) return false;
+      ids.sort(function (a, b) {
+        var ia = POINTS.indexOf(a);
+        var ib = POINTS.indexOf(b);
+        if (ia >= 0 || ib >= 0) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+        var ca = Number(state.deferred[a] && state.deferred[a].chapter) || 0;
+        var cb = Number(state.deferred[b] && state.deferred[b].chapter) || 0;
+        return ca - cb;
+      });
+      for (var i = 0; i < ids.length; i += 1) {
+        var item = state.deferred[ids[i]];
+        if (!item) continue;
+        if (item.kind === "chapter") {
+          var num = Number(item.chapter) || 0;
+          if (num > 0 && !state.chapters[String(num)]) {
+            if (offerChapter(num)) return true;
+          }
+        } else {
+          var key = item.key || ids[i];
+          if (POINTS.indexOf(key) >= 0 && !state.seen[key]) {
+            if (openOffer({ kind: "point", key: key })) return true;
+          }
+        }
+      }
+      refreshChip();
+      return false;
+    }
+
+    /* 미뤄 둔 스토리 — 어느 화면에서든(게임 화면 위 고정 칩) 이어 볼 수 있게.
+       <dialog> 가 열려 있으면 그 창이 위(top layer)에 앉으므로 가려진다 — 창을 닫으면 다시 보인다. */
+    function ensureChip() {
+      if (chipEl) return chipEl;
+      chipEl = document.createElement("button");
+      chipEl.type = "button";
+      chipEl.id = "gdDeferredChip";
+      chipEl.className = "gd-deferred-chip";
+      chipEl.hidden = true;
+      chipEl.setAttribute("aria-label", "미뤄 둔 스토리 이어보기");
+      var icon = document.createElement("span");
+      icon.className = "gd-deferred-ic";
+      icon.textContent = "📖";
+      var label = document.createElement("span");
+      label.className = "gd-deferred-tx";
+      label.textContent = "미뤄 둔 스토리";
+      chipWhoEl = document.createElement("b");
+      chipWhoEl.className = "gd-deferred-who";
+      chipWhoEl.textContent = "";
+      var go = document.createElement("span");
+      go.className = "gd-deferred-go";
+      go.textContent = "이어보기";
+      chipEl.append(icon, label, chipWhoEl, go);
+      chipEl.addEventListener("click", function (event) {
+        event.preventDefault();
+        if (!reofferPending()) refreshChip();
+      });
+      document.body.append(chipEl);
+      return chipEl;
+    }
+
+    function refreshChip() {
+      if (!chipEl && !document.body) return;
+      ensureChip();
+      var business = getBusiness();
+      var showChip = false;
+      var who = "";
+      if (business && !isDarkNow()) {
+        var state = guideStateOf(business);
+        var ids = Object.keys(state.deferred);
+        ids.sort(function (a, b) {
+          var ca = Number(state.deferred[a] && state.deferred[a].chapter) || 0;
+          var cb = Number(state.deferred[b] && state.deferred[b].chapter) || 0;
+          var ia = POINTS.indexOf(a);
+          var ib = POINTS.indexOf(b);
+          if (ia >= 0 && ib >= 0) return ia - ib;
+          if (ia >= 0) return -1;
+          if (ib >= 0) return 1;
+          return ca - cb;
+        });
+        for (var i = 0; i < ids.length; i += 1) {
+          var item = state.deferred[ids[i]];
+          if (!item) continue;
+          var alive = item.kind === "chapter"
+            ? !state.chapters[String(item.chapter)]
+            : !state.seen[item.key || ids[i]];
+          if (alive) { showChip = true; who = item.char || GUIDE_NAME; break; }
+        }
+      }
+      if (isDialogShowing()) showChip = false;
+      chipEl.hidden = !showChip;
+      if (showChip && chipWhoEl) chipWhoEl.textContent = who;
+    }
+
+    /* 본 지점을 저장본에 남긴다 — 한 번 본 가이드는 다시 나오지 않는다.
+       미뤄 둔 기록(deferred)·이미 준 장(chapters)은 그대로 두고 지금 칸만 바꾼다. */
     function mark(key, firstHire) {
       var business = getBusiness();
       if (!business) return;
       var state = guideStateOf(business);
       var seen = Object.assign({}, state.seen);
+      var deferred = Object.assign({}, state.deferred);
       if (firstHire) seen.hire = true;
       seen[key] = true;
+      delete deferred[key];
       var done = state.done || POINTS.every(function (point) { return Boolean(seen[point]); });
-      business.guide = { seen: seen, done: done, updatedAt: Date.now() };
+      business.guide = {
+        seen: seen,
+        done: done,
+        deferred: deferred,
+        chapters: Object.assign({}, state.chapters),
+        updatedAt: Date.now(),
+      };
       save();
+      refreshChip();
     }
 
-    return {
+    /* 테스트용 — 스토리 장면을 다시 보게 한다(현민 님 요청: 테스트 방법 하나).
+       window.SGBGuide.resetStoryTest() 를 부르면 지점 seen·deferred·chapters 가 비고 done 도 false 가 된다.
+       흑화 여부(business.story.namhwaDark)는 건드리지 않으니 함께 풀려면 SGBStory.setNamhwaDark(false). */
+    function resetStoryTest(options) {
+      var business = getBusiness();
+      if (!business) return null;
+      var keepChapters = Boolean(options && options.keepChapters);
+      var prev = guideStateOf(business);
+      business.guide = {
+        seen: {},
+        done: false,
+        deferred: {},
+        chapters: keepChapters ? Object.assign({}, prev.chapters) : {},
+        updatedAt: Date.now(),
+      };
+      save();
+      refreshChip();
+      return guideStateOf(business);
+    }
+
+    var api = {
       trigger: trigger,
       show: show,
       close: close,
       /* 흑화 전환 — story.js 의 setNamhwaDark 만 부른다. 그림·명패·대사가 함께 바뀐다. */
       setDark: function (on) {
         dark = Boolean(on);
+        if (dark && dialog && dialog.open && phase && phase !== "guide") close();
         applyDark();
+        refreshChip();
         return dark;
       },
-      isDark: function () { return dark; },
+      isDark: function () { return isDarkNow(); },
       state: function () { return guideStateOf(getBusiness()); },
       lines: LINES,
       darkLines: DARK_LINES,
       closing: CLOSING,
       points: POINTS.slice(),
       name: GUIDE_NAME,
+      story: STORY,
+      storyChars: STORY_CHARS,
+      offerChapter: offerChapter,
+      reofferPending: reofferPending,
+      resetStoryTest: resetStoryTest,
+      refreshChip: refreshChip,
+      getBusiness: getBusiness,
+      save: save,
     };
+    window.SGBGuide.active = api;
+    refreshChip();
+    return api;
   }
 
   window.SGBGuide = {
@@ -427,11 +1189,27 @@
     LINES: LINES,
     DARK_LINES: DARK_LINES,
     CLOSING: CLOSING,
+    STORY: STORY,
+    STORY_CHARS: STORY_CHARS,
     /* 뽑기·채용·스카우트 풀에서 빼야 하는 이름 — characters.js 의 목록과 같은 곳을 본다. */
     isGuideOnly: function (name) {
       return typeof isGuideOnlyCharacter === "function"
         ? isGuideOnlyCharacter(name)
         : name === GUIDE_NAME;
+    },
+    /* 전역 별칭 — 지금 살아 있는 가이드 창(createGuide 가 만든 하나)에 잇는다. */
+    active: null,
+    offerChapter: function (n) {
+      return window.SGBGuide.active ? window.SGBGuide.active.offerChapter(n) : false;
+    },
+    reofferPending: function () {
+      return window.SGBGuide.active ? window.SGBGuide.active.reofferPending() : false;
+    },
+    resetStoryTest: function (options) {
+      return window.SGBGuide.active ? window.SGBGuide.active.resetStoryTest(options) : null;
+    },
+    refreshChip: function () {
+      if (window.SGBGuide.active) window.SGBGuide.active.refreshChip();
     },
   };
 })();

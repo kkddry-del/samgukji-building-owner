@@ -29,7 +29,7 @@
   background: transparent;
 }
 
-.gd-scene {
+#guideDialog .gd-scene {
   position: absolute;
   inset: 0;
   display: flex;
@@ -41,7 +41,7 @@
 }
 
 /* 위쪽 작은 표식 — 초반에만 나오는 장면임을 알린다. */
-.gd-tag {
+#guideDialog .gd-tag {
   position: absolute;
   top: max(14px, calc(env(safe-area-inset-top) + 6px));
   left: 50%;
@@ -57,7 +57,7 @@
 }
 
 /* 서 있는 남화노선 — 카드 위로 발끝이 살짝 겹치게 앉힌다. */
-.gd-figure {
+#guideDialog .gd-figure {
   position: relative;
   display: flex;
   align-items: flex-end;
@@ -71,7 +71,7 @@
     drop-shadow(0 14px 24px rgba(10, 6, 0, .62));
   pointer-events: none;
 }
-.gd-figure img {
+#guideDialog .gd-figure img {
   display: block;
   width: 100%;
   height: auto;
@@ -81,7 +81,7 @@
 }
 
 /* 대사 카드 */
-.gd-card {
+#guideDialog .gd-card {
   position: relative;
   width: 100%;
   padding: 11px 13px 10px;
@@ -95,26 +95,26 @@
     0 16px 34px -14px rgba(10, 6, 0, .75);
 }
 
-.gd-head {
+#guideDialog .gd-head {
   display: flex;
   align-items: center;
   gap: 11px;
   /* 사진(88×108)이 SD(104×132)로 커져도 대사가 밀리지 않게 높이를 잡아 both에 맞춘다. */
   min-height: 132px;
 }
-.gd-id {
+#guideDialog .gd-id {
   min-width: 0;
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
-.gd-name {
+#guideDialog .gd-name {
   font: 700 19px/1.2 var(--font-serif);
   color: var(--ink);
   letter-spacing: -.02em;
 }
-.gd-id .gd-note {
+#guideDialog .gd-id .gd-note {
   color: var(--ink-soft);
   font-size: 11px;
   font-weight: 700;
@@ -122,7 +122,7 @@
   word-break: keep-all;
 }
 
-.gd-line {
+#guideDialog .gd-line {
   margin: 6px 2px 0;
   min-height: 3.3em;
   font-size: 15px;
@@ -133,19 +133,19 @@
   letter-spacing: -.01em;
 }
 
-.gd-foot {
+#guideDialog .gd-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   margin-top: 8px;
 }
-.gd-step {
+#guideDialog .gd-step {
   color: var(--ink-mute);
   font: 800 11px/1 var(--font-sans);
   letter-spacing: .04em;
 }
-.gd-next {
+#guideDialog .gd-next {
   min-height: 38px;
   padding: 0 18px;
   border-radius: 11px;
@@ -157,8 +157,8 @@
   cursor: pointer;
   touch-action: manipulation;
 }
-.gd-next:active { transform: translateY(1px); box-shadow: 0 1px 0 #a87b2c, 0 3px 8px -4px rgba(60, 40, 10, .6); }
-.gd-next:focus-visible { outline: 2px solid #8a5d12; outline-offset: 2px; }
+#guideDialog .gd-next:active { transform: translateY(1px); box-shadow: 0 1px 0 #a87b2c, 0 3px 8px -4px rgba(60, 40, 10, .6); }
+#guideDialog .gd-next:focus-visible { outline: 2px solid #8a5d12; outline-offset: 2px; }
 
 /* ---------- 등장·퇴장 ---------- */
 @keyframes gd-figure-in {
@@ -171,46 +171,298 @@
 }
 #guideDialog.is-on .gd-figure { animation: gd-figure-in .34s cubic-bezier(.22, .9, .3, 1) both; }
 #guideDialog.is-on .gd-card { animation: gd-card-in .3s cubic-bezier(.22, .9, .3, 1) both; }
-#guideDialog:not(.is-on) .gd-card,
-#guideDialog:not(.is-on) .gd-figure { opacity: 0; transition: opacity .18s ease-out; }
+#guideDialog:not(.is-on) .gd-card, #guideDialog:not(.is-on) .gd-figure { opacity: 0; transition: opacity .18s ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
-  #guideDialog.is-on .gd-figure,
-  #guideDialog.is-on .gd-card { animation: none; }
-  #guideDialog:not(.is-on) .gd-card,
-  #guideDialog:not(.is-on) .gd-figure { transition: none; }
+  #guideDialog.is-on .gd-figure, #guideDialog.is-on .gd-card { animation: none; }
+  #guideDialog:not(.is-on) .gd-card, #guideDialog:not(.is-on) .gd-figure { transition: none; }
 }
 
 /* 짧은 화면(작은 폰) — 그림을 줄이고 대사 줄 간격을 좁힌다. */
 @media (max-height: 720px) and (orientation: portrait) {
-  .gd-figure { width: min(34%, 148px); max-height: 42vh; }
-  .gd-figure img { max-height: 42vh; }
-  .gd-head { min-height: 112px; }
-  .gd-line { font-size: 14px; line-height: 1.55; min-height: 3em; }
+  #guideDialog .gd-figure { width: min(34%, 148px); max-height: 42vh; }
+  #guideDialog .gd-figure img { max-height: 42vh; }
+  #guideDialog .gd-head { min-height: 112px; }
+  #guideDialog .gd-line { font-size: 14px; line-height: 1.55; min-height: 3em; }
 }
 
 /* 가로 모드 — 그림은 왼쪽에 서고 대사 카드는 오른쪽에 앉는다(세로로 쌓으면 화면이 모자란다). */
 @media (orientation: landscape) and (max-height: 560px) {
-  .gd-scene {
+  #guideDialog .gd-scene {
     flex-direction: row;
     align-items: flex-end;
     justify-content: center;
     gap: 8px;
     padding: 8px 12px max(8px, env(safe-area-inset-bottom));
   }
-  .gd-tag { display: none; }
-  .gd-figure { width: min(20%, 130px); max-height: 66vh; margin: 0 0 4px; }
-  .gd-figure img { max-height: 66vh; }
-  .gd-card { width: min(70%, 480px); padding: 8px 11px 7px; }
-  .gd-head { min-height: 88px; gap: 9px; }
-  .gd-name { font-size: 16px; }
-  .gd-line { font-size: 13px; line-height: 1.5; min-height: 3em; margin-top: 4px; }
-  .gd-foot { margin-top: 6px; }
-  .gd-next { min-height: 32px; font-size: 12.5px; padding: 0 14px; }
+  #guideDialog .gd-tag { display: none; }
+  #guideDialog .gd-figure { width: min(20%, 130px); max-height: 66vh; margin: 0 0 4px; }
+  #guideDialog .gd-figure img { max-height: 66vh; }
+  #guideDialog .gd-card { width: min(70%, 480px); padding: 8px 11px 7px; }
+  #guideDialog .gd-head { min-height: 88px; gap: 9px; }
+  #guideDialog .gd-name { font-size: 16px; }
+  #guideDialog .gd-line { font-size: 13px; line-height: 1.5; min-height: 3em; margin-top: 4px; }
+  #guideDialog .gd-foot { margin-top: 6px; }
+  #guideDialog .gd-next { min-height: 32px; font-size: 12.5px; padding: 0 14px; }
 }
 
 /* 가로 모드에서 사진 틀 — 카드 높이에 맞춰 작게(장수 상태창과 같은 규칙의 축소판) */
 @media (orientation: landscape) and (max-height: 560px) {
-  .gd-photo.sst-photo { width: 62px; height: 78px; }
-  .gd-photo.sst-photo.is-sd { width: 72px; height: 90px; }
+  #guideDialog .gd-photo.sst-photo { width: 62px; height: 78px; }
+  #guideDialog .gd-photo.sst-photo.is-sd { width: 72px; height: 90px; }
+}
+
+/* =========================================================================
+   2026-12-18 — 스토리 장면 · 스토리 인물 · 선택 버튼(스토리 받기 / 나중에 미루기)
+   -------------------------------------------------------------------------
+   · 선택 단계(offer): .gd-choice 두 버튼만 크게 — 가이드 대사의 .gd-foot(다음)은 숨긴다.
+     최소 높이 52px(손가락 44px 이상), 보조 버튼도 회색·흐림 없이 또렷하게.
+   · 스토리 장면(.gd-story): 전신 그림 앞에 얹는 반투명 내레이션 카드(서술체).
+   · 스토리 인물: 장각·장보·장량은 기존 전신(3:4)을 액자 틀(.is-framed)로,
+     그림이 없는 서하는 이니셜 실루엣(.is-fallback)으로 세운다.
+   · 미뤄 둔 스토리 칩(.gd-deferred-chip): 어느 화면에서든 이어 볼 수 있는 고정 버튼.
+   ========================================================================= */
+
+/* hidden 속성이 붙으면 어떤 display 보다 먼저 숨긴다(클래스 display:flex 가 이기지 않게). */
+#guideDialog [hidden] { display: none !important; }
+
+/* 서 있는 스토리 인물 — 기존 전신(배경 있는 3:4)은 액자 틀로 세운다. */
+#guideDialog .gd-figure.is-framed { width: min(46%, 186px); max-height: 46vh; margin-bottom: -14px; }
+#guideDialog .gd-figure.is-framed img {
+  max-height: 46vh; aspect-ratio: 2 / 3; object-fit: cover;
+  border-radius: 16px; border: 2px solid rgba(232, 200, 119, .62);
+  background: #23180c;
+  box-shadow: 0 0 0 2px rgba(255, 250, 240, .35), 0 14px 26px -12px rgba(10, 6, 0, .8);
+}
+/* 그림이 없는 인물 — 이니셜 실루엣(남화노선 그림을 빌려 쓰지 않는다). */
+#guideDialog .gd-figure.is-fallback { width: min(38%, 150px); max-height: 40vh; margin-bottom: -14px; filter: drop-shadow(0 14px 24px rgba(10, 6, 0, .62)); }
+#guideDialog .gd-figure-fallback {
+  position: relative; width: 100%; aspect-ratio: 3 / 4; overflow: hidden;
+  border-radius: 18px; border: 2px solid rgba(232, 200, 119, .62);
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(122, 90, 46, .9), rgba(42, 29, 13, .94) 72%);
+  box-shadow: 0 0 0 2px rgba(255, 250, 240, .3), 0 12px 24px -12px rgba(0, 0, 0, .8);
+  display: flex; align-items: center; justify-content: center;
+}
+#guideDialog .gd-figure-fallback svg { display: block; width: 84%; height: auto; margin-top: 12%; }
+#guideDialog .gd-figure-fallback svg circle, #guideDialog .gd-figure-fallback svg path { fill: rgba(247, 229, 189, .32); }
+#guideDialog .gd-figure-initial {
+  position: absolute; left: 50%; top: 41%; transform: translate(-50%, -50%);
+  font: 800 30px/1 var(--font-serif); color: #ffe7a8;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .75);
+}
+#guideDialog .gd-figure img[hidden] { display: none; }
+
+/* 대화 카드가 길어지면(퀘스트 제시 등) 카드 안에서만 스크롤한다. */
+#guideDialog .gd-card { max-height: calc(100dvh - 28px); overflow-y: auto; overscroll-behavior: contain; }
+
+/* ---------- 선택 단계 — 두 버튼 ---------- */
+#guideDialog .gd-choice {
+  display: flex; align-items: stretch; gap: 8px;
+  width: 100%; margin-top: 10px;
+}
+#guideDialog .gd-choice-btn {
+  min-height: 52px; padding: 6px 10px; border-radius: 13px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-family: var(--font-sans); line-height: 1.15; word-break: keep-all;
+  cursor: pointer; touch-action: manipulation; white-space: nowrap;
+}
+#guideDialog .gd-choice-yes {
+  flex: 1.35 1 0;
+  border: 1.5px solid #8a5d12;
+  background: linear-gradient(180deg, #ffe08a 0%, #f2b844 58%, #d99228 100%);
+  color: #2f2007;
+  box-shadow: 0 2px 0 #8a5d12, 0 7px 16px -7px rgba(70, 44, 8, .65);
+}
+#guideDialog .gd-choice-main { font-size: 16.5px; font-weight: 900; letter-spacing: -.01em; }
+#guideDialog .gd-choice-sub { font-size: 11px; font-weight: 800; color: #5a3d10; }
+#guideDialog .gd-choice-later {
+  flex: 1 1 0;
+  border: 1.5px solid #a87b2c;
+  background: #fff8e9;
+  color: #5a3d12;
+  font-size: 14px; font-weight: 800;
+  box-shadow: 0 2px 0 rgba(168, 123, 44, .55), 0 5px 12px -8px rgba(70, 44, 8, .5);
+}
+#guideDialog .gd-choice-btn:active { transform: translateY(1px); }
+#guideDialog .gd-choice-btn:focus-visible { outline: 2px solid #8a5d12; outline-offset: 2px; }
+
+/* ---------- 스토리 장면 — 반투명 내레이션 카드 ---------- */
+#guideDialog .gd-story { position: relative; z-index: 3; width: 100%; }
+#guideDialog .gd-story-card {
+  width: 100%; padding: 13px 14px 12px; border-radius: 16px;
+  border: 1.5px solid rgba(240, 207, 132, .85);
+  background: linear-gradient(180deg, rgba(44, 30, 13, .88), rgba(25, 16, 7, .9));
+  color: #fbf0d6;
+  box-shadow: 0 0 0 1px rgba(255, 240, 200, .18) inset, 0 18px 36px -14px rgba(0, 0, 0, .85);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  max-height: calc(100dvh - 28px); overflow-y: auto; overscroll-behavior: contain;
+  animation: gd-card-in .3s cubic-bezier(.22, .9, .3, 1) both;
+}
+#guideDialog .gd-story-kicker {
+  display: inline-block; padding: 3px 9px; border-radius: 999px;
+  border: 1px solid rgba(232, 200, 119, .6); background: rgba(232, 200, 119, .14);
+  color: #ffe7a8; font: 800 10px/1.2 var(--font-sans); letter-spacing: .1em;
+}
+#guideDialog .gd-story-title {
+  margin: 8px 0 0; font: 700 20px/1.25 var(--font-serif);
+  color: #ffe7a8; letter-spacing: -.01em; word-break: keep-all;
+}
+#guideDialog .gd-story-lines { margin-top: 8px; display: grid; gap: 7px; }
+#guideDialog .gd-story-line {
+  margin: 0; font-size: 14.5px; line-height: 1.68; font-weight: 600;
+  color: #f8eed8; word-break: keep-all; letter-spacing: -.005em;
+}
+#guideDialog .gd-story-next {
+  margin-top: 12px; width: 100%; min-height: 46px; border-radius: 12px;
+  border: 1px solid #a87b2c;
+  background: linear-gradient(180deg, #f6d98d, #e0b05a 62%, #c9903a);
+  color: #40300f; font: 800 14px/1 var(--font-sans);
+  box-shadow: 0 2px 0 #a87b2c, 0 4px 10px -4px rgba(60, 40, 10, .6);
+  cursor: pointer; touch-action: manipulation;
+}
+#guideDialog .gd-story-next:active { transform: translateY(1px); }
+#guideDialog .gd-story-next:focus-visible { outline: 2px solid #8a5d12; outline-offset: 2px; }
+#guideDialog:not(.is-on) .gd-story { opacity: 0; transition: opacity .18s ease-out; }
+
+/* ---------- 스토리 퀘스트 제시 ---------- */
+#guideDialog .gd-quest { margin-top: 8px; display: grid; gap: 6px; }
+#guideDialog .gd-quest-head { display: flex; flex-direction: column; gap: 1px; }
+#guideDialog .gd-quest-head b { font: 700 15px/1.3 var(--font-serif); color: var(--ink); }
+#guideDialog .gd-quest-head small { font-size: 11px; font-weight: 700; color: var(--ink-soft); }
+#guideDialog .gd-quest-row {
+  padding: 7px 9px 8px; border-radius: 10px;
+  border: 1px solid rgba(183, 138, 60, .42); background: rgba(255, 253, 247, .78);
+}
+#guideDialog .gd-quest-row b { display: block; font-size: 13px; font-weight: 800; color: var(--ink); }
+#guideDialog .gd-quest-row p { margin: 2px 0; font-size: 11.5px; line-height: 1.45; color: var(--ink-soft); font-weight: 600; word-break: keep-all; }
+#guideDialog .gd-quest-row small { display: block; font-size: 10.5px; font-weight: 700; color: #7a5a20; }
+#guideDialog .gd-quest-row.done { opacity: .65; }
+
+/* ---------- 미뤄 둔 스토리 칩 — 어느 화면에서든 이어보기 ---------- */
+.gd-deferred-chip {
+  position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%;
+  transform: translateX(-50%); z-index: 9990;
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 0 14px; border-radius: 999px;
+  border: 1.5px solid rgba(232, 200, 119, .88);
+  background: rgba(44, 29, 12, .94); color: #ffe7a8;
+  font: 800 12.5px/1 var(--font-sans); letter-spacing: -.01em;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .75);
+  cursor: pointer; touch-action: manipulation; white-space: nowrap;
+}
+.gd-deferred-chip[hidden] { display: none !important; }
+.gd-deferred-chip .gd-deferred-ic { font-size: 15px; line-height: 1; }
+.gd-deferred-chip .gd-deferred-who { color: #ffd978; font-weight: 900; }
+.gd-deferred-chip .gd-deferred-go {
+  margin-left: 2px; padding: 4px 8px; border-radius: 999px;
+  background: rgba(242, 184, 68, .95); color: #2f2007; font-size: 11px; font-weight: 900;
+}
+.gd-deferred-chip:active { transform: translateX(-50%) translateY(1px); }
+.gd-deferred-chip:focus-visible { outline: 2px solid #ffd978; outline-offset: 2px; }
+
+/* ---------- 짧은 화면·가로 모드 ---------- */
+@media (max-height: 720px) and (orientation: portrait) {
+  #guideDialog .gd-choice-btn { min-height: 46px; }
+  #guideDialog .gd-choice-main { font-size: 15px; }
+  #guideDialog .gd-story-line { font-size: 13.5px; line-height: 1.55; }
+  #guideDialog .gd-story-title { font-size: 18px; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #guideDialog .gd-figure.is-framed { width: min(22%, 140px); max-height: 62vh; margin: 0 0 4px; }
+  #guideDialog .gd-figure.is-framed img { max-height: 62vh; }
+  #guideDialog .gd-figure.is-fallback { width: min(18%, 112px); max-height: 56vh; margin: 0 0 4px; }
+  #guideDialog .gd-story { width: min(70%, 480px); margin-bottom: 4px; }
+  #guideDialog .gd-story-card { padding: 9px 11px 9px; }
+  #guideDialog .gd-story-title { font-size: 16px; margin-top: 5px; }
+  #guideDialog .gd-story-lines { margin-top: 5px; gap: 4px; }
+  #guideDialog .gd-story-line { font-size: 12px; line-height: 1.5; }
+  #guideDialog .gd-story-next { min-height: 44px; margin-top: 8px; font-size: 12.5px; }
+  #guideDialog .gd-choice { margin-top: 6px; gap: 6px; }
+  #guideDialog .gd-choice-btn { min-height: 46px; padding: 4px 8px; }
+  #guideDialog .gd-choice-main { font-size: 14px; }
+  #guideDialog .gd-choice-later { font-size: 12.5px; }
+  #guideDialog .gd-quest-row p { display: none; }
+  #guideDialog .gd-quest-row { padding: 5px 8px 6px; }
+}
+
+/* ---------- garden.css 의 같은 이름 클래스(.gd-card·.gd-next·.gd-choice·.gd-note·.gd-tag) 충돌 되돌리기 ----------
+   garden.css 는 밭 화면의 .gd-* 클래스를 뒤에 불러와, guide.css 가 정의하지 않은 속성
+   (position:absolute·left·top·transform·margin 등)이 이 대화창에 그대로 얹혔다.
+   여기서 대화창 안(.gd-next·.gd-card·.gd-note)의 나머지 속성까지 못 박는다. */
+#guideDialog .gd-card { margin: 0; overflow: hidden; }
+#guideDialog .gd-card[hidden] { display: none !important; }
+#guideDialog .gd-id .gd-note { margin: 0; }
+#guideDialog .gd-next {
+  position: static; left: auto; top: auto; transform: none; z-index: auto;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0;
+  font-size: 13.5px; font-weight: 800; line-height: 1; letter-spacing: 0;
+  white-space: nowrap;
+}
+#guideDialog .gd-next:active { transform: translateY(1px); }
+@media (orientation: landscape) and (max-height: 560px) {
+  #guideDialog .gd-next { min-height: 32px; font-size: 12.5px; padding: 0 14px; }
+}
+
+/* =========================================================================
+   2026-12-18 현민 님 추가 — "가이드 캐릭터 밑에 버튼들이 잘려서 잘 안 보이거든.
+   잘 보이게 위쪽으로 좀 올려줄래? 비율 좀 맞춰."
+   -------------------------------------------------------------------------
+   · 카드·버튼이 화면 맨 아래에 붙지 않도록 .gd-scene 하단 여백을 32px 이상(세이프 에어리어 + 20px).
+   · 인물 max-height 48vh → 36vh, 명패 머리줄 132px → 108px 로 줄여 인물·카드·버튼 비율을 맞춘다.
+   · 작은 세로 화면(≤760px·≤660px)에서는 한 번 더 줄이고 가운데 정렬로 위로 올린다.
+   ========================================================================= */
+#guideDialog .gd-scene {
+  padding-top: max(14px, env(safe-area-inset-top));
+  padding-bottom: max(32px, calc(env(safe-area-inset-bottom) + 20px));
+}
+#guideDialog .gd-figure { max-height: 36vh; margin-bottom: -12px; }
+#guideDialog .gd-figure img {
+  width: auto; max-width: 100%; height: auto;
+  max-height: 36vh; object-fit: contain; object-position: 50% 100%;
+}
+#guideDialog .gd-figure.is-framed { max-height: 36vh; margin-bottom: -12px; }
+#guideDialog .gd-figure.is-framed img {
+  max-height: 36vh; width: auto; max-width: 100%; height: auto; object-fit: contain;
+}
+#guideDialog .gd-figure.is-fallback { width: min(34%, 138px); max-height: 34vh; margin-bottom: -12px; }
+#guideDialog .gd-head { min-height: 108px; }
+#guideDialog .gd-story-card { max-height: calc(100dvh - 70px); }
+
+/* 작은 세로 화면 — 인물·카드를 더 줄이고 화면 가운데로 올린다. */
+@media (orientation: portrait) and (max-height: 760px) {
+  #guideDialog .gd-scene { justify-content: center; }
+  #guideDialog .gd-figure, #guideDialog .gd-figure.is-framed { max-height: 31vh; }
+  #guideDialog .gd-figure img, #guideDialog .gd-figure.is-framed img { max-height: 31vh; }
+  #guideDialog .gd-figure.is-fallback { width: min(30%, 118px); max-height: 29vh; }
+  #guideDialog .gd-head { min-height: 94px; gap: 9px; }
+  #guideDialog .gd-photo.sst-photo, #guideDialog .gd-photo.sst-photo.is-sd { width: 76px; height: 94px; }
+  #guideDialog .gd-name { font-size: 17px; }
+  #guideDialog .gd-id .gd-note { font-size: 10.5px; }
+  #guideDialog .gd-line { font-size: 14px; line-height: 1.55; min-height: 2.8em; margin-top: 4px; }
+  #guideDialog .gd-choice { margin-top: 8px; }
+  #guideDialog .gd-choice-btn { min-height: 48px; }
+  #guideDialog .gd-choice-main { font-size: 15px; }
+  #guideDialog .gd-story-title { font-size: 17px; margin-top: 6px; }
+  #guideDialog .gd-story-line { font-size: 13px; line-height: 1.55; }
+  #guideDialog .gd-story-next { min-height: 44px; margin-top: 8px; }
+}
+@media (orientation: portrait) and (max-height: 660px) {
+  #guideDialog .gd-figure, #guideDialog .gd-figure.is-framed { max-height: 26vh; }
+  #guideDialog .gd-figure img, #guideDialog .gd-figure.is-framed img { max-height: 26vh; }
+  #guideDialog .gd-figure.is-fallback { max-height: 24vh; }
+  #guideDialog .gd-head { min-height: 84px; }
+  #guideDialog .gd-photo.sst-photo, #guideDialog .gd-photo.sst-photo.is-sd { width: 66px; height: 82px; }
+  #guideDialog .gd-name { font-size: 16px; }
+  #guideDialog .gd-choice-btn { min-height: 46px; }
+}
+
+/* 가로 — 인물·카드가 나란히 서므로 인물은 조금 크게, 하단 여백은 20px 이상. */
+@media (orientation: landscape) and (max-height: 560px) {
+  #guideDialog .gd-scene { padding-bottom: max(20px, calc(env(safe-area-inset-bottom) + 10px)); }
+  #guideDialog .gd-figure, #guideDialog .gd-figure.is-framed { max-height: 58vh; margin: 0 0 4px; }
+  #guideDialog .gd-figure img, #guideDialog .gd-figure.is-framed img { max-height: 58vh; }
+  #guideDialog .gd-figure.is-fallback { max-height: 52vh; margin: 0 0 4px; }
+  #guideDialog .gd-head { min-height: 88px; }
+  #guideDialog .gd-card, #guideDialog .gd-story-card { max-height: calc(100dvh - 36px); }
 }
