@@ -6833,9 +6833,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         node("span", String(held), "nq-coin-num"));
       wallet.setAttribute("aria-label", label + " 코인 " + held + "개");
       warning.hidden = !poolMax || !extra;
-      warning.textContent = extra
-        ? (held <= 0 ? "코인이 부족합니다.\n" : "") + "부족한 코인은 돈으로 대체 됩니다.\n" + extra + "명 · 현금 " + drawPrice(extra)
-        : "";
+      warning.textContent = extra ? "코인이 부족합니다." : "";
       coins.disabled = busy || !poolMax || (extra > 0 && business.cash < extra*unitPrice);
       coins.setAttribute("aria-label",label + " 코인 뽑기 · 코인 " + Math.min(n,held) + "개 · 현금 " + extra + "명");
       const need = poolMax > 0 ? drawNeed() : 0;
@@ -6961,7 +6959,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       /* 금액이 모자라면 — 회색 버튼이 짧게 흔들리며 모자란 금액만 알려 준다(뽑기·차감 없음). */
       const coinMode = event.submitter === coins;
       /* 2026-12-18 현민 님 — 코인이 0개일 때 '코인 뽑기'를 누르면 현금으로 넘어가지 않고 바로 막는다. */
-      if (coinMode && questCoins(current, kind) <= 0) {
+      if (coinMode && questCoins(current, kind) < n) {
         denyDraw();
         syncDeck();
         line.textContent = "코인이 부족합니다.";
