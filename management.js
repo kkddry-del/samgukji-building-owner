@@ -880,13 +880,13 @@ function fillRivalStaff(entries, blocked) {
   for (const faction of RIVAL_GROUP_ORDER) {
     const group = entries.filter(entry => entry && typeof entry === "object" && entry.faction === faction);
     if (!group.length) continue;
-    let count = group.reduce((sum, entry) => sum + (entry.owner ? 1 : 0) + rivalStaffNames(entry).length, 0);
+    const host = group[0];
+    let count = (host.owner ? 1 : 0) + rivalStaffNames(host).length;
     const pool = rivalRecruitPool(faction, used);
     while (count < RIVAL_GROUP_SIZE && pool.length) {
       const name = pool.shift();
       if (!name || used.has(name)) continue;
       used.add(name);
-      const host = group[0];
       host.staff = rivalStaffNames(host).concat(name);
       count += 1;
     }
@@ -9217,11 +9217,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (selectedBuilding) {
         const building = selectedBuilding;
         info.append(node("p", building.district + " · " + (building.faction || building.shops[0]) + " · 내부 약도", "market-hint"));
-        /* 경쟁 건물은 그 건물에서 일하는 사람(건물주·점장)을 함께 적는다. */
+        /* 경쟁 건물은 그 건물에서 일하는 사람(건물주·점장·직원)을 함께 적는다. */
         if (building.owner) {
           const crew = [building.owner + " " + RIVAL_OWNER_POST]
             .concat((building.staff || []).map(name => name + " " + RIVAL_STAFF_POST));
           info.append(node("p", crew.join(" · "), "market-crew"));
+          if (Array.isArray(building.workers) && building.workers.length) {
+            info.append(node("p", "직원 " + building.workers.length + "명 · " + building.workers.join(" · "), "market-crew"));
+          }
         }
         const floors = node("div", "", "market-floors");
         for (const [index, shop] of [...building.shops].reverse().entries()) {
