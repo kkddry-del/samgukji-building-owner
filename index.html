@@ -1058,14 +1058,16 @@ img,svg{display:block;}
   .market-roster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-/* 2026-12-18 현민 님 — [스토리] 버튼과 요약이 [메뉴] 버튼 바로 아래에서 같이 오르내림 */
+/* 2026-12-18 현민 님 — [스토리]가 위, [메뉴]가 아래에서 같이 오르내림 */
 .story-hud-toggle{
-  left:1%; top:75.4%; width:7.1%; height:6.2%; z-index:26;
+  left:1%; top:68.4%; width:7.1%; height:6.2%; z-index:26;
   opacity:0; pointer-events:none; transition:top .22s ease, opacity .2s ease;
 }
 .frame.left-menu-collapsed .story-hud-toggle{
-  top:25.15%;
+  top:18.15%;
 }
+.left-menu-toggle{ top:75.4% !important; }
+.frame.left-menu-collapsed .left-menu-toggle{ top:25.15% !important; }
 .story-hud-toggle.is-visible{
   opacity:1; pointer-events:auto;
 }
