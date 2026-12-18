@@ -337,7 +337,10 @@ window.SGBGarden = (() => {
       btn.addEventListener("click", e => {
         e.stopPropagation();
         closeCard();
-        walk(bed.walk, bed.n + "번 밭 앞에 도착했어");
+        /* 2026-12-18 현민 님 — 밭 찍고 주인공이 가까이 가면 아래 버튼 안 눌러도 바로 작물 바꾸기 창 */
+        walk(bed.walk, bed.n + "번 밭 앞에 도착했어", () => {
+          if (beds[bed.n - 1].owned) openNextDialog(bed);
+        });
         openCard(bed);
       });
     }
