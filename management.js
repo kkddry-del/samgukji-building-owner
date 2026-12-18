@@ -1332,7 +1332,10 @@ function startingGardenHarvest() {
 const MANAGER_DRAW_PRICE = 2_000_000;
 const STAFF_DRAW_PRICE = 500_000;
 const QUEST_MAIN = [
-  ["open","첫 가게의 문을 열게","건물 관리에서 미분양 층을 골라 업종을 정하고 개업하게.","bld","manager",1],
+  /* 2026-12-18 현민 님: "1일 테스트에는 점장 뽑기를 코인을 주지 않는 걸로" —
+     첫 퀘스트(가게 문 열기)가 주던 점장 코인 1개를 빼고 현금 20만 원으로 바꿨다.
+     이제 첫날엔 코인 없이 현금으로만 점장을 뽑을 수 있다. */
+  ["open","첫 가게의 문을 열게","건물 관리에서 미분양 층을 골라 업종을 정하고 개업하게.","bld","cash",200000],
   ["hire","점장을 모셔 오게","점장 채용에서 장수 한 명을 영입하게. 받은 점장 코인을 쓰면 채용비를 아낄 수 있네.","hire","cash",300000],
   ["lead","가게를 맡길 사람","직원 관리에서 영업 중인 층의 점장 자리에 장수를 배치하게. 그래야 매출이 생긴다네.","staff","staff",1],
   ["sales","첫 매출을 확인하게","가게를 열고 점장을 앉힌 뒤 매출이 들어올 때까지 기다리게. 매출 관리에서 흐름을 읽어 보게나.","revenue","cash",200000],
@@ -5577,11 +5580,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
 
     row.append(face, main);
-    /* 진급 화면은 얼굴·이름 옆이 아니라 카드 폭을 다 쓰는 아래 줄에 펼친다(2026-12-17).
-       좁은 오른쪽 칸(237px)에 넣으면 조건 줄이 두 줄로 접혀 카드가 길어지고 「원 · 능력치」가
-       어색하게 끊긴다. 카드 전체 폭을 쓰면 조건 하나가 한 줄에 떨어진다. */
+    /* 진급 화면은 얼굴·이름 **위**에 펼친다(2026-12-18 현민 님: "진급 버튼 누르면 … 캐릭터
+       아래쪽으로 뜨게 돼 있는데, 이거를 위쪽으로 좀 바꿔줄 수 있을까" · "점장, 부점장 이렇게
+       써 있는데, 위로"). 예적엔 카드 아래에 붙였고, 이제 사다리(알바·사원·대리·과장·부점장·점장)가
+       얼굴 위에 온다. 카드 전체 폭을 쓰는 규칙(.st-rankupbox flex:1 0 100%)은 그대로라
+       한 불에 넓게 쓸이고, 좁은 화면에서도 조건이 한 줄씩 떨어진다. */
     if (staffAction.name === entry.name && staffAction.kind === "rankup") {
-      row.append(staffRankupPanel(entry));
+      row.insertBefore(staffRankupPanel(entry), row.firstChild);
     }
     return row;
   }
@@ -5692,7 +5697,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
        재료는 시장 단가를 오른쪽 끝에 작은 회색 글씨로 붙여 한 줄에 들어가게 한다. */
     const req = plan.req;
     const list = node("ul", "", "ru-req");
-    const row = (ok, label, value, hint) => {
+    const row = (ok, label, value, hint, action) => {
       const item = node("li", "", ok ? "is-ok" : "is-no");
       const left = node("span", "", "ru-left");
       left.append(node("i", ok ? "✓" : "✗", "ru-tick"));
@@ -5701,14 +5706,38 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       right.append(node("b", value, "ru-value"));
       if (hint) right.append(node("small", hint, "ru-note"));
       item.append(left, right);
+      /* 2026-12-18 현민 님: "만약에 재료가 모자라면 재료 끝에 오른쪽 끝에 재료 구입이라고
+         버튼 떠갖고 바로 구입할 수 있게 창 띄워 주는 거." — 모자란 재료 줄에만
+         오른쪽 끝 [재료 구입]을 달고, 누르면 부족분을 바로 사는 작은 창이 뜬다. */
+      if (action) { item.classList.add("is-buyable"); item.append(action); }
       list.append(item);
     };
     row(plan.levelOk, "레벨", "Lv." + plan.level + " / Lv." + req.level);
-    row(plan.raisesOk, "월급인상 누적", plan.raises + " / " + req.raises + "회");
+    /* 월급인상 누적이 모자랄 때 그 줄 오른쪽 끝 [월급인상] — 누르면 바로 인상하는 창이 뜬다
+       (2026-12-18 현민 님: "월급 인상 누적 모자라면 바로 창 띄워서 우측에 버튼 하나 만들어서"). */
+    let raiseBtn = null;
+    if (!plan.raisesOk) {
+      raiseBtn = node("button", "월급인상", "ru-buy");
+      raiseBtn.type = "button";
+      raiseBtn.setAttribute("data-rank-raise", entry.name);
+      raiseBtn.setAttribute("aria-label", entry.name + " 월급인상 · 모자란 " + (req.raises - plan.raises) + "회 채우기");
+      raiseBtn.addEventListener("click", () => openRankSalaryRaise(entry.name));
+    }
+    row(plan.raisesOk, "월급인상 누적", plan.raises + " / " + req.raises + "회", "", raiseBtn);
     row(plan.cashOk, "현금", formatWon(plan.cash) + " / " + formatWon(req.cash));
     for (const item of plan.items) {
-      row(item.have >= item.qty, "재료 · " + item.name, item.have + " / " + item.qty + "개",
-        "시장 " + formatWon(item.unit) + "/개");
+      const have = Number(item.have) || 0;
+      const ok = have >= item.qty;
+      let buyBtn = null;
+      if (!ok) {
+        buyBtn = node("button", "재료 구입", "ru-buy");
+        buyBtn.type = "button";
+        buyBtn.setAttribute("data-rank-buy", entry.name + "·" + item.key);
+        buyBtn.setAttribute("aria-label", item.name + " " + (item.qty - have) + "개 사기");
+        buyBtn.addEventListener("click", () => openRankIngredientBuy(entry.name, item.key));
+      }
+      row(ok, "재료 · " + item.name, have + " / " + item.qty + "개",
+        "시장 " + formatWon(item.unit) + "/개", buyBtn);
     }
     box.append(list);
 
@@ -5719,10 +5748,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
 
     const actions = node("div", "", "ru-actions");
-    const shop = node("button", "재료 사러 가기", "ru-btn");
-    shop.type = "button";
-    shop.setAttribute("data-rank-shop", entry.name);
-    shop.addEventListener("click", () => { staffAction = {name: "", kind: ""}; open("ingredient"); });
+    /* 2026-12-18 현민 님: "그럼 좌측에는 재료 사러 가기는 없어져도 되겠네." —
+       모자란 재료 줄마다 [재료 구입]이 생겼으니 아래 큰 버튼은 뺀다. */
 
     const go = node("button", plan.ready ? "진급하기" : "조건 미달", "ru-btn is-go");
     go.type = "button";
@@ -5745,9 +5772,117 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         + " · 현금 " + formatWon(result.cash) + " 차감 · 재료 "
         + result.items.map(row_ => row_.name + " " + row_.qty + "개").join(", "));
     });
-    actions.append(shop, go);
+    actions.append(go);
     box.append(actions, note);
     return box;
+  }
+
+  /* 재료 구입 창 — 진급 조건에서 모자란 재료 줄의 [재료 구입]이 부른다(2026-12-18 현민 님).
+     "만약에 재료가 모자라면 재료 끝에 오른쪽 끝에 재료 구입이라고 버튼 떠갖고
+      바로 구입할 수 있게 창 띄워주는 거."
+     · 부족한 만큼만, 시장 단가 그대로 계산해 수량·단가·총액을 한 화면에 보여 준다.
+     · [구입]은 buyIngredient 한 곳만 부른다 — 시장 화면·진급 계산과 같은 현금·창고를 쓴다.
+     · 산 뒤에는 진급 화면을 다시 그려 그 줄이 ✓로 바뀌고, 부족하면 창 안에 그대로 남는다. */
+  function openRankIngredientBuy(staffName, itemKey) {
+    const base = INGREDIENTS.find(x => x.key === itemKey);
+    const plan = rankUpPlan(getBusiness(), staffName);
+    const need = plan ? plan.items.find(x => x.key === itemKey) : null;
+    if (!base || !need) return;
+    const missing = Math.max(0, Math.round(Number(need.qty) || 0) - Math.round(Number(need.have) || 0));
+    if (!missing) { update("재료가 이미 충분합니다."); return; }
+    const unit = Math.max(0, Number(base.unit) || 0);
+    const cost = unit * missing;
+
+    const dlg = node("dialog", "", "ru-buy-dialog");
+    dlg.setAttribute("aria-label", base.name + " 재료 구입");
+    const head = node("div", "", "ru-buy-head");
+    head.append(node("b", "재료 구입", "ru-buy-title"), node("span", staffName, "ru-buy-who"));
+    const nameLine = node("p", "", "ru-buy-line");
+    nameLine.append(node("strong", base.name, "ru-buy-name"),
+      node("span", "부족 " + missing + "개 · 1개 " + formatWon(unit), "ru-buy-sub"));
+    const totalLine = node("p", "", "ru-buy-total");
+    totalLine.append(node("span", "구입 금액"), node("b", formatWon(cost), "ru-buy-cost"));
+    const cashLine = node("p", "", "ru-buy-cash");
+    cashLine.textContent = "보유 현금 " + formatWon(getBusiness().cash);
+    const warn = node("p", "", "ru-buy-warn");
+    warn.hidden = true;
+
+    const yes = node("button", "구입", "ru-buy-yes");
+    yes.type = "button";
+    yes.disabled = getBusiness().cash < cost;
+    if (yes.disabled) { warn.hidden = false; warn.textContent = "현금이 " + formatWon(cost - getBusiness().cash) + " 모자랍니다."; }
+    yes.addEventListener("click", () => {
+      const result = buyIngredient(base, missing);
+      if (!result.ok) {
+        warn.hidden = false;
+        warn.textContent = "현금이 부족합니다 — " + formatWon(cost) + " 필요, 보유 " + formatWon(getBusiness().cash) + ".";
+        return;
+      }
+      dlg.close();
+      if (dlg.isConnected) dlg.remove();
+      update(base.name + " " + missing + "개 구입 · " + formatWon(result.cost) + " 차감");
+      render();
+    });
+    const no = node("button", "닫기", "ru-buy-no");
+    no.type = "button";
+    no.addEventListener("click", () => { dlg.close(); if (dlg.isConnected) dlg.remove(); });
+
+    const acts = node("div", "", "ru-buy-actions");
+    acts.append(no, yes);
+    dlg.append(head, nameLine, totalLine, cashLine, warn, acts);
+    document.body.append(dlg);
+    dlg.showModal();
+  }
+
+  /* 월급인상 창 — 진급 조건의 「월급인상 누적」이 모자랄 때 그 줄 [월급인상]이 부른다(2026-12-18).
+     카드 아래 [월급인상] 버튼과 같은 raiseSalary 를 부르므로 인상 폭(10%)·비용·사기·누적 횟수가
+     모두 한 곳에서 계산된다. 인상한 뒤에는 진급 화면을 다시 그려 그 줄 숫자가 올라간다. */
+  function openRankSalaryRaise(staffName) {
+    const business = getBusiness();
+    const plan = salaryRaisePlan(business, staffName);
+    const req = rankUpPlan(business, staffName);
+    const dlg = node("dialog", "", "ru-buy-dialog");
+    dlg.setAttribute("aria-label", staffName + " 월급인상");
+    const head = node("div", "", "ru-buy-head");
+    head.append(node("b", "월급인상", "ru-buy-title"), node("span", staffName, "ru-buy-who"));
+    const nameLine = node("p", "", "ru-buy-line");
+    nameLine.append(node("strong", formatWon(plan.from) + " → " + formatWon(plan.to), "ru-buy-name"),
+      node("span", req ? "월급인상 누적 " + req.raises + " / " + req.req.raises + "회" : "10% 인상", "ru-buy-sub"));
+    const totalLine = node("p", "", "ru-buy-total");
+    totalLine.append(node("span", "인상분 한 달치"), node("b", formatWon(plan.cost), "ru-buy-cost"));
+    const cashLine = node("p", "", "ru-buy-cash");
+    cashLine.textContent = "보유 현금 " + formatWon(business.cash)
+      + (plan.capped ? " · 사기 최대" : " · 사기 +" + Math.round(plan.moraleAfter * 100) + "%");
+    const warn = node("p", "", "ru-buy-warn");
+    warn.hidden = true;
+    if (!plan.affordable) {
+      warn.hidden = false;
+      warn.textContent = "현금이 " + formatWon(plan.cost - business.cash) + " 모자랍니다.";
+    }
+    const yes = node("button", "인상", "ru-buy-yes");
+    yes.type = "button";
+    yes.disabled = !plan.affordable;
+    yes.addEventListener("click", () => {
+      const result = raiseSalary(getBusiness(), staffName);
+      if (!result.ok) {
+        warn.hidden = false;
+        warn.textContent = "현금이 부족합니다 — " + formatWon(result.cost) + " 필요";
+        return;
+      }
+      dlg.close();
+      if (dlg.isConnected) dlg.remove();
+      update(staffName + " 월급 " + formatWon(result.from) + " → " + formatWon(result.to)
+        + " · 인상분 " + formatWon(result.cost) + " 지급 · 월급인상 " + result.raises + "회째");
+      render();
+    });
+    const no = node("button", "닫기", "ru-buy-no");
+    no.type = "button";
+    no.addEventListener("click", () => { dlg.close(); if (dlg.isConnected) dlg.remove(); });
+    const acts = node("div", "", "ru-buy-actions");
+    acts.append(no, yes);
+    dlg.append(head, nameLine, totalLine, cashLine, warn, acts);
+    document.body.append(dlg);
+    dlg.showModal();
   }
 
   /* 매장 목록 — 층 매장과 부지 매장을 같은 모양({store, label})으로 모은다.
