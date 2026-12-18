@@ -15013,22 +15013,18 @@ function SGBShowQuestPopup(opts) {
     close();
   });
   backdrop.addEventListener("click", e => { if (e.target === backdrop) dismiss(); });
-  /* [이동] — 닫기만 하지 않고 그 항목을 할 수 있는 화면(bld·estate·staff 등)으로 간다.
-     2026-12-18 현민 님 "압겠습니다로 끝나는 게 아니라 옆에 이동 버튼". */
-  if (opts.go && typeof window.SGBOpenPanel === "function") {
+  /* [닫기] — 2026-12-18 현민 님 "이동을 닫기로 바꿔줘" · "이동을 눌러도 뭐 따로 이동이 되는 게 없네".
+     그 항목 화면으로 보내는 대신 창만 닫는다. 닫아도 보상은 남아 있어서 나중에 다시 받을 수 있다. */
+  if (opts.go) {
     const actions = document.createElement("div");
     actions.className = "sgb-quest-pop-actions";
-    const goBtn = document.createElement("button");
-    goBtn.type = "button";
-    goBtn.className = "sgb-quest-pop-go";
-    goBtn.textContent = "이동";
-    goBtn.setAttribute("aria-label", (opts.title || "이 항목") + " 하러 이동");
-    goBtn.addEventListener("click", () => {
-      const key = opts.go;
-      backdrop.remove();
-      window.SGBOpenPanel(key);
-    });
-    actions.append(goBtn, ok);
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "sgb-quest-pop-go";
+    closeBtn.textContent = "닫기";
+    closeBtn.setAttribute("aria-label", "퀘스트 완료 창 닫기");
+    closeBtn.addEventListener("click", dismiss);
+    actions.append(closeBtn, ok);
     pop.append(actions);
   } else {
     pop.append(ok);
