@@ -727,7 +727,8 @@ const RIVAL_SLOTS = [
 ];
 
 /* 한 세력이 경쟁 건물에서 일하는 인원 — 위·촉·오·군웅 각 4명(모두 16명). */
-const RIVAL_GROUP_SIZE = 4;
+const RIVAL_GROUP_SIZE = 8;
+const RIVAL_WORKERS_SIZE = 8;
 const RIVAL_GROUP_ORDER = ["위", "촉", "오", "군웅"];
 const RIVAL_OWNER_POST = "건물주";
 const RIVAL_STAFF_POST = "점장";
@@ -888,8 +889,40 @@ function fillRivalStaff(entries, blocked) {
       count += 1;
     }
   }
+  const workerUsed = new Set(blocked || []);
+  for (const entry of entries) {
+    if (!entry || typeof entry !== "object") continue;
+    for (const name of rivalWorkerNames(entry)) workerUsed.add(name);
+  }
+  const staffPoolNames = () => {
+    const names = [];
+    for (const person of (typeof STAFF_CANDIDATES !== "undefined" && Array.isArray(STAFF_CANDIDATES) ? STAFF_CANDIDATES : [])) {
+      if (person?.name) names.push(person.name);
+    }
+    if (names.length < RIVAL_WORKERS_SIZE * 4) {
+      const fam = ["김", "이", "박", "최", "정", "강", "조", "윤", "장", "임"];
+      const giv = ["민준", "서준", "도윤", "예준", "시우", "하준", "지호", "주원", "지우", "서연", "서윤", "지민", "하은", "수빈", "예은", "다은"];
+      for (const f of fam) for (const g of giv) names.push(f + g);
+    }
+    return shuffled(names);
+  };
+  for (const faction of RIVAL_GROUP_ORDER) {
+    const group = entries.filter(entry => entry && typeof entry === "object" && entry.faction === faction);
+    if (!group.length) continue;
+    let wCount = group.reduce((sum, entry) => sum + rivalWorkerNames(entry).length, 0);
+    const wPool = staffPoolNames().filter(n => !workerUsed.has(n));
+    while (wCount < RIVAL_WORKERS_SIZE && wPool.length) {
+      const name = wPool.shift();
+      if (!name || workerUsed.has(name)) continue;
+      workerUsed.add(name);
+      const host = group[0];
+      host.workers = rivalWorkerNames(host).concat(name);
+      wCount += 1;
+    }
+  }
   for (const entry of entries) {
     if (entry && typeof entry === "object" && !Array.isArray(entry.staff)) entry.staff = [];
+    if (entry && typeof entry === "object" && !Array.isArray(entry.workers)) entry.workers = [];
   }
   return entries;
 }
@@ -5277,7 +5310,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const tally = node("p", "", "scout-tally");
     tally.setAttribute("aria-label", "세력별 근무 인원");
     for (const faction of RIVAL_GROUP_ORDER) {
-      const chip = node("span", faction + " " + (counts.get(faction) || 0) + "명", "scout-tally-chip");
+      const wTotal = rivalBoard(business).filter(r => r && r.faction === faction).reduce((sum, r) => sum + rivalWorkerNames(r).length, 0);
+      const chip = node("span", faction + " 점장 " + (counts.get(faction) || 0) + " · 직원 " + wTotal, "scout-tally-chip");
       chip.setAttribute("data-scout-faction", faction);
       tally.append(chip);
     }
@@ -9060,7 +9094,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     };
     const rankEntry = rival => ({
       owner: rival.owner, faction: rival.faction, name: rival.name,
-      staff: rivalStaffNames(rival),
+      staff: rivalStaffNames(rival), workers: rivalWorkerNames(rival),
       value: rival.value, sales: rival.sales, assets: rival.value,
     });
     const rivalLocations = {
