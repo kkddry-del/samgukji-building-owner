@@ -395,3 +395,7 @@
   .fm-owner-section > .fm-owner { padding:6px; gap:6px; }
   .fm-owner-section > .fm-owner > .fm-actions { flex-basis:68px; }
 }
+
+/* 2026-12-18 — 스토리 등급(청록 + 금테) 완성·상세 창 테두리 */
+.fm-hero-img.g-story { border-color:#2d9a92; box-shadow:0 0 0 3px #bff3ea, 0 10px 22px -8px #0e5754cc; }
+.fm-photo.g-story { border-color:#2d9a92; box-shadow:0 0 0 2px #bff3ea, 0 6px 16px -8px #0e5754cc; }

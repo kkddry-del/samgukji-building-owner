@@ -9,6 +9,14 @@
 
 let famousPanelGrade = "전체";
 let famousPanelQuery = "";
+/* 2026-12-18 현민 님 새 기획 — 명물 관리 창의 두 구역: [명물] | [증거 제작].
+   왼쪽 메뉴에서 명물 관리를 열면 늘 [명물] 부터. 증거 탭으로 가면 아버지의 유품 3종을
+   단서·재료 확인 → 복원/수리 → 유품 보관함 지급 까지 이 창 안에서 한다. */
+let famousPanelTab = "famous";
+/* management.js open("myeongmul") 이 새로 열 때 부른다 — 항상 [명물] 탭부터. */
+function famousPanelShowTab(tab) {
+  famousPanelTab = tab === "evidence" ? "evidence" : "famous";
+}
 
 /* =========================================================
    명물 창 세 개 (2026-12-14 현민 님)
@@ -210,8 +218,8 @@ function buildFamousWindows(host, dialog) {
 
   const windows = {
     host, dialog, fx, fxStars, fxImage, fxName, fxTitle,
-    done, doneClose, doneSheet, doneKicker, doneImage, doneName, doneGrade,
-    doneBaseValue, doneBondValue, doneDesc, doneEquip, doneOk,
+    done, doneClose, doneSheet, doneKicker, doneTitle, doneImage, doneName, doneGrade,
+    doneBaseLabel, doneBaseValue, doneBondLabel, doneBondValue, doneDesc, doneNote, doneEquip, doneOk,
     detail, detailClose, detailSheet, detailPhoto, detailImage, detailKicker, detailTitle,
     detailDesc, detailBaseValue, detailBondValue,
     detailOwnerImg, detailOwnerName, detailOwnerMeta, detailOwnerBadge,
@@ -301,6 +309,7 @@ function playFamousCraftFx(windows, item, onFinish) {
   windows.fxImage.className = "fm-fx-img g-" + famousGradeOf(item);
   windows.fxImage.alt = "";
   windows.fxName.textContent = item.name;
+  windows.fxTitle.textContent = item && item.story === "evidence" ? "✨ 증거 완성! ✨" : "✨ 명물 완성! ✨";
   windows.fx.classList.remove("is-out");
 
   /* 별·불꽃 파편 — 매번 다른 각도로 터진다. */
@@ -332,6 +341,8 @@ function playFamousCraftFx(windows, item, onFinish) {
 function showFamousDone(item, trigger) {
   const windows = famousWindowHost;
   if (!windows) return;
+  /* 증거(아버지의 유품)는 명물이 아니라 '유품 보관함 지급' 창으로 같은 틀을 쓴다(2026-12-18). */
+  const evidence = Boolean(item && item.story === "evidence");
   windows.item = item;
   windows.trigger = trigger || null;
   windows.doneImage.src = famousItemImage(item);
@@ -340,9 +351,19 @@ function showFamousDone(item, trigger) {
   windows.doneName.textContent = item.name;
   windows.doneGrade.textContent = item.grade;
   windows.doneGrade.className = "item-grade g-" + famousGradeOf(item);
+  windows.doneKicker.textContent = evidence ? "아버지의 유품 · 증거 " + item.action : "내가 만든 명물";
+  windows.doneTitle.textContent = evidence ? "✨ 증거 " + item.action + " 완료! ✨" : "✨ 명물 제작 완료! ✨";
+  windows.doneBaseLabel.textContent = evidence ? "유품 효과" : "기본 효과";
   windows.doneBaseValue.textContent = famousBonusText(item) || "능력치 보정 없음";
-  windows.doneBondValue.textContent = famousBondEffect(item);
+  windows.doneBondLabel.textContent = evidence ? "획득" : "인연 효과";
+  windows.doneBondValue.textContent = evidence
+    ? (item.id === 3 ? "봉인 상태로 지급 · 9장 이사회에서 처음 재생" : "유품 보관함에 지급 · 내 프로필에서 장착")
+    : famousBondEffect(item);
   windows.doneDesc.textContent = item.desc || "";
+  windows.doneNote.textContent = evidence
+    ? "완성품이 내 프로필의 유품 보관함에 1개 지급되었습니다." + (item.id === 3 ? " (봉인 상태)" : "")
+    : "새로운 명물이 제작되어 보관함에 등록되었습니다!";
+  windows.doneEquip.hidden = evidence;
   windows.done.hidden = false;
   windows.doneSheet.focus({preventScroll: true});
 }
@@ -524,14 +545,18 @@ function famousItemMatches(item, grade, query) {
   if (grade !== "전체" && item.grade !== grade) return false;
   const text = query.trim().toLowerCase();
   if (!text) return true;
-  const haystack = [item.name, item.owner, item.faction, item.desc].join(" ").toLowerCase();
+  const haystack = [item.name, item.owner, item.faction, item.desc,
+    item.chapterTitle || "", item.clue || "", item.action || ""].join(" ").toLowerCase();
   return haystack.includes(text);
 }
 
-function renderFamousPanel({business, body, node, openProfile, onCraft, recipeFor, ownerSpot, setOwnerEquip, equipStaff, refreshPanel}) {
+function renderFamousPanel({business, body, node, openProfile, onCraft, onEvidenceCraft, recipeFor, ownerSpot, setOwnerEquip, equipStaff, refreshPanel}) {
   if (!Array.isArray(business.craftedFamous)) business.craftedFamous = [...new Set(Object.values(business.famousItems || {}))];
   const equipped = famousEquippedList(business);
-  const total = FAMOUS_ITEMS.length;
+  /* 전체 = 일반 명물 66종 + 스토리 등급 증거 3종 = 69종 (2026-12-18). 66종 목록·뽑기 확률은 그대로. */
+  const total = typeof famousPanelItemCount === "function" ? famousPanelItemCount() : FAMOUS_ITEMS.length;
+  const evidenceItems = typeof EVIDENCE_ITEMS !== "undefined" && Array.isArray(EVIDENCE_ITEMS) ? EVIDENCE_ITEMS : [];
+  const evidenceDone = typeof evidenceDoneCount === "function" ? evidenceDoneCount(business) : 0;
   /* 창 세 개 — 이 패널이 쓰는 것을 한 번 만들고 계속 재사용한다. */
   const windows = famousWindows(body);
   const context = {business, openProfile, ownerSpot, setOwnerEquip, equipStaff, refreshPanel};
@@ -540,10 +565,51 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, recipeFo
   const summary = node("p", "", "panel-status famous-summary");
   summary.setAttribute("role", "status");
   function refreshSummary() {
-    summary.textContent = "제작 완료 " + business.craftedFamous.length + "종 / 전체 " + total + "종 · 텃밭 작물은 보유/필요 수량입니다. 제작 시 작물과 비용이 차감됩니다.";
+    const made = business.craftedFamous.length + (typeof evidenceDoneCount === "function" ? evidenceDoneCount(business) : 0);
+    summary.textContent = "제작 완료 " + made + "종 / 전체 " + total + "종 (명물 " + FAMOUS_ITEMS.length + " · 스토리 증거 " + evidenceItems.length
+      + ") · 텃밭 작물은 보유/필요 수량입니다. 제작 시 작물과 비용이 차감됩니다.";
   }
   refreshSummary();
   body.append(summary);
+
+  /* ---------- 구역 탭 — 명물 | 증거 제작 (2026-12-18 현민 님 새 기획) ---------- */
+  const tabs = node("div", "", "famous-tabs");
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-label", "명물 관리 구역");
+  let evidenceReady = false;
+  for (const evidence of evidenceItems) {
+    try {
+      const lock = evidenceLockState(business, evidence);
+      if (!lock.done && !lock.locked && evidenceMaterialState(business, evidence).ok) { evidenceReady = true; break; }
+    } catch (error) { /* 점검용: 상태 함수가 없으면 표시만 생략 */ }
+  }
+  const tabDefs = [["famous", "명물"], ["evidence", "증거 제작" + (evidenceDone ? " " + evidenceDone + "/" + evidenceItems.length : "")]];
+  for (const [key, label] of tabDefs) {
+    const tab = node("button", "", "famous-tab" + (famousPanelTab === key ? " is-on" : ""));
+    tab.type = "button";
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("data-famous-tab", key);
+    tab.setAttribute("aria-selected", String(famousPanelTab === key));
+    tab.setAttribute("aria-pressed", String(famousPanelTab === key));
+    tab.append(node("span", label, "famous-tab-label"));
+    if (key === "evidence" && evidenceReady && famousPanelTab !== "evidence") {
+      const dot = node("i", "", "famous-tab-dot");
+      dot.setAttribute("aria-hidden", "true");
+      tab.append(dot);
+    }
+    tab.addEventListener("click", () => {
+      if (famousPanelTab === key) return;
+      famousPanelTab = key;
+      if (typeof refreshPanel === "function") refreshPanel();
+    });
+    tabs.append(tab);
+  }
+  body.append(tabs);
+
+  if (famousPanelTab === "evidence") {
+    renderEvidencePanel(body, business, node, windows, {...context, onEvidenceCraft, refreshPanel});
+    return;
+  }
 
   /* ---------- 1. 내 명물 ---------- */
   body.append(node("h3", "장착 중인 명물 " + equipped.length + "종", "panel-section-title"));
@@ -582,7 +648,7 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, recipeFo
       "panel-status famous-empty"));
   }
 
-  /* ---------- 2. 전체 66종 ---------- */
+  /* ---------- 2. 전체 69종 (명물 66 + 스토리 증거 3) ---------- */
   body.append(node("h3", "전체 " + total + "종", "panel-section-title"));
 
   const filters = node("div", "", "famous-filters");
@@ -611,9 +677,105 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, recipeFo
   countLine.setAttribute("role", "status");
   body.append(countLine);
 
+  /* 스토리 등급 증거 3종의 목록 줄 — 명물 목록 제일 윗줄에 '스토리' 등급으로 앉는다.
+     2026-12-18 현민 님 추가 요청(#43746): "제일 윗줄에 스토리 명물 3개 제작할수 있게".
+     · 줄에는 잠금 이유·재료·[복원/수리] 버튼이 함께 있어, 증거 제작 탭을 찾지 않아도 이 자리에서
+       바로 제작할 수 있다. 줄 자체를 누르면 기존처럼 증거 제작 탭으로 간다(카드형 상세). */
+  const evidenceRow = item => {
+    const lock = evidenceLockState(business, item);
+    const recorder = item.id === 3 ? evidenceRecorderState(business) : null;
+    const mats = (!lock.done && !lock.locked) ? evidenceMaterialState(business, item) : null;
+    const li = node("li", "", "evidence-row-wrap"
+      + (lock.locked ? " is-locked" : lock.done ? " is-done" : " is-open"));
+    const open = node("button", "", "famous-item-row evidence-row"
+      + (lock.locked ? " is-locked" : lock.done ? " is-done" : " is-ready"));
+    open.type = "button";
+    open.setAttribute("data-owner", item.owner);
+    open.setAttribute("data-grade", item.grade);
+    open.setAttribute("data-evidence", String(item.id));
+    open.setAttribute("data-evidence-state", lock.done ? "done" : lock.locked ? "locked" : "open");
+    open.setAttribute("data-search", [item.name, item.chapterTitle, item.clue, item.action, item.grade, "스토리 증거"]
+      .join(" ").toLowerCase());
+    const image = document.createElement("img");
+    image.src = famousItemImage(item);
+    image.alt = "";
+    image.loading = "lazy";
+    image.decoding = "async";
+    image.className = "g-" + famousGradeOf(item);
+    if (!lock.done) image.style.filter = "grayscale(1)";
+    const info = node("span", "", "fim-body");
+    info.append(node("span", item.name, "fim-name"),
+      node("span", "스토리 증거 · " + item.chapter + "장 " + item.chapterTitle, "fim-meta"));
+    const stateText = lock.done
+      ? (recorder && recorder.sealed ? "완성 · 봉인 상태" : "완성 · 유품 보관함")
+      : lock.locked ? "🔒 " + lock.reason
+      : mats && mats.ok ? item.action + " 가능 · 재료 준비 완료" : item.action + " 가능 · 재료 확인";
+    const stateEl = node("span", stateText, "fim-bonus ev-row-state");
+    info.append(stateEl);
+    const side = node("span", "", "fim-side");
+    side.append(node("em", item.grade, "item-grade g-" + famousGradeOf(item)),
+      node("span", lock.done ? "완성" : "증거 제작", "fim-equip" + (lock.done ? " on" : "")));
+    open.append(image, info, side);
+    open.setAttribute("aria-label", item.name + " · " + item.grade + " · " + stateText + " · 증거 제작 탭 열기");
+    open.addEventListener("click", () => {
+      famousPanelTab = "evidence";
+      if (typeof refreshPanel === "function") refreshPanel();
+    });
+    li.append(open);
+    /* 제일 윗줄에서 바로 제작 — 재료(보유/필요)와 [복원/수리] 버튼 */
+    if (mats) {
+      const craftBox = node("div", "", "ev-row-craft");
+      const matsLine = node("span", "", "ev-row-mats");
+      const paintMats = () => {
+        const now = evidenceMaterialState(business, item);
+        const bits = now.rows.map(row => row.name + " " + row.have + "/" + row.qty);
+        bits.push("제작비 " + evidenceWon(now.cost));
+        matsLine.textContent = bits.join(" · ");
+        matsLine.classList.toggle("is-short", !now.ok);
+        matsLine.setAttribute("data-evidence-shortage", now.shortages.join(" · "));
+        craft.disabled = !now.ok;
+        stateEl.textContent = now.ok ? item.action + " 가능 · 재료 준비 완료"
+          : "부족: " + now.shortages.join(" · ");
+        return now;
+      };
+      const craft = node("button", "", "beta-action ev-row-btn");
+      craft.type = "button";
+      craft.setAttribute("data-evidence-action", String(item.id));
+      craft.setAttribute("aria-label", item.name + " " + item.action);
+      craft.textContent = item.action;
+      craft.addEventListener("click", event => {
+        event.stopPropagation();
+        const result = typeof onEvidenceCraft === "function" ? onEvidenceCraft(item) : {ok: false};
+        if (!result || !result.ok) {
+          paintMats();
+          craftBox.classList.remove("is-shake");
+          void craftBox.offsetWidth;
+          craftBox.classList.add("is-shake");
+          return;
+        }
+        craft.disabled = true;
+        windows.trigger = null;
+        windows.context = {...context, business};
+        playFamousCraftFx(windows, item, () => {
+          if (typeof refreshPanel === "function") refreshPanel();
+          showFamousDone(item, null);
+        });
+      });
+      craftBox.append(matsLine, craft);
+      li.append(craftBox);
+      paintMats();
+    }
+    return li;
+  };
+
   const refreshers = new Set();
   const list = node("ul", "", "famous-list");
-  for (const item of FAMOUS_ITEMS) {
+  const panelItems = typeof FAMOUS_PANEL_ITEMS !== "undefined" ? FAMOUS_PANEL_ITEMS : FAMOUS_ITEMS;
+  for (const item of panelItems) {
+    if (item && item.story === "evidence") {
+      list.append(evidenceRow(item));
+      continue;
+    }
     const wearer = famousWearerOf(business, item.owner);
     const row = node("li", "");
     const open = node("button", "", "famous-item-row");
@@ -713,12 +875,13 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, recipeFo
     let shown = 0;
     for (const row of list.children) {
       const open = row.firstElementChild;
-      const item = famousItemOf(open.getAttribute("data-owner"));
+      const owner = open.getAttribute("data-owner");
+      const item = typeof famousPanelItemOf === "function" ? famousPanelItemOf(owner) : famousItemOf(owner);
       const ok = item && famousItemMatches(item, famousPanelGrade, famousPanelQuery);
       row.hidden = !ok;
       if (ok) shown += 1;
     }
-    countLine.textContent = shown + "종 표시" + (shown !== FAMOUS_ITEMS.length ? " · 전체 " + FAMOUS_ITEMS.length + "종" : "");
+    countLine.textContent = shown + "종 표시" + (shown !== total ? " · 전체 " + total + "종" : "");
   }
 
   for (const chip of filters.children) {
@@ -733,4 +896,161 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, recipeFo
     applyFilter();
   });
   applyFilter();
+}
+
+/* =========================================================
+   증거 제작 탭 — 2026-12-18 현민 님 새 기획
+   "단서 수집 → 명물 관리의 증거 제작 탭 → 재료 확인 → 복원 또는 수리 →
+    성공 시 내 프로필의 유품 보관함에 완성품 1개 지급"
+   · items.js 의 EVIDENCE_ITEMS(스토리 등급 · YUPUM_ITEMS 의 복사본)를 그린다.
+   · 잠금: 그 증거의 장(chapter 4·5·7)에 이르고 + 앞 증거를 완성해야 열린다.
+     잠긴 줄에는 "4장에서 열림" 처럼 이유를 또렷하게 쓴다.
+   · 재료는 기존 텃밭 작물(lettuce/tomato/chili/cucumber/cabbage/strawberry)과 현금 —
+     증거마다 다른 조합·비용(임시 기획값, items.js EVIDENCE_SPECS).
+   · 성공하면 management.js 의 craftEvidenceItem 이 재료·비용을 빼고 unlockYupum 으로
+     유품 보관함에 1개를 넣는다. 녹음기(3번)는 봉인 상태(9장 이사회 장면에서 재생).
+   ========================================================= */
+function renderEvidencePanel(body, business, node, windows, context) {
+  const items = typeof EVIDENCE_ITEMS !== "undefined" && Array.isArray(EVIDENCE_ITEMS) ? EVIDENCE_ITEMS : [];
+  const intro = node("div", "", "ev-intro");
+  intro.append(node("b", "증거 제작 · 아버지의 유품"),
+    node("p", "단서를 찾아 재료와 합치면 완성됩니다. 완성품은 내 프로필의 유품 보관함에 1개 지급되고, 장착은 획득 후에 고릅니다."));
+  body.append(intro);
+  const list = node("div", "", "ev-list");
+  for (const item of items) list.append(evidenceCard(item, business, node, windows, context));
+  body.append(list);
+  if (items.length) {
+    body.append(node("p", "증거는 1 → 2 → 3 순서로만 완성합니다 · 재료와 비용은 임시 기획값입니다.", "ev-foot"));
+  }
+}
+
+function evidenceCard(item, business, node, windows, context) {
+  const lock = evidenceLockState(business, item);
+  const mats = evidenceMaterialState(business, item);
+  const recorder = item.id === 3 ? evidenceRecorderState(business) : null;
+  const stateName = lock.done ? "done" : lock.locked ? "locked" : mats.ok ? "ready" : "short";
+  const card = node("article", "", "ev-card is-" + stateName);
+  card.setAttribute("data-evidence", String(item.id));
+  card.setAttribute("data-evidence-state", stateName);
+
+  const head = node("div", "", "ev-head");
+  const icon = node("span", "", "ev-icon");
+  const image = document.createElement("img");
+  image.src = typeof yupumItemImage === "function" ? yupumItemImage(item) : famousItemImage(item);
+  image.alt = "";
+  image.decoding = "async";
+  image.className = "g-" + famousGradeOf(item);
+  if (!lock.done) image.style.filter = lock.locked ? "grayscale(1) brightness(.92)" : "";
+  icon.append(image);
+  const titleBox = node("div", "", "ev-title");
+  const nameRow = node("div", "", "ev-name-row");
+  nameRow.append(node("b", item.name, "ev-name"), node("em", item.grade, "item-grade g-" + famousGradeOf(item)));
+  titleBox.append(nameRow, node("small", item.chapter + "장 · " + item.chapterTitle + " · " + item.action, "ev-chapter"));
+  head.append(icon, titleBox);
+  card.append(head);
+
+  if (lock.locked) {
+    /* 잠김 — 이유를 또렷하게: "5장에서 열림", "앞 증거(낡은 수첩) 완성 후 열림" */
+    const lockLine = node("p", "", "ev-lock");
+    const lockIcon = node("span", "🔒", "ev-lock-ic");
+    lockIcon.setAttribute("aria-hidden", "true");
+    lockLine.append(lockIcon, node("b", lock.reason, "ev-lock-text"));
+    card.append(lockLine);
+    card.append(node("small", lock.chapterLocked
+      ? "지금 " + lock.chapter + "장 진행 중 — " + lock.needChapter + "장에서 열립니다"
+      : "증거는 1 → 2 → 3 순서로 완성합니다", "ev-lock-note"));
+    return card;
+  }
+
+  if (lock.done) {
+    const doneLine = node("p", "", "ev-done");
+    doneLine.append(node("b", "✓ 완성", "ev-done-title"),
+      node("span", recorder && recorder.sealed ? "유품 보관함에 지급됨 · 🔒 봉인 상태" : "유품 보관함에 지급됨", "ev-done-note"));
+    card.append(doneLine);
+    if (recorder) {
+      card.append(node("p", recorder.sealed
+        ? "9장 이사회에서 남화노선이 책임을 부인한 직후 처음 재생됩니다. 그전에는 재생되지 않습니다."
+        : "9장 이사회에서 재생되었습니다.", "ev-note"));
+    }
+    if (item.goal) card.append(node("p", item.goal, "ev-goal"));
+    return card;
+  }
+
+  /* 열림 — 단서 → 재료 → 부족한 것 → 복원/수리 버튼 */
+  const clue = node("p", "", "ev-clue");
+  clue.append(node("b", "단서 ✓", "ev-clue-tag"), node("span", item.clue || "", "ev-clue-text"));
+  card.append(clue);
+  if (item.goal) card.append(node("p", item.goal, "ev-goal"));
+
+  const matsBox = node("div", "", "ev-mats");
+  const refs = [];
+  for (const part of item.parts || []) {
+    const row = node("span", "", "ev-mat");
+    const have = node("span", "", "ev-mat-have");
+    row.append(node("b", part.name, "ev-mat-name"), have);
+    matsBox.append(row);
+    refs.push({key: part.key, row, have});
+  }
+  const cashRow = node("span", "", "ev-mat ev-mat-cash");
+  const cashHave = node("span", "", "ev-mat-have");
+  cashRow.append(node("b", "제작비", "ev-mat-name"), cashHave);
+  matsBox.append(cashRow);
+  card.append(matsBox);
+
+  const shortage = node("p", "", "ev-shortage");
+  shortage.setAttribute("role", "status");
+  card.append(shortage);
+
+  function repaint() {
+    const now = evidenceMaterialState(business, item);
+    for (const ref of refs) {
+      const state = now.rows.find(entry => entry.key === ref.key) || {have: 0, qty: 0, ok: false};
+      ref.have.textContent = state.have + "/" + state.qty;
+      ref.row.classList.toggle("short", !state.ok);
+      ref.row.classList.toggle("ok", state.ok);
+    }
+    cashHave.textContent = evidenceWon(now.cost);
+    cashRow.classList.toggle("short", !now.cashOk);
+    cashRow.classList.toggle("ok", now.cashOk);
+    if (now.ok) {
+      shortage.classList.add("is-ok");
+      shortage.classList.remove("is-short");
+      shortage.textContent = "재료 준비 완료 · " + item.action + "하면 유품 보관함에 지급됩니다";
+    } else {
+      shortage.classList.add("is-short");
+      shortage.classList.remove("is-ok");
+      shortage.textContent = "부족: " + now.shortages.join(" · ");
+    }
+    return now;
+  }
+  repaint();
+
+  const actions = node("div", "", "ev-actions");
+  const craft = node("button", "", "beta-action ev-craft");
+  craft.type = "button";
+  craft.setAttribute("data-evidence-action", String(item.id));
+  craft.setAttribute("aria-label", item.name + " " + item.action);
+  craft.textContent = item.action;
+  craft.addEventListener("click", () => {
+    const result = typeof context.onEvidenceCraft === "function" ? context.onEvidenceCraft(item) : {ok: false};
+    if (!result || !result.ok) {
+      /* 부족 — 무엇이 부족한지 그 자리에서 다시 보여 준다. */
+      repaint();
+      shortage.classList.remove("is-shake");
+      void shortage.offsetWidth;
+      shortage.classList.add("is-shake");
+      return;
+    }
+    /* 성공 — 금빛 연출 뒤 완성 창. 그 사이 패널을 다시 그려 이 카드를 '완성'으로 바꾼다. */
+    craft.disabled = true;
+    windows.trigger = null;
+    windows.context = {...context, business};
+    playFamousCraftFx(windows, item, () => {
+      if (typeof context.refreshPanel === "function") context.refreshPanel();
+      showFamousDone(item, null);
+    });
+  });
+  actions.append(craft);
+  card.append(actions);
+  return card;
 }

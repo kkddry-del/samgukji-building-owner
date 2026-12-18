@@ -1,40 +1,29 @@
 /* =========================================================================
-   메인 스토리 퀘스트 — 9장 · 14항목 (2026-12-16 현민 님)
+   메인 스토리 퀘스트 — 9장 · 27개 서브 미션 · 조력자 3인 (2026-12-18)
    -------------------------------------------------------------------------
-   현민 님:
-     "총 10장으로 구분돼 있지, 14개" → "혹시 9장으로 좀 줄여줄 수 있을까?
-      9장에서 마무리되는 걸로" → "스토리가 너무 길면 또 길어질 거 아니야"
-     "너가 대충 만들어 줄래, 이따? 이따가 내가 확인해 줄게"
    기준 문서: 노션 「삼국지 건물주 — 메인 게임 시나리오」
-     (`437d9336-03d5-810f-b84a-f81b2bc01702`, 2026-12-15 20:30 판)
-     · 그 문서의 진행표는 7구간(프롤로그 · 초반 · 성장 · 중반 · 반전 · 후반 · 최종)이고
-       항목을 낱개로 세면 17개, 조력자 3인 합류(이름·조건 '미정')를 빼면 14개다.
-     · 9장 구성은 그 7구간에서 **항목이 가장 많은 초반(4) · 성장(4)을 둘로 나눠** 만든 것이다.
-       아래 CHAPTERS 표가 그 대응을 그대로 담고 있으니, 나중에 장을 바꾸려면 이 표만 고치면 된다.
-   -------------------------------------------------------------------------
-   설계 원칙 (현민 님 "길면 안 된다")
-     · 한 장은 1~2항목, 조건은 플레이 초반에 실제로 닿는 행동만 쓴다
-       (개업 · 점장 채용·배치 · 직원 · 첫 매출 · 부지 · 두 번째 매장 · 상환).
-     · **지금 장의 항목만 판정한다.** 앞 장은 저장된 cleared 목록으로만 표시하고,
-       지나온 조건을 뒤늦게 다시 훑어 한꺼번에 클리어되는 일이 없다
-       (오래 플레이한 저장본으로 시작해도 장마다 하나씩 넘어간다).
-     · 보상은 기존 통로만 쓴다 — SGBPlayer.addExp(값,"quest") · SGBYupum.unlock(1~3) ·
-       SGBStory.unlock("장보"|"장량") · SGBStory.setNamhwaDark(true) · SGBStory.say("reversal"|
-       "returnMoney"|"takeover") · SGBInvest.setGoalVisible(true).
+     (`437d9336-03d5-810f-b84a-f81b2bc01702`, 2026-12-18 09:29Z 판)
+   · 9장: 1 아버지의 유산 · 2 첫 개업 · 3 건물의 부활 · 4 낡은 수첩 · 5 아버지의 빚 ·
+          6 깊어지는 의심 · 7 배신의 진실 · 8 선전포고 · 9 마지막 이사회
+   · 2단계 (2026-12-18):
+       (1) 장마다 3개씩 — 27개 서브 미션 [건물 경영 · 직원 육성 · 기록과 자산] 판정·보상
+           · 6장(어긋난 숫자 / 아버지가 남긴 것) = 증거 1·2 제작 완료 연동
+           · 7장(마지막 녹음기) = 증거 3(녹음기) 수리 완료 연동 · 흑화는 8장으로 이동
+           · 9장(과반 지분) = 지분 52% 이상 + 이사회 개최 조건
+       (2) 지분 52% · 단계(10→20→40→50→52%) · 8-2부터 투자
+       (3) 조력자 3인(원소 1장 · 공손찬 3장 · 조조 8장) — 채용(사서)으로 합류
+       (4) 증거 제작·지분 매입은 메인과 서브에 한 번에 반영(이중 요구 없음)
    저장: business.story 한 칸을 그대로 넓혀 쓴다(story.js 와 같은 객체).
      business.story = {
-       namhwaDark, unlocked[],          ← story.js 가 쓰는 값 (건드리지 않는다)
-       chapter: 1~9,                    ← 지금 장
-       cleared: ["s1-1", ...],          ← 보상까지 받은 항목 id
-       debtPaid: false,                 ← 5장 · 아버지의 빚 1억을 갚았는지
-       moneyReturned: false,            ← 8장 · 남화노선의 1억을 돌려줬는지
+       namhwaDark, unlocked[],                  ← story.js
+       chapter: 1~9, cleared[],                 ← 메인 항목
+       debtPaid, moneyReturned,                 ← 5장 상환 · 8장 반환
+       evidence: { "1": {done, at}, ... },      ← 증거 제작(management.js)
+       checks: { bld, staff, bank, wages, harvest },   ← '확인' 서브 미션
+       subs: ["b1-1", ...],                     ← 보상까지 받은 서브 미션
+       stakeRecord: { "40": true, "50": true }, ← 9장 40%→50% 단계 기록
+       helpers: { wonsu: {joined:true, at}, ... } ← 조력자 합류
      }
-   화면: 새 패널을 만들지 않고 기존 퀘스트 패널(왼쪽 `퀘스트`)에 '스토리' 탭 하나를 더한다.
-        management.js renderQuests 가 SGBQuestStory.mount(body, api) 로 이 파일을 부른다.
-     → 2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에":
-        퀘스트 창의 탭을 없애고, 왼쪽 첫 버튼(`스토리`)이 여는 전용 창
-        (management.js renderStory)이 SGBQuestStory.mount(body, api) 로 부른다.
-        이 파일 안의 판정·보상·저장은 그대로다.
    ========================================================================= */
 (function () {
   "use strict";
@@ -42,27 +31,41 @@
   var NEVER = 9;                       /* 마지막 장 번호 */
   var DEBT = 100000000;                /* 아버지의 빚 1억 · 5장에서 갚는다 */
   var SUPPORT = 100000000;             /* 남화노선의 지원금 1억 · 8장에서 돌려준다 */
-  var NAMHWA_STAKE = 50;               /* 최종 목표 — 남화 그룹 지분 50% */
+  var NAMHWA_STAKE = 52;               /* 최종 목표 — 남화 막걸리 지분 52% (2026-12-18) */
+  var BOARD_STAKE = 52;                /* 이사회가 열리는 최소 지분 — 50%에서는 열리지 않는다 */
 
-  /* ── 9장 × 14항목 ─────────────────────────────────────────────────────────
+  /* ── 조력자 3인 — 채용(사서)으로 합류 (노션 §14-7) ─────────────────────
+     원소 1장 · 공손찬 3장 · 조조 8장(전반에 걸쳐 곁에 있는 금융 전문가).
+     보상으로 그냥 주지 않는다 — 플레이어가 채용·스토리 합류로 데려와야 합류로 기록된다. */
+  var HELPERS = [
+    { id: "wonsu", name: "원소", chapter: 1, role: "인사·운영 조력자",
+      title: "오랜 친구, 원소의 합류",
+      desc: "첫 매장 개업 뒤 찾아온 오랜 친구. 인사와 운영을 맡아 첫 점장으로 합류한다.",
+      exp: 300 },
+    { id: "gongsonchan", name: "공손찬", chapter: 3, role: "총무·서류 조력자",
+      title: "공손찬의 합류",
+      desc: "남화 막걸리 인사과장이자 아버지의 옛 직원. 채용으로 합류해 서류와 과거의 진실을 추적한다.",
+      exp: 300 },
+    { id: "jojo", name: "조조", chapter: 8, role: "재무·투자 조력자",
+      title: "조조의 합류",
+      desc: "금융 전문가. 채용으로 합류해 남화 막걸리 인수와 투자를 돕는다.",
+      exp: 400 },
+  ];
+
+  /* ── 9장 × (메인 항목 + 서브 미션 3) ────────────────────────────────────
      quest = {
        id, title, desc,
        cond: {kind, n}      판정 조건(아래 condOk 참고)
        pay:  원            누르면 현금에서 빠지는 돈(상환·반환). 없으면 0
        cash / exp / coin   보상
-       yupum                유품 발견 번호
+       yupum                유품 발견 번호(증거 제작이 지급하므로 지금은 쓰지 않는다)
        unlock               해금할 스토리 캐릭터 이름
        dark / say           흑화 전환 · 스토리 대사 키(guide.js)
        go                   '바로가기'가 여는 패널
        memo                 이 항목에 붙는 한 줄(사용자 확인이 필요한 곳에 쓴다)
      }
+     sub = 같은 모양 + lane("건물 경영" | "직원 육성" | "기록과 자산")
      ─────────────────────────────────────────────────────────────────────── */
-  /* 2026-12-18 — 장마다 그 장의 스토리를 들려주고 퀘스트를 주는 인물(guide)과
-     스토리 장면(scene: {title, lines})을 붙였다. 순서는
-       남화노선 → 장각 → 서하 → 장보 → 장량 (1~5장) → 다시 남화노선 → 장각 → 장보 → 장량.
-     장이 넘어갈 때(claim → advance) guide.js 의 offerChapter 가 그 장의 인물을 화면에 세우고
-     '스토리 받기 / 나중에 미루기' → 스토리 장면 → 이 장의 퀘스트 제시 로 이어진다.
-     (흑화는 7장 s7-1 에서 일어나므로 그 뒤 8·9장은 흑화 규칙에 따라 스토리 장면이 뜨지 않는다.) */
   var CHAPTERS = [
     {
       n: 1, title: "아버지의 유산", guide: "남화노선",
@@ -70,19 +73,32 @@
       scene: { title: "아버지의 유산", lines: [
         "남화노선이 놓고 간 1억과 아버지의 건물. 닫힌 1층에 다시 불을 켠다.",
         "남화노선은 그 불빛을 멀리서 오래 바라보았다. 기대와, 지우지 못한 미안함이 함께 스쳐 지나갔다.",
+        "그날 저녁, 오랜 친구 원소가 가게 문을 두드렸다. '네 아버지 일은 나도 들었어. 사람 모으는 거랑 운영은 내가 맡을게.'",
       ] },
       quests: [
         { id: "s1-1", title: "1호점의 불", go: "bld",
           desc: "건물 관리에서 1층 미분양 자리를 골라 업종을 정하고 개업한다.",
           cond: {kind: "stores", n: 1}, cash: 300000, exp: 200 },
       ],
+      subs: [
+        { id: "b1-1", lane: "건물 경영", title: "공실 확인", go: "bld",
+          desc: "건물 관리에서 비어 있는 공실(미분양)을 확인한다.",
+          cond: {kind: "check", key: "bld"}, cash: 100000, exp: 80 },
+        { id: "b1-2", lane: "직원 육성", title: "배치 현황 확인", go: "staff",
+          desc: "직원 관리에서 누가 어느 매장에 배치됐는지 확인한다.",
+          cond: {kind: "check", key: "staff"}, cash: 100000, exp: 80 },
+        { id: "b1-3", lane: "기록과 자산", title: "보유 현금 확인", go: "bank",
+          desc: "은행에서 지금 보유한 현금과 대출 한도를 확인한다.",
+          cond: {kind: "check", key: "bank"}, cash: 100000, exp: 80 },
+      ],
     },
     {
-      n: 2, title: "사람을 세우다", guide: "장각",
-      from: "초반 ①", line: "가게는 혼자 돌아가지 않는다. 아버지의 옛 거래처가 사람을 보낸다.",
-      scene: { title: "사람을 세우다", lines: [
-        "가게는 혼자 돌아가지 않는다. 아버지의 옛 거래처가 사람을 보낸다.",
-        "사람을 보낸 것은 남화막걸리의 핵심 임원 장각이었다. 그는 정중하게 웃으면서도, 장부 냄새가 나는 서류 가방을 놓지 않았다.",
+      n: 2, title: "첫 개업", guide: "장각",
+      from: "초반 ①", line: "첫 매장 문을 여는 날, 아버지의 옛 거래처에서 사람을 보내 왔다.",
+      scene: { title: "첫 개업", lines: [
+        "첫 매장 문을 여는 날, 아버지의 옛 거래처에서 한 사람이 찾아왔다.",
+        "남화 막걸리 핵심 임원 장각이었다. 그는 정중하게 웃으면서도, 장부 냄새가 나는 서류 가방을 놓지 않았다.",
+        "그는 새로 단 간판을 오래 올려다보다가, 조용히 말했다. '회장님이 아끼시던 자리입니다.'",
       ] },
       quests: [
         { id: "s2-1", title: "점장 한 사람", go: "hire",
@@ -90,16 +106,28 @@
           cond: {kind: "managers", n: 1}, cash: 300000, exp: 200 },
         { id: "s2-2", title: "가게를 맡기다", go: "staff",
           desc: "직원 관리에서 영업 중인 층의 점장 자리에 그를 앉힌다.",
-          cond: {kind: "assigned"}, cash: 300000, exp: 250 },
+          cond: {kind: "assigned"}, coin: {kind: "manager", n: 1}, exp: 250 },
+      ],
+      subs: [
+        { id: "b2-1", lane: "건물 경영", title: "첫 매출 직접 정산", go: "revenue",
+          desc: "매장에 첫 매출이 정산되게 한다.",
+          cond: {kind: "revenue", n: 1}, cash: 150000, exp: 100 },
+        { id: "b2-2", lane: "직원 육성", title: "첫 직원 매장 배치", go: "staff",
+          desc: "직원 관리에서 첫 직원을 영업 중인 매장에 배치한다.",
+          cond: {kind: "staffPlaced"}, cash: 150000, exp: 100 },
+        { id: "b2-3", lane: "기록과 자산", title: "급여 내역 확인", go: "owner-profile",
+          desc: "내 프로필(비서 정산)에서 이번 달 급여 내역을 확인한다.",
+          cond: {kind: "check", key: "wages"}, cash: 150000, exp: 100 },
       ],
     },
     {
-      n: 3, title: "손님과 일손", guide: "서하",
-      from: "초반 ②", line: "첫 매출이 찍히면, 그 돈으로 사람을 더 들인다.",
-      scene: { title: "손님과 일손", lines: [
-        "첫 매출이 찍히면, 그 돈으로 사람을 더 들인다.",
-        "그날 저녁, 첫 알바로 들어온 서하가 가게 앞에 잠깐 모습을 비췄다.",
-        "아버지 이야기가 나오자, 서하는 슬쩍 화제를 돌렸다.",
+      n: 3, title: "건물의 부활", guide: "서하",
+      from: "초반 ②", line: "첫 매출이 찍히고, 꺼져 있던 건물이 다시 숨을 쉰다.",
+      scene: { title: "건물의 부활", lines: [
+        "꺼져 있던 1층에 다시 불이 들어온다. 첫 매출이 찍히고, 건물이 조금씩 숨을 쉬기 시작했다.",
+        "그날 저녁, 첫 알바로 들어온 서하가 가게 앞에 잠깐 모습을 비췄다. 아버지 이야기가 나오자 서하는 슬쩍 화제를 돌렸다.",
+        "얼마 뒤, 정장 차림의 중년 남자가 조심스럽게 문을 두드렸다. '……저, 혹시 그분 아드님 되십니까? 예전에 사장님 밑에서 일했던 공손찬입니다.'",
+        "남화 막걸리 인사과장이 된 그는 낮게 덧붙였다. '사장님이 억울하게 당했다는 소문이 있었어요. 저는 그때 아무것도 못 했고요.'",
       ] },
       quests: [
         { id: "s3-1", title: "함께 일할 사람", go: "staffHire",
@@ -109,13 +137,25 @@
           desc: "점장을 앉힌 매장에 매출이 들어오게 한다.",
           cond: {kind: "revenue", n: 1}, cash: 500000, exp: 250 },
       ],
+      subs: [
+        { id: "b3-1", lane: "건물 경영", title: "인테리어 2단계 달성", go: "bld",
+          desc: "건물 관리에서 매장 한 곳을 인테리어 2단계로 올린다.",
+          cond: {kind: "interior", n: 2}, cash: 200000, exp: 150 },
+        { id: "b3-2", lane: "직원 육성", title: "두 번째 점장 배치", go: "staff",
+          desc: "두 번째 매장에 점장을 한 명 더 앉힌다.",
+          cond: {kind: "managerCount", n: 2}, cash: 200000, exp: 150 },
+        { id: "b3-3", lane: "기록과 자산", title: "텃밭 첫 수확", go: "garden",
+          desc: "텃밭에서 자란 작물을 한 번 수확한다.",
+          cond: {kind: "harvest"}, cash: 200000, exp: 150 },
+      ],
     },
     {
-      n: 4, title: "자리를 넓히다", guide: "장보",
-      from: "성장 ①", line: "건물 옆 빈터까지 손에 넣는다. 아버지가 마지막까지 보던 자리다.",
-      scene: { title: "자리를 넓히다", lines: [
-        "건물 옆 빈터까지 손에 넣는다. 아버지가 마지막까지 보던 자리다.",
-        "남화막걸리 영업·현장 관리 이사 장보가 현장을 한 바퀴 돌더니, 낡은 창고 자리를 발끝으로 가리켰다.",
+      n: 4, title: "낡은 수첩", guide: "장보",
+      from: "성장 ①", line: "옛 사무실에서 흩어진 수첩 조각을 찾는다. 복원 재료와 합쳐 수첩을 완성하면 아버지가 적어 둔 숫자가 보인다.",
+      scene: { title: "낡은 수첩", lines: [
+        "옛 사무실을 정리하다, 책상 서랍 안쪽에서 흩어진 낡은 수첩 조각을 찾았다.",
+        "남화 막걸리 영업·현장 관리 이사 장보가 낡은 서랍을 한참 들여다보다가 말했다. '사장님이 끝까지 보던 자리입니다. 조각을 다 맞춰 보시죠.'",
+        "조각을 복원해 수첩을 완성하면, 아버지가 적어 둔 숫자가 모습을 드러낸다. '또 숫자가 맞지 않는다. 노선이에게 물어봐야겠다.'",
       ] },
       quests: [
         { id: "s4-1", title: "옆 부지 매입", go: "estate",
@@ -123,97 +163,184 @@
           cond: {kind: "lots", n: 1}, cash: 500000, exp: 300 },
         { id: "s4-2", title: "두 번째 매장", go: "bld",
           desc: "영업 중인 매장을 두 곳으로 늘린다.",
-          cond: {kind: "stores", n: 2}, coin: {kind: "manager", n: 1}, exp: 300 },
+          cond: {kind: "stores", n: 2}, cash: 500000, exp: 300 },
+      ],
+      subs: [
+        { id: "b4-1", lane: "건물 경영", title: "매장 2곳 동시 영업", go: "bld",
+          desc: "영업 중인 매장을 두 곳으로 운영한다.",
+          cond: {kind: "stores", n: 2}, cash: 250000, exp: 200 },
+        { id: "b4-2", lane: "직원 육성", title: "첫 명물 제작", go: "myeongmul",
+          desc: "명물 관리에서 작물과 제작비를 내고 명물 하나를 만든다.",
+          cond: {kind: "crafted", n: 1}, cash: 250000, exp: 200 },
+        { id: "b4-3", lane: "기록과 자산", title: "낡은 수첩 복원 후 획득", go: "myeongmul",
+          desc: "명물 관리의 증거 제작에서 흩어진 수첩 조각을 복원한다. 완성품은 유품 보관함에 지급된다.",
+          cond: {kind: "evidence", id: 1}, cash: 200000, exp: 250 },
       ],
     },
     {
       n: 5, title: "아버지의 빚", guide: "장량",
-      from: "성장 ②", line: "빚 1억. 갚고 나면 이 건물은 온전히 내 것이 된다.",
+      from: "성장 ②", line: "공손찬이 건넨 찢어진 계약서를 아버지의 인감 자료와 대조해 복원한다. 아버지의 빚 1억 원은 별도로 상환한다.",
       scene: { title: "아버지의 빚", lines: [
         "빚 1억. 갚고 나면 이 건물은 온전히 내 것이 된다.",
-        "남화막걸리 자금·회계 이사 장량은 장부를 넘기다가, 숫자 한 줄에서 손을 멈췄다.",
+        "공손찬이 찢어진 창업 계약서를 건넸다. '사장님이 끝까지 지키려던 겁니다. 아버지의 인감 자료와 대조해 보세요.'",
+        "복원한 계약서와 수첩의 금액은 서로 어긋나 있었다. 장량은 장부를 넘기다가, 숫자 한 줄에서 손을 멈췄다.",
         "'이 빚, 기록이 두 군데 다릅니다. 어느 쪽이 진짜인지는 아직 말하지 않겠습니다.'",
       ] },
       quests: [
         { id: "s5-1", title: "1억 상환", go: "bank", pay: DEBT,
           desc: "아버지가 남긴 빚 1억을 갚는다. 현금 1억이 있어야 한다.",
-          cond: {kind: "debt"}, exp: 400,
-          memo: "게임에 '아버지의 빚'이 아직 없다 — 지금은 현금 1억을 내는 것으로 처리(수치·방식 확인 필요)" },
+          cond: {kind: "debt"}, exp: 400 },
+      ],
+      subs: [
+        { id: "b5-1", lane: "건물 경영", title: "누적 매출 1억 원 달성", go: "revenue",
+          desc: "누적 매출 1억 원을 달성한다.",
+          cond: {kind: "revenue", n: 100000000}, cash: 500000, exp: 300 },
+        { id: "b5-2", lane: "직원 육성", title: "장수에게 명물 장착", go: "myeongmul",
+          desc: "만든 명물을 장수 한 명에게 장착한다.",
+          cond: {kind: "equipped", n: 1}, cash: 300000, exp: 300 },
+        { id: "b5-3", lane: "기록과 자산", title: "창업 계약서 복원 후 획득", go: "myeongmul",
+          desc: "명물 관리의 증거 제작에서 찢어진 창업 계약서를 복원한다. 완성품은 유품 보관함에 지급된다.",
+          cond: {kind: "evidence", id: 2}, cash: 300000, exp: 300 },
       ],
     },
     {
-      n: 6, title: "아버지의 유품", guide: "남화노선",
-      from: "중반", line: "옛 사무실 책상 서랍에서, 아버지가 남긴 것이 나온다.",
-      scene: { title: "아버지의 유품", lines: [
-        "옛 사무실 책상 서랍에서, 아버지가 남긴 것이 나온다.",
-        "남화노선은 낡은 수첩과 창업 계약서를 보더니 잠시 눈을 내리깠다.",
-        "'아버지가…… 이런 걸 남기셨나.' 그 목소리에는 안도와 두려움이 함께 섞여 있었다.",
+      n: 6, title: "깊어지는 의심", guide: "남화노선",
+      from: "중반", line: "수첩과 계약서의 숫자가 어긋난다. 아버지가 마지막 증거를 남겼다는 단서만 드러난다.",
+      scene: { title: "깊어지는 의심", lines: [
+        "수첩과 계약서, 그리고 회사 문서의 숫자가 한 줄씩 어긋났다. 아직 결정적인 증거는 없었다.",
+        "다만 아버지가 마지막 증거를 어딘가에 남겼다는 단서만은 분명했다. 그걸 찾으려면 회사 안을 들여다봐야 했다.",
+        "남화노선은 한참 말이 없는 주인공을 내려다보았다. '……무슨 생각을 그리 깊게 하고 있나?' 그의 눈빛에 죄책감이 스쳐 지나갔다.",
       ] },
       quests: [
-        { id: "s6-1", title: "낡은 수첩", go: "owner-profile",
-          desc: "옛 사무실에서 아버지의 낡은 수첩을 찾는다. (누적 매출 100만)",
-          cond: {kind: "revenue", n: 1000000}, yupum: 1, exp: 500 },
-        { id: "s6-2", title: "창업 계약서", go: "owner-profile",
-          desc: "수첩을 영물 칸에 장착해 조사하면, 옛 직원이 창업 계약서를 건넨다.",
-          cond: {kind: "equip", n: 1}, yupum: 2, exp: 500 },
+        { id: "s6-1", title: "어긋난 숫자", go: "myeongmul",
+          desc: "증거 제작으로 복원한 낡은 수첩과 회사 문서의 숫자를 맞춰 본다.",
+          cond: {kind: "evidence", id: 1}, exp: 500 },
+        { id: "s6-2", title: "아버지가 남긴 것", go: "myeongmul",
+          desc: "증거 제작으로 창업 계약서를 복원해 수첩과 대조한다. 아버지가 마지막 증거를 남겼다는 단서를 얻는다.",
+          cond: {kind: "evidence", id: 2}, exp: 500 },
+      ],
+      subs: [
+        { id: "b6-1", lane: "건물 경영", title: "광고 모델 첫 계약", go: "influencer",
+          desc: "인플루언서·광고 모델과 첫 계약을 맺는다.",
+          cond: {kind: "model"}, cash: 300000, exp: 300 },
+        { id: "b6-2", lane: "직원 육성", title: "직원 5명 확보", go: "staffHire",
+          desc: "직원·알바를 모두 합쳐 5명을 확보한다.",
+          cond: {kind: "staffCount", n: 5}, cash: 300000, exp: 300 },
+        { id: "b6-3", lane: "기록과 자산", title: "은행 예금 1,000만 원 달성", go: "bank",
+          desc: "은행 예금 잔액이 1,000만 원 이상이 되게 한다.",
+          cond: {kind: "savings", n: 10000000}, cash: 300000, exp: 300 },
       ],
     },
     {
       n: 7, title: "배신의 진실", guide: "장각",
-      from: "반전", line: "계약서와 수첩이 어긋난다. 마지막 녹음기에서 그 목소리가 나온다.",
+      from: "반전", line: "공손찬이 금고에서 찾은 고장 난 녹음기와 테이프를 건넨다. 부품을 넣고 수리하면 봉인 상태로 획득한다.",
       scene: { title: "배신의 진실", lines: [
-        "계약서와 수첩이 어긋난다. 마지막 녹음기에서 그 목소리가 나온다.",
+        "찢어진 계약서와 수첩은 한 곳을 가리켰다. 남화 막걸리의 오래된 금고였다.",
+        "퇴근길, 공손찬이 고장 난 녹음기와 테이프를 조심스럽게 내려놓았다. '금고 맨 안쪽에서 나왔습니다. 사장님 이름이 붙어 있었어요.'",
         "장각은 처음으로 웃지 않았다. '오래된 금고는…… 아직 그대로일 겁니다.'",
-        "그 말이, 아버지가 남긴 마지막 물건을 찾아야 할 이유가 되었다.",
-        "녹음기를 듣고 난 뒤, 서하는 조용히 입을 열었다. '장각은…… 내 아버지야.'",
+        "녹음기는 아직 소리가 나지 않았다. 부품을 넣어 수리해야 했다. 테이프는, 봉인해 두었다.",
       ] },
       quests: [
-        { id: "s7-1", title: "마지막 녹음기", go: "owner-profile",
-          desc: "계약서를 장착해 조사한다. 녹음기에서 남화노선과 장각의 대화가 흘러나온다.",
-          cond: {kind: "equip", n: 2}, yupum: 3, dark: true, say: "reversal", exp: 700,
-          memo: "흑화 반전 = 여기(7장). 시나리오상 뒤쪽 장에 두었고 '반전은 뒤에서 오자'에 맞춘 자리" },
+        { id: "s7-1", title: "마지막 녹음기", go: "myeongmul",
+          desc: "명물 관리의 증거 제작에서 고장 난 녹음기를 수리한다. 봉인 상태로 획득해 유품 보관함에 둔다.",
+          cond: {kind: "evidence", id: 3}, exp: 700,
+          memo: "수리 직후 봉인 상태 — 9장 이사회 장면에서 처음 재생된다. 흑화는 8장으로 이동(노션 14-8)" },
+      ],
+      subs: [
+        { id: "b7-1", lane: "건물 경영", title: "행사 매대 공연 개최", go: "event",
+          desc: "행사 매대나 무대 공연을 한 번 연다.",
+          cond: {kind: "stage"}, cash: 400000, exp: 400 },
+        { id: "b7-2", lane: "직원 육성", title: "점장 3명 매장 배치", go: "staff",
+          desc: "세 매장에 점장을 한 명씩 앉힌다.",
+          cond: {kind: "managerCount", n: 3}, cash: 400000, exp: 400 },
+        { id: "b7-3", lane: "기록과 자산", title: "녹음기 수리 후 봉인 상태로 획득", go: "myeongmul",
+          desc: "명물 관리의 증거 제작에서 고장 난 녹음기를 부품으로 수리한다. 봉인 상태로 유품 보관함에 지급된다.",
+          cond: {kind: "evidence", id: 3}, cash: 300000, exp: 400 },
       ],
     },
     {
-      n: 8, title: "반환과 복수", guide: "장보",
-      from: "후반", line: "받은 1억을 돌려주고, 은행에서 남화 그룹 주식을 산다.",
-      scene: { title: "반환과 복수", lines: [
-        "받은 1억을 돌려주고, 은행에서 남화 그룹 주식을 산다.",
+      n: 8, title: "선전포고", guide: "장보",
+      from: "후반", line: "남화노선에게 지원금 1억 원을 반환하고, 은행에서 남화 막걸리 주식을 사기 시작한다.",
+      scene: { title: "선전포고", lines: [
+        "아버지에게서 빼앗아 간 모든 것을 되찾겠다고 다짐했다. 먼저, 남화노선이 건넨 지원금 1억 원을 돌려준다.",
+        "회장실을 나서는 등 뒤에서 남화노선의 목소리가 식어 있었다. '그래. 자네도 결국 아버지를 닮았군. 그렇다면 어디 한번 해보게.'",
+        "금융 전문가 조조가 곁에 섰다. '은행에서 남화 막걸리의 지분을 확보하죠. 돈은 거짓말을 못 합니다.'",
         "장보는 현장 직원들의 이야기를 모으기 시작했다. 회사 안의 공기가 조금씩 달라지고 있었다.",
       ] },
       quests: [
-        { id: "s8-1", title: "1억 반환", go: "bank", pay: SUPPORT, say: "returnMoney",
-          desc: "남화노선이 주었던 1억을 돌려준다. 현금 1억이 있어야 한다.",
+        { id: "s8-1", title: "1억 반환", go: "bank", pay: SUPPORT, say: "returnMoney", dark: true,
+          desc: "남화노선이 주었던 1억을 돌려주고 선전포고한다. 현금 1억이 있어야 한다.",
           cond: {kind: "returnMoney"}, goal: true, exp: 800,
-          memo: "반환 뒤 은행 투자 칸의 '남화 50%' 목표 문구가 열린다(SGBInvest.setGoalVisible)" },
+          memo: "반환 뒤 은행 투자 칸의 '남화 막걸리 52%' 목표 문구가 열린다(SGBInvest.setGoalVisible). 흑화 전환 = 8장(선전포고)" },
         { id: "s8-2", title: "첫 주식 매입", go: "bank",
-          desc: "은행 아래 투자에서 막걸리 주식을 한 주라도 산다.",
-          cond: {kind: "stocks", n: 1}, unlock: "장보", exp: 800,
-          memo: "장보 해금을 '첫 조력자 배치' 자리에 둔 것 — 시나리오의 조력자 3인이 미정이라" },
+          desc: "은행 아래 투자에서 남화 막걸리 주식을 한 주라도 산다.",
+          cond: {kind: "stocks", n: 1}, exp: 800,
+          memo: "장보 해금은 10% 서브 미션(b8-3)으로 이동 — 노션 '10%에서 장보'" },
+      ],
+      subs: [
+        { id: "b8-1", lane: "건물 경영", title: "매장 3곳 동시 영업", go: "bld",
+          desc: "영업 중인 매장을 세 곳으로 운영한다.",
+          cond: {kind: "stores", n: 3}, cash: 500000, exp: 500 },
+        { id: "b8-2", lane: "직원 육성", title: "명물 누적 3개 제작", go: "myeongmul",
+          desc: "명물을 모두 합쳐 3개 이상 제작한다.",
+          cond: {kind: "crafted", n: 3}, cash: 500000, exp: 500 },
+        { id: "b8-3", lane: "기록과 자산", title: "남화 막걸리 10% 확보", go: "bank",
+          desc: "8-2 은행 투자가 열린 뒤, 남화 막걸리 지분을 10% 이상 확보한다.",
+          cond: {kind: "stake", n: 10}, unlock: "장보", cash: 500000, exp: 600,
+          memo: "노션 — 10%에서 장보 등장" },
       ],
     },
     {
-      n: 9, title: "회사 장악", guide: "장량",
-      from: "최종", line: "지분 50%. 회장 자리에서 남화노선이 일어선다.",
-      scene: { title: "회사 장악", lines: [
-        "지분 50%. 회장 자리에서 남화노선이 일어선다.",
-        "장량은 장부를 덮으며 말했다. '이제 남은 숫자는, 사장님 쪽이더군요.'",
+      n: 9, title: "마지막 이사회", guide: "장량",
+      from: "최종", line: "지분 52%. 이사회에서 아버지의 이름으로 진실을 공개한다.",
+      /* 9장 장면은 이사회 순서 그대로 — 장부 공개 → 원소의 설득 → 공손찬의 회계 서류 →
+         남화노선의 부인 → 녹음기 재생 → 서하의 반응 → 회장 해임.
+         playRecorder: 이 장면이 처음 뜰 때 녹음기의 봉인이 풀린다(그전에는 재생되지 않는다).
+         gate: 지분 52% 이상이어야 이사회가 열린다(50%에서는 열리지 않는다). */
+      scene: { title: "마지막 이사회", playRecorder: true, lines: [
+        "지분 52%. 이사회실 문이 열리고, 조조와 장량이 장부를 펼쳐 놓았다. '이 자리의 최대 주주는 사장님 쪽입니다.'",
+        "원소가 미리 설득해 둔 이사들과 장각의 수하들이 하나둘 주인공 쪽으로 고개를 돌렸다. '이 장부를 보고도 회장님 편에 서시겠습니까?'",
+        "공손찬이 조작된 회계 서류를 내밀었다. '아버지 이름으로 조작된 회계 서류입니다. 사장님은 서명한 적이 없습니다.'",
+        "남화노선은 서류를 내려다보며 발뺌했다. '그건…… 회사를 지키려고 어쩔 수 없었네.'",
+        "주인공은 품에서 녹음기를 꺼내 재생했다. '이건 아버지가 남기신 마지막 증거입니다. 회장님 금고 맨 안쪽에 있었죠.'",
+        "녹음기 속에서 남화노선의 목소리가 흘러나왔다. '책임은 저 사람이 지게 하면 되네. 이사회는 내가 설득하지.'",
+        "그 목소리를 들은 서하가 그 자리에서 굳어 버렸다. '……아버지. 그 목소리, 나도 들은 적 있어.'",
+        "장각은 이사들의 시선을 피하지 못했다. '회장님… 이사들이 모두 저쪽으로 돌아섰습니다.'",
+        "주인공은 최대 주주로서 회장 해임을 요구했다. 남화노선은 회장 명패를 내려놓고 천천히 일어섰다. '……고맙네. 그리고 미안하네.'",
       ] },
       quests: [
-        { id: "s9-1", title: "회사 장악", go: "bank", say: "takeover",
-          desc: "남화 그룹 지분 50%를 넘긴다.",
-          cond: {kind: "stake", n: NAMHWA_STAKE}, unlock: "장량", exp: 1500,
-          memo: "장량 해금 = 이 장. 시나리오의 '직원 대부분을 조력자로'는 아직 판정하지 않는다" },
+        { id: "s9-1", title: "과반 지분 · 이사회", go: "bank", say: "takeover",
+          desc: "남화 막걸리 지분 52% 이상을 확보해 최대 주주가 되고, 이사회를 연다.",
+          cond: {kind: "stake", n: NAMHWA_STAKE}, exp: 1500,
+          memo: "이사회 개최 조건 = 지분 52% 이상(50%에서는 열리지 않는다). 장량 해금은 50% 서브 미션(b9-2)" },
+      ],
+      subs: [
+        { id: "b9-1", lane: "건물 경영", title: "지분 20% 확보", go: "bank",
+          desc: "은행 투자에서 남화 막걸리 지분을 20% 이상 확보한다.",
+          cond: {kind: "stake", n: 20}, cash: 1000000, exp: 800 },
+        { id: "b9-2", lane: "직원 육성", title: "40% 달성 후 50% 확보", go: "bank",
+          desc: "남화 막걸리 지분 40%를 넘긴 뒤 50%까지 확보한다. 두 단계를 한 미션 안에서 각각 기록한다.",
+          cond: {kind: "stakeSteps", steps: [40, 50]}, unlock: "장량", cash: 1000000, exp: 1000,
+          memo: "노션 — 50%에서 장량 등장 · 40%와 50%는 한 미션 안에서 각각 기록" },
+        { id: "b9-3", lane: "기록과 자산", title: "최종 52% 이상 보유", go: "bank",
+          desc: "남화 막걸리 지분을 52% 이상 보유해 최종 목표를 달성한다.",
+          cond: {kind: "stake", n: NAMHWA_STAKE}, cash: 2000000, exp: 1500 },
       ],
     },
   ];
 
-  /* 장 번호를 항목마다 붙여 둔다 — claim 이 '지금 장의 항목인가'를 이 값으로 본다. */
+  /* 장 번호·항목 성격을 항목마다 붙여 둔다 — claim 이 '지금 장의 항목인가'를 이 값으로 본다. */
   for (var ci = 0; ci < CHAPTERS.length; ci += 1) {
     for (var qi = 0; qi < CHAPTERS[ci].quests.length; qi += 1) {
       var q = CHAPTERS[ci].quests[qi];
       q.chapter = CHAPTERS[ci].n;
-      q.pay = Math.max(0, Math.floor(Number(q.pay) || 0));   /* 없으면 0 — 비용 없는 항목 */
+      q.pay = Math.max(0, Math.floor(Number(q.pay) || 0));
+    }
+    CHAPTERS[ci].subs = Array.isArray(CHAPTERS[ci].subs) ? CHAPTERS[ci].subs : [];
+    for (var si = 0; si < CHAPTERS[ci].subs.length; si += 1) {
+      var sb = CHAPTERS[ci].subs[si];
+      sb.chapter = CHAPTERS[ci].n;
+      sb.pay = Math.max(0, Math.floor(Number(sb.pay) || 0));
     }
   }
 
@@ -226,6 +353,11 @@
     story.chapter = Math.min(NEVER, Math.max(1, chapter));
     if (!Array.isArray(story.cleared)) story.cleared = [];
     story.cleared = story.cleared.filter(function (id) { return typeof id === "string" && id; });
+    if (!Array.isArray(story.subs)) story.subs = [];
+    story.subs = story.subs.filter(function (id) { return typeof id === "string" && id; });
+    if (!story.stakeRecord || typeof story.stakeRecord !== "object" || Array.isArray(story.stakeRecord)) story.stakeRecord = {};
+    if (!story.helpers || typeof story.helpers !== "object" || Array.isArray(story.helpers)) story.helpers = {};
+    if (!story.checks || typeof story.checks !== "object" || Array.isArray(story.checks)) story.checks = {};
     story.debtPaid = Boolean(story.debtPaid);
     story.moneyReturned = Boolean(story.moneyReturned);
     if (!story.startedAt) story.startedAt = Date.now();
@@ -242,14 +374,22 @@
     return out;
   }
 
+  function allSubs() {
+    var out = [];
+    for (var i = 0; i < CHAPTERS.length; i += 1) {
+      for (var j = 0; j < CHAPTERS[i].subs.length; j += 1) {
+        out.push({chapter: CHAPTERS[i].n, sub: CHAPTERS[i].subs[j]});
+      }
+    }
+    return out;
+  }
+
   function chapterOf(number) {
     for (var i = 0; i < CHAPTERS.length; i += 1) if (CHAPTERS[i].n === number) return CHAPTERS[i];
     return CHAPTERS[CHAPTERS.length - 1];
   }
 
-  /* ── 조건 판정 ────────────────────────────────────────────────────────────
-     여기 있는 kind 만 쓴다. 새 판정이 필요하면 condOk 에 한 줄을 더하고
-     그 kind 를 쓰는 항목의 memo 에 '새 판정'이라고 적는다. */
+  /* ── 상태 읽기 도우미 ─────────────────────────────────────────────────── */
   function floorsOf(business) {
     return Array.isArray(business && business.floors) ? business.floors : [];
   }
@@ -261,7 +401,7 @@
   function staffTotal(business) {
     var count = Number(business && business.staffCount) || 0;
     var named = Array.isArray(business && business.namedStaff) ? business.namedStaff.length : 0;
-    return count + named;
+    return Math.max(count, named);
   }
   function lotsOwned(business) {
     var lots = Array.isArray(business && business.lots) ? business.lots : [];
@@ -293,17 +433,141 @@
   }
   function namhwaStake(business) {
     /* invest.js 가 계산한 지분율을 그대로 읽는다(총발행주식수는 그 파일이 정한다). */
-    if (!window.SGBInvest || typeof window.SGBInvest.state !== "function") return 0;
-    try {
-      var state = window.SGBInvest.state(business);
-      var rows = (state && state.rows) || [];
-      for (var i = 0; i < rows.length; i += 1) {
-        if (rows[i] && rows[i].id === "namhwa") return Number(rows[i].stake) || 0;
-      }
-    } catch (error) { return 0; }
+    if (window.SGBInvest && typeof window.SGBInvest.state === "function") {
+      try {
+        var state = window.SGBInvest.state(business);
+        var rows = (state && state.rows) || [];
+        for (var i = 0; i < rows.length; i += 1) {
+          if (rows[i] && rows[i].id === "namhwa") return Number(rows[i].stake) || 0;
+        }
+      } catch (error) { return 0; }
+    }
     return 0;
   }
+  function evidenceRecord(business) {
+    var story = business && business.story;
+    var ev = story && story.evidence;
+    return ev && typeof ev === "object" ? ev : {};
+  }
+  function evidenceDone(business, id) {
+    var ev = evidenceRecord(business);
+    var entry = ev[String(id)] || ev[id];
+    return Boolean(entry && entry.done === true);
+  }
+  function evidenceDoneCount(business) {
+    var n = 0;
+    for (var id = 1; id <= 3; id += 1) if (evidenceDone(business, id)) n += 1;
+    return n;
+  }
+  function checksOf(business) {
+    var story = storyOf(business);
+    return story ? story.checks : {};
+  }
+  function checkDone(business, key) {
+    return checksOf(business)[key] === true;
+  }
+  function craftedCount(business) {
+    return Array.isArray(business && business.craftedFamous) ? business.craftedFamous.length : 0;
+  }
+  function equippedCount(business) {
+    var items = business && business.famousItems;
+    if (!items || typeof items !== "object") return 0;
+    var n = 0;
+    for (var key in items) {
+      if (!Object.prototype.hasOwnProperty.call(items, key)) continue;
+      if (items[key]) n += 1;
+    }
+    return n;
+  }
+  function staffPlacedCount(business) {
+    var floors = floorsOf(business).filter(function (floor) {
+      return floor && Number(floor.staffAssigned) > 0;
+    }).length;
+    var named = Array.isArray(business && business.namedStaff) ? business.namedStaff : [];
+    var namedPlaced = named.filter(function (person) {
+      return person && (Number(person.floor) > 0 || Number(person.lot) >= 0 && person.lot !== undefined);
+    }).length;
+    var lots = Array.isArray(business && business.lots) ? business.lots : [];
+    var lotPlaced = lots.filter(function (lot) { return lot && Number(lot.staffAssigned) > 0; }).length;
+    return Math.max(floors, namedPlaced, lotPlaced);
+  }
+  function interiorMax(business) {
+    var max = 0;
+    for (var i = 0; i < floorsOf(business).length; i += 1) {
+      var floor = floorsOf(business)[i];
+      if (!floor || !floor.shop) continue;
+      var level = Math.max(1, Math.floor(Number(floor.interiorLevel) || 1));
+      if (level > max) max = level;
+    }
+    return max;
+  }
+  function managerCount(business) {
+    var count = floorsOf(business).filter(function (floor) { return floor && floor.manager; }).length;
+    var lots = Array.isArray(business && business.lots) ? business.lots : [];
+    count += lots.filter(function (lot) { return lot && lot.manager; }).length;
+    return count;
+  }
+  function harvestDone(business) {
+    if (checkDone(business, "harvest")) return true;
+    var quests = business && business.quests;
+    return Boolean(quests && quests.main && quests.main.crop);
+  }
+  function modelSigned(business) {
+    var model = business && business.influencer;
+    return Boolean(model && typeof model === "object" && (model.name || Number(model.multiplier) > 0));
+  }
+  function stageHeld(business) {
+    if (business && business.eventActive) return true;
+    var stage = business && business.stageArtist;
+    if (stage && typeof stage === "object") {
+      if (Number(stage.expiresAt) > Date.now()) return true;
+      if (stage.name) return true;      /* 한 번이라도 초청했으면 달성 — 재개최를 요구하지 않는다 */
+    }
+    if (business && business.stageCampaign && typeof business.stageCampaign === "object") return true;
+    return false;
+  }
+  function savingsBalance(business) {
+    if (window.SGBBank && typeof window.SGBBank.state === "function") {
+      try {
+        var state = window.SGBBank.state(business);
+        if (state && state.savings) return Number(state.savings.balance) || 0;
+      } catch (error) { /* 아래 저장값으로 대체 */ }
+    }
+    var bank = business && business.bank;
+    var savings = bank && bank.savings;
+    return Math.max(0, Number(savings && savings.balance) || 0);
+  }
+  function stakeStepsDone(business, steps) {
+    var story = storyOf(business);
+    if (!story) return false;
+    var now = namhwaStake(business);
+    var all = true;
+    for (var i = 0; i < (steps || []).length; i += 1) {
+      var step = steps[i];
+      if (now >= step) story.stakeRecord[String(step)] = true;
+      if (story.stakeRecord[String(step)] !== true) all = false;
+    }
+    return all;
+  }
+  function boardGate(business) {
+    var now = namhwaStake(business);
+    return {
+      ok: now >= BOARD_STAKE, need: BOARD_STAKE, now: now,
+      text: now >= BOARD_STAKE
+        ? "지분 " + now.toFixed(1) + "% — 이사회를 열 수 있습니다"
+        : "남화 막걸리 지분 " + BOARD_STAKE + "% 이상이어야 이사회가 열립니다 · 현재 " + now.toFixed(1) + "%",
+    };
+  }
+  function helperHired(business, name) {
+    var employees = Array.isArray(business && business.employees) ? business.employees : [];
+    if (employees.indexOf(name) >= 0) return true;
+    var named = Array.isArray(business && business.namedStaff) ? business.namedStaff : [];
+    if (named.some(function (person) { return person && person.name === name; })) return true;
+    var secretary = business && business.secretary;
+    return Boolean(secretary && secretary.name === name);
+  }
 
+  /* ── 조건 판정 ────────────────────────────────────────────────────────── */
   function condOk(quest, business) {
     var cond = quest.cond || {};
     var story = storyOf(business);
@@ -312,6 +576,8 @@
       case "managers": return Array.isArray(business.employees) ? business.employees.length >= (cond.n || 1) : false;
       case "assigned": return floorsOf(business).some(function (floor) { return Boolean(floor && floor.manager); });
       case "staff": return staffTotal(business) >= (cond.n || 1);
+      case "staffPlaced": return staffPlacedCount(business) >= 1;
+      case "staffCount": return staffTotal(business) >= (cond.n || 1);
       case "revenue": return (Number(business.revenue) || 0) >= (cond.n || 1);
       case "lots": return lotsOwned(business) >= (cond.n || 1);
       case "debt": return Boolean(story && story.debtPaid);
@@ -322,6 +588,17 @@
         return yupumUnlocked(business) >= (cond.n || 1);
       case "stocks": return anyShares(business) >= (cond.n || 1);
       case "stake": return namhwaStake(business) >= (cond.n || 1);
+      case "stakeSteps": return stakeStepsDone(business, cond.steps);
+      case "check": return checkDone(business, cond.key);
+      case "interior": return interiorMax(business) >= (cond.n || 1);
+      case "managerCount": return managerCount(business) >= (cond.n || 1);
+      case "harvest": return harvestDone(business);
+      case "evidence": return cond.id ? evidenceDone(business, cond.id) : evidenceDoneCount(business) >= (cond.n || 1);
+      case "crafted": return craftedCount(business) >= (cond.n || 1);
+      case "equipped": return equippedCount(business) >= (cond.n || 1);
+      case "model": return modelSigned(business);
+      case "savings": return savingsBalance(business) >= (cond.n || 1);
+      case "stage": return stageHeld(business);
       default: return false;
     }
   }
@@ -332,23 +609,45 @@
     if (!story || story.cleared.indexOf(quest.id) >= 0) return false;
     return condOk(quest, business);
   }
+  function subReady(sub, business) {
+    var story = storyOf(business);
+    if (!story || story.subs.indexOf(sub.id) >= 0) return false;
+    return condOk(sub, business);
+  }
 
   function conditionText(quest, business) {
     var cond = quest.cond || {};
     var now = "";
+    var story = storyOf(business);
     switch (cond.kind) {
       case "stores": now = "지금 " + openStores(business) + "곳"; break;
       case "managers": now = "지금 " + (Array.isArray(business.employees) ? business.employees.length : 0) + "명"; break;
       case "assigned": now = "지금 " + floorsOf(business).filter(function (f) { return f && f.manager; }).length + "곳"; break;
       case "staff": now = "지금 " + staffTotal(business) + "명"; break;
+      case "staffPlaced": now = "배치 " + staffPlacedCount(business) + "곳"; break;
+      case "staffCount": now = "지금 " + staffTotal(business) + "명"; break;
       case "revenue": now = "누적 " + won(Number(business.revenue) || 0); break;
       case "lots": now = "지금 " + lotsOwned(business) + "칸"; break;
       case "yupum": now = "발견 " + yupumUnlocked(business) + "개"; break;
       case "equip": now = "장착 " + [1, 2].filter(function (n) { return yupumEquipped(business, n); }).length + "/" + (cond.n || 1); break;
       case "stocks": now = "보유 " + anyShares(business) + "주"; break;
       case "stake": now = "지분 " + namhwaStake(business).toFixed(1) + "%"; break;
-      case "debt": now = storyOf(business).debtPaid ? "상환 완료" : "현금 1억 필요"; break;
-      case "returnMoney": now = storyOf(business).moneyReturned ? "반환 완료" : "현금 1억 필요"; break;
+      case "stakeSteps": now = (cond.steps || []).map(function (step) {
+        return step + "% " + (story && story.stakeRecord[String(step)] ? "✓" : "—");
+      }).join(" · ") + " · 현재 " + namhwaStake(business).toFixed(1) + "%"; break;
+      case "debt": now = story.debtPaid ? "상환 완료" : "현금 1억 필요"; break;
+      case "returnMoney": now = story.moneyReturned ? "반환 완료" : "현금 1억 필요"; break;
+      case "check": now = checkDone(business, cond.key) ? "확인 완료" : "화면에서 확인"; break;
+      case "interior": now = "최고 " + interiorMax(business) + "단계"; break;
+      case "managerCount": now = "지금 " + managerCount(business) + "곳"; break;
+      case "harvest": now = harvestDone(business) ? "수확 완료" : "아직 수확 전"; break;
+      case "evidence": now = cond.id ? (evidenceDone(business, cond.id) ? "증거 완성" : "증거 제작 전")
+        : "완성 " + evidenceDoneCount(business) + "/3"; break;
+      case "crafted": now = "제작 " + craftedCount(business) + "개"; break;
+      case "equipped": now = "장착 " + equippedCount(business) + "개"; break;
+      case "model": now = modelSigned(business) ? "계약 완료" : "광고 모델 미계약"; break;
+      case "savings": now = "예금 " + won(savingsBalance(business)); break;
+      case "stage": now = stageHeld(business) ? "공연 개최 완료" : "아직 공연 전"; break;
       default: now = "";
     }
     return now;
@@ -372,7 +671,7 @@
     if (quest.dark) parts.push("남화노선 흑화");
     if (quest.say === "reversal") parts.push("반전 연출");
     if (quest.say === "returnMoney") parts.push("1억 반환 장면");
-    if (quest.say === "takeover") parts.push("회사 장악 장면");
+    if (quest.say === "takeover") parts.push("이사회 · 회장 해임 장면");
     return parts.join(" · ");
   }
 
@@ -400,6 +699,7 @@
     }
     if (quest.dark && window.SGBStory && typeof window.SGBStory.setNamhwaDark === "function") {
       window.SGBStory.setNamhwaDark(true);
+      told.push("남화노선 흑화");
     }
     if (quest.goal && window.SGBInvest && typeof window.SGBInvest.setGoalVisible === "function") {
       window.SGBInvest.setGoalVisible(true);
@@ -430,31 +730,40 @@
     var story = storyOf(business);
     var chapter = chapterOf(story.chapter);
     var total = allQuests();
+    var subs = allSubs();
     var cleared = total.filter(function (row) { return story.cleared.indexOf(row.quest.id) >= 0; }).length;
+    var subsCleared = subs.filter(function (row) { return story.subs.indexOf(row.sub.id) >= 0; }).length;
     var inChapter = chapter.quests.filter(function (quest) { return story.cleared.indexOf(quest.id) >= 0; }).length;
+    var inChapterSubs = chapter.subs.filter(function (sub) { return story.subs.indexOf(sub.id) >= 0; }).length;
+    var gate = boardGate(business);
     return {
       chapter: story.chapter, chapters: CHAPTERS.length,
       title: chapter.title, from: chapter.from, line: chapter.line,
       cleared: cleared, total: total.length,
       inChapter: inChapter, inChapterTotal: chapter.quests.length,
+      subsCleared: subsCleared, subsTotal: subs.length,
+      inChapterSubs: inChapterSubs, inChapterSubsTotal: chapter.subs.length,
       debtPaid: story.debtPaid, moneyReturned: story.moneyReturned,
       namhwaDark: Boolean(story.namhwaDark), unlocked: (story.unlocked || []).slice(),
+      boardOpen: gate.ok, boardGate: gate,
     };
   }
 
   /* ── 스토리 인물에게 장을 넘겨주는 자료 (2026-12-18) ─────────────────────
-     guide.js 의 스토리 제안·장면·퀘스트 제시가 이 함수 하나로 CHAPTERS 를 그대로 읽는다.
-     장 정의를 두 군데 붙여 쓰지 않기 위한 통로다. */
+     guide.js 의 스토리 제안·장면·퀘스트 제시가 이 함수 하나로 CHAPTERS 를 그대로 읽는다. */
   function presentation(n, business) {
     var ch = chapterOf(Math.floor(Number(n) || 1));
     var story = storyOf(business);
     var guideName = ch.guide || "남화노선";
     var scene = ch.scene && Array.isArray(ch.scene.lines) && ch.scene.lines.length
-      ? { title: ch.scene.title || ch.title, lines: ch.scene.lines.slice() }
-      : { title: ch.title, lines: [ch.line] };
+      ? { title: ch.scene.title || ch.title, lines: ch.scene.lines.slice(),
+          playRecorder: ch.scene.playRecorder === true }
+      : { title: ch.title, lines: [ch.line], playRecorder: false };
+    var gate = ch.n === 9 ? boardGate(business) : null;
     return {
       n: ch.n, title: ch.title, from: ch.from, line: ch.line,
-      guide: guideName, scene: scene,
+      guide: guideName, scene: scene, playRecorder: ch.scene && ch.scene.playRecorder === true,
+      gate: gate,
       quests: ch.quests.map(function (q) {
         return {
           id: q.id, title: q.title, desc: q.desc,
@@ -464,7 +773,22 @@
           cleared: story ? story.cleared.indexOf(q.id) >= 0 : false,
         };
       }),
+      subs: (ch.subs || []).map(function (sb) {
+        return {
+          id: sb.id, lane: sb.lane || "", title: sb.title, desc: sb.desc,
+          cond: "조건 · " + conditionText(sb, business),
+          reward: rewardText(sb),
+          cleared: story ? story.subs.indexOf(sb.id) >= 0 : false,
+        };
+      }),
     };
+  }
+
+  /* 이 장의 장면을 이미 보았는가 — guide.js 가 장 제안을 받아들일 때 business.guide.chapters[장] 을 켠다. */
+  function sceneSeen(business, n) {
+    var guide = business && business.guide;
+    var chapters = guide && guide.chapters && typeof guide.chapters === "object" ? guide.chapters : {};
+    return Boolean(chapters[String(Math.floor(Number(n) || 1))]);
   }
 
   function headLine(business) {
@@ -477,7 +801,9 @@
     var story = storyOf(business);
     if (!story) return false;
     var chapter = chapterOf(story.chapter);
-    return chapter.quests.some(function (quest) { return ready(quest, business); });
+    if (chapter.quests.some(function (quest) { return ready(quest, business); })) return true;
+    if (chapter.subs.some(function (sub) { return subReady(sub, business); })) return true;
+    return helperList(business).some(function (helper) { return helper.state === "ready"; });
   }
 
   function claim(quest, business) {
@@ -497,15 +823,80 @@
     story.cleared.push(quest.id);
     var told = applyReward(quest, business);
     var moved = advance(business);
-    /* 장이 넘어갔으면 그 장의 인물이 화면에 서서 스토리 장면→스토리 퀘스트를 준다(2026-12-18).
-       흑화 뒤에는 guide.js 가 offerChapter 를 무시한다. */
-    if (moved > 0 && window.SGBGuide && typeof window.SGBGuide.offerChapter === "function") {
-      window.SGBGuide.offerChapter(story.chapter);
-    }
+    offerAfterClaim(business, moved);
     return {ok: true, told: told, moved: moved, state: stateOf(business)};
   }
 
-  /* ── 화면 — 기존 퀘스트 패널 안에 그린다(nq-* 클래스 재사용) ───────────── */
+  /* 서브 미션 보상 받기 — 조건이 찼으면 story.subs 에 남기고 보상을 준다. */
+  function claimSub(sub, business) {
+    var story = storyOf(business);
+    if (!story) return {ok: false, reason: "none"};
+    if (story.subs.indexOf(sub.id) >= 0) return {ok: false, reason: "done"};
+    if (sub.chapter !== story.chapter) return {ok: false, reason: "chapter"};
+    if (!condOk(sub, business)) return {ok: false, reason: "cond"};
+    story.subs.push(sub.id);
+    var told = applyReward(sub, business);
+    /* 52%에 닿아 이사회 조건이 열리면 9장 이사회 장면을 바로 제안한다. */
+    if (story.chapter === NEVER) offerAfterClaim(business, 0);
+    return {ok: true, told: told, state: stateOf(business)};
+  }
+
+  /* 장이 넘어갔거나 9장 이사회 조건이 열렸을 때 그 장의 인물을 부른다.
+     9장은 지분 52% 이상일 때만 이사회(장면)가 열린다. */
+  function offerAfterClaim(business, moved) {
+    if (!window.SGBGuide || typeof window.SGBGuide.offerChapter !== "function") return;
+    var story = storyOf(business);
+    if (!story) return;
+    if (story.chapter === NEVER) {
+      if (!sceneSeen(business, NEVER) && boardGate(business).ok) {
+        window.SGBGuide.offerChapter(NEVER);
+      }
+      return;
+    }
+    if (moved > 0) window.SGBGuide.offerChapter(story.chapter);
+  }
+
+  /* ── 조력자 3인 ─────────────────────────────────────────────────────────── */
+  function helperList(business) {
+    var story = storyOf(business);
+    var chapter = story ? story.chapter : 1;
+    return HELPERS.map(function (helper) {
+      var joined = Boolean(story && story.helpers[helper.id] && story.helpers[helper.id].joined);
+      var hired = helperHired(business, helper.name);
+      var state = joined ? "joined"
+        : chapter < helper.chapter ? "locked"
+        : hired ? "ready" : "pending";
+      return {
+        id: helper.id, name: helper.name, role: helper.role, title: helper.title,
+        desc: helper.desc, chapter: helper.chapter, exp: helper.exp,
+        hired: hired, joined: joined, state: state,
+        stateText: state === "joined" ? "합류 완료"
+          : state === "locked" ? helper.chapter + "장에서 합류"
+          : state === "ready" ? "합류 확인 · 보상 받기"
+          : "채용(사서)으로 데려오기",
+      };
+    });
+  }
+
+  function claimHelper(id, business) {
+    var story = storyOf(business);
+    if (!story) return {ok: false, reason: "none"};
+    var helper = null;
+    for (var i = 0; i < HELPERS.length; i += 1) if (HELPERS[i].id === id) helper = HELPERS[i];
+    if (!helper) return {ok: false, reason: "unknown"};
+    if (story.helpers[id] && story.helpers[id].joined) return {ok: false, reason: "done"};
+    if (story.chapter < helper.chapter) return {ok: false, reason: "chapter"};
+    if (!helperHired(business, helper.name)) return {ok: false, reason: "hire"};
+    story.helpers[id] = {joined: true, at: Date.now()};
+    var told = "";
+    if (helper.exp && window.SGBPlayer && typeof window.SGBPlayer.addExp === "function") {
+      window.SGBPlayer.addExp(helper.exp, "quest");
+      told = "경험치 " + helper.exp;
+    }
+    return {ok: true, told: told, helper: helper};
+  }
+
+  /* ── 화면 — 스토리 창 안에 그린다(nq-* 클래스 재사용) ─────────────────── */
   function el(tag, className, text) {
     var node = document.createElement(tag);
     if (className) node.className = className;
@@ -513,69 +904,80 @@
     return node;
   }
 
-  function mount(body, api) {
+  function mount(body, api, options) {
+    var compact = Boolean(options && options.mode === "items");
     var business = api && typeof api.getBusiness === "function" ? api.getBusiness() : null;
     if (!business) return null;
     var story = storyOf(business);
     var state = stateOf(business);
-    /* 반전 뒤(1억 반환)에는 은행 투자 칸의 '남화 50%' 목표 문구를 켜 둔다.
-       invest.js 의 GOAL 은 저장값이 아니라서 새로고침하면 꺼진다 — 스토리 저장값을 보고 다시 켠다. */
+    /* 반전 뒤(1억 반환)에는 은행 투자 칸의 '남화 막걸리 52%' 목표 문구를 켜 둔다. */
     if (story.moneyReturned && window.SGBInvest && typeof window.SGBInvest.setGoalVisible === "function") {
       window.SGBInvest.setGoalVisible(true);
     }
-    var book = el("section", "nq-book nq-story");
+    var book = el("section", "nq-book nq-story" + (compact ? " is-items" : ""));
     book.setAttribute("data-story-book", "1");
 
-    /* 머리 — 지금 장과 전체 진행 */
-    var head = el("div", "nq-head");
-    var face = el("img");
-    face.src = story.namhwaDark ? "assets/guide/남화노선_흑화.webp" : "assets/guide/남화노선.webp";
-    face.alt = "남화노선";
-    var copy = el("div");
-    copy.append(
-      el("b", "", state.chapter + "장 · " + state.title),
-      el("p", "", state.line),
-      el("small", "", "이번 장 " + state.inChapter + "/" + state.inChapterTotal
+    if (compact) {
+      book.append(el("p", "nq-note nq-story-progress", "이번 장 " + state.inChapter + "/" + state.inChapterTotal
+        + "  ·  서브 " + state.inChapterSubs + "/" + state.inChapterSubsTotal
         + "  ·  전체 " + state.cleared + "/" + state.total + "  ·  " + state.from
-        + (story.namhwaDark ? "  ·  흑화" : ""))
-    );
-    head.append(face, copy);
-    book.append(head);
+        + (story.namhwaDark ? "  ·  흑화" : "")));
+    } else {
+      var head = el("div", "nq-head");
+      var face = el("img");
+      face.src = story.namhwaDark ? "assets/guide/남화노선_흑화.webp" : "assets/guide/남화노선.webp";
+      face.alt = "남화노선";
+      var copy = el("div");
+      copy.append(
+        el("b", "", state.chapter + "장 · " + state.title),
+        el("p", "", state.line),
+        el("small", "", "이번 장 " + state.inChapter + "/" + state.inChapterTotal
+          + "  ·  전체 " + state.cleared + "/" + state.total + "  ·  " + state.from
+          + (story.namhwaDark ? "  ·  흑화" : ""))
+      );
+      head.append(face, copy);
+      book.append(head);
+    }
 
-    /* 지난 장 — 목록을 늘어놓지 않고 한 줄로 접는다(다시 판정하지 않는다).
-       장이 넘어갈수록 화면이 길어지면 지금 장을 보기 어려워서, 지난 몫은 한 줄로만 남긴다. */
     if (state.chapter > 1) {
       var past = el("div", "nq-row done nq-story-past");
       var pastDesc = el("div");
       pastDesc.append(el("b", "", "✓ 지난 " + (state.chapter - 1) + "장 완료"),
-        el("small", "", "항목 " + state.cleared + "개 · " + chapterOf(state.chapter - 1).title + "까지"));
+        el("small", "", "항목 " + state.cleared + "개 · 서브 " + state.subsCleared + "개 · " + chapterOf(state.chapter - 1).title + "까지"));
       past.append(pastDesc, el("span", "", ""));
       book.append(past);
     }
-    /* 지금 장 — 장 제목은 머리에 있으므로 항목 줄만 붙인다 */
+    /* 지금 장 — 메인 항목 */
     var nowChapter = chapterOf(state.chapter);
     for (var j = 0; j < nowChapter.quests.length; j += 1) {
       book.append(questRow(nowChapter.quests[j], business, api, story));
     }
+    /* 서브 미션 3개 — 건물 경영 · 직원 육성 · 기록과 자산 */
+    if (nowChapter.subs.length) {
+      var subHead = el("h4", "nq-sub-head", "서브 미션 " + state.inChapterSubs + "/" + state.inChapterSubsTotal + " · 장마다 세 가지 행동");
+      subHead.setAttribute("data-story-subs", String(state.chapter));
+      book.append(subHead);
+      for (var sj = 0; sj < nowChapter.subs.length; sj += 1) {
+        book.append(subRow(nowChapter.subs[sj], business, api, story));
+      }
+    }
+    /* 조력자 3인 — 채용(사서)으로 합류 */
+    var helpers = helperList(business);
+    if (helpers.length) {
+      var helperHead = el("h4", "nq-sub-head nq-helper-head", "조력자 3인 · 사서(채용)로 합류");
+      book.append(helperHead);
+      for (var hi = 0; hi < helpers.length; hi += 1) book.append(helperRow(helpers[hi], business, api));
+    }
     book.append(el("p", "nq-note", state.chapter + "장을 마치면 " + (state.chapter < NEVER
       ? (state.chapter + 1) + "장이 열립니다." : "스토리가 끝납니다 — 이후는 자유 경영.")));
-    /* 다음 장 예고 — 지금 장 뒤의 한 장만 */
     if (state.chapter < NEVER) {
       var next = chapterOf(state.chapter + 1);
       var soon = el("div", "nq-chapter nq-story-next");
-      soon.append(el("span", "", "다음 · " + next.n + "장 · " + next.title), el("span", "", next.quests.length + "항목"));
+      soon.append(el("span", "", "다음 · " + next.n + "장 · " + next.title),
+        el("span", "", next.quests.length + "항목 · 서브 " + next.subs.length));
       book.append(soon);
     }
     body.append(book);
-    /* 미뤄 둔 스토리가 있으면 스토리 창을 열 때 그 인물이 다시 나타나 제안한다(2026-12-18).
-       이 창은 management.js renderStory 가 열 때마다 mount 한다 — 같은 창을 다시 열면 다시 묻는다. */
-    if (window.setTimeout) {
-      window.setTimeout(function () {
-        if (window.SGBGuide && typeof window.SGBGuide.reofferPending === "function") {
-          window.SGBGuide.reofferPending();
-        }
-      }, 320);
-    }
     return state;
   }
 
@@ -592,14 +994,18 @@
     desc.append(el("strong", "", (quest.pay > 0 ? "비용 " + won(quest.pay) + " · " : "") + rewardText(quest)));
     row.append(desc);
 
-    var action = el("button", "", done ? "완료" : quest.pay > 0 ? (quest.pay === DEBT ? "1억 상환" : "1억 반환") : isReady ? "보상 받기" : "바로가기");
+    var action = el("button", "", done ? "완료" : quest.pay > 0
+      ? (quest.cond && quest.cond.kind === "returnMoney" ? "1억 반환" : "1억 상환")
+      : isReady ? "보상 받기" : "바로가기");
     action.type = "button";
     action.setAttribute("data-story-action", quest.id);
     if (done) action.disabled = true;
-    /* 상환·반환은 현금이 있어야 누를 수 있다 — 없으면 흐리게 두고 금액을 알려 준다. */
     if (!done && quest.pay > 0 && (Number(business.cash) || 0) < quest.pay) {
       action.disabled = true;
       action.textContent = won(quest.pay) + " 필요";
+    }
+    if (!done && quest.id === "s9-1" && !isReady && !boardGate(business).ok) {
+      action.textContent = "지분 52% 필요";
     }
     action.addEventListener("click", function () {
       if (done) return;
@@ -638,15 +1044,124 @@
     return row;
   }
 
+  function subRow(sub, business, api, story) {
+    var done = story.subs.indexOf(sub.id) >= 0;
+    var isReady = !done && subReady(sub, business);
+    var row = el("div", "nq-row nq-story-row is-sub" + (done ? " done" : isReady ? " ready" : ""));
+    row.setAttribute("data-story-sub", sub.id);
+    var desc = el("div");
+    desc.append(el("b", "", (sub.lane ? "[" + sub.lane + "] " : "") + sub.title));
+    if (!done) desc.append(el("p", "", sub.desc));
+    desc.append(el("small", "", "조건 · " + conditionText(sub, business)));
+    desc.append(el("strong", "", rewardText(sub)));
+    row.append(desc);
+
+    var action = el("button", "", done ? "완료" : isReady ? "보상 받기" : "바로가기");
+    action.type = "button";
+    action.setAttribute("data-story-sub-action", sub.id);
+    if (done) action.disabled = true;
+    action.addEventListener("click", function () {
+      if (done) return;
+      if (!isReady) {
+        if (api && typeof api.open === "function" && sub.go) api.open(sub.go);
+        return;
+      }
+      var result = claimSub(sub, business);
+      if (!result.ok) {
+        if (api && typeof api.notice === "function") api.notice("조건을 다시 확인해 주세요.");
+      } else {
+        if (typeof window.SGBShowQuestPopup === "function") {
+          window.SGBShowQuestPopup({
+            badge: "스토리 서브 미션",
+            title: sub.title,
+            rewards: result.told || "보상 지급 완료",
+          });
+        }
+        if (api && typeof api.notice === "function") {
+          api.notice(sub.title + " 완료" + (result.told ? " · " + result.told : ""));
+        }
+      }
+      if (api && typeof api.refresh === "function") api.refresh();
+    });
+    row.append(action);
+    return row;
+  }
+
+  function helperRow(helper, business, api) {
+    var row = el("div", "nq-row nq-story-row is-helper is-" + helper.state + (helper.state === "joined" ? " done" : helper.state === "ready" ? " ready" : ""));
+    row.setAttribute("data-story-helper", helper.id);
+    row.setAttribute("data-helper-state", helper.state);
+    var desc = el("div");
+    desc.append(el("b", "", helper.title + " · " + helper.name));
+    desc.append(el("p", "", helper.chapter + "장 · " + helper.role + " — " + helper.desc));
+    desc.append(el("small", "", helper.stateText));
+    desc.append(el("strong", "", "경험치 " + helper.exp));
+    row.append(desc);
+    var action = el("button", "", helper.state === "joined" ? "합류 완료"
+      : helper.state === "ready" ? "합류 확인" : helper.state === "pending" ? "채용하러 가기" : helper.chapter + "장");
+    action.type = "button";
+    action.setAttribute("data-story-helper-action", helper.id);
+    if (helper.state === "joined" || helper.state === "locked") action.disabled = true;
+    action.addEventListener("click", function () {
+      if (helper.state === "pending") {
+        if (api && typeof api.open === "function") api.open("hire");
+        return;
+      }
+      if (helper.state !== "ready") return;
+      var result = claimHelper(helper.id, business);
+      if (result.ok) {
+        if (typeof window.SGBShowQuestPopup === "function") {
+          window.SGBShowQuestPopup({
+            badge: "조력자 합류",
+            title: helper.name + " · " + helper.role,
+            rewards: result.told || "합류 완료",
+            extra: "메인에 " + helper.name + "이(가) 등장합니다",
+          });
+        }
+        if (api && typeof api.notice === "function") {
+          api.notice(helper.name + " 합류 확인" + (result.told ? " · " + result.told : ""));
+        }
+      }
+      if (api && typeof api.refresh === "function") api.refresh();
+    });
+    row.append(action);
+    return row;
+  }
+
+  function subProgressText(sub, business) {
+    var cond = sub.cond || {};
+    switch (cond.kind) {
+      case "check": return checkDone(business, cond.key) ? "1/1" : "0/1";
+      case "staffPlaced": return (staffPlacedCount(business) > 0 ? 1 : 0) + "/1";
+      case "staffCount": return staffTotal(business) + "/" + (cond.n || 1);
+      case "interior": return interiorMax(business) + "/" + (cond.n || 1) + "단계";
+      case "managerCount": return managerCount(business) + "/" + (cond.n || 1);
+      case "harvest": return harvestDone(business) ? "1/1" : "0/1";
+      case "evidence": return cond.id ? (evidenceDone(business, cond.id) ? "1/1" : "0/1")
+        : evidenceDoneCount(business) + "/3";
+      case "crafted": return craftedCount(business) + "/" + (cond.n || 1);
+      case "equipped": return equippedCount(business) + "/" + (cond.n || 1);
+      case "model": return modelSigned(business) ? "1/1" : "0/1";
+      case "savings": return won(savingsBalance(business)) + "/" + won(cond.n || 0);
+      case "stage": return stageHeld(business) ? "1/1" : "0/1";
+      case "stakeSteps": return (cond.steps || []).filter(function (s) { return storyOf(business).stakeRecord[String(s)]; }).length + "/" + (cond.steps || []).length;
+      default: return "";
+    }
+  }
+
   window.SGBQuestStory = {
     CHAPTERS: CHAPTERS,
+    HELPERS: HELPERS,
+    BOARD_STAKE: BOARD_STAKE,
+    NAMHWA_STAKE: NAMHWA_STAKE,
     mount: mount,
     state: stateOf,
     head: headLine,
-    /* 2026-12-18 현민 님 — 메뉴 접힐 때 메인 화면에 작고 투명하게 띄울 간략 진행(예: 매장 개업 0/1) */
     hudSummary: function (business) {
       var st = stateOf(business);
-      if (st.chapter >= NEVER) return { chapter: 9, title: "스토리 완결", items: [] };
+      if (st.chapter >= NEVER && st.inChapter >= st.inChapterTotal && st.subsCleared >= st.subsTotal) {
+        return { chapter: 9, title: "스토리 완결", items: [] };
+      }
       var ch = chapterOf(st.chapter);
       var story = storyOf(business);
       var items = [];
@@ -662,18 +1177,39 @@
         else if (c.kind === "yupum") prog = yupumUnlocked(business) + "/" + (c.n || 1);
         else if (c.kind === "equip") prog = [1, 2].filter(function (n) { return yupumEquipped(business, n); }).length + "/" + (c.n || 1);
         else if (c.kind === "stocks") prog = (anyShares(business) > 0 ? 1 : 0) + "/1";
-        else if (c.kind === "stake") prog = Math.floor(namhwaStake(business)) + "%/" + (c.n || 1) + "%";
+        else if (c.kind === "stake") prog = namhwaStake(business).toFixed(1) + "%/" + (c.n || 1) + "%";
         else if (c.kind === "revenue") prog = won(Number(business.revenue) || 0) + "/" + won(c.n || 0);
         else if (c.kind === "debt") prog = (story && story.debtPaid ? "1/1" : "0/1");
         else if (c.kind === "returnMoney") prog = (story && story.moneyReturned ? "1/1" : "0/1");
+        else if (c.kind === "evidence") prog = c.id ? (evidenceDone(business, c.id) ? "1/1" : "0/1")
+          : evidenceDoneCount(business) + "/" + (c.n || 1);
         items.push({ id: q.id, text: q.title + (!done && prog ? " " + prog : ""), ready: done || ready(q, business) });
+      }
+      for (var j = 0; j < (ch.subs || []).length; j += 1) {
+        var sb = ch.subs[j];
+        var subDone = Boolean(story && story.subs.indexOf(sb.id) >= 0);
+        var p = subProgressText(sb, business);
+        items.push({ id: sb.id, text: sb.title + (!subDone && p ? " " + p : ""), ready: subDone || subReady(sb, business), sub: true });
       }
       return { chapter: ch.n, title: ch.title, items: items };
     },
     hasReady: hasReady,
-    /* guide.js 가 장의 인물·장면·퀘스트 목록을 그대로 읽는 통로 */
     guideFor: function (n) { return chapterOf(Math.floor(Number(n) || 1)).guide || "남화노선"; },
     presentation: presentation,
+    sceneSeen: sceneSeen,
+    boardGate: boardGate,
+    evidenceDone: evidenceDone,
+    helpers: helperList,
+    helperState: function (business) { return helperList(business); },
+    claimHelper: claimHelper,
+    claimSub: function (id, business) {
+      var rows = allSubs();
+      for (var i = 0; i < rows.length; i += 1) {
+        if (rows[i].sub.id === id) return claimSub(rows[i].sub, business);
+      }
+      return {ok: false, reason: "unknown"};
+    },
+    subReady: subReady,
     /* 점검용 — 항목 하나를 강제로 클리어(보상 포함). business 를 넘겨야 한다. */
     claim: function (id, business) {
       var rows = allQuests();

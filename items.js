@@ -3,7 +3,9 @@
 /* 명물 아이템 66 — 원본은 work/sgb-items/items.json(읽기 전용)이고, 기본 보정은 절반 반올림, bond는 기본과 겹치지 않게 한 번 추첨한 고정 인연이다.
    이미지: assets/items/{장수}.webp — 원본 work/sgb-items/images/ 66장을 복사했다(장당 85KB 이하).
    stats 키는 characters.js의 stats, management.js의 STAT_ROWS와 같은 이름(성실성·기술·직원과의 케미·평판)을 쓴다. */
-const FAMOUS_GRADES = ["일반", "희귀", "전설"];
+/* 2026-12-18 현민 님 새 기획 — 맨 끝에 '스토리' 등급을 더한다(아버지의 유품 3종 = 증거 3종).
+   필터 순서는 전체 · 일반 · 희귀 · 전설 · 스토리. 기존 66종의 순서·뽑기 확률은 그대로다. */
+const FAMOUS_GRADES = ["일반", "희귀", "전설", "스토리"];
 
 /* 장착 규칙 — false면 어느 장수든 66개 중 하나를 골라 장착하고(현민 님 요청
    "그것 중에 하나를 선택해서 얘한테 장착"), true면 그 명물의 원래 주인에게만 붙는다. */
@@ -153,6 +155,8 @@ function famousItemOf(owner){
 }
 
 function famousItemImage(item){
+  /* 스토리 등급 증거(아버지의 유품)는 유품 그림(assets/items/yupum/yupum-N.svg)을 쓴다. */
+  if (item && item.story === "evidence") return yupumItemImage(item);
   return "assets/items/" + encodeURIComponent(item.owner) + ".webp";
 }
 
@@ -168,17 +172,17 @@ function famousItemImage(item){
    · expBonus: 주인공은 능력치가 없어서, 유품 효과를 경험치 획득률(%)로 준다(임시 기획값). */
 const YUPUM_ITEMS = [
   {id: 1, story: "yupum", owner: "yupum-1", faction: "", name: "아버지의 낡은 수첩",
-   grade: "희귀", motif: "옛 사무실 서랍", bond: "diligence",
+   grade: "스토리", motif: "옛 사무실 서랍", bond: "diligence",
    stats: {"diligence": 2, "reputation": 1}, expBonus: 5,
    found: "옛 사무실에서 발견",
    desc: "남화노선과의 갈등이 처음 적힌 페이지"},
   {id: 2, story: "yupum", owner: "yupum-2", faction: "", name: "아버지의 창업 계약서",
-   grade: "희귀", motif: "옛 직원의 증언", bond: "skill",
+   grade: "스토리", motif: "옛 직원의 증언", bond: "skill",
    stats: {"skill": 2, "reputation": 1}, expBonus: 10,
    found: "옛 직원의 도움으로 발견",
    desc: "사업상 배신의 단서가 남은 조항"},
   {id: 3, story: "yupum", owner: "yupum-3", faction: "", name: "아버지의 마지막 녹음기",
-   grade: "전설", motif: "테이프 한 개", bond: "reputation",
+   grade: "스토리", motif: "테이프 한 개", bond: "reputation",
    stats: {"reputation": 2, "chemistry": 1}, expBonus: 15,
    found: "앞선 단서를 조사한 뒤 획득",
    desc: "죽음과 남화노선의 관계가 담긴 목소리"},
@@ -196,4 +200,78 @@ function yupumItemOf(id){
 /* 유품 그림 경로 — 그림을 바꿀 때는 이 한 줄만 고치면 된다. */
 function yupumItemImage(item){
   return "assets/items/yupum/yupum-" + (Math.floor(Number(item && item.id) || 0)) + ".svg";
+}
+
+/* ── 증거 3종 (스토리 등급) — 2026-12-18 현민 님 새 기획 "증거는 플레이어가 직접 완성한다" ──
+   노션 「삼국지 건물주 — 메인 게임 시나리오」 2026-12-18 09:29Z 판:
+     "단서 수집 → 명물 관리의 증거 제작 탭 → 재료 확인 → 복원 또는 수리 → 성공 시
+      내 프로필의 유품 보관함에 완성품 1개 지급 → 다음 장면 개방. 재료 입수만으로는
+      완성품을 지급하지 않는다. 장착은 획득 후 선택한다."
+   · 원본은 위 YUPUM_ITEMS 3종(이름·그림·효과는 그대로)이고, 여기서는 명물 관리의
+     '스토리' 등급 목록과 '증거 제작' 탭이 읽을 복사본(EVIDENCE_ITEMS)을 만든다.
+     story:"evidence" 플래그와 장(챕터)·단서·동작(복원/수리)·재료를 얹는다.
+   · FAMOUS_ITEMS·FAMOUS_ITEM_BY_OWNER·famousItemOf() 는 건드리지 않으므로
+     66종의 순서·번호·뽑기 확률·일반 명물 제작은 하나도 바뀌지 않는다.
+   · chapter: 이 증거 제작이 열리는 장 번호 — 4장 낡은 수첩 · 5장 창업 계약서 · 7장 마지막 녹음기.
+   · cost·parts(텃밭 작물 키 lettuce/tomato/chili/cucumber/cabbage/strawberry)·clue 문구는
+     전부 임시 기획값이다(1단계). 2단계에서 서브 미션·지급 조건과 함께 다시 맞춘다. */
+const EVIDENCE_SPECS = {
+  1: {
+    chapter: 4, chapterTitle: "낡은 수첩", action: "복원", verb: "복원",
+    clue: "옛 사무실에서 흩어진 수첩 조각을 찾았다.",
+    goal: "복원 재료와 합치면 아버지가 적어 둔 숫자가 보인다.",
+    cost: 30000,
+    parts: [{key: "lettuce", name: "상추", qty: 2}, {key: "strawberry", name: "딸기", qty: 1}],
+  },
+  2: {
+    chapter: 5, chapterTitle: "아버지의 빚", action: "복원", verb: "복원",
+    clue: "공손찬이 건넨 찢어진 창업 계약서를 아버지의 인감 자료와 대조한다.",
+    goal: "복원하면 수첩과 계약서의 금액을 비교할 수 있다.",
+    cost: 50000,
+    parts: [{key: "tomato", name: "토마토", qty: 2}, {key: "cucumber", name: "오이", qty: 2}],
+  },
+  3: {
+    chapter: 7, chapterTitle: "배신의 진실", action: "수리", verb: "수리",
+    clue: "공손찬이 금고에서 찾은 고장 난 녹음기와 테이프. 부품을 넣어 수리한다.",
+    goal: "봉인 상태로 획득한다 — 9장 이사회에서 처음 재생한다.",
+    cost: 80000,
+    parts: [{key: "chili", name: "고추", qty: 2}, {key: "cabbage", name: "배추", qty: 2}],
+    sealed: true,
+  },
+};
+
+const EVIDENCE_ITEMS = YUPUM_ITEMS.map(item => {
+  const spec = EVIDENCE_SPECS[item.id] || {};
+  return Object.assign({}, item, spec, {
+    story: "evidence", yupum: "yupum", grade: "스토리",
+    parts: spec.parts.map(part => Object.assign({}, part)),
+  });
+});
+
+const EVIDENCE_BY_ID = {};
+const EVIDENCE_BY_OWNER = {};
+for (const item of EVIDENCE_ITEMS) {
+  EVIDENCE_BY_ID[item.id] = item;
+  EVIDENCE_BY_OWNER[item.owner] = item;
+}
+
+/* 증거 번호(1·2·3) → 증거. 없으면 null. */
+function evidenceItemById(id){
+  return EVIDENCE_BY_ID[Math.floor(Number(id) || 0)] || null;
+}
+
+/* 명물 관리 목록의 data-owner("yupum-1" 등) → 증거. 없으면 null. */
+function evidenceItemByOwner(owner){
+  return (typeof owner === "string" && EVIDENCE_BY_OWNER[owner]) || null;
+}
+
+/* 명물 관리 목록에 그리는 모든 항목 — 스토리 증거 3 + 일반 명물 66 = 69종.
+   2026-12-18 현민 님 추가 요청(#43746): "영물관리 에 전설 옆에 스토리 하나 넣고 제일 윗줄에
+   스토리 명물 3개 제작할수 있게 넣는거" — 목록 제일 윗줄에 스토리 등급 증거 3종이 먼저 선다. */
+const FAMOUS_PANEL_ITEMS = EVIDENCE_ITEMS.concat(FAMOUS_ITEMS);
+function famousPanelItemOf(owner){
+  return famousItemOf(owner) || evidenceItemByOwner(owner);
+}
+function famousPanelItemCount(){
+  return FAMOUS_ITEMS.length + EVIDENCE_ITEMS.length;
 }

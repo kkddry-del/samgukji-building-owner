@@ -491,5 +491,5 @@
   width:auto !important;min-width:0 !important;min-height:0 !important;height:auto !important;
   margin:0;padding:3px 8px;border-radius:99px;white-space:nowrap;
   font-size:10.5px;font-weight:800;line-height:1.2;
-  border:1px solid #1d57a6;background:linear-gradient(180deg,#5da8ff,#2f7bd8);color:#ffffff;box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
+  border:1px solid #1d57a6;background:linear-gradient(180deg,#5da8ff,#2f7bd8);color:#ffffff;box-shadow:0 1px 0 #cfe4ff;
 }

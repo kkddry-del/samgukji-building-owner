@@ -33,7 +33,9 @@
      · 스토리 퀘스트 장이 넘어갈 때도(quest-story.js claim → offerChapter) 그 장의 인물이
        나타나 '스토리 받기 / 나중에 미루기' → 스토리 장면 → 그 인물이 주는 스토리 퀘스트(제시)
        순서로 이어진다. 장↔인물 연결은 quest-story.js CHAPTERS 의 guide·scene 이 정한다.
-     · 흑화 뒤(SGBStory.isNamhwaDark)에는 스토리 장면·제안·미뤄 둔 칩을 절대 내보내지 않는다.
+     · 흑화 뒤(SGBStory.isNamhwaDark)에는 초반 지점(point)의 스토리 장면·제안·미뤄 둔 칩을 내보내지 않는다.
+       (2026-12-18 저녁 새 기획 — 8장 선전포고·9장 마지막 이사회의 스토리 장면은 흑화 뒤에도
+        chapter 제안으로 그대로 뜬다. 9장 장면이 뜰 때 SGBEvidence.playRecorder 가 녹음기 봉인을 푼다.)
      · 저장은 business.guide 한 곳에 모은다 — 기존 seen/done 모양은 그대로 두고
        deferred·chapters 두 칸만 더했다(없는 저장본은 빈 값으로 채운다).
    -------------------------------------------------------------------------
@@ -56,7 +58,7 @@
   /* 명패 아래 한 줄 (2026-12-15 현민 님) — "캐릭터 설명란에 '어디 어디 그 회사 회장'이라고
      적어주고, 그리고 주인공 멘토라는 말도." → 회사 이름은 내가 정하되(남화그룹), 주인공의
      멘토라는 말을 넣는다. 아버지의 옛 친구라는 설정도 한 줄 안에서 같이 읽히게 둔다. */
-  var GUIDE_NOTE = "남화막걸리 회장 · 아버지의 옛 친구 · 주인공의 멘토";
+  var GUIDE_NOTE = "남화 막걸리 회장 · 아버지의 옛 친구 · 주인공의 멘토";
 
   /* 그림 — 대화에 서는 전신(assets/guide/)과 명패 사진 틀에서 바뀌는 SD(assets/sd/).
      SD는 장수 SD와 같은 규격(높이 256px·투명)이고, 사진↔SD 토글은 직원 상태창과
@@ -69,7 +71,7 @@
      아래 흑화판으로 바뀐다. 흑화 뒤에는 스토리 장면(제안·내레이션)을 붙이지 않는다. */
   var FIGURE_DARK_SRC = "assets/guide/" + encodeURIComponent(GUIDE_NAME + "_흑화") + ".webp";
   var SD_DARK_SRC = "assets/sd/" + encodeURIComponent(GUIDE_NAME + "_흑화") + ".webp";
-  var GUIDE_NOTE_DARK = "남화막걸리 회장";
+  var GUIDE_NOTE_DARK = "남화 막걸리 회장";
 
   var POINTS = ["contract", "office", "open", "lot", "hire"];
   /* 제안 순서 — 첫 매장 개업(open) 바로 뒤에 원소(첫 점장) 제안이 한 번 더 붙는다.
@@ -88,7 +90,7 @@
       title: "아버지의 인연",
       offer: "자네 아버지에 얽힌 이야기부터 해 두지.",
       lines: [
-        "도장이 찍힌 계약서 끝에, 낯선 노인의 서명이 나란히 놓인다. 남화막걸리 회장 남화노선 — 아버지의 오랜 친구이자 창업 동료였다.",
+        "도장이 찍힌 계약서 끝에, 낯선 노인의 서명이 나란히 놓인다. 남화 막걸리 회장 남화노선 — 아버지의 오랜 친구이자 창업 동료였다.",
         "그는 건물을 팔지 말라며 1억 원을 건넸다. '미안한 마음'이라는 말을 입에 남기고서.",
         "아버지가 남긴 것들 가운데, 아직 아무도 펼쳐 보지 못한 이야기가 하나 있었다.",
       ],
@@ -98,7 +100,7 @@
       title: "낯선 방문객",
       offer: "회장님이 아끼시던 건물입니다. 옛이야기를 하나 들려드리죠.",
       lines: [
-        "첫 사무실의 먼지를 털던 날, 정장 차림의 남자가 문을 두드린다. 남화막걸리의 핵심 임원 장각이다.",
+        "첫 사무실의 먼지를 털던 날, 정장 차림의 남자가 문을 두드린다. 남화 막걸리의 핵심 임원 장각이다.",
         "그는 사무실 구석의 옛 서랍을 오래 바라보다가, 회장님이 보던 자리라며 옅게 웃었다.",
         "그가 떠난 뒤에도 서랍 안쪽에는, 아버지가 쓰던 서류 뭉치가 켜켜이 쌓여 있었다.",
       ],
@@ -137,7 +139,7 @@
       offer: "사장님, 이 땅에 얽힌 사정부터 아셔야 합니다.",
       lines: [
         "옆 부지의 계약서에 서명하던 날, 공사장 모자를 눌러쓴 남자가 땅을 한 바퀴 돌아본다.",
-        "남화막걸리 영업·현장 관리 이사 장보. 그는 낡은 창고가 있던 자리를 발끝으로 가리켰다.",
+        "남화 막걸리 영업·현장 관리 이사 장보. 그는 낡은 창고가 있던 자리를 발끝으로 가리켰다.",
         "아버지가 한때 그 자리까지 욕심을 냈다고, 그는 낮게 중얼거렸다.",
       ],
     },
@@ -147,7 +149,7 @@
       offer: "숫자 이야기부터 해 두죠. 나중에 후회하지 않게요.",
       lines: [
         "첫 직원 면접을 보던 날, 지원서 더미 옆에 낡은 장부 한 권이 놓여 있었다.",
-        "남화막걸리 자금·회계 이사 장량은 합격자 명단을 훑더니, 숫자 한 줄에서 손을 멈췄다.",
+        "남화 막걸리 자금·회계 이사 장량은 합격자 명단을 훑더니, 숫자 한 줄에서 손을 멈췄다.",
         "'아버지 때 장부에도 이 숫자가 어긋나 있었습니다. ……몇 년째 그대로더군요.'",
       ],
     },
@@ -167,7 +169,7 @@
       offer: "이야기가 하나 있네. 잠깐 듣게.",
     },
     "장각": {
-      name: "장각", note: "남화막걸리 핵심 임원 · 예전 명상 힐링센터 원장",
+      name: "장각", note: "남화 막걸리 핵심 임원 · 예전 명상 힐링센터 원장",
       figure: "assets/full/장각.webp", photo: "assets/장각.webp", sd: "assets/sd/장각.webp",
       framed: true, initial: "장",
       offer: "다음 이야기를 들려드리겠습니다. 잠시 시간을 내 주시죠.",
@@ -185,13 +187,13 @@
       offer: "사장님, 사람 보는 일은 제가 자신 있습니다.",
     },
     "장보": {
-      name: "장보", note: "남화막걸리 영업·현장 관리 이사",
+      name: "장보", note: "남화 막걸리 영업·현장 관리 이사",
       figure: "assets/full/장보.webp", photo: "assets/장보.webp", sd: "assets/sd/장보.webp",
       framed: true, initial: "장",
       offer: "다음 단계 이야기가 있습니다. 지금 들으시겠습니까?",
     },
     "장량": {
-      name: "장량", note: "남화막걸리 자금·회계 이사",
+      name: "장량", note: "남화 막걸리 자금·회계 이사",
       figure: "assets/full/장량.webp", photo: "assets/장량.webp", sd: "assets/sd/장량.webp",
       framed: true, initial: "장",
       offer: "다음 이야기, 숫자처럼 차근차근 짚어 드리죠.",
@@ -778,14 +780,19 @@
         line.textContent = list[i];
         storyLinesEl.append(line);
       }
+      /* 9장 이사회 장면 — 남화노선이 책임을 부인한 직후 녹음기를 처음 재생한다(봉인 해제). */
+      if (scene && scene.playRecorder && window.SGBEvidence
+        && typeof window.SGBEvidence.playRecorder === "function") {
+        try { window.SGBEvidence.playRecorder(); } catch (error) { /* 점검용 */ }
+      }
       storyEl.hidden = false;
       cardEl.hidden = true;
       if (storyGoBtn) storyGoBtn.focus({ preventScroll: true });
     }
 
-    function renderQuest(pres, info) {
+    function renderQuest(pres, info, review) {
       phase = "quest";
-      current = { mode: "quest", chapter: pres.n };
+      current = { mode: "quest", chapter: pres.n, review: Boolean(review) };
       dialog.classList.remove("is-story");
       tagEl.textContent = "스토리 퀘스트";
       storyEl.hidden = true;
@@ -796,7 +803,8 @@
       lineEl.hidden = false;
       lineEl.textContent = pres.line || "";
       stepEl.textContent = pres.n + "장";
-      nextBtn.textContent = typeof opts.openStory === "function" ? "스토리 창 열기" : "알겠습니다";
+      nextBtn.textContent = review ? "알겠습니다"
+        : (typeof opts.openStory === "function" ? "스토리 창 열기" : "알겠습니다");
       questBox.replaceChildren();
 
       var qhead = document.createElement("div");
@@ -806,6 +814,12 @@
       var qwho = document.createElement("small");
       qwho.textContent = (info ? info.name : GUIDE_NAME) + "가 주는 스토리 퀘스트";
       qhead.append(qtitle, qwho);
+      if (pres.gate && pres.gate.ok === false) {
+        var gateNote = document.createElement("p");
+        gateNote.className = "gd-gate-note";
+        gateNote.textContent = pres.gate.text;
+        qhead.append(gateNote);
+      }
       questBox.append(qhead);
 
       var list = Array.isArray(pres.quests) ? pres.quests : [];
@@ -897,7 +911,9 @@
     function openOffer(offer) {
       var business = getBusiness();
       if (!business) return false;
-      if (isDarkNow()) return false;
+      /* 2026-12-18 저녁 새 기획 — 흑화(9장 이전 반전) 뒤에도 8장 선전포고·9장 마지막 이사회의
+         스토리 장면은 장이 넘어갈 때 그대로 보여 준다. 막는 것은 초반 지점(point) 제안뿐이다. */
+      if (isDarkNow() && !(offer && offer.kind === "chapter")) return false;
       var info = null;
       var line = "";
       var normalized = null;
@@ -910,6 +926,8 @@
       } else if (offer && offer.kind === "chapter") {
         var pres = chapterPresentation(offer.chapter, business);
         if (!pres) return false;
+        /* 9장 이사회는 지분 52% 이상일 때만 연다 — 50%에서는 장면도 열리지 않는다. */
+        if (pres.gate && pres.gate.ok === false) return false;
         info = infoForName(pres.guide || GUIDE_NAME);
         line = pres.offer || info.offer || "";
         normalized = { kind: "chapter", chapter: pres.n, line: line };
@@ -1004,7 +1022,10 @@
     }
 
     function finishQuest() {
+      var review = Boolean(current && current.review);
       close();
+      /* 이미 본 장의 '다시 짚기'(review)는 '알겠습니다'로 닫기만 한다. 새 장 제시는 스토리 창 열기. */
+      if (review) return;
       var openStory = opts.openStory;
       if (typeof openStory === "function") {
         window.setTimeout(function () { openStory(); }, 220);
@@ -1085,11 +1106,11 @@
     }
 
     /* 스토리 퀘스트 장이 넘어갔을 때 — 그 장의 인물이 서서 스토리 장면 → 스토리 퀘스트를 준다.
-       이미 그 장의 인물을 봤거나(state.chapters), 흑화 뒤면 아무것도 하지 않는다. */
+       이미 그 장의 인물을 봤거나(state.chapters) 대화창이 떠 있으면 아무것도 하지 않는다.
+       2026-12-18 저녁: 흑화 뒤에도 8·9장 장면은 보여 준다(위 openOffer 처럼 chapter 제안은 허용). */
     function offerChapter(n) {
       var business = getBusiness();
       if (!business) return false;
-      if (isDarkNow()) return false;
       if (isDialogShowing()) return false;
       var num = Math.floor(Number(n) || 0);
       if (num < 1) return false;
@@ -1098,6 +1119,43 @@
       var state = guideStateOf(business);
       if (state.chapters[String(num)]) return false;
       return openOffer({ kind: "chapter", chapter: num });
+    }
+
+    /* 이미 본 장의 인물 다시 짚기 — 장면을 처음부터 다시 틀지 않고, 그 장의 인물이
+       메인 화면에 서서 한 줄(그 장의 line)과 이 장의 스토리 퀘스트 항목을 보여 준다. */
+    function reviewChapter(n) {
+      var business = getBusiness();
+      if (!business) return false;
+      if (isDialogShowing()) return false;
+      var num = Math.floor(Number(n) || 0);
+      if (num < 1) return false;
+      var pres = chapterPresentation(num, business);
+      if (!pres) return false;
+      build();
+      pending = null;
+      storyNext = null;
+      renderQuest(pres, infoForName(pres.guide || GUIDE_NAME), true);
+      openDialog();
+      return true;
+    }
+
+    /* 스토리 창(management.js renderStory)의 [이동] 버튼 — 창을 닫은 뒤 메인에서 그 장의 인물이 말을 건다.
+       · 장면을 아직 안 봤으면: 기존 offerChapter 그대로(스토리 제안 → 스토리 장면 → 스토리 퀘스트).
+       · 이미 본 장이면: 장면을 다시 틀지 않고 reviewChapter(인물이 이 장의 항목을 다시 짚는다). */
+    function chapterFromStory(n) {
+      var business = getBusiness();
+      if (!business) return false;
+      if (isDialogShowing()) return false;
+      var num = Math.floor(Number(n) || 0);
+      if (num < 1) return false;
+      var state = guideStateOf(business);
+      if (!state.chapters[String(num)]) {
+        var pres = chapterPresentation(num, business);
+        /* 9장 이사회가 아직 열리지 않으면(지분 52% 미만) 장면 대신 조건과 항목을 다시 짚어 준다. */
+        if (pres && pres.gate && pres.gate.ok === false) return reviewChapter(num);
+        return offerChapter(num);
+      }
+      return reviewChapter(num);
     }
 
     /* 미뤄 둔 스토리가 있으면 그 인물이 다시 나타나 같은 선택을 묻는다.
@@ -1265,6 +1323,8 @@
       story: STORY,
       storyChars: STORY_CHARS,
       offerChapter: offerChapter,
+      reviewChapter: reviewChapter,
+      chapterFromStory: chapterFromStory,
       reofferPending: reofferPending,
       resetStoryTest: resetStoryTest,
       refreshChip: refreshChip,
@@ -1295,6 +1355,10 @@
     active: null,
     offerChapter: function (n) {
       return window.SGBGuide.active ? window.SGBGuide.active.offerChapter(n) : false;
+    },
+    /* 스토리 창의 [이동] — 그 장의 인물을 메인 화면에 세운다(2026-12-18). */
+    chapterFromStory: function (n) {
+      return window.SGBGuide.active ? window.SGBGuide.active.chapterFromStory(n) : false;
     },
     reofferPending: function () {
       return window.SGBGuide.active ? window.SGBGuide.active.reofferPending() : false;

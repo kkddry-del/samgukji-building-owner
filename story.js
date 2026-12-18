@@ -30,7 +30,9 @@
      스토리 흐름(남화노선 → 장각 → 서하 → 장보·장량)을 바로 확인할 수 있게
      장보·장량을 처음부터 잠금 해제한다. 정식 배포 전에 이 목록을 비우면 다시 잠긴다.
      서하는 characters.js 에서 처음부터 잠금 없이 채용 목록에 서므로 여기에 없다. */
-  var TEST_UNLOCK = ["장보", "장량"];
+  /* 2026-12-18 2단계 — 임시 해금을 거둔다. 장보는 8장 서브 10%(b8-3), 장량은 9장 서브 50%(b9-2)에서
+     해금된다(노션 "10%에서 장보, 50%에서 장량"). 이미 해금한 저장본은 unlocked 배열에 남아 유지된다. */
+  var TEST_UNLOCK = [];
 
   function storyOf(business) {
     if (!business || typeof business !== "object") return null;

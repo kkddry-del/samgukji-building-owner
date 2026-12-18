@@ -230,10 +230,10 @@ const CHARACTERS = [
   {"name": "원소", "pitch": "추천인 칸이 한 줄뿐이길래 가계도를 별첨했습니다.", "faction": "군웅", "role": "예전 인사 컨설팅 사장", "portrait": true,
     "stats": {"diligence": 67, "skill": 74, "chemistry": 70, "reputation": 74},
     "bio": "4대째 이름을 이어 온 명문가 출신 인사 전문가. 사람 보는 눈과 체면은 여전하고, 겉모습은 늘 화려하다."},
-  {"name": "공손찬", "pitch": "서류는 제가 다 되찾아 오겠습니다. 오래된 금고까지도요.", "faction": "군웅", "role": "남화막걸리 인사과장", "portrait": true, "company": "남화막걸리",
+  {"name": "공손찬", "pitch": "서류는 제가 다 되찾아 오겠습니다. 오래된 금고까지도요.", "faction": "군웅", "role": "남화 막걸리 인사과장", "portrait": true, "company": "남화 막걸리",
     "stats": {"diligence": 77, "skill": 81, "chemistry": 60, "reputation": 65},
-    "bio": "남화막걸리 안에서 인사와 서류·기록을 맡은 인사과장. 회사 사정과 오래된 금고까지 꿰고 있어, 이야기 중간에 내부에서 등장해 주인공에게 귀한 정보를 건넨다."},
-  {"name": "장각", "pitch": "제 수업은 입소문으로 찼습니다. 다들 노란 수건은 직접 사 오셨고요.", "faction": "군웅", "role": "예전 명상 힐링센터 원장", "portrait": true, "company": "남화막걸리",
+    "bio": "남화 막걸리 안에서 인사와 서류·기록을 맡은 인사과장. 회사 사정과 오래된 금고까지 꿰고 있어, 이야기 중간에 내부에서 등장해 주인공에게 귀한 정보를 건넨다."},
+  {"name": "장각", "pitch": "제 수업은 입소문으로 찼습니다. 다들 노란 수건은 직접 사 오셨고요.", "faction": "군웅", "role": "예전 명상 힐링센터 원장", "portrait": true, "company": "남화 막걸리",
     "stats": {"diligence": 74, "skill": 68, "chemistry": 85, "reputation": 57},
     "bio": "사람 마음을 끌어당기는 명상 원장. 원생들의 충성심은 뜨겁지만 세간의 평판은 갈린다."},
   {"name": "유표", "pitch": "장학금 줄 사람은 잘 골랐는데 후임 고르는 건 아직 어렵습니다.", "faction": "군웅", "role": "예전 교육재단 이사장", "portrait": true,
@@ -278,7 +278,7 @@ const CHARACTERS = [
   {"name": "채모", "pitch": "바람 바뀌는 건 금방 알아챕니다. 회의실에서도 그렇습니다.", "faction": "군웅", "role": "예전 마리나 사장", "portrait": true,
     "stats": {"diligence": 46, "skill": 55, "chemistry": 33, "reputation": 26},
     "bio": "큰 호숫가 마리나를 운영하는 사장. 배 다루는 솜씨는 확실하지만 편이 바뀌는 속도도 빠르다."},
-  {name:"남화노선", faction:"군웅", role:"남화막걸리 회장", rarity:"특별",
+  {name:"남화노선", faction:"군웅", role:"남화 막걸리 회장", rarity:"특별",
     portraitImage:"assets/guide/남화노선.webp", sdImage:"assets/sd/남화노선.webp",
     pitch:"이제는 내가 자네 가게의 문을 열어 볼 차례로군.",
     stats:{diligence:94,skill:90,chemistry:97,reputation:99},
@@ -288,7 +288,7 @@ const CHARACTERS = [
      현민 님: "다 같이 한 번에 만들어줄래, 나중에 또." · "기업 캐릭터라.
      아마 기업 캐릭터라 메인 퀘스트 깨고서만." · "채용을 할 수 있게 만들었죠."
      ------------------------------------------------------------------
-     · 남화막걸리(남화노선 회장의 회사) 소속 직원들이다. 노션 시나리오의
+     · 남화 막걸리(남화노선 회장의 회사) 소속 직원들이다. 노션 시나리오의
        조직도(회장 남화노선 → 핵심 임원 장각 → 장보·장량)에 맞춰 현대 기업
        직원으로 옮겼다 — 장보는 영업·현장, 장량은 자금·회계.
      · 세력(faction)은 남화노선·장각과 같이 "군웅"으로 둔다. 화면 곳곳
@@ -297,13 +297,13 @@ const CHARACTERS = [
        건물이 생기면 그 값으로 남화 그룹 직원을 한 번에 묶을 수 있다.
      · 이름·직책·능력치·대사는 스토리 확정 전의 임시값이다(나중에 고칠 것).
      · 화면 노출은 아래 STORY_* 목록이 정한다 — 지금은 모두 잠김. */
-  {name:"장보", faction:"군웅", role:"남화막걸리 영업·현장 관리 이사", rarity:"SR", portrait:true,
-    story:"namhwa", company:"남화막걸리",
+  {name:"장보", faction:"군웅", role:"남화 막걸리 영업·현장 관리 이사", rarity:"SR", portrait:true,
+    story:"namhwa", company:"남화 막걸리",
     pitch:"현장은 제가 압니다. 회장님 물량이 어디서 도는지도, 어디서 새는지도요.",
     stats:{diligence:88,skill:79,chemistry:62,reputation:55},
     bio:"남화 막걸리의 영업과 현장을 도맡는 이사. 장각의 지시 한마디면 창고 문부터 닫는다."},
-  {name:"장량", faction:"군웅", role:"남화막걸리 자금·회계 이사", rarity:"SR", portrait:true,
-    story:"namhwa", company:"남화막걸리",
+  {name:"장량", faction:"군웅", role:"남화 막걸리 자금·회계 이사", rarity:"SR", portrait:true,
+    story:"namhwa", company:"남화 막걸리",
     pitch:"장부는 제가 제일 잘 압니다. 회장님 회사 장부까지도요.",
     stats:{diligence:91,skill:86,chemistry:58,reputation:61},
     bio:"남화 그룹의 돈줄을 쥔 자금·회계 이사. 숫자가 한 줄이라도 어긋나면 밤새 장부를 뒤진다."},
@@ -318,7 +318,7 @@ const CHARACTERS = [
        뽑기·스카우트·라이벌 자리에는 서지 않는다. */
   {name:"서하", faction:"군웅", role:"학생", rarity:"SR",
     portrait:true,
-    story:"namhwa", company:"남화막걸리",
+    story:"namhwa", company:"남화 막걸리",
     pitch:"가게 일이라면 자신 있어요. 첫 알바로 들여 주세요.",
     stats:{diligence:61,skill:58,chemistry:76,reputation:54},
     bio:"첫 매장에 들어온 알바. 아버지 쪽 이야기가 나오면 말을 아끼고, 가게 일을 꼼꼼히 챙긴다."},
@@ -327,8 +327,8 @@ const CHARACTERS = [
      "남화노선(흑화)"로 두고, 기존 "남화노선" 항목·세이브는 그대로 둔다.
      이 항목은 채용·뽑기·도감 어디에도 서지 않는 연출 전용이다 — guide.js 의
      전신 그림 교체와 story.js 의 setNamhwaDark 가 이름 대신 이 그림을 쓴다. */
-  {name:"남화노선(흑화)", faction:"군웅", role:"남화막걸리 회장", rarity:"특별",
-    story:"namhwa-dark", company:"남화막걸리",
+  {name:"남화노선(흑화)", faction:"군웅", role:"남화 막걸리 회장", rarity:"특별",
+    story:"namhwa-dark", company:"남화 막걸리",
     portraitImage:"assets/guide/남화노선_흑화.webp", sdImage:"assets/sd/남화노선_흑화.webp",
     pitch:"결국 알게 되었군.",
     stats:{diligence:94,skill:90,chemistry:97,reputation:99},

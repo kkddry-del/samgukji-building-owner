@@ -326,7 +326,9 @@ function famousEquipped(business, owner) {
 }
 
 function famousGradeClass(grade) {
-  return grade === "전설" ? "legend" : grade === "희귀" ? "rare" : "normal";
+  /* 스토리 등급 — 2026-12-18 현민 님 "증거 3종을 스토리 등급으로". CSS 는 .g-story(청록+금테). */
+  return grade === "전설" ? "legend" : grade === "희귀" ? "rare"
+    : grade === "스토리" ? "story" : "normal";
 }
 
 /* 「직원과의 케미 +8 · 평판 +6」 — 장착 카드·아이템 셀·스크린리더 이름에 같이 쓴다. */
@@ -797,10 +799,16 @@ function rivalBoard(business) {
 }
 
 /* 그 건물에서 일하는 점장 이름 — rival.staff 배열. 예전 저장본에는 없어 빈 배열이다. */
-function rivalWorkerNames(rival) { return Array.isArray(rival?.workers) ? rival.workers.filter(Boolean) : []; }
 function rivalStaffNames(rival) {
   if (!rival || !Array.isArray(rival.staff)) return [];
   return rival.staff.filter(name => typeof name === "string" && name);
+}
+
+/* 경쟁 건물에서 일하는 직원 이름 — rival.workers 배열(세력당 직원 8명 · 2026-12-18).
+   점장(staff)과 따로 세는 이름 있는 직원들이다. 없으면 빈 배열. */
+function rivalWorkerNames(rival) {
+  if (!rival || !Array.isArray(rival.workers)) return [];
+  return rival.workers.filter(name => typeof name === "string" && name);
 }
 
 /* 경쟁 건물에서 일하는 사람 전부(건물주 + 점장) — 점장 채용에서 빼고 스카우트 제의로 보낸다. */
@@ -880,6 +888,7 @@ function fillRivalStaff(entries, blocked) {
   for (const faction of RIVAL_GROUP_ORDER) {
     const group = entries.filter(entry => entry && typeof entry === "object" && entry.faction === faction);
     if (!group.length) continue;
+    /* 메인 건물(group[0]) 기준으로 건물주 1 + 점장 7 = 8명이 되게 채운다(2026-12-18 · 군웅 3채일 때도 동일). */
     const host = group[0];
     let count = (host.owner ? 1 : 0) + rivalStaffNames(host).length;
     const pool = rivalRecruitPool(faction, used);
@@ -2398,12 +2407,174 @@ function yupumStateOf(business) {
   };
 }
 
+/* ── 증거 제작 (2026-12-18 현민 님 새 기획) ──────────────────────────────────
+   "단서 수집 → 명물 관리의 증거 제작 탭 → 재료 확인 → 복원 또는 수리 → 성공 시
+    내 프로필의 유품 보관함에 완성품 1개 지급 → 다음 장면 개방.
+    재료 입수만으로는 완성품을 지급하지 않는다."
+   · 저장: business.story.evidence = { "1": {done, at}, "2": {...}, "3": {done, at, sealed, played, playedAt} }
+     (3번 녹음기만 봉인(sealed) · 재생(played) 칸을 쓴다 — 9장 이사회 장면이 뜰 때 처음 재생된다.)
+   · 완성하면 unlockYupum(id) 로 유품 보관함(내 프로필 영물 3칸)에 같은 물건이 들어간다.
+   · 잠금: 그 증거의 장(chapter)에 이르렀고 + 앞 증거(1→2→3)를 완성했을 때만 열린다.
+   · 재료·비용은 items.js EVIDENCE_SPECS 의 임시 기획값이다. */
+/* 스토리 서브 미션의 '확인' 기록 — 건물 관리·직원 관리·은행·내 프로필(급여) 창을 열면
+   business.story.checks[key] = true 로 남긴다(2026-12-18 · 27개 서브 미션 1~3장 '확인' 항목). */
+function noteStoryCheck(business, key) {
+  if (!business || typeof business !== "object" || !key) return false;
+  if (!business.story || typeof business.story !== "object" || Array.isArray(business.story)) business.story = {};
+  const story = business.story;
+  if (!story.checks || typeof story.checks !== "object" || Array.isArray(story.checks)) story.checks = {};
+  if (story.checks[key] === true) return false;
+  story.checks[key] = true;
+  return true;
+}
+
+function evidenceRecord(business) {
+  if (!business || typeof business !== "object") return null;
+  if (!business.story || typeof business.story !== "object" || Array.isArray(business.story)) business.story = {};
+  const raw = business.story.evidence;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) business.story.evidence = {};
+  return business.story.evidence;
+}
+
+/* 지금 스토리 장 번호 (기본 1장, 1~9). */
+function storyChapterOf(business) {
+  const story = business && business.story;
+  const chapter = Math.floor(Number(story && story.chapter) || 1);
+  return Math.min(9, Math.max(1, chapter));
+}
+
+function evidenceIsDone(business, id) {
+  const record = evidenceRecord(business);
+  const entry = record && record[Math.floor(Number(id) || 0)];
+  return Boolean(entry && entry.done === true);
+}
+
+function evidenceDoneCount(business) {
+  return (typeof EVIDENCE_ITEMS !== "undefined" ? EVIDENCE_ITEMS : [])
+    .filter(item => evidenceIsDone(business, item.id)).length;
+}
+
+/* 증거 하나의 잠금 상태 — 열리지 않았으면 이유를 문장으로 준다(예: "4장에서 열림"). */
+function evidenceLockState(business, item) {
+  const chapter = storyChapterOf(business);
+  const needChapter = Math.floor(Number(item && item.chapter) || 0);
+  const id = Math.floor(Number(item && item.id) || 0);
+  const done = evidenceIsDone(business, id);
+  const chapterLocked = chapter < needChapter;
+  const prev = id > 1 ? evidenceItemById(id - 1) : null;
+  const prevLocked = Boolean(prev && !evidenceIsDone(business, prev.id));
+  const reasons = [];
+  if (chapterLocked) reasons.push(needChapter + "장에서 열림");
+  if (prevLocked) reasons.push("앞 증거(" + prev.name.replace(/^아버지의\s*/, "") + ") 완성 후 열림");
+  return {
+    done, chapter, needChapter, chapterLocked, prevLocked,
+    locked: !done && (chapterLocked || prevLocked),
+    reason: reasons.join(" · "),
+  };
+}
+
+/* 증거 제작에 드는 것 — 보유/필요와 부족한 것 목록. */
+function evidenceMaterialState(business, item) {
+  const stock = business && business.gardenHarvest && typeof business.gardenHarvest === "object"
+    ? business.gardenHarvest : {};
+  const cost = Math.max(0, Math.floor(Number(item && item.cost) || 0));
+  const parts = Array.isArray(item && item.parts) ? item.parts : [];
+  const rows = parts.map(part => {
+    const have = Math.max(0, Math.floor(Number(stock[part.key]) || 0));
+    return {key: part.key, name: part.name, qty: part.qty, have, ok: have >= part.qty};
+  });
+  const total = parts.reduce((sum, part) => sum + part.qty, 0);
+  const pantryVeg = business && business.pantry ? Math.max(0, Math.floor(Number(business.pantry.veg) || 0)) : 0;
+  const pantryOk = pantryVeg >= total;
+  const cash = Math.max(0, Math.floor(Number(business && business.cash) || 0));
+  const cashOk = cash >= cost;
+  const shortages = [];
+  for (const row of rows) if (!row.ok) shortages.push(row.name + " " + (row.qty - row.have) + "개");
+  if (!pantryOk) shortages.push("창고 채소 " + (total - pantryVeg) + "개");
+  if (!cashOk) shortages.push("현금 " + evidenceWon(cost - cash));
+  return {rows, total, pantryVeg, pantryOk, cash, cost, cashOk, ok: rows.every(r => r.ok) && pantryOk && cashOk,
+    shortages, text: shortages.join(" · ")};
+}
+
+function evidenceWon(amount) {
+  const value = Math.max(0, Math.round(Number(amount) || 0));
+  if (value >= 10000) return Math.round(value / 10000) + "만 원";
+  return value.toLocaleString("ko-KR") + "원";
+}
+
+/* 증거 완성 — 재료·비용을 내고 business.story.evidence 에 남긴 뒤 유품 보관함에 1개 지급한다.
+   재료 입수만으로는 지급하지 않는다. 성공하면 {ok:true, item, unlock, sealed}. */
+function craftEvidenceItem(business, item) {
+  if (!business || typeof business !== "object") return {ok: false, reason: "unknown"};
+  const id = Math.floor(Number(item && item.id) || 0);
+  const target = (typeof EVIDENCE_ITEMS !== "undefined" ? EVIDENCE_ITEMS : []).find(entry => entry.id === id) || null;
+  if (!target) return {ok: false, reason: "unknown"};
+  const lock = evidenceLockState(business, target);
+  if (lock.done) return {ok: false, reason: "done", message: "이미 완성한 증거입니다"};
+  if (lock.locked) return {ok: false, reason: lock.chapterLocked ? "chapter" : "order", message: lock.reason};
+  const mats = evidenceMaterialState(business, target);
+  if (!mats.ok) {
+    return {ok: false, reason: "materials", shortages: mats.shortages,
+      message: "부족: " + mats.text};
+  }
+  const stock = business.gardenHarvest;
+  for (const part of target.parts) stock[part.key] = Math.max(0, Math.floor(Number(stock[part.key]) || 0) - part.qty);
+  if (business.pantry) business.pantry.veg = Math.max(0, Math.floor(Number(business.pantry.veg) || 0) - mats.total);
+  business.cash = Math.max(0, Math.floor(Number(business.cash) || 0) - mats.cost);
+  const record = evidenceRecord(business);
+  const prev = record[id] && typeof record[id] === "object" ? record[id] : {};
+  record[id] = Object.assign({}, prev, {done: true, at: Date.now()});
+  /* 녹음기(3번) — 수리 직후에는 봉인 상태. 9장 이사회 장면이 뜰 때 playRecorder 가 봉인을 푼다. */
+  if (id === 3) {
+    record[id].sealed = true;
+    record[id].played = false;
+    record[id].playedAt = 0;
+  }
+  const unlock = unlockYupum(business, id);
+  return {ok: true, item: target, unlock,
+    sealed: id === 3 ? evidenceRecorderState(business).sealed : false};
+}
+
+/* 녹음기 봉인 상태 — 9장 이사회 전에는 sealed:true 라서 재생할 수 없다(played:false). */
+function evidenceRecorderState(business) {
+  const record = evidenceRecord(business);
+  const entry = record && record[3] && typeof record[3] === "object" ? record[3] : {};
+  const yupum = business && business.player && business.player.yupum;
+  const acquired = entry.done === true
+    || Math.floor(Number(yupum && yupum.unlocked) || 0) >= 3;
+  const played = entry.played === true;
+  return {
+    acquired: Boolean(acquired), played,
+    sealed: Boolean(acquired) && !played,
+    playedAt: Math.floor(Number(entry.playedAt) || 0),
+  };
+}
+
+/* 9장 이사회 장면에서 녹음기를 처음 재생한다 — 봉인을 풀고 재생됨으로 남긴다.
+   두 번 불러도 처음 시각만 남는다. */
+function playRecorder(business) {
+  const record = evidenceRecord(business);
+  if (!record) return null;
+  const entry = record[3] && typeof record[3] === "object" ? record[3] : (record[3] = {});
+  if (entry.played === true) return evidenceRecorderState(business);
+  entry.sealed = false;
+  entry.played = true;
+  entry.playedAt = Date.now();
+  return evidenceRecorderState(business);
+}
+
 /* 유품을 발견한다 — 1 → 2 → 3 순서로만 열린다. 2·3만 열리는 일은 없다. */
 function unlockYupum(business, number) {
   const state = playerYupum(business);
   const id = Math.floor(Number(number) || 0);
   const item = yupumItemOf(id);
   if (!state || !item) return {ok: false, reason: "unknown", unlocked: state ? state.unlocked : 0};
+  /* 3번(마지막 녹음기)은 지급 순간부터 봉인 상태다 — 증거 제작이든 퀘스트 보상이든 같다. */
+  if (id === 3) {
+    const record = evidenceRecord(business);
+    const entry = record[3] && typeof record[3] === "object" ? record[3] : (record[3] = {});
+    if (entry.played !== true) entry.sealed = true;
+  }
   if (id <= state.unlocked) {
     return {ok: true, already: true, unlocked: state.unlocked, item,
       equipped: state.slots[id - 1] === id};
@@ -8597,7 +8768,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     {key: "gunung", faction: "군웅", label: "군웅 골목", group: "군웅그룹", tone: "#a98cf0", deep: "#4b32a8", soft: "#eee8ff", emblem: "banner", rate: 0.92},
   ];
   const ALLEY_OWN = {key: "own", faction: "내 골목", label: "내 골목", group: "내 가게", tone: "#e7b23d", deep: "#5c3a00", soft: "#fdf1cd", emblem: "store", rate: 1};
-  const ALLEY_NAMHWA = {key: "namhwa", faction: "남화그룹", label: "남화노선", group: "남화그룹", tone: "#2d97a6", deep: "#0b3a42", soft: "#dff1f4", emblem: "river", rate: 1.05};
+  /* 2026-12-18 — 다섯 번째 건물 '남화 막걸리'(메인 스토리 전용 건물 · 노션 §6). 표기를 '남화 막걸리'로 통일한다. */
+  const ALLEY_NAMHWA = {key: "namhwa", faction: "남화 막걸리", label: "남화 막걸리", group: "남화 막걸리", tone: "#2d97a6", deep: "#0b3a42", soft: "#dff1f4", emblem: "river", rate: 1.05};
   const ALLEY_EMBLEMS = {
     fortress: '<path d="M4 20V9h3V6h3v3h4V6h3v3h3v11Z"/><path d="M9.5 20v-5h5v5" fill="rgba(0,0,0,.35)"/>',
     mountain: '<path d="M2 19 9 8l4.2 6.2L16 10l6 9Z"/><path d="M9 8l2.6 3.9" stroke="rgba(0,0,0,.35)" stroke-width="1.4"/>',
@@ -8671,7 +8843,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
     alleys.push({
       ...ALLEY_NAMHWA, spot: ALLEY_SPOTS.namhwa, own: false, open: true,
-      shop: "본사 로비", owner: "남화노선", building: "남화그룹 본사",
+      shop: "남화 막걸리 본사 로비", owner: "남화노선", building: "남화 막걸리 본사",
       sales: 16_000_000, traffic: alleyTrafficOf(16_000_000, ALLEY_NAMHWA.rate),
     });
     alleys.push({
@@ -9067,6 +9239,46 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       + formatWon(lotIncomeAmount(business, business.lots[index])) + "/회");
   }
 
+  /* ── 남화 막걸리 본사(메인 스토리 전용 건물) 모델 — 2026-12-18 노션 §6 ─────
+     · 다섯 번째 건물: 회장 남화노선 고정 배치 → 핵심 임원 장각 → 장보·장량 및 직원.
+     · 지분 단계(10 → 20 → 40 → 50 → 52%)마다 해금: 10% 장보 · 50% 장량 · 52% 이사회(회장 해임).
+     · 최종 목표(지분 52% + 건물 직원 대부분을 조력자로)와 연결한다. */
+  function namhwaBuildingModel(business) {
+    const story = business && business.story && typeof business.story === "object" ? business.story : {};
+    let stake = 0;
+    if (window.SGBInvest && typeof window.SGBInvest.state === "function") {
+      try {
+        const state = window.SGBInvest.state(business);
+        const row = ((state && state.rows) || []).find(entry => entry && entry.id === "namhwa");
+        stake = row ? Number(row.stake) || 0 : 0;
+      } catch (error) { stake = 0; }
+    }
+    const helpers = ["원소", "공손찬", "조조"].map(name => {
+      const employees = Array.isArray(business && business.employees) ? business.employees : [];
+      const named = Array.isArray(business && business.namedStaff) ? business.namedStaff : [];
+      const joined = employees.includes(name) || named.some(person => person && person.name === name);
+      return {name, joined};
+    });
+    const stages = [
+      {pct: 10, title: "장보 영입", detail: "영업·현장 관리 이사 장보가 남화 막걸리 쪽 인물로 등장"},
+      {pct: 20, title: "이사회 압박", detail: "20% 확보 — 이사회에 목소리를 낼 수 있다"},
+      {pct: 40, title: "40% 돌파", detail: "40% 달성 기록"},
+      {pct: 50, title: "장량 영입", detail: "자금·회계 이사 장량이 등장 — 50%에서는 이사회가 열리지 않는다"},
+      {pct: 52, title: "이사회 · 회장 해임", detail: "52% 이상 최대 주주 — 이사회에서 회장 해임을 요구한다"},
+    ].map(stage => Object.assign({}, stage, {reached: stake >= stage.pct}));
+    return {
+      name: "남화 막걸리 본사", chairman: "남화노선", ownerLine: "회장 남화노선 고정 배치 · 핵심 임원 장각",
+      orgLine: "회장 남화노선 → 핵심 임원 장각 → 장보 · 장량 및 직원",
+      stake, stakeText: "현재 남화 막걸리 지분 " + stake.toFixed(1) + "% · 이사회 개최 조건 52% 이상",
+      boardOpen: stake >= 52, stages, helpers,
+      shops: ["양조장", "영업·현장팀", "자금·회계팀", "인사·총무팀", "회장실"],
+    };
+  }
+  window.SGBNamhwa = {
+    model: function () { return namhwaBuildingModel(getBusiness()); },
+    building: function () { return {name: "남화 막걸리 본사", district: "합정", chairman: "남화노선"}; },
+  };
+
   function renderMarket(business) {
     const ownValue = buildingValue(business);
     /* 이번 회차에 뽑힌 건물주 목록 — 랜드마크(위·촉·오·군웅)와 군웅 소형 건물로 나뉜다. */
@@ -9083,6 +9295,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       "본사 로비": ["안내 데스크","방문객 라운지"],
       "경영기획실": ["기획팀","회의실"],
       "회장실": ["비서실","남화노선 회장실"],
+      "양조장": ["누룩 발효실","막걸리 숙성실","병입 라인","시음대"],
+      "영업·현장팀": ["영업 데스크","배송 현장팀","창고"],
+      "자금·회계팀": ["회계 장부실","자금 담당","금고"],
+      "인사·총무팀": ["인사 담당","총무 서류 보관실","오래된 금고"],
       "카페": ["주문대", "바리스타 바", "손님 좌석", "창가 좌석"],
       "광고회사": ["접수대", "회의실", "제작 스튜디오", "휴게실"],
       "분식집": ["주문대", "조리실", "테이블", "식재료 창고"],
@@ -9122,7 +9338,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       shops: business.floors.map(floor => floor.shop || "미분양"),
       value: ownValue, sales: business.revenue, assets: ownValue + business.cash,
     };
-    const namhwa = {name:"남화그룹 본사", faction:"남화그룹", district:"합정", x:20, y:31, shops:["본사 로비","경영기획실","회장실"]};
+    /* 다섯 번째 건물 — 남화 막걸리 본사(메인 스토리 전용 건물 · 노션 §6).
+       회장 남화노선 아래 핵심 임원 장각 → 장보·장량 및 직원이 배치된다. */
+    const namhwa = {name:"남화 막걸리 본사", faction:"남화 막걸리", district:"합정", x:20, y:31,
+      shops:["양조장","영업·현장팀","자금·회계팀","인사·총무팀","회장실"], owner:"남화노선", storyBuilding:true};
     const landmarks = [player, namhwa, ...landmarkRivals.map(rival => {
       const entry = rankEntry(rival);
       const location = rivalLocations[entry.faction] || {district: "합정", x: 25, y: 72};
@@ -9225,6 +9444,28 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           if (Array.isArray(building.workers) && building.workers.length) {
             info.append(node("p", "직원 " + building.workers.length + "명 · " + building.workers.join(" · "), "market-crew"));
           }
+        }
+        /* 남화 막걸리 — 메인 스토리 전용 건물. 회장 남화노선 고정 배치 · 지분 단계 · 조력자. */
+        if (building === namhwa) {
+          const model = namhwaBuildingModel(business);
+          info.append(node("p", "메인 스토리 전용 건물 · " + model.ownerLine, "market-crew namhwa-owner"));
+          const storyBox = node("div", "", "namhwa-story");
+          storyBox.setAttribute("data-namhwa-building", "1");
+          storyBox.append(node("p", "조직도 · " + model.orgLine, "namhwa-org"));
+          const stageList = node("ol", "", "namhwa-stages");
+          stageList.setAttribute("aria-label", "남화 막걸리 지분 단계");
+          for (const stage of model.stages) {
+            const li = node("li", "", "namhwa-stage" + (stage.reached ? " is-reached" : ""));
+            li.setAttribute("data-namhwa-stage", String(stage.pct));
+            li.append(node("b", "지분 " + stage.pct + "% · " + stage.title), node("small", stage.detail + (stage.reached ? " ✓" : "")));
+            stageList.append(li);
+          }
+          storyBox.append(stageList);
+          const helperList = node("p", "", "namhwa-helpers");
+          helperList.textContent = "주인공 조력자 배치 · " + model.helpers.map(helper => helper.name + (helper.joined ? " ✓" : " —")).join(" · ");
+          storyBox.append(helperList);
+          storyBox.append(node("p", model.stakeText, "namhwa-stake"));
+          info.append(storyBox);
         }
         const floors = node("div", "", "market-floors");
         for (const [index, shop] of [...building.shops].reverse().entries()) {
@@ -9686,7 +9927,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const filters = node("div", "", "famous-filters");
     filters.setAttribute("role", "group");
     filters.setAttribute("aria-label", "명물 등급");
-    for (const grade of ["전체", ...FAMOUS_GRADES]) {
+    /* 명물 장착 시트는 일반 명물 66종만 보여 준다 — 스토리 등급(증거)은 주인공 유품 칸에서 장착한다. */
+    for (const grade of ["전체", ...FAMOUS_GRADES.filter(value => value !== "스토리")]) {
       const chip = node("button", grade, "famous-filter");
       chip.type = "button";
       chip.setAttribute("data-grade", grade);
@@ -10733,6 +10975,19 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         if (!craftFamousItem(business, item)) return false;
         onChange();
         return true;
+      },
+      /* 증거 제작 탭의 [복원]·[수리] — 2026-12-18 현민 님 새 기획.
+         성공하면 재료·비용 차감 → 유품 보관함에 1개 지급(unlockYupum) → 저장. 결과를 그대로 돌려준다. */
+      onEvidenceCraft: item => {
+        const result = craftEvidenceItem(business, item);
+        if (result.ok) {
+          message = item.name + " " + item.action + " 완료 · 유품 보관함에 지급되었습니다"
+            + (result.sealed ? " (봉인 상태)" : "");
+          onChange();
+        } else if (result.message) {
+          message = result.message;
+        }
+        return result;
       }});
   }
 
@@ -11104,7 +11359,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const filters = node("div", "", "famous-filters");
       filters.setAttribute("role", "group");
       filters.setAttribute("aria-label", "명물 등급");
-      for (const grade of ["전체", ...FAMOUS_GRADES]) {
+      /* 직원·점장 장착 시트도 일반 명물 66종만 보여 준다(스토리 등급 증거는 주인공 유품 칸). */
+      for (const grade of ["전체", ...FAMOUS_GRADES.filter(value => value !== "스토리")]) {
         const chip = node("button", grade, "famous-filter");
         chip.type = "button";
         chip.setAttribute("data-op-grade", grade);
@@ -11275,6 +11531,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       note.textContent = "장착 " + equipped.length + " / " + state.unlocked
         + (bonusPercent ? " · 경험치 획득 +" + bonusPercent + "%" : "");
     }
+    /* 2026-12-18 — 녹음기는 봉인 상태로 지급되어 9장 이사회 장면 전에는 재생되지 않는다. */
+    const recorder = evidenceRecorderState(business);
+    if (recorder.acquired && recorder.sealed) {
+      note.textContent += " · 마지막 녹음기 봉인 중 (9장 이사회에서 처음 재생)";
+    }
     section.append(note);
     return section;
   }
@@ -11308,6 +11569,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       btn.setAttribute("aria-label", item.name + " · " + item.grade + " · 장착 중 · 눌러서 해제");
       btn.title = item.name + " · " + item.grade + "\n" + (item.desc || "");
       btn.addEventListener("click", () => equipYupumSlot(item.id, false));
+    }
+    /* 3번 마지막 녹음기 — 봉인 중이면 표시를 남긴다(9장 이사회 전에는 재생되지 않는다). */
+    if (slot.unlocked && item.id === 3 && evidenceRecorderState(getBusiness()).sealed) {
+      btn.setAttribute("data-sealed", "1");
+      btn.title += "\n봉인 상태 — 9장 이사회에서 처음 재생됩니다";
     }
     col.append(btn, node("span", slot.unlocked ? item.name : "미발견", "op-slot-cap"));
     return col;
@@ -12652,6 +12918,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       harvest[plot.crop] = next;
       business.gardenHarvest = harvest;
       questSync(business,"harvest");
+      noteStoryCheck(business, "harvest");
       const nextCrop = seedFor(i, plot.crop);
       list[i] = repeat ? {crop:nextCrop, plantedAt:now} : null;
       if (Array.isArray(business.gardenSeeds)) business.gardenSeeds[i] = null;
@@ -13155,17 +13422,179 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   }
 
   /* ── 스토리 창 — 2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에"
-     퀘스트 패널의 '스토리' 탭이 그리던 9장 · 14항목을 그대로 이 창으로 옮겼다.
-     내용·판정·보상·저장은 quest-story.js 를 그대로 쓰고, 여기서는 창과 닫기만 맡는다. */
+     → 2026-12-18 저녁 현민 님 "스토리 버튼 누르면, 그 바로 가기가 아니라 스토리 모드 보고.
+       거기를 이동으로 누르면은, 똑같이 메인에 그 가이드 캐릭터가 떠 갖고 얘기하는 걸로"
+     왼쪽 첫 버튼 `스토리` 를 누르면 9장 목록(바로가기)이 아니라 그 장의 스토리 모드 화면이 먼저 뜬다.
+       · 아직 안 본 장면: 장면 카드(제목·줄) + [이동] → 창을 닫고 메인에서 그 장의 인물이 뜬다
+         (SGBGuide.chapterFromStory → 기존 '스토리 제안 → 스토리 장면 → 스토리 퀘스트' 연출 그대로).
+       · 이미 본 장면: 같은 장면을 다시 틀지 않고 지금 진행(남은 항목)만 보여 주고 [이동] →
+         그 인물이 메인에 서서 이 장의 스토리 퀘스트를 다시 짚어 준다.
+       · 장면 아래 '이번 장 항목' 접기 안에 기존 목록(항목·바로가기·보상 받기)을 그대로 둔다 —
+         판정·보상·저장은 quest-story.js 를 손대지 않는다. */
+  let storyMoreOpen = false;   /* '이번 장 항목' 접기 상태 — 다시 그려도 유지, 창을 새로 열면 접는다 */
+  function storyGuidePortraitSrc(name, dark) {
+    if (!name || name === "남화노선") {
+      return dark ? "assets/guide/남화노선_흑화.webp" : "assets/guide/남화노선.webp";
+    }
+    return "assets/" + encodeURIComponent(name) + ".webp";
+  }
+
   function renderStory(business) {
-    body.append(node("p","지금 장의 항목만 판정합니다 · 지난 장은 접혀 있고 다시 세지 않습니다.","nq-note"));
     if (!window.SGBQuestStory) return;
-    window.SGBQuestStory.mount(body, {
+    const qs = window.SGBQuestStory;
+    const state = qs.state(business);
+    const pres = qs.presentation(state.chapter, business);
+    const seen = typeof qs.sceneSeen === "function" ? qs.sceneSeen(business, state.chapter) : false;
+    const dark = Boolean(business.story && business.story.namhwaDark);
+    const guideName = pres.guide || "남화노선";
+    const finished = state.chapter >= (qs.CHAPTERS ? qs.CHAPTERS.length : 9)
+      && state.inChapter >= state.inChapterTotal && state.cleared >= state.total;
+    const remaining = (pres.quests || []).filter(quest => !quest.cleared);
+    /* 9장 이사회 문은 지분 52% 이상일 때만 열린다(50%에서는 열리지 않는다 · 노션). */
+    const gate = state.chapter === 9 && typeof qs.boardGate === "function" ? qs.boardGate(business) : null;
+    const gateBlocked = Boolean(gate && !gate.ok && !seen && !finished);
+    const screen = gateBlocked ? "gate" : !seen ? "scene" : finished ? "done" : "progress";
+
+    const wrap = node("section", "", "sm-wrap");
+    wrap.setAttribute("data-story-mode", screen);
+    wrap.setAttribute("data-story-chapter", String(state.chapter));
+    wrap.setAttribute("data-story-gate", gate ? (gate.ok ? "open" : "blocked") : "none");
+
+    /* 머리 — 지금 장과 그 장의 인물 */
+    const head = node("div", "", "sm-head");
+    const face = document.createElement("img");
+    face.src = storyGuidePortraitSrc(guideName, dark);
+    face.alt = guideName + " 프로필";
+    face.decoding = "async";
+    const copy = node("div", "", "sm-head-copy");
+    copy.append(
+      node("small", "스토리 모드 · " + guideName, "sm-kicker"),
+      node("b", state.chapter + "장 · " + state.title, "sm-title"),
+      node("p", state.line, "sm-line")
+    );
+    head.append(face, copy);
+    wrap.append(head);
+
+    if (screen === "gate") {
+      /* 9장 이사회 개최 조건 — 지분 52% 이상(현재 지분 표시). 50%에서는 열리지 않는다. */
+      const card = node("div", "", "sm-progress sm-gate");
+      const summary = node("p", "", "sm-progress-summary");
+      summary.append(node("b", "", "이사회 개최 조건"),
+        node("span", "지분 " + gate.need + "% 이상 · 현재 " + gate.now.toFixed(1) + "%", "sm-progress-count"));
+      card.append(summary);
+      card.append(node("p", "", gate.text, "sm-note sm-gate-text"));
+      if (remaining.length) {
+        const list = node("ul", "", "sm-remaining");
+        list.setAttribute("aria-label", "남은 항목");
+        for (const quest of remaining) {
+          const li = node("li", "", "sm-remaining-row");
+          li.append(node("b", quest.title, "sm-remaining-title"), node("small", quest.desc, "sm-remaining-desc"));
+          list.append(li);
+        }
+        card.append(list);
+      }
+      wrap.append(card);
+    } else if (screen === "scene") {
+      /* 아직 안 본 장면 — 그 장의 스토리 장면 카드 */
+      const card = node("div", "", "sm-scene");
+      const sceneHead = node("div", "", "sm-scene-head");
+      sceneHead.append(node("span", "스토리 장면", "sm-scene-kicker"),
+        node("h3", pres.scene.title || state.title, "sm-scene-title"));
+      const lines = node("div", "", "sm-scene-lines");
+      for (const line of (pres.scene.lines || [])) lines.append(node("p", line, "sm-scene-line"));
+      card.append(sceneHead, lines);
+      wrap.append(card);
+      /* 9장 이사회 장면이 뜰 때 녹음기 봉인이 풀린다 — 그전에는 재생되지 않는다. */
+      if (pres.playRecorder && typeof playRecorder === "function") {
+        playRecorder(business);
+        onChange();
+      }
+    } else if (screen === "done") {
+      const card = node("div", "", "sm-scene is-done");
+      card.append(node("span", "스토리 완료", "sm-scene-kicker"),
+        node("h3", state.chapter + "장 · " + state.title, "sm-scene-title"),
+        node("p", state.line, "sm-scene-line"),
+        node("p", "아버지의 이름으로 회사를 되찾았습니다. 모든 장을 마쳤습니다 — 이후는 자유 경영.", "sm-scene-line"));
+      wrap.append(card);
+    } else {
+      /* 이미 본 장면 — 같은 장면을 다시 틀지 않고 지금 진행 상황만 보여 준다. */
+      const card = node("div", "", "sm-progress");
+      const summary = node("p", "", "sm-progress-summary");
+      summary.append(node("b", "이 장의 장면은 이미 보았습니다"),
+        node("span", "이번 장 " + state.inChapter + "/" + state.inChapterTotal
+          + " · 전체 " + state.cleared + "/" + state.total, "sm-progress-count"));
+      card.append(summary);
+      if (remaining.length) {
+        const list = node("ul", "", "sm-remaining");
+        list.setAttribute("aria-label", "남은 항목");
+        for (const quest of remaining) {
+          const li = node("li", "", "sm-remaining-row");
+          li.append(node("b", quest.title, "sm-remaining-title"), node("small", quest.desc, "sm-remaining-desc"));
+          list.append(li);
+        }
+        card.append(list);
+      } else {
+        card.append(node("p", "남은 항목이 없습니다. 다음 장이 곧 열립니다.", "sm-note"));
+      }
+      wrap.append(card);
+    }
+
+    /* 이동 — 창을 닫고 메인에서 그 장의 인물이 말을 건다(guide.chapterFromStory). */
+    const go = node("button", "", "beta-action sm-go");
+    go.type = "button";
+    go.setAttribute("data-story-go", String(state.chapter));
+    go.setAttribute("data-story-go-mode", screen);
+    go.append(node("span", screen === "gate" ? "이사회 보류" : "이동", "sm-go-main"),
+      node("small", screen === "gate" ? "남화 막걸리 지분 52% 이상이어야 이사회가 열립니다"
+        : screen === "scene" ? guideName + "가 메인에서 이야기를 이어 갑니다"
+        : screen === "done" ? guideName + "가 메인에서 마지막 이야기를 건넵니다"
+        : guideName + "가 메인에서 남은 항목을 짚어 줍니다", "sm-go-sub"));
+    if (screen === "gate") {
+      go.disabled = true;
+      go.classList.add("is-gate-blocked");
+    } else {
+      go.addEventListener("click", () => {
+        const chapter = state.chapter;
+        dialog.close();
+        window.setTimeout(() => {
+          if (window.SGBGuide && window.SGBGuide.active
+            && typeof window.SGBGuide.active.chapterFromStory === "function") {
+            window.SGBGuide.active.chapterFromStory(chapter);
+          } else if (window.SGBGuide && typeof window.SGBGuide.offerChapter === "function") {
+            window.SGBGuide.offerChapter(chapter);
+          }
+        }, 260);
+      });
+    }
+    wrap.append(go);
+
+    /* 이번 장 항목 — 접힌 채로 시작. 안에 기존 목록(quest-story.js mount)을 그대로 둔다. */
+    const more = document.createElement("details");
+    more.className = "sm-more";
+    more.open = storyMoreOpen;
+    const moreSummary = document.createElement("summary");
+    moreSummary.className = "sm-more-summary";
+    moreSummary.textContent = "이번 장 항목 " + state.inChapter + "/" + state.inChapterTotal
+      + " · 전체 " + state.cleared + "/" + state.total;
+    const moreBody = node("div", "", "sm-more-body");
+    more.append(moreSummary, moreBody);
+    more.addEventListener("toggle", () => { storyMoreOpen = more.open; });
+    wrap.append(more);
+    body.append(wrap);
+
+    qs.mount(moreBody, {
       getBusiness: getBusiness,
-      refresh: () => { onChange(); render(); },
+      refresh: () => {
+        onChange();
+        /* 보상을 받아 장이 넘어가면 guide.js 가 그 장의 인물을 대화창으로 먼저 띄운다(offerChapter).
+           그때는 스토리 창을 닫아 메인 화면 위 인물 연출만 보이게 한다 — 창은 인물 연출이 끝난 뒤
+           '스토리 창 열기'나 왼쪽 스토리 버튼으로 다시 연다. */
+        if (document.querySelector("#guideDialog[open]")) { dialog.close(); return; }
+        render();
+      },
       open: open,
       notice: text => { message = text; },
-    });
+    }, {mode: "items"});
   }
 
   const renderers = {
@@ -13276,6 +13705,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     stopStatusLive();
     stopBankLive();
     panel = key;
+    /* 27개 서브 미션의 '확인' 항목 — 그 화면을 열면 확인한 것으로 기록한다. */
+    const storyCheckKey = {bld: "bld", staff: "staff", bank: "bank", "owner-profile": "wages"}[key];
+    if (storyCheckKey) { noteStoryCheck(getBusiness(), storyCheckKey); onChange(); }
     if (["staff","bank","revenue","quest","story"].includes(key)) {
       questSync(getBusiness(), key);
       onChange();
@@ -13323,6 +13755,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     dialog.classList.toggle("panel-market", key === "ingredient");
     characterName = "";
     message = options && typeof options.message === "string" ? options.message : "";
+    /* 스토리 창을 새로 열면 '이번 장 항목'은 접힌 채로 — 첫 화면은 스토리 모드(장면). */
+    if (key === "story") storyMoreOpen = false;
     staffFocusLabel = options && options.storeFocus ? String(options.storeFocus) : "";
     /* 매장 줄 [채용]으로 연 점장 채용 화면을 떠나면 채울 자리 예약을 풀는다. */
     if (key !== "hire") hirePendingPost = null;
@@ -13333,6 +13767,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     famousSheetOpen = false;
     famousGrade = "전체";
     famousNotice = "";
+    /* 명물 관리를 새로 열면 [명물] 탭부터 — 증거 제작 탭은 안에서 고른다(2026-12-18). */
+    if (key === "myeongmul" && typeof famousPanelShowTab === "function") famousPanelShowTab("famous");
     Object.assign(staffRelicView, {open: false, grade: "전체", notice: "", focus: ""});
     staffAction = {name: "", kind: ""};
     /* 부지 그림에서 열면 그 부지를 강조한다 — 그냥 부동산 버튼으로 열면 강조 없음(-1). */
@@ -13805,6 +14241,47 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   };
   /* story.js 는 이 파일 뒤에 로드되므로, 그때 한 번 더 붙인다(story.js 끝의 SGBYupum.attach). */
   window.SGBYupum.attach(window.SGBStory);
+
+  /* ── 증거 제작 API (2026-12-18 현민 님 새 기획) ──────────────────────────
+     점검·다른 파일(guide.js 의 녹음기 재생 등)이 쓰는 통로. 화면은 myeongmul.js 증거 제작 탭. */
+  window.SGBEvidence = {
+    items: function () { return EVIDENCE_ITEMS.map(item => ({...item, parts: (item.parts || []).map(part => ({...part}))})); },
+    /* 증거 3종의 지금 상태 — 잠금·재료·보유·봉인을 한 번에. */
+    state: function () {
+      const business = getBusiness();
+      return EVIDENCE_ITEMS.map(item => {
+        const lock = evidenceLockState(business, item);
+        const mats = evidenceMaterialState(business, item);
+        return {
+          id: item.id, name: item.name, chapter: item.chapter, action: item.action,
+          done: lock.done, locked: lock.locked, chapterLocked: lock.chapterLocked,
+          prevLocked: lock.prevLocked, reason: lock.reason, needChapter: lock.needChapter,
+          recipe: {cost: item.cost, parts: mats.rows.map(row => ({key: row.key, name: row.name, qty: row.qty, have: row.have, ok: row.ok}))},
+          cash: mats.cash, cashOk: mats.cashOk, pantryOk: mats.pantryOk,
+          canCraft: !lock.done && !lock.locked && mats.ok, shortages: mats.shortages.slice(),
+        };
+      });
+    },
+    /* 점검용 — 증거 하나를 실제 재료·비용으로 완성한다(화면의 [복원]/[수리]와 같은 함수). */
+    craft: function (id) {
+      const item = evidenceItemById(id);
+      if (!item) return {ok: false, reason: "unknown"};
+      const result = craftEvidenceItem(getBusiness(), item);
+      if (result.ok) {
+        onChange();
+        if (panel && dialog.open) render();
+      }
+      return result;
+    },
+    recorder: function () { return evidenceRecorderState(getBusiness()); },
+    /* 9장 이사회 장면이 뜰 때 가이드·스토리 창이 부른다 — 이때 처음 봉인이 풀린다. */
+    playRecorder: function () {
+      const state = playRecorder(getBusiness());
+      onChange();
+      if (panel && dialog.open && panel === "myeongmul") render();
+      return state;
+    },
+  };
 
   window.SGBStaffStatus = {
     open: openStatus,
@@ -14361,3 +14838,68 @@ function bankWonShort(amount) {
   const text = shortWon(Math.max(0, Math.round(Number(amount) || 0)));
   return text.slice(-1) === "원" ? text : text + "원";
 }
+
+/* 2026-12-18 현민 님(#44456) — 퀘스트 완료 팝업.
+   스토리·메인·일일 퀘스트 완료(보상 수령) 때 "퀘스트를 완료했습니다!" 문구와 받은 보상 내역을 띄운다.
+   호출: window.SGBShowQuestPopup({badge, title, rewards, extra}) — CSS 는 profile-plus.css 의 .sgb-quest-pop* */
+function SGBShowQuestPopup(opts) {
+  opts = opts || {};
+  const prev = document.getElementById("sgbQuestPopupBackdrop");
+  if (prev) prev.remove();
+  const backdrop = document.createElement("div");
+  backdrop.id = "sgbQuestPopupBackdrop";
+  backdrop.className = "sgb-quest-pop-backdrop";
+  backdrop.setAttribute("role", "dialog");
+  backdrop.setAttribute("aria-modal", "true");
+  backdrop.setAttribute("aria-label", "퀘스트 완료");
+  const pop = document.createElement("div");
+  pop.className = "sgb-quest-pop";
+  if (opts.badge) {
+    const badge = document.createElement("span");
+    badge.className = "sgb-quest-pop-badge";
+    badge.textContent = opts.badge;
+    pop.append(badge);
+  }
+  const heading = document.createElement("h3");
+  heading.textContent = opts.heading || "퀘스트를 완료했습니다!";
+  pop.append(heading);
+  if (opts.title) {
+    const title = document.createElement("p");
+    title.className = "sgb-quest-pop-title";
+    title.textContent = opts.title;
+    pop.append(title);
+  }
+  if (opts.rewards) {
+    const box = document.createElement("div");
+    box.className = "sgb-quest-pop-rewards";
+    const cap = document.createElement("small");
+    cap.textContent = "받은 보상";
+    const val = document.createElement("strong");
+    val.textContent = opts.rewards;
+    box.append(cap, val);
+    pop.append(box);
+  }
+  if (opts.extra) {
+    const extra = document.createElement("p");
+    extra.className = "sgb-quest-pop-extra";
+    extra.textContent = opts.extra;
+    pop.append(extra);
+  }
+  const ok = document.createElement("button");
+  ok.type = "button";
+  ok.className = "sgb-quest-pop-btn";
+  ok.textContent = opts.button || "확인";
+  const close = () => { backdrop.remove(); if (typeof opts.onClose === "function") opts.onClose(); };
+  ok.addEventListener("click", close);
+  backdrop.addEventListener("click", e => { if (e.target === backdrop) close(); });
+  pop.append(ok);
+  backdrop.append(pop);
+  /* 열려 있는 모달 대화상자(패널·가이드)는 바깥 요소를 inert 로 만든다 — 가장 위에 열린 대화상자 안에 넣어야
+     팝업의 [확인] 버튼을 누를 수 있다. 없으면 body 에 붙인다. */
+  const openDialogs = document.querySelectorAll("dialog[open]");
+  const host = openDialogs.length ? openDialogs[openDialogs.length - 1] : document.body;
+  host.append(backdrop);
+  try { ok.focus({ preventScroll: true }); } catch (err) {}
+  return backdrop;
+}
+window.SGBShowQuestPopup = SGBShowQuestPopup;
