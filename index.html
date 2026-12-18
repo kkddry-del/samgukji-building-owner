@@ -232,6 +232,9 @@ img,svg{display:block;}
 .signing-area svg {display:block;width:100%;overflow:visible}
 .signing-line {stroke:#ad9879;stroke-width:1}
 .signing-stroke {fill:none;stroke:#122e50;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.signing-ink path {fill:none;stroke:#122e50;stroke-linecap:round;stroke-linejoin:round}
+.signing-dot {fill:#122e50;opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(.2);transition:transform .16s cubic-bezier(.34,1.7,.5,1),opacity .1s linear}
+.signing-dot.on {opacity:1;transform:scale(1)}
 .signing-pen {position:absolute;z-index:2;pointer-events:none;width:112.19512%;height:auto;max-width:none;transform:translate(-13.04348%,-81.25%);opacity:0}
 .signing-status {margin:16px 0 0;min-height:1.5em;text-align:center;font-size:12px;font-weight:700;letter-spacing:.14em;color:#775932}
 .signing-paper.done .signing-status {color:#b84932}
@@ -1664,17 +1667,23 @@ img,svg{display:block;}
         <h2 id="signingTitle">부동산 매매계약서</h2>
         <div class="signing-pair">
           <figure class="signing-field">
-            <figcaption><small>매도인</small><b>매도인 서명</b></figcaption>
+            <figcaption><small>매도인</small><b>김만수</b></figcaption>
             <div class="signing-area"><svg viewBox="0 0 164 78" aria-hidden="true">
               <path class="signing-line" d="M6 67H158"/>
-              <path class="signing-stroke" d="M18 57 C33 46 51 18 43 21 C33 24 20 69 34 67 C46 65 66 32 64 40 C61 51 57 63 63 60 C72 54 75 42 83 43 C93 44 75 64 88 61 C103 56 119 46 134 47 C148 49 118 71 84 73 C60 74 47 70 38 68"/>
+              <path class="signing-stroke" d="M34 10 C32.8 13 30.2 20.7 27 28 C23.8 35.3 16.2 51.3 15 54 C13.8 56.7 17.2 48 20 44 C22.8 40 27.7 34.3 32 30 C36.3 25.7 41.7 20.5 46 18 C50.3 15.5 55.3 14.7 58 15 C60.7 15.3 62.7 18.2 62 20 C61.3 21.8 57.7 23.7 54 26 C50.3 28.3 44 31 40 34 C36 37 32 40.8 30 44 C28 47.2 27 51.2 28 53 C29 54.8 33 55.8 36 55 C39 54.2 43 51.2 46 48 C49 44.8 51.7 40 54 36 C56.3 32 58 27 60 24 C62 21 64.3 18.3 66 18 C67.7 17.7 70.3 19.7 70 22 C69.7 24.3 66 28.3 64 32 C62 35.7 58.7 40.7 58 44 C57.3 47.3 58.3 51 60 52 C61.7 53 65.3 52 68 50 C70.7 48 73.3 43.7 76 40 C78.7 36.3 81.7 31.3 84 28 C86.3 24.7 88.3 20.7 90 20 C91.7 19.3 94.3 21.3 94 24 C93.7 26.7 90 32.3 88 36 C86 39.7 82.7 43.3 82 46 C81.3 48.7 82.3 51.3 84 52 C85.7 52.7 89.3 52 92 50 C94.7 48 97.3 43.7 100 40 C102.7 36.3 105.7 31.3 108 28 C110.3 24.7 112.3 20.7 114 20 C115.7 19.3 118.3 21.3 118 24 C117.7 26.7 114 32.3 112 36 C110 39.7 106.7 43.3 106 46 C105.3 48.7 106.3 51.3 108 52 C109.7 52.7 113.3 52 116 50 C118.7 48 121.3 43.7 124 40 C126.7 36.3 129.7 31.3 132 28 C134.3 24.7 136.3 20.7 138 20 C139.7 19.3 142.3 21.3 142 24 C141.7 26.7 138 32.3 136 36 C134 39.7 130.3 43.3 130 46 C129.7 48.7 131.7 51.7 134 52 C136.3 52.3 141 50.3 144 48 C147 45.7 150 41 152 38 C154 35 156 30 156 30 C156 30 154.7 34.3 152 38 C150 41 148 44.5 145.7 48 C134.3 56 127 59.3 118 62 C109 64.7 97 67 86 68 C75 69 62 68.7 52 68 C42 67.3 31.3 65.8 26 64 C20.7 62.2 19.7 58 20 57 C20.3 56 26.7 57.8 28 58"/>
+              <path class="signing-stroke" d="M22 44 C46 41 82 36 118 32 C130 30.5 140 29.5 149 28"/>
+              <circle class="signing-dot" cx="157" cy="28" r="2"/>
+              <circle class="signing-dot" cx="96" cy="7" r="2"/>
               </svg><canvas class="signing-pen" width="368" height="320" aria-hidden="true"></canvas></div>
           </figure>
           <figure class="signing-field">
             <figcaption><small>매수인</small><b id="signingBuyer"></b></figcaption>
             <div class="signing-area"><svg viewBox="0 0 164 78" aria-hidden="true">
               <path class="signing-line" d="M6 67H158"/>
-              <path class="signing-stroke" d="M17 60 C29 53 61 15 64 21 C69 30 44 49 41 57 C39 65 52 67 62 58 C70 50 73 37 78 39 C87 42 65 67 79 65 C90 62 101 42 107 45 C114 49 93 64 112 60 C128 56 142 52 149 54 C132 67 95 75 52 72"/>
+              <path class="signing-stroke" d="M30 46 C31 43.7 33.3 37 36 32 C38.7 27 43 19.3 46 16 C49 12.7 52 12 54 12 C56 12 58.7 13.7 58 16 C57.3 18.3 53 23 50 26 C47 29 43 31 40 34 C37 37 33.3 40.7 32 44 C30.7 47.3 30.7 52 32 54 C33.3 56 37 57 40 56 C43 55 47 51.3 50 48 C53 44.7 55.7 40 58 36 C60.3 32 62 26.7 64 24 C66 21.3 68.3 19.7 70 20 C71.7 20.3 74.7 23.3 74 26 C73.3 28.7 68 32.7 66 36 C64 39.3 61.7 43.7 62 46 C62.3 48.3 65.3 50.3 68 50 C70.7 49.7 75 47 78 44 C81 41 83.3 35.3 86 32 C88.7 28.7 92 24.7 94 24 C96 23.3 98.3 25.7 98 28 C97.7 30.3 93.3 35 92 38 C90.7 41 89 44.3 90 46 C91 47.7 95 48.7 98 48 C101 47.3 105 44.7 108 42 C111 39.3 113.3 35 116 32 C118.7 29 121.7 24.7 124 24 C126.3 23.3 130 25.7 130 28 C130 30.3 125.3 35 124 38 C122.7 41 120.7 44.7 122 46 C123.3 47.3 128.3 47.3 132 46 C135.7 44.7 140.7 40.7 144 38 C147.3 35.3 150.7 31.3 152 30"/>
+              <path class="signing-stroke" d="M28 42 C56 38 98 34 140 30"/>
+              <circle class="signing-dot" cx="157" cy="41" r="2"/>
+              <circle class="signing-dot" cx="54" cy="6" r="2"/>
               </svg><canvas class="signing-pen" width="368" height="320" aria-hidden="true"></canvas></div>
           </figure>
         </div>
@@ -4687,35 +4696,99 @@ img,svg{display:block;}
     const status = $("signingStatus");
     const buttons = [$("startBtn"), $("backToCreate")];
     const signatures = Array.from(scene.querySelectorAll(".signing-field"), field => {
-      const stroke = field.querySelector(".signing-stroke");
-      const length = stroke.getTotalLength();
-      stroke.style.strokeDasharray = length;
-      stroke.style.strokeDashoffset = length;
-      return {stroke, length, pen: field.querySelector(".signing-pen")};
+      const strokeEls = Array.from(field.querySelectorAll(".signing-stroke"));
+      const dots = Array.from(field.querySelectorAll(".signing-dot"));
+      dots.forEach(dot => dot.classList.remove("on"));
+      strokeEls.forEach(stroke => { stroke.style.opacity = "0"; });
+      if (!field._ink) {
+        const svg = field.querySelector("svg");
+        const NS = "http://www.w3.org/2000/svg";
+        const g = document.createElementNS(NS, "g");
+        g.setAttribute("class", "signing-ink");
+        const strokes = strokeEls.map(stroke => {
+          const length = stroke.getTotalLength();
+          const steps = Math.max(90, Math.round(length / .9));
+          const pts = [];
+          for (let i = 0; i <= steps; i++) pts.push(stroke.getPointAtLength(length * i / steps));
+          /* 펜 압력 — 내려쓰는 획은 굵게, 올라가거나 옆으로 빠지는 획은 얇게 */
+          const widths = pts.map((p, i) => {
+            const a = pts[Math.max(0, i - 3)], b = pts[Math.min(steps, i + 3)];
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const len = Math.hypot(dx, dy) || 1;
+            const down = Math.max(0, Math.min(1, dy / len));
+            const flat = 1 - Math.abs(dy / len);
+            let w = 1.25 + 2.15 * down + .5 * flat;
+            const edge = Math.min(1, Math.min(i, steps - i) / (steps * .035));
+            w *= .28 + .72 * edge;
+            return Math.max(.7, Math.min(3.7, w));
+          });
+          const per = length / steps;
+          const chunkSteps = Math.max(3, Math.round(steps / 60));
+          const chunks = [];
+          for (let i = 0; i < steps; i += chunkSteps) {
+            const j = Math.min(steps, i + chunkSteps);
+            let w = 0;
+            for (let k = i; k < j; k++) w += widths[k];
+            w = Math.round((w / (j - i)) * 10) / 10;
+            let d = "M" + pts[i].x.toFixed(1) + " " + pts[i].y.toFixed(1);
+            for (let k = i + 1; k <= j; k++) d += "L" + pts[k].x.toFixed(1) + " " + pts[k].y.toFixed(1);
+            const p = document.createElementNS(NS, "path");
+            p.setAttribute("d", d);
+            p.setAttribute("stroke-width", w.toFixed(1));
+            const len = per * (j - i);
+            p.style.strokeDasharray = len.toFixed(1);
+            p.style.strokeDashoffset = len.toFixed(1);
+            g.appendChild(p);
+            chunks.push({path: p, len, start: i / steps, end: j / steps});
+          }
+          return {stroke, length, chunks};
+        });
+        svg.appendChild(g);
+        field._ink = strokes;
+        field._total = strokes.reduce((sum, entry) => sum + entry.length, 0) || 1;
+      }
+      field._ink.forEach(stroke => stroke.chunks.forEach(chunk => { chunk.path.style.strokeDashoffset = chunk.len.toFixed(1); }));
+      return {strokes: field._ink, total: field._total, pen: field.querySelector(".signing-pen"), dots};
     });
     buttons.forEach(button => { button.disabled = true; });
-    $("signingBuyer").textContent = state.charName.trim() || "매수인 서명";
+    $("signingBuyer").textContent = "이하준";
     status.textContent = "계약서 서명 중";
     scene.querySelector(".signing-paper").classList.remove("done");
     scene.classList.add("on");
     scene.setAttribute("aria-hidden", "false");
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const signingDuration = 820;
+    const signingDuration = 900;
     const pause = 130;
     const endTime = signingDuration * signatures.length + pause;
     let startedAt;
 
     function draw(signature, progress) {
-      const distance = signature.length * progress;
-      const point = signature.stroke.getPointAtLength(distance);
-      signature.stroke.style.strokeDashoffset = signature.length - distance;
-      const active = progress > 0 && progress < 1;
-      signature.pen.style.opacity = active ? "1" : "0";
-      if (active) {
+      const count = signature.strokes.length;
+      const gapWidth = count > 1 ? .08 : 0;
+      const usable = 1 - gapWidth * (count - 1);
+      let cursor = 0;
+      let active = null;
+      signature.strokes.forEach(stroke => {
+        const from = cursor;
+        const span = usable * (stroke.length / signature.total);
+        const to = from + span;
+        cursor = to + gapWidth;
+        const local = Math.max(0, Math.min(1, (progress - from) / Math.max(1e-6, span)));
+        stroke.chunks.forEach(chunk => {
+          const fill = Math.max(0, Math.min(1, (local - chunk.start) / Math.max(1e-6, chunk.end - chunk.start)));
+          chunk.path.style.strokeDashoffset = (chunk.len * (1 - fill)).toFixed(1);
+        });
+        if (!active && progress >= from && progress < to) active = {stroke, local};
+      });
+      signature.dots.forEach(dot => dot.classList.toggle("on", progress >= 1));
+      const penActive = Boolean(active) && active.local > 0 && active.local < 1;
+      signature.pen.style.opacity = penActive ? "1" : "0";
+      if (penActive) {
+        const point = active.stroke.stroke.getPointAtLength(active.stroke.length * active.local);
         signature.pen.style.left = (100 * point.x / 164) + "%";
         signature.pen.style.top = (100 * point.y / 78) + "%";
-        renderSigningPen(signature.pen, progress);
+        renderSigningPen(signature.pen, active.local);
       }
     }
 
