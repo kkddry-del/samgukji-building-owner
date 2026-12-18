@@ -2078,11 +2078,17 @@
 .nq-story-past b { font-size:13px; }
 #betaPanel .nq-row button { padding:6px 8px; min-width:72px; font-size:11px; }
 #betaPanel .nq-row.ready button { background:linear-gradient(#ffdb78,#eda632); color:#462c0a; border-color:#bc7b16; font-weight:900; }
-#betaPanel .nq-methods { display:grid; width:100%; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
-#betaPanel .nq-methods button { min-width:0; min-height:43px; height:44px; padding:0 2px; border-radius:10px; white-space:nowrap; }
-#betaPanel .nq-methods .sdd-draw-face,#betaPanel .nq-methods .nq-coins { font:900 clamp(10px,2.85vw,14px)/1.2 system-ui; letter-spacing:-.06em; }
-#betaPanel .nq-methods .nq-coins { color:#513109; background:linear-gradient(#fff2af,#edac28); border:2px solid #986014; box-shadow:0 2px 0 #895418; cursor:pointer; }
-#betaPanel .nq-methods .nq-coins:disabled { filter:grayscale(.8); cursor:default; }
+.nq-coin-bar { display:inline-flex; align-items:center; justify-content:center; gap:6px; margin:2px 0; }
+#betaPanel .nq-coin-bar .nq-coins {
+  padding:2px 7px; min-height:0; height:auto; border-radius:6px;
+  font:900 11px/1.2 system-ui; letter-spacing:-.04em; white-space:nowrap;
+  color:#513109; background:linear-gradient(#fff2af,#edac28);
+  border:1.5px solid #986014; box-shadow:0 1.5px 0 #895418; cursor:pointer;
+}
+#betaPanel .nq-coin-bar .nq-coins:disabled { filter:grayscale(.8); cursor:default; }
+#betaPanel .nq-methods { display:flex; justify-content:center; width:100%; }
+#betaPanel .nq-methods button { width:min(100%,172px); min-width:0; min-height:43px; height:44px; padding:0 8px; border-radius:10px; white-space:nowrap; margin:0 auto; }
+#betaPanel .nq-methods .sdd-draw-face { font:900 clamp(11px,3vw,14px)/1.2 system-ui; letter-spacing:-.05em; }
 .nq-wallet { color:#6a400f; font-size:11px; text-align:center;
   display:inline-flex; align-items:center; justify-content:center; gap:4px; }
 /* 2026-12-18 현민 님 — 가진 코인은 동전 그림 × 숫자로 (점장·직원 뽑기) */

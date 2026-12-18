@@ -6767,8 +6767,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     coins.setAttribute("form",formId);
     const warning = node("p","","nq-warning");
     warning.setAttribute("aria-live","polite");
-    methods.append(action,coins);
-    deck.append(pair,wallet,methods,warning,drawState);
+    /* 2026-12-18 현민 님 — 코인뽑기 버튼은 위로 올려 코인 그림 옆에 작게, 현금 뽑기는 아래 중앙에 */
+    const coinBar = node("div", "", "nq-coin-bar");
+    coinBar.append(wallet, coins);
+    methods.append(action);
+    deck.append(pair, coinBar, methods, warning, drawState);
 
     let slotBusy = false;
     let slotTimer = 0;
