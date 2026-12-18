@@ -252,6 +252,28 @@
     if (inv.trades.length > KEEP_TRADES) inv.trades = inv.trades.slice(-KEEP_TRADES);
   }
 
+  /* 2026-12-18 현민 님 — "매수랑 매도했을 때 매수창은 얼마 매수했습니다라고 뜨고,
+     매도는 매도 후 얼마의 손실이나 이득을 봤습니다라고 뜨고."
+     체결 결과를 퀘스트 팝업과 같은 창으로 띄운다(매수=금액, 매도=매수 단가 대비 실현 손익). */
+  function tradePopup(side, result) {
+    if (!result || !result.ok || typeof window.SGBShowQuestPopup !== "function") return;
+    var bought = side === "buy";
+    var profit = Math.round(Number(result.profit) || 0);
+    var gain = profit > 0 ? "+" + won(profit) + " 이득"
+      : profit < 0 ? "-" + won(-profit) + " 손실" : "0원 · 본전";
+    window.SGBShowQuestPopup({
+      badge: bought ? "매수 체결" : "매도 체결",
+      heading: result.shares.toLocaleString("ko-KR") + "주 " + (bought ? "매수했습니다" : "매도했습니다"),
+      title: result.name + " · 주당 " + won(result.price),
+      rewardLabel: bought ? "매수 금액" : "매수 단가 대비 손익",
+      rewards: bought ? won(result.amount) : gain,
+      tone: bought ? "buy" : profit > 0 ? "profit" : profit < 0 ? "loss" : "flat",
+      extra: bought
+        ? "보유 " + result.holding.toLocaleString("ko-KR") + "주 · 남은 현금 " + won(result.balance)
+        : "매도 대금 " + won(result.amount) + " · 보유 " + result.holding.toLocaleString("ko-KR") + "주 · 현금 " + won(result.balance)
+    });
+  }
+
   /* ── 한 벌의 숫자 (화면·점검 공용) ─────────────────────── */
   function state(business) {
     var inv = record(business);
@@ -521,6 +543,7 @@
           ? row.name + " " + result.shares.toLocaleString("ko-KR") + "주 매수 · " + won(result.amount)
             + " · 보유 " + result.holding.toLocaleString("ko-KR") + "주 · 현금 " + won(result.balance)
           : reasonText(result));
+        tradePopup("buy", result);
         ctx.refresh();
       });
       var sellButton = el("button", "beta-action inv-sell", "매도");
@@ -532,6 +555,7 @@
           ? row.name + " " + result.shares.toLocaleString("ko-KR") + "주 매도 · " + won(result.amount)
             + " · 실현 " + signed(won(result.profit), result.profit) + " · 현금 " + won(result.balance)
           : reasonText(result));
+        tradePopup("sell", result);
         ctx.refresh();
       });
       buttons.append(buyButton, sellButton);
@@ -611,6 +635,7 @@
           ? row.name + " " + result.shares.toLocaleString("ko-KR") + "주 매수 · " + won(result.amount)
             + " · 보유 " + result.holding.toLocaleString("ko-KR") + "주 · 현금 " + won(result.balance)
           : reasonText(result));
+        tradePopup("buy", result);
         ctx.refresh();
       });
       syncQuick();

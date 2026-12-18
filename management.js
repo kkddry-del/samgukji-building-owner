@@ -14853,7 +14853,7 @@ function SGBShowQuestPopup(opts) {
   backdrop.setAttribute("aria-modal", "true");
   backdrop.setAttribute("aria-label", "퀘스트 완료");
   const pop = document.createElement("div");
-  pop.className = "sgb-quest-pop";
+  pop.className = "sgb-quest-pop" + (opts.tone ? " is-" + opts.tone : "");
   if (opts.badge) {
     const badge = document.createElement("span");
     badge.className = "sgb-quest-pop-badge";
@@ -14871,9 +14871,9 @@ function SGBShowQuestPopup(opts) {
   }
   if (opts.rewards) {
     const box = document.createElement("div");
-    box.className = "sgb-quest-pop-rewards";
+    box.className = "sgb-quest-pop-rewards" + (opts.tone ? " is-" + opts.tone : "");
     const cap = document.createElement("small");
-    cap.textContent = "받은 보상";
+    cap.textContent = opts.rewardLabel || "받은 보상";
     const val = document.createElement("strong");
     val.textContent = opts.rewards;
     box.append(cap, val);

@@ -2360,3 +2360,15 @@
   content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(138,104,58,.45), rgba(138,104,58,.08));
 }
 .famous-list > li.famous-section-divider[data-divider-kind="manager"] { margin-top: 12px; }
+
+/* 매수·매도 체결 팝업의 손익 색 — 이득은 초록, 손실은 빨강, 매수 금액은 남색 */
+.sgb-quest-pop.is-buy .sgb-quest-pop-badge,
+.sgb-quest-pop.is-profit .sgb-quest-pop-badge,
+.sgb-quest-pop.is-loss .sgb-quest-pop-badge { background:#3a2c18; }
+.sgb-quest-pop-rewards.is-buy strong { color:#1d3f7a; }
+.sgb-quest-pop-rewards.is-profit strong { color:#1f7a3a; }
+.sgb-quest-pop-rewards.is-loss strong { color:#b3261e; }
+.sgb-quest-pop-rewards.is-flat strong { color:#5a4a33; }
+.sgb-quest-pop.is-buy .sgb-quest-pop-btn { background:linear-gradient(180deg, #4f7fbf, #2c5a99); }
+.sgb-quest-pop.is-profit .sgb-quest-pop-btn { background:linear-gradient(180deg, #46a86a, #237443); }
+.sgb-quest-pop.is-loss .sgb-quest-pop-btn { background:linear-gradient(180deg, #c0554c, #94251d); }
