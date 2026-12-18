@@ -771,11 +771,21 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
   const refreshers = new Set();
   const list = node("ul", "", "famous-list");
   const panelItems = typeof FAMOUS_PANEL_ITEMS !== "undefined" ? FAMOUS_PANEL_ITEMS : FAMOUS_ITEMS;
+  const makeDivider = (kind, label) => {
+    const div = node("li", "", "famous-section-divider");
+    div.setAttribute("data-divider-kind", kind);
+    div.append(node("span", label));
+    return div;
+  };
+  let addedStoryDiv = false;
+  let addedManagerDiv = false;
   for (const item of panelItems) {
     if (item && item.story === "evidence") {
+      if (!addedStoryDiv) { list.append(makeDivider("story", "스토리 명물")); addedStoryDiv = true; }
       list.append(evidenceRow(item));
       continue;
     }
+    if (!addedManagerDiv) { list.append(makeDivider("manager", "점장 명물")); addedManagerDiv = true; }
     const wearer = famousWearerOf(business, item.owner);
     const row = node("li", "");
     const open = node("button", "", "famous-item-row");
@@ -873,13 +883,24 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
   /* ---------- 거르기 — 다시 그리지 않고 행만 숨긴다(검색어 초점 유지) ---------- */
   function applyFilter() {
     let shown = 0;
+    let evShown = 0;
+    let mgrShown = 0;
+    const dividers = [];
     for (const row of list.children) {
+      if (row.classList.contains("famous-section-divider")) { dividers.push(row); continue; }
       const open = row.firstElementChild;
       const owner = open.getAttribute("data-owner");
       const item = typeof famousPanelItemOf === "function" ? famousPanelItemOf(owner) : famousItemOf(owner);
       const ok = item && famousItemMatches(item, famousPanelGrade, famousPanelQuery);
       row.hidden = !ok;
-      if (ok) shown += 1;
+      if (ok) {
+        shown += 1;
+        if (item.story === "evidence") evShown += 1;
+        else mgrShown += 1;
+      }
+    }
+    for (const d of dividers) {
+      d.hidden = !(evShown > 0 && mgrShown > 0);
     }
     countLine.textContent = shown + "종 표시" + (shown !== total ? " · 전체 " + total + "종" : "");
   }

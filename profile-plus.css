@@ -2347,3 +2347,16 @@
   background:linear-gradient(180deg, #e0a746, #b87b1e); color:#fff;
   font-size:14px; font-weight:800; box-shadow:0 2px 6px rgba(0,0,0,.18);
 }
+
+/* 스토리 명물 3종과 점장 명물 목록 사이 구분선 */
+.famous-list > li.famous-section-divider {
+  grid-column: 1 / -1;
+  display: flex; align-items: center; gap: 8px;
+  margin: 6px 0 2px; padding: 0;
+  font-size: 11px; font-weight: 800; color: #6b5335; letter-spacing: -.2px;
+}
+.famous-list > li.famous-section-divider[hidden] { display: none; }
+.famous-list > li.famous-section-divider::after {
+  content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(138,104,58,.45), rgba(138,104,58,.08));
+}
+.famous-list > li.famous-section-divider[data-divider-kind="manager"] { margin-top: 12px; }
