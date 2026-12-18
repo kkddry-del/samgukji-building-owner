@@ -191,6 +191,10 @@
         { id: "s5-1", title: "1억 상환", go: "bank", pay: DEBT,
           desc: "아버지가 남긴 빚 1억을 갚는다. 현금 1억이 있어야 한다.",
           cond: {kind: "debt"}, exp: 400 },
+        /* 2026-12-18 현민 님 — "공손찬 조조를 스토리 퀘스트 중간 전에 넣어서 둘이 구입을 해야 스토리 진행되게" */
+        { id: "s5-2", title: "조조·공손찬 영입", go: "hire",
+          desc: "조조(뽑기)와 공손찬(채용)을 둘 다 영입해야 다음 장으로 넘어간다.",
+          cond: {kind: "hired", names: ["조조", "공손찬"]}, cash: 500000, exp: 400 },
       ],
       subs: [
         { id: "b5-1", lane: "건물 경영", title: "누적 매출 1억 원 달성", go: "revenue",
@@ -600,6 +604,10 @@
       case "model": return modelSigned(business);
       case "savings": return savingsBalance(business) >= (cond.n || 1);
       case "stage": return stageHeld(business);
+      /* 원소·공손찬 같은 조력자를 채용(사서)으로 데려왔는가 — 2026-12-18 현민 님
+         "스토리 퀘스트 중간에 원소 공손찬 둘 구입하는 퀘스트". */
+      case "hired":
+        return (cond.names || []).every(function (name) { return helperHired(business, name); });
       default: return false;
     }
   }
@@ -649,6 +657,9 @@
       case "model": now = modelSigned(business) ? "계약 완료" : "광고 모델 미계약"; break;
       case "savings": now = "예금 " + won(savingsBalance(business)); break;
       case "stage": now = stageHeld(business) ? "공연 개최 완료" : "아직 공연 전"; break;
+      case "hired": now = (cond.names || []).map(function (name) {
+        return name + (helperHired(business, name) ? " ✓" : " —");
+      }).join(" · "); break;
       default: now = "";
     }
     return now;
