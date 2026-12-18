@@ -1058,20 +1058,17 @@ img,svg{display:block;}
   .market-roster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-/* 2026-12-18 현민 님 — 메뉴 아래 더 작은 [스토리] 버튼 + 초소형 투명 요약 */
+/* 2026-12-18 현민 님 — [스토리] 버튼은 바로 위 [메뉴] 버튼과 동일한 크기·줄·칸 + 아래 초소형 투명 요약 */
 .story-hud-toggle{
-  left:1%; top:24.9%; width:5.5%; height:4.4%; z-index:26;
-  padding:0 .5cqw; gap:.25cqw;
+  left:1%; top:25.15%; width:7.1%; height:6.2%; z-index:26;
   opacity:0; pointer-events:none; transition:opacity .2s ease;
 }
-.story-hud-toggle svg{ width:1.7cqw; height:1.7cqw; }
-.story-hud-toggle .rmt-text{ font-size:clamp(5px,1.3cqw,9.5px); }
 .frame.left-menu-collapsed .story-hud-toggle.is-visible{
   opacity:1; pointer-events:auto;
 }
 .story-hud-toggle.is-folded svg{ transform:rotate(180deg); }
 .story-collapsed-hud{
-  position:absolute; left:1.2%; top:30.2%;
+  position:absolute; left:1.2%; top:32.1%;
   z-index:18; max-width:82px; padding:0; border:0; border-radius:0;
   background:none; backdrop-filter:none; -webkit-backdrop-filter:none;
   box-shadow:none; color:rgba(255,255,255,.68);
