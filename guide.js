@@ -926,7 +926,7 @@
       } else if (offer && offer.kind === "chapter") {
         var pres = chapterPresentation(offer.chapter, business);
         if (!pres) return false;
-        /* 9장 이사회는 지분 52% 이상일 때만 연다 — 50%에서는 장면도 열리지 않는다. */
+        /* 9장 이사회는 지분 25% 이상일 때만 연다 — 20%에서는 장면도 열리지 않는다. */
         if (pres.gate && pres.gate.ok === false) return false;
         info = infoForName(pres.guide || GUIDE_NAME);
         line = pres.offer || info.offer || "";
@@ -1151,7 +1151,7 @@
       var state = guideStateOf(business);
       if (!state.chapters[String(num)]) {
         var pres = chapterPresentation(num, business);
-        /* 9장 이사회가 아직 열리지 않으면(지분 52% 미만) 장면 대신 조건과 항목을 다시 짚어 준다. */
+        /* 9장 이사회가 아직 열리지 않으면(지분 25% 미만) 장면 대신 조건과 항목을 다시 짚어 준다. */
         if (pres && pres.gate && pres.gate.ok === false) return reviewChapter(num);
         return offerChapter(num);
       }

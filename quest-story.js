@@ -9,8 +9,8 @@
        (1) 장마다 3개씩 — 27개 서브 미션 [건물 경영 · 직원 육성 · 기록과 자산] 판정·보상
            · 6장(어긋난 숫자 / 아버지가 남긴 것) = 증거 1·2 제작 완료 연동
            · 7장(마지막 녹음기) = 증거 3(녹음기) 수리 완료 연동 · 흑화는 8장으로 이동
-           · 9장(과반 지분) = 지분 52% 이상 + 이사회 개최 조건
-       (2) 지분 52% · 단계(10→20→40→50→52%) · 8-2부터 투자
+           · 9장(최대주주 지분) = 지분 25% 이상 + 이사회 개최 조건
+       (2) 지분 25% · 단계(10→15→20→25%) · 8-2부터 투자
        (3) 조력자 3인(원소 1장 · 공손찬 3장 · 조조 8장) — 채용(사서)으로 합류
        (4) 증거 제작·지분 매입은 메인과 서브에 한 번에 반영(이중 요구 없음)
    저장: business.story 한 칸을 그대로 넓혀 쓴다(story.js 와 같은 객체).
@@ -21,7 +21,7 @@
        evidence: { "1": {done, at}, ... },      ← 증거 제작(management.js)
        checks: { bld, staff, bank, wages, harvest },   ← '확인' 서브 미션
        subs: ["b1-1", ...],                     ← 보상까지 받은 서브 미션
-       stakeRecord: { "40": true, "50": true }, ← 9장 40%→50% 단계 기록
+       stakeRecord: { "15": true, "20": true }, ← 9장 15%→20% 단계 기록
        helpers: { wonsu: {joined:true, at}, ... } ← 조력자 합류
      }
    ========================================================================= */
@@ -31,8 +31,8 @@
   var NEVER = 9;                       /* 마지막 장 번호 */
   var DEBT = 100000000;                /* 아버지의 빚 1억 · 5장에서 갚는다 */
   var SUPPORT = 100000000;             /* 남화노선의 지원금 1억 · 8장에서 돌려준다 */
-  var NAMHWA_STAKE = 52;               /* 최종 목표 — 남화 막걸리 지분 52% (2026-12-18) */
-  var BOARD_STAKE = 52;                /* 이사회가 열리는 최소 지분 — 50%에서는 열리지 않는다 */
+  var NAMHWA_STAKE = 52;               /* 최종 목표 — 남화 막걸리 지분 25% (2026-12-18) */
+  var BOARD_STAKE = 52;                /* 이사회가 열리는 최소 지분 — 20%에서는 열리지 않는다 */
 
   /* ── 조력자 3인 — 채용(사서)으로 합류 (노션 §14-7) ─────────────────────
      원소 1장 · 공손찬 3장 · 조조 8장(전반에 걸쳐 곁에 있는 금융 전문가).
@@ -271,7 +271,7 @@
         { id: "s8-1", title: "1억 반환", go: "bank", pay: SUPPORT, say: "returnMoney", dark: true,
           desc: "남화노선이 주었던 1억을 돌려주고 선전포고한다. 현금 1억이 있어야 한다.",
           cond: {kind: "returnMoney"}, goal: true, exp: 800,
-          memo: "반환 뒤 은행 투자 칸의 '남화 막걸리 52%' 목표 문구가 열린다(SGBInvest.setGoalVisible). 흑화 전환 = 8장(선전포고)" },
+          memo: "반환 뒤 은행 투자 칸의 '남화 막걸리 25%' 목표 문구가 열린다(SGBInvest.setGoalVisible). 흑화 전환 = 8장(선전포고)" },
         { id: "s8-2", title: "첫 주식 매입", go: "bank",
           desc: "은행 아래 투자에서 남화 막걸리 주식을 한 주라도 산다.",
           cond: {kind: "stocks", n: 1}, exp: 800,
@@ -292,13 +292,13 @@
     },
     {
       n: 9, title: "마지막 이사회", guide: "장량",
-      from: "최종", line: "지분 52%. 이사회에서 아버지의 이름으로 진실을 공개한다.",
+      from: "최종", line: "지분 25%. 이사회에서 아버지의 이름으로 진실을 공개한다.",
       /* 9장 장면은 이사회 순서 그대로 — 장부 공개 → 원소의 설득 → 공손찬의 회계 서류 →
          남화노선의 부인 → 녹음기 재생 → 서하의 반응 → 회장 해임.
          playRecorder: 이 장면이 처음 뜰 때 녹음기의 봉인이 풀린다(그전에는 재생되지 않는다).
-         gate: 지분 52% 이상이어야 이사회가 열린다(50%에서는 열리지 않는다). */
+         gate: 지분 25% 이상이어야 이사회가 열린다(20%에서는 열리지 않는다). */
       scene: { title: "마지막 이사회", playRecorder: true, lines: [
-        "지분 52%. 이사회실 문이 열리고, 조조와 장량이 장부를 펼쳐 놓았다. '이 자리의 최대 주주는 사장님 쪽입니다.'",
+        "지분 25%. 이사회실 문이 열리고, 조조와 장량이 장부를 펼쳐 놓았다. '이 자리의 최대 주주는 사장님 쪽입니다.'",
         "원소가 미리 설득해 둔 이사들과 장각의 수하들이 하나둘 주인공 쪽으로 고개를 돌렸다. '이 장부를 보고도 회장님 편에 서시겠습니까?'",
         "공손찬이 조작된 회계 서류를 내밀었다. '아버지 이름으로 조작된 회계 서류입니다. 사장님은 서명한 적이 없습니다.'",
         "남화노선은 서류를 내려다보며 발뺌했다. '그건…… 회사를 지키려고 어쩔 수 없었네.'",
@@ -309,21 +309,21 @@
         "주인공은 최대 주주로서 회장 해임을 요구했다. 남화노선은 회장 명패를 내려놓고 천천히 일어섰다. '……고맙네. 그리고 미안하네.'",
       ] },
       quests: [
-        { id: "s9-1", title: "과반 지분 · 이사회", go: "bank", say: "takeover",
-          desc: "남화 막걸리 지분 52% 이상을 확보해 최대 주주가 되고, 이사회를 연다.",
+        { id: "s9-1", title: "최대주주 지분 · 이사회", go: "bank", say: "takeover",
+          desc: "남화 막걸리 지분 25% 이상을 확보해 최대 주주가 되고, 이사회를 연다.",
           cond: {kind: "stake", n: NAMHWA_STAKE}, exp: 1500,
-          memo: "이사회 개최 조건 = 지분 52% 이상(50%에서는 열리지 않는다). 장량 해금은 50% 서브 미션(b9-2)" },
+          memo: "이사회 개최 조건 = 지분 25% 이상(20%에서는 열리지 않는다). 장량 해금은 50% 서브 미션(b9-2)" },
       ],
       subs: [
-        { id: "b9-1", lane: "건물 경영", title: "지분 20% 확보", go: "bank",
-          desc: "은행 투자에서 남화 막걸리 지분을 20% 이상 확보한다.",
-          cond: {kind: "stake", n: 20}, cash: 1000000, exp: 800 },
-        { id: "b9-2", lane: "직원 육성", title: "40% 달성 후 50% 확보", go: "bank",
-          desc: "남화 막걸리 지분 40%를 넘긴 뒤 50%까지 확보한다. 두 단계를 한 미션 안에서 각각 기록한다.",
-          cond: {kind: "stakeSteps", steps: [40, 50]}, unlock: "장량", cash: 1000000, exp: 1000,
-          memo: "노션 — 50%에서 장량 등장 · 40%와 50%는 한 미션 안에서 각각 기록" },
-        { id: "b9-3", lane: "기록과 자산", title: "최종 52% 이상 보유", go: "bank",
-          desc: "남화 막걸리 지분을 52% 이상 보유해 최종 목표를 달성한다.",
+        { id: "b9-1", lane: "건물 경영", title: "지분 15% 확보", go: "bank",
+          desc: "은행 투자에서 남화 막걸리 지분을 15% 이상 확보한다.",
+          cond: {kind: "stake", n: 15}, cash: 1000000, exp: 800 },
+        { id: "b9-2", lane: "직원 육성", title: "15% 달성 후 20% 확보", go: "bank",
+          desc: "남화 막걸리 지분 15%를 넘긴 뒤 20%까지 확보한다. 두 단계를 한 미션 안에서 각각 기록한다.",
+          cond: {kind: "stakeSteps", steps: [15, 20]}, unlock: "장량", cash: 1000000, exp: 1000,
+          memo: "노션 — 20%에서 장량 등장 · 15%와 20%는 한 미션 안에서 각각 기록" },
+        { id: "b9-3", lane: "기록과 자산", title: "최종 25% 이상 보유", go: "bank",
+          desc: "남화 막걸리 지분을 25% 이상 보유해 최종 목표를 달성한다.",
           cond: {kind: "stake", n: NAMHWA_STAKE}, cash: 2000000, exp: 1500 },
       ],
     },
@@ -836,13 +836,13 @@
     if (!condOk(sub, business)) return {ok: false, reason: "cond"};
     story.subs.push(sub.id);
     var told = applyReward(sub, business);
-    /* 52%에 닿아 이사회 조건이 열리면 9장 이사회 장면을 바로 제안한다. */
+    /* 25%에 닿아 이사회 조건이 열리면 9장 이사회 장면을 바로 제안한다. */
     if (story.chapter === NEVER) offerAfterClaim(business, 0);
     return {ok: true, told: told, state: stateOf(business)};
   }
 
   /* 장이 넘어갔거나 9장 이사회 조건이 열렸을 때 그 장의 인물을 부른다.
-     9장은 지분 52% 이상일 때만 이사회(장면)가 열린다. */
+     9장은 지분 25% 이상일 때만 이사회(장면)가 열린다. */
   function offerAfterClaim(business, moved) {
     if (!window.SGBGuide || typeof window.SGBGuide.offerChapter !== "function") return;
     var story = storyOf(business);
@@ -910,7 +910,7 @@
     if (!business) return null;
     var story = storyOf(business);
     var state = stateOf(business);
-    /* 반전 뒤(1억 반환)에는 은행 투자 칸의 '남화 막걸리 52%' 목표 문구를 켜 둔다. */
+    /* 반전 뒤(1억 반환)에는 은행 투자 칸의 '남화 막걸리 25%' 목표 문구를 켜 둔다. */
     if (story.moneyReturned && window.SGBInvest && typeof window.SGBInvest.setGoalVisible === "function") {
       window.SGBInvest.setGoalVisible(true);
     }
@@ -1005,7 +1005,7 @@
       action.textContent = won(quest.pay) + " 필요";
     }
     if (!done && quest.id === "s9-1" && !isReady && !boardGate(business).ok) {
-      action.textContent = "지분 52% 필요";
+      action.textContent = "지분 25% 필요";
     }
     action.addEventListener("click", function () {
       if (done) return;

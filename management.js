@@ -9241,8 +9241,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   /* ── 남화 막걸리 본사(메인 스토리 전용 건물) 모델 — 2026-12-18 노션 §6 ─────
      · 다섯 번째 건물: 회장 남화노선 고정 배치 → 핵심 임원 장각 → 장보·장량 및 직원.
-     · 지분 단계(10 → 20 → 40 → 50 → 52%)마다 해금: 10% 장보 · 50% 장량 · 52% 이사회(회장 해임).
-     · 최종 목표(지분 52% + 건물 직원 대부분을 조력자로)와 연결한다. */
+     · 지분 단계(10 → 15 → 20 → 25%)마다 해금: 10% 장보 · 20% 장량 · 25% 이사회(회장 해임).
+     · 최종 목표(지분 25% + 건물 직원 대부분을 조력자로)와 연결한다. */
   function namhwaBuildingModel(business) {
     const story = business && business.story && typeof business.story === "object" ? business.story : {};
     let stake = 0;
@@ -9261,16 +9261,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     });
     const stages = [
       {pct: 10, title: "장보 영입", detail: "영업·현장 관리 이사 장보가 남화 막걸리 쪽 인물로 등장"},
-      {pct: 20, title: "이사회 압박", detail: "20% 확보 — 이사회에 목소리를 낼 수 있다"},
-      {pct: 40, title: "40% 돌파", detail: "40% 달성 기록"},
-      {pct: 50, title: "장량 영입", detail: "자금·회계 이사 장량이 등장 — 50%에서는 이사회가 열리지 않는다"},
-      {pct: 52, title: "이사회 · 회장 해임", detail: "52% 이상 최대 주주 — 이사회에서 회장 해임을 요구한다"},
+      {pct: 15, title: "이사회 압박", detail: "15% 확보 — 이사회에 목소리를 낼 수 있다"},
+      {pct: 20, title: "장량 영입", detail: "자금·회계 이사 장량이 등장 — 20%에서는 이사회가 열리지 않는다"},
+      {pct: 25, title: "이사회 · 회장 해임", detail: "25% 이상 최대 주주 — 이사회에서 회장 해임을 요구한다"},
     ].map(stage => Object.assign({}, stage, {reached: stake >= stage.pct}));
     return {
       name: "남화 막걸리 본사", chairman: "남화노선", ownerLine: "회장 남화노선 고정 배치 · 핵심 임원 장각",
       orgLine: "회장 남화노선 → 핵심 임원 장각 → 장보 · 장량 및 직원",
-      stake, stakeText: "현재 남화 막걸리 지분 " + stake.toFixed(1) + "% · 이사회 개최 조건 52% 이상",
-      boardOpen: stake >= 52, stages, helpers,
+      stake, stakeText: "현재 남화 막걸리 지분 " + stake.toFixed(1) + "% · 이사회 개최 조건 25% 이상",
+      boardOpen: stake >= 25, stages, helpers,
       shops: ["양조장", "영업·현장팀", "자금·회계팀", "인사·총무팀", "회장실"],
     };
   }
@@ -13450,7 +13449,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const finished = state.chapter >= (qs.CHAPTERS ? qs.CHAPTERS.length : 9)
       && state.inChapter >= state.inChapterTotal && state.cleared >= state.total;
     const remaining = (pres.quests || []).filter(quest => !quest.cleared);
-    /* 9장 이사회 문은 지분 52% 이상일 때만 열린다(50%에서는 열리지 않는다 · 노션). */
+    /* 9장 이사회 문은 지분 25% 이상일 때만 열린다(20%에서는 열리지 않는다). */
     const gate = state.chapter === 9 && typeof qs.boardGate === "function" ? qs.boardGate(business) : null;
     const gateBlocked = Boolean(gate && !gate.ok && !seen && !finished);
     const screen = gateBlocked ? "gate" : !seen ? "scene" : finished ? "done" : "progress";
@@ -13476,7 +13475,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     wrap.append(head);
 
     if (screen === "gate") {
-      /* 9장 이사회 개최 조건 — 지분 52% 이상(현재 지분 표시). 50%에서는 열리지 않는다. */
+      /* 9장 이사회 개최 조건 — 지분 25% 이상(현재 지분 표시). 20%에서는 열리지 않는다. */
       const card = node("div", "", "sm-progress sm-gate");
       const summary = node("p", "", "sm-progress-summary");
       summary.append(node("b", "", "이사회 개최 조건"),
@@ -13545,7 +13544,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     go.setAttribute("data-story-go", String(state.chapter));
     go.setAttribute("data-story-go-mode", screen);
     go.append(node("span", screen === "gate" ? "이사회 보류" : "이동", "sm-go-main"),
-      node("small", screen === "gate" ? "남화 막걸리 지분 52% 이상이어야 이사회가 열립니다"
+      node("small", screen === "gate" ? "남화 막걸리 지분 25% 이상이어야 이사회가 열립니다"
         : screen === "scene" ? guideName + "가 메인에서 이야기를 이어 갑니다"
         : screen === "done" ? guideName + "가 메인에서 마지막 이야기를 건넵니다"
         : guideName + "가 메인에서 남은 항목을 짚어 줍니다", "sm-go-sub"));
