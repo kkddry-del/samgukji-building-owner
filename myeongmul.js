@@ -129,6 +129,46 @@ function buildFamousWindows(host, dialog) {
   doneImage.alt = "";
   doneImage.decoding = "async";
   doneHero.append(doneImage);
+  // 완성된 증거 사진만 확대한다. 일반 명물은 기존 사진 구조를 유지한다.
+  const zoom = famousEl("button", "fm-evidence-zoom");
+  zoom.type = "button";
+  zoom.setAttribute("aria-haspopup", "dialog");
+  zoom.style.cssText = "display:grid;place-items:center;gap:5px;padding:0;border:0;background:none;cursor:zoom-in;color:#704716;font:600 12px/1.4 sans-serif";
+  const hint = famousEl("span", "", "사진 확대 · 설명 보기");
+  const viewer = famousEl("dialog", "fm-evidence-viewer");
+  viewer.setAttribute("aria-labelledby", "fmEvidenceName");
+  viewer.setAttribute("aria-describedby", "fmEvidenceText");
+  const style = famousEl("style", "", `
+    dialog.fm-evidence-viewer{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(92vw,440px);height:fit-content;max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;padding:16px;border:1px solid #bb914f;border-radius:20px;background:#fff8e9;color:#342416;text-align:center;box-shadow:0 14px 48px #160e0844;word-break:keep-all}
+    .fm-evidence-viewer::backdrop{background:rgba(21,14,9,.75)}
+    .fm-evidence-viewer img{display:block;width:100%;height:min(74vw,48vh,364px);object-fit:contain;background:radial-gradient(#fffdf6,#ecdbba);border-radius:12px}
+    #fmEvidenceName{margin:14px 0 6px;font-size:19px;line-height:1.4}
+    #fmEvidenceText{margin:0 4px 16px;font-size:15px;line-height:1.6}
+    .fm-evidence-viewer button{width:100%;min-height:44px;border:0;border-radius:12px;background:#593b25;color:white;font:700 15px sans-serif}
+  `);
+  const photo = famousEl("img", "");
+  const caption = famousEl("h2", "");
+  caption.id = "fmEvidenceName";
+  const description = famousEl("p", "");
+  description.id = "fmEvidenceText";
+  const dismiss = famousEl("button", "", "닫기");
+  dismiss.type = "button";
+  viewer.append(style, photo, caption, description, dismiss);
+  zoom.addEventListener("click", () => {
+    const item = windows.item;
+    if (done.hidden || !item || item.story !== "evidence" || viewer.open) return;
+    photo.src = doneImage.src;
+    photo.alt = caption.textContent = item.name;
+    description.textContent = item.desc || item.clue || "";
+    viewer.showModal();
+    viewer.scrollTop = 0;
+  });
+  dismiss.addEventListener("click", () => viewer.close());
+  viewer.addEventListener("click", event => {
+    if (event.target !== viewer) return;
+    const r = viewer.getBoundingClientRect();
+    if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) viewer.close();
+  });
   const doneNameRow = famousEl("p", "fm-name-row");
   const doneName = famousEl("b", "fm-name");
   const doneGrade = famousEl("em", "item-grade");
@@ -214,10 +254,10 @@ function buildFamousWindows(host, dialog) {
   detailSheet.append(detailClose, detailTop, detailOwnerSection, roster, detailFoot);
   detail.append(detailBackdrop, detailSheet);
 
-  host.append(fx, done, detail);
+  host.append(fx, done, detail, viewer);
 
   const windows = {
-    host, dialog, fx, fxStars, fxImage, fxName, fxTitle,
+    host, dialog, zoom, hint, viewer, doneHero, fx, fxStars, fxImage, fxName, fxTitle,
     done, doneClose, doneSheet, doneKicker, doneTitle, doneImage, doneName, doneGrade,
     doneBaseLabel, doneBaseValue, doneBondLabel, doneBondValue, doneDesc, doneNote, doneEquip, doneOk,
     detail, detailClose, detailSheet, detailPhoto, detailImage, detailKicker, detailTitle,
@@ -286,6 +326,7 @@ function hideFamousWindows() {
   window.clearTimeout(famousWindowHost.fxTimer);
   famousWindowHost.fx.hidden = true;
   famousWindowHost.fx.classList.remove("is-out");
+  if (famousWindowHost.viewer.open) famousWindowHost.viewer.close();
   famousWindowHost.done.hidden = true;
   famousWindowHost.detail.hidden = true;
 }
@@ -345,6 +386,13 @@ function showFamousDone(item, trigger) {
   const evidence = Boolean(item && item.story === "evidence");
   windows.item = item;
   windows.trigger = trigger || null;
+  if (evidence) {
+    windows.zoom.setAttribute("aria-label", item.name + " 사진 확대 및 설명 보기");
+    windows.zoom.replaceChildren(windows.doneImage, windows.hint);
+    windows.doneHero.replaceChildren(windows.zoom);
+  } else {
+    windows.doneHero.replaceChildren(windows.doneImage);
+  }
   windows.doneImage.src = famousItemImage(item);
   windows.doneImage.className = "fm-hero-img g-" + famousGradeOf(item);
   windows.doneImage.alt = item.name + " 아이콘";
@@ -371,6 +419,7 @@ function showFamousDone(item, trigger) {
 function closeFamousDone(restoreFocus = true) {
   const windows = famousWindowHost;
   if (!windows || windows.done.hidden) return;
+  if (windows.viewer.open) windows.viewer.close();
   windows.done.hidden = true;
   windows.item = null;
   if (restoreFocus) famousReturnFocus(windows);
