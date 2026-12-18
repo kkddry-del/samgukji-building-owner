@@ -581,7 +581,42 @@
         return element;
       }
       var price = row.price;
+      /* 2026-12-18 현민 님 — 현금 10% 왼쪽에 몇 주씩 바로 사는 숫자 입력 + 매수 버튼 */
+      var quickWrap = el("span", "inv-quick-buy");
+      var quickInput = el("input", "inv-quick-input");
+      quickInput.type = "number";
+      quickInput.setAttribute("inputmode", "numeric");
+      quickInput.min = "1";
+      quickInput.step = "1";
+      quickInput.value = String(Math.max(1, Math.floor(Number(qtyById[row.id]) || 1)));
+      quickInput.setAttribute("aria-label", "바로 매수할 주수");
+      var quickBtn = el("button", "bank-chip inv-quick-btn", quickInput.value + "주 매수");
+      quickBtn.type = "button";
+      function syncQuick() {
+        var n = Math.max(0, Math.floor(Number(quickInput.value) || 0));
+        quickBtn.textContent = (n > 0 ? n.toLocaleString("ko-KR") : "0") + "주 매수";
+        quickBtn.disabled = n <= 0 || current.cash < n * price;
+      }
+      quickInput.addEventListener("input", function () {
+        var n = Math.max(0, Math.floor(Number(quickInput.value) || 0));
+        qtyById[row.id] = n;
+        input.value = String(n);
+        paintOrder();
+        syncQuick();
+      });
+      quickBtn.addEventListener("click", function () {
+        var n = Math.max(0, Math.floor(Number(quickInput.value) || 0));
+        var result = buy(ctx.getBusiness(), row.id, n);
+        ctx.say(result.ok
+          ? row.name + " " + result.shares.toLocaleString("ko-KR") + "주 매수 · " + won(result.amount)
+            + " · 보유 " + result.holding.toLocaleString("ko-KR") + "주 · 현금 " + won(result.balance)
+          : reasonText(result));
+        ctx.refresh();
+      });
+      syncQuick();
+      quickWrap.append(quickInput, quickBtn);
       chips.append(
+        quickWrap,
         chip("현금 10%", function () {
           return Math.floor(current.cash * 0.1 / price);
         }, current.cash < price),

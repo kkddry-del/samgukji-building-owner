@@ -479,7 +479,18 @@
 }
 #betaPanel.panel-bank .inv-buttons .beta-action:active{ transform: translateY(1px); }
 #betaPanel.panel-bank .inv-buttons .beta-action:disabled{ opacity: .45; filter: grayscale(.4); }
-.inv-chips{ justify-content: flex-start; }
+.inv-chips{ justify-content: flex-start; align-items: center; }
+.inv-quick-buy{ display: inline-flex; align-items: center; gap: 4px; }
+.inv-quick-input{
+  width: 52px; height: 28px; padding: 0 6px; border-radius: 8px;
+  border: 1px solid rgba(255,214,128,.35); background: rgba(15,21,36,.85);
+  color: #fff6dc; font-size: 12px; font-weight: 800; text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.inv-quick-btn{
+  background: linear-gradient(180deg, rgba(255,212,118,.26), rgba(217,154,43,.22));
+  border-color: rgba(255,212,118,.52); color: #ffe5a3; font-weight: 800;
+}
 
 /* 수량(주) 라벨 옆에 지금 수량 — "수량(주) · 100주" (2026-12-17 현민 님) */
 .inv-line .bank-field-label{

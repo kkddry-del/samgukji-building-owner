@@ -429,9 +429,22 @@
 #guideDialog .gd-head { min-height: 108px; }
 #guideDialog .gd-story-card { max-height: calc(100dvh - 70px); }
 
-/* 작은 세로 화면 — 인물·카드를 더 줄이고 화면 가운데로 올린다. */
+/* 세로 화면 전체 — 창과 확인 버튼이 아래에 묻히지 않도록 가운데 위로 올리고 하단 여백 확보 */
+@media (orientation: portrait) {
+  #guideDialog .gd-scene {
+    justify-content: center;
+    padding-bottom: max(72px, calc(env(safe-area-inset-bottom) + 56px));
+  }
+  #guideDialog .gd-card, #guideDialog .gd-story-card {
+    max-height: calc(100dvh - 120px);
+    padding-bottom: 14px;
+  }
+  #guideDialog .gd-story-next { margin-top: 10px; margin-bottom: 4px; }
+  #guideDialog .gd-next, #guideDialog .gd-choice { margin-bottom: 4px; }
+}
+
+/* 작은 세로 화면 — 인물·카드를 더 줄인다. */
 @media (orientation: portrait) and (max-height: 760px) {
-  #guideDialog .gd-scene { justify-content: center; }
   #guideDialog .gd-figure, #guideDialog .gd-figure.is-framed { max-height: 31vh; }
   #guideDialog .gd-figure img, #guideDialog .gd-figure.is-framed img { max-height: 31vh; }
   #guideDialog .gd-figure.is-fallback { width: min(30%, 118px); max-height: 29vh; }
