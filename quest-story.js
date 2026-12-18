@@ -30,7 +30,7 @@
 
   var NEVER = 9;                       /* 마지막 장 번호 */
   var DEBT = 100000000;                /* 아버지의 빚 1억 · 5장에서 갚는다 */
-  var SUPPORT = 100000000;             /* 남화노선의 지원금 1억 · 8장에서 돌려준다 */
+  var SUPPORT = 200000000;             /* 남화노선의 지원금 2억 · 8장에서 돌려준다 (2026-12-18 현민 님 "나눠 놓아서 2억") */
   var NAMHWA_STAKE = 52;               /* 최종 목표 — 남화 막걸리 지분 25% (2026-12-18) */
   var BOARD_STAKE = 52;                /* 이사회가 열리는 최소 지분 — 20%에서는 열리지 않는다 */
 
@@ -69,10 +69,10 @@
   var CHAPTERS = [
     {
       n: 1, title: "아버지의 유산", guide: "남화노선",
-      from: "프롤로그", line: "남화노선이 놓고 간 1억과 아버지의 건물. 닫힌 1층에 다시 불을 켠다.",
+      from: "프롤로그", line: "남화노선이 놓고 간 2억과 은행 대출 1억. 빚 3억으로 아버지의 가게를 다시 연다.",
       scene: { title: "아버지의 유산", lines: [
-        "남화노선이 놓고 간 1억과 아버지의 건물. 닫힌 1층에 다시 불을 켠다.",
-        "그 1억은 은행에서 끌어 쓴 대출로 돌려 세웠다. 당장 숨은 트이지만, 갚아야 할 돈 1억이 생겼다. 이자도 매일 불는다.",
+        "남화노선이 놓고 간 2억과 아버지의 건물. 닫힌 1층에 다시 불을 켠다.",
+        "모자란 돈은 은행에서 1억을 더 끌어 썼다. 빚은 남화노선 2억에 은행 1억, 합쳐 3억. 이자도 매일 불는다.",
         "남화노선은 그 불빛을 멀리서 오래 바라보았다. 기대와, 지우지 못한 미안함이 함께 스쳐 지나갔다.",
         "그날 저녁, 오랜 친구 원소가 가게 문을 두드렸다. '네 아버지 일은 나도 들었어. 사람 모으는 거랑 운영은 내가 맡을게.'",
       ] },
@@ -265,16 +265,16 @@
     },
     {
       n: 8, title: "선전포고", guide: "조조",
-      from: "후반", line: "남화노선에게 지원금 1억 원을 반환하고, 은행에서 남화 막걸리 주식을 사기 시작한다.",
+      from: "후반", line: "남화노선에게 지원금 2억 원을 반환하고, 은행에서 남화 막걸리 주식을 사기 시작한다.",
       scene: { title: "선전포고", lines: [
-        "아버지에게서 빼앗아 간 모든 것을 되찾겠다고 다짐했다. 먼저, 남화노선이 건넨 지원금 1억 원을 돌려준다.",
+        "아버지에게서 빼앗아 간 모든 것을 되찾겠다고 다짐했다. 먼저, 남화노선이 건넨 지원금 2억 원을 돌려준다.",
         "회장실을 나서는 등 뒤에서 남화노선의 목소리가 식어 있었다. '그래. 자네도 결국 아버지를 닮았군. 그렇다면 어디 한번 해보게.'",
         "금융 전문가 조조가 곁에 섰다. '은행에서 남화 막걸리의 지분을 확보하죠. 돈은 거짓말을 못 합니다.'",
         "장보는 현장 직원들의 이야기를 모으기 시작했다. 회사 안의 공기가 조금씩 달라지고 있었다.",
       ] },
       quests: [
-        { id: "s8-1", title: "1억 반환", go: "bank", pay: SUPPORT, say: "returnMoney", dark: true,
-          desc: "남화노선이 주었던 1억을 돌려주고 선전포고한다. 현금 1억이 있어야 한다.",
+        { id: "s8-1", title: "2억 반환", go: "bank", pay: SUPPORT, say: "returnMoney", dark: true,
+          desc: "남화노선이 주었던 2억을 돌려주고 선전포고한다. 현금 2억이 있어야 한다.",
           cond: {kind: "returnMoney"}, goal: true, exp: 800,
           memo: "반환 뒤 은행 투자 칸의 '남화 막걸리 25%' 목표 문구가 열린다(SGBInvest.setGoalVisible). 흑화 전환 = 8장(선전포고)" },
         { id: "s8-2", title: "첫 주식 매입", go: "bank",
@@ -647,7 +647,7 @@
         return step + "% " + (story && story.stakeRecord[String(step)] ? "✓" : "—");
       }).join(" · ") + " · 현재 " + namhwaStake(business).toFixed(1) + "%"; break;
       case "debt": now = condOk(quest, business) ? "상환 완료" : "은행 대출 " + won(business && business.bank && business.bank.loan ? business.bank.loan.balance : DEBT) + " 남음"; break;
-      case "returnMoney": now = story.moneyReturned ? "반환 완료" : "현금 1억 필요"; break;
+      case "returnMoney": now = story.moneyReturned ? "반환 완료" : "현금 " + won(quest.pay || SUPPORT) + " 필요"; break;
       case "check": now = checkDone(business, cond.key) ? "확인 완료" : "화면에서 확인"; break;
       case "interior": now = "최고 " + interiorMax(business) + "단계"; break;
       case "managerCount": now = "지금 " + managerCount(business) + "곳"; break;
@@ -684,7 +684,7 @@
     if (quest.unlock) parts.push(quest.unlock + " 합류 해금");
     if (quest.dark) parts.push("남화노선 흑화");
     if (quest.say === "reversal") parts.push("반전 연출");
-    if (quest.say === "returnMoney") parts.push("1억 반환 장면");
+    if (quest.say === "returnMoney") parts.push(won(quest.pay || SUPPORT) + " 반환 장면");
     if (quest.say === "takeover") parts.push("이사회 · 회장 해임 장면");
     return parts.join(" · ");
   }
@@ -785,6 +785,7 @@
           reward: rewardText(q),
           go: q.go || "",
           pay: q.pay || 0,
+          kind: (q.cond && q.cond.kind) || "",
           cleared: story ? story.cleared.indexOf(q.id) >= 0 : false,
         };
       }),
@@ -906,6 +907,34 @@
     });
   }
 
+  /* 돈을 내는 스토리 항목(5장 1억 상환 · 8장 2억 반환)의 자료 — 인물이 서서 직접 받는다.
+     2026-12-18 현민 님 "이동을 누르면 노선이 떠서 직접 반환할 수 있게". */
+  function payQuestInfo(id, business) {
+    var story = storyOf(business);
+    if (!story) return null;
+    var quest = null;
+    for (var i = 0; i < CHAPTERS.length && !quest; i += 1) {
+      for (var j = 0; j < CHAPTERS[i].quests.length; j += 1) {
+        if (CHAPTERS[i].quests[j].id === id) { quest = CHAPTERS[i].quests[j]; break; }
+      }
+    }
+    if (!quest || !quest.pay) return null;
+    var kind = (quest.cond && quest.cond.kind) || "";
+    if (kind !== "returnMoney" && kind !== "debt") return null;
+    var cash = Number(business.cash) || 0;
+    var isReturn = kind === "returnMoney";
+    return {
+      id: quest.id, title: quest.title, pay: quest.pay, kind: kind,
+      cash: cash, canPay: cash >= quest.pay,
+      label: won(quest.pay) + " " + (isReturn ? "반환" : "상환"),
+      line: isReturn
+        ? "이 돈이 어떤 마음으로 주신 돈인지 이제 알겠습니다. 그대로 돌려드리겠습니다."
+        : "아버지가 남긴 빚, 은행 대출부터 갚겠습니다.",
+      note: "보유 현금 " + won(cash) + " · 필요 " + won(quest.pay),
+      cleared: story.cleared.indexOf(quest.id) >= 0,
+    };
+  }
+
   function claimHelper(id, business) {
     var story = storyOf(business);
     if (!story) return {ok: false, reason: "none"};
@@ -1024,7 +1053,7 @@
 
     var action = el("button", "", done ? "완료" : isReady ? "보상 받기"
       : quest.pay > 0
-        ? (quest.cond && quest.cond.kind === "returnMoney" ? "1억 반환" : "1억 상환")
+        ? won(quest.pay) + (quest.cond && quest.cond.kind === "returnMoney" ? " 반환" : " 상환")
         : "바로가기");
     action.type = "button";
     action.setAttribute("data-story-action", quest.id);
@@ -1038,6 +1067,23 @@
     }
     action.addEventListener("click", function () {
       if (done) return;
+      /* 8장 1억 반환 — 버튼을 누르면 은행 화면이 아니라 남화노선이 이 자리에 서서 직접 받는다.
+         (2026-12-18 현민 님 "노선이 떠서 직접 반환할 수 있게") */
+      if (quest.pay > 0 && quest.cond && quest.cond.kind === "returnMoney"
+        && window.SGBGuide && typeof window.SGBGuide.payback === "function") {
+        if (window.SGBGuide.payback(quest.id)) {
+          if (api && typeof api.refresh === "function") {
+            (function waitClosed(tries) {
+              if (document.querySelector("#guideDialog[open]") && (tries || 0) < 40) {
+                window.setTimeout(function () { waitClosed((tries || 0) + 1); }, 500);
+                return;
+              }
+              api.refresh();
+            })(0);
+          }
+          return;
+        }
+      }
       if (!isReady && quest.pay <= 0) {
         if (api && typeof api.open === "function" && quest.go) api.open(quest.go);
         return;
@@ -1283,6 +1329,7 @@
     helpers: helperList,
     helperState: function (business) { return helperList(business); },
     claimHelper: claimHelper,
+    payQuestInfo: payQuestInfo,
     claimSub: function (id, business) {
       var rows = allSubs();
       for (var i = 0; i < rows.length; i += 1) {

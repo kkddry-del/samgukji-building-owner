@@ -91,7 +91,7 @@
       offer: "자네 아버지에 얽힌 이야기부터 해 두지.",
       lines: [
         "도장이 찍힌 계약서 끝에, 낯선 노인의 서명이 나란히 놓인다. 남화 막걸리 회장 남화노선 — 아버지의 오랜 친구이자 창업 동료였다.",
-        "그는 건물을 팔지 말라며 1억 원을 건넸다. '미안한 마음'이라는 말을 입에 남기고서.",
+        "그는 건물을 팔지 말라며 2억 원을 건넸다. '미안한 마음'이라는 말을 입에 남기고서.",
         "아버지가 남긴 것들 가운데, 아직 아무도 펼쳐 보지 못한 이야기가 하나 있었다.",
       ],
     },
@@ -408,6 +408,9 @@
     var cardEl = null;
     var footEl = null;
     var choiceBox = null;
+    var paybackBox = null;
+    var payNoteEl = null;
+    var payBtn = null;
     var yesBtn = null;
     var laterBtn = null;
     var questBox = null;
@@ -577,6 +580,20 @@
       yesBtn.addEventListener("click", function (event) { event.stopPropagation(); acceptOffer(); });
       choiceBox.append(yesBtn);
       cardEl.append(choiceBox);
+
+      /* 돈을 내는 항목(8장 1억 반환) — 인물이 서서 직접 받는 자리(2026-12-18 현민 님). */
+      paybackBox = document.createElement("div");
+      paybackBox.className = "gd-payback";
+      paybackBox.hidden = true;
+      payNoteEl = document.createElement("small");
+      payNoteEl.className = "gd-payback-note";
+      payBtn = document.createElement("button");
+      payBtn.type = "button";
+      payBtn.className = "gd-choice-btn gd-choice-yes gd-payback-btn";
+      payBtn.textContent = "반환";
+      payBtn.addEventListener("click", function (event) { event.stopPropagation(); confirmPayback(); });
+      paybackBox.append(payNoteEl, payBtn);
+      cardEl.append(paybackBox);
 
       footEl = document.createElement("div");
       footEl.className = "gd-foot";
@@ -750,6 +767,7 @@
 
     function renderOffer(offer, info) {
       phase = "offer";
+      if (paybackBox) paybackBox.hidden = true;
       current = { mode: "offer" };
       dialog.classList.remove("is-story");
       setCharacter(info);
@@ -767,6 +785,7 @@
 
     function renderStory(scene, info) {
       phase = "story";
+      if (paybackBox) paybackBox.hidden = true;
       current = { mode: "story" };
       dialog.classList.add("is-story");
       tagEl.textContent = "스토리 장면";
@@ -792,6 +811,7 @@
 
     function renderQuest(pres, info, review) {
       phase = "quest";
+      if (paybackBox) paybackBox.hidden = true;
       current = { mode: "quest", chapter: pres.n, review: Boolean(review) };
       dialog.classList.remove("is-story");
       tagEl.textContent = "스토리 퀘스트";
@@ -844,12 +864,17 @@
           var goBtn = document.createElement("button");
           goBtn.type = "button";
           goBtn.className = "gd-quest-go";
-          goBtn.textContent = "이동";
+          /* 8장 1억 반환 — [이동] 대신 [반환]. 은행 화면으로 넘어가지 않고 이 자리에서 남화노선이 받는다. */
+          var isPayback = q.pay > 0 && q.kind === "returnMoney";
+          goBtn.textContent = isPayback ? "반환" : "이동";
           goBtn.setAttribute("data-go", q.go);
-          goBtn.setAttribute("aria-label", q.title + " 하러 이동");
+          if (isPayback) goBtn.setAttribute("data-pay", q.id);
+          goBtn.setAttribute("aria-label", isPayback ? q.title + " 직접 하기" : q.title + " 하러 이동");
           goBtn.addEventListener("click", function (event) {
             event.preventDefault();
             event.stopPropagation();
+            var payId = this.getAttribute("data-pay");
+            if (payId) { openPayback(payId); return; }
             var key = this.getAttribute("data-go");
             if (!key || typeof opts.openPanel !== "function") return;
             /* 닫기 연출을 기다리지 않고 바로 닫은 뒤 그 화면을 연다. */
@@ -863,8 +888,82 @@
       if (nextBtn) nextBtn.focus({ preventScroll: true });
     }
 
+    /* ── 돈을 내는 스토리 항목 — 인물이 서서 직접 받는다 (2026-12-18) ────────
+       현민 님: "이동을 누르면은 아마 노선이 떠서 직접 반환할 수 있게 좀 해 봐."
+       · 8장 1억 반환은 은행 화면이 아니라 남화노선이 이 자리에 서서 [1억 반환]을 받는다.
+       · 누르면 quest-story.js 의 claim 이 그 자리에서 처리하고, 보상 팝업과 흑화 대사가 이어진다. */
+    function moneyText(amount) {
+      var value = Math.max(0, Math.round(Number(amount) || 0));
+      if (value >= 100000000) return (value / 100000000) + "억원";
+      if (value >= 10000) return Math.round(value / 10000) + "만원";
+      return value.toLocaleString("ko-KR") + "원";
+    }
+
+    function openPayback(id) {
+      var business = getBusiness();
+      if (!business) return false;
+      if (!window.SGBQuestStory || typeof window.SGBQuestStory.payQuestInfo !== "function") return false;
+      var info = null;
+      try { info = window.SGBQuestStory.payQuestInfo(id, business); } catch (error) { info = null; }
+      if (!info) return false;
+      build();
+      phase = "payback";
+      current = { mode: "payback", id: id, info: info };
+      pending = null;
+      storyNext = null;
+      dialog.classList.remove("is-story");
+      setCharacter(guideInfo(isDarkNow()));
+      tagEl.textContent = info.kind === "returnMoney" ? "스토리 반환" : "스토리 상환";
+      storyEl.hidden = true;
+      cardEl.hidden = false;
+      choiceBox.hidden = true;
+      questBox.hidden = true;
+      footEl.hidden = true;
+      lineEl.hidden = false;
+      lineEl.textContent = info.line;
+      paybackBox.hidden = false;
+      payBtn.textContent = info.label;
+      payBtn.disabled = !info.canPay;
+      payNoteEl.textContent = info.canPay ? info.note : info.note + " — 현금이 모자랍니다";
+      openDialog();
+      if (payBtn && !payBtn.disabled) payBtn.focus({ preventScroll: true });
+      return true;
+    }
+
+    function confirmPayback() {
+      if (!current || current.mode !== "payback") return;
+      var info = current.info;
+      var business = getBusiness();
+      if (!business || !info) return;
+      var result = null;
+      try {
+        result = window.SGBQuestStory && typeof window.SGBQuestStory.claim === "function"
+          ? window.SGBQuestStory.claim(info.id, business) : null;
+      } catch (error) { result = null; }
+      if (!result || !result.ok) {
+        var now = getBusiness();
+        payNoteEl.textContent = (result && result.reason === "cash")
+          ? "현금이 모자랍니다 · 보유 현금 " + moneyText(now && now.cash)
+          : "지금은 처리할 수 없습니다.";
+        return;
+      }
+      paybackBox.hidden = true;
+      var extra = result.moved ? result.moved + "장이 열렸습니다" : "";
+      if (typeof window.SGBShowQuestPopup === "function") {
+        window.SGBShowQuestPopup({
+          badge: "스토리 퀘스트",
+          title: info.title,
+          rewards: result.told || "보상 지급 완료",
+          extra: extra,
+        });
+      }
+      try { document.dispatchEvent(new CustomEvent("sgb-payback-done", { detail: { id: info.id } })); } catch (error) { /* 무시 */ }
+      refreshChip();
+    }
+
     function renderGuideLines() {
       phase = "guide";
+      if (paybackBox) paybackBox.hidden = true;
       dialog.classList.remove("is-story");
       tagEl.textContent = "첫걸음 길잡이";
       storyEl.hidden = true;
@@ -1345,6 +1444,7 @@
       offerChapter: offerChapter,
       reviewChapter: reviewChapter,
       chapterFromStory: chapterFromStory,
+      openPayback: openPayback,
       reofferPending: reofferPending,
       resetStoryTest: resetStoryTest,
       refreshChip: refreshChip,
@@ -1379,6 +1479,11 @@
     /* 스토리 창의 [이동] — 그 장의 인물을 메인 화면에 세운다(2026-12-18). */
     chapterFromStory: function (n) {
       return window.SGBGuide.active ? window.SGBGuide.active.chapterFromStory(n) : false;
+    },
+    /* 돈을 내는 스토리 항목(8장 1억 반환) — 인물이 서서 직접 받는 창을 연다(2026-12-18). */
+    payback: function (id) {
+      return window.SGBGuide.active && typeof window.SGBGuide.active.openPayback === "function"
+        ? window.SGBGuide.active.openPayback(id) : false;
     },
     reofferPending: function () {
       return window.SGBGuide.active ? window.SGBGuide.active.reofferPending() : false;

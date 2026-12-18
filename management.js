@@ -13507,11 +13507,20 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const li = node("li", "", "sm-remaining-row");
       li.append(node("b", quest.title, "sm-remaining-title"), node("small", quest.desc, "sm-remaining-desc"));
       if (quest.go) {
+        /* 8장 1억 반환 — 은행 화면이 아니라 남화노선이 서서 직접 받는다(2026-12-18 현민 님). */
+        const isPayback = quest.pay > 0 && quest.kind === "returnMoney";
         const goBtn = node("button", "", "sm-remaining-go");
         goBtn.type = "button";
-        goBtn.textContent = "이동";
-        goBtn.setAttribute("aria-label", quest.title + " 하러 이동");
-        goBtn.addEventListener("click", () => { dialog.close(); open(quest.go); });
+        goBtn.textContent = isPayback ? "반환" : "이동";
+        goBtn.setAttribute("aria-label", isPayback ? quest.title + " 직접 하기" : quest.title + " 하러 이동");
+        goBtn.addEventListener("click", () => {
+          dialog.close();
+          if (isPayback && window.SGBGuide && typeof window.SGBGuide.payback === "function") {
+            window.setTimeout(() => { window.SGBGuide.payback(quest.id); }, 220);
+            return;
+          }
+          open(quest.go);
+        });
         li.append(goBtn);
       }
       list.append(li);
