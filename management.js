@@ -3,8 +3,12 @@
 const ECONOMY = {
   /* 시작 현금 — 현민 님 2026-12-01: "시작금액 좀 올려줄래? 지금 이 금액으로 뭐 할 수 있는지
      아무것도 없어" → 5천만 원으로는 증축·업종 변경·인테리어까지 붙이면 금방 바닥나고,
-     이어 "5억으로 해줘, 5억"으로 확정해 5억 원으로 올렸다. */
+     이어 "5억으로 해줘, 5억"으로 확정해 5억 원으로 올렸다.
+     2026-12-18 밤 현민 님이 다시 "시작금은 그대로" — 시작 현금은 5억 원 그대로 둔다. */
   cash: 500_000_000,
+  /* 시작 대출금 — 2026-12-18 밤 현민 님 "대출금이 1억이 있는 상태로 시작하자".
+     새 게임은 은행에 1억 빚이 잡힌 채로 시작한다(이자·상한은 BANK가 굴린다). */
+  startLoan: 100_000_000,
   buildingValue: 320_000_000,
   hireCost: 500_000,
   scoutMultiplier: 1.5,
@@ -1480,6 +1484,11 @@ function questClaim(b, task, day) {
 function newBusiness() {
   return {
     cash: ECONOMY.cash,
+    /* 새 게임은 은행 대출 1억이 잡힌 채로 시작한다(2026-12-18 현민 님 "대출금이 1억이 있는 상태로 시작").
+       금액은 ECONOMY.startLoan 한 곳에서만 정한다. */
+    bank: {
+      loan: {balance: ECONOMY.startLoan, markedAt: 0, openedAt: 0},
+    },
     revenue: 0,
     lastSale: 0,
     employees: [],
@@ -13073,6 +13082,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     if (bankPinFrame) window.cancelAnimationFrame(bankPinFrame);
     bankPinFrame = window.requestAnimationFrame(() => { bankPinFrame = 0; measure(); });
   }
+
 
   function renderBank(business) {
     if (!business) {
