@@ -649,3 +649,91 @@
   .inv-order-value{ font-size: 13.5px; }
   .inv-order-cell--sell .inv-order-value{ font-size: 12px; }
 }
+
+/* ---------- 시작 은행원 안내 (하은서, 2026-12-18) ---------- */
+.sgb-bank-start-backdrop{
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: #05070bd9;
+  backdrop-filter: blur(3px);
+}
+.sgb-bank-start{
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  width: min(430px, 100%);
+  max-height: 88vh;
+  padding: 16px;
+  border: 1px solid #e0b46366;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #1b2438 0%, #111726 100%);
+  box-shadow: 0 18px 40px -18px #000, inset 0 1px 0 #ffffff1a;
+}
+.sgb-bank-start-figure{
+  flex: none;
+  width: 120px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0d1320;
+}
+.sgb-bank-start-figure img{
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+.sgb-bank-start-body{
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sgb-bank-start-badge{
+  color: #d8b877;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+.sgb-bank-start-name{
+  color: #ffe9b6;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  letter-spacing: -.02em;
+}
+.sgb-bank-start-line{
+  margin: 0;
+  color: #f2f6ff;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: -.02em;
+}
+.sgb-bank-start-extra{
+  margin: 0;
+  color: #a9b7cf;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.sgb-bank-start-btn{
+  margin-top: auto;
+  padding: 10px 12px;
+  border: 1px solid #e0b46366;
+  border-radius: 11px;
+  background: #2a3450;
+  color: #ffe9b6;
+  font-size: 14px;
+  font-weight: 800;
+}
+.sgb-bank-start-btn:active{ transform: scale(.98); }
+@media (max-width: 380px){
+  .sgb-bank-start{ flex-direction: column; align-items: center; }
+  .sgb-bank-start-figure{ width: 100%; height: 150px; }
+  .sgb-bank-start-figure img{ object-position: top center; }
+}

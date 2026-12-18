@@ -15032,6 +15032,60 @@ function SGBShowQuestPopup(opts) {
 }
 window.SGBShowQuestPopup = SGBShowQuestPopup;
 
+/* 2026-12-18 현민 님 — 새 게임을 시작하면 은행 직원(하은서)이 나와서
+   "신청하신 1억이 나왔습니다" 하고 알린다. 게임 시작한 번만 띄운다. */
+function SGBShowBankStartNotice(business, onClose) {
+  if (!business) return null;
+  const previous = document.getElementById("sgbBankStartBackdrop");
+  if (previous) previous.remove();
+  const backdrop = document.createElement("div");
+  backdrop.id = "sgbBankStartBackdrop";
+  backdrop.className = "sgb-bank-start-backdrop";
+  backdrop.setAttribute("role", "dialog");
+  backdrop.setAttribute("aria-modal", "true");
+  backdrop.setAttribute("aria-label", "은행 대출 안내");
+  const pop = document.createElement("div");
+  pop.className = "sgb-bank-start";
+  const figure = document.createElement("div");
+  figure.className = "sgb-bank-start-figure";
+  const photo = document.createElement("img");
+  photo.src = "assets/guide/" + encodeURIComponent("하은서") + ".webp";
+  photo.alt = "하은서 은행원";
+  photo.decoding = "async";
+  figure.append(photo);
+  const body = document.createElement("div");
+  body.className = "sgb-bank-start-body";
+  const badge = document.createElement("span");
+  badge.className = "sgb-bank-start-badge";
+  badge.textContent = "성남중앙은행 · 대출 담당";
+  const name = document.createElement("b");
+  name.className = "sgb-bank-start-name";
+  name.textContent = "하은서";
+  const line = document.createElement("p");
+  line.className = "sgb-bank-start-line";
+  line.textContent = "신청하신 1억, 나왔습니다. 통장으로 넣어 드렸어요.";
+  const extra = document.createElement("p");
+  extra.className = "sgb-bank-start-extra";
+  extra.textContent = "이자는 게임 하루마다 붙습니다. 은행 화면에서 언제든 갚으실 수 있어요.";
+  const ok = document.createElement("button");
+  ok.type = "button";
+  ok.className = "sgb-bank-start-btn";
+  ok.textContent = "확인";
+  const close = () => {
+    backdrop.remove();
+    if (typeof onClose === "function") onClose();
+  };
+  ok.addEventListener("click", close);
+  backdrop.addEventListener("click", e => { if (e.target === backdrop) close(); });
+  body.append(badge, name, line, extra, ok);
+  pop.append(figure, body);
+  backdrop.append(pop);
+  document.body.append(backdrop);
+  try { ok.focus({ preventScroll: true }); } catch (err) {}
+  return backdrop;
+}
+window.SGBShowBankStartNotice = SGBShowBankStartNotice;
+
 /* 2026-12-18 현민 님 — 모든 퀘스트(스토리·서브·조력자·메인·일일) 조건이 완료되면
    접힌 목록을 찾아 누르지 않아도 [보상 받기] 창을 바로 띄운다. 받고 나면 창이 닫히고
    왼쪽 위 간략화 화면(#storyCollapsedHud)도 즉시 갱신된다. */
