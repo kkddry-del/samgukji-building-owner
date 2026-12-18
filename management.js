@@ -8527,13 +8527,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      · 아래: 인기순 목록 — 골목마다 유동인구 · 가게 앞 · 가게 안 · 매출
      유동인구는 그 골목 가게의 매출 규모에서 셈한다(매출 30만 원당 1명 × 세력별
      비율). 같은 매출이면 언제 열어도 같은 숫자가 나와 화면이 흔들리지 않는다. */
+  /* 2026-12-18 현민 님 — 실제 3D 카툰 건물 지도(960x560 -> 720x420) 위 각 건물 위치와 진입(파랑)/이탈(빨강) 동선 */
   const ALLEY_SPOTS = {
-    chok:   {x: 50,   y: 14.3, route: "M360 306 L360 86"},
-    gunung: {x: 17.8, y: 25,   route: "M360 306 C 300 230 210 190 128 150"},
-    wi:     {x: 82.2, y: 25,   route: "M360 306 C 420 230 510 190 592 150"},
-    own:    {x: 50,   y: 51,   route: ""},
-    o:      {x: 82.2, y: 65.3, route: "M360 306 C 420 340 520 380 592 392"},
-    namhwa: {x: 17.8, y: 79,   route: "M360 306 C 300 360 240 440 128 474"},
+    chok:   {x: 50,   y: 15.5, inRoute: "M360 158 L360 92",                  outRoute: "M360 92 L360 158"},
+    gunung: {x: 24.5, y: 26.5, inRoute: "M318 190 L226 146",                  outRoute: "M226 146 L318 190"},
+    wi:     {x: 75.5, y: 29,   inRoute: "M418 196 L520 154",                  outRoute: "M520 154 L418 196"},
+    own:    {x: 50,   y: 47,   inRoute: "M265 256 L355 215",                  outRoute: "M365 215 L455 256"},
+    o:      {x: 75.5, y: 71,   inRoute: "M450 250 L542 292",                  outRoute: "M542 292 L450 250"},
+    namhwa: {x: 20.5, y: 73,   inRoute: "M342 288 C 280 315 210 310 170 296", outRoute: "M170 296 C 210 310 280 315 342 288"},
   };
   const ALLEY_BLOCKS = {
     chok:   [255, 8, 210, 150],
@@ -8650,85 +8651,29 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   function alleyMapSvg(model) {
     const reduceMotion = typeof window.matchMedia === "function"
       && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const road = route => `<path d="${route}" fill="none" stroke="#c6ac7c" stroke-width="30" stroke-linecap="round"/>`
-      + `<path d="${route}" fill="none" stroke="#fdf7e8" stroke-width="23" stroke-linecap="round"/>`
-      + `<path d="${route}" fill="none" stroke="#e0c99c" stroke-width="2" stroke-dasharray="9 12" stroke-linecap="round"/>`;
-    const blocks = Object.values(ALLEY_BLOCKS).map(([x, y, w, h]) =>
-      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="17" fill="url(#alley-roofs)" stroke="#c7b284" stroke-width="2.6"/>`).join("");
-    const zoneTint = model.alleys.map(alley => {
-      const box = ALLEY_BLOCKS[alley.key];
-      if (!box) return "";
-      return `<rect x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}" rx="17" fill="${alley.tone}" opacity=".16"/>`;
-    }).join("");
-    const zones = model.alleys.map(alley => {
-      const cx = 7.2 * alley.spot.x;
-      const cy = 6 * alley.spot.y;
-      const own = alley.key === "own";
-      const rx = own ? 132 : 116;
-      const ry = own ? 74 : 66;
-      return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${alley.tone}" opacity="${own ? ".26" : ".2"}"/>`
-        + `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="${alley.tone}" stroke-width="2.6" stroke-dasharray="${own ? "9 6" : "6 7"}" opacity=".9"/>`;
-    }).join("");
-    const tree = (x, y, r, color) => `<g transform="translate(${x} ${y})"><rect x="-2" y="-2" width="4" height="${r + 3}" rx="2" fill="#8a5f3c"/>`
-      + `<circle cx="0" cy="${-Math.round(r * 0.5)}" r="${r}" fill="${color || "#8fc26b"}" stroke="#5f9651" stroke-width="1.5"/></g>`;
-    const parks = `<g class="alley-parks">`
-      + `<rect x="8" y="8" width="76" height="52" rx="16" fill="#cfe4ae" stroke="#a3c17f" stroke-width="2"/>`
-      + tree(28, 42, 13) + tree(56, 36, 11, "#a6d17e")
-      + `<rect x="636" y="8" width="76" height="52" rx="16" fill="#cfe4ae" stroke="#a3c17f" stroke-width="2"/>`
-      + tree(660, 42, 12) + tree(688, 38, 10, "#a6d17e")
-      + `<rect x="606" y="248" width="106" height="52" rx="16" fill="#cfe4ae" stroke="#a3c17f" stroke-width="2"/>`
-      + tree(630, 284, 12) + tree(660, 278, 10, "#a6d17e") + tree(690, 286, 9)
-      + `<rect x="292" y="528" width="148" height="60" rx="20" fill="#cfe4ae" stroke="#a3c17f" stroke-width="2"/>`
-      + tree(320, 566, 13) + tree(352, 560, 11, "#a6d17e") + tree(388, 568, 13) + tree(416, 562, 9, "#a6d17e")
-      + `</g>`;
-    const routes = model.alleys.filter(alley => alley.spot.route).map(alley => alley.spot.route);
+    const personShape = (fill) =>
+      `<g><circle cx="0" cy="-8.5" r="3.4" fill="${fill}" stroke="#ffffff" stroke-width="1.5"/>`
+      + `<path d="M-4.6 -3.8h9.2l1 7.2h-2.5l-.6 6.2h-5l-.6-6.2h-2.5Z" fill="${fill}" stroke="#ffffff" stroke-width="1.4" stroke-linejoin="round"/></g>`;
     let walkers = "";
     if (!reduceMotion) {
-      const dots = [];
+      const figs = [];
       for (const alley of model.alleys) {
-        const path = alley.spot.route;
-        if (!path || alley.traffic <= 0) continue;
-        const count = Math.max(1, Math.min(5, Math.round(alley.traffic / 11)));
-        const dur = Math.max(6, 15 - alley.traffic * 0.1);
-        for (let index = 0; index < count; index += 1) {
-          const begin = (-(index * dur / count + 0.4)).toFixed(2);
-          dots.push(`<g class="alley-walker"><circle cx="0" cy="-3.6" r="2.6" fill="#3b2a16"/>`
-            + `<circle cx="0" cy="1.4" r="4.6" fill="${alley.tone}" stroke="${alley.deep}" stroke-width="1.4"/>`
-            + `<animateMotion dur="${dur.toFixed(2)}s" begin="${begin}s" repeatCount="indefinite" path="${path}"/></g>`);
+        const sp = alley.spot;
+        if (!sp.inRoute || alley.traffic <= 0) continue;
+        const count = Math.max(2, Math.min(6, Math.round(alley.traffic / 9)));
+        const dur = Math.max(5.5, 13 - alley.traffic * 0.08);
+        for (let idx = 0; idx < count; idx += 1) {
+          const beginIn = (-(idx * dur / count + 0.2)).toFixed(2);
+          const beginOut = (-(idx * dur / count + dur * 0.48)).toFixed(2);
+          /* 들어가는 사람 = 파랑, 나오는 사람 = 빨강 */
+          figs.push(`<g class="alley-walker alley-walker--in">${personShape("#2563eb")}<animateMotion dur="${dur.toFixed(2)}s" begin="${beginIn}s" repeatCount="indefinite" path="${sp.inRoute}"/></g>`);
+          figs.push(`<g class="alley-walker alley-walker--out">${personShape("#dc2626")}<animateMotion dur="${dur.toFixed(2)}s" begin="${beginOut}s" repeatCount="indefinite" path="${sp.outRoute}"/></g>`);
         }
       }
-      walkers = dots.join("");
+      walkers = figs.join("");
     }
-    return `<svg class="alley-map-svg" viewBox="0 0 720 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="alley-bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6eedb"/><stop offset="1" stop-color="#ebdec1"/></linearGradient>
-        <pattern id="alley-dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#7a5f35" opacity=".12"/></pattern>
-        <pattern id="alley-roofs" width="26" height="22" patternUnits="userSpaceOnUse">
-          <rect width="26" height="22" fill="#e7dcc2"/>
-          <rect x="2" y="3" width="9" height="7" rx="1.5" fill="#dccdaa"/>
-          <rect x="14" y="2" width="9" height="6" rx="1.5" fill="#d2c29b"/>
-          <rect x="7" y="12" width="10" height="7" rx="1.5" fill="#e1d4b3"/>
-          <rect x="19" y="11" width="6" height="8" rx="1.5" fill="#d7c7a2"/>
-        </pattern>
-        <linearGradient id="alley-river" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a9dcee"/><stop offset="1" stop-color="#78bfdc"/></linearGradient>
-      </defs>
-      <rect width="720" height="600" fill="url(#alley-bg)"/>
-      <rect width="720" height="600" fill="url(#alley-dots)"/>
-      ${parks}
-      ${blocks}
-      ${zoneTint}
-      <g fill="none" stroke-linecap="round">
-        <path d="M-24 392 C 80 398 150 418 206 468 C 248 506 268 556 278 624" stroke="#dff2f8" stroke-width="66"/>
-        <path d="M-24 392 C 80 398 150 418 206 468 C 248 506 268 556 278 624" stroke="url(#alley-river)" stroke-width="54"/>
-        <path d="M-24 392 C 80 398 150 418 206 468 C 248 506 268 556 278 624" stroke="#e8f8fd" stroke-width="3" stroke-dasharray="16 20" opacity=".8"/>
-      </g>
-      ${routes.map(road).join("")}
-      <g transform="translate(190 452) rotate(-22)"><rect x="-34" y="-19" width="68" height="38" rx="6" fill="#d5a765" stroke="#8a6230" stroke-width="2.5"/>
-        <path d="M-22 -19V19M-10 -19V19M2 -19V19M14 -19V19M26 -19V19" stroke="#9a7136" stroke-width="2"/></g>
-      ${zones}
-      ${walkers}
-      <text x="262" y="574" font-size="16" font-weight="800" fill="#3b89a1" transform="rotate(18 262 574)">강</text>
-    </svg>`;
+    return `<img class="alley-map-bg" src="assets/alley-map-bg.webp" alt="">`
+      + `<svg class="alley-map-svg" viewBox="0 0 720 420" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">${walkers}</svg>`;
   }
 
   function renderAlley(business) {
@@ -8798,7 +8743,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
     mapPanel.append(map);
     const mapNote = node("p", "", "alley-map-note");
-    mapNote.append(node("span", "걷는 점 = 그 골목으로 이동 중인 사람 · 누르면 순위에서 강조"));
+    mapNote.append(node("span", "파랑 사람 = 들어가는 유동인구 · 빨강 사람 = 나오는 유동인구 · 누르면 강조"));
     mapPanel.append(mapNote);
 
     const board = node("div", "", "alley-board");

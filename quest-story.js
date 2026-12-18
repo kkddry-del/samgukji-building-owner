@@ -631,6 +631,34 @@
     mount: mount,
     state: stateOf,
     head: headLine,
+    /* 2026-12-18 현민 님 — 메뉴 접힐 때 메인 화면에 작고 투명하게 띄울 간략 진행(예: 매장 개업 0/1) */
+    hudSummary: function (business) {
+      var st = stateOf(business);
+      if (st.chapter >= NEVER) return { chapter: 9, title: "스토리 완결", items: [] };
+      var ch = chapterOf(st.chapter);
+      var story = storyOf(business);
+      var items = [];
+      for (var i = 0; i < ch.quests.length; i += 1) {
+        var q = ch.quests[i];
+        var done = story ? story.cleared.indexOf(q.id) >= 0 : false;
+        if (done) continue;
+        var c = q.cond || {}, prog = "";
+        if (c.kind === "stores") prog = openStores(business) + "/" + (c.n || 1);
+        else if (c.kind === "managers") prog = (Array.isArray(business.employees) ? business.employees.length : 0) + "/" + (c.n || 1);
+        else if (c.kind === "assigned") prog = floorsOf(business).filter(function (f) { return f && f.manager; }).length + "/" + (c.n || 1);
+        else if (c.kind === "staff") prog = staffTotal(business) + "/" + (c.n || 1);
+        else if (c.kind === "lots") prog = lotsOwned(business) + "/" + (c.n || 1);
+        else if (c.kind === "yupum") prog = yupumUnlocked(business) + "/" + (c.n || 1);
+        else if (c.kind === "equip") prog = [1, 2].filter(function (n) { return yupumEquipped(business, n); }).length + "/" + (c.n || 1);
+        else if (c.kind === "stocks") prog = (anyShares(business) > 0 ? 1 : 0) + "/1";
+        else if (c.kind === "stake") prog = Math.floor(namhwaStake(business)) + "%/" + (c.n || 1) + "%";
+        else if (c.kind === "revenue") prog = won(Number(business.revenue) || 0) + "/" + won(c.n || 0);
+        else if (c.kind === "debt") prog = (story && story.debtPaid ? "1/1" : "0/1");
+        else if (c.kind === "returnMoney") prog = (story && story.moneyReturned ? "1/1" : "0/1");
+        items.push({ id: q.id, text: q.title + (prog ? " " + prog : ""), ready: ready(q, business) });
+      }
+      return { chapter: ch.n, title: ch.title, items: items };
+    },
     hasReady: hasReady,
     /* guide.js 가 장의 인물·장면·퀘스트 목록을 그대로 읽는 통로 */
     guideFor: function (n) { return chapterOf(Math.floor(Number(n) || 1)).guide || "남화노선"; },
