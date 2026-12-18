@@ -2393,3 +2393,15 @@
 .sgb-quest-pop.is-buy .sgb-quest-pop-btn { background:linear-gradient(180deg, #4f7fbf, #2c5a99); }
 .sgb-quest-pop.is-profit .sgb-quest-pop-btn { background:linear-gradient(180deg, #46a86a, #237443); }
 .sgb-quest-pop.is-loss .sgb-quest-pop-btn { background:linear-gradient(180deg, #c0554c, #94251d); }
+
+/* 일일·메인 퀘스트 창 [모두 완료] 버튼 */
+.nq-claim-all-bar { display:flex; justify-content:flex-end; margin:4px 0 8px; }
+.nq-claim-all-btn {
+  border:0; border-radius:9px; padding:7px 14px;
+  font:800 12px/1.2 "Noto Sans KR", sans-serif; color:#fff; cursor:pointer;
+  background:linear-gradient(180deg, #4b83cf, #2c5b9e);
+  box-shadow:0 2px 6px rgba(44,91,158,.28);
+}
+.nq-claim-all-btn:disabled {
+  background:#cfc5b2; color:#7d7463; box-shadow:none; cursor:default;
+}

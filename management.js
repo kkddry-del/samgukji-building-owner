@@ -1434,6 +1434,8 @@ function questSync(b, event = "", day = questDay()) {
     && window.SGBQuestStory.hasReady(b));
   if (badge) badge.hidden = ![...QUEST_MAIN,...QUEST_DAILY].some(task => questReady(q,task));
   if (storyBadge) storyBadge.hidden = !storyReady;
+  if (typeof window.SGBSyncStoryHud === "function") window.SGBSyncStoryHud();
+  if (typeof window.SGBCheckAutoQuest === "function") window.SGBCheckAutoQuest(b);
   return q;
 }
 function questReady(q, task) {
@@ -13371,6 +13373,51 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     book.append(header,tabs,node("p",dailyTab ? "매일 한국 시간 00시에 초기화 · 미수령 보상도 사라집니다." :
       "완료한 수업의 보상을 받으세요. 남화노선 영입 후에는 월급이 지급됩니다.", "nq-note"));
     const all = dailyTab ? QUEST_DAILY : QUEST_MAIN;
+    const readyCount = all.filter(t => questReady(q, t)).length;
+    const claimAllBar = node("div", "", "nq-claim-all-bar");
+    const claimAllBtn = button(readyCount ? "모두 완료 (" + readyCount + "건 보상 받기)" : "모두 완료", () => {
+      let totalCash = 0, totalManager = 0, totalStaff = 0;
+      const extras = [], titles = [];
+      for (let pass = 0; pass < 2; pass++) {
+        for (const task of all) {
+          if (!questReady(q, task)) continue;
+          if (!questClaim(business, task, day)) continue;
+          const [, title, , , kind, n] = task;
+          titles.push(title);
+          if (kind === "cash") totalCash += Number(n) || 0;
+          else if (kind === "manager") totalManager += Number(n) || 0;
+          else if (kind === "staff") totalStaff += Number(n) || 0;
+          else if (kind === "mentor") extras.push("남화노선 합류 (점장 배치 가능)");
+          else if (kind === "story") extras.push(n + " 합류");
+        }
+      }
+      if (!titles.length) {
+        message = "지금 받을 수 있는 보상이 없습니다.";
+        render(); dialog.scrollTop = 0;
+        return;
+      }
+      const parts = [];
+      if (totalCash > 0) parts.push("현금 " + formatWon(totalCash));
+      if (totalManager > 0) parts.push("점장 코인 " + totalManager + "개");
+      if (totalStaff > 0) parts.push("직원 코인 " + totalStaff + "개");
+      for (const ex of extras) parts.push(ex);
+      const rewardSummary = parts.join(" · ") || "보상 지급 완료";
+      message = titles.length + "개 퀘스트 보상을 모두 받았습니다 · " + rewardSummary;
+      if (typeof window.SGBShowQuestPopup === "function") {
+        window.SGBShowQuestPopup({
+          badge: (dailyTab ? "일일 퀘스트" : "메인 퀘스트") + " · 모두 완료",
+          heading: "퀘스트를 모두 완료했습니다!",
+          title: titles.length + "건 완료 · " + titles.join(", "),
+          rewardLabel: "모아서 받은 보상",
+          rewards: rewardSummary,
+        });
+      }
+      onChange();
+      render(); dialog.scrollTop = 0;
+    }, readyCount === 0);
+    claimAllBtn.className = "nq-claim-all-btn";
+    claimAllBar.append(claimAllBtn);
+    book.append(claimAllBar);
     const taken = dailyTab ? q.taken : q.claimed;
     const tasks = all.slice().sort((a,b) => Number(!!taken[a[0]])-Number(!!taken[b[0]]));
     for (const task of tasks) {
@@ -14919,8 +14966,20 @@ function SGBShowQuestPopup(opts) {
   ok.className = "sgb-quest-pop-btn";
   ok.textContent = opts.button || "확인";
   const close = () => { backdrop.remove(); if (typeof opts.onClose === "function") opts.onClose(); };
-  ok.addEventListener("click", close);
-  backdrop.addEventListener("click", e => { if (e.target === backdrop) close(); });
+  const dismiss = () => {
+    backdrop.remove();
+    if (typeof opts.onDismiss === "function") opts.onDismiss();
+    else if (typeof opts.onClose === "function") opts.onClose();
+  };
+  ok.addEventListener("click", () => {
+    if (typeof opts.onAction === "function") {
+      backdrop.remove();
+      opts.onAction();
+      return;
+    }
+    close();
+  });
+  backdrop.addEventListener("click", e => { if (e.target === backdrop) dismiss(); });
   pop.append(ok);
   backdrop.append(pop);
   /* 열려 있는 모달 대화상자(패널·가이드)는 바깥 요소를 inert 로 만든다 — 가장 위에 열린 대화상자 안에 넣어야
@@ -14932,3 +14991,55 @@ function SGBShowQuestPopup(opts) {
   return backdrop;
 }
 window.SGBShowQuestPopup = SGBShowQuestPopup;
+
+/* 2026-12-18 현민 님 — 모든 퀘스트(스토리·서브·조력자·메인·일일) 조건이 완료되면
+   접힌 목록을 찾아 누르지 않아도 [보상 받기] 창을 바로 띄운다. 받고 나면 창이 닫히고
+   왼쪽 위 간략화 화면(#storyCollapsedHud)도 즉시 갱신된다. */
+const dismissedAutoPrompts = new Set();
+let autoQuestTimer = 0;
+function SGBCheckAutoQuest(businessArg) {
+  if (typeof document === "undefined") return;
+  if (autoQuestTimer) clearTimeout(autoQuestTimer);
+  autoQuestTimer = window.setTimeout(() => {
+    autoQuestTimer = 0;
+    const b = businessArg || (typeof getBusiness === "function" ? getBusiness() : null);
+    if (!b) return;
+    const mainScreen = document.getElementById("s-main");
+    if (!mainScreen || !mainScreen.classList.contains("is-active")) return;
+    if (document.getElementById("sgbQuestPopupBackdrop")) return;
+    if (document.querySelector("#guideDialog[open]")) return;
+
+    const candidates = [];
+    if (window.SGBQuestStory && typeof window.SGBQuestStory.readyList === "function") {
+      for (const item of window.SGBQuestStory.readyList(b)) candidates.push(item);
+    }
+
+    const next = candidates.find(c => !dismissedAutoPrompts.has(c.key));
+    if (!next) return;
+
+    SGBShowQuestPopup({
+      badge: next.badge,
+      heading: "퀘스트가 완료되었습니다!",
+      title: next.title,
+      rewardLabel: "받을 보상",
+      rewards: next.reward,
+      button: "보상 받기",
+      onAction: () => {
+        const cur = typeof getBusiness === "function" ? getBusiness() : b;
+        if (!cur) return;
+        const res = next.claim(cur);
+        if (res && typeof res === "object" && res.ok === false) return;
+        if (typeof onChange === "function") onChange();
+        if (typeof window.SGBSyncStoryHud === "function") window.SGBSyncStoryHud();
+        if (dialog && dialog.open) dialog.close();
+        window.setTimeout(() => SGBCheckAutoQuest(typeof getBusiness === "function" ? getBusiness() : cur), 220);
+      },
+      onDismiss: () => {
+        dismissedAutoPrompts.add(next.key);
+        window.setTimeout(() => SGBCheckAutoQuest(typeof getBusiness === "function" ? getBusiness() : b), 180);
+      }
+    });
+  }, 90);
+}
+window.SGBCheckAutoQuest = SGBCheckAutoQuest;
+

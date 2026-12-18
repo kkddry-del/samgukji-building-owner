@@ -1104,7 +1104,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="beta.css?v=deploy-all-1217">
 <link rel="stylesheet" href="influencer-phone.css?v=1">
 <link rel="stylesheet" href="event-booking.css?v=ebk-1">
-<link rel="stylesheet" href="profile-plus.css?v=past-story-1218">
+<link rel="stylesheet" href="profile-plus.css?v=auto-claim-1218">
 <link rel="stylesheet" href="staff-status.css?v=staff-relic-1215">
 <link rel="stylesheet" href="guide.css?v=guide-btn-1218c">
 <link rel="stylesheet" href="revenue-stock.css?v=1">
@@ -2412,12 +2412,12 @@ img,svg{display:block;}
 <script src="market.js?v=perf-1215"></script>
 <script src="garden.js?v=garden-4crew-1218"></script>
 <script src="invest.js?v=stake25-1218"></script>
-<script src="management.js?v=past-story-1218"></script>
+<script src="management.js?v=auto-claim-1218"></script>
 <script src="guide.js?v=stake25-1218"></script>
 <script src="story.js?v=story-giver-1218"></script>
 <!-- 메인 스토리 퀘스트 9장 · 14항목 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
      (2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에" — 퀘스트 창의 스토리 탭은 없앴다) -->
-<script src="quest-story.js?v=stake25-1218"></script>
+<script src="quest-story.js?v=auto-claim-1218"></script>
 <script src="interior.js?v=all-1215"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=construction-1215"></script>
@@ -5290,6 +5290,7 @@ img,svg{display:block;}
       }).join("");
     hud.classList.add("is-visible");
   }
+  window.SGBSyncStoryHud = syncStoryHud;
 
   function armSideMenusAutoHide(){
     clearTimeout(rightMenuTimer);

@@ -1194,6 +1194,56 @@
       return { chapter: ch.n, title: ch.title, items: items };
     },
     hasReady: hasReady,
+    readyList: function (business) {
+      var story = storyOf(business);
+      if (!story) return [];
+      var ch = chapterOf(story.chapter);
+      var out = [];
+      for (var i = 0; i < ch.quests.length; i += 1) {
+        (function (q) {
+          if (q.pay > 0 || !ready(q, business)) return;
+          out.push({
+            key: "story:" + q.id,
+            kind: "story",
+            id: q.id,
+            badge: "스토리 퀘스트 · " + ch.n + "장",
+            title: q.title,
+            reward: rewardText(q) || "보상 지급",
+            claim: function (b) { return claim(q, b); }
+          });
+        })(ch.quests[i]);
+      }
+      for (var j = 0; j < (ch.subs || []).length; j += 1) {
+        (function (sb) {
+          if (!subReady(sb, business)) return;
+          out.push({
+            key: "sub:" + sb.id,
+            kind: "sub",
+            id: sb.id,
+            badge: "스토리 서브 미션 · " + ch.n + "장",
+            title: sb.title,
+            reward: rewardText(sb) || "보상 지급",
+            claim: function (b) { return claimSub(sb, b); }
+          });
+        })(ch.subs[j]);
+      }
+      var helpers = helperList(business);
+      for (var k = 0; k < helpers.length; k += 1) {
+        (function (h) {
+          if (h.state !== "ready") return;
+          out.push({
+            key: "helper:" + h.id,
+            kind: "helper",
+            id: h.id,
+            badge: "조력자 합류",
+            title: h.name + " 합류 확인",
+            reward: "경험치 " + h.exp,
+            claim: function (b) { return claimHelper(h.id, b); }
+          });
+        })(helpers[k]);
+      }
+      return out;
+    },
     guideFor: function (n) { return chapterOf(Math.floor(Number(n) || 1)).guide || "남화노선"; },
     presentation: presentation,
     sceneSeen: sceneSeen,
