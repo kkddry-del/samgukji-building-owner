@@ -22,12 +22,13 @@ const ECONOMY = {
   revenuePerManager: 5_000,
   /* ── 텃밭 밭 칸 (현민 님 2026-12-16) ──────────────────────────
      "밭 하나는 미리 갖고 시작" · "누르면 매입이나 임대… 하면 그때부터 밭이 생기는 걸로"
-     · gardenPlotBuy     매입 — 한 칸을 영구히 산다
-     · gardenPlotDeposit 임대 — 계약할 때 내는 보증금
+     · gardenPlotBuy     매입 — 한 칸을 영구히 산다 (2026-12-18 현민 님 "매입 1,000만 원으로 가자")
+        전에는 50만이었는데 임대(보증금 20만)와 차이가 거의 안 나서 20배로 올렸다.
+     · gardenPlotDeposit 임대 — 계약할 때 내는 보증금 (그대로 20만)
      · gardenPlotRent    임대 — 매달 정산에서 빠지는 임대료(임대한 칸 수만큼)
      · gardenBedsMax     밭 자리 수(2열 × 4행 = 8칸)
      숫자를 바꾸면 화면 금액·정산이 이 한 곳을 따라간다. */
-  gardenPlotBuy: 500_000,
+  gardenPlotBuy: 10_000_000,
   gardenPlotDeposit: 200_000,
   gardenPlotRent: 30_000,
   gardenBedsMax: 8,
@@ -579,7 +580,7 @@ function lotIncomeBase(business, lot) {
   const def = lotBuildingDef(lot);
   if (!def) return 0;
   if (def.fixed) return def.income;
-  /* 인플루언서·광고(무대 포함) 배율에 인터뷰 응대 결과(-2%~+3%)까지 곱한다 */
+  /* 인플루언서·광고(무대 포함) 배율에 인터뷰 응대 결과(-10%~+10%)까지 곱한다 */
   const boost = bookingRevenueMultiplier(business) * interviewMultiplier(business);
   return Math.round(def.income * (1 + (boost - 1) * (def.mult || 1)));
 }
@@ -592,7 +593,7 @@ function lotIncomeAmount(business, lot) {
   if (!def) return 0;
   const staff = lotStaffMultiplier(business, lot);
   if (def.fixed) return Math.round(def.income * staff);
-  /* 인플루언서·광고(무대 포함) 배율에 인터뷰 응대 결과(-2%~+3%)까지 곱한다 */
+  /* 인플루언서·광고(무대 포함) 배율에 인터뷰 응대 결과(-10%~+10%)까지 곱한다 */
   const boost = bookingRevenueMultiplier(business) * interviewMultiplier(business);
   return Math.round(def.income * (1 + (boost - 1) * (def.mult || 1)) * staff);
 }
@@ -1560,15 +1561,16 @@ function adMultiplier(business, stage = false) {
   return campaign ? clampAdMultiplier(campaign.multiplier) : 1;
 }
 
-/* ── 인터뷰 응대 매출 영향 — -2% ~ +3% (현민 님 2026-12-14) ───────────────────
-   "인터뷰 요청 끝나면 응대후 매출이 -2% ~ +3% 사이로 매출 영향 있게 해줘"
+/* ── 인터뷰 응대 매출 영향 — -10% ~ +10% (2026-12-18 상향) ───────────────────
+   2026-12-14 "인터뷰 요청 끝나면 응대후 매출이 -2% ~ +3% 사이로 매출 영향 있게 해줘" → 2026-12-18 "10%로 하자. 마이너스 10%에서 플러스 10%."
    · 사장실 인터뷰(기자·인플루언서)를 마치면 index.html의 SGBPressResult가 결과를 한 번 굴려
      business.interviewEffect = {percent, label, name, kind, at} 에 남긴다.
    · 여기서는 그 값을 읽어 매출 배율로만 쓴다 — 다음 인터뷰를 마치면 값이 갈아 끼워지므로
      여러 번 해도 겹쳐 쌓이지 않는다(0%면 정확히 1).
    · 예전 저장본에는 필드가 없으므로 없으면 1이다. */
-const INTERVIEW_EFFECT_MIN = -2;
-const INTERVIEW_EFFECT_MAX = 3;
+/* 2026-12-18 현민 님: "10%로 하자. 마이너스 10%에서 플러스 10%." */
+const INTERVIEW_EFFECT_MIN = -10;
+const INTERVIEW_EFFECT_MAX = 10;
 function activeInterviewEffect(business) {
   const effect = business?.interviewEffect;
   if (!effect || typeof effect !== "object") return null;
@@ -1939,7 +1941,7 @@ function storeSalesAmount(business, store) {
   return Math.round(base * bondSalesMultiplier(business, store) * interiorSalesMultiplier(store)
     * (1 + staffMoraleBonus(business, store))
     * bookingRevenueMultiplier(business)
-    /* 인터뷰 응대 결과(-2%~+3%)도 같은 매출 배율로 곱한다 */
+    /* 인터뷰 응대 결과(-10%~+10%)도 같은 매출 배율로 곱한다 */
     * interviewMultiplier(business)
     * haterMultiplier(business, store) * pantryMultiplier(business)
     /* 일하는 사람의 레벨도 매출에 조금씩 보탠다 — 아래 staffLevelSalesBonus 참고 */

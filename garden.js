@@ -1419,7 +1419,8 @@ window.SGBGarden = (() => {
       badge.textContent = added ? "텃밭 직원 " + added + "명 배치 완료" :
         api.readCrew().assigned.every(Boolean) ? "두 자리 모두 배치됐어" : "대기 중인 직원이 없어";
     });
-    crew.append(header, slots, optionsBox, auto, notice, note);
+    /* 2026-12-18 현민 님: 자동 배치 버튼을 카드 오른쪽 아래로 — 안내문 아래 맨 끝에 둔다. */
+    crew.append(header, slots, optionsBox, notice, note, auto);
     scene.append(crew);
 
     function refreshCrew() {

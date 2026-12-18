@@ -3669,7 +3669,7 @@
         finish.type = "button";
         finish.addEventListener("click", function () {
           business.pressCall = "finished";
-          /* 인터뷰를 마치면 응대 결과로 매출이 -2%~+3% 움직인다 — 결과를 굴려 저장본에 남기는 일은
+          /* 인터뷰를 마치면 응대 결과로 매출이 -10%~+10% 움직인다 — 결과를 굴려 저장본에 남기는 일은
              index.html의 SGBPressResult가 맡는다(이름·종류는 지우기 전에 넘긴다). */
           if (!isHater && window.SGBPressResult) window.SGBPressResult.settle(business, business.pressReporter, business.pressCallKind);
           delete business.pressReporter;
