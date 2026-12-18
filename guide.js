@@ -36,6 +36,18 @@
      · 흑화 뒤(SGBStory.isNamhwaDark)에는 스토리 장면·제안·미뤄 둔 칩을 절대 내보내지 않는다.
      · 저장은 business.guide 한 곳에 모은다 — 기존 seen/done 모양은 그대로 두고
        deferred·chapters 두 칸만 더했다(없는 저장본은 빈 값으로 채운다).
+   -------------------------------------------------------------------------
+   ▶ 2026-12-18 (2차) 현민 님 — 첫 매장 개업 직후 서하(첫 알바) · 원소(첫 점장) 무료 합류
+     "서하는 초반에 시작과 거의 동시에 매장을 임대하면, 그 가이드 캐릭터처럼 떠갖고,
+      첫 알바생으로 지원하는 걸로 뜨게 해줘, 구입 안 하고." → "원소가 나을 것 같아."(첫 점장)
+     · 첫 매장 개업(open 지점)의 제안은 서하 — '스토리 받기' → 스토리 장면 → 남화노선 대사 →
+       창이 닫힐 때 서하가 **첫 알바**로 합류한다(비용 0 · namedStaff 알바).
+     · 그 창이 닫히면 같은 첫 매장에서 이어서 원소가 **첫 점장** 제안으로 뜬다.
+       '스토리 받기' → 스토리 장면 → 창이 닫힐 때 원소가 점장 후보로 합류해(비용 0)
+       점장이 빈 첫 매장의 점장 자리에 앉는다. 원소 제안은 seen.openManager 로 남겨
+       다시 뜨지 않는다(나중에 미루기·재제안도 같은 저장칸을 쓴다).
+     · 서하의 이 스토리로 3장(서하 차례)을 대신하므로 chapters["3"] 을 함께 적는다 —
+       3장이 열릴 때 서하가 또 제안으로 나오지 않는다.
    ========================================================================= */
 (function () {
   "use strict";
@@ -60,6 +72,9 @@
   var GUIDE_NOTE_DARK = "남화막걸리 회장";
 
   var POINTS = ["contract", "office", "open", "lot", "hire"];
+  /* 제안 순서 — 첫 매장 개업(open) 바로 뒤에 원소(첫 점장) 제안이 한 번 더 붙는다.
+     POINTS 는 초반 다섯 지점(완료 판정) 그대로 두고, 제안 정렬·재제안에만 이 순서를 쓴다. */
+  var OFFER_ORDER = ["contract", "office", "open", "openManager", "lot", "hire"];
 
   /* ---------- 스토리 장면 — 지점마다 차례로 서는 인물 (2026-12-18) ----------
      char : 그 장면에 서는 스토리 인물 (STORY_CHARS 키)
@@ -88,15 +103,33 @@
         "그가 떠난 뒤에도 서랍 안쪽에는, 아버지가 쓰던 서류 뭉치가 켜켜이 쌓여 있었다.",
       ],
     },
+    /* 첫 매장 개업 — 서하가 첫 알바로 지원한다 (2026-12-18 현민 님).
+       join: 창이 닫힐 때 서하가 비용 0으로 합류(첫 알바). chapter 3: 이 이야기로 3장을 대신한다. */
     open: {
       char: "서하",
-      title: "개업 날의 얼굴",
-      offer: "있잖아, 이 건물에 대해 할 얘기가 있어.",
+      title: "첫 알바 지원",
+      offer: "있잖아, 이 가게에서 일하게 해 줄래? 첫 알바로.",
       lines: [
-        "첫 매장에 불이 들어온 날, 손님들 틈에서 한 여자가 오래 간판을 올려다본다.",
-        "그의 이름은 서하. 주인공의 어릴 적 동창이자, 장각의 딸이다. 그러나 주인공은 그를 알아보지 못한다.",
-        "아버지 이야기가 나오자 서하는 슬쩍 화제를 돌리며, 작은 목소리로 '축하해'라고 말했다.",
+        "첫 매장에 불이 들어온 날, 한 여자가 카운터 앞에서 앞치마를 집어 들었다.",
+        "그의 이름은 서하. 장각의 딸이자, 주인공의 어릴 적 동창이다. 그러나 주인공은 그를 알아보지 못한다.",
+        "'사장님, 첫 매장 열었으면 첫 알바는 있어야지. 내가 할게.' 서하는 채용비도 없이 그렇게 첫 알바 자리에 들어왔다.",
       ],
+      join: { name: "서하", role: "part" },
+      chapter: 3,
+    },
+    /* 첫 매장 개업 직후 — 서하 다음에 원소가 첫 점장으로 지원한다.
+       join: 창이 닫힐 때 원소가 비용 0으로 합류해 점장이 빈 첫 매장에 앉는다. afterStory: 장면 뒤 대사 없이 닫는다. */
+    openManager: {
+      char: "원소",
+      title: "첫 점장 지원",
+      offer: "사장님, 첫 매장 점장 자리 비었습니까? 이력서는 이미 준비해 뒀습니다.",
+      lines: [
+        "첫 매장 문이 열리자, 정장 차림의 남자가 가게 앞에 서서 명함을 내밀었다.",
+        "예전 인사 컨설팅 사장 원소. 네 대째 이어 온 명문가 출신답게, 그는 점장 자리가 빈 매장을 먼저 가리켰다.",
+        "'사람은 제가 제대로 골라 보겠습니다. 첫 점장은 저로 하시죠.' 원소가 그렇게 첫 점장 자리에 올랐다.",
+      ],
+      join: { name: "원소", role: "manager" },
+      afterStory: "close",
     },
     lot: {
       char: "장보",
@@ -142,7 +175,13 @@
     "서하": {
       name: "서하", note: "장각의 딸 · 주인공의 어릴 적 동창",
       figure: "", photo: "", sd: "", framed: false, initial: "서",
-      offer: "다음 얘기도 들려줄게. 지금 들을래?",
+      offer: "있잖아, 이 가게에서 일하게 해 줄래? 첫 알바로.",
+    },
+    "원소": {
+      name: "원소", note: "예전 인사 컨설팅 사장 · 네 대째 이어 온 명문가 출신",
+      figure: "assets/full/원소.webp", photo: "assets/원소.webp", sd: "assets/sd/원소.webp",
+      framed: true, initial: "원",
+      offer: "사장님, 사람 보는 일은 제가 자신 있습니다.",
     },
     "장보": {
       name: "장보", note: "남화막걸리 영업·현장 관리 이사",
@@ -379,7 +418,9 @@
 
     var current = null;        /* { mode:"guide", key, lines, index } · { mode:"offer"|"story"|"quest" } */
     var pending = null;        /* { kind:"point", key, line } | { kind:"chapter", chapter, line } — 선택 대기 */
-    var storyNext = null;      /* 스토리 장면이 끝난 뒤 갈 곳 { kind:"guide", key } | { kind:"chapter", chapter } */
+    var storyNext = null;      /* 스토리 장면이 끝난 뒤 갈 곳 { kind:"guide", key } | { kind:"chapter", chapter } | { kind:"close" } */
+    var pendingJoin = null;    /* 창이 닫힐 때 합류할 인물 { name, role:"part"|"manager" } — 서하·원소 (2026-12-18) */
+    var nextAfterClose = null; /* 창이 닫힌 뒤 이어서 띄울 제안 { kind:"point", key:"openManager" } */
     var phase = null;          /* null | "offer" | "story" | "guide" | "quest" */
     var currentCharInfo = null;
     var sdView = false;
@@ -578,7 +619,15 @@
         phase = null;
         dialog.classList.remove("is-on");
         dialog.classList.remove("is-story");
+        /* 스토리로 합류(서하·원소) — 창이 닫힐 때 비용 0으로 들어간다. */
+        flushJoin();
         refreshChip();
+        /* 첫 매장 개업 — 서하 제안이 끝났으면 같은 자리에서 원소(첫 점장) 제안을 이어서 띄운다. */
+        var next = nextAfterClose;
+        nextAfterClose = null;
+        if (next && window.setTimeout) {
+          window.setTimeout(function () { scheduleNextOffer(next, 0); }, 260);
+        }
       });
 
       document.body.append(dialog);
@@ -887,7 +936,14 @@
       if (offer.kind === "point") {
         mark(offer.key);
         var st = STORY[offer.key];
-        storyNext = { kind: "guide", key: offer.key };
+        if (!st) { close(); return; }
+        /* 이 스토리로 합류하는 인물(서하·원소) — 창이 닫힐 때 비용 0으로 들어온다. */
+        if (st.join) pendingJoin = { name: st.join.name, role: st.join.role };
+        /* 서하의 스토리로 3장을 대신한다 — 3장이 열릴 때 서하가 또 제안으로 뜨지 않는다. */
+        if (st.chapter) markChapter(st.chapter);
+        /* 첫 매장 개업(open) 다음에는 원소(첫 점장) 제안을 이어서 띄운다. */
+        if (offer.key === "open") nextAfterClose = { kind: "point", key: "openManager" };
+        storyNext = st.afterStory === "close" ? { kind: "close" } : { kind: "guide", key: offer.key };
         renderStory(st, infoForName(st.char));
       } else if (offer.kind === "chapter") {
         markChapter(offer.chapter);
@@ -909,6 +965,8 @@
         deferred[pending.key] = {
           kind: "point", key: pending.key, char: st ? st.char : GUIDE_NAME, at: Date.now(),
         };
+        /* 서하를 미뤄도 원소(첫 점장) 제안은 이어서 뜬다. */
+        if (pending.key === "open") nextAfterClose = { kind: "point", key: "openManager" };
       } else if (pending.kind === "chapter") {
         var pres = chapterPresentation(pending.chapter, business);
         deferred["ch:" + pending.chapter] = {
@@ -938,6 +996,9 @@
       if (next.kind === "guide") {
         /* 스토리 장면이 끝나면 원래 가이드(남화노선)의 대사 흐름으로 돌아간다. */
         beginGuideLines(next.key, null);
+      } else if (next.kind === "close") {
+        /* 원소(첫 점장)처럼 장면 뒤에 이어지는 대사 없이 바로 닫는다 — 창이 닫힐 때 합류한다. */
+        close();
       } else if (next.kind === "chapter") {
         var business = getBusiness();
         var pres = chapterPresentation(next.chapter, business);
@@ -954,6 +1015,42 @@
       }
     }
 
+    /* ---------- 스토리 합류 · 이어지는 제안 (2026-12-18) ---------- */
+
+    /* 창이 닫힐 때 한 번만 — 서하(첫 알바)·원소(첫 점장)를 비용 0으로 합류시킨다.
+       실제 합류는 management.js 의 joinStoryStaff 가 맡는다(현금 차감 없음). */
+    function flushJoin() {
+      if (!pendingJoin) return false;
+      var join = pendingJoin;
+      pendingJoin = null;
+      var business = getBusiness();
+      if (!business) return false;
+      var fn = typeof opts.joinStoryStaff === "function" ? opts.joinStoryStaff
+        : (window.SGBHire && typeof window.SGBHire.joinStoryStaff === "function" ? window.SGBHire.joinStoryStaff : null);
+      if (typeof fn !== "function") return false;
+      var result = null;
+      try { result = fn(join.name, join.role); } catch (error) { result = null; }
+      refreshChip();
+      return result;
+    }
+
+    /* 닫힌 창 뒤에 이어서 띄우는 제안 — 아직 안 본 제안(seen)만, 다른 창이 떠 있으면 잠깐 기다린다. */
+    function scheduleNextOffer(next, tries) {
+      if (!next || next.kind !== "point") return false;
+      var business = getBusiness();
+      if (!business) return false;
+      if (isDarkNow()) return false;
+      var state = guideStateOf(business);
+      if (state.seen[next.key]) return false;
+      if (isDialogShowing()) {
+        if ((tries || 0) < 8 && window.setTimeout) {
+          window.setTimeout(function () { scheduleNextOffer(next, (tries || 0) + 1); }, 350);
+        }
+        return false;
+      }
+      return openOffer(next);
+    }
+
     /* ---------- 등장 ---------- */
     function show(key, extraLines) {
       build();
@@ -964,7 +1061,7 @@
        <dialog>는 나중에 연 것이 가장 위에 앉아서, 가이드를 닫으면 원래 창이 그대로 남는다.
        지점을 미뤄 두면 놓칠 수 있어 대기열은 두지 않았다. */
     function trigger(key) {
-      if (key !== "managerDraw" && POINTS.indexOf(key) < 0) return false;
+      if (key !== "managerDraw" && OFFER_ORDER.indexOf(key) < 0) return false;
       var business = getBusiness();
       if (!business) return false;
       var state = guideStateOf(business);
@@ -978,7 +1075,8 @@
         mark(key, firstHire);
         return firstHire ? show("hire", LINES.managerDraw) : show(key);
       }
-      if (state.done) return false;
+      /* 원소(openManager)는 첫 매장 개업에 딸린 제안이라 다섯 지점 완료(done)와 따로 본다. */
+      if (state.done && key !== "openManager") return false;
 
       /* 흑화 뒤에는 스토리 장면을 절대 붙이지 않는다 — 예전처럼 흑화 대사만. */
       if (isDarkNow()) {
@@ -1016,8 +1114,8 @@
       var ids = Object.keys(state.deferred);
       if (!ids.length) return false;
       ids.sort(function (a, b) {
-        var ia = POINTS.indexOf(a);
-        var ib = POINTS.indexOf(b);
+        var ia = OFFER_ORDER.indexOf(a);
+        var ib = OFFER_ORDER.indexOf(b);
         if (ia >= 0 || ib >= 0) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
         var ca = Number(state.deferred[a] && state.deferred[a].chapter) || 0;
         var cb = Number(state.deferred[b] && state.deferred[b].chapter) || 0;
@@ -1033,7 +1131,7 @@
           }
         } else {
           var key = item.key || ids[i];
-          if (POINTS.indexOf(key) >= 0 && !state.seen[key]) {
+          if (OFFER_ORDER.indexOf(key) >= 0 && !state.seen[key]) {
             if (openOffer({ kind: "point", key: key })) return true;
           }
         }
@@ -1085,8 +1183,8 @@
         ids.sort(function (a, b) {
           var ca = Number(state.deferred[a] && state.deferred[a].chapter) || 0;
           var cb = Number(state.deferred[b] && state.deferred[b].chapter) || 0;
-          var ia = POINTS.indexOf(a);
-          var ib = POINTS.indexOf(b);
+          var ia = OFFER_ORDER.indexOf(a);
+          var ib = OFFER_ORDER.indexOf(b);
           if (ia >= 0 && ib >= 0) return ia - ib;
           if (ia >= 0) return -1;
           if (ib >= 0) return 1;

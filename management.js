@@ -3798,9 +3798,11 @@ function rankUpStatAdd(grade) {
 }
 
 /* ── 승급 요구치에 쓰는 값 읽기 ─────────────────────────────────────── */
-/* 아르바이트생 명단에 있는 이름인지 — 등급 기본값(알바 1 · 사원 2)을 가르는 데 쓴다. */
+/* 아르바이트생 명단에 있는 이름인지 — 등급 기본값(알바 1 · 사원 2)을 가르는 데 쓴다.
+   서하(2026-12-18): 스토리로 첫 알바 합류하는 인물이라 알바(1)부터 — 점장 자리에 앉으면 그 자리 하한(대리)이 따로 본다. */
 function rankUpIsPartTimer(name) {
   if (!name) return false;
+  if (name === "서하") return true;
   const pool = (typeof PART_TIME_CHARACTERS !== "undefined" && Array.isArray(PART_TIME_CHARACTERS))
     ? PART_TIME_CHARACTERS
     : (Array.isArray(window.PART_TIME_CHARACTERS) ? window.PART_TIME_CHARACTERS : []);
@@ -5187,13 +5189,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const candidates = CHARACTERS.filter(person => person.role && !DRAW_ONLY_MANAGERS.has(person.name)
       && !isRecruitBlocked(person.name) && !isStoryFigureOnlyCharacter(person.name) && !rivals.has(person.name));
     const hiredPeople = [...hiredNames].map(personOf);
-    const remaining = candidates.filter(person => !hiredNames.has(person.name));
+    /* 스토리로 알바 합류한 인물(서하)은 점장 채용 목록에서 뺀다 — 같은 사람이 두 번 들어가지 않게. */
+    const staffHired = hiredStaffNames(business);
+    const remaining = candidates.filter(person => !hiredNames.has(person.name) && !staffHired.has(person.name));
     /* 스카우트 대상 — 세력 순서(위·촉·오·군웅)대로 건물주·점장 자리를 붙여 모은다. */
     const scoutTargets = [];
     for (const group of rivalGroups(business)) {
       for (const member of group.members) {
         const person = personOf(member.name);
-        if (!person || DRAW_ONLY_MANAGERS.has(person.name) || hiredNames.has(person.name)) continue;
+        if (!person || DRAW_ONLY_MANAGERS.has(person.name) || hiredNames.has(person.name) || staffHired.has(person.name)) continue;
         scoutTargets.push({person, post: member.post, employer: member.rival.name, faction: group.faction});
       }
     }
@@ -5454,7 +5458,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         name: person.name, character: false, person: candidate, sprite, image,
         job: candidate?.job || candidate?.tag || "일반인",
         rank: post ? post.rank : "staff",
-        partTime: partTimePool().some(entry => entry.name === person.name),
+        partTime: isPartTimeWorker(person.name),
         post: post ? post.post : secretary ? "사무실 비서"
           : lotIndex >= 0 ? (LOT_NAMES[lotIndex] || "부지") + " 상점 근무"
             : floor ? floor + "층 매장 근무" : "대기 중",
@@ -7103,6 +7107,33 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     };
   }
 
+  /* 아르바이트생(알바)으로 다루는 이름인가 — 아르바이트생 20명 + 스토리로 첫 알바 합류한 서하(2026-12-18).
+     partTimePool() 은 학생 20명 그대로 두고(채용 구역·뽑기 풀), 이름 판정만 여기서 넓힌다. */
+  function isPartTimeWorker(name) {
+    if (!name) return false;
+    if (name === "서하") return true;
+    return partTimePool().some(entry => entry.name === name);
+  }
+
+  /* 스토리로 합류한 서하의 카드 정보 — characters.js 의 장수 항목에서 이름·직업만 빌리고
+     그림은 없다(placeholder · 이니셜 실루엣 "서"). 남화노선 그림을 빌려 쓰지 않는다. */
+  function storyPartCandidate(name) {
+    if (name !== "서하") return null;
+    const person = CHARACTERS.find(entry => entry.name === name);
+    if (!person) return null;
+    return {
+      name: name,
+      job: roleText(person.role) || "남화막걸리 막내 이사 · 장각의 딸",
+      tag: "첫 알바 · 스토리 인물",
+      stats: person.stats || {},
+      bio: person.bio || "",
+      sprite: "",
+      image: "",
+      lines: null,
+      partTime: true,
+    };
+  }
+
   /* 직원 관리 명단·직원의 얼굴은 일반 후보와 같은 지도에서 찾되,
      아르바이트생은 후보 목록에 넣지 않고 여기서만 얹는다(명단에 직업이 나오게). */
   function candidateIndex() {
@@ -7110,6 +7141,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     for (const person of partTimePool()) {
       if (!map.has(person.name)) map.set(person.name, partTimeCandidate(person));
     }
+    const seoha = storyPartCandidate("서하");
+    if (seoha && !map.has(seoha.name)) map.set(seoha.name, seoha);
     return map;
   }
 
@@ -7710,7 +7743,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (result !== "opened") return;
       selectedFloorShops.delete(level);
       update(level + "층 " + chosen + " 개업 완료 · 간판과 분양 현수막이 바뀌었습니다");
-      /* 첫 개업이면 초반 가이드(남화노선)가 한마디 하고 사라진다. */
+      /* 첫 개업이면 초반 가이드(서하 첫 알바 제안 → 이어서 원소 첫 점장 제안)가 뜬다. */
       guide("open");
     }, business.cash < shopInfoOf(select.value).cost);
     wrap.append(action);
@@ -11298,7 +11331,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const person = CHARACTERS.find(entry => entry.name === name)
       || influencerRoster().find(entry => entry.name === name) || null;
     const candidate = candidateIndex().get(name) || null;
-    const part = partTimePool().find(entry => entry.name === name) || null;
+    const part = (partTimePool().find(entry => entry.name === name) || null)
+      || (isPartTimeWorker(name) ? {name: name, partTime: true} : null);
     const rank = rankOf(business, name);
     const stores = staffableStoreList(business);
     const postStore = stores.find(store => store.manager === name || viceManagerOf(store) === name) || null;
@@ -12983,6 +13017,48 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     return {ok: true, message: message, floor: floor};
   }
 
+  /* ── 스토리 합류 — 첫 매장 개업 직후 서하(첫 알바) · 원소(첫 점장) (2026-12-18 현민 님) ──
+     현민 님: "서하는 … 첫 매장을 임대하면, 그 가이드 캐릭터처럼 떠갖고, 첫 알바생으로 지원하는 걸로 …
+     구입 안 하고." · "원소가 나을 것 같아."(첫 점장)
+     · 채용·뽑기·스카우트·구매 비용을 타지 않는다 — 현금은 1원도 차감하지 않는다(비용 0).
+     · 서하 = namedStaff 알바(part). 알바 자리가 빈 첫 매장에 들어간다.
+     · 원소 = 점장 후보(employees). 점장이 빈 첫 매장의 점장 자리에 앉는다(대리 등급부터).
+     · 이미 들어와 있으면 아무것도 하지 않는다 — 재접속·재호출에도 한 번만. */
+  function joinStoryStaff(name, role) {
+    const business = getBusiness();
+    if (!business || !name) return {ok: false, reason: "unknown"};
+    if (role === "manager") {
+      const employees = Array.isArray(business.employees) ? business.employees : (business.employees = []);
+      const already = employees.includes(name);
+      if (!already) {
+        employees.push(name);
+        /* 다른 건물에서 일하고 있었으면 그 자리는 같은 세력 후보로 메운다(스카우트와 같은 규칙). */
+        const spot = rivalPostOf(business, name);
+        if (spot) replaceRivalWorker(business, spot.rival, name, employees);
+      }
+      /* 첫 점장 자리 — 점장이 아직 없는 첫 번째 영업 매장에 앉힌다. */
+      let placed = "";
+      const floors = Array.isArray(business.floors) ? business.floors : [];
+      const store = floors.find(floor => storeIsOpen(floor) && !floor.manager);
+      if (store) {
+        store.manager = name;
+        rankUpEnsurePostGrade(business, name, "manager");
+        placed = storeLabelOf(business, store);
+      }
+      message = name + " 첫 점장 합류 · 비용 없음" + (placed ? " · " + placed + " 점장" : "");
+      refreshOpenPanel();
+      return {ok: true, role: "manager", placed: placed, already: already, cost: 0};
+    }
+    if (isGuideOnlyCharacter(name) || isStoryLockedCharacter(name)) return {ok: false, reason: "storyLocked"};
+    if (hiredStaffNames(business).has(name)) return {ok: false, reason: "hired"};
+    /* 이미 점장 후보(employees)로 들여 둔 사람이면 알바로 한 번 더 넣지 않는다. */
+    if (Array.isArray(business.employees) && business.employees.includes(name)) return {ok: false, reason: "hired"};
+    const floor = addNamedStaff(business, name, "", []);
+    message = name + " 첫 알바 합류 · 비용 없음" + (floor ? " · " + floor + "층 배치" : " · 대기");
+    refreshOpenPanel();
+    return {ok: true, role: "part", floor: floor, already: false, cost: 0};
+  }
+
   function scoutInfluencer(name, tier) {
     const business = getBusiness();
     if (!name) return {ok: false, reason: "unknown"};
@@ -13017,6 +13093,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     if (!person) return {ok: false, reason: "unknown"};
     if (isRivalOwner(business, name)) return {ok: false, reason: "rival"};
     if (business.employees.includes(name)) return {ok: false, reason: "hired"};
+    /* 스토리로 알바 합류한 사람(서하)은 점장으로 두 번 들어가지 않는다. */
+    if (namedStaffList(business).some(person => person && person.name === name)) return {ok: false, reason: "hired"};
     if (business.cash < recruitmentCost(person, "manager")) return {ok: false, reason: "cash"};
     business.cash -= recruitmentCost(person, "manager");
     business.employees.push(name);
@@ -13127,6 +13205,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     hireCharacter: hireCharacterCard,
     scoutCharacter: scoutCharacterCard,
     hireStaff: hireNamedStaff,
+    /* 스토리로 합류(첫 매장 개업 직후 서하·원소) — 비용 0 */
+    joinStoryStaff: joinStoryStaff,
     scout: scoutInfluencer,
     openPanel: function (key) { open(key); },
   };

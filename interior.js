@@ -1139,7 +1139,15 @@
     /* ---------- 인물 만들기 ---------- */
     function staffSprite(person, fallback) {
       var path = String(person?.sprite || "");
-      if (!path) return fallback;
+      if (!path) {
+        /* 그림 없는 스토리 인물 서하 — 다른 시민 그림을 빌리지 않고 이니셜 실루엣(placeholder SVG)으로 선다(2026-12-18). */
+        if (person?.name === "서하" && typeof CHARACTERS !== "undefined") {
+          for (var si = 0; si < CHARACTERS.length; si += 1) {
+            if (CHARACTERS[si] && CHARACTERS[si].name === "서하" && CHARACTERS[si].portraitImage) return CHARACTERS[si].portraitImage;
+          }
+        }
+        return fallback;
+      }
       return /^(\.?\/)?assets\//.test(path) || /^https?:/.test(path) ? path : "assets/ambient/" + path;
     }
 
@@ -2133,6 +2141,10 @@
       status = {text: level + "층 " + shop + " 개업 완료 · 간판이 바뀌고 현수막이 내려갔습니다."};
       onChange();
       build();
+      /* 첫 매장 개업 — 건물 관리의 [개업] 버튼과 같은 지점이다. 초반 가이드(서하 첫 알바 → 원소 첫 점장 제안)에 알린다(2026-12-18). */
+      if (window.SGBGuide && window.SGBGuide.active && typeof window.SGBGuide.active.trigger === "function") {
+        window.SGBGuide.active.trigger("open");
+      }
     }
 
     /* ---------- 점장·부점장 자리 ---------- */

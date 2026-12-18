@@ -4825,6 +4825,9 @@ img,svg{display:block;}
     save: saveProfile,
     /* 스토리 장면 뒤 '스토리 창 열기' — 왼쪽 첫 버튼 스토리 창(management.open("story")) */
     openStory: () => management.open("story"),
+    /* 스토리 합류 — 첫 매장 개업 직후 서하(첫 알바)·원소(첫 점장)가 비용 없이 들어온다(2026-12-18) */
+    joinStoryStaff: (name, role) => (window.SGBHire && typeof window.SGBHire.joinStoryStaff === "function"
+      ? window.SGBHire.joinStoryStaff(name, role) : null),
   }) : null;
 
   /* 스토리 상태(남화 그룹 캐릭터 해금·흑화 전환) — story.js 가 저장본 business.story 를
