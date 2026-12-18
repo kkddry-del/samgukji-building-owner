@@ -90,7 +90,7 @@
           cond: {kind: "managers", n: 1}, cash: 300000, exp: 200 },
         { id: "s2-2", title: "가게를 맡기다", go: "staff",
           desc: "직원 관리에서 영업 중인 층의 점장 자리에 그를 앉힌다.",
-          cond: {kind: "assigned"}, coin: {kind: "manager", n: 1}, exp: 250 },
+          cond: {kind: "assigned"}, cash: 300000, exp: 250 },
       ],
     },
     {
@@ -104,7 +104,7 @@
       quests: [
         { id: "s3-1", title: "함께 일할 사람", go: "staffHire",
           desc: "직원 채용에서 직원이나 알바 한 명을 데려온다.",
-          cond: {kind: "staff", n: 1}, coin: {kind: "staff", n: 1}, exp: 250 },
+          cond: {kind: "staff", n: 1}, cash: 300000, exp: 250 },
         { id: "s3-2", title: "첫 매출", go: "revenue",
           desc: "점장을 앉힌 매장에 매출이 들어오게 한다.",
           cond: {kind: "revenue", n: 1}, cash: 500000, exp: 250 },
