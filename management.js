@@ -863,7 +863,8 @@ function rivalRecruitPool(faction, blocked) {
   const taken = blocked instanceof Set ? blocked : new Set(blocked || []);
   const free = CHARACTERS.filter(person => person && person.name && person.role && !isStoryPoolBlocked(person.name) && !DRAW_ONLY_MANAGERS.has(person.name) && !taken.has(person.name));
   const same = free.filter(person => person.faction === faction);
-  return shuffled((same.length ? same : free).map(person => person.name));
+  const rest = free.filter(person => person.faction !== faction);
+  return shuffled(same.map(person => person.name)).concat(shuffled(rest.map(person => person.name)));
 }
 
 /* 세력마다 4명이 될 때까지 점장 자리를 채운다. 이미 4명인 세력은 건드리지 않고,
