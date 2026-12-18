@@ -545,6 +545,34 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* 매수·매도 칸 분리 (2026-12-18 현민 님 "매수랑 매도를 칸을 분리할까? 좀 헷갈리지 않나") */
+.inv-trades{ display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+.inv-trade{
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 8px 9px 9px; border-radius: 11px;
+  border: 1px solid #22314a; background: #0a1020a8;
+}
+.inv-trade--buy{
+  border-color: #e0b46359;
+  background: linear-gradient(180deg, #1d1a11 0%, #0e0d09 100%);
+  box-shadow: inset 0 1px 0 #ffffff14;
+}
+.inv-trade--sell{
+  border-color: #7fa7d83d;
+  background: linear-gradient(180deg, #0f1726 0%, #080d16 100%);
+}
+.inv-trade-head{ display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.inv-trade-title{ font-size: 12px; font-weight: 900; letter-spacing: .06em; }
+.inv-trade--buy .inv-trade-title{ color: #ffd884; }
+.inv-trade--sell .inv-trade-title{ color: #a8c8ef; }
+.inv-trade-money{ display: inline-flex; align-items: baseline; gap: 5px; min-width: 0; }
+.inv-trade--sell .inv-order-value{ color: #a8c8ef; font-size: 13px; font-weight: 800; }
+.inv-trade--buy.is-over .inv-order-value{ color: #ff9a9a; }
+.inv-trade--buy.is-over .inv-order-label{ color: #e8a9a9; }
+.inv-trade .bank-field{ margin-top: 0; }
+.inv-trade-foot{ display: flex; gap: 6px; }
+.inv-trade-foot .beta-action{ flex: 1; min-height: 34px; padding: 7px 0; }
+
 .inv-order-cell--sell .inv-order-value{ color: #a8c8ef; font-size: 13px; font-weight: 800; }
 .inv-order-value.is-empty{ color: #6d7b93; }
 /* 현금보다 비싼 주문 — 금액칸이 붉어지고 라벨이 '현금 부족'으로 바뀐다. */

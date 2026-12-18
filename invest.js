@@ -337,7 +337,8 @@
 
   /* ── 화면 ─────────────────────────────────────────────── */
   var selectedId = STOCKS[0].id;
-  var qtyById = Object.create(null);
+  var qtyById = Object.create(null);       /* 매수 칸의 수량 */
+  var sellQtyById = Object.create(null);   /* 매도 칸의 수량 — 2026-12-18 매수·매도 칸 분리 */
   var lastPrice = Object.create(null);
   var lastDir = Object.create(null);
 
@@ -512,114 +513,119 @@
       );
       detail.append(grid);
 
-      var line = el("div", "bank-line inv-line");
-      var field = el("label", "bank-field");
-      /* 수량(주) 라벨 옆에 지금 수량을 같이 — "수량(주) · 100주" (2026-12-17 현민 님) */
-      var fieldLabel = el("span", "bank-field-label");
-      fieldLabel.append(el("span", "", "수량(주)"), el("span", "inv-qty-dot", "·"));
-      var qtyNow = el("b", "inv-qty-now", "0주");
-      qtyNow.setAttribute("data-inv", "qty-now");
-      fieldLabel.append(qtyNow);
-      field.append(fieldLabel);
-      var input = el("input", "bank-input");
-      input.type = "number";
-      input.setAttribute("inputmode", "numeric");
-      input.min = "0";
-      input.step = "10";
-      input.value = String(Math.max(0, Math.floor(Number(qtyById[row.id]) || 0)));
-      input.setAttribute("aria-label", "수량(주)");
-      input.addEventListener("input", function () {
-        qtyById[row.id] = Math.max(0, Math.floor(Number(input.value) || 0));
-        paintOrder();
-      });
-      field.append(input);
-
-      var buttons = el("div", "inv-buttons");
-      var buyButton = el("button", "beta-action inv-buy", "매수");
-      buyButton.type = "button";
-      buyButton.addEventListener("click", function () {
-        var result = buy(ctx.getBusiness(), row.id, qtyById[row.id]);
-        ctx.say(result.ok
-          ? row.name + " " + result.shares.toLocaleString("ko-KR") + "주 매수 · " + won(result.amount)
-            + " · 보유 " + result.holding.toLocaleString("ko-KR") + "주 · 현금 " + won(result.balance)
-          : reasonText(result));
-        tradePopup("buy", result);
-        ctx.refresh();
-      });
-      var sellButton = el("button", "beta-action inv-sell", "매도");
-      sellButton.type = "button";
-      sellButton.disabled = row.shares <= 0;
-      sellButton.addEventListener("click", function () {
-        var result = sell(ctx.getBusiness(), row.id, qtyById[row.id]);
-        ctx.say(result.ok
-          ? row.name + " " + result.shares.toLocaleString("ko-KR") + "주 매도 · " + won(result.amount)
-            + " · 실현 " + signed(won(result.profit), result.profit) + " · 현금 " + won(result.balance)
-          : reasonText(result));
-        tradePopup("sell", result);
-        ctx.refresh();
-      });
-      buttons.append(buyButton, sellButton);
-      line.append(field, buttons);
-      detail.append(line);
-
-      /* 주문 금액 — 고른 수량 × 지금 시세를 매수 칸에 바로 보여 준다.
-         (2026-12-17 현민 님 "매수부분 금액으로 보여주고 주식 량을 수량(주) 옆으로") */
-      var order = el("div", "inv-order");
-      var buyCell = el("span", "inv-order-cell inv-order-cell--buy");
-      var buyLabel = el("span", "inv-order-label", "매수 금액");
-      buyCell.append(buyLabel);
-      var buyValue = el("b", "inv-order-value", "0원");
-      buyValue.setAttribute("data-inv", "order-buy");
-      buyCell.append(buyValue);
-      var sellCell = el("span", "inv-order-cell inv-order-cell--sell");
-      sellCell.append(el("span", "inv-order-label", "매도 금액"));
-      var sellValue = el("b", "inv-order-value is-empty", "—");
-      sellValue.setAttribute("data-inv", "order-sell");
-      sellCell.append(sellValue);
-      order.append(buyCell, sellCell);
-      detail.append(order);
-
-      /* 수량·시세가 바뀔 때마다 수량 라벨과 두 금액칸을 다시 쓴다. */
-      function paintOrder() {
-        var view = orderOf(row, qtyById[row.id], current.cash);
-        qtyNow.textContent = view.qty.toLocaleString("ko-KR") + "주";
-        buyValue.textContent = view.buy;
-        /* 현금보다 비싸면 그 자리에서 알려 준다 — 매수는 거절된다. */
-        buyCell.classList.toggle("is-over", view.over);
-        buyLabel.textContent = view.over ? "매수 금액 · 현금 부족" : "매수 금액";
-        sellValue.textContent = view.sell;
-        sellValue.classList.toggle("is-empty", view.sellEmpty);
-      }
-
-      var chips = el("div", "bank-chips inv-chips");
-      function chip(label, apply, disabled) {
-        var element = el("button", "bank-chip", label);
-        element.type = "button";
-        element.disabled = Boolean(disabled);
-        element.addEventListener("click", function () {
-          var value = apply();
-          qtyById[row.id] = Math.max(0, Math.floor(value));
-          input.value = String(qtyById[row.id]);
-          paintOrder();
-        });
-        return element;
-      }
+      /* ── 매수 칸 · 매도 칸 분리 ──────────────────────────────
+         2026-12-18 현민 님 "매수랑 매도를 칸을 분리할까? 좀 헷갈리지 않나" →
+         수량 입력 하나를 두 버튼이 같이 쓰던 구조를 없애고, 매수와 매도가
+         각자 수량 입력·주문 금액·기준 칩·주문 버튼을 가진다. */
       var price = row.price;
-      chips.append(
-        chip("현금 10%", function () {
-          return Math.floor(current.cash * 0.1 / price);
-        }, current.cash < price),
-        chip("현금 최대", function () {
-          return Math.floor(Math.max(0, ctx.getBusiness().cash) / price);
-        }, current.cash < price),
-        chip("보유 10%", function () {
-          return Math.floor(row.shares * 0.1);
-        }, row.shares < 10),
-        chip("보유 전량", function () {
-          return row.shares;
-        }, row.shares <= 0)
-      );
-      detail.append(chips);
+      var cashOf = function () { return Math.max(0, Math.round(Number(ctx.getBusiness().cash) || 0)); };
+
+      /* 거래 칸 한 벌 — side: "buy" | "sell" */
+      function tradeCard(side) {
+        var isBuy = side === "buy";
+        var qtyStore = isBuy ? qtyById : sellQtyById;
+        var box = el("div", "inv-trade inv-trade--" + side);
+
+        var head = el("div", "inv-trade-head");
+        head.append(el("b", "inv-trade-title", isBuy ? "매수" : "매도"));
+        var money = el("span", "inv-trade-money");
+        var amountLabel = el("span", "inv-order-label", isBuy ? "매수 금액" : "매도 금액");
+        var amountValue = el("b", "inv-order-value", isBuy ? "0원" : "—");
+        amountValue.setAttribute("data-inv", isBuy ? "order-buy" : "order-sell");
+        money.append(amountLabel, amountValue);
+        head.append(money);
+        box.append(head);
+
+        var field = el("label", "bank-field");
+        var fieldLabel = el("span", "bank-field-label");
+        fieldLabel.append(el("span", "", "수량(주)"), el("span", "inv-qty-dot", "·"));
+        var qtyNow = el("b", "inv-qty-now", "0주");
+        qtyNow.setAttribute("data-inv", isBuy ? "qty-now-buy" : "qty-now-sell");
+        fieldLabel.append(qtyNow);
+        field.append(fieldLabel);
+        var input = el("input", "bank-input");
+        input.type = "number";
+        input.setAttribute("inputmode", "numeric");
+        input.min = "0";
+        input.step = "10";
+        input.value = String(Math.max(0, Math.floor(Number(qtyStore[row.id]) || 0)));
+        input.setAttribute("aria-label", (isBuy ? "매수" : "매도") + " 수량(주)");
+        input.addEventListener("input", paintOrder);
+        field.append(input);
+        box.append(field);
+
+        var chips = el("div", "bank-chips inv-chips");
+        box.append(chips);
+
+        var foot = el("div", "inv-trade-foot");
+        var action = el("button", "beta-action " + (isBuy ? "inv-buy" : "inv-sell"), isBuy ? "매수" : "매도");
+        action.type = "button";
+        action.addEventListener("click", function () {
+          var count = Math.max(0, Math.floor(Number(input.value) || 0));
+          var result = isBuy ? buy(ctx.getBusiness(), row.id, count) : sell(ctx.getBusiness(), row.id, count);
+          ctx.say(result.ok
+            ? (isBuy
+              ? row.name + " " + result.shares.toLocaleString("ko-KR") + "주 매수 · " + won(result.amount)
+                + " · 보유 " + result.holding.toLocaleString("ko-KR") + "주 · 현금 " + won(result.balance)
+              : row.name + " " + result.shares.toLocaleString("ko-KR") + "주 매도 · " + won(result.amount)
+                + " · 실현 " + signed(won(result.profit), result.profit) + " · 현금 " + won(result.balance))
+            : reasonText(result));
+          tradePopup(isBuy ? "buy" : "sell", result);
+          if (result.ok) { qtyById[row.id] = 0; sellQtyById[row.id] = 0; }
+          ctx.refresh();
+        });
+        foot.append(action);
+        box.append(foot);
+
+        function chip(label, apply, disabled) {
+          var element = el("button", "bank-chip", label);
+          element.type = "button";
+          element.disabled = Boolean(disabled);
+          element.addEventListener("click", function () {
+            input.value = String(Math.max(0, Math.floor(apply())));
+            paintOrder();
+          });
+          return element;
+        }
+
+        /* 수량·시세가 바뀔 때마다 이 칸의 주수와 금액을 다시 쓴다. */
+        function paintOrder() {
+          var count = Math.max(0, Math.floor(Number(input.value) || 0));
+          qtyStore[row.id] = count;
+          var view = orderOf(row, count, cashOf());
+          qtyNow.textContent = view.qty.toLocaleString("ko-KR") + "주";
+          if (isBuy) {
+            amountValue.textContent = view.buy;
+            /* 현금보다 비싸면 그 자리에서 알려 준다 — 매수는 거절된다. */
+            box.classList.toggle("is-over", view.over);
+            amountLabel.textContent = view.over ? "매수 금액 · 현금 부족" : "매수 금액";
+            action.disabled = count <= 0 || view.over;
+          } else {
+            amountValue.textContent = view.sell;
+            amountValue.classList.toggle("is-empty", view.sellEmpty);
+            action.disabled = row.shares <= 0 || count <= 0 || count > row.shares;
+          }
+        }
+
+        if (isBuy) {
+          chips.append(
+            chip("현금 10%", function () { return cashOf() * 0.1 / price; }, current.cash < price),
+            chip("현금 최대", function () { return cashOf() / price; }, current.cash < price)
+          );
+        } else {
+          chips.append(
+            chip("보유 10%", function () { return row.shares * 0.1; }, row.shares < 10),
+            chip("보유 전량", function () { return row.shares; }, row.shares <= 0)
+          );
+        }
+
+        paintOrder();
+        return box;
+      }
+
+      var trade = el("div", "inv-trades");
+      trade.append(tradeCard("buy"), tradeCard("sell"));
+      detail.append(trade);
       detail.append(el("p", "bank-note",
         "시초가 " + won(row.base) + " · 총발행 " + TOTAL_SHARES.toLocaleString("ko-KR") + "주 · 체결은 지금 시세, 수수료 없음"));
 
@@ -697,20 +703,22 @@
         put2("d-pnl", row.shares > 0 ? signed(won(row.profit), row.profit) : "—", row.profit);
         put2("d-rate", row.shares > 0 ? percent(row.rate) : "—", row.rate);
         put2("d-stake", row.stake > 0 ? row.stake.toFixed(2) + "%" : "—");
-        /* 수량 라벨·주문 금액도 지금 시세로 맞춘다(1초 시세가 움직이므로). */
-        var order = orderOf(row, qtyById[selectedId], model.cash);
-        put2("qty-now", order.qty.toLocaleString("ko-KR") + "주");
-        put2("order-buy", order.buy);
-        var buyCell = detail.querySelector(".inv-order-cell--buy");
-        if (buyCell) {
-          buyCell.classList.toggle("is-over", order.over);
-          var buyLabel = buyCell.querySelector(".inv-order-label");
-          if (buyLabel) buyLabel.textContent = order.over ? "매수 금액 · 현금 부족" : "매수 금액";
+        /* 두 거래 칸의 주수·금액도 지금 시세로 맞춘다(1초 시세가 움직이므로). */
+        var buyOrder = orderOf(row, qtyById[selectedId], model.cash);
+        var sellOrder = orderOf(row, sellQtyById[selectedId], model.cash);
+        put2("qty-now-buy", buyOrder.qty.toLocaleString("ko-KR") + "주");
+        put2("order-buy", buyOrder.buy);
+        var buyCard = detail.querySelector(".inv-trade--buy");
+        if (buyCard) {
+          buyCard.classList.toggle("is-over", buyOrder.over);
+          var buyLabel = buyCard.querySelector(".inv-order-label");
+          if (buyLabel) buyLabel.textContent = buyOrder.over ? "매수 금액 · 현금 부족" : "매수 금액";
         }
+        put2("qty-now-sell", sellOrder.qty.toLocaleString("ko-KR") + "주");
         var sellValue = detail.querySelector('[data-inv="order-sell"]');
         if (sellValue) {
-          sellValue.textContent = order.sell;
-          sellValue.classList.toggle("is-empty", order.sellEmpty);
+          sellValue.textContent = sellOrder.sell;
+          sellValue.classList.toggle("is-empty", sellOrder.sellEmpty);
         }
       }
     }
