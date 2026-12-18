@@ -1058,7 +1058,7 @@ img,svg{display:block;}
   .market-roster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-/* 2026-12-18 현민 님 — [스토리]가 위, [메뉴]가 아래에서 같이 오르내림 */
+/* 2026-12-18 현민 님 — [스토리] → - (스토리) 요약 → [메뉴] 순서로 같이 오르내림 */
 .story-hud-toggle{
   left:1%; top:68.4%; width:7.1%; height:6.2%; z-index:26;
   opacity:0; pointer-events:none; transition:top .22s ease, opacity .2s ease;
@@ -1066,14 +1066,12 @@ img,svg{display:block;}
 .frame.left-menu-collapsed .story-hud-toggle{
   top:18.15%;
 }
-.left-menu-toggle{ top:75.4% !important; }
-.frame.left-menu-collapsed .left-menu-toggle{ top:25.15% !important; }
 .story-hud-toggle.is-visible{
   opacity:1; pointer-events:auto;
 }
 .story-hud-toggle.is-folded svg{ transform:rotate(180deg); }
 .story-collapsed-hud{
-  position:absolute; left:1.2%; top:82.3%;
+  position:absolute; left:1.2%; top:75.1%;
   z-index:18; max-width:82px; padding:0; border:0; border-radius:0;
   background:none; backdrop-filter:none; -webkit-backdrop-filter:none;
   box-shadow:none; color:rgba(255,255,255,.68);
@@ -1082,8 +1080,12 @@ img,svg{display:block;}
   opacity:0; pointer-events:none; transition:top .22s ease, opacity .2s ease;
 }
 .frame.left-menu-collapsed .story-collapsed-hud{
-  top:32.1%;
+  top:24.9%;
 }
+.left-menu-toggle{ top:81.8% !important; transition:top .22s ease; }
+.frame.left-menu-collapsed .left-menu-toggle{ top:31.55% !important; }
+.story-hud-toggle.is-folded ~ .left-menu-toggle{ top:75.4% !important; }
+.frame.left-menu-collapsed .story-hud-toggle.is-folded ~ .left-menu-toggle{ top:25.15% !important; }
 .story-collapsed-hud.is-visible{
   opacity:1; pointer-events:auto;
 }
