@@ -115,7 +115,7 @@
     return t;
   }
   /* 2026-12-18 현민 님 — 공연자 뒤쪽에 스피커 하나만 둔다 */
-  var backSpeaker = { sprite: "busker-amp.webp", aspect: 0.993, h: 36, x: 72.1, foot: 85.4, cls: "amp bk-speaker-back" };
+  var backSpeaker = { sprite: "busker-amp.webp", aspect: 0.783, h: 40, x: 72.1, foot: 85.4, cls: "amp bk-speaker-back" };
   var dayTeam = makeTeam("bk-day");
   var nightTeam = makeTeam("bk-night");
 
@@ -172,6 +172,8 @@
   spot.style.height = (20 * SCALE) + "%";
   spot.style.bottom = (100 - sf(86.8)).toFixed(2) + "%";
   nightTeam.insertBefore(spot, nightTeam.firstChild);
+  var lamp = addProp(nightTeam, { sprite: "busker-light.webp", aspect: 0.720, h: 48, x: 69.2, foot: 85.5, cls: "lamp bk-speaker-back" });
+  nightTeam.insertBefore(lamp, spot.nextSibling);
 
   /* 루프 페달 LED — 페달 위에 작은 점 두 개를 얹어 번갈아 깜박인다 */
   [["", 0], ["alt", 0.55]].forEach(function (l) {
