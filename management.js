@@ -797,6 +797,7 @@ function rivalBoard(business) {
 }
 
 /* 그 건물에서 일하는 점장 이름 — rival.staff 배열. 예전 저장본에는 없어 빈 배열이다. */
+function rivalWorkerNames(rival) { return Array.isArray(rival?.workers) ? rival.workers.filter(Boolean) : []; }
 function rivalStaffNames(rival) {
   if (!rival || !Array.isArray(rival.staff)) return [];
   return rival.staff.filter(name => typeof name === "string" && name);
