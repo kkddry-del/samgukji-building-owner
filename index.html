@@ -5286,7 +5286,7 @@ img,svg{display:block;}
     hud.innerHTML = "<b>- (스토리) " + sum.chapter + "장</b>"
       + sum.items.slice(0, 2).map(function(it){
         return "<span class='" + (it.ready ? "is-ready" : "") + "'><i class='hud-txt'>- " + it.text + "</i>"
-          + (it.ready ? "<i class='hud-done'>완료</i>" : "") + "</span>";
+          + (it.ready ? "<i class='hud-done'>(완료)</i>" : "") + "</span>";
       }).join("");
     hud.classList.add("is-visible");
   }
