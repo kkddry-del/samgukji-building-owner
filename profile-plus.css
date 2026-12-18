@@ -2243,17 +2243,19 @@
 .nq-story-row.is-helper.is-locked { opacity: .62; }
 .nq-story-row.is-sub b, .nq-story-row.is-helper b { font-size: 12.5px; }
 
-/* 제일 윗줄 스토리 명물(증거 3종) — 목록 첫 줄에 전체 폭으로 앉고, 그 자리에서 바로 제작한다 */
-.famous-list > li.evidence-row-wrap { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 0; }
-.evidence-row-wrap .evidence-row { border-color: #63b9b0; background: linear-gradient(#f2fbf9,#e3f4f0); }
+/* 제일 윗줄 스토리 명물(증거 3종) — 일반 명물 카드와 같은 3열 칸 크기로 나란히 배치 */
+.famous-list > li.evidence-row-wrap { display: flex; flex-direction: column; gap: 0; }
+.evidence-row-wrap .evidence-row { flex: 1; padding: 6px; gap: 4px; border-color: #63b9b0; border-radius: 10px 10px 0 0; background: linear-gradient(#f2fbf9,#e3f4f0); }
 .evidence-row-wrap.is-locked .evidence-row { border-color: #cbb999; background: #f3ecdf; }
 .evidence-row-wrap.is-done .evidence-row { border-color: #7fb39a; background: linear-gradient(#f0f9f0,#dcefe0); }
-.evidence-row-wrap .evidence-row > img { width: 46px; height: 46px; }
-.ev-row-craft { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -1px 0 0; padding: 5px 8px 6px; border: 1px solid #63b9b0; border-top: 0; border-radius: 0 0 10px 10px; background: #f6fdfb; }
+.evidence-row-wrap .evidence-row > img { width: 38px; height: 38px; margin: 0 auto; }
+.evidence-row-wrap .fim-name { font-size: 11px; line-height: 1.25; }
+.evidence-row-wrap .fim-sub, .evidence-row-wrap .ev-row-state { font-size: 9.5px; line-height: 1.25; }
+.ev-row-craft { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin: -1px 0 0; padding: 4px 6px 6px; border: 1px solid #63b9b0; border-top: 0; border-radius: 0 0 10px 10px; background: #f6fdfb; }
 .ev-row-craft.is-shake { animation: ev-shake .34s; }
-.ev-row-mats { min-width: 0; font-size: 10.5px; font-weight: 800; line-height: 1.35; color: #0b4f55; word-break: keep-all; }
+.ev-row-mats { min-width: 0; font-size: 9.5px; font-weight: 800; line-height: 1.25; color: #0b4f55; word-break: keep-all; text-align: center; }
 .ev-row-mats.is-short { color: #94301b; }
-#betaPanel .ev-row-btn { flex: none; min-width: 78px; min-height: 34px; padding: 4px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 900; border: 1px solid #1c6f68; background: linear-gradient(#3fb5aa,#22867d); color: #fffdf3; box-shadow: 0 2px 0 #155e57; }
+#betaPanel .ev-row-btn { width: 100%; min-width: 0; min-height: 28px; padding: 3px 6px; border-radius: 8px; font-size: 11px; font-weight: 900; border: 1px solid #1c6f68; background: linear-gradient(#3fb5aa,#22867d); color: #fffdf3; box-shadow: 0 2px 0 #155e57; }
 #betaPanel .ev-row-btn:disabled { background: #d9d2c2; border-color: #b7ab93; color: #6b6252; box-shadow: none; }
 #betaPanel .ev-row-btn:active { transform: translateY(1px); }
 
