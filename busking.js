@@ -60,8 +60,8 @@
   /* 낮 — 어쿠스틱 기타 듀오. 두 사람이 마주 보게 왼쪽은 오른쪽을, 오른쪽은 왼쪽을 본다. */
   var DAY = [
     /* 남자 · 데님 재킷 · 통기타 — 오른쪽을 본다 */
-    { sprite: ["busker-day-g1-a.webp", "busker-day-g1-b.webp"], aspect: 0.750,
-      h: 114, x: 70.9, foot: 86.35, flip: false, sway: 1.9 },
+    { sprite: ["busker-day-g1-a.webp", "busker-day-g1-b.webp"], aspect: 0.603,
+      h: 102, x: 70.9, foot: 86.35, flip: false, sway: 1.9 },
     /* 여자 · 노란 니트 · 작은 통기타 — 왼쪽을 본다(그림이 이미 왼쪽을 봐 뒤집지 않는다) */
     { sprite: ["busker-day-g2-a.webp", "busker-day-g2-b.webp"], aspect: 0.587,
       h: 111, x: 73.6, foot: 86.45, flip: false, sway: 2.15 }
@@ -74,15 +74,14 @@
   /* 밤 — 루프스테이션. 기타로 리듬을 쌓고 그 위에 노래를 얹는다. */
   var NIGHT = [
     /* 루프를 쌓는 기타 — 마이크 스탠드까지 그림에 들어 있다 */
-    { sprite: ["busker-night-g-a.webp", "busker-night-g-b.webp"], aspect: 0.723,
-      h: 115, x: 70.7, foot: 86.35, flip: false, sway: 3.6 },
+    { sprite: ["busker-night-g-a.webp", "busker-night-g-b.webp"], aspect: 0.580,
+      h: 104, x: 70.7, foot: 86.35, flip: false, sway: 3.6 },
     /* 보컬 — 손에 든 마이크로 노래한다 */
     { sprite: ["busker-night-v-a.webp", "busker-night-v-b.webp"], aspect: 0.840,
       h: 113, x: 73.5, foot: 86.5, flip: false, sway: 4.2 }
   ];
   var NIGHT_PROPS = [
-    { sprite: "busker-loop.webp", aspect: 1.917, h: 13, x: 70.9, foot: 87.2, cls: "loop" },
-    { sprite: "busker-amp.webp", aspect: 0.993, h: 32, x: 67.4, foot: 86.85, cls: "amp" }
+    { sprite: "busker-loop.webp", aspect: 1.917, h: 13, x: 70.9, foot: 87.2, cls: "loop" }
   ];
 
   /* 구경꾼 — 뒷모습 시민 셋. 공연자 앞을 가리지 않게 좌우로 비켜 서서 본다. */
@@ -115,6 +114,8 @@
     root.appendChild(t);
     return t;
   }
+  /* 2026-12-18 현민 님 — 공연자 뒤쪽에 스피커 하나만 둔다 */
+  var backSpeaker = { sprite: "busker-amp.webp", aspect: 0.993, h: 36, x: 72.1, foot: 85.4, cls: "amp bk-speaker-back" };
   var dayTeam = makeTeam("bk-day");
   var nightTeam = makeTeam("bk-night");
 
@@ -147,6 +148,8 @@
     return el;
   }
 
+  addProp(root, backSpeaker);
+  root.insertBefore(root.lastChild, dayTeam);
   DAY.forEach(function (p, i) { addPerformer(dayTeam, p, i); });
   DAY_PROPS.forEach(function (p) { addProp(dayTeam, p); });
   NIGHT.forEach(function (p, i) { addPerformer(nightTeam, p, i + 2); });
@@ -160,6 +163,15 @@
   glow.style.height = (7.5 * SCALE) + "%";
   glow.style.bottom = (100 - sf(87.4)).toFixed(2) + "%";
   nightTeam.appendChild(glow);
+
+  /* 2026-12-18 현민 님 — 야간에는 위에서 내리쬐는 따뜻한 버스킹 무대 조명도 추가 */
+  var spot = document.createElement("div");
+  spot.className = "bk-spot";
+  spot.style.left = sx(SPOT.x) + "%";
+  spot.style.width = (18 * SCALE) + "%";
+  spot.style.height = (20 * SCALE) + "%";
+  spot.style.bottom = (100 - sf(86.8)).toFixed(2) + "%";
+  nightTeam.insertBefore(spot, nightTeam.firstChild);
 
   /* 루프 페달 LED — 페달 위에 작은 점 두 개를 얹어 번갈아 깜박인다 */
   [["", 0], ["alt", 0.55]].forEach(function (l) {
@@ -235,29 +247,8 @@
   }
   reduceMotion.addEventListener ? reduceMotion.addEventListener("change", applyMotion) : null;
 
-  var STEP_DAY = 200, STEP_NIGHT = 360; /* 밤은 잔잔하게 천천히 */
-  var acc = 0, last = 0;
-
-  function tick(now) {
-    var dt = last ? now - last : 0;
-    last = now;
-    /* 메인 화면이 떠 있을 때만 손을 움직인다 — 다른 화면에선 배터리만 쓴다 */
-    var onMain = main.classList.contains("is-active");
-    if (onMain && !reduceMotion.matches && !document.hidden) {
-      acc += dt;
-      var step = main.classList.contains("is-night") ? STEP_NIGHT : STEP_DAY;
-      if (acc >= step) {
-        acc = acc % step;
-        two = !two;
-        root.classList.toggle("bk-frame2", two);
-      }
-    } else {
-      acc = 0;
-    }
-    requestAnimationFrame(tick);
-  }
+  /* 2026-12-18 현민 님 — 공연자는 고정, 관객만 CSS로 아주 조금씩 움직인다. */
   applyMotion();
-  requestAnimationFrame(tick);
 
   /* 다른 스크립트·테스트가 상태를 볼 수 있게 아주 작은 훅만 남긴다 */
   window.SGBBusking = {

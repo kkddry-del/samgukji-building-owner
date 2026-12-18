@@ -159,3 +159,20 @@
   .bk-note{opacity:.55;}
   .bk-team{transition:none;}
 }
+
+/* 2026-12-18 현민 님 — 공연자는 고정으로 움직이지 않고, 관객만 아주 조금씩 + 뒤 스피커 1개 */
+.bk-speaker-back{z-index:0;}
+.bk-team,.bk-crowd{position:absolute;inset:0;z-index:1;}
+.bk-performer .bk-art,.bk-performer .bk-art img{animation:none !important;}
+@keyframes bk-watch-subtle{
+  0%,100%{transform:rotate(-.4deg) translateY(0);}
+  50%{transform:rotate(.4deg) translateY(-.22%);}
+}
+.bk-fan .bk-art{animation:bk-watch-subtle 7.5s ease-in-out infinite !important;}
+.bk-fan .bk-art img{animation:none !important;}
+
+.bk-spot{
+  position:absolute;transform:translateX(-50%);pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(58% 72% at 50% 62%, rgba(255,224,154,.44) 0%, rgba(255,188,96,.22) 48%, rgba(255,150,60,0) 80%);
+  filter:blur(2px);
+}
