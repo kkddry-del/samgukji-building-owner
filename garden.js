@@ -203,6 +203,9 @@ window.SGBGarden = (() => {
       const local = list => list.slice(start, start + MAX_BEDS);
       const api = {
         ...source,
+        readAllBeds: () => source.readBeds(),
+        readAllPlots: () => source.readPlots(),
+        allSeedFor: (i, key) => source.seedFor(i, key),
         readBeds: () => local(source.readBeds()),
         readPlots: () => local(source.readPlots()),
         seedFor: (i, key) => source.seedFor(start + i, key),
@@ -600,60 +603,77 @@ window.SGBGarden = (() => {
       nav.append(btn);
     });
     /* ---------- 텃밭 아래 8부지 한 줄 요약 (2026-12-18 현민 님) ----------
-       8개 밭을 일자로 작게 보여 주고, 각 밭의 현재 작물 그림 + 다음 바뀔 작물 그림을 같이 표시한다. */
+       성남 4칸 + 분당 4칸 = 8개 부지 전체를 한 줄로 작게 보여 주고,
+       각 밭의 현재 작물 그림 + 다음 바뀔 작물 그림을 같이 표시한다. */
     const miniBeds = make("div", "gd-mini-beds");
-    miniBeds.setAttribute("aria-label", "8개 밭 작물 현황");
-    const miniSlots = BEDS.map(bed => {
+    miniBeds.setAttribute("aria-label", "성남·분당 8개 밭 작물 현황");
+    const miniSlots = Array.from({ length: MAX_BEDS * places.length }, (_, gi) => {
+      const rIdx = Math.floor(gi / MAX_BEDS), localIdx = gi % MAX_BEDS;
+      const bed = BEDS[localIdx];
       const slot = make("button", "gd-mini-bed");
       slot.type = "button";
-      const num = make("span", "gd-mini-num", String(bed.n));
+      slot.classList.toggle("is-here", rIdx === region);
+      const shortPlace = places[rIdx].slice(0, 1);
+      const num = make("span", "gd-mini-num", shortPlace + bed.n);
       const icons = make("span", "gd-mini-icons");
       slot.append(num, icons);
       slot.addEventListener("click", e => {
         e.stopPropagation();
-        if (!beds[bed.n - 1].owned) { openBuy(bed.n); return; }
+        if (rIdx !== region) { visit(rIdx); return; }
+        if (!beds[localIdx].owned) { openBuy(bed.n); return; }
         closeCard();
         walk(bed.walk, bed.n + "번 밭 앞에 도착했어", () => {
-          if (beds[bed.n - 1].owned) openNextDialog(bed);
+          if (beds[localIdx].owned) openNextDialog(bed);
         });
         openCard(bed);
       });
       miniBeds.append(slot);
-      return { slot, icons };
+      return { slot, icons, rIdx, localIdx };
     });
-    function paintMiniSlot(i) {
-      const st = beds[i], bed = BEDS[i], slot = miniSlots[i];
-      if (!slot) return;
-      slot.slot.classList.toggle("is-owned", Boolean(st.owned));
-      slot.slot.classList.toggle("is-empty", Boolean(st.owned && !plots[i]));
-      slot.icons.replaceChildren();
-      if (!st.owned) {
-        slot.icons.append(make("span", "gd-mini-lock", "+"));
-        slot.slot.setAttribute("aria-label", bed.n + "번 밭 미보유 · 눌러서 매입/임대");
-        return;
+    function paintMiniSlot(localI) {
+      const allBeds = typeof api.readAllBeds === "function" ? api.readAllBeds() : beds;
+      const allPlots = typeof api.readAllPlots === "function" ? api.readAllPlots() : plots;
+      /* 8칸 전체를 한꺼번에 최신 상태로 그린다 */
+      const indices = localI == null
+        ? miniSlots.map((_, k) => k)
+        : [region * MAX_BEDS + localI, (1 - region) * MAX_BEDS + localI].filter(k => k >= 0 && k < miniSlots.length);
+      for (const gi of indices) {
+        const slot = miniSlots[gi];
+        if (!slot) continue;
+        const st = allBeds[gi] || { owned: false };
+        const plot = allPlots[gi] || null;
+        const nextKey = typeof api.allSeedFor === "function"
+          ? api.allSeedFor(gi, plot ? plot.crop : undefined)
+          : nextSeedOf(slot.localIdx);
+        const hasChange = Boolean(st.owned && nextKey && (!plot || nextKey !== plot.crop));
+        slot.slot.classList.toggle("is-owned", Boolean(st.owned));
+        slot.slot.classList.toggle("is-empty", Boolean(st.owned && !plot));
+        slot.slot.classList.toggle("has-next", hasChange);
+        slot.icons.replaceChildren();
+        if (!st.owned) {
+          slot.icons.append(make("span", "gd-mini-lock", "+"));
+          slot.slot.setAttribute("aria-label", places[slot.rIdx] + " " + (slot.localIdx + 1) + "번 밭 미보유");
+          continue;
+        }
+        if (plot) {
+          const curImg = make("img", "gd-mini-cur");
+          curImg.src = cropSrc(plot.crop, 3);
+          curImg.alt = CROPS[plot.crop].name;
+          slot.icons.append(curImg);
+        } else {
+          slot.icons.append(make("span", "gd-mini-blank", "빈밭"));
+        }
+        if (hasChange) {
+          const arr = make("span", "gd-mini-arrow", "→");
+          const nxtImg = make("img", "gd-mini-next");
+          nxtImg.src = cropSrc(nextKey, 3);
+          nxtImg.alt = CROPS[nextKey].name;
+          slot.icons.append(arr, nxtImg);
+        }
+        slot.slot.setAttribute("aria-label", places[slot.rIdx] + " " + (slot.localIdx + 1) + "번 밭 · "
+          + (plot ? "재배 중 " + CROPS[plot.crop].name : "빈 밭")
+          + (hasChange ? " · 다음 작물 " + CROPS[nextKey].name : ""));
       }
-      const plot = plots[i];
-      const nextKey = nextSeedOf(i);
-      const hasChange = Boolean(nextKey && (!plot || nextKey !== plot.crop));
-      slot.slot.classList.toggle("has-next", hasChange);
-      if (plot) {
-        const curImg = make("img", "gd-mini-cur");
-        curImg.src = cropSrc(plot.crop, 3);
-        curImg.alt = CROPS[plot.crop].name;
-        slot.icons.append(curImg);
-      } else {
-        slot.icons.append(make("span", "gd-mini-blank", "빈밭"));
-      }
-      if (hasChange) {
-        const arr = make("span", "gd-mini-arrow", "→");
-        const nxtImg = make("img", "gd-mini-next");
-        nxtImg.src = cropSrc(nextKey, 3);
-        nxtImg.alt = CROPS[nextKey].name;
-        slot.icons.append(arr, nxtImg);
-      }
-      slot.slot.setAttribute("aria-label", bed.n + "번 밭 · "
-        + (plot ? "재배 중 " + CROPS[plot.crop].name : "빈 밭")
-        + (hasChange ? " · 다음 작물 " + CROPS[nextKey].name : ""));
     }
     view.append(nav, bar, strip, viewport, miniBeds, badge, card);
     const scene = make("div", "gd-layout");
