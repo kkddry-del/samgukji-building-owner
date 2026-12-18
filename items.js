@@ -182,7 +182,7 @@ const YUPUM_ITEMS = [
    found: "옛 직원의 도움으로 발견",
    desc: "사업상 배신의 단서가 남은 조항"},
   {id: 3, story: "yupum", owner: "yupum-3", faction: "", name: "아버지의 마지막 녹음기",
-   grade: "스토리", motif: "테이프 한 개", bond: "reputation",
+   grade: "스토리", motif: "SD 카드 한 개", bond: "reputation",
    stats: {"reputation": 2, "chemistry": 1}, expBonus: 15,
    found: "앞선 단서를 조사한 뒤 획득",
    desc: "죽음과 남화노선의 관계가 담긴 목소리"},
@@ -232,7 +232,7 @@ const EVIDENCE_SPECS = {
   },
   3: {
     chapter: 7, chapterTitle: "배신의 진실", action: "수리", verb: "수리",
-    clue: "공손찬이 금고에서 찾은 고장 난 녹음기와 테이프. 부품을 넣어 수리한다.",
+    clue: "공손찬이 금고에서 찾은 고장 난 녹음기와 SD 카드. 부품을 넣어 수리한다.",
     goal: "봉인 상태로 획득한다 — 9장 이사회에서 처음 재생한다.",
     cost: 80000,
     parts: [{key: "chili", name: "고추", qty: 2}, {key: "cabbage", name: "배추", qty: 2}],
