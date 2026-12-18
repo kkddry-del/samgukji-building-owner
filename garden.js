@@ -1553,7 +1553,7 @@ window.SGBGarden = (() => {
         sel.append(make("span", "", expanded === i ? "▴" : "▾"));
         sel.setAttribute("aria-expanded", String(expanded === i));
         sel.setAttribute("aria-label", (i % 2 ? "밭일" : "경운기") + " 직원 선택 · " + (person?.name || "미배치"));
-        teams[Math.floor(i / 2)].assign(i % 2, person);
+        if (i < 2) teams[0].assign(i, person);
       });
     }
 

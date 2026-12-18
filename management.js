@@ -12601,7 +12601,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (!growth || growth.stage !== 3) return {ok:false};
       const crew = readCrew();
       if (automatic && !crew.ready[Math.floor(i / GARDEN_BEDS_PER_TEAM)]) return {ok:false};
-      const repeat = (i < 4 ? crew.assigned.slice(0, 2) : crew.assigned.slice(2)).some(Boolean);
+      const repeat = (i < 4 ? crew.assigned.slice(0, 4) : crew.assigned.slice(4)).some(Boolean);
       const count = growth.crop.units;
       const pantry = pantryOf(business);
       pantry.veg = (Number(pantry.veg) || 0) + count;
