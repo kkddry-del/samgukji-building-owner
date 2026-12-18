@@ -45,6 +45,18 @@
      --------------------------------------------------------------- */
   var SPOT = { x: 72.1 };
 
+  /* 2026-12-18 현민 님 — "위치가 버스 정류장이랑 건물 사이로 돼 있는데, 우측에 공터같이
+     돼 있는 데 있어. 메뉴로 보여지는 부분, 거기로 옮겨 줘."
+     공연 자리만 오른쪽 공터로 옮긴다. 부스(80.5~91.3%) 오른쪽 빈 보도가 새 자리다.
+     좌표는 아래 표 그대로 두고, 그릴 때 이 값만 더한다 — 되돌리려면 SHIFT_X 를 0 으로. */
+  var SHIFT_X = 20;                                  /* 오른쪽으로 옮기는 거리(%p) */
+  var LIFT = 8;                                      /* 위쪽 공터(테라스)로 올리는 높이(%p) */
+  var SCALE = 0.80;                                  /* 한 단 뒤로 물러난 자리라 조금 작게 */
+  var SLOPE = 0.05;                                  /* 도로 사선 — 가로 100%당 5%p */
+  function sx(x) { return x + SHIFT_X; }
+  function sf(foot) { return foot + SHIFT_X * SLOPE - LIFT; }
+  function sw(w) { return w * SCALE; }
+
   /* 낮 — 어쿠스틱 기타 듀오. 두 사람이 마주 보게 왼쪽은 오른쪽을, 오른쪽은 왼쪽을 본다. */
   var DAY = [
     /* 남자 · 데님 재킷 · 통기타 — 오른쪽을 본다 */
@@ -63,10 +75,10 @@
   var NIGHT = [
     /* 루프를 쌓는 기타 — 마이크 스탠드까지 그림에 들어 있다 */
     { sprite: ["busker-night-g-a.webp", "busker-night-g-b.webp"], aspect: 0.723,
-      h: 115, x: 70.7, foot: 86.35, flip: false, sway: 1.75 },
+      h: 115, x: 70.7, foot: 86.35, flip: false, sway: 3.6 },
     /* 보컬 — 손에 든 마이크로 노래한다 */
     { sprite: ["busker-night-v-a.webp", "busker-night-v-b.webp"], aspect: 0.840,
-      h: 113, x: 73.5, foot: 86.5, flip: false, sway: 2.3 }
+      h: 113, x: 73.5, foot: 86.5, flip: false, sway: 4.2 }
   ];
   var NIGHT_PROPS = [
     { sprite: "busker-loop.webp", aspect: 1.917, h: 13, x: 70.9, foot: 87.2, cls: "loop" },
@@ -108,12 +120,12 @@
 
   /* 공연자 한 명 — .bk-actor 안에 두 프레임 그림을 겹쳐 두고 클래스로 바꾼다 */
   function addPerformer(parent, p, i) {
-    var w = widthPct(p.h, p.aspect);
+    var w = sw(widthPct(p.h, p.aspect));
     var el = document.createElement("div");
     el.className = "bk-actor bk-performer" + (p.flip ? " flip" : "");
-    el.style.left = p.x + "%";
+    el.style.left = sx(p.x) + "%";
     el.style.width = w.toFixed(3) + "%";
-    el.style.bottom = (100 - p.foot).toFixed(2) + "%";
+    el.style.bottom = (100 - sf(p.foot)).toFixed(2) + "%";
     el.innerHTML =
       '<div class="bk-art" style="animation-duration:' + p.sway + 's;animation-delay:' + (-i * 0.37).toFixed(2) + 's">' +
         '<img class="bk-f1" src="' + SPRITE + p.sprite[0] + '" alt="" draggable="false" decoding="async">' +
@@ -124,12 +136,12 @@
   }
 
   function addProp(parent, p) {
-    var w = widthPct(p.h, p.aspect);
+    var w = sw(widthPct(p.h, p.aspect));
     var el = document.createElement("div");
     el.className = "bk-prop bk-" + (p.cls || "prop");
-    el.style.left = p.x + "%";
+    el.style.left = sx(p.x) + "%";
     el.style.width = w.toFixed(3) + "%";
-    el.style.bottom = (100 - p.foot).toFixed(2) + "%";
+    el.style.bottom = (100 - sf(p.foot)).toFixed(2) + "%";
     el.innerHTML = '<img src="' + SPRITE + p.sprite + '" alt="" draggable="false" decoding="async">';
     parent.appendChild(el);
     return el;
@@ -143,17 +155,17 @@
   /* 밤 무대 불빛 — 공연자 발밑에 따뜻한 빛이 번진다 */
   var glow = document.createElement("div");
   glow.className = "bk-glow";
-  glow.style.left = SPOT.x + "%";
-  glow.style.width = "15%";
-  glow.style.height = "7.5%";
-  glow.style.bottom = (100 - 87.4).toFixed(2) + "%";
+  glow.style.left = sx(SPOT.x) + "%";
+  glow.style.width = (15 * SCALE) + "%";
+  glow.style.height = (7.5 * SCALE) + "%";
+  glow.style.bottom = (100 - sf(87.4)).toFixed(2) + "%";
   nightTeam.appendChild(glow);
 
   /* 루프 페달 LED — 페달 위에 작은 점 두 개를 얹어 번갈아 깜박인다 */
   [["", 0], ["alt", 0.55]].forEach(function (l) {
     var led = document.createElement("i");
     led.className = "bk-led " + l[0];
-    led.style.left = (70.9 - 0.75 + l[1]) + "%";
+    led.style.left = (sx(70.9) - 0.75 + l[1]) + "%";
     led.style.bottom = (100 - 87.4).toFixed(2) + "%";
     nightTeam.appendChild(led);
   });
@@ -162,10 +174,10 @@
   [0, 0.87, 1.74].forEach(function (d) {
     var r = document.createElement("i");
     r.className = "bk-ripple";
-    r.style.left = "70.9%";
+    r.style.left = sx(70.9) + "%";
     r.style.width = "7%";
     r.style.height = "3.2%";
-    r.style.bottom = (100 - 87.55).toFixed(2) + "%";
+    r.style.bottom = (100 - sf(87.55)).toFixed(2) + "%";
     r.style.animationDelay = d + "s";
     nightTeam.appendChild(r);
   });
@@ -176,8 +188,8 @@
       var s = document.createElement("span");
       s.className = "bk-note" + (i % 2 ? " n2" : "");
       s.textContent = i % 2 ? "♩" : "♪";
-      s.style.left = (n.x + offset) + "%";
-      s.style.bottom = (100 - n.foot).toFixed(2) + "%";
+      s.style.left = (sx(n.x) + offset) + "%";
+      s.style.bottom = (100 - sf(n.foot)).toFixed(2) + "%";
       s.style.fontSize = n.size + "cqw";
       s.style.animationDuration = n.dur + "s";
       s.style.animationDelay = n.delay + "s";
@@ -191,12 +203,12 @@
   var crowd = document.createElement("div");
   crowd.className = "bk-crowd";
   CROWD.forEach(function (p, i) {
-    var w = widthPct(p.h, p.aspect);
+    var w = sw(widthPct(p.h, p.aspect));
     var el = document.createElement("div");
     el.className = "bk-actor bk-fan" + (p.flip ? " flip" : "");
-    el.style.left = p.x + "%";
+    el.style.left = sx(p.x) + "%";
     el.style.width = w.toFixed(3) + "%";
-    el.style.bottom = (100 - p.foot).toFixed(2) + "%";
+    el.style.bottom = (100 - sf(p.foot)).toFixed(2) + "%";
     el.innerHTML = '<div class="bk-art" style="animation-duration:' + p.sway +
       's;animation-delay:' + (-i * 1.1).toFixed(2) + 's">' +
       '<img src="' + SPRITE + p.sprite + '" alt="" draggable="false" decoding="async"></div>';
@@ -223,7 +235,7 @@
   }
   reduceMotion.addEventListener ? reduceMotion.addEventListener("change", applyMotion) : null;
 
-  var STEP = 130;                     /* 프레임 간격(ms) — 기타 스트럼 한 번에 왕복 */
+  var STEP_DAY = 200, STEP_NIGHT = 360; /* 밤은 잔잔하게 천천히 */
   var acc = 0, last = 0;
 
   function tick(now) {
@@ -233,8 +245,9 @@
     var onMain = main.classList.contains("is-active");
     if (onMain && !reduceMotion.matches && !document.hidden) {
       acc += dt;
-      if (acc >= STEP) {
-        acc = acc % STEP;
+      var step = main.classList.contains("is-night") ? STEP_NIGHT : STEP_DAY;
+      if (acc >= step) {
+        acc = acc % step;
         two = !two;
         root.classList.toggle("bk-frame2", two);
       }

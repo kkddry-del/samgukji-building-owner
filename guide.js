@@ -563,7 +563,7 @@
       questBox.hidden = true;
       cardEl.append(questBox);
 
-      /* 선택 단계 전용 — '스토리 받기(지금 듣기)' / '나중에 미루기'.
+      /* 선택 단계 전용 — '스토리 확인' 버튼 하나만 둔다(나중에 미루기 제거).
          가이드 대사의 '다음' 버튼(gd-foot)과 섞지 않는다: 이 단계에서는 gd-foot 을 숨긴다. */
       choiceBox = document.createElement("div");
       choiceBox.className = "gd-choice";
@@ -571,14 +571,9 @@
       yesBtn = document.createElement("button");
       yesBtn.type = "button";
       yesBtn.className = "gd-choice-btn gd-choice-yes";
-      yesBtn.innerHTML = '<span class="gd-choice-main">스토리 받기</span><span class="gd-choice-sub">지금 듣기</span>';
+      yesBtn.textContent = "스토리 확인";
       yesBtn.addEventListener("click", function (event) { event.stopPropagation(); acceptOffer(); });
-      laterBtn = document.createElement("button");
-      laterBtn.type = "button";
-      laterBtn.className = "gd-choice-btn gd-choice-later";
-      laterBtn.textContent = "나중에 미루기";
-      laterBtn.addEventListener("click", function (event) { event.stopPropagation(); deferOffer(); });
-      choiceBox.append(yesBtn, laterBtn);
+      choiceBox.append(yesBtn);
       cardEl.append(choiceBox);
 
       footEl = document.createElement("div");

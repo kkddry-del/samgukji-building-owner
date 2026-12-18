@@ -256,23 +256,23 @@
 /* 대화 카드가 길어지면(퀘스트 제시 등) 카드 안에서만 스크롤한다. */
 #guideDialog .gd-card { max-height: calc(100dvh - 28px); overflow-y: auto; overscroll-behavior: contain; }
 
-/* ---------- 선택 단계 — 두 버튼 ---------- */
+/* ---------- 선택 단계 — '스토리 확인' 단일 버튼 (전체 비율에 맞춘 단정한 크기) ---------- */
 #guideDialog .gd-choice {
-  display: flex; align-items: stretch; gap: 8px;
-  width: 100%; margin-top: 10px;
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  width: 100%; margin-top: 8px;
 }
 #guideDialog .gd-choice-btn {
-  min-height: 52px; padding: 6px 10px; border-radius: 13px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  font-family: var(--font-sans); line-height: 1.15; word-break: keep-all;
-  cursor: pointer; touch-action: manipulation; white-space: nowrap;
+  min-height: 36px; padding: 0 16px; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--font-sans); font-size: 13.5px; font-weight: 800; line-height: 1;
+  word-break: keep-all; cursor: pointer; touch-action: manipulation; white-space: nowrap;
 }
 #guideDialog .gd-choice-yes {
-  flex: 1.35 1 0;
-  border: 1.5px solid #8a5d12;
+  flex: 0 0 auto;
+  border: 1px solid #8a5d12;
   background: linear-gradient(180deg, #ffe08a 0%, #f2b844 58%, #d99228 100%);
   color: #2f2007;
-  box-shadow: 0 2px 0 #8a5d12, 0 7px 16px -7px rgba(70, 44, 8, .65);
+  box-shadow: 0 2px 0 #8a5d12, 0 5px 12px -6px rgba(70, 44, 8, .55);
 }
 #guideDialog .gd-choice-main { font-size: 16.5px; font-weight: 900; letter-spacing: -.01em; }
 #guideDialog .gd-choice-sub { font-size: 11px; font-weight: 800; color: #5a3d10; }
@@ -363,8 +363,7 @@
 
 /* ---------- 짧은 화면·가로 모드 ---------- */
 @media (max-height: 720px) and (orientation: portrait) {
-  #guideDialog .gd-choice-btn { min-height: 46px; }
-  #guideDialog .gd-choice-main { font-size: 15px; }
+  #guideDialog .gd-choice-btn { min-height: 34px; font-size: 13px; padding: 0 14px; }
   #guideDialog .gd-story-line { font-size: 13.5px; line-height: 1.55; }
   #guideDialog .gd-story-title { font-size: 18px; }
 }
@@ -379,9 +378,7 @@
   #guideDialog .gd-story-line { font-size: 12px; line-height: 1.5; }
   #guideDialog .gd-story-next { min-height: 44px; margin-top: 8px; font-size: 12.5px; }
   #guideDialog .gd-choice { margin-top: 6px; gap: 6px; }
-  #guideDialog .gd-choice-btn { min-height: 46px; padding: 4px 8px; }
-  #guideDialog .gd-choice-main { font-size: 14px; }
-  #guideDialog .gd-choice-later { font-size: 12.5px; }
+  #guideDialog .gd-choice-btn { min-height: 32px; padding: 0 14px; font-size: 12.5px; }
   #guideDialog .gd-quest-row p { display: none; }
   #guideDialog .gd-quest-row { padding: 5px 8px 6px; }
 }
@@ -393,6 +390,9 @@
 #guideDialog .gd-card { margin: 0; overflow: hidden; }
 #guideDialog .gd-card[hidden] { display: none !important; }
 #guideDialog .gd-id .gd-note { margin: 0; }
+#guideDialog .gd-choice {
+  background: transparent; border: 0; border-radius: 0; padding: 0; margin: 8px 0 0; box-shadow: none;
+}
 #guideDialog .gd-next {
   position: static; left: auto; top: auto; transform: none; z-index: auto;
   display: inline-flex; align-items: center; justify-content: center; gap: 0;
@@ -441,8 +441,7 @@
   #guideDialog .gd-id .gd-note { font-size: 10.5px; }
   #guideDialog .gd-line { font-size: 14px; line-height: 1.55; min-height: 2.8em; margin-top: 4px; }
   #guideDialog .gd-choice { margin-top: 8px; }
-  #guideDialog .gd-choice-btn { min-height: 48px; }
-  #guideDialog .gd-choice-main { font-size: 15px; }
+  #guideDialog .gd-choice-btn { min-height: 34px; font-size: 13px; padding: 0 14px; }
   #guideDialog .gd-story-title { font-size: 17px; margin-top: 6px; }
   #guideDialog .gd-story-line { font-size: 13px; line-height: 1.55; }
   #guideDialog .gd-story-next { min-height: 44px; margin-top: 8px; }
@@ -454,7 +453,7 @@
   #guideDialog .gd-head { min-height: 84px; }
   #guideDialog .gd-photo.sst-photo, #guideDialog .gd-photo.sst-photo.is-sd { width: 66px; height: 82px; }
   #guideDialog .gd-name { font-size: 16px; }
-  #guideDialog .gd-choice-btn { min-height: 46px; }
+  #guideDialog .gd-choice-btn { min-height: 32px; font-size: 12.5px; padding: 0 13px; }
 }
 
 /* 가로 — 인물·카드가 나란히 서므로 인물은 조금 크게, 하단 여백은 20px 이상. */

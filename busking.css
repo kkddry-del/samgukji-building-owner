@@ -83,6 +83,14 @@
 .bk-performer .bk-art img{animation:bk-tap .95s ease-in-out infinite;}
 .bk-fan .bk-art{animation:bk-watch 5.2s ease-in-out infinite;}
 .bk-fan .bk-art img{animation:bk-tap 1.9s ease-in-out infinite;animation-delay:-.6s;}
+/* 2026-12-18 현민 님 — 야간 버스킹은 춤추는 것처럼 보이지 않게 폭·박자 모두 잔잔하게 */
+@keyframes bk-sway-night{
+  0%{transform:rotate(-.7deg) translateY(0);}
+  50%{transform:rotate(.7deg) translateY(-.45%);}
+  100%{transform:rotate(-.7deg) translateY(0);}
+}
+#s-main.is-night .bk-performer .bk-art{animation-name:bk-sway-night;}
+#s-main.is-night .bk-performer .bk-art img{animation-duration:2.2s;}
 
 /* 밤 — 배경·행인은 beta.css가 brightness(.79)로 어둡게 깔아 준다(.amb img).
    구경꾼은 그 행인과 같은 밝기로 맞추고, 공연자만 조금 덜 어둡게 두어

@@ -1,0 +1,263 @@
+/* =========================================================================
+   동네 상권 — 유동인구 지도 (2026-12-18)
+   오른쪽 메뉴 「동네 상권」(.hs.pill-market → panel "alley")을 누르면
+   #betaPanel 에 panel-alley-map 클래스가 붙고 이 화면이 그려진다.
+   · 위: 내 골목 매출 · 전체/내 골목 유동인구 · 상권 등급
+   · 가운데: 골목 지도(내 골목 + 위·촉·오·군웅 + 남화노선)와 걷는 행인
+   · 아래: 인기순 목록(유동인구 · 가게 앞 · 가게 안 · 매출)
+   ========================================================================= */
+#betaPanel.panel-alley-map {
+  width: min(calc(100% - 16px), 680px);
+  max-height: min(96dvh, 880px);
+  padding: 0 12px 8px;
+  background: #f9f0dc;
+  border-color: #c69a4d !important;
+  color: var(--ink);
+}
+#betaPanel.panel-alley-map::backdrop { background: #17110ad6; }
+#betaPanel.panel-alley-map .panel-head {
+  background: #f9f0dc;
+  padding: 8px 2px 7px;
+  border-bottom-color: #d9c193;
+}
+#betaPanel.panel-alley-map .panel-head h2 { font-size: 19px; letter-spacing: -.03em; }
+#betaPanel.panel-alley-map .beta-action {
+  background: #fff8e7; border-color: #d2b277; color: #5a3d16; font-weight: 800;
+}
+
+.alley-screen { display: grid; gap: 6px; padding-top: 6px; }
+
+/* ── 상단 요약 바 ─────────────────────────────────────────────── */
+.alley-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr) minmax(0, 0.82fr);
+  gap: 6px;
+}
+.alley-sum {
+  min-width: 0; display: flex; flex-direction: column; gap: 1px;
+  padding: 6px 8px 7px; border-radius: 12px;
+  background: linear-gradient(180deg, #fffdf6, #f7ead0);
+  border: 1px solid #d6bf92;
+  box-shadow: 0 2px 0 #c8ab72, 0 6px 12px -8px #6b4a1f88;
+}
+.alley-sum > span {
+  font-size: 10px; font-weight: 800; color: #7c6546; letter-spacing: -.01em; white-space: nowrap;
+}
+.alley-sum > b {
+  font-size: clamp(15px, 4.3vw, 21px); line-height: 1.15; font-weight: 900;
+  letter-spacing: -.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.alley-sum > small {
+  font-size: 9.5px; line-height: 1.3; color: #79664c; overflow: hidden; text-overflow: ellipsis;
+}
+.alley-sum--sales > b { color: #a64d17; }
+.alley-sum--people > b { color: #0e5b70; }
+.alley-sum--people > b small { font-size: .62em; font-weight: 800; margin-left: 1px; }
+.alley-sum--grade {
+  background: linear-gradient(180deg, #263751, #152238);
+  border-color: #e0b862; box-shadow: 0 2px 0 #0b1322, 0 6px 14px -8px #0b132288;
+  align-items: center; text-align: center;
+}
+.alley-sum--grade > span { color: #f0d8a3; }
+.alley-sum--grade > b { color: #ffd877; font-size: clamp(19px, 5.4vw, 26px); line-height: 1.05; }
+.alley-sum--grade > small { color: #e9d8b6; font-weight: 700; }
+
+/* ── 지도 + 인기순 목록 틀 ─────────────────────────────────────── */
+.alley-layout { display: grid; gap: 8px; }
+.alley-map-panel { min-width: 0; }
+.alley-map {
+  position: relative; width: 100%; aspect-ratio: 720 / 600;
+  border-radius: 16px; overflow: hidden;
+  border: 2px solid #c8ac74; background: #efe3c8;
+  box-shadow: inset 0 0 0 2px #fff8e6cc, 0 5px 14px -8px #4c340f88;
+  container-type: inline-size;
+  isolation: isolate;
+}
+.alley-map-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.alley-map-tag {
+  position: absolute; left: 7px; top: 7px; z-index: 3; margin: 0;
+  padding: 3px 8px; border-radius: 999px;
+  background: #2b2117e0; color: #ffe9b8;
+  font-size: 9.5px; font-weight: 800; letter-spacing: .01em; white-space: nowrap;
+  pointer-events: none;
+}
+.alley-flow {
+  fill: none; stroke: #b98a45; stroke-width: 2; stroke-dasharray: 2 11; stroke-linecap: round;
+  opacity: .85; animation: alley-flow 1.3s linear infinite;
+}
+@keyframes alley-flow { to { stroke-dashoffset: -13; } }
+
+/* 지도 위 골목 카드 (버튼) */
+.alley-spot {
+  --tone: #c9a24a; --deep: #5a3b0e; --soft: #fbf2dc;
+  -webkit-appearance: none; appearance: none;
+  position: absolute; left: var(--x); top: var(--y);
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  width: 30cqw; max-width: 150px; min-width: 84px;
+  display: grid; justify-items: center; gap: 0;
+  padding: 3px 4px 4px;
+  font: inherit; color: #241a10; line-height: 1.15; text-align: center;
+  background: linear-gradient(180deg, #fffef8, var(--soft));
+  border: 2px solid var(--tone); border-radius: 11px;
+  box-shadow: 0 2px 0 var(--deep), 0 6px 11px -5px #35220a99;
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.alley-spot:hover { z-index: 4; }
+.alley-spot:active { transform: translate(-50%, -50%) scale(.97); }
+.alley-spot.is-active {
+  z-index: 5;
+  box-shadow: 0 0 0 2px #fff7d8, 0 0 0 4px var(--tone), 0 8px 14px -5px #241505aa;
+}
+.alley-spot--own {
+  width: 33cqw; z-index: 3; border-width: 2.5px;
+  background: linear-gradient(180deg, #fffdf3, #fdeeb9);
+}
+.alley-spot-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 2px; width: 100%;
+}
+.alley-mark {
+  width: clamp(17px, 5.4cqw, 25px); height: clamp(17px, 5.4cqw, 25px); flex: none;
+  border-radius: 50%; display: grid; place-items: center;
+  background: var(--deep); color: #fff8e8;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .38);
+}
+.alley-mark svg { width: 70%; height: 70%; display: block; fill: currentColor; }
+.alley-rank {
+  font-size: clamp(8.5px, 2.55cqw, 11px); font-weight: 900; letter-spacing: -.02em;
+  padding: 1px 4px; border-radius: 999px; white-space: nowrap;
+  background: var(--deep); color: #fff3d2;
+}
+.alley-count {
+  display: inline-flex; align-items: center; gap: 1px;
+  font-size: clamp(13.5px, 4.5cqw, 19px); font-weight: 900; letter-spacing: -.045em;
+  color: var(--deep); white-space: nowrap;
+}
+.alley-count svg { width: .78em; height: .78em; flex: none; fill: var(--tone); margin-right: 1px; }
+.alley-name {
+  font-size: clamp(9.5px, 2.9cqw, 12px); font-weight: 900; letter-spacing: -.02em;
+  color: #2a1d10; white-space: nowrap;
+}
+.alley-shop {
+  max-width: 100%; font-size: clamp(8px, 2.35cqw, 10px); font-weight: 700; color: #705c43;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.alley-map-note {
+  display: flex; justify-content: space-between; gap: 8px;
+  margin: 4px 2px 0; font-size: 10px; line-height: 1.35; color: #7b674a; font-weight: 600;
+}
+.alley-map-note b { color: #5a3f18; }
+
+/* ── 인기순 목록 ──────────────────────────────────────────────── */
+.alley-board { display: grid; gap: 5px; min-width: 0; }
+.alley-board-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 2px; }
+.alley-board-head h3 { margin: 0; font-size: 13.5px; letter-spacing: -.02em; }
+.alley-board-head span { font-size: 10px; color: #806b4d; font-weight: 700; }
+.alley-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.alley-row {
+  --tone: #c9a24a; --deep: #5a3b0e; --soft: #fbf2dc;
+  width: 100%; text-align: left; font: inherit; color: inherit;
+  -webkit-appearance: none; appearance: none;
+  display: grid;
+  grid-template-columns: 23px 22px minmax(0, 1fr) auto;
+  grid-template-areas: "rank mark main sales" "rank mark nums nums";
+  column-gap: 6px; row-gap: 1px; align-items: center;
+  padding: 3px 7px 4px;
+  border-radius: 10px; border: 1px solid #decda9; border-left: 4px solid var(--tone);
+  background: #fffaf0;
+  cursor: pointer;
+  transition: background .15s ease, box-shadow .15s ease;
+}
+.alley-row.is-own { background: linear-gradient(90deg, #fff2c8, #fffaf0); border-color: #d1a74b; }
+.alley-row.is-active { background: #fff4d2; box-shadow: inset 0 0 0 2px var(--tone); }
+.alley-rank-no {
+  grid-area: rank; width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--deep); color: #fff5da; font-size: 11.5px; font-weight: 900;
+}
+.alley-row .alley-mark { grid-area: mark; width: 22px; height: 22px; }
+.alley-row-main {
+  grid-area: main; min-width: 0; display: flex; align-items: baseline; gap: 4px;
+  line-height: 1.25; white-space: nowrap; overflow: hidden;
+}
+.alley-row-main b {
+  flex: none; font-size: 12px; font-weight: 900; color: #2a1d10; letter-spacing: -.02em;
+}
+.alley-row-main > span {
+  min-width: 0; font-size: 10px; font-weight: 700; color: #745f45;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.alley-row-sales { grid-area: sales; text-align: right; display: flex; flex-direction: column; line-height: 1.2; }
+.alley-row-sales b { font-size: 11.5px; font-weight: 900; color: #8e4914; white-space: nowrap; }
+.alley-row-sales small { font-size: 8.5px; font-weight: 700; color: #8b7658; }
+.alley-nums { grid-area: nums; display: flex; flex-wrap: wrap; gap: 4px; }
+.alley-num {
+  display: inline-flex; align-items: baseline; gap: 3px;
+  padding: 0 5px; border-radius: 999px;
+  background: var(--soft); border: 1px solid #dfd0b0;
+  line-height: 1.3; white-space: nowrap;
+}
+.alley-num small { font-size: 8.5px; font-weight: 800; color: #6b5840; }
+.alley-num b { font-size: 11.5px; font-weight: 900; color: var(--deep); letter-spacing: -.02em; }
+.alley-num--draw { background: var(--deep); border-color: var(--deep); }
+.alley-num--draw small { color: #f5e3bd; }
+.alley-num--draw b { color: #fffaf0; }
+.alley-foot { margin: 0 2px; font-size: 9px; line-height: 1.35; color: #837052; word-break: keep-all; }
+
+/* ── 가로 화면(844×390 처럼 높이가 낮을 때): 지도와 인기순을 나란히 ── */
+@media (orientation: landscape) and (max-height: 520px) {
+  #betaPanel.panel-alley-map {
+    width: min(96vw, 900px); max-height: 96dvh; padding: 0 12px 8px;
+  }
+  #betaPanel.panel-alley-map .panel-head { padding: 5px 2px 5px; }
+  #betaPanel.panel-alley-map .panel-head h2 { font-size: 16px; }
+  #betaPanel.panel-alley-map .beta-action { min-height: 28px; padding: 1px 10px; font-size: 12px; }
+  .alley-screen { gap: 5px; padding-top: 5px; }
+  .alley-summary { gap: 5px; }
+  .alley-sum { padding: 3px 8px 4px; border-radius: 10px; }
+  .alley-sum > span { font-size: 9px; }
+  .alley-sum > b { font-size: 16px; }
+  .alley-sum > small { font-size: 8.5px; }
+  .alley-sum--grade > b { font-size: 17px; }
+  .alley-layout {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    align-items: start; gap: 10px;
+  }
+  .alley-map-note { display: none; }
+  .alley-board { gap: 3px; }
+  .alley-board-head h3 { font-size: 12px; }
+  .alley-board-head span { font-size: 9px; }
+  .alley-list { gap: 3px; }
+  .alley-row {
+    grid-template-columns: 18px 18px minmax(0, 1fr) auto auto;
+    grid-template-areas: "rank mark main nums sales";
+    column-gap: 5px; row-gap: 0; padding: 2px 6px 3px;
+  }
+  .alley-rank-no { width: 18px; height: 18px; font-size: 10px; }
+  .alley-row .alley-mark { width: 18px; height: 18px; }
+  .alley-row-main b { font-size: 11px; }
+  .alley-row-main > span { font-size: 9px; }
+  .alley-num { padding: 0 4px; gap: 2px; }
+  .alley-num small { font-size: 8px; }
+  .alley-num b { font-size: 10.5px; }
+  .alley-row-sales { flex-direction: row; align-items: baseline; gap: 3px; }
+  .alley-row-sales b { font-size: 10.5px; }
+  .alley-row-sales small { font-size: 8px; }
+  .alley-foot { margin-top: 2px; font-size: 8.5px; }
+}
+
+/* 아주 좁은 화면(360px 이하) — 요약 글자만 살짝 줄인다 */
+@media (max-width: 365px) {
+  .alley-sum { padding: 6px 6px 7px; }
+  .alley-sum > span { font-size: 9px; }
+  .alley-sum > small { font-size: 8.5px; }
+  .alley-num { padding: 1px 4px; gap: 2px; }
+  .alley-num small { font-size: 8px; }
+  .alley-num b { font-size: 10.5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alley-flow { animation: none; }
+  .alley-spot, .alley-row { transition: none; }
+}

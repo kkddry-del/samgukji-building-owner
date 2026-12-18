@@ -4822,7 +4822,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     estate: "부동산", market: "부동산 • 지도", event: "행사·이벤트", catalog: "캐릭터 도감",
     revenue: "매출 관리", influencer: "광고모델 섭외", myeongmul: "명물 관리",
     interview: "인터뷰 전화", "owner-profile": "내 프로필", ingredient: "식자재 구입", garden: "텃밭 관리",
-    closet: "내 옷장", "staff-status": "직원 상태창", bank: "은행",
+    closet: "내 옷장", "staff-status": "직원 상태창", bank: "은행", alley: "동네 상권",
   };
   let panel = "";
   let disposeGarden = null;
@@ -6825,7 +6825,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       coinIn = n >= 1;
       const held = questCoins(business,kind);
       const extra = Math.max(0,n-held);
-      wallet.textContent = label + " 코인 보유 " + held + "개";
+      /* 2026-12-18 현민 님 — "코인 모양 하나 하고 옆에 곱하기를 해서 내가 가진 코인 숫자
+         보일 수 있게 해 줄래?" → 글자 대신 동전 그림 × 보유 수로 보여 준다. */
+      wallet.replaceChildren(
+        node("span", "", "nq-coin-ico"),
+        node("span", "×", "nq-coin-x"),
+        node("span", String(held), "nq-coin-num"));
+      wallet.setAttribute("aria-label", label + " 코인 " + held + "개");
       warning.hidden = !poolMax || !extra;
       warning.textContent = extra ? "부족한 코인은 돈으로 대체 됩니다.\n" + extra + "명 · 현금 " + drawPrice(extra) : "";
       coins.disabled = busy || !poolMax || (extra > 0 && business.cash < extra*unitPrice);
@@ -8510,6 +8516,360 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       }
       body.append(box);
     }
+  }
+
+  /* ---------------------------------------------------------
+     동네 상권 — 유동인구 지도 (2026-12-18)
+     오른쪽 메뉴 「동네 상권」(.hs.pill-market → panel "alley")을 누르면 열린다.
+     하단 「부동산」 버튼(부동산 • 지도, panel "market")은 그대로 둔다.
+     · 위: 내 골목 매출 · 전체/내 골목 유동인구 · 상권 등급
+     · 가운데: 골목 지도 — 내 골목 + 위·촉·오·군웅 + 남화노선, 걷는 행인 연출
+     · 아래: 인기순 목록 — 골목마다 유동인구 · 가게 앞 · 가게 안 · 매출
+     유동인구는 그 골목 가게의 매출 규모에서 셈한다(매출 30만 원당 1명 × 세력별
+     비율). 같은 매출이면 언제 열어도 같은 숫자가 나와 화면이 흔들리지 않는다. */
+  const ALLEY_SPOTS = {
+    chok:   {x: 50,   y: 14.3, route: "M360 306 L360 86"},
+    gunung: {x: 17.8, y: 25,   route: "M360 306 C 300 230 210 190 128 150"},
+    wi:     {x: 82.2, y: 25,   route: "M360 306 C 420 230 510 190 592 150"},
+    own:    {x: 50,   y: 51,   route: ""},
+    o:      {x: 82.2, y: 65.3, route: "M360 306 C 420 340 520 380 592 392"},
+    namhwa: {x: 17.8, y: 79,   route: "M360 306 C 300 360 240 440 128 474"},
+  };
+  const ALLEY_BLOCKS = {
+    chok:   [255, 8, 210, 150],
+    gunung: [18, 75, 210, 150],
+    wi:     [492, 75, 210, 150],
+    own:    [245, 228, 230, 156],
+    o:      [487, 322, 210, 150],
+    namhwa: [18, 402, 210, 150],
+  };
+  const ALLEY_GROUPS = [
+    {key: "wi", faction: "위", label: "위 골목", group: "위그룹", tone: "#74c6ee", deep: "#0d4f86", soft: "#e4f2fd", emblem: "fortress", rate: 1.04},
+    {key: "chok", faction: "촉", label: "촉 골목", group: "촉그룹", tone: "#5ec98a", deep: "#156b3b", soft: "#e4f6ea", emblem: "mountain", rate: 0.97},
+    {key: "o", faction: "오", label: "오 골목", group: "오그룹", tone: "#f0b264", deep: "#8a4b06", soft: "#fdf0dc", emblem: "wave", rate: 1.02},
+    {key: "gunung", faction: "군웅", label: "군웅 골목", group: "군웅그룹", tone: "#a98cf0", deep: "#4b32a8", soft: "#eee8ff", emblem: "banner", rate: 0.92},
+  ];
+  const ALLEY_OWN = {key: "own", faction: "내 골목", label: "내 골목", group: "내 가게", tone: "#e7b23d", deep: "#5c3a00", soft: "#fdf1cd", emblem: "store", rate: 1};
+  const ALLEY_NAMHWA = {key: "namhwa", faction: "남화그룹", label: "남화노선", group: "남화그룹", tone: "#2d97a6", deep: "#0b3a42", soft: "#dff1f4", emblem: "river", rate: 1.05};
+  const ALLEY_EMBLEMS = {
+    fortress: '<path d="M4 20V9h3V6h3v3h4V6h3v3h3v11Z"/><path d="M9.5 20v-5h5v5" fill="rgba(0,0,0,.35)"/>',
+    mountain: '<path d="M2 19 9 8l4.2 6.2L16 10l6 9Z"/><path d="M9 8l2.6 3.9" stroke="rgba(0,0,0,.35)" stroke-width="1.4"/>',
+    wave: '<path d="M2 15c2.6-3.4 5.2-3.4 7.8 0s5.6 3.4 8.2 0 4-3.4 4-3.4v4c-2.6 3.4-5.2 3.4-7.8 0s-5.6-3.4-8.2 0S2 19 2 19Z"/><circle cx="17.4" cy="7.4" r="2.6"/>',
+    banner: '<path d="M4.2 3h2.2v18H4.2z"/><path d="M7 4.2h12.6l-2.6 3.9 2.6 3.9H7z"/>',
+    store: '<path d="M3.5 10 5 4.5h14L20.5 10Z"/><path d="M5 10v9.5h14V10"/><path d="M9.5 19.5v-5.2h5v5.2" fill="rgba(0,0,0,.32)"/>',
+    river: '<path d="M3 8c3-3 6-3 9 0s6 3 9 0v4c-3 3-6 3-9 0s-6-3-9 0Z"/><path d="M3 16c3-3 6-3 9 0s6 3 9 0v3.5c-3 3-6 3-9 0s-6-3-9 0Z"/>',
+  };
+  const ALLEY_RIVAL_SHOPS = {"동탁": "치킨집", "여포": "배달 전문점", "원소": "치과"};
+  const ALLEY_FALLBACK_SHOPS = {"위": "카페", "촉": "신발가게", "오": "횟집"};
+  const ALLEY_WARLORD_SHOPS = ["분식집", "치킨집", "작업실", "공연장", "카페"];
+  const ALLEY_WALKER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="13" cy="4.5" r="2.8"/><path d="M11 21.5l1.6-6.3-2.8-2.4V9.2c0-.9.7-1.6 1.6-1.6h2.8c.9 0 1.6.7 1.6 1.6v2.6l2.4 2.2-.9 2.1-2.2-1.4-.6 1.7 1.6 5.1h-2.2l-1.2-3.9-.9 3.9Z"/></svg>';
+
+  function alleyRivalShop(rival) {
+    if (!rival) return "광고회사";
+    if (ALLEY_RIVAL_SHOPS[rival.owner]) return ALLEY_RIVAL_SHOPS[rival.owner];
+    if (rival.faction !== "군웅") return ALLEY_FALLBACK_SHOPS[rival.faction] || "광고회사";
+    let hash = 0;
+    for (const letter of String(rival.owner || "")) hash = (hash * 31 + letter.charCodeAt(0)) % 9973;
+    return ALLEY_WARLORD_SHOPS[hash % ALLEY_WARLORD_SHOPS.length];
+  }
+
+  function alleyTrafficOf(sales, rate) {
+    const value = Math.max(0, Number(sales) || 0);
+    if (value <= 0) return 7;
+    return Math.max(5, Math.round(value / 300000 * (rate || 1)));
+  }
+
+  function alleyGradeOf(total) {
+    const tiers = [
+      {min: 320, grade: "S", label: "최고급 번화가"},
+      {min: 270, grade: "A", label: "번화가 상권"},
+      {min: 230, grade: "B", label: "뜨는 상권"},
+      {min: 190, grade: "C", label: "자리 잡은 골목"},
+      {min: 0,   grade: "D", label: "조용한 골목"},
+    ];
+    const index = tiers.findIndex(tier => total >= tier.min);
+    const tier = tiers[index];
+    const next = index > 0 ? tiers[index - 1] : null;
+    return {grade: tier.grade, label: tier.label, next: next ? next.min : 0, nextGrade: next ? next.grade : ""};
+  }
+
+  function alleyDistrictModel(business) {
+    const board = rivalBoard(business).filter(rival => rival && typeof rival === "object" && rival.owner);
+    const mainRivalOf = faction => board.find(rival => rival.faction === faction && rival.landmark)
+      || board.find(rival => rival.faction === faction) || null;
+    const openShops = (Array.isArray(business.floors) ? business.floors : [])
+      .filter(floor => floor && floor.shop && floor.shop !== "미분양").map(floor => floor.shop);
+    const lotShops = (Array.isArray(business.lots) ? business.lots : [])
+      .filter(lot => lot && lot.shop).map(lot => lot.shop);
+    const ownShops = [...new Set(openShops.concat(lotShops))];
+    const ownShop = ownShops.length
+      ? ownShops[0] + (ownShops.length > 1 ? " 외 " + (ownShops.length - 1) + "개" : "")
+      : "미분양 상가";
+    const daily = Math.max(0, Math.round(salesDailyBaseline(business)));
+    const today = Math.max(0, Math.round(salesTodayAmount(business)));
+    const total = Math.max(0, Math.round(Number(business && business.revenue) || 0));
+    const ownSales = daily > 0 ? daily : (today > 0 ? today : total);
+    const ownBasis = daily > 0 ? "하루 매출" : today > 0 ? "오늘 매출" : total > 0 ? "누적 매출" : "영업 전";
+    const alleys = [];
+    for (const conf of ALLEY_GROUPS) {
+      const rival = mainRivalOf(conf.faction);
+      const sales = rival ? Math.max(0, Math.round(Number(rival.sales) || 0)) : 0;
+      alleys.push({
+        ...conf, spot: ALLEY_SPOTS[conf.key], own: false, open: Boolean(rival),
+        shop: rival ? alleyRivalShop(rival) : "골목 상점",
+        owner: rival ? (rival.owner || "") : "",
+        building: rival ? (rival.name || conf.group + " 빌딩") : conf.label,
+        sales, traffic: rival ? alleyTrafficOf(sales, conf.rate) : 0,
+      });
+    }
+    alleys.push({
+      ...ALLEY_NAMHWA, spot: ALLEY_SPOTS.namhwa, own: false, open: true,
+      shop: "본사 로비", owner: "남화노선", building: "남화그룹 본사",
+      sales: 16_000_000, traffic: alleyTrafficOf(16_000_000, ALLEY_NAMHWA.rate),
+    });
+    alleys.push({
+      ...ALLEY_OWN, spot: ALLEY_SPOTS.own, own: true, open: ownShops.length > 0,
+      shop: ownShop, owner: "", building: getBuildingName(),
+      sales: ownSales, traffic: alleyTrafficOf(ownSales, 1),
+    });
+    for (const alley of alleys) {
+      alley.front = alley.traffic > 0 ? Math.max(1, Math.round(alley.traffic * 0.45)) : 0;
+      alley.inside = alley.open && alley.traffic > 0 ? Math.max(1, Math.round(alley.traffic * 0.17)) : 0;
+    }
+    const ranked = alleys.slice().sort((a, b) => (b.traffic - a.traffic) || (b.sales - a.sales));
+    ranked.forEach((alley, index) => { alley.rank = index + 1; });
+    const own = alleys.find(alley => alley.own);
+    const totalPeople = alleys.reduce((sum, alley) => sum + alley.traffic, 0);
+    return {
+      alleys, ranked, own, totalPeople,
+      ownTraffic: own.traffic, ownSales: own.sales, ownBasis,
+      totalRevenue: total, todaySales: today, dailySales: daily,
+    };
+  }
+
+  function alleyMapSvg(model) {
+    const reduceMotion = typeof window.matchMedia === "function"
+      && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const road = route => `<path d="${route}" fill="none" stroke="#c6ac7c" stroke-width="30" stroke-linecap="round"/>`
+      + `<path d="${route}" fill="none" stroke="#fdf7e8" stroke-width="23" stroke-linecap="round"/>`
+      + `<path d="${route}" fill="none" stroke="#e0c99c" stroke-width="2" stroke-dasharray="9 12" stroke-linecap="round"/>`;
+    const blocks = Object.values(ALLEY_BLOCKS).map(([x, y, w, h]) =>
+      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="17" fill="url(#alley-roofs)" stroke="#c7b284" stroke-width="2.6"/>`).join("");
+    const zoneTint = model.alleys.map(alley => {
+      const box = ALLEY_BLOCKS[alley.key];
+      if (!box) return "";
+      return `<rect x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}" rx="17" fill="${alley.tone}" opacity=".16"/>`;
+    }).join("");
+    const zones = model.alleys.map(alley => {
+      const cx = 7.2 * alley.spot.x;
+      const cy = 6 * alley.spot.y;
+      const own = alley.key === "own";
+      const rx = own ? 132 : 116;
+      const ry = own ? 74 : 66;
+      return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${alley.tone}" opacity="${own ? ".26" : ".2"}"/>`
+        + `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="${alley.tone}" stroke-width="2.6" stroke-dasharray="${own ? "9 6" : "6 7"}" opacity=".9"/>`;
+    }).join("");
+    const tree = (x, y, r, color) => `<g transform="translate(${x} ${y})"><rect x="-2" y="-2" width="4" height="${r + 3}" rx="2" fill="#8a5f3c"/>`
+      + `<circle cx="0" cy="${-Math.round(r * 0.5)}" r="${r}" fill="${color || "#8fc26b"}" stroke="#5f9651" stroke-width="1.5"/></g>`;
+    const parks = `<g class="alley-parks">`
+      + `<rect x="8" y="8" width="76" height="52" rx="16" fill="#cfe4ae" stroke="#a3c17f" stroke-width="2"/>`
+      + tree(28, 42, 13) + tree(56, 36, 11, "#a6d17e")
+      + `<rect x="636" y="8" width="76" height="52" rx="16" fill="#cfe4ae" stroke="#a3c17f" stroke-width="2"/>`
+      + tree(660, 42, 12) + tree(688, 38, 10, "#a6d17e")
+      + `<rect x="606" y="248" width="106" height="52" rx="16" fill="#cfe4ae" stroke="#a3c17f" stroke-width="2"/>`
+      + tree(630, 284, 12) + tree(660, 278, 10, "#a6d17e") + tree(690, 286, 9)
+      + `<rect x="292" y="528" width="148" height="60" rx="20" fill="#cfe4ae" stroke="#a3c17f" stroke-width="2"/>`
+      + tree(320, 566, 13) + tree(352, 560, 11, "#a6d17e") + tree(388, 568, 13) + tree(416, 562, 9, "#a6d17e")
+      + `</g>`;
+    const routes = model.alleys.filter(alley => alley.spot.route).map(alley => alley.spot.route);
+    let walkers = "";
+    if (!reduceMotion) {
+      const dots = [];
+      for (const alley of model.alleys) {
+        const path = alley.spot.route;
+        if (!path || alley.traffic <= 0) continue;
+        const count = Math.max(1, Math.min(5, Math.round(alley.traffic / 11)));
+        const dur = Math.max(6, 15 - alley.traffic * 0.1);
+        for (let index = 0; index < count; index += 1) {
+          const begin = (-(index * dur / count + 0.4)).toFixed(2);
+          dots.push(`<g class="alley-walker"><circle cx="0" cy="-3.6" r="2.6" fill="#3b2a16"/>`
+            + `<circle cx="0" cy="1.4" r="4.6" fill="${alley.tone}" stroke="${alley.deep}" stroke-width="1.4"/>`
+            + `<animateMotion dur="${dur.toFixed(2)}s" begin="${begin}s" repeatCount="indefinite" path="${path}"/></g>`);
+        }
+      }
+      walkers = dots.join("");
+    }
+    return `<svg class="alley-map-svg" viewBox="0 0 720 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="alley-bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6eedb"/><stop offset="1" stop-color="#ebdec1"/></linearGradient>
+        <pattern id="alley-dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#7a5f35" opacity=".12"/></pattern>
+        <pattern id="alley-roofs" width="26" height="22" patternUnits="userSpaceOnUse">
+          <rect width="26" height="22" fill="#e7dcc2"/>
+          <rect x="2" y="3" width="9" height="7" rx="1.5" fill="#dccdaa"/>
+          <rect x="14" y="2" width="9" height="6" rx="1.5" fill="#d2c29b"/>
+          <rect x="7" y="12" width="10" height="7" rx="1.5" fill="#e1d4b3"/>
+          <rect x="19" y="11" width="6" height="8" rx="1.5" fill="#d7c7a2"/>
+        </pattern>
+        <linearGradient id="alley-river" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a9dcee"/><stop offset="1" stop-color="#78bfdc"/></linearGradient>
+      </defs>
+      <rect width="720" height="600" fill="url(#alley-bg)"/>
+      <rect width="720" height="600" fill="url(#alley-dots)"/>
+      ${parks}
+      ${blocks}
+      ${zoneTint}
+      <g fill="none" stroke-linecap="round">
+        <path d="M-24 392 C 80 398 150 418 206 468 C 248 506 268 556 278 624" stroke="#dff2f8" stroke-width="66"/>
+        <path d="M-24 392 C 80 398 150 418 206 468 C 248 506 268 556 278 624" stroke="url(#alley-river)" stroke-width="54"/>
+        <path d="M-24 392 C 80 398 150 418 206 468 C 248 506 268 556 278 624" stroke="#e8f8fd" stroke-width="3" stroke-dasharray="16 20" opacity=".8"/>
+      </g>
+      ${routes.map(road).join("")}
+      <g transform="translate(190 452) rotate(-22)"><rect x="-34" y="-19" width="68" height="38" rx="6" fill="#d5a765" stroke="#8a6230" stroke-width="2.5"/>
+        <path d="M-22 -19V19M-10 -19V19M2 -19V19M14 -19V19M26 -19V19" stroke="#9a7136" stroke-width="2"/></g>
+      ${zones}
+      ${walkers}
+      <text x="262" y="574" font-size="16" font-weight="800" fill="#3b89a1" transform="rotate(18 262 574)">강</text>
+    </svg>`;
+  }
+
+  function renderAlley(business) {
+    const model = alleyDistrictModel(business);
+    const grade = alleyGradeOf(model.totalPeople);
+    const screen = node("section", "", "alley-screen");
+    screen.dataset.alleyScreen = "1";
+
+    /* ── 위쪽 요약 바: 매출 · 유동인구 · 상권 등급 ── */
+    const summary = node("div", "", "alley-summary");
+    summary.setAttribute("role", "group");
+    summary.setAttribute("aria-label", "동네 상권 요약");
+    const salesCell = node("div", "", "alley-sum alley-sum--sales");
+    salesCell.append(node("span", "내 골목 매출"), node("b", ownerWonShort(model.ownSales)));
+    salesCell.append(node("small", model.ownSales > 0
+      ? "누적 " + ownerWonShort(model.totalRevenue)
+      : (model.totalRevenue > 0 ? "누적 " + ownerWonShort(model.totalRevenue) : "아직 영업 전")));
+    salesCell.title = "내 골목 매출 " + formatWon(model.ownSales) + " (" + model.ownBasis + ") · 누적 매출 " + formatWon(model.totalRevenue);
+    const peopleCell = node("div", "", "alley-sum alley-sum--people");
+    const peopleBig = node("b");
+    peopleBig.append(document.createTextNode(String(model.totalPeople)), node("small", "명"));
+    peopleCell.append(node("span", "전체 유동인구"), peopleBig, node("small", "내 골목 " + model.ownTraffic + "명"));
+    peopleCell.title = "전체 유동인구 " + model.totalPeople + "명 · 내 골목 " + model.ownTraffic + "명";
+    const gradeCell = node("div", "", "alley-sum alley-sum--grade");
+    gradeCell.append(node("span", "상권 등급"), node("b", grade.grade), node("small", grade.label));
+    gradeCell.title = grade.next
+      ? "다음 등급 " + grade.nextGrade + "까지 " + (grade.next - model.totalPeople) + "명"
+      : "최고 등급 상권";
+    gradeCell.setAttribute("aria-label", "상권 등급 " + grade.grade + " · " + grade.label
+      + (grade.next ? " · 다음 등급 " + grade.nextGrade + "까지 " + (grade.next - model.totalPeople) + "명" : ""));
+    summary.append(salesCell, peopleCell, gradeCell);
+
+    /* ── 지도 + 인기순 목록 ── */
+    const layout = node("div", "", "alley-layout");
+    const mapPanel = node("div", "", "alley-map-panel");
+    const map = node("div", "", "alley-map");
+    map.setAttribute("role", "group");
+    map.setAttribute("aria-label", "동네 상권 골목 지도 — 내 골목, 위·촉·오·군웅 골목, 남화노선");
+    map.innerHTML = alleyMapSvg(model);
+    map.append(node("p", "동네 골목 지도", "alley-map-tag"));
+    const spots = new Map();
+    for (const alley of model.alleys) {
+      const spot = node("button", "", "alley-spot");
+      spot.type = "button";
+      spot.dataset.alley = alley.key;
+      spot.style.setProperty("--x", alley.spot.x + "%");
+      spot.style.setProperty("--y", alley.spot.y + "%");
+      spot.style.setProperty("--tone", alley.tone);
+      spot.style.setProperty("--deep", alley.deep);
+      spot.style.setProperty("--soft", alley.soft);
+      spot.classList.toggle("alley-spot--own", Boolean(alley.own));
+      spot.setAttribute("aria-pressed", "false");
+      spot.setAttribute("aria-label", alley.label + " · " + alley.shop + " · 유동인구 " + alley.traffic
+        + "명 · 가게 앞 " + alley.front + "명 · 가게 안 " + alley.inside + "명 · 인기 " + alley.rank
+        + "위 · 매출 " + formatWon(alley.sales));
+      spot.title = alley.label + " · " + alley.shop + " · 유동인구 " + alley.traffic + "명";
+      const top = node("span", "", "alley-spot-top");
+      const mark = node("span", "", "alley-mark");
+      mark.setAttribute("aria-hidden", "true");
+      mark.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ALLEY_EMBLEMS[alley.emblem] || "") + "</svg>";
+      top.append(mark, node("span", alley.rank + "위", "alley-rank"));
+      const count = node("strong", "", "alley-count");
+      count.innerHTML = ALLEY_WALKER_SVG + alley.traffic + "명";
+      spot.append(top, count, node("span", alley.label, "alley-name"), node("span", alley.shop, "alley-shop"));
+      spots.set(alley.key, spot);
+      map.append(spot);
+    }
+    mapPanel.append(map);
+    const mapNote = node("p", "", "alley-map-note");
+    mapNote.append(node("span", "걷는 점 = 그 골목으로 이동 중인 사람 · 누르면 순위에서 강조"));
+    mapPanel.append(mapNote);
+
+    const board = node("div", "", "alley-board");
+    const boardHead = node("div", "", "alley-board-head");
+    const boardTitle = node("h3", "골목 인기순");
+    boardHead.append(boardTitle, node("span", "유동인구 많은 골목부터"));
+    const list = node("ol", "", "alley-list");
+    list.setAttribute("aria-label", "골목 인기순 — 유동인구가 많은 골목부터");
+    const rows = new Map();
+    for (const alley of model.ranked) {
+      const item = node("li");
+      const rowButton = node("button", "", "alley-row" + (alley.own ? " is-own" : ""));
+      rowButton.type = "button";
+      rowButton.dataset.alley = alley.key;
+      rowButton.style.setProperty("--tone", alley.tone);
+      rowButton.style.setProperty("--deep", alley.deep);
+      rowButton.style.setProperty("--soft", alley.soft);
+      rowButton.setAttribute("aria-pressed", "false");
+      rowButton.setAttribute("aria-label", alley.rank + "위 " + alley.label + " · " + alley.shop
+        + " · " + alley.building + (alley.owner ? " · " + alley.owner : "")
+        + " · 유동인구 " + alley.traffic + "명 · 가게 앞 " + alley.front + "명 · 가게 안 " + alley.inside
+        + "명 · 매출 " + formatWon(alley.sales));
+      const rankNo = node("span", String(alley.rank), "alley-rank-no");
+      const mark = node("span", "", "alley-mark");
+      mark.setAttribute("aria-hidden", "true");
+      mark.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ALLEY_EMBLEMS[alley.emblem] || "") + "</svg>";
+      const main = node("div", "", "alley-row-main");
+      main.append(node("b", alley.label),
+        node("span", alley.shop + " · " + (alley.own ? (alley.building || "내 건물") : alley.group)));
+      main.title = alley.label + " · " + alley.shop + " · " + alley.building
+        + (alley.owner ? " · " + alley.owner : "");
+      const sales = node("span", "", "alley-row-sales");
+      sales.append(node("b", ownerWonShort(alley.sales)), node("small", "매출"));
+      const nums = node("div", "", "alley-nums");
+      const numChip = (label, value, extra) => {
+        const chip = node("span", "", "alley-num" + (extra ? " " + extra : ""));
+        chip.append(node("small", label), node("b", value + "명"));
+        return chip;
+      };
+      nums.append(
+        numChip("유동인구", alley.traffic, "alley-num--draw"),
+        numChip("가게 앞", alley.front),
+        numChip("가게 안", alley.inside),
+      );
+      rowButton.append(rankNo, mark, main, sales, nums);
+      item.append(rowButton);
+      rows.set(alley.key, rowButton);
+      list.append(item);
+    }
+    board.append(boardHead, list);
+
+    const foot = node("p", "유동인구와 가게 앞·안 사람 수는 골목 매출 규모를 바탕으로 셈한 게임 내 예시 수치예요. "
+      + "이동 인구가 늘수록 상권 등급이 오릅니다.", "alley-foot");
+    board.append(foot);
+    layout.append(mapPanel, board);
+    screen.append(summary, layout);
+    body.append(screen);
+
+    function setActive(key) {
+      for (const [spotKey, spotEl] of spots) {
+        spotEl.classList.toggle("is-active", spotKey === key);
+        spotEl.setAttribute("aria-pressed", String(spotKey === key));
+      }
+      for (const [rowKey, rowEl] of rows) {
+        rowEl.classList.toggle("is-active", rowKey === key);
+        rowEl.setAttribute("aria-pressed", String(rowKey === key));
+      }
+    }
+    for (const [key, spotEl] of spots) spotEl.addEventListener("click", () => setActive(key));
+    for (const [key, rowEl] of rows) rowEl.addEventListener("click", () => setActive(key));
+    setActive("own");
   }
 
   function renderEstate(business) {
@@ -12761,6 +13121,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     staff: renderStaff, hire: renderHiring, staffHire: renderStaffHire, bld: renderBuilding,
     interview: renderPressCall, revenue: renderRevenue, estate: renderEstate,
     market: renderMarket, event: renderEvent, catalog: renderCatalog, influencer: renderInfluencer,
+    alley: renderAlley,
     myeongmul: renderMyeongmul, "owner-profile": renderOwnerProfile, ingredient: renderIngredient, garden: renderGarden,
     closet: renderCloset, "staff-status": renderStaffStatus,
     bank: renderBank,
@@ -12877,6 +13238,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     dialog.classList.toggle("building-plan", key === "bld");
     famousChestLid.hidden = !showFamousChest;
     dialog.classList.toggle("panel-real-map", key === "market");
+    /* 동네 상권 — 유동인구 지도 창(2026-12-18). 하단 「부동산」의 panel-real-map 은 그대로 둔다. */
+    dialog.classList.toggle("panel-alley-map", key === "alley");
     /* 무대 「행사 섭외」는 인플루언서 휴대폰 창이 아니라 금빛 공연 초청 포스터 창으로 연다(2026-12-10). */
     const eventMode = key === "influencer" && Boolean(options && options.mode === "event");
     const showPhone = key === "influencer" && !eventMode;
