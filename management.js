@@ -7123,12 +7123,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (!person) return null;
     return {
       name: name,
-      job: roleText(person.role) || "남화막걸리 막내 이사 · 장각의 딸",
+      job: roleText(person.role) || "학생",
       tag: "첫 알바 · 스토리 인물",
       stats: person.stats || {},
       bio: person.bio || "",
-      sprite: "",
-      image: "",
+      sprite: "assets/sd/서하.webp",
+      image: "assets/서하.webp",
       lines: null,
       partTime: true,
     };

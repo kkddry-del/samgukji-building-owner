@@ -316,9 +316,8 @@ const CHARACTERS = [
        남화노선 그림을 대신 쓰지 않는다(2026-12-18 현민 님).
      · 잠금 없음(STORY_RECRUIT_ONLY_CHARACTERS) — 처음부터 채용 목록·도감에 서고,
        뽑기·스카우트·라이벌 자리에는 서지 않는다. */
-  {name:"서하", faction:"군웅", role:"남화막걸리 막내 이사 · 장각의 딸", rarity:"SR",
-    portrait:false, placeholder:true,
-    portraitImage:"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><rect width='200' height='200' fill='%23f2e4c8'/><circle cx='100' cy='76' r='33' fill='%23b99a63'/><path d='M38 200c0-40 26-66 62-66s62 26 62 66z' fill='%23b99a63'/><text x='100' y='102' text-anchor='middle' font-size='42' font-family='serif' font-weight='700' fill='%23fffaf0'>서</text></svg>",
+  {name:"서하", faction:"군웅", role:"학생", rarity:"SR",
+    portrait:true,
     story:"namhwa", company:"남화막걸리",
     pitch:"어릴 적부터 알던 얼굴인데…… 미안, 지금은 아무 말도 못 하겠어.",
     stats:{diligence:61,skill:58,chemistry:76,reputation:54},

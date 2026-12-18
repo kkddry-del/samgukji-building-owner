@@ -1140,12 +1140,7 @@
     function staffSprite(person, fallback) {
       var path = String(person?.sprite || "");
       if (!path) {
-        /* 그림 없는 스토리 인물 서하 — 다른 시민 그림을 빌리지 않고 이니셜 실루엣(placeholder SVG)으로 선다(2026-12-18). */
-        if (person?.name === "서하" && typeof CHARACTERS !== "undefined") {
-          for (var si = 0; si < CHARACTERS.length; si += 1) {
-            if (CHARACTERS[si] && CHARACTERS[si].name === "서하" && CHARACTERS[si].portraitImage) return CHARACTERS[si].portraitImage;
-          }
-        }
+        if (person?.name === "서하") return "assets/sd/서하.webp";
         return fallback;
       }
       return /^(\.?\/)?assets\//.test(path) || /^https?:/.test(path) ? path : "assets/ambient/" + path;

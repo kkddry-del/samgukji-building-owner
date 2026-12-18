@@ -174,7 +174,8 @@
     },
     "서하": {
       name: "서하", note: "장각의 딸 · 주인공의 어릴 적 동창",
-      figure: "", photo: "", sd: "", framed: false, initial: "서",
+      figure: "assets/full/서하.webp", photo: "assets/서하.webp", sd: "assets/sd/서하.webp",
+      framed: true, initial: "서",
       offer: "있잖아, 이 가게에서 일하게 해 줄래? 첫 알바로.",
     },
     "원소": {
