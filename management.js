@@ -6960,6 +6960,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (!pool.length) { announceLimit(); return; }
       /* 금액이 모자라면 — 회색 버튼이 짧게 흔들리며 모자란 금액만 알려 준다(뽑기·차감 없음). */
       const coinMode = event.submitter === coins;
+      /* 2026-12-18 현민 님 — 코인이 0개일 때 '코인 뽑기'를 누르면 현금으로 넘어가지 않고 바로 막는다. */
+      if (coinMode && questCoins(current, kind) <= 0) {
+        denyDraw();
+        syncDeck();
+        line.textContent = "코인이 부족합니다.";
+        return;
+      }
       const used = coinMode ? Math.min(n,questCoins(current,kind)) : 0;
       const paidCount = n - used;
       if (paidCount && current.cash < unitPrice * paidCount) {
