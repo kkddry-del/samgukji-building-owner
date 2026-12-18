@@ -13579,6 +13579,36 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     more.append(moreSummary, moreBody);
     more.addEventListener("toggle", () => { storyMoreOpen = more.open; });
     wrap.append(more);
+
+    /* 지난 이야기 — 2026-12-18 밤 현민 님 "완료한 이전 스토리도 다 볼 수 있게, 밑에 내리면".
+       이미 지나온 장의 장면 전문을 아래로 내려 다시 읽는다. 장마다 접혀 있고 눌러서 펼친다.
+       판정·보상에는 손대지 않는다 — presentation() 의 장면 줄만 그대로 읽는다. */
+    const pastFrom = 1;
+    const pastTo = screen === "done" ? state.chapter : state.chapter - 1;
+    if (pastTo >= pastFrom) {
+      const pastHead = node("div", "", "sm-past-head");
+      pastHead.append(node("b", "지난 이야기", "sm-past-heading"),
+        node("small", pastTo - pastFrom + 1 + "장 · 눌러서 펼치기", "sm-past-head-sub"));
+      wrap.append(pastHead);
+      const pastList = node("div", "", "sm-past-list");
+      for (let n = pastFrom; n <= pastTo; n += 1) {
+        const past = qs.presentation(n, business);
+        const item = document.createElement("details");
+        item.className = "sm-past-item";
+        item.setAttribute("data-story-past", String(n));
+        const summaryRow = document.createElement("summary");
+        summaryRow.className = "sm-past-item-summary";
+        summaryRow.append(node("span", n + "장", "sm-past-ch"),
+          node("b", past.title || "", "sm-past-title"),
+          node("small", past.guide || "", "sm-past-guide"));
+        const pastBody = node("div", "", "sm-past-body");
+        pastBody.append(node("p", past.scene.title || past.title || "", "sm-past-scene-title"));
+        for (const line of (past.scene.lines || [])) pastBody.append(node("p", line, "sm-past-line"));
+        item.append(summaryRow, pastBody);
+        pastList.append(item);
+      }
+      wrap.append(pastList);
+    }
     body.append(wrap);
 
     qs.mount(moreBody, {
