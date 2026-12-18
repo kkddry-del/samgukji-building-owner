@@ -460,3 +460,26 @@
 .gd-next-close{width:100%;min-height:34px;border-radius:10px;border:1px solid #cfcba6;background:#fffdf0;
   color:#55593f;font:inherit;font-size:12px;font-weight:800;cursor:pointer;}
 .gd-next-close:active{background:#f1edd8;}
+
+/* ---------- 텃밭 아래 8부지 한 줄 요약 (2026-12-18 현민 님 — 한눈에 보기 편하게 작게) ---------- */
+.gd-mini-beds{
+  display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:3px;
+  margin:5px 1px 0; padding:4px; border-radius:10px;
+  border:1px solid #d5d6b0; background:#f8f6e4;
+}
+.gd-mini-bed{
+  position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:1px; min-height:38px; padding:2px 1px 3px; border-radius:7px;
+  border:1px solid #c9cca3; background:#fffdf2; cursor:pointer; touch-action:manipulation;
+}
+.gd-mini-bed:not(.is-owned){ background:#ecebd6; border-style:dashed; border-color:#c4c2a2; opacity:.78; }
+.gd-mini-bed.has-next{ border-color:#4f8a36; background:#f2f9e9; }
+.gd-mini-bed:active{ transform:translateY(1px); }
+.gd-mini-num{ font-size:9px; font-weight:900; color:#5a6b43; line-height:1; }
+.gd-mini-icons{ display:flex; align-items:center; justify-content:center; gap:1px; min-height:20px; }
+.gd-mini-cur{ width:18px; height:18px; object-fit:contain; filter:drop-shadow(0 1px 1px #2c241438); }
+.gd-mini-bed.has-next .gd-mini-cur{ width:13px; height:13px; }
+.gd-mini-arrow{ font-size:8px; font-weight:900; color:#3d7226; line-height:1; }
+.gd-mini-next{ width:13px; height:13px; object-fit:contain; filter:drop-shadow(0 1px 1px #2c241438); }
+.gd-mini-lock{ font-size:12px; font-weight:900; color:#868968; line-height:1; }
+.gd-mini-blank{ font-size:8.5px; font-weight:800; color:#858865; }

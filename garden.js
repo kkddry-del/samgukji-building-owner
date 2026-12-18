@@ -599,7 +599,63 @@ window.SGBGarden = (() => {
       btn.addEventListener("click", () => visit(i));
       nav.append(btn);
     });
-    view.append(nav, bar, strip, viewport, badge, card);
+    /* ---------- 텃밭 아래 8부지 한 줄 요약 (2026-12-18 현민 님) ----------
+       8개 밭을 일자로 작게 보여 주고, 각 밭의 현재 작물 그림 + 다음 바뀔 작물 그림을 같이 표시한다. */
+    const miniBeds = make("div", "gd-mini-beds");
+    miniBeds.setAttribute("aria-label", "8개 밭 작물 현황");
+    const miniSlots = BEDS.map(bed => {
+      const slot = make("button", "gd-mini-bed");
+      slot.type = "button";
+      const num = make("span", "gd-mini-num", String(bed.n));
+      const icons = make("span", "gd-mini-icons");
+      slot.append(num, icons);
+      slot.addEventListener("click", e => {
+        e.stopPropagation();
+        if (!beds[bed.n - 1].owned) { openBuy(bed.n); return; }
+        closeCard();
+        walk(bed.walk, bed.n + "번 밭 앞에 도착했어", () => {
+          if (beds[bed.n - 1].owned) openNextDialog(bed);
+        });
+        openCard(bed);
+      });
+      miniBeds.append(slot);
+      return { slot, icons };
+    });
+    function paintMiniSlot(i) {
+      const st = beds[i], bed = BEDS[i], slot = miniSlots[i];
+      if (!slot) return;
+      slot.slot.classList.toggle("is-owned", Boolean(st.owned));
+      slot.slot.classList.toggle("is-empty", Boolean(st.owned && !plots[i]));
+      slot.icons.replaceChildren();
+      if (!st.owned) {
+        slot.icons.append(make("span", "gd-mini-lock", "+"));
+        slot.slot.setAttribute("aria-label", bed.n + "번 밭 미보유 · 눌러서 매입/임대");
+        return;
+      }
+      const plot = plots[i];
+      const nextKey = nextSeedOf(i);
+      const hasChange = Boolean(nextKey && (!plot || nextKey !== plot.crop));
+      slot.slot.classList.toggle("has-next", hasChange);
+      if (plot) {
+        const curImg = make("img", "gd-mini-cur");
+        curImg.src = cropSrc(plot.crop, 3);
+        curImg.alt = CROPS[plot.crop].name;
+        slot.icons.append(curImg);
+      } else {
+        slot.icons.append(make("span", "gd-mini-blank", "빈밭"));
+      }
+      if (hasChange) {
+        const arr = make("span", "gd-mini-arrow", "→");
+        const nxtImg = make("img", "gd-mini-next");
+        nxtImg.src = cropSrc(nextKey, 3);
+        nxtImg.alt = CROPS[nextKey].name;
+        slot.icons.append(arr, nxtImg);
+      }
+      slot.slot.setAttribute("aria-label", bed.n + "번 밭 · "
+        + (plot ? "재배 중 " + CROPS[plot.crop].name : "빈 밭")
+        + (hasChange ? " · 다음 작물 " + CROPS[nextKey].name : ""));
+    }
+    view.append(nav, bar, strip, viewport, miniBeds, badge, card);
     const scene = make("div", "gd-layout");
     scene.append(view);
     root.append(scene);
@@ -659,6 +715,7 @@ window.SGBGarden = (() => {
       el.setAttribute("aria-label", places[region] + " " + bed.n + "번 밭 다음 작물=" + CROPS[key].name
         + (change ? " (지금 " + CROPS[plot.crop].name + " 자라는 중)" : plot ? " (지금 작물과 같음)" : "")
         + " · 눌러서 바꾸기");
+      paintMiniSlot(i);
     }
     function refreshCells() {
       const owned = beds.filter(b => b.owned).length;
@@ -718,11 +775,12 @@ window.SGBGarden = (() => {
     function refreshBeds() {
       BEDS.forEach(bed => {
         paintNext(bed.n - 1);
-        if (!beds[bed.n - 1].owned) { plantBoxes[bed.n - 1].replaceChildren(); return; }
+        if (!beds[bed.n - 1].owned) { plantBoxes[bed.n - 1].replaceChildren(); paintMiniSlot(bed.n - 1); return; }
         drawBed(bed.n);
         const plot = plots[bed.n - 1];
         chips[bed.n - 1].textContent = chipText(bed.n);
         chips[bed.n - 1].classList.toggle("is-ready", Boolean(plot && growthOf(plot, Date.now()).stage === 3));
+        paintMiniSlot(bed.n - 1);
         cells[bed.n - 1].btn.setAttribute("aria-label",
           kindLabel(beds[bed.n - 1].kind) + " " + bed.n + " · " + chipText(bed.n) + " · 눌러서 다가가기");
       });
