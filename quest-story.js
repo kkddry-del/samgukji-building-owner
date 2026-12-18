@@ -641,7 +641,6 @@
       for (var i = 0; i < ch.quests.length; i += 1) {
         var q = ch.quests[i];
         var done = story ? story.cleared.indexOf(q.id) >= 0 : false;
-        if (done) continue;
         var c = q.cond || {}, prog = "";
         if (c.kind === "stores") prog = openStores(business) + "/" + (c.n || 1);
         else if (c.kind === "managers") prog = (Array.isArray(business.employees) ? business.employees.length : 0) + "/" + (c.n || 1);
@@ -655,7 +654,7 @@
         else if (c.kind === "revenue") prog = won(Number(business.revenue) || 0) + "/" + won(c.n || 0);
         else if (c.kind === "debt") prog = (story && story.debtPaid ? "1/1" : "0/1");
         else if (c.kind === "returnMoney") prog = (story && story.moneyReturned ? "1/1" : "0/1");
-        items.push({ id: q.id, text: q.title + (prog ? " " + prog : ""), ready: ready(q, business) });
+        items.push({ id: q.id, text: q.title + (!done && prog ? " " + prog : ""), ready: done || ready(q, business) });
       }
       return { chapter: ch.n, title: ch.title, items: items };
     },
