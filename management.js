@@ -6771,7 +6771,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const coinBar = node("div", "", "nq-coin-bar");
     coinBar.append(wallet, coins);
     methods.append(action);
-    deck.append(pair, coinBar, methods, warning, drawState);
+    deck.append(pair, warning, coinBar, methods, drawState);
 
     let slotBusy = false;
     let slotTimer = 0;
