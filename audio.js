@@ -8,7 +8,7 @@
    · 음소거 버튼과 볼륨은 오른쪽 아래 구석(메인에서는 오른쪽 세로 메뉴 아래)에 있고,
      설정(톱니) 메뉴 안에도 같은 조절기가 있다. 설정은 localStorage에 남는다.
 
-   파일은 assets/audio/ 아래에 있고, 브라우저가 ogg를 못 읽으면 mp3로 받는다.
+   재즈는 장면별로 합성한다. 환경음과 효과음 파일은 assets/audio/ 아래에 있고, 브라우저가 ogg를 못 읽으면 mp3로 받는다.
    ========================================================================= */
 (function () {
   "use strict";
@@ -59,6 +59,78 @@
     }
   };
 
+  // 장면별 테마: 박자, 이조(반음), 코드 진행, 선율, 음색(피아노/비브라폰/기타).
+  var themes = {
+    title:[72,0,0,0,0], create:[76,2,1,2,1], contract:[70,-2,2,3,0],
+    main:[82,0,1,1,0], settings:[68,0,3,5,2], group:[75,1,2,4,0],
+    store:[86,2,0,3,2], cafe:[74,-2,1,4,0], office:[72,3,3,0,0],
+    restaurant:[84,-1,2,1,2], bakery:[80,1,0,2,0], pub:[83,-3,3,3,2],
+    pc:[82,2,2,4,1], gym:[88,0,1,3,0], study:[66,-1,0,5,0],
+    pet:[84,3,0,1,1], pharmacy:[72,1,1,5,2], beauty:[78,-2,3,2,1],
+    boss:[71,-3,2,5,0], event:[88,2,1,0,1], booking:[83,2,2,3,1],
+    quest:[80,0,2,2,1], story:[68,-2,3,4,0], shop:[84,-1,1,0,2],
+    staff:[79,2,3,1,0], hire:[82,1,2,0,2], staffHire:[85,0,0,4,1],
+    building:[76,-1,3,3,0], estate:[74,3,2,2,2], map:[81,0,0,5,2],
+    catalog:[75,-3,1,2,1], revenue:[73,2,0,0,0], ads:[82,-2,0,1,2],
+    relic:[72,0,3,4,1], interview:[78,-1,2,0,0], profile:[71,2,1,4,2],
+    ingredients:[84,1,3,1,2], garden:[76,3,1,5,1], closet:[78,0,0,2,2],
+    status:[72,2,2,1,0], bank:[70,-3,0,3,0], alley:[82,1,1,4,2]
+  };
+  var menus = {
+    "퀘스트":"quest","스토리":"story","상점":"shop","직원 관리":"staff",
+    "점장 채용":"hire","직원 채용":"staffHire","건물 관리":"building",
+    "부동산":"estate","부동산 • 지도":"map","행사·이벤트":"event","행사 섭외":"booking",
+    "캐릭터 도감":"catalog","매출 관리":"revenue","광고모델 섭외":"ads",
+    "명물 관리":"relic","인터뷰 전화":"interview","내 프로필":"profile",
+    "식자재 구입":"ingredients","텃밭 관리":"garden","내 옷장":"closet",
+    "직원 상태창":"status","은행":"bank","동네 상권":"alley"
+  };
+  var rooms = {
+    "스터디카페":"study","카페":"cafe","건물주 사무실":"boss","광고회사":"office",
+    "베이커리":"bakery","치킨":"pub","PC방":"pc","헬스":"gym","펫샵":"pet",
+    "약국":"pharmacy","뷰티":"beauty","배달":"restaurant","식당":"restaurant","사무실":"office"
+  };
+  var ambience = { study:"cafe", bakery:"cafe", boss:"office", pub:"restaurant",
+    pc:"store", gym:"store", pet:"store", pharmacy:"store", beauty:"store", booking:"event" };
+  Object.keys(themes).forEach(function (key) {
+    SCENES[key] = Object.assign({}, SCENES[ambience[key] || key], {bgm:"jazz-" + key});
+  });
+
+  // 16마디를 한 번 합성하고 잔향을 첫 부분에 겹쳐 끊김 없이 반복한다.
+  var recentMusic = new Map(), waiting = new Map(), jazzWorker;
+  function loadJazz(key) {
+    if (recentMusic.has(key)) return Promise.resolve(recentMusic.get(key));
+    if (waiting.has(key)) return waiting.get(key).promise;
+    if (!jazzWorker) {
+      jazzWorker = new Worker("cafe-jazz.js?v=1219a");
+      jazzWorker.onmessage = function (e) {
+        var data = e.data, task = waiting.get(data.key);
+        waiting.delete(data.key);
+        try {
+          var buf = ctx.createBuffer(1, data.mix.length, 16000);
+          buf.getChannelData(0).set(data.mix);
+          if (recentMusic.size >= 3) recentMusic.delete(recentMusic.keys().next().value);
+          recentMusic.set(data.key,buf);
+          task.resolve(buf);
+        } catch (err) { task.reject(err); }
+      };
+      jazzWorker.onerror = function (err) {
+        jazzWorker.terminate();
+        jazzWorker = null;
+        waiting.forEach(function (task) { task.reject(err); });
+        waiting.clear();
+      };
+    }
+    var task = {};
+    task.promise = new Promise(function (resolve,reject) {
+      task.resolve = resolve;
+      task.reject = reject;
+    });
+    jazzWorker.postMessage({key:key,spec:themes[key]});
+    waiting.set(key,task);
+    return task.promise;
+  }
+
   /* ---------- 설정 ---------- */
   var prefs = readPrefs();
 
@@ -96,6 +168,14 @@
     if (buffers[name]) return Promise.resolve(buffers[name]);
     if (pending[name]) return pending[name];
     if (!ctx) return Promise.resolve(null);
+    if (name.indexOf("jazz-") === 0) {
+      var key = name.slice(5);
+      return Promise.resolve().then(function () { return loadJazz(key); }).catch(function (err) {
+        console.warn("[audio] 재즈 합성 실패",err);
+        var fallback = ambience[key] || (["title","main","store","cafe","office","restaurant","event"].includes(key) ? key : "main");
+        return loadBuffer("bgm-" + fallback);
+      });
+    }
     var url = BASE + name + (oggOk ? ".ogg" : ".mp3");
     pending[name] = fetch(url, { cache: "force-cache" })
       .then(function (r) {
@@ -146,8 +226,9 @@
     if (!ctx) return;
     var now = ctx.currentTime;
     var g = layer.gain.gain;
+    var held = g.value;
     g.cancelScheduledValues(now);
-    g.setValueAtTime(g.value, now);
+    g.setValueAtTime(held, now);
     g.linearRampToValueAtTime(0, now + FADE);
     var src = layer.src;
     window.setTimeout(function () {
@@ -238,39 +319,25 @@
     if (!d || !d.open) return null;
     var h = d.querySelector(".int-head h2");
     var txt = h ? h.textContent : "";
-    /* 건물주 사무실(사장실)과 3층 광고회사 매장이 같은 사무실 소리를 쓴다(2026-12-14) */
-    if (/사무실|광고회사/.test(txt)) return "office";
-    if (/카페/.test(txt)) return "cafe";
-    if (/편의점/.test(txt)) return "store";
-    if (/배달|식당/.test(txt)) return "restaurant";
-    /* 2026-12-14 1차 새 업종 3종 — 빵집은 카페, 치킨·호프는 식당, PC방은 매장 소리 */
-    if (/베이커리/.test(txt)) return "cafe";
-    if (/치킨|호프/.test(txt)) return "restaurant";
-    if (/PC방/.test(txt)) return "store";
-    /* 2026-12-14 2차 새 업종 3종 — 헬스장·펫샵은 매장 소리, 스터디카페는 위의 카페 소리 */
-    if (/헬스|필라테스/.test(txt)) return "store";
-    if (/펫샵/.test(txt)) return "store";
-    if (/미분양|비어/.test(txt)) return null;   /* 아직 개업하지 않은 층 — 거리 소리를 그대로 둔다 */
-    if (/약국/.test(txt)) return "store";
-    if (/뷰티/.test(txt)) return "store";
-    return "store";
-  }
-
-  function panelScene() {
-    var p = document.getElementById("betaPanel");
-    if (!p || !p.open) return null;
-    var t = document.getElementById("panelTitle");
-    var txt = t ? t.textContent : "";
-    if (txt.indexOf("행사") >= 0 || txt.indexOf("인플루언서") >= 0) return "event";
-    return null;
+    if (/미분양|비어/.test(txt)) return null;
+    var room = Object.keys(rooms).find(function (label) { return txt.includes(label); });
+    return room ? rooms[room] : "store";
   }
 
   function currentScene() {
-    var i = interiorScene();
-    if (i) return i;
-    var p = panelScene();
-    if (p) return p;
-    return activeScreen() === "main" ? "main" : "title";
+    var panel = document.getElementById("betaPanel");
+    var group = document.getElementById("groupPanel");
+    var settings = document.getElementById("sheetWrap");
+    var title = document.getElementById("panelTitle");
+    var interior = interiorScene();
+    if (panel && panel.open && (!interior || panel.contains(document.activeElement))) {
+      return (title && menus[title.textContent.trim()]) || "main";
+    }
+    if (interior) return interior;
+    if (group && group.open) return "group";
+    if (settings && settings.classList.contains("on")) return "settings";
+    var screen = activeScreen();
+    return screen === "login" ? "title" : screen;
   }
 
   /* ---------- 첫 탭에서 소리 열기 ---------- */
