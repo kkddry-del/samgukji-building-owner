@@ -190,11 +190,14 @@
     {
       n: 5, title: "아버지의 빚", guide: "공손찬",
       from: "성장 ②", line: "빚 1억을 갚는다.",
+      /* 2026-12-20 — 남화노선 중반 1회 등장(현민 님 "중반에 한번"). 빚 1억의 단서 앞에서
+         한 마디 얹는다: "갚지 않아도 된다고 했을 텐데"(8장 흑화 대사)의 복선. */
       scene: { title: "아버지의 빚", art: "assets/story/story-5-fathers-debt.webp?v=fix-1220", lines: [
         { who: "공손찬", text: "찢어진 계약서부터 대조해 보시죠." },
         { who: "원소", text: "빚 1억, 기록이 두 군데입니다." },
-        { who: "주인공", text: "어느 쪽이 진짜입니까?" },
-        { who: "원소", text: "그건 아직 말하지 않겠습니다." },
+        { who: "남화노선", text: "그 빚, 굳이 갚을 필요는 없었네." },
+        { who: "주인공", text: "무슨 말씀이십니까?" },
+        { who: "남화노선", text: "…아니, 자네가 갚을 빚이지. 해 보게." },
       ] },
       quests: [
         { id: "s5-1", title: "1억 상환", go: "bank", pay: DEBT,
@@ -310,9 +313,11 @@
       ],
     },
     {
-      /* 2026-12-19 — 지분 25% 달성 뒤의 대화창은 흑화 남화노선이 맡는다(주인공의 2억 반환 뒤).
-         장 안내자·제안·퀘스트 제공 표기를 모두 남화노선으로 통일한다. */
-      n: 9, title: "마지막 이사회", guide: "남화노선",
+      /* 2026-12-19 — 지분 25% 달성 뒤의 이사회 대화창은 흑화 남화노선이 맡는다(주인공의 2억 반환 뒤).
+         2026-12-20 — 남화노선 등장 3회 제한(현민 님)으로 장 안내자(guide)는 공손찬으로 바꿨다.
+         9장 이사회 장면 자체(남화노선의 부인 — "…서류는 어쩔 수 없었네.")와
+         이사회 뒤 남화노선 흑화 대사(s9-1 say: takeover)는 대결 결말부라 그대로 둔다. */
+      n: 9, title: "마지막 이사회", guide: "공손찬",
       from: "최종", line: "지분 25%, 이사회.",
       /* 9장 장면은 이사회 순서 그대로 — 장부 공개 → 원소의 설득 → 공손찬의 회계 서류 →
          남화노선의 부인 → 녹음기 재생 → 서하의 반응 → 회장 해임.
@@ -957,7 +962,8 @@
   function presentation(n, business) {
     var ch = chapterOf(Math.floor(Number(n) || 1));
     var story = storyOf(business);
-    var guideName = ch.guide || "남화노선";
+    /* 2026-12-20 — 남화노선은 1장(초반 인사·자금 지원)만. 장 guide 가 비었을 때의 기본 안내자도 원소. */
+    var guideName = ch.guide || "원소";
     /* 2026-12-19 — 장면 그림(16:9 webp) — 있으면 장면 창이 제목 위에 보여 준다. 없는 장은 빈 문자열. */
     var scene = ch.scene && Array.isArray(ch.scene.lines) && ch.scene.lines.length
       ? { title: ch.scene.title || ch.title, lines: ch.scene.lines.slice(),
@@ -1221,9 +1227,13 @@
         + (story.namhwaDark ? "  ·  흑화" : "")));
     } else {
       var head = el("div", "nq-head");
+      /* 2026-12-20 — 스토리 창 머리 초상도 그 장의 안내자(guide)로 바꾼다. 남화노선은 1장뿐이다. */
+      var headGuide = chapterOf(state.chapter).guide || "원소";
       var face = el("img");
-      face.src = story.namhwaDark ? "assets/guide/남화노선_흑화.webp" : "assets/guide/남화노선.webp";
-      face.alt = "남화노선";
+      face.src = headGuide === "남화노선"
+        ? (story.namhwaDark ? "assets/guide/남화노선_흑화.webp" : "assets/guide/남화노선.webp")
+        : "assets/" + encodeURIComponent(headGuide) + ".webp";
+      face.alt = headGuide;
       var copy = el("div");
       copy.append(
         el("b", "", state.chapter + "장 · " + state.title),
@@ -1636,7 +1646,7 @@
       }
       return out;
     },
-    guideFor: function (n) { return chapterOf(Math.floor(Number(n) || 1)).guide || "남화노선"; },
+    guideFor: function (n) { return chapterOf(Math.floor(Number(n) || 1)).guide || "원소"; },
     presentation: presentation,
     sceneSeen: sceneSeen,
     boardGate: boardGate,

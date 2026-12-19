@@ -123,9 +123,10 @@
     return Boolean(story && story.namhwaDark);
   }
 
-  /* 스토리 대사를 남화노선 대화창으로 띄운다 — 반전·1억 반환·회사 장악 장면.
-     key 는 guide.js 의 DARK_LINES 키("reversal" · "returnMoney" · "takeover" ·
-     "contract" · "office" · "open" · "lot" · "managerDraw" · "hire").
+  /* 스토리 대사를 남화노선 대화창으로 띄운다 — 반전·2억 반환·회사 장악 장면.
+     key 는 guide.js 의 DARK_LINES 키("reversal" · "returnMoney" · "takeover").
+     2026-12-20 — 남화노선 등장 3회 제한으로 지점 키(contract·office·open·lot·managerDraw·hire)는
+     DARK_LINES 에서 빼앗다(그 지점은 흑화 뒤에도 길잡이 원소가 나온다).
      흑화 전(setNamhwaDark(true))이 아니면 반전 대사가 없으므로 false 를 돌려준다. */
   function say(key, extraLines) {
     var guide = guideOf();

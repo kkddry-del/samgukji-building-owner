@@ -25,7 +25,7 @@
       계속 다른 캐릭터가 나와서, 스토리 흐름상 캐릭터가 나와서 스토리 퀘스트를 주는 걸로."
      · 가이드 지점(contract·office·open·lot·hire)에 들어가면 그 지점의 **스토리 인물**이
        화면에 서서 '스토리 받기(지금 듣기)' / '나중에 미루기' 두 버튼을 보여 준다.
-       순서는 남화노선 → 장각 → 서하 → 장보 → 장량 (STORY 표의 char).
+       순서는 남화노선 → 장각 → 원소 → 서하 → 장보 → 장량 (STORY 표의 char).
      · '스토리 받기' → 서술체 내레이션 카드(장면 제목 + 2~3줄) → 이어서 원래 가이드 대사
        (LINES[key], 마지막 지점이면 CLOSING).
      · '나중에 미루기' → 본 것으로 처리하지 않고 business.guide.deferred 에만 남긴다.
@@ -38,6 +38,18 @@
         chapter 제안으로 그대로 뜬다. 9장 장면이 뜰 때 SGBEvidence.playRecorder 가 녹음기 봉인을 푼다.)
      · 저장은 business.guide 한 곳에 모은다 — 기존 seen/done 모양은 그대로 두고
        deferred·chapters 두 칸만 더했다(없는 저장본은 빈 값으로 채운다).
+   -------------------------------------------------------------------------
+   ▶ 2026-12-20 현민 님 — 남화노선 등장은 딱 3번으로
+     "남화노선 가이드캐릭 너무 자주 등장해 초반에 인사하고 돈줄때 한번 중반에 한번
+      주인공대립때 흑화할때 한번 이렇게만 나오게 수정해줘 긴장감이 풀려 너무 자주 등장해서"
+     · 남화노선이 서는 곳은 ① 첫 계약서 서명(초반 인사) + 1장 '아버지의 유산'(지원금 2억)
+       ② 5장 '아버지의 빚'의 한 마디(중반) ③ 8장 2억 반환·흑화 + 9장 이사회 결말뿐이다.
+     · 첫걸음 길잡이 대사(LINES)는 contract(첫 계약서 서명)만 남화노선이 말하고,
+       나머지 지점(office·open·lot·hire·managerDraw)과 작별 인사(CLOSING)는 1장 조력자
+       원소가 맡는다(POINT_SPEAKER). 첫 매장 개업(open) 장면도 원소가 건넨다.
+     · 지점 흑화 대사(DARK_LINES 의 contract·office·open·lot·managerDraw·hire)는 거뒀다.
+       흑화 뒤 지점에 닿아도 남화노선이 아니라 그 지점의 길잡이(원소)가 나온다.
+       남화노선 흑화 대사는 8장 반환(returnMoney)과 9장 이사회(takeover)만 남긴다.
    -------------------------------------------------------------------------
    ▶ 2026-12-18 (2차) 현민 님 — 첫 매장 개업 직후 서하(첫 알바) · 원소(첫 점장) 지원 장면
      "서하는 초반에 시작과 거의 동시에 매장을 임대하면, 그 가이드 캐릭터처럼 떠갖고,
@@ -60,9 +72,21 @@
      적어주고, 그리고 주인공 멘토라는 말도." → 회사 이름은 내가 정하되(남화그룹), 주인공의
      멘토라는 말을 넣는다. 아버지의 옛 친구라는 설정도 한 줄 안에서 같이 읽히게 둔다. */
   var GUIDE_NOTE = "남화 막걸리 회장 · 아버지의 옛 친구 · 주인공의 멘토";
-  /* 스토리 제안 창의 한 줄 — 남화노선이 장을 건넬 때(1장·9장). 흑화 뒤에는 다르게(2026-12-19). */
+  /* 스토리 제안 창의 한 줄 — 남화노선이 장을 건넬 때(1장). 흑화 뒤에는 다르게(2026-12-19). */
   var GUIDE_OFFER = "이야기가 하나 있네. 잠깐 듣게.";
   var GUIDE_OFFER_DARK = "지분 25%… 이사회를 열겠다는 건가.";
+
+  /* 첫걸음 길잡이 대사(LINES)를 누가 말하는가 (2026-12-20).
+     contract(첫 계약서 서명 = 초반 인사)만 남화노선, 나머지 지점은 1장 조력자 원소(인사·운영)가
+     맡는다. 스토리 대사 키(returnMoney·takeover)는 이 표에 없으므로 남화노선 흑화 그대로다. */
+  var POINT_SPEAKER = {
+    contract: GUIDE_NAME,
+    office: "원소",
+    open: "원소",
+    lot: "원소",
+    managerDraw: "원소",
+    hire: "원소",
+  };
 
   /* 그림 — 대화에 서는 전신(assets/guide/)과 명패 사진 틀에서 바뀌는 SD(assets/sd/).
      SD는 장수 SD와 같은 규격(높이 256px·투명)이고, 사진↔SD 토글은 직원 상태창과
@@ -118,13 +142,14 @@
     },
     /* 첫 매장 개업 — 2026-12-19 개편(현민 님): 오픈 장면 → 채용공고 장면 → (이어서) 원소 첫 점장 지원.
        "오픈 장면 -> 채용공고 하는장면 -> 원소 등장하는 장면 원소 채용 후 점장 자리 앉히고 서하 등장하는장면"
-       · 이 항목은 '오픈 + 구인 공고' 장면까지 — scenes 를 [계속]으로 하나씩 넘기면 남화노선의
+       · 이 항목은 '오픈 + 구인 공고' 장면까지 — scenes 를 [계속]으로 하나씩 넘기면 원소의
          LINES.open 뒤에 openManager(원소) 제안이 이어진다(nextAfterClose).
-       · 2026-12-19 — 무료 합류·자동 배치는 없다(2장 점장 채용·배치에서 플레이어가 모신다). */
+       · 2026-12-19 — 무료 합류·자동 배치는 없다(2장 점장 채용·배치에서 플레이어가 모신다).
+       · 2026-12-20 — 이 장면의 화자도 남화노선에서 원소로 바꿨다(남화노선 등장 3회 제한). */
     open: {
-      char: "남화노선",
+      char: "원소",
       title: "첫 매장의 문",
-      offer: "첫 매장을 열었군. 자네가 딛고 선 첫걸음을 한번 보게.",
+      offer: "첫 매장을 여셨군요. 사장님의 첫걸음을 함께 보시죠.",
       scenes: [
         {
           title: "가게 문을 열다",
@@ -267,7 +292,8 @@
   };
 
   /* ---------- 대사 — 고칠 곳은 여기 한 곳 ----------
-     회장님 말투(하게체)로 짧게. 아버지 친구라는 설정은 contract 첫 줄에서 한 번만 암시한다. */
+     contract 만 남화노선(회장님 말투·하게체) — 초반 인사 한 번뿐이다.
+     office·open·lot·managerDraw·hire 는 1장 조력자 원소(정중한 존댓말)가 말한다(2026-12-20). */
   var LINES = {
     contract: [
       "여기 앉아서 도장 찍는 걸, 내가 서른 해 넘게 지켜봤네.",
@@ -275,37 +301,41 @@
       "오늘부터 이 건물은 자네 이름일세. 서두르지 말고, 하나씩만 제대로 하게.",
     ],
     office: [
-      "사장실은 넓을 필요 없네. 여기서 내리는 결정이 크면 되는 거지.",
-      "빈 층부터 채우게. 빈 자리는 금방 소문이 나는 법일세.",
+      "사장실은 넓을 필요 없습니다. 여기서 내리는 결정이 크면 되는 거죠.",
+      "빈 층부터 채우시죠. 빈 자리는 금방 소문이 나는 법입니다.",
     ],
     open: [
-      "첫 매장은 문 여는 순간이 제일 어렵지. …잘했네.",
-      "파는 물건보다, 다시 올 손님을 남기는 장사가 오래 가네.",
+      "첫 매장은 문 여는 순간이 제일 어렵죠. …잘하셨습니다.",
+      "파는 물건보다, 다시 올 손님을 남기는 장사가 오래 갑니다.",
     ],
     lot: [
-      "부지 하나 얻는 건 판을 넓히는 일이지. 옆 건물 눈치도 보면서 사게.",
-      "작게 세우고 크게 굴리게. 나도 그렇게 시작했네.",
+      "부지 하나 얻는 건 판을 넓히는 일이죠. 옆 건물 눈치도 보시면서 사시죠.",
+      "작게 세우고 크게 굴리십시오. 저도 그렇게 시작했습니다.",
     ],
     managerDraw: [
-      "너무 많은 사람을 거느리는 것은 그만큼의 소비도 따른다네.",
-      "많은 사람을 직원으로 데리고 있으면 쓰든 안 쓰든 월급이 계속 나가니 그 점 유의하게.",
+      "사람을 너무 많이 거느리면 그만큼 소비도 따릅니다.",
+      "쓰든 안 쓰든 직원 월급은 계속 나가니, 그 점은 유의하십시오.",
     ],
     hire: [
-      "사람을 들일 땐 실력만 보지 말게. 그 사람이 어디서 무엇을 배웠는지를 보게.",
-      "월급은 아끼지 말고 자리는 아껴 주게. 다 먹고살러 온 사람들일세.",
+      "사람을 들일 땐 실력만 보지 마십시오. 어디서 무엇을 배웠는지 보셔야 합니다.",
+      "월급은 아끼지 말고 자리는 아껴 주십시오. 다 먹고살러 온 사람들입니다.",
     ],
   };
 
-  /* 마지막 지점에서만 덧붙는 작별 인사 — 초반 구간이 여기서 끝난다. */
+  /* 마지막 지점에서만 덧붙는 작별 인사 — 초반 구간이 여기서 끝난다.
+     2026-12-20 — 마지막 지점의 길잡이(원소)가 말한다. */
   var CLOSING = [
-    "내 볼일은 여기까지네. 아버지 친구 노릇도 이쯤이면 충분하지.",
-    "돈이 급해도, 이 건물에 건 이름은 팔지 말게. …그럼, 잘해 보게나.",
+    "제가 드릴 말씀은 여기까지입니다. 이제는 사장님 몫이죠.",
+    "돈이 급해도, 이 건물에 건 이름은 팔지 마십시오. …그럼, 잘해 보십시오.",
   ];
 
   /* ---------- 흑화 대사 — 반전 뒤에만 쓰는 말 ----------
      노션 「메인 게임 시나리오」 5·6장의 확정 흐름과 대사 초안을 여기에 옮겼다.
      흑화 전에는 화면·대사·도감 어디에도 안 나온다.
-     story.js 가 setDark(true) 를 부르면 show(key) 가 같은 지점에서 이 대사를 고른다. */
+     story.js 가 setDark(true) 를 부르면 show(key) 가 이 대사를 고른다.
+     2026-12-20 — 남화노선 등장 3회 제한으로 지점 흑화 대사(contract·office·open·lot·
+     managerDraw·hire)는 거뒀다. 남화노선 흑화 대사는 8장 2억 반환(returnMoney)과
+     9장 이사회(takeover)에만 남는다. 지점에 다시 닿아도 길잡이(원소)가 나온다. */
   var DARK_LINES = {
     /* 반전 장면 — 아버지의 유품 세 가지를 다 모은 뒤 */
     reversal: [
@@ -323,26 +353,6 @@
     takeover: [
       "자네가 감히 내 자리를 넘보려는 건가?",
       "내가 만든 판일세. 자네 아버지도 여기서 끝났지.",
-    ],
-    /* 초반 다섯 지점을 흑화 상태에서 다시 지나갈 때(스토리 재시작·회상용) */
-    contract: [
-      "그 서명이 자네 아버지 목을 매단 서명이었지.",
-      "빌린 돈은 갚게. 내 회사 몫은 내가 정하게.",
-    ],
-    office: [
-      "사장실은 넓을 필요 없네. 내 눈에 띄지 않게 앉게.",
-    ],
-    open: [
-      "문을 여는 건 쉽지. 문제는 닫히지 않게 하는 일이지.",
-    ],
-    lot: [
-      "부지 하나로 판이 바뀌진 않네. 땅은 내가 더 많이 가졌으니까.",
-    ],
-    managerDraw: [
-      "사람을 사 모으는군. 월급은 감당할 수 있겠나?",
-    ],
-    hire: [
-      "사람을 들일 땐 어디서 무엇을 배웠는지 보게. 그게 자네의 약점일세.",
     ],
   };
 
@@ -809,7 +819,9 @@
       var on = isDarkNow();
       if (dialog) dialog.classList.toggle("is-dark", on);
       if (!dialog) return;
-      if (phase === null || phase === "guide") setCharacter(guideInfo(on));
+      /* 지점 길잡이(원소)가 서 있는 대사 중에는 흑화 그림으로 바꾸지 않는다 — 가이드(남화노선)일 때만. */
+      var showingGuide = !currentCharInfo || currentCharInfo.isGuide;
+      if (phase === null || (phase === "guide" && showingGuide)) setCharacter(guideInfo(on));
     }
 
     function toggleSd() {
@@ -1118,6 +1130,19 @@
           title: info.title,
           rewards: result.told || "보상 지급 완료",
           extra: extra,
+          /* 2026-12-20 — 8장 마지막 메인(2억 반환)처럼 환불·상원 창에서 받는 항목도
+             보상 팝업을 닫으면 그 장의 완료 화면(장면 그림 모달)을 이어서 띄운다.
+             (보통 메인 항목은 quest-story.js 의 팝업 onClose 가 띄우지만,
+              돈을 내는 항목은 이 반환 창이 직접 claim 하므로 여기서 잇는다.) */
+          onClose: function () {
+            var notice = result.clearNotice;
+            if (notice && notice.show && window.SGBQuestStory
+              && typeof window.SGBQuestStory.showChapterClear === "function") {
+              window.SGBQuestStory.showChapterClear(business, notice, function () {
+                try { if (typeof window.SGBQuestRefresh === "function") window.SGBQuestRefresh(); } catch (error) { /* 무시 */ }
+              });
+            }
+          },
         });
       }
       try { document.dispatchEvent(new CustomEvent("sgb-payback-done", { detail: { id: info.id } })); } catch (error) { /* 무시 */ }
@@ -1163,7 +1188,12 @@
       if (!business) return false;
       var state = guideStateOf(business);
       var darkNow = isDarkNow();
-      var body = (darkNow && DARK_LINES[key]) ? DARK_LINES[key] : LINES[key];
+      /* 2026-12-20 — 지점 대사는 그 지점의 길잡이(POINT_SPEAKER)가 말한다.
+         contract 만 남화노선, 나머지 지점은 원소. 흑화 뒤에도 지점은 남화노선이 나오지 않는다. */
+      var speakerName = POINT_SPEAKER[key];
+      var helperSpeaks = Boolean(speakerName && speakerName !== GUIDE_NAME);
+      var body = helperSpeaks ? LINES[key]
+        : ((darkNow && DARK_LINES[key]) ? DARK_LINES[key] : LINES[key]);
       if (!body || !body.length) return false;
       /* 이번 지점은 아직 저장 전에 보여 주므로(trigger가 먼저 mark한다) 지금 지점을 다시 넣어 센다. */
       var unseen = POINTS.filter(function (point) { return point === key || !state.seen[point]; });
@@ -1174,7 +1204,7 @@
 
       pending = null;
       storyNext = null;
-      setCharacter(guideInfo(darkNow));
+      setCharacter(helperSpeaks ? storyCharInfo(speakerName, business) : guideInfo(darkNow));
       current = { mode: "guide", key: key, lines: lines, index: 0 };
       renderGuideLines();
       paintLine();
@@ -1302,7 +1332,7 @@
       var next = storyNext;
       storyNext = null;
       if (next.kind === "guide") {
-        /* 스토리 장면이 끝나면 원래 가이드(남화노선)의 대사 흐름으로 돌아간다. */
+        /* 스토리 장면이 끝나면 그 지점의 길잡이(contract 는 남화노선, 나머지는 원소) 대사로 이어진다. */
         beginGuideLines(next.key, null);
       } else if (next.kind === "close") {
         /* 원소(첫 점장)처럼 장면 뒤에 이어지는 대사 없이 바로 닫는다 — 창이 닫힐 때 합류한다. */

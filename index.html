@@ -575,6 +575,20 @@ img,svg{display:block;}
 .hs-profile-face .cc-crop {border-radius:inherit;}
 /* 머리 뒤 은은한 빛 — 단색으로 죽지 않게 얼굴 둘레만 살짝 밝힌다. */
 .hs-profile-face::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at 50% 32%, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 58%);}
+/* 2026-12-20 현민 님: "스텟 안찍었을때만 메인에서 초상화가 깜빡거리게만 효과를 줘" —
+   미분배 스탯 포인트가 남아 있을 때(unallocated > 0)만 프로필 버튼에 .is-stats-pending 이 붙어
+   초상화 테두리가 금빛으로 은은하게 깜빡인다. 다 찍으면 renderMain이 바로 떼어 멈춘다. */
+.hs.profile.is-stats-pending .hs-profile-face{
+  border-color:#ffd166;
+  animation:hsProfileStatsBlink 1.5s ease-in-out infinite;
+}
+@keyframes hsProfileStatsBlink{
+  0%,100%{border-color:#ffd166;box-shadow:0 0 0 .09cqw rgba(9,17,28,.55), 0 0 .12cqw 0 rgba(255,209,102,.15), inset 0 0 0 .09cqw rgba(22,34,48,.25), 0 .22cqh .5cqh rgba(0,0,0,.4);filter:brightness(1);}
+  50%{border-color:#ffe9a8;box-shadow:0 0 0 .09cqw rgba(9,17,28,.55), 0 0 1.05cqw .34cqw rgba(255,209,102,.95), inset 0 0 0 .09cqw rgba(255,224,150,.9), 0 .22cqh .5cqh rgba(0,0,0,.4);filter:brightness(1.2);}
+}
+@media (prefers-reduced-motion: reduce){
+  .hs.profile.is-stats-pending .hs-profile-face{border-color:#ffd166;box-shadow:0 0 0 .09cqw rgba(9,17,28,.55), 0 0 .7cqw .24cqw rgba(255,209,102,.9), 0 .22cqh .5cqh rgba(0,0,0,.4);animation:none;filter:none;}
+}
 /* 남자 — 새벽 · 아침 · 오후 · 저녁 */
 .hs-profile-face[data-gender="m"]{--pf-a:#5b6f96;--pf-b:#2a3855;--pf-c:#131b2d;}
 .hs-profile-face[data-gender="m"][data-tod="dawn"]{--pf-a:#7f8fbf;--pf-b:#3a4068;--pf-c:#14162b;}
@@ -2420,12 +2434,12 @@ img,svg{display:block;}
 <script src="market.js?v=perf-1215"></script>
 <script src="garden.js?v=all-1219"></script>
 <script src="invest.js?v=fix-1219b"></script>
-<script src="management.js?v=fix-1220"></script>
-<script src="guide.js?v=fix-1220"></script>
-<script src="story.js?v=story-giver-1218"></script>
+<script src="management.js?v=fix-1220b"></script>
+<script src="guide.js?v=fix-1220b"></script>
+<script src="story.js?v=fix-1220b"></script>
 <!-- 메인 스토리 퀘스트 9장 · 14항목 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
      (2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에" — 퀘스트 창의 스토리 탭은 없앴다) -->
-<script src="quest-story.js?v=fix-1220"></script>
+<script src="quest-story.js?v=fix-1220b"></script>
 <script src="interior.js?v=fix-1219f"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=construction-1215"></script>
@@ -4971,6 +4985,8 @@ img,svg{display:block;}
      management.js가 sgb-player-levelup 이벤트를 받아 레벨업 팝업 큐(SGBLevelPopupQueue)에
      [알림 토스트, 레벨 5의 배수 스탯 선택 창]을 순서대로 넣고, 다른 창이 모두 닫힌 뒤 하나씩 띄운다.
      index.html은 큐가 쓰는 toast()·hideToast()를 아래에서 큐에 내준다. */
+  /* 레벨업 순간 상단 HUD(레벨·경험치·미분배 초상 깜빡임)를 바로 맞춘다 — 정산 틱을 기다리지 않게. */
+  document.addEventListener("sgb-player-levelup", function(){ renderMain(); });
 
   /* 초반 가이드(남화노선) — 화면 위에 대화창 한 장을 띄우는 역할만 한다. */
   guide = window.SGBGuide ? window.SGBGuide.create({
@@ -5179,6 +5195,9 @@ img,svg{display:block;}
       profileBtn.setAttribute("aria-label", "프로필 · " + ownerName + " · Lv." + playerInfo.level
         + (statTotal ? " · 스탯 " + statTotal + "개 배분" : "")
         + (statPending ? " · 미분배 " + statPending + "포인트" : ""));
+      /* 미분배 스탯 포인트가 남아 있을 때만 초상화가 금빛으로 깜빡인다(2026-12-20 현민 님).
+         다 찍어 unallocated가 0이 되면 다음 renderMain에서 바로 떨어진다. */
+      profileBtn.classList.toggle("is-stats-pending", statPending > 0);
     }
     $("roofSign").setAttribute("aria-label", buildingName + " · 건물주 사무실 열기");
 

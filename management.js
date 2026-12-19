@@ -2307,6 +2307,8 @@ function playerOf(business) {
   const offer = Array.isArray(record.statsOffer)
     ? record.statsOffer.filter(key => PLAYER_STAT_KEYS.includes(key)) : [];
   record.statsOffer = offer.length === 3 && new Set(offer).size === 3 ? offer : null;
+  /* 자동 스탯 선택 창은 저장본당 딱 한 번(2026-12-20) — 한 번 띄웠으면 true로 남긴다. */
+  record.statsIntroPopupShown = record.statsIntroPopupShown === true;
   return record;
 }
 
@@ -2361,7 +2363,7 @@ function notifyPlayerLevelUp(result) {
      화면에 떠 있던 토스트는 index.html의 hideToast가 바로 내려 위로 겹쳐 보이지 않게 한다.
      레벨업 토스트가 떠 있는 동안 모달이 열리면 그 토스트는 큐 맨 앞에 다시 넣어 나중에 다시 보여 준다.
    · 쓰는 법(점검 스크립트 포함):
-       SGBLevelPopupQueue.enqueue({kind: "toast", text: "주인공 Lv.5 달성 · 스탯 +5"})
+       SGBLevelPopupQueue.enqueue({kind: "toast", text: "레벨이 올랐습니다."})
        SGBLevelPopupQueue.enqueue({kind: "stats", source: "levelup"})
        SGBLevelPopupQueue.blocked()   지금 다른 창이 떠 있는가
        SGBLevelPopupQueue.active()    지금 띄운 레벨업 창("toast" | "stats" | "")
@@ -12775,6 +12777,25 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     onChange();   /* 방금 뽑은 3택1 후보를 저장본에 남긴다 — 새로고침해도 같은 선택지 */
     renderStatsDialog();
     if (!statsDialog.open) statsDialog.showModal();
+    /* 자동(레벨업·시작)으로 연 스탯 창은 저장본당 이 한 번뿐 — 다음부터는 프로필에서 직접 연다. */
+    if (statsDialog.open && (source === "levelup" || source === "load")) markStatsIntroPopupShown();
+  }
+
+  /* ── 자동 스탯 선택 창 1회 제한 (현민 님 2026-12-20) ─────────────────────
+     "캐릭터 레벨 올라도 스텍 올리는 창은 처음에 한번만 띄우고 다음부터는 띄우지마"
+     · business.player.statsIntroPopupShown 이 true 면 레벨업·시작 시 자동으로 열지 않는다.
+     · 실제로 자동 창이 한 번 뜬 순간 true 로 저장한다(openStatsDialog 안).
+     · 내 프로필 [스탯 고르기]·[스탯 재설정]처럼 사용자가 직접 여는 길은 그대로 둔다. */
+  function statsIntroPopupShown(business) {
+    const record = playerOf(business);
+    return Boolean(record && record.statsIntroPopupShown === true);
+  }
+  function markStatsIntroPopupShown() {
+    const business = getBusiness();
+    const record = business ? playerOf(business) : null;
+    if (!record || record.statsIntroPopupShown === true) return;
+    record.statsIntroPopupShown = true;
+    onChange();   /* 플래그를 저장본에 남긴다 */
   }
 
   /* 주인공 스탯 줄 — 내 프로필의 레벨 줄 아래. 「모든 매장 공통」을 제목 옆에 박아 점장 능력치와 구분한다. */
@@ -12862,6 +12883,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
      현민 님 2026-12-19 저녁: "캐시랑 보너스가 레벨 1마다가 들어가니까 너무 자주 뜨거든. 레벨 5마다 스탯을 5 주는 게 어떨까?"
      2026-12-20 현민 님: "레벨업 관련 창은 맨 마지막에" — 알림 토스트와 스탯 선택 창을 한꺼번에 띄우지 않고
      레벨업 팝업 큐에 [토스트, 스탯 선택 창] 순서로 넣는다. 다른 창이 모두 닫힌 뒤에 하나씩 뜬다.
+     2026-12-20 현민 님: "레벨이 올랐습니다 이문구만 쓰고 캐릭터 레벨 올라도 스텍 올리는 창은
+     처음에 한번만 띄우고 다음부터는 띄우지마" — 토스트 문구는 "레벨이 올랐습니다." 한 줄만 쓰고,
+     스탯 선택 창 자동 오픈은 저장본당 처음 한 번만(record.statsIntroPopupShown) 한다.
      중간 레벨업은 창을 띄우지 않는다(남은 포인트는 내 프로필 [스탯 고르기]로). */
   document.addEventListener("sgb-player-levelup", (event) => {
     const detail = event && event.detail ? event.detail : {};
@@ -12869,17 +12893,21 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const reached = rawLevels.map(n => Math.round(Number(n) || 0))
       .filter(n => n > 0 && n % PLAYER_STAT_STEP_LEVEL === 0);
     if (!reached.length) return;
-    const top = Math.max(...reached);
-    SGBLevelPopupQueue.enqueue({kind: "toast",
-      text: "주인공 Lv." + top + " 달성 · 스탯 +" + (PLAYER_STAT_STEP_POINTS * reached.length)});
-    SGBLevelPopupQueue.enqueue({kind: "stats", source: "levelup"});
+    SGBLevelPopupQueue.enqueue({kind: "toast", text: "레벨이 올랐습니다."});
+    /* 스탯 선택 창 자동 오픈은 저장본당 처음 한 번만 — 두 번째 레벨업부터는 토스트만 띄운다. */
+    const business = getBusiness();
+    if (business && !statsIntroPopupShown(business)) {
+      SGBLevelPopupQueue.enqueue({kind: "stats", source: "levelup"});
+    }
   });
 
   /* 예전 저장본(레벨은 높은데 스탯이 없음)도 불러오자마자 고를 수 있게 한 번 줄 세운다.
-     다른 창(가이드·은행 안내·퀘스트 완료 등)이 열려 있으면 모두 닫힌 뒤 큐가 맨 마지막에 연다. */
+     다른 창(가이드·은행 안내·퀘스트 완료 등)이 열려 있으면 모두 닫힌 뒤 큐가 맨 마지막에 연다.
+     자동 스탯 창은 저장본당 한 번만 — 이미 한 번 떴으면(statsIntroPopupShown) 시작할 때도 열지 않는다. */
   function checkPendingStatsOnStart() {
     const business = getBusiness();
     if (!business) return;
+    if (statsIntroPopupShown(business)) return;
     if (playerStatsInfo(business).unallocated <= 0) return;
     SGBLevelPopupQueue.enqueue({kind: "stats", source: "load"});
   }
