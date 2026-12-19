@@ -335,7 +335,14 @@ const CHARACTERS = [
     bio:"반전 뒤에 드러난 남화노선. 아버지를 배신하고 회사를 가져간 냉혹하고 위압적인 회장의 얼굴이다. 같은 사람이지만 웃지 않는다."},
 ];
 
-const DRAW_ONLY_MANAGERS = new Set(CHARACTERS.filter(p => p.rarity === "SSR").map(p => p.name));
+/* 2026-12-19 — 조조는 6장 조력자 퀘스트('혹시 일할 생각 없냐' — 고등학교 동창)로 합류한다.
+   뽑기·스카우트·채용 목록·경쟁 건물 어디에도 서지 않는다(STORY_HELPER_ONLY_CHARACTERS).
+   그래서 뽑기 전용(유료 상점 대상)은 SSR 3인 — 제갈량·주유·여포 — 만 남긴다. */
+const STORY_HELPER_ONLY_CHARACTERS = new Set(["조조"]);
+const DRAW_ONLY_MANAGERS = new Set(CHARACTERS.filter(p => p.rarity === "SSR" && !STORY_HELPER_ONLY_CHARACTERS.has(p.name)).map(p => p.name));
+function isStoryHelperOnlyCharacter(name) {
+  return STORY_HELPER_ONLY_CHARACTERS.has(name);
+}
 
 /* 남화노선은 메인 퀘스트 보상으로만 영입한다. 일반 채용·뽑기·스카우트에서는 제외. */
 const GUIDE_ONLY_CHARACTERS = new Set(["남화노선"]);
@@ -371,7 +378,7 @@ function isStoryRecruitOnlyCharacter(name) {
 }
 /* 스토리 캐릭터인가(해금 여부와 무관) — 뽑기·스카우트·라이벌 자리에서 빼는 기준. */
 function isStoryCharacter(name) {
-  return isStoryHireOnlyCharacter(name) || isStoryFigureOnlyCharacter(name) || isStoryRecruitOnlyCharacter(name);
+  return isStoryHireOnlyCharacter(name) || isStoryFigureOnlyCharacter(name) || isStoryRecruitOnlyCharacter(name) || isStoryHelperOnlyCharacter(name);
 }
 /* 아직 잠겨 있는가 — 채용 목록·도감에서 빼는 기준. */
 function isStoryLockedCharacter(name) {
@@ -379,7 +386,7 @@ function isStoryLockedCharacter(name) {
 }
 /* 채용 목록·도감에서 지금 빼야 하는 인물 — 가이드 전용 + 아직 잠긴 스토리 캐릭터. */
 function isRecruitBlocked(name) {
-  return isGuideOnlyCharacter(name) || isStoryLockedCharacter(name);
+  return isGuideOnlyCharacter(name) || isStoryLockedCharacter(name) || isStoryHelperOnlyCharacter(name);
 }
 /* 뽑기·스카우트·라이벌 건물에서 영원히 빼야 하는 인물 — 가이드 전용 + 모든 스토리 캐릭터. */
 function isStoryPoolBlocked(name) {

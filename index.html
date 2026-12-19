@@ -1104,9 +1104,9 @@ img,svg{display:block;}
 <link rel="stylesheet" href="beta.css?v=deploy-all-1217">
 <link rel="stylesheet" href="influencer-phone.css?v=1">
 <link rel="stylesheet" href="event-booking.css?v=ebk-1">
-<link rel="stylesheet" href="profile-plus.css?v=quest-go-1218">
+<link rel="stylesheet" href="profile-plus.css?v=all-1219">
 <link rel="stylesheet" href="staff-status.css?v=staff-relic-1215">
-<link rel="stylesheet" href="guide.css?v=payback-1218">
+<link rel="stylesheet" href="guide.css?v=all-1219">
 <link rel="stylesheet" href="revenue-stock.css?v=1">
 <link rel="stylesheet" href="famous-chest.css?v=story-full-1218">
 <link rel="stylesheet" href="interior.css?v=elevator-1215">
@@ -1116,7 +1116,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="create.css?v=char-1215a">
 <link rel="stylesheet" href="market.css?v=pets-4-1214">
 <link rel="stylesheet" href="real-estate-map.css?v=toon-2">
-<link rel="stylesheet" href="alley-map.css?v=1218-com2">
+<link rel="stylesheet" href="alley-map.css?v=all-1219">
 <link rel="stylesheet" href="garden.css?v=garden-auto-1218f">
 <link rel="stylesheet" href="land.css?v=land-1215">
 <link rel="stylesheet" href="audio.css">
@@ -1128,7 +1128,10 @@ img,svg{display:block;}
 <link rel="stylesheet" href="street.css?v=1214-osign">
 <link rel="stylesheet" href="busking.css?v=1218-night">
 <!-- 캐릭터 승급(직급 5단계: 알바·사원·대리·과장·사장) 등급별 모습 — 2026-12-15 -->
-<link rel="stylesheet" href="rankup.css?v=rankup-buy-1218c">
+<link rel="stylesheet" href="rankup.css?v=all-1219">
+<link rel="stylesheet" href="shop-paid.css?v=all-1219">
+<!-- 점장·직원 SD 액세서리(모자·안경·목걸이) — SD·프로필 초상 겹쳐 그리기 · 상태창 칸 · 유료 잠금 — 2026-12-19 -->
+<link rel="stylesheet" href="staff-accessories.css?v=all-1219">
 <style id="toon-login-style">
 #s-login .toon-login-logo{display:block;width:min(100%,370px);height:auto;margin:0 auto} @media(max-height:470px){#s-login .toon-login-logo{width:min(62%,196px)}}
 #app:has(#s-login.is-active)::before{opacity:.24}
@@ -2044,6 +2047,8 @@ img,svg{display:block;}
           <!-- 주인공 레벨 — 그림에 인쇄된 "Lv.12"와 노란 게이지 위에 실제 값을 덮는다(2026-12-16). -->
           <span class="hs-profile-lv" id="profileLevel" aria-hidden="true">Lv.1</span>
           <span class="hs-profile-exp" aria-hidden="true"><i id="profileExpFill"></i></span>
+          <!-- 주인공 전역 스탯 배분 개수 — 0이면 숨긴다(2026-12-19). -->
+          <span class="hs-profile-stats" id="profileStats" aria-hidden="true" hidden></span>
         </button>
         <button class="hs res-gold press" data-soon="골드 충전" aria-label="골드 충전"></button>
         <button class="hs res-dia press" data-soon="다이아 충전" aria-label="다이아 충전"></button>
@@ -2396,7 +2401,10 @@ img,svg{display:block;}
   </div>
   <div id="panelBody"></div>
 </dialog>
-<script src="characters.js?v=enemy-1218"></script>
+<script src="characters.js?v=all-1219"></script>
+<!-- 점장·직원 SD 액세서리 — 초상 앵커 표 · 저장·유료 잠금·SD/초상 겹치기 (garden.js·management.js보다 먼저) — 2026-12-19 -->
+<script src="staff-accessory-anchors.js?v=all-1219"></script>
+<script src="staff-accessories.js?v=all-1219"></script>
 <script src="items.js?v=story-full-1218"></script>
 <script src="myeongmul.js?v=story-full-1218b"></script>
 <script src="normal-characters.js"></script>
@@ -2410,18 +2418,18 @@ img,svg{display:block;}
 <script src="bad-creators.js"></script>
 <script src="market-data.js?v=trucks-side-1214"></script>
 <script src="market.js?v=perf-1215"></script>
-<script src="garden.js?v=garden-4crew-1218"></script>
+<script src="garden.js?v=all-1219"></script>
 <script src="invest.js?v=fix-1219"></script>
-<script src="management.js?v=fix-1219"></script>
-<script src="guide.js?v=fix-1219"></script>
+<script src="management.js?v=all-1219"></script>
+<script src="guide.js?v=all-1219"></script>
 <script src="story.js?v=story-giver-1218"></script>
 <!-- 메인 스토리 퀘스트 9장 · 14항목 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
      (2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에" — 퀘스트 창의 스토리 탭은 없앴다) -->
-<script src="quest-story.js?v=fix-1219"></script>
-<script src="interior.js?v=all-1215"></script>
+<script src="quest-story.js?v=all-1219"></script>
+<script src="interior.js?v=all-1219"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=construction-1215"></script>
-<script src="ambient.js?v=perf-1215"></script>
+<script src="ambient.js?v=all-1219"></script>
 <script src="busking.js?v=1218-night"></script>
 <script src="night-windows.js?v=win-1"></script>
 <script src="promo-banner.js?v=shops2-1214"></script>
@@ -2429,7 +2437,7 @@ img,svg{display:block;}
 <script src="street-bubble.js?v=street-1"></script>
 <script src="lots.js?v=lampleft-1214"></script>
 <script src="lot-people.js?v=lotpath-1213"></script>
-<script src="lot-interior.js?v=lotext-1214"></script>
+<script src="lot-interior.js?v=all-1219"></script>
 <script src="income.js?v=revenue-tier-1214"></script>
 <script src="audio.js?v=shops2-1214"></script>
 <script src="haptics.js?v=vibe-1212"></script>
@@ -2907,6 +2915,8 @@ img,svg{display:block;}
     if (!setStorage(SAVE_KEY, JSON.stringify({version: 1, char, job, charName, buildingName, business}))) {
       toast("이 브라우저에서 진행 정보를 저장할 수 없습니다.");
     }
+    /* 저장할 때마다 적용 중인 장수 스킨을 그림에 다시 입힌다 — 사야 바로·들어와도 유지된다. */
+    if (window.SGBPaid && typeof window.SGBPaid.applySkins === "function") window.SGBPaid.applySkins(state.business);
   }
 
   /* 외형 7항목 — 무료 3개 + 잠금 6~7개 (기존 id·이름·순서는 그대로, 새 항목은 뒤에) */
@@ -3004,10 +3014,32 @@ img,svg{display:block;}
     ]}
   ];
 
-  GROUPS_F.forEach(function(group){
-    group.items.forEach(function(item, index){ item.locked = index >= 3; });
-  });
+  /* ── 유료 외형 잠금 스위치 (2026-12-19 현민 님 "테스트해 보게 일단 풀어 놔, 잠그지 말고") ──
+     · TEST_ALL_LOOKS_OPEN = true  → 테스트 기간: 잠겨 있던 유료 외형(남 45 · 여 40종)까지 전부 열어 둔다.
+     · false 로 바꾸면 다시 잠근다 — 각 종류 무료 3종(index < 3)만 열리고, 나머지는
+       상점에서 산 팩(business.iap.purchases)에 든 것만 열린다(window.SGBPaid.lookUnlocked).
+     ※ 상점 유료 콘텐츠·가격·SKU 표는 management.js 의 SHOP_SKUS 한 곳에 있다. */
+  var TEST_ALL_LOOKS_OPEN = true;
+  /* SD 액세서리(staff-accessories.js)가 같은 스위치를 읽는 통로 — 이 스크립트는 함수 안이라 밖에서 직접 못 본다 (2026-12-19) */
+  window.SGBTestLooksOpen = function(){ return Boolean(TEST_ALL_LOOKS_OPEN); };
   var GROUPS_BY_GENDER = {m: GROUPS_M, f: GROUPS_F};
+  function lookOwned(groupKey){
+    if (TEST_ALL_LOOKS_OPEN) return true;
+    return !!(window.SGBPaid && typeof window.SGBPaid.lookUnlocked === "function"
+      && window.SGBPaid.lookUnlocked(state.business, groupKey));
+  }
+  function applyLookLocks(){
+    ["m", "f"].forEach(function(gx){
+      GROUPS_BY_GENDER[gx].forEach(function(group){
+        group.items.forEach(function(item, index){
+          item.locked = index >= 3 && !lookOwned(group.key);
+        });
+      });
+    });
+  }
+  applyLookLocks();
+  /* 상점에서 꾸미기 팩을 사면(테스트 해제) 잠금 규칙을 다시 계산해 화면을 맞춘다. */
+  window.SGBRefreshLooks = function(){ applyLookLocks(); renderOptions(); renderPreview(); };
   var lockedPreview = Object.create(null);
   function visibleChar(){ return Object.assign({}, state.char, lockedPreview); }
   function hasLockedPreview(){ return Object.keys(lockedPreview).length > 0; }
@@ -5114,6 +5146,15 @@ img,svg{display:block;}
     if (profileLevelEl) profileLevelEl.textContent = "Lv." + playerInfo.level;
     const profileExpFill = $("profileExpFill");
     if (profileExpFill) profileExpFill.style.width = Math.max(0, Math.min(100, playerInfo.percent)).toFixed(1) + "%";
+    /* 주인공 전역 스탯 배지 — 배분한 스탯이 있으면 작은 표시를 띄우고, 미분배 포인트가 있으면 +N을 보탠다. */
+    const profileStatsEl = $("profileStats");
+    if (profileStatsEl) {
+      const statTotal = Math.max(0, Number(playerInfo.statsTotal) || 0);
+      const statPending = Math.max(0, Number(playerInfo.unallocated) || 0);
+      profileStatsEl.hidden = !statTotal && !statPending;
+      profileStatsEl.textContent = statPending ? "✦" + statTotal + " +" + statPending : "✦" + statTotal;
+      profileStatsEl.classList.toggle("is-pending", statPending > 0);
+    }
     paintCharacter($("ownerFace"), state.char, {crop: "hud"});
     /* 얼굴 원 배경 — 성별 + 6시간 구간(새벽·아침·오후·저녁)에 따라 색이 바뀐다(현민 님 2026-12-15). */
     const ownerFaceEl = $("ownerFace");
@@ -5122,7 +5163,13 @@ img,svg{display:block;}
       ownerFaceEl.dataset.tod = faceTod();
     }
     const profileBtn = document.querySelector("#s-main .hs.profile");
-    if (profileBtn) profileBtn.setAttribute("aria-label", "프로필 · " + ownerName + " · Lv." + playerInfo.level);
+    if (profileBtn) {
+      const statTotal = Math.max(0, Number(playerInfo.statsTotal) || 0);
+      const statPending = Math.max(0, Number(playerInfo.unallocated) || 0);
+      profileBtn.setAttribute("aria-label", "프로필 · " + ownerName + " · Lv." + playerInfo.level
+        + (statTotal ? " · 스탯 " + statTotal + "개 배분" : "")
+        + (statPending ? " · 미분배 " + statPending + "포인트" : ""));
+    }
     $("roofSign").setAttribute("aria-label", buildingName + " · 건물주 사무실 열기");
 
     [["leftLot", 0]].forEach(([id, index]) => {
@@ -5399,6 +5446,9 @@ img,svg{display:block;}
   });
 
   loadProfile();
+  applyLookLocks();
+  /* 저장본에 적용 중인 장수 스킨을 그림에 입힌다(management.js 의 CSS 규칙 생성). */
+  if (window.SGBPaid && typeof window.SGBPaid.applySkins === "function") window.SGBPaid.applySkins(state.business);
   if (state.onboardingDone && typeof questSync === "function") questSync(state.business);
   /* 불러온 저장본의 스토리 값(해금·흑화)을 잠금 목록·가이드 그림에 되살린다. */
   if (window.SGBStory) window.SGBStory.restore();

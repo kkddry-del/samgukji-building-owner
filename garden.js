@@ -395,6 +395,8 @@ window.SGBGarden = (() => {
       const secTag = make("span", "gd-sec-name");
       secTag.append(make("i", "gd-sec-dot"), document.createTextNode("비서 · " + secretary.name));
       secFlip.append(make("span", "gd-feet"), secImg);
+      /* SD 액세서리 — 텃밭을 같이 걷는 비서 그림 위에 겹친다 (2026-12-19) */
+      if (window.SGBAccessories) window.SGBAccessories.attach(secFlip, secretary.name, {fit: true});
       secEl.append(secFlip, secTag);
       world.append(secEl);
       const startX = Math.max(SEC_EDGE, PLAYER_START[0] - SEC_GAP);
@@ -979,14 +981,16 @@ window.SGBGarden = (() => {
     function openBuy(n) {
       buyBedN = n;
       buy.hidden = false;
-      const costs = costInfo;
+      /* 2026-12-19 — 조조 퀘스트를 채우는 추가 매입 2칸은 칸당 3,000만 원(api.costs() 가 알려 준다).
+         카드를 열 때마다 새로 읽어야 합류 뒤·2칸을 채운 뒤의 기본값(1,000만 원)으로 바로 돌아간다. */
+      const costs = typeof api.costs === "function" ? api.costs() : costInfo;
       const cash = typeof api.readCash === "function" ? api.readCash() : 0;
       buyTitle.textContent = n + "번 밭 · 빈 터";
       buySub.textContent = "지금 보유 현금 " + won(cash) + " · 사면 바로 밭이 생겨요";
       buyBuy.replaceChildren(
         make("i", "", "매입"),
         make("b", "", won(costs.buy)),
-        make("small", "", "한 번 내면 계속 내 밭이에요"));
+        make("small", "", costs.jojo ? "조조 합류 조건 칸 — 칸당 " + won(costs.buy) : "한 번 내면 계속 내 밭이에요"));
       buyRent.replaceChildren(
         make("i", "", "임대"),
         make("b", "", "보증금 " + won(costs.deposit)),
@@ -994,8 +998,15 @@ window.SGBGarden = (() => {
       const short = cash < Math.min(costs.buy, costs.deposit);
       buyBuy.disabled = cash < costs.buy;
       buyRent.disabled = cash < costs.deposit;
-      buyNote.textContent = short ? "현금이 모자라요 — " + won(Math.min(costs.buy, costs.deposit) - cash) + " 더 필요해요"
-        : "임대한 밭은 매달 임대료가 나가요. 임대료는 달마다 정산에서 빠져요.";
+      const shortNote = short ? "현금이 모자라요 — " + won(Math.min(costs.buy, costs.deposit) - cash) + " 더 필요해요" : "";
+      if (costs.jojo) {
+        const remain = Math.max(0, (Number(costs.jojoNeed) || 0) - (Number(costs.jojoBought) || 0));
+        buyNote.textContent = (shortNote ? shortNote + " · " : "")
+          + "조조 합류 조건 · 텃밭 2칸 추가 매입 (" + remain + "칸 남음 · 칸당 " + won(costs.buy) + ")"
+          + " · 임대한 밭은 세지 않아요";
+      } else {
+        buyNote.textContent = shortNote || "임대한 밭은 매달 임대료가 나가요. 임대료는 달마다 정산에서 빠져요.";
+      }
       buyCard.classList.toggle("is-short", short);
       buyBuy.classList.toggle("is-short", cash < costs.buy);
       buyRent.classList.toggle("is-short", cash < costs.deposit);
@@ -1435,7 +1446,17 @@ window.SGBGarden = (() => {
           tractor.classList.toggle("is-off", !assignedDriver);
         } else if (i === 1) {
           fieldActor.hidden = !person;
-          if (person) { workerImg.src = person.image || ""; fieldName.textContent = person.name; }
+          if (person) {
+            workerImg.src = person.image || "";
+            fieldName.textContent = person.name;
+            /* SD 액세서리 — 밭일 직원 그림(.gd-worker-figure) 위에 겹친다 (2026-12-19) */
+            if (person.name && window.SGBAccessories) window.SGBAccessories.attach(figure, person.name, {fit: true});
+          } else if (window.SGBAccessories) {
+            figure.removeAttribute("data-acc-name");
+            figure.removeAttribute("data-acc-fit");
+            var oldAcc = figure.querySelector(":scope > .acc-layer");
+            if (oldAcc) oldAcc.remove();
+          }
         }
       }
       return {assign, startHarvest, paintIdle, paintMission};

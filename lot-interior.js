@@ -715,6 +715,8 @@
       img.src = crewSprite(kind, person);
       img.addEventListener("error", function () { img.remove(); });
       flip.append(img);
+      /* SD 액세서리 — 부지 상점 점장·직원 그림(.le-flip) 위에 같은 규칙으로 겹친다 (2026-12-19) */
+      if (person.name && window.SGBAccessories) window.SGBAccessories.attach(flip, person.name);
       el.append(flip);
       var who = person.name || "알바";
       el.append(node("small", "le-tag", (kind === "manager" ? "점장 " : "직원 ") + who));

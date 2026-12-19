@@ -332,6 +332,34 @@
   margin: 0; font-size: 14.5px; line-height: 1.68; font-weight: 600;
   color: #f8eed8; word-break: keep-all; letter-spacing: -.005em;
 }
+/* 2026-12-19 — 인물이 줄에 서는 스토리 장면(6장 필의 동창 조조). 줄 앞에 얼굴 사진과 이름을 붙인다. */
+#guideDialog .gd-story-line.has-who {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px;
+  padding: 6px 8px; border-radius: 10px;
+  background: rgba(24, 16, 8, .34); border: 1px solid rgba(246, 217, 141, .28);
+}
+#guideDialog .gd-story-face {
+  flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 800; color: #3a2a10;
+  background: linear-gradient(180deg, #f4d58c, #d5a24a); border: 1px solid rgba(246, 217, 141, .85);
+}
+#guideDialog .gd-story-face img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
+#guideDialog .gd-story-who { color: #f6d98d; font-weight: 800; font-size: 13px; letter-spacing: -.01em; }
+#guideDialog .gd-story-text { flex: 1 1 100%; }
+/* 2026-12-19 — 장면 그림(16:9 webp): 제목 위에 띄우고 모바일 세로 화면에서도 넘치지 않게 높이를 묶는다. */
+#guideDialog .gd-story-art {
+  width: 100%; aspect-ratio: 16 / 9; max-height: 30vh;
+  margin: 0 0 9px; border-radius: 10px; overflow: hidden;
+  border: 1px solid rgba(246, 217, 141, .5); background: #1a1208;
+}
+#guideDialog .gd-story-art[hidden] { display: none; }
+#guideDialog .gd-story-art img {
+  display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%;
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #guideDialog .gd-story-art { max-height: 24vh; margin-bottom: 6px; }
+}
 #guideDialog .gd-story-next {
   margin-top: 12px; width: 100%; min-height: 46px; border-radius: 12px;
   border: 1px solid #a87b2c;

@@ -1,0 +1,122 @@
+/* =========================================================================
+   상점 유료 콘텐츠 — 꾸미기 팩 · 장수 스킨 · SSR 캐릭터 (2026-12-19 현민 님)
+   -------------------------------------------------------------------------
+   · 상품 표·가격·SKU·스킨 색조는 management.js 의 SHOP_SKUS · CHAR_SKINS 한 곳에 있다.
+   · 이 파일은 베타 상점 카드(.shop-product, beta.css) 위에 가격·[구매] 버튼·
+     보유 표시만 얹는다. 진급 등급 색은 rankup.css 「등급 색」 블록을 그대로 쓴다.
+   ========================================================================= */
+
+.shop-paid {
+  margin-top: auto;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px;
+  padding-top: 4px; border-top: 1px dashed #e0d2ba;
+}
+.shop-price {
+  font: 900 13px/1.2 var(--font-sans, system-ui);
+  color: #3b2a12; font-variant-numeric: tabular-nums;
+}
+.shop-buy {
+  flex: 1 1 auto; min-height: 30px; padding: 3px 10px;
+  border: 1px solid #8a5a12; border-radius: 8px; cursor: pointer;
+  font: 900 11.5px/1.15 var(--font-sans, system-ui);
+  color: #4a2c04; background: linear-gradient(180deg, #ffe9ad, #f5c35a);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .75) inset, 0 1px 2px rgba(90, 60, 10, .25);
+  touch-action: manipulation;
+}
+.shop-buy:hover { filter: brightness(1.05); }
+.shop-buy:active { transform: translateY(1px); }
+.shop-owned {
+  padding: 2px 8px 3px; border-radius: 999px;
+  border: 1px solid #5f8a4f; background: #e8f4dd; color: #2b5420;
+  font: 900 10.5px/1.3 var(--font-sans, system-ui); white-space: nowrap;
+}
+.shop-skin-toggle {
+  flex: 1 1 100%; min-height: 30px; padding: 3px 8px; border-radius: 8px;
+  border: 1px solid #8a5a12; cursor: pointer;
+  font: 900 11px/1.15 var(--font-sans, system-ui);
+  color: #4a2c04; background: linear-gradient(180deg, #fff4d2, #f2d995);
+  touch-action: manipulation;
+}
+.shop-skin-toggle.is-on {
+  border-color: #4d345f; color: #fff8ee;
+  background: linear-gradient(180deg, #6a4a85, #4d345f);
+}
+.shop-test-note {
+  flex: 1 1 100%; font-size: 9.5px; line-height: 1.35;
+  color: #8a7a5c; word-break: keep-all;
+}
+.shop-product.is-paid .shop-product-info { gap: 4px; }
+
+/* ── 장수 스킨 카드: 그 장수의 지금 진급 등급 색(rankup.css 「등급 색」) ── */
+.shop-product.rank-card {
+  border-color: var(--rk-line, #dccbb2);
+  box-shadow: inset 0 0 0 1px var(--rk-glow, rgba(214, 208, 196, .5));
+}
+.shop-rank-chip {
+  align-self: flex-start; padding: 0 6px 1px; border-radius: 999px;
+  font: 900 9px/1.45 var(--font-sans, system-ui); letter-spacing: .01em;
+  border: 1px solid var(--rk-deep, #8b8272); color: var(--rk-ink, #6b6355);
+  background: linear-gradient(180deg, var(--rk-bg1, #f7f4ed), var(--rk-bg2, #e6e0d2));
+  white-space: nowrap;
+}
+
+/* ── 점장 채용 화면: 상점에서 산 SSR — [합류] 대기 목록 ── */
+.ssr-owned-list { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; }
+.ssr-owned-row {
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+  border: 1px solid #c28a2e; border-radius: 10px;
+  background: linear-gradient(180deg, #fffdf5, #f9edc9);
+}
+.ssr-owned-row.is-joined { border-color: #b7a27a; background: #f4ecd9; }
+.ssr-owned-row img, .ssr-owned-row .catalog-placeholder {
+  flex: none; width: 44px; height: 44px; border-radius: 8px;
+  border: 1px solid #b98f45; background: #f2e4c8;
+  object-fit: cover; object-position: center 18%;
+}
+.ssr-owned-row .catalog-placeholder { display: grid; place-items: center; font-size: 16px; }
+.ssr-owned-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ssr-owned-text strong { font-size: 13px; line-height: 1.25; }
+.ssr-owned-text small { font-size: 10px; line-height: 1.35; color: #6b5a3d; word-break: keep-all; }
+.ssr-join-btn {
+  flex: none; min-height: 30px; padding: 4px 12px; border-radius: 8px;
+  border: 1px solid #8d1c16; cursor: pointer;
+  background: linear-gradient(180deg, #d94a33, #a8241b);
+  color: #fff8ec; font: 900 11.5px/1.1 var(--font-sans, system-ui);
+  touch-action: manipulation;
+}
+.ssr-join-btn:hover { filter: brightness(1.07); }
+.ssr-join-btn:active { transform: translateY(1px); }
+
+/* ── 다이아 화폐 · 다이아 충전 · 뽑기 코인 카드 (2026-12-19 다이아 전환) ──
+   새 그림 파일 없이 CSS 동전·다이아 모양만 그린다. 가격·SKU 표는 management.js SHOP_SKUS. */
+.shop-diamond-balance {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin: 4px 0 0; padding: 3px 10px 4px; border-radius: 999px;
+  border: 1px solid #7aa8c9; background: linear-gradient(180deg, #eaf6ff, #cbe5f8);
+  color: #174a6b; font: 900 12px/1.3 var(--font-sans, system-ui);
+  font-variant-numeric: tabular-nums;
+}
+.shop-coin-art { position: relative; display: grid; place-items: center; }
+.shop-coin-glyph {
+  display: grid; place-items: center;
+  width: 58px; height: 58px; border-radius: 50%;
+  border: 3px solid #8a5a12;
+  background: radial-gradient(circle at 34% 30%, #fff2b8, #f2c14e 58%, #c9871f);
+  color: #6b430a; font: 900 26px/1 var(--font-serif);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .45), 0 2px 3px rgba(70, 45, 5, .28);
+}
+.shop-coin-art.is-manager .shop-coin-glyph { border-color: #8d1c16; background: radial-gradient(circle at 34% 30%, #ffd9c9, #e06a4a 58%, #a8321e); color: #5c150b; }
+.shop-coin-art.is-staff .shop-coin-glyph { border-color: #2c5c7c; background: radial-gradient(circle at 34% 30%, #d9f1ff, #63a9d6 58%, #2f6f9c); color: #103c59; }
+.shop-coin-art.is-diamond .shop-coin-glyph {
+  border-radius: 10px; transform: rotate(45deg) scale(.86);
+  border-color: #2f77a8; background: linear-gradient(135deg, #d9f3ff, #6fc0ef 55%, #2b80b8);
+  color: #ffffff; font-size: 24px;
+}
+.shop-coin-art.is-diamond .shop-coin-glyph::first-letter { display: inline-block; }
+.shop-coin-count, .shop-coin-bonus {
+  position: absolute; right: 10px; bottom: 8px;
+  padding: 1px 7px 2px; border-radius: 999px;
+  border: 1px solid #8a5a12; background: #fff5d6; color: #4a2c04;
+  font: 900 12px/1.25 var(--font-sans, system-ui);
+}
+.shop-coin-bonus { right: auto; left: 10px; border-color: #2f77a8; background: #e3f4ff; color: #123f5c; }

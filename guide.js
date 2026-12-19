@@ -70,6 +70,13 @@
   var FIGURE_DARK_SRC = "assets/guide/" + encodeURIComponent(GUIDE_NAME + "_흑화") + ".webp";
   var SD_DARK_SRC = "assets/sd/" + encodeURIComponent(GUIDE_NAME + "_흑화") + ".webp";
   var GUIDE_NOTE_DARK = "남화 막걸리 회장";
+  /* 받침에 따라 '이/가'를 고른다 — "공손찬가"(X) → "공손찬이"(O) (2026-12-19). */
+  function withSubjectParticle(name) {
+    var text = String(name || "");
+    var code = text.charCodeAt(text.length - 1);
+    var hasBatchim = code >= 0xAC00 && code <= 0xD7A3 && ((code - 0xAC00) % 28) !== 0;
+    return text + (hasBatchim ? "이" : "가");
+  }
 
   var POINTS = ["contract", "office", "open", "lot", "hire"];
   /* 제안 순서 — 첫 매장 개업(open) 바로 뒤에 원소(첫 점장) 제안이 한 번 더 붙는다.
@@ -88,9 +95,9 @@
       title: "아버지의 인연",
       offer: "자네 아버지에 얽힌 이야기부터 해 두지.",
       lines: [
-        "도장이 찍힌 계약서 끝에, 낯선 노인의 서명이 나란히 놓인다. 남화 막걸리 회장 남화노선 — 아버지의 오랜 친구이자 창업 동료였다.",
-        "그는 건물을 팔지 말라며 2억 원을 건넸다. '미안한 마음'이라는 말을 입에 남기고서.",
-        "아버지가 남긴 것들 가운데, 아직 아무도 펼쳐 보지 못한 이야기가 하나 있었다.",
+        { who: "남화노선", text: "아버지와 나는 오랜 친구였지." },
+        { who: "주인공", text: "건물을 왜 저에게 주십니까?" },
+        { who: "남화노선", text: "미안한 마음… 팔지 말게." },
       ],
     },
     office: {
@@ -98,9 +105,9 @@
       title: "낯선 방문객",
       offer: "회장님이 아끼시던 건물입니다. 옛이야기를 하나 들려드리죠.",
       lines: [
-        "첫 사무실의 먼지를 털던 날, 정장 차림의 남자가 문을 두드린다. 남화 막걸리의 핵심 임원 장각이다.",
-        "그는 사무실 구석의 옛 서랍을 오래 바라보다가, 회장님이 보던 자리라며 옅게 웃었다.",
-        "그가 떠난 뒤에도 서랍 안쪽에는, 아버지가 쓰던 서류 뭉치가 켜켜이 쌓여 있었다.",
+        { who: "장각", text: "사무실 먼지, 제가 털어 드리죠." },
+        { who: "주인공", text: "옛 서랍이 아직 그대로네요." },
+        { who: "장각", text: "회장님이 보시던 자리입니다." },
       ],
     },
     /* 첫 매장 개업 — 서하가 첫 알바로 지원한다 (2026-12-18 현민 님).
@@ -112,9 +119,9 @@
       title: "첫 알바 지원",
       offer: "있잖아, 이 가게에서 일하게 해 줄래? 첫 알바로.",
       lines: [
-        "첫 매장에 불이 들어온 날, 한 여자가 카운터 앞에서 앞치마를 집어 들었다.",
-        "그의 이름은 서하. 학교를 잠시 쉬고 있는 학생이다.",
-        "'사장님, 첫 매장 열었으면 첫 알바는 있어야지. 내가 할게.' 서하가 채용비도 없이 그렇게 첫 알바 자리에 지원했다.",
+        { who: "서하", text: "사장님, 첫 알바 자리 비었죠?" },
+        { who: "주인공", text: "자네가 일하겠다고?" },
+        { who: "서하", text: "네. 첫 매장이잖아요." },
       ],
     },
     /* 첫 매장 개업 직후 — 서하 다음에 원소가 첫 점장 자리에 지원한다.
@@ -124,9 +131,9 @@
       title: "첫 점장 지원",
       offer: "사장님, 첫 매장 점장 자리 비었습니까? 이력서는 이미 준비해 뒀습니다.",
       lines: [
-        "첫 매장 문이 열리자, 정장 차림의 남자가 가게 앞에 서서 명함을 내밀었다.",
-        "예전 인사 컨설팅 사장 원소. 네 대째 이어 온 명문가 출신답게, 그는 점장 자리가 빈 매장을 먼저 가리켰다.",
-        "'사람은 제가 제대로 골라 보겠습니다. 첫 점장은 저로 하시죠.' 원소가 그렇게 첫 점장 자리에 지원했다.",
+        { who: "원소", text: "점장 자리 비었죠? 제가 하죠." },
+        { who: "주인공", text: "사람 보는 일은 자신 있습니까?" },
+        { who: "원소", text: "네. 명함은 여기 있습니다." },
       ],
       afterStory: "close",
     },
@@ -135,9 +142,9 @@
       title: "옆 땅과 옛 창고",
       offer: "사장님, 이 땅에 얽힌 사정부터 아셔야 합니다.",
       lines: [
-        "옆 부지의 계약서에 서명하던 날, 공사장 모자를 눌러쓴 남자가 땅을 한 바퀴 돌아본다.",
-        "남화 막걸리 영업·현장 관리 이사 장보. 그는 낡은 창고가 있던 자리를 발끝으로 가리켰다.",
-        "아버지가 한때 그 자리까지 욕심을 냈다고, 그는 낮게 중얼거렸다.",
+        { who: "장보", text: "낡은 창고 자리, 계약하셨더군요." },
+        { who: "주인공", text: "아버지가 욕심내던 곳입니다." },
+        { who: "장보", text: "땅은 아직 회사가 더 많습니다." },
       ],
     },
     hire: {
@@ -145,9 +152,9 @@
       title: "맞지 않는 숫자",
       offer: "숫자 이야기부터 해 두죠. 나중에 후회하지 않게요.",
       lines: [
-        "첫 직원 면접을 보던 날, 지원서 더미 옆에 낡은 장부 한 권이 놓여 있었다.",
-        "남화 막걸리 자금·회계 이사 장량은 합격자 명단을 훑더니, 숫자 한 줄에서 손을 멈췄다.",
-        "'아버지 때 장부에도 이 숫자가 어긋나 있었습니다. ……몇 년째 그대로더군요.'",
+        { who: "장량", text: "첫 직원 면접, 수고 많으십니다." },
+        { who: "주인공", text: "장부에 무슨 문제라도?" },
+        { who: "장량", text: "몇 년째 숫자가 안 맞더군요." },
       ],
     },
   };
@@ -202,7 +209,7 @@
       offer: "사장님, 아버지가 남기신 서류부터 같이 맞춰 보시죠.",
     },
     "조조": {
-      name: "조조", note: "예전 증권사 금융 전문가 · 재무·투자 조력자",
+      name: "조조", note: "고등학교 동창 · 텃밭에서 만난 재무·투자 조력자",
       figure: "assets/full/조조.webp", photo: "assets/조조.webp", sd: "assets/sd/조조.webp",
       framed: true, initial: "조",
       offer: "사장님, 돈은 거짓말을 못 합니다. 이사회 준비를 시작하시죠.",
@@ -424,6 +431,8 @@
     var laterBtn = null;
     var questBox = null;
     var storyEl = null;
+    var storyArtWrap = null;
+    var storyArtEl = null;
     var storyKickerEl = null;
     var storyTitleEl = null;
     var storyLinesEl = null;
@@ -498,6 +507,15 @@
       storyEl.hidden = true;
       var storyCard = document.createElement("div");
       storyCard.className = "gd-story-card";
+      /* 2026-12-19 — 장면 그림(16:9 webp) — 제목 위에 보여 준다. 그림이 없는 장은 숨김(글만). */
+      storyArtWrap = document.createElement("div");
+      storyArtWrap.className = "gd-story-art";
+      storyArtWrap.hidden = true;
+      storyArtEl = document.createElement("img");
+      storyArtEl.alt = "";
+      storyArtEl.decoding = "async";
+      storyArtEl.addEventListener("error", function () { storyArtWrap.hidden = true; });
+      storyArtWrap.append(storyArtEl);
       storyKickerEl = document.createElement("span");
       storyKickerEl.className = "gd-story-kicker";
       storyKickerEl.textContent = "스토리";
@@ -513,7 +531,7 @@
         event.stopPropagation();
         endStory();
       });
-      storyCard.append(storyKickerEl, storyTitleEl, storyLinesEl, storyGoBtn);
+      storyCard.append(storyArtWrap, storyKickerEl, storyTitleEl, storyLinesEl, storyGoBtn);
       storyEl.append(storyCard);
       scene.append(storyEl);
 
@@ -808,12 +826,56 @@
       tagEl.textContent = "스토리 장면";
       storyKickerEl.textContent = "스토리 · " + (info ? info.name : GUIDE_NAME);
       storyTitleEl.textContent = scene.title || "";
+      /* 2026-12-19 — 장면 그림: 경로가 있는 장만 제목 위에 16:9 로 띄우고, 없으면 숨긴다. */
+      if (storyArtWrap && storyArtEl) {
+        if (scene && scene.art) {
+          storyArtEl.src = scene.art;
+          storyArtEl.alt = (scene.title || "") + " 장면 그림";
+          storyArtWrap.hidden = false;
+        } else {
+          storyArtWrap.hidden = true;
+          storyArtEl.removeAttribute("src");
+        }
+      }
       storyLinesEl.replaceChildren();
       var list = Array.isArray(scene.lines) ? scene.lines : [];
       for (var i = 0; i < list.length; i += 1) {
+        var entry = list[i];
         var line = document.createElement("p");
         line.className = "gd-story-line";
-        line.textContent = list[i];
+        /* 2026-12-19 — 인물이 줄에 설 수 있는 장면(6장 텃밭의 조조) — {who, text} 이면
+           그 인물의 얼굴 사진·이름을 줄 앞에 붙여 보여 준다. 문자열 줄은 예전 그대로. */
+        if (entry && typeof entry === "object" && entry.text) {
+          line.classList.add("has-who");
+          var who = String(entry.who || "");
+          var whoInfo = who ? infoForName(who) : null;
+          var face = document.createElement("span");
+          face.className = "gd-story-face";
+          if (whoInfo && whoInfo.photo) {
+            var faceImg = document.createElement("img");
+            faceImg.src = whoInfo.photo;
+            faceImg.alt = who;
+            faceImg.decoding = "async";
+            faceImg.addEventListener("error", function () {
+              this.remove();
+            });
+            face.append(faceImg);
+          } else {
+            face.textContent = (whoInfo && whoInfo.initial) || who.slice(0, 1);
+          }
+          if (who) {
+            var whoName = document.createElement("b");
+            whoName.className = "gd-story-who";
+            whoName.textContent = who;
+            line.append(face, whoName);
+          }
+          var lineText = document.createElement("span");
+          lineText.className = "gd-story-text";
+          lineText.textContent = entry.text;
+          line.append(lineText);
+        } else {
+          line.textContent = list[i];
+        }
         storyLinesEl.append(line);
       }
       /* 9장 이사회 장면 — 남화노선이 책임을 부인한 직후 녹음기를 처음 재생한다(봉인 해제). */
@@ -849,7 +911,7 @@
       var qtitle = document.createElement("b");
       qtitle.textContent = pres.n + "장 · " + pres.title;
       var qwho = document.createElement("small");
-      qwho.textContent = (info ? info.name : GUIDE_NAME) + "가 주는 스토리 퀘스트";
+      qwho.textContent = withSubjectParticle(info ? info.name : GUIDE_NAME) + " 주는 스토리 퀘스트";
       qhead.append(qtitle, qwho);
       if (pres.gate && pres.gate.ok === false) {
         var gateNote = document.createElement("p");
@@ -1043,6 +1105,8 @@
 
     function infoForName(name) {
       if (!name || name === GUIDE_NAME) return guideInfo(false);
+      /* 2026-12-19 — 대사 줄의 화자가 STORY_CHARS 에 없는 인물(주인공 등)이면 남화노선 사진을 빌려 주지 않는다. 이름 첫 글자만 세운다. */
+      if (!STORY_CHARS[name]) return { name: name, note: "", figure: "", photo: "", sd: "", framed: false, initial: String(name).slice(0, 1), offer: "", isGuide: false };
       return storyCharInfo(name);
     }
 

@@ -33,6 +33,9 @@ const ECONOMY = {
      · gardenBedsMax     밭 자리 수(2열 × 4행 = 8칸)
      숫자를 바꾸면 화면 금액·정산이 이 한 곳을 따라간다. */
   gardenPlotBuy: 10_000_000,
+  /* 2026-12-19 — 조조 조력자 퀘스트(6장)의 '텃밭 2칸 추가 매입' 칸값.
+     조조의 조건을 채우는 칸(추가 매입 2칸)에만 이 값을 쓴다 — 기본 매입가 칸과 임대는 카운트하지 않는다. */
+  gardenPlotBuyJojo: 30_000_000,
   gardenPlotDeposit: 200_000,
   gardenPlotRent: 30_000,
   gardenBedsMax: 8,
@@ -435,13 +438,20 @@ function shopGuestCountFromPopularity(store, popularity) {
     : p <= 75 ? 0.5 + (p - 50) / 25 * 0.2 : 0.7 + (p - 75) / 25 * 0.3;
   return Math.min(max, Math.max(1, Math.round(max * ratio)));
 }
-function shopEstimatedGuests(business, store) {
-  if (!store?.manager) return 0;
+function shopBaseEstimatedGuests(business, store) {
   /* 매장 내부 인기도와 같은 배치 요소를 이용한 정산용 예상 손님 수. */
   let score = 28 + Math.min(3, storeStaffOf(store)) * 6 + 30 + interiorGuestBonus(store);
   if (viceManagerOf(store)) score += 12;
   if (activeInfluencer(business)) score += 8;
   return shopGuestCountFromPopularity(store, score);
+}
+function shopEstimatedGuests(business, store) {
+  if (!store?.manager) return 0;
+  const base = shopBaseEstimatedGuests(business, store);
+  /* 주인공 전역 스탯 '손님 인복' — 모든 매장 손님 +0.5%/레벨(2026-12-19). 스탯이 없으면 정확히 그대로. */
+  const guestsBonus = Math.max(0, playerStatEffect(business, "guests"));
+  if (!(guestsBonus > 0)) return base;
+  return Math.max(base, Math.round(base * (1 + guestsBonus)));
 }
 function shopBuyingGuests(business, store) {
   /* 구경 손님 중 약 20%가 이번 정산 주기에 결제한다. */
@@ -585,10 +595,12 @@ function lotStaffMultiplier(business, lot) {
 function lotIncomeBase(business, lot) {
   const def = lotBuildingDef(lot);
   if (!def) return 0;
-  if (def.fixed) return def.income;
+  /* 주인공 전역 스탯 '장사 수완' — 모든 매장(부지 소형 건물 포함) 매출 +0.4%/레벨. */
+  const sales = 1 + Math.max(0, playerStatEffect(business, "sales"));
+  if (def.fixed) return Math.round(def.income * sales);
   /* 인플루언서·광고(무대 포함) 배율에 인터뷰 응대 결과(-10%~+10%)까지 곱한다 */
   const boost = bookingRevenueMultiplier(business) * interviewMultiplier(business);
-  return Math.round(def.income * (1 + (boost - 1) * (def.mult || 1)));
+  return Math.round(def.income * (1 + (boost - 1) * (def.mult || 1)) * sales);
 }
 
 /* 소형 건물 정산 수익 — 고정 수입 건물은 홍보 배율을 받지 않고,
@@ -598,10 +610,12 @@ function lotIncomeAmount(business, lot) {
   const def = lotBuildingDef(lot);
   if (!def) return 0;
   const staff = lotStaffMultiplier(business, lot);
-  if (def.fixed) return Math.round(def.income * staff);
+  /* 주인공 전역 스탯 '장사 수완' — 모든 매장(부지 소형 건물 포함) 매출 +0.4%/레벨. */
+  const sales = 1 + Math.max(0, playerStatEffect(business, "sales"));
+  if (def.fixed) return Math.round(def.income * staff * sales);
   /* 인플루언서·광고(무대 포함) 배율에 인터뷰 응대 결과(-10%~+10%)까지 곱한다 */
   const boost = bookingRevenueMultiplier(business) * interviewMultiplier(business);
-  return Math.round(def.income * (1 + (boost - 1) * (def.mult || 1)) * staff);
+  return Math.round(def.income * (1 + (boost - 1) * (def.mult || 1)) * staff * sales);
 }
 
 function lotIncomeTotal(business) {
@@ -1484,6 +1498,9 @@ function questClaim(b, task, day) {
 function newBusiness() {
   return {
     cash: ECONOMY.cash,
+    /* 다이아 — 상점 유료 상품 결제에 쓰는 화폐(2026-12-19 현민 님 "다이아 구매로 바꾼 다음에 다이아를 현금으로 살 수 있게").
+       기본 0, 충전(원 결제)으로만 늘고 상점 [구매]에서 차감된다. */
+    diamonds: 0,
     /* 새 게임은 은행 대출 1억이 잡힌 채로 시작한다(2026-12-18 현민 님 "대출금이 1억이 있는 상태로 시작").
        금액은 ECONOMY.startLoan 한 곳에서만 정한다. */
     bank: {
@@ -1553,6 +1570,29 @@ const GARDEN_TEAM_SIZE = 4;
 const GARDEN_BEDS_PER_TEAM = 4;
 function gardenTeamNeed(business) {
   return gardenBedSlots(business).slice(GARDEN_BEDS_PER_TEAM).some(b => b.owned) ? 2 : 1;
+}
+
+/* ── 조조 조력자 퀘스트(6장)의 텃밭 조건 (2026-12-19) ──────────────────
+   · 조건: ① 텃밭 2칸 추가 매입(기본 1,000만 칸·임대는 세지 않는다) ② 대기 점장 2명 배치로 자동 농사 ON.
+   · 조조는 6장에서 등장하고, 아직 합류하지 않은 동안에만 이 퀘스트의 칸값(칸당 3,000만 원)을 쓴다.
+   · 기준점 story.gardenBase = 퀘스트가 처음 보일 때(6장) 이미 있던 매입 칸 수 — quest-story.js 가 저장한다. */
+function jojoGardenQuestActive(business) {
+  const story = business && business.story;
+  if (!story || typeof story !== "object") return false;
+  if (Number(story.chapter) < 6) return false;
+  const helpers = story.helpers;
+  return !(helpers && helpers.jojo && helpers.jojo.joined);
+}
+function gardenBuyCount(business) {
+  return gardenBedSlots(business).filter(bed => bed && bed.owned && bed.kind === "buy").length;
+}
+/* 지금 사는 다음 한 칸이 조조 퀘스트의 '조건용 칸'인가 — 추가 매입 2칸을 채우기 전까지만 3,000만 원. */
+function jojoGardenPriceActive(business) {
+  if (!jojoGardenQuestActive(business)) return false;
+  const state = window.SGBQuestStory && typeof window.SGBQuestStory.gardenJojoState === "function"
+    ? window.SGBQuestStory.gardenJojoState(business) : null;
+  if (!state) return true;
+  return state.bought < state.need;
 }
 
 
@@ -1992,9 +2032,19 @@ const VICE_SALES_BOOST = 1.15;
 function storeSalesAmount(business, store) {
   /* 광고회사는 일반 직원 수만큼 프로젝트 수익, 그 외는 실제 방문·구매 고객의 결제 합산. */
   const unit = shopInfoOf(store?.shop).income;
-  const volume = store?.shop === "광고회사"
+  let volume = store?.shop === "광고회사"
     ? Math.min(officeStaffLimit(store), storeStaffOf(store))
     : shopBuyingGuests(business, store);
+  /* '손님 인복' — 예상 손님의 20%가 결제한다는 기준에 보너스 기대값을 소수로 보탠다(2026-12-19).
+     손님 수는 정수로 내려가고 결제 손님은 ceil이라 %를 손님 수에만 곱하면 경계에서만 뛴다 —
+     그래서 매출 정산에선 기대 결제 손님의 소수 몫을 그대로 더해 매 포인트가 조금씩 보이게 한다. */
+  if (store?.shop !== "광고회사") {
+    const guestsBonus = Math.max(0, playerStatEffect(business, "guests"));
+    if (guestsBonus > 0) {
+      const baseGuests = shopBaseEstimatedGuests(business, store);
+      if (baseGuests > 0) volume += baseGuests * 0.2 * guestsBonus;
+    }
+  }
   const base = unit * volume * (viceManagerOf(store) ? VICE_SALES_BOOST : 1);
   return Math.round(base * bondSalesMultiplier(business, store) * interiorSalesMultiplier(store)
     * (1 + staffMoraleBonus(business, store))
@@ -2003,7 +2053,9 @@ function storeSalesAmount(business, store) {
     * interviewMultiplier(business)
     * haterMultiplier(business, store) * pantryMultiplier(business)
     /* 일하는 사람의 레벨도 매출에 조금씩 보탠다 — 아래 staffLevelSalesBonus 참고 */
-    * (1 + staffLevelSalesBonus(business, store)));
+    * (1 + staffLevelSalesBonus(business, store))
+    /* 주인공 전역 스탯 '장사 수완' — 모든 매장 매출 +0.4%/레벨(2026-12-19). 스탯이 없으면 ×1 */
+    * (1 + Math.max(0, playerStatEffect(business, "sales"))));
 }
 
 /* ── 직원 레벨 — 매장에 나와 일하는 사람만 자란다 (현민 님 2026-12-13) ────────
@@ -2113,12 +2165,22 @@ function advanceStaffLevels(business, rounds = 1) {
   const steps = Math.max(0, Math.min(STAFF_LEVEL.catchupMax, Math.floor(Number(rounds) || 0)));
   if (!steps) return result;
   const table = staffLevelsMap(business);
+  /* 주인공 전역 스탯 '직원 교육' — 직원 경험치 획득 +1%/레벨(2026-12-19). 스탯이 없으면 1 그대로. */
+  const growthBonus = Math.max(0, playerStatEffect(business, "staffGrowth"));
   for (const {name, rank} of staffWorkingRoster(business)) {
-    const gain = (STAFF_LEVEL.gain[rank] || STAFF_LEVEL.gain.staff) * steps;
+    const baseGain = (STAFF_LEVEL.gain[rank] || STAFF_LEVEL.gain.staff) * steps;
     const record = staffLevelRecord(business, name);
     let level = record.level;
     let exp = record.exp;
     if (level >= STAFF_LEVEL.max) { table[name] = {level, exp: 0}; continue; }
+    let gain = baseGain;
+    let carry = 0;
+    if (growthBonus > 0) {
+      /* 1%p 단위 보너스가 버려지지 않게 소수 경험치는 carry에 남겨 다음 회차에 합친다. */
+      const raw = baseGain * (1 + growthBonus) + Math.max(0, Number(table[name] && table[name].carry) || 0);
+      gain = Math.floor(raw + 1e-9);
+      carry = Math.max(0, Math.min(0.999999, raw - gain));
+    }
     exp += gain;
     let up = 0;
     while (level < STAFF_LEVEL.max && exp >= staffExpNeed(level)) {
@@ -2127,7 +2189,7 @@ function advanceStaffLevels(business, rounds = 1) {
       up += 1;
     }
     if (level >= STAFF_LEVEL.max) exp = 0;
-    table[name] = {level, exp};
+    table[name] = growthBonus > 0 && level < STAFF_LEVEL.max ? {level, exp, carry} : {level, exp};
     if (up) result.leveled.push({name, level});
   }
   return result;
@@ -2146,7 +2208,10 @@ function normalizeStaffLevels(business) {
     const need = staffExpNeed(level);
     const exp = level >= STAFF_LEVEL.max ? 0
       : Math.max(0, Math.min(need - 1, Math.floor(Number(record.exp) || 0)));
-    clean[name] = {level, exp};
+    /* '직원 교육' 스탯으로 생긴 소수 경험치 몫 — 있을 때만 남긴다(예전 저장본 모양 그대로). */
+    const carry = level >= STAFF_LEVEL.max ? 0
+      : Math.max(0, Math.min(0.999999, Number(record.carry) || 0));
+    clean[name] = carry > 0 ? {level, exp, carry} : {level, exp};
   }
   business.staffLevels = clean;
   return business;
@@ -2213,6 +2278,18 @@ function playerOf(business) {
     ? [...new Set(record.hires.filter(name => typeof name === "string" && name))] : [];
   record.ranks = record.ranks && typeof record.ranks === "object" && !Array.isArray(record.ranks)
     ? record.ranks : {};
+  /* 주인공 전역 스탯(2026-12-19) — 없으면 5종 모두 0으로 만들고, 3택1 후보는 3개가 온전할 때만 남긴다. */
+  const rawStats = record.stats && typeof record.stats === "object" && !Array.isArray(record.stats)
+    ? record.stats : {};
+  const cleanStats = {};
+  for (const key of PLAYER_STAT_KEYS) {
+    const value = Math.floor(Number(rawStats[key]) || 0);
+    cleanStats[key] = value > 0 ? value : 0;
+  }
+  record.stats = cleanStats;
+  const offer = Array.isArray(record.statsOffer)
+    ? record.statsOffer.filter(key => PLAYER_STAT_KEYS.includes(key)) : [];
+  record.statsOffer = offer.length === 3 && new Set(offer).size === 3 ? offer : null;
   return record;
 }
 
@@ -2223,10 +2300,14 @@ function playerLevelInfo(business) {
   const maxed = level >= PLAYER_LEVEL.max;
   const need = maxed ? 0 : playerExpNeed(level);
   const exp = record ? record.exp : 0;
+  /* 주인공 전역 스탯 요약(2026-12-19) — 미분배 포인트는 (level - 1) - 배분한 합. */
+  const statInfo = playerStatsInfo(business);
   return {
     level, exp, need, maxed,
     percent: maxed ? 100 : Math.max(0, Math.min(100, need ? (exp / need) * 100 : 100)),
     expBonus: yupumExpBonus(business),
+    statsTotal: statInfo.allocated, statPoints: statInfo.total, unallocated: statInfo.unallocated,
+    stats: statInfo.stats,
   };
 }
 
@@ -2258,7 +2339,9 @@ function addPlayerExp(business, amount, reason = "") {
   result.ok = true;
   result.base = base;
   if (result.maxed) return result;              /* 최대 레벨 — 경험치를 더 쌓지 않는다 */
-  const raw = base * (1 + yupumExpBonus(business)) + record.carry;
+  /* 유품의 경험치 획득률과 주인공 전역 스탯 '경영 수업'(+1%/레벨)은 곱해진다 — 스탯이 없으면 ×1. */
+  const raw = base * (1 + yupumExpBonus(business)) * (1 + Math.max(0, playerStatEffect(business, "expGain")))
+    + record.carry;
   const gain = Math.max(0, Math.floor(raw + 1e-9));
   record.carry = Math.max(0, Math.min(0.999999, raw - gain));
   if (!gain) return result;
@@ -2278,6 +2361,125 @@ function addPlayerExp(business, amount, reason = "") {
   result.maxed = level >= PLAYER_LEVEL.max;
   if (result.leveled.length) notifyPlayerLevelUp(result);
   return result;
+}
+
+/* ── 주인공 전역 스탯 (현민 님 2026-12-19 통화) ─────────────────────────────
+   "주인공 스탯을 따로 만들어야겠네, 또." · "그거는 매장 전체에 다 포함되는 거지? 점장들은 매장, 매장, 매장마다."
+   · 점장·직원 능력치(그 매장만)와 별개로, 모든 매장·모든 층에 똑같이 걸리는 주인공 전용 스탯 5종이다.
+   · 레벨업(Lv.2부터 1포인트)마다 후보 3개 중 하나를 고르면 그 스탯 +1 — 나머지 둘은 사라진다.
+     후보 3개는 record.statsOffer에 저장해 새로고침해도 같은 선택지가 뜬다.
+   · 전역이라 효과는 작게 잡았다 — 매출 +0.4%·손님 +0.5%·직원 경험치 +1%·주인공 경험치 +1%·전기·수도 -0.5%/레벨.
+     후보는 아직 덜 오른 스탯부터 3개를 뽑으므로(동률은 랜덤) 최대 Lv.50에서 49포인트가
+     10·10·10·10·9로 고르게 나뉜다 → 한 스탯에 몰아도 최대 +4%·+5%·+10%·+10%·-5%.
+   · 저장: business.player.stats = {sales, guests, staffGrowth, expGain, cost} (배분한 개수)
+           business.player.statsOffer = [3개 키] | null
+   · 미분배 포인트 = (level - 1) - 배분한 합 — 예전 저장본(stats 없음)도 레벨만큼 고를 수 있다.
+   · [스탯 재설정] — 배분을 모두 0으로 되돌리고 남은 포인트로 다시 고르게 한다(레벨·경험치·유품 그대로).
+     비용은 PLAYER_STAT_RESET 한 곳에서만 정한다(테스트 기간 0 = 무료).
+   ───────────────────────────────────────────────────────────────────────── */
+const PLAYER_STATS = [
+  {key: "sales", name: "장사 수완", tag: "매출", per: 0.004, sign: 1, target: "모든 매장 매출"},
+  {key: "guests", name: "손님 인복", tag: "손님", per: 0.005, sign: 1, target: "모든 매장 손님"},
+  {key: "staffGrowth", name: "직원 교육", tag: "성장", per: 0.01, sign: 1, target: "직원 경험치 획득"},
+  {key: "expGain", name: "경영 수업", tag: "경험", per: 0.01, sign: 1, target: "주인공 경험치 획득"},
+  {key: "cost", name: "알뜰 살림", tag: "절약", per: 0.005, sign: -1, target: "전기·수도세"},
+];
+const PLAYER_STAT_KEYS = PLAYER_STATS.map(def => def.key);
+const PLAYER_STAT_BY_KEY = Object.fromEntries(PLAYER_STATS.map(def => [def.key, def]));
+/* [스탯 재설정] 비용 — 테스트 기간에는 0(무료). 나중에 다이아 소모를 붙이려면 cost 숫자만 바꾼다. */
+const PLAYER_STAT_RESET = {cost: 0, purse: "dia"};
+
+/* 스탯 한 개의 배분 개수 — 자주 불리는 계산식(매출·손님·경험치)이 쓰는 가벼운 읽기. */
+function playerStatCount(business, key) {
+  const stats = business && business.player && business.player.stats;
+  if (!stats || typeof stats !== "object") return 0;
+  const value = Math.floor(Number(stats[key]) || 0);
+  return value > 0 ? value : 0;
+}
+
+/* 스탯이 지금 주는 효과(소수) — 매출·손님은 +, 알뜰 살림은 - 부호. 스탯이 없으면 정확히 0. */
+function playerStatEffect(business, key) {
+  const def = PLAYER_STAT_BY_KEY[key];
+  if (!def) return 0;
+  return def.sign * def.per * playerStatCount(business, key);
+}
+
+/* 화면 문구 — "모든 매장 매출 +1.2%" · "전기·수도세 -1.5%". */
+function playerStatEffectText(key, count) {
+  const def = PLAYER_STAT_BY_KEY[key];
+  if (!def) return "";
+  const pct = Number(Math.abs(def.per * Math.max(0, Number(count) || 0) * 100).toFixed(2));
+  return def.target + " " + (def.sign > 0 ? "+" : "-") + pct + "%";
+}
+
+/* 주인공 스탯 한 묶음 — 화면·점검·API가 같은 숫자를 본다. */
+function playerStatsInfo(business) {
+  const record = playerOf(business);
+  const stats = {};
+  let allocated = 0;
+  for (const def of PLAYER_STATS) {
+    const count = Math.max(0, Math.floor(Number(record && record.stats && record.stats[def.key]) || 0));
+    stats[def.key] = count;
+    allocated += count;
+  }
+  const level = record ? record.level : 1;
+  const total = Math.max(0, level - 1);
+  const unallocated = Math.max(0, total - allocated);
+  return {level, total, allocated, unallocated, stats,
+    offer: record && Array.isArray(record.statsOffer) ? record.statsOffer.slice() : null};
+}
+
+/* 3택1 후보 — 미분배 포인트가 있으면 아직 덜 오른 스탯부터 3개를 뽑아 statsOffer에 저장한다.
+   같은 세이브를 다시 열어도 저장된 후보를 그대로 쓴다(새로고침해도 바뀌지 않게). */
+function ensurePlayerStatsOffer(business) {
+  const record = playerOf(business);
+  if (!record) return null;
+  const info = playerStatsInfo(business);
+  if (info.unallocated <= 0) { record.statsOffer = null; return null; }
+  const saved = Array.isArray(record.statsOffer) ? record.statsOffer : [];
+  if (saved.length === 3 && new Set(saved).size === 3 && saved.every(key => PLAYER_STAT_KEYS.includes(key))) {
+    return saved.slice();
+  }
+  const draw = PLAYER_STATS
+    .map(def => ({key: def.key, count: info.stats[def.key], tie: Math.random()}))
+    .sort((a, b) => a.count - b.count || a.tie - b.tie)
+    .slice(0, 3)
+    .map(entry => entry.key);
+  record.statsOffer = draw;
+  return draw.slice();
+}
+
+/* 후보 하나를 고른다 — 그 스탯 +1, 나머지 후보는 소멸. 남은 포인트가 있으면 다음 후보 3개를 뽑는다. */
+function choosePlayerStat(business, key) {
+  const record = playerOf(business);
+  if (!record) return {ok: false, reason: "unknown"};
+  const offer = ensurePlayerStatsOffer(business);
+  if (!offer) return {ok: false, reason: "none"};
+  if (!offer.includes(key)) return {ok: false, reason: "notOffered", offer};
+  record.stats[key] = playerStatCount(business, key) + 1;
+  record.statsOffer = null;
+  const after = playerStatsInfo(business);
+  const next = after.unallocated > 0 ? ensurePlayerStatsOffer(business) : null;
+  return {ok: true, key, value: record.stats[key], unallocated: after.unallocated, offer: next,
+    effect: playerStatEffectText(key, record.stats[key])};
+}
+
+/* [스탯 재설정] — 배분한 스탯만 0으로 되돌린다. 레벨·경험치·유품 장착은 건드리지 않는다.
+   비용은 PLAYER_STAT_RESET.cost(지금 0). cost가 생기면 cost만큼 business[purse]에서 낸다. */
+function resetPlayerStats(business) {
+  const record = playerOf(business);
+  if (!record) return {ok: false, reason: "unknown"};
+  const before = playerStatsInfo(business);
+  const cost = Math.max(0, Math.floor(Number(PLAYER_STAT_RESET.cost) || 0));
+  if (cost > 0) {
+    const have = Math.max(0, Math.floor(Number(business[PLAYER_STAT_RESET.purse]) || 0));
+    if (have < cost) return {ok: false, reason: "cost", cost, have};
+    business[PLAYER_STAT_RESET.purse] = have - cost;
+  }
+  for (const key of PLAYER_STAT_KEYS) record.stats[key] = 0;
+  record.statsOffer = null;
+  const after = playerStatsInfo(business);
+  return {ok: true, refunded: before.allocated, unallocated: after.unallocated, total: after.total, cost};
 }
 
 /* 매출 정산 경험치 — 누적 매출이 늘어난 만큼만 준다.
@@ -2846,8 +3048,10 @@ function monthlyCostBreakdown(business) {
   const interiorSum = stores.reduce((sum, store) => sum + interiorLevelOf(store), 0);
   const extraInterior = Math.max(0, interiorSum - shopCount);
   const buildingFloors = buildingFloorCount(business);
-  const electricity = shopCount * 18_000 + extraInterior * 6_000 + openFloors * 4_000;
-  const water = shopCount * 8_000 + openFloors * 2_000;
+  /* 주인공 전역 스탯 '알뜰 살림' — 전기세·수도세 -0.5%/레벨(2026-12-19). 세금·관리비는 그대로. */
+  const utilityFactor = 1 + Math.min(0, playerStatEffect(business, "cost"));
+  const electricity = Math.round((shopCount * 18_000 + extraInterior * 6_000 + openFloors * 4_000) * utilityFactor);
+  const water = Math.round((shopCount * 8_000 + openFloors * 2_000) * utilityFactor);
   const management = MANAGEMENT_BASE + buildingFloors * MANAGEMENT_PER_FLOOR;
   const revenue = monthRevenueSoFar(business);
   const taxBase = Math.min(revenue, 10_000_000);
@@ -4396,6 +4600,8 @@ function normalizeShopNames(business) {
    매장마다 staffAssigned를 정수로 맞춘다. 두 번 불러도 숫자가 불지 않는다. */
 function normalizeStaffModel(business) {
   if (!business || typeof business !== "object") return business;
+  /* 다이아 잔액 — 없던 저장본(구세이브)은 0 으로 맞춘다. */
+  business.diamonds = Math.max(0, Math.floor(Number(business.diamonds) || 0));
   if (business.influencer?.stage === true) {
     business.stageArtist = business.influencer;
     business.influencer = null;
@@ -4430,6 +4636,9 @@ function normalizeStaffModel(business) {
   }
   normalizeFamousItems(business);
   normalizeSecretary(business);
+  /* SD 액세서리 저장칸(business.staffAccessories) 다듬기 — 예전 저장본에는 없으므로 빈 객체로 만든다(2026-12-19).
+     잠금 상태에서 소유하지 않은 액세서리는 여기서 지운다([구매] 없이는 착용 불가). */
+  if (window.SGBAccessories) window.SGBAccessories.normalize(business);
   normalizeRivals(business);
   normalizePayroll(business);
   normalizeStaffLevels(business);
@@ -4982,6 +5191,190 @@ function shortWon(amount) {
   return formatWon(amount);
 }
 
+/* ═══════════════════════════════════════════════════════════════════════
+   상점 유료 콘텐츠 · 장수 스킨 (2026-12-19 현민 님)
+   ─────────────────────────────────────────────────────────────────────
+   "일단은 그 상점의 유료화된 콘텐츠도 몇 개만 좀 올려 줄래?" · "다양하겠죠"
+   "그리고 테스트해 보게 일단 풀어 놔, 잠그지 말고." · "장수 스킨 같은 것도 있으면 좋겠는데."
+   · 파는 것 — ① 꾸미기(잠긴 외형 팩) ② SSR 캐릭터 3인(+세트) ③ 장수 스킨(색조 변환).
+   · 퀘스트 무영향: 산 SSR은 employees 에 바로 넣지 않는다 — 소유 목록에만 두고
+     점장 채용 화면의 [합류]를 눌러야 직원이 된다(‘점장을 모셔 오게’·2장 s2-1 자동 완료 방지).
+   · 결제는 아직 없다 — SHOP_TEST_FREE_UNLOCK = true 동안 [구매]는 결제 없이 바로 해제된다.
+     산 내역은 저장본 sgb_beta_profile.business.iap 에 남는다:
+       iap.purchases = ["look_outfit", "ssr_zhuge", ...]  (산 상품 id)
+       iap.boughtAt  = { id: 시각(ms) }
+       iap.skins     = { "제갈량": "skin_zhuge_baekwoo", ... }  (지금 적용 중인 스킨)
+   · 구글 플레이 빌링을 붙일 때는 purchaseSku() 의 지급 자리만 결제 승인 뒤로 옮기면 된다.
+   ═══════════════════════════════════════════════════════════════════════ */
+/* ① 꾸미기 팩 — 어느 외형 항목(GROUPS 의 key)을 여는지.
+      index.html applyLookLocks()가 잠금을 다시 켤 때 SGBPaid.lookUnlocked 로 이 표를 본다. */
+const SHOP_LOOK_PACKS = {
+  look_outfit: ["top", "bottom"],
+  look_hair: ["hair"],
+  look_face: ["face", "skin"],
+  look_groom: ["beard", "make"],
+  look_shoes: ["shoes"],
+  look_all: ["hair", "face", "skin", "beard", "make", "top", "bottom", "shoes"],
+};
+/* ② 장수 스킨 — 새 그림 없이 CSS filter(색조·채도·명도)만으로 다른 버전을 만든다.
+      filter 는 그 장수 이름이 든 모든 <img> 에 걸린다 — 도감·채용·프로필·직원 목록·
+      매장 SD·동네 상권 3D·시장까지 src 에 이름이 들어가면 화면을 가리지 않는다(applyCharSkinStyles). */
+const CHAR_SKINS = [
+  {id: "skin_zhuge_baekwoo", char: "제갈량", name: "제갈량 · 백우선 에디션",
+    desc: "학사 백우선의 서늘한 청백빛. 모사의 차분한 분위기로 물든다.",
+    price: 290, filter: "saturate(.6) hue-rotate(170deg) brightness(1.08) contrast(1.02)"},
+  {id: "skin_zhouyu_hwagong", char: "주유", name: "주유 · 화공 에디션",
+    desc: "적벽의 불길을 옮긴 붉은 노을빛. 화공의 열기를 입힌다.",
+    price: 290, filter: "saturate(1.5) hue-rotate(-42deg) contrast(1.08) brightness(1.02)"},
+  {id: "skin_lvbu_mussang", char: "여포", name: "여포 · 무쌍 에디션",
+    desc: "흑철과 먹빛의 무쌍. 어두운 갑빛으로 한층 날카롭게.",
+    price: 290, filter: "saturate(.42) contrast(1.3) brightness(.84)"},
+  {id: "skin_choseon_mudae", char: "초선", name: "초선 · 무대 에디션",
+    desc: "무대 조명 아래 분홍빛으로 물든 초선. 한층 화사하게.",
+    price: 290, filter: "saturate(1.35) hue-rotate(-20deg) brightness(1.06) contrast(1.03)"},
+];
+/* ③-0 다이아 충전(원 결제 · 반복 구매) — 2026-12-19 현민 님 "다이아를 현금으로 살 수 있게".
+      가격(원)·지급 다이아·보너스는 이 표(DIAMOND_PACKS) 한 곳에서 바꾼다. */
+const DIAMOND_PACKS = [
+  {id: "dia_100", kind: "diamond", cat: "다이아 충전", name: "다이아 100개", price: 1200,
+    diamonds: 100, bonus: 0, desc: "다이아 100개를 충전합니다."},
+  {id: "dia_300", kind: "diamond", cat: "다이아 충전", name: "다이아 300개", price: 3300,
+    diamonds: 330, bonus: 30, desc: "보너스 +30개 포함 — 330 다이아 충전."},
+  {id: "dia_1000", kind: "diamond", cat: "다이아 충전", name: "다이아 1,000개", price: 9900,
+    diamonds: 1200, bonus: 200, desc: "보너스 +200개 포함 — 1,200 다이아 충전."},
+];
+/* ③-1 뽑기 코인(다이아 결제 · 소모성이라 살 때마다 쌓이고 반복 구매) — 가격은 다이아.
+      점장 1명 뽑기 = 코인 1개(현금 대신). */
+const SHOP_COIN_SKUS = [
+  {id: "coin_manager_1", kind: "coin", cat: "뽑기 코인", name: "점장 뽑기 코인 1개", price: 100,
+    coinKind: "manager", coins: 1,
+    desc: "점장 뽑기에서 코인 1개를 현금 대신 쓸 수 있어요. 점장 1명 뽑기에 1개."},
+  {id: "coin_manager_5", kind: "coin", cat: "뽑기 코인", name: "점장 뽑기 코인 5개", price: 490,
+    coinKind: "manager", coins: 5,
+    desc: "점장 뽑기 코인 5개를 한 번에. 점장 5명 뽑기에 쓸 수 있어요."},
+  {id: "coin_staff_1", kind: "coin", cat: "뽑기 코인", name: "직원 뽑기 코인 1개", price: 60,
+    coinKind: "staff", coins: 1,
+    desc: "직원 뽑기에서 코인 1개를 현금 대신 쓸 수 있어요. 직원 1명 뽑기에 1개."},
+  {id: "coin_staff_5", kind: "coin", cat: "뽑기 코인", name: "직원 뽑기 코인 5개", price: 290,
+    coinKind: "staff", coins: 5,
+    desc: "직원 뽑기 코인 5개를 한 번에. 직원 5명 뽑기에 쓸 수 있어요."},
+];
+/* ③ 상점 상품(SKU) — 상점 카드·[구매]·소유 판정이 모두 이 표 하나를 읽는다.
+      kind: look(꾸미기 팩) · ssr(캐릭터 소유) · skin(장수 스킨) · acc(SD 액세서리) · coin(뽑기 코인) · diamond(다이아 충전).
+      price: diamond 를 뺀 상품은 다이아(10원 = 1다이아 환산, 예: 1,200원 → 120다이아),
+             kind:"diamond" 충전 상품만 원(₩). */
+const SHOP_SSR_SKU_BY_CHAR = {"제갈량": "ssr_zhuge", "주유": "ssr_zhouyu", "여포": "ssr_lvbu"};
+const SHOP_SKUS = [
+  ...DIAMOND_PACKS,
+  ...SHOP_COIN_SKUS,
+  {id: "look_outfit", kind: "look", cat: "꾸미기", name: "의상 팩", price: 290,
+    image: "assets/create/hero3d/m/tn/top_robe.webp",
+    desc: "잠긴 상의·하의 27벌을 엽니다. (남 13벌 · 여 14벌)"},
+  {id: "look_hair", kind: "look", cat: "꾸미기", name: "헤어 팩", price: 190,
+    image: "assets/create/hero3d/hero-f-face.webp",
+    desc: "잠긴 헤어 스타일 14종을 엽니다. (남 6 · 여 8)"},
+  {id: "look_face", kind: "look", cat: "꾸미기", name: "얼굴·피부 팩", price: 190,
+    image: "assets/create/hero3d/hero-m-face.webp",
+    desc: "얼굴형 11종과 피부 톤 6종을 엽니다. (남 얼굴 6 · 여 얼굴 5 · 피부 6)"},
+  {id: "look_groom", kind: "look", cat: "꾸미기", name: "수염·메이크업 팩", price: 120,
+    image: "assets/create/hero3d/hero-f.webp", artPos: "center 0%",
+    desc: "수염 7종과 메이크업 3종을 엽니다."},
+  {id: "look_shoes", kind: "look", cat: "꾸미기", name: "신발 팩", price: 120,
+    image: "assets/create/hero3d/hero-m.webp", artPos: "center 100%",
+    desc: "잠긴 신발 11종을 엽니다. (남 7 · 여 4)"},
+  {id: "look_all", kind: "look", cat: "꾸미기", name: "겉모습 올인원", price: 790,
+    image: "assets/create/hero3d/hero-m.webp",
+    desc: "위 다섯 팩 전부 — 잠긴 외형 85종을 한 번에 엽니다. (단품 합계 910다이아)"},
+  {id: "ssr_zhuge", kind: "ssr", cat: "SSR 캐릭터", name: "제갈량", char: "제갈량", price: 490,
+    image: portraitPath("제갈량"),
+    desc: "SSR 점장 제갈량을 소유합니다. 점장 채용 화면에서 [합류]를 누르면 합류합니다."},
+  {id: "ssr_zhouyu", kind: "ssr", cat: "SSR 캐릭터", name: "주유", char: "주유", price: 490,
+    image: portraitPath("주유"),
+    desc: "SSR 점장 주유를 소유합니다. 점장 채용 화면에서 [합류]를 누르면 합류합니다."},
+  {id: "ssr_lvbu", kind: "ssr", cat: "SSR 캐릭터", name: "여포", char: "여포", price: 490,
+    image: portraitPath("여포"),
+    desc: "SSR 점장 여포를 소유합니다. 점장 채용 화면에서 [합류]를 누르면 합류합니다."},
+  {id: "ssr_bundle_3", kind: "ssr", cat: "SSR 캐릭터", name: "SSR 3인 세트",
+    chars: ["제갈량", "주유", "여포"], price: 1190, image: portraitPath("여포"),
+    desc: "제갈량·주유·여포 세 명을 소유합니다. (개별 합계 1,470다이아)"},
+  ...CHAR_SKINS.map(skin => ({id: skin.id, kind: "skin", cat: "장수 스킨", name: skin.name,
+    char: skin.char, skin: skin.id, price: skin.price, image: portraitPath(skin.char), desc: skin.desc})),
+  /* SD 액세서리 3종 + 3종 세트 — 표는 staff-accessories.js ACCESSORY_SLOTS 한 곳 (2026-12-19 유료화).
+     같은 iap 저장칸(business.iap.purchases)·같은 상점 카드(#sgb-"acc")를 쓴다. */
+  ...(window.SGBAccessories && typeof window.SGBAccessories.shopSkus === "function"
+    ? window.SGBAccessories.shopSkus() : []),
+];
+/* 테스트 기간: [구매]를 누르면 결제 없이 바로 해제. 빌링을 붙이면 false 로. */
+const SHOP_TEST_FREE_UNLOCK = true;
+
+function iapBag(business) {
+  if (!business || typeof business !== "object") return null;
+  if (!business.iap || typeof business.iap !== "object" || Array.isArray(business.iap)) business.iap = {};
+  const iap = business.iap;
+  if (!Array.isArray(iap.purchases)) iap.purchases = [];
+  if (!iap.boughtAt || typeof iap.boughtAt !== "object" || Array.isArray(iap.boughtAt)) iap.boughtAt = {};
+  if (!iap.skins || typeof iap.skins !== "object" || Array.isArray(iap.skins)) iap.skins = {};
+  return iap;
+}
+/* 다이아 잔액 — 항상 0 이상 정수 (2026-12-19 상점 다이아 화폐). */
+function diamondBalance(business) {
+  return Math.max(0, Math.floor(Number(business && business.diamonds) || 0));
+}
+function iapOwns(business, skuId) {
+  if (!skuId || !business || !business.iap || !Array.isArray(business.iap.purchases)) return false;
+  return business.iap.purchases.includes(skuId);
+}
+/* 꾸미기 팩을 샀는가 — index.html 의 잠금 규칙이 묻는다. */
+function lookUnlocked(business, groupKey) {
+  for (const [skuId, groups] of Object.entries(SHOP_LOOK_PACKS)) {
+    if (groups.includes(groupKey) && iapOwns(business, skuId)) return true;
+  }
+  return false;
+}
+/* 상점에서 산 SSR(제갈량·주유·여포)인가 — 아직 직원이 아니어도 ‘소유’로 본다. */
+function ownedSsrCharacter(business, name) {
+  const sku = SHOP_SSR_SKU_BY_CHAR[name];
+  return Boolean(sku && iapOwns(business, sku));
+}
+function shopSkuOf(skuId) {
+  return SHOP_SKUS.find(sku => sku.id === skuId) || null;
+}
+/* 지금 그 장수에게 적용 중인 스킨 한 줄(없으면 null). */
+function charSkinOf(business, name) {
+  const id = business && business.iap && business.iap.skins ? business.iap.skins[name] : "";
+  if (!id) return null;
+  return CHAR_SKINS.find(skin => skin.id === id && skin.char === name) || null;
+}
+/* 적용 중인 장수 스킨을 그 인물 그림 전부에 입힌다 — src 에 이름이 든 <img> 를 고르는
+   CSS 규칙 한 장을 만들어 붙인다(다른 파일을 고치지 않아도 모든 화면에 함께 걸린다). */
+function applyCharSkinStyles(business) {
+  const rules = [];
+  for (const skin of CHAR_SKINS) {
+    const active = charSkinOf(business, skin.char);
+    if (!active || active.id !== skin.id) continue;
+    const enc = encodeURIComponent(skin.char);
+    const sel = 'img[src*="' + enc + '.webp"], img[src*="' + skin.char + '.webp"]';
+    rules.push(sel + " { filter: " + skin.filter + " !important; }");
+  }
+  let el = document.getElementById("sgb-char-skin-style");
+  if (!el) {
+    el = document.createElement("style");
+    el.id = "sgb-char-skin-style";
+    document.head.appendChild(el);
+  }
+  const text = rules.join("\n");
+  if (el.textContent !== text) el.textContent = text;
+}
+window.SGBPaid = {
+  owns: iapOwns,
+  lookUnlocked: lookUnlocked,
+  applySkins: applyCharSkinStyles,
+  diamonds: diamondBalance,
+  diamondPacks: DIAMOND_PACKS,
+  coinSkus: SHOP_COIN_SKUS,
+  skus: SHOP_SKUS,
+};
+
 function portraitPath(name) {
   const character = CHARACTERS.find(person => person.name === name);
   if (character?.portraitImage) return character.portraitImage;
@@ -5006,6 +5399,8 @@ function staffHiringText(text) {
 
 function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFace, getPlayer, charSVG, setCharPart, getStyles, onGuide}) {
   const options = {getPlayer: getPlayer || null, charSVG: charSVG || null, setCharPart: setCharPart || null};
+  /* SD 액세서리(staff-accessories.js)가 지금 게임의 business 를 읽는 통로 — 화면의 SD·초상 레이어를 그 자리에서 다시 그린다(2026-12-19). */
+  if (window.SGBAccessories && typeof getBusiness === "function") window.SGBAccessories.bind(getBusiness);
   /* 초반 가이드(남화노선)가 볼 지점을 알린다 — index.html이 guide.js로 넘긴다.
      여기서는 "무엇을 했는가"만 알리고, 한 번만 보여 줄지는 guide.js가 저장본으로 판단한다. */
   const guide = typeof onGuide === "function" ? onGuide : function () {};
@@ -5081,6 +5476,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   let bankLiveTick = null;
   let bankDraft = {deposit: 10_000_000, withdraw: 10_000_000, borrow: 10_000_000, repay: 10_000_000};
   let bankShown = "";
+  /* 투자 시세는 1초 시계가 부르지만 화면에는 2초에 한 번만 갈아 끼운다
+     (2026-12-19 현민 님 "2초로 가자"). */
+  let investShownAt = 0;
   /* 직원 관리에서 어느 사람의 어떤 버튼([퇴사]·[진급])을 열어 두었는지.
      패널을 다시 그려도 확인 줄·직급 선택이 그대로 남도록 여기에 둔다. */
   let staffAction = {name: "", kind: ""};
@@ -5395,6 +5793,20 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return warning;
   }
 
+  /* 상점에서 산 SSR을 직원 명단에 합류시킨다 — 플레이어가 [합류]를 누르는 순간에만 employees 에 들어간다.
+     (사자마자 직원으로 넣으면 ‘점장을 모셔 오게’·2장 s2-1 이 저절로 깨진다) */
+  function joinOwnedSsr(name) {
+    const business = getBusiness();
+    if (!ownedSsrCharacter(business, name)) return false;
+    if (business.employees.includes(name)) return false;
+    business.employees.push(name);
+    message = name + " 합류 완료 — 직원 관리에서 매장에 배치할 수 있어요";
+    onChange();
+    render();
+    if (!profileModal.hidden) renderProfile();
+    return true;
+  }
+
   function renderHiring(business) {
     const hiredNames = new Set(business.employees);
     /* 경쟁 건물에서 일하는 16명(위·촉·오·군웅 각 4명)은 '채용' 목록에서 빠지고,
@@ -5421,18 +5833,50 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
     /* 매장 줄 [채용]에서 들어왔으면 어느 매장 어느 자리를 채울지 맨 위에 적어 둔다 —
        채용·뽑기를 마치면 그 자리에 바로 앉히고 직원 관리로 돌아간다. */
+    /* 상점에서 산 SSR — 소유 목록에만 두고, 여기서 [합류]를 눌러야 직원이 된다(퀘스트 자동 완료 방지). */
+    const ownedSsr = [...DRAW_ONLY_MANAGERS].filter(name => ownedSsrCharacter(business, name));
+    if (ownedSsr.length) {
+      body.append(node("h3", "상점에서 산 SSR — 합류 대기", "ssr-heading"));
+      const ownedList = node("div", "", "ssr-owned-list");
+      for (const name of ownedSsr) {
+        const person = personOf(name);
+        const hired = hiredNames.has(name);
+        const row = node("div", "", "ssr-owned-row" + (hired ? " is-joined" : ""));
+        row.setAttribute("data-ssr-owned", name);
+        row.append(portrait(person));
+        const text = node("div", "", "ssr-owned-text");
+        text.append(node("strong", name), node("small", hired
+          ? "합류 완료 — 직원 관리에서 매장에 배치하세요"
+          : "상점 보유 · [합류]를 누르면 점장 후보가 됩니다"));
+        row.append(text);
+        if (!hired) {
+          const join = button("합류", () => joinOwnedSsr(name));
+          join.classList.add("ssr-join-btn");
+          join.type = "button";
+          join.setAttribute("data-ssr-join", name);
+          join.setAttribute("aria-label", name + " 합류 — 상점에서 산 SSR을 직원 명단에 합류");
+          row.append(join);
+        }
+        ownedList.append(row);
+      }
+      body.append(ownedList);
+    }
     body.append(node("h3", "SSR 캐릭터", "ssr-heading"));
     const featured = node("div", "", "ssr-featured");
     featured.setAttribute("role", "group");
     featured.setAttribute("aria-label", "SSR 점장 뽑기 전용");
     for (const name of DRAW_ONLY_MANAGERS) {
       const person = personOf(name);
+      const owned = ownedSsrCharacter(business, name);
+      const hired = hiredNames.has(name);
       const tile = node("button", "", "ssr-tile");
       tile.type = "button";
-      tile.setAttribute("aria-label", name + " SSR · 전 소속 " + person.faction + " · 뽑기로만 가능 · 프로필 보기");
-      tile.append(node("span", hiredNames.has(name) ? "SSR · 보유" : "SSR", "ssr-tag"),
+      tile.setAttribute("aria-label", name + " SSR · 전 소속 " + person.faction + " · "
+        + (hired ? "합류 완료" : owned ? "상점 보유 · 합류 대기" : "뽑기로만 가능") + " · 프로필 보기");
+      tile.append(node("span", (hired || owned) ? "SSR · 보유" : "SSR", "ssr-tag"),
         portrait(person), node("strong", name),
-        node("span", "전 소속 · " + person.faction, "ssr-faction"), node("small", "뽑기로만 가능"));
+        node("span", "전 소속 · " + person.faction, "ssr-faction"),
+        node("small", hired ? "합류 완료" : owned ? "상점 보유 · 합류 가능" : "뽑기로만 가능"));
       tile.addEventListener("click", () => openProfile(name, tile));
       featured.append(tile);
     }
@@ -5510,7 +5954,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   function hireCard(person, options = {}) {
     const scout = options.scout === true;
-    const card = node("div", "", scout ? "hire-card is-scout" : "hire-card");
+    /* 진급 등급 색 — 카드 테두리·바탕을 등급 색(rankup.css 「등급 색」 블록)으로 물들인다. */
+    const grade = rankUpGradeOf(getBusiness(), person.name);
+    const card = node("div", "", (scout ? "hire-card is-scout" : "hire-card") + " rank-card " + rankUpClass(grade));
+    card.setAttribute("data-rank", String(grade));
+    card.setAttribute("data-rank-title", rankUpLabel(grade));
     const top = node("div", "", "hire-top");
 
     const face = node("button", "", "hire-face");
@@ -5567,7 +6015,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const meta = node("button", "", "hire-meta");
     meta.type = "button";
     meta.setAttribute("aria-label", person.name + " 프로필 보기");
-    meta.append(node("strong", person.name));
+    const nameRow = node("div", "", "hire-name-row");
+    nameRow.append(node("strong", person.name), node("span", rankUpLabel(grade), "hire-rank-chip " + rankUpClass(grade)));
+    meta.append(nameRow);
     // 설명란 — 세력 글자 대신 작은 세력 마크, 그리고 직업은 "전 ○○" 한 글자로 쓴다.
     const sub = node("small", "", "hire-sub");
     const markHTML = factionMarkSVG(person.faction);
@@ -5696,6 +6146,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     face.append(entry.character
       ? portrait(entry.person)
       : staffFace({name: entry.name, image: entry.image}));
+    /* 명단 얼굴에도 같은 액세서리 — 프로필 초상 앵커로 비율을 맞춘다(작은 썸네일은 임계값 이하라 생략됨) (2026-12-19) */
+    const faceImg = face.querySelector("img");
+    if (faceImg && window.SGBAccessories) window.SGBAccessories.attachImage(faceImg, entry.name);
     face.addEventListener("click", () => {
       /* 매장에 나와 일하는 사람은 레벨·상태창으로, 아직 아닌 사람은 기존 프로필로 */
       if (openStatus(entry.name)) return;
@@ -7456,8 +7909,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   function staffHireCard(candidate, business) {
     const cost = namedRecruitmentCost(candidate.name);
     const affordable = business.cash >= cost;
-    const card = node("div", "", "hire-card staff-card");
+    /* 직원(일반인) 채용 카드에도 같은 진급 등급 색을 입힌다. */
+    const grade = rankUpGradeOf(business, candidate.name);
+    const card = node("div", "", "hire-card staff-card rank-card " + rankUpClass(grade));
     card.setAttribute("data-staff-card", candidate.name);
+    card.setAttribute("data-rank", String(grade));
+    card.setAttribute("data-rank-title", rankUpLabel(grade));
 
     const top = node("div", "", "hire-top");
     const face = node("button", "", "hire-face staff-face");
@@ -7486,7 +7943,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const meta = node("button", "", "hire-meta");
     meta.type = "button";
     meta.setAttribute("aria-label", candidate.name + " 프로필 보기");
-    meta.append(node("strong", candidate.name));
+    const nameRow = node("div", "", "hire-name-row");
+    nameRow.append(node("strong", candidate.name), node("span", rankUpLabel(grade), "hire-rank-chip " + rankUpClass(grade)));
+    meta.append(nameRow);
     const sub = node("small", "", "hire-sub");
     sub.append(node("span", staffHiringText(candidate.job || candidate.tag || "일반인"), "hire-role"));
     meta.append(sub);
@@ -7564,27 +8023,148 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (!profileModal.hidden) profileClose.focus();
   }
 
+  /* ---------------- 상점 (2026-12-19 유료 콘텐츠 — 꾸미기 · 장수 스킨 · SSR) ---------------- */
+  const SHOP_SOON_PRODUCTS = [
+    {category: "명물", name: "조조의 청홍 로스터", image: famousItemImage({owner: "조조"}),
+      description: "조조의 커피 로스터를 모티브로 한 수집형 명물."},
+    {category: "명물", name: "견희의 시그니처 향수", image: famousItemImage({owner: "견희"}),
+      description: "향과 비단에서 영감을 받은 수집형 명물."},
+    {category: "인테리어 소품", name: "대리석 테이블", image: "assets/interiors/props/table-marble.webp",
+      description: "밝은 대리석 상판으로 매장에 포인트를 주는 테이블."},
+    {category: "인테리어 소품", name: "오크 원목 테이블", image: "assets/interiors/props/table-wood-oak.webp",
+      description: "따뜻한 나뭇결로 매장 분위기를 바꿔 주는 테이블."},
+  ];
+  /* 가격 표시 — 다이아 상품은 "◆ 120 다이아", 다이아 충전 상품(원 결제)만 "₩1,200". */
+  function shopPriceText(sku) {
+    const price = Number(sku && sku.price) || 0;
+    if (sku && sku.kind === "diamond") return "₩" + price.toLocaleString("ko-KR");
+    return "◆ " + price.toLocaleString("ko-KR") + " 다이아";
+  }
+  /* 상품을 이미 가졌는가 — SSR 3인 세트는 세 명을 다 가지면 보유로 본다.
+     소모성(뽑기 코인·다이아 충전)은 아무리 사도 계속 [구매]가 남는다(보유 판정 false). */
+  function shopOwns(business, sku) {
+    if (sku.kind === "coin" || sku.kind === "diamond") return false;
+    if (sku.kind === "ssr" && Array.isArray(sku.chars)) return sku.chars.every(name => ownedSsrCharacter(business, name));
+    if (sku.kind === "acc" && Array.isArray(sku.accIds)) return sku.accIds.every(id => iapOwns(business, id));
+    return iapOwns(business, sku.id);
+  }
+  /* [구매] — 2026-12-19 현민 님 "전체적으로 다 다이아 구매로 바꾼 다음에 다이아를 현금으로 살 수 있게".
+     · 다이아 충전(kind:"diamond") = 원(₩) 결제 — 테스트 기간(SHOP_TEST_FREE_UNLOCK)에는 결제 없이 바로 지급.
+     · 나머지 상품 = 다이아 결제 — 잔액이 모자라면 "다이아가 부족합니다" 안내만 하고 지급하지 않는다.
+     · 뽑기 코인(소모성)은 살 때마다 business.drawCoins[coinKind] 에 쌓이고 반복 구매할 수 있다.
+     (구글 플레이 빌링을 붙일 때는 충전 지급 자리만 결제 승인 뒤로 옮긴다.) */
+  function shopBuy(sku) {
+    const business = getBusiness();
+    const iap = iapBag(business);
+    if (sku.kind === "diamond") {
+      if (!SHOP_TEST_FREE_UNLOCK) { update("결제 연동 준비 중입니다. 곧 구글 플레이 결제로 열립니다."); return; }
+      const now = Date.now();
+      business.diamonds = diamondBalance(business) + sku.diamonds;
+      if (!iap.purchases.includes(sku.id)) iap.purchases.push(sku.id);
+      iap.boughtAt[sku.id] = now;
+      update(sku.name + " 충전 — 보유 " + business.diamonds + " 다이아");
+      return;
+    }
+    if (sku.kind !== "coin" && shopOwns(business, sku)) return;
+    const balance = diamondBalance(business);
+    if (balance < sku.price) {
+      update("다이아가 부족합니다 · " + (sku.price - balance) + " 다이아 모자라요");
+      return;
+    }
+    business.diamonds = balance - sku.price;
+    const now = Date.now();
+    const add = id => { if (!iap.purchases.includes(id)) iap.purchases.push(id); iap.boughtAt[id] = now; };
+    if (sku.kind === "coin") {
+      business.drawCoins ||= {};
+      business.drawCoins[sku.coinKind] = questCoins(business, sku.coinKind) + sku.coins;
+      add(sku.id);
+      update(sku.name + " 지급 — 보유 " + questCoins(business, sku.coinKind) + "개");
+      return;
+    }
+    if (sku.kind === "ssr" && Array.isArray(sku.chars)) sku.chars.forEach(name => add(SHOP_SSR_SKU_BY_CHAR[name]));
+    if (sku.kind === "acc" && Array.isArray(sku.accIds)) sku.accIds.forEach(add);
+    add(sku.id);
+    if (sku.kind === "skin") iap.skins[sku.char] = sku.skin;
+    applyCharSkinStyles(business);
+    if (sku.kind === "look" && typeof window.SGBRefreshLooks === "function") window.SGBRefreshLooks();
+    let note;
+    if (sku.kind === "look") note = sku.name + " 해제 완료 — 옷장과 꾸미기 화면에서 바로 쓸 수 있어요";
+    else if (sku.kind === "skin") note = sku.name + " 해제 완료 — 스킨을 입혔어요";
+    else if (sku.kind === "acc") note = sku.name + " 해제 완료 — 직원 상세 창의 액세서리 칸에서 착용할 수 있어요";
+    else note = sku.name + " 해제 완료 — 점장 채용 화면에서 [합류]를 누르면 합류해요";
+    update(note);
+  }
+  /* 산 스킨을 입히거나 벗긴다 — 저장본 iap.skins 에 남고 그림 전체에 바로 걸린다. */
+  function shopToggleSkin(sku) {
+    const business = getBusiness();
+    const iap = iapBag(business);
+    const active = charSkinOf(business, sku.char);
+    if (active && active.id === sku.skin) {
+      delete iap.skins[sku.char];
+      applyCharSkinStyles(business);
+      update(sku.name + " 스킨을 벗겼어요");
+    } else {
+      iap.skins[sku.char] = sku.skin;
+      applyCharSkinStyles(business);
+      update(sku.name + " 스킨을 입혔어요 — 그림이 바뀝니다");
+    }
+  }
+  function shopPaidBlock(business, sku) {
+    const box = node("div", "", "shop-paid");
+    box.append(node("span", shopPriceText(sku), "shop-price"));
+    if (!shopOwns(business, sku)) {
+      const buy = button("구매", () => shopBuy(sku));
+      buy.classList.add("shop-buy");
+      buy.type = "button";
+      buy.setAttribute("data-shop-buy", sku.id);
+      buy.setAttribute("aria-label", sku.name + " 구매 · " + shopPriceText(sku)
+        + (sku.kind === "diamond"
+          ? (SHOP_TEST_FREE_UNLOCK ? " · 테스트 기간에는 결제 없이 바로 충전" : " · 원 결제")
+          : " · 보유 다이아 " + diamondBalance(business) + " · 다이아로 결제"));
+      box.append(buy);
+      if (sku.kind === "diamond") box.append(node("small", SHOP_TEST_FREE_UNLOCK ? "테스트 — 결제 없이 바로 충전돼요" : "원(₩) 결제", "shop-test-note"));
+      else if (sku.kind === "coin") box.append(node("small", "구매하면 바로 코인이 쌓여요 · 몇 번이든 다시 살 수 있어요", "shop-test-note"));
+      else if (SHOP_TEST_FREE_UNLOCK) box.append(node("small", "테스트 — 결제 없이 바로 열려요", "shop-test-note"));
+      return box;
+    }
+    box.append(node("span", "보유 중", "shop-owned"));
+    if (sku.kind === "skin") {
+      const active = charSkinOf(business, sku.char);
+      const on = Boolean(active && active.id === sku.skin);
+      const toggle = button(on ? "스킨 벗기기" : "이 스킨 입히기", () => shopToggleSkin(sku));
+      toggle.classList.add("shop-skin-toggle");
+      if (on) toggle.classList.add("is-on");
+      toggle.type = "button";
+      toggle.setAttribute("data-shop-skin", sku.id);
+      toggle.setAttribute("aria-pressed", String(on));
+      box.append(toggle);
+    } else if (sku.kind === "look") {
+      box.append(node("small", "옷장·꾸미기 화면에서 바로 쓸 수 있어요", "shop-test-note"));
+    } else if (sku.kind === "acc") {
+      box.append(node("small", "직원 상세 창의 액세서리 칸에서 착용할 수 있어요", "shop-test-note"));
+    } else {
+      box.append(node("small", "점장 채용 화면에서 [합류]를 누르면 합류해요", "shop-test-note"));
+    }
+    return box;
+  }
+
   function renderShop() {
-    const categories = ["전체", "특수 캐릭터", "명물", "인테리어 소품"];
+    const business = getBusiness();
+    iapBag(business);
+    applyCharSkinStyles(business);
+    const categories = ["전체", "다이아 충전", "뽑기 코인", "꾸미기", "SD 액세서리", "장수 스킨", "SSR 캐릭터", "명물", "인테리어 소품"];
     const products = [
-      {category: categories[1], name: "제갈량 · 백우선 에디션", image: portraitPath("제갈량"),
-        description: "백우선을 테마로 한 특별 캐릭터 에디션."},
-      {category: categories[2], name: "조조의 청홍 로스터", image: famousItemImage({owner: "조조"}),
-        description: "조조의 커피 로스터를 모티브로 한 수집형 명물."},
-      {category: categories[3], name: "대리석 테이블", image: "assets/interiors/props/table-marble.webp",
-        description: "밝은 대리석 상판으로 매장에 포인트를 주는 테이블."},
-      {category: categories[1], name: "초선 · 무대 에디션", image: portraitPath("초선"),
-        description: "무대 위 초선을 테마로 한 특별 캐릭터 에디션."},
-      {category: categories[2], name: "견희의 시그니처 향수", image: famousItemImage({owner: "견희"}),
-        description: "향과 비단에서 영감을 받은 수집형 명물."},
-      {category: categories[3], name: "오크 원목 테이블", image: "assets/interiors/props/table-wood-oak.webp",
-        description: "따뜻한 나뭇결로 매장 분위기를 바꿔 주는 테이블."},
+      ...SHOP_SKUS.map(sku => ({...sku, category: sku.cat})),
+      ...SHOP_SOON_PRODUCTS,
     ];
 
     const hero = node("div", "", "shop-hero");
     hero.append(
       node("h3", "스페셜 컬렉션"),
-      node("p", "특수 캐릭터와 명물, 매장을 꾸밀 소품을 미리 둘러보세요."),
+      node("p", SHOP_TEST_FREE_UNLOCK
+        ? "다이아 충전 · 뽑기 코인 · 꾸미기 팩 · SD 액세서리 · 장수 스킨 · SSR 캐릭터. 테스트 기간에는 [구매]를 누르면 결제 없이 바로 열립니다."
+        : "다이아 충전 · 뽑기 코인 · 꾸미기 팩 · SD 액세서리 · 장수 스킨 · SSR 캐릭터를 준비했습니다."),
+      node("p", "보유 다이아 " + diamondBalance(business) + " ◆", "shop-diamond-balance"),
     );
     const filters = node("div", "", "shop-filters");
     filters.setAttribute("role", "group");
@@ -7595,17 +8175,55 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     function showProducts(category) {
       const visible = category === categories[0] ? products : products.filter(product => product.category === category);
       grid.replaceChildren(...visible.map(product => {
-        const card = node("li", "", "shop-product");
-        const art = node("img", "", "shop-product-art");
-        art.src = product.image;
-        art.alt = "";
+        const card = node("li", "", "shop-product" + (product.kind ? " is-paid kind-" + product.kind : ""));
+        card.setAttribute("data-shop-sku", product.kind ? product.id : "");
+        let skinGrade = 0;
+        if (product.kind === "skin") {
+          /* 상점 스킨 카드에도 진급 등급 색을 같은 규칙으로 입힌다 — 그 장수의 지금 등급. */
+          skinGrade = rankUpGradeOf(business, product.char);
+          card.classList.add("rank-card", rankUpClass(skinGrade));
+          card.setAttribute("data-rank", String(skinGrade));
+          card.setAttribute("data-rank-title", rankUpLabel(skinGrade));
+        }
+        let art;
+        if (product.kind === "diamond" || product.kind === "coin") {
+          /* 다이아 충전 · 뽑기 코인 카드 — 새 그림 없이 CSS 로 그리는 동전·다이아 모양(shop-paid.css) */
+          art = node("div", "", "shop-product-art shop-coin-art" + (product.kind === "diamond" ? " is-diamond" : " is-coin is-" + product.coinKind));
+          art.setAttribute("aria-hidden", "true");
+          art.append(node("span", product.kind === "diamond" ? "◆" : "●", "shop-coin-glyph"));
+          if (product.kind === "coin" && product.coins > 1) art.append(node("b", "×" + product.coins, "shop-coin-count"));
+          if (product.kind === "diamond" && product.bonus) art.append(node("b", "+" + product.bonus, "shop-coin-bonus"));
+        } else if (product.kind === "acc") {
+          /* SD 액세서리 카드 — 새 그림 없이 staff-accessories.css 의 모양(.acc-*)을 SD 상자 비율로 얹는다 */
+          art = node("div", "", "shop-product-art shop-acc-art" + (product.accBundle ? " is-bundle" : ""));
+          art.setAttribute("aria-hidden", "true");
+          const box = node("span", "", "shop-acc-box");
+          const shapes = product.accBundle
+            ? (window.SGBAccessories ? window.SGBAccessories.SLOTS.map(slot => slot.shape) : [])
+            : [product.accShape];
+          for (const shape of shapes) box.append(node("i", "", "acc acc-" + shape));
+          art.append(box);
+        } else {
+          art = node("img", "", "shop-product-art");
+          art.src = product.image;
+          art.alt = "";
+          if (product.artPos) art.style.objectPosition = product.artPos;
+          if (product.kind === "skin") {
+            const def = CHAR_SKINS.find(skin => skin.id === product.skin);
+            if (def) art.style.filter = def.filter;
+          }
+        }
         const info = node("div", "", "shop-product-info");
         info.append(
           node("span", product.category, "shop-product-category"),
           node("h4", product.name),
-          node("p", product.description),
-          node("span", "출시 예정", "shop-product-status"),
+          node("p", product.description || product.desc || ""),
         );
+        if (skinGrade) {
+          info.append(node("span", product.char + " · " + rankUpLabel(skinGrade), "shop-rank-chip " + rankUpClass(skinGrade)));
+        }
+        if (!product.kind) info.append(node("span", "출시 예정", "shop-product-status"));
+        else info.append(shopPaidBlock(business, product));
         card.append(art, info);
         return card;
       }));
@@ -8755,32 +9373,75 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      · 아래: 인기순 목록 — 골목마다 유동인구 · 가게 앞 · 가게 안 · 매출
      유동인구는 그 골목 가게의 매출 규모에서 셈한다(매출 30만 원당 1명 × 세력별
      비율). 같은 매출이면 언제 열어도 같은 숫자가 나와 화면이 흔들리지 않는다. */
-  /* 2026-12-18 현민 님 — 실제 3D 카툰 건물 지도(960x560 -> 720x420) 위 각 건물 위치와 진입(파랑)/이탈(빨강) 동선 */
+  /* 2026-12-18 현민 님 — 실제 3D 카툰 건물 지도(960x560 -> 720x420) 위 각 건물 위치와 진입(파랑)/이탈(빨강) 동선
+     2026-12-19 — 동선은 모두 가운데 소형 아파트(주민 거주지)에서 출발해 각 골목 상권으로 가는 길이다.
+     (파랑 = 거주지에서 골목으로, 빨강 = 골목에서 거주지로)
+     own 말풍선은 가운데 공원이 아니라 아래쪽 중앙 '내 건물' 블록 위에 올라간다. */
   const ALLEY_SPOTS = {
-    chok:   {x: 50,   y: 15.5, inRoute: "M360 158 L360 92",                  outRoute: "M360 92 L360 158"},
-    gunung: {x: 24.5, y: 26.5, inRoute: "M318 190 L226 146",                  outRoute: "M226 146 L318 190"},
-    wi:     {x: 75.5, y: 29,   inRoute: "M418 196 L520 154",                  outRoute: "M520 154 L418 196"},
-    own:    {x: 50,   y: 47,   inRoute: "M265 256 L355 215",                  outRoute: "M365 215 L455 256"},
-    o:      {x: 75.5, y: 71,   inRoute: "M450 250 L542 292",                  outRoute: "M542 292 L450 250"},
-    namhwa: {x: 20.5, y: 73,   inRoute: "M342 288 C 280 315 210 310 170 296", outRoute: "M170 296 C 210 310 280 315 342 288"},
+    chok:   {x: 50,   y: 15.5, inRoute: "M352 162 L360 93",                       outRoute: "M360 93 L352 162"},
+    gunung: {x: 24.5, y: 26.5, inRoute: "M274 226 L208 177 L112 141",              outRoute: "M112 141 L208 177 L274 226"},
+    wi:     {x: 75.5, y: 29,   inRoute: "M427 224 L520 154 L551 144",              outRoute: "M551 144 L520 154 L427 224"},
+    own:    {x: 44,   y: 74.5, inRoute: "M310 246 L238 336",                       outRoute: "M238 336 L310 246"},
+    o:      {x: 75.5, y: 71,   inRoute: "M410 246 L493 272 L589 289",              outRoute: "M589 289 L493 272 L410 246"},
+    namhwa: {x: 20.5, y: 73,   inRoute: "M284 255 C 250 280 195 300 143 308",      outRoute: "M143 308 C 195 300 250 280 284 255"},
   };
-  const ALLEY_BLOCKS = {
-    chok:   [255, 8, 210, 150],
-    gunung: [18, 75, 210, 150],
-    wi:     [492, 75, 210, 150],
-    own:    [245, 228, 230, 156],
-    o:      [487, 322, 210, 150],
-    namhwa: [18, 402, 210, 150],
+  /* ── 세력권 톤 색 (2026-12-19 현민 님) ─────────────────────────────────
+     "그 마을 색깔을 전체적으로 톤 색깔을 붉은색, 초록색, 세력권 색깔. 바꿔 줄래?"
+     "국기도 그렇고."
+     · 골목(마을)마다 지도 바닥·건물·깃발·표식·목록이 모두 같은 세력 색을 쓴다.
+     · 색은 이 한 곳에만 둔다 — 바꾸려면 여기 값만 고치면 된다.
+         tone = 표식 테두리·깃발 천·목록 테두리
+         deep = 표식 바탕·글자·진한 칸
+         soft = 목록·카드의 옅은 바탕
+         wash = 지도 위 마을 전체에 까는 톤(건물·바닥 색을 이 색으로 물들인다)
+     · 오=붉은색 · 촉=초록색 · 위=파란색 · 군웅=보라색(게임의 군웅 표식 색 그대로)
+       · 내 골목=금색 · 남화 막걸리=청록.
+       군웅을 금색으로 두지 않은 까닭: 내 골목이 이미 금색이라 둘이 겹치고,
+       마을 건물이 크림·베이지라 금색 톤은 건물에 묻혀 구분이 안 된다. */
+  const ALLEY_TONES = {
+    "위":          {tone: "#74c6ee", deep: "#0d4f86", soft: "#e4f2fd", wash: "#3f8fd8"},
+    "촉":          {tone: "#5ec98a", deep: "#156b3b", soft: "#e4f6ea", wash: "#3aa06a"},
+    "오":          {tone: "#f0745c", deep: "#8f1d16", soft: "#fde3dd", wash: "#d33a25"},
+    "군웅":        {tone: "#a98cf0", deep: "#4b32a8", soft: "#eee8ff", wash: "#7a56d6"},
+    "내 골목":     {tone: "#e7b23d", deep: "#5c3a00", soft: "#fdf1cd", wash: "#dd9c1c"},
+    "남화 막걸리": {tone: "#2d97a6", deep: "#0b3a42", soft: "#dff1f4", wash: "#1c93a4"},
+  };
+  /* 지도 그림(assets/alley-map-bg.webp · 1120×630) 위 마을 자리.
+     마을마다 [중심 x, 중심 y, 반폭] — 지도는 정투영(2:1)이라 세로 반높이는 반폭의 절반이다.
+     그림을 다시 그리면 이 숫자도 그 자리에서 다시 잰다. */
+  const ALLEY_TONE_ART = {
+    width: 1120, height: 630,
+    /* 2026-12-19 — 주변 상권(위·촉·오·군웅·남화) 반폭을 살짝 줄이고(190→178 등),
+       가운데 공원은 빼고 '내 건물' 블록만 내 골목 구역으로 둔다.
+       가운데 공원 자리에는 주민 거주지(소형 아파트, alleyHomesSvg)가 들어간다. */
+    zones: {
+      chok:   [[592, 138, 178]],
+      gunung: [[332, 200, 172]],
+      wi:     [[862, 222, 178]],
+      o:      [[884, 424, 178]],
+      namhwa: [[320, 374, 178]],
+      /* 내 골목 — 아래쪽 중앙 내 건물 블록 */
+      own:    [[520, 496, 196]],
+    },
+    /* 마을 깃발(군기)을 꽂는 자리 — 마을 앞 왼쪽 보도(사람이 다니는 자리) */
+    flags: {
+      chok:   [494, 178],
+      gunung: [232, 246],
+      wi:     [792, 272],
+      o:      [916, 398],
+      namhwa: [212, 420],
+      own:    [360, 545],
+    },
   };
   const ALLEY_GROUPS = [
-    {key: "wi", faction: "위", label: "위 골목", group: "위그룹", tone: "#74c6ee", deep: "#0d4f86", soft: "#e4f2fd", emblem: "fortress", rate: 1.04},
-    {key: "chok", faction: "촉", label: "촉 골목", group: "촉그룹", tone: "#5ec98a", deep: "#156b3b", soft: "#e4f6ea", emblem: "mountain", rate: 0.97},
-    {key: "o", faction: "오", label: "오 골목", group: "오그룹", tone: "#f0b264", deep: "#8a4b06", soft: "#fdf0dc", emblem: "wave", rate: 1.02},
-    {key: "gunung", faction: "군웅", label: "군웅 골목", group: "군웅그룹", tone: "#a98cf0", deep: "#4b32a8", soft: "#eee8ff", emblem: "banner", rate: 0.92},
+    {key: "wi", faction: "위", label: "위 골목", group: "위그룹", ...ALLEY_TONES["위"], emblem: "fortress", rate: 1.04},
+    {key: "chok", faction: "촉", label: "촉 골목", group: "촉그룹", ...ALLEY_TONES["촉"], emblem: "mountain", rate: 0.97},
+    {key: "o", faction: "오", label: "오 골목", group: "오그룹", ...ALLEY_TONES["오"], emblem: "wave", rate: 1.02},
+    {key: "gunung", faction: "군웅", label: "군웅 골목", group: "군웅그룹", ...ALLEY_TONES["군웅"], emblem: "banner", rate: 0.92},
   ];
-  const ALLEY_OWN = {key: "own", faction: "내 골목", label: "내 골목", group: "내 가게", tone: "#e7b23d", deep: "#5c3a00", soft: "#fdf1cd", emblem: "store", rate: 1};
+  const ALLEY_OWN = {key: "own", faction: "내 골목", label: "내 골목", group: "내 가게", ...ALLEY_TONES["내 골목"], emblem: "store", rate: 1};
   /* 2026-12-18 — 다섯 번째 건물 '남화 막걸리'(메인 스토리 전용 건물 · 노션 §6). 표기를 '남화 막걸리'로 통일한다. */
-  const ALLEY_NAMHWA = {key: "namhwa", faction: "남화 막걸리", label: "남화 막걸리", group: "남화 막걸리", tone: "#2d97a6", deep: "#0b3a42", soft: "#dff1f4", emblem: "river", rate: 1.05};
+  const ALLEY_NAMHWA = {key: "namhwa", faction: "남화 막걸리", label: "남화 막걸리", group: "남화 막걸리", ...ALLEY_TONES["남화 막걸리"], emblem: "river", rate: 1.05};
   const ALLEY_EMBLEMS = {
     fortress: '<path d="M4 20V9h3V6h3v3h4V6h3v3h3v11Z"/><path d="M9.5 20v-5h5v5" fill="rgba(0,0,0,.35)"/>',
     mountain: '<path d="M2 19 9 8l4.2 6.2L16 10l6 9Z"/><path d="M9 8l2.6 3.9" stroke="rgba(0,0,0,.35)" stroke-width="1.4"/>',
@@ -8877,6 +9538,205 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     };
   }
 
+  /* 마름모(정투영 2:1) 길 문자열 — 중심 x·y, 반폭 hw. */
+  function alleyDiamond(cx, cy, hw) {
+    const hh = hw / 2;
+    return "M" + (cx - hw) + " " + cy + " L" + cx + " " + (cy - hh)
+      + " L" + (cx + hw) + " " + cy + " L" + cx + " " + (cy + hh) + " Z";
+  }
+
+  /* 마을 전체 톤 — 지도 그림 위에 세력 색을 깔아 그 구역 건물·바닥 색을 물들인다.
+     mix-blend-mode: color 라서 건물의 명암·무늬는 그대로 남고 색만 세력 색으로 간다.
+     마을 자리에 맞춘 타원 그라데이션(가운데 진하고 가장자리로 사라짐)이라
+     길 같은 회색 바닥은 원래 색을 지킨다. */
+  function alleyToneSvg(model) {
+    const art = ALLEY_TONE_ART;
+    let defs = "";
+    let shapes = "";
+    let seq = 0;
+    for (const alley of model.alleys) {
+      const tone = ALLEY_TONES[alley.faction];
+      const zones = art.zones[alley.key] || [];
+      if (!tone || !zones.length) continue;
+      for (const [cx, cy, hw] of zones) {
+        seq += 1;
+        const id = "alleyWash" + seq;
+        defs += '<radialGradient id="' + id + '" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="' + hw
+          + '" gradientTransform="translate(' + cx + " " + cy + ') scale(1 .46)">'
+          + '<stop offset="0" stop-color="' + tone.wash + '"/>'
+          + '<stop offset=".56" stop-color="' + tone.wash + '" stop-opacity=".86"/>'
+          + '<stop offset=".84" stop-color="' + tone.wash + '" stop-opacity=".44"/>'
+          + '<stop offset="1" stop-color="' + tone.wash + '" stop-opacity="0"/>'
+          + "</radialGradient>";
+        /* 마름모로 잘라 이웃 마을끼리 색이 섞이지 않게 한다(마름모 꼭짓점은 이미
+           그라데이션이 0이라 잘린 자리가 보이지 않는다). */
+        /* 내 골목만 진하게(1), 주변 상권은 살짝 옅게(.76) — 겹친 opacity(.64)까지 곱해진다. */
+        shapes += '<path d="' + alleyDiamond(cx, cy, hw) + '" fill="url(#' + id + ')" opacity="' + (alley.own ? 1 : 0.76) + '"/>';
+      }
+    }
+    if (!shapes) return "";
+    return '<svg class="alley-tone" viewBox="0 0 ' + art.width + " " + art.height
+      + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">'
+      + "<defs>" + defs + "</defs>" + shapes + "</svg>";
+  }
+
+  /* 마을 깃발(군기) — 그림 파일을 새로 만들지 않고 선·면으로 그린다(SVG).
+     색은 ALLEY_TONES 한 곳에서 온다: 천 = tone, 테 = deep. 그래서 그 마을 톤과
+     깃발이 늘 같은 색으로 보인다. */
+  function alleyFlagSvg(x, y, tone, scale) {
+    const k = scale || 1;
+    const apex = y - 40;
+    /* 세로 군기 — 깃대 위 가로대에 천을 매달고 아래는 V로 오려 낸다.
+       (게임의 다른 깃발 연출과 같은 '세로 깃발' 결이라 작게 줄여도 깃발로 읽힌다.) */
+    const flag = '<g class="alley-flag' + (k > 1 ? ' alley-flag--big' : '') + '">'
+      + '<ellipse cx="' + x + '" cy="' + (y + 2) + '" rx="7" ry="2.6" fill="#1b1206" opacity=".18"/>'
+      + '<path d="M' + x + " " + y + " V" + apex + '" stroke="#7a5423" stroke-width="1.8" stroke-linecap="round"/>'
+      + '<path d="M' + (x - 7) + " " + (apex + 1) + " H" + (x + 7) + '" stroke="#7a5423" stroke-width="1.6" stroke-linecap="round"/>'
+      + '<path d="M' + (x - 6.5) + " " + (apex + 2) + ' h13 v13 l-6.5 7 -6.5 -7 z" fill="' + tone.tone
+      + '" stroke="' + tone.deep + '" stroke-opacity=".9" stroke-width="1" stroke-linejoin="round"/>'
+      + '<path d="M' + (x - 4) + " " + (apex + 5) + ' h8" stroke="#ffffff" stroke-opacity=".45" stroke-width="1"/>'
+      + '<circle cx="' + x + '" cy="' + apex + '" r="1.7" fill="#f7e2b0"/>'
+      + "</g>";
+    if (k === 1) return flag;
+    /* 내 건물 깃발은 조금 크게 — 같은 자리 기준으로 확대한다. */
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ') translate(' + (-x) + ' ' + (-y) + ')">' + flag + "</g>";
+  }
+
+  /* 구역 경계 점선·깃발 — 톤과 달리 색을 그대로 보여 줘야 해서(블렌드 없이) 따로 얹는다. */
+  function alleyToneMarksSvg(model) {
+    const art = ALLEY_TONE_ART;
+    let out = "";
+    for (const alley of model.alleys) {
+      const tone = ALLEY_TONES[alley.faction];
+      if (!tone) continue;
+      for (const [cx, cy, hw] of art.zones[alley.key] || []) {
+        const d = alleyDiamond(cx, cy, hw);
+        if (alley.own) {
+          /* 내 골목 경계 — 금빛 후광을 깐 뒤 굵고 또렷한 금색 점선 */
+          out += '<path d="' + d + '" fill="none" stroke="#ffd35a" stroke-opacity=".32" stroke-width="10" stroke-linejoin="round"/>';
+          out += '<path d="' + d + '" fill="none" stroke="' + tone.tone
+            + '" stroke-opacity=".95" stroke-width="3" stroke-dasharray="15 9" stroke-linejoin="round"/>';
+        } else {
+          out += '<path d="' + d + '" fill="none" stroke="' + tone.tone
+            + '" stroke-opacity=".34" stroke-width="2.2" stroke-dasharray="13 11" stroke-linejoin="round"/>';
+        }
+      }
+      const flag = art.flags[alley.key];
+      if (flag) out += alleyFlagSvg(flag[0], flag[1], tone, alley.own ? 1.2 : 1);
+    }
+    return '<svg class="alley-tone-marks" viewBox="0 0 ' + art.width + " " + art.height
+      + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' + out + "</svg>";
+  }
+
+  /* 가운데 소형 아파트 단지 — 사람들이 사는 거주지 (2026-12-19 현민 님).
+     지도 그림(1120×630) 위에 얹는 SVG 레이어. 세력 색을 입히지 않은 중립 크림·파스텔 톤이고,
+     주변 상권 건물보다 확실히 작은 미니어처(2:1 아이소메트릭) 아파트 3동 + 나무·화단이다.
+     행인의 출발점이다(파랑 = 여기서 각 골목으로, 빨강 = 골목에서 여기로). pointer-events: none. */
+  function alleyHomesSvg() {
+    const F = (n) => (Math.round(n * 10) / 10);
+    const P = (x, y) => F(x) + " " + F(y);
+    const poly = (pts, attrs) => '<polygon points="' + pts.map(p => P(p[0], p[1])).join(" ") + '" ' + attrs + '/>';
+    const line = (a, b, attrs) => '<line x1="' + F(a[0]) + '" y1="' + F(a[1]) + '" x2="' + F(b[0]) + '" y2="' + F(b[1]) + '" ' + attrs + '/>';
+
+    /* 아이소메트릭(2:1) 소형 아파트 한 동.
+       cx,cy = 바닥 마름모 중심, hw = 반폭(세로 반높이 = hw/2), h = 벽 높이 */
+    function block(cx, cy, hw, h, opt) {
+      const hh = hw / 2;
+      const L = [cx - hw, cy], T = [cx, cy - hh], R = [cx + hw, cy], B = [cx, cy + hh];
+      const up = (p) => [p[0], p[1] - h];
+      const Lt = up(L), Tt = up(T), Rt = up(R), Bt = up(B);
+      const left = (t) => [cx - hw + t * hw, cy + t * hh];
+      const right = (t) => [cx + t * hw, cy + hh - t * hh];
+      const edge = opt.edge || "#b99a6a";
+      let s = "";
+      if (opt.shadow !== false) {
+        s += poly([[cx - hw * 1.08, cy + 2.6], [cx, cy - hh * 1.08 + 2.6], [cx + hw * 1.08, cy + 2.6], [cx, cy + hh * 1.08 + 2.6]], 'fill="#3a2a12" opacity=".16"');
+      }
+      s += poly([L, B, Bt, Lt], 'fill="' + opt.wallL + '" stroke="' + edge + '" stroke-opacity=".55" stroke-width=".8" stroke-linejoin="round"');
+      s += poly([B, R, Rt, Bt], 'fill="' + opt.wallR + '" stroke="' + edge + '" stroke-opacity=".55" stroke-width=".8" stroke-linejoin="round"');
+      /* 층별 창문 + 발코니 선 */
+      const floors = opt.floors || 0;
+      const fh = (h - 5) / (floors || 1);
+      for (let f = 0; f < floors; f += 1) {
+        const yBot = 3 + f * fh + 1.4;
+        const yTop = yBot + fh * 0.56;
+        const cols = opt.cols || 3;
+        [[left, "L"], [right, "R"]].forEach(([fn, side]) => {
+          for (let c = 0; c < cols; c += 1) {
+            const t1 = 0.14 + (c / cols) * 0.74;
+            const t2 = t1 + (0.74 / cols) * 0.62;
+            const p1 = fn(t1), p2 = fn(t2);
+            const lit = ((f * 3 + c * 5 + (side === "R" ? 2 : 0) + (opt.seed || 0)) % 7) === 0;
+            const glass = lit ? "#ffe3a0" : (side === "L" ? "#b7d0dd" : "#9dbbcc");
+            s += poly([[p1[0], p1[1] - yBot], [p2[0], p2[1] - yBot], [p2[0], p2[1] - yTop], [p1[0], p1[1] - yTop]],
+              'fill="' + glass + '" stroke="#ffffff" stroke-opacity=".75" stroke-width=".55"');
+          }
+          /* 층 사이 발코니 난간 */
+          const a = fn(0.08), b = fn(0.92);
+          const yy = 3 + f * fh + 0.6;
+          s += line([a[0], a[1] - yy], [b[0], b[1] - yy], 'stroke="' + edge + '" stroke-opacity=".55" stroke-width="1"');
+        });
+      }
+      /* 지붕 + 옥상 난간 */
+      s += poly([Lt, Tt, Rt, Bt], 'fill="' + opt.roof + '" stroke="' + edge + '" stroke-opacity=".8" stroke-width="1" stroke-linejoin="round"');
+      const in1 = (p) => [cx + (p[0] - cx) * 0.8, (cy - h) + (p[1] - (cy - h)) * 0.8];
+      s += poly([in1(Lt), in1(Tt), in1(Rt), in1(Bt)], 'fill="none" stroke="' + edge + '" stroke-opacity=".55" stroke-width=".8"');
+      /* 옥상 계단실·물탱크 */
+      if (opt.roofBox) {
+        s += block(cx + hw * 0.16, cy - h + hh * 0.10, hw * 0.22, 4.5, {wallL: opt.wallL, wallR: opt.wallR, roof: opt.roof, edge: edge, floors: 0, shadow: false});
+      }
+      if (opt.tank) {
+        const tx = cx - hw * 0.34, ty = cy - h - hh * 0.05;
+        s += '<ellipse cx="' + F(tx) + '" cy="' + F(ty - 5) + '" rx="3.4" ry="1.7" fill="#cfd8d6" stroke="' + edge + '" stroke-width=".6"/>';
+        s += '<rect x="' + F(tx - 3.4) + '" y="' + F(ty - 5) + '" width="6.8" height="5" fill="#bcc9c6" stroke="' + edge + '" stroke-width=".6"/>';
+        s += '<ellipse cx="' + F(tx) + '" cy="' + F(ty) + '" rx="3.4" ry="1.7" fill="#a9b8b5" stroke="' + edge + '" stroke-width=".6"/>';
+      }
+      return s;
+    }
+
+    function tree(x, y, r) {
+      return '<ellipse cx="' + F(x) + '" cy="' + F(y + 1) + '" rx="' + F(r * 0.9) + '" ry="' + F(r * 0.36) + '" fill="#2f2413" opacity=".18"/>'
+        + '<rect x="' + F(x - 0.9) + '" y="' + F(y - r * 0.55) + '" width="1.8" height="' + F(r * 0.55) + '" fill="#8a6234"/>'
+        + '<circle cx="' + F(x) + '" cy="' + F(y - r * 1.15) + '" r="' + F(r) + '" fill="#6fae58"/>'
+        + '<circle cx="' + F(x - r * 0.3) + '" cy="' + F(y - r * 1.42) + '" r="' + F(r * 0.55) + '" fill="#8ec772"/>';
+    }
+    function bush(x, y, r) {
+      return '<ellipse cx="' + F(x) + '" cy="' + F(y + 0.5) + '" rx="' + F(r * 1.05) + '" ry="' + F(r * 0.42) + '" fill="#2f2413" opacity=".16"/>'
+        + '<circle cx="' + F(x) + '" cy="' + F(y - r * 0.55) + '" r="' + F(r) + '" fill="#7fba5f"/>'
+        + '<circle cx="' + F(x - r * 0.3) + '" cy="' + F(y - r * 0.85) + '" r="' + F(r * 0.5) + '" fill="#9ed07f"/>';
+    }
+
+    let s = "";
+    /* 바닥: 살짝 떠 보이는 그림자 + 작은 포석 마당(앞쪽으로 입구 길) */
+    s += '<ellipse cx="552" cy="349" rx="80" ry="17" fill="#33240f" opacity=".2"/>';
+    s += '<path d="M552 388 L562 393 L574 388 L564 383 Z" fill="#e6d7b6" opacity=".9"/>';
+    s += '<path d="M486 340 L552 303 L618 340 L552 377 Z" fill="#f2e8d2" stroke="#c9b183" stroke-width="1.5" stroke-linejoin="round"/>';
+    s += '<path d="M494 340 L552 309 L610 340 L552 371 Z" fill="#fbf5e6" stroke="#e0cfa8" stroke-width=".8"/>';
+    /* 마당 포석 줄눈 */
+    s += line([506, 334], [552, 357], 'stroke="#ecdfc0" stroke-width="0.8"');
+    s += line([552, 315], [598, 336], 'stroke="#ecdfc0" stroke-width="0.8"');
+    s += line([524, 321], [524, 349], 'stroke="#ecdfc0" stroke-width="0.8"');
+    s += line([580, 321], [580, 349], 'stroke="#ecdfc0" stroke-width="0.8"');
+    /* 작은 화단 풀숲 */
+    s += bush(505, 360, 4.2);
+    s += bush(600, 352, 4.5);
+    s += bush(606, 347, 3.2);
+    /* 뒤쪽 나무 두 그루 */
+    s += tree(604, 300, 7);
+    s += tree(512, 291, 6.5);
+    /* 건물: 뒤 → 앞 순서 */
+    s += block(592, 330, 25, 35, {wallL: "#f7e7cf", wallR: "#e8d4b4", roof: "#dcc7a4", floors: 3, cols: 3, seed: 2, tank: true});
+    s += block(538, 336, 32, 47, {wallL: "#fbf0dc", wallR: "#ecd9ba", roof: "#e0caa2", floors: 4, cols: 3, seed: 0, roofBox: true});
+    s += block(497, 351, 20, 22, {wallL: "#f5ead6", wallR: "#e3cfae", roof: "#d8c19a", floors: 2, cols: 2, seed: 4, roofBox: true});
+    /* 앞쪽 작은 나무 */
+    s += tree(480, 366, 6);
+    s += tree(626, 358, 6);
+    /* 입구 — 남쪽(아래) 모서리의 작은 아치문 */
+    s += '<path d="M547 384 q5 -8 10 0 v2 h-10 z" fill="#c98f3e" stroke="#8a5d20" stroke-width=".8" stroke-linejoin="round"/>';
+
+    return '<svg class="alley-homes" viewBox="0 0 1120 630" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' + s + '</svg>';
+  }
+
   function alleyMapSvg(model) {
     const reduceMotion = typeof window.matchMedia === "function"
       && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -8902,6 +9762,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       walkers = figs.join("");
     }
     return `<img class="alley-map-bg" src="assets/alley-map-bg.webp" alt="">`
+      + alleyToneSvg(model)
+      + alleyToneMarksSvg(model)
+      + alleyHomesSvg()
       + `<svg class="alley-map-svg" viewBox="0 0 720 420" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">${walkers}</svg>`;
   }
 
@@ -8943,6 +9806,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     map.setAttribute("aria-label", "동네 상권 골목 지도 — 내 골목, 위·촉·오·군웅 골목, 남화노선");
     map.innerHTML = alleyMapSvg(model);
     map.append(node("p", "동네 골목 지도", "alley-map-tag"));
+    const homesTag = node("p", "🏠 주거지", "alley-homes-tag");
+    homesTag.title = "가운데 소형 아파트 — 주민들이 살고, 여기서 각 골목 상권으로 오갑니다";
+    map.append(homesTag);
     const spots = new Map();
     for (const alley of model.alleys) {
       const spot = node("button", "", "alley-spot");
@@ -8955,7 +9821,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       spot.style.setProperty("--soft", alley.soft);
       spot.classList.toggle("alley-spot--own", Boolean(alley.own));
       spot.setAttribute("aria-pressed", "false");
-      spot.setAttribute("aria-label", alley.label + " · " + alley.shop + " · 유동인구 " + alley.traffic
+      spot.setAttribute("aria-label", (alley.own ? "내 건물 · " : "") + alley.label + " · " + alley.shop + " · 유동인구 " + alley.traffic
         + "명 · 가게 앞 " + alley.front + "명 · 가게 안 " + alley.inside + "명 · 인기 " + alley.rank
         + "위 · 매출 " + formatWon(alley.sales));
       spot.title = alley.label + " · " + alley.shop + " · 유동인구 " + alley.traffic + "명";
@@ -8967,12 +9833,17 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const count = node("strong", "", "alley-count");
       count.innerHTML = ALLEY_WALKER_SVG + alley.traffic + "명";
       spot.append(top, count, node("span", alley.label, "alley-name"), node("span", alley.shop, "alley-shop"));
+      if (alley.own) {
+        const badge = node("span", "★ 내 건물", "alley-own-badge");
+        badge.setAttribute("aria-hidden", "true");
+        spot.append(badge);
+      }
       spots.set(alley.key, spot);
       map.append(spot);
     }
     mapPanel.append(map);
     const mapNote = node("p", "", "alley-map-note");
-    mapNote.append(node("span", "파랑 사람 = 들어가는 유동인구 · 빨강 사람 = 나오는 유동인구 · 누르면 강조"));
+    mapNote.append(node("span", "가운데 아파트 = 주민 거주지 · 파랑 사람 = 거주지에서 골목으로 · 빨강 사람 = 골목에서 거주지로 · 마을 색 = 세력권 · 누르면 강조"));
     mapPanel.append(mapNote);
 
     const board = node("div", "", "alley-board");
@@ -9634,7 +10505,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
      한 번 없는 것으로 확인된 인물은 다시 요청하지 않는다. */
   const missingFullPortraits = new Set();
   const newSdProfiles = new Set(["우금", "악진", "이전", "문빙", "조홍", "만총", "엄안", "왕평", "요화", "장익", "이엄", "뇌동", "능통", "감택", "장흠", "서성", "손환", "반장", "공융", "유장", "왕윤", "이각", "곽사", "채모", "장보", "장량"]);
-  function fullPortrait(person) {
+  function fullPortrait(person, opts) {
+    const withAccessory = !(opts && opts.noAccessory);
     const frame = node("div", "", "profile-portrait");
     const image = document.createElement("img");
     const encoded = encodeURIComponent(person.name);
@@ -9649,6 +10521,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     });
     image.src = person.portraitImage || (missingFullPortraits.has(person.name) ? fallback : "assets/full/" + encoded + ".webp");
     frame.append(image);
+    /* 프로필 창 초상에도 SD 와 같은 액세서리 (2026-12-19) — 도감 상세(opts.noAccessory)는 제외 */
+    if (withAccessory && window.SGBAccessories && person.name) window.SGBAccessories.attachImage(image, person.name);
     if (newSdProfiles.has(person.name)) {
       const preview = node("img", "", "profile-sd-sprite");
       preview.alt = person.name + " SD 캐릭터";
@@ -9662,11 +10536,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         const active = toggle.getAttribute("aria-pressed") !== "true";
         if (active && !preview.hasAttribute("src")) {
           preview.src = "assets/sd/" + encoded + ".webp";
+          if (withAccessory && window.SGBAccessories) window.SGBAccessories.attachImage(preview, person.name);
         }
         preview.hidden = !active;
         image.hidden = active;
         toggle.setAttribute("aria-pressed", String(active));
         toggle.textContent = active ? "원래 그림" : "SD 보기";
+        if (window.SGBAccessories) requestAnimationFrame(() => window.SGBAccessories.refreshAll());
       });
       frame.append(preview, toggle);
     }
@@ -10051,31 +10927,49 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const rivalSpot = rivalPostOf(business, person.name);
     const rival = rivalSpot ? rivalSpot.rival : null;
     const isRival = Boolean(rival);
+    /* 진급 등급 색 — 프로필 테두리·이름 옆 등급 배지를 직원 목록과 같은 규칙으로 물들인다. */
+    const grade = rankUpGradeOf(business, person.name);
+    const gradeClass = rankUpClass(grade);
+    const hiredNow = business.employees.includes(person.name);
+    const showRank = hiredNow || ownedSsrCharacter(business, person.name)
+      || Boolean(business.rankGrades && business.rankGrades[person.name]) || Boolean(rankUpSpecial(person.name));
     profileContent.replaceChildren();
 
     const grid = node("div", "", "profile-body");
     const left = node("div", "", "profile-left");
-    const photo = node("div", "", "profile-photo");
+    const photo = node("div", "", "profile-photo rank-photo " + gradeClass);
+    photo.setAttribute("data-rank", String(grade));
     photo.append(fullPortrait(person), famousSlot(person, equipped));
       if (person.rarity === "SSR") photo.classList.add("ssr-gold");
     left.append(photo);
-    left.append(node("b", person.name, "profile-name"));
+    if (showRank) {
+      const nameRow = node("div", "", "profile-name-row");
+      nameRow.append(node("b", person.name, "profile-name"),
+        node("span", rankUpLabel(grade), "profile-rank-chip " + gradeClass));
+      left.append(nameRow);
+    } else {
+      left.append(node("b", person.name, "profile-name"));
+    }
     left.append(node("small", [person.rarity, person.faction, roleText(person.role), rival ? rival.name + " " + rivalSpot.post : ""]
       .filter(Boolean).join(" · "), "profile-meta"));
 
-    /* 다른 건물 소속이면 [채용하기] 대신 [스카우트 제의 · 채용비 × 1.5] — 조건 창을 한 번 거친다. */
-    const hired = business.employees.includes(person.name);
+    /* 다른 건물 소속이면 [채용하기] 대신 [스카우트 제의 · 채용비 × 1.5] — 조건 창을 한 번 거친다.
+       상점에서 산 SSR은 [합류하기] — 누를 때에만 직원 명단에 들어간다. */
+    const hired = hiredNow;
     const cost = isRival ? scoutFee(person) : recruitmentCost(person, "manager");
     const affordable = business.cash >= cost;
     const drawOnly = DRAW_ONLY_MANAGERS.has(person.name);
-    const label = hired ? "채용 완료" : drawOnly ? "뽑기로만 가능"
+    const canJoin = drawOnly && ownedSsrCharacter(business, person.name) && !hired;
+    const label = hired ? "채용 완료" : canJoin ? "합류하기" : drawOnly ? "뽑기로만 가능"
       : isRival ? (affordable ? "스카우트 제의 · " + formatWon(cost) : "현금 부족")
         : affordable ? "채용하기" : "현금 부족";
-    const hire = button(label, () => (isRival ? openScoutOffer(person, hire) : hireFromProfile(person)),
-      hired || drawOnly || !affordable);
+    const hire = button(label, () => (canJoin ? joinOwnedSsr(person.name)
+      : isRival ? openScoutOffer(person, hire) : hireFromProfile(person)),
+      hired || (canJoin ? false : (drawOnly || !affordable)));
     hire.classList.add("profile-hire");
     if (isRival) hire.classList.add("is-scout");
     hire.setAttribute(isRival ? "data-scout" : "data-hire", person.name);
+    if (canJoin) hire.setAttribute("data-ssr-join", person.name);
     const monthly = hired ? salaryOf(business, person.name) : managerPay(person);
     const payLine = node("small", "연봉 " + (monthly * 12 / 10000).toLocaleString("ko-KR") + "만 · 월급 " + monthly / 10000 + "만", "manager-pay");
     payLine.title = "연봉 " + formatWon(monthly * 12) + " · 월급 " + formatWon(monthly);
@@ -10132,7 +11026,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const detail = node("div", "", "catalog-detail");
       const grid = node("div", "", "profile-body");
       const left = node("div", "", "profile-left");
-      left.append(fullPortrait(person));
+      left.append(fullPortrait(person, {noAccessory: true}));
       const right = node("div", "", "profile-right");
       right.append(node("h3", person.name + " · " + person.faction, "profile-detail-title"));
       right.append(node("small", roleText(person.role) || "직업 미정", "profile-meta"));
@@ -11516,6 +12410,240 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     return line;
   }
 
+  /* ── 주인공 전역 스탯 (현민 님 2026-12-19) ──────────────────────────────
+     · 내 프로필의 레벨 줄 바로 아래에 5종 스탯 줄과 [스탯 고르기]·[스탯 재설정] 버튼.
+     · 레벨업하면 토스트 뒤에 3택1 선택 창이 뜬다(sgb-player-levelup → 450ms 뒤).
+     · 선택 창은 betaPanel과 별개의 <dialog class="ps-dialog">라 패널이 닫혀 있어도 뜬다.
+     · 미분배 포인트가 여러 개(기존 세이브·재설정)면 고를 때마다 다음 후보 3개가 이어진다. */
+  let statsResetConfirm = false;   // 내 프로필 [스탯 재설정] 두 번째 확인 칸을 열었는지
+  let statsDialogSource = "";      // "levelup" | "load" | "profile" | "reset" | "manual"
+  let statsDialogLast = "";        // 방금 고른 스탯 키 — 결과 줄에 보여 준다
+  let statsPromptTimer = 0;
+  let statsStartupTries = 0;
+
+  const statsDialog = node("dialog", "", "ps-dialog");
+  statsDialog.id = "playerStatsDialog";
+  statsDialog.setAttribute("aria-labelledby", "psTitle");
+  const psShell = node("div", "", "ps-shell");
+  const psHead = node("div", "", "ps-head");
+  const psBadge = node("span", "", "ps-badge");
+  const psTitle = node("h3", "", "ps-title");
+  psTitle.id = "psTitle";
+  const psSub = node("p", "", "ps-sub");
+  psHead.append(psBadge, psTitle, psSub);
+  const psCount = node("div", "", "ps-count");
+  const psPicked = node("p", "", "ps-picked");
+  psPicked.hidden = true;
+  const psCards = node("div", "", "ps-cards");
+  const psSummary = node("div", "", "ps-summary");
+  const psFoot = node("div", "", "ps-foot");
+  psShell.append(psHead, psCount, psPicked, psCards, psSummary, psFoot);
+  statsDialog.append(psShell);
+  document.body.append(statsDialog);
+
+  statsDialog.addEventListener("click", event => {
+    if (event.target === statsDialog) statsDialog.close();
+  });
+
+  /* 스탯을 고르거나 재설정한 뒤 — 저장·메인 HUD 레벨 배지·열린 패널을 함께 맞춘다. */
+  function statsDialogAfterChange() {
+    onChange();
+    if (dialog.open && panel && renderers[panel]) render();
+  }
+
+  function renderStatsDialog() {
+    const business = getBusiness();
+    if (!business) return;
+    const info = playerStatsInfo(business);
+    const offer = info.unallocated > 0 ? ensurePlayerStatsOffer(business) : null;
+    psCards.replaceChildren();
+    psSummary.replaceChildren();
+    psFoot.replaceChildren();
+    psBadge.textContent = statsDialogSource === "levelup" ? "LEVEL UP"
+      : (statsDialogSource === "reset" ? "재분배" : "주인공 스탯");
+    psBadge.className = "ps-badge" + (statsDialogSource === "levelup" ? " is-up" : "");
+    psTitle.textContent = offer ? (statsDialogSource === "reset" ? "스탯을 다시 고르세요" : "주인공 스탯 선택")
+      : "스탯 배분 완료";
+    psSub.textContent = offer
+      ? "Lv." + info.level + " · 후보 3개 중 하나를 고르면 그 스탯이 +1 오릅니다. 나머지 둘은 사라집니다."
+      : "Lv." + info.level + " · 배분을 마쳤습니다. 레벨이 오르면 포인트를 하나씩 받습니다.";
+    const countMain = node("b", offer ? "남은 포인트 " + info.unallocated + "개" : "배분 " + info.allocated + " / " + info.total,
+      "ps-count-main");
+    const countSub = node("small", offer ? "배분 " + info.allocated + " / " + info.total
+      : "모든 매장·모든 층 공통", "ps-count-sub");
+    psCount.replaceChildren(countMain, countSub);
+    if (statsDialogLast && PLAYER_STAT_BY_KEY[statsDialogLast]) {
+      const def = PLAYER_STAT_BY_KEY[statsDialogLast];
+      psPicked.hidden = false;
+      psPicked.textContent = "방금 고름 — " + def.name + " Lv." + info.stats[def.key] + " · "
+        + playerStatEffectText(def.key, info.stats[def.key]);
+    } else {
+      psPicked.hidden = true;
+      psPicked.textContent = "";
+    }
+    if (offer) {
+      for (const key of offer) {
+        const def = PLAYER_STAT_BY_KEY[key];
+        const count = info.stats[key] || 0;
+        const card = node("button", "", "ps-card ps-" + key);
+        card.type = "button";
+        card.setAttribute("data-stat-pick", key);
+        card.setAttribute("aria-label", def.name + " 고르기 · Lv." + count + " → Lv." + (count + 1)
+          + " · " + playerStatEffectText(key, count + 1));
+        card.append(node("span", def.tag + " · Lv." + count + " → " + (count + 1), "ps-card-top"));
+        card.append(node("b", def.name, "ps-card-name"));
+        card.append(node("span", playerStatEffectText(key, count + 1), "ps-card-eff"));
+        card.append(node("span", "지금 " + playerStatEffectText(key, count), "ps-card-now"));
+        card.addEventListener("click", () => pickStatsCard(key));
+        psCards.append(card);
+      }
+      const later = node("button", "나중에 고르기", "ps-btn");
+      later.type = "button";
+      later.setAttribute("data-stats-close", "");
+      later.addEventListener("click", () => statsDialog.close());
+      psFoot.append(later);
+    } else {
+      const done = node("button", "확인", "ps-btn is-primary");
+      done.type = "button";
+      done.setAttribute("data-stats-close", "");
+      done.addEventListener("click", () => statsDialog.close());
+      psFoot.append(done);
+    }
+    /* 5종 합계 줄 — 지금 배분 상태를 한눈에(방금 고른 스탯은 강조). */
+    const list = node("div", "", "ps-sum");
+    for (const def of PLAYER_STATS) {
+      const row = node("div", "", "ps-sum-row" + (def.key === statsDialogLast ? " is-last" : ""));
+      row.setAttribute("data-ps-row", def.key);
+      row.append(node("span", def.tag, "ps-sum-tag"), node("b", def.name, "ps-sum-name"),
+        node("span", "Lv." + info.stats[def.key], "ps-sum-lv"),
+        node("span", playerStatEffectText(def.key, info.stats[def.key]), "ps-sum-eff"));
+      list.append(row);
+    }
+    psSummary.append(list);
+  }
+
+  function pickStatsCard(key) {
+    const result = choosePlayerStat(getBusiness(), key);
+    if (!result.ok) { renderStatsDialog(); return; }
+    statsDialogLast = key;
+    statsDialogAfterChange();
+    renderStatsDialog();
+  }
+
+  function openStatsDialog(source = "manual") {
+    const business = getBusiness();
+    if (!business) return;
+    statsDialogSource = source;
+    statsDialogLast = "";
+    const info = playerStatsInfo(business);
+    if (!(info.unallocated > 0)) return;
+    ensurePlayerStatsOffer(business);
+    onChange();   /* 방금 뽑은 3택1 후보를 저장본에 남긴다 — 새로고침해도 같은 선택지 */
+    renderStatsDialog();
+    if (!statsDialog.open) statsDialog.showModal();
+  }
+
+  /* 주인공 스탯 줄 — 내 프로필의 레벨 줄 아래. 「모든 매장 공통」을 제목 옆에 박아 점장 능력치와 구분한다. */
+  function ownerStatsBlock(business) {
+    const info = playerStatsInfo(business);
+    const section = node("section", "", "op-sec op-pstats");
+    const title = node("h4", "", "op-sec-title");
+    title.append(node("span", "주인공 스탯"), node("small", "모든 매장 공통", "op-sec-count"));
+    section.append(title);
+    const bar = node("div", "", "op-pstats-bar");
+    const counts = node("p", "", "op-pstats-sum");
+    counts.append(node("b", "배분 " + info.allocated + " / " + info.total),
+      node("small", info.unallocated > 0 ? "미분배 " + info.unallocated + "포인트"
+        : (info.total ? "모두 배분 완료" : "레벨이 오르면 포인트를 받습니다")));
+    bar.append(counts);
+    const actions = node("div", "", "op-pstats-actions");
+    if (info.unallocated > 0) {
+      const pickBtn = node("button", "스탯 고르기 · " + info.unallocated + "포인트", "op-pstats-btn is-pick");
+      pickBtn.type = "button";
+      pickBtn.setAttribute("data-stats-pick", "");
+      pickBtn.addEventListener("click", () => openStatsDialog("profile"));
+      actions.append(pickBtn);
+    }
+    const resetBtn = node("button", "스탯 재설정", "op-pstats-btn is-reset");
+    resetBtn.type = "button";
+    resetBtn.setAttribute("data-stats-reset", "");
+    resetBtn.disabled = info.allocated <= 0;
+    resetBtn.title = PLAYER_STAT_RESET.cost > 0
+      ? "비용 " + PLAYER_STAT_RESET.cost + " · 배분한 스탯을 되돌리고 다시 고르기"
+      : "배분한 스탯을 되돌리고 다시 고르기 · 비용 없음";
+    resetBtn.addEventListener("click", () => {
+      statsResetConfirm = true;
+      message = "";
+      render();
+    });
+    actions.append(resetBtn);
+    bar.append(actions);
+    section.append(bar);
+    if (statsResetConfirm && info.allocated > 0) {
+      const confirm = node("div", "", "op-pstats-confirm");
+      confirm.append(node("p", "배분한 스탯 " + info.allocated
+        + "개를 모두 되돌리고 다시 고르게 합니다. 레벨·경험치·유품은 그대로입니다.", "op-pstats-confirm-text"));
+      const okBtn = node("button", "초기화", "op-pstats-btn is-danger");
+      okBtn.type = "button";
+      okBtn.setAttribute("data-stats-reset-ok", "");
+      okBtn.addEventListener("click", () => {
+        const result = resetPlayerStats(getBusiness());
+        statsResetConfirm = false;
+        if (!result.ok) {
+          update(result.reason === "cost" ? "재설정 비용이 부족합니다" : "스탯을 재설정하지 못했습니다");
+          return;
+        }
+        statsDialogLast = "";
+        statsDialogAfterChange();
+        openStatsDialog("reset");
+      });
+      const cancelBtn = node("button", "취소", "op-pstats-btn");
+      cancelBtn.type = "button";
+      cancelBtn.setAttribute("data-stats-reset-cancel", "");
+      cancelBtn.addEventListener("click", () => { statsResetConfirm = false; render(); });
+      confirm.append(okBtn, cancelBtn);
+      section.append(confirm);
+    }
+    const list = node("div", "", "op-pstats-list");
+    for (const def of PLAYER_STATS) {
+      const row = node("div", "", "op-pstat" + (def.key === statsDialogLast ? " is-last" : ""));
+      row.setAttribute("data-pstat", def.key);
+      row.append(node("span", def.tag, "op-pstat-tag"), node("b", def.name, "op-pstat-name"),
+        node("span", "Lv." + info.stats[def.key], "op-pstat-lv"),
+        node("span", playerStatEffectText(def.key, info.stats[def.key]), "op-pstat-eff"));
+      list.append(row);
+    }
+    section.append(list);
+    section.append(node("p", "주인공 스탯은 모든 매장·모든 층에 똑같이 걸립니다. 점장 능력치는 그 점장이 배치된 매장에만 걸립니다.",
+      "op-pstats-note"));
+    return section;
+  }
+
+  /* 레벨업 알림을 받으면 토스트가 먼저 보이게 450ms 뒤에 3택1 선택 창을 연다. */
+  document.addEventListener("sgb-player-levelup", () => {
+    if (statsPromptTimer) window.clearTimeout(statsPromptTimer);
+    statsPromptTimer = window.setTimeout(() => {
+      statsPromptTimer = 0;
+      const business = getBusiness();
+      if (!business) return;
+      if (playerStatsInfo(business).unallocated > 0) openStatsDialog("levelup");
+    }, 450);
+  });
+
+  /* 예전 저장본(레벨은 높은데 스탯이 없음)도 불러오자마자 고를 수 있게 한 번 띄운다.
+     안내 대화창(guideDialog)이 떠 있으면 닫힌 뒤로 미룬다. */
+  function checkPendingStatsOnStart() {
+    const business = getBusiness();
+    if (!business) return;
+    if (playerStatsInfo(business).unallocated <= 0) return;
+    if (document.querySelector("#guideDialog[open]")) {
+      if (statsStartupTries++ < 40) window.setTimeout(checkPendingStatsOnStart, 1500);
+      return;
+    }
+    openStatsDialog("load");
+  }
+  window.setTimeout(checkPendingStatsOnStart, 1200);
+
   /* ── 아버지의 유품 3칸 (현민 님 2026-12-16) ──────────────────────────────
      "주인공 영물은 3칸 만들어갖고 그 아버지 유품 있지?" · "그거를 하나씩 장착할 수 있게."
      · 잠긴 칸은 「미발견」, 발견했지만 미장착은 「+」, 장착은 그림 + 등급 테두리 — 기존 .op-slot 톤 그대로.
@@ -11651,6 +12779,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
 
     /* 주인공 레벨·경험치 줄과 아버지의 유품 3칸 — 명패 바로 아래 (현민 님 2026-12-16). */
     wrap.append(ownerLevelRow(business));
+    wrap.append(ownerStatsBlock(business));
     wrap.append(ownerYupumBlock(business));
 
     const effectLine = relicEffectLine(business, name);
@@ -12226,12 +13355,16 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       image.src = info.person.portraitImage || (missingFullPortraits.has(info.person.name)
         ? "assets/" + encoded + ".webp" : "assets/full/" + encoded + ".webp");
       base.append(image);
+      /* 프로필 초상에도 SD 와 같은 액세서리 — 인물별 앵커(staff-accessory-anchors.js)로 겹친다 (2026-12-19) */
+      if (window.SGBAccessories) window.SGBAccessories.attachImage(image, info.name);
     } else if (info.candidate && info.candidate.image) {
       const image = document.createElement("img");
       image.src = info.candidate.image;
       image.alt = info.name + " 얼굴";
       image.decoding = "async";
       base.append(image);
+      /* 일반 직원·알바는 후보 그림 자체가 SD — SD 비율로 겹친다 */
+      if (window.SGBAccessories) window.SGBAccessories.attachImage(image, info.name);
     } else {
       base.append(node("span", info.name.slice(0, 1), "sst-photo-fallback"));
     }
@@ -12264,13 +13397,155 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         tap.setAttribute("aria-label", active
           ? info.name + " 원래 사진 보기" : info.name + " SD 캐릭터 보기");
         badge.textContent = active ? "사진" : "SD";
+        /* 사진↔SD 전환으로 틀 크기가 바뀌므로 액세서리 레이어 자리를 다시 잡는다 */
+        if (window.SGBAccessories) requestAnimationFrame(() => window.SGBAccessories.refreshAll());
       });
       base.hidden = statusSdView;
       photo.classList.toggle("is-sd", statusSdView);
       photo.append(sd, tap);
+      /* SD 로 바꿔 보는 그림에도 같은 액세서리 (2026-12-19) */
+      if (window.SGBAccessories) window.SGBAccessories.attachImage(sd, info.name);
     });
     probe.src = sdSrc;
     return photo;
+  }
+
+  /* ---------------------------------------------------------
+     SD 액세서리 3칸 — 밀짚모자 · 둥근 안경 · 금 목걸이 (2026-12-19 현민 님)
+     · 기본 상태는 미착용(빈 칸). 액세서리는 유료 아이템(잠금)이며,
+       테스트 기간에는 두 스위치(TEST_ALL_LOOKS_OPEN · SHOP_TEST_FREE_UNLOCK)가
+       모두 true 일 때만 전부 열린다 — staff-accessories.js.
+     · 잠긴 칸에는 [구매] 버튼이 붙는다 — 결제 연동 전에는 SHOP_TEST_FREE_UNLOCK 이
+       true 인 동안 테스트로 바로 지급(상점 shopBuy 와 같은 iap 저장칸).
+     · 착용하면 매장 안 SD·상태창 SD 미리보기·프로필 초상·명단 얼굴 위에 같이 그려진다.
+     --------------------------------------------------------- */
+  /* 상태창 SD 미리보기에 넣을 그림 주소 — 장수는 SD(assets/sd/{이름}.webp),
+     일반인·알바는 매장에서 서는 스프라이트를 그대로 쓴다. */
+  function staffSdSource(business, info) {
+    if (!info) return "";
+    if (info.person) return info.person.sdImage || ("assets/sd/" + encodeURIComponent(info.name) + ".webp");
+    const candidate = info.candidate || null;
+    let sprite = candidate && candidate.sprite ? String(candidate.sprite) : "";
+    if (!sprite) {
+      const named = namedStaffList(business).find(entry => entry && entry.name === info.name) || null;
+      sprite = named && named.sprite ? String(named.sprite) : "";
+    }
+    if (sprite) return /^(\.?\/)?assets\//.test(sprite) || /^https?:/.test(sprite) ? sprite : "assets/ambient/" + sprite;
+    return (candidate && candidate.image) || "";
+  }
+
+  function staffAccessorySection(business, info) {
+    const acc = window.SGBAccessories;
+    if (!acc || !info || !info.name) return null;
+    const wonPrice = price => "₩" + Number(price).toLocaleString("ko-KR");
+    const section = node("section", "", "sst-card sst-accessory" + (acc.isLocked() ? " is-locked-head" : ""));
+    section.setAttribute("data-staff-accessory", info.name);
+
+    const head = node("div", "", "sst-card-head");
+    head.append(node("b", "SD 액세서리"));
+    head.append(node("small", acc.isLocked() ? "유료 아이템" : "테스트 기간 무료", "sst-acc-free"));
+    section.append(head);
+
+    const row = node("div", "", "sst-acc-body");
+    const preview = node("div", "", "sst-acc-preview");
+    const sdWrap = node("span", "", "sst-acc-sd");
+    const src = staffSdSource(business, info);
+    if (src) {
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = info.name + " SD 캐릭터";
+      img.decoding = "async";
+      img.addEventListener("error", () => {
+        sdWrap.replaceChildren(node("span", info.name.slice(0, 1), "sst-acc-noimg"));
+      });
+      sdWrap.append(img);
+      acc.attach(sdWrap, info.name);
+    } else {
+      sdWrap.append(node("span", info.name.slice(0, 1), "sst-acc-noimg"));
+    }
+    preview.append(sdWrap);
+    row.append(preview);
+
+    const slots = node("div", "", "sst-acc-slots");
+    const notice = node("p", "", "sst-acc-note");
+
+    const paintNotice = () => {
+      const now = acc.worn(business, info.name);
+      if (now.length) notice.textContent = now.map(slot => slot.label + " " + slot.name).join(" · ")
+        + " 착용 중 — SD·프로필 초상에 함께 보입니다";
+      else if (acc.isLocked()) notice.textContent = "유료 액세서리입니다 · [구매] 후 칸을 누르면 착용됩니다";
+      else notice.textContent = "칸을 누르면 바로 착용됩니다 · SD·프로필 초상에 함께 보입니다";
+    };
+
+    function buildSlots() {
+      slots.replaceChildren();
+      for (const slot of acc.SLOTS) {
+        const wornNow = acc.worn(business, info.name).some(entry => entry.key === slot.key);
+        const hasItem = Boolean(slot.item);
+        const locked = !acc.isUnlocked(business, slot.key);
+        const art = node("span", "", "acc-slot-art" + (hasItem ? "" : " is-empty"));
+        if (hasItem) {
+          const shape = document.createElement("i");
+          shape.className = "acc acc-" + slot.shape;
+          art.append(shape);
+        } else {
+          art.append(node("span", "—", "acc-slot-none"));
+        }
+        if (locked) {
+          /* 잠긴 유료 칸 — [구매]로 연다 (2026-12-19 유료화) */
+          const box = node("div", "", "acc-slot is-locked");
+          box.setAttribute("data-acc-slot", slot.key);
+          box.setAttribute("role", "group");
+          box.setAttribute("aria-label", slot.label + " · 잠김 · " + slot.name + " " + wonPrice(slot.price));
+          box.append(art, node("b", slot.label, "acc-slot-label"),
+            node("small", "잠김 · " + wonPrice(slot.price), "acc-slot-state"));
+          const buyBtn = node("button", "구매", "acc-slot-buy");
+          buyBtn.type = "button";
+          buyBtn.setAttribute("data-acc-buy", slot.key);
+          buyBtn.setAttribute("aria-label", slot.name + " 구매 · " + wonPrice(slot.price)
+            + (acc.canBuyFree() ? " · 테스트 기간에는 결제 없이 바로 해제" : ""));
+          buyBtn.addEventListener("click", () => {
+            const result = acc.buy(business, slot.key);
+            if (!result.ok) {
+              if (result.reason === "payment") update("결제 연동 준비 중입니다. 곧 구글 플레이 결제로 열립니다.");
+              else if (result.reason === "owned") { buildSlots(); paintNotice(); }
+              return;
+            }
+            update(slot.name + " 구매 완료 · 이제 칸을 눌러 착용할 수 있어요");
+          });
+          box.append(buyBtn);
+          slots.append(box);
+          continue;
+        }
+        const btn = node("button", "", "acc-slot");
+        btn.type = "button";
+        btn.setAttribute("data-acc-slot", slot.key);
+        btn.classList.toggle("is-worn", wornNow);
+        btn.classList.toggle("is-empty", !hasItem);
+        btn.setAttribute("aria-pressed", String(wornNow));
+        btn.disabled = !hasItem;
+        btn.append(art, node("b", wornNow ? slot.name : slot.label, "acc-slot-label"),
+          node("small", wornNow ? "착용 중 · 누르면 해제" : !hasItem ? "아직 없음" : "누르면 착용", "acc-slot-state"));
+        btn.setAttribute("aria-label", info.name + " " + slot.label + " · "
+          + (wornNow ? slot.name + " 착용 중 · 눌러서 해제" : !hasItem ? "아직 없음" : slot.name + " 착용하기"));
+        btn.addEventListener("click", () => {
+          if (btn.disabled) return;
+          const result = acc.toggle(business, info.name, slot.key);
+          if (!result.ok) return;
+          acc.refreshAll();
+          buildSlots();
+          paintNotice();
+          onChange();
+        });
+        slots.append(btn);
+      }
+    }
+
+    buildSlots();
+    row.append(slots);
+    section.append(row, notice);
+    paintNotice();
+    return section;
   }
 
   function renderStaffStatus(business) {
@@ -12339,6 +13614,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     }
     /* 칸을 누르면 명패 아래로 펼치는 보유 명물 목록 */
     if (staffRelicView.open) root.append(relicSheet(staffRelicView, business, info.name));
+
+    /* SD 액세서리 3칸 — SD 미리보기 그림 옆에 모자·안경·목걸이 (2026-12-19).
+       프로필 초상과 같은 액세서리가 SD·초상 모두에 보인다. */
+    const accessorySection = staffAccessorySection(business, info);
+    if (accessorySection) root.append(accessorySection);
 
     if (!info.working) {
       root.append(node("p", "매장에 배치되지 않아 일하지 않고 있습니다 · 경험치는 매장에 나와 일할 때만 쌓입니다 (Lv." + info.record.level + " 유지)", "sst-idle-note"));
@@ -12943,7 +14223,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (!Number.isInteger(index) || !beds[index] || beds[index].owned) return {ok:false, reason:"full"};
       if (index < 0) return {ok: false, reason: "full"};
       const rent = kind === "rent";
-      const cost = rent ? Number(ECONOMY.gardenPlotDeposit) || 0 : Number(ECONOMY.gardenPlotBuy) || 0;
+      /* 2026-12-19 — 조조 퀘스트를 채우는 추가 매입 2칸은 칸당 3,000만 원(ECONOMY.gardenPlotBuyJojo).
+         임대(보증금 20만)는 그대로이고 조조 조건에는 세지 않는다. 2칸을 채운 뒤·합류 뒤에는 기본 1,000만 원. */
+      const jojoPrice = !rent && jojoGardenPriceActive(business);
+      const cost = rent ? Number(ECONOMY.gardenPlotDeposit) || 0
+        : Number(jojoPrice ? ECONOMY.gardenPlotBuyJojo : ECONOMY.gardenPlotBuy) || 0;
       const cash = Math.max(0, Math.round(Number(business.cash) || 0));
       if (cost > 0 && cash < cost) return {ok: false, reason: "cash", cost, cash, need: cost - cash};
       business.cash = cash - cost;
@@ -12956,7 +14240,19 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     return {
       readCrew, autoPlant, seedFor, readBeds, ownedCount, buyBed,
       /* 지금 가격 — 화면이 ECONOMY 한 곳의 값을 그대로 보여 준다 */
-      costs: () => ({buy: ECONOMY.gardenPlotBuy, deposit: ECONOMY.gardenPlotDeposit, rent: ECONOMY.gardenPlotRent}),
+      costs: () => {
+        const jojo = jojoGardenPriceActive(business);
+        let info = null;
+        try {
+          info = window.SGBQuestStory && typeof window.SGBQuestStory.gardenJojoState === "function"
+            ? window.SGBQuestStory.gardenJojoState(business) : null;
+        } catch (error) { info = null; }
+        return {
+          buy: jojo ? ECONOMY.gardenPlotBuyJojo : ECONOMY.gardenPlotBuy,
+          deposit: ECONOMY.gardenPlotDeposit, rent: ECONOMY.gardenPlotRent,
+          jojo: jojo, jojoBought: info ? info.bought : 0, jojoNeed: info ? info.need : 0,
+        };
+      },
       readCash: () => Math.max(0, Math.round(Number(business.cash) || 0)),
       setSeed(i, key) {
         const max = gardenBedSlots(business).length;
@@ -13281,7 +14577,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
             + " · 보유 현금 " + bankWon(result.cash)
           : bankReasonText(result, "loan");
         refreshOpenPanel();
-        if (result.ok) questSync();
+        /* 2026-12-19 — 인자 없이 questSync() 를 부르면 b.quests 에서 TypeError 가 났다(QA §1-2).
+           항상 getBusiness() 를 넘긴다. */
+        if (result.ok) questSync(getBusiness());
       }),
       [
         chip("전액 상환", () => {
@@ -13290,7 +14588,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
             ? "대출 전액 상환 · " + bankWon(result.amount) + " · 보유 현금 " + bankWon(result.cash)
             : bankReasonText(result, "loan");
           refreshOpenPanel();
-          if (result.ok) questSync();
+          if (result.ok) questSync(getBusiness());
         }, loan <= 0),
       ]);
     body.append(loanCard, savingsCard);
@@ -13332,8 +14630,12 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const current = getBusiness();
       const record = bankRecord(current);
       if (!current || !record) return;
-      /* 투자 시세는 저장값이 아니라 시계의 함수라, 창을 다시 그리지 않고 가격만 갈아 끼운다. */
-      if (window.SGBInvest) window.SGBInvest.paint(body, current);
+      /* 투자 시세는 저장값이 아니라 시계의 함수라, 창을 다시 그리지 않고 가격만 갈아 끼운다.
+         1초 시계지만 표시는 2초 간격으로 늦춘다. */
+      if (window.SGBInvest && Date.now() - investShownAt >= 2000) {
+        investShownAt = Date.now();
+        window.SGBInvest.paint(body, current);
+      }
       const signature = [record.savings.balance, record.loan.balance, bankLimit(current)].join("|");
       if (signature !== bankShown) { render(); return; }
       const dueLabel = bankRepaymentText(record.loan, bankClock(current));
@@ -13543,6 +14845,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const gate = state.chapter === 9 && typeof qs.boardGate === "function" ? qs.boardGate(business) : null;
     const gateBlocked = Boolean(gate && !gate.ok && !seen && !finished);
     const screen = gateBlocked ? "gate" : !seen ? "scene" : finished ? "done" : "progress";
+    /* 스토리 장면 줄 — 문자열이거나 인물이 서는 줄 {who, text}(6장 텃밭의 조조) 둘 다 받는다. */
+    const sceneLineText = line => (line && typeof line === "object"
+      ? ((line.who ? line.who + " — " : "") + (line.text || "")) : (line || ""));
 
     const wrap = node("section", "", "sm-wrap");
     wrap.setAttribute("data-story-mode", screen);
@@ -13579,11 +14884,22 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     } else if (screen === "scene") {
       /* 아직 안 본 장면 — 그 장의 스토리 장면 카드 */
       const card = node("div", "", "sm-scene");
+      /* 2026-12-19 — 장면 그림(16:9) 이 있는 장은 제목 위에 보여 준다. 없으면 글만. */
+      if (pres.scene.art) {
+        const art = node("div", "", "sm-scene-art");
+        const artImg = document.createElement("img");
+        artImg.src = pres.scene.art;
+        artImg.alt = (pres.scene.title || state.title) + " 장면 그림";
+        artImg.decoding = "async";
+        artImg.addEventListener("error", () => { art.hidden = true; });
+        art.append(artImg);
+        card.append(art);
+      }
       const sceneHead = node("div", "", "sm-scene-head");
       sceneHead.append(node("span", "스토리 장면", "sm-scene-kicker"),
         node("h3", pres.scene.title || state.title, "sm-scene-title"));
       const lines = node("div", "", "sm-scene-lines");
-      for (const line of (pres.scene.lines || [])) lines.append(node("p", line, "sm-scene-line"));
+      for (const line of (pres.scene.lines || [])) lines.append(node("p", sceneLineText(line), "sm-scene-line"));
       card.append(sceneHead, lines);
       wrap.append(card);
       /* 2026-12-19 — 녹음기 봉인은 스토리 창을 열기만 해도 풀리면 안 된다.
@@ -13611,6 +14927,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       wrap.append(card);
     }
 
+    /* 받침에 따라 '이/가'를 고른다 — "공손찬가"(X) → "공손찬이"(O) (2026-12-19). */
+    const withSubjectGuide = name => {
+      const text = String(name || "");
+      const code = text.charCodeAt(text.length - 1);
+      const hasBatchim = code >= 0xAC00 && code <= 0xD7A3 && ((code - 0xAC00) % 28) !== 0;
+      return text + (hasBatchim ? "이" : "가");
+    };
     /* 이동 — 창을 닫고 메인에서 그 장의 인물이 말을 건다(guide.chapterFromStory). */
     const go = node("button", "", "beta-action sm-go");
     go.type = "button";
@@ -13618,9 +14941,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     go.setAttribute("data-story-go-mode", screen);
     go.append(node("span", screen === "gate" ? "이사회 보류" : "이동", "sm-go-main"),
       node("small", screen === "gate" ? "남화 막걸리 지분 25% 이상이어야 이사회가 열립니다"
-        : screen === "scene" ? guideName + "가 메인에서 이야기를 이어 갑니다"
-        : screen === "done" ? guideName + "가 메인에서 마지막 이야기를 건넵니다"
-        : guideName + "가 메인에서 남은 항목을 짚어 줍니다", "sm-go-sub"));
+        : screen === "scene" ? withSubjectGuide(guideName) + " 메인에서 이야기를 이어 갑니다"
+        : screen === "done" ? withSubjectGuide(guideName) + " 메인에서 마지막 이야기를 건넵니다"
+        : withSubjectGuide(guideName) + " 메인에서 남은 항목을 짚어 줍니다", "sm-go-sub"));
     if (screen === "gate") {
       go.disabled = true;
       go.classList.add("is-gate-blocked");
@@ -13676,7 +14999,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           node("small", past.guide || "", "sm-past-guide"));
         const pastBody = node("div", "", "sm-past-body");
         pastBody.append(node("p", past.scene.title || past.title || "", "sm-past-scene-title"));
-        for (const line of (past.scene.lines || [])) pastBody.append(node("p", line, "sm-past-line"));
+        for (const line of (past.scene.lines || [])) pastBody.append(node("p", sceneLineText(line), "sm-past-line"));
         item.append(summaryRow, pastBody);
         pastList.append(item);
       }
@@ -13808,8 +15131,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     stopStatusLive();
     stopBankLive();
     panel = key;
-    /* 27개 서브 미션의 '확인' 항목 — 그 화면을 열면 확인한 것으로 기록한다. */
-    const storyCheckKey = {bld: "bld", staff: "staff", bank: "bank", "owner-profile": "wages"}[key];
+    /* 27개 서브 미션의 '확인' 항목 — 그 화면을 열면 확인한 것으로 기록한다.
+       2026-12-19 — 매출 관리(revenue) · 점장 채용(hire) · 명물 관리(myeongmul)를 더했다
+       (2장 b2-1·b2-2, 4장 b4-3 이 2·4장 진행 순서에서 실제로 열 수 있는 화면). */
+    const storyCheckKey = {bld: "bld", staff: "staff", bank: "bank", "owner-profile": "wages",
+      revenue: "revenue", hire: "hire", myeongmul: "myeongmul"}[key];
     if (storyCheckKey) { noteStoryCheck(getBusiness(), storyCheckKey); onChange(); }
     if (["staff","bank","revenue","quest","story"].includes(key)) {
       questSync(getBusiness(), key);
@@ -13870,6 +15196,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     famousSheetOpen = false;
     famousGrade = "전체";
     famousNotice = "";
+    statsResetConfirm = false;
+    statsDialogLast = "";
     /* 명물 관리를 새로 열면 [명물] 탭부터 — 증거 제작 탭은 안에서 고른다(2026-12-18). */
     if (key === "myeongmul" && typeof famousPanelShowTab === "function") famousPanelShowTab("famous");
     Object.assign(staffRelicView, {open: false, grade: "전체", notice: "", focus: ""});
@@ -14155,6 +15483,36 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
 
   startStaffLevelClock();
 
+  /* ── 텃밭 자동 농사 ON 판정 — 조조 조력자 퀘스트(quest-story.js)가 읽는다 (2026-12-19) ──
+     readCrew 는 gardenActions 클로저 안이라 밖에서 못 부른다 — 같은 규칙만 밖으로 꺼낸다.
+     팀(4칸)의 앞 2칸 gardenWorkers[0]·[1] 이 '대기 중인 점장'(employees 이면서 어느 매장의 점장·부점장도 아닌 사람,
+     secretary 제외)이면 그 팀의 자동 농사가 켜진다 — readCrew.canAuto 와 같은 판정이다. */
+  window.SGBGardenCrewState = function (businessArg) {
+    const business = businessArg || (typeof getBusiness === "function" ? getBusiness() : null);
+    if (!business) return {team1: false, team2: false, canAuto: false, managers: ["", ""], waitingManagers: 0};
+    const secretaryName = business.secretary && business.secretary.name;
+    const waiting = new Set();
+    for (const entry of staffRoster(business)) {
+      if (entry && entry.waiting && entry.name !== secretaryName) waiting.add(entry.name);
+    }
+    const employees = new Set(Array.isArray(business.employees) ? business.employees : []);
+    const slots = Array.isArray(business.gardenWorkers) ? business.gardenWorkers : [];
+    const waitingManager = i => {
+      const name = slots[i];
+      return typeof name === "string" && name && employees.has(name) && waiting.has(name);
+    };
+    const managers = [typeof slots[0] === "string" ? slots[0] : "", typeof slots[1] === "string" ? slots[1] : ""];
+    /* 1조(0·1번 자리) · 2조(4·5번 자리: 분당 팀) 어느 쪽이든 대기 점장 2명이 앉으면 자동 농사가 켜진다 — readCrew.canAuto 와 같다. */
+    const team1Count = [0, 1].filter(waitingManager).length;
+    const team2Count = [4, 5].filter(waitingManager).length;
+    const waitingManagers = Math.max(team1Count, team2Count);
+    const team1 = team1Count === 2;
+    const team2 = team2Count === 2;
+    return {team1, team2, canAuto: team1 || team2, managers, waitingManagers,
+      team1Count, team2Count};
+  };
+  if (window.SGBGarden) window.SGBGarden.crewState = window.SGBGardenCrewState;
+
   window.SGBHire = {
     state: hireState,
     hireCharacter: hireCharacterCard,
@@ -14318,6 +15676,26 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     table: function () { return {...PLAYER_EXP}; },
     curve: function (level) { return playerExpNeed(level); },
     max: PLAYER_LEVEL.max,
+    /* ── 주인공 전역 스탯 (2026-12-19) ──────────────────────────────
+       stats()  지금 배분 상태·미분배 포인트
+       offer()  지금 보여 줄 3택1 후보(없으면 null) — 저장된 같은 후보
+       choose(key)  후보 하나 고르기(후보에 없으면 notOffered)
+       resetStats() 배분 초기화(레벨·경험치·유품 그대로) */
+    stats: function () { return playerStatsInfo(getBusiness()); },
+    offer: function () { return ensurePlayerStatsOffer(getBusiness()); },
+    choose: function (key) {
+      const result = choosePlayerStat(getBusiness(), key);
+      if (result.ok) { statsDialogAfterChange(); if (statsDialog.open) renderStatsDialog(); }
+      return result;
+    },
+    resetStats: function () {
+      const result = resetPlayerStats(getBusiness());
+      if (result.ok) { statsDialogAfterChange(); if (statsDialog.open) renderStatsDialog(); }
+      return result;
+    },
+    openStats: function (source) { openStatsDialog(source || "manual"); },
+    statsTable: function () { return PLAYER_STATS.map(def => ({...def})); },
+    resetCost: function () { return {...PLAYER_STAT_RESET}; },
   };
 
   window.SGBYupum = {
@@ -14395,6 +15773,36 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       onChange();
       if (panel && dialog.open && panel === "myeongmul") render();
       return state;
+    },
+  };
+
+  /* SD 액세서리 점검용 API (2026-12-19) — 상태창 버튼과 같은 함수(SGBAccessories)를 쓴다.
+     · state(이름) → {hat, glasses, necklace} · worn(이름) → 낀 칸 key 배열 · owns(key) → 샀는지
+     · toggle(이름, "hat"|"glasses"|"necklace") → 저장·화면 갱신까지
+     · buy("glasses"|"hat"|"necklace"|"bundle") → [구매]와 같은 지급(테스트 기간 결제 없이) */
+  window.SGBStaffAccessories = {
+    state: function (name) { return window.SGBAccessories ? window.SGBAccessories.stateOf(getBusiness(), name) : {}; },
+    worn: function (name) { return window.SGBAccessories ? window.SGBAccessories.worn(getBusiness(), name).map(slot => slot.key) : []; },
+    owns: function (key) { return window.SGBAccessories ? window.SGBAccessories.owns(getBusiness(), key) : false; },
+    toggle: function (name, key) {
+      const business = getBusiness();
+      const result = window.SGBAccessories ? window.SGBAccessories.toggle(business, name, key) : {ok: false, reason: "missing"};
+      if (result.ok) {
+        window.SGBAccessories.refreshAll();
+        onChange();
+        if (panel === "staff-status" && dialog.open) render();
+      }
+      return result;
+    },
+    buy: function (key) {
+      const business = getBusiness();
+      const result = window.SGBAccessories ? window.SGBAccessories.buy(business, key) : {ok: false, reason: "missing"};
+      if (result.ok) {
+        window.SGBAccessories.refreshAll();
+        onChange();
+        if ((panel === "staff-status" || panel === "shop") && dialog.open) render();
+      }
+      return result;
     },
   };
 
@@ -15047,6 +16455,69 @@ function SGBShowQuestPopup(opts) {
 }
 window.SGBShowQuestPopup = SGBShowQuestPopup;
 
+/* 2026-12-19 — 장 완료 화면. 장 마지막 메인 퀘스트를 받아 다음 장이 열리는 순간,
+   완료한 그 장의 장면 그림(CHAPTERS[n].scene.art)을 한 장 띄우는 모달.
+   문구·그림 경로는 quest-story.js(chapterClearNotice)가 넘기고 이 함수는 그리기만 한다.
+   그림이 없는 장은 그림 없이 제목·한 줄만 나온다. 호출: window.SGBShowChapterClear(opts) */
+function SGBShowChapterClear(opts) {
+  opts = opts || {};
+  const prev = document.getElementById("sgbChapterClearBackdrop");
+  if (prev) prev.remove();
+  const backdrop = document.createElement("div");
+  backdrop.id = "sgbChapterClearBackdrop";
+  backdrop.className = "sgb-clear-pop-backdrop";
+  backdrop.setAttribute("role", "dialog");
+  backdrop.setAttribute("aria-modal", "true");
+  backdrop.setAttribute("aria-label", (opts.badge || ((opts.n || "") + "장 완료")) );
+  const pop = document.createElement("div");
+  pop.className = "sgb-clear-pop";
+  const badge = document.createElement("span");
+  badge.className = "sgb-clear-pop-badge";
+  badge.textContent = opts.badge || ((opts.n || "") + "장 완료");
+  pop.append(badge);
+  if (opts.art) {
+    const art = document.createElement("div");
+    art.className = "sgb-clear-pop-art";
+    const img = document.createElement("img");
+    img.src = opts.art;
+    img.alt = (opts.title || "") + " 장면 그림";
+    img.decoding = "async";
+    img.addEventListener("error", function () { art.hidden = true; });
+    art.append(img);
+    pop.append(art);
+  }
+  const heading = document.createElement("h3");
+  heading.className = "sgb-clear-pop-title";
+  heading.textContent = (opts.n ? opts.n + "장 · " : "") + (opts.title || "");
+  pop.append(heading);
+  if (opts.line) {
+    const line = document.createElement("p");
+    line.className = "sgb-clear-pop-line";
+    line.textContent = opts.line;
+    pop.append(line);
+  }
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "sgb-clear-pop-btn";
+  btn.textContent = opts.button || "확인";
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    backdrop.remove();
+    if (typeof opts.onClose === "function") opts.onClose();
+  };
+  btn.addEventListener("click", finish);
+  pop.append(btn);
+  backdrop.append(pop);
+  const openDialogs = document.querySelectorAll("dialog[open]");
+  const host = openDialogs.length ? openDialogs[openDialogs.length - 1] : document.body;
+  host.append(backdrop);
+  try { btn.focus({ preventScroll: true }); } catch (err) {}
+  return backdrop;
+}
+window.SGBShowChapterClear = SGBShowChapterClear;
+
 /* 2026-12-18 현민 님 — 새 게임을 시작하면 은행 직원(하은서)이 나와서
    "신청하신 1억이 나왔습니다" 하고 알린다. 게임 시작한 번만 띄운다. */
 function SGBShowBankStartNotice(business, onClose) {
@@ -15116,6 +16587,7 @@ function SGBCheckAutoQuest(businessArg) {
     const mainScreen = document.getElementById("s-main");
     if (!mainScreen || !mainScreen.classList.contains("is-active")) return;
     if (document.getElementById("sgbQuestPopupBackdrop")) return;
+    if (document.getElementById("sgbChapterClearBackdrop")) return;
     if (document.querySelector("#guideDialog[open]")) return;
 
     const candidates = [];
@@ -15128,7 +16600,7 @@ function SGBCheckAutoQuest(businessArg) {
 
     SGBShowQuestPopup({
       badge: next.badge,
-      heading: "퀘스트가 완료되었습니다!",
+      heading: next.heading || "퀘스트를 완료했습니다!",
       title: next.title,
       rewardLabel: "받을 보상",
       rewards: next.reward,
@@ -15143,7 +16615,43 @@ function SGBCheckAutoQuest(businessArg) {
            저장·메인 화면·스토리 HUD 갱신과 패널 닫기는 SGBQuestRefresh 로 맡긴다. */
         if (typeof window.SGBQuestRefresh === "function") window.SGBQuestRefresh();
         else if (typeof window.SGBSyncStoryHud === "function") window.SGBSyncStoryHud();
-        window.setTimeout(() => SGBCheckAutoQuest(cur), 220);
+        /* 2026-12-19 — 6장 텃밭의 동창 조조 합류 — '혹시 일할 생각 없냐'는 말에 점장으로 합류했음을 알린다. */
+        if (res && typeof res === "object" && res.helper && res.helper.id === "jojo") {
+          SGBShowQuestPopup({
+            badge: "조력자 합류 · 6장",
+            heading: res.already ? "조조 합류 확인" : "조조가 점장으로 합류했습니다",
+            title: res.already ? "이미 직원 명단에 있는 조조입니다 · 동창 인연으로 합류를 확인했습니다" : "직원 관리에서 매장에 배치할 수 있어요",
+            rewards: res.told || "경험치 " + res.helper.exp,
+            button: "확인",
+            onClose: () => window.setTimeout(() => SGBCheckAutoQuest(cur), 220),
+          });
+          return;
+        }
+        /* 2026-12-19 — 장 완료 화면(그 장의 장면 그림)을 한 번 띄운 뒤에 다음 검사를 이어간다. */
+        const finish = () => {
+          if (res && typeof res === "object" && res.clearNotice && res.clearNotice.show
+            && window.SGBQuestStory && typeof window.SGBQuestStory.showChapterClear === "function") {
+            window.SGBQuestStory.showChapterClear(cur, res.clearNotice, () => {
+              window.setTimeout(() => SGBCheckAutoQuest(cur), 220);
+            });
+            return;
+          }
+          window.setTimeout(() => SGBCheckAutoQuest(cur), 220);
+        };
+        /* 2026-12-19 — 마지막 메인을 받아 장이 넘어갈 때 아직 못 받은 그 장의 서브가 있으면 짧게 알린다.
+           (이전 장 서브는 스토리 창 '지난 숙제'에서 계속 받을 수 있다.) */
+        if (res && typeof res === "object" && res.moved > 0 && res.unclaimedSubs > 0) {
+          SGBShowQuestPopup({
+            badge: "장 넘어가기 전",
+            heading: res.unclaimedChapter + "장 미션 " + res.unclaimedSubs + "개를 아직 못 받았어요",
+            title: "지난 숙제에서 계속 받을 수 있어요",
+            rewards: "스토리 창의 '지난 숙제' 목록 보기",
+            button: "확인",
+            onClose: finish,
+          });
+          return;
+        }
+        finish();
       },
       onDismiss: () => {
         dismissedAutoPrompts.add(next.key);

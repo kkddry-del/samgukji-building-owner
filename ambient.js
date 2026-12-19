@@ -1404,7 +1404,13 @@
         img.src = info.imageFallback;
       });
     }
-    art.appendChild(img);
+    /* SD 액세서리 — 머리 위 카드의 SD 그림 위에도 같은 규칙으로 겹친다 (2026-12-19).
+       그림과 같은 크기의 상자(.sgb-peek-sd)로 한 번 감싼다. */
+    var artWrap = document.createElement("span");
+    artWrap.className = "sgb-peek-sd";
+    artWrap.appendChild(img);
+    if (info.name && info.name !== "알바" && window.SGBAccessories) window.SGBAccessories.attach(artWrap, info.name);
+    art.appendChild(artWrap);
 
     var body = document.createElement("div");
     body.className = "sgb-peek-body";

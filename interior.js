@@ -1224,6 +1224,8 @@
       img.decoding = "async";
       img.src = options.src;
       art.append(img);
+      /* SD 액세서리(모자·안경·목걸이) — 그림 상자(.ia-art) 위에 겹쳐 그린다 (2026-12-19) */
+      if (options.accessory && window.SGBAccessories) window.SGBAccessories.attach(art, options.accessory);
       el.append(art);
 
       var bubble = node("div", "ia-bubble");
@@ -1676,12 +1678,13 @@
     }
 
     function seatOfficeLead(kind, name, spot, lines, role) {
-      return seatOfficeWorker(kind, spot, {src: sdPath(name), sd: true, label: role + " · " + name, lines: lines, person: name});
+      return seatOfficeWorker(kind, spot, {src: sdPath(name), sd: true, label: role + " · " + name, lines: lines, person: name, accessory: name});
     }
 
     function addFloorStaff(profile, person, index) {
       var options = staffOptions(person, index, profile);
       if (person && person.name) options.person = person.name;
+      if (person && person.name) options.accessory = person.name;
       if (profile.desks) {
         options.lines = profile.staffLines;
         var worker = seatOfficeWorker("staff", profile.desks.staff[index], options);
@@ -1802,7 +1805,7 @@
       var spot = entranceStaffSpot(profile);
       var actor = addActor("vice", null, {
         src: sdPath(name), base: 27, x: spot.x, y: spot.y, sd: true,
-        label: "부점장 · " + name, lines: profile.greetLines, person: name
+        label: "부점장 · " + name, lines: profile.greetLines, person: name, accessory: name
       });
       actor.patrol = true;
       actor.phase = "door";
@@ -1835,7 +1838,7 @@
     function addCounterActor(kind, name, spot, lines, roleLabel) {
       var actor = addActor(kind, {x0: spot.x, y0: spot.y, x1: spot.x, y1: spot.y}, {
         src: sdPath(name), base: spot.h, fixed: true, x: spot.x, y: spot.y, sd: true,
-        label: roleLabel + " · " + name, lines: lines, person: name
+        label: roleLabel + " · " + name, lines: lines, person: name, accessory: name
       });
       actor.counter = true;
       actor.el.classList.add("counter");
@@ -3470,6 +3473,7 @@
         y: OFFICE.door.y,
         sd: sec.kind === "general",
         label: "비서 · " + sec.name,
+        accessory: sec.name,
         lines: SECRETARY_LINES.slice()
       });
       actor.secretaryName = sec.name;
@@ -3765,6 +3769,7 @@
         tagClass: entry.role === "vice" ? "vice" : "manager",
         label: tag,
         lines: [],
+        accessory: entry.name || "",
         person: entry.role === "secretary" ? "" : entry.name
       });
       actor.phase = "in";
@@ -3904,6 +3909,7 @@
         src: src,
         sd: sec.kind === "general",
         label: "비서 · " + sec.name,
+        accessory: sec.name,
         lines: SECRETARY_LINES.slice()
       });
       figure.el.classList.add("int-floor-secretary");
