@@ -220,7 +220,9 @@
       ],
     },
     {
-      n: 6, title: "깊어지는 의심", guide: "공손찬",
+      /* 2026-12-19 — 6장은 텃밭에서 동창 조조를 만나는 장이다. 장 안내자·제안·퀘스트 제공 표기를
+         장면 주역과 같은 조조로 통일한다(공손찬은 5장·7장 안내자). */
+      n: 6, title: "깊어지는 의심", guide: "조조",
       from: "중반", line: "어긋난 숫자, 동창 조조.",
       scene: { title: "깊어지는 의심", art: "assets/story/story-6-jojo-garden.webp", lines: [
         { who: "조조", text: "……어, 너 여기서 뭐 해?" },
@@ -290,7 +292,7 @@
           cond: {kind: "returnMoney"}, goal: true, exp: 800,
           memo: "반환 뒤 은행 투자 칸의 '남화 막걸리 25%' 목표 문구가 열린다(SGBInvest.setGoalVisible). 흑화 전환 = 8장(선전포고)" },
         { id: "s8-2", title: "첫 주식 매입", go: "bank",
-          desc: "은행 아래 투자에서 남화 막걸리 주식을 한 주라도 산다.",
+          desc: "8장 선전포고 뒤 남화 막걸리 주식을 한 주라도 산다 — 은행 투자 칸은 1장부터 열려 있다.",
           cond: {kind: "stocks", n: 1}, exp: 800,
           memo: "장보 해금은 10% 서브 미션(b8-3)으로 이동 — 노션 '10%에서 장보'" },
       ],
@@ -302,13 +304,15 @@
           desc: "명물을 모두 합쳐 3개 이상 제작한다.",
           cond: {kind: "crafted", n: 3}, cash: 500000, exp: 500 },
         { id: "b8-3", lane: "기록과 자산", title: "남화 막걸리 10% 확보", go: "bank",
-          desc: "은행의 투자 칸에서 남화 막걸리 지분을 10% 이상 확보한다.",
+          desc: "8장 시점의 지분 매수 목표 — 은행 투자 칸(1장부터 열려 있음)에서 남화 막걸리 지분을 10% 이상 확보한다.",
           cond: {kind: "stake", n: 10}, cash: 500000, exp: 600,
           memo: "10% 지분 확보 — 장각 쪽 장보가 견제하러 나온다(적대 인물, 영입 불가)" },
       ],
     },
     {
-      n: 9, title: "마지막 이사회", guide: "조조",
+      /* 2026-12-19 — 지분 25% 달성 뒤의 대화창은 흑화 남화노선이 맡는다(주인공의 2억 반환 뒤).
+         장 안내자·제안·퀘스트 제공 표기를 모두 남화노선으로 통일한다. */
+      n: 9, title: "마지막 이사회", guide: "남화노선",
       from: "최종", line: "지분 25%, 이사회.",
       /* 9장 장면은 이사회 순서 그대로 — 장부 공개 → 원소의 설득 → 공손찬의 회계 서류 →
          남화노선의 부인 → 녹음기 재생 → 서하의 반응 → 회장 해임.
@@ -572,17 +576,42 @@
     }
     return n;
   }
+  /* 매장에 배치된 이름 있는 직원·알바 — person.floor>0 또는 person.lot>=0 이어야 배치다.
+     2026-12-19 — lot 이 null 이면 Number(null)=0>=0 이 참이 되어 대기 직원을 배치로 잘못 셌다. null·빈 값 제외. */
   function staffPlacedCount(business) {
     var floors = floorsOf(business).filter(function (floor) {
       return floor && Number(floor.staffAssigned) > 0;
     }).length;
     var named = Array.isArray(business && business.namedStaff) ? business.namedStaff : [];
     var namedPlaced = named.filter(function (person) {
-      return person && (Number(person.floor) > 0 || Number(person.lot) >= 0 && person.lot !== undefined);
+      var lotAssigned = person && person.lot !== undefined && person.lot !== null && person.lot !== ""
+        && Number(person.lot) >= 0;
+      return Boolean(person && (Number(person.floor) > 0 || lotAssigned));
     }).length;
     var lots = Array.isArray(business && business.lots) ? business.lots : [];
     var lotPlaced = lots.filter(function (lot) { return lot && Number(lot.staffAssigned) > 0; }).length;
     return Math.max(floors, namedPlaced, lotPlaced);
+  }
+
+  /* 매장에 배치된 직원·알바 수 — 대기 상태(매장에 붙지 않은 이름 있는 직원, 이름 없이 센 대기 인원)는 세지 않는다.
+     2026-12-19 — 서하가 대기 상태로 합류해도 3장 s3-1('함께 일할 사람', cond staff n:1)이
+     저절로 끝나지 않게 한다. 매장에 배치하면 그때 1명으로 충족된다. */
+  function staffPlacedTotal(business) {
+    var total = staffTotal(business);
+    var assigned = 0;
+    var floors = floorsOf(business);
+    for (var i = 0; i < floors.length; i += 1) {
+      var floor = floors[i];
+      if (!floor || !floor.shop || floor.building) continue;
+      assigned += Math.max(0, Math.floor(Number(floor.staffAssigned) || 0));
+    }
+    var lots = Array.isArray(business && business.lots) ? business.lots : [];
+    for (var j = 0; j < lots.length; j += 1) {
+      var lot = lots[j];
+      if (!lot || !lot.shop) continue;
+      assigned += Math.max(0, Math.floor(Number(lot.staffAssigned) || 0));
+    }
+    return Math.min(total, assigned);
   }
   function interiorMax(business) {
     var max = 0;
@@ -726,7 +755,7 @@
       case "stores": return openStores(business) >= (cond.n || 1);
       case "managers": return Array.isArray(business.employees) ? business.employees.length >= (cond.n || 1) : false;
       case "assigned": return floorsOf(business).some(function (floor) { return Boolean(floor && floor.manager); });
-      case "staff": return staffTotal(business) >= (cond.n || 1);
+      case "staff": return staffPlacedTotal(business) >= (cond.n || 1);
       case "staffPlaced": return staffPlacedCount(business) >= 1;
       case "staffCount": return staffTotal(business) >= (cond.n || 1);
       case "revenue": return (Number(business.revenue) || 0) >= (cond.n || 1);
@@ -788,7 +817,7 @@
       case "stores": now = "지금 " + openStores(business) + "곳"; break;
       case "managers": now = "지금 " + (Array.isArray(business.employees) ? business.employees.length : 0) + "명"; break;
       case "assigned": now = "지금 " + floorsOf(business).filter(function (f) { return f && f.manager; }).length + "곳"; break;
-      case "staff": now = "지금 " + staffTotal(business) + "명"; break;
+      case "staff": now = "지금 " + staffPlacedTotal(business) + "명"; break;
       case "staffPlaced": now = "배치 " + staffPlacedCount(business) + "곳"; break;
       case "staffCount": now = "지금 " + staffTotal(business) + "명"; break;
       case "revenue": now = "누적 " + won(Number(business.revenue) || 0); break;
@@ -1022,6 +1051,11 @@
     var completedChapter = chapterAllCleared(business, beforeChapter) ? beforeChapter : 0;
     var clearNotice = completedChapter ? chapterClearNotice(business, completedChapter) : null;
     var moved = advance(business);
+    /* 2026-12-19 — 1~2장 스토리가 끝나 3장이 열리면(2장 완료 → 3장 진입) 서하·원소가
+       비용 0으로 합류한다. 대기 상태(자동 배치 없음)로 넣어 s3-1·b3-2 는 플레이어가 배치해야 충족된다. */
+    if (window.SGBHire && typeof window.SGBHire.ensureStoryJoin === "function") {
+      try { window.SGBHire.ensureStoryJoin(business); } catch (error) { /* 합류는 다음 확인에서 다시 */ }
+    }
     /* 완료 화면을 띄우는 경우에는 다음 장 제안을 그 화면이 닫힌 뒤로 미룬다. */
     if (!(clearNotice && clearNotice.show)) offerAfterClaim(business, moved);
     /* 2026-12-19 — 장이 넘어갈 때 아직 못 받은 그 장의 서브가 있으면 몇 개인지 돌려준다(경고 문구). */
@@ -1506,7 +1540,7 @@
         if (c.kind === "stores") prog = openStores(business) + "/" + (c.n || 1);
         else if (c.kind === "managers") prog = (Array.isArray(business.employees) ? business.employees.length : 0) + "/" + (c.n || 1);
         else if (c.kind === "assigned") prog = floorsOf(business).filter(function (f) { return f && f.manager; }).length + "/" + (c.n || 1);
-        else if (c.kind === "staff") prog = staffTotal(business) + "/" + (c.n || 1);
+        else if (c.kind === "staff") prog = staffPlacedTotal(business) + "/" + (c.n || 1);
         else if (c.kind === "lots") prog = lotsOwned(business) + "/" + (c.n || 1);
         else if (c.kind === "yupum") prog = yupumUnlocked(business) + "/" + (c.n || 1);
         else if (c.kind === "equip") prog = [1, 2].filter(function (n) { return yupumEquipped(business, n); }).length + "/" + (c.n || 1);

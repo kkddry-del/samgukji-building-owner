@@ -456,8 +456,8 @@
 .inv-tiles{ margin: 0 0 7px; }
 .inv-tiles .bank-meta-item{ background: #0a102098; }
 .inv-line{ gap: 6px; align-items: flex-end; }
-.inv-buttons{ display: flex; gap: 5px; flex: 0 0 auto; }
-.inv-buttons .beta-action{
+.inv-buttons, .inv-trade-foot{ display: flex; gap: 5px; flex: 0 0 auto; }
+.inv-buttons .beta-action, .inv-trade-foot .beta-action{
   min-width: 58px;
   min-height: 36px;
   padding: 4px 10px;
@@ -465,20 +465,26 @@
   font-size: 13px;
   font-weight: 900;
 }
-#betaPanel.panel-bank .inv-buttons .inv-buy{
+/* 2026-12-19 — 매수·매도 칸 분리(invest.js .inv-trade-foot) 뒤로 버튼이 .beta-action 기본(밝은 크림)으로
+   떨어져 은행 패널 글자색과 겹쳤다. 옛 .inv-buttons 와 함께 .inv-trade-foot 도 같은 색을 입힌다. */
+#betaPanel.panel-bank .inv-buttons .inv-buy,
+#betaPanel.panel-bank .inv-trade-foot .inv-buy{
   border: 1px solid #f7dc9f;
   color: #3d2703;
   background: linear-gradient(#ffe9b3, #d8a63f);
   box-shadow: 0 2px 0 #8a5f16, inset 0 1px 0 #fff8e0;
 }
-#betaPanel.panel-bank .inv-buttons .inv-sell{
+#betaPanel.panel-bank .inv-buttons .inv-sell,
+#betaPanel.panel-bank .inv-trade-foot .inv-sell{
   border: 1px solid #7fa7d8;
   color: #061a34;
   background: linear-gradient(#cfe2fb, #7fa7d8);
   box-shadow: 0 2px 0 #34557d, inset 0 1px 0 #f2f8ff;
 }
-#betaPanel.panel-bank .inv-buttons .beta-action:active{ transform: translateY(1px); }
-#betaPanel.panel-bank .inv-buttons .beta-action:disabled{ opacity: .45; filter: grayscale(.4); }
+#betaPanel.panel-bank .inv-buttons .beta-action:active,
+#betaPanel.panel-bank .inv-trade-foot .beta-action:active{ transform: translateY(1px); }
+#betaPanel.panel-bank .inv-buttons .beta-action:disabled,
+#betaPanel.panel-bank .inv-trade-foot .beta-action:disabled{ opacity: .45; filter: grayscale(.4); }
 .inv-chips{ justify-content: flex-start; align-items: center; }
 .inv-quick-buy{ display: inline-flex; align-items: center; gap: 4px; }
 .inv-quick-input{
@@ -671,7 +677,7 @@
   .inv-name b{ font-size: 12px; }
   .inv-quote b{ font-size: 12px; }
   .inv-hold{ min-width: 42px; font-size: 9.5px; }
-  .inv-buttons .beta-action{ min-width: 52px; padding: 4px 8px; font-size: 12px; }
+  .inv-buttons .beta-action, .inv-trade-foot .beta-action{ min-width: 52px; padding: 4px 8px; font-size: 12px; }
   .inv-chart-quote b{ font-size: 12.5px; }
   .inv-chart-stage{ height: 104px; }
   .inv-order-value{ font-size: 13.5px; }

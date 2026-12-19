@@ -550,7 +550,15 @@
         input.step = "10";
         input.value = String(Math.max(0, Math.floor(Number(qtyStore[row.id]) || 0)));
         input.setAttribute("aria-label", (isBuy ? "매수" : "매도") + " 수량(주)");
-        input.addEventListener("input", paintOrder);
+        input.addEventListener("input", function () {
+          /* 2026-12-19 — 수량을 직접 입력하면 그 수량이 최대의 몇 %인지로 10% 칩의 단계를 다시 맞춘다.
+             (비워 두면 0 → 다음 클릭은 10%, 30%를 적어 두면 다음 클릭은 40%)
+             10%→20%→…→100% 로 이어지고 100% 에서는 더 눌러도 100% 그대로다. */
+          var max = isBuy ? Math.max(0, Math.floor(cashOf() / price)) : Math.max(0, Math.floor(Number(row.shares) || 0));
+          var typed = Math.max(0, Math.floor(Number(input.value) || 0));
+          chipStep = max > 0 ? Math.min(10, Math.max(0, Math.floor(typed / max * 10 + 1e-9))) : 0;
+          paintOrder();
+        });
         field.append(input);
         box.append(field);
 
@@ -571,7 +579,7 @@
                 + " · 실현 " + signed(won(result.profit), result.profit) + " · 현금 " + won(result.balance))
             : reasonText(result));
           tradePopup(isBuy ? "buy" : "sell", result);
-          if (result.ok) { qtyById[row.id] = 0; sellQtyById[row.id] = 0; }
+          if (result.ok) { qtyById[row.id] = 0; sellQtyById[row.id] = 0; chipStep = 0; }
           ctx.refresh();
         });
         foot.append(action);
@@ -607,15 +615,25 @@
           }
         }
 
+        /* 10% 칩 — 2026-12-19 현민 님 "10%버튼 한번더 누르면 20프로 30프로로 계속 오르게 해줘"
+           누를 때마다 최대 수량(매수: 현금으로 살 수 있는 주수, 매도: 보유 주수)의 10%씩 누적한다.
+           10 → 20 → … → 100%, 100%에서 한 번 더 누르면 100% 유지. */
+        var chipStep = 0;
+        function stepTen() {
+          var max = isBuy ? Math.max(0, Math.floor(cashOf() / price)) : Math.max(0, Math.floor(Number(row.shares) || 0));
+          if (max <= 0) { chipStep = 0; return 0; }
+          if (chipStep < 10) chipStep += 1;
+          return Math.min(max, Math.floor(max * chipStep / 10));
+        }
         if (isBuy) {
           chips.append(
-            chip("현금 10%", function () { return cashOf() * 0.1 / price; }, current.cash < price),
-            chip("현금 최대", function () { return cashOf() / price; }, current.cash < price)
+            chip("현금 10%", stepTen, current.cash < price),
+            chip("현금 최대", function () { chipStep = 10; return cashOf() / price; }, current.cash < price)
           );
         } else {
           chips.append(
-            chip("보유 10%", function () { return row.shares * 0.1; }, row.shares < 10),
-            chip("보유 전량", function () { return row.shares; }, row.shares <= 0)
+            chip("보유 10%", stepTen, row.shares < 10),
+            chip("보유 전량", function () { chipStep = 10; return row.shares; }, row.shares <= 0)
           );
         }
 

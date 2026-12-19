@@ -7803,14 +7803,16 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   }
 
   /* 스토리로 합류한 서하의 카드 정보 — characters.js 의 장수 항목에서 이름·직업만 빌리고
-     그림은 없다(placeholder · 이니셜 실루엣 "서"). 남화노선 그림을 빌려 쓰지 않는다. */
+     그림은 없다(placeholder · 이니셜 실루엣 "서"). 남화노선 그림을 빌려 쓰지 않는다.
+     2026-12-19 — 직업 '학생'은 7장에서 공개된다. 7장 전에는 명단에서도 '학생'을 가리고 '첫 매장 알바'로 보인다. */
   function storyPartCandidate(name) {
     if (name !== "서하") return null;
     const person = CHARACTERS.find(entry => entry.name === name);
     if (!person) return null;
+    const chapter = Math.floor(Number(getBusiness()?.story?.chapter) || 1);
     return {
       name: name,
-      job: roleText(person.role) || "학생",
+      job: chapter >= 7 ? (roleText(person.role) || "학생") : "첫 매장 알바",
       tag: "첫 알바 · 스토리 인물",
       stats: person.stats || {},
       bio: person.bio || "",
@@ -15217,6 +15219,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     adResult = null;
     eventBooking = eventMode;
 
+    /* 2026-12-19 — 1~2장 스토리가 끝났는데 아직 서하·원소가 합류하지 않은 저장본이면
+       직원 관리를 여는 이 순간 대기 상태로 합류시킨다(한 번만·중복 없음, 자동 배치 없음).
+       이미 합류했거나 아직 2장 이전이면 아무것도 하지 않는다. */
+    if (key === "staff") ensureStoryJoin(getBusiness());
+
     render();
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
@@ -15268,17 +15275,20 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     if (panel && renderers[panel]) render();
   }
 
-  function addNamedStaff(business, name, sprite, lines) {
+  function addNamedStaff(business, name, sprite, lines, options) {
     const list = namedStaffList(business);
     business.staffCount = staffTotalOf(business) + 1;
-    /* 점장이 있는 매장부터 3명까지 차례로 배치하고, 자리가 없으면 대기로 둔다 */
+    /* 점장이 있는 매장부터 3명까지 차례로 배치하고, 자리가 없으면 대기로 둔다.
+       2026-12-19 — options.place === false 이면 자동 배치 없이 대기(floor 0)로만 둔다(스토리 합류 서하). */
     let floor = 0;
-    for (const [index, store] of business.floors.entries()) {
-      if (!storeIsOpen(store)) continue;
-      if (storeStaffOf(store) >= 3) continue;
-      store.staffAssigned = storeStaffOf(store) + 1;
-      floor = index + 1;
-      break;
+    if (!(options && options.place === false)) {
+      for (const [index, store] of business.floors.entries()) {
+        if (!storeIsOpen(store)) continue;
+        if (storeStaffOf(store) >= 3) continue;
+        store.staffAssigned = storeStaffOf(store) + 1;
+        floor = index + 1;
+        break;
+      }
     }
     list.push({name: name, sprite: sprite || "", floor: floor, lines: Array.isArray(lines) ? lines.slice(0, 4) : []});
     return floor;
@@ -15306,40 +15316,81 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
      · 채용·뽑기·스카우트·구매 비용을 타지 않는다 — 현금은 1원도 차감하지 않는다(비용 0).
      · 서하 = namedStaff 알바(part). 알바 자리가 빈 첫 매장에 들어간다.
      · 원소 = 점장 후보(employees). 점장이 빈 첫 매장의 점장 자리에 앉는다(대리 등급부터).
+     · options.place === false — 자동 배치 없이 대기 상태로만 넣는다(2026-12-19 쿼스트 조기 완료 방지).
+       서하는 매장 자리를 채우지 않고 대기(floor 0), 원소는 점장 자리에 앉히지 않고 점장 후보로만 둔다.
+     · options.silent === true — 안내 문구·화면 갱신은 부르는 쪽이 한 번에 한다(ensureStoryJoin).
      · 이미 들어와 있으면 아무것도 하지 않는다 — 재접속·재호출에도 한 번만. */
-  function joinStoryStaff(name, role) {
+  function joinStoryStaff(name, role, options) {
     const business = getBusiness();
     if (!business || !name) return {ok: false, reason: "unknown"};
+    const autoPlace = !(options && options.place === false);
+    const silent = Boolean(options && options.silent);
     if (role === "manager") {
       const employees = Array.isArray(business.employees) ? business.employees : (business.employees = []);
       const already = employees.includes(name);
+      /* 대기 상태 합류(place:false)는 이미 점장 후보에 있으면 그대로 둔다 — 자리를 건드리지 않는다. */
+      if (already && !autoPlace) return {ok: true, role: "manager", placed: "", already: true, cost: 0};
       if (!already) {
         employees.push(name);
         /* 다른 건물에서 일하고 있었으면 그 자리는 같은 세력 후보로 메운다(스카우트와 같은 규칙). */
         const spot = rivalPostOf(business, name);
         if (spot) replaceRivalWorker(business, spot.rival, name, employees);
       }
-      /* 첫 점장 자리 — 점장이 아직 없는 첫 번째 영업 매장에 앉힌다. */
+      /* 첫 점장 자리 — 점장이 아직 없는 첫 번째 영업 매장에 앉힌다. place:false 면 앉히지 않는다. */
       let placed = "";
-      const floors = Array.isArray(business.floors) ? business.floors : [];
-      const store = floors.find(floor => storeIsOpen(floor) && !floor.manager);
-      if (store) {
-        store.manager = name;
-        rankUpEnsurePostGrade(business, name, "manager");
-        placed = storeLabelOf(business, store);
+      if (autoPlace) {
+        const floors = Array.isArray(business.floors) ? business.floors : [];
+        const store = floors.find(floor => storeIsOpen(floor) && !floor.manager);
+        if (store) {
+          store.manager = name;
+          rankUpEnsurePostGrade(business, name, "manager");
+          placed = storeLabelOf(business, store);
+        }
       }
-      message = name + " 첫 점장 합류 · 비용 없음" + (placed ? " · " + placed + " 점장" : "");
-      refreshOpenPanel();
+      if (!silent) {
+        message = name + " 첫 점장 합류 · 비용 없음" + (placed ? " · " + placed + " 점장" : autoPlace ? "" : " · 대기");
+        refreshOpenPanel();
+      }
       return {ok: true, role: "manager", placed: placed, already: already, cost: 0};
     }
     if (isGuideOnlyCharacter(name) || isStoryLockedCharacter(name)) return {ok: false, reason: "storyLocked"};
     if (hiredStaffNames(business).has(name)) return {ok: false, reason: "hired"};
     /* 이미 점장 후보(employees)로 들여 둔 사람이면 알바로 한 번 더 넣지 않는다. */
     if (Array.isArray(business.employees) && business.employees.includes(name)) return {ok: false, reason: "hired"};
-    const floor = addNamedStaff(business, name, "", []);
-    message = name + " 첫 알바 합류 · 비용 없음" + (floor ? " · " + floor + "층 배치" : " · 대기");
-    refreshOpenPanel();
+    const floor = addNamedStaff(business, name, "", [], {place: autoPlace});
+    if (!silent) {
+      message = name + " 첫 알바 합류 · 비용 없음" + (floor ? " · " + floor + "층 배치" : " · 대기");
+      refreshOpenPanel();
+    }
     return {ok: true, role: "part", floor: floor, already: false, cost: 0};
+  }
+
+  /* ── 1~2장 스토리 합류 확인 — 서하·원소 (2026-12-19) ──
+     1~2장 스토리가 끝나 3장이 열린 뒤(chapter >= 3) 서하(알바) · 원소(점장 후보)를
+     비용 0으로 실제 합류시킨다. 단 **대기 상태**로만 넣고 자동 배치하지 않는다.
+     · quest-story.js claim 이 2장 → 3장을 넘길 때, guide.js 가 창을 닫을 때,
+       직원 관리를 열 때 불린다 — 한 번만(이미 있으면 아무것도 안 함).
+     · business.story.earlyJoin = {seoha, wonsu} 로 표시해 두어 해고한 뒤에도 다시 넣지 않는다.
+     · 원소가 경쟁 건물에 있으면 그 자리를 같은 세력 후보로 메우는 규칙(joinStoryStaff) 그대로. */
+  function ensureStoryJoin(businessArg) {
+    const business = businessArg || getBusiness();
+    if (!business) return {ok: false, reason: "none", joined: []};
+    const story = business.story && typeof business.story === "object" ? business.story : (business.story = {});
+    const chapter = Math.floor(Number(story.chapter) || 1);
+    if (chapter < 3) return {ok: false, reason: "chapter", joined: []};
+    const flags = story.earlyJoin && typeof story.earlyJoin === "object" ? story.earlyJoin : (story.earlyJoin = {});
+    const joined = [];
+    let changed = false;
+    if (!flags.seoha) {
+      const seoha = joinStoryStaff("서하", "part", {place: false, silent: true});
+      if (seoha && (seoha.ok || seoha.reason === "hired")) { flags.seoha = true; changed = true; if (seoha.ok) joined.push("서하"); }
+    }
+    if (!flags.wonsu) {
+      const wonsu = joinStoryStaff("원소", "manager", {place: false, silent: true});
+      if (wonsu && wonsu.ok) { flags.wonsu = true; changed = true; if (!wonsu.already) joined.push("원소"); }
+    }
+    if (changed) refreshOpenPanel();
+    return {ok: true, joined: joined, flags: Object.assign({}, flags)};
   }
 
   function scoutInfluencer(name, tier) {
@@ -15520,6 +15571,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     hireStaff: hireNamedStaff,
     /* 스토리로 합류(첫 매장 개업 직후 서하·원소) — 비용 0 */
     joinStoryStaff: joinStoryStaff,
+    /* 1~2장 스토리 합류 확인 — 3장 이상이면 서하·원소를 대기 상태로 한 번만 넣는다 */
+    ensureStoryJoin: ensureStoryJoin,
     scout: scoutInfluencer,
     openPanel: function (key) { open(key); },
   };

@@ -46,8 +46,11 @@
      · 2026-12-19 — 무료 합류·점장 자리 자동 배치(join)와 '서하 이야기로 3장 대신(chapter 3)'을
        거두었다. 비용 0으로 바로 들어오면 2장(점장 1명·점장 배치)과 3장(직원 1명·첫 매출)이
        열리자마자 완료되고 3장 장면('건물의 부활')도 건너뛰어졌다.
-       이제 장면은 '지원'까지고, 합류는 2장 점장 채용 · 3장 직원 채용에서 플레이어가 하며,
-       3장은 열릴 때 서하가 장면과 함께 정상으로 나온다.
+     · 2026-12-19 (2차) — 장면만 나오고 직원 명단에 안 보이던 문제를 다시 고쳤다.
+       1~2장 스토리가 끝나 3장이 열릴 때 서하(namedStaff 알바) · 원소(employees 점장 후보)를
+       비용 0으로 실제 합류시킨다. 단 **대기 상태**로 넣고 자동 배치하지 않는다
+       (management.js SGBHire.ensureStoryJoin · place:false). 플레이어가 직원 관리에서 매장에
+       배치해야 3장 s3-1·b3-2 가 충족된다. 3장 장면('건물의 부활')은 그대로 나온다.
    ========================================================================= */
 (function () {
   "use strict";
@@ -57,6 +60,9 @@
      적어주고, 그리고 주인공 멘토라는 말도." → 회사 이름은 내가 정하되(남화그룹), 주인공의
      멘토라는 말을 넣는다. 아버지의 옛 친구라는 설정도 한 줄 안에서 같이 읽히게 둔다. */
   var GUIDE_NOTE = "남화 막걸리 회장 · 아버지의 옛 친구 · 주인공의 멘토";
+  /* 스토리 제안 창의 한 줄 — 남화노선이 장을 건넬 때(1장·9장). 흑화 뒤에는 다르게(2026-12-19). */
+  var GUIDE_OFFER = "이야기가 하나 있네. 잠깐 듣게.";
+  var GUIDE_OFFER_DARK = "지분 25%… 이사회를 열겠다는 건가.";
 
   /* 그림 — 대화에 서는 전신(assets/guide/)과 명패 사진 틀에서 바뀌는 SD(assets/sd/).
      SD는 장수 SD와 같은 규격(높이 256px·투명)이고, 사진↔SD 토글은 직원 상태창과
@@ -311,6 +317,7 @@
     return {
       name: GUIDE_NAME,
       note: darkNow ? GUIDE_NOTE_DARK : GUIDE_NOTE,
+      offer: darkNow ? GUIDE_OFFER_DARK : GUIDE_OFFER,
       figure: darkNow ? FIGURE_DARK_SRC : FIGURE_SRC,
       photo: darkNow ? FIGURE_DARK_SRC : FIGURE_SRC,
       sd: darkNow ? SD_DARK_SRC : SD_SRC,
@@ -320,14 +327,22 @@
     };
   }
 
+  /* 2026-12-19 — 서하의 직업 '학생'은 7장에서 공개된다. 7장 전에는 명패 한 줄에서 '학생'을 가린다. */
+  function storyCharNote(name, note, business) {
+    if (name !== "서하") return note;
+    var chapter = Math.floor(Number(business && business.story && business.story.chapter) || 1);
+    if (chapter >= 7) return note;
+    return "첫 매장 알바";
+  }
+
   /* 스토리 인물 한 명의 그림 경로 — characters.js 에 그림이 있는 인물만 쓰고,
      그림이 없는 인물(placeholder)은 경로를 비워 이니셜 실루엣으로 세운다. */
-  function storyCharInfo(name) {
+  function storyCharInfo(name, business) {
     var base = STORY_CHARS[name];
     if (!base) return guideInfo(false);
     var info = {
       name: base.name,
-      note: base.note,
+      note: storyCharNote(name, base.note, business),
       figure: base.figure || "",
       photo: base.photo || "",
       sd: base.sd || "",
@@ -1104,10 +1119,11 @@
     /* ---------- 선택(스토리 받기 / 나중에 미루기) ---------- */
 
     function infoForName(name) {
-      if (!name || name === GUIDE_NAME) return guideInfo(false);
+      /* 2026-12-19 — 남화노선이 흑화 뒤(8장 반환 이후) 9장을 맡을 때는 흑화 그림·명패로 세운다. */
+      if (!name || name === GUIDE_NAME) return guideInfo(isDarkNow());
       /* 2026-12-19 — 대사 줄의 화자가 STORY_CHARS 에 없는 인물(주인공 등)이면 남화노선 사진을 빌려 주지 않는다. 이름 첫 글자만 세운다. */
       if (!STORY_CHARS[name]) return { name: name, note: "", figure: "", photo: "", sd: "", framed: false, initial: String(name).slice(0, 1), offer: "", isGuide: false };
-      return storyCharInfo(name);
+      return storyCharInfo(name, getBusiness());
     }
 
     function openOffer(offer) {
@@ -1239,18 +1255,25 @@
 
     /* 창이 닫힐 때 한 번만 — join 이 있는 스토리 항목의 인물을 비용 0으로 합류시킨다.
        실제 합류는 management.js 의 joinStoryStaff 가 맡는다(현금 차감 없음).
-       2026-12-19 — 서하·원소가 자동 합류하면 2·3장 퀘스트가 미리 끝나 join 을 거두었다(통로만 남김). */
+       2026-12-19 — 서하·원소는 1~2장 스토리가 끝나면(2장 완료 → 3장 진입) management.js 의
+       SGBHire.ensureStoryJoin 이 대기 상태(자동 배치 없음)로 합류시킨다. 창이 닫힐 때마다
+       한 번 더 확인해, 이미 3장 이상인 저장본도 빠뜨리지 않는다(합류 표시가 있어 한 번만·중복 없음). */
     function flushJoin() {
-      if (!pendingJoin) return false;
-      var join = pendingJoin;
-      pendingJoin = null;
       var business = getBusiness();
       if (!business) return false;
-      var fn = typeof opts.joinStoryStaff === "function" ? opts.joinStoryStaff
-        : (window.SGBHire && typeof window.SGBHire.joinStoryStaff === "function" ? window.SGBHire.joinStoryStaff : null);
-      if (typeof fn !== "function") return false;
       var result = null;
-      try { result = fn(join.name, join.role); } catch (error) { result = null; }
+      if (pendingJoin) {
+        var join = pendingJoin;
+        pendingJoin = null;
+        var fn = typeof opts.joinStoryStaff === "function" ? opts.joinStoryStaff
+          : (window.SGBHire && typeof window.SGBHire.joinStoryStaff === "function" ? window.SGBHire.joinStoryStaff : null);
+        if (typeof fn === "function") {
+          try { result = fn(join.name, join.role); } catch (error) { result = null; }
+        }
+      }
+      if (window.SGBHire && typeof window.SGBHire.ensureStoryJoin === "function") {
+        try { window.SGBHire.ensureStoryJoin(business); } catch (error) { /* 다음 닫힘에서 다시 확인 */ }
+      }
       refreshChip();
       return result;
     }
@@ -1338,6 +1361,10 @@
       build();
       pending = null;
       storyNext = null;
+      /* 2026-12-19 — 다시 짚기(reviewChapter)는 renderOffer·renderStory 를 거치지 않고 바로 renderQuest 로
+         들어와 명패(nameEl·noteEl)가 기본값(남화노선)에 머물렀다 — 9장에서 이름은 남화노선, 문구는
+         '조조가 주는 스토리 퀘스트'처럼 어긋났다. 인물을 그 장의 안내자로 먼저 세운다. */
+      setCharacter(infoForName(pres.guide || GUIDE_NAME));
       renderQuest(pres, infoForName(pres.guide || GUIDE_NAME), true);
       openDialog();
       return true;
