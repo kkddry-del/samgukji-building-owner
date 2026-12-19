@@ -2223,7 +2223,16 @@ function normalizeStaffLevels(business) {
      주인공(건물주)은 상태창에 Lv. 없이 자산·비용만 보여 줬는데, 이제 business.player 에
      {level, exp} 를 두고 주인공도 레벨이 오른다.
    · 필요 경험치 곡선은 직원과 같은 해석(필요치 = base + (Lv-1) × step)이되 규모는 크게 잡았다 —
-     Lv.1→2 에 60, 레벨마다 +40, 최대 Lv.50(최대에서는 더 쌓지 않는다).
+     처음엔 Lv.1→2 에 60, 레벨마다 +40, 최대 Lv.50(최대에서는 더 쌓지 않는다).
+   · 2026-12-20 현민 님 통화: "초반 레벨업이 너무 빨라, 지금." · "초반 경험치를 줄여야 되는 거 아니야?
+     필요 경험치를 늘린다는 거지?" → 얻는 경험치는 그대로 두고 **필요 경험치 곡선**만 두 구간으로 나눴다.
+       Lv.1~10  초반 3배~1.5배 무겁게: 360에서 시작, 레벨마다 +60 (Lv.1→2 360 … Lv.10→11 900)
+       Lv.10~50 후반은 완만하게:    900에서 시작, 레벨마다 +15 (Lv.49→50 1,485)
+     · 누적 필요 경험치(전 → 후): Lv.2 60→360 · Lv.3 160→780 · Lv.4 300→1,260 · Lv.5 480→1,800 ·
+       Lv.10 1,980→5,400 · Lv.15 4,480→10,050 · Lv.20 7,980→14,000 · Lv.30 17,980→26,250 ·
+       Lv.40 31,980→38,925 · Lv.50 49,980→53,100 → 한 판 전체로는 거의 같게(+6%) 둔다.
+     · 목표 감각: 처음 10분에 2~3레벨. 레벨을 조건으로 잠근 콘텐츠(레벨 게이팅)는 없다 —
+       스탯 포인트 지급(레벨 5의 배수)만 조금 늦게 온다.
    · 경험치 지급처 셋 — 현민 님이 정한 비중대로 "정산은 조금, 큰 행동은 크게, 퀘스트는 제일 크게":
        1) 매출 정산 — 누적 매출(business.revenue)이 늘어난 만큼 10만 원당 1
        2) 큰 행동 — 부지 매입 · 매장 개업 · 층 증축 · 직원 채용 · 직원 승급
@@ -2237,8 +2246,12 @@ function normalizeStaffLevels(business) {
    ───────────────────────────────────────────────────────────────────────── */
 const PLAYER_LEVEL = {
   max: 50,
-  baseNeed: 60,                          /* Lv.1 → Lv.2 에 필요한 경험치 */
-  stepNeed: 40,                          /* 레벨마다 늘어나는 필요 경험치 */
+  /* 2026-12-20 초반 완화 — Lv.earlyUntil 까지는 earlyBaseNeed + (Lv-1)×earlyStepNeed,
+     그 뒤로는 earlyUntil 지점 값에서 레벨마다 lateStepNeed씩만 오른다(숫자는 여기 한 곳만 고친다). */
+  earlyUntil: 10,                        /* 이 레벨까지 초반 구간 */
+  earlyBaseNeed: 360,                    /* Lv.1 → Lv.2 에 필요한 경험치 */
+  earlyStepNeed: 60,                     /* 초반 구간에서 레벨마다 늘어나는 필요 경험치 */
+  lateStepNeed: 15,                      /* Lv.10 이후 레벨마다 늘어나는 필요 경험치 */
 };
 
 /* 경험치 지급 표 — 값은 여기 한 곳에서만 고친다(화면·점검·보고가 같은 표를 본다). */
@@ -2256,7 +2269,11 @@ const PLAYER_EXP = {
 
 function playerExpNeed(level) {
   const lv = Math.max(1, Math.floor(Number(level) || 1));
-  return PLAYER_LEVEL.baseNeed + (lv - 1) * PLAYER_LEVEL.stepNeed;
+  const cut = Math.max(1, Math.floor(Number(PLAYER_LEVEL.earlyUntil) || 10));
+  if (lv <= cut) return PLAYER_LEVEL.earlyBaseNeed + (lv - 1) * PLAYER_LEVEL.earlyStepNeed;
+  /* Lv.10→11 값(earlyBaseNeed + (cut-1)×earlyStepNeed = 900)에서 이어진다. */
+  const atCut = PLAYER_LEVEL.earlyBaseNeed + (cut - 1) * PLAYER_LEVEL.earlyStepNeed;
+  return atCut + (lv - cut) * PLAYER_LEVEL.lateStepNeed;
 }
 
 /* 주인공 저장칸 — 없으면 만들고 값의 범위를 맞춰 돌려준다. 두 번 불러도 같다. */
@@ -2311,8 +2328,9 @@ function playerLevelInfo(business) {
   };
 }
 
-/* 레벨업 알림 — index.html이 이 이벤트를 받아 게임 토스트로 한 번 띄운다.
-   management.js는 index.html 안쪽의 toast()를 직접 부를 수 없어 이벤트로만 알린다. */
+/* 레벨업 알림 — sgb-player-levelup 이벤트로 알린다.
+   management.js는 index.html 안쪽의 toast()를 직접 부를 수 없어 이벤트로만 알리고,
+   이 이벤트를 받은 곳(createManagement 안 핸들러)이 레벨업 팝업 큐(SGBLevelPopupQueue)에 넣는다. */
 function notifyPlayerLevelUp(result) {
   if (typeof document === "undefined" || !document.dispatchEvent) return;
   const detail = {level: result.level, levels: result.leveled.slice(), reason: result.reason || ""};
@@ -2324,6 +2342,176 @@ function notifyPlayerLevelUp(result) {
     document.dispatchEvent(event);
   }
 }
+
+/* ── 레벨업 팝업 큐 (현민 님 2026-12-20) ────────────────────────────────
+   현민 님 통화: "화면이 동시에 너무 많은 창이 뜨거든. 혹시 같은 창이 동시에 떠도
+   레벨업 관련 창은 맨 마지막에 하는 걸로, 못 뜨는 걸로 해 주고."
+   · 레벨업 관련 창(레벨업 알림 토스트 · 레벨 5의 배수에서 뜨는 스탯 선택 창)은 다른 창이
+     떠 있는 동안에는 뜨지 않고 차례를 기다렸다가, 열린 창이 모두 닫히고 잠깐 조용해진 뒤
+     맨 마지막에 하나씩 순서대로 뜬다. 레벨업 창끼리도 겹치지 않는다(토스트 → 스탯 선택 창).
+   · '다른 창' = <dialog open> 전부(스탯 선택 창 #playerStatsDialog 자신만 빼고)와 dialog 밖에
+     따로 그리는 팝업들 — 퀘스트 완료(.sgb-quest-pop-backdrop) · 장 완료(.sgb-clear-pop-backdrop) ·
+     시작 은행 안내(.sgb-bank-start-backdrop) · 명물 완성/상세(.fm-modal:not([hidden])) ·
+     매장 안 픽커(.int-picker) · 프로토타입 시트(#sheetWrap.on).
+     가이드 대화창(#guideDialog)은 배경이 투명한 <dialog>라서 특히 겹쳐 보이므로 dialog[open]에 포함된다.
+   · 창이 닫히는 순간을 놓치지 않게 대기 중에는 POLL_MS(160ms)마다 확인한다. 창이 모두 닫힌 뒤
+     IDLE_MS(600ms) 동안 새 창이 안 뜨면 다음 창을 연다 — 퀘스트 완료 팝업이 다음 항목(220ms) ·
+     장 완료 화면 · 스토리 제안으로 이어질 틈을 주기 위해서다.
+   · 토스트는 모달을 막지 않는다 — 큐에 없는 일반 토스트는 그대로 흐른다. 다만 모달이 뜨는 순간
+     화면에 떠 있던 토스트는 index.html의 hideToast가 바로 내려 위로 겹쳐 보이지 않게 한다.
+     레벨업 토스트가 떠 있는 동안 모달이 열리면 그 토스트는 큐 맨 앞에 다시 넣어 나중에 다시 보여 준다.
+   · 쓰는 법(점검 스크립트 포함):
+       SGBLevelPopupQueue.enqueue({kind: "toast", text: "주인공 Lv.5 달성 · 스탯 +5"})
+       SGBLevelPopupQueue.enqueue({kind: "stats", source: "levelup"})
+       SGBLevelPopupQueue.blocked()   지금 다른 창이 떠 있는가
+       SGBLevelPopupQueue.active()    지금 띄운 레벨업 창("toast" | "stats" | "")
+       SGBLevelPopupQueue.pending()   대기 중 목록(복사)
+   ──────────────────────────────────────────────────────────────────── */
+var SGBLevelPopupQueue = (function () {
+  const IDLE_MS = 600;
+  const POLL_MS = 160;
+  const TOAST_MS = 2200;      /* index.html toast()가 떠 있는 시간과 같다 */
+  const GAP_MS = 220;
+  const MODAL_SELECTOR = [
+    "dialog[open]:not(#playerStatsDialog)",
+    ".sgb-quest-pop-backdrop",
+    ".sgb-clear-pop-backdrop",
+    ".sgb-bank-start-backdrop",
+    ".fm-modal:not([hidden])",
+    ".int-picker",
+    "#sheetWrap.on",
+  ].join(", ");
+  /* 모든 모달(스탯 선택 창 포함) — index.html의 토스트가 모달 위로 겹쳐 보이지 않게 내릴 때도 쓴다. */
+  const ALL_MODAL_SELECTOR = "dialog[open], .sgb-quest-pop-backdrop, .sgb-clear-pop-backdrop, "
+    + ".sgb-bank-start-backdrop, .fm-modal:not([hidden]), .int-picker, #sheetWrap.on";
+  const items = [];
+  let toastShow = null;       /* function(text) — index.html의 toast() */
+  let toastHide = null;       /* function()     — index.html의 hideToast() */
+  let statsRun = null;        /* function(item, done) — 스탯 선택 창 열기 */
+  let active = "";            /* "" | "toast" | "stats" */
+  let activeSince = 0;
+  let activeItem = null;
+  let lastBlockedAt = 0;
+  let pollTimer = 0;
+  let nextTimer = 0;
+
+  /* 닫힌 <dialog> 안에 붙어 있는 팝업(예: 패널 안에 띄운 퀘스트 완료 팝업)은
+     display:none 이라 화면에 없다 — 실제로 보이는 것(getClientRects)만 '떠 있는 창'으로 센다. */
+  function visibleModal(selector) {
+    if (typeof document === "undefined") return false;
+    let list;
+    try { list = document.querySelectorAll(selector); } catch (error) { return false; }
+    for (const el of list) {
+      if (!el) continue;
+      if (typeof el.getClientRects !== "function") return true;
+      if (el.getClientRects().length) return true;
+    }
+    return false;
+  }
+  function blocked() { return visibleModal(MODAL_SELECTOR); }
+  function ensurePoll() {
+    if (pollTimer) return;
+    pollTimer = window.setInterval(poll, POLL_MS);
+  }
+  function stopPoll() {
+    if (!pollTimer) return;
+    window.clearInterval(pollTimer);
+    pollTimer = 0;
+  }
+  function schedule(delay) {
+    if (nextTimer) window.clearTimeout(nextTimer);
+    nextTimer = window.setTimeout(function () { nextTimer = 0; drain(); }, Math.max(0, Number(delay) || 0));
+  }
+  function poll() {
+    if (active === "toast") {
+      if (blocked()) { hideActiveToast(); return; }
+      if (Date.now() - activeSince >= TOAST_MS) finishToast();
+      return;
+    }
+    if (!active && items.length) { drain(); return; }
+    if (!items.length && active !== "toast") stopPoll();
+  }
+  function hideActiveToast() {
+    if (active !== "toast") return;
+    const item = activeItem;
+    if (typeof toastHide === "function") { try { toastHide(); } catch (error) { /* 숨김 실패는 무시 */ } }
+    active = "";
+    activeItem = null;
+    activeSince = 0;
+    if (item) items.unshift(item);       /* 모달 아래로 가려졌으니 닫힌 뒤 맨 앞에서 다시 보여 준다 */
+    lastBlockedAt = Date.now();
+  }
+  function finishToast() {
+    active = "";
+    activeItem = null;
+    activeSince = 0;
+    schedule(GAP_MS);
+  }
+  function startToast(item) {
+    /* index.html의 toast 등록이 아직이면(드묾) 조금 있다 다시 시도한다 */
+    if (typeof toastShow !== "function") { items.unshift(item); schedule(80); return; }
+    active = "toast";
+    activeItem = item;
+    activeSince = Date.now();
+    try { toastShow(item.text); } catch (error) { /* 토스트 실패해도 다음 창은 이어 간다 */ }
+    ensurePoll();
+  }
+  function startStats(item) {
+    if (typeof statsRun !== "function") { items.unshift(item); schedule(80); return; }
+    active = "stats";
+    activeItem = item;
+    let done = false;
+    const finish = function () {
+      if (done) return;
+      done = true;
+      active = "";
+      activeItem = null;
+      if (blocked()) lastBlockedAt = Date.now();
+      schedule(GAP_MS);
+    };
+    try { statsRun(item, finish); } catch (error) { finish(); }
+  }
+  function drain() {
+    if (active) return;
+    if (!items.length) { stopPoll(); return; }
+    ensurePoll();
+    if (blocked()) { lastBlockedAt = Date.now(); return; }
+    const since = Date.now() - lastBlockedAt;
+    if (lastBlockedAt && since < IDLE_MS) { schedule(IDLE_MS - since); return; }
+    const item = items.shift();
+    if (!item) return;
+    if (item.kind === "toast") startToast(item);
+    else if (item.kind === "stats") startStats(item);
+    else schedule(0);
+  }
+  function enqueue(item) {
+    if (!item || typeof item !== "object") return;
+    const kind = item.kind;
+    if (kind === "toast" && !item.text) return;
+    if (kind !== "toast" && kind !== "stats") return;
+    if (kind === "stats") {
+      /* 스탯 선택 창은 한 장이 남은 포인트를 모두 보여 준다 — 이미 열려 있거나 줄 서 있으면 겹쳐 넣지 않는다. */
+      if (active === "stats" || items.some(row => row && row.kind === "stats")) return;
+    }
+    items.push({...item});
+    ensurePoll();
+    drain();
+  }
+  return {
+    enqueue,
+    blocked,
+    modalOpen: function () { return visibleModal(ALL_MODAL_SELECTOR); },
+    active: function () { return active; },
+    pending: function () { return items.map(row => ({...row})); },
+    setToast: function (show, hide) {
+      toastShow = typeof show === "function" ? show : null;
+      toastHide = typeof hide === "function" ? hide : null;
+    },
+    setStats: function (run) { statsRun = typeof run === "function" ? run : null; },
+    config: function () { return {idleMs: IDLE_MS, pollMs: POLL_MS, toastMs: TOAST_MS, gapMs: GAP_MS}; },
+  };
+})();
+window.SGBLevelPopupQueue = SGBLevelPopupQueue;
 
 /* 주인공 경험치를 주는 유일한 함수 — 장착한 유품의 획득률(expBonus)을 여기서 곱한다.
    amount 는 '기본 경험치', 돌려주는 값은 {ok, base, gain, level, exp, leveled[], maxed}. */
@@ -12438,7 +12626,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
 
   /* ── 주인공 전역 스탯 (현민 님 2026-12-19) ──────────────────────────────
      · 내 프로필의 레벨 줄 바로 아래에 5종 스탯 줄과 [스탯 고르기]·[스탯 재설정] 버튼.
-     · 레벨업하면 토스트 뒤에 3택1 선택 창이 뜬다(sgb-player-levelup → 450ms 뒤).
+     · 레벨업하면 레벨업 팝업 큐(SGBLevelPopupQueue)가 토스트 → 선택 창 순서로 하나씩 띄운다.
+       2026-12-20 현민 님: "같은 창이 동시에 떠도 레벨업 관련 창은 맨 마지막에" — 다른 창이 열려 있으면
+       모두 닫히고 잠깐 조용해진 뒤에 연다(큐는 파일 위 SGBLevelPopupQueue 참고).
        2026-12-19 저녁부터는 레벨 5마다 스탯 +5 — 이번 레벨업이 레벨 5의 배수(Lv.5·10…)를 넘었을 때만 연다.
      · 선택 창은 betaPanel과 별개의 <dialog class="ps-dialog">라 패널이 닫혀 있어도 뜬다.
      · 미분배 포인트가 여러 개(기존 세이브·재설정)면 고를 때마다 +5씩, 다음 후보 3개가 이어진다. */
@@ -12446,8 +12636,6 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   let statsDialogSource = "";      // "levelup" | "load" | "profile" | "reset" | "manual"
   let statsDialogLast = "";        // 방금 고른 스탯 키 — 결과 줄에 보여 준다
   let statsDialogLastGain = 0;     // 방금 고른 스탯에 오른 포인트 (보통 5)
-  let statsPromptTimer = 0;
-  let statsStartupTries = 0;
 
   const statsDialog = node("dialog", "", "ps-dialog");
   statsDialog.id = "playerStatsDialog";
@@ -12471,6 +12659,20 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
 
   statsDialog.addEventListener("click", event => {
     if (event.target === statsDialog) statsDialog.close();
+  });
+
+  /* 레벨업 팝업 큐의 스탯 선택 창 실행기 — 큐가 차례를 부르면 열고, 창이 닫힐 때 done()으로 다음 창을 잇는다.
+     남은 포인트가 없으면(이미 배분) 창 없이 바로 다음으로 넘어간다. */
+  SGBLevelPopupQueue.setStats(function (item, done) {
+    const business = getBusiness();
+    if (!business || !(playerStatsInfo(business).unallocated > 0)) { done(); return; }
+    openStatsDialog(item && item.source ? item.source : "levelup");
+    if (!statsDialog.open) { done(); return; }
+    const onClose = () => {
+      statsDialog.removeEventListener("close", onClose);
+      done();
+    };
+    statsDialog.addEventListener("close", onClose);
   });
 
   /* 스탯을 고르거나 재설정한 뒤 — 저장·메인 HUD 레벨 배지·열린 패널을 함께 맞춘다. */
@@ -12656,38 +12858,30 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     return section;
   }
 
-  /* 레벨업 알림 — 이번 레벨업이 레벨 5의 배수(Lv.5·10·15…)를 넘었을 때만 선택 창을 연다.
+  /* 레벨업 알림 — 이번 레벨업이 레벨 5의 배수(Lv.5·10·15…)를 넘었을 때만 알린다.
      현민 님 2026-12-19 저녁: "캐시랑 보너스가 레벨 1마다가 들어가니까 너무 자주 뜨거든. 레벨 5마다 스탯을 5 주는 게 어떨까?"
-     토스트가 먼저 보이게 450ms 뒤에 연다. 중간 레벨업은 창을 띄우지 않는다(남은 포인트는 내 프로필 [스탯 고르기]로). */
+     2026-12-20 현민 님: "레벨업 관련 창은 맨 마지막에" — 알림 토스트와 스탯 선택 창을 한꺼번에 띄우지 않고
+     레벨업 팝업 큐에 [토스트, 스탯 선택 창] 순서로 넣는다. 다른 창이 모두 닫힌 뒤에 하나씩 뜬다.
+     중간 레벨업은 창을 띄우지 않는다(남은 포인트는 내 프로필 [스탯 고르기]로). */
   document.addEventListener("sgb-player-levelup", (event) => {
-    if (statsPromptTimer) window.clearTimeout(statsPromptTimer);
-    statsPromptTimer = 0;
     const detail = event && event.detail ? event.detail : {};
-    const levels = Array.isArray(detail.levels) ? detail.levels : [];
-    const crossedStep = levels.some(lv => {
-      const n = Math.floor(Number(lv) || 0);
-      return n > 0 && n % PLAYER_STAT_STEP_LEVEL === 0;
-    });
-    if (!crossedStep) return;
-    statsPromptTimer = window.setTimeout(() => {
-      statsPromptTimer = 0;
-      const business = getBusiness();
-      if (!business) return;
-      if (playerStatsInfo(business).unallocated > 0) openStatsDialog("levelup");
-    }, 450);
+    const rawLevels = Array.isArray(detail.levels) && detail.levels.length ? detail.levels : [detail.level];
+    const reached = rawLevels.map(n => Math.round(Number(n) || 0))
+      .filter(n => n > 0 && n % PLAYER_STAT_STEP_LEVEL === 0);
+    if (!reached.length) return;
+    const top = Math.max(...reached);
+    SGBLevelPopupQueue.enqueue({kind: "toast",
+      text: "주인공 Lv." + top + " 달성 · 스탯 +" + (PLAYER_STAT_STEP_POINTS * reached.length)});
+    SGBLevelPopupQueue.enqueue({kind: "stats", source: "levelup"});
   });
 
-  /* 예전 저장본(레벨은 높은데 스탯이 없음)도 불러오자마자 고를 수 있게 한 번 띄운다.
-     안내 대화창(guideDialog)이 떠 있으면 닫힌 뒤로 미룬다. */
+  /* 예전 저장본(레벨은 높은데 스탯이 없음)도 불러오자마자 고를 수 있게 한 번 줄 세운다.
+     다른 창(가이드·은행 안내·퀘스트 완료 등)이 열려 있으면 모두 닫힌 뒤 큐가 맨 마지막에 연다. */
   function checkPendingStatsOnStart() {
     const business = getBusiness();
     if (!business) return;
     if (playerStatsInfo(business).unallocated <= 0) return;
-    if (document.querySelector("#guideDialog[open]")) {
-      if (statsStartupTries++ < 40) window.setTimeout(checkPendingStatsOnStart, 1500);
-      return;
-    }
-    openStatsDialog("load");
+    SGBLevelPopupQueue.enqueue({kind: "stats", source: "load"});
   }
   window.setTimeout(checkPendingStatsOnStart, 1200);
 
@@ -16747,6 +16941,12 @@ function SGBCheckAutoQuest(businessArg) {
     if (document.getElementById("sgbQuestPopupBackdrop")) return;
     if (document.getElementById("sgbChapterClearBackdrop")) return;
     if (document.querySelector("#guideDialog[open]")) return;
+    /* 2026-12-20 — 레벨업 스탯 선택 창이 떠 있으면 다음 퀘스트 완료 팝업은 그 창이 닫힌 뒤로 미룬다.
+       (팝업이 가장 위에 열린 <dialog> 안에 붙어, 그 창이 닫히면 함께 사라지는 것을 막는다) */
+    if (document.getElementById("playerStatsDialog") && document.getElementById("playerStatsDialog").open) {
+      window.setTimeout(() => SGBCheckAutoQuest(b), 600);
+      return;
+    }
 
     const candidates = [];
     if (window.SGBQuestStory && typeof window.SGBQuestStory.readyList === "function") {

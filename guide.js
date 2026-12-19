@@ -109,11 +109,11 @@
     office: {
       char: "장각",
       title: "낯선 방문객",
-      offer: "회장님이 아끼시던 건물입니다. 옛이야기를 하나 들려드리죠.",
+      offer: "회장님이 아끼시던 건물입니다. 언제까지 그 자리에 계실 수 있을지, 두고 보죠.",
       lines: [
-        { who: "장각", text: "사무실 먼지, 제가 털어 드리죠." },
+        { who: "장각", text: "여기 먼지는 아버지 때부터 그대로군요." },
         { who: "주인공", text: "옛 서랍이 아직 그대로네요." },
-        { who: "장각", text: "회장님이 보시던 자리입니다." },
+        { who: "장각", text: "회장님이 보시던 자리입니다. 곧 주인이 바뀌겠지만요." },
       ],
     },
     /* 첫 매장 개업 — 2026-12-19 개편(현민 님): 오픈 장면 → 채용공고 장면 → (이어서) 원소 첫 점장 지원.
@@ -128,7 +128,7 @@
       scenes: [
         {
           title: "가게 문을 열다",
-          art: "assets/story/open-grand-opening.webp",
+          art: "assets/story/open-grand-opening.webp?v=fix-1220",
           lines: [
             "새 간판에 불이 들어오고, 첫 매장의 문이 활짝 열렸다.",
             "아버지의 건물에 내 가게가 처음으로 자리를 잡았다. 꽃바구니가 문 옆에 서 있다.",
@@ -137,7 +137,7 @@
         },
         {
           title: "구인 공고",
-          art: "assets/story/open-job-post.webp",
+          art: "assets/story/open-job-post.webp?v=fix-1220",
           lines: [
             "유리창에 구인 공고를 붙였다. 점장 한 명, 알바 한 명.",
             "먼저 점장 자리부터 채워야 한다. 공고를 붙이자마자 누군가 문을 열고 들어왔다.",
@@ -169,7 +169,7 @@
       scenes: [
         {
           title: "잠깐의 휴식",
-          art: "assets/story/open-owner-rest.webp",
+          art: "assets/story/open-owner-rest.webp?v=fix-1220",
           lines: [
             "원소가 점장 자리에 앉았다. 사장은 의자에 기대어 두 손을 머리 뒤로 올렸다.",
             "첫 매장이 처음으로, 혼자 힘으로 굴러가는 것처럼 느껴졌다.",

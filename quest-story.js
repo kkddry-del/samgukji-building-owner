@@ -77,7 +77,7 @@
     {
       n: 1, title: "아버지의 유산", guide: "남화노선",
       from: "프롤로그", line: "빚 3억, 가게를 연다.",
-      scene: { title: "아버지의 유산", art: "assets/story/story-1-fathers-legacy.webp", lines: [
+      scene: { title: "아버지의 유산", art: "assets/story/story-1-fathers-legacy.webp?v=fix-1220", lines: [
         { who: "남화노선", text: "2억, 이 건물에 두었네." },
         { who: "주인공", text: "은행 1억도 빌렸습니다." },
         { who: "남화노선", text: "빚 3억… 버틸 수 있나?" },
@@ -103,10 +103,10 @@
     {
       n: 2, title: "첫 개업", guide: "원소",
       from: "초반 ①", line: "첫 매장, 장각이 찾아온다.",
-      scene: { title: "첫 개업", art: "assets/story/story-2-first-opening.webp", lines: [
-        { who: "장각", text: "회장님이 아끼시던 자리입니다." },
+      scene: { title: "첫 개업", art: "assets/story/story-2-first-opening.webp?v=fix-1220", lines: [
+        { who: "장각", text: "회장님이 아끼시던 자리였죠. 아버지 빚은 아들이 갚는 겁니다." },
         { who: "주인공", text: "그래서, 무슨 일이십니까?" },
-        { who: "장각", text: "새 간판을 좀 올려다보고 갑니다." },
+        { who: "장각", text: "새 간판이 오래 걸려 있으면 좋겠군요. 그럴 리가 없겠지만." },
         { who: "원소", text: "서류 가방이 꽤 무거워 보이네요." },
       ] },
       quests: [
@@ -132,7 +132,7 @@
     {
       n: 3, title: "건물의 부활", guide: "서하",
       from: "초반 ②", line: "첫 매출, 불이 켜진다.",
-      scene: { title: "건물의 부활", art: "assets/story/story-3-revival.webp", lines: [
+      scene: { title: "건물의 부활", art: "assets/story/story-3-revival.webp?v=fix-1220", lines: [
         { who: "서하", text: "사장님, 첫 매출 찍혔어요!" },
         { who: "주인공", text: "겨우 문을 연 건데요." },
         { who: "공손찬", text: "사장님 아드님… 맞으시죠?" },
@@ -161,7 +161,7 @@
     {
       n: 4, title: "낡은 수첩", guide: "원소",
       from: "성장 ①", line: "낡은 수첩을 찾는다.",
-      scene: { title: "낡은 수첩", art: "assets/story/story-4-old-notebook.webp", lines: [
+      scene: { title: "낡은 수첩", art: "assets/story/story-4-old-notebook.webp?v=fix-1220", lines: [
         { who: "장보", text: "사장님이 끝까지 보던 자리입니다." },
         { who: "원소", text: "서랍 안쪽에서 수첩 조각이요?" },
         { who: "장보", text: "다 맞춰 보시겠습니까?" },
@@ -190,7 +190,7 @@
     {
       n: 5, title: "아버지의 빚", guide: "공손찬",
       from: "성장 ②", line: "빚 1억을 갚는다.",
-      scene: { title: "아버지의 빚", art: "assets/story/story-5-fathers-debt.webp", lines: [
+      scene: { title: "아버지의 빚", art: "assets/story/story-5-fathers-debt.webp?v=fix-1220", lines: [
         { who: "공손찬", text: "찢어진 계약서부터 대조해 보시죠." },
         { who: "원소", text: "빚 1억, 기록이 두 군데입니다." },
         { who: "주인공", text: "어느 쪽이 진짜입니까?" },
@@ -224,7 +224,7 @@
          장면 주역과 같은 조조로 통일한다(공손찬은 5장·7장 안내자). */
       n: 6, title: "깊어지는 의심", guide: "조조",
       from: "중반", line: "어긋난 숫자, 동창 조조.",
-      scene: { title: "깊어지는 의심", art: "assets/story/story-6-jojo-garden.webp", lines: [
+      scene: { title: "깊어지는 의심", art: "assets/story/story-6-jojo-garden.webp?v=fix-1220", lines: [
         { who: "조조", text: "……어, 너 여기서 뭐 해?" },
         { who: "주인공", text: "아버지 수첩, 숫자가 안 맞아서." },
         { who: "조조", text: "그 얼굴… 크게 벌일 얼굴인데?" },
@@ -253,7 +253,7 @@
     {
       n: 7, title: "배신의 진실", guide: "공손찬",
       from: "반전", line: "금고 속 녹음기, 봉인한다.",
-      scene: { title: "배신의 진실", art: "assets/story/story-7-betrayal-truth.webp", lines: [
+      scene: { title: "배신의 진실", art: "assets/story/story-7-betrayal-truth.webp?v=fix-1220", lines: [
         { who: "공손찬", text: "금고 맨 안쪽에서 나왔습니다." },
         { who: "주인공", text: "아버지 이름이 붙어 있군요." },
         { who: "공손찬", text: "부품을 넣어야 소리가 나옵니다." },
@@ -280,7 +280,7 @@
     {
       n: 8, title: "선전포고", guide: "조조",
       from: "후반", line: "2억을 돌려주고 선전포고.",
-      scene: { title: "선전포고", art: "assets/story/story-8-declaration.webp", lines: [
+      scene: { title: "선전포고", art: "assets/story/story-8-declaration.webp?v=fix-1220", lines: [
         { who: "주인공", text: "지원금 2억, 돌려드립니다." },
         { who: "남화노선", text: "…아버지를 닮았군. 해 보게." },
         { who: "조조", text: "은행에서 지분을 사 두죠." },
@@ -318,7 +318,7 @@
          남화노선의 부인 → 녹음기 재생 → 서하의 반응 → 회장 해임.
          playRecorder: 이 장면이 처음 뜰 때 녹음기의 봉인이 풀린다(그전에는 재생되지 않는다).
          gate: 지분 25% 이상이어야 이사회가 열린다(20%에서는 열리지 않는다). */
-      scene: { title: "마지막 이사회", art: "assets/story/story-9-board-meeting.webp", playRecorder: true, lines: [
+      scene: { title: "마지막 이사회", art: "assets/story/story-9-board-meeting.webp?v=fix-1220", playRecorder: true, lines: [
         { who: "공손찬", text: "지분 25%, 최대 주주입니다." },
         { who: "남화노선", text: "…서류는 어쩔 수 없었네." },
         { who: "주인공", text: "녹음기, 지금 들려드리죠." },

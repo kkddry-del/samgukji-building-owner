@@ -2420,12 +2420,12 @@ img,svg{display:block;}
 <script src="market.js?v=perf-1215"></script>
 <script src="garden.js?v=all-1219"></script>
 <script src="invest.js?v=fix-1219b"></script>
-<script src="management.js?v=fix-1219f"></script>
-<script src="guide.js?v=fix-1219f"></script>
+<script src="management.js?v=fix-1220"></script>
+<script src="guide.js?v=fix-1220"></script>
 <script src="story.js?v=story-giver-1218"></script>
 <!-- 메인 스토리 퀘스트 9장 · 14항목 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
      (2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에" — 퀘스트 창의 스토리 탭은 없앴다) -->
-<script src="quest-story.js?v=fix-1219"></script>
+<script src="quest-story.js?v=fix-1220"></script>
 <script src="interior.js?v=fix-1219f"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=construction-1215"></script>
@@ -4967,20 +4967,10 @@ img,svg{display:block;}
     onGuide: (key) => { if (guide) guide.trigger(key); },
   });
 
-  /* 주인공 레벨업 알림 — management.js가 sgb-player-levelup 이벤트로 알려 오면
-     게임 토스트로 한 번만 띄운다(2026-12-16 "주인공 Lv.N"). 화면 흐름은 건드리지 않는다.
-     2026-12-19 저녁부터는 레벨 5마다 스탯 +5 — 레벨 5의 배수(Lv.5·10·15…)를 넘었을 때만 알린다. */
-  document.addEventListener("sgb-player-levelup", (event) => {
-    const detail = event && event.detail ? event.detail : {};
-    const step = window.SGBPlayer && typeof window.SGBPlayer.statStep === "function"
-      ? window.SGBPlayer.statStep() : {level: 5, points: 5};
-    const rawLevels = Array.isArray(detail.levels) && detail.levels.length ? detail.levels : [detail.level];
-    const reached = rawLevels.map(n => Math.round(Number(n) || 0))
-      .filter(n => n > 0 && n % step.level === 0);
-    if (!reached.length) return;
-    const top = Math.max(...reached);
-    toast("주인공 Lv." + top + " 달성 · 스탯 +" + (step.points * reached.length));
-  });
+  /* 주인공 레벨업 알림 — 2026-12-20 현민 님 "레벨업 관련 창은 맨 마지막에"
+     management.js가 sgb-player-levelup 이벤트를 받아 레벨업 팝업 큐(SGBLevelPopupQueue)에
+     [알림 토스트, 레벨 5의 배수 스탯 선택 창]을 순서대로 넣고, 다른 창이 모두 닫힌 뒤 하나씩 띄운다.
+     index.html은 큐가 쓰는 toast()·hideToast()를 아래에서 큐에 내준다. */
 
   /* 초반 가이드(남화노선) — 화면 위에 대화창 한 장을 띄우는 역할만 한다. */
   guide = window.SGBGuide ? window.SGBGuide.create({
@@ -5400,12 +5390,42 @@ img,svg{display:block;}
   }
 
   var toastTimer;
+  var toastWatchTimer;
+  /* 2026-12-20 현민 님 "모달이 뜨는 순간에는 토스트가 위로 겹쳐 보이지 않게" —
+     떠 있는 동안에만 120ms 간격으로 모달이 나타났는지 보다가, 하나라도 뜨면 토스트를 바로 내린다.
+     흐르는 알림 자체는 큐에 넣지 않으므로 모달을 막지 않는다. */
+  function toastModalOpen(){
+    /* 실제로 떠 있는 창 판정은 레벨업 팝업 큐(management.js) 한 곳에 모아 둔다 — 닫힌 <dialog> 안에
+       붙어 숨은 팝업은 보이지 않는 것으로 센다. 큐가 없을 때만 같은 목록을 직접 본다. */
+    if(window.SGBLevelPopupQueue && typeof window.SGBLevelPopupQueue.modalOpen === "function"){
+      return window.SGBLevelPopupQueue.modalOpen();
+    }
+    return Boolean(document.querySelector(
+      "dialog[open], .sgb-quest-pop-backdrop, .sgb-clear-pop-backdrop, .sgb-bank-start-backdrop, " +
+      ".fm-modal:not([hidden]), .int-picker, #sheetWrap.on"));
+  }
+  function stopToastWatch(){ if(toastWatchTimer){ clearInterval(toastWatchTimer); toastWatchTimer = 0; } }
+  function hideToast(){
+    var t = $("toast");
+    if(!t) return;
+    clearTimeout(toastTimer);
+    toastTimer = 0;
+    t.classList.remove("on");
+    stopToastWatch();
+  }
   function toast(msg){
     var t = $("toast");
+    if(!t) return;
     t.textContent = msg;
     t.classList.add("on");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ t.classList.remove("on"); }, 2200);
+    toastTimer = setTimeout(hideToast, 2200);
+    stopToastWatch();
+    toastWatchTimer = setInterval(function(){ if(toastModalOpen()) hideToast(); }, 120);
+  }
+  /* 레벨업 팝업 큐(management.js)가 레벨업 토스트를 띄우고, 모달이 끼어들면 바로 내릴 수 있게 연결한다. */
+  if(window.SGBLevelPopupQueue && typeof window.SGBLevelPopupQueue.setToast === "function"){
+    window.SGBLevelPopupQueue.setToast(toast, hideToast);
   }
 
   /* ---------------------------------------------------------
