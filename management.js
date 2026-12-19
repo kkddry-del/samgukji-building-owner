@@ -16605,7 +16605,7 @@ function SGBShowBankStartNotice(business, onClose) {
   line.textContent = "축하드립니다. 신청하신 대출 1억 원이 승인되었습니다.";
   const extra = document.createElement("p");
   extra.className = "sgb-bank-start-extra";
-  extra.textContent = "이자는 하루마다 붙습니다. 은행 화면에서 언제든 상환하실 수 있습니다.";
+  extra.textContent = "금리는 하루 0.8% 복리입니다. 은행 화면에서 언제든 상환하실 수 있습니다.";
   const ok = document.createElement("button");
   ok.type = "button";
   ok.className = "sgb-bank-start-btn";
