@@ -2300,7 +2300,7 @@ function playerLevelInfo(business) {
   const maxed = level >= PLAYER_LEVEL.max;
   const need = maxed ? 0 : playerExpNeed(level);
   const exp = record ? record.exp : 0;
-  /* 주인공 전역 스탯 요약(2026-12-19) — 미분배 포인트는 (level - 1) - 배분한 합. */
+  /* 주인공 전역 스탯 요약(2026-12-19) — 5레벨마다 5포인트, 미분배 = 지급 총량 - 배분한 합. */
   const statInfo = playerStatsInfo(business);
   return {
     level, exp, need, maxed,
@@ -2366,14 +2366,18 @@ function addPlayerExp(business, amount, reason = "") {
 /* ── 주인공 전역 스탯 (현민 님 2026-12-19 통화) ─────────────────────────────
    "주인공 스탯을 따로 만들어야겠네, 또." · "그거는 매장 전체에 다 포함되는 거지? 점장들은 매장, 매장, 매장마다."
    · 점장·직원 능력치(그 매장만)와 별개로, 모든 매장·모든 층에 똑같이 걸리는 주인공 전용 스탯 5종이다.
-   · 레벨업(Lv.2부터 1포인트)마다 후보 3개 중 하나를 고르면 그 스탯 +1 — 나머지 둘은 사라진다.
+   · 2026-12-19 저녁 현민 님: "캐시랑 보너스가 레벨 1마다가 들어가니까 너무 자주 뜨거든. 레벨 5마다 스탯을 5 주는 게 어떨까?"
+     → 5레벨마다(Lv.5·10·15…50) 스탯 포인트 5개를 준다. 후보 3개 중 하나를 고르면
+       남은 포인트 중 최대 5개(PLAYER_STAT_STEP_POINTS)를 그 스탯에 한 번에 올린다 — 나머지 둘은 사라진다.
      후보 3개는 record.statsOffer에 저장해 새로고침해도 같은 선택지가 뜬다.
-   · 전역이라 효과는 작게 잡았다 — 매출 +0.4%·손님 +0.5%·직원 경험치 +1%·주인공 경험치 +1%·전기·수도 -0.5%/레벨.
-     후보는 아직 덜 오른 스탯부터 3개를 뽑으므로(동률은 랜덤) 최대 Lv.50에서 49포인트가
-     10·10·10·10·9로 고르게 나뉜다 → 한 스탯에 몰아도 최대 +4%·+5%·+10%·+10%·-5%.
-   · 저장: business.player.stats = {sales, guests, staffGrowth, expGain, cost} (배분한 개수)
+   · 전역이라 효과는 작게 잡았다 — 매출 +0.4%·손님 +0.5%·직원 경험치 +1%·주인공 경험치 +1%·전기·수도 -0.5%/포인트.
+     후보는 아직 덜 오른 스탯부터 3개를 뽑으므로(동률은 랜덤) 최대 Lv.50에서 50포인트가 고르게 나뉜다
+     → 한 스탯에 몰아도 최대 +20%·+25%·+50%·+50%·-25%.
+   · 저장: business.player.stats = {sales, guests, staffGrowth, expGain, cost} (배분한 포인트 수)
            business.player.statsOffer = [3개 키] | null
-   · 미분배 포인트 = (level - 1) - 배분한 합 — 예전 저장본(stats 없음)도 레벨만큼 고를 수 있다.
+   · 지급 총량 = floor(level / PLAYER_STAT_STEP_LEVEL) × PLAYER_STAT_STEP_POINTS — Lv.1~4 0, Lv.5 5, Lv.10 10 … Lv.50 50.
+     미분배 = max(0, 지급 총량 - 배분한 합). 예전 규칙으로 더 많이 배분해 둔 저장본(Lv.4에 3포인트 등)도
+     배분은 깎지 않고 미분배 0으로 둔다(재설정하면 새 총량 기준으로 돌아간다).
    · [스탯 재설정] — 배분을 모두 0으로 되돌리고 남은 포인트로 다시 고르게 한다(레벨·경험치·유품 그대로).
      비용은 PLAYER_STAT_RESET 한 곳에서만 정한다(테스트 기간 0 = 무료).
    ───────────────────────────────────────────────────────────────────────── */
@@ -2388,6 +2392,9 @@ const PLAYER_STAT_KEYS = PLAYER_STATS.map(def => def.key);
 const PLAYER_STAT_BY_KEY = Object.fromEntries(PLAYER_STATS.map(def => [def.key, def]));
 /* [스탯 재설정] 비용 — 테스트 기간에는 0(무료). 나중에 다이아 소모를 붙이려면 cost 숫자만 바꾼다. */
 const PLAYER_STAT_RESET = {cost: 0, purse: "dia"};
+/* 스탯 지급 단위 (2026-12-19 저녁 현민 님) — 이 레벨마다 이만큼의 포인트를 준다. 숫자는 여기 한 곳만 고친다. */
+const PLAYER_STAT_STEP_LEVEL = 5;
+const PLAYER_STAT_STEP_POINTS = 5;
 
 /* 스탯 한 개의 배분 개수 — 자주 불리는 계산식(매출·손님·경험치)이 쓰는 가벼운 읽기. */
 function playerStatCount(business, key) {
@@ -2423,7 +2430,8 @@ function playerStatsInfo(business) {
     allocated += count;
   }
   const level = record ? record.level : 1;
-  const total = Math.max(0, level - 1);
+  /* 5레벨마다 5포인트 — Lv.1~4 0, Lv.5 5, Lv.10 10, … Lv.50 50. */
+  const total = Math.max(0, Math.floor(level / PLAYER_STAT_STEP_LEVEL) * PLAYER_STAT_STEP_POINTS);
   const unallocated = Math.max(0, total - allocated);
   return {level, total, allocated, unallocated, stats,
     offer: record && Array.isArray(record.statsOffer) ? record.statsOffer.slice() : null};
@@ -2449,18 +2457,22 @@ function ensurePlayerStatsOffer(business) {
   return draw.slice();
 }
 
-/* 후보 하나를 고른다 — 그 스탯 +1, 나머지 후보는 소멸. 남은 포인트가 있으면 다음 후보 3개를 뽑는다. */
+/* 후보 하나를 고른다 — 남은 포인트 중 최대 5(PLAYER_STAT_STEP_POINTS)를 그 스탯에 한 번에 올리고,
+   나머지 후보는 소멸. 남은 포인트가 있으면 다음 후보 3개를 뽑는다. */
 function choosePlayerStat(business, key) {
   const record = playerOf(business);
   if (!record) return {ok: false, reason: "unknown"};
   const offer = ensurePlayerStatsOffer(business);
   if (!offer) return {ok: false, reason: "none"};
   if (!offer.includes(key)) return {ok: false, reason: "notOffered", offer};
-  record.stats[key] = playerStatCount(business, key) + 1;
+  const before = playerStatsInfo(business);
+  const gain = Math.min(PLAYER_STAT_STEP_POINTS, before.unallocated);
+  if (gain <= 0) return {ok: false, reason: "none"};
+  record.stats[key] = playerStatCount(business, key) + gain;
   record.statsOffer = null;
   const after = playerStatsInfo(business);
   const next = after.unallocated > 0 ? ensurePlayerStatsOffer(business) : null;
-  return {ok: true, key, value: record.stats[key], unallocated: after.unallocated, offer: next,
+  return {ok: true, key, gain, value: record.stats[key], unallocated: after.unallocated, offer: next,
     effect: playerStatEffectText(key, record.stats[key])};
 }
 
@@ -12415,11 +12427,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   /* ── 주인공 전역 스탯 (현민 님 2026-12-19) ──────────────────────────────
      · 내 프로필의 레벨 줄 바로 아래에 5종 스탯 줄과 [스탯 고르기]·[스탯 재설정] 버튼.
      · 레벨업하면 토스트 뒤에 3택1 선택 창이 뜬다(sgb-player-levelup → 450ms 뒤).
+       2026-12-19 저녁부터는 레벨 5마다 스탯 +5 — 이번 레벨업이 레벨 5의 배수(Lv.5·10…)를 넘었을 때만 연다.
      · 선택 창은 betaPanel과 별개의 <dialog class="ps-dialog">라 패널이 닫혀 있어도 뜬다.
-     · 미분배 포인트가 여러 개(기존 세이브·재설정)면 고를 때마다 다음 후보 3개가 이어진다. */
+     · 미분배 포인트가 여러 개(기존 세이브·재설정)면 고를 때마다 +5씩, 다음 후보 3개가 이어진다. */
   let statsResetConfirm = false;   // 내 프로필 [스탯 재설정] 두 번째 확인 칸을 열었는지
   let statsDialogSource = "";      // "levelup" | "load" | "profile" | "reset" | "manual"
   let statsDialogLast = "";        // 방금 고른 스탯 키 — 결과 줄에 보여 준다
+  let statsDialogLastGain = 0;     // 방금 고른 스탯에 오른 포인트 (보통 5)
   let statsPromptTimer = 0;
   let statsStartupTries = 0;
 
@@ -12458,6 +12472,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     if (!business) return;
     const info = playerStatsInfo(business);
     const offer = info.unallocated > 0 ? ensurePlayerStatsOffer(business) : null;
+    const gain = Math.min(PLAYER_STAT_STEP_POINTS, info.unallocated);
     psCards.replaceChildren();
     psSummary.replaceChildren();
     psFoot.replaceChildren();
@@ -12467,8 +12482,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     psTitle.textContent = offer ? (statsDialogSource === "reset" ? "스탯을 다시 고르세요" : "주인공 스탯 선택")
       : "스탯 배분 완료";
     psSub.textContent = offer
-      ? "Lv." + info.level + " · 후보 3개 중 하나를 고르면 그 스탯이 +1 오릅니다. 나머지 둘은 사라집니다."
-      : "Lv." + info.level + " · 배분을 마쳤습니다. 레벨이 오르면 포인트를 하나씩 받습니다.";
+      ? "Lv." + info.level + " · 후보 3개 중 하나를 고르면 그 스탯이 +" + gain + " 오릅니다. 나머지 둘은 사라집니다."
+      : "Lv." + info.level + " · 배분을 마쳤습니다. 레벨 " + PLAYER_STAT_STEP_LEVEL + "마다 스탯 +" + PLAYER_STAT_STEP_POINTS + "를 받습니다.";
     const countMain = node("b", offer ? "남은 포인트 " + info.unallocated + "개" : "배분 " + info.allocated + " / " + info.total,
       "ps-count-main");
     const countSub = node("small", offer ? "배분 " + info.allocated + " / " + info.total
@@ -12477,8 +12492,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     if (statsDialogLast && PLAYER_STAT_BY_KEY[statsDialogLast]) {
       const def = PLAYER_STAT_BY_KEY[statsDialogLast];
       psPicked.hidden = false;
-      psPicked.textContent = "방금 고름 — " + def.name + " Lv." + info.stats[def.key] + " · "
-        + playerStatEffectText(def.key, info.stats[def.key]);
+      psPicked.textContent = "방금 고름 — " + def.name + " +" + (statsDialogLastGain || PLAYER_STAT_STEP_POINTS)
+        + " · Lv." + info.stats[def.key] + " · " + playerStatEffectText(def.key, info.stats[def.key]);
     } else {
       psPicked.hidden = true;
       psPicked.textContent = "";
@@ -12487,14 +12502,15 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       for (const key of offer) {
         const def = PLAYER_STAT_BY_KEY[key];
         const count = info.stats[key] || 0;
+        const next = count + gain;
         const card = node("button", "", "ps-card ps-" + key);
         card.type = "button";
         card.setAttribute("data-stat-pick", key);
-        card.setAttribute("aria-label", def.name + " 고르기 · Lv." + count + " → Lv." + (count + 1)
-          + " · " + playerStatEffectText(key, count + 1));
-        card.append(node("span", def.tag + " · Lv." + count + " → " + (count + 1), "ps-card-top"));
+        card.setAttribute("aria-label", def.name + " 고르기 · Lv." + count + " → Lv." + next
+          + " · " + playerStatEffectText(key, next));
+        card.append(node("span", def.tag + " · Lv." + count + " → Lv." + next, "ps-card-top"));
         card.append(node("b", def.name, "ps-card-name"));
-        card.append(node("span", playerStatEffectText(key, count + 1), "ps-card-eff"));
+        card.append(node("span", playerStatEffectText(key, next), "ps-card-eff"));
         card.append(node("span", "지금 " + playerStatEffectText(key, count), "ps-card-now"));
         card.addEventListener("click", () => pickStatsCard(key));
         psCards.append(card);
@@ -12528,6 +12544,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const result = choosePlayerStat(getBusiness(), key);
     if (!result.ok) { renderStatsDialog(); return; }
     statsDialogLast = key;
+    statsDialogLastGain = result.gain || 0;
     statsDialogAfterChange();
     renderStatsDialog();
   }
@@ -12537,6 +12554,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     if (!business) return;
     statsDialogSource = source;
     statsDialogLast = "";
+    statsDialogLastGain = 0;
     const info = playerStatsInfo(business);
     if (!(info.unallocated > 0)) return;
     ensurePlayerStatsOffer(business);
@@ -12554,9 +12572,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     section.append(title);
     const bar = node("div", "", "op-pstats-bar");
     const counts = node("p", "", "op-pstats-sum");
+    const nextStep = (Math.floor(info.level / PLAYER_STAT_STEP_LEVEL) + 1) * PLAYER_STAT_STEP_LEVEL;
     counts.append(node("b", "배분 " + info.allocated + " / " + info.total),
       node("small", info.unallocated > 0 ? "미분배 " + info.unallocated + "포인트"
-        : (info.total ? "모두 배분 완료" : "레벨이 오르면 포인트를 받습니다")));
+        : (info.total ? "모두 배분 완료"
+          : "Lv." + nextStep + "에서 " + PLAYER_STAT_STEP_POINTS + "포인트를 받습니다")));
     bar.append(counts);
     const actions = node("div", "", "op-pstats-actions");
     if (info.unallocated > 0) {
@@ -12583,7 +12603,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     section.append(bar);
     if (statsResetConfirm && info.allocated > 0) {
       const confirm = node("div", "", "op-pstats-confirm");
-      confirm.append(node("p", "배분한 스탯 " + info.allocated
+      confirm.append(node("p", "배분한 스탯 포인트 " + info.allocated
         + "개를 모두 되돌리고 다시 고르게 합니다. 레벨·경험치·유품은 그대로입니다.", "op-pstats-confirm-text"));
       const okBtn = node("button", "초기화", "op-pstats-btn is-danger");
       okBtn.type = "button";
@@ -12596,6 +12616,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           return;
         }
         statsDialogLast = "";
+        statsDialogLastGain = 0;
         statsDialogAfterChange();
         openStatsDialog("reset");
       });
@@ -12616,14 +12637,26 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       list.append(row);
     }
     section.append(list);
-    section.append(node("p", "주인공 스탯은 모든 매장·모든 층에 똑같이 걸립니다. 점장 능력치는 그 점장이 배치된 매장에만 걸립니다.",
+    section.append(node("p", "주인공 스탯은 모든 매장·모든 층에 똑같이 걸립니다. 점장 능력치는 그 점장이 배치된 매장에만 걸립니다. 레벨 "
+      + PLAYER_STAT_STEP_LEVEL + "마다 스탯 포인트 " + PLAYER_STAT_STEP_POINTS + "개를 받고, 한 번 고르면 +"
+      + PLAYER_STAT_STEP_POINTS + " 오릅니다.",
       "op-pstats-note"));
     return section;
   }
 
-  /* 레벨업 알림을 받으면 토스트가 먼저 보이게 450ms 뒤에 3택1 선택 창을 연다. */
-  document.addEventListener("sgb-player-levelup", () => {
+  /* 레벨업 알림 — 이번 레벨업이 레벨 5의 배수(Lv.5·10·15…)를 넘었을 때만 선택 창을 연다.
+     현민 님 2026-12-19 저녁: "캐시랑 보너스가 레벨 1마다가 들어가니까 너무 자주 뜨거든. 레벨 5마다 스탯을 5 주는 게 어떨까?"
+     토스트가 먼저 보이게 450ms 뒤에 연다. 중간 레벨업은 창을 띄우지 않는다(남은 포인트는 내 프로필 [스탯 고르기]로). */
+  document.addEventListener("sgb-player-levelup", (event) => {
     if (statsPromptTimer) window.clearTimeout(statsPromptTimer);
+    statsPromptTimer = 0;
+    const detail = event && event.detail ? event.detail : {};
+    const levels = Array.isArray(detail.levels) ? detail.levels : [];
+    const crossedStep = levels.some(lv => {
+      const n = Math.floor(Number(lv) || 0);
+      return n > 0 && n % PLAYER_STAT_STEP_LEVEL === 0;
+    });
+    if (!crossedStep) return;
     statsPromptTimer = window.setTimeout(() => {
       statsPromptTimer = 0;
       const business = getBusiness();
@@ -15747,6 +15780,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       return result;
     },
     openStats: function (source) { openStatsDialog(source || "manual"); },
+    statStep: function () { return {level: PLAYER_STAT_STEP_LEVEL, points: PLAYER_STAT_STEP_POINTS}; },
     statsTable: function () { return PLAYER_STATS.map(def => ({...def})); },
     resetCost: function () { return {...PLAYER_STAT_RESET}; },
   };

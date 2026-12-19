@@ -2420,7 +2420,7 @@ img,svg{display:block;}
 <script src="market.js?v=perf-1215"></script>
 <script src="garden.js?v=all-1219"></script>
 <script src="invest.js?v=fix-1219b"></script>
-<script src="management.js?v=fix-1219d"></script>
+<script src="management.js?v=fix-1219e"></script>
 <script src="guide.js?v=fix-1219"></script>
 <script src="story.js?v=story-giver-1218"></script>
 <!-- 메인 스토리 퀘스트 9장 · 14항목 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
@@ -4968,11 +4968,18 @@ img,svg{display:block;}
   });
 
   /* 주인공 레벨업 알림 — management.js가 sgb-player-levelup 이벤트로 알려 오면
-     게임 토스트로 한 번만 띄운다(2026-12-16 "주인공 Lv.N"). 화면 흐름은 건드리지 않는다. */
+     게임 토스트로 한 번만 띄운다(2026-12-16 "주인공 Lv.N"). 화면 흐름은 건드리지 않는다.
+     2026-12-19 저녁부터는 레벨 5마다 스탯 +5 — 레벨 5의 배수(Lv.5·10·15…)를 넘었을 때만 알린다. */
   document.addEventListener("sgb-player-levelup", (event) => {
     const detail = event && event.detail ? event.detail : {};
-    const level = Math.round(Number(detail.level) || 0);
-    if (level > 0) toast("주인공 Lv." + level + " 달성");
+    const step = window.SGBPlayer && typeof window.SGBPlayer.statStep === "function"
+      ? window.SGBPlayer.statStep() : {level: 5, points: 5};
+    const rawLevels = Array.isArray(detail.levels) && detail.levels.length ? detail.levels : [detail.level];
+    const reached = rawLevels.map(n => Math.round(Number(n) || 0))
+      .filter(n => n > 0 && n % step.level === 0);
+    if (!reached.length) return;
+    const top = Math.max(...reached);
+    toast("주인공 Lv." + top + " 달성 · 스탯 +" + (step.points * reached.length));
   });
 
   /* 초반 가이드(남화노선) — 화면 위에 대화창 한 장을 띄우는 역할만 한다. */
