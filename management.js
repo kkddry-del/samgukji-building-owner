@@ -4566,6 +4566,9 @@ function setStaffRank(business, name, rank) {
     if (!target) return {ok: false, reason: "nopost"};
     clearPosts();
     target.manager = name;
+    if (window.SGBOpenStory && typeof window.SGBOpenStory.wonsuPlaced === "function") {
+      window.SGBOpenStory.wonsuPlaced(name, business);
+    }
   } else if (rank === "vice") {
     target = viceStores.find(store => store.manager && store.manager !== name && !viceManagerOf(store)) || null;
     if (!target) return {ok: false, reason: "nopost"};
@@ -6014,8 +6017,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         onChange();
         /* 첫 채용이면 초반 가이드가 사람 보는 법을 한마디 한다. */
         guide("hire");
-        if (placed) { open("staff", {message: placed, storeFocus: target.label}); return; }
+        if (placed) {
+          open("staff", {message: placed, storeFocus: target.label});
+          if (person.name === "원소") ensureWonsuHireReward(business);
+          return;
+        }
         message = person.name + " 채용 완료";
+        if (person.name === "원소") ensureWonsuHireReward(business);
         render();
       });
     }
@@ -6610,6 +6618,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (viceManagerOf(store) === name) store.viceManager = "";
       store.manager = name;
       post = "점장";
+      notifyWonsuPlaced(getBusiness(), name);
     }
     /* 점장 자리는 대리 등급부터 — 새로 앉힌 사람의 등급을 최소 대리로 맞춘다. */
     const gradeUp = rankUpEnsurePostGrade(getBusiness(), name, target.role === "vice" ? "vice" : "manager");
@@ -6818,6 +6827,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         if (name === viceManagerOf(store)) store.viceManager = "";
       }
       store.manager = name;
+      if (name === "원소") notifyWonsuPlaced(business, name);
       /* 점장 자리는 대리 등급부터 — 앉힐 때 최소 등급을 함께 맞춘다. */
       const gradeUp = name ? rankUpEnsurePostGrade(business, name, "manager") : {changed: false};
       update(name ? name + " 점장 배치 완료" + vacated
@@ -7678,6 +7688,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       current.cash -= cost;
       if (managers){
         current.employees.push(...selected.map(person => person.name));
+        if (selected.some(person => person.name === "원소")) ensureWonsuHireReward(current);
         if (postTarget) {
           placedText = placeHiredAt(selected[0].name, postTarget);
           hirePendingPost = null;
@@ -10609,6 +10620,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     business.cash -= recruitmentCost(person, "manager");
     business.employees.push(person.name);
     message = person.name + " 채용 완료";
+    if (person.name === "원소") ensureWonsuHireReward(business);
     onChange();
     render();
     renderProfile();
@@ -15362,7 +15374,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const employees = Array.isArray(business.employees) ? business.employees : (business.employees = []);
       const already = employees.includes(name);
       /* 대기 상태 합류(place:false)는 이미 점장 후보에 있으면 그대로 둔다 — 자리를 건드리지 않는다. */
-      if (already && !autoPlace) return {ok: true, role: "manager", placed: "", already: true, cost: 0};
+      if (already && !autoPlace) {
+        if (name === "원소") ensureWonsuHireReward(business);
+        return {ok: true, role: "manager", placed: "", already: true, cost: 0};
+      }
       if (!already) {
         employees.push(name);
         /* 다른 건물에서 일하고 있었으면 그 자리는 같은 세력 후보로 메운다(스카우트와 같은 규칙). */
@@ -15378,12 +15393,14 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           store.manager = name;
           rankUpEnsurePostGrade(business, name, "manager");
           placed = storeLabelOf(business, store);
+          if (name === "원소") notifyWonsuPlaced(business, name);
         }
       }
       if (!silent) {
         message = name + " 첫 점장 합류 · 비용 없음" + (placed ? " · " + placed + " 점장" : autoPlace ? "" : " · 대기");
         refreshOpenPanel();
       }
+      if (name === "원소") ensureWonsuHireReward(business);
       return {ok: true, role: "manager", placed: placed, already: already, cost: 0};
     }
     if (isGuideOnlyCharacter(name) || isStoryLockedCharacter(name)) return {ok: false, reason: "storyLocked"};
@@ -15469,6 +15486,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const placed = placeHiredAt(name, hirePendingPost);
     hirePendingPost = null;
     message = placed || (name + " 채용 완료");
+    if (name === "원소") ensureWonsuHireReward(business);
     refreshOpenPanel();
     guide("hire");
     return {ok: true, message: message};
@@ -15501,6 +15519,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     message = name + " 스카우트 완료 · " + formatWon(cost)
       + (successor.name ? " · " + employer + " " + spot.post + " → " + successor.name + " " + successor.post : "")
       + (placed ? " · " + placed : "");
+    if (name === "원소") ensureWonsuHireReward(business);
     guide("hire");
     refreshOpenPanel();
     return {ok: true, message: message, employer: employer, successor: successor.name, successorPost: successor.post};
@@ -15596,6 +15615,56 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       team1Count, team2Count};
   };
   if (window.SGBGarden) window.SGBGarden.crewState = window.SGBGardenCrewState;
+
+  /* ── 첫 매장 개업 스토리 확장 (2026-12-19 현민 님) ─────────────────────
+     · 원소가 점장 후보(employees)에 들어오면 점장 뽑기 코인 +1 — 딱 한 번.
+       business.story.openStory.wonsuCoin 플래그로 재접속·재호출에도 중복 0.
+     · 원소가 매장 점장 자리에 앉으면 guide.js 에 알린다 → '쉬는 장면 → 입구 노크 → 서하'
+       차례를 guide.js 가 다른 창·팝업이 닫힌 뒤 500ms 여유를 두고 연다. */
+  function openStoryToast(text) {
+    const t = document.getElementById("toast");
+    if (!t) return;
+    t.textContent = text;
+    t.classList.add("on");
+    window.clearTimeout(window.__sgbOpenStoryToast);
+    window.__sgbOpenStoryToast = window.setTimeout(function () { t.classList.remove("on"); }, 3200);
+  }
+  function openStoryState(business) {
+    if (!business) return null;
+    const story = business.story && typeof business.story === "object" ? business.story : (business.story = {});
+    return story.openStory && typeof story.openStory === "object" ? story.openStory : (story.openStory = {});
+  }
+  function ensureWonsuHireReward(businessArg, options) {
+    const business = businessArg || getBusiness();
+    if (!business) return false;
+    const employees = Array.isArray(business.employees) ? business.employees : [];
+    if (employees.indexOf("원소") < 0) return false;
+    const flags = openStoryState(business);
+    if (!flags || flags.wonsuCoin) return false;
+    flags.wonsuCoin = true;
+    business.drawCoins ||= {};
+    business.drawCoins.manager = questCoins(business, "manager") + 1;
+    const note = "원소 점장 채용 보상 · 점장 뽑기 코인 +1 (부점장 뽑기에 사용해 보세요)";
+    if (!(options && options.silent)) {
+      message = message ? message + " · " + note : note;
+      openStoryToast(note);
+    }
+    /* 코인·플래그를 바로 저장한다 — 다음 저장을 기다리지 않아도 재접속에 그대로 남는다. */
+    onChange();
+    return true;
+  }
+  function notifyWonsuPlaced(businessArg, name) {
+    const business = businessArg || getBusiness();
+    if (!business) return false;
+    if (name && name !== "원소") return false;
+    const guide = window.SGBGuide && window.SGBGuide.active;
+    if (!guide || typeof guide.notifyWonsuPlaced !== "function") return false;
+    return guide.notifyWonsuPlaced();
+  }
+  window.SGBOpenStory = {
+    ensureReward: function (businessArg) { return ensureWonsuHireReward(businessArg); },
+    wonsuPlaced: function (name, businessArg) { return notifyWonsuPlaced(businessArg, name); },
+  };
 
   window.SGBHire = {
     state: hireState,
@@ -16006,6 +16075,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       }
     }
     lot.manager = name || "";
+    if (name === "원소") notifyWonsuPlaced(business, name);
     /* 부지 상점 점장 자리도 대리 등급부터 — 앉힌 그 자리에서 최소 등급을 맞춘다. */
     const gradeUp = name ? rankUpEnsurePostGrade(business, name, "manager") : {changed: false};
     onChange();
@@ -16087,6 +16157,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         lot.manager = manager;
         rankUpEnsurePostGrade(business, manager, "manager");
         used.add(manager);
+        if (manager === "원소") notifyWonsuPlaced(business, manager);
       }
     }
 

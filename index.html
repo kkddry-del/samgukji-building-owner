@@ -2420,13 +2420,13 @@ img,svg{display:block;}
 <script src="market.js?v=perf-1215"></script>
 <script src="garden.js?v=all-1219"></script>
 <script src="invest.js?v=fix-1219b"></script>
-<script src="management.js?v=fix-1219e"></script>
-<script src="guide.js?v=fix-1219"></script>
+<script src="management.js?v=fix-1219f"></script>
+<script src="guide.js?v=fix-1219f"></script>
 <script src="story.js?v=story-giver-1218"></script>
 <!-- 메인 스토리 퀘스트 9장 · 14항목 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
      (2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에" — 퀘스트 창의 스토리 탭은 없앴다) -->
 <script src="quest-story.js?v=fix-1219"></script>
-<script src="interior.js?v=all-1219"></script>
+<script src="interior.js?v=fix-1219f"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=construction-1215"></script>
 <script src="ambient.js?v=all-1219"></script>
@@ -4986,7 +4986,7 @@ img,svg{display:block;}
   guide = window.SGBGuide ? window.SGBGuide.create({
     getBusiness: () => state.business,
     save: saveProfile,
-    /* 스토리 장면 뒤 '스토리 창 열기' — 왼쪽 첫 버튼 스토리 창(management.open("story")) */
+    /* 스토리 장면 뒤 [닫기] — 2026-12-19 현민 님: 스토리 창을 자동으로 열지 않고 창만 닫는다. */
     openStory: () => management.open("story"),
     /* 스토리 퀘스트 항목의 [이동] — 그 항목을 할 수 있는 화면(bld·estate·staff 등)을 연다 */
     openPanel: (key) => management.open(key),
@@ -4994,6 +4994,19 @@ img,svg{display:block;}
     joinStoryStaff: (name, role) => (window.SGBHire && typeof window.SGBHire.joinStoryStaff === "function"
       ? window.SGBHire.joinStoryStaff(name, role) : null),
   }) : null;
+
+  /* 2026-12-19 — 첫 매장 개업 스토리 확장(원소 먼저 → 원소 채용 코인 +1 → 점장 배치 → 쉬는 장면 → 서하).
+     이미 원소가 점장 후보·점장 자리에 있는 기존 저장본도 빠뜨리지 않게 한 번 확인한다. */
+  window.setTimeout(function () {
+    try {
+      if (window.SGBOpenStory && typeof window.SGBOpenStory.ensureReward === "function") {
+        window.SGBOpenStory.ensureReward();
+      }
+      if (window.SGBGuide && window.SGBGuide.active && typeof window.SGBGuide.active.ensureOpenSeoha === "function") {
+        window.SGBGuide.active.ensureOpenSeoha();
+      }
+    } catch (error) { /* 안전 확인 — 다음에 다시 본다 */ }
+  }, 1400);
 
   /* 스토리 상태(남화 그룹 캐릭터 해금·흑화 전환) — story.js 가 저장본 business.story 를
      읽어 잠금 목록과 흑화 외형을 맞춘다. 지금은 아무 값도 없어 예전 화면 그대로다. */

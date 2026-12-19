@@ -116,25 +116,41 @@
         { who: "장각", text: "회장님이 보시던 자리입니다." },
       ],
     },
-    /* 첫 매장 개업 — 서하가 첫 알바로 지원한다 (2026-12-18 현민 님).
-       2026-12-19 — 무료 합류·자동 배치를 거두었다: 서하·원소가 비용 0으로 바로 들어오면
-       2장(점장 1명·점장 배치)과 3장(직원 1명·첫 매출)이 열리자마자 다 완료돼 버린다.
-       이 장면은 '지원'까지고, 실제 합류는 2장 점장 채용 · 3장 직원 채용에서 플레이어가 한다. */
+    /* 첫 매장 개업 — 2026-12-19 개편(현민 님): 오픈 장면 → 채용공고 장면 → (이어서) 원소 첫 점장 지원.
+       "오픈 장면 -> 채용공고 하는장면 -> 원소 등장하는 장면 원소 채용 후 점장 자리 앉히고 서하 등장하는장면"
+       · 이 항목은 '오픈 + 구인 공고' 장면까지 — scenes 를 [계속]으로 하나씩 넘기면 남화노선의
+         LINES.open 뒤에 openManager(원소) 제안이 이어진다(nextAfterClose).
+       · 2026-12-19 — 무료 합류·자동 배치는 없다(2장 점장 채용·배치에서 플레이어가 모신다). */
     open: {
-      char: "서하",
-      title: "첫 알바 지원",
-      offer: "있잖아, 이 가게에서 일하게 해 줄래? 첫 알바로.",
-      lines: [
-        { who: "서하", text: "사장님, 첫 알바 자리 비었죠?" },
-        { who: "주인공", text: "자네가 일하겠다고?" },
-        { who: "서하", text: "네. 첫 매장이잖아요." },
+      char: "남화노선",
+      title: "첫 매장의 문",
+      offer: "첫 매장을 열었군. 자네가 딛고 선 첫걸음을 한번 보게.",
+      scenes: [
+        {
+          title: "가게 문을 열다",
+          art: "assets/story/open-grand-opening.webp",
+          lines: [
+            "새 간판에 불이 들어오고, 첫 매장의 문이 활짝 열렸다.",
+            "아버지의 건물에 내 가게가 처음으로 자리를 잡았다. 꽃바구니가 문 옆에 서 있다.",
+            "사장은 문 앞에 서서 한참을 그 모습을 바라보았다.",
+          ],
+        },
+        {
+          title: "구인 공고",
+          art: "assets/story/open-job-post.webp",
+          lines: [
+            "유리창에 구인 공고를 붙였다. 점장 한 명, 알바 한 명.",
+            "먼저 점장 자리부터 채워야 한다. 공고를 붙이자마자 누군가 문을 열고 들어왔다.",
+          ],
+        },
       ],
     },
-    /* 첫 매장 개업 직후 — 서하 다음에 원소가 첫 점장 자리에 지원한다.
+    /* 첫 매장 개업 직후 — 채용공고 다음에 원소가 첫 점장 자리에 지원한다 (2026-12-19).
        2026-12-19 — 자동 합류·점장 자리 배치는 없다(2장 점장 채용에서 플레이어가 모신다). afterStory: 장면 뒤 대사 없이 닫는다. */
     openManager: {
       char: "원소",
       title: "첫 점장 지원",
+      art: "assets/story/open-wonso-enter.webp",
       offer: "사장님, 첫 매장 점장 자리 비었습니까? 이력서는 이미 준비해 뒀습니다.",
       lines: [
         { who: "원소", text: "점장 자리 비었죠? 제가 하죠." },
@@ -142,6 +158,34 @@
         { who: "원소", text: "네. 명함은 여기 있습니다." },
       ],
       afterStory: "close",
+    },
+    /* 원소를 점장 자리에 앉힌 직후 (2026-12-19 현민 님) — 잠깐의 휴식 → 입구 노크 · 서하 첫 등장.
+       "가게에서 주인공 쉬는장면 이후 서하 등장 ... 가게 입구로 노크하는 장면이랑 같이"
+       배치 훅(management.js/interior.js → guide.active.notifyWonsuPlaced)이 부른다.
+       다른 창·팝업이 닫힌 뒤 500ms 여유를 두고, 한 번만(seen.openSeoha). */
+    openSeoha: {
+      char: "서하",
+      title: "입구의 노크",
+      scenes: [
+        {
+          title: "잠깐의 휴식",
+          art: "assets/story/open-owner-rest.webp",
+          lines: [
+            "원소가 점장 자리에 앉았다. 사장은 의자에 기대어 두 손을 머리 뒤로 올렸다.",
+            "첫 매장이 처음으로, 혼자 힘으로 굴러가는 것처럼 느껴졌다.",
+          ],
+        },
+        {
+          title: "입구의 노크",
+          art: "assets/story/open-seoha-knock.webp",
+          lines: [
+            "똑똑—",
+            { who: "서하", text: "사장님, 첫 알바 자리 비었죠?" },
+            { who: "주인공", text: "자네가 일하겠다고?" },
+            { who: "서하", text: "네. 첫 매장이잖아요." },
+          ],
+        },
+      ],
     },
     lot: {
       char: "장보",
@@ -458,6 +502,9 @@
     var current = null;        /* { mode:"guide", key, lines, index } · { mode:"offer"|"story"|"quest" } */
     var pending = null;        /* { kind:"point", key, line } | { kind:"chapter", chapter, line } — 선택 대기 */
     var storyNext = null;      /* 스토리 장면이 끝난 뒤 갈 곳 { kind:"guide", key } | { kind:"chapter", chapter } | { kind:"close" } */
+    var storyScenes = null;    /* 장면이 여럿인 스토리 { list, index, info } — [계속]마다 한 장씩 천천히 */
+    var afterManagerTimer = 0; /* 원소 점장 배치 뒤 '쉬는 장면 → 서하'를 열기 위해 기다리는 타이머 */
+    var afterManagerBlockedAt = 0; /* 다른 창·팝업이 떠 있던 마지막 시각 — 닫힌 뒤 500ms 여유를 잰다 */
     var pendingJoin = null;    /* 창이 닫힐 때 합류할 인물 { name, role:"part"|"manager" } — 서하·원소 (2026-12-18) */
     var nextAfterClose = null; /* 창이 닫힌 뒤 이어서 띄울 제안 { kind:"point", key:"openManager" } */
     var phase = null;          /* null | "offer" | "story" | "guide" | "quest" */
@@ -674,18 +721,21 @@
         current = null;
         pending = null;
         storyNext = null;
+        storyScenes = null;
         phase = null;
         dialog.classList.remove("is-on");
         dialog.classList.remove("is-story");
         /* 스토리로 합류(서하·원소) — 창이 닫힐 때 비용 0으로 들어간다. */
         flushJoin();
         refreshChip();
-        /* 첫 매장 개업 — 서하 제안이 끝났으면 같은 자리에서 원소(첫 점장) 제안을 이어서 띄운다. */
+        /* 첫 매장 개업 — 오픈 장면이 끝났으면 같은 자리에서 원소(첫 점장) 제안을 이어서 띄운다. */
         var next = nextAfterClose;
         nextAfterClose = null;
         if (next && window.setTimeout) {
           window.setTimeout(function () { scheduleNextOffer(next, 0); }, 260);
         }
+        /* 원소가 점장 자리에 앉은 뒤 아직 서하 장면을 안 봤으면 — 다른 창이 닫힌 지금 이어서 확인. */
+        scheduleAfterManager(450);
       });
 
       document.body.append(dialog);
@@ -801,7 +851,8 @@
     }
 
     function close() {
-      if (!dialog || !dialog.open) { current = null; phase = null; return; }
+      if (!dialog || !dialog.open) { current = null; phase = null; storyScenes = null; return; }
+      storyScenes = null;
       dialog.classList.remove("is-on");
       if (closeTimer) { window.clearTimeout(closeTimer); closeTimer = 0; }
       /* 접히는 동안 그림이 남지 않게 잠깐 뒤에 닫는다(모션 줄이기면 바로). */
@@ -831,6 +882,21 @@
       lineEl.textContent = offer.line || info.offer || "";
       openDialog();
       if (yesBtn) yesBtn.focus({ preventScroll: true });
+    }
+
+    /* 스토리 항목의 장면 목록 — scenes 가 있으면 그 순서대로, 없으면 한 장면(STORY 항목 자체). */
+    function storyScenesOf(st) {
+      if (st && Array.isArray(st.scenes) && st.scenes.length) return st.scenes;
+      return st ? [st] : [];
+    }
+
+    /* 장면이 여럿이면 [계속]을 누를 때마다 한 장씩 넘긴다 — 한 번에 획 넘어가지 않게. */
+    function playStory(scenes, info) {
+      var list = Array.isArray(scenes) ? scenes.filter(Boolean) : [];
+      if (!list.length) return false;
+      storyScenes = { list: list, index: 0, info: info };
+      renderStory(list[0], info);
+      return true;
     }
 
     function renderStory(scene, info) {
@@ -917,8 +983,9 @@
       lineEl.hidden = false;
       lineEl.textContent = pres.line || "";
       stepEl.textContent = pres.n + "장";
-      nextBtn.textContent = review ? "알겠습니다"
-        : (typeof opts.openStory === "function" ? "스토리 창 열기" : "알겠습니다");
+      /* 2026-12-19 현민 님 — 가이드 밑 '스토리 창 열기' 버튼이 헷갈린다며 [닫기]로 바꿔 달라 하셨다.
+         새 장 제시(review=false)든 다시 짚기(review=true)든 같은 [닫기] 버튼이다. */
+      nextBtn.textContent = "닫기";
       questBox.replaceChildren();
 
       var qhead = document.createElement("div");
@@ -1177,13 +1244,13 @@
         /* 첫 매장 개업(open) 다음에는 원소(첫 점장) 제안을 이어서 띄운다. */
         if (offer.key === "open") nextAfterClose = { kind: "point", key: "openManager" };
         storyNext = st.afterStory === "close" ? { kind: "close" } : { kind: "guide", key: offer.key };
-        renderStory(st, infoForName(st.char));
+        playStory(storyScenesOf(st), infoForName(st.char));
       } else if (offer.kind === "chapter") {
         markChapter(offer.chapter);
         var pres = chapterPresentation(offer.chapter, business);
         if (!pres) { close(); return; }
         storyNext = { kind: "chapter", chapter: offer.chapter };
-        renderStory(pres.scene, infoForName(pres.guide || GUIDE_NAME));
+        playStory([pres.scene], infoForName(pres.guide || GUIDE_NAME));
       }
     }
 
@@ -1223,7 +1290,15 @@
     }
 
     function endStory() {
-      if (phase !== "story" || !storyNext) return;
+      if (phase !== "story") return;
+      /* 여러 장면이면 다음 장면을 한 장만 보여 준다 — 누를 때마다 하나씩. */
+      if (storyScenes && storyScenes.index < storyScenes.list.length - 1) {
+        storyScenes.index += 1;
+        renderStory(storyScenes.list[storyScenes.index], storyScenes.info);
+        return;
+      }
+      storyScenes = null;
+      if (!storyNext) return;
       var next = storyNext;
       storyNext = null;
       if (next.kind === "guide") {
@@ -1241,14 +1316,106 @@
     }
 
     function finishQuest() {
-      var review = Boolean(current && current.review);
+      /* 2026-12-19 현민 님 — [닫기]는 창을 닫기만 한다. 스토리 창을 자동으로 이어서 열지 않는다. */
       close();
-      /* 이미 본 장의 '다시 짚기'(review)는 '알겠습니다'로 닫기만 한다. 새 장 제시는 스토리 창 열기. */
-      if (review) return;
-      var openStory = opts.openStory;
-      if (typeof openStory === "function") {
-        window.setTimeout(function () { openStory(); }, 220);
+    }
+
+    /* ---------- 원소 점장 배치 뒤 — 잠깐의 휴식 → 입구 노크 · 서하 (2026-12-19 현민 님) ---------- */
+
+    function openSeohaSeen() {
+      var business = getBusiness();
+      if (!business) return true;
+      var state = guideStateOf(business);
+      return Boolean(state.seen.openSeoha);
+    }
+
+    /* 원소가 어느 매장(층·부지)의 점장 자리에 앉아 있는가. */
+    function wonsuIsManager(business) {
+      if (!business) return false;
+      var i;
+      var floors = Array.isArray(business.floors) ? business.floors : [];
+      for (i = 0; i < floors.length; i += 1) {
+        if (floors[i] && floors[i].manager === "원소") return true;
       }
+      var lots = Array.isArray(business.lots) ? business.lots : [];
+      for (i = 0; i < lots.length; i += 1) {
+        if (lots[i] && lots[i].manager === "원소") return true;
+      }
+      return false;
+    }
+
+    /* 다른 창·팝업이 떠 있는가 — 닫힌 뒤에 여유를 두고 연다. (가이드 창 자신도 포함) */
+    function otherLayerShowing() {
+      if (isDialogShowing()) return true;
+      if (document.querySelector("dialog[open]")) return true;
+      if (document.querySelector(".sgb-quest-pop-backdrop, .sgb-clear-pop-backdrop, .sgb-bank-start-backdrop, .int-picker, .sgb-draw-stage")) return true;
+      return false;
+    }
+
+    function startOpenSeoha() {
+      var business = getBusiness();
+      if (!business) return false;
+      var st = STORY.openSeoha;
+      if (!st) return false;
+      if (openSeohaSeen()) return false;
+      /* 한 번만 — 시작할 때 본 것으로 남긴다(재접속·재호출 중복 0). */
+      mark("openSeoha");
+      build();
+      pending = null;
+      storyNext = { kind: "close" };
+      var info = infoForName(st.char);
+      setCharacter(info);
+      playStory(storyScenesOf(st), info);
+      openDialog();
+      return true;
+    }
+
+    function tryShowAfterManager() {
+      var business = getBusiness();
+      if (!business) return false;
+      if (isDarkNow() || openSeohaSeen() || !wonsuIsManager(business)) { afterManagerBlockedAt = 0; return false; }
+      /* 다른 창·팝업이 열려 있으면 — 100ms 마다 보고 있다가, 완전히 닫힌 뒤 500ms 여유를 두고 연다. */
+      if (otherLayerShowing()) {
+        afterManagerBlockedAt = Date.now();
+        afterManagerTimer = window.setTimeout(function () {
+          afterManagerTimer = 0;
+          tryShowAfterManager();
+        }, 100);
+        return false;
+      }
+      if (afterManagerBlockedAt) {
+        var since = Date.now() - afterManagerBlockedAt;
+        if (since < 500) {
+          afterManagerTimer = window.setTimeout(function () {
+            afterManagerTimer = 0;
+            tryShowAfterManager();
+          }, 500 - since);
+          return false;
+        }
+        afterManagerBlockedAt = 0;
+      }
+      return startOpenSeoha();
+    }
+
+    /* 원소 점장 배치 알림 · 기존 저장본 안전 확인 — 둘 다 같은 입구. 배치가 없으면 아무 일도 없다. */
+    function scheduleAfterManager(delay) {
+      if (afterManagerTimer) return true;
+      var business = getBusiness();
+      if (!business || isDarkNow() || openSeohaSeen() || !wonsuIsManager(business)) return false;
+      /* 이미 다른 창·팝업이 떠 있으면 그때부터 100ms 마다 닫힘을 본다(닫힌 뒤 500ms 여유). */
+      if (otherLayerShowing()) {
+        afterManagerBlockedAt = Date.now();
+        afterManagerTimer = window.setTimeout(function () {
+          afterManagerTimer = 0;
+          tryShowAfterManager();
+        }, 100);
+        return true;
+      }
+      afterManagerTimer = window.setTimeout(function () {
+        afterManagerTimer = 0;
+        tryShowAfterManager();
+      }, Math.max(0, Number(delay) || 0));
+      return true;
     }
 
     /* ---------- 스토리 합류 · 이어지는 제안 (2026-12-18) ---------- */
@@ -1559,6 +1726,9 @@
       openPayback: openPayback,
       reofferPending: reofferPending,
       resetStoryTest: resetStoryTest,
+      /* 원소 점장 배치 훅 · 기존 저장본 안전 확인 — management.js/interior.js 가 부른다. */
+      notifyWonsuPlaced: function () { return scheduleAfterManager(500); },
+      ensureOpenSeoha: function () { return scheduleAfterManager(500); },
       refreshChip: refreshChip,
       getBusiness: getBusiness,
       save: save,

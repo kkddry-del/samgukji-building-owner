@@ -2336,6 +2336,10 @@
       }
       if (isVice) store.viceManager = name;
       else store.manager = name;
+      /* 2026-12-19 — 원소를 점장 자리에 앉히면 가이드가 '쉬는 장면 → 입구 노크 → 서하'를 잇는다. */
+      if (!isVice && name === "원소" && window.SGBOpenStory && typeof window.SGBOpenStory.wonsuPlaced === "function") {
+        window.SGBOpenStory.wonsuPlaced("원소");
+      }
       /* 비서를 매장 점장·부점장으로 앉히면 비서 자리는 비운다 — 한 사람이 두 자리를 겸하지 않는다 */
       var releasedSecretary = false;
       if (name) {
