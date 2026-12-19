@@ -16602,7 +16602,7 @@ function SGBShowBankStartNotice(business, onClose) {
   name.textContent = "하은서";
   const line = document.createElement("p");
   line.className = "sgb-bank-start-line";
-  line.textContent = "신청하신 1억, 나왔습니다. 통장으로 넣어 드렸어요.";
+  line.textContent = "축하드립니다. 신청하신 대출 1억 원이 승인되었습니다.";
   const extra = document.createElement("p");
   extra.className = "sgb-bank-start-extra";
   extra.textContent = "이자는 게임 하루마다 붙습니다. 은행 화면에서 언제든 갚으실 수 있어요.";
