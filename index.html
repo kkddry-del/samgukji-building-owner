@@ -2434,7 +2434,7 @@ img,svg{display:block;}
 <script src="market.js?v=perf-1215"></script>
 <script src="garden.js?v=all-1219"></script>
 <script src="invest.js?v=story-1220f"></script>
-<script src="management.js?v=bank-film-1220b"></script>
+<script src="management.js?v=bank-film-1220c"></script>
 <script src="guide.js?v=films-1220a"></script>
 <script src="story.js?v=story-1220e"></script>
 <!-- 메인 스토리 퀘스트 12장 · 메인 50 · 서브 36 · 서브서브 72 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
@@ -4937,7 +4937,7 @@ img,svg{display:block;}
       go("main");
       if (freshGame && window.SGBShowBankStartNotice) {
         window.SGBShowBankStartNotice(state.business, () => { if (guide) guide.trigger("contract"); }, {
-          noticeAmount: "2억 원",
+          noticeAmount: "1억 원",
           renderOwnerFace: () => charSVG(state.char, {crop:"bust"})
         });
       } else if (freshGame && guide) guide.trigger("contract");
