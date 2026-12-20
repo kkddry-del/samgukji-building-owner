@@ -164,8 +164,8 @@
           title: "구인 공고",
           art: "assets/story/open-job-post.webp?v=fix-1220",
           lines: [
-            "유리창에 구인 공고를 붙였다. 점장 한 명, 알바 한 명.",
-            "먼저 점장 자리부터 채워야 한다. 공고를 붙이자마자 누군가 문을 열고 들어왔다.",
+            "인터넷에 구인 공고를 올렸다. 점장 한 명, 알바 한 명.",
+            "먼저 점장 자리부터 채워야 한다. 공고를 올리자마자 전화가 걸려 왔다.",
           ],
         },
       ],
@@ -173,44 +173,27 @@
     /* 첫 매장 개업 직후 — 채용공고 다음에 원소가 첫 점장 자리에 지원한다 (2026-12-19).
        2026-12-19 — 자동 합류·점장 자리 배치는 없다(2장 점장 채용에서 플레이어가 모신다). afterStory: 장면 뒤 대사 없이 닫는다. */
     openManager: {
-      char: "원소",
-      title: "첫 점장 지원",
-      art: "assets/story/open-wonso-enter.webp",
-      offer: "사장님, 첫 매장 점장 자리 비었습니까? 이력서는 이미 준비해 뒀습니다.",
+      char: "원소", title: "첫 점장 면접",
+      art: "assets/story/films/wonso-call.webp",
+      offer: "사장님, 인터넷에 올리신 구인 공고 보고 연락드립니다.",
       lines: [
-        { who: "원소", text: "점장 자리 비었죠? 제가 하죠." },
-        { who: "주인공", text: "사람 보는 일은 자신 있습니까?" },
-        { who: "원소", text: "네. 명함은 여기 있습니다." },
+        {who:"원소", text:"인터넷으로 구인 공고 보고 연락드립니다."},
+        "이력서를 읽고 원소에게 다시 전화를 걸었다.",
+        {who:"원소", text:"네, 제 이력서 잘 보셨나요? 경력이 많습니다."},
+        {who:"주인공", text:"지금 바로 면접 보러 오시죠."},
+        "잠시 후 원소가 매장으로 들어왔다."
       ],
-      afterStory: "close",
+      afterStory: "close"
     },
-    /* 원소를 점장 자리에 앉힌 직후 (2026-12-19 현민 님) — 잠깐의 휴식 → 입구 노크 · 서하 첫 등장.
-       "가게에서 주인공 쉬는장면 이후 서하 등장 ... 가게 입구로 노크하는 장면이랑 같이"
-       배치 훅(management.js/interior.js → guide.active.notifyWonsuPlaced)이 부른다.
-       다른 창·팝업이 닫힌 뒤 500ms 여유를 두고, 한 번만(seen.openSeoha). */
     openSeoha: {
-      char: "서하",
-      title: "입구의 노크",
-      scenes: [
-        {
-          title: "잠깐의 휴식",
-          art: "assets/story/open-owner-rest.webp?v=fix-1220",
-          lines: [
-            "원소가 점장 자리에 앉았다. 사장은 의자에 기대어 두 손을 머리 뒤로 올렸다.",
-            "첫 매장이 처음으로, 혼자 힘으로 굴러가는 것처럼 느껴졌다.",
-          ],
-        },
-        {
-          title: "입구의 노크",
-          art: "assets/story/open-seoha-knock.webp",
-          lines: [
-            "똑똑—",
-            { who: "서하", text: "사장님, 첫 알바 자리 비었죠?" },
-            { who: "주인공", text: "자네가 일하겠다고?" },
-            { who: "서하", text: "네. 첫 매장이잖아요." },
-          ],
-        },
-      ],
+      char: "서하", title: "첫 알바 지원",
+      art: "assets/story/films/seoha-apply.webp",
+      lines: [
+        "원소를 점장으로 배치하고 잠시 쉬던 중, 서하가 매장으로 달려왔다.",
+        {who:"서하", text:"직원 구한다고 들었어요!"},
+        {who:"서하", text:"여기 이력서입니다."},
+        {who:"서하", text:"잘 부탁드립니다!"}
+      ]
     },
     lot: {
       char: "장보",
@@ -608,7 +591,7 @@
       storyArtEl = document.createElement("img");
       storyArtEl.alt = "";
       storyArtEl.decoding = "async";
-      storyArtEl.addEventListener("error", function () { storyArtWrap.hidden = true; });
+      storyArtEl.addEventListener("error", function () { if (!storyFilm) storyArtWrap.hidden = true; });
       storyArtWrap.append(storyArtEl);
       storyKickerEl = document.createElement("span");
       storyKickerEl.className = "gd-story-kicker";
@@ -750,6 +733,7 @@
         close();
       });
       dialog.addEventListener("close", function () {
+        clearFilm();
         current = null;
         pending = null;
         storyNext = null;
@@ -942,7 +926,47 @@
       return true;
     }
 
+    var storyFilm = null;
+    function clearFilm() {
+      if (!storyFilm) return;
+      var old = storyFilm;
+      storyFilm = null;
+      old.pause();
+      old.removeAttribute("src");
+      old.load();
+      old.remove();
+      storyArtEl.style.display = "";
+      storyLinesEl.style.display = "";
+      storyGoBtn.textContent = "계속";
+    }
+    function showFilm(scene) {
+      if (!/^assets\/story\/films\/(legacy|wonso-call|seoha-apply)\.webp$/.test(scene.art)) return;
+      var v = storyFilm = document.createElement("video");
+      v.controls = true;
+      v.playsInline = true;
+      v.poster = scene.art;
+      v.setAttribute("aria-label", scene.title);
+      v.style.cssText = "width:100%;height:100%;display:block;object-fit:contain;background:#111";
+      v.addEventListener("click", function(e){ e.stopPropagation(); });
+      v.addEventListener("error", function(){ if (storyFilm === v) clearFilm(); });
+      v.addEventListener("ended", function(){
+        if (storyFilm !== v) return;
+        storyGoBtn.textContent = "계속";
+        storyLinesEl.style.display = "";
+      });
+      storyArtEl.style.display = "none";
+      storyLinesEl.style.display = "none";
+      storyGoBtn.textContent = "건너뛰기";
+      storyArtWrap.append(v);
+      v.src = scene.art.replace(/webp$/, "mp4");
+      var play = v.play();
+      if (play) play.catch(function(){
+        if (storyFilm === v) storyLinesEl.style.display = "";
+      });
+    }
+
     function renderStory(scene, info) {
+      clearFilm();
       phase = "story";
       if (paybackBox) paybackBox.hidden = true;
       current = { mode: "story" };
@@ -1008,6 +1032,7 @@
         try { window.SGBEvidence.playRecorder(); } catch (error) { /* 점검용 */ }
       }
       storyEl.hidden = false;
+      showFilm(scene);
       cardEl.hidden = true;
       if (storyGoBtn) storyGoBtn.focus({ preventScroll: true });
     }
@@ -1385,6 +1410,7 @@
     }
 
     function endStory() {
+      clearFilm();
       if (phase !== "story") return;
       /* 여러 장면이면 다음 장면을 한 장만 보여 준다 — 누를 때마다 하나씩. */
       if (storyScenes && storyScenes.index < storyScenes.list.length - 1) {
