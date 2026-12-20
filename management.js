@@ -6073,7 +6073,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         버튼 다르게 해서 보여줘" · "위촉오군웅 다른 그룹에는 4명씩 일하게 해줘") */
     const rivals = rivalWorkerSet(business);
     const candidates = CHARACTERS.filter(person => person.role && !DRAW_ONLY_MANAGERS.has(person.name)
-      && !isRecruitBlocked(person.name) && !isStoryFigureOnlyCharacter(person.name) && !rivals.has(person.name));
+      && person.name !== "서하" && !isRecruitBlocked(person.name) && !isStoryFigureOnlyCharacter(person.name) && !rivals.has(person.name));
     const hiredPeople = [...hiredNames].map(personOf);
     /* 스토리로 알바 합류한 인물(서하)은 점장 채용 목록에서 뺀다 — 같은 사람이 두 번 들어가지 않게. */
     const staffHired = hiredStaffNames(business);
@@ -6272,7 +6272,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       mini.setAttribute("aria-label", person.name + " 채용 · " + formatWon(recruitmentCost(person, "manager")));
       mini.addEventListener("click", () => {
         const business = getBusiness();
-        if (isNamhwaScoutLocked(person.name) || DRAW_ONLY_MANAGERS.has(person.name) || business.employees.includes(person.name)) return;
+        if (person.name === "서하" || isNamhwaScoutLocked(person.name) || DRAW_ONLY_MANAGERS.has(person.name) || business.employees.includes(person.name)) return;
         if (business.cash < recruitmentCost(person, "manager")) { update("현금이 부족합니다."); return; }
         /* 매장 줄 [채용]에서 들어왔으면 방금 뽑은 장수를 그 매장 그 자리에 바로 앉힌다. */
         const target = hirePendingPost;
@@ -10880,7 +10880,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
 
   function hireFromProfile(person) {
     const business = getBusiness();
-    if (!person || isNamhwaScoutLocked(person.name) || DRAW_ONLY_MANAGERS.has(person.name) || isRivalOwner(business, person.name)) return;
+    if (!person || person.name === "서하" || isNamhwaScoutLocked(person.name) || DRAW_ONLY_MANAGERS.has(person.name) || isRivalOwner(business, person.name)) return;
     /* 스토리 퀘스트로만 합류하는 SSR(조조)은 프로필에서 현금으로 채용하지 않는다. */
     if (isStoryHelperOnlyCharacter(person.name)) return;
     if (business.employees.includes(person.name)) return;
@@ -11262,9 +11262,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const affordable = business.cash >= cost;
     const drawOnly = DRAW_ONLY_MANAGERS.has(person.name);
     /* 조조처럼 스토리 퀘스트로만 합류하는 SSR — SSR 카드에서 프로필을 열어도 [채용]을 잠그고 '퀘스트로 합류'로 적는다. */
+    const partStoryOnly = person.name === "서하";
     const questOnly = isStoryHelperOnlyCharacter(person.name);
     const canJoin = drawOnly && ownedSsrCharacter(business, person.name) && !hired;
-    const label = hired ? (questOnly ? "합류 완료" : "채용 완료")
+    const label = partStoryOnly ? "첫 알바 · 스토리로 합류"
+      : hired ? (questOnly ? "합류 완료" : "채용 완료")
       : lockedScout ? "스카우트 제의 · 잠김"
         : questOnly ? "퀘스트로 합류"
         : canJoin ? "합류하기" : drawOnly ? "뽑기로만 가능"
@@ -11272,7 +11274,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
             : affordable ? "채용하기" : "현금 부족";
     const hire = button(label, () => (canJoin ? joinOwnedSsr(person.name)
       : isRival ? openScoutOffer(person, hire) : hireFromProfile(person)),
-      hired || lockedScout || (canJoin ? false : (drawOnly || questOnly || !affordable)));
+      hired || partStoryOnly || lockedScout || (canJoin ? false : (drawOnly || questOnly || !affordable)));
     hire.classList.add("profile-hire");
     if (isRival) hire.classList.add("is-scout");
     hire.setAttribute(isRival ? "data-scout" : "data-hire", person.name);
@@ -11280,8 +11282,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const monthly = hired ? salaryOf(business, person.name) : managerPay(person);
     const payLine = node("small", "연봉 " + (monthly * 12 / 10000).toLocaleString("ko-KR") + "만 · 월급 " + monthly / 10000 + "만", "manager-pay");
     payLine.title = "연봉 " + formatWon(monthly * 12) + " · 월급 " + formatWon(monthly);
-    if (!drawOnly && !questOnly && !hired && !isRival && affordable) hire.textContent = "채용 " + cost / 10000 + "만 원";
-    left.append(payLine, hire);
+    if (!drawOnly && !questOnly && !partStoryOnly && !hired && !isRival && affordable) hire.textContent = "채용 " + cost / 10000 + "만 원";
+    if (!partStoryOnly) left.append(payLine);
+    left.append(hire);
 
     const right = node("div", "", "profile-right");
     right.append(node("p", person.bio || "프로필 준비 중입니다.", "profile-bio"));
@@ -15902,6 +15905,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
      · options.silent === true — 안내 문구·화면 갱신은 부르는 쪽이 한 번에 한다(ensureStoryJoin).
      · 이미 들어와 있으면 아무것도 하지 않는다 — 재접속·재호출에도 한 번만. */
   function joinStoryStaff(name, role, options) {
+    if (name === "서하" && role === "manager") return {ok: false, reason: "storyPartOnly"};
     const business = getBusiness();
     if (!business || !name) return {ok: false, reason: "unknown"};
     const autoPlace = !(options && options.place === false);
@@ -16003,6 +16007,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   }
 
   function hireCharacterCard(name) {
+    if (name === "서하") return {ok: false, reason: "storyPartOnly"};
     if (isNamhwaScoutLocked(name)) return {ok: false, reason: "scoutLocked"};
     if (DRAW_ONLY_MANAGERS.has(name)) return {ok: false, reason: "drawOnly"};
     if (isStoryHelperOnlyCharacter(name)) return {ok: false, reason: "storyOnly"};
@@ -17496,7 +17501,7 @@ function SGBShowBankStartNotice(business, onClose, options) {
   // The original approval card remains usable if loading or playback fails.
   if (useFilm) {
     watchdog();
-    fetch("assets/story/films/bank-approval-live.mp4.b64").then(response => {
+    fetch("assets/story/films/bank-approval-call-ending.mp4.b64").then(response => {
       if (!response.ok) throw new Error("bank film unavailable");
       return response.text();
     }).then(encoded => {

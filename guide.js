@@ -261,7 +261,7 @@
       offer: "다음 이야기, 숫자처럼 차근차근 짚어 드리죠.",
     },
     "황보숭": {
-      name: "황보숭", note: "남화 막걸리 총무과장 · 계약과 문서 관리",
+      name: "황보숭", note: "남화 막걸리 인사과장 · 아버지의 옛 직원",
       figure: "assets/full/황보숭.webp", photo: "assets/황보숭.webp", sd: "assets/sd/황보숭.webp",
       framed: true, initial: "황",
       offer: "사장님, 아버지의 계약서부터 펴 보시죠. 날짜가 서로 맞지 않습니다.",

@@ -72,7 +72,7 @@
       exp: 300 },
     { id: "gongsonchan", name: "황보숭", chapter: 6, role: "계약·기록 조력자",
       title: "황보숭의 합류",
-      desc: "남화 막걸리 총무과장이자 아버지의 옛 직원. 채용으로 합류해 오래된 계약과 회사 기록을 대조하며 숨겨진 진실을 추적한다.",
+      desc: "남화 막걸리 인사과장이자 아버지의 옛 직원. 채용으로 합류해 오래된 계약과 회사 기록을 대조하며 숨겨진 진실을 추적한다.",
       exp: 300 },
     { id: "jojo", name: "조조", chapter: 7, role: "재무·투자 조력자",
       title: "조조의 합류",
@@ -3925,7 +3925,7 @@
     }
     if (seen.bankIntro === true || seen.contract === true) films.push({
       title: "은행 대출 승인 전화", poster: "assets/guide/하은서.webp",
-      src: "assets/story/films/bank-approval-live.mp4.b64", encoded: true,
+      src: "assets/story/films/bank-approval-call-ending.mp4.b64", encoded: true,
       lines: [{who: "하은서", text: "안녕하세요. 지난번에 연락드렸던 성남중앙은행 하은서입니다. 건물 담보로 신청하신 대출 1억 원이 승인되어 연락드렸습니다. 저희 은행을 이용해 주셔서 감사합니다."}]
     });
     if (chapterAllCleared(business, 1)) add(CHAPTERS[0].clearFilm);

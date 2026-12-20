@@ -230,9 +230,9 @@ const CHARACTERS = [
   {"name": "노식", "pitch": "이력서보다 첫 근무를 보십시오. 사람은 일하는 모습에서 드러납니다.", "faction": "군웅", "role": "전직 인사 컨설팅 대표", "portrait": true,
     "stats": {"diligence": 67, "skill": 74, "chemistry": 70, "reputation": 74},
     "bio": "채용과 직원 교육을 맡아 온 인사 전문가. 잘못된 추천에는 윗사람 앞에서도 고개를 젓고, 서툰 신입한테는 시간을 내서 일을 가르친다."},
-  {"name": "황보숭", "pitch": "기억이 엇갈리면 기록을 보시죠. 날짜와 도장은 거짓말을 안 하니까요.", "faction": "군웅", "role": "남화 막걸리 총무과장", "portrait": true, "company": "남화 막걸리",
+  {"name": "황보숭", "pitch": "기억이 엇갈리면 기록을 보시죠. 날짜와 도장은 거짓말을 안 하니까요.", "faction": "군웅", "role": "남화 막걸리 인사과장", "portrait": true, "company": "남화 막걸리",
     "stats": {"diligence": 77, "skill": 81, "chemistry": 60, "reputation": 65},
-    "bio": "예전에 주인공 아버지 밑에서 일했고, 지금은 남화 막걸리의 계약과 문서 보관을 책임진다. 오래된 계약서를 맞춰 보며 누가 무엇을 숨겼는지 찾아낸다."},
+    "bio": "예전에 주인공 아버지 밑에서 일했고, 지금은 남화 막걸리에서 인사와 인사 기록을 맡는다. 오래된 계약서를 맞춰 보며 누가 무엇을 숨겼는지 찾아낸다."},
   {"name": "원소", "pitch": "이 건물에 간판 하나만 잘 들여도 골목이 달라집니다.", "faction": "군웅", "role": "전직 백화점 입점 총괄", "portrait": true,
     "stats": {"diligence": 76, "skill": 86, "chemistry": 77, "reputation": 89},
     "bio": "4대째 이름을 이어 온 명문가 출신으로, 백화점의 브랜드 입점과 층별 매장 구성을 맡았다. 눈에 띄는 브랜드를 먼저 선점하고, 원하는 조건이 아니면 도장을 찍지 않는다."},
@@ -373,8 +373,8 @@ function isGuideOnlyCharacter(name) {
      와 같은 방식이고, management.js 는 아래 세 함수만 본다. */
 const STORY_HIRE_ONLY_CHARACTERS = new Set([]);
 
-/* 남화 막걸리 3인은 스카우트 목록에서 미리 볼 수 있지만 현재 영입 불가. */
-const NAMHWA_SCOUT_ROLES = Object.freeze({"장각":"핵심 임원", "장보":"영업·현장 관리 이사", "장량":"자금·회계 이사"});
+/* 남화 막걸리 회장과 세 임원은 스카우트 목록에서 미리 볼 수 있지만 현재 영입 불가. */
+const NAMHWA_SCOUT_ROLES = Object.freeze({"남화노선":"회장", "장각":"핵심 임원", "장보":"영업·현장 관리 이사", "장량":"자금·회계 이사"});
 function isNamhwaScoutLocked(name) {
   return Object.prototype.hasOwnProperty.call(NAMHWA_SCOUT_ROLES, name);
 }
