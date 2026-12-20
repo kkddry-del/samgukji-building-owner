@@ -48,6 +48,8 @@
   /* 밤 조명판 자산에 넣어 둔 투명 여백(px, 1670×941 기준) — 자산을 자를 때 판 둘레 4px을
      함께 담았다. 화면에 얹을 때 그만큼 넓혀 놓아야 판이 그려진 자리에 정확히 앉는다. */
   var PLATE_MARGIN = 4;
+  var NAMHWA_SIGN = {faction: "남화 막걸리", name: "남화그룹", color: "#d2ad62", deep: "#624821", emblem: "fortress",
+    org: [["남화노선", "회장"], ["장각", "핵심 임원"], ["장보", "영업·현장 관리 이사"], ["장량", "자금·회계 이사"], ["황보숭", "인사과장"]]};
 
   /* 휘장 — 글자 대신 도형 문양(24×24). 그룹 색으로 채운다. */
   var EMBLEMS = {
@@ -81,6 +83,7 @@
     return node;
   }
   function signOf(faction) {
+    if (faction === NAMHWA_SIGN.faction) return NAMHWA_SIGN;
     return SIGNS.filter(function (s) { return s.faction === faction; })[0] || null;
   }
   function pct(value, of) {
@@ -107,15 +110,16 @@
 
   /* 그 세력의 건물·사람·매출 — rivalGroups/rivalBoard(management.js)에서 그대로 가져온다. */
   function groupOf(faction) {
-    var groups = typeof rivalGroups === "function" && business ? rivalGroups(business) : [];
-    var group = groups.filter(function (g) { return g.faction === faction; })[0] || null;
+    if (faction === NAMHWA_SIGN.faction) {
+      var headquarters = {key: "namhwa-hq", name: "남화 막걸리 본사", owner: "남화노선", sales: 16000000};
+      return {buildings: [headquarters], sales: headquarters.sales, owner: {name: headquarters.owner, rival: headquarters}, namhwa: true};
+    }
     var board = typeof rivalBoard === "function" && business ? rivalBoard(business) : [];
     var buildings = board.filter(function (rival) { return rival && rival.faction === faction; });
     var sales = buildings.reduce(function (sum, rival) { return sum + (Number(rival.sales) || 0); }, 0);
-    var members = group ? group.members : [];
-    var owner = members.filter(function (m) { return m.post === "건물주"; })[0] || null;
-    var staff = members.filter(function (m) { return m.post !== "건물주"; });
-    return {group: group, buildings: buildings, sales: sales, members: members, owner: owner, staff: staff};
+    var main = buildings.find(function (rival) { return rival.landmark; }) || buildings[0];
+    var owner = main && main.owner ? {name: main.owner, rival: main} : null;
+    return {buildings: buildings, sales: sales, owner: owner};
   }
 
   function rankOf(faction) {
@@ -130,8 +134,19 @@
   }
 
   function faceNode(name, size) {
-    var face = el("span", "grp-face" + (size ? " is-" + size : ""));
+    var face = el("span", "grp-face" + (size ? " is-" + size : "") + (name === "남화노선" ? " is-chairman-s" : ""));
     var path = typeof portraitPath === "function" ? portraitPath(name) : "";
+    if (!path) {
+      var lists = [
+        typeof NORMAL_CHARACTERS !== "undefined" ? NORMAL_CHARACTERS : [],
+        typeof STAFF_CHARACTERS !== "undefined" ? STAFF_CHARACTERS : [],
+        typeof PART_TIME_CHARACTERS !== "undefined" ? PART_TIME_CHARACTERS : []
+      ];
+      for (var i = 0; i < lists.length && !path; i += 1) {
+        var found = lists[i].find(function (entry) { return entry && entry.name === name; });
+        if (found) path = found.portraitImage || found.sdImage || "";
+      }
+    }
     if (path) {
       var img = document.createElement("img");
       img.alt = "";
@@ -150,7 +165,7 @@
     var sign = signOf(openFaction);
     if (!sign) return;
     var info = groupOf(sign.faction);
-    var rank = rankOf(sign.faction);
+    var rank = info.namhwa ? null : rankOf(sign.faction);
 
     panel.style.setProperty("--grp", sign.color);
     panel.style.setProperty("--grp-deep", sign.deep);
@@ -165,8 +180,8 @@
     var mark = el("span", "grp-mark");
     mark.innerHTML = emblemSVG(sign.emblem);
     var names = el("div", "grp-hero-text");
-    names.append(el("b", "grp-hero-name", sign.faction + " 세력"));
-    names.append(el("small", "grp-hero-sub", "경쟁 그룹 · 건물 " + info.buildings.length + "채"));
+    names.append(el("b", "grp-hero-name", info.namhwa ? "남화 막걸리" : sign.faction + " 세력"));
+    names.append(el("small", "grp-hero-sub", (info.namhwa ? "합정 · 본사 " : "경쟁 그룹 · 건물 ") + info.buildings.length + "채"));
     head.append(mark, names);
     card.append(head);
     card.append(el("i", "grp-band"));
@@ -177,8 +192,9 @@
     if (owner) {
       ownerBox.append(faceNode(owner.name, "lg"));
       var who = el("div", "grp-who");
-      who.append(el("small", "grp-role", "건물주"));
+      who.append(el("small", "grp-role", info.namhwa ? "회장" : "건물주"));
       who.append(el("b", "", owner.name));
+      if (info.namhwa) who.append(el("span", "namhwa-s-chip", "S"));
       who.append(el("small", "", owner.rival && owner.rival.name ? owner.rival.name : sign.name));
       ownerBox.append(who);
     } else {
@@ -195,30 +211,58 @@
 
     bodyEl.append(card);
 
-    /* ④ 직원(점장) */
-    var staffHead = el("div", "grp-sec-head");
-    staffHead.append(el("b", "", "소속 점장"));
-    staffHead.append(el("small", "", info.staff.length + "명"));
-    bodyEl.append(staffHead);
-
-    var list = el("div", "grp-list");
-    if (!info.staff.length) {
-      list.append(el("p", "grp-note", "아직 이 그룹에서 일하는 점장이 없습니다."));
-    }
-    info.staff.forEach(function (member) {
-      var row = el("div", "grp-card");
-      row.append(faceNode(member.name));
-      var who = el("div", "grp-who");
-      who.append(el("b", "", member.name));
-      var person = typeof CHARACTERS !== "undefined"
-        ? CHARACTERS.filter(function (c) { return c && c.name === member.name; })[0] : null;
-      var role = person && person.role && typeof roleText === "function" ? roleText(person.role) : "";
-      who.append(el("small", "", (role ? role + " · " : "") + (member.rival && member.rival.name ? member.rival.name : sign.name)));
+    /* ④ 건물별 계통도 — 같은 세력이라도 다른 건물의 인력을 한 사람의 부하처럼 표시하지 않는다. */
+    var orgHead = el("div", "grp-sec-head");
+    orgHead.append(el("h3", "", "계통도"));
+    bodyEl.append(orgHead);
+    var org = el("section", "grp-org");
+    org.setAttribute("aria-label", sign.name + " 계통도");
+    function cardOf(name, role) {
+      var row = el("li", "grp-org-member");
+      row.setAttribute("data-group-person", name);
+      row.append(faceNode(name));
+      var who = el("span", "grp-org-person");
+      who.append(el("b", "", name), el("small", "", role));
+      if (name === "남화노선") who.append(el("span", "namhwa-s-chip", "S"));
       row.append(who);
-      row.append(el("span", "grp-post is-staff", member.post));
-      list.append(row);
+      return row;
+    }
+    function tier(label, role, people, emptyText) {
+      var section = el("section", "grp-org-tier");
+      var title = el("h4");
+      title.append(el("span", "", label), el("small", "", people.length + "명"));
+      section.append(title);
+      if (!people.length) {
+        section.append(el("p", "grp-org-empty", emptyText));
+        return section;
+      }
+      var list = el("ul", "grp-org-grid");
+      people.forEach(function (person) { list.append(Array.isArray(person) ? cardOf(person[0], person[1]) : cardOf(person, role)); });
+      section.append(list);
+      return section;
+    }
+    info.buildings.forEach(function (rival) {
+      var chart = el("article", "grp-org-building");
+      chart.setAttribute("data-group-building", rival.key || rival.name || "");
+      chart.append(el("h4", "grp-org-building-name", rival.name || sign.name));
+      if (info.namhwa) {
+        var members = NAMHWA_SIGN.org;
+        chart.append(tier("회장", "회장", members.slice(0, 1), ""),
+          tier("핵심 임원", "핵심 임원", members.slice(1, 2), ""),
+          tier("소속 임직원", "직원", members.slice(2), ""));
+        org.append(chart);
+        return;
+      }
+      var owners = rival.owner ? [rival.owner] : [];
+      var managers = typeof rivalStaffNames === "function" ? rivalStaffNames(rival) : (rival.staff || []);
+      var workers = typeof rivalWorkerNames === "function" ? rivalWorkerNames(rival) : (rival.workers || []);
+      chart.append(tier("건물주", "건물주", owners, "등록된 건물주 없음"),
+        tier("소속 점장", "점장", managers, "소속 점장 없음"),
+        tier("직원", "직원", workers, "소속 직원 없음"));
+      org.append(chart);
     });
-    bodyEl.append(list);
+    if (!info.buildings.length) org.append(el("p", "grp-org-empty", "등록된 건물이 없습니다."));
+    bodyEl.append(org);
 
     /* 건물 목록 */
     if (info.buildings.length) {
@@ -236,8 +280,6 @@
       bodyEl.append(blist);
     }
 
-    bodyEl.append(el("p", "grp-note",
-      "이 명단은 지금 회차의 경쟁 그룹 명단 그대로입니다 — 채용·매출 계산은 바뀌지 않습니다."));
   }
 
   function open(faction) {
@@ -313,7 +355,7 @@
     btn.type = "button";
     btn.className = "group-sign";
     btn.setAttribute("data-group", sign.faction);
-    btn.setAttribute("aria-label", sign.name + " · 소속 건물주·점장과 매출 보기");
+    btn.setAttribute("aria-label", sign.name + " · 건물주·하루 매출·계통도 보기");
     btn.style.setProperty("--gs-x", pct(sign.box.x0, FRAME_W));
     btn.style.setProperty("--gs-y", pct(sign.box.y0, FRAME_H));
     btn.style.setProperty("--gs-w", pct(sign.box.x1 - sign.box.x0, FRAME_W));
@@ -335,6 +377,16 @@
     });
     frame.append(btn);
   });
+
+  var hq = frame.querySelector(".namhwa-hq");
+  if (hq) {
+    var hqSign = hq.querySelector("[data-namhwa-group-sign]");
+    if (hqSign) hqSign.addEventListener("click", function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      open(NAMHWA_SIGN.faction);
+    });
+  }
 
   /* 게임 상태가 바뀔 때마다 index.html renderMain이 불러 준다. */
   function sync(next) {

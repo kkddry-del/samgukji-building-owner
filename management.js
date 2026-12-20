@@ -6077,21 +6077,28 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const hiredPeople = [...hiredNames].map(personOf);
     /* 스토리로 알바 합류한 인물(서하)은 점장 채용 목록에서 뺀다 — 같은 사람이 두 번 들어가지 않게. */
     const staffHired = hiredStaffNames(business);
-    const remaining = candidates.filter(person => !hiredNames.has(person.name) && !staffHired.has(person.name));
+    const remaining = candidates.filter(person => person.name !== "황보숭" && !hiredNames.has(person.name) && !staffHired.has(person.name));
     /* 스카우트 대상 — 세력 순서(위·촉·오·군웅)대로 건물주·점장 자리를 붙여 모은다. */
     const scoutTargets = [];
     for (const group of rivalGroups(business)) {
       for (const member of group.members) {
         const person = personOf(member.name);
-        if (!person || DRAW_ONLY_MANAGERS.has(person.name) || isNamhwaScoutLocked(person.name) || hiredNames.has(person.name) || staffHired.has(person.name)) continue;
+        if (!person || person.name === "황보숭" || DRAW_ONLY_MANAGERS.has(person.name) || isNamhwaScoutLocked(person.name) || hiredNames.has(person.name) || staffHired.has(person.name)) continue;
         scoutTargets.push({person, post: member.post, employer: member.rival.name, faction: group.faction});
       }
     }
 
     for (const [name, post] of Object.entries(NAMHWA_SCOUT_ROLES)) {
       if (!hiredNames.has(name) && !staffHired.has(name)) {
-        scoutTargets.push({person: personOf(name), post, employer: "남화 막걸리", faction: "군웅", locked: true});
+        scoutTargets.push({person: personOf(name), post, employer: "남화 막걸리", faction: "군웅", namhwa: true, locked: true});
       }
+    }
+
+    if (!hiredNames.has("황보숭") && !staffHired.has("황보숭")) {
+      const partner = personOf("황보숭");
+      scoutTargets.push({person: partner, post: "인사과장", employer: "남화 막걸리",
+        faction: "군웅", namhwa: true, locked: false, storyPartner: true,
+        rivalSpot: rivalPostOf(business, partner.name)});
     }
 
     /* 매장 줄 [채용]에서 들어왔으면 어느 매장 어느 자리를 채울지 맨 위에 적어 둔다 —
@@ -6203,7 +6210,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     wrap.append(node("p", "지금은 경쟁 건물에서 일합니다. 제의를 받아들이면 내 점장 후보가 되고, "
       + "비어 있는 자리는 아직 채용하지 않은 장수 한 명이 대신 들어갑니다. · 스카우트 제의비 = 채용비 × 1.5배", "panel-section-note"));
     const counts = new Map();
-    for (const item of people) if (!item.locked) counts.set(item.faction, (counts.get(item.faction) || 0) + 1);
+    for (const item of people) if (!item.namhwa) counts.set(item.faction, (counts.get(item.faction) || 0) + 1);
     const tally = node("p", "", "scout-tally");
     tally.setAttribute("aria-label", "세력별 근무 인원");
     for (const faction of RIVAL_GROUP_ORDER) {
@@ -6214,17 +6221,21 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
     wrap.append(tally);
     const grid = node("div", "", "hire-grid scout-grid");
-    for (const item of people.filter(item => !item.locked)) {
+    for (const item of people.filter(item => !item.namhwa)) {
       grid.append(hireCard(item.person, {scout: true, employer: item.employer, post: item.post}));
     }
     if (grid.childElementCount) wrap.append(grid);
-    const lockedNamhwa = people.filter(item => item.locked);
-    if (lockedNamhwa.length) {
+    const namhwaPeople = people.filter(item => item.namhwa);
+    if (namhwaPeople.length) {
       wrap.append(node("h3", "남화 막걸리", "ssr-heading"),
-        node("p", "프로필은 볼 수 있지만 아직 스카우트할 수 없습니다.", "panel-section-note"));
+        node("p", "회장과 세 임원은 제의 잠김 · 황보숭은 스토리 조력자입니다.", "panel-section-note"));
       const namhwaGrid = node("div", "", "hire-grid scout-grid");
-      for (const item of lockedNamhwa) {
-        namhwaGrid.append(hireCard(item.person, {scout: true, employer: item.employer, post: item.post}));
+      for (const item of namhwaPeople) {
+        const card = hireCard(item.person, {scout: item.locked || Boolean(item.rivalSpot), employer: item.employer, post: item.post});
+        if (item.storyPartner) {
+          card.append(node("p", "남화 막걸리 · 인사과장 · 스토리 조력자", "hire-affiliation"));
+        }
+        namhwaGrid.append(card);
       }
       wrap.append(namhwaGrid);
     }
@@ -6238,6 +6249,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const card = node("div", "", (scout ? "hire-card is-scout" : "hire-card") + " rank-card " + rankUpClass(grade));
     card.setAttribute("data-rank", String(grade));
     card.setAttribute("data-rank-title", rankUpLabel(grade));
+    const chairmanCard = person.name === "남화노선";
+    if (chairmanCard) card.classList.add("namhwa-chairman-s");
     const top = node("div", "", "hire-top");
 
     const face = node("button", "", "hire-face");
@@ -6303,6 +6316,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     meta.setAttribute("aria-label", person.name + " 프로필 보기");
     const nameRow = node("div", "", "hire-name-row");
     nameRow.append(node("strong", person.name), node("span", rankUpLabel(grade), "hire-rank-chip " + rankUpClass(grade)));
+    if (chairmanCard) nameRow.append(node("span", "S", "namhwa-s-chip"));
     meta.append(nameRow);
     // 설명란 — 세력 글자 대신 작은 세력 마크, 그리고 직업은 "전 ○○" 한 글자로 쓴다.
     const sub = node("small", "", "hire-sub");
@@ -7256,6 +7270,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           stats: civilianStats(person),
           sprite: sd,
           image: sd,
+          profileImage: person.usePortraitInProfile ? person.portraitImage || "" : "",
           lines: null,
         });
       }
@@ -8083,6 +8098,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       bio: person.bio || "",
       sprite: face,
       image: face,
+      profileImage: person.usePortraitInProfile ? person.portraitImage || "" : "",
       lines: null,
     };
   }
@@ -8136,7 +8152,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const hired = hiredStaffNames(business);
     const left = people.filter(person => !hired.has(person.name)).length;
     panelBody.append(node("h3", "아르바이트생", "panel-section-title"));
-    panelBody.append(node("p", "16~21세 학생 아르바이트생 " + people.length + "명입니다. 채용비 20만~30만 원" + " · 보유 현금 " + formatWon(business.cash)
+    panelBody.append(node("p", "아르바이트생 " + people.length + "명입니다. 채용비 20만~30만 원" + " · 보유 현금 " + formatWon(business.cash)
       + (left ? " · 남은 후보 " + left + "명" : " · 모두 채용했습니다"), "panel-section-note"));
     const grid = node("div", "", "hire-grid staff-hire-grid");
     grid.setAttribute("data-part-time-grid", "");
@@ -8253,7 +8269,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   /* 직원 프로필 — 머리 위 카드(window.SGBPeek)가 이 사람을 알고 있으면 그것으로,
      모르는 목록(나중에 실릴 일반인 파일 등)이면 패널 안 프로필로 대신 보여 준다. */
   function openStaffProfile(candidate, trigger) {
-    if (window.SGBPeek && typeof window.SGBPeek.show === "function"
+    if (!candidate.profileImage && window.SGBPeek && typeof window.SGBPeek.show === "function"
       && window.SGBPeek.show(candidate.name, trigger)) return;
     openSimpleProfile(candidate, trigger);
   }
@@ -8288,9 +8304,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const left = node("div", "", "profile-left");
     const photo = node("div", "", "profile-photo");
     const frame = node("div", "", "profile-portrait staff-portrait");
-    if (candidate.image) {
+    if (candidate.profileImage || candidate.image) {
       const image = document.createElement("img");
-      image.src = candidate.image;
+      image.src = candidate.profileImage || candidate.image;
       image.alt = candidate.name + " 프로필";
       frame.append(image);
     }

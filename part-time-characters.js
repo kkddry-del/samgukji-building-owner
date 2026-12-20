@@ -1,6 +1,6 @@
 "use strict";
 
-// 아르바이트 전용 학생 캐릭터 20명 — 초상화 + SD 세트 (2026-12-05 추가).
+// 아르바이트 전용 캐릭터 — 초상화 + SD 세트 (학생 20명과 은행 직원 하은서).
 // 16~21세 학생 아르바이트생만 모은 전용 풀입니다. 남 10명 · 여 10명, 가장 어린 16세가 2명.
 // 기존 일반인 풀(normal-characters.js · promo-girls.js · student-girls.js · sd-citizens-extra.js)과
 // 이름·직업이 겹치지 않게 따로 두었고, 그 풀에는 섞지 않습니다.
@@ -389,5 +389,31 @@ const PART_TIME_CHARACTERS = [
     "bio": "출입 게이트 옆에서 회원 얼굴을 다 외우는 헬스장 데스크. 오늘 안 온 회원에게는 저녁에 문자를 한 통씩 넣는다.",
     "portraitImage": "assets/part-time/임수아.webp",
     "sdImage": "assets/sd-part-time/임수아.webp"
+  },
+  {
+    "id": "ha-eunseo",
+    "name": "하은서",
+    "nameEn": "Ha Eunseo",
+    "nationality": "한국",
+    "gender": "여",
+    "age": 29,
+    "eventGroup": "일반인",
+    "category": "아르바이트",
+    "subCategory": "은행 창구",
+    "roleType": "일반인",
+    "job": "은행 창구 직원",
+    "workplace": "성남중앙은행",
+    "prop": "청록색 서류철",
+    "concept": "옆가르마에 낮게 묶은 검은 머리 · 남색 은행 유니폼과 크림색 블라우스 · 청록색 서류철",
+    "bio": "성남중앙은행에서 주인공에게 대출 승인 소식을 전한 창구 직원. 바쁜 손님에게는 꼭 필요한 서류부터 짚어주고, 복잡한 안내도 한 문장씩 차분히 풀어준다.",
+    "portraitImage": "assets/part-time/하은서.webp",
+    "sdImage": "assets/sd-part-time/하은서.webp",
+    "usePortraitInProfile": true,
+    "stats": {
+      "diligence": 36,
+      "skill": 34,
+      "chemistry": 36,
+      "reputation": 32
+    }
   }
 ];

@@ -276,3 +276,38 @@
 
 /* ---------- 정류장 두 번째 칸 — 2026-12-12에 없앴다 ----------
    ("버스 정류장 제일 앞에 있는 거, 그 버스 간판 있는 거만 빼놓고 나머지 2개는 없애줘") */
+
+/* 메인 배경 세력 간판: 건물별 계통도. 기존 세력색과 명단 데이터 사용. */
+.grp-sec-head h3{margin:0;font-size:15px;color:#3a2a12;letter-spacing:-.02em}
+.grp-org{display:grid;gap:10px;margin:6px 0 12px}
+.grp-org-building{min-width:0;background:#fffdf7;border:1px solid #decfb7;border-radius:12px;padding:10px 12px}
+.grp-org-building-name{margin:0 0 9px;padding:0 0 7px;border-bottom:1px solid #e8ddc8;font-size:13px;color:#3a2a12;overflow-wrap:anywhere}
+.grp-org-tier{position:relative;margin-left:5px;padding:0 0 10px 13px;border-left:2px solid var(--grp-deep)}
+.grp-org-tier:last-child{padding-bottom:0}
+.grp-org-tier h4{position:relative;margin:0 0 6px;display:flex;align-items:baseline;gap:7px;color:#35291a;font-size:12px}
+.grp-org-tier h4:before{content:"";position:absolute;left:-15px;top:.58em;width:9px;border-top:2px solid var(--grp-deep)}
+.grp-org-tier h4 small{color:#775e39;font-size:11px;font-weight:700}
+.grp-org-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:6px;list-style:none;margin:0;padding:0}
+.grp-org-member{display:flex;align-items:center;gap:8px;padding:6px 7px;min-width:0;border:1px solid #e8ddc8;border-radius:9px;background:#fff}
+.grp-org-member .grp-face{width:37px;height:37px;line-height:1;font-size:14px}
+.grp-org-person{min-width:0;display:grid;gap:3px}
+.grp-org-person b{color:#35291a;font-size:13px;line-height:1.15;overflow-wrap:anywhere}
+.grp-org-person small{color:var(--grp-deep);font-size:11px;line-height:1.15;font-weight:800;overflow-wrap:anywhere}
+.grp-org-empty{margin:0;color:#76664e;font-size:11.5px}
+
+/* 강 건너 본사: 건물 자체는 원경에 두고, 간판만 다른 그룹과 같은 색판·클릭 영역으로. */
+.namhwa-hq .namhwa-group-sign{pointer-events:auto;position:absolute;z-index:3;top:8%;left:50%;transform:translate(-50%,-105%);width:max-content;min-height:18px;min-width:52px;padding:2px 6px;border:1px solid #dbc58d;border-radius:4px;color:#fff2ce;background:linear-gradient(#695b41,#3e3529);box-shadow:0 1px 3px #27353d70,inset 0 0 0 1px #e9d39c33;font:900 clamp(8px,1.28cqw,15px)/1.18 var(--font-serif);white-space:nowrap;cursor:pointer}
+.namhwa-hq .namhwa-group-sign:focus-visible{outline:2px solid #fff3ba;outline-offset:2px}
+.namhwa-hq .namhwa-window-glow{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#s-main .namhwa-hq>img{filter:saturate(.77) brightness(.97) contrast(.89) blur(.25px);opacity:.86}
+#s-main.is-night .namhwa-hq>img{filter:brightness(.87) saturate(.69) hue-rotate(4deg);opacity:.93}
+#s-main.is-night .namhwa-hq .namhwa-window-glow{display:block;filter:drop-shadow(0 0 .6px #ffd9929c)}
+#s-main.is-night .namhwa-hq .namhwa-group-sign{border-color:#e6c977;background:linear-gradient(#634f2f,#30283a);box-shadow:0 0 .45cqw #efc67a80,inset 0 0 .3cqw #daa55754}
+
+/* 남화노선: 전신 원본을 유지하고 카드에선 얼굴 쪽으로 프레이밍. */
+.hire-card.namhwa-chairman-s{border:2px solid #c79226!important;box-shadow:inset 0 0 0 1px #ffe3a0,0 2px 8px #8e591c30}
+.hire-card.namhwa-chairman-s .hire-face{border-color:#cc9c40}
+.hire-card.namhwa-chairman-s .hire-face img{width:142%;max-width:none;height:auto;margin:0 0 0 -21%;object-position:50% 0}
+.namhwa-s-chip{display:inline-flex;width:fit-content;margin:2px 0;border:1px solid #a06b1a;border-radius:5px;padding:2px 5px;background:linear-gradient(#ffefbe,#e8bb62);color:#4f3008;font-size:10px;font-weight:950;line-height:1.1;white-space:nowrap}
+.grp-panel .grp-face.is-chairman-s{display:block;border:2px solid #daa62f;box-shadow:0 0 0 1px #9d6219}
+.grp-panel .grp-face.is-chairman-s img{width:146%;max-width:none;height:auto;margin:0 0 0 -23%;object-position:50% 0}

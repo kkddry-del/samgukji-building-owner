@@ -9,6 +9,7 @@
 // subCategory — 화면에 보여 줄 세부 직군명.
 // job — 한 줄 직업 표기.
 const NORMAL_CHARACTERS = [
+  {"name":"차민재","nationality":"한국","gender":"남","age":30,"eventGroup":"일반인","category":"특수직","subCategory":"전직 래퍼","roleType":"일반인","job":"전직 래퍼","bio":"작은 공연장에서 ‘박자’라는 이름으로 활동하던 래퍼. 주문이 밀려도 리듬을 잃지 않고, 마감 뒤에는 카운터에서 떠오른 한 줄을 노트에 적는다.","portraitImage":"assets/normal/차민재.webp","sdImage":"assets/sd-normal/차민재.webp","usePortraitInProfile":true,"stats":{"diligence":49,"skill":48,"chemistry":58,"reputation":53}},
   // ── 일반인 · 회사원
   {"name": "세종대왕", "nationality": "한국", "eventGroup": "일반인", "category": "회사원", "subCategory": "회사원", "roleType": "일반인", "job": "IT 스타트업 기획팀 대리",
     "bio": "야근 중에도 새 프로젝트 이름을 직접 지어 주는 기획팀 대리. 보고서보다 발표가 빠르다.",

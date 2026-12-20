@@ -1139,7 +1139,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="bank.css?v=fix-1219">
 <link rel="stylesheet" href="night-windows.css?v=win-1">
 <link rel="stylesheet" href="event-booth.css?v=1212-pm2">
-<link rel="stylesheet" href="street.css?v=1214-osign">
+<link rel="stylesheet" href="street.css?v=group-org-1220">
 <link rel="stylesheet" href="busking.css?v=1218-night">
 <!-- 캐릭터 승급(직급 5단계: 알바·사원·대리·과장·사장) 등급별 모습 — 2026-12-15 -->
 <link rel="stylesheet" href="rankup.css?v=all-1219">
@@ -1880,8 +1880,12 @@ img,svg{display:block;}
              얹는다. 밤 어둡기(night-city)보다 위에 두어 밤에도 실루엣이 남고, 누르는 자리가
              아니라(pointer-events:none) 상가·UI 클릭을 가리지 않는다. 자리·크기·안개는
              beta.css의 .namhwa-hq 한 곳에서 바꾼다. -->
-        <div class="namhwa-hq" aria-hidden="true">
+        <div class="namhwa-hq">
           <img src="assets/namhwa/namhwa-hq-far.webp?v=deploy-all-1217" alt="">
+          <svg class="namhwa-window-glow" viewBox="0 0 191 400" aria-hidden="true" focusable="false" fill="#ffe5a4" opacity=".84">
+            <path d="M37 218l8 3v6l-8 -3z"/><path d="M50 243l8 3v6l-8 -3z"/><path d="M64 275l8 3v6l-8 -3z"/><path d="M78 229l8 3v6l-8 -3z"/><path d="M65 303l8 3v6l-8 -3z"/><path d="M36 282l8 3v6l-8 -3z"/><path d="M80 335l8 3v6l-8 -3z"/><path d="M105 167l8 -3v6l-8 3z"/><path d="M118 200l8 -3v6l-8 3z"/><path d="M133 163l8 -3v6l-8 3z"/><path d="M146 133l8 -3v6l-8 3z"/><path d="M147 226l8 -3v6l-8 3z"/><path d="M133 270l8 -3v6l-8 3z"/><path d="M119 297l8 -3v6l-8 3z"/><path d="M106 321l8 -3v6l-8 3z"/><path d="M145 299l8 -3v6l-8 3z"/><path d="M53 108l8 3v6l-8 -3z"/><path d="M116 110l8 -3v6l-8 3z"/><path d="M132 102l8 -3v6l-8 3z"/><path d="M71 74l8 3v6l-8 -3z"/>
+          </svg>
+          <button type="button" class="namhwa-group-sign" data-namhwa-group-sign aria-label="남화그룹 · 본사 계통도 보기">남화그룹</button>
         </div>
 
         <!-- 증축 층(4·5층) — 현민 님이 2026-12-02 통화에서 정한 방식. 시안 그림은 한
@@ -2415,18 +2419,18 @@ img,svg{display:block;}
   </div>
   <div id="panelBody"></div>
 </dialog>
-<script src="characters.js?v=namhwa-chair-1220"></script>
+<script src="characters.js?v=group-org-s-1220"></script>
 <!-- 점장·직원 SD 액세서리 — 초상 앵커 표 · 저장·유료 잠금·SD/초상 겹치기 (garden.js·management.js보다 먼저) — 2026-12-19 -->
 <script src="staff-accessory-anchors.js?v=all-1219"></script>
 <script src="staff-accessories.js?v=all-1219"></script>
 <script src="items.js?v=helper-profiles-1220"></script>
 <script src="myeongmul.js?v=story-1220e"></script>
-<script src="normal-characters.js"></script>
+<script src="normal-characters.js?v=staff-rapper-1220"></script>
 <script src="promo-girls.js"></script>
 <script src="student-girls.js"></script>
 <script src="staff-characters.js"></script>
 <script src="sd-citizens-extra.js"></script>
-<script src="part-time-characters.js?v=part-time-1"></script>
+<script src="part-time-characters.js?v=ha-eunseo-1220"></script>
 <script src="blogger-character.js"></script>
 <script src="singer-characters.js?v=singers-1"></script>
 <script src="bad-creators.js"></script>
@@ -2434,7 +2438,7 @@ img,svg{display:block;}
 <script src="market.js?v=perf-1215"></script>
 <script src="garden.js?v=auto-header-1220"></script>
 <script src="invest.js?v=story-1220f"></script>
-<script src="management.js?v=bank-ending-seoha-1220"></script>
+<script src="management.js?v=ha-eunseo-1220"></script>
 <script src="guide.js?v=namhwa-role-1220"></script>
 <script src="story.js?v=helper-names-1220"></script>
 <!-- 메인 스토리 퀘스트 12장 · 메인 50 · 서브 36 · 서브서브 72 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
@@ -2447,7 +2451,7 @@ img,svg{display:block;}
 <script src="busking.js?v=1218-night"></script>
 <script src="night-windows.js?v=win-1"></script>
 <script src="promo-banner.js?v=shops2-1214"></script>
-<script src="street-groups.js?v=1214-osign"></script>
+<script src="street-groups.js?v=group-org-1220"></script>
 <script src="street-bubble.js?v=street-1"></script>
 <script src="lots.js?v=lampleft-1214"></script>
 <script src="lot-people.js?v=lotpath-1213"></script>

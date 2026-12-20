@@ -284,7 +284,7 @@ const CHARACTERS = [
   {"name": "채모", "pitch": "바람 바뀌는 건 금방 알아챕니다. 회의실에서도 그렇습니다.", "faction": "군웅", "role": "예전 마리나 사장", "portrait": true,
     "stats": {"diligence": 46, "skill": 55, "chemistry": 33, "reputation": 26},
     "bio": "큰 호숫가 마리나를 운영하는 사장. 배 다루는 솜씨는 확실하지만 편이 바뀌는 속도도 빠르다."},
-  {name:"남화노선", faction:"군웅", role:"남화 막걸리 회장", rarity:"특별",
+  {name:"남화노선", faction:"군웅", role:"남화 막걸리 회장", rarity:"S",
     portraitImage:"assets/guide/남화노선.webp", sdImage:"assets/sd/남화노선.webp",
     pitch:"이제는 내가 자네 가게의 문을 열어 볼 차례로군.",
     stats:{diligence:94,skill:90,chemistry:97,reputation:99},
