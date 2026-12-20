@@ -829,6 +829,24 @@ function rivalWorkerNames(rival) {
   return rival.workers.filter(name => typeof name === "string" && name);
 }
 
+/* 일반 직원은 장수(건물주·점장)와 다른 명단을 쓴다. */
+function rivalEmployeeSpot(business, name) {
+  if (!name) return null;
+  for (const rival of rivalBoard(business)) {
+    if (rivalWorkerNames(rival).includes(name)) return {rival, post: "직원"};
+  }
+  return null;
+}
+function rivalEmployeeAvatar(name) {
+  /* 초기 회차 일반 직원에는 초상이 없는 이름도 있다. 실제 초상이 없을 때만 미니 아바타를 쓴다. */
+  const hash = Array.from(String(name)).reduce((a, ch) => (Math.imul(a, 31) + ch.charCodeAt(0)) >>> 0, 0);
+  const s = ["#466966","#614f81","#875744","#436686","#6e743e"][hash % 5];
+  const h = ["#342a27","#5a3b2d","#252c38","#49342b"][Math.floor(hash / 5) % 4];
+  const k = ["#ffd7ae","#eeb991","#f6c8a2"][Math.floor(hash / 20) % 3];
+  const fringe = hash & 1 ? "M12 27q0-17 12-17t13 15q-9-3-13-9-5 7-12 11" : "M12 27q0-17 14-17 11 0 11 15l-6-4-5 4-6-5z";
+  return "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="13" fill="#f5e6cc"/><path d="M5 48q1-13 19-13t19 13" fill="'+s+'"/><ellipse cx="24" cy="24" rx="12" ry="14" fill="'+k+'"/><path d="'+fringe+'" fill="'+h+'"/><circle cx="19" cy="25" r="1.5" fill="#382824"/><circle cx="29" cy="25" r="1.5" fill="#382824"/><path d="M21 31q3 3 6 0" stroke="#964d45" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>');
+}
+
 /* 경쟁 건물에서 일하는 사람 전부(건물주 + 점장) — 점장 채용에서 빼고 스카우트 제의로 보낸다. */
 function rivalWorkerSet(business) {
   const names = new Set();
@@ -918,7 +936,7 @@ function fillRivalStaff(entries, blocked) {
       count += 1;
     }
   }
-  const workerUsed = new Set(blocked || []);
+  const workerUsed = new Set(used);
   for (const entry of entries) {
     if (!entry || typeof entry !== "object") continue;
     for (const name of rivalWorkerNames(entry)) workerUsed.add(name);
@@ -998,6 +1016,7 @@ function normalizeRivals(business) {
     return business;
   }
   const hired = new Set(Array.isArray(business.employees) ? business.employees : []);
+  for (const entry of (Array.isArray(business.namedStaff) ? business.namedStaff : [])) if (entry?.name) hired.add(entry.name);
   const used = new Set();
   const pools = new Map();
   const pickOther = faction => {
@@ -1025,11 +1044,19 @@ function normalizeRivals(business) {
       staff.push(name);
     }
     return {
-      key: slot.key, faction: slot.faction, owner: picked, staff: staff,
+      key: slot.key, faction: slot.faction, owner: picked, staff: staff, workers: rivalWorkerNames(entry),
       name: rivalBuildingName(slot, picked),
       value: slot.value, sales: slot.sales, landmark: slot.landmark,
     };
   });
+  const occupied = new Set([...hired, ...rivalWorkerSet(business)]);
+  for (const rival of business.rivals) {
+    rival.workers = rivalWorkerNames(rival).filter(name => {
+      if (occupied.has(name)) return false;
+      occupied.add(name);
+      return true;
+    });
+  }
   fillRivalStaff(business.rivals, hired);
   return business;
 }
@@ -5742,7 +5769,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      패널을 다시 그려도 확인 줄·직급 선택이 그대로 남도록 여기에 둔다. */
   let staffAction = {name: "", kind: ""};
   let drawCarry = null; // 채용 후 목록을 갱신하면서 열린 캡슐 결과는 유지한다.
-  let scoutName = "";            // 스카우트 제의 확인 창을 연 장수
+  let scoutName = "";            // 스카우트 제의 확인 창을 연 인물
+  let scoutKind = "manager";
   let scoutReturnFocus = null;   // 창을 닫을 때 초점을 돌려놓을 버튼
   let scoutNotice = "";          // 제의 창 안의 짧은 알림(현금 부족 등)
   let scoutOpen = true;         // '다른 건물 소속 사장' 펼침 상태 — 패널을 다시 그려도 기억한다
@@ -6318,7 +6346,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     meta.setAttribute("aria-label", person.name + " 프로필 보기");
     const nameRow = node("div", "", "hire-name-row");
     nameRow.append(node("strong", person.name), node("span", rankUpLabel(grade), "hire-rank-chip " + rankUpClass(grade)));
-    if (chairmanCard) nameRow.append(node("span", "S", "namhwa-s-chip"));
     meta.append(nameRow);
     // 설명란 — 세력 글자 대신 작은 세력 마크, 그리고 직업은 "전 ○○" 한 글자로 쓴다.
     const sub = node("small", "", "hire-sub");
@@ -7298,7 +7325,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (!pool.has(person.name)) pool.set(person.name, {...partTimeCandidate(person), drawRole: "아르바이트생"});
     }
     return [...pool.values()].filter(candidate => !hired.has(candidate.name)
-      && !isRecruitBlocked(candidate.name));
+      && !isRecruitBlocked(candidate.name) && !rivalEmployeeSpot(business, candidate.name));
   }
 
   function managerDrawPool(business) {
@@ -8043,7 +8070,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const savedImage = sprite && (/^(\.?\/)?assets\//.test(sprite) ? sprite : "assets/ambient/" + sprite);
       hiredPeople.set(person.name, {...person, ...candidate, image: candidate?.image || savedImage});
     }
-    const remaining = candidates.filter(candidate => !hiredPeople.has(candidate.name));
+    const remaining = candidates.filter(candidate => !hiredPeople.has(candidate.name) && !rivalEmployeeSpot(business, candidate.name));
     remaining.sort((a, b) => a.name.localeCompare(b.name, "ko"));
 
     const previousRow = staffHireRoster.querySelector(".hired-row");
@@ -8082,9 +8109,58 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
        섞지 않으므로 위 후보 수·정렬·카드 모양은 예전 그대로다.
        (현민 님 2026-12-05: "직원 채용 맨 밑에다가 아르바이트생으로 넣어줘.") */
     renderPartTimeHire(body, business);
+    renderStaffScout(body, business, byName);
   }
 
-  /* 아르바이트생 파일에서 읽은 20명 — 일반인 그룹만 쓴다. */
+  function scoutStaffCandidate(name, byName) {
+    const index = byName || candidateIndex();
+    const own = index.get(name);
+    if (own) return own;
+    return {name, job: "직원", tag: "다른 그룹 소속", sprite: "", image: rivalEmployeeAvatar(name), lines: null,
+      bio: "경쟁 건물에서 근무하는 직원입니다.", stats: civilianStats({name})};
+  }
+
+  function renderStaffScout(host, business, byName) {
+    const items = [], seen = new Set(hiredStaffNames(business));
+    for (const name of business.employees || []) seen.add(name);
+    for (const rival of rivalBoard(business)) {
+      for (const name of rivalWorkerNames(rival)) {
+        if (seen.has(name) || isRecruitBlocked(name)) continue;
+        seen.add(name);
+        items.push({rival, candidate: scoutStaffCandidate(name, byName)});
+      }
+    }
+    if (!items.length) return;
+    host.append(node("h3", "직원 스카우트", "panel-section-title"));
+    host.append(node("p", "다른 그룹 소속 직원 " + items.length + "명 · 스카우트 제의비 = 직원 채용비 × 1.5배", "panel-section-note"));
+    const grid = node("div", "", "hire-grid staff-hire-grid");
+    grid.setAttribute("data-staff-scout-grid", "");
+    for (const {rival, candidate} of items) {
+      const card = node("div", "", "hire-card staff-card is-scout");
+      const top = node("div", "", "hire-top");
+      const face = node("button", "", "hire-face staff-face");
+      face.type = "button";
+      face.setAttribute("aria-label", candidate.name + " 직원 프로필 보기");
+      face.append(staffFace(candidate));
+      face.addEventListener("click", () => openSimpleProfile(candidate, face));
+      top.append(face);
+      const who = node("div", "", "hire-meta");
+      who.append(node("strong", candidate.name), node("small", (rival.name || rival.faction) + " · 직원", "hire-affiliation"));
+      const actions = node("div", "", "hire-actions");
+      const offer = button("스카우트 제의", () => openScoutOffer(candidate, offer, "staff"));
+      offer.type = "button";
+      offer.classList.add("hire-mini", "hire-scout");
+      offer.setAttribute("data-staff-scout", candidate.name);
+      const resume = resumeButton(candidate.name, candidate.name + " 직원 프로필",
+        trigger => openSimpleProfile(candidate, trigger));
+      actions.append(offer, resume);
+      card.append(top, who, actions);
+      grid.append(card);
+    }
+    host.append(grid);
+  }
+
+  /* 아르바이트생 파일 — 일반인 그룹만 쓴다. */
   function partTimePool() {
     const pool = typeof PART_TIME_CHARACTERS !== "undefined" ? PART_TIME_CHARACTERS
       : (window.PART_TIME_CHARACTERS || null);
@@ -8152,7 +8228,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   /* 아르바이트생 구역 — 제목·안내 한 줄·카드 20장. 채용 경로는 일반 직원과 같다(hireNamedStaff). */
   function renderPartTimeHire(panelBody, business) {
-    const people = partTimePool();
+    const people = partTimePool().filter(person => !rivalEmployeeSpot(business, person.name));
     if (!people.length) return;
     const cost = ECONOMY.staffHireCost;
     const hired = hiredStaffNames(business);
@@ -8275,7 +8351,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   /* 직원 프로필 — 머리 위 카드(window.SGBPeek)가 이 사람을 알고 있으면 그것으로,
      모르는 목록(나중에 실릴 일반인 파일 등)이면 패널 안 프로필로 대신 보여 준다. */
   function openStaffProfile(candidate, trigger) {
-    if (!candidate.profileImage && window.SGBPeek && typeof window.SGBPeek.show === "function"
+    if (!rivalEmployeeSpot(getBusiness(), candidate.name) && !candidate.profileImage && window.SGBPeek && typeof window.SGBPeek.show === "function"
       && window.SGBPeek.show(candidate.name, trigger)) return;
     openSimpleProfile(candidate, trigger);
   }
@@ -8303,7 +8379,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   function renderSimpleProfile(candidate) {
     const business = getBusiness();
     const hired = hiredStaffNames(business).has(candidate.name);
-    const affordable = business.cash >= namedRecruitmentCost(candidate.name);
+    const employedElsewhere = rivalEmployeeSpot(business, candidate.name);
+    const baseCost = namedRecruitmentCost(candidate.name);
+    const staffCost = employedElsewhere ? Math.round(baseCost * ECONOMY.scoutMultiplier) : baseCost;
+    const affordable = business.cash >= staffCost;
     profileContent.replaceChildren();
 
     const grid = node("div", "", "profile-body");
@@ -8321,20 +8400,22 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     left.append(node("b", candidate.name, "profile-name"));
     left.append(node("small", staffHiringText([candidate.tag, candidate.job].filter(Boolean).join(" · ")), "profile-meta"));
 
-    const hire = button(hired ? "채용 완료" : affordable ? "채용하기" : "현금 부족", () => {
+    const hire = button(hired ? "채용 완료" : employedElsewhere ? "스카우트 제의" : affordable ? "채용하기" : "현금 부족", () => {
+      if (employedElsewhere) { openScoutOffer(candidate, hire, "staff"); return; }
       if (hireNamedStaff(candidate.name, candidate.sprite, candidate.lines).ok) {
         renderSimpleProfile(candidate);
         return;
       }
       if (getBusiness().cash < namedRecruitmentCost(candidate.name)) update("현금이 부족합니다.");
-    }, hired || !affordable);
+    }, hired || (!employedElsewhere && !affordable));
     hire.classList.add("profile-hire");
-    hire.setAttribute("data-hire", candidate.name);
+    hire.setAttribute(employedElsewhere ? "data-staff-scout" : "data-hire", candidate.name);
     left.append(hire);
 
     const right = node("div", "", "profile-right");
     right.append(node("p", staffHiringText(candidate.bio || "소개가 아직 없습니다."), "profile-bio"));
-    right.append(node("p", "채용비 " + formatWon(namedRecruitmentCost(candidate.name)) + " · 직원 채용 카드에서 바로 채용할 수 있습니다.", "profile-meta"));
+    right.append(node("p", employedElsewhere ? (employedElsewhere.rival.name || employedElsewhere.rival.faction) + " 소속 · 제의비 " + formatWon(staffCost)
+      : "채용비 " + formatWon(baseCost) + " · 직원 채용 카드에서 바로 채용할 수 있습니다.", "profile-meta"));
     grid.append(left, right);
     profileContent.append(grid);
     if (!profileModal.hidden) profileClose.focus();
@@ -10926,12 +11007,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
      누르는 즉시 돈이 나가지 않게 소속·제의비를 먼저 보여 주고, [제의 보내기]로 한 번 더 확인한다.
      보내면 그 사람은 내 점장 후보(employees)가 되고, 그 건물은 같은 세력의 다음 장수가 맡는다.
      --------------------------------------------------------- */
-  function openScoutOffer(person, trigger) {
+  function openScoutOffer(person, trigger, kind = "manager") {
     if (!person || !person.name || isNamhwaScoutLocked(person.name)) return;
     const business = getBusiness();
     /* 이미 데려왔거나 경쟁 건물 소속이 아니면 제의 창을 열지 않는다. */
-    if (!rivalEntryOf(business, person.name)) return;
-    if (business.employees.includes(person.name)) return;
+    if (kind === "staff" ? !rivalEmployeeSpot(business, person.name) : !rivalEntryOf(business, person.name)) return;
+    if (business.employees.includes(person.name) || hiredStaffNames(business).has(person.name)) return;
+    scoutKind = kind;
     scoutName = person.name;
     scoutReturnFocus = trigger || null;
     scoutNotice = "";
@@ -10948,6 +11030,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const returnName = scoutName;
     scoutModal.hidden = true;
     scoutName = "";
+    scoutKind = "manager";
     scoutNotice = "";
     const trigger = scoutReturnFocus;
     scoutReturnFocus = null;
@@ -10964,33 +11047,35 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   }
 
   function renderScoutOffer() {
-    const person = personOf(scoutName);
+    const isStaff = scoutKind === "staff";
+    const person = isStaff ? scoutStaffCandidate(scoutName) : personOf(scoutName);
     if (!person || !person.name) { closeScoutOffer(); return; }
     const business = getBusiness();
-    const spot = rivalPostOf(business, person.name);
+    const spot = isStaff ? rivalEmployeeSpot(business, person.name) : rivalPostOf(business, person.name);
     if (!spot) { closeScoutOffer(); return; }
     const rival = spot.rival;
-    const cost = scoutFee(person);
+    const baseCost = isStaff ? namedRecruitmentCost(person.name) : recruitmentCost(person, "manager");
+    const cost = isStaff ? Math.round(baseCost * ECONOMY.scoutMultiplier) : scoutFee(person);
     const affordable = business.cash >= cost;
     scoutContent.replaceChildren();
 
     const head = node("div", "", "scout-head");
     const photo = node("div", "", "scout-photo");
-    photo.append(portrait(person));
+    photo.append(isStaff ? staffFace(person) : portrait(person));
     const who = node("div", "", "scout-who");
     who.append(node("b", person.name, "scout-name"));
-    who.append(node("small", [rival.name + " " + spot.post, person.faction, roleText(person.role)]
+    who.append(node("small", [rival.name + " " + spot.post, person.faction, isStaff ? person.job : roleText(person.role)]
       .filter(Boolean).join(" · "), "scout-meta"));
     head.append(photo, who);
     scoutContent.append(head);
 
     const terms = node("dl", "", "scout-terms");
     const term = (label, value) => terms.append(node("dt", label), node("dd", value));
-    term("지금 소속", rival.name + " " + spot.post + " (" + (person.faction || "세력 미정") + " 세력)");
-    term("채용비", formatWon(recruitmentCost(person, "manager")) + " × 1.5");
+    term("지금 소속", rival.name + " " + spot.post + " (" + (person.faction || rival.faction || "세력 미정") + " 세력)");
+    term("채용비", formatWon(baseCost) + " × 1.5");
     term("제의비", formatWon(cost) + " · 보유 현금 " + formatWon(business.cash));
-    term("영입하면", "내 점장 후보가 됩니다. 직원 관리에서 매장 점장으로 배치할 수 있습니다.");
-    term("비는 자리", spot.post === RIVAL_OWNER_POST
+    term("영입하면", isStaff ? "내 일반 직원으로 대기합니다. 직원 관리에서 매장에 배치할 수 있습니다." : "내 점장 후보가 됩니다. 직원 관리에서 매장 점장으로 배치할 수 있습니다.");
+    term("비는 자리", isStaff ? "경쟁 그룹이 다른 직원으로 자리를 채웁니다." : spot.post === RIVAL_OWNER_POST
       ? "아직 채용하지 않은 장수 한 명이 새 건물주로 들어갑니다."
       : "아직 채용하지 않은 장수 한 명이 그 건물 점장으로 대신 들어갑니다.");
     scoutContent.append(terms);
@@ -11013,7 +11098,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   }
 
   function confirmScoutOffer() {
-    const result = scoutCharacterCard(scoutName);
+    const result = scoutKind === "staff" ? scoutStaffCard(scoutName) : scoutCharacterCard(scoutName);
     if (!result || !result.ok) {
       scoutNotice = result && result.reason === "cash" ? "현금이 부족합니다."
         : result && result.reason === "hired" ? "이미 내 직원으로 있습니다."
@@ -11274,7 +11359,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     } else {
       left.append(node("b", person.name, "profile-name"));
     }
-    left.append(node("small", [person.rarity, person.faction, roleText(person.role), rival ? rival.name + " " + rivalSpot.post : ""]
+    left.append(node("small", [person.name === "남화노선" ? "" : person.rarity, person.faction, roleText(person.role), rival ? rival.name + " " + rivalSpot.post : ""]
       .filter(Boolean).join(" · "), "profile-meta"));
 
     /* 다른 건물 소속이면 [채용하기] 대신 [스카우트 제의 · 채용비 × 1.5] — 조건 창을 한 번 거친다.
@@ -14801,8 +14886,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     };
     ledger.append(
       tile("보유 현금", bankWonShort(cash), "지갑에 있는 돈", "cash"),
-      tile("대출", bankWonShort(loan), "한도 " + bankWonShort(limit), "loan"),
       tile("예금", bankWonShort(savings), "하루 " + bankPercentText(BANK.savingsRate), "savings"),
+      tile("대출", bankWonShort(loan), "한도 " + bankWonShort(limit), "loan"),
     );
     body.append(ledger);
     pinBankLedger();
@@ -14980,7 +15065,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           if (result.ok) questSync(getBusiness());
         }, loan <= 0),
       ]);
-    body.append(loanCard, savingsCard);
+    body.append(savingsCard, loanCard);
 
     /* ── 정산 기록 — 하루가 찼던 순간의 이자만 남긴다 ─────────────── */
     const logs = bank.log.slice(-BANK.keepLogs).reverse();
@@ -15906,6 +15991,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     if (isStoryLockedCharacter(name)) return {ok: false, reason: "storyLocked"};
     const business = getBusiness();
     if (!name) return {ok: false, reason: "unknown"};
+    if (rivalEmployeeSpot(business, name)) return {ok: false, reason: "rival"};
     if (hiredStaffNames(business).has(name)) return {ok: false, reason: "hired"};
     if (business.cash < namedRecruitmentCost(name)) return {ok: false, reason: "cash"};
     business.cash -= namedRecruitmentCost(name);
@@ -16096,6 +16182,25 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     return {ok: true, message: message, employer: employer, successor: successor.name, successorPost: successor.post};
   }
 
+  function scoutStaffCard(name) {
+    const business = getBusiness();
+    if (!business || !name || isRecruitBlocked(name) || name === "서하") return {ok: false, reason: "locked"};
+    if (business.employees.includes(name) || hiredStaffNames(business).has(name)) return {ok: false, reason: "hired"};
+    const spot = rivalEmployeeSpot(business, name);
+    if (!spot) return {ok: false, reason: "rival"};
+    const cost = Math.round(namedRecruitmentCost(name) * ECONOMY.scoutMultiplier);
+    if (business.cash < cost) return {ok: false, reason: "cash"};
+    const person = scoutStaffCandidate(name);
+    const employer = spot.rival.name || spot.rival.faction;
+    business.cash -= cost;
+    for (const rival of rivalBoard(business)) rival.workers = rivalWorkerNames(rival).filter(worker => worker !== name);
+    addNamedStaff(business, name, person.sprite, person.lines, {place: false});
+    fillRivalStaff(business.rivals, [...business.employees, ...hiredStaffNames(business)]);
+    message = name + " 직원 스카우트 완료 · " + employer + " → 대기 · " + formatWon(cost);
+    refreshOpenPanel();
+    return {ok: true, cost, employer, message};
+  }
+
   /* 카드가 버튼 상태를 그릴 때 쓰는 현재 상태 */
   function hireState(name) {
     const business = getBusiness();
@@ -16241,6 +16346,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     state: hireState,
     hireCharacter: hireCharacterCard,
     scoutCharacter: scoutCharacterCard,
+    scoutStaff: scoutStaffCard,
     hireStaff: hireNamedStaff,
     /* 스토리로 합류(첫 매장 개업 직후 서하·노식) — 비용 0 */
     joinStoryStaff: joinStoryStaff,

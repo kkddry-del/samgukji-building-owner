@@ -48,11 +48,12 @@
   /* 밤 조명판 자산에 넣어 둔 투명 여백(px, 1670×941 기준) — 자산을 자를 때 판 둘레 4px을
      함께 담았다. 화면에 얹을 때 그만큼 넓혀 놓아야 판이 그려진 자리에 정확히 앉는다. */
   var PLATE_MARGIN = 4;
-  var NAMHWA_SIGN = {faction: "남화 막걸리", name: "남화그룹", color: "#d2ad62", deep: "#624821", emblem: "fortress",
+  var NAMHWA_SIGN = {faction: "남화 막걸리", name: "남화그룹", color: "#4c9d8e", deep: "#145b55", emblem: "rice",
     org: [["남화노선", "회장"], ["장각", "사장"], ["장보", "영업·현장 관리 이사"], ["장량", "자금·회계 이사"], ["황보숭", "인사과장"]]};
 
   /* 휘장 — 글자 대신 도형 문양(24×24). 그룹 색으로 채운다. */
   var EMBLEMS = {
+    rice: '<path d="M12 21V6m0 9C6 15 4 11 4 8c4 0 8 3 8 7m0 2c5 0 8-4 8-7-4 0-8 3-8 7m0-7c-3-1-4-4-3-7 3 1 4 4 3 7m0 2c4-1 6-4 6-7-4 0-6 4-6 7" stroke="currentColor" stroke-width="1.45" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
     fortress: '<path d="M4 20V9h3V6h3v3h4V6h3v3h3v11Z"/><path d="M9.5 20v-5h5v5" fill="#0a1526"/>',
     mountain: '<path d="M2 19 9 8l4.2 6.2L16 10l6 9Z"/><path d="M9 8l2.6 3.9" stroke="#0a1526" stroke-width="1.4"/>',
     wave: '<path d="M2 15c2.6-3.4 5.2-3.4 7.8 0S15.4 18.4 18 15s4-3.4 4-3.4v4c-2.6 3.4-5.2 3.4-7.8 0S9.4 12.2 6.8 15.6 2 19 2 19Z"/><circle cx="17.4" cy="7.4" r="2.6"/>',
@@ -147,6 +148,7 @@
         if (found) path = found.portraitImage || found.sdImage || "";
       }
     }
+    if (!path && size === "worker" && typeof rivalEmployeeAvatar === "function") path = rivalEmployeeAvatar(name);
     if (path) {
       var img = document.createElement("img");
       img.alt = "";
@@ -194,7 +196,6 @@
       var who = el("div", "grp-who");
       who.append(el("small", "grp-role", info.namhwa ? "회장" : "건물주"));
       who.append(el("b", "", owner.name));
-      if (info.namhwa) who.append(el("span", "namhwa-s-chip", "S"));
       who.append(el("small", "", owner.rival && owner.rival.name ? owner.rival.name : sign.name));
       ownerBox.append(who);
     } else {
@@ -220,10 +221,9 @@
     function cardOf(name, role) {
       var row = el("li", "grp-org-member");
       row.setAttribute("data-group-person", name);
-      row.append(faceNode(name));
+      row.append(faceNode(name, role === "직원" ? "worker" : ""));
       var who = el("span", "grp-org-person");
       who.append(el("b", "", name), el("small", "", role));
-      if (name === "남화노선") who.append(el("span", "namhwa-s-chip", "S"));
       row.append(who);
       return row;
     }

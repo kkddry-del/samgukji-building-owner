@@ -1057,6 +1057,10 @@ img,svg{display:block;}
   border: 1px solid #d0b98e; border-radius: 3px; background: #efe0bf; font-size: 11px;
 }
 /* 경쟁 건물에서 일하는 사람 — 건물주·점장 */
+.namhwa-hq button.namhwa-group-sign{width:max-content;min-width:0;min-height:0;padding:1px 3px;display:flex;align-items:center;gap:2px;border:.65px solid #d9bd73;border-radius:2px;background:linear-gradient(#267b71,#144e49);color:#ffe4a0;font-size:clamp(5px,.79cqw,10px);box-shadow:0 1px 2px #13363380}
+.namhwa-hq button.namhwa-group-sign::before{content:"";position:absolute;inset:-8px -9px}
+.namhwa-hq button.namhwa-group-sign svg{width:.85em;height:.85em;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#s-main.is-night .namhwa-hq button.namhwa-group-sign{background:linear-gradient(#267b71,#123f3d);box-shadow:0 0 .27cqw #66c8a970;border-color:#d9bd73}
 .market-crew { margin: 6px 0 0; color: #4a341e; font-size: 12.5px; font-weight: 800; line-height: 1.4; }
 /* 세력별 근무 장수 — 위·촉·오·군웅 각 4명 */
 .market-roster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
@@ -1885,7 +1889,7 @@ img,svg{display:block;}
           <svg class="namhwa-window-glow" viewBox="0 0 191 400" aria-hidden="true" focusable="false" fill="#ffe5a4" opacity=".84">
             <path d="M37 218l8 3v6l-8 -3z"/><path d="M50 243l8 3v6l-8 -3z"/><path d="M64 275l8 3v6l-8 -3z"/><path d="M78 229l8 3v6l-8 -3z"/><path d="M65 303l8 3v6l-8 -3z"/><path d="M36 282l8 3v6l-8 -3z"/><path d="M80 335l8 3v6l-8 -3z"/><path d="M105 167l8 -3v6l-8 3z"/><path d="M118 200l8 -3v6l-8 3z"/><path d="M133 163l8 -3v6l-8 3z"/><path d="M146 133l8 -3v6l-8 3z"/><path d="M147 226l8 -3v6l-8 3z"/><path d="M133 270l8 -3v6l-8 3z"/><path d="M119 297l8 -3v6l-8 3z"/><path d="M106 321l8 -3v6l-8 3z"/><path d="M145 299l8 -3v6l-8 3z"/><path d="M53 108l8 3v6l-8 -3z"/><path d="M116 110l8 -3v6l-8 3z"/><path d="M132 102l8 -3v6l-8 3z"/><path d="M71 74l8 3v6l-8 -3z"/>
           </svg>
-          <button type="button" class="namhwa-group-sign" data-namhwa-group-sign aria-label="남화그룹 · 본사 계통도 보기">남화그룹</button>
+          <button type="button" class="namhwa-group-sign" data-namhwa-group-sign aria-label="남화그룹 · 본사 계통도 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V6m0 9C6 15 4 11 4 8c4 0 8 3 8 7m0 2c5 0 8-4 8-7-4 0-8 3-8 7m0-7c-3-1-4-4-3-7 3 1 4 4 3 7m0 2c4-1 6-4 6-7-4 0-6 4-6 7"/></svg><span>남화그룹</span></button>
         </div>
 
         <!-- 증축 층(4·5층) — 현민 님이 2026-12-02 통화에서 정한 방식. 시안 그림은 한
@@ -2438,7 +2442,7 @@ img,svg{display:block;}
 <script src="market.js?v=perf-1215"></script>
 <script src="garden.js?v=auto-header-1220"></script>
 <script src="invest.js?v=story-1220f"></script>
-<script src="management.js?v=seoha-intro-lock-1221"></script>
+<script src="management.js?v=staff-scout-bank-1221"></script>
 <script src="guide.js?v=seoha-intro-lock-1221"></script>
 <script src="story.js?v=helper-names-1220"></script>
 <!-- 메인 스토리 퀘스트 12장 · 메인 50 · 서브 36 · 서브서브 72 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
@@ -2451,7 +2455,7 @@ img,svg{display:block;}
 <script src="busking.js?v=1218-night"></script>
 <script src="night-windows.js?v=win-1"></script>
 <script src="promo-banner.js?v=shops2-1214"></script>
-<script src="street-groups.js?v=center-org-president-1220"></script>
+<script src="street-groups.js?v=staff-scout-bank-1221"></script>
 <script src="street-bubble.js?v=street-1"></script>
 <script src="lots.js?v=lampleft-1214"></script>
 <script src="lot-people.js?v=lotpath-1213"></script>
