@@ -15303,7 +15303,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       devPosEl.setAttribute("data-story-dev-pos", "1");
       devPosEl.setAttribute("aria-live", "polite");
       /* 2026-12-20 (#50106) — 테스트 이동은 cleared 만 채우고 엔딩·아웃트로 모달을 부르지 않는다.
-         '예고' 버튼과 11→12장·M50 통과 순간에 시즌 2 예고(동탁 → 여포 2컷)·11장 끝 서하 이별을
+         '예고' 버튼과 11→12장·M50 통과 순간에 시즌 2 예고(초선 → 동탁 → 여포 3컷)·11장 끝 서하 이별을
          미리보기로 띄운다. endingSeen·outroSeen 같은 저장 플래그는 건드리지 않는다. */
       const devCopyScene = (raw, fallbackTitle) => {
         if (!raw || !Array.isArray(raw.lines) || !raw.lines.length) return null;
@@ -15334,7 +15334,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         devBtn("chap-next", "장»", "다음 장 첫 메인으로 (테스트 · 조건 무시)", devNow.ch.n >= devChapters.length),
         devBtn("preview", "예고", devNow.ch.n === Math.max(1, devChapters.length - 1)
           ? "11장 끝 서하 이별 미리보기 (저장 플래그 영향 없음)"
-          : "시즌 2 예고(동탁 → 여포) 미리보기 (저장 플래그 영향 없음)", false)
+          : "시즌 2 예고(초선 → 동탁 → 여포) 미리보기 (저장 플래그 영향 없음)", false)
       );
       devBar.addEventListener("click", ev => {
         const btn = ev.target && ev.target.closest ? ev.target.closest("[data-story-dev]") : null;
@@ -15351,7 +15351,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         if (devKind === "preview") {
           const pKind = devPreviewKind();
           const opened = devPreview(pKind);
-          message = opened ? "미리보기 · " + (pKind === "outro" ? "11장 끝 서하 이별" : "시즌 2 예고 (동탁 → 여포)") : "미리보기를 열 수 없습니다";
+          message = opened ? "미리보기 · " + (pKind === "outro" ? "11장 끝 서하 이별" : "시즌 2 예고 (초선 → 동탁 → 여포)") : "미리보기를 열 수 없습니다";
           onChange();
           if (dialog.open) render();
           return;
@@ -15372,7 +15372,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           if (beforePos.ch.n === lastCh && beforePos.done + 1 >= beforePos.total && afterPos.done >= afterPos.total) autoKind = "ending";
           else if (beforePos.ch.n === lastCh - 1 && beforePos.done + 1 >= beforePos.total && afterPos.ch.n === lastCh) autoKind = "outro";
           if (autoKind && devPreview(autoKind)) {
-            message = "테스트 이동 · " + devLabel() + " · " + (autoKind === "ending" ? "시즌 2 예고 (동탁 → 여포)" : "11장 끝 서하 이별");
+            message = "테스트 이동 · " + devLabel() + " · " + (autoKind === "ending" ? "시즌 2 예고 (초선 → 동탁 → 여포)" : "11장 끝 서하 이별");
           }
         }
       });
@@ -17174,7 +17174,7 @@ window.SGBShowChapterClear = SGBShowChapterClear;
 
 /* 2026-12-20 UI 2단계 — 특별 스토리 장면 모달(11장 아웃트로 · 12장 초선 오프닝 · 시즌 2 예고 엔딩).
    장 완료 모달(.sgb-clear-pop)과 같은 금빛 모양을 쓰되, {who, text} 대사를 줄마다 얼굴·화자 이름과 함께
-   보여 주고 장면이 여럿이면 [다음]으로 한 컷씩 넘긴다(동탁 → 여포 시차 2컷).
+   보여 주고 장면이 여럿이면 [다음]으로 한 컷씩 넘긴다(초선 → 동탁 → 여포 시차 3컷).
    호출: window.SGBShowStoryScene({badge, scenes:[{title, art, lines}], button:"확인", onClose}) */
 function SGBShowStoryScene(opts) {
   opts = opts || {};
