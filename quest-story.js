@@ -107,7 +107,8 @@
       guide: "남화노선",
       from: "프롤로그",
       line: "빚 3억, 가게를 연다.",
-      scene: {
+      scene: { title: "아버지의 유산", lines: ["빚 3억, 가게를 연다."] },
+      clearFilm: {
         title: "아버지의 유산",
         art: "assets/story/films/legacy.webp",
         lines: [
@@ -2157,15 +2158,6 @@
       guide: "공손찬",
       from: "최종",
       line: "지분 18.5%, 이사회.",
-      openingScene: {
-        title: "옆 가게 사장, 초선",
-        art: "assets/story/story-12-choseon-arrive.webp?v=story-1220g",
-        lines: [
-          {who: "초선", text: "사장님, 여기 가게 입주 신청하러 왔어요."},
-          {who: "주인공", text: "…어느 가게 말씀이시죠?"},
-          {who: "초선", text: "옆 가게 사장 초선이에요. 잘 부탁해요."}
-        ]
-      },
       scene: {
         title: "마지막 이사회",
         art: "assets/story/story-9-board-meeting.webp?v=story-1220g",
@@ -2180,6 +2172,15 @@
       ending: {
         badge: "SEASON 1 END · 시즌 2 예고",
         scenes: [
+          {
+            title: "옆 가게 사장, 초선",
+            art: "assets/story/story-12-choseon-arrive.webp?v=story-1220g",
+            lines: [
+              {who: "초선", text: "사장님, 여기 가게 입주 신청하러 왔어요."},
+              {who: "주인공", text: "…어느 가게 말씀이시죠?"},
+              {who: "초선", text: "옆 가게 사장 초선이에요. 잘 부탁해요."}
+            ]
+          },
           {
             title: "남화유통을 노리는 손",
             art: "assets/story/story-12-season2-dongtak.webp?v=story-1220g",
@@ -2565,8 +2566,8 @@
     };
   }
   /* ── 특별 장면 1회 연출 (2026-12-20 UI 2단계) ─────────────────────────────
-     11장 끝 서하 고백·이별(outroScene) · 12장 시작 초선 등장(openingScene) ·
-     12장 끝 시즌 2 예고(ending — 동탁 → 여포 2컷 + 배지 SEASON 1 END · 시즌 2 예고).
+     11장 끝 서하 고백·이별(outroScene) · 12장 끝 초선 등장 ·
+     12장 끝 시즌 2 예고(ending — 초선 → 동탁 → 여포 3컷 + 배지 SEASON 1 END · 시즌 2 예고).
      그림·대사는 CHAPTERS 데이터를 그대로 쓰고, 그리기는 management.js 의
      SGBShowStoryScene(장면 모달)이 맡는다. 본 적은 story.openingSeen/outroSeen/endingSeen 에 남긴다. */
   function scenePayloadOf(raw, fallbackTitle) {
@@ -2591,7 +2592,7 @@
       try { window.SGBQuestSave(); } catch (error) { /* 저장은 다음 onChange 에서 다시 */ }
     }
   }
-  /* 12장 진입 직후 — 지분 18.5% 게이트와 무관하게 초선 오프닝을 1회 띄운다. */
+  /* 12장 진입 직후 — 지분 18.5% 게이트와 무관하게 등록된 오프닝을 1회 띄운다. */
   function playOpeningScene(business, n, after) {
     var story = storyOf(business);
     var ch = chapterOf(n);
@@ -2627,12 +2628,12 @@
     persistStory();
     return true;
   }
-  /* 12장 M50(남화노선 합류) 직후 — 시즌 2 예고 엔딩(동탁 → 여포 시차 2컷 + 배지). */
+  /* 12장 M50(남화노선 합류) 직후 — 시즌 2 예고 엔딩(초선 → 동탁 → 여포 시차 3컷 + 배지). */
   function playEnding(business, after) {
     var story = storyOf(business);
     var ch = chapterOf(NEVER);
     if (!story || !ch || !ch.ending || !Array.isArray(ch.ending.scenes)) return false;
-    if (story.endingSeen) return false;
+    if (story.endingSeen || !chapterAllCleared(business, NEVER)) return false;
     var scenes = ch.ending.scenes.map(function (sc) { return scenePayloadOf(sc, ch.title); }).filter(Boolean);
     if (!scenes.length) return false;
     var shown = showSpecialScene(scenes, {
@@ -2648,7 +2649,7 @@
 
   /* 완료 화면을 띄우고, 닫히면 다음 장 인물 제안(offerChapter)을 이어 연다.
      2026-12-20 — 11장 완료 뒤에는 서하 아웃트로(1회), 12장 완료(final)는 합류 팝업 직후
-     시즌 2 예고 엔딩을 먼저 띄우고 닫히면 '스토리 완결' 완료 모달로 마무리한다. */
+     시즌 2 예고가 완결 화면을 겸한다. */
   function showChapterClear(business, notice, onDone) {
     if (!notice || !notice.show) {
       offerAfterClaim(business, 1);
@@ -2675,7 +2676,14 @@
         onClose: afterClear,
       });
     };
-    if (notice.final && playEnding(business, clearModal)) return true;
+    var ch = chapterOf(notice.n);
+    if (ch.clearFilm && chapterAllCleared(business, ch.n)) {
+      var guide = window.SGBGuide && window.SGBGuide.active;
+      var payload = Object.assign({kind: "chapterFilm", who: ch.guide}, ch.clearFilm);
+      if (guide && typeof guide.showMiniStory === "function" && guide.showMiniStory(payload, clearModal)) return true;
+      if (showSpecialScene([payload], {badge: ch.n + "장 완료", onClose: clearModal})) return true;
+    }
+    if (notice.final && playEnding(business, finish)) return true;
     clearModal();
     return true;
   }
@@ -3578,8 +3586,8 @@
         playRecorder: raw.playRecorder === true, art: raw.art || "" };
     };
     /* 2026-12-20 — 새 장면 그림 매핑(2단계 UI 가 읽을 수 있게 함께 넘긴다).
-       · ch.openingScene(12장 초반 초선 등장) · ch.outroScene(11장 끝 서하 고백·이별)
-       · ch.ending(12장 M50 뒤 시즌 2 예고 — 동탁·여포 2장면 + 배지) */
+       · ch.openingScene(선택적 장 시작 장면) · ch.outroScene(11장 끝 서하 고백·이별)
+       · ch.ending(12장 M50 뒤 시즌 2 예고 — 초선·동탁·여포 3장면 + 배지) */
     var openingScene = copyScene(ch.openingScene, ch.title);
     var outroScene = copyScene(ch.outroScene, ch.title);
     var ending = null;
@@ -3731,7 +3739,7 @@
 
   /* 장이 넘어갔거나 12장 이사회 조건이 열렸을 때 그 장의 인물을 부른다.
      12장은 지분 18.5% 이상일 때만 이사회(장면)가 열린다.
-     2026-12-20 — 12장 진입 직후에는 이사회 게이트(지분 18.5%)보다 먼저 초선 오프닝을 1회 띄운다. */
+     2026-12-20 — 12장 진입 직후에는 이사회 게이트(지분 18.5%)보다 먼저 등록된 오프닝을 1회 띄운다. */
   function offerAfterClaim(business, moved) {
     var story = storyOf(business);
     if (!story) return;
@@ -3920,7 +3928,7 @@
       src: "assets/story/films/bank-approval-live.mp4.b64", encoded: true,
       lines: [{who: "하은서", text: "안녕하세요. 지난번에 연락드렸던 성남중앙은행 하은서입니다. 건물 담보로 신청하신 대출 1억 원이 승인되어 연락드렸습니다. 저희 은행을 이용해 주셔서 감사합니다."}]
     });
-    if (sceneSeen(business, 1)) add(CHAPTERS[0].scene);
+    if (chapterAllCleared(business, 1)) add(CHAPTERS[0].clearFilm);
     if (seen.openManager === true) add(guides.openManager);
     if (seen.openSeoha === true) add(guides.openSeoha);
     return films;
