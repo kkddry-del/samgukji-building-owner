@@ -899,10 +899,18 @@
       if (!show) mourningFigure.replaceChildren();
     }
 
+    function paintFuneralSpeaker(line) {
+      var heroTurn = dialog.classList.contains("is-funeral") && !!line && line.who === "주인공";
+      dialog.classList.toggle("is-protagonist-speaking", heroTurn);
+      if (!dialog.classList.contains("is-funeral") || !currentCharInfo) return;
+      nameEl.textContent = heroTurn ? "주인공" : currentCharInfo.name;
+      noteEl.textContent = heroTurn ? "상주" : (currentCharInfo.note || "");
+    }
+
     function paintLine() {
       if (!current || current.mode !== "guide") return;
       var line = current.lines[current.index];
-      dialog.classList.toggle("is-protagonist-speaking", current.key === "contract" && !!line && line.who === "주인공");
+      if (current.key === "contract") paintFuneralSpeaker(line);
       if (line && typeof line === "object" && line.who) {
         var speaker = document.createElement("strong");
         speaker.textContent = line.who + ": ";
@@ -976,6 +984,9 @@
 
     /* 스토리 항목의 장면 목록 — scenes 가 있으면 그 순서대로, 없으면 한 장면(STORY 항목 자체). */
     function storyScenesOf(st) {
+      if (st === STORY.contract && Array.isArray(st.lines) && st.lines.length) {
+        return st.lines.map(function (line) { return Object.assign({}, st, { lines: [line], funeralTurn: true }); });
+      }
       if (st && Array.isArray(st.scenes) && st.scenes.length) return st.scenes;
       return st ? [st] : [];
     }
@@ -1042,7 +1053,8 @@
 
     function renderStory(scene, info) {
       clearFilm();
-      setFuneralScene(scene === STORY.contract);
+      setFuneralScene(scene === STORY.contract || scene.funeralTurn === true);
+      if (scene.funeralTurn) paintFuneralSpeaker(scene.lines[0]);
       phase = "story";
       choiceBox.hidden = true;
       questTopClose.hidden = true;
@@ -1050,7 +1062,8 @@
       current = { mode: "story" };
       dialog.classList.add("is-story");
       tagEl.textContent = "스토리 장면";
-      storyKickerEl.textContent = "스토리 · " + (info ? info.name : GUIDE_NAME);
+      var sceneSpeaker = scene.funeralTurn && scene.lines[0] && scene.lines[0].who;
+      storyKickerEl.textContent = "스토리 · " + (sceneSpeaker || (info ? info.name : GUIDE_NAME));
       storyTitleEl.textContent = scene.title || "";
       /* 2026-12-19 — 장면 그림: 경로가 있는 장만 제목 위에 16:9 로 띄우고, 없으면 숨긴다. */
       if (storyArtWrap && storyArtEl) {
@@ -1686,6 +1699,21 @@
     }
 
     /* 닫힌 창 뒤에 이어서 띄우는 제안 — 아직 안 본 제안(seen)만, 다른 창이 떠 있으면 잠깐 기다린다. */
+    function startNosikCoinFilm() {
+      var business = getBusiness();
+      if (!business || business.story?.nosikCoinDraw !== true || guideStateOf(business).seen.openManager || isDialogShowing()) return false;
+      var st = STORY.openManager;
+      build();
+      pending = null;
+      miniDone = null;
+      storyNext = { kind: "close", point: "openManager" };
+      var info = infoForName(st.char);
+      setCharacter(info);
+      playStory(storyScenesOf(st), info);
+      openDialog();
+      return true;
+    }
+
     function scheduleNextOffer(next, tries) {
       if (!next || next.kind !== "point") return false;
       var business = getBusiness();
@@ -1693,6 +1721,9 @@
       if (isDarkNow()) return false;
       var state = guideStateOf(business);
       if (state.seen[next.key]) return false;
+      if (next.key === "openManager" && business.story?.nosikCoinDraw === true) return startNosikCoinFilm();
+      if (next.key === "openManager" && (Number(business.story?.chapter) || 1) === 1 &&
+          !business.employees?.includes("노식") && !business.story?.cleared?.includes("s1-2")) return false;
       if (isDialogShowing()) {
         if ((tries || 0) < 8 && window.setTimeout) {
           window.setTimeout(function () { scheduleNextOffer(next, (tries || 0) + 1); }, 350);
@@ -1987,6 +2018,7 @@
       reofferPending: reofferPending,
       resetStoryTest: resetStoryTest,
       /* 노식 점장 배치 훅 · 기존 저장본 안전 확인 — management.js/interior.js 가 부른다. */
+      startNosikCoinFilm: startNosikCoinFilm,
       notifyWonsuPlaced: function () { return scheduleAfterManager(500); },
       ensureOpenSeoha: function () { return scheduleAfterManager(500); },
       refreshChip: refreshChip,

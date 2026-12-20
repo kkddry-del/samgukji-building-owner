@@ -599,3 +599,9 @@
 @media (orientation: landscape) and (max-height: 560px) {
   #guideDialog.is-funeral .gd-characters { --funeral-height: 49dvh; width: min(43%, 278px); }
 }
+
+/* 빈소 대사는 한 번에 한 화자만 세운다. 무대 높이는 그대로 유지한다. */
+#guideDialog.is-funeral .gd-characters { height: calc(var(--funeral-height) * 1.12); }
+#guideDialog.is-funeral:not(.is-protagonist-speaking) .gd-funeral-avatar,
+#guideDialog.is-funeral.is-protagonist-speaking .gd-characters .gd-figure { display: none; }
+#guideDialog.is-funeral.is-protagonist-speaking .gd-head .gd-photo { visibility: hidden; }

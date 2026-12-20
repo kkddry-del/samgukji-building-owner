@@ -6095,6 +6095,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   }
 
   function renderHiring(business) {
+    if (openingNosikDrawReady(business) && !business.story.nosikIntroCoinGranted) {
+      // Existing chapter-1 saves may have claimed the old deposit quest before it awarded this coin.
+      business.story.nosikIntroCoinGranted = true;
+      if (questCoins(business, "manager") === 0) {
+        business.drawCoins ||= {};
+        business.drawCoins.manager = 1;
+      }
+      onChange();
+    }
     const hiredNames = new Set(business.employees);
     /* 경쟁 건물에서 일하는 16명(위·촉·오·군웅 각 4명)은 '채용' 목록에서 빠지고,
        아래 '다른 건물 소속' 구역에 소속 건물·자리와 함께 나온다 — 바로 채용할 수는 없고
@@ -6103,6 +6112,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         버튼 다르게 해서 보여줘" · "위촉오군웅 다른 그룹에는 4명씩 일하게 해줘") */
     const rivals = rivalWorkerSet(business);
     const candidates = CHARACTERS.filter(person => person.role && !DRAW_ONLY_MANAGERS.has(person.name)
+      && !(person.name === "노식" && openingNosikReserved(business))
       && person.name !== "서하" && !isRecruitBlocked(person.name) && !isStoryFigureOnlyCharacter(person.name) && !rivals.has(person.name));
     const hiredPeople = [...hiredNames].map(personOf);
     /* 스토리로 알바 합류한 인물(서하)은 점장 채용 목록에서 뺀다 — 같은 사람이 두 번 들어가지 않게. */
@@ -6113,7 +6123,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     for (const group of rivalGroups(business)) {
       for (const member of group.members) {
         const person = personOf(member.name);
-        if (!person || person.name === "황보숭" || DRAW_ONLY_MANAGERS.has(person.name) || isNamhwaScoutLocked(person.name) || hiredNames.has(person.name) || staffHired.has(person.name)) continue;
+        if (!person || person.name === "황보숭" || (person.name === "노식" && openingNosikReserved(business)) || DRAW_ONLY_MANAGERS.has(person.name) || isNamhwaScoutLocked(person.name) || hiredNames.has(person.name) || staffHired.has(person.name)) continue;
         scoutTargets.push({person, post: member.post, employer: member.rival.name, faction: group.faction});
       }
     }
@@ -7328,6 +7338,16 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       && !isRecruitBlocked(candidate.name) && !rivalEmployeeSpot(business, candidate.name));
   }
 
+  function openingNosikReserved(business) {
+    return !!business && (Number(business.story?.chapter) || 1) === 1 &&
+      !business.story?.nosikCoinDraw && business.guide?.seen?.openManager !== true &&
+      !business.employees?.includes("노식") && !business.story?.cleared?.includes("s1-2");
+  }
+
+  function openingNosikDrawReady(business) {
+    return openingNosikReserved(business) && !!business.story?.cleared?.includes("s1-1");
+  }
+
   function managerDrawPool(business) {
     const unavailable = rivalWorkerSet(business);
     for (const name of business.employees) unavailable.add(name);
@@ -7335,7 +7355,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     /* 가이드 전용 인물(남화노선)과 스토리 캐릭터(남화 그룹)는 뽑기 풀에 절대 넣지 않는다
        — characters.js의 GUIDE_ONLY_CHARACTERS · STORY_* 목록. 해금 뒤에도 채용으로만 합류한다. */
     return CHARACTERS.filter(person => person.role && !isStoryPoolBlocked(person.name)
-      && !unavailable.has(person.name));
+      && !(person.name === "노식" && openingNosikReserved(business)) && !unavailable.has(person.name));
   }
 
   function drawMachineArt(art, managers, artworkKey = "stage") {
@@ -7612,7 +7632,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
        카드 뒤집히는 장면이 스킵되게". */
     const ssrCount = managers ? people.filter(p => p.rarity === "SSR").length : 0;
     const FLIP_MS = ssrCount ? 2350 : 1500;
-    let flipSettled = false, flipTimer = 0;
+    let flipSettled = false, flipTimer = 0, storyRevealTimer = 0;
     function settleFlip(){
       if (flipSettled) return;
       flipSettled = true;
@@ -7656,6 +7676,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     stage.addEventListener("close", () => {
       window.clearTimeout(closeTimer);
       window.clearTimeout(flipTimer);
+      window.clearTimeout(storyRevealTimer);
       stage.remove();
       if (trigger?.isConnected && !trigger.disabled) trigger.focus({preventScroll:true});
       if (onClose) onClose();
@@ -7685,7 +7706,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         finishArm = run;
         finishTimer = window.setTimeout(finishNow, 2920);
       },
-      reveal(payment) {
+      reveal(payment, interviewNext = false) {
         if (!stage.open) return;
         stage.dataset.phase = "reveal";
         window.clearTimeout(flipTimer);
@@ -7695,6 +7716,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         status.textContent = payment + " 사용 · 채용 명단에 추가됐어요.";
         cards.removeAttribute("aria-hidden");
         close.disabled = false;
+        if (interviewNext) {
+          close.textContent = "노식 면접 영상 보기";
+          storyRevealTimer = window.setTimeout(dismissResult, reduced ? 1100 : FLIP_MS + 1050);
+        }
         close.focus({preventScroll:true});
       }
     };
@@ -7986,11 +8011,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       }
       /* 동전 없이 눌렀을 때 — 아무것도 뽑지 않고 동전 투입구만 짧게 깜박이며 안내한다. */
       if (!coinIn) { nudgeSlot(); return; }
-      for (let i = 0; i < n; i++) {
+      const storyNosik = managers && coinMode && openingNosikDrawReady(current)
+        ? CHARACTERS.find(person => person.name === "노식" && person.role) : null;
+      const randomCount = n - (storyNosik ? 1 : 0);
+      for (let i = 0; i < randomCount; i++) {
         const j = i + Math.floor(Math.random() * (pool.length - i));
         [pool[i], pool[j]] = [pool[j], pool[i]];
       }
-      const selected = pool.slice(0, n);
+      const selected = storyNosik ? [storyNosik, ...pool.slice(0, randomCount)] : pool.slice(0, n);
       const cost = paidCount * unitPrice;
       if (used) current.drawCoins[kind] -= used;
       const payment = (used ? label + " 코인 " + used + "개" : "") + (used && cost ? " + " : "") + (cost ? formatWon(cost) : "");
@@ -8002,8 +8030,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       current.cash -= cost;
       if (managers){
         current.employees.push(...selected.map(person => person.name));
+        if (storyNosik) {
+          current.story.nosikCoinDraw = true;
+          // Some older saves had already assigned him to a rival.
+          const spot = rivalPostOf(current, "노식");
+          if (spot) replaceRivalWorker(current, spot.rival, "노식", current.employees);
+        }
         if (selected.some(person => person.name === "노식")) ensureWonsuHireReward(current);
-        if (postTarget) {
+        if (postTarget && !storyNosik) {
           placedText = placeHiredAt(selected[0].name, postTarget);
           hirePendingPost = null;
         }
@@ -8030,6 +8064,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const beginReveal = () => {
         const revealStage = openStaffDrawStage(label, selected, managers, drawFace, coinMode ? coins : action, () => {
           if (placedText) open("staff", {message: placedText, storeFocus: postTarget.label});
+          if (storyNosik) {
+            hirePendingPost = null;
+            if (window.SGBGuide?.active?.startNosikCoinFilm) window.SGBGuide.active.startNosikCoinFilm();
+            return;
+          }
           guide(managers ? "managerDraw" : "hire");
         });
         line.textContent = "캡슐을 돌리는 중…";
@@ -8043,7 +8082,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           machine.classList.add("is-revealed");
           busy = false;
           announceLimit();
-          revealStage.reveal(payment);
+          revealStage.reveal(payment, !!storyNosik);
           line.textContent = n + "명 채용 완료 · " + payment + " 사용" + (placedText ? " · " + placedText : "");
         });
       };
@@ -16167,6 +16206,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   }
 
   function hireCharacterCard(name) {
+    if (name === "노식" && openingNosikReserved(getBusiness())) return {ok: false, reason: "storyOnly"};
     if (name === "서하") return {ok: false, reason: "storyPartOnly"};
     if (isNamhwaScoutLocked(name)) return {ok: false, reason: "scoutLocked"};
     if (DRAW_ONLY_MANAGERS.has(name)) return {ok: false, reason: "drawOnly"};
@@ -16200,6 +16240,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
      · 그가 앉아 있던 자리는 아직 채용하지 않은 장수(같은 세력 우선) 한 명이 대신 들어가,
        경쟁 건물은 늘 위·촉·오·군웅 4명씩을 유지한다. */
   function scoutCharacterCard(name) {
+    if (name === "노식" && openingNosikReserved(getBusiness())) return {ok: false, reason: "storyOnly"};
     if (isNamhwaScoutLocked(name)) return {ok: false, reason: "scoutLocked"};
     if (DRAW_ONLY_MANAGERS.has(name)) return {ok: false, reason: "drawOnly"};
     if (isGuideOnlyCharacter(name)) return {ok: false, reason: "guideOnly"};
