@@ -1620,8 +1620,8 @@ img,svg{display:block;}
     <p class="login-foot" id="loginStatus" role="status">게스트 진행은 이 브라우저에 저장됩니다.</p>
   </section>
 
-  <!-- ============ 2. 사장 생성 (2026-11-30 새 디자인) ============ -->
-  <section class="screen" id="s-create" aria-label="사장 생성 화면">
+  <!-- ============ 2. 캐릭터 생성 (2026-11-30 새 디자인) ============ -->
+  <section class="screen" id="s-create" aria-label="캐릭터 생성 화면">
     <div class="cr-bg" aria-hidden="true"><img src="assets/create/office-bg.webp" alt=""></div>
 
     <header class="cr-head">
@@ -1633,8 +1633,8 @@ img,svg{display:block;}
         <span>현대 도시 경영 시뮬레이션</span>
       </div>
       <div class="cr-titles">
-        <h2>사장 생성</h2>
-        <p>나만의 사장을 만들어 주세요!</p>
+        <h2>캐릭터 생성</h2>
+        <p>나만의 캐릭터를 만들어 주세요!</p>
       </div>
       <div class="cr-head-tail" aria-hidden="true"></div>
     </header>
@@ -2298,7 +2298,7 @@ img,svg{display:block;}
       </div>
       <div class="jump">
         <button data-jump="login">① 로그인</button>
-        <button data-jump="create">② 사장 생성</button>
+        <button data-jump="create">② 캐릭터 생성</button>
         <button data-jump="contract">③ 계약서</button>
         <button data-jump="signing">④ 계약서 서명</button>
         <button data-jump="main">⑤ 메인</button>
@@ -2796,7 +2796,7 @@ img,svg{display:block;}
   }
 
   /* charSVG(cfg)            → 사무실 미니 캐릭터(머리 반신)
-     charSVG(cfg,{frame:"full"}) → 사장 생성 화면 전신
+     charSVG(cfg,{frame:"full"}) → 캐릭터 생성 화면 전신
      charSVG(cfg,{crop:"top"})   → 항목 썸네일 */
   function charSVG(cfg, opts){
     opts = opts || {};
@@ -4660,7 +4660,7 @@ img,svg{display:block;}
       el.classList.toggle("is-active", k === name);
     });
     if(name === "contract") syncContract();
-    /* 옷장에서 옷을 갈아입은 뒤 사장 생성 화면을 열면 예전 차림이 남아 있지 않게
+    /* 옷장에서 옷을 갈아입은 뒤 캐릭터 생성 화면을 열면 예전 차림이 남아 있지 않게
        이 화면에 들어올 때만 현재 캐릭터로 다시 그린다(2026-12-05 내 옷장). */
     if(name === "create"){ renderGender(); renderOptions(); renderPreview(); }
     if(name === "main"){
