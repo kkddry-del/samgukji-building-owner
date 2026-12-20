@@ -1653,9 +1653,9 @@ img,svg{display:block;}
     <div class="cr-panel cr-panel--info">
       <h3 class="cr-ptitle"><span class="cr-num" aria-hidden="true">1</span> 기본 정보 입력</h3>
       <div class="cr-field">
-        <label for="inpName"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-5 0-9 2.6-9 5.8V22h18v-2.2C21 16.6 17 14 12 14Z"/></svg>사장 이름 (닉네임)</label>
+        <label for="inpName"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-5 0-9 2.6-9 5.8V22h18v-2.2C21 16.6 17 14 12 14Z"/></svg>건물주 이름 (닉네임)</label>
         <div class="cr-input">
-          <input id="inpName" type="text" maxlength="10" placeholder="사장 이름을 입력하세요" autocomplete="off">
+          <input id="inpName" type="text" maxlength="10" placeholder="건물주 이름을 입력하세요" autocomplete="off">
           <span class="cr-pen" aria-hidden="true">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10-10-4-4L4 16v4Z"/><path d="M14 6l4 4"/></svg>
           </span>
@@ -1675,7 +1675,7 @@ img,svg{display:block;}
         <div class="cr-jobs" id="jobRoot" role="group" aria-labelledby="jobLabel"></div>
         <p class="cr-jobnote">직업 효과는 추후 적용됩니다. 지금은 선택값만 저장돼요.</p>
       </div>
-      <p class="form-hint" id="formHint">사장 이름과 건물 이름을 적어 주세요.</p>
+      <p class="form-hint" id="formHint">건물주 이름과 건물 이름을 적어 주세요.</p>
     </div>
 
     <div class="cr-panel cr-panel--look">
@@ -2435,7 +2435,7 @@ img,svg{display:block;}
 <script src="garden.js?v=auto-header-1220"></script>
 <script src="invest.js?v=story-1220f"></script>
 <script src="management.js?v=bank-photo-1220"></script>
-<script src="guide.js?v=scenes-1220-final1"></script>
+<script src="guide.js?v=contract-order-1220g"></script>
 <script src="story.js?v=story-1220e"></script>
 <!-- 메인 스토리 퀘스트 12장 · 메인 50 · 서브 36 · 서브서브 72 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
      (2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에" — 퀘스트 창의 스토리 탭은 없앴다) -->
@@ -4708,7 +4708,7 @@ img,svg{display:block;}
     if (hasLockedPreview()){ useLockedNotice(); return; }
     var n = state.charName.trim(), b = state.buildingName.trim();
     if(!n || !b){
-      $("formHint").textContent = !n ? "사장 이름을 적어 주세요." : "건물 이름을 적어 주세요.";
+      $("formHint").textContent = !n ? "건물주 이름을 적어 주세요." : "건물 이름을 적어 주세요.";
       $("formHint").classList.add("show");
       $("formHint").classList.remove("shake");
       void $("formHint").offsetWidth;
