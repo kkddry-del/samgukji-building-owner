@@ -155,7 +155,6 @@
       img.alt = "";
       img.decoding = "async";
       img.src = path;
-      if (art && art.displayFilter) img.style.filter = art.displayFilter;
       img.addEventListener("error", function () { face.textContent = name.slice(0, 1); });
       face.append(img);
     } else {

@@ -2,7 +2,7 @@
 
 /* Original illustrated profile + matching SD pairs for competitor employees.
    Existing saves store names, not art IDs, so resolve by name without rewriting the roster.
-   Alternate legacy names reuse the appropriate design with stable wardrobe tint, age and bio. */
+   Alternate legacy names reuse the appropriate design with a stable age and bio, preserving the original artwork colors. */
 const SCOUT_CHARACTER_ARCHETYPES = [
   ["김민준",15,"동네 빵집 포장 보조","식빵이 눌리지 않게 크기별로 봉투를 골라 담는다."],
   ["이서연",15,"문구점 정리 보조","자주 팔리는 색연필이 어느 칸에 있는지 빠삭하다."],
@@ -46,7 +46,6 @@ const SCOUT_LEGACY_ENDINGS = [
   "새로 들어온 동료에게 일하는 순서를 천천히 알려 준다.",
   "하루에 한 가지씩 어제보다 익숙해지는 게 목표다.",
 ];
-const SCOUT_ART_FILTERS = ["","hue-rotate(29deg) saturate(.87)","hue-rotate(-25deg) saturate(.9)","sepia(.12) contrast(1.06) saturate(.83)","hue-rotate(55deg) saturate(.75)","hue-rotate(-49deg) saturate(.8)"];
 const SCOUT_CHARACTER_INDEX = (() => {
   const found = new Map();
   const known = new Map(SCOUT_CHARACTER_ARCHETYPES.map((row, idx) => [row[0], idx]));
@@ -65,7 +64,6 @@ const SCOUT_CHARACTER_INDEX = (() => {
       name, age, job, tag:"일반 직원",
       bio: ownDesign ? bio : bio + " " + SCOUT_LEGACY_ENDINGS[(variant - 1) % SCOUT_LEGACY_ENDINGS.length],
       portraitImage: root + ".webp", sdImage: root + "-sd.webp",
-      displayFilter: SCOUT_ART_FILTERS[variant % SCOUT_ART_FILTERS.length],
     }));
   }
   return found;

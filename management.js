@@ -8115,7 +8115,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const art = rivalEmployeeIllustration(name);
     if (!art) return null;
     return {name, age: art.age, job: art.job, tag: art.tag, sprite: art.sdImage,
-      image: art.sdImage, profileImage: art.portraitImage, displayFilter: art.displayFilter, lines: null,
+      image: art.sdImage, profileImage: art.portraitImage, lines: null,
       bio: art.bio, stats: civilianStats({name})};
   }
 
@@ -8313,7 +8313,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (!candidate.image) return node("span", candidate.name.slice(0, 1), "catalog-placeholder");
     const image = document.createElement("img");
     image.src = candidate.image;
-    if (candidate.displayFilter) image.style.filter = candidate.displayFilter;
     image.alt = "";
     image.loading = "lazy";
     image.decoding = "async";
@@ -8411,11 +8410,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const grid = node("div", "", "profile-body");
     const left = node("div", "", "profile-left");
     const photo = node("div", "", "profile-photo");
-    const frame = node("div", "", "profile-portrait staff-portrait");
+    const frame = node("div", "", "profile-portrait staff-portrait" + (candidate.profileImage ? " staff-portrait--artwork" : ""));
     if (candidate.profileImage || candidate.image) {
       const image = document.createElement("img");
       image.src = candidate.profileImage || candidate.image;
-      if (candidate.displayFilter) image.style.filter = candidate.displayFilter;
       image.alt = candidate.name + " 프로필";
       frame.append(image);
     }
@@ -8428,7 +8426,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const art = document.createElement("img");
       art.src = candidate.image;
       art.alt = candidate.name + " SD 캐릭터";
-      if (candidate.displayFilter) art.style.filter = candidate.displayFilter;
       sd.append(art, node("figcaption", "SD 캐릭터", "profile-meta"));
       left.append(sd);
     }
