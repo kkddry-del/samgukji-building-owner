@@ -15517,6 +15517,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       }
       wrap.append(pastList);
     }
+    if (typeof qs.mountPastFilms === "function") qs.mountPastFilms(wrap, business);
     body.append(wrap);
 
     qs.mount(moreBody, {
