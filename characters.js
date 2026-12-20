@@ -372,6 +372,12 @@ function isGuideOnlyCharacter(name) {
    · 잠금은 characters.js 이 목록 하나로 관리한다 — guide.js 의 GUIDE_ONLY_CHARACTERS
      와 같은 방식이고, management.js 는 아래 세 함수만 본다. */
 const STORY_HIRE_ONLY_CHARACTERS = new Set([]);
+
+/* 남화 막걸리 3인은 스카우트 목록에서 미리 볼 수 있지만 현재 영입 불가. */
+const NAMHWA_SCOUT_ROLES = Object.freeze({"장각":"핵심 임원", "장보":"영업·현장 관리 이사", "장량":"자금·회계 이사"});
+function isNamhwaScoutLocked(name) {
+  return Object.prototype.hasOwnProperty.call(NAMHWA_SCOUT_ROLES, name);
+}
 /* 장보·장량 — 2026-12-18 현민 님 "장보 장량은 장각 사람이라. 나랑 적대 관계야".
    장각 휘하의 남화 막걸리 인물이라 우리 편으로 영입되지 않는다. 연출 전용으로 두어
    해금해도 채용·뽑기·도감에 서지 않는다. */
@@ -399,11 +405,11 @@ function isStoryLockedCharacter(name) {
 }
 /* 채용 목록·도감에서 지금 빼야 하는 인물 — 가이드 전용 + 아직 잠긴 스토리 캐릭터. */
 function isRecruitBlocked(name) {
-  return isGuideOnlyCharacter(name) || isStoryLockedCharacter(name) || isStoryHelperOnlyCharacter(name);
+  return isNamhwaScoutLocked(name) || isGuideOnlyCharacter(name) || isStoryLockedCharacter(name) || isStoryHelperOnlyCharacter(name);
 }
 /* 뽑기·스카우트·라이벌 건물에서 영원히 빼야 하는 인물 — 가이드 전용 + 모든 스토리 캐릭터. */
 function isStoryPoolBlocked(name) {
-  return isGuideOnlyCharacter(name) || isStoryCharacter(name);
+  return isNamhwaScoutLocked(name) || isGuideOnlyCharacter(name) || isStoryCharacter(name);
 }
 
 /* 해금 — 메인 퀘스트가 열리면 이 함수 하나만 부른다.

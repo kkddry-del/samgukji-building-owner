@@ -6083,8 +6083,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     for (const group of rivalGroups(business)) {
       for (const member of group.members) {
         const person = personOf(member.name);
-        if (!person || DRAW_ONLY_MANAGERS.has(person.name) || hiredNames.has(person.name) || staffHired.has(person.name)) continue;
+        if (!person || DRAW_ONLY_MANAGERS.has(person.name) || isNamhwaScoutLocked(person.name) || hiredNames.has(person.name) || staffHired.has(person.name)) continue;
         scoutTargets.push({person, post: member.post, employer: member.rival.name, faction: group.faction});
+      }
+    }
+
+    for (const [name, post] of Object.entries(NAMHWA_SCOUT_ROLES)) {
+      if (!hiredNames.has(name) && !staffHired.has(name)) {
+        scoutTargets.push({person: personOf(name), post, employer: "남화 막걸리", faction: "군웅", locked: true});
       }
     }
 
@@ -6179,7 +6185,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     head.setAttribute("data-scout-toggle", "");
     head.setAttribute("aria-expanded", scoutOpen ? "true" : "false");
     head.setAttribute("aria-controls", "scout-body");
-    const label = node("span", "다른 건물 소속 사장 " + people.length + "명", "scout-toggle-label");
+    const label = node("span", "다른 건물 소속 · 스카우트 " + people.length + "명", "scout-toggle-label");
     const state = node("span", scoutOpen ? "접기" : "보기", "scout-toggle-state");
     head.append(label, state);
     body.append(head);
@@ -6197,7 +6203,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     wrap.append(node("p", "지금은 경쟁 건물에서 일합니다. 제의를 받아들이면 내 점장 후보가 되고, "
       + "비어 있는 자리는 아직 채용하지 않은 장수 한 명이 대신 들어갑니다. · 스카우트 제의비 = 채용비 × 1.5배", "panel-section-note"));
     const counts = new Map();
-    for (const item of people) counts.set(item.faction, (counts.get(item.faction) || 0) + 1);
+    for (const item of people) if (!item.locked) counts.set(item.faction, (counts.get(item.faction) || 0) + 1);
     const tally = node("p", "", "scout-tally");
     tally.setAttribute("aria-label", "세력별 근무 인원");
     for (const faction of RIVAL_GROUP_ORDER) {
@@ -6208,10 +6214,20 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     }
     wrap.append(tally);
     const grid = node("div", "", "hire-grid scout-grid");
-    for (const item of people) {
+    for (const item of people.filter(item => !item.locked)) {
       grid.append(hireCard(item.person, {scout: true, employer: item.employer, post: item.post}));
     }
-    wrap.append(grid);
+    if (grid.childElementCount) wrap.append(grid);
+    const lockedNamhwa = people.filter(item => item.locked);
+    if (lockedNamhwa.length) {
+      wrap.append(node("h3", "남화 막걸리", "ssr-heading"),
+        node("p", "프로필은 볼 수 있지만 아직 스카우트할 수 없습니다.", "panel-section-note"));
+      const namhwaGrid = node("div", "", "hire-grid scout-grid");
+      for (const item of lockedNamhwa) {
+        namhwaGrid.append(hireCard(item.person, {scout: true, employer: item.employer, post: item.post}));
+      }
+      wrap.append(namhwaGrid);
+    }
     body.append(wrap);
   }
 
@@ -6240,13 +6256,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (scout) {
       const employer = options.employer || "경쟁 건물";
       const post = options.post || "";
-      mini = node("button", "스카우트 제의", "hire-mini hire-scout");
+      const locked = isNamhwaScoutLocked(person.name);
+      mini = node("button", locked ? "스카우트 제의 · 잠김" : "스카우트 제의", "hire-mini hire-scout");
       mini.type = "button";
+      mini.disabled = locked;
       mini.setAttribute("data-scout", person.name);
       mini.setAttribute("data-scout-building", employer);
       mini.setAttribute("aria-label", person.name + " 스카우트 제의 · " + [employer, post].filter(Boolean).join(" ")
-        + " · " + formatWon(scoutFee(person)));
-      mini.addEventListener("click", () => openScoutOffer(person, mini));
+        + " · " + (locked ? "잠김" : formatWon(scoutFee(person))));
+      if (!locked) mini.addEventListener("click", () => openScoutOffer(person, mini));
     } else {
       mini = node("button", "채용 · " + formatWon(recruitmentCost(person, "manager")), "hire-mini");
       mini.type = "button";
@@ -6254,7 +6272,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       mini.setAttribute("aria-label", person.name + " 채용 · " + formatWon(recruitmentCost(person, "manager")));
       mini.addEventListener("click", () => {
         const business = getBusiness();
-        if (DRAW_ONLY_MANAGERS.has(person.name) || business.employees.includes(person.name)) return;
+        if (isNamhwaScoutLocked(person.name) || DRAW_ONLY_MANAGERS.has(person.name) || business.employees.includes(person.name)) return;
         if (business.cash < recruitmentCost(person, "manager")) { update("현금이 부족합니다."); return; }
         /* 매장 줄 [채용]에서 들어왔으면 방금 뽑은 장수를 그 매장 그 자리에 바로 앉힌다. */
         const target = hirePendingPost;
@@ -10862,7 +10880,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
 
   function hireFromProfile(person) {
     const business = getBusiness();
-    if (!person || DRAW_ONLY_MANAGERS.has(person.name) || isRivalOwner(business, person.name)) return;
+    if (!person || isNamhwaScoutLocked(person.name) || DRAW_ONLY_MANAGERS.has(person.name) || isRivalOwner(business, person.name)) return;
     /* 스토리 퀘스트로만 합류하는 SSR(조조)은 프로필에서 현금으로 채용하지 않는다. */
     if (isStoryHelperOnlyCharacter(person.name)) return;
     if (business.employees.includes(person.name)) return;
@@ -10887,7 +10905,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
      보내면 그 사람은 내 점장 후보(employees)가 되고, 그 건물은 같은 세력의 다음 장수가 맡는다.
      --------------------------------------------------------- */
   function openScoutOffer(person, trigger) {
-    if (!person || !person.name) return;
+    if (!person || !person.name || isNamhwaScoutLocked(person.name)) return;
     const business = getBusiness();
     /* 이미 데려왔거나 경쟁 건물 소속이 아니면 제의 창을 열지 않는다. */
     if (!rivalEntryOf(business, person.name)) return;
@@ -11205,7 +11223,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     if (!person || !person.name) { closeProfile(); return; }
     const business = getBusiness();
     const equipped = famousEquipped(business, person.name);
-    const rivalSpot = rivalPostOf(business, person.name);
+    const lockedScout = isNamhwaScoutLocked(person.name);
+    const rivalSpot = lockedScout
+      ? {rival: {name: "남화 막걸리"}, post: NAMHWA_SCOUT_ROLES[person.name]}
+      : rivalPostOf(business, person.name);
     const rival = rivalSpot ? rivalSpot.rival : null;
     const isRival = Boolean(rival);
     /* 진급 등급 색 — 프로필 테두리·이름 옆 등급 배지를 직원 목록과 같은 규칙으로 물들인다. */
@@ -11244,13 +11265,14 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const questOnly = isStoryHelperOnlyCharacter(person.name);
     const canJoin = drawOnly && ownedSsrCharacter(business, person.name) && !hired;
     const label = hired ? (questOnly ? "합류 완료" : "채용 완료")
-      : questOnly ? "퀘스트로 합류"
+      : lockedScout ? "스카우트 제의 · 잠김"
+        : questOnly ? "퀘스트로 합류"
         : canJoin ? "합류하기" : drawOnly ? "뽑기로만 가능"
           : isRival ? (affordable ? "스카우트 제의 · " + formatWon(cost) : "현금 부족")
             : affordable ? "채용하기" : "현금 부족";
     const hire = button(label, () => (canJoin ? joinOwnedSsr(person.name)
       : isRival ? openScoutOffer(person, hire) : hireFromProfile(person)),
-      hired || (canJoin ? false : (drawOnly || questOnly || !affordable)));
+      hired || lockedScout || (canJoin ? false : (drawOnly || questOnly || !affordable)));
     hire.classList.add("profile-hire");
     if (isRival) hire.classList.add("is-scout");
     hire.setAttribute(isRival ? "data-scout" : "data-hire", person.name);
@@ -15981,6 +16003,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   }
 
   function hireCharacterCard(name) {
+    if (isNamhwaScoutLocked(name)) return {ok: false, reason: "scoutLocked"};
     if (DRAW_ONLY_MANAGERS.has(name)) return {ok: false, reason: "drawOnly"};
     if (isStoryHelperOnlyCharacter(name)) return {ok: false, reason: "storyOnly"};
     if (isGuideOnlyCharacter(name)) return {ok: false, reason: "guideOnly"};
@@ -16012,6 +16035,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
      · 그가 앉아 있던 자리는 아직 채용하지 않은 장수(같은 세력 우선) 한 명이 대신 들어가,
        경쟁 건물은 늘 위·촉·오·군웅 4명씩을 유지한다. */
   function scoutCharacterCard(name) {
+    if (isNamhwaScoutLocked(name)) return {ok: false, reason: "scoutLocked"};
     if (DRAW_ONLY_MANAGERS.has(name)) return {ok: false, reason: "drawOnly"};
     if (isGuideOnlyCharacter(name)) return {ok: false, reason: "guideOnly"};
     /* 남화 그룹 스토리 캐릭터는 다른 건물에서 스카우트되지 않는다 — 채용으로만 합류. */
