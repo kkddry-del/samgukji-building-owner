@@ -243,10 +243,10 @@
       offer: "있잖아, 이 가게에서 일하게 해 줄래? 첫 알바로.",
     },
     "노식": {
-      name: "노식", note: "예전 인사 컨설팅 사장 · 네 대째 이어 온 명문가 출신",
+      name: "노식", note: "전직 인사 컨설팅 대표 · 채용과 직원 교육",
       figure: "assets/full/노식.webp", photo: "assets/노식.webp", sd: "assets/sd/노식.webp",
-      framed: true, initial: "원",
-      offer: "사장님, 사람 보는 일은 제가 자신 있습니다.",
+      framed: true, initial: "노",
+      offer: "사장님, 채용은 기준부터 세우죠. 새로 온 직원은 제가 가르치겠습니다.",
     },
     "장보": {
       name: "장보", note: "남화 막걸리 영업·현장 관리 이사",
@@ -261,10 +261,10 @@
       offer: "다음 이야기, 숫자처럼 차근차근 짚어 드리죠.",
     },
     "황보숭": {
-      name: "황보숭", note: "남화 막걸리 인사과장 · 아버지의 옛 직원",
+      name: "황보숭", note: "남화 막걸리 총무과장 · 계약과 문서 관리",
       figure: "assets/full/황보숭.webp", photo: "assets/황보숭.webp", sd: "assets/sd/황보숭.webp",
-      framed: true, initial: "공",
-      offer: "사장님, 아버지가 남기신 서류부터 같이 맞춰 보시죠.",
+      framed: true, initial: "황",
+      offer: "사장님, 아버지의 계약서부터 펴 보시죠. 날짜가 서로 맞지 않습니다.",
     },
     "조조": {
       name: "조조", note: "고등학교 동창 · 텃밭에서 만난 재무·투자 조력자",
