@@ -4226,8 +4226,10 @@ function raiseSalary(business, name) {
 }
 
 /* 퇴사 — 매장 배치·명단·월급 기록에서 함께 뺀다. 매장 알바 수와 인원 수를 맞춘다. */
+function isStoryStaffDismissLocked(name) { return name === "서하"; }
 function dismissStaff(business, name) {
   if (!business || !name) return {ok: false, released: []};
+  if (isStoryStaffDismissLocked(name)) return {ok: false, reason: "storyLocked", released: []};
   const released = [];
   for (const [index, store] of (Array.isArray(business.floors) ? business.floors : []).entries()) {
     if (!store) continue;
@@ -6500,10 +6502,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       + (morale > 0 ? " · 사기 +" + Math.round(morale * 100) + "%" : " · 사기 보통"), "st-pay"));
 
     const actions = node("div", "", "st-actions");
-    const fire = node("button", "해고", "st-btn is-fire");
+    const fireLocked = isStoryStaffDismissLocked(entry.name);
+    const fire = node("button", fireLocked ? "해고 잠김" : "해고", "st-btn is-fire");
     fire.type = "button";
-    fire.setAttribute("aria-label", entry.name + " 해고");
+    fire.disabled = fireLocked;
+    fire.setAttribute("aria-label", entry.name + (fireLocked ? " 해고 잠김 · 스토리 인물" : " 해고"));
+    if (fireLocked) fire.title = "스토리 인물은 해고할 수 없습니다.";
     fire.addEventListener("click", () => {
+      if (fireLocked) return;
       const open_ = staffAction.name === entry.name && staffAction.kind === "fire";
       staffAction = {name: open_ ? "" : entry.name, kind: open_ ? "" : "fire"};
       render();
@@ -6550,7 +6556,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     actions.append(fire, raise, rankup);
     main.append(actions);
 
-    if (staffAction.name === entry.name && staffAction.kind === "fire") {
+    if (!fireLocked && staffAction.name === entry.name && staffAction.kind === "fire") {
       main.append(staffFireConfirm(entry));
     }
 
@@ -6577,7 +6583,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     yes.addEventListener("click", () => {
       const result = dismissStaff(getBusiness(), entry.name);
       staffAction = {name: "", kind: ""};
-      if (!result.ok) { update(entry.name + " 님을 명단에서 찾지 못했습니다."); return; }
+      if (!result.ok) { update(result.reason === "storyLocked" ? "서하는 해고할 수 없습니다." : entry.name + " 님을 명단에서 찾지 못했습니다."); return; }
       update(entry.name + " 님 해고 완료"
         + (result.released.length ? " · " + result.released.join(" · ") + "가 비었습니다" : " · 비어 있던 자리는 없습니다"));
     });

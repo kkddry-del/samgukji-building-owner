@@ -961,6 +961,7 @@
       var v = storyFilm = document.createElement("video");
       v.controls = true;
       v.playsInline = true;
+      var seohaFilm = /\/seoha-apply\.webp$/.test(scene.art);
       v.poster = scene.art;
       v.setAttribute("aria-label", scene.title);
       v.style.cssText = "width:100%;height:100%;display:block;object-fit:contain;background:#111";
@@ -970,6 +971,7 @@
         if (storyFilm !== v) return;
         storyGoBtn.textContent = "계속";
         storyLinesEl.style.display = "";
+        if (seohaFilm && !openSeohaSeen()) mark("openSeoha");
       });
       storyArtEl.style.display = "none";
       storyLinesEl.style.display = "none";
@@ -978,7 +980,17 @@
       v.src = scene.art.replace(/webp$/, "mp4");
       var play = v.play();
       if (play) play.catch(function(){
-        if (storyFilm === v) storyLinesEl.style.display = "";
+        if (storyFilm !== v) return;
+        /* 모바일이 소리 나는 자동재생을 막으면 서하 영상만 무음으로 다시 시작한다. */
+        if (seohaFilm && !v.muted) {
+          v.muted = true;
+          var mutedPlay = v.play();
+          if (mutedPlay) mutedPlay.catch(function () {
+            if (storyFilm === v) { storyLinesEl.style.display = ""; storyGoBtn.textContent = "계속"; }
+          });
+          return;
+        }
+        storyLinesEl.style.display = "";
       });
     }
 
@@ -1458,6 +1470,7 @@
       } else if (next.kind === "close") {
         /* 첫 면접을 마치면 본 상태를 남기고, 닫힐 때 노식을 점장 후보로 합류시킨다. */
         if (next.point === "openManager") mark(next.point);
+        if (next.point === "openSeoha" && !openSeohaSeen()) mark(next.point);
         close();
       } else if (next.kind === "miniClose") {
         /* 미니 스토리 — 닫히면 close 이벤트가 보상 지급(onClosed)을 이어 부른다. */
@@ -1499,6 +1512,16 @@
       return false;
     }
 
+    function seohaIsStaff(business) {
+      return Array.isArray(business && business.namedStaff) && business.namedStaff.some(function (person) {
+        return person && person.name === "서하";
+      });
+    }
+    function seohaIntroEligible(business) {
+      /* 초반 보상에 이미 알바로 편입된 옛 저장도, 영상이 빠졌으면 한 번 보게 한다. */
+      return wonsuIsManager(business) || seohaIsStaff(business);
+    }
+
     /* 다른 창·팝업이 떠 있는가 — 닫힌 뒤에 여유를 두고 연다. (가이드 창 자신도 포함) */
     function otherLayerShowing() {
       if (isDialogShowing()) return true;
@@ -1519,23 +1542,28 @@
       if (!st) return false;
       if (openSeohaSeen()) return false;
       build();
+      /* 알바 명단에 먼저 한 번만 합류한 뒤 첫 지원 영상을 연다. */
+      if (!seohaIsStaff(business)) {
+        var join = window.SGBHire && window.SGBHire.joinStoryStaff;
+        if (typeof join !== "function") return false;
+        var result = join("서하", "part", {place: false, silent: true});
+        if (!result || (!result.ok && result.reason !== "hired")) return false;
+        save();
+      }
       miniDone = null;
       pending = null;
-      storyNext = { kind: "close" };
+      storyNext = { kind: "close", point: "openSeoha" };
       var info = infoForName(st.char);
       setCharacter(info);
       if (!playStory(storyScenesOf(st), info)) return false;
       openDialog();
-      /* 실제로 창이 열린 뒤에만 저장한다. */
-      if (!dialog.open) return false;
-      mark("openSeoha");
-      return true;
+      return dialog.open;
     }
 
     function tryShowAfterManager() {
       var business = getBusiness();
       if (!business) return false;
-      if (isDarkNow() || openSeohaSeen() || !wonsuIsManager(business)) { afterManagerBlockedAt = 0; return false; }
+      if (isDarkNow() || openSeohaSeen() || !seohaIntroEligible(business)) { afterManagerBlockedAt = 0; return false; }
       /* 다른 창·팝업이 열려 있으면 — 100ms 마다 보고 있다가, 완전히 닫힌 뒤 500ms 여유를 두고 연다. */
       if (otherLayerShowing()) {
         afterManagerBlockedAt = Date.now();
@@ -1563,7 +1591,7 @@
     function scheduleAfterManager(delay) {
       if (afterManagerTimer) return true;
       var business = getBusiness();
-      if (!business || isDarkNow() || openSeohaSeen() || !wonsuIsManager(business)) return false;
+      if (!business || isDarkNow() || openSeohaSeen() || !seohaIntroEligible(business)) return false;
       /* 이미 다른 창·팝업이 떠 있으면 그때부터 100ms 마다 닫힘을 본다(닫힌 뒤 500ms 여유). */
       if (otherLayerShowing()) {
         afterManagerBlockedAt = Date.now();
