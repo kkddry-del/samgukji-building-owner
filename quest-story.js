@@ -3917,7 +3917,7 @@
     }
     if (seen.bankIntro === true || seen.contract === true) films.push({
       title: "은행 대출 승인 전화", poster: "assets/guide/하은서.webp",
-      src: "assets/story/films/bank-start.mp4.b64", encoded: true,
+      src: "assets/story/films/bank-approval-live.mp4.b64", encoded: true,
       lines: [{who: "하은서", text: "안녕하세요. 지난번에 연락드렸던 성남중앙은행 하은서입니다. 건물 담보로 신청하신 대출 1억 원이 승인되어 연락드렸습니다. 저희 은행을 이용해 주셔서 감사합니다."}]
     });
     if (sceneSeen(business, 1)) add(CHAPTERS[0].scene);
