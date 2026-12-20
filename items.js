@@ -212,7 +212,7 @@ function yupumItemImage(item){
      story:"evidence" 플래그와 장(챕터)·단서·동작(복원/수리)·재료를 얹는다.
    · FAMOUS_ITEMS·FAMOUS_ITEM_BY_OWNER·famousItemOf() 는 건드리지 않으므로
      66종의 순서·번호·뽑기 확률·일반 명물 제작은 하나도 바뀌지 않는다.
-   · chapter: 이 증거 제작이 열리는 장 번호 — 4장 낡은 수첩 · 5장 창업 계약서 · 7장 마지막 녹음기.
+   · chapter: 이 증거 제작이 열리는 장 번호 — 4장 낡은 수첩 · 6장 창업 계약서 · 9장 마지막 녹음기 (2026-12-20 12장 기준).
    · cost·parts(텃밭 작물 키 lettuce/tomato/chili/cucumber/cabbage/strawberry)·clue 문구는
      전부 임시 기획값이다(1단계). 2단계에서 서브 미션·지급 조건과 함께 다시 맞춘다. */
 const EVIDENCE_SPECS = {
@@ -224,16 +224,16 @@ const EVIDENCE_SPECS = {
     parts: [{key: "lettuce", name: "상추", qty: 2}, {key: "strawberry", name: "딸기", qty: 1}],
   },
   2: {
-    chapter: 5, chapterTitle: "아버지의 빚", action: "복원", verb: "복원",
+    chapter: 6, chapterTitle: "아버지의 빚", action: "복원", verb: "복원",
     clue: "공손찬이 건넨 찢어진 창업 계약서를 아버지의 인감 자료와 대조한다.",
     goal: "복원하면 수첩과 계약서의 금액을 비교할 수 있다.",
     cost: 50000,
     parts: [{key: "tomato", name: "토마토", qty: 2}, {key: "cucumber", name: "오이", qty: 2}],
   },
   3: {
-    chapter: 7, chapterTitle: "배신의 진실", action: "수리", verb: "수리",
+    chapter: 9, chapterTitle: "배신의 진실", action: "수리", verb: "수리",
     clue: "공손찬이 금고에서 찾은 고장 난 녹음기와 SD 카드. 부품을 넣어 수리한다.",
-    goal: "봉인 상태로 획득한다 — 9장 이사회에서 처음 재생한다.",
+    goal: "봉인 상태로 획득한다 — 12장 이사회에서 처음 재생한다.",
     cost: 80000,
     parts: [{key: "chili", name: "고추", qty: 2}, {key: "cabbage", name: "배추", qty: 2}],
     sealed: true,

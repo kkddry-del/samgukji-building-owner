@@ -405,7 +405,7 @@ function showFamousDone(item, trigger) {
   windows.doneBaseValue.textContent = famousBonusText(item) || "능력치 보정 없음";
   windows.doneBondLabel.textContent = evidence ? "획득" : "인연 효과";
   windows.doneBondValue.textContent = evidence
-    ? (item.id === 3 ? "봉인 상태로 지급 · 9장 이사회에서 처음 재생" : "유품 보관함에 지급 · 내 프로필에서 장착")
+    ? (item.id === 3 ? "봉인 상태로 지급 · 12장 이사회에서 처음 재생" : "유품 보관함에 지급 · 내 프로필에서 장착")
     : famousBondEffect(item);
   windows.doneDesc.textContent = item.desc || "";
   windows.doneNote.textContent = evidence
@@ -978,7 +978,7 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
    · 재료는 기존 텃밭 작물(lettuce/tomato/chili/cucumber/cabbage/strawberry)과 현금 —
      증거마다 다른 조합·비용(임시 기획값, items.js EVIDENCE_SPECS).
    · 성공하면 management.js 의 craftEvidenceItem 이 재료·비용을 빼고 unlockYupum 으로
-     유품 보관함에 1개를 넣는다. 녹음기(3번)는 봉인 상태(9장 이사회 장면에서 재생).
+     유품 보관함에 1개를 넣는다. 녹음기(3번)는 봉인 상태(12장 이사회 장면에서 재생).
    ========================================================= */
 function renderEvidencePanel(body, business, node, windows, context) {
   const items = typeof EVIDENCE_ITEMS !== "undefined" && Array.isArray(EVIDENCE_ITEMS) ? EVIDENCE_ITEMS : [];
@@ -1039,8 +1039,8 @@ function evidenceCard(item, business, node, windows, context) {
     card.append(doneLine);
     if (recorder) {
       card.append(node("p", recorder.sealed
-        ? "9장 이사회에서 남화노선이 책임을 부인한 직후 처음 재생됩니다. 그전에는 재생되지 않습니다."
-        : "9장 이사회에서 재생되었습니다.", "ev-note"));
+        ? "12장 이사회에서 남화노선이 책임을 부인한 직후 처음 재생됩니다. 그전에는 재생되지 않습니다."
+        : "12장 이사회에서 재생되었습니다.", "ev-note"));
     }
     if (item.goal) card.append(node("p", item.goal, "ev-goal"));
     return card;

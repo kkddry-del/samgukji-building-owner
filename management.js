@@ -1406,7 +1406,9 @@ const QUEST_MAIN = [
   ["crop","텃밭에서 거둔 결실","텃밭에서 작물을 심고 다 자라면 한 번 수확하게. 일손 둘을 두면 수확도 맡길 수 있네.","garden","cash",500000],
   ["craft","첫 명물 제작","명물 관리에서 작물 두 가지와 제작비를 확인하고 명물 하나를 만들어 보게.","myeongmul","cash",500000],
   ["wear","명물의 주인","만든 명물 하나를 장수에게 장착하게. 전용 장수라면 인연 효과까지 얻는다네.","myeongmul","manager",1],
-  ["upgrade","더 넓은 영업의 길","건물 관리에서 매장 한 곳을 인테리어 2단계로 올려 보게. 앞선 수업을 모두 마치면 나도 점장으로 합류하겠네.","bld","mentor",1]
+  /* 2026-12-20 — 남화노선 합류는 스토리 메인 M50(12장 s12-5) 한 곳으로 옮겼다(결정 ②).
+     경영 수업 마지막 보상은 현금 50만 원으로 바꿨다(mentor 보상 제거) — 그에 맞게 안내 문구도 다듬었다. */
+  ["upgrade","더 넓은 영업의 길","건물 관리에서 매장 한 곳을 인테리어 2단계로 올려 보게. 열 가지 수업을 모두 마치면 보상금 50만 원을 주지.","bld","cash",500000]
 ];
 const QUEST_DAILY = [
   ["staff","오늘의 근무표","직원 관리를 열어 누가 일하고 누가 대기 중인지 살펴보게.","staff","cash",30000],
@@ -1579,7 +1581,7 @@ function gardenTeamNeed(business) {
 function jojoGardenQuestActive(business) {
   const story = business && business.story;
   if (!story || typeof story !== "object") return false;
-  if (Number(story.chapter) < 6) return false;
+  if (Number(story.chapter) < 7) return false;
   const helpers = story.helpers;
   return !(helpers && helpers.jojo && helpers.jojo.joined);
 }
@@ -2827,7 +2829,7 @@ function yupumStateOf(business) {
     내 프로필의 유품 보관함에 완성품 1개 지급 → 다음 장면 개방.
     재료 입수만으로는 완성품을 지급하지 않는다."
    · 저장: business.story.evidence = { "1": {done, at}, "2": {...}, "3": {done, at, sealed, played, playedAt} }
-     (3번 녹음기만 봉인(sealed) · 재생(played) 칸을 쓴다 — 9장 이사회 장면이 뜰 때 처음 재생된다.)
+     (3번 녹음기만 봉인(sealed) · 재생(played) 칸을 쓴다 — 12장 이사회 장면이 뜰 때 처음 재생된다.)
    · 완성하면 unlockYupum(id) 로 유품 보관함(내 프로필 영물 3칸)에 같은 물건이 들어간다.
    · 잠금: 그 증거의 장(chapter)에 이르렀고 + 앞 증거(1→2→3)를 완성했을 때만 열린다.
    · 재료·비용은 items.js EVIDENCE_SPECS 의 임시 기획값이다. */
@@ -2851,11 +2853,11 @@ function evidenceRecord(business) {
   return business.story.evidence;
 }
 
-/* 지금 스토리 장 번호 (기본 1장, 1~9). */
+/* 지금 스토리 장 번호 (기본 1장, 1~12). */
 function storyChapterOf(business) {
   const story = business && business.story;
   const chapter = Math.floor(Number(story && story.chapter) || 1);
-  return Math.min(9, Math.max(1, chapter));
+  return Math.min(12, Math.max(1, chapter));
 }
 
 function evidenceIsDone(business, id) {
@@ -2939,7 +2941,7 @@ function craftEvidenceItem(business, item) {
   const record = evidenceRecord(business);
   const prev = record[id] && typeof record[id] === "object" ? record[id] : {};
   record[id] = Object.assign({}, prev, {done: true, at: Date.now()});
-  /* 녹음기(3번) — 수리 직후에는 봉인 상태. 9장 이사회 장면이 뜰 때 playRecorder 가 봉인을 푼다. */
+  /* 녹음기(3번) — 수리 직후에는 봉인 상태. 12장 이사회 장면이 뜰 때 playRecorder 가 봉인을 푼다. */
   if (id === 3) {
     record[id].sealed = true;
     record[id].played = false;
@@ -2950,7 +2952,7 @@ function craftEvidenceItem(business, item) {
     sealed: id === 3 ? evidenceRecorderState(business).sealed : false};
 }
 
-/* 녹음기 봉인 상태 — 9장 이사회 전에는 sealed:true 라서 재생할 수 없다(played:false). */
+/* 녹음기 봉인 상태 — 12장 이사회 전에는 sealed:true 라서 재생할 수 없다(played:false). */
 function evidenceRecorderState(business) {
   const record = evidenceRecord(business);
   const entry = record && record[3] && typeof record[3] === "object" ? record[3] : {};
@@ -2965,7 +2967,7 @@ function evidenceRecorderState(business) {
   };
 }
 
-/* 9장 이사회 장면에서 녹음기를 처음 재생한다 — 봉인을 풀고 재생됨으로 남긴다.
+/* 12장 이사회 장면에서 녹음기를 처음 재생한다 — 봉인을 풀고 재생됨으로 남긴다.
    두 번 불러도 처음 시각만 남는다. */
 function playRecorder(business) {
   const record = evidenceRecord(business);
@@ -7892,6 +7894,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       } else {
         for (const person of selected) addNamedStaff(current, person.name, person.sprite, person.lines);
       }
+      /* 2026-12-20 로직 2단계 — b2-2 '캡슐 한 번' 기록 훅: 점장·직원 뽑기 성공 지점에서 draws +1. */
+      if (window.SGBQuestStory && typeof window.SGBQuestStory.note === "function") {
+        try { window.SGBQuestStory.note("draw", current, kind); } catch (error) { /* 기록 실패는 무시 */ }
+      }
       busy = true;
       onChange();
       coins.disabled = true;
@@ -8023,7 +8029,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   /* 스토리로 합류한 서하의 카드 정보 — characters.js 의 장수 항목에서 이름·직업만 빌리고
      그림은 없다(placeholder · 이니셜 실루엣 "서"). 남화노선 그림을 빌려 쓰지 않는다.
-     2026-12-19 — 직업 '학생'은 7장에서 공개된다. 7장 전에는 명단에서도 '학생'을 가리고 '첫 매장 알바'로 보인다. */
+     2026-12-20 — 직업 '학생'은 새 9장(배신의 진실)에서 공개된다. 9장 전에는 명단에서도 '학생'을 가리고 '첫 매장 알바'로 보인다. */
   function storyPartCandidate(name) {
     if (name !== "서하") return null;
     const person = CHARACTERS.find(entry => entry.name === name);
@@ -8031,7 +8037,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const chapter = Math.floor(Number(getBusiness()?.story?.chapter) || 1);
     return {
       name: name,
-      job: chapter >= 7 ? (roleText(person.role) || "학생") : "첫 매장 알바",
+      job: chapter >= 9 ? (roleText(person.role) || "학생") : "첫 매장 알바",
       tag: "첫 알바 · 스토리 인물",
       stats: person.stats || {},
       bio: person.bio || "",
@@ -11399,6 +11405,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     business.cash -= cost;
     const pantry = pantryOf(business);
     pantry[item.key] = (Number(pantry[item.key]) || 0) + pack;
+    /* 2026-12-20 로직 2단계 — s5-1 '장보러 간 날' 기록 훅: 시장 구매 성공 시 marketBuys +1. */
+    if (window.SGBQuestStory && typeof window.SGBQuestStory.note === "function") {
+      try { window.SGBQuestStory.note("buy", business); } catch (error) { /* 기록 실패는 무시 */ }
+    }
     onChange();
     return {ok: true, cost: cost, stock: pantry[item.key], units: pantryUnits(business)};
   }
@@ -12950,10 +12960,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       note.textContent = "장착 " + equipped.length + " / " + state.unlocked
         + (bonusPercent ? " · 경험치 획득 +" + bonusPercent + "%" : "");
     }
-    /* 2026-12-18 — 녹음기는 봉인 상태로 지급되어 9장 이사회 장면 전에는 재생되지 않는다. */
+    /* 2026-12-18 — 녹음기는 봉인 상태로 지급되어 12장 이사회 장면 전에는 재생되지 않는다. */
     const recorder = evidenceRecorderState(business);
     if (recorder.acquired && recorder.sealed) {
-      note.textContent += " · 마지막 녹음기 봉인 중 (9장 이사회에서 처음 재생)";
+      note.textContent += " · 마지막 녹음기 봉인 중 (12장 이사회에서 처음 재생)";
     }
     section.append(note);
     return section;
@@ -12989,10 +12999,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       btn.title = item.name + " · " + item.grade + "\n" + (item.desc || "");
       btn.addEventListener("click", () => equipYupumSlot(item.id, false));
     }
-    /* 3번 마지막 녹음기 — 봉인 중이면 표시를 남긴다(9장 이사회 전에는 재생되지 않는다). */
+    /* 3번 마지막 녹음기 — 봉인 중이면 표시를 남긴다(12장 이사회 전에는 재생되지 않는다). */
     if (slot.unlocked && item.id === 3 && evidenceRecorderState(getBusiness()).sealed) {
       btn.setAttribute("data-sealed", "1");
-      btn.title += "\n봉인 상태 — 9장 이사회에서 처음 재생됩니다";
+      btn.title += "\n봉인 상태 — 12장 이사회에서 처음 재생됩니다";
     }
     col.append(btn, node("span", slot.unlocked ? item.name : "미발견", "op-slot-cap"));
     return col;
@@ -14942,15 +14952,16 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const book = node("section","","nq-book");
     const header = node("div","","nq-head");
     const face = node("img");
-    face.src = (window.SGBStory && typeof window.SGBStory.isNamhwaDark === "function" && window.SGBStory.isNamhwaDark())
+    const namhwaJoinedNow = Array.isArray(business.employees) && business.employees.includes("남화노선");
+    face.src = (window.SGBStory && typeof window.SGBStory.isNamhwaDark === "function" && window.SGBStory.isNamhwaDark() && !namhwaJoinedNow)
       ? "assets/guide/남화노선_흑화.webp" : "assets/guide/남화노선.webp";
     face.alt = "남화노선";
     const copy = node("div");
     copy.append(node("b","남화노선 · 경영 수업"),
       node("p",
         dailyTab ? "오늘 할 일부터 챙겨 보세. 자정 전에 보상도 잊지 말게." :
-        q.claimed.upgrade ? "이제 자네와 함께 일할 때군. 직원 관리에서 내 자리를 정해 주게." :
-        "열 가지 수업을 마치면 내가 직접 자네 가게의 점장을 맡겠네."),
+        q.claimed.upgrade ? "열 가지 수업을 모두 마쳤군. 이제 자네 가게는 자네 몫이지." :
+        "열 가지 수업을 마치면 보상금 50만 원을 주겠네."),
       node("small","보유 코인  ·  점장 " + questCoins(business,"manager") + "개  /  직원 " + questCoins(business,"staff") + "개"));
     header.append(face,copy);
     const tabs = node("div","","nq-tabs");
@@ -14966,7 +14977,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       tabs.append(tab);
     }
     book.append(header,tabs,node("p",dailyTab ? "매일 한국 시간 00시에 초기화 · 미수령 보상도 사라집니다." :
-      "완료한 수업의 보상을 받으세요. 남화노선 영입 후에는 월급이 지급됩니다.", "nq-note"));
+      "완료한 수업의 보상을 받으세요. 남화노선 합류는 12장 스토리 마지막 항목에서 이어집니다.", "nq-note"));
     const all = dailyTab ? QUEST_DAILY : QUEST_MAIN;
     const readyCount = all.filter(t => questReady(q, t)).length;
     const claimAllBar = node("div", "", "nq-claim-all-bar");
@@ -15119,11 +15130,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const seen = typeof qs.sceneSeen === "function" ? qs.sceneSeen(business, state.chapter) : false;
     const dark = Boolean(business.story && business.story.namhwaDark);
     const guideName = pres.guide || "남화노선";
-    const finished = state.chapter >= (qs.CHAPTERS ? qs.CHAPTERS.length : 9)
+    const finished = state.chapter >= (qs.CHAPTERS ? qs.CHAPTERS.length : 12)
       && state.inChapter >= state.inChapterTotal && state.cleared >= state.total;
     const remaining = (pres.quests || []).filter(quest => !quest.cleared);
-    /* 9장 이사회 문은 지분 25% 이상일 때만 열린다(20%에서는 열리지 않는다). */
-    const gate = state.chapter === 9 && typeof qs.boardGate === "function" ? qs.boardGate(business) : null;
+    /* 12장 이사회 문은 지분 25% 이상일 때만 열린다(20%에서는 열리지 않는다). */
+    const gate = state.chapter === 12 && typeof qs.boardGate === "function" ? qs.boardGate(business) : null;
     const gateBlocked = Boolean(gate && !gate.ok && !seen && !finished);
     const screen = gateBlocked ? "gate" : !seen ? "scene" : finished ? "done" : "progress";
     /* 스토리 장면 줄 — 문자열이거나 인물이 서는 줄 {who, text}(6장 텃밭의 조조) 둘 다 받는다. */
@@ -15150,8 +15161,160 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     head.append(face, copy);
     wrap.append(head);
 
+    /* ═══════════════════════════════════════════════════════════════════
+       [TEMPORARY] 스토리 테스트 이동 버튼 — 제거 시 이 블록 전체 삭제 (시작)
+       ───────────────────────────────────────────────────────────────────
+       사용자 요청(2026-12-20 통화): "스토리를 앞으로 갈 수도 있게 하고 뒤로 갈
+       수도 있게 해 줘" — 테스트할 때만 잠깐 쓰고 없앨 도구다.
+       · 켜고 끄기: 아래 DEV_STORY_NAV 하나(기본 true). false 로 바꾸면 버튼도 동작도
+         완전히 꺼진다(마크업·이벤트·함수 모두 이 if 안에서만 돈다).
+       · 지울 때: 이 주석 사이(시작~끝)만 통째로 삭제하면 된다. (CSS .sm-devnav* 는
+         profile-plus.css 의 같은 [TEMPORARY] 표시 블록)
+       · 이동 단위: 장 단위(«장 이전 장 첫 메인 / 장» 다음 장 첫 메인)와
+         메인 하나 단위(‹ 이전 메인 / › 다음 메인). 조건(지분 25% 게이트·수치)은
+         전부 무시하고 강제로 옮긴다.
+       · 뒤로 가면 그 장 이후의 진행만 되돌린다: story.cleared 의 그 장 이후 메인 제거,
+         chapterRewards·clearSeen·openingSeen·outroSeen·endingSeen 되돌림.
+         이미 받은 현금·뽑기권(drawCoins)·서브/서브서브 기록은 건드리지 않고,
+         chapterPaid(영구 지급 기록)가 남아 같은 장 뽑기권이 다시 지급되지 않는다. */
+    const DEV_STORY_NAV = true;
+    if (DEV_STORY_NAV && window.SGBQuestStory && Array.isArray(window.SGBQuestStory.CHAPTERS) && business && business.story) {
+      const devChapters = window.SGBQuestStory.CHAPTERS;
+      const devStory = business.story;
+      const devChapterOf = n => devChapters.find(c => c.n === n) || devChapters[devChapters.length - 1];
+      const devList = () => Array.isArray(devStory.cleared) ? devStory.cleared : (devStory.cleared = []);
+      const devDoneCount = ch => ch.quests.filter(q => devList().indexOf(q.id) >= 0).length;
+      const devPos = () => {
+        const ch = devChapterOf(Math.max(1, Math.min(devChapters.length, Math.floor(Number(devStory.chapter) || 1))));
+        const total = ch.quests.length;
+        const done = devDoneCount(ch);
+        return {ch, total, done, pos: Math.min(total, done + 1)};
+      };
+      const devLabel = () => { const p = devPos(); return p.ch.n + "장 " + p.pos + "/" + p.total; };
+      const devDropIds = (fromChapter, fromInclusive) => {
+        const drop = {};
+        devChapters.forEach(ch => {
+          if (fromInclusive ? ch.n >= fromChapter : ch.n > fromChapter) ch.quests.forEach(q => { drop[q.id] = true; });
+        });
+        devStory.cleared = devList().filter(id => !drop[id]);
+      };
+      const devEnsureMap = (key) => {
+        if (!devStory[key] || typeof devStory[key] !== "object" || Array.isArray(devStory[key])) devStory[key] = {};
+        return devStory[key];
+      };
+      /* 뒤로 이동: 그 장 이후 진행 되돌리기 — 보상금·뽑기권은 안 빼앗고 chapterPaid 가 중복 지급을 막는다. */
+      const devRollbackFrom = (fromChapter) => {
+        devDropIds(fromChapter, true);
+        const rewards = devEnsureMap("chapterRewards"), seen = devEnsureMap("clearSeen");
+        const openings = devEnsureMap("openingSeen"), outros = devEnsureMap("outroSeen");
+        devChapters.forEach(ch => {
+          if (ch.n < fromChapter) return;
+          delete rewards[String(ch.n)];
+          delete seen[String(ch.n)];
+          delete openings[String(ch.n)];
+          delete outros[String(ch.n)];
+        });
+        devStory.endingSeen = false;
+      };
+      const devMove = (kind) => {
+        const p = devPos();
+        const cur = p.ch.n;
+        if (kind === "chap-prev") {
+          if (cur <= 1) return false;
+          devRollbackFrom(cur - 1);
+          devStory.chapter = cur - 1;
+          return true;
+        }
+        if (kind === "chap-next") {
+          if (cur >= devChapters.length) return false;
+          /* 앞으로 장 이동: 지나온 장은 완료로 맞춰 두고(보상 지급 없음), 새 장은 첫 메인부터. */
+          devChapters.forEach(ch => {
+            if (ch.n < cur) ch.quests.forEach(q => { if (devList().indexOf(q.id) < 0) devList().push(q.id); });
+          });
+          devStory.chapter = cur + 1;
+          devDropIds(cur + 1, true);
+          delete devEnsureMap("chapterRewards")[String(cur + 1)];
+          delete devEnsureMap("clearSeen")[String(cur + 1)];
+          return true;
+        }
+        if (kind === "main-next") {
+          if (p.done < p.total) {
+            const nextQ = p.ch.quests[p.done];
+            if (devList().indexOf(nextQ.id) < 0) devList().push(nextQ.id);
+            if (p.done + 1 >= p.total && cur < devChapters.length) devStory.chapter = cur + 1;
+            return true;
+          }
+          if (cur < devChapters.length) {
+            devStory.chapter = cur + 1;
+            devDropIds(cur + 1, true);
+            return true;
+          }
+          return false;
+        }
+        if (kind === "main-prev") {
+          const clearedIn = p.ch.quests.filter(q => devList().indexOf(q.id) >= 0);
+          if (clearedIn.length) {
+            const lastId = clearedIn[clearedIn.length - 1].id;
+            devStory.cleared = devList().filter(id => id !== lastId);
+            return true;
+          }
+          if (cur > 1) { devStory.chapter = cur - 1; return true; }
+          return false;
+        }
+        return false;
+      };
+      const devNow = devPos();
+      const devBar = node("div", "", "sm-devnav");
+      devBar.setAttribute("data-story-devnav", "1");
+      devBar.setAttribute("role", "group");
+      devBar.setAttribute("aria-label", "테스트용 스토리 이동 · 조건 무시하고 강제 이동");
+      devBar.append(node("span", "🧪 테스트 이동", "sm-devnav-tag"));
+      const devBtn = (kind, text, title, disabled) => {
+        const b = node("button", "", "sm-devnav-btn");
+        b.type = "button";
+        b.textContent = text;
+        b.title = title;
+        b.setAttribute("aria-label", title);
+        b.setAttribute("data-story-dev", kind);
+        b.disabled = Boolean(disabled);
+        return b;
+      };
+      const devPosEl = node("b", devLabel(), "sm-devnav-pos");
+      devPosEl.setAttribute("data-story-dev-pos", "1");
+      devPosEl.setAttribute("aria-live", "polite");
+      devBar.append(
+        devBtn("chap-prev", "«장", "이전 장 첫 메인으로 (테스트 · 조건 무시)", devNow.ch.n <= 1),
+        devBtn("main-prev", "‹", "이전 메인 퀘스트로 (테스트 · 조건 무시)", devNow.ch.n <= 1 && devNow.done === 0),
+        devPosEl,
+        devBtn("main-next", "›", "다음 메인 퀘스트로 (테스트 · 조건 무시)", devNow.ch.n >= devChapters.length && devNow.done >= devNow.total),
+        devBtn("chap-next", "장»", "다음 장 첫 메인으로 (테스트 · 조건 무시)", devNow.ch.n >= devChapters.length)
+      );
+      devBar.addEventListener("click", ev => {
+        const btn = ev.target && ev.target.closest ? ev.target.closest("[data-story-dev]") : null;
+        if (!btn || btn.disabled) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        const moved = devMove(btn.getAttribute("data-story-dev"));
+        /* 열려 있는 대화창·미니 스토리·팝업은 닫고 화면을 바로 다시 그린다. */
+        try {
+          if (window.SGBGuide && window.SGBGuide.active && typeof window.SGBGuide.active.close === "function") window.SGBGuide.active.close();
+        } catch (error) { /* 무시 */ }
+        document.querySelectorAll("#sgbQuestPopupBackdrop, #sgbChapterClearBackdrop, #sgbStorySceneBackdrop").forEach(el => el.remove());
+        message = (moved ? "테스트 이동 · " : "이동할 곳 없음 · ") + devLabel();
+        onChange();
+        /* 테스트 이동 때문에 자동 완료 팝업이 새로 뜨지 않게 예약된 타이머를 끈다. */
+        if (typeof autoQuestTimer !== "undefined" && autoQuestTimer) { window.clearTimeout(autoQuestTimer); autoQuestTimer = 0; }
+        if (dialog.open) render();
+        body.scrollTop = 0;
+        document.querySelectorAll("#sgbQuestPopupBackdrop, #sgbChapterClearBackdrop, #sgbStorySceneBackdrop").forEach(el => el.remove());
+      });
+      wrap.append(devBar);
+    }
+    /* [TEMPORARY] 스토리 테스트 이동 버튼 — 제거 시 이 블록 전체 삭제 (끝)
+       ═══════════════════════════════════════════════════════════════════ */
+
     if (screen === "gate") {
-      /* 9장 이사회 개최 조건 — 지분 25% 이상(현재 지분 표시). 20%에서는 열리지 않는다. */
+      /* 12장 이사회 개최 조건 — 지분 25% 이상(현재 지분 표시). 20%에서는 열리지 않는다. */
       const card = node("div", "", "sm-progress sm-gate");
       const summary = node("p", "", "sm-progress-summary");
       summary.append(node("b", "", "이사회 개최 조건"),
@@ -15415,8 +15578,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* 27개 서브 미션의 '확인' 항목 — 그 화면을 열면 확인한 것으로 기록한다.
        2026-12-19 — 매출 관리(revenue) · 점장 채용(hire) · 명물 관리(myeongmul)를 더했다
        (2장 b2-1·b2-2, 4장 b4-3 이 2·4장 진행 순서에서 실제로 열 수 있는 화면). */
+    /* 2026-12-20 — 새 check 키 3개 추가: alley(동네 상권) · catalog(캐릭터 도감) · market(부동산 지도). */
     const storyCheckKey = {bld: "bld", staff: "staff", bank: "bank", "owner-profile": "wages",
-      revenue: "revenue", hire: "hire", myeongmul: "myeongmul"}[key];
+      revenue: "revenue", hire: "hire", myeongmul: "myeongmul",
+      alley: "alley", catalog: "catalog", market: "market"}[key];
     if (storyCheckKey) { noteStoryCheck(getBusiness(), storyCheckKey); onChange(); }
     if (["staff","bank","revenue","quest","story"].includes(key)) {
       questSync(getBusiness(), key);
@@ -15466,7 +15631,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     characterName = "";
     message = options && typeof options.message === "string" ? options.message : "";
     /* 스토리 창을 새로 열면 '이번 장 항목'은 접힌 채로 — 첫 화면은 스토리 모드(장면). */
-    if (key === "story") storyMoreOpen = false;
+    if (key === "story") {
+      storyMoreOpen = false;
+      /* 스토리 창을 새로 열면 서브 아코디언도 접힌 채로 — 다시 그릴 때는(sub refs) 펼침 유지. */
+      if (window.SGBQuestStory && typeof window.SGBQuestStory.resetSubOpen === "function") window.SGBQuestStory.resetSubOpen();
+    }
     staffFocusLabel = options && options.storeFocus ? String(options.storeFocus) : "";
     /* 매장 줄 [채용]으로 연 점장 채용 화면을 떠나면 채울 자리 예약을 풀는다. */
     if (key !== "hire") hirePendingPost = null;
@@ -15756,6 +15925,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       + (successor.name ? " · " + employer + " " + spot.post + " → " + successor.name + " " + successor.post : "")
       + (placed ? " · " + placed : "");
     if (name === "원소") ensureWonsuHireReward(business);
+    /* 2026-12-20 로직 2단계 — s11-3 '스카우트 제의' 기록 훅: 스카우트 성공 시 scouted +1. */
+    if (window.SGBQuestStory && typeof window.SGBQuestStory.note === "function") {
+      try { window.SGBQuestStory.note("scout", business); } catch (error) { /* 기록 실패는 무시 */ }
+    }
     guide("hire");
     refreshOpenPanel();
     return {ok: true, message: message, employer: employer, successor: successor.name, successorPost: successor.post};
@@ -15924,6 +16097,14 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   window.SGBQuestRefresh = function () {
     onChange();
     if (dialog && dialog.open) dialog.close();
+    if (typeof window.SGBSyncStoryHud === "function") window.SGBSyncStoryHud();
+  };
+
+  /* 2026-12-20 — quest-story.js 가 특별 장면(11장 아웃트로·12장 오프닝·시즌 2 예고)
+     열람 기록(openingSeen·outroSeen·endingSeen)을 남긴 직후 저장만 이어서 한다.
+     패널은 닫지 않고( SGBQuestRefresh 와 다름) 저장·메인 화면·스토리 HUD 만 맞춘다. */
+  window.SGBQuestSave = function () {
+    onChange();
     if (typeof window.SGBSyncStoryHud === "function") window.SGBSyncStoryHud();
   };
 
@@ -16159,7 +16340,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       return result;
     },
     recorder: function () { return evidenceRecorderState(getBusiness()); },
-    /* 9장 이사회 장면이 뜰 때 가이드·스토리 창이 부른다 — 이때 처음 봉인이 풀린다. */
+    /* 12장 이사회 장면이 뜰 때 가이드·스토리 창이 부른다 — 이때 처음 봉인이 풀린다. */
     playRecorder: function () {
       const state = playRecorder(getBusiness());
       onChange();
@@ -16912,6 +17093,156 @@ function SGBShowChapterClear(opts) {
 }
 window.SGBShowChapterClear = SGBShowChapterClear;
 
+/* 2026-12-20 UI 2단계 — 특별 스토리 장면 모달(11장 아웃트로 · 12장 초선 오프닝 · 시즌 2 예고 엔딩).
+   장 완료 모달(.sgb-clear-pop)과 같은 금빛 모양을 쓰되, {who, text} 대사를 줄마다 얼굴·화자 이름과 함께
+   보여 주고 장면이 여럿이면 [다음]으로 한 컷씩 넘긴다(동탁 → 여포 시차 2컷).
+   호출: window.SGBShowStoryScene({badge, scenes:[{title, art, lines}], button:"확인", onClose}) */
+function SGBShowStoryScene(opts) {
+  opts = opts || {};
+  const scenes = Array.isArray(opts.scenes)
+    ? opts.scenes.filter(sc => sc && Array.isArray(sc.lines) && sc.lines.length) : [];
+  if (!scenes.length) {
+    if (typeof opts.onClose === "function") opts.onClose();
+    return null;
+  }
+  const prev = document.getElementById("sgbStorySceneBackdrop");
+  if (prev) prev.remove();
+  const backdrop = document.createElement("div");
+  backdrop.id = "sgbStorySceneBackdrop";
+  backdrop.className = "sgb-clear-pop-backdrop sgb-story-scene-backdrop";
+  backdrop.setAttribute("role", "dialog");
+  backdrop.setAttribute("aria-modal", "true");
+  backdrop.setAttribute("aria-label", opts.badge || opts.title || "스토리 장면");
+  const pop = document.createElement("div");
+  pop.className = "sgb-clear-pop sgb-story-scene";
+  if (opts.badge) {
+    const badge = document.createElement("span");
+    badge.className = "sgb-clear-pop-badge";
+    badge.textContent = opts.badge;
+    pop.append(badge);
+  }
+  const art = document.createElement("div");
+  art.className = "sgb-clear-pop-art";
+  const img = document.createElement("img");
+  img.decoding = "async";
+  img.addEventListener("error", () => { art.hidden = true; });
+  art.append(img);
+  pop.append(art);
+  const cut = document.createElement("span");
+  cut.className = "sgb-scene-cut";
+  pop.append(cut);
+  const heading = document.createElement("h3");
+  heading.className = "sgb-clear-pop-title";
+  pop.append(heading);
+  const linesBox = document.createElement("div");
+  linesBox.className = "sgb-scene-lines";
+  pop.append(linesBox);
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "sgb-clear-pop-btn";
+  pop.append(btn);
+  backdrop.append(pop);
+
+  const faceFor = (who) => {
+    try {
+      const chars = window.SGBGuide && window.SGBGuide.STORY_CHARS ? window.SGBGuide.STORY_CHARS : null;
+      const base = chars ? chars[who] : null;
+      let photo = base && base.photo ? base.photo : "";
+      const list = typeof CHARACTERS !== "undefined" && Array.isArray(CHARACTERS) ? CHARACTERS : [];
+      const person = list.find(p => p && p.name === who);
+      if (person && !person.placeholder && (person.portrait || person.portraitImage)) {
+        photo = person.portraitImage || ("assets/" + encodeURIComponent(who) + ".webp");
+      }
+      return {photo, initial: (base && base.initial) || String(who || "").slice(0, 1)};
+    } catch (error) {
+      return {photo: "", initial: String(who || "").slice(0, 1)};
+    }
+  };
+  let index = 0;
+  let switching = false;
+  let done = false;
+  const paint = () => {
+    const sc = scenes[index];
+    if (sc.art) {
+      img.src = sc.art;
+      img.alt = (sc.title || "") + " 장면 그림";
+      art.hidden = false;
+    } else {
+      art.hidden = true;
+      img.removeAttribute("src");
+    }
+    heading.textContent = sc.title || "";
+    linesBox.replaceChildren();
+    for (const raw of sc.lines) {
+      const entry = raw && typeof raw === "object" ? raw : {who: "", text: String(raw || "")};
+      const who = String(entry.who || "");
+      const row = document.createElement("p");
+      row.className = "sgb-scene-line";
+      if (who) {
+        const name = document.createElement("b");
+        name.className = "sgb-scene-who" + (who === "속보" ? " is-news" : "");
+        name.textContent = who;
+        if (who === "속보") {
+          row.append(name);
+        } else {
+          const info = faceFor(who);
+          const face = document.createElement("span");
+          face.className = "sgb-scene-face";
+          if (info.photo) {
+            const faceImg = document.createElement("img");
+            faceImg.src = info.photo;
+            faceImg.alt = who;
+            faceImg.decoding = "async";
+            faceImg.addEventListener("error", function () { this.remove(); });
+            face.append(faceImg);
+          } else {
+            face.textContent = info.initial;
+          }
+          row.append(face, name);
+        }
+      }
+      const text = document.createElement("span");
+      text.className = "sgb-scene-text";
+      text.textContent = entry.text || "";
+      row.append(text);
+      linesBox.append(row);
+    }
+    cut.textContent = scenes.length > 1 ? (index + 1) + " / " + scenes.length : "";
+    btn.textContent = index >= scenes.length - 1 ? (opts.button || "확인") : "다음";
+    pop.classList.remove("is-cut-enter");
+    void pop.offsetWidth;
+    pop.classList.add("is-cut-enter");
+    try { btn.focus({preventScroll: true}); } catch (error) { /* 무시 */ }
+  };
+  const finish = () => {
+    if (done) return;
+    done = true;
+    backdrop.remove();
+    if (typeof opts.onClose === "function") opts.onClose();
+  };
+  btn.addEventListener("click", () => {
+    if (switching) return;
+    if (index < scenes.length - 1) {
+      switching = true;
+      pop.classList.add("is-cut-leave");
+      window.setTimeout(() => {
+        index += 1;
+        switching = false;
+        pop.classList.remove("is-cut-leave");
+        paint();
+      }, 170);
+      return;
+    }
+    finish();
+  });
+  paint();
+  const openDialogs = document.querySelectorAll("dialog[open]");
+  const host = openDialogs.length ? openDialogs[openDialogs.length - 1] : document.body;
+  host.append(backdrop);
+  return backdrop;
+}
+window.SGBShowStoryScene = SGBShowStoryScene;
+
 /* 2026-12-18 현민 님 — 새 게임을 시작하면 은행 직원(하은서)이 나와서
    "신청하신 1억이 나왔습니다" 하고 알린다. 게임 시작한 번만 띄운다. */
 function SGBShowBankStartNotice(business, onClose) {
@@ -16982,6 +17313,8 @@ function SGBCheckAutoQuest(businessArg) {
     if (!mainScreen || !mainScreen.classList.contains("is-active")) return;
     if (document.getElementById("sgbQuestPopupBackdrop")) return;
     if (document.getElementById("sgbChapterClearBackdrop")) return;
+    /* 2026-12-20 — 특별 장면 모달(아웃트로·오프닝·시즌2 예고)이 떠 있는 동안에는 퀘스트 팝업을 띄우지 않는다. */
+    if (document.getElementById("sgbStorySceneBackdrop")) return;
     if (document.querySelector("#guideDialog[open]")) return;
     /* 2026-12-20 — 레벨업 스탯 선택 창이 떠 있으면 다음 퀘스트 완료 팝업은 그 창이 닫힌 뒤로 미룬다.
        (팝업이 가장 위에 열린 <dialog> 안에 붙어, 그 창이 닫히면 함께 사라지는 것을 막는다) */
@@ -17004,6 +17337,7 @@ function SGBCheckAutoQuest(businessArg) {
       title: next.title,
       rewardLabel: "받을 보상",
       rewards: next.reward,
+      extra: next.extra || "",
       go: next.go,
       button: "보상 받기",
       onAction: () => {
@@ -17018,7 +17352,7 @@ function SGBCheckAutoQuest(businessArg) {
         /* 2026-12-19 — 6장 텃밭의 동창 조조 합류 — '혹시 일할 생각 없냐'는 말에 점장으로 합류했음을 알린다. */
         if (res && typeof res === "object" && res.helper && res.helper.id === "jojo") {
           SGBShowQuestPopup({
-            badge: "조력자 합류 · 6장",
+            badge: "조력자 합류 · 7장",
             heading: res.already ? "조조 합류 확인" : "조조가 점장으로 합류했습니다",
             title: res.already ? "이미 직원 명단에 있는 조조입니다 · 동창 인연으로 합류를 확인했습니다" : "직원 관리에서 매장에 배치할 수 있어요",
             rewards: res.told || "경험치 " + res.helper.exp,

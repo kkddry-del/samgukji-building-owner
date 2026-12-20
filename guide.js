@@ -289,6 +289,27 @@
       framed: true, initial: "조",
       offer: "사장님, 돈은 거짓말을 못 합니다. 이사회 준비를 시작하시죠.",
     },
+    /* 2026-12-20 — 12장 초반 초선(옆 가게 사장)과 시즌 2 예고 동탁·여포.
+       세 사람 모두 characters.js 에 전신(assets/full)·초상(assets/)·SD(assets/sd)가 있어
+       그 그림을 그대로 쓴다. 초선은 12장 오프닝·서브서브, 동탁·여포는 시즌 2 예고 2컷에서 선다. */
+    "초선": {
+      name: "초선", note: "옆 가게 사장 · 예전 필라테스 사장",
+      figure: "assets/full/초선.webp", photo: "assets/초선.webp", sd: "assets/sd/초선.webp",
+      framed: true, initial: "초",
+      offer: "사장님, 여기 가게 입주 신청하러 왔어요.",
+    },
+    "동탁": {
+      name: "동탁", note: "중국계 대형 광고 기업 회장",
+      figure: "assets/full/동탁.webp", photo: "assets/동탁.webp", sd: "assets/sd/동탁.webp",
+      framed: true, initial: "동",
+      offer: "남화유통은 이제 우리가 가져간다.",
+    },
+    "여포": {
+      name: "여포", note: "중국계 대형 광고 기업 사장 · 예전 종합격투기 선수",
+      figure: "assets/full/여포.webp", photo: "assets/여포.webp", sd: "assets/sd/여포.webp",
+      framed: true, initial: "여",
+      offer: "사장 여포. 판을 뒤집으러 왔습니다.",
+    },
   };
 
   /* ---------- 대사 — 고칠 곳은 여기 한 곳 ----------
@@ -381,11 +402,11 @@
     };
   }
 
-  /* 2026-12-19 — 서하의 직업 '학생'은 7장에서 공개된다. 7장 전에는 명패 한 줄에서 '학생'을 가린다. */
+  /* 2026-12-20 — 서하의 직업 '학생'은 새 9장(배신의 진실)에서 공개된다. 9장 전에는 명패 한 줄에서 '학생'을 가린다. */
   function storyCharNote(name, note, business) {
     if (name !== "서하") return note;
     var chapter = Math.floor(Number(business && business.story && business.story.chapter) || 1);
-    if (chapter >= 7) return note;
+    if (chapter >= 9) return note;
     return "첫 매장 알바";
   }
 
@@ -511,7 +532,8 @@
 
     var current = null;        /* { mode:"guide", key, lines, index } · { mode:"offer"|"story"|"quest" } */
     var pending = null;        /* { kind:"point", key, line } | { kind:"chapter", chapter, line } — 선택 대기 */
-    var storyNext = null;      /* 스토리 장면이 끝난 뒤 갈 곳 { kind:"guide", key } | { kind:"chapter", chapter } | { kind:"close" } */
+    var storyNext = null;      /* 스토리 장면이 끝난 뒤 갈 곳 { kind:"guide", key } | { kind:"chapter", chapter } | { kind:"close" } | { kind:"miniClose" } */
+    var miniDone = null;       /* 미니 스토리 대화창이 진짜로 닫혔을 때 부를 함수(보상 지급·목록 갱신) */
     var storyScenes = null;    /* 장면이 여럿인 스토리 { list, index, info } — [계속]마다 한 장씩 천천히 */
     var afterManagerTimer = 0; /* 원소 점장 배치 뒤 '쉬는 장면 → 서하'를 열기 위해 기다리는 타이머 */
     var afterManagerBlockedAt = 0; /* 다른 창·팝업이 떠 있던 마지막 시각 — 닫힌 뒤 500ms 여유를 잰다 */
@@ -738,6 +760,14 @@
         /* 스토리로 합류(서하·원소) — 창이 닫힐 때 비용 0으로 들어간다. */
         flushJoin();
         refreshChip();
+        /* 미니 스토리 대화창 — 닫힌 뒤에 보상 지급(readSubsub)과 목록 갱신을 이어서 부른다. */
+        var finishedMini = miniDone;
+        miniDone = null;
+        if (finishedMini && window.setTimeout) {
+          window.setTimeout(function () { finishedMini(); }, 0);
+        } else if (finishedMini) {
+          finishedMini();
+        }
         /* 첫 매장 개업 — 오픈 장면이 끝났으면 같은 자리에서 원소(첫 점장) 제안을 이어서 띄운다. */
         var next = nextAfterClose;
         nextAfterClose = null;
@@ -880,6 +910,7 @@
 
     function renderOffer(offer, info) {
       phase = "offer";
+      miniDone = null;
       if (paybackBox) paybackBox.hidden = true;
       current = { mode: "offer" };
       dialog.classList.remove("is-story");
@@ -981,8 +1012,38 @@
       if (storyGoBtn) storyGoBtn.focus({ preventScroll: true });
     }
 
+    /* ── 미니 스토리 대화창 (2026-12-20 UI 2단계) ───────────────────────────
+       스토리 서브의 서브서브([안내]·[후일담])를 기존 대화창 모양으로 띄운다:
+       전신·명패 + {who, text} 말풍선 3~4줄 + [닫기], 삽화는 그 장 장면 그림을 작은 카드로.
+       닫히면 그 창이 진짜로 닫힌 뒤 onClosed 를 부른다(quest-story.js 가 처음 1회 보상을 지급). */
+    function openMiniStory(payload, onClosed) {
+      if (!payload || !Array.isArray(payload.lines) || !payload.lines.length) return false;
+      var business = getBusiness();
+      build();
+      pending = null;
+      storyNext = { kind: "miniClose" };
+      miniDone = typeof onClosed === "function" ? onClosed : null;
+      var info = infoForName(payload.who || "");
+      setCharacter(info);
+      playStory([{
+        title: payload.title || "",
+        lines: payload.lines.slice(),
+        art: payload.art || "",
+        playRecorder: false,
+      }], info);
+      tagEl.textContent = payload.kind === "after" ? "미니 스토리 · 후일담" : "미니 스토리 · 안내";
+      storyKickerEl.textContent = "미니 스토리 · " + (info ? info.name : "");
+      if (storyGoBtn) storyGoBtn.textContent = "닫기";
+      if (storyArtWrap && storyArtEl && payload.art) {
+        storyArtEl.alt = (payload.title || "") + " 이야기 그림";
+      }
+      openDialog();
+      return true;
+    }
+
     function renderQuest(pres, info, review) {
       phase = "quest";
+      miniDone = null;
       if (paybackBox) paybackBox.hidden = true;
       current = { mode: "quest", chapter: pres.n, review: Boolean(review) };
       dialog.classList.remove("is-story");
@@ -1081,6 +1142,7 @@
       if (!info) return false;
       build();
       phase = "payback";
+      miniDone = null;
       current = { mode: "payback", id: id, info: info };
       pending = null;
       storyNext = null;
@@ -1151,6 +1213,7 @@
 
     function renderGuideLines() {
       phase = "guide";
+      miniDone = null;
       if (paybackBox) paybackBox.hidden = true;
       dialog.classList.remove("is-story");
       tagEl.textContent = "첫걸음 길잡이";
@@ -1337,6 +1400,9 @@
       } else if (next.kind === "close") {
         /* 원소(첫 점장)처럼 장면 뒤에 이어지는 대사 없이 바로 닫는다 — 창이 닫힐 때 합류한다. */
         close();
+      } else if (next.kind === "miniClose") {
+        /* 미니 스토리 — 닫히면 close 이벤트가 보상 지급(onClosed)을 이어 부른다. */
+        close();
       } else if (next.kind === "chapter") {
         var business = getBusiness();
         var pres = chapterPresentation(next.chapter, business);
@@ -1391,6 +1457,7 @@
       /* 한 번만 — 시작할 때 본 것으로 남긴다(재접속·재호출 중복 0). */
       mark("openSeoha");
       build();
+      miniDone = null;
       pending = null;
       storyNext = { kind: "close" };
       var info = infoForName(st.char);
@@ -1542,6 +1609,15 @@
       if (!pres) return false;
       var state = guideStateOf(business);
       if (state.chapters[String(num)]) return false;
+      /* 2026-12-20 — 12장 진입 직후: 이사회 게이트(지분 25%)보다 초선 오프닝(openingScene)을 먼저 1회 띄운다. */
+      if (pres.openingScene && !pres.openingSeen && window.SGBQuestStory
+        && typeof window.SGBQuestStory.playOpeningScene === "function") {
+        var openedBefore = false;
+        try {
+          openedBefore = window.SGBQuestStory.playOpeningScene(business, num, function () { offerChapter(num); });
+        } catch (error) { openedBefore = false; }
+        if (openedBefore) return true;
+      }
       return openOffer({ kind: "chapter", chapter: num });
     }
 
@@ -1558,6 +1634,7 @@
       build();
       pending = null;
       storyNext = null;
+      miniDone = null;
       /* 2026-12-19 — 다시 짚기(reviewChapter)는 renderOffer·renderStory 를 거치지 않고 바로 renderQuest 로
          들어와 명패(nameEl·noteEl)가 기본값(남화노선)에 머물렀다 — 9장에서 이름은 남화노선, 문구는
          '조조가 주는 스토리 퀘스트'처럼 어긋났다. 인물을 그 장의 안내자로 먼저 세운다. */
@@ -1579,6 +1656,15 @@
       var state = guideStateOf(business);
       if (!state.chapters[String(num)]) {
         var pres = chapterPresentation(num, business);
+        /* 2026-12-20 — 12장 오프닝(초선)은 이사회 게이트보다 먼저 — 아직 안 봤으면 먼저 띄운다. */
+        if (pres && pres.openingScene && !pres.openingSeen && window.SGBQuestStory
+          && typeof window.SGBQuestStory.playOpeningScene === "function") {
+          var openedNow = false;
+          try {
+            openedNow = window.SGBQuestStory.playOpeningScene(business, num, function () { chapterFromStory(num); });
+          } catch (error) { openedNow = false; }
+          if (openedNow) return true;
+        }
         /* 9장 이사회가 아직 열리지 않으면(지분 25% 미만) 장면 대신 조건과 항목을 다시 짚어 준다. */
         if (pres && pres.gate && pres.gate.ok === false) return reviewChapter(num);
         return offerChapter(num);
@@ -1753,6 +1839,7 @@
       offerChapter: offerChapter,
       reviewChapter: reviewChapter,
       chapterFromStory: chapterFromStory,
+      showMiniStory: openMiniStory,
       openPayback: openPayback,
       reofferPending: reofferPending,
       resetStoryTest: resetStoryTest,
@@ -1791,6 +1878,11 @@
     /* 스토리 창의 [이동] — 그 장의 인물을 메인 화면에 세운다(2026-12-18). */
     chapterFromStory: function (n) {
       return window.SGBGuide.active ? window.SGBGuide.active.chapterFromStory(n) : false;
+    },
+    /* 서브서브 미니 스토리 대화창 — quest-story.js 의 showMiniStory 가 부른다. */
+    showMiniStory: function (payload, onClosed) {
+      return window.SGBGuide.active && typeof window.SGBGuide.active.showMiniStory === "function"
+        ? window.SGBGuide.active.showMiniStory(payload, onClosed) : false;
     },
     /* 돈을 내는 스토리 항목(8장 1억 반환) — 인물이 서서 직접 받는 창을 연다(2026-12-18). */
     payback: function (id) {

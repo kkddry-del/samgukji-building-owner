@@ -2118,6 +2118,31 @@
 
 /* ---------- 스토리 모드 — 스토리 창의 첫 화면 (장면 카드 + [이동]) ---------- */
 .sm-wrap { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 6px; color: #392819; }
+/* ═══════════════════════════════════════════════════════════════════
+   [TEMPORARY] 스토리 테스트 이동 버튼 — 제거 시 이 CSS 블록 전체 삭제
+   management.js renderStory 의 같은 [TEMPORARY] 블록(.sm-devnav) 전용. 작게·구석에.
+   ═══════════════════════════════════════════════════════════════════ */
+.sm-devnav {
+  display: flex; align-items: center; gap: 4px; margin: -2px 0 0 auto; padding: 3px 5px 3px 7px;
+  max-width: 100%; border: 1px dashed #a98e63; border-radius: 999px;
+  background: rgba(255,250,236,.92); box-shadow: 0 2px 6px rgba(60,40,15,.12);
+}
+.sm-devnav-tag { flex: none; font-size: 9.5px; font-weight: 800; letter-spacing: -.01em; color: #8a6a3a; white-space: nowrap; }
+#betaPanel .sm-devnav .sm-devnav-btn {
+  flex: none; min-width: 30px; min-height: 30px; padding: 0 7px; border-radius: 999px; cursor: pointer;
+  border: 1px solid #b8935a; background: #f6e8c9; color: #5a3d17;
+  font: 800 11.5px/1 var(--font-sans, system-ui); white-space: nowrap;
+}
+#betaPanel .sm-devnav .sm-devnav-btn:active { transform: translateY(1px); }
+#betaPanel .sm-devnav .sm-devnav-btn:disabled { opacity: .4; cursor: default; transform: none; }
+.sm-devnav-pos {
+  flex: none; min-width: 62px; text-align: center; font-size: 11.5px; font-weight: 900;
+  color: #173f42; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+@media (max-width: 360px) {
+  .sm-devnav-tag { display: none; }
+}
+/* [TEMPORARY] 스토리 테스트 이동 버튼 CSS 끝 */
 .sm-head { display: flex; align-items: center; gap: 10px; padding: 10px 11px; border: 1px solid #ae8749; border-radius: 14px; background: linear-gradient(120deg,#173f42,#203043); color: #fff8df; }
 .sm-head img { flex: none; width: 58px; height: 70px; border: 2px solid #edcd85; border-radius: 11px; object-fit: cover; object-position: center 10%; background: #eddbb7; }
 .sm-head-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -2168,6 +2193,54 @@
 .sm-more-body .nq-story-progress { margin-top: 6px; }
 .sm-more-body .nq-row { margin: 5px 0; }
 .sm-more-body .nq-story-row p { display: block; }
+
+/* ── 2026-12-20 서브 아코디언 · 서브서브 2줄(미니 스토리) — quest-story.js subRow/subsubRow ──
+   서브 줄 아래 “▾ 미니 스토리 2” 토글을 누르면 [안내]·[후일담] 두 줄이 들여쓰기로 펼쳐진다.
+   서브서브 줄에는 보상·빨간 점 없이 제목·화자·읽음 상태와 [읽기]/[다시 보기] 버튼만 둔다. */
+.nq-sub-wrap { margin: 7px 0; }
+.nq-sub-wrap > .nq-row { margin: 0; }
+#betaPanel .nq-story-row.is-sub > .nq-sub-toggle,
+.nq-story-row.is-sub > .nq-sub-toggle {
+  grid-column: 1 / -1; justify-self: start; min-width: 0; min-height: 32px;
+  padding: 4px 11px; border-radius: 999px; border: 1px solid #c9ad7d;
+  background: #fbf1dc; color: #6b4a1d; font: 800 11.5px/1.2 var(--font-sans, system-ui); cursor: pointer;
+}
+.nq-story-row.is-sub > .nq-sub-toggle:active { transform: translateY(1px); }
+.nq-story-row.is-sub > .nq-sub-toggle[aria-expanded="true"] { background: #f3e2bd; border-color: #b8935a; }
+.nq-subsubs {
+  display: grid; gap: 6px; margin: -2px 0 0 12px; padding: 8px 8px 8px 10px;
+  border-left: 2px solid #d9c39c; border-radius: 0 0 10px 10px;
+  background: linear-gradient(180deg, #fff8e8, #fbf0d8);
+}
+.nq-subsubs[hidden] { display: none; }
+.nq-subsub {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 8px; align-items: center;
+  padding: 7px 8px; border: 1px solid #e0cda8; border-radius: 10px; background: #fffdf7;
+}
+.nq-subsub.is-locked { background: #f6efe0; }
+.nq-subsub-kind { padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 900; letter-spacing: -.02em; white-space: nowrap; }
+.nq-subsub-kind.is-intro { background: #e3edf8; border: 1px solid #a9c3de; color: #28527d; }
+.nq-subsub-kind.is-after { background: #f6e6cf; border: 1px solid #d6b887; color: #7a4d17; }
+.nq-subsub-copy { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.nq-subsub-title { display: block; font-size: 12.5px; font-weight: 800; color: #3b2a18; line-height: 1.3; word-break: keep-all; }
+.nq-subsub-meta { display: block; font-size: 10.5px; font-weight: 700; color: #8a6a3a; line-height: 1.25; }
+.nq-subsub.is-read .nq-subsub-title { color: #6e5a3e; }
+#betaPanel .nq-subsub .nq-subsub-open {
+  min-width: 0; min-height: 34px; padding: 4px 9px; border-radius: 8px;
+  font-size: 11px; font-weight: 800; white-space: nowrap; cursor: pointer;
+  border: 1px solid #c9a763; background: #f7ecd2; color: #5a3d17;
+}
+#betaPanel .nq-subsub .nq-subsub-open.is-fresh {
+  background: linear-gradient(180deg, #fff3c9, #f3d993); border-color: #d3a64a; color: #5d3e0d;
+}
+#betaPanel .nq-subsub .nq-subsub-open.is-locked,
+#betaPanel .nq-subsub .nq-subsub-open:disabled {
+  background: #efe7d6; border-color: #d9cdb5; color: #a3947c; cursor: default;
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .nq-subsub { padding: 5px 7px; }
+  #betaPanel .nq-subsub .nq-subsub-open { min-height: 30px; }
+}
 
 /* ---------- 지난 이야기 — 스토리 모드 아래로 내려 이전 장면 다시 보기 (2026-12-18 밤) ---------- */
 .sm-past-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin: 4px 2px -2px; }
@@ -2373,7 +2446,7 @@
   display:block; margin-bottom:4px; font-size:11px; font-weight:700; color:#7a5629;
 }
 .sgb-quest-pop-rewards strong{
-  display:block; font-size:14px; font-weight:800; color:#1f5e2c; line-height:1.4;
+  display:block; font-size:14px; font-weight:800; color:#1f5e2c; line-height:1.4; word-break:keep-all;
 }
 .sgb-quest-pop-extra{
   margin:0 0 12px; font-size:12px; font-weight:700; color:#8a4f16;
@@ -2425,6 +2498,37 @@
   color:#40300f; font-size:14px; font-weight:800;
 }
 .sgb-clear-pop-btn:active{ transform:translateY(1px); }
+
+/* ── 2026-12-20 특별 스토리 장면 모달 — 아웃트로 · 12장 오프닝 · 시즌 2 예고 (SGBShowStoryScene) ── */
+.sgb-story-scene{ text-align:left; }
+.sgb-story-scene > .sgb-clear-pop-badge{ display:table; margin:0 auto; }
+.sgb-story-scene .sgb-clear-pop-title{ text-align:center; margin-top:2px; }
+.sgb-scene-cut{ display:block; margin:4px 0 0; text-align:center; font-size:10.5px; font-weight:800; letter-spacing:.14em; color:#c8a86e; }
+.sgb-scene-cut:empty{ display:none; }
+.sgb-scene-lines{ display:grid; gap:6px; margin:9px 0 12px; }
+.sgb-scene-line{
+  display:flex; flex-wrap:wrap; align-items:center; gap:4px 7px; margin:0; padding:7px 9px;
+  border-radius:10px; border:1px solid rgba(246,217,141,.22); background:rgba(255,248,230,.06);
+  font-size:13px; line-height:1.5; font-weight:600; color:#f8eed8; word-break:keep-all;
+}
+.sgb-scene-face{
+  flex:none; width:24px; height:24px; border-radius:50%; overflow:hidden;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:#3a2a16; border:1px solid rgba(246,217,141,.55);
+  font-size:11px; font-weight:900; color:#ffe7a8;
+}
+.sgb-scene-face img{ display:block; width:100%; height:100%; object-fit:cover; object-position:50% 18%; }
+.sgb-scene-who{ flex:none; font-size:12px; font-weight:900; color:#ffd98a; }
+.sgb-scene-who.is-news{ padding:1px 7px; border-radius:6px; background:#a5261c; color:#fff3e2; letter-spacing:.04em; }
+.sgb-scene-text{ flex:1 1 100%; }
+.sgb-story-scene.is-cut-enter{ animation:sgbSceneIn .28s ease-out; }
+.sgb-story-scene.is-cut-leave{ opacity:0; transform:translateY(-4px); transition:opacity .16s ease-in, transform .16s ease-in; }
+@keyframes sgbSceneIn{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce){ .sgb-story-scene.is-cut-enter{ animation:none; } }
+@media (orientation:landscape) and (max-height:560px){
+  .sgb-scene-lines{ gap:4px; margin:6px 0 8px; }
+  .sgb-scene-line{ padding:5px 7px; font-size:12px; }
+}
 @media (orientation:landscape) and (max-height:560px){
   .sgb-clear-pop-art{ max-height:26dvh; }
   .sgb-clear-pop{ padding:9px 11px 10px; }
