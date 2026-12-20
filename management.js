@@ -1526,13 +1526,14 @@ function questClaim(b, task, day) {
 function newBusiness() {
   return {
     helperNamesVersion: 1,
-    cash: ECONOMY.cash,
+    cash: ECONOMY.cash - ECONOMY.startLoan, // 승인 대출금만 은행에 따로 보관한다.
     /* 다이아 — 상점 유료 상품 결제에 쓰는 화폐(2026-12-19 현민 님 "다이아 구매로 바꾼 다음에 다이아를 현금으로 살 수 있게").
        기본 0, 충전(원 결제)으로만 늘고 상점 [구매]에서 차감된다. */
     diamonds: 0,
     /* 새 게임은 은행 대출 1억이 잡힌 채로 시작한다(2026-12-18 현민 님 "대출금이 1억이 있는 상태로 시작").
        금액은 ECONOMY.startLoan 한 곳에서만 정한다. */
     bank: {
+      openingLoanClaimed: false,
       loan: {balance: ECONOMY.startLoan, markedAt: 0, openedAt: 0},
     },
     revenue: 0,
@@ -14922,6 +14923,26 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     body.append(ledger);
     pinBankLedger();
 
+    if (bank.openingLoanClaimed === false) {
+      const openingLoan = node("section", "", "bank-card bank-card--loan");
+      const head = node("header", "", "bank-card-head");
+      head.append(node("b", "승인된 대출금", "bank-card-title"));
+      openingLoan.append(head);
+      const approved = node("p", "", "bank-balance");
+      approved.append(node("span", "수령 가능", "bank-balance-label"), node("b", bankWon(ECONOMY.startLoan), "bank-balance-value"));
+      openingLoan.append(approved);
+      const receive = button("승인 대출금 1억 원 찾기", () => {
+        const result = bankClaimOpeningLoan(getBusiness());
+        if (!result.ok) return;
+        onChange();
+        message = "승인 대출금 " + bankWon(result.amount) + " 수령 완료";
+        refreshOpenPanel();
+      });
+      receive.setAttribute("data-bank", "claim-opening-loan");
+      openingLoan.append(receive);
+      body.append(openingLoan);
+    }
+
     /* 금액 입력 칸 — 입력한 값은 창을 다시 그려도 bankDraft에 남아 있다. */
     const field = (key, label) => {
       const wrap = node("label", "", "bank-field");
@@ -17132,6 +17153,15 @@ function bankWithdrawAll(business) {
 }
 
 /* 대출 — 한도 안에서 빌린다. 이자는 하루마다 원금에 더해진다(복리). */
+/* 1장 첫 대출은 이미 잡힌 빚이므로 현금만 이동. 이전 저장은 원래 시작금에 포함돼 재지급하지 않는다. */
+function bankClaimOpeningLoan(business) {
+  const bank = business && business.bank;
+  if (!bank || bank.openingLoanClaimed !== false) return {ok: false, reason: "received"};
+  bank.openingLoanClaimed = true;
+  business.cash = (Number(business.cash) || 0) + ECONOMY.startLoan;
+  return {ok: true, amount: ECONOMY.startLoan, cash: business.cash};
+}
+
 function bankBorrow(business, value) {
   const bank = bankRecord(business);
   if (!bank) return {ok: false, reason: "none"};

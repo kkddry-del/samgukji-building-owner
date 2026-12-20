@@ -127,10 +127,11 @@
           id: "s1-1",
           title: "빚 3억의 시작",
           go: "bank",
-          desc: "은행 화면에서 예금 100만 원 이상을 맡기고 첫 밑천을 챙긴다.",
-          cond: {kind: "savings", n: 1000000},
+          desc: "은행에서 대출 승인받은 돈 1억 원을 찾는다.",
+          cond: {kind: "openingLoan"},
           cash: 200000,
-          exp: 200
+          exp: 200,
+          coin: {kind: "manager", n: 1}
         },
         {
           id: "s1-2",
@@ -3228,6 +3229,10 @@
     }
     return true;
   }
+  function openingLoanReceived(business) {
+    // 이전 저장은 5억 시작금에 이미 포함되어 있었으므로 수령 완료로 이어준다.
+    return Boolean(business) && (!business.bank || business.bank.openingLoanClaimed !== false);
+  }
   function condOkOne(cond, business) {
     cond = cond || {};
     var story = storyOf(business);
@@ -3259,6 +3264,7 @@
       case "crafted": return craftedCount(business) >= (cond.n || 1);
       case "equipped": return equippedCount(business) >= (cond.n || 1);
       case "model": return modelSigned(business);
+      case "openingLoan": return openingLoanReceived(business);
       case "savings": return savingsBalance(business) >= (cond.n || 1);
       case "stage": return stageHeld(business);
       /* 노식·황보숭 같은 조력자를 채용(사서)으로 데려왔는가 — 2026-12-18 현민 님
@@ -3352,6 +3358,7 @@
       case "crafted": now = "제작 " + craftedCount(business) + "개"; break;
       case "equipped": now = "장착 " + equippedCount(business) + "개"; break;
       case "model": now = modelSigned(business) ? "계약 완료" : "광고 모델 미계약"; break;
+      case "openingLoan": now = openingLoanReceived(business) ? "대출금 1억 원 수령 완료" : "대출금 1억 원 수령 대기"; break;
       case "savings": now = "예금 " + won(savingsBalance(business)); break;
       case "stage": now = stageHeld(business) ? "공연 개최 완료" : "아직 공연 전"; break;
       case "hired": now = (cond.names || []).map(function (name) {
@@ -4468,6 +4475,7 @@
       case "crafted": return craftedCount(business) + "/" + (cond.n || 1);
       case "equipped": return equippedCount(business) + "/" + (cond.n || 1);
       case "model": return modelSigned(business) ? "1/1" : "0/1";
+      case "openingLoan": return openingLoanReceived(business) ? "1억 원 수령 완료" : "1억 원 수령 대기";
       case "savings": return won(savingsBalance(business)) + "/" + won(cond.n || 0);
       case "stage": return stageHeld(business) ? "1/1" : "0/1";
       case "stakeSteps": return (cond.steps || []).filter(function (s) { return storyOf(business).stakeRecord[String(s)]; }).length + "/" + (cond.steps || []).length;
