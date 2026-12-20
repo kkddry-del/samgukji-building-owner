@@ -3064,13 +3064,13 @@ img,svg{display:block;}
     return GROUPS_BY_GENDER[(cfg && cfg.gender) === "f" ? "f" : "m"] || GROUPS_M;
   }
 
-  /* 사장 직업 — 무료 3개 + 잠금 2개. 효과는 아직 없다. */
+  /* 사장 직업 — 처음부터 5개 모두 선택 가능. 효과는 아직 없다. */
   var JOBS = [
     {id:"cvs", name:"편의점 사장"},
     {id:"cafe", name:"카페 사장"},
     {id:"invest", name:"부동산 투자자"},
-    {id:"franchise", name:"프랜차이즈 본부장", locked:true},
-    {id:"wealth", name:"자산관리사", locked:true}
+    {id:"franchise", name:"프랜차이즈 본부장"},
+    {id:"wealth", name:"자산관리사"}
   ];
 
   var LOCK_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg>';
