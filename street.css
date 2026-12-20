@@ -311,3 +311,20 @@
 .namhwa-s-chip{display:inline-flex;width:fit-content;margin:2px 0;border:1px solid #a06b1a;border-radius:5px;padding:2px 5px;background:linear-gradient(#ffefbe,#e8bb62);color:#4f3008;font-size:10px;font-weight:950;line-height:1.1;white-space:nowrap}
 .grp-panel .grp-face.is-chairman-s{display:block;border:2px solid #daa62f;box-shadow:0 0 0 1px #9d6219}
 .grp-panel .grp-face.is-chairman-s img{width:146%;max-width:none;height:auto;margin:0 0 0 -23%;object-position:50% 0}
+
+/* 중앙에서 양쪽으로 갈라지는 계통도: 직원 관리와 같은 위→아래 흐름. */
+.grp-org-building-name{text-align:center}
+.grp-org-tier{margin:0;padding:0 0 12px;border:0;text-align:center}
+.grp-org-tier:last-child{padding-bottom:2px}
+.grp-org-tier+.grp-org-tier{padding-top:13px}
+.grp-org-tier+.grp-org-tier::before{content:"";position:absolute;top:-8px;left:50%;height:17px;width:2px;transform:translateX(-50%);background:var(--grp-deep);opacity:.7;border-radius:2px}
+.grp-org-tier h4{justify-content:center;margin:0 auto 6px;padding:3px 11px;width:max-content;max-width:100%;border:1px solid #e5d7bd;border-radius:999px;background:#f5edda}
+.grp-org-tier h4::before{display:none}
+.grp-org-grid{position:relative;display:flex;justify-content:center;flex-wrap:wrap;column-gap:8px;row-gap:13px;margin:0 auto;max-width:100%}
+.grp-org-grid.is-branch{padding-top:10px}
+.grp-org-grid.is-branch::before{content:"";position:absolute;top:1px;left:clamp(15px,12%,65px);right:clamp(15px,12%,65px);border-top:1px solid var(--grp-deep);opacity:.55}
+.grp-org-grid.is-branch .grp-org-member::before{content:"";position:absolute;top:-9px;left:50%;height:8px;border-left:1px solid var(--grp-deep);opacity:.55}
+.grp-org-member{position:relative;flex:0 1 clamp(112px,42%,152px);max-width:100%;box-sizing:border-box;text-align:left}
+.grp-org-grid:not(.is-branch) .grp-org-member{flex-basis:min(174px,100%);justify-content:center}
+.grp-org-grid:empty{display:none}
+@media(max-width:350px){.grp-org-member{flex-basis:calc(50% - 4px);min-width:0;padding-inline:5px;gap:5px}.grp-org-member .grp-face{width:30px;height:30px}}

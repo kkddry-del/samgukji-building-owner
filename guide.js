@@ -231,7 +231,7 @@
       offer: "이야기가 하나 있네. 잠깐 듣게.",
     },
     "장각": {
-      name: "장각", note: "남화 막걸리 핵심 임원 · 예전 명상 힐링센터 원장",
+      name: "장각", note: "남화 막걸리 사장 · 예전 명상 힐링센터 원장",
       figure: "assets/full/장각.webp", photo: "assets/장각.webp", sd: "assets/sd/장각.webp",
       framed: true, initial: "장",
       offer: "다음 이야기를 들려드리겠습니다. 잠시 시간을 내 주시죠.",

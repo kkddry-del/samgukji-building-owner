@@ -295,7 +295,7 @@ const CHARACTERS = [
      아마 기업 캐릭터라 메인 퀘스트 깨고서만." · "채용을 할 수 있게 만들었죠."
      ------------------------------------------------------------------
      · 남화 막걸리(남화노선 회장의 회사) 소속 직원들이다. 노션 시나리오의
-       조직도(회장 남화노선 → 핵심 임원 장각 → 장보·장량)에 맞춰 현대 기업
+       조직도(회장 남화노선 → 사장 장각 → 장보·장량)에 맞춰 현대 기업
        직원으로 옮겼다 — 장보는 영업·현장, 장량은 자금·회계.
      · 세력(faction)은 남화노선·장각과 같이 "군웅"으로 둔다. 화면 곳곳
        (도감 표시·세력 배지·세력 마크)이 위·촉·오·군웅 네 글자만 안다.
@@ -374,7 +374,7 @@ function isGuideOnlyCharacter(name) {
 const STORY_HIRE_ONLY_CHARACTERS = new Set([]);
 
 /* 남화 막걸리 회장과 세 임원은 스카우트 목록에서 미리 볼 수 있지만 현재 영입 불가. */
-const NAMHWA_SCOUT_ROLES = Object.freeze({"남화노선":"회장", "장각":"핵심 임원", "장보":"영업·현장 관리 이사", "장량":"자금·회계 이사"});
+const NAMHWA_SCOUT_ROLES = Object.freeze({"남화노선":"회장", "장각":"사장", "장보":"영업·현장 관리 이사", "장량":"자금·회계 이사"});
 function isNamhwaScoutLocked(name) {
   return Object.prototype.hasOwnProperty.call(NAMHWA_SCOUT_ROLES, name);
 }

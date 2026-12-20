@@ -10433,7 +10433,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   }
 
   /* ── 남화 막걸리 본사(메인 스토리 전용 건물) 모델 — 2026-12-18 노션 §6 ─────
-     · 다섯 번째 건물: 회장 남화노선 고정 배치 → 핵심 임원 장각 → 장보·장량 및 직원.
+     · 다섯 번째 건물: 회장 남화노선 고정 배치 → 사장 장각 → 장보·장량 및 직원.
      · 지분 단계(10 → 13 → 15.5 → 18.5%)마다 해금: 10% 장보 · 15.5% 장량 · 18.5% 이사회(회장 해임).
      · 최종 목표(지분 18.5% + 건물 직원 대부분을 조력자로)와 연결한다(2026-12-20 현민 님 "18.5%로 하자"). */
   function namhwaBuildingModel(business) {
@@ -10460,8 +10460,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       {pct: 18.5, title: "이사회 · 회장 해임", detail: "18.5% 이상 최대 주주 — 이사회에서 회장 해임을 요구한다"},
     ].map(stage => Object.assign({}, stage, {reached: stakeAtLeast(stage.pct)}));
     return {
-      name: "남화 막걸리 본사", chairman: "남화노선", ownerLine: "회장 남화노선 고정 배치 · 핵심 임원 장각",
-      orgLine: "회장 남화노선 → 핵심 임원 장각 → 장보 · 장량 및 직원",
+      name: "남화 막걸리 본사", chairman: "남화노선", ownerLine: "회장 남화노선 고정 배치 · 사장 장각",
+      orgLine: "회장 남화노선 → 사장 장각 → 장보 · 장량 및 직원",
       stake, stakeText: "현재 남화 막걸리 지분 " + stake.toFixed(1) + "% · 이사회 개최 조건 18.5% 이상",
       boardOpen: stakeAtLeast(18.5), stages, helpers,
       shops: ["양조장", "영업·현장팀", "자금·회계팀", "인사·총무팀", "회장실"],
@@ -10532,7 +10532,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       value: ownValue, sales: business.revenue, assets: ownValue + business.cash,
     };
     /* 다섯 번째 건물 — 남화 막걸리 본사(메인 스토리 전용 건물 · 노션 §6).
-       회장 남화노선 아래 핵심 임원 장각 → 장보·장량 및 직원이 배치된다. */
+       회장 남화노선 아래 사장 장각 → 장보·장량 및 직원이 배치된다. */
     const namhwa = {name:"남화 막걸리 본사", faction:"남화 막걸리", district:"합정", x:20, y:31,
       shops:["양조장","영업·현장팀","자금·회계팀","인사·총무팀","회장실"], owner:"남화노선", storyBuilding:true};
     const landmarks = [player, namhwa, ...landmarkRivals.map(rival => {

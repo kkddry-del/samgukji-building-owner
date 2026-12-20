@@ -49,7 +49,7 @@
      함께 담았다. 화면에 얹을 때 그만큼 넓혀 놓아야 판이 그려진 자리에 정확히 앉는다. */
   var PLATE_MARGIN = 4;
   var NAMHWA_SIGN = {faction: "남화 막걸리", name: "남화그룹", color: "#d2ad62", deep: "#624821", emblem: "fortress",
-    org: [["남화노선", "회장"], ["장각", "핵심 임원"], ["장보", "영업·현장 관리 이사"], ["장량", "자금·회계 이사"], ["황보숭", "인사과장"]]};
+    org: [["남화노선", "회장"], ["장각", "사장"], ["장보", "영업·현장 관리 이사"], ["장량", "자금·회계 이사"], ["황보숭", "인사과장"]]};
 
   /* 휘장 — 글자 대신 도형 문양(24×24). 그룹 색으로 채운다. */
   var EMBLEMS = {
@@ -236,7 +236,7 @@
         section.append(el("p", "grp-org-empty", emptyText));
         return section;
       }
-      var list = el("ul", "grp-org-grid");
+      var list = el("ul", "grp-org-grid" + (people.length > 1 ? " is-branch" : ""));
       people.forEach(function (person) { list.append(Array.isArray(person) ? cardOf(person[0], person[1]) : cardOf(person, role)); });
       section.append(list);
       return section;
@@ -248,7 +248,7 @@
       if (info.namhwa) {
         var members = NAMHWA_SIGN.org;
         chart.append(tier("회장", "회장", members.slice(0, 1), ""),
-          tier("핵심 임원", "핵심 임원", members.slice(1, 2), ""),
+          tier("사장", "사장", members.slice(1, 2), ""),
           tier("소속 임직원", "직원", members.slice(2), ""));
         org.append(chart);
         return;
