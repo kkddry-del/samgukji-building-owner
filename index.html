@@ -1127,7 +1127,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="hud.css?v=ext-5f-1">
 <link rel="stylesheet" href="extension.css?v=construction-1215">
 <link rel="stylesheet" href="staff-draw.css?v=fix-1220c">
-<link rel="stylesheet" href="create.css?v=char-1215a">
+<link rel="stylesheet" href="create.css?v=onboarding-1220a">
 <link rel="stylesheet" href="market.css?v=pets-4-1214">
 <link rel="stylesheet" href="real-estate-map.css?v=toon-2">
 <link rel="stylesheet" href="alley-map.css?v=all-1219">
@@ -1650,27 +1650,8 @@ img,svg{display:block;}
       </div>
     </div>
 
-    <div class="cr-panel cr-panel--look">
-      <h3 class="cr-ptitle"><span class="cr-num" aria-hidden="true">1</span> 외형 커스터마이즈</h3>
-      <div class="cr-gender" id="genderRoot" role="group" aria-label="사장님 성별">
-        <button type="button" class="cr-gchip on" data-gender="m" aria-pressed="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="8.5" r="4.2"/><path d="M3.4 20.4c0-3.6 2.9-6 6.6-6s6.6 2.4 6.6 6"/></svg>
-          남자 사장님
-        </button>
-        <button type="button" class="cr-gchip" data-gender="f" aria-pressed="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="9" r="4.4"/><path d="M12 13.4c-3.7 0-6.6 2.3-6.6 5.6 0 1 .6 1.6 1.6 1.6h10c1 0 1.6-.6 1.6-1.6 0-3.3-2.9-5.6-6.6-5.6Z"/></svg>
-          여자 사장님
-        </button>
-      </div>
-      <div class="cr-rows" id="optRoot"></div>
-      <p class="cr-locknote">
-        <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg>
-        구매 후 사용 가능 · 지금은 미리보기만 가능해요
-      </p>
-    </div>
-
     <div class="cr-panel cr-panel--info">
-      <h3 class="cr-ptitle"><span class="cr-num" aria-hidden="true">2</span> 기본 정보 입력</h3>
+      <h3 class="cr-ptitle"><span class="cr-num" aria-hidden="true">1</span> 기본 정보 입력</h3>
       <div class="cr-field">
         <label for="inpName"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-5 0-9 2.6-9 5.8V22h18v-2.2C21 16.6 17 14 12 14Z"/></svg>사장 이름 (닉네임)</label>
         <div class="cr-input">
@@ -1695,6 +1676,25 @@ img,svg{display:block;}
         <p class="cr-jobnote">직업 효과는 추후 적용됩니다. 지금은 선택값만 저장돼요.</p>
       </div>
       <p class="form-hint" id="formHint">사장 이름과 건물 이름을 적어 주세요.</p>
+    </div>
+
+    <div class="cr-panel cr-panel--look">
+      <h3 class="cr-ptitle"><span class="cr-num" aria-hidden="true">2</span> 외형 커스터마이즈</h3>
+      <div class="cr-gender" id="genderRoot" role="group" aria-label="사장님 성별">
+        <button type="button" class="cr-gchip on" data-gender="m" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="8.5" r="4.2"/><path d="M3.4 20.4c0-3.6 2.9-6 6.6-6s6.6 2.4 6.6 6"/></svg>
+          남자 사장님
+        </button>
+        <button type="button" class="cr-gchip" data-gender="f" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="9" r="4.4"/><path d="M12 13.4c-3.7 0-6.6 2.3-6.6 5.6 0 1 .6 1.6 1.6 1.6h10c1 0 1.6-.6 1.6-1.6 0-3.3-2.9-5.6-6.6-5.6Z"/></svg>
+          여자 사장님
+        </button>
+      </div>
+      <div class="cr-rows" id="optRoot"></div>
+      <p class="cr-locknote">
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg>
+        구매 후 사용 가능 · 지금은 미리보기만 가능해요
+      </p>
     </div>
 
     <div class="cr-foot">

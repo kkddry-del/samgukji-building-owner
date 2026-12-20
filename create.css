@@ -313,11 +313,11 @@
   #app.create-wide{max-width:none;width:100%;height:100dvh;border-radius:0;box-shadow:none;}
   #s-create{
     --thumb:clamp(24px, 8.6vh, 46px);
-    grid-template-columns:minmax(170px,.8fr) minmax(296px,1.22fr) minmax(222px,.78fr);
+    grid-template-columns:minmax(170px,.8fr) minmax(222px,.78fr) minmax(296px,1.22fr);
     grid-template-rows:auto 1fr auto;
     grid-template-areas:
       "head head head"
-      "stage look info"
+      "stage info look"
       "foot foot foot";
     overflow:hidden;
   }
@@ -342,8 +342,8 @@
   .cr-figure{max-height:none;}
   .cr-glow{bottom:30px;}
 
-  .cr-panel--look{grid-area:look;margin:0 7px 0 0;display:flex;flex-direction:column;min-height:0;}
-  .cr-panel--info{grid-area:info;margin:0 10px 0 0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;justify-content:center;}
+  .cr-panel--look{grid-area:look;margin:0 10px 0 0;display:flex;flex-direction:column;min-height:0;}
+  .cr-panel--info{grid-area:info;margin:0 7px 0 0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;justify-content:center;}
   .cr-panel--info::-webkit-scrollbar{display:none;}
   .cr-rows{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none;padding-right:2px;gap:3px;}
   .cr-rows::-webkit-scrollbar{display:none;}
