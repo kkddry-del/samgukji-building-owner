@@ -498,6 +498,8 @@
     var footEl = null;
     var choiceBox = null;
     var questTopClose = null;
+    var topAction = null;
+    var dialogueAction = null;
     var paybackBox = null;
     var payNoteEl = null;
     var payBtn = null;
@@ -685,7 +687,7 @@
       yesBtn.textContent = "스토리 확인";
       yesBtn.addEventListener("click", function (event) { event.stopPropagation(); acceptOffer(); });
       choiceBox.append(yesBtn);
-      var topAction = document.createElement("div");
+      topAction = document.createElement("div");
       topAction.className = "gd-top-action";
       questTopClose = document.createElement("button");
       questTopClose.type = "button";
@@ -725,6 +727,9 @@
       });
       footEl.append(stepEl, nextBtn);
       cardEl.append(footEl);
+      dialogueAction = document.createElement("div");
+      dialogueAction.className = "gd-dialogue-action";
+      cardEl.append(dialogueAction);
 
       scene.append(cardEl);
       dialog.append(scene);
@@ -908,7 +913,14 @@
 
     /* ---------- 단계 그리기 ---------- */
 
+    /* 남화노선의 확인·닫기는 대화창 맨 아래, 다른 인물의 버튼 위치는 유지한다. */
+    function placeDialogueAction(info) {
+      var host = info && info.name === GUIDE_NAME ? dialogueAction : topAction;
+      if (choiceBox.parentNode !== host) host.append(choiceBox, questTopClose);
+    }
+
     function renderOffer(offer, info) {
+      placeDialogueAction(info);
       phase = "offer";
       questTopClose.hidden = true;
       miniDone = null;
@@ -1103,6 +1115,7 @@
     }
 
     function renderQuest(pres, info, review) {
+      placeDialogueAction(info);
       phase = "quest";
       miniDone = null;
       if (paybackBox) paybackBox.hidden = true;

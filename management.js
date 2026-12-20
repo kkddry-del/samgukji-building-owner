@@ -17592,13 +17592,27 @@ function SGBShowBankStartNotice(business, onClose, options) {
   ok.textContent = "확인";
   const useFilm = noticeAmount === "1억 원" &&
     !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  let locked = Boolean(useFilm && options && options.lockUntilEnd);
+  let waitingForNext = Boolean(useFilm && options && options.lockUntilEnd);
+  let locked = waitingForNext;
+  const next = document.createElement("button");
+  next.type = "button";
+  next.className = "sgb-bank-start-btn sgb-bank-answer";
+  next.textContent = "전화를 받는다";
+  if (waitingForNext) pop.classList.add("is-awaiting-answer");
+  next.hidden = !waitingForNext;
+  const swipeHint = document.createElement("p");
+  swipeHint.id = "sgbBankSwipeHint";
+  swipeHint.className = "sgb-bank-start-extra sgb-bank-swipe-hint";
+  swipeHint.textContent = "우측으로 밀어주세요";
+  swipeHint.hidden = !waitingForNext;
+  next.setAttribute("aria-describedby", swipeHint.id);
+  line.hidden = extra.hidden = waitingForNext;
   let film = null, phoneScene = null, timeout = 0, fallback = false;
   ok.disabled = ok.hidden = locked;
   const status = document.createElement("p");
   status.className = "sgb-bank-start-extra";
   status.setAttribute("role", "status");
-  status.hidden = !locked;
+  status.hidden = true;
   status.textContent = locked ? "영상을 불러오는 중이에요." : "";
   const resume = document.createElement("button");
   resume.type = "button";
@@ -17662,12 +17676,12 @@ function SGBShowBankStartNotice(business, onClose, options) {
   };
   ok.addEventListener("click", close);
   backdrop.addEventListener("click", e => { if (e.target === backdrop && !(options && options.lockUntilEnd)) close(); });
-  body.append(badge, name, line, extra, status, resume, ok);
+  body.append(badge, name, next, swipeHint, line, extra, status, resume, ok);
   pop.append(figure, body);
   backdrop.append(pop);
   document.body.append(backdrop);
   // The original approval card remains usable if loading or playback fails.
-  if (useFilm) {
+  const loadFilm = () => {
     watchdog();
     fetch("assets/story/films/bank-approval-call-ending.mp4.b64").then(response => {
       if (!response.ok) throw new Error("bank film unavailable");
@@ -17721,8 +17735,53 @@ function SGBShowBankStartNotice(business, onClose, options) {
       film.src = "data:video/mp4;base64," + payload;
       playFilm();
     }).catch(showTextFallback);
-  }
-  try { ok.focus({ preventScroll: true }); } catch (err) {}
+  };
+  const answerCall = () => {
+    if (!waitingForNext || !backdrop.isConnected) return;
+    waitingForNext = false;
+    next.hidden = swipeHint.hidden = true;
+    pop.classList.remove("is-awaiting-answer");
+    line.hidden = extra.hidden = false;
+    status.hidden = false;
+    loadFilm();
+  };
+  let drag = null, skipPointerClick = false;
+  const endDrag = () => {
+    drag = null;
+    next.style.removeProperty("--bank-answer-offset");
+    next.classList.remove("is-dragging");
+  };
+  next.addEventListener("pointerdown", event => {
+    if (!waitingForNext || drag || event.isPrimary === false || event.button !== 0) return;
+    skipPointerClick = false;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    next.classList.add("is-dragging");
+    if (next.setPointerCapture) next.setPointerCapture(event.pointerId);
+  });
+  next.addEventListener("pointermove", event => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const travel = Math.max(0, next.clientWidth - 52);
+    const offset = Math.min(travel, Math.max(0, event.clientX - drag.x));
+    next.style.setProperty("--bank-answer-offset", offset + "px");
+  });
+  next.addEventListener("pointerup", event => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const dx = event.clientX - drag.x, dy = Math.abs(event.clientY - drag.y);
+    const threshold = Math.max(42, (next.clientWidth - 52) * .58);
+    skipPointerClick = Math.abs(dx) > 9 || dy > 9;
+    endDrag();
+    if (dx >= threshold && dx > dy) answerCall();
+  });
+  next.addEventListener("pointercancel", event => {
+    if (drag && drag.id === event.pointerId) { skipPointerClick = true; endDrag(); }
+  });
+  next.addEventListener("lostpointercapture", endDrag);
+  next.addEventListener("click", event => {
+    if (skipPointerClick && event.detail !== 0) return;
+    answerCall();
+  });
+  if (useFilm && !waitingForNext) loadFilm();
+  try { (waitingForNext ? next : ok).focus({ preventScroll: true }); } catch (err) {}
   return backdrop;
 }
 window.SGBShowBankStartNotice = SGBShowBankStartNotice;
