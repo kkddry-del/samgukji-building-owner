@@ -272,9 +272,9 @@
       framed: true, initial: "조",
       offer: "사장님, 돈은 거짓말을 못 합니다. 이사회 준비를 시작하시죠.",
     },
-    /* 2026-12-20 — 12장 초반 초선(옆 가게 사장)과 시즌 2 예고 동탁·여포.
+    /* 2026-12-20 — 12장 예고 초선(옆 가게 사장)과 시즌 2 예고 동탁·여포.
        세 사람 모두 characters.js 에 전신(assets/full)·초상(assets/)·SD(assets/sd)가 있어
-       그 그림을 그대로 쓴다. 초선은 12장 오프닝·서브서브, 동탁·여포는 시즌 2 예고 2컷에서 선다. */
+       그 그림을 그대로 쓴다. 초선은 12장 예고·서브서브, 동탁·여포는 시즌 2 예고 2컷에서 선다. */
     "초선": {
       name: "초선", note: "옆 가게 사장 · 예전 필라테스 사장",
       figure: "assets/full/초선.webp", photo: "assets/초선.webp", sd: "assets/sd/초선.webp",
@@ -1062,6 +1062,11 @@
         art: payload.art || "",
         playRecorder: false,
       }], info);
+      if (payload.kind === "chapterFilm") {
+        tagEl.textContent = "1장 완료";
+        openDialog();
+        return true;
+      }
       tagEl.textContent = payload.kind === "after" ? "미니 스토리 · 후일담" : "미니 스토리 · 안내";
       storyKickerEl.textContent = "미니 스토리 · " + (info ? info.name : "");
       if (storyGoBtn) storyGoBtn.textContent = "닫기";
@@ -1651,7 +1656,7 @@
       if (!pres) return false;
       var state = guideStateOf(business);
       if (state.chapters[String(num)]) return false;
-      /* 2026-12-20 — 12장 진입 직후: 이사회 게이트(지분 18.5%)보다 초선 오프닝(openingScene)을 먼저 1회 띄운다. */
+      /* 2026-12-20 — 12장 진입 직후: 이사회 게이트(지분 18.5%)보다 등록된 오프닝(openingScene)을 먼저 1회 띄운다. */
       if (pres.openingScene && !pres.openingSeen && window.SGBQuestStory
         && typeof window.SGBQuestStory.playOpeningScene === "function") {
         var openedBefore = false;
@@ -1698,7 +1703,7 @@
       var state = guideStateOf(business);
       if (!state.chapters[String(num)]) {
         var pres = chapterPresentation(num, business);
-        /* 2026-12-20 — 12장 오프닝(초선)은 이사회 게이트보다 먼저 — 아직 안 봤으면 먼저 띄운다. */
+        /* 2026-12-20 — 12장 오프닝은 이사회 게이트보다 먼저 — 아직 안 봤으면 먼저 띄운다. */
         if (pres && pres.openingScene && !pres.openingSeen && window.SGBQuestStory
           && typeof window.SGBQuestStory.playOpeningScene === "function") {
           var openedNow = false;
