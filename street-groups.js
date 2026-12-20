@@ -148,12 +148,14 @@
         if (found) path = found.portraitImage || found.sdImage || "";
       }
     }
-    if (!path && size === "worker" && typeof rivalEmployeeAvatar === "function") path = rivalEmployeeAvatar(name);
+    var art = !path && size === "worker" && typeof rivalEmployeeIllustration === "function" ? rivalEmployeeIllustration(name) : null;
+    if (art) path = art.portraitImage;
     if (path) {
       var img = document.createElement("img");
       img.alt = "";
       img.decoding = "async";
       img.src = path;
+      if (art && art.displayFilter) img.style.filter = art.displayFilter;
       img.addEventListener("error", function () { face.textContent = name.slice(0, 1); });
       face.append(img);
     } else {

@@ -837,14 +837,11 @@ function rivalEmployeeSpot(business, name) {
   }
   return null;
 }
+function rivalEmployeeIllustration(name) {
+  return typeof scoutIllustrationOf === "function" ? scoutIllustrationOf(name) : null;
+}
 function rivalEmployeeAvatar(name) {
-  /* 초기 회차 일반 직원에는 초상이 없는 이름도 있다. 실제 초상이 없을 때만 미니 아바타를 쓴다. */
-  const hash = Array.from(String(name)).reduce((a, ch) => (Math.imul(a, 31) + ch.charCodeAt(0)) >>> 0, 0);
-  const s = ["#466966","#614f81","#875744","#436686","#6e743e"][hash % 5];
-  const h = ["#342a27","#5a3b2d","#252c38","#49342b"][Math.floor(hash / 5) % 4];
-  const k = ["#ffd7ae","#eeb991","#f6c8a2"][Math.floor(hash / 20) % 3];
-  const fringe = hash & 1 ? "M12 27q0-17 12-17t13 15q-9-3-13-9-5 7-12 11" : "M12 27q0-17 14-17 11 0 11 15l-6-4-5 4-6-5z";
-  return "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="13" fill="#f5e6cc"/><path d="M5 48q1-13 19-13t19 13" fill="'+s+'"/><ellipse cx="24" cy="24" rx="12" ry="14" fill="'+k+'"/><path d="'+fringe+'" fill="'+h+'"/><circle cx="19" cy="25" r="1.5" fill="#382824"/><circle cx="29" cy="25" r="1.5" fill="#382824"/><path d="M21 31q3 3 6 0" stroke="#964d45" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>');
+  return rivalEmployeeIllustration(name)?.portraitImage || "";
 }
 
 /* 경쟁 건물에서 일하는 사람 전부(건물주 + 점장) — 점장 채용에서 빼고 스카우트 제의로 보낸다. */
@@ -943,15 +940,17 @@ function fillRivalStaff(entries, blocked) {
   }
   const staffPoolNames = () => {
     const names = [];
+    // New boards draw from the authored illustrated roster first; retain additional illustrated
+    // legacy names as replacements. Existing workers remain where the save already placed them.
+    const illustrated = typeof SCOUT_CHARACTER_ARCHETYPES === "undefined" ? [] : SCOUT_CHARACTER_ARCHETYPES.map(row => row[0]);
     for (const person of (typeof STAFF_CANDIDATES !== "undefined" && Array.isArray(STAFF_CANDIDATES) ? STAFF_CANDIDATES : [])) {
       if (person?.name) names.push(person.name);
     }
-    if (names.length < RIVAL_WORKERS_SIZE * 4) {
-      const fam = ["김", "이", "박", "최", "정", "강", "조", "윤", "장", "임"];
-      const giv = ["민준", "서준", "도윤", "예준", "시우", "하준", "지호", "주원", "지우", "서연", "서윤", "지민", "하은", "수빈", "예은", "다은"];
-      for (const f of fam) for (const g of giv) names.push(f + g);
-    }
-    return shuffled(names);
+    const fam = ["김", "이", "박", "최", "정", "강", "조", "윤", "장", "임"];
+    const giv = ["민준", "서준", "도윤", "예준", "시우", "하준", "지호", "주원", "지우", "서연", "서윤", "지민", "하은", "수빈", "예은", "다은"];
+    for (const f of fam) for (const g of giv) names.push(f + g);
+    const preferred = new Set(illustrated);
+    return shuffled(illustrated).concat(shuffled([...new Set(names)].filter(name => !preferred.has(name))));
   };
   for (const faction of RIVAL_GROUP_ORDER) {
     const group = entries.filter(entry => entry && typeof entry === "object" && entry.faction === faction);
@@ -8112,11 +8111,28 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     renderStaffScout(body, business, byName);
   }
 
+  function illustratedScoutCandidate(name) {
+    const art = rivalEmployeeIllustration(name);
+    if (!art) return null;
+    return {name, age: art.age, job: art.job, tag: art.tag, sprite: art.sdImage,
+      image: art.sdImage, profileImage: art.portraitImage, displayFilter: art.displayFilter, lines: null,
+      bio: art.bio, stats: civilianStats({name})};
+  }
+
   function scoutStaffCandidate(name, byName) {
     const index = byName || candidateIndex();
     const own = index.get(name);
-    if (own) return own;
-    return {name, job: "직원", tag: "다른 그룹 소속", sprite: "", image: rivalEmployeeAvatar(name), lines: null,
+    const art = illustratedScoutCandidate(name);
+    // A few old generated names coincide with pre-existing illustrated part-timers. Keep
+    // their original faces, clothes, age and bios rather than making the same name look new.
+    const established = partTimePool().find(person => person.name === name);
+    if (established?.portraitImage && established.sdImage && established.age >= 15 && established.age <= 22) {
+      return {...(own || partTimeCandidate(established)), age: established.age, tag: "일반 직원",
+        profileImage: established.portraitImage, image: established.sdImage, sprite: established.sdImage};
+    }
+    if (own?.profileImage) return {...own, age: own.age ?? art?.age};
+    if (art) return {...own, ...art, stats: own?.stats || art.stats, lines: own?.lines || art.lines};
+    return own || {name, job: "직원", tag: "다른 그룹 소속", sprite: "", image: "", lines: null,
       bio: "경쟁 건물에서 근무하는 직원입니다.", stats: civilianStats({name})};
   }
 
@@ -8145,7 +8161,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       face.addEventListener("click", () => openSimpleProfile(candidate, face));
       top.append(face);
       const who = node("div", "", "hire-meta");
-      who.append(node("strong", candidate.name), node("small", (rival.name || rival.faction) + " · 직원", "hire-affiliation"));
+      who.append(node("strong", candidate.name), node("small", [candidate.age ? candidate.age + "세" : "", candidate.job].filter(Boolean).join(" · "), "hire-sub"), node("small", (rival.name || rival.faction) + " 소속", "hire-affiliation"));
       const actions = node("div", "", "hire-actions");
       const offer = button("스카우트 제의", () => openScoutOffer(candidate, offer, "staff"));
       offer.type = "button";
@@ -8221,6 +8237,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     for (const person of partTimePool()) {
       if (!map.has(person.name)) map.set(person.name, partTimeCandidate(person));
     }
+    // The art follows scouted staff in management after they leave the rival, without entering the direct-hire pool.
+    if (typeof SCOUT_CHARACTER_INDEX !== "undefined") {
+      for (const name of SCOUT_CHARACTER_INDEX.keys()) {
+        if (!map.has(name)) map.set(name, illustratedScoutCandidate(name));
+      }
+    }
     const seoha = storyPartCandidate("서하");
     if (seoha && !map.has(seoha.name)) map.set(seoha.name, seoha);
     return map;
@@ -8291,6 +8313,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (!candidate.image) return node("span", candidate.name.slice(0, 1), "catalog-placeholder");
     const image = document.createElement("img");
     image.src = candidate.image;
+    if (candidate.displayFilter) image.style.filter = candidate.displayFilter;
     image.alt = "";
     image.loading = "lazy";
     image.decoding = "async";
@@ -8392,13 +8415,23 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (candidate.profileImage || candidate.image) {
       const image = document.createElement("img");
       image.src = candidate.profileImage || candidate.image;
+      if (candidate.displayFilter) image.style.filter = candidate.displayFilter;
       image.alt = candidate.name + " 프로필";
       frame.append(image);
     }
     photo.append(frame);
     left.append(photo);
     left.append(node("b", candidate.name, "profile-name"));
-    left.append(node("small", staffHiringText([candidate.tag, candidate.job].filter(Boolean).join(" · ")), "profile-meta"));
+    left.append(node("small", staffHiringText([candidate.age ? candidate.age + "세" : "", candidate.tag, candidate.job].filter(Boolean).join(" · ")), "profile-meta"));
+    if (employedElsewhere && candidate.sprite) {
+      const sd = node("figure", "", "profile-scout-sd");
+      const art = document.createElement("img");
+      art.src = candidate.image;
+      art.alt = candidate.name + " SD 캐릭터";
+      if (candidate.displayFilter) art.style.filter = candidate.displayFilter;
+      sd.append(art, node("figcaption", "SD 캐릭터", "profile-meta"));
+      left.append(sd);
+    }
 
     const hire = button(hired ? "채용 완료" : employedElsewhere ? "스카우트 제의" : affordable ? "채용하기" : "현금 부족", () => {
       if (employedElsewhere) { openScoutOffer(candidate, hire, "staff"); return; }
