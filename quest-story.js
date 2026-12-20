@@ -2174,7 +2174,7 @@
         scenes: [
           {
             title: "옆 가게 사장, 초선",
-            art: "assets/story/story-12-choseon-arrive.webp?v=story-1220g",
+            art: "assets/story/story-12-choseon-arrive.webp?v=4034bac",
             lines: [
               {who: "초선", text: "사장님, 여기 가게 입주 신청하러 왔어요."},
               {who: "주인공", text: "…어느 가게 말씀이시죠?"},
