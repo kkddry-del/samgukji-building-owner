@@ -20,9 +20,9 @@ EXPECTED_SUB_PER_CHAPTER = 3
 EXPECTED_SUB_TOTAL = 36
 EXPECTED_SUBSUB_PER_SUB = 2
 EXPECTED_SUBSUB_TOTAL = 72
-EXPECTED_GUIDES = ["남화노선", "원소", "서하", "원소", "원소", "공손찬", "조조", "서하", "공손찬", "조조", "조조", "공손찬"]
+EXPECTED_GUIDES = ["남화노선", "노식", "서하", "노식", "노식", "황보숭", "조조", "서하", "황보숭", "조조", "조조", "황보숭"]
 EXPECTED_STAFF_COUPON_IDS = ["s2-3", "s4-2", "s5-2", "s6-2", "s7-3", "s8-4", "s9-4", "s11-1", "s12-1", "s12-3"]
-HELPERS = {"원소", "서하", "공손찬", "조조"}
+HELPERS = {"노식", "서하", "황보숭", "조조"}
 LANES = {"건물 경영", "직원 육성", "기록과 자산"}
 
 # 기존 27 + 신규 18 = 45종 + 2026-12-20 assignedAll · secretary = 47종
@@ -353,7 +353,7 @@ def main():
         if kind == "stakeSteps":
             check(cond.get("steps") == [13, 15.5], "%s: stakeSteps steps 오류" % owner)
         if kind == "hired":
-            check(cond.get("names") == ["공손찬"], "%s: hired names 오류" % owner)
+            check(cond.get("names") == ["황보숭"], "%s: hired names 오류" % owner)
         if kind == "draw":
             check(cond.get("target") in ("manager", "staff"), "%s: draw target 오류" % owner)
 

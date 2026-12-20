@@ -756,7 +756,7 @@ const RIVAL_STAFF_POST = "점장";
 /* 군웅 건물 이름 — 뽑힌 주인 이름을 로마자로 옮겨 붙인다(여포 → Lu 타워). 표에 없는
    이름은 슬롯의 기본 이름을 쓴다. 촉·위·오는 슬롯 이름(Shu 빌딩 등)을 그대로 쓴다. */
 const RIVAL_ROMAN = {
-  여포: "Lu", 원술: "Won", 초선: "Cho", 동탁: "Dong", 원소: "Yuan", 공손찬: "Gong",
+  여포: "Lu", 원술: "Won", 초선: "Cho", 동탁: "Dong", 노식: "No", 황보숭: "Hwang",
   장각: "Jang", 유표: "Yu", 장로: "Jang", 마등: "Ma", 화웅: "Hwa", 진궁: "Jin",
   맹획: "Maeng", 축융부인: "Chuk", 한복: "Han",
   공융: "Kong", 유장: "Yujang", 왕윤: "Wang", 이각: "Lee", 곽사: "Kwak", 채모: "Chae",
@@ -1499,6 +1499,7 @@ function questClaim(b, task, day) {
 
 function newBusiness() {
   return {
+    helperNamesVersion: 1,
     cash: ECONOMY.cash,
     /* 다이아 — 상점 유료 상품 결제에 쓰는 화폐(2026-12-19 현민 님 "다이아 구매로 바꾼 다음에 다이아를 현금으로 살 수 있게").
        기본 0, 충전(원 결제)으로만 늘고 상점 [구매]에서 차감된다. */
@@ -4824,8 +4825,38 @@ function normalizeShopNames(business) {
 
 /* 저장본 다듬기 — 예전 generalStaff 배열의 길이를 staffCount로 합치고,
    매장마다 staffAssigned를 정수로 맞춘다. 두 번 불러도 숫자가 불지 않는다. */
+/* 이전 버전에서 이미 영입한 인물의 배치·성장·장비·스토리 플래그를 보존한다.
+   한 번만 실행: 이후 원소·공손찬은 별개 인물로 다시 추가할 수 있다. */
+function migrateRenamedHelpers(business) {
+  if (business.helperNamesVersion >= 1) return false;
+  const names = new Map([["원소", "노식"], ["공손찬", "황보숭"]]);
+  function visit(value) {
+    if (typeof value === "string") {
+      return names.get(value) ?? value.replace(
+        /(원소(?=의 | 점장 | 채용 | 합류)|공손찬(?=의 | 점장 | 채용 | 합류))/g,
+        name => names.get(name)
+      );
+    }
+    if (value && typeof value === "object") {
+      for (const key of Object.keys(value)) {
+        const renamed = names.get(key);
+        if (!renamed) value[key] = visit(value[key]);
+        else {
+          if (!Object.prototype.hasOwnProperty.call(value, renamed)) value[renamed] = visit(value[key]);
+          delete value[key];
+        }
+      }
+    }
+    return value;
+  }
+  visit(business);
+  business.helperNamesVersion = 1;
+  return true;
+}
+
 function normalizeStaffModel(business) {
   if (!business || typeof business !== "object") return business;
+  migrateRenamedHelpers(business);
   /* 다이아 잔액 — 없던 저장본(구세이브)은 0 으로 맞춘다. */
   business.diamonds = Math.max(0, Math.floor(Number(business.diamonds) || 0));
   if (business.influencer?.stage === true) {
@@ -6236,11 +6267,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         guide("hire");
         if (placed) {
           open("staff", {message: placed, storeFocus: target.label});
-          if (person.name === "원소") ensureWonsuHireReward(business);
+          if (person.name === "노식") ensureWonsuHireReward(business);
           return;
         }
         message = person.name + " 채용 완료";
-        if (person.name === "원소") ensureWonsuHireReward(business);
+        if (person.name === "노식") ensureWonsuHireReward(business);
         render();
       });
     }
@@ -7044,7 +7075,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         if (name === viceManagerOf(store)) store.viceManager = "";
       }
       store.manager = name;
-      if (name === "원소") notifyWonsuPlaced(business, name);
+      if (name === "노식") notifyWonsuPlaced(business, name);
       /* 점장 자리는 대리 등급부터 — 앉힐 때 최소 등급을 함께 맞춘다. */
       const gradeUp = name ? rankUpEnsurePostGrade(business, name, "manager") : {changed: false};
       update(name ? name + " 점장 배치 완료" + vacated
@@ -7905,7 +7936,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       current.cash -= cost;
       if (managers){
         current.employees.push(...selected.map(person => person.name));
-        if (selected.some(person => person.name === "원소")) ensureWonsuHireReward(current);
+        if (selected.some(person => person.name === "노식")) ensureWonsuHireReward(current);
         if (postTarget) {
           placedText = placeHiredAt(selected[0].name, postTarget);
           hirePendingPost = null;
@@ -8841,7 +8872,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (result !== "opened") return;
       selectedFloorShops.delete(level);
       update(level + "층 " + chosen + " 개업 완료 · 간판과 분양 현수막이 바뀌었습니다");
-      /* 첫 개업이면 초반 가이드(서하 첫 알바 제안 → 이어서 원소 첫 점장 제안)가 뜬다. */
+      /* 첫 개업이면 초반 가이드(서하 첫 알바 제안 → 이어서 노식 첫 점장 제안)가 뜬다. */
       guide("open");
     }, business.cash < shopInfoOf(select.value).cost);
     wrap.append(action);
@@ -9696,7 +9727,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     store: '<path d="M3.5 10 5 4.5h14L20.5 10Z"/><path d="M5 10v9.5h14V10"/><path d="M9.5 19.5v-5.2h5v5.2" fill="rgba(0,0,0,.32)"/>',
     river: '<path d="M3 8c3-3 6-3 9 0s6 3 9 0v4c-3 3-6 3-9 0s-6-3-9 0Z"/><path d="M3 16c3-3 6-3 9 0s6 3 9 0v3.5c-3 3-6 3-9 0s-6-3-9 0Z"/>',
   };
-  const ALLEY_RIVAL_SHOPS = {"동탁": "치킨집", "여포": "배달 전문점", "원소": "치과"};
+  const ALLEY_RIVAL_SHOPS = {"동탁": "치킨집", "여포": "배달 전문점", "노식": "치과"};
   const ALLEY_FALLBACK_SHOPS = {"위": "카페", "촉": "신발가게", "오": "횟집"};
   const ALLEY_WARLORD_SHOPS = ["분식집", "치킨집", "작업실", "공연장", "카페"];
   const ALLEY_WALKER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="13" cy="4.5" r="2.8"/><path d="M11 21.5l1.6-6.3-2.8-2.4V9.2c0-.9.7-1.6 1.6-1.6h2.8c.9 0 1.6.7 1.6 1.6v2.6l2.4 2.2-.9 2.1-2.2-1.4-.6 1.7 1.6 5.1h-2.2l-1.2-3.9-.9 3.9Z"/></svg>';
@@ -10381,7 +10412,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         stake = row ? Number(row.stake) || 0 : 0;
       } catch (error) { stake = 0; }
     }
-    const helpers = ["원소", "공손찬", "조조"].map(name => {
+    const helpers = ["노식", "황보숭", "조조"].map(name => {
       const employees = Array.isArray(business && business.employees) ? business.employees : [];
       const named = Array.isArray(business && business.namedStaff) ? business.namedStaff : [];
       const joined = employees.includes(name) || named.some(person => person && person.name === name);
@@ -10451,7 +10482,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     };
     /* 이름 기반 업종 — 원래부터 정해 둔 장수는 그 업종을 쓰고, 랜덤으로 뽑힌 장수는
        세력에 어울리는 업종(군웅은 이름을 해시해 다섯 중 하나)으로 자연스럽게 둔다. */
-    const rivalShops = {"동탁": "치킨집", "여포": "배달 전문점", "원소": "치과"};
+    const rivalShops = {"동탁": "치킨집", "여포": "배달 전문점", "노식": "치과"};
     const fallbackShops = {"위": ["카페", "광고회사"], "촉": ["신발가게", "광고회사"], "오": ["횟집", "광고회사"]};
     const warlordShops = ["분식집", "치킨집", "작업실", "공연장", "카페"];
     const rivalShopOf = rival => {
@@ -10844,7 +10875,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     business.cash -= recruitmentCost(person, "manager");
     business.employees.push(person.name);
     message = person.name + " 채용 완료";
-    if (person.name === "원소") ensureWonsuHireReward(business);
+    if (person.name === "노식") ensureWonsuHireReward(business);
     onChange();
     render();
     renderProfile();
@@ -15439,7 +15470,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       wrap.append(card);
     }
 
-    /* 받침에 따라 '이/가'를 고른다 — "공손찬가"(X) → "공손찬이"(O) (2026-12-19). */
+    /* 받침에 따라 '이/가'를 고른다 — "황보숭가"(X) → "황보숭이"(O) (2026-12-19). */
     const withSubjectGuide = name => {
       const text = String(name || "");
       const code = text.charCodeAt(text.length - 1);
@@ -15746,7 +15777,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     adResult = null;
     eventBooking = eventMode;
 
-    /* 2026-12-19 — 1~2장 스토리가 끝났는데 아직 서하·원소가 합류하지 않은 저장본이면
+    /* 2026-12-19 — 1~2장 스토리가 끝났는데 아직 서하·노식이 합류하지 않은 저장본이면
        직원 관리를 여는 이 순간 대기 상태로 합류시킨다(한 번만·중복 없음, 자동 배치 없음).
        이미 합류했거나 아직 2장 이전이면 아무것도 하지 않는다. */
     if (key === "staff") ensureStoryJoin(getBusiness());
@@ -15838,14 +15869,14 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     return {ok: true, message: message, floor: floor};
   }
 
-  /* ── 스토리 합류 — 첫 매장 개업 직후 서하(첫 알바) · 원소(첫 점장) (2026-12-18 현민 님) ──
+  /* ── 스토리 합류 — 첫 매장 개업 직후 서하(첫 알바) · 노식(첫 점장) (2026-12-18 현민 님) ──
      현민 님: "서하는 … 첫 매장을 임대하면, 그 가이드 캐릭터처럼 떠갖고, 첫 알바생으로 지원하는 걸로 …
-     구입 안 하고." · "원소가 나을 것 같아."(첫 점장)
+     구입 안 하고." · "노식이 나을 것 같아."(첫 점장)
      · 채용·뽑기·스카우트·구매 비용을 타지 않는다 — 현금은 1원도 차감하지 않는다(비용 0).
      · 서하 = namedStaff 알바(part). 알바 자리가 빈 첫 매장에 들어간다.
-     · 원소 = 점장 후보(employees). 점장이 빈 첫 매장의 점장 자리에 앉는다(대리 등급부터).
+     · 노식 = 점장 후보(employees). 점장이 빈 첫 매장의 점장 자리에 앉는다(대리 등급부터).
      · options.place === false — 자동 배치 없이 대기 상태로만 넣는다(2026-12-19 쿼스트 조기 완료 방지).
-       서하는 매장 자리를 채우지 않고 대기(floor 0), 원소는 점장 자리에 앉히지 않고 점장 후보로만 둔다.
+       서하는 매장 자리를 채우지 않고 대기(floor 0), 노식은 점장 자리에 앉히지 않고 점장 후보로만 둔다.
      · options.silent === true — 안내 문구·화면 갱신은 부르는 쪽이 한 번에 한다(ensureStoryJoin).
      · 이미 들어와 있으면 아무것도 하지 않는다 — 재접속·재호출에도 한 번만. */
   function joinStoryStaff(name, role, options) {
@@ -15858,7 +15889,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const already = employees.includes(name);
       /* 대기 상태 합류(place:false)는 이미 점장 후보에 있으면 그대로 둔다 — 자리를 건드리지 않는다. */
       if (already && !autoPlace) {
-        if (name === "원소") ensureWonsuHireReward(business);
+        if (name === "노식") ensureWonsuHireReward(business);
         return {ok: true, role: "manager", placed: "", already: true, cost: 0};
       }
       if (!already) {
@@ -15876,14 +15907,14 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           store.manager = name;
           rankUpEnsurePostGrade(business, name, "manager");
           placed = storeLabelOf(business, store);
-          if (name === "원소") notifyWonsuPlaced(business, name);
+          if (name === "노식") notifyWonsuPlaced(business, name);
         }
       }
       if (!silent) {
         message = name + " 첫 점장 합류 · 비용 없음" + (placed ? " · " + placed + " 점장" : autoPlace ? "" : " · 대기");
         refreshOpenPanel();
       }
-      if (name === "원소") ensureWonsuHireReward(business);
+      if (name === "노식") ensureWonsuHireReward(business);
       return {ok: true, role: "manager", placed: placed, already: already, cost: 0};
     }
     if (isGuideOnlyCharacter(name) || isStoryLockedCharacter(name)) return {ok: false, reason: "storyLocked"};
@@ -15898,13 +15929,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     return {ok: true, role: "part", floor: floor, already: false, cost: 0};
   }
 
-  /* ── 1~2장 스토리 합류 확인 — 서하·원소 (2026-12-19) ──
-     1~2장 스토리가 끝나 3장이 열린 뒤(chapter >= 3) 서하(알바) · 원소(점장 후보)를
+  /* ── 1~2장 스토리 합류 확인 — 서하·노식 (2026-12-19) ──
+     1~2장 스토리가 끝나 3장이 열린 뒤(chapter >= 3) 서하(알바) · 노식(점장 후보)를
      비용 0으로 실제 합류시킨다. 단 **대기 상태**로만 넣고 자동 배치하지 않는다.
      · quest-story.js claim 이 2장 → 3장을 넘길 때, guide.js 가 창을 닫을 때,
        직원 관리를 열 때 불린다 — 한 번만(이미 있으면 아무것도 안 함).
      · business.story.earlyJoin = {seoha, wonsu} 로 표시해 두어 해고한 뒤에도 다시 넣지 않는다.
-     · 원소가 경쟁 건물에 있으면 그 자리를 같은 세력 후보로 메우는 규칙(joinStoryStaff) 그대로. */
+     · 노식이 경쟁 건물에 있으면 그 자리를 같은 세력 후보로 메우는 규칙(joinStoryStaff) 그대로. */
   function ensureStoryJoin(businessArg) {
     const business = businessArg || getBusiness();
     if (!business) return {ok: false, reason: "none", joined: []};
@@ -15919,8 +15950,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (seoha && (seoha.ok || seoha.reason === "hired")) { flags.seoha = true; changed = true; if (seoha.ok) joined.push("서하"); }
     }
     if (!flags.wonsu) {
-      const wonsu = joinStoryStaff("원소", "manager", {place: false, silent: true});
-      if (wonsu && wonsu.ok) { flags.wonsu = true; changed = true; if (!wonsu.already) joined.push("원소"); }
+      const wonsu = joinStoryStaff("노식", "manager", {place: false, silent: true});
+      if (wonsu && wonsu.ok) { flags.wonsu = true; changed = true; if (!wonsu.already) joined.push("노식"); }
     }
     if (changed) refreshOpenPanel();
     return {ok: true, joined: joined, flags: Object.assign({}, flags)};
@@ -15970,7 +16001,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const placed = placeHiredAt(name, hirePendingPost);
     hirePendingPost = null;
     message = placed || (name + " 채용 완료");
-    if (name === "원소") ensureWonsuHireReward(business);
+    if (name === "노식") ensureWonsuHireReward(business);
     refreshOpenPanel();
     guide("hire");
     return {ok: true, message: message};
@@ -16003,7 +16034,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     message = name + " 스카우트 완료 · " + formatWon(cost)
       + (successor.name ? " · " + employer + " " + spot.post + " → " + successor.name + " " + successor.post : "")
       + (placed ? " · " + placed : "");
-    if (name === "원소") ensureWonsuHireReward(business);
+    if (name === "노식") ensureWonsuHireReward(business);
     /* 2026-12-20 로직 2단계 — s11-3 '스카우트 제의' 기록 훅: 스카우트 성공 시 scouted +1. */
     if (window.SGBQuestStory && typeof window.SGBQuestStory.note === "function") {
       try { window.SGBQuestStory.note("scout", business); } catch (error) { /* 기록 실패는 무시 */ }
@@ -16105,9 +16136,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   if (window.SGBGarden) window.SGBGarden.crewState = window.SGBGardenCrewState;
 
   /* ── 첫 매장 개업 스토리 확장 (2026-12-19 현민 님) ─────────────────────
-     · 원소가 점장 후보(employees)에 들어오면 점장 뽑기 코인 +1 — 딱 한 번.
+     · 노식이 점장 후보(employees)에 들어오면 점장 뽑기 코인 +1 — 딱 한 번.
        business.story.openStory.wonsuCoin 플래그로 재접속·재호출에도 중복 0.
-     · 원소가 매장 점장 자리에 앉으면 guide.js 에 알린다 → '쉬는 장면 → 입구 노크 → 서하'
+     · 노식이 매장 점장 자리에 앉으면 guide.js 에 알린다 → '쉬는 장면 → 입구 노크 → 서하'
        차례를 guide.js 가 다른 창·팝업이 닫힌 뒤 500ms 여유를 두고 연다. */
   function openStoryToast(text) {
     const t = document.getElementById("toast");
@@ -16126,13 +16157,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const business = businessArg || getBusiness();
     if (!business) return false;
     const employees = Array.isArray(business.employees) ? business.employees : [];
-    if (employees.indexOf("원소") < 0) return false;
+    if (employees.indexOf("노식") < 0) return false;
     const flags = openStoryState(business);
     if (!flags || flags.wonsuCoin) return false;
     flags.wonsuCoin = true;
     business.drawCoins ||= {};
     business.drawCoins.manager = questCoins(business, "manager") + 1;
-    const note = "원소 점장 채용 보상 · 점장 뽑기 코인 +1 (부점장 뽑기에 사용해 보세요)";
+    const note = "노식 점장 채용 보상 · 점장 뽑기 코인 +1 (부점장 뽑기에 사용해 보세요)";
     if (!(options && options.silent)) {
       message = message ? message + " · " + note : note;
       openStoryToast(note);
@@ -16144,7 +16175,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   function notifyWonsuPlaced(businessArg, name) {
     const business = businessArg || getBusiness();
     if (!business) return false;
-    if (name && name !== "원소") return false;
+    if (name && name !== "노식") return false;
     const guide = window.SGBGuide && window.SGBGuide.active;
     if (!guide || typeof guide.notifyWonsuPlaced !== "function") return false;
     return guide.notifyWonsuPlaced();
@@ -16159,9 +16190,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     hireCharacter: hireCharacterCard,
     scoutCharacter: scoutCharacterCard,
     hireStaff: hireNamedStaff,
-    /* 스토리로 합류(첫 매장 개업 직후 서하·원소) — 비용 0 */
+    /* 스토리로 합류(첫 매장 개업 직후 서하·노식) — 비용 0 */
     joinStoryStaff: joinStoryStaff,
-    /* 1~2장 스토리 합류 확인 — 3장 이상이면 서하·원소를 대기 상태로 한 번만 넣는다 */
+    /* 1~2장 스토리 합류 확인 — 3장 이상이면 서하·노식을 대기 상태로 한 번만 넣는다 */
     ensureStoryJoin: ensureStoryJoin,
     scout: scoutInfluencer,
     openPanel: function (key) { open(key); },
@@ -16571,7 +16602,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       }
     }
     lot.manager = name || "";
-    if (name === "원소") notifyWonsuPlaced(business, name);
+    if (name === "노식") notifyWonsuPlaced(business, name);
     /* 부지 상점 점장 자리도 대리 등급부터 — 앉힌 그 자리에서 최소 등급을 맞춘다. */
     const gradeUp = name ? rankUpEnsurePostGrade(business, name, "manager") : {changed: false};
     onChange();
@@ -16653,7 +16684,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         lot.manager = manager;
         rankUpEnsurePostGrade(business, manager, "manager");
         used.add(manager);
-        if (manager === "원소") notifyWonsuPlaced(business, manager);
+        if (manager === "노식") notifyWonsuPlaced(business, manager);
       }
     }
 

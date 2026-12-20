@@ -2139,7 +2139,7 @@
       status = {text: level + "층 " + shop + " 개업 완료 · 간판이 바뀌고 현수막이 내려갔습니다."};
       onChange();
       build();
-      /* 첫 매장 개업 — 건물 관리의 [개업] 버튼과 같은 지점이다. 초반 가이드(서하 첫 알바 → 원소 첫 점장 제안)에 알린다(2026-12-18). */
+      /* 첫 매장 개업 — 건물 관리의 [개업] 버튼과 같은 지점이다. 초반 가이드(서하 첫 알바 → 노식 첫 점장 제안)에 알린다(2026-12-18). */
       if (window.SGBGuide && window.SGBGuide.active && typeof window.SGBGuide.active.trigger === "function") {
         window.SGBGuide.active.trigger("open");
       }
@@ -2336,9 +2336,9 @@
       }
       if (isVice) store.viceManager = name;
       else store.manager = name;
-      /* 2026-12-19 — 원소를 점장 자리에 앉히면 가이드가 '쉬는 장면 → 입구 노크 → 서하'를 잇는다. */
-      if (!isVice && name === "원소" && window.SGBOpenStory && typeof window.SGBOpenStory.wonsuPlaced === "function") {
-        window.SGBOpenStory.wonsuPlaced("원소");
+      /* 2026-12-19 — 노식을 점장 자리에 앉히면 가이드가 '쉬는 장면 → 입구 노크 → 서하'를 잇는다. */
+      if (!isVice && name === "노식" && window.SGBOpenStory && typeof window.SGBOpenStory.wonsuPlaced === "function") {
+        window.SGBOpenStory.wonsuPlaced("노식");
       }
       /* 비서를 매장 점장·부점장으로 앉히면 비서 자리는 비운다 — 한 사람이 두 자리를 겸하지 않는다 */
       var releasedSecretary = false;

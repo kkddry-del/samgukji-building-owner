@@ -25,7 +25,7 @@
       계속 다른 캐릭터가 나와서, 스토리 흐름상 캐릭터가 나와서 스토리 퀘스트를 주는 걸로."
      · 가이드 지점(contract·office·open·lot·hire)에 들어가면 그 지점의 **스토리 인물**이
        화면에 서서 '스토리 받기(지금 듣기)' / '나중에 미루기' 두 버튼을 보여 준다.
-       순서는 남화노선 → 장각 → 원소 → 서하 → 장보 → 장량 (STORY 표의 char).
+       순서는 남화노선 → 장각 → 노식 → 서하 → 장보 → 장량 (STORY 표의 char).
      · '스토리 받기' → 서술체 내레이션 카드(장면 제목 + 2~3줄) → 이어서 원래 가이드 대사
        (LINES[key], 마지막 지점이면 CLOSING).
      · '나중에 미루기' → 본 것으로 처리하지 않고 business.guide.deferred 에만 남긴다.
@@ -46,20 +46,20 @@
        ② 5장 '아버지의 빚'의 한 마디(중반) ③ 8장 2억 반환·흑화 + 9장 이사회 결말뿐이다.
      · 첫걸음 길잡이 대사(LINES)는 contract(첫 계약서 서명)만 남화노선이 말하고,
        나머지 지점(office·open·lot·hire·managerDraw)과 작별 인사(CLOSING)는 1장 조력자
-       원소가 맡는다(POINT_SPEAKER). 첫 매장 개업(open) 장면도 원소가 건넨다.
+       노식이 맡는다(POINT_SPEAKER). 첫 매장 개업(open) 장면도 노식이 건넨다.
      · 지점 흑화 대사(DARK_LINES 의 contract·office·open·lot·managerDraw·hire)는 거뒀다.
-       흑화 뒤 지점에 닿아도 남화노선이 아니라 그 지점의 길잡이(원소)가 나온다.
+       흑화 뒤 지점에 닿아도 남화노선이 아니라 그 지점의 길잡이(노식)가 나온다.
        남화노선 흑화 대사는 8장 반환(returnMoney)과 9장 이사회(takeover)만 남긴다.
    -------------------------------------------------------------------------
-   ▶ 2026-12-18 (2차) 현민 님 — 첫 매장 개업 직후 서하(첫 알바) · 원소(첫 점장) 지원 장면
+   ▶ 2026-12-18 (2차) 현민 님 — 첫 매장 개업 직후 서하(첫 알바) · 노식(첫 점장) 지원 장면
      "서하는 초반에 시작과 거의 동시에 매장을 임대하면, 그 가이드 캐릭터처럼 떠갖고,
-      첫 알바생으로 지원하는 걸로 뜨게 해줘, 구입 안 하고." → "원소가 나을 것 같아."(첫 점장)
-     · 첫 매장 개업(open 지점)의 제안은 서하, 그 창이 닫히면 같은 자리에서 원소(openManager).
+      첫 알바생으로 지원하는 걸로 뜨게 해줘, 구입 안 하고." → "노식이 나을 것 같아."(첫 점장)
+     · 첫 매장 개업(open 지점)의 제안은 서하, 그 창이 닫히면 같은 자리에서 노식(openManager).
      · 2026-12-19 — 무료 합류·점장 자리 자동 배치(join)와 '서하 이야기로 3장 대신(chapter 3)'을
        거두었다. 비용 0으로 바로 들어오면 2장(점장 1명·점장 배치)과 3장(직원 1명·첫 매출)이
        열리자마자 완료되고 3장 장면('건물의 부활')도 건너뛰어졌다.
      · 2026-12-19 (2차) — 장면만 나오고 직원 명단에 안 보이던 문제를 다시 고쳤다.
-       1~2장 스토리가 끝나 3장이 열릴 때 서하(namedStaff 알바) · 원소(employees 점장 후보)를
+       1~2장 스토리가 끝나 3장이 열릴 때 서하(namedStaff 알바) · 노식(employees 점장 후보)를
        비용 0으로 실제 합류시킨다. 단 **대기 상태**로 넣고 자동 배치하지 않는다
        (management.js SGBHire.ensureStoryJoin · place:false). 플레이어가 직원 관리에서 매장에
        배치해야 3장 s3-1·b3-2 가 충족된다. 3장 장면('건물의 부활')은 그대로 나온다.
@@ -77,15 +77,15 @@
   var GUIDE_OFFER_DARK = "지분 18.5%… 이사회를 열겠다는 건가.";
 
   /* 첫걸음 길잡이 대사(LINES)를 누가 말하는가 (2026-12-20).
-     contract(첫 계약서 서명 = 초반 인사)만 남화노선, 나머지 지점은 1장 조력자 원소(인사·운영)가
+     contract(첫 계약서 서명 = 초반 인사)만 남화노선, 나머지 지점은 1장 조력자 노식(인사·운영)가
      맡는다. 스토리 대사 키(returnMoney·takeover)는 이 표에 없으므로 남화노선 흑화 그대로다. */
   var POINT_SPEAKER = {
     contract: GUIDE_NAME,
-    office: "원소",
-    open: "원소",
-    lot: "원소",
-    managerDraw: "원소",
-    hire: "원소",
+    office: "노식",
+    open: "노식",
+    lot: "노식",
+    managerDraw: "노식",
+    hire: "노식",
   };
 
   /* 그림 — 대화에 서는 전신(assets/guide/)과 명패 사진 틀에서 바뀌는 SD(assets/sd/).
@@ -100,7 +100,7 @@
   var FIGURE_DARK_SRC = "assets/guide/" + encodeURIComponent(GUIDE_NAME + "_흑화") + ".webp";
   var SD_DARK_SRC = "assets/sd/" + encodeURIComponent(GUIDE_NAME + "_흑화") + ".webp";
   var GUIDE_NOTE_DARK = "남화 막걸리 회장";
-  /* 받침에 따라 '이/가'를 고른다 — "공손찬가"(X) → "공손찬이"(O) (2026-12-19). */
+  /* 받침에 따라 '이/가'를 고른다 — "황보숭가"(X) → "황보숭이"(O) (2026-12-19). */
   function withSubjectParticle(name) {
     var text = String(name || "");
     var code = text.charCodeAt(text.length - 1);
@@ -109,7 +109,7 @@
   }
 
   var POINTS = ["contract", "office", "open", "lot", "hire"];
-  /* 제안 순서 — 첫 매장 개업(open) 바로 뒤에 원소(첫 점장) 제안이 한 번 더 붙는다.
+  /* 제안 순서 — 첫 매장 개업(open) 바로 뒤에 노식(첫 점장) 제안이 한 번 더 붙는다.
      POINTS 는 초반 다섯 지점(완료 판정) 그대로 두고, 제안 정렬·재제안에만 이 순서를 쓴다. */
   var OFFER_ORDER = ["contract", "office", "open", "openManager", "lot", "hire"];
 
@@ -140,14 +140,14 @@
         { who: "장각", text: "회장님이 보시던 자리입니다. 곧 주인이 바뀌겠지만요." },
       ],
     },
-    /* 첫 매장 개업 — 2026-12-19 개편(현민 님): 오픈 장면 → 채용공고 장면 → (이어서) 원소 첫 점장 지원.
-       "오픈 장면 -> 채용공고 하는장면 -> 원소 등장하는 장면 원소 채용 후 점장 자리 앉히고 서하 등장하는장면"
-       · 이 항목은 '오픈 + 구인 공고' 장면까지 — scenes 를 [계속]으로 하나씩 넘기면 원소의
-         LINES.open 뒤에 openManager(원소) 제안이 이어진다(nextAfterClose).
+    /* 첫 매장 개업 — 2026-12-19 개편(현민 님): 오픈 장면 → 채용공고 장면 → (이어서) 노식 첫 점장 지원.
+       "오픈 장면 -> 채용공고 하는장면 -> 노식 등장하는 장면 노식 채용 후 점장 자리 앉히고 서하 등장하는장면"
+       · 이 항목은 '오픈 + 구인 공고' 장면까지 — scenes 를 [계속]으로 하나씩 넘기면 노식의
+         LINES.open 뒤에 openManager(노식) 제안이 이어진다(nextAfterClose).
        · 2026-12-19 — 무료 합류·자동 배치는 없다(2장 점장 채용·배치에서 플레이어가 모신다).
-       · 2026-12-20 — 이 장면의 화자도 남화노선에서 원소로 바꿨다(남화노선 등장 3회 제한). */
+       · 2026-12-20 — 이 장면의 화자도 남화노선에서 노식으로 바꿨다(남화노선 등장 3회 제한). */
     open: {
-      char: "원소",
+      char: "노식",
       title: "첫 매장의 문",
       offer: "첫 매장을 여셨군요. 사장님의 첫걸음을 함께 보시죠.",
       scenes: [
@@ -170,18 +170,18 @@
         },
       ],
     },
-    /* 첫 매장 개업 직후 — 채용공고 다음에 원소가 첫 점장 자리에 지원한다 (2026-12-19).
+    /* 첫 매장 개업 직후 — 채용공고 다음에 노식이 첫 점장 자리에 지원한다 (2026-12-19).
        2026-12-19 — 자동 합류·점장 자리 배치는 없다(2장 점장 채용에서 플레이어가 모신다). afterStory: 장면 뒤 대사 없이 닫는다. */
     openManager: {
-      char: "원소", title: "첫 점장 면접",
-      art: "assets/story/films/wonso-call.webp",
+      char: "노식", title: "첫 점장 면접",
+      art: "assets/story/films/nosik-call.webp",
       offer: "사장님, 인터넷에 올리신 구인 공고 보고 연락드립니다.",
       lines: [
-        {who:"원소", text:"인터넷으로 구인 공고 보고 연락드립니다."},
-        "이력서를 읽고 원소에게 다시 전화를 걸었다.",
-        {who:"원소", text:"네, 제 이력서 잘 보셨나요? 경력이 많습니다."},
+        {who:"노식", text:"인터넷으로 구인 공고 보고 연락드립니다."},
+        "이력서를 읽고 노식에게 다시 전화를 걸었다.",
+        {who:"노식", text:"네, 제 이력서 잘 보셨나요? 경력이 많습니다."},
         {who:"주인공", text:"지금 바로 면접 보러 오시죠."},
-        "잠시 후 원소가 매장으로 들어왔다."
+        "잠시 후 노식이 매장으로 들어왔다."
       ],
       afterStory: "close"
     },
@@ -189,7 +189,7 @@
       char: "서하", title: "첫 알바 지원",
       art: "assets/story/films/seoha-apply.webp",
       lines: [
-        "원소를 점장으로 배치하고 잠시 쉬던 중, 서하가 매장으로 달려왔다.",
+        "노식을 점장으로 배치하고 잠시 쉬던 중, 서하가 매장으로 달려왔다.",
         {who:"서하", text:"직원 구한다고 들었어요!"},
         {who:"서하", text:"여기 이력서입니다."},
         {who:"서하", text:"잘 부탁드립니다!"}
@@ -242,9 +242,9 @@
       framed: true, initial: "서",
       offer: "있잖아, 이 가게에서 일하게 해 줄래? 첫 알바로.",
     },
-    "원소": {
-      name: "원소", note: "예전 인사 컨설팅 사장 · 네 대째 이어 온 명문가 출신",
-      figure: "assets/full/원소.webp", photo: "assets/원소.webp", sd: "assets/sd/원소.webp",
+    "노식": {
+      name: "노식", note: "예전 인사 컨설팅 사장 · 네 대째 이어 온 명문가 출신",
+      figure: "assets/full/노식.webp", photo: "assets/노식.webp", sd: "assets/sd/노식.webp",
       framed: true, initial: "원",
       offer: "사장님, 사람 보는 일은 제가 자신 있습니다.",
     },
@@ -260,9 +260,9 @@
       framed: true, initial: "장",
       offer: "다음 이야기, 숫자처럼 차근차근 짚어 드리죠.",
     },
-    "공손찬": {
-      name: "공손찬", note: "남화 막걸리 인사과장 · 아버지의 옛 직원",
-      figure: "assets/full/공손찬.webp", photo: "assets/공손찬.webp", sd: "assets/sd/공손찬.webp",
+    "황보숭": {
+      name: "황보숭", note: "남화 막걸리 인사과장 · 아버지의 옛 직원",
+      figure: "assets/full/황보숭.webp", photo: "assets/황보숭.webp", sd: "assets/sd/황보숭.webp",
       framed: true, initial: "공",
       offer: "사장님, 아버지가 남기신 서류부터 같이 맞춰 보시죠.",
     },
@@ -297,7 +297,7 @@
 
   /* ---------- 대사 — 고칠 곳은 여기 한 곳 ----------
      contract 만 남화노선(회장님 말투·하게체) — 초반 인사 한 번뿐이다.
-     office·open·lot·managerDraw·hire 는 1장 조력자 원소(정중한 존댓말)가 말한다(2026-12-20). */
+     office·open·lot·managerDraw·hire 는 1장 조력자 노식(정중한 존댓말)가 말한다(2026-12-20). */
   var LINES = {
     contract: [
       "여기 앉아서 도장 찍는 걸, 내가 서른 해 넘게 지켜봤네.",
@@ -327,7 +327,7 @@
   };
 
   /* 마지막 지점에서만 덧붙는 작별 인사 — 초반 구간이 여기서 끝난다.
-     2026-12-20 — 마지막 지점의 길잡이(원소)가 말한다. */
+     2026-12-20 — 마지막 지점의 길잡이(노식)가 말한다. */
   var CLOSING = [
     "제가 드릴 말씀은 여기까지입니다. 이제는 사장님 몫이죠.",
     "돈이 급해도, 이 건물에 건 이름은 팔지 마십시오. …그럼, 잘해 보십시오.",
@@ -339,7 +339,7 @@
      story.js 가 setDark(true) 를 부르면 show(key) 가 이 대사를 고른다.
      2026-12-20 — 남화노선 등장 3회 제한으로 지점 흑화 대사(contract·office·open·lot·
      managerDraw·hire)는 거뒀다. 남화노선 흑화 대사는 8장 2억 반환(returnMoney)과
-     9장 이사회(takeover)에만 남는다. 지점에 다시 닿아도 길잡이(원소)가 나온다. */
+     9장 이사회(takeover)에만 남는다. 지점에 다시 닿아도 길잡이(노식)가 나온다. */
   var DARK_LINES = {
     /* 반전 장면 — 아버지의 유품 세 가지를 다 모은 뒤 */
     reversal: [
@@ -518,9 +518,9 @@
     var storyNext = null;      /* 스토리 장면이 끝난 뒤 갈 곳 { kind:"guide", key } | { kind:"chapter", chapter } | { kind:"close" } | { kind:"miniClose" } */
     var miniDone = null;       /* 미니 스토리 대화창이 진짜로 닫혔을 때 부를 함수(보상 지급·목록 갱신) */
     var storyScenes = null;    /* 장면이 여럿인 스토리 { list, index, info } — [계속]마다 한 장씩 천천히 */
-    var afterManagerTimer = 0; /* 원소 점장 배치 뒤 '쉬는 장면 → 서하'를 열기 위해 기다리는 타이머 */
+    var afterManagerTimer = 0; /* 노식 점장 배치 뒤 '쉬는 장면 → 서하'를 열기 위해 기다리는 타이머 */
     var afterManagerBlockedAt = 0; /* 다른 창·팝업이 떠 있던 마지막 시각 — 닫힌 뒤 500ms 여유를 잰다 */
-    var pendingJoin = null;    /* 창이 닫힐 때 합류할 인물 { name, role:"part"|"manager" } — 서하·원소 (2026-12-18) */
+    var pendingJoin = null;    /* 창이 닫힐 때 합류할 인물 { name, role:"part"|"manager" } — 서하·노식 (2026-12-18) */
     var nextAfterClose = null; /* 창이 닫힌 뒤 이어서 띄울 제안 { kind:"point", key:"openManager" } */
     var phase = null;          /* null | "offer" | "story" | "guide" | "quest" */
     var closeTimer = 0;        /* close() 가 예약한 지연 닫기 — 새 대사창이 열리면 취소한다 */
@@ -741,7 +741,7 @@
         phase = null;
         dialog.classList.remove("is-on");
         dialog.classList.remove("is-story");
-        /* 스토리로 합류(서하·원소) — 창이 닫힐 때 비용 0으로 들어간다. */
+        /* 스토리로 합류(서하·노식) — 창이 닫힐 때 비용 0으로 들어간다. */
         flushJoin();
         refreshChip();
         /* 미니 스토리 대화창 — 닫힌 뒤에 보상 지급(readSubsub)과 목록 갱신을 이어서 부른다. */
@@ -752,13 +752,13 @@
         } else if (finishedMini) {
           finishedMini();
         }
-        /* 첫 매장 개업 — 오픈 장면이 끝났으면 같은 자리에서 원소(첫 점장) 제안을 이어서 띄운다. */
+        /* 첫 매장 개업 — 오픈 장면이 끝났으면 같은 자리에서 노식(첫 점장) 제안을 이어서 띄운다. */
         var next = nextAfterClose;
         nextAfterClose = null;
         if (next && window.setTimeout) {
           window.setTimeout(function () { scheduleNextOffer(next, 0); }, 260);
         }
-        /* 원소가 점장 자리에 앉은 뒤 아직 서하 장면을 안 봤으면 — 다른 창이 닫힌 지금 이어서 확인. */
+        /* 노식이 점장 자리에 앉은 뒤 아직 서하 장면을 안 봤으면 — 다른 창이 닫힌 지금 이어서 확인. */
         scheduleAfterManager(450);
       });
 
@@ -833,7 +833,7 @@
       var on = isDarkNow();
       if (dialog) dialog.classList.toggle("is-dark", on);
       if (!dialog) return;
-      /* 지점 길잡이(원소)가 서 있는 대사 중에는 흑화 그림으로 바꾸지 않는다 — 가이드(남화노선)일 때만. */
+      /* 지점 길잡이(노식)가 서 있는 대사 중에는 흑화 그림으로 바꾸지 않는다 — 가이드(남화노선)일 때만. */
       var showingGuide = !currentCharInfo || currentCharInfo.isGuide;
       if (phase === null || (phase === "guide" && showingGuide)) setCharacter(guideInfo(on));
     }
@@ -946,7 +946,7 @@
       storyGoBtn.textContent = "계속";
     }
     function showFilm(scene) {
-      if (!/^assets\/story\/films\/(legacy|wonso-call|seoha-apply)\.webp$/.test(scene.art)) return;
+      if (!/^assets\/story\/films\/(legacy|nosik-call|seoha-apply)\.webp$/.test(scene.art)) return;
       var v = storyFilm = document.createElement("video");
       v.controls = true;
       v.playsInline = true;
@@ -1290,7 +1290,7 @@
       var state = guideStateOf(business);
       var darkNow = isDarkNow();
       /* 2026-12-20 — 지점 대사는 그 지점의 길잡이(POINT_SPEAKER)가 말한다.
-         contract 만 남화노선, 나머지 지점은 원소. 흑화 뒤에도 지점은 남화노선이 나오지 않는다. */
+         contract 만 남화노선, 나머지 지점은 노식. 흑화 뒤에도 지점은 남화노선이 나오지 않는다. */
       var speakerName = POINT_SPEAKER[key];
       var helperSpeaks = Boolean(speakerName && speakerName !== GUIDE_NAME);
       var body = helperSpeaks ? LINES[key]
@@ -1368,11 +1368,11 @@
         var st = STORY[offer.key];
         if (!st) { close(); return; }
         /* 이 스토리로 합류하는 인물 — join 이 있는 항목만 창이 닫힐 때 비용 0으로 들어온다.
-           (2026-12-19 — 서하·원소 항목의 join 을 거둬 지금은 해당 항목이 없다.) */
+           (2026-12-19 — 서하·노식 항목의 join 을 거둬 지금은 해당 항목이 없다.) */
         if (st.join) pendingJoin = { name: st.join.name, role: st.join.role };
         /* chapter 가 적힌 항목만 그 장을 본 것으로 표시한다(3장 건너뛰기 방지로 지금은 없음). */
         if (st.chapter) markChapter(st.chapter);
-        /* 첫 매장 개업(open) 다음에는 원소(첫 점장) 제안을 이어서 띄운다. */
+        /* 첫 매장 개업(open) 다음에는 노식(첫 점장) 제안을 이어서 띄운다. */
         if (offer.key === "open") nextAfterClose = { kind: "point", key: "openManager" };
         /* 첫 계약은 남화노선의 독백을 마친 후 '아버지의 인연'으로 끝낸다. */
         if (offer.key === "contract" && beginGuideLines(offer.key, null, st)) return;
@@ -1398,7 +1398,7 @@
         deferred[pending.key] = {
           kind: "point", key: pending.key, char: st ? st.char : GUIDE_NAME, at: Date.now(),
         };
-        /* 서하를 미뤄도 원소(첫 점장) 제안은 이어서 뜬다. */
+        /* 서하를 미뤄도 노식(첫 점장) 제안은 이어서 뜬다. */
         if (pending.key === "open") nextAfterClose = { kind: "point", key: "openManager" };
       } else if (pending.kind === "chapter") {
         var pres = chapterPresentation(pending.chapter, business);
@@ -1439,7 +1439,7 @@
         /* 스토리 장면이 끝나면 그 지점의 길잡이 대사로 이어진다. */
         beginGuideLines(next.key, null);
       } else if (next.kind === "close") {
-        /* 원소(첫 점장)처럼 장면 뒤에 이어지는 대사 없이 바로 닫는다 — 창이 닫힐 때 합류한다. */
+        /* 노식(첫 점장)처럼 장면 뒤에 이어지는 대사 없이 바로 닫는다 — 창이 닫힐 때 합류한다. */
         close();
       } else if (next.kind === "miniClose") {
         /* 미니 스토리 — 닫히면 close 이벤트가 보상 지급(onClosed)을 이어 부른다. */
@@ -1457,7 +1457,7 @@
       close();
     }
 
-    /* ---------- 원소 점장 배치 뒤 — 잠깐의 휴식 → 입구 노크 · 서하 (2026-12-19 현민 님) ---------- */
+    /* ---------- 노식 점장 배치 뒤 — 잠깐의 휴식 → 입구 노크 · 서하 (2026-12-19 현민 님) ---------- */
 
     function openSeohaSeen() {
       var business = getBusiness();
@@ -1466,17 +1466,17 @@
       return Boolean(state.seen.openSeoha);
     }
 
-    /* 원소가 어느 매장(층·부지)의 점장 자리에 앉아 있는가. */
+    /* 노식이 어느 매장(층·부지)의 점장 자리에 앉아 있는가. */
     function wonsuIsManager(business) {
       if (!business) return false;
       var i;
       var floors = Array.isArray(business.floors) ? business.floors : [];
       for (i = 0; i < floors.length; i += 1) {
-        if (floors[i] && floors[i].manager === "원소") return true;
+        if (floors[i] && floors[i].manager === "노식") return true;
       }
       var lots = Array.isArray(business.lots) ? business.lots : [];
       for (i = 0; i < lots.length; i += 1) {
-        if (lots[i] && lots[i].manager === "원소") return true;
+        if (lots[i] && lots[i].manager === "노식") return true;
       }
       return false;
     }
@@ -1541,7 +1541,7 @@
       return startOpenSeoha();
     }
 
-    /* 원소 점장 배치 알림 · 기존 저장본 안전 확인 — 둘 다 같은 입구. 배치가 없으면 아무 일도 없다. */
+    /* 노식 점장 배치 알림 · 기존 저장본 안전 확인 — 둘 다 같은 입구. 배치가 없으면 아무 일도 없다. */
     function scheduleAfterManager(delay) {
       if (afterManagerTimer) return true;
       var business = getBusiness();
@@ -1566,7 +1566,7 @@
 
     /* 창이 닫힐 때 한 번만 — join 이 있는 스토리 항목의 인물을 비용 0으로 합류시킨다.
        실제 합류는 management.js 의 joinStoryStaff 가 맡는다(현금 차감 없음).
-       2026-12-19 — 서하·원소는 1~2장 스토리가 끝나면(2장 완료 → 3장 진입) management.js 의
+       2026-12-19 — 서하·노식은 1~2장 스토리가 끝나면(2장 완료 → 3장 진입) management.js 의
        SGBHire.ensureStoryJoin 이 대기 상태(자동 배치 없음)로 합류시킨다. 창이 닫힐 때마다
        한 번 더 확인해, 이미 3장 이상인 저장본도 빠뜨리지 않는다(합류 표시가 있어 한 번만·중복 없음). */
     function flushJoin() {
@@ -1630,7 +1630,7 @@
         mark(key, firstHire);
         return firstHire ? show("hire", LINES.managerDraw) : show(key);
       }
-      /* 원소(openManager)는 첫 매장 개업에 딸린 제안이라 다섯 지점 완료(done)와 따로 본다. */
+      /* 노식(openManager)는 첫 매장 개업에 딸린 제안이라 다섯 지점 완료(done)와 따로 본다. */
       if (state.done && key !== "openManager") return false;
 
       /* 흑화 뒤에는 스토리 장면을 절대 붙이지 않는다 — 예전처럼 흑화 대사만. */
@@ -1890,7 +1890,7 @@
       openPayback: openPayback,
       reofferPending: reofferPending,
       resetStoryTest: resetStoryTest,
-      /* 원소 점장 배치 훅 · 기존 저장본 안전 확인 — management.js/interior.js 가 부른다. */
+      /* 노식 점장 배치 훅 · 기존 저장본 안전 확인 — management.js/interior.js 가 부른다. */
       notifyWonsuPlaced: function () { return scheduleAfterManager(500); },
       ensureOpenSeoha: function () { return scheduleAfterManager(500); },
       refreshChip: refreshChip,
