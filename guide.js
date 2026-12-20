@@ -1179,7 +1179,9 @@
         var now = getBusiness();
         payNoteEl.textContent = (result && result.reason === "cash")
           ? "현금이 모자랍니다 · 보유 현금 " + moneyText(now && now.cash)
-          : "지금은 처리할 수 없습니다.";
+          : (result && result.reason === "cond")
+            ? "다른 조건을 먼저 채워 주세요."
+            : "지금은 처리할 수 없습니다.";
         return;
       }
       paybackBox.hidden = true;

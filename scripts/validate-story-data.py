@@ -25,7 +25,7 @@ EXPECTED_STAFF_COUPON_IDS = ["s2-3", "s4-2", "s5-2", "s6-2", "s7-3", "s8-4", "s9
 HELPERS = {"원소", "서하", "공손찬", "조조"}
 LANES = {"건물 경영", "직원 육성", "기록과 자산"}
 
-# 기존 27 + 신규 18 = 45종 (기획안 §4-4)
+# 기존 27 + 신규 18 = 45종 + 2026-12-20 assignedAll · secretary = 47종
 DEFINED_CONDS = {
     # 기존
     "stores", "managers", "assigned", "staff", "staffPlaced", "staffCount", "revenue", "lots",
@@ -35,7 +35,7 @@ DEFINED_CONDS = {
     # 신규
     "lotBuildings", "gardenBeds", "floors", "shopKinds", "stockKinds", "banner", "raises",
     "rankUp", "interview", "hater", "stat", "taxPaid", "booking", "draw", "buy", "scout",
-    "board", "finale",
+    "board", "finale", "assignedAll", "secretary",
 }
 NEEDS_N = {
     "stores", "managers", "staff", "staffCount", "revenue", "lots", "yupum", "equip", "stocks",
@@ -333,7 +333,7 @@ def main():
     for n in range(1, 13):
         check(sum(1 for c, _ in subs if c == n) == 3, "%d장 서브 3개 아님" % n)
 
-    # cond 종류·파라미터
+    # cond 종류·파라미터 (2026-12-20 — more[] 배열 AND 조건 지원)
     def check_cond(owner, cond):
         kind = (cond or {}).get("kind")
         check(kind in DEFINED_CONDS, "%s: 정의되지 않은 cond kind %r" % (owner, kind))
@@ -357,10 +357,46 @@ def main():
         if kind == "draw":
             check(cond.get("target") in ("manager", "staff"), "%s: draw target 오류" % owner)
 
+    def check_quest_conds(owner, q):
+        base = q.get("cond") or {}
+        check_cond(owner, base)
+        more = q.get("more")
+        if more is None:
+            return [base]
+        check(isinstance(more, list), "%s: more 가 배열이 아니다" % owner)
+        if not isinstance(more, list):
+            return [base]
+        out = [base]
+        for i, c in enumerate(more):
+            check(isinstance(c, dict), "%s: more[%d] 가 객체가 아니다" % (owner, i))
+            check_cond("%s.more[%d]" % (owner, i), c)
+            out.append(c)
+        kinds = [c.get("kind") for c in out if isinstance(c, dict)]
+        check(len(kinds) == len(set(kinds)), "%s: 같은 종류의 cond 가 중복이다: %r" % (owner, kinds))
+        return out
+
+    main_cond_counts = {}
     for n, q in main_quests:
-        check_cond(q["id"], q.get("cond"))
+        cl = check_quest_conds(q["id"], q)
+        main_cond_counts[q["id"]] = len([c for c in cl if c])
     for n, sb in subs:
-        check_cond(sb["id"], sb.get("cond"))
+        check_quest_conds(sb["id"], sb)
+
+    # 2026-12-20 확정 배분: 1~3장 1조건 · 4~8장 2조건(s8-5 3조건) · 9~12장 3조건(s12-5 1조건)
+    dist = {1: [], 2: [], 3: []}
+    bad_counts = []
+    for n, q in main_quests:
+        qid = q["id"]
+        cnt = main_cond_counts.get(qid, 0)
+        want = 1 if n <= 3 else (3 if (qid == "s8-5" or n >= 9) else 2)
+        if qid == "s12-5":
+            want = 1
+        if cnt != want:
+            bad_counts.append((qid, cnt, want))
+        dist.setdefault(cnt, []).append(qid)
+    check(not bad_counts, "메인 조건 개수 확정 배분과 다름: %r" % bad_counts)
+    check(len(dist.get(1, [])) == 12 and len(dist.get(2, [])) == 20 and len(dist.get(3, [])) == 18,
+          "조건 개수 분포 %d/%d/%d != 12/20/18" % (len(dist.get(1, [])), len(dist.get(2, [])), len(dist.get(3, []))))
 
     # 보상 합계 (스티어링 최종 확정)
     main_manager = [q["id"] for _, q in main_quests if (q.get("coin") or {}).get("kind") == "manager"]
@@ -444,8 +480,10 @@ def main():
     print("직원 뽑기권: 메인 중간 %d %s" % (len(main_staff), main_staff))
     print("남화노선 합류:", joins, "| M50 경험치:", m50.get("exp"))
     print("서브서브 화자 분포:", {k: sum(1 for _, _, ss in subsubs if ss.get("who") == k) for k in sorted(HELPERS)})
-    print("cond 종류(사용):", len({(c.get("kind")) for _, q in main_quests for c in [q.get("cond")]} |
-                              {(c.get("kind")) for _, sb in subs for c in [sb.get("cond")]}), "/ 정의 45종")
+    print("cond 종류(사용):", len({(c.get("kind")) for _, q in main_quests for c in [q.get("cond")] + list(q.get("more") or [])} |
+                              {(c.get("kind")) for _, sb in subs for c in [sb.get("cond")] + list(sb.get("more") or [])}), "/ 정의 %d종" % len(DEFINED_CONDS))
+    print("메인 조건 개수 분포(1/2/3):", len(dist.get(1, [])), "/", len(dist.get(2, [])), "/", len(dist.get(3, [])),
+          "| more[] 사용:", sum(1 for _, q in main_quests if q.get("more")) + sum(1 for _, sb in subs if sb.get("more")), "개")
     if warnings:
         print("참고 경고 %d건:" % len(warnings))
         for w in warnings[:10]:

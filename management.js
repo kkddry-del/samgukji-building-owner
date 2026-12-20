@@ -15302,24 +15302,61 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const devPosEl = node("b", devLabel(), "sm-devnav-pos");
       devPosEl.setAttribute("data-story-dev-pos", "1");
       devPosEl.setAttribute("aria-live", "polite");
+      /* 2026-12-20 (#50106) — 테스트 이동은 cleared 만 채우고 엔딩·아웃트로 모달을 부르지 않는다.
+         '예고' 버튼과 11→12장·M50 통과 순간에 시즌 2 예고(동탁 → 여포 2컷)·11장 끝 서하 이별을
+         미리보기로 띄운다. endingSeen·outroSeen 같은 저장 플래그는 건드리지 않는다. */
+      const devCopyScene = (raw, fallbackTitle) => {
+        if (!raw || !Array.isArray(raw.lines) || !raw.lines.length) return null;
+        return { title: raw.title || fallbackTitle || "", art: raw.art || "", lines: raw.lines.slice() };
+      };
+      const devPreview = kind => {
+        const c12 = devChapterOf(devChapters.length);
+        const c11 = devChapterOf(Math.max(1, devChapters.length - 1));
+        let scenes = [], badge = "";
+        if (kind === "outro") {
+          const sc = devCopyScene(c11 && c11.outroScene, c11 && c11.title);
+          if (sc) { scenes = [sc]; badge = "11장 끝 · 고백, 그리고 이별 (미리보기)"; }
+        } else {
+          const end = c12 && c12.ending;
+          if (end && Array.isArray(end.scenes)) scenes = end.scenes.map(sc => devCopyScene(sc, c12 && c12.title)).filter(Boolean);
+          badge = ((end && end.badge) || "SEASON 1 END · 시즌 2 예고") + " (미리보기)";
+        }
+        if (!scenes.length || typeof window.SGBShowStoryScene !== "function") return false;
+        window.SGBShowStoryScene({ badge: badge, scenes: scenes, button: "확인" });
+        return true;
+      };
+      const devPreviewKind = () => (devNow.ch.n === Math.max(1, devChapters.length - 1) ? "outro" : "ending");
       devBar.append(
         devBtn("chap-prev", "«장", "이전 장 첫 메인으로 (테스트 · 조건 무시)", devNow.ch.n <= 1),
         devBtn("main-prev", "‹", "이전 메인 퀘스트로 (테스트 · 조건 무시)", devNow.ch.n <= 1 && devNow.done === 0),
         devPosEl,
         devBtn("main-next", "›", "다음 메인 퀘스트로 (테스트 · 조건 무시)", devNow.ch.n >= devChapters.length && devNow.done >= devNow.total),
-        devBtn("chap-next", "장»", "다음 장 첫 메인으로 (테스트 · 조건 무시)", devNow.ch.n >= devChapters.length)
+        devBtn("chap-next", "장»", "다음 장 첫 메인으로 (테스트 · 조건 무시)", devNow.ch.n >= devChapters.length),
+        devBtn("preview", "예고", devNow.ch.n === Math.max(1, devChapters.length - 1)
+          ? "11장 끝 서하 이별 미리보기 (저장 플래그 영향 없음)"
+          : "시즌 2 예고(동탁 → 여포) 미리보기 (저장 플래그 영향 없음)", false)
       );
       devBar.addEventListener("click", ev => {
         const btn = ev.target && ev.target.closest ? ev.target.closest("[data-story-dev]") : null;
         if (!btn || btn.disabled) return;
         ev.preventDefault();
         ev.stopPropagation();
-        const moved = devMove(btn.getAttribute("data-story-dev"));
+        const devKind = btn.getAttribute("data-story-dev");
+        const beforePos = devPos();
         /* 열려 있는 대화창·미니 스토리·팝업은 닫고 화면을 바로 다시 그린다. */
         try {
           if (window.SGBGuide && window.SGBGuide.active && typeof window.SGBGuide.active.close === "function") window.SGBGuide.active.close();
         } catch (error) { /* 무시 */ }
         document.querySelectorAll("#sgbQuestPopupBackdrop, #sgbChapterClearBackdrop, #sgbStorySceneBackdrop").forEach(el => el.remove());
+        if (devKind === "preview") {
+          const pKind = devPreviewKind();
+          const opened = devPreview(pKind);
+          message = opened ? "미리보기 · " + (pKind === "outro" ? "11장 끝 서하 이별" : "시즌 2 예고 (동탁 → 여포)") : "미리보기를 열 수 없습니다";
+          onChange();
+          if (dialog.open) render();
+          return;
+        }
+        const moved = devMove(devKind);
         message = (moved ? "테스트 이동 · " : "이동할 곳 없음 · ") + devLabel();
         onChange();
         /* 테스트 이동 때문에 자동 완료 팝업이 새로 뜨지 않게 예약된 타이머를 끈다. */
@@ -15327,6 +15364,17 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         if (dialog.open) render();
         body.scrollTop = 0;
         document.querySelectorAll("#sgbQuestPopupBackdrop, #sgbChapterClearBackdrop, #sgbStorySceneBackdrop").forEach(el => el.remove());
+        /* 11장 마지막 → 12장 진입(서하 이별) · 12장 M50 통과(시즌 2 예고) 순간을 미리보기로 띄운다. */
+        if (moved && devKind === "main-next") {
+          const afterPos = devPos();
+          const lastCh = devChapters.length;
+          let autoKind = "";
+          if (beforePos.ch.n === lastCh && beforePos.done + 1 >= beforePos.total && afterPos.done >= afterPos.total) autoKind = "ending";
+          else if (beforePos.ch.n === lastCh - 1 && beforePos.done + 1 >= beforePos.total && afterPos.ch.n === lastCh) autoKind = "outro";
+          if (autoKind && devPreview(autoKind)) {
+            message = "테스트 이동 · " + devLabel() + " · " + (autoKind === "ending" ? "시즌 2 예고 (동탁 → 여포)" : "11장 끝 서하 이별");
+          }
+        }
       });
       wrap.append(devBar);
     }
@@ -15474,12 +15522,15 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     qs.mount(moreBody, {
       getBusiness: getBusiness,
       refresh: () => {
+        /* 2026-12-20 — 보상 받기로 다시 그릴 때 보던 스크롤 위치를 그대로 지킨다(맨 위로 튀지 않게). */
+        const keepScroll = dialog.scrollTop;
         onChange();
         /* 보상을 받아 장이 넘어가면 guide.js 가 그 장의 인물을 대화창으로 먼저 띄운다(offerChapter).
            그때는 스토리 창을 닫아 메인 화면 위 인물 연출만 보이게 한다 — 창은 인물 연출이 끝난 뒤
            '스토리 창 열기'나 왼쪽 스토리 버튼으로 다시 연다. */
         if (document.querySelector("#guideDialog[open]")) { dialog.close(); return; }
         render();
+        dialog.scrollTop = keepScroll;
       },
       open: open,
       close: () => { if (dialog && dialog.open) dialog.close(); },
@@ -15588,6 +15639,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   }
 
   function open(key, options = {}) {
+    /* 2026-12-20 (#50188) — 스토리 퀘스트 b2-2 '사무실 비서 배치' 의 [이동]·[바로가기] —
+       사장실(건물주 사무실) 화면으로 바로 연다(비서 배치 카드는 그 화면 안에 있다). */
+    if (key === "office" && window.SGBInterior) {
+      if (dialog && dialog.open) dialog.close();
+      window.SGBInterior.open("office");
+      return;
+    }
     if (!renderers[key]) return;
     normalizeStaffModel(getBusiness());
     stopOwnerLive();

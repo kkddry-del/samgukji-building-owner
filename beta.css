@@ -58,6 +58,8 @@
   box-sizing: border-box; margin: auto; padding: 0 16px 16px;
   color: var(--ink); background: var(--paper-hi); border: 1px solid var(--line);
   border-radius: 16px; box-shadow: 0 16px 60px #160d08a0; overflow: auto;
+  /* 2026-12-20 (#50002) — 터치 스크롤을 부드럽게, 끝에서 뒤 배경으로 넘어가지 않게 */
+  -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
 }
 .beta-panel::backdrop { background: #1d160cc4; }
 .panel-head {

@@ -2123,8 +2123,8 @@
    management.js renderStory 의 같은 [TEMPORARY] 블록(.sm-devnav) 전용. 작게·구석에.
    ═══════════════════════════════════════════════════════════════════ */
 .sm-devnav {
-  display: flex; align-items: center; gap: 4px; margin: -2px 0 0 auto; padding: 3px 5px 3px 7px;
-  max-width: 100%; border: 1px dashed #a98e63; border-radius: 999px;
+  display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin: -2px 0 0 auto; padding: 3px 5px 3px 7px;
+  max-width: 100%; border: 1px dashed #a98e63; border-radius: 14px;
   background: rgba(255,250,236,.92); box-shadow: 0 2px 6px rgba(60,40,15,.12);
 }
 .sm-devnav-tag { flex: none; font-size: 9.5px; font-weight: 800; letter-spacing: -.01em; color: #8a6a3a; white-space: nowrap; }
@@ -2157,7 +2157,7 @@
 .sm-scene-art { flex: none; width: 100%; aspect-ratio: 16 / 9; max-height: 30dvh; margin: 0 0 8px; border-radius: 10px; overflow: hidden; border: 1px solid rgba(246, 217, 141, .5); background: #1a1208; }
 .sm-scene-art[hidden] { display: none; }
 .sm-scene-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
-.sm-scene-lines { display: grid; gap: 6px; margin-top: 7px; min-height: 0; max-height: min(40dvh, 380px); overflow-y: auto; overscroll-behavior: contain; }
+.sm-scene-lines { display: grid; gap: 6px; margin-top: 7px; min-height: 0; }
 .sm-scene-line { margin: 0; font-size: 13.5px; line-height: 1.62; font-weight: 600; color: #f8eed8; word-break: keep-all; }
 .sm-scene.is-done { border-color: #8fc4a8; background: linear-gradient(180deg,#183a31,#0f2822); }
 .sm-progress { padding: 10px 12px; border: 1px solid #dac7a4; border-radius: 14px; background: #fffaf0; }
@@ -2183,7 +2183,7 @@
 #betaPanel .sm-go:focus-visible { outline: 3px solid #397bc6; outline-offset: 2px; }
 .sm-go-main { font-size: 16px; font-weight: 900; line-height: 1.2; letter-spacing: .02em; }
 .sm-go-sub { font-size: 10.5px; font-weight: 700; line-height: 1.3; color: #62440f; }
-.sm-more { border: 1px solid #dac7a4; border-radius: 12px; background: #fffaf0; overflow: hidden; }
+.sm-more { border: 1px solid #dac7a4; border-radius: 12px; background: #fffaf0; overflow: visible; }
 .sm-more-summary { padding: 9px 11px; cursor: pointer; font-size: 12.5px; font-weight: 800; color: #5a3a12; list-style: none; display: flex; align-items: center; gap: 6px; }
 .sm-more-summary::-webkit-details-marker { display: none; }
 .sm-more-summary::before { content: "▸"; font-size: 11px; color: #a2762c; }
@@ -2271,7 +2271,7 @@
   .sm-scene-head { flex-direction: row; align-items: center; gap: 6px; }
   .sm-scene-kicker { padding: 2px 7px; font-size: 9px; }
   .sm-scene-title { font-size: 15px; margin: 0; }
-  .sm-scene-lines { margin-top: 4px; gap: 3px; max-height: calc(100dvh - 308px); }
+  .sm-scene-lines { margin-top: 4px; gap: 3px; }
   .sm-scene-line { font-size: 11.5px; line-height: 1.45; }
   #betaPanel .sm-go { flex-direction: row; gap: 8px; min-height: 42px; padding: 4px 10px; }
   .sm-go-main { font-size: 14px; }

@@ -394,6 +394,9 @@
 #guideDialog .gd-quest-row .gd-quest-go:active { transform: translateY(1px); }
 #guideDialog .gd-quest-row .gd-quest-go:focus-visible { outline: 2px solid #8a5d12; outline-offset: 2px; }
 #guideDialog .gd-quest-row:has(.gd-quest-go) b { padding-right: 56px; }
+/* 2026-12-20 (#50002) — 조건이 3개로 길어져 설명이 두 줄로 늘 때 오른쪽 [이동] 버튼에 글자가 가리지 않게 */
+#guideDialog .gd-quest-row:has(.gd-quest-go) p,
+#guideDialog .gd-quest-row:has(.gd-quest-go) small { padding-right: 58px; }
 #guideDialog .gd-quest-row b { display: block; font-size: 13px; font-weight: 800; color: var(--ink); }
 #guideDialog .gd-quest-row p { margin: 2px 0; font-size: 11.5px; line-height: 1.45; color: var(--ink-soft); font-weight: 600; word-break: keep-all; }
 #guideDialog .gd-quest-row small { display: block; font-size: 10.5px; font-weight: 700; color: #7a5a20; }
@@ -448,7 +451,10 @@
    garden.css 는 밭 화면의 .gd-* 클래스를 뒤에 불러와, guide.css 가 정의하지 않은 속성
    (position:absolute·left·top·transform·margin 등)이 이 대화창에 그대로 얹혔다.
    여기서 대화창 안(.gd-next·.gd-card·.gd-note)의 나머지 속성까지 못 박는다. */
-#guideDialog .gd-card { margin: 0; overflow: hidden; }
+/* 2026-12-20 (#50002) — overflow: hidden 이 위의 overflow-y: auto(257행)를 덮어써서
+   가이드 대화창의 스토리 퀘스트 목록(항목이 많아진 12장 5개 등)이 잘린 채 스크롤되지 않았다.
+   가로만 막고 세로는 카드 안에서 스크롤한다. */
+#guideDialog .gd-card { margin: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 #guideDialog .gd-card[hidden] { display: none !important; }
 #guideDialog .gd-id .gd-note { margin: 0; }
 #guideDialog .gd-choice {
