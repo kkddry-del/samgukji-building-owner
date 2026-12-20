@@ -17362,30 +17362,111 @@ function SGBShowBankStartNotice(business, onClose, options) {
   ok.type = "button";
   ok.className = "sgb-bank-start-btn";
   ok.textContent = "확인";
-  let film = null;
+  const useFilm = noticeAmount === "1억 원" &&
+    !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  let locked = Boolean(useFilm && options && options.lockUntilEnd);
+  let film = null, phoneScene = null, timeout = 0, fallback = false;
+  ok.disabled = ok.hidden = locked;
+  const status = document.createElement("p");
+  status.className = "sgb-bank-start-extra";
+  status.setAttribute("role", "status");
+  status.hidden = !locked;
+  status.textContent = locked ? "영상을 불러오는 중이에요." : "";
+  const resume = document.createElement("button");
+  resume.type = "button";
+  resume.className = "sgb-bank-start-btn";
+  resume.textContent = "영상 재생";
+  resume.hidden = true;
+  const clearWatchdog = () => {
+    if (timeout) window.clearTimeout(timeout);
+    timeout = 0;
+  };
+  const unlock = () => {
+    clearWatchdog();
+    locked = false;
+    ok.disabled = ok.hidden = false;
+    resume.hidden = true;
+    status.hidden = true;
+  };
+  const showTextFallback = () => {
+    fallback = true;
+    if (phoneScene) phoneScene.remove();
+    if (film) {
+      const oldFilm = film;
+      film = null;
+      oldFilm.pause();
+      oldFilm.removeAttribute("src");
+      oldFilm.load();
+    }
+    figure.hidden = false;
+    unlock();
+  };
+  const watchdog = () => {
+    if (!locked) return;
+    clearWatchdog();
+    timeout = window.setTimeout(showTextFallback, 15000);
+  };
+  const offerResume = () => {
+    clearWatchdog();
+    if (!locked || !backdrop.isConnected || !film) return;
+    status.textContent = "영상 재생을 눌러 통화를 들어 주세요.";
+    resume.hidden = false;
+    try { resume.focus({preventScroll:true}); } catch (err) {}
+  };
+  const playFilm = () => {
+    if (!film) return;
+    resume.hidden = true;
+    watchdog();
+    const result = film.play();
+    if (result && result.catch) result.catch(error => {
+      if (!locked || !backdrop.isConnected || !film) return;
+      if (error && (error.name === "NotAllowedError" || error.name === "AbortError")) offerResume();
+      else showTextFallback();
+    });
+  };
+  resume.addEventListener("click", playFilm);
   const close = () => {
-    if (!backdrop.isConnected) return;
+    if (!backdrop.isConnected || locked) return;
+    clearWatchdog();
     if (film) { film.pause(); film.removeAttribute('src'); film.load(); }
     backdrop.remove();
     if (typeof onClose === "function") onClose();
   };
   ok.addEventListener("click", close);
-  backdrop.addEventListener("click", e => { if (e.target === backdrop) close(); });
-  body.append(badge, name, line, extra, ok);
+  backdrop.addEventListener("click", e => { if (e.target === backdrop && !(options && options.lockUntilEnd)) close(); });
+  body.append(badge, name, line, extra, status, resume, ok);
   pop.append(figure, body);
   backdrop.append(pop);
   document.body.append(backdrop);
   // The original approval card remains usable if loading or playback fails.
-  if (noticeAmount === "1억 원" && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
-    fetch("assets/story/films/bank-start.mp4.b64").then(response => {
+  if (useFilm) {
+    watchdog();
+    fetch("assets/story/films/bank-approval-live.mp4.b64").then(response => {
       if (!response.ok) throw new Error("bank film unavailable");
       return response.text();
     }).then(encoded => {
-      if (!backdrop.isConnected) return;
+      if (!backdrop.isConnected || fallback) return;
       const payload = encoded.trim();
-      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(payload)) return;
+      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(payload)) throw new Error("invalid bank film");
       film = document.createElement("video");
-      film.controls = true;
+      film.controls = !locked;
+      if (locked) {
+        film.disablePictureInPicture = true;
+        film.setAttribute("tabindex", "-1");
+        film.addEventListener("contextmenu", e => e.preventDefault());
+        film.addEventListener("playing", () => {
+          clearWatchdog();
+          resume.hidden = true;
+          status.textContent = "영상이 끝나면 계속할 수 있어요.";
+        });
+        film.addEventListener("ended", () => {
+          unlock();
+          try { ok.focus({preventScroll:true}); } catch (err) {}
+        }, {once:true});
+        film.addEventListener("waiting", watchdog);
+        film.addEventListener("stalled", watchdog);
+        film.addEventListener("pause", () => { if (film && !film.ended) offerResume(); });
+      }
       film.muted = true;
       film.playsInline = true;
       film.setAttribute("aria-label", "하은서의 대출 승인 안내 영상");
@@ -17393,7 +17474,8 @@ function SGBShowBankStartNotice(business, onClose, options) {
         film.addEventListener("playing", options.onFilmPlayed, {once:true});
       }
       film.style.cssText = "display:block;width:100%;aspect-ratio:16/9;border-radius:9px;background:#233b36";
-      const phoneScene = document.createElement("div");
+      if (locked) film.style.pointerEvents = "none";
+      phoneScene = document.createElement("div");
       phoneScene.style.cssText = "position:relative";
       phoneScene.append(film);
       if (options && typeof options.renderOwnerFace === "function") {
@@ -17405,18 +17487,12 @@ function SGBShowBankStartNotice(business, onClose, options) {
         if (portrait) { portrait.style.height = "100%"; portrait.style.width = "auto"; }
         phoneScene.append(owner);
       }
-      film.addEventListener("error", () => {
-        if (!film) return;
-        phoneScene.remove();
-        film = null;
-        figure.hidden = false;
-      }, {once:true});
+      film.addEventListener("error", showTextFallback, {once:true});
       body.prepend(phoneScene);
       figure.hidden = true;
       film.src = "data:video/mp4;base64," + payload;
-      const play = film.play();
-      if (play && play.catch) play.catch(() => {});
-    }).catch(() => {});
+      playFilm();
+    }).catch(showTextFallback);
   }
   try { ok.focus({ preventScroll: true }); } catch (err) {}
   return backdrop;

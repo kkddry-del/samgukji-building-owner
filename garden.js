@@ -1481,8 +1481,17 @@ window.SGBGarden = (() => {
     const count = make("span", "gd-crew-count");
     const auto = make("button", "gd-auto", "직원 자동 배치");
     auto.type = "button";
+    const closeForm = root.closest("#betaPanel")?.querySelector(".panel-head > form[method='dialog']");
     const headerRight = make("div", "gd-crew-right");
-    headerRight.append(auto, count);
+    if (closeForm) {
+      auto.style.display = "inline-flex";
+      auto.style.margin = "0 6px 0 0";
+      auto.style.whiteSpace = "nowrap";
+      closeForm.prepend(auto);
+    } else {
+      headerRight.append(auto);
+    }
+    headerRight.append(count);
     header.append(make("h3", "", "텃밭 직원"), headerRight);
     const slots = make("div", "gd-slots"), selects = [];
     const optionsBox = make("div", "gd-options");
@@ -1526,7 +1535,6 @@ window.SGBGarden = (() => {
       badge.textContent = added ? "텃밭 직원 " + added + "명 배치 완료" :
         api.readCrew().assigned.every(Boolean) ? "네 자리 모두 배치됐어" : "대기 중인 직원이 없어";
     });
-    /* 2026-12-18 현민 님: 자동 배치 버튼을 카드 오른쪽 아래로 — 안내문 아래 맨 끝에 둔다. */
     crew.append(header, slots, optionsBox, notice, note);
     scene.append(crew);
 
@@ -1626,6 +1634,7 @@ window.SGBGarden = (() => {
     }, 1000);
 
     return () => {
+      auto.remove();
       if (raf) cancelAnimationFrame(raf);
       if (ambientRaf) cancelAnimationFrame(ambientRaf);
       if (cardTimer) clearInterval(cardTimer);
