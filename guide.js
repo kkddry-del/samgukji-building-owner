@@ -123,7 +123,7 @@
     contract: {
       char: "남화노선",
       title: "아버지의 인연",
-      offer: "자네 아버지에 얽힌 이야기부터 해 두지.",
+      offer: "자네가 이 건물 주인인가? …\n(거참, 죽은 지 애비를 쏙 빼닮았구만…)",
       lines: [
         { who: "남화노선", text: "아버지와 나는 오랜 친구였지." },
         { who: "주인공", text: "건물을 왜 저에게 주십니까?" },
@@ -667,6 +667,7 @@
 
       lineEl = document.createElement("p");
       lineEl.className = "gd-line";
+      lineEl.style.whiteSpace = "pre-line";
       lineEl.setAttribute("aria-live", "polite");
       cardEl.append(lineEl);
 
