@@ -17360,7 +17360,10 @@ function SGBShowBankStartNotice(business, onClose) {
   ok.type = "button";
   ok.className = "sgb-bank-start-btn";
   ok.textContent = "확인";
+  let film = null;
   const close = () => {
+    if (!backdrop.isConnected) return;
+    if (film) { film.pause(); film.removeAttribute('src'); film.load(); }
     backdrop.remove();
     if (typeof onClose === "function") onClose();
   };
@@ -17370,6 +17373,34 @@ function SGBShowBankStartNotice(business, onClose) {
   pop.append(figure, body);
   backdrop.append(pop);
   document.body.append(backdrop);
+  // The original approval card remains usable if loading or playback fails.
+  if (!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+    fetch("assets/story/films/bank-start.mp4.b64").then(response => {
+      if (!response.ok) throw new Error("bank film unavailable");
+      return response.text();
+    }).then(encoded => {
+      if (!backdrop.isConnected) return;
+      const payload = encoded.trim();
+      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(payload)) return;
+      film = document.createElement("video");
+      film.controls = true;
+      film.muted = true;
+      film.playsInline = true;
+      film.setAttribute("aria-label", "하은서의 대출 승인 안내 영상");
+      film.style.cssText = "display:block;width:100%;aspect-ratio:16/9;border-radius:9px;background:#233b36";
+      film.addEventListener("error", () => {
+        if (!film) return;
+        film.remove();
+        film = null;
+        figure.hidden = false;
+      }, {once:true});
+      body.prepend(film);
+      figure.hidden = true;
+      film.src = "data:video/mp4;base64," + payload;
+      const play = film.play();
+      if (play && play.catch) play.catch(() => {});
+    }).catch(() => {});
+  }
   try { ok.focus({ preventScroll: true }); } catch (err) {}
   return backdrop;
 }
