@@ -3905,6 +3905,113 @@
     return employees.indexOf("남화노선") >= 0;
   }
 
+  /* Past films are read-only playback, not a story trigger. */
+  function pastFilms(business) {
+    var guide = business && business.guide;
+    var seen = (guide && guide.seen) || {};
+    var guides = (window.SGBGuide && window.SGBGuide.story) || {};
+    var films = [];
+    function add(scene) {
+      if (!scene || !/^assets\/story\/films\/(legacy|wonso-call|seoha-apply)\.webp$/.test(scene.art || "")) return;
+      films.push({ title: scene.title, poster: scene.art, src: scene.art.replace(/webp$/, "mp4"), lines: scene.lines || [] });
+    }
+    if (seen.bankIntro === true || seen.contract === true) films.push({
+      title: "은행 대출 승인 전화", poster: "assets/guide/하은서.webp",
+      src: "assets/story/films/bank-start.mp4.b64", encoded: true,
+      lines: [{who: "하은서", text: "안녕하세요. 지난번에 연락드렸던 성남중앙은행 하은서입니다. 건물 담보로 신청하신 대출 1억 원이 승인되어 연락드렸습니다. 저희 은행을 이용해 주셔서 감사합니다."}]
+    });
+    if (sceneSeen(business, 1)) add(CHAPTERS[0].scene);
+    if (seen.openManager === true) add(guides.openManager);
+    if (seen.openSeoha === true) add(guides.openSeoha);
+    return films;
+  }
+
+  function mountPastFilms(wrap, business) {
+    var films = pastFilms(business);
+    var opener = el("button", "beta-action", "지난 영상 보기");
+    opener.type = "button";
+    opener.style.width = "100%";
+    opener.addEventListener("click", function () {
+      var gallery = el("dialog", "beta-panel");
+      gallery.setAttribute("aria-label", "지난 영상 보기");
+      var head = el("div", "panel-head");
+      var close = el("button", "beta-action", "닫기");
+      close.type = "button";
+      close.autofocus = true;
+      close.addEventListener("click", function () { gallery.close(); });
+      head.append(el("h2", "", "지난 영상 보기"), close);
+      var area = el("div");
+      var current = null;
+      var request = null;
+      function stop() {
+        if (request) { request.abort(); request = null; }
+        if (current) { current.pause(); current.removeAttribute("src"); current.load(); current = null; }
+      }
+      if (!films.length) area.append(el("p", "sm-note", "아직 다시 볼 영상이 없어요."));
+      films.forEach(function (film) {
+        var play = el("button", "beta-action", film.title);
+        play.type = "button";
+        play.addEventListener("click", function () {
+          stop();
+          area.replaceChildren();
+          var player = current = el("video");
+          player.style.cssText = "display:block;width:100%;max-height:55vh;background:#111";
+          player.controls = true;
+          player.playsInline = true;
+          player.poster = film.poster;
+          player.setAttribute("aria-label", film.title);
+          var status = el("p", "sm-note");
+          status.setAttribute("role", "status");
+          var caption = el("details", "sm-past-item");
+          caption.append(el("summary", "sm-past-item-summary", "대사 보기"));
+          film.lines.forEach(function (line) {
+            caption.append(el("p", "sm-past-line", typeof line === "string" ? line : (line.who ? line.who + " — " : "") + line.text));
+          });
+          function fallback() {
+            if (current !== player) return;
+            status.textContent = "영상을 재생할 수 없어요. 아래에서 대사를 볼 수 있어요.";
+            caption.open = true;
+          }
+          function ready(src, autoplay) {
+            if (current !== player || !gallery.open) return;
+            player.src = src;
+            if (autoplay) {
+              var pending = player.play();
+              if (pending) pending.catch(function () {
+                if (current === player) status.textContent = "재생 버튼을 누르면 영상이 시작돼요.";
+              });
+            } else status.textContent = "재생 버튼을 누르면 영상이 시작돼요.";
+          }
+          player.addEventListener("error", fallback);
+          area.append(el("h3", "", film.title), player, status, caption);
+          if (film.encoded) {
+            request = new AbortController();
+            status.textContent = "영상을 불러오는 중이에요.";
+            fetch(film.src, {signal: request.signal}).then(function (res) {
+              if (!res.ok) throw new Error("film");
+              return res.text();
+            }).then(function (payload) {
+              var data = payload.trim();
+              if (!/^[A-Za-z0-9+/]+={0,2}$/.test(data)) throw new Error("film");
+              ready("data:video/mp4;base64," + data, false);
+            }).catch(fallback);
+          } else ready(film.src, true);
+        });
+        gallery.append(play);
+      });
+      gallery.prepend(head);
+      gallery.append(area);
+      gallery.addEventListener("close", function () {
+        stop();
+        gallery.remove();
+        if (opener.isConnected) opener.focus({preventScroll: true});
+      }, {once: true});
+      document.body.append(gallery);
+      try { gallery.showModal(); } catch (error) { gallery.remove(); throw error; }
+    });
+    wrap.append(opener);
+  }
+
   function mount(body, api, options) {
     var compact = Boolean(options && options.mode === "items");
     var business = api && typeof api.getBusiness === "function" ? api.getBusiness() : null;
@@ -4414,6 +4521,7 @@
     BOARD_STAKE: BOARD_STAKE,
     NAMHWA_STAKE: NAMHWA_STAKE,
     mount: mount,
+    mountPastFilms: mountPastFilms,
     state: stateOf,
     head: headLine,
     hudSummary: function (business) {

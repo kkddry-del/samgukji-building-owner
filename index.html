@@ -2432,14 +2432,14 @@ img,svg{display:block;}
 <script src="bad-creators.js"></script>
 <script src="market-data.js?v=trucks-side-1214"></script>
 <script src="market.js?v=perf-1215"></script>
-<script src="garden.js?v=all-1219"></script>
+<script src="garden.js?v=scenes-1220-final1"></script>
 <script src="invest.js?v=story-1220f"></script>
-<script src="management.js?v=story-1220g"></script>
-<script src="guide.js?v=films-1220a"></script>
+<script src="management.js?v=scenes-1220-final1"></script>
+<script src="guide.js?v=scenes-1220-final1"></script>
 <script src="story.js?v=story-1220e"></script>
 <!-- 메인 스토리 퀘스트 12장 · 메인 50 · 서브 36 · 서브서브 72 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
      (2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에" — 퀘스트 창의 스토리 탭은 없앴다) -->
-<script src="quest-story.js?v=films-1220a"></script>
+<script src="quest-story.js?v=scenes-1220-final1"></script>
 <script src="interior.js?v=fix-1219f"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=construction-1215"></script>
@@ -4936,7 +4936,17 @@ img,svg{display:block;}
       saveProfile();
       go("main");
       if (freshGame && window.SGBShowBankStartNotice) {
-        window.SGBShowBankStartNotice(state.business, () => { if (guide) guide.trigger("contract"); });
+        window.SGBShowBankStartNotice(state.business, () => { if (guide) guide.trigger("contract"); }, {
+          noticeAmount: "1억 원",
+          renderOwnerFace: () => charSVG(state.char, {crop:"bust"}),
+          onFilmPlayed: () => {
+            const progress = state.business.guide ||= {};
+            const seen = progress.seen ||= {};
+            if (seen.bankIntro === true) return;
+            seen.bankIntro = true;
+            saveProfile();
+          }
+        });
       } else if (freshGame && guide) guide.trigger("contract");
     }
     if (state.onboardingDone) complete();
