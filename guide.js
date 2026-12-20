@@ -869,6 +869,12 @@
     function advance() {
       if (!current || current.mode !== "guide") return;
       if (current.index >= current.lines.length - 1) {
+        var st = current.finalStory;
+        if (st) {
+          storyNext = { kind: "close" };
+          playStory(storyScenesOf(st), infoForName(st.char));
+          return;
+        }
         close();
         return;
       }
@@ -1273,7 +1279,7 @@
       refreshChip();
     }
 
-    function beginGuideLines(key, extraLines) {
+    function beginGuideLines(key, extraLines, finalStory) {
       var business = getBusiness();
       if (!business) return false;
       var state = guideStateOf(business);
@@ -1295,7 +1301,7 @@
       pending = null;
       storyNext = null;
       setCharacter(helperSpeaks ? storyCharInfo(speakerName, business) : guideInfo(darkNow));
-      current = { mode: "guide", key: key, lines: lines, index: 0 };
+      current = { mode: "guide", key: key, lines: lines, index: 0, finalStory: finalStory };
       renderGuideLines();
       paintLine();
       openDialog();
@@ -1363,6 +1369,8 @@
         if (st.chapter) markChapter(st.chapter);
         /* 첫 매장 개업(open) 다음에는 원소(첫 점장) 제안을 이어서 띄운다. */
         if (offer.key === "open") nextAfterClose = { kind: "point", key: "openManager" };
+        /* 첫 계약은 남화노선의 독백을 마친 후 '아버지의 인연'으로 끝낸다. */
+        if (offer.key === "contract" && beginGuideLines(offer.key, null, st)) return;
         storyNext = st.afterStory === "close" ? { kind: "close" } : { kind: "guide", key: offer.key };
         playStory(storyScenesOf(st), infoForName(st.char));
       } else if (offer.kind === "chapter") {
@@ -1423,7 +1431,7 @@
       var next = storyNext;
       storyNext = null;
       if (next.kind === "guide") {
-        /* 스토리 장면이 끝나면 그 지점의 길잡이(contract 는 남화노선, 나머지는 원소) 대사로 이어진다. */
+        /* 스토리 장면이 끝나면 그 지점의 길잡이 대사로 이어진다. */
         beginGuideLines(next.key, null);
       } else if (next.kind === "close") {
         /* 원소(첫 점장)처럼 장면 뒤에 이어지는 대사 없이 바로 닫는다 — 창이 닫힐 때 합류한다. */
