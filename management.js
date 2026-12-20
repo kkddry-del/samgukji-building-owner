@@ -17736,9 +17736,34 @@ function SGBShowBankStartNotice(business, onClose, options) {
       playFilm();
     }).catch(showTextFallback);
   };
+  // Brief incoming-call pulses. Keep the receiver steady once the player answers.
+  let ringingMotion = null, buzzStartedAt = null;
+  const haptics = window.SGBHaptics;
+  if (waitingForNext && !document.hidden) {
+    if (typeof pop.animate === "function") {
+      ringingMotion = pop.animate([
+        { transform: "translateX(0)", offset: 0 },
+        { transform: "translateX(-4px)", offset: .05 },
+        { transform: "translateX(4px)", offset: .11 },
+        { transform: "translateX(-2px)", offset: .17 },
+        { transform: "translateX(0)", offset: .24 },
+        { transform: "translateX(0)", offset: .65 },
+        { transform: "translateX(-4px)", offset: .70 },
+        { transform: "translateX(4px)", offset: .77 },
+        { transform: "translateX(-2px)", offset: .85 },
+        { transform: "translateX(0)", offset: .94 },
+        { transform: "translateX(0)", offset: 1 },
+      ], { duration: 440, easing: "linear" });
+    }
+    if (haptics && typeof haptics.vibrate === "function" && haptics.vibrate([105, 180, 125])) {
+      buzzStartedAt = Date.now();
+    }
+  }
   const answerCall = () => {
     if (!waitingForNext || !backdrop.isConnected) return;
     waitingForNext = false;
+    if (ringingMotion) ringingMotion.cancel();
+    if (buzzStartedAt !== null && Date.now() - buzzStartedAt < 410) haptics.vibrate(0);
     next.hidden = swipeHint.hidden = true;
     pop.classList.remove("is-awaiting-answer");
     line.hidden = extra.hidden = false;
