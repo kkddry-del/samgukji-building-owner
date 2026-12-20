@@ -2183,7 +2183,7 @@
           },
           {
             title: "남화유통을 노리는 손",
-            art: "assets/story/story-12-season2-dongtak.webp?v=story-1220g",
+            art: "assets/story/story-12-season2-dongtak.webp?v=6b6ef40",
             lines: [
               {who: "속보", text: "중국계 대형 광고 기업, 한국 상륙."},
               {who: "속보", text: "남화유통 인수를 전격 선언했습니다."},
