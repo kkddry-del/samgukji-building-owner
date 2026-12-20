@@ -17352,7 +17352,7 @@ function SGBShowBankStartNotice(business, onClose, options) {
   name.textContent = "하은서";
   const line = document.createElement("p");
   line.className = "sgb-bank-start-line";
-  const noticeAmount = (options && options.noticeAmount) || "2억 원";
+  const noticeAmount = (options && options.noticeAmount) || "1억 원";
   line.textContent = "안녕하세요. 지난번에 연락드렸던 성남중앙은행 하은서입니다. 건물 담보로 신청하신 대출 " + noticeAmount + "이 승인되어 연락드렸습니다. 저희 은행을 이용해 주셔서 감사합니다.";
   const extra = document.createElement("p");
   extra.className = "sgb-bank-start-extra";
@@ -17375,7 +17375,7 @@ function SGBShowBankStartNotice(business, onClose, options) {
   backdrop.append(pop);
   document.body.append(backdrop);
   // The original approval card remains usable if loading or playback fails.
-  if (noticeAmount === "2억 원" && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+  if (noticeAmount === "1억 원" && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
     fetch("assets/story/films/bank-start.mp4.b64").then(response => {
       if (!response.ok) throw new Error("bank film unavailable");
       return response.text();
