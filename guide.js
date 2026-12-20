@@ -301,6 +301,7 @@
   var LINES = {
     contract: [
       "땅 꺼지겠네, 자네 한숨 소리에. 지나가다 무슨 일인가 하고 궁금해서… 무슨 걱정이라도 있나?",
+      { who: "주인공", text: "아닙니다, 어르신. 죄송합니다." },
       "여기 앉아서 도장 찍는 걸, 내가 서른 해 넘게 지켜봤네.",
       "자네 아버지가 몇 번이나 자랑하던 소리였어. 아들놈이 사장이 된다고.",
       "오늘부터 이 건물은 자네 이름일세. 서두르지 말고, 하나씩만 제대로 하게.",
@@ -878,7 +879,14 @@
 
     function paintLine() {
       if (!current || current.mode !== "guide") return;
-      lineEl.textContent = current.lines[current.index];
+      var line = current.lines[current.index];
+      if (line && typeof line === "object" && line.who) {
+        var speaker = document.createElement("strong");
+        speaker.textContent = line.who + ": ";
+        lineEl.replaceChildren(speaker, document.createTextNode(line.text || ""));
+      } else {
+        lineEl.textContent = line || "";
+      }
       stepEl.textContent = (current.index + 1) + " / " + current.lines.length;
       nextBtn.textContent = current.index >= current.lines.length - 1 ? "알겠습니다" : "다음";
     }
