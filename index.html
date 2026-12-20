@@ -1124,7 +1124,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="event-booking.css?v=ebk-1">
 <link rel="stylesheet" href="profile-plus.css?v=story-1220g">
 <link rel="stylesheet" href="staff-status.css?v=staff-relic-1215">
-<link rel="stylesheet" href="guide.css?v=namhwa-dialog-actions-1221">
+<link rel="stylesheet" href="guide.css?v=namhwa-funeral-stage-1221">
 <link rel="stylesheet" href="revenue-stock.css?v=1">
 <link rel="stylesheet" href="famous-chest.css?v=story-full-1218">
 <link rel="stylesheet" href="interior.css?v=elevator-1215">
@@ -2453,8 +2453,8 @@ img,svg{display:block;}
 .profile-scout-sd img { width: 62px; height: 74px; object-fit: contain; }
 </style>
 <script src="scout-characters.js?v=scout-portrait-colors-1221"></script>
-<script src="management.js?v=bank-incoming-ring-1221"></script>
-<script src="guide.js?v=namhwa-condolence-dialogue-1221"></script>
+<script src="management.js?v=bank-repeat-ring-1221"></script>
+<script src="guide.js?v=namhwa-funeral-stage-1221"></script>
 <script src="story.js?v=helper-names-1220"></script>
 <!-- 메인 스토리 퀘스트 12장 · 메인 50 · 서브 36 · 서브서브 72 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
      (2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에" — 퀘스트 창의 스토리 탭은 없앴다) -->
@@ -5017,9 +5017,58 @@ img,svg{display:block;}
   /* 레벨업 순간 상단 HUD(레벨·경험치·미분배 초상 깜빡임)를 바로 맞춘다 — 정산 틱을 기다리지 않게. */
   document.addEventListener("sgb-player-levelup", function(){ renderMain(); });
 
+  /* 장례식 전용 렌더링: 외형 저장은 건드리지 않고 이 무대에서만 정장과 완장을 그린다. */
+  function renderMourningProtagonist(stage) {
+    const saved = normChar(state.char);
+    const female = saved.gender === "f";
+    const outfit = {...saved, top: female ? "blazer" : "suit", bottom: "slacks",
+      shoes: female ? "pumps" : "derby", accessory: "none"};
+    stage.innerHTML = charSVG(outfit, {frame: "full"});
+    const fit = stage.querySelector(".cc-hero3d-fit") || stage.querySelector(".cc");
+    if (!fit) return;
+    const band = female
+      ? '<path d="M239 313 261 313 260 339 238 340Z"/><path class="stripe" d="m239 319 22-.4m-23 16 22-.7"/>'
+      : '<path d="M203 312 244 322 239 347 197 337Z"/><path class="stripe" d="m202 318 41 10m-44 3 41 11"/>';
+    fit.insertAdjacentHTML("beforeend", '<svg class="gd-mourning-band" aria-hidden="true" viewBox="0 0 640 960"><g fill="#11141a" stroke="#191c23" stroke-width="1.3">' + band.replace('class="stripe"', 'fill="none" style="stroke:#efe4cb;stroke-width:3"') + '</g></svg>');
+
+    // Preserve skin, hair and the selected face. Soften the default smile in this scene only.
+    const head = fit.querySelector('[data-hero3d-layer="head"]');
+    if (!head || saved.face !== (female ? "oval" : "round")) return;
+    const changeExpression = () => {
+      if (!stage.contains(head) || !head.naturalWidth || !head.naturalHeight) return;
+      try {
+        const image = document.createElement("canvas");
+        image.width = 640; image.height = 960;
+        const ctx = image.getContext("2d", {willReadFrequently:true});
+        if (!ctx) return;
+        ctx.drawImage(head, 0, 0, 640, 960);
+        const x0 = female ? 298 : 287, y0 = female ? 173 : 204;
+        const w = female ? 50 : 68, h = 31;
+        const patch = ctx.getImageData(x0, y0, w, h);
+        const original = new Uint8ClampedArray(patch.data);
+        for (let x = 0; x < w; x++) {
+          const v = (x - (w - 1) / 2) / (w / 2);
+          const side = Math.max(0, 1 - Math.abs(Math.abs(v) - .62) / .38);
+          for (let y = 0; y < h; y++) {
+            const yy = Math.max(0, y - (female ? 5.5 : 6) * side * Math.sin(Math.PI * y / (h - 1)) ** 2);
+            const iy = Math.floor(yy), u = yy - iy;
+            const source = (iy * w + x) * 4, lower = (Math.min(iy + 1, h - 1) * w + x) * 4;
+            for (let k = 0; k < 4; k++) patch.data[(y * w + x) * 4 + k] =
+              original[source + k] * (1 - u) + original[lower + k] * u;
+          }
+        }
+        ctx.putImageData(patch, x0, y0);
+        head.src = image.toDataURL("image/png");
+      } catch (error) { /* Keep the unmodified portrait if the image cannot be read. */ }
+    };
+    if (head.complete) changeExpression();
+    else head.addEventListener("load", changeExpression, {once:true});
+  }
+
   /* 초반 가이드(남화노선) — 화면 위에 대화창 한 장을 띄우는 역할만 한다. */
   guide = window.SGBGuide ? window.SGBGuide.create({
     getBusiness: () => state.business,
+    renderMourningProtagonist,
     save: saveProfile,
     /* 스토리 장면 뒤 [닫기] — 2026-12-19 현민 님: 스토리 창을 자동으로 열지 않고 창만 닫는다. */
     openStory: () => management.open("story"),

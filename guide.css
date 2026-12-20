@@ -563,3 +563,39 @@
 #guideDialog .gd-dialogue-action [hidden] { display: none !important; }
 #guideDialog .gd-dialogue-action .gd-choice-btn { min-height: 38px; }
 #guideDialog .gd-dialogue-action > .gd-choice-btn { margin-top: 8px; }
+
+
+/* 첫 빈소 대화에만 적용되는 두 인물 무대. 다른 가이드에서 기존 배치를 그대로 쓴다. */
+#guideDialog .gd-characters { display: contents; }
+#guideDialog .gd-funeral-avatar[hidden] { display: none !important; }
+#guideDialog.is-funeral .gd-characters {
+  --funeral-height: min(35dvh, 285px);
+  display: flex; justify-content: center; align-items: flex-end; gap: clamp(4px, 2vw, 18px);
+  flex: 0 0 auto; width: min(100%, 430px); margin-bottom: -8px; pointer-events: none;
+}
+#guideDialog.is-funeral .gd-characters .gd-figure,
+#guideDialog.is-funeral .gd-funeral-avatar { width: min(46%, 185px); margin: 0; }
+#guideDialog.is-funeral .gd-characters .gd-figure { max-height: var(--funeral-height); }
+#guideDialog.is-funeral .gd-characters .gd-figure img { max-height: var(--funeral-height); }
+#guideDialog .gd-funeral-avatar {
+  position: relative; height: calc(var(--funeral-height) * 1.12);
+  transform: translateY(4px) rotate(-1deg); transform-origin: 50% 90%;
+  filter: drop-shadow(0 4px 6px #171922a0) saturate(.83) brightness(.92);
+}
+#guideDialog .gd-funeral-avatar > .cc { inset: 0 auto 0 50%; aspect-ratio: 2 / 3; transform: translateX(-50%); }
+#guideDialog .gd-funeral-avatar [data-hero3d-layer="top"],
+#guideDialog .gd-funeral-avatar [data-hero3d-layer="bottom"],
+#guideDialog .gd-funeral-avatar [data-layer="top"],
+#guideDialog .gd-funeral-avatar [data-layer="bottom"] { filter: grayscale(.94) brightness(.69); }
+#guideDialog .gd-funeral-avatar .gd-mourning-band { position: absolute; inset: 0; width: 100%; height: 100%; }
+#guideDialog.is-protagonist-speaking .gd-characters .gd-figure { filter: brightness(.76) drop-shadow(0 8px 12px #0008); }
+#guideDialog.is-protagonist-speaking .gd-funeral-avatar { filter: drop-shadow(0 5px 7px #151823b0) saturate(.86); }
+@media (orientation: portrait) and (max-height: 760px) {
+  #guideDialog.is-funeral .gd-characters { --funeral-height: min(30dvh, 260px); }
+}
+@media (orientation: portrait) and (max-height: 660px) {
+  #guideDialog.is-funeral .gd-characters { --funeral-height: 24dvh; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #guideDialog.is-funeral .gd-characters { --funeral-height: 49dvh; width: min(43%, 278px); }
+}

@@ -483,6 +483,7 @@
     var figureWrap = null;
     var figure = null;
     var figureFallback = null;
+    var mourningFigure = null;
     var photoArt = null;
     var photoImg = null;
     var photoFallback = null;
@@ -580,7 +581,15 @@
       figureFallback.hidden = true;
       figureFallback.innerHTML = '<svg viewBox="0 0 120 150" aria-hidden="true"><circle cx="60" cy="50" r="25"/><path d="M12 150c0-31 21-52 48-52s48 21 48 52z"/></svg><span class="gd-figure-initial"></span>';
       figureWrap.append(figure, figureFallback);
-      scene.append(figureWrap);
+      var figures = document.createElement("div");
+      figures.className = "gd-characters";
+      mourningFigure = document.createElement("div");
+      mourningFigure.className = "gd-funeral-avatar";
+      mourningFigure.hidden = true;
+      mourningFigure.setAttribute("role", "img");
+      mourningFigure.setAttribute("aria-label", "상주 차림의 주인공");
+      figures.append(figureWrap, mourningFigure);
+      scene.append(figures);
 
       /* 스토리 장면 — 전신 그림 위에 얹는 반투명 내레이션 카드(서술체). */
       storyEl = document.createElement("div");
@@ -751,6 +760,7 @@
       });
       dialog.addEventListener("close", function () {
         clearFilm();
+        setFuneralScene(false);
         current = null;
         pending = null;
         storyNext = null;
@@ -876,9 +886,23 @@
       refreshChip();
     }
 
+    /* 계약 뒤 첫 만남에서만 저장된 아바타와 별도의 상주 차림을 보여 준다. */
+    function setFuneralScene(active) {
+      if (!mourningFigure) return;
+      if (active && typeof opts.renderMourningProtagonist === "function" && mourningFigure.hidden) {
+        try { opts.renderMourningProtagonist(mourningFigure); } catch (error) { mourningFigure.replaceChildren(); }
+      }
+      var show = !!active && !!mourningFigure.firstElementChild;
+      mourningFigure.hidden = !show;
+      dialog.classList.toggle("is-funeral", show);
+      dialog.classList.remove("is-protagonist-speaking");
+      if (!show) mourningFigure.replaceChildren();
+    }
+
     function paintLine() {
       if (!current || current.mode !== "guide") return;
       var line = current.lines[current.index];
+      dialog.classList.toggle("is-protagonist-speaking", current.key === "contract" && !!line && line.who === "주인공");
       if (line && typeof line === "object" && line.who) {
         var speaker = document.createElement("strong");
         speaker.textContent = line.who + ": ";
@@ -930,6 +954,7 @@
 
     function renderOffer(offer, info) {
       placeDialogueAction(info);
+      setFuneralScene(offer.kind === "point" && offer.key === "contract");
       phase = "offer";
       questTopClose.hidden = true;
       miniDone = null;
@@ -1017,6 +1042,7 @@
 
     function renderStory(scene, info) {
       clearFilm();
+      setFuneralScene(scene === STORY.contract);
       phase = "story";
       choiceBox.hidden = true;
       questTopClose.hidden = true;
@@ -1125,6 +1151,7 @@
 
     function renderQuest(pres, info, review) {
       placeDialogueAction(info);
+      setFuneralScene(false);
       phase = "quest";
       miniDone = null;
       if (paybackBox) paybackBox.hidden = true;
@@ -1299,6 +1326,7 @@
     }
 
     function renderGuideLines() {
+      setFuneralScene(current && current.key === "contract");
       phase = "guide";
       questTopClose.hidden = true;
       miniDone = null;

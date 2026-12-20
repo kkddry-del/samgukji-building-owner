@@ -17555,7 +17555,10 @@ window.SGBShowStoryScene = SGBShowStoryScene;
 function SGBShowBankStartNotice(business, onClose, options) {
   if (!business) return null;
   const previous = document.getElementById("sgbBankStartBackdrop");
-  if (previous) previous.remove();
+  if (previous) {
+    if (typeof previous.stopBankRing === "function") previous.stopBankRing();
+    previous.remove();
+  }
   const backdrop = document.createElement("div");
   backdrop.id = "sgbBankStartBackdrop";
   backdrop.className = "sgb-bank-start-backdrop";
@@ -17670,6 +17673,7 @@ function SGBShowBankStartNotice(business, onClose, options) {
   const close = () => {
     if (!backdrop.isConnected || locked) return;
     clearWatchdog();
+    backdrop.stopBankRing();
     if (film) { film.pause(); film.removeAttribute('src'); film.load(); }
     backdrop.remove();
     if (typeof onClose === "function") onClose();
@@ -17736,50 +17740,75 @@ function SGBShowBankStartNotice(business, onClose, options) {
       playFilm();
     }).catch(showTextFallback);
   };
-  // Brief incoming-call pulses. Keep the receiver steady once the player answers.
-  let ringingMotion = null, buzzStartedAt = null;
+  // Two short pulses, then a quiet gap. Do not move the swipe target while held.
+  let ringingMotion = null, ringTimer = null, buzzStartedAt = null;
+  let drag = null, skipPointerClick = false;
   const haptics = window.SGBHaptics;
-  if (waitingForNext && !document.hidden) {
-    if (typeof pop.animate === "function") {
+  const stopRing = () => {
+    if (ringTimer !== null) window.clearTimeout(ringTimer);
+    ringTimer = null;
+    if (ringingMotion) ringingMotion.cancel();
+    ringingMotion = null;
+    if (buzzStartedAt !== null && Date.now() - buzzStartedAt < 410) haptics.vibrate(0);
+    buzzStartedAt = null;
+  };
+  const ring = () => {
+    stopRing();
+    if (!waitingForNext || !backdrop.isConnected) {
+      document.removeEventListener("visibilitychange", ring);
+      return;
+    }
+    if (document.hidden || drag) return;
+    if (!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) &&
+        typeof pop.animate === "function") {
       ringingMotion = pop.animate([
         { transform: "translateX(0)", offset: 0 },
-        { transform: "translateX(-4px)", offset: .05 },
-        { transform: "translateX(4px)", offset: .11 },
-        { transform: "translateX(-2px)", offset: .17 },
-        { transform: "translateX(0)", offset: .24 },
-        { transform: "translateX(0)", offset: .65 },
+        { transform: "translateX(-4px)", offset: .08 },
+        { transform: "translateX(4px)", offset: .17 },
+        { transform: "translateX(-2px)", offset: .26 },
+        { transform: "translateX(0)", offset: .32 },
+        { transform: "translateX(0)", offset: .63 },
         { transform: "translateX(-4px)", offset: .70 },
-        { transform: "translateX(4px)", offset: .77 },
-        { transform: "translateX(-2px)", offset: .85 },
-        { transform: "translateX(0)", offset: .94 },
+        { transform: "translateX(4px)", offset: .78 },
+        { transform: "translateX(-2px)", offset: .87 },
         { transform: "translateX(0)", offset: 1 },
       ], { duration: 440, easing: "linear" });
     }
     if (haptics && typeof haptics.vibrate === "function" && haptics.vibrate([105, 180, 125])) {
       buzzStartedAt = Date.now();
     }
+    ringTimer = window.setTimeout(ring, 1800);
+  };
+  backdrop.stopBankRing = () => {
+    stopRing();
+    document.removeEventListener("visibilitychange", ring);
+  };
+  if (waitingForNext) {
+    document.addEventListener("visibilitychange", ring);
+    ring();
   }
   const answerCall = () => {
     if (!waitingForNext || !backdrop.isConnected) return;
     waitingForNext = false;
-    if (ringingMotion) ringingMotion.cancel();
-    if (buzzStartedAt !== null && Date.now() - buzzStartedAt < 410) haptics.vibrate(0);
+    backdrop.stopBankRing();
     next.hidden = swipeHint.hidden = true;
     pop.classList.remove("is-awaiting-answer");
     line.hidden = extra.hidden = false;
     status.hidden = false;
     loadFilm();
   };
-  let drag = null, skipPointerClick = false;
-  const endDrag = () => {
+  const endDrag = (restart = true) => {
+    if (!drag) return;
     drag = null;
     next.style.removeProperty("--bank-answer-offset");
     next.classList.remove("is-dragging");
+    if (restart && waitingForNext && !document.hidden) ringTimer = window.setTimeout(ring, 350);
   };
   next.addEventListener("pointerdown", event => {
     if (!waitingForNext || drag || event.isPrimary === false || event.button !== 0) return;
     skipPointerClick = false;
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    stopRing();
     next.classList.add("is-dragging");
     if (next.setPointerCapture) next.setPointerCapture(event.pointerId);
   });
@@ -17794,13 +17823,14 @@ function SGBShowBankStartNotice(business, onClose, options) {
     const dx = event.clientX - drag.x, dy = Math.abs(event.clientY - drag.y);
     const threshold = Math.max(42, (next.clientWidth - 52) * .58);
     skipPointerClick = Math.abs(dx) > 9 || dy > 9;
-    endDrag();
-    if (dx >= threshold && dx > dy) answerCall();
+    const answered = dx >= threshold && dx > dy;
+    endDrag(!answered);
+    if (answered) answerCall();
   });
   next.addEventListener("pointercancel", event => {
     if (drag && drag.id === event.pointerId) { skipPointerClick = true; endDrag(); }
   });
-  next.addEventListener("lostpointercapture", endDrag);
+  next.addEventListener("lostpointercapture", () => endDrag());
   next.addEventListener("click", event => {
     if (skipPointerClick && event.detail !== 0) return;
     answerCall();
