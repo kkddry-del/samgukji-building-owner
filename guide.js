@@ -1472,8 +1472,13 @@
     function otherLayerShowing() {
       if (isDialogShowing()) return true;
       if (document.querySelector("dialog[open]")) return true;
-      if (document.querySelector(".sgb-quest-pop-backdrop, .sgb-clear-pop-backdrop, .sgb-bank-start-backdrop, .int-picker, .sgb-draw-stage")) return true;
-      return false;
+      /* A backdrop inside an already closed panel can remain in the DOM. Only rendered layers can block this scene. */
+      return Array.from(document.querySelectorAll(
+        ".sgb-quest-pop-backdrop, .sgb-clear-pop-backdrop, .sgb-bank-start-backdrop, .int-picker, .sgb-draw-stage"
+      )).some(function (layer) {
+        return !layer.closest("[hidden]") && layer.getClientRects().length > 0 &&
+          window.getComputedStyle(layer).visibility === "visible";
+      });
     }
 
     function startOpenSeoha() {
@@ -1482,16 +1487,17 @@
       var st = STORY.openSeoha;
       if (!st) return false;
       if (openSeohaSeen()) return false;
-      /* 한 번만 — 시작할 때 본 것으로 남긴다(재접속·재호출 중복 0). */
-      mark("openSeoha");
       build();
       miniDone = null;
       pending = null;
       storyNext = { kind: "close" };
       var info = infoForName(st.char);
       setCharacter(info);
-      playStory(storyScenesOf(st), info);
+      if (!playStory(storyScenesOf(st), info)) return false;
       openDialog();
+      /* 실제로 창이 열린 뒤에만 저장한다. */
+      if (!dialog.open) return false;
+      mark("openSeoha");
       return true;
     }
 

@@ -15517,6 +15517,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       }
       wrap.append(pastList);
     }
+    if (typeof qs.mountPastFilms === "function") qs.mountPastFilms(wrap, business);
     body.append(wrap);
 
     qs.mount(moreBody, {
@@ -17323,7 +17324,7 @@ window.SGBShowStoryScene = SGBShowStoryScene;
 
 /* 2026-12-18 현민 님 — 새 게임을 시작하면 은행 직원(하은서)이 나와서
    "신청하신 1억이 나왔습니다" 하고 알린다. 게임 시작한 번만 띄운다. */
-function SGBShowBankStartNotice(business, onClose) {
+function SGBShowBankStartNotice(business, onClose, options) {
   if (!business) return null;
   const previous = document.getElementById("sgbBankStartBackdrop");
   if (previous) previous.remove();
@@ -17352,7 +17353,8 @@ function SGBShowBankStartNotice(business, onClose) {
   name.textContent = "하은서";
   const line = document.createElement("p");
   line.className = "sgb-bank-start-line";
-  line.textContent = "축하드립니다. 신청하신 대출 1억 원이 승인되었습니다.";
+  const noticeAmount = (options && options.noticeAmount) || "1억 원";
+  line.textContent = "안녕하세요. 지난번에 연락드렸던 성남중앙은행 하은서입니다. 건물 담보로 신청하신 대출 " + noticeAmount + "이 승인되어 연락드렸습니다. 저희 은행을 이용해 주셔서 감사합니다.";
   const extra = document.createElement("p");
   extra.className = "sgb-bank-start-extra";
   extra.textContent = "금리는 하루 0.8% 복리입니다. 은행 화면에서 언제든 상환하실 수 있습니다.";
@@ -17360,7 +17362,10 @@ function SGBShowBankStartNotice(business, onClose) {
   ok.type = "button";
   ok.className = "sgb-bank-start-btn";
   ok.textContent = "확인";
+  let film = null;
   const close = () => {
+    if (!backdrop.isConnected) return;
+    if (film) { film.pause(); film.removeAttribute('src'); film.load(); }
     backdrop.remove();
     if (typeof onClose === "function") onClose();
   };
@@ -17370,6 +17375,49 @@ function SGBShowBankStartNotice(business, onClose) {
   pop.append(figure, body);
   backdrop.append(pop);
   document.body.append(backdrop);
+  // The original approval card remains usable if loading or playback fails.
+  if (noticeAmount === "1억 원" && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+    fetch("assets/story/films/bank-start.mp4.b64").then(response => {
+      if (!response.ok) throw new Error("bank film unavailable");
+      return response.text();
+    }).then(encoded => {
+      if (!backdrop.isConnected) return;
+      const payload = encoded.trim();
+      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(payload)) return;
+      film = document.createElement("video");
+      film.controls = true;
+      film.muted = true;
+      film.playsInline = true;
+      film.setAttribute("aria-label", "하은서의 대출 승인 안내 영상");
+      if (options && typeof options.onFilmPlayed === "function") {
+        film.addEventListener("playing", options.onFilmPlayed, {once:true});
+      }
+      film.style.cssText = "display:block;width:100%;aspect-ratio:16/9;border-radius:9px;background:#233b36";
+      const phoneScene = document.createElement("div");
+      phoneScene.style.cssText = "position:relative";
+      phoneScene.append(film);
+      if (options && typeof options.renderOwnerFace === "function") {
+        const owner = document.createElement("div");
+        owner.setAttribute("aria-hidden", "true");
+        owner.style.cssText = "position:absolute;left:59%;top:33%;width:26%;height:24%;display:grid;place-items:center;overflow:hidden;pointer-events:none";
+        owner.innerHTML = options.renderOwnerFace();
+        const portrait = owner.firstElementChild;
+        if (portrait) { portrait.style.height = "100%"; portrait.style.width = "auto"; }
+        phoneScene.append(owner);
+      }
+      film.addEventListener("error", () => {
+        if (!film) return;
+        phoneScene.remove();
+        film = null;
+        figure.hidden = false;
+      }, {once:true});
+      body.prepend(phoneScene);
+      figure.hidden = true;
+      film.src = "data:video/mp4;base64," + payload;
+      const play = film.play();
+      if (play && play.catch) play.catch(() => {});
+    }).catch(() => {});
+  }
   try { ok.focus({ preventScroll: true }); } catch (err) {}
   return backdrop;
 }
