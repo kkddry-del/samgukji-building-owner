@@ -6069,19 +6069,25 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     body.append(node("h3", "SSR 캐릭터", "ssr-heading"));
     const featured = node("div", "", "ssr-featured");
     featured.setAttribute("role", "group");
-    featured.setAttribute("aria-label", "SSR 점장 뽑기 전용");
-    for (const name of DRAW_ONLY_MANAGERS) {
+    featured.setAttribute("aria-label", "SSR 캐릭터 — 뽑기 전용과 퀘스트 합류");
+    for (const name of SSR_SHOWCASE_MANAGERS) {
       const person = personOf(name);
       const owned = ownedSsrCharacter(business, name);
       const hired = hiredNames.has(name);
-      const tile = node("button", "", "ssr-tile");
+      /* 조조처럼 뽑기 추첨 풀(DRAW_ONLY_MANAGERS)에는 없고 스토리 퀘스트로만 합류하는 SSR —
+         SSR 목록·미리보기 카드에는 세우되 '뽑기로만 가능' 대신 '퀘스트 합류'로 적는다(2026-12-20). */
+      const questOnly = !DRAW_ONLY_MANAGERS.has(name);
+      const tile = node("button", "", "ssr-tile" + (questOnly ? " is-quest" : ""));
       tile.type = "button";
+      tile.setAttribute("data-ssr-tile", name);
       tile.setAttribute("aria-label", name + " SSR · 전 소속 " + person.faction + " · "
-        + (hired ? "합류 완료" : owned ? "상점 보유 · 합류 대기" : "뽑기로만 가능") + " · 프로필 보기");
+        + (hired ? "합류 완료" : questOnly ? "퀘스트로 합류 · 뽑기에서는 나오지 않음"
+          : owned ? "상점 보유 · 합류 대기" : "뽑기로만 가능") + " · 프로필 보기");
       tile.append(node("span", (hired || owned) ? "SSR · 보유" : "SSR", "ssr-tag"),
         portrait(person), node("strong", name),
         node("span", "전 소속 · " + person.faction, "ssr-faction"),
-        node("small", hired ? "합류 완료" : owned ? "상점 보유 · 합류 가능" : "뽑기로만 가능"));
+        node("small", hired ? "합류 완료" : questOnly ? "퀘스트 합류"
+          : owned ? "상점 보유 · 합류 가능" : "뽑기로만 가능"));
       tile.addEventListener("click", () => openProfile(name, tile));
       featured.append(tile);
     }
@@ -10800,6 +10806,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   function hireFromProfile(person) {
     const business = getBusiness();
     if (!person || DRAW_ONLY_MANAGERS.has(person.name) || isRivalOwner(business, person.name)) return;
+    /* 스토리 퀘스트로만 합류하는 SSR(조조)은 프로필에서 현금으로 채용하지 않는다. */
+    if (isStoryHelperOnlyCharacter(person.name)) return;
     if (business.employees.includes(person.name)) return;
     if (business.cash < recruitmentCost(person, "manager")) {
       message = "현금이 부족합니다.";
@@ -11175,13 +11183,17 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const cost = isRival ? scoutFee(person) : recruitmentCost(person, "manager");
     const affordable = business.cash >= cost;
     const drawOnly = DRAW_ONLY_MANAGERS.has(person.name);
+    /* 조조처럼 스토리 퀘스트로만 합류하는 SSR — SSR 카드에서 프로필을 열어도 [채용]을 잠그고 '퀘스트로 합류'로 적는다. */
+    const questOnly = isStoryHelperOnlyCharacter(person.name);
     const canJoin = drawOnly && ownedSsrCharacter(business, person.name) && !hired;
-    const label = hired ? "채용 완료" : canJoin ? "합류하기" : drawOnly ? "뽑기로만 가능"
-      : isRival ? (affordable ? "스카우트 제의 · " + formatWon(cost) : "현금 부족")
-        : affordable ? "채용하기" : "현금 부족";
+    const label = hired ? (questOnly ? "합류 완료" : "채용 완료")
+      : questOnly ? "퀘스트로 합류"
+        : canJoin ? "합류하기" : drawOnly ? "뽑기로만 가능"
+          : isRival ? (affordable ? "스카우트 제의 · " + formatWon(cost) : "현금 부족")
+            : affordable ? "채용하기" : "현금 부족";
     const hire = button(label, () => (canJoin ? joinOwnedSsr(person.name)
       : isRival ? openScoutOffer(person, hire) : hireFromProfile(person)),
-      hired || (canJoin ? false : (drawOnly || !affordable)));
+      hired || (canJoin ? false : (drawOnly || questOnly || !affordable)));
     hire.classList.add("profile-hire");
     if (isRival) hire.classList.add("is-scout");
     hire.setAttribute(isRival ? "data-scout" : "data-hire", person.name);
@@ -11189,7 +11201,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const monthly = hired ? salaryOf(business, person.name) : managerPay(person);
     const payLine = node("small", "연봉 " + (monthly * 12 / 10000).toLocaleString("ko-KR") + "만 · 월급 " + monthly / 10000 + "만", "manager-pay");
     payLine.title = "연봉 " + formatWon(monthly * 12) + " · 월급 " + formatWon(monthly);
-    if (!drawOnly && !hired && !isRival && affordable) hire.textContent = "채용 " + cost / 10000 + "만 원";
+    if (!drawOnly && !questOnly && !hired && !isRival && affordable) hire.textContent = "채용 " + cost / 10000 + "만 원";
     left.append(payLine, hire);
 
     const right = node("div", "", "profile-right");
@@ -15563,6 +15575,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
 
   function hireNamedStaff(name, sprite, lines) {
     if (DRAW_ONLY_MANAGERS.has(name)) return {ok: false, reason: "drawOnly"};
+    if (isStoryHelperOnlyCharacter(name)) return {ok: false, reason: "storyOnly"};
     if (isGuideOnlyCharacter(name)) return {ok: false, reason: "guideOnly"};
     if (isStoryLockedCharacter(name)) return {ok: false, reason: "storyLocked"};
     const business = getBusiness();
@@ -15690,6 +15703,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
 
   function hireCharacterCard(name) {
     if (DRAW_ONLY_MANAGERS.has(name)) return {ok: false, reason: "drawOnly"};
+    if (isStoryHelperOnlyCharacter(name)) return {ok: false, reason: "storyOnly"};
     if (isGuideOnlyCharacter(name)) return {ok: false, reason: "guideOnly"};
     /* 스토리 캐릭터는 메인 퀘스트로 해금된 뒤에만 채용된다(characters.js 의 STORY_* 목록). */
     if (isStoryLockedCharacter(name)) return {ok: false, reason: "storyLocked"};

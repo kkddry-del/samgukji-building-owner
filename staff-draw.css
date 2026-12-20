@@ -691,6 +691,9 @@ body:has(.draw-reveal[open][data-phase="reveal"]) #betaPanel::backdrop{backgroun
 .ssr-featured .ssr-tile img,.ssr-featured .catalog-placeholder {display:block;width:100%;min-width:0;height:auto;aspect-ratio:1 / 1;object-fit:contain;object-position:center;border-radius:5px;background:#ffebbc}
 .ssr-featured .ssr-tile strong {font:800 12px/1.6 sans-serif;color:#412000}
 .ssr-featured .ssr-tile small {display:block;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.04em;font:800 clamp(10px,2.6vw,12px)/1.35 sans-serif;color:#593603;padding-bottom:2px}
+/* 조조 — 뽑기 추첨 풀에는 없고 퀘스트로만 합류하는 SSR. 같은 금카드에 푸른 퀘스트 표식만 얹는다(2026-12-20). */
+.ssr-featured .ssr-tile.is-quest .ssr-tag {background:linear-gradient(90deg,#1e3152,#3a5b8f,#1e3152);color:#d9ebff}
+.ssr-featured .ssr-tile.is-quest small {color:#214a86}
 
 .ssr-featured .ssr-tile::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 36%,#fff9cc22 45%,#fffde660 50%,#fff9cc22 55%,transparent 64%);transform:translateX(-115%)}
 .ssr-featured .ssr-tile::before{content:"";position:absolute;top:4px;right:3px;width:12px;height:12px;pointer-events:none;background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}

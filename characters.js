@@ -340,6 +340,13 @@ const CHARACTERS = [
    그래서 뽑기 전용(유료 상점 대상)은 SSR 3인 — 제갈량·주유·여포 — 만 남긴다. */
 const STORY_HELPER_ONLY_CHARACTERS = new Set(["조조"]);
 const DRAW_ONLY_MANAGERS = new Set(CHARACTERS.filter(p => p.rarity === "SSR" && !STORY_HELPER_ONLY_CHARACTERS.has(p.name)).map(p => p.name));
+/* 2026-12-20 — SSR 뽑기 화면(SSR 캐릭터 목록)에 세우는 SSR 전원. 조조는 SSR이 맞아 목록·미리보기
+   카드에는 함께 보여 주지만, 뽑기 추첨 풀(DRAW_ONLY_MANAGERS)에는 넣지 않는다 — 6장 퀘스트로만 합류.
+   (현민 님: "지금 뽑기에 ssr 조조가 빠져있는데 ssr 화면에만 남겨줘 퀘스트로 뽑기는 하는데 ssr인건 맞으니까") */
+const SSR_SHOWCASE_MANAGERS = new Set([
+  ...DRAW_ONLY_MANAGERS,
+  ...[...STORY_HELPER_ONLY_CHARACTERS].filter(name => CHARACTERS.some(p => p.name === name && p.rarity === "SSR")),
+]);
 function isStoryHelperOnlyCharacter(name) {
   return STORY_HELPER_ONLY_CHARACTERS.has(name);
 }
