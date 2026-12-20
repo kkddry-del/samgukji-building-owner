@@ -545,3 +545,14 @@
   #guideDialog .gd-head { min-height: 88px; }
   #guideDialog .gd-card, #guideDialog .gd-story-card { max-height: calc(100dvh - 36px); }
 }
+
+/* 퀘스트 제안·상단 주요 동작은 캐릭터보다 위, 화면 오른쪽에 고정. */
+#guideDialog .gd-top-action{position:absolute;top:max(10px,calc(env(safe-area-inset-top) + 5px));right:max(10px,env(safe-area-inset-right));z-index:25;display:flex;justify-content:flex-end;align-items:center}
+#guideDialog .gd-top-action .gd-choice{width:auto;margin:0}
+#guideDialog .gd-top-action [hidden]{display:none!important}
+#guideDialog .gd-top-action .gd-choice-btn{min-height:38px;padding-inline:12px;font-size:13px}
+#guideDialog .gd-tag{z-index:24;pointer-events:none}
+@media(orientation:portrait){#guideDialog .gd-scene{padding-top:max(43px,calc(env(safe-area-inset-top) + 40px))}}
+.sgb-quest-pop-title-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}
+.sgb-quest-pop-title-actions .sgb-quest-pop-title{min-width:0;margin:0;overflow-wrap:anywhere}
+.sgb-quest-pop-title-actions .sgb-quest-pop-btn{flex:0 0 auto;width:auto;min-width:0;margin:0;padding-inline:10px;min-height:38px;white-space:nowrap}

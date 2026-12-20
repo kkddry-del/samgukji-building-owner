@@ -15983,15 +15983,16 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     if (!business) return {ok: false, reason: "none", joined: []};
     const story = business.story && typeof business.story === "object" ? business.story : (business.story = {});
     const chapter = Math.floor(Number(story.chapter) || 1);
-    if (chapter < 3) return {ok: false, reason: "chapter", joined: []};
+    const nosikInterviewDone = business.guide?.seen?.openManager === true;
+    if (chapter < 3 && !nosikInterviewDone) return {ok: false, reason: "chapter", joined: []};
     const flags = story.earlyJoin && typeof story.earlyJoin === "object" ? story.earlyJoin : (story.earlyJoin = {});
     const joined = [];
     let changed = false;
-    if (!flags.seoha) {
+    if (chapter >= 3 && !flags.seoha) {
       const seoha = joinStoryStaff("서하", "part", {place: false, silent: true});
       if (seoha && (seoha.ok || seoha.reason === "hired")) { flags.seoha = true; changed = true; if (seoha.ok) joined.push("서하"); }
     }
-    if (!flags.wonsu) {
+    if ((chapter >= 3 || nosikInterviewDone) && !flags.wonsu) {
       const wonsu = joinStoryStaff("노식", "manager", {place: false, silent: true});
       if (wonsu && wonsu.ok) { flags.wonsu = true; changed = true; if (!wonsu.already) joined.push("노식"); }
     }
@@ -17117,11 +17118,18 @@ function SGBShowQuestPopup(opts) {
   const heading = document.createElement("h3");
   heading.textContent = opts.heading || "퀘스트를 완료했습니다!";
   pop.append(heading);
+  const actionInTitle = opts.button === "보상 받기" && Boolean(opts.title);
+  let titleActions = null;
   if (opts.title) {
     const title = document.createElement("p");
     title.className = "sgb-quest-pop-title";
     title.textContent = opts.title;
-    pop.append(title);
+    if (actionInTitle) {
+      titleActions = document.createElement("div");
+      titleActions.className = "sgb-quest-pop-title-actions";
+      titleActions.append(title);
+      pop.append(titleActions);
+    } else pop.append(title);
   }
   if (opts.rewards) {
     const box = document.createElement("div");
@@ -17169,11 +17177,13 @@ function SGBShowQuestPopup(opts) {
     closeBtn.textContent = "닫기";
     closeBtn.setAttribute("aria-label", "퀘스트 완료 창 닫기");
     closeBtn.addEventListener("click", dismiss);
-    actions.append(closeBtn, ok);
+    actions.append(closeBtn);
+    if (!actionInTitle) actions.append(ok);
     pop.append(actions);
-  } else {
+  } else if (!actionInTitle) {
     pop.append(ok);
   }
+  if (titleActions) titleActions.append(ok);
   backdrop.append(pop);
   /* 열려 있는 모달 대화상자(패널·가이드)는 바깥 요소를 inert 로 만든다 — 가장 위에 열린 대화상자 안에 넣어야
      팝업의 [확인] 버튼을 누를 수 있다. 없으면 body 에 붙인다. */

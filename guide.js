@@ -497,6 +497,7 @@
     var cardEl = null;
     var footEl = null;
     var choiceBox = null;
+    var questTopClose = null;
     var paybackBox = null;
     var payNoteEl = null;
     var payBtn = null;
@@ -684,7 +685,16 @@
       yesBtn.textContent = "스토리 확인";
       yesBtn.addEventListener("click", function (event) { event.stopPropagation(); acceptOffer(); });
       choiceBox.append(yesBtn);
-      cardEl.append(choiceBox);
+      var topAction = document.createElement("div");
+      topAction.className = "gd-top-action";
+      questTopClose = document.createElement("button");
+      questTopClose.type = "button";
+      questTopClose.className = "gd-choice-btn gd-choice-yes";
+      questTopClose.textContent = "닫기";
+      questTopClose.hidden = true;
+      questTopClose.addEventListener("click", function (event) { event.stopPropagation(); finishQuest(); });
+      topAction.append(choiceBox, questTopClose);
+      scene.append(topAction);
 
       /* 돈을 내는 항목(8장 1억 반환) — 인물이 서서 직접 받는 자리(2026-12-18 현민 님). */
       paybackBox = document.createElement("div");
@@ -900,6 +910,7 @@
 
     function renderOffer(offer, info) {
       phase = "offer";
+      questTopClose.hidden = true;
       miniDone = null;
       if (paybackBox) paybackBox.hidden = true;
       current = { mode: "offer" };
@@ -974,6 +985,8 @@
     function renderStory(scene, info) {
       clearFilm();
       phase = "story";
+      choiceBox.hidden = true;
+      questTopClose.hidden = true;
       if (paybackBox) paybackBox.hidden = true;
       current = { mode: "story" };
       dialog.classList.add("is-story");
@@ -1088,7 +1101,8 @@
       cardEl.hidden = false;
       choiceBox.hidden = true;
       questBox.hidden = false;
-      footEl.hidden = false;
+      questTopClose.hidden = false;
+      footEl.hidden = true;
       lineEl.hidden = false;
       lineEl.textContent = pres.line || "";
       stepEl.textContent = pres.n + "장";
@@ -1155,7 +1169,7 @@
         }
         questBox.append(row);
       }
-      if (nextBtn) nextBtn.focus({ preventScroll: true });
+      if (questTopClose) questTopClose.focus({ preventScroll: true });
     }
 
     /* ── 돈을 내는 스토리 항목 — 인물이 서서 직접 받는다 (2026-12-18) ────────
@@ -1178,6 +1192,7 @@
       if (!info) return false;
       build();
       phase = "payback";
+      questTopClose.hidden = true;
       miniDone = null;
       current = { mode: "payback", id: id, info: info };
       pending = null;
@@ -1251,6 +1266,7 @@
 
     function renderGuideLines() {
       phase = "guide";
+      questTopClose.hidden = true;
       miniDone = null;
       if (paybackBox) paybackBox.hidden = true;
       dialog.classList.remove("is-story");
@@ -1364,7 +1380,8 @@
       var offer = pending;
       pending = null;
       if (offer.kind === "point") {
-        mark(offer.key);
+        /* 첫 면접은 제안을 누를 때가 아니라 마지막 장면을 끝냈을 때 본 것으로 기록한다. */
+        if (offer.key !== "openManager") mark(offer.key);
         var st = STORY[offer.key];
         if (!st) { close(); return; }
         /* 이 스토리로 합류하는 인물 — join 이 있는 항목만 창이 닫힐 때 비용 0으로 들어온다.
@@ -1376,7 +1393,7 @@
         if (offer.key === "open") nextAfterClose = { kind: "point", key: "openManager" };
         /* 첫 계약은 남화노선의 독백을 마친 후 '아버지의 인연'으로 끝낸다. */
         if (offer.key === "contract" && beginGuideLines(offer.key, null, st)) return;
-        storyNext = st.afterStory === "close" ? { kind: "close" } : { kind: "guide", key: offer.key };
+        storyNext = st.afterStory === "close" ? { kind: "close", point: offer.key } : { kind: "guide", key: offer.key };
         playStory(storyScenesOf(st), infoForName(st.char));
       } else if (offer.kind === "chapter") {
         markChapter(offer.chapter);
@@ -1439,7 +1456,8 @@
         /* 스토리 장면이 끝나면 그 지점의 길잡이 대사로 이어진다. */
         beginGuideLines(next.key, null);
       } else if (next.kind === "close") {
-        /* 노식(첫 점장)처럼 장면 뒤에 이어지는 대사 없이 바로 닫는다 — 창이 닫힐 때 합류한다. */
+        /* 첫 면접을 마치면 본 상태를 남기고, 닫힐 때 노식을 점장 후보로 합류시킨다. */
+        if (next.point === "openManager") mark(next.point);
         close();
       } else if (next.kind === "miniClose") {
         /* 미니 스토리 — 닫히면 close 이벤트가 보상 지급(onClosed)을 이어 부른다. */
