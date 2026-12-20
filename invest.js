@@ -46,8 +46,9 @@
   ];
 
   /* 스토리 목표는 반전 이전에 노출하지 않는다 — 지분율만 중립적으로 보여 주고,
-     '남화 막걸리 25%' 문구는 이 스위치를 켤 때만 나온다(노션 2026-12-18 · 최종 목표 25%). */
-  var GOAL = {id: "namhwa", stake: 0.25, visible: false};
+     '남화 막걸리 18.5%' 문구는 이 스위치를 켤 때만 나온다(2026-12-20 현민 님 "18.5%로 하자").
+     단계는 10 → 13 → 15.5 → 18.5%(최종). */
+  var GOAL = {id: "namhwa", stakePct: 18.5, visible: false};
 
   /* ── 값 다듬기 ─────────────────────────────────────────── */
   function won(amount) {
@@ -318,7 +319,7 @@
       held: held,
       realized: Math.round(Number(inv.realized) || 0),
       namhwa: namhwa,
-      goal: {visible: GOAL.visible, stake: GOAL.stake * 100, reached: namhwa.stake >= GOAL.stake * 100},
+      goal: {visible: GOAL.visible, stake: GOAL.stakePct, reached: namhwa.stake + 1e-9 >= GOAL.stakePct},
       trades: inv.trades.slice(-KEEP_TRADES)
     };
   }

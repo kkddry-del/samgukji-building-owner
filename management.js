@@ -4263,6 +4263,7 @@ function dismissStaff(business, name) {
   if (business.secretary && business.secretary.name === name) { business.secretary = null; found = true; }
   if (business.payroll && typeof business.payroll === "object") delete business.payroll[name];
   if (business.rankGrades && typeof business.rankGrades === "object") delete business.rankGrades[name];
+  if (business.rankPromoted && typeof business.rankPromoted === "object") delete business.rankPromoted[name];
   return {ok: found, released};
 }
 
@@ -4654,6 +4655,14 @@ function rankUpPromote(business, name) {
   }
   if (!business.rankGrades || typeof business.rankGrades !== "object") business.rankGrades = {};
   business.rankGrades[name] = plan.next;
+  /* 2026-12-20 — 실제 승급 기록. rankGrades 는 점장 자리 최소 등급(배치 → 대리 3)과 섞여 있어,
+     스토리 「첫 승급」·「대리 승급」·「사장 등급」(quest-story.js rankUp cond)은 [진급하기]로
+     실제 오른 이 기록(business.rankPromoted[이름] = 최고 등급)만 본다. */
+  if (!business.rankPromoted || typeof business.rankPromoted !== "object" || Array.isArray(business.rankPromoted)) {
+    business.rankPromoted = {};
+  }
+  const promotedBefore = Math.floor(Number(business.rankPromoted[name]) || 0);
+  business.rankPromoted[name] = Math.max(promotedBefore, plan.next);
   return {ok: true, plan, from: plan.grade, to: plan.next, cash: plan.req.cash,
     items: plan.req.items, salaryBefore: plan.salaryNow, salaryAfter: plan.salaryNext};
 }
@@ -4694,7 +4703,8 @@ function markRankLook(el, business, name) {
 /* 저장본 다듬기 — 지금 고용한 사람 것만 남기고 1~5급 범위로 맞춘다. 두 번 불러도 같다.
    · 예전 저장본의 1~3급 값은 번호 그대로 1~5급 안에서 뜻이 이어진다(2 → 사원, 3 → 대리).
    · 점장 자리에 앉은 사람은 대리(3) 미만이면 대리로 올려 둔다 — 자리에서 내려가도 등급은 남는다.
-   · 등급이 기본값과 같은 사람은 굳이 저장하지 않는다(장수·일반 직원 기본값 사원, 알바 기본값 알바). */
+   · 등급이 기본값과 같은 사람은 굳이 저장하지 않는다(장수·일반 직원 기본값 사원, 알바 기본값 알바).
+   · rankPromoted(실제 승급 기록)도 고용 중인 사람 것만 남긴다 — 없던 저장본은 빈 객체(0으로 간주). */
 function normalizeRankGrades(business) {
   if (!business || typeof business !== "object") return business;
   const raw = business.rankGrades && typeof business.rankGrades === "object" && !Array.isArray(business.rankGrades)
@@ -4717,6 +4727,15 @@ function normalizeRankGrades(business) {
     if (grade > 1) clean[name] = grade;
   }
   business.rankGrades = clean;
+  const rawPromoted = business.rankPromoted && typeof business.rankPromoted === "object" && !Array.isArray(business.rankPromoted)
+    ? business.rankPromoted : {};
+  const promoted = {};
+  for (const [name, value] of Object.entries(rawPromoted)) {
+    if (!known.has(name)) continue;
+    const grade = Math.floor(Number(value) || 0);
+    if (grade > 0) promoted[name] = Math.max(1, Math.min(rankUpMaxGrade(name), grade));
+  }
+  business.rankPromoted = promoted;
   return business;
 }
 
@@ -10350,8 +10369,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   /* ── 남화 막걸리 본사(메인 스토리 전용 건물) 모델 — 2026-12-18 노션 §6 ─────
      · 다섯 번째 건물: 회장 남화노선 고정 배치 → 핵심 임원 장각 → 장보·장량 및 직원.
-     · 지분 단계(10 → 15 → 20 → 25%)마다 해금: 10% 장보 · 20% 장량 · 25% 이사회(회장 해임).
-     · 최종 목표(지분 25% + 건물 직원 대부분을 조력자로)와 연결한다. */
+     · 지분 단계(10 → 13 → 15.5 → 18.5%)마다 해금: 10% 장보 · 15.5% 장량 · 18.5% 이사회(회장 해임).
+     · 최종 목표(지분 18.5% + 건물 직원 대부분을 조력자로)와 연결한다(2026-12-20 현민 님 "18.5%로 하자"). */
   function namhwaBuildingModel(business) {
     const story = business && business.story && typeof business.story === "object" ? business.story : {};
     let stake = 0;
@@ -10368,17 +10387,18 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const joined = employees.includes(name) || named.some(person => person && person.name === name);
       return {name, joined};
     });
+    const stakeAtLeast = need => stake + 1e-9 >= need;
     const stages = [
       {pct: 10, title: "장보 영입", detail: "영업·현장 관리 이사 장보가 남화 막걸리 쪽 인물로 등장"},
-      {pct: 15, title: "이사회 압박", detail: "15% 확보 — 이사회에 목소리를 낼 수 있다"},
-      {pct: 20, title: "장량 영입", detail: "자금·회계 이사 장량이 등장 — 20%에서는 이사회가 열리지 않는다"},
-      {pct: 25, title: "이사회 · 회장 해임", detail: "25% 이상 최대 주주 — 이사회에서 회장 해임을 요구한다"},
-    ].map(stage => Object.assign({}, stage, {reached: stake >= stage.pct}));
+      {pct: 13, title: "이사회 압박", detail: "13% 확보 — 이사회에 목소리를 낼 수 있다"},
+      {pct: 15.5, title: "장량 영입", detail: "자금·회계 이사 장량이 등장 — 15.5%에서는 이사회가 열리지 않는다"},
+      {pct: 18.5, title: "이사회 · 회장 해임", detail: "18.5% 이상 최대 주주 — 이사회에서 회장 해임을 요구한다"},
+    ].map(stage => Object.assign({}, stage, {reached: stakeAtLeast(stage.pct)}));
     return {
       name: "남화 막걸리 본사", chairman: "남화노선", ownerLine: "회장 남화노선 고정 배치 · 핵심 임원 장각",
       orgLine: "회장 남화노선 → 핵심 임원 장각 → 장보 · 장량 및 직원",
-      stake, stakeText: "현재 남화 막걸리 지분 " + stake.toFixed(1) + "% · 이사회 개최 조건 25% 이상",
-      boardOpen: stake >= 25, stages, helpers,
+      stake, stakeText: "현재 남화 막걸리 지분 " + stake.toFixed(1) + "% · 이사회 개최 조건 18.5% 이상",
+      boardOpen: stakeAtLeast(18.5), stages, helpers,
       shops: ["양조장", "영업·현장팀", "자금·회계팀", "인사·총무팀", "회장실"],
     };
   }
@@ -15133,7 +15153,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const finished = state.chapter >= (qs.CHAPTERS ? qs.CHAPTERS.length : 12)
       && state.inChapter >= state.inChapterTotal && state.cleared >= state.total;
     const remaining = (pres.quests || []).filter(quest => !quest.cleared);
-    /* 12장 이사회 문은 지분 25% 이상일 때만 열린다(20%에서는 열리지 않는다). */
+    /* 12장 이사회 문은 지분 18.5% 이상일 때만 열린다(15.5%에서는 열리지 않는다). */
     const gate = state.chapter === 12 && typeof qs.boardGate === "function" ? qs.boardGate(business) : null;
     const gateBlocked = Boolean(gate && !gate.ok && !seen && !finished);
     const screen = gateBlocked ? "gate" : !seen ? "scene" : finished ? "done" : "progress";
@@ -15171,7 +15191,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
        · 지울 때: 이 주석 사이(시작~끝)만 통째로 삭제하면 된다. (CSS .sm-devnav* 는
          profile-plus.css 의 같은 [TEMPORARY] 표시 블록)
        · 이동 단위: 장 단위(«장 이전 장 첫 메인 / 장» 다음 장 첫 메인)와
-         메인 하나 단위(‹ 이전 메인 / › 다음 메인). 조건(지분 25% 게이트·수치)은
+         메인 하나 단위(‹ 이전 메인 / › 다음 메인). 조건(지분 18.5% 게이트·수치)은
          전부 무시하고 강제로 옮긴다.
        · 뒤로 가면 그 장 이후의 진행만 되돌린다: story.cleared 의 그 장 이후 메인 제거,
          chapterRewards·clearSeen·openingSeen·outroSeen·endingSeen 되돌림.
@@ -15314,13 +15334,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
        ═══════════════════════════════════════════════════════════════════ */
 
     if (screen === "gate") {
-      /* 12장 이사회 개최 조건 — 지분 25% 이상(현재 지분 표시). 20%에서는 열리지 않는다. */
+      /* 12장 이사회 개최 조건 — 지분 18.5% 이상(현재 지분 표시). 15.5%에서는 열리지 않는다. */
       const card = node("div", "", "sm-progress sm-gate");
       const summary = node("p", "", "sm-progress-summary");
       summary.append(node("b", "", "이사회 개최 조건"),
         node("span", "지분 " + gate.need + "% 이상 · 현재 " + gate.now.toFixed(1) + "%", "sm-progress-count"));
       card.append(summary);
-      card.append(node("p", "", gate.text, "sm-note sm-gate-text"));
+      card.append(node("p", gate.text, "sm-note sm-gate-text"));
       if (remaining.length) {
         card.append(storyRemainingList(remaining));
       }
@@ -15384,7 +15404,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     go.setAttribute("data-story-go", String(state.chapter));
     go.setAttribute("data-story-go-mode", screen);
     go.append(node("span", screen === "gate" ? "이사회 보류" : "이동", "sm-go-main"),
-      node("small", screen === "gate" ? "남화 막걸리 지분 25% 이상이어야 이사회가 열립니다"
+      node("small", screen === "gate" ? "남화 막걸리 지분 " + gate.need + "% 이상이어야 이사회가 열립니다"
         : screen === "scene" ? withSubjectGuide(guideName) + " 메인에서 이야기를 이어 갑니다"
         : screen === "done" ? withSubjectGuide(guideName) + " 메인에서 마지막 이야기를 건넵니다"
         : withSubjectGuide(guideName) + " 메인에서 남은 항목을 짚어 줍니다", "sm-go-sub"));

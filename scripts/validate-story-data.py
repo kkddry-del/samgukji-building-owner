@@ -338,13 +338,20 @@ def main():
         kind = (cond or {}).get("kind")
         check(kind in DEFINED_CONDS, "%s: 정의되지 않은 cond kind %r" % (owner, kind))
         if kind in NEEDS_N:
-            check(isinstance((cond or {}).get("n"), int) and cond["n"] > 0, "%s: cond %s 에 n(양의 정수) 없음" % (owner, kind))
+            nval = (cond or {}).get("n")
+            if kind == "stake":
+                # 지분 단계가 10 → 13 → 15.5 → 18.5% (2026-12-20) — 소수 단계를 허용한다.
+                check(isinstance(nval, (int, float)) and not isinstance(nval, bool) and nval > 0,
+                      "%s: cond %s 에 n(양수) 없음" % (owner, kind))
+            else:
+                check(isinstance(nval, int) and not isinstance(nval, bool) and nval > 0,
+                      "%s: cond %s 에 n(양의 정수) 없음" % (owner, kind))
         if kind == "check":
             check(bool(cond.get("key")), "%s: check cond 에 key 없음" % owner)
         if kind == "evidence":
             check(cond.get("id") in (1, 2, 3), "%s: evidence id 오류" % owner)
         if kind == "stakeSteps":
-            check(cond.get("steps") == [15, 20], "%s: stakeSteps steps 오류" % owner)
+            check(cond.get("steps") == [13, 15.5], "%s: stakeSteps steps 오류" % owner)
         if kind == "hired":
             check(cond.get("names") == ["공손찬"], "%s: hired names 오류" % owner)
         if kind == "draw":

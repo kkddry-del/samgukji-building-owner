@@ -2398,7 +2398,7 @@
 #betaPanel .ev-row-btn:disabled { background: #d9d2c2; border-color: #b7ab93; color: #6b6252; box-shadow: none; }
 #betaPanel .ev-row-btn:active { transform: translateY(1px); }
 
-/* 9장 이사회 개최 조건(지분 52% 이상) */
+/* 12장 이사회 개최 조건(지분 18.5% 이상) */
 .sm-progress.sm-gate { border-color: #c9a55f; background: linear-gradient(#fff8e2,#f7eac8); }
 .sm-gate-text { margin: 0 0 6px; font-weight: 800; color: #7a4d12; }
 #betaPanel .sm-go.is-gate-blocked { background: linear-gradient(#e6dcc6,#d3c4a2); border-color: #b9a67c; color: #5f533c; box-shadow: 0 2px 0 #b9a67c; opacity: 1; }

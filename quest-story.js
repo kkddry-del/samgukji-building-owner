@@ -26,7 +26,7 @@
        checks: { bld, staff, bank, wages, ... },← '확인' 항목
        subs: ["b1-1", ...],                     ← 보상까지 받은 서브 미션
        subsubsRead: ["b1-1a", ...],             ← 처음 읽은 서브서브(미니 스토리)
-       stakeRecord: { "15": true, "20": true }, ← 지분 단계 기록
+       stakeRecord: { "13": true, "15.5": true }, ← 지분 단계 기록(10 → 13 → 15.5 → 18.5%)
        helpers: { wonsu: {joined:true, at}, ... }, ← 조력자 합류
        chapterRewards: { "1": true, ... },      ← 챕터 클리어 점장 뽑기권 지급 기록
        draws: {manager, staff}, marketBuys, scouted ← 신규 cond 기록 카운터(로직 2단계 훅)
@@ -40,8 +40,9 @@
   var SCHEMA = 2;                      /* 저장 형식 — 2026-12-20 12장 구조(이전 저장은 migrateLegacyStory) */
   var DEBT = 100000000;                /* 아버지의 빚 1억 · 6장에서 갚는다 */
   var SUPPORT = 200000000;             /* 남화노선의 지원금 2억 · 10장에서 돌려준다 (2026-12-18 현민 님 "나눠 놓아서 2억") */
-  var NAMHWA_STAKE = 25;               /* 최종 목표 — 남화 막걸리 지분 25% (2026-12-18) */
-  var BOARD_STAKE = 25;                /* 이사회가 열리는 최소 지분 — 20%에서는 열리지 않는다 */
+  var NAMHWA_STAKE = 18.5;             /* 최종 목표 — 남화 막걸리 지분 18.5% (2026-12-20 현민 님 "18.5%로 하자") */
+  var BOARD_STAKE = 18.5;              /* 이사회가 열리는 최소 지분 — 15.5%에서는 열리지 않는다 */
+  var STAKE_EPS = 1e-9;                /* 지분 비교 오차 — 18,500주/10만 주처럼 나눠 떨어지지 않는 값이 부동소수점 반올림으로 게이트를 못 넘지 않게 */
 
   /* 2026-12-20 — 옛 9장 저장본 → 12장 마이그레이션 표.
      chapter: 옛 1~9 → 새 1·2·3·4·6·7·9·10·12 (새 5·8·11장이 사이에 들어갔다). */
@@ -1668,8 +1669,8 @@
               lines: [
                 {who: "공손찬", text: "점장 자리는 대리 등급부터입니다."},
                 {who: "주인공", text: "앉히면 자동으로 맞춰지나요?"},
-                {who: "공손찬", text: "최소 등급은 그렇게 맞춰집니다."},
-                {who: "공손찬", text: "승급부터 받쳐 주십시오."}
+                {who: "공손찬", text: "자리 등급만 그렇습니다. 승급 기록은 따로입니다."},
+                {who: "공손찬", text: "진급 버튼으로 올려야 이 항목이 채워집니다."}
               ]
             },
             {
@@ -1761,7 +1762,7 @@
           say: "returnMoney",
           dark: true,
           goal: true,
-          memo: "반환 뒤 은행 투자 칸의 '남화 막걸리 25%' 목표 문구가 열린다. 흑화 전환 = 10장(선전포고)"
+          memo: "반환 뒤 은행 투자 칸의 '남화 막걸리 18.5%' 목표 문구가 열린다. 흑화 전환 = 10장(선전포고)"
         },
         {
           id: "s10-2",
@@ -1905,7 +1906,7 @@
               lines: [
                 {who: "조조", text: "10%가 되면 장보가 움직여요."},
                 {who: "주인공", text: "그 사람, 만만치 않던데."},
-                {who: "조조", text: "우린 25%까지 모입니다."},
+                {who: "조조", text: "우린 18.5%까지 모입니다."},
                 {who: "조조", text: "첫 주식, 남화 막걸리부터죠."}
               ]
             }
@@ -1918,14 +1919,14 @@
       title: "최대주주",
       guide: "조조",
       from: "후반 ②",
-      line: "지분 20%, 남화 본사에 선다.",
+      line: "지분 15.5%, 남화 본사에 선다.",
       scene: {
         title: "최대주주",
         art: "assets/story/new-namhwa-hq.webp?v=story-1220d",
         lines: [
           {who: "조조", text: "여기가 남화 막걸리 본사예요."},
           {who: "주인공", text: "양조장도, 회장실도 한눈에 보이네."},
-          {who: "조조", text: "지분 20%면 이제 남이 아니죠."},
+          {who: "조조", text: "지분 15.5%면 이제 남이 아니죠."},
           {who: "주인공", text: "판을 뒤집을 준비는 됐습니다."}
         ]
       },
@@ -1945,10 +1946,10 @@
       quests: [
         {
           id: "s11-1",
-          title: "지분 15% 확보",
+          title: "지분 13% 확보",
           go: "bank",
-          desc: "은행 투자에서 남화 막걸리 지분 15% 이상을 확보한다.",
-          cond: {kind: "stake", n: 15},
+          desc: "은행 투자에서 남화 막걸리 지분 13% 이상을 확보한다.",
+          cond: {kind: "stake", n: 13},
           cash: 800000,
           exp: 700,
           coin: {kind: "staff", n: 1}
@@ -1973,10 +1974,10 @@
         },
         {
           id: "s11-4",
-          title: "지분 20% 확보",
+          title: "지분 15.5% 확보",
           go: "bank",
-          desc: "15%를 넘긴 뒤 20%까지 확보한다(15%와 20%를 한 항목에서 각각 기록).",
-          cond: {kind: "stakeSteps", steps: [15, 20]},
+          desc: "13%를 넘긴 뒤 15.5%까지 확보한다(13%와 15.5%를 한 항목에서 각각 기록).",
+          cond: {kind: "stakeSteps", steps: [13, 15.5]},
           cash: 1000000,
           exp: 800
         },
@@ -2118,7 +2119,7 @@
       title: "마지막 이사회",
       guide: "공손찬",
       from: "최종",
-      line: "지분 25%, 이사회.",
+      line: "지분 18.5%, 이사회.",
       openingScene: {
         title: "옆 가게 사장, 초선",
         art: "assets/story/story-12-choseon-arrive.webp?v=story-1220d",
@@ -2133,7 +2134,7 @@
         art: "assets/story/story-9-board-meeting.webp?v=story-1220d",
         playRecorder: true,
         lines: [
-          {who: "공손찬", text: "지분 25%, 최대 주주입니다."},
+          {who: "공손찬", text: "지분 18.5%, 최대 주주입니다."},
           {who: "남화노선", text: "…서류는 어쩔 수 없었네."},
           {who: "주인공", text: "녹음기, 지금 들려드리죠."},
           {who: "서하", text: "…아버지? 그 목소리, 알아요."}
@@ -2169,10 +2170,10 @@
       quests: [
         {
           id: "s12-1",
-          title: "지분 25% 확보",
+          title: "지분 18.5% 확보",
           go: "bank",
-          desc: "남화 막걸리 지분 25% 이상을 확보한다(최대주주).",
-          cond: {kind: "stake", n: 25},
+          desc: "남화 막걸리 지분 18.5% 이상을 확보한다(최대주주).",
+          cond: {kind: "stake", n: 18.5},
           cash: 1000000,
           exp: 900,
           coin: {kind: "staff", n: 1}
@@ -2200,11 +2201,11 @@
           id: "s12-4",
           title: "이사회 소집",
           go: "bank",
-          desc: "지분 25% 이상으로 이사회 장면(녹음기 재생·봉인 해제)을 연다.",
+          desc: "지분 18.5% 이상으로 이사회 장면(녹음기 재생·봉인 해제)을 연다.",
           cond: {kind: "board"},
           cash: 500000,
           exp: 700,
-          memo: "이사회 개최 조건 = 지분 25% 이상 + 12장 장면 열람(20%에서는 열리지 않는다)"
+          memo: "이사회 개최 조건 = 지분 18.5% 이상 + 12장 장면 열람(15.5%에서는 열리지 않는다)"
         },
         {
           id: "s12-5",
@@ -2315,7 +2316,7 @@
               cash: 100000,
               exp: 50,
               lines: [
-                {who: "공손찬", text: "지분 25%를 들었습니까?"},
+                {who: "공손찬", text: "지분 18.5%를 들었습니까?"},
                 {who: "주인공", text: "네, 최대주주입니다."},
                 {who: "공손찬", text: "그래도 회사가 돌아갈 현금이 남아야 합니다."},
                 {who: "공손찬", text: "최대주주의 뒷주머니는 두꺼워야 하죠."}
@@ -2543,7 +2544,7 @@
       try { window.SGBQuestSave(); } catch (error) { /* 저장은 다음 onChange 에서 다시 */ }
     }
   }
-  /* 12장 진입 직후 — 지분 25% 게이트와 무관하게 초선 오프닝을 1회 띄운다. */
+  /* 12장 진입 직후 — 지분 18.5% 게이트와 무관하게 초선 오프닝을 1회 띄운다. */
   function playOpeningScene(business, n, after) {
     var story = storyOf(business);
     var ch = chapterOf(n);
@@ -2708,6 +2709,11 @@
     }
     return 0;
   }
+  /* 지분 비교 — 10만 주 기준 18,500주(18.5%)는 나눗셈·곱셈의 부동소수점 오차로 18.4999…가 될 수 있다.
+     작은 오차를 더해 실제로 18.5%에 닿은 주식 수가 게이트를 못 넘는 일이 없게 한다. */
+  function stakeAtLeast(now, need) {
+    return (Number(now) || 0) + STAKE_EPS >= (Number(need) || 0);
+  }
   function evidenceRecord(business) {
     var story = business && business.story;
     var ev = story && story.evidence;
@@ -2833,16 +2839,17 @@
     var all = true;
     for (var i = 0; i < (steps || []).length; i += 1) {
       var step = steps[i];
-      if (now >= step) story.stakeRecord[String(step)] = true;
+      if (stakeAtLeast(now, step)) story.stakeRecord[String(step)] = true;
       if (story.stakeRecord[String(step)] !== true) all = false;
     }
     return all;
   }
   function boardGate(business) {
     var now = namhwaStake(business);
+    var open = stakeAtLeast(now, BOARD_STAKE);
     return {
-      ok: now >= BOARD_STAKE, need: BOARD_STAKE, now: now,
-      text: now >= BOARD_STAKE
+      ok: open, need: BOARD_STAKE, now: now,
+      text: open
         ? "지분 " + now.toFixed(1) + "% — 이사회를 열 수 있습니다"
         : "남화 막걸리 지분 " + BOARD_STAKE + "% 이상이어야 이사회가 열립니다 · 현재 " + now.toFixed(1) + "%",
     };
@@ -2982,39 +2989,45 @@
     }
     return max;
   }
-  function staffNamesOf(business) {
-    var names = [];
-    var add = function (name) { if (typeof name === "string" && name && names.indexOf(name) < 0) names.push(name); };
-    var employees = Array.isArray(business && business.employees) ? business.employees : [];
-    for (var i = 0; i < employees.length; i += 1) add(employees[i]);
-    var named = Array.isArray(business && business.namedStaff) ? business.namedStaff : [];
-    for (var j = 0; j < named.length; j += 1) add(named[j] && named[j].name);
-    var grades = business && business.rankGrades && typeof business.rankGrades === "object" ? business.rankGrades : null;
-    if (grades) for (var key in grades) if (Object.prototype.hasOwnProperty.call(grades, key)) add(key);
-    var secretary = business && business.secretary;
-    if (secretary && secretary.name) add(secretary.name);
-    return names;
+  /* ── 실제 승급 기록 ───────────────────────────────────────────────────────
+     2026-12-20 현민 님 "어, 그렇게 해 줘." — 「첫 승급」·「대리 승급」·「사장 등급」 cond 는
+     지금 등급(rankUpGradeOf)이 아니라 [진급하기]로 실제 올린 기록(business.rankPromoted)의
+     최댓값으로 판정한다.
+     · business.rankPromoted[이름] = rankUpPromote 로 오른 최고 등급(1~5) — management.js 가 승급 때 남긴다.
+     · business.rankGrades 는 점장 자리 최소 등급(배치 → 대리 3)과 섞여 있어 이 판정에 쓰지 않는다.
+     · 기록이 없는 기존 저장본은 0으로 본다(아무것도 안 했는데 완료되지 않는다). */
+  function promotedGradeTable(business) {
+    var table = business && business.rankPromoted;
+    return table && typeof table === "object" && !Array.isArray(table) ? table : null;
   }
   function maxRankGrade(business) {
-    var names = staffNamesOf(business);
+    var table = promotedGradeTable(business);
+    if (!table) return 0;
     var max = 0;
-    for (var i = 0; i < names.length; i += 1) {
-      var grade = 0;
-      if (typeof rankUpGradeOf === "function") {
-        try { grade = Math.floor(Number(rankUpGradeOf(business, names[i])) || 0); } catch (error) { grade = 0; }
-      } else {
-        var table = business && business.rankGrades && typeof business.rankGrades === "object" ? business.rankGrades : {};
-        grade = Math.floor(Number(table[names[i]]) || 0);
-      }
+    for (var key in table) {
+      if (!Object.prototype.hasOwnProperty.call(table, key)) continue;
+      var grade = Math.floor(Number(table[key]) || 0);
       if (grade > max) max = grade;
     }
     return max;
   }
-  function rankGradeLabel(grade) {
-    if (typeof rankUpLabel === "function") {
-      try { return rankUpLabel(grade); } catch (error) { /* 아래 기본값 */ }
+  function promotedCount(business) {
+    var table = promotedGradeTable(business);
+    if (!table) return 0;
+    var count = 0;
+    for (var key in table) {
+      if (!Object.prototype.hasOwnProperty.call(table, key)) continue;
+      if (Math.floor(Number(table[key]) || 0) > 0) count += 1;
     }
-    return grade > 0 ? grade + "등급" : "없음";
+    return count;
+  }
+  function rankGradeLabel(grade) {
+    var value = Math.floor(Number(grade) || 0);
+    if (value <= 0) return "없음";
+    if (typeof rankUpLabel === "function") {
+      try { return rankUpLabel(value); } catch (error) { /* 아래 기본값 */ }
+    }
+    return value + "등급";
   }
   function callLogOf(business) {
     return Array.isArray(business && business.callLog) ? business.callLog : [];
@@ -3088,7 +3101,7 @@
     var story = storyOf(business);
     return Math.max(0, Math.floor(Number(story && story.scouted) || 0));
   }
-  /* 12장 이사회 — 지분 25% 이상이고 12장 이사회 장면을 본 뒤에만 열린다. */
+  /* 12장 이사회 — 지분 18.5% 이상이고 12장 이사회 장면을 본 뒤에만 열린다. */
   function boardCondOk(business) {
     return sceneSeen(business, NEVER) && boardGate(business).ok;
   }
@@ -3127,7 +3140,7 @@
         for (var i = 1; i <= (cond.n || 1); i += 1) if (!yupumEquipped(business, i)) return false;
         return yupumUnlocked(business) >= (cond.n || 1);
       case "stocks": return namhwaShares(business) >= (cond.n || 1);
-      case "stake": return namhwaStake(business) >= (cond.n || 1);
+      case "stake": return stakeAtLeast(namhwaStake(business), cond.n || 1);
       case "stakeSteps": return stakeStepsDone(business, cond.steps);
       case "check": return checkDone(business, cond.key);
       case "interior": return interiorMax(business) >= (cond.n || 1);
@@ -3176,7 +3189,7 @@
     var story = storyOf(business);
     if (!story || story.cleared.indexOf(quest.id) >= 0) return false;
     /* 2026-12-20 — 12장 이사회(s12-4)는 이사회 장면(스토리 모드 장면·인물 연출)을 본 뒤에만 보상받는다.
-       지분 25%에 닿자마자 자동 팝업이 장면보다 먼저 떠 선클레임되지 않게 막는다. */
+       지분 18.5%에 닿자마자 자동 팝업이 장면보다 먼저 떠 선클레임되지 않게 막는다. */
     if (quest.id === "s12-4" && !sceneSeen(business, 12)) return false;
     return condOk(quest, business);
   }
@@ -3236,7 +3249,13 @@
       case "stockKinds": now = "보유 종목 " + stockKindsCount(business) + "개"; break;
       case "banner": now = bannerChanged(business) ? "현수막 교체 완료" : "기본 현수막"; break;
       case "raises": now = "최대 월급인상 " + maxRaises(business, cond.name) + "회"; break;
-      case "rankUp": now = "최고 등급 " + rankGradeLabel(maxRankGrade(business)); break;
+      case "rankUp": {
+        var promotedBest = maxRankGrade(business);
+        now = promotedBest > 0
+          ? "최고 등급 " + rankGradeLabel(promotedBest) + " · 승급 " + promotedCount(business) + "명"
+          : "아직 승급 없음";
+        break;
+      }
       case "interview": now = "응대 " + interviewCountOf(business) + "건"; break;
       case "hater": now = "악플러 응대 " + haterDoneCount(business) + "건"; break;
       case "stat": now = "배분 " + allocatedStatCount(business) + "포인트"; break;
@@ -3568,14 +3587,14 @@
     if (!condOk(sub, business)) return {ok: false, reason: "cond"};
     story.subs.push(sub.id);
     var told = applyReward(sub, business);
-    /* 25%에 닿아 이사회 조건이 열리면 12장 이사회 장면을 바로 제안한다. */
+    /* 18.5%에 닿아 이사회 조건이 열리면 12장 이사회 장면을 바로 제안한다. */
     if (story.chapter === NEVER) offerAfterClaim(business, 0);
     return {ok: true, told: told, state: stateOf(business)};
   }
 
   /* 장이 넘어갔거나 12장 이사회 조건이 열렸을 때 그 장의 인물을 부른다.
-     12장은 지분 25% 이상일 때만 이사회(장면)가 열린다.
-     2026-12-20 — 12장 진입 직후에는 이사회 게이트(지분 25%)보다 먼저 초선 오프닝을 1회 띄운다. */
+     12장은 지분 18.5% 이상일 때만 이사회(장면)가 열린다.
+     2026-12-20 — 12장 진입 직후에는 이사회 게이트(지분 18.5%)보다 먼저 초선 오프닝을 1회 띄운다. */
   function offerAfterClaim(business, moved) {
     var story = storyOf(business);
     if (!story) return;
@@ -3749,7 +3768,7 @@
     if (!business) return null;
     var story = storyOf(business);
     var state = stateOf(business);
-    /* 반전 뒤(1억 반환)에는 은행 투자 칸의 '남화 막걸리 25%' 목표 문구를 켜 둔다. */
+    /* 반전 뒤(1억 반환)에는 은행 투자 칸의 '남화 막걸리 18.5%' 목표 문구를 켜 둔다. */
     if (story.moneyReturned && window.SGBInvest && typeof window.SGBInvest.setGoalVisible === "function") {
       window.SGBInvest.setGoalVisible(true);
     }
@@ -3869,7 +3888,7 @@
       action.textContent = won(quest.pay) + " 필요";
     }
     if (!done && quest.id === "s12-4" && !isReady) {
-      if (!boardGate(business).ok) action.textContent = "지분 25% 필요";
+      if (!boardGate(business).ok) action.textContent = "지분 " + BOARD_STAKE + "% 필요";
       else if (!sceneSeen(business, 12)) action.textContent = "이사회 장면 보기";
     }
     action.addEventListener("click", function () {
@@ -4172,7 +4191,7 @@
       case "stockKinds": return stockKindsCount(business) + "/" + (cond.n || 1);
       case "banner": return bannerChanged(business) ? "1/1" : "0/1";
       case "raises": return maxRaises(business, cond.name) + "/" + (cond.n || 1);
-      case "rankUp": return maxRankGrade(business) + "/" + (cond.n || 1);
+      case "rankUp": return maxRankGrade(business) + "/" + (cond.n || 1);   /* 실제 승급 기록 기준 — 승급 전 0 */
       case "interview": return interviewCountOf(business) + "/" + (cond.n || 1);
       case "hater": return haterDoneCount(business) + "/" + (cond.n || 1);
       case "stat": return allocatedStatCount(business) + "/" + (cond.n || 1);

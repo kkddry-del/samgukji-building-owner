@@ -74,7 +74,7 @@
   var GUIDE_NOTE = "남화 막걸리 회장 · 아버지의 옛 친구 · 주인공의 멘토";
   /* 스토리 제안 창의 한 줄 — 남화노선이 장을 건넬 때(1장). 흑화 뒤에는 다르게(2026-12-19). */
   var GUIDE_OFFER = "이야기가 하나 있네. 잠깐 듣게.";
-  var GUIDE_OFFER_DARK = "지분 25%… 이사회를 열겠다는 건가.";
+  var GUIDE_OFFER_DARK = "지분 18.5%… 이사회를 열겠다는 건가.";
 
   /* 첫걸음 길잡이 대사(LINES)를 누가 말하는가 (2026-12-20).
      contract(첫 계약서 서명 = 초반 인사)만 남화노선, 나머지 지점은 1장 조력자 원소(인사·운영)가
@@ -1304,7 +1304,7 @@
       } else if (offer && offer.kind === "chapter") {
         var pres = chapterPresentation(offer.chapter, business);
         if (!pres) return false;
-        /* 9장 이사회는 지분 25% 이상일 때만 연다 — 20%에서는 장면도 열리지 않는다. */
+        /* 12장 이사회는 지분 18.5% 이상일 때만 연다 — 15.5%에서는 장면도 열리지 않는다. */
         if (pres.gate && pres.gate.ok === false) return false;
         info = infoForName(pres.guide || GUIDE_NAME);
         line = pres.offer || info.offer || "";
@@ -1609,7 +1609,7 @@
       if (!pres) return false;
       var state = guideStateOf(business);
       if (state.chapters[String(num)]) return false;
-      /* 2026-12-20 — 12장 진입 직후: 이사회 게이트(지분 25%)보다 초선 오프닝(openingScene)을 먼저 1회 띄운다. */
+      /* 2026-12-20 — 12장 진입 직후: 이사회 게이트(지분 18.5%)보다 초선 오프닝(openingScene)을 먼저 1회 띄운다. */
       if (pres.openingScene && !pres.openingSeen && window.SGBQuestStory
         && typeof window.SGBQuestStory.playOpeningScene === "function") {
         var openedBefore = false;
@@ -1665,7 +1665,7 @@
           } catch (error) { openedNow = false; }
           if (openedNow) return true;
         }
-        /* 9장 이사회가 아직 열리지 않으면(지분 25% 미만) 장면 대신 조건과 항목을 다시 짚어 준다. */
+        /* 12장 이사회가 아직 열리지 않으면(지분 18.5% 미만) 장면 대신 조건과 항목을 다시 짚어 준다. */
         if (pres && pres.gate && pres.gate.ok === false) return reviewChapter(num);
         return offerChapter(num);
       }
