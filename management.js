@@ -6066,8 +6066,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (activePostPicker && !activePostPicker.trigger.contains(event.target)
         && !activePostPicker.list.contains(event.target)) closePostPicker();
   }, true);
-  dialog.addEventListener("close", closePostPicker);
-  dialog.addEventListener("close", () => clearInterval(plazaTick));
+  /* 2026-12-21 (story-1221e) — dialog.close() 직후 곧바로 다른 창을 open()하면 close 이벤트가
+     비동기로 늦게 도착한다. 그때 방금 열린 창의 상태를 정리하지 않도록, 다시 열려 있으면 건너뛴다. */
+  dialog.addEventListener("close", () => { if (dialog.open) return; closePostPicker(); });
+  dialog.addEventListener("close", () => { if (dialog.open) return; clearInterval(plazaTick); });
   /* Esc는 열린 팝업 하나만 닫는다 — 스카우트 제의 → 프로필 → 패널 순서. */
   dialog.addEventListener("cancel", event => {
     if (!scoutModal.hidden) {
@@ -6094,6 +6096,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     if (outside) dialog.close();
   });
   dialog.addEventListener("close", () => {
+    /* 2026-12-21 (story-1221e) — 스토리 창의 [이동]처럼 close() 직후 바로 open("bank")를 부르면
+       이 close 이벤트가 늦게 와 방금 열린 은행 창의 panel-bank 클래스를 벗겨 버렸다.
+       창이 다시 열려 있으면 정리하지 않는다(열 때 open()이 이미 상태를 맞춘다). */
+    if (dialog.open) return;
     if (disposeGarden) { disposeGarden(); disposeGarden = null; }
     dialog.classList.remove("panel-garden");
     profileModal.hidden = true;
@@ -15590,7 +15596,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
 
   let dailyTab = false;
   let questTimer = 0;
-  dialog.addEventListener("close", () => clearInterval(questTimer));
+  dialog.addEventListener("close", () => { if (dialog.open) return; clearInterval(questTimer); });
   function renderQuests(business) {
     const q = questSync(business);
     const day = q.day;

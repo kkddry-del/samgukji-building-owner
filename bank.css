@@ -806,8 +806,10 @@
 @media (prefers-reduced-motion: reduce) { .sgb-bank-start-btn.sgb-bank-answer::before { transition: none; } }
 .sgb-bank-start .sgb-bank-swipe-hint { margin-top: 3px; color: #cbefdb; text-align: center; }
 
-/* 승인 대출금 받기 — 금액 줄 밑에, 카드 폭을 꽉 채우지 않고 오른쪽 정렬 (2026-12-21 현민 님) */
-#betaPanel.panel-bank .bank-card--loan .bank-loan-claim{
+/* 승인 대출금 받기 — 금액 줄 밑에, 카드 폭을 꽉 채우지 않고 오른쪽 정렬 (2026-12-21 현민 님)
+   story-1221e — panel-bank 클래스가 붙지 않아도 은행 대출 카드 자체에 스타일이 항상 걸리게
+   #betaPanel.panel-bank 접두사를 뺀다. */
+.bank-card--loan .bank-loan-claim{
   display: block; width: auto; margin: 8px 0 0 auto; padding: 8px 14px;
   min-height: 36px; min-width: 0; white-space: nowrap;
   /* 글씨색 — 밝은 금색 버튼 위에 어두운 갈색으로(맡기기 버튼과 같은 색) */
@@ -816,10 +818,12 @@
   background: linear-gradient(#ffe9b3, #d8a63f);
   box-shadow: 0 2px 0 #8a5f16, inset 0 1px 0 #fff8e0;
 }
-#betaPanel.panel-bank .bank-card--loan .bank-loan-claim:active{ transform: translateY(1px); box-shadow: 0 1px 0 #8a5f16; }
+#betaPanel .bank-card--loan .bank-loan-claim:active,
+.bank-card--loan .bank-loan-claim:active{ transform: translateY(1px); box-shadow: 0 1px 0 #8a5f16; }
 
-/* 은행원 말투 한 줄 — 받을 금액 줄 바로 위 (2026-12-21 현민 님) */
-#betaPanel.panel-bank .bank-card--loan .bank-loan-teller{
-  margin: 8px 0 0; color: #e6d6b0; font-size: 12.5px; font-weight: 600;
+/* 은행원 말투 한 줄 — 받을 금액 줄 바로 위 (2026-12-21 현민 님)
+   story-1221e — 현민 님 "흰색으로 글씨색 바꿔줘" → #e6d6b0 대신 흰색(#ffffff). */
+.bank-card--loan .bank-loan-teller{
+  margin: 8px 0 0; color: #ffffff; font-size: 12.5px; font-weight: 600;
   line-height: 1.4; letter-spacing: -.02em; word-break: keep-all;
 }
