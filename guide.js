@@ -86,7 +86,13 @@
     lot: "노식",
     managerDraw: "노식",
     hire: "노식",
+    /* 2026-12-21 (story-1221c) — 1장 노식→서하 흐름의 완료 뒤 한 마디.
+       LINES 에만 있고 POINTS·OFFER_ORDER 밖이라 지점 seen·제안과는 무관하다. */
+    nosikAlbaAsk: "노식",
+    seohaPlaced: "서하",
   };
+  /* 여러 줄 대화가 아닌 한두 줄 “짧은 대사”의 윗 표식 — 첫걸음 길잡이와 구분한다. */
+  var LINE_TAGS = { nosikAlbaAsk: "스토리 대사", seohaPlaced: "스토리 대사" };
 
   /* 그림 — 대화에 서는 전신(assets/guide/)과 명패 사진 틀에서 바뀌는 SD(assets/sd/).
      SD는 장수 SD와 같은 규격(높이 256px·투명)이고, 사진↔SD 토글은 직원 상태창과
@@ -192,8 +198,10 @@
     openSeoha: {
       char: "서하", title: "첫 알바 지원",
       art: "assets/story/films/seoha-apply.webp",
+      /* 2026-12-21 (story-1221c) — 노식 점장 배치 → 직원 뽑기 코인 → 첫 직원 뽑기 확정으로
+         서하가 나온 직후에 재생된다(예전: 노식 배치 직후 자동 · 무료 합류 → 그 자동을 거두었다). */
       lines: [
-        "노식을 점장으로 배치하고 잠시 쉬던 중, 서하가 매장으로 달려왔다.",
+        "노식의 말대로 직원 뽑기를 돌리자, 서하가 매장으로 달려왔다.",
         {who:"서하", text:"직원 구한다고 들었어요!"},
         {who:"서하", text:"여기 이력서입니다."},
         {who:"서하", text:"잘 부탁드립니다!"}
@@ -349,6 +357,16 @@
     hire: [
       "사람을 들일 땐 실력만 보지 마십시오. 어디서 무엇을 배웠는지 보셔야 합니다.",
       "월급은 아끼지 말고 자리는 아껴 주십시오. 다 먹고살러 온 사람들입니다.",
+    ],
+    /* 2026-12-21 (story-1221c) — 1장 완료 뒤 짧은 대사(quest-story claim 이 대기열에 넣는다).
+       · s1-8 노식 점장 배치 완료 → 노식: 알바생 한 명이 필요할 것 같네요.
+       · s1-10 서하 알바 배치 완료 → 서하: 열심히 하겠습니다! 잘 부탁드려요, 사장님! */
+    nosikAlbaAsk: [
+      "점장 자리를 맡았으니, 이제 매장을 돌릴 사람이 필요하겠네요.",
+      "알바생 한 명이 필요할 것 같네요.",
+    ],
+    seohaPlaced: [
+      "열심히 하겠습니다! 잘 부탁드려요, 사장님!",
     ],
   };
 
@@ -1693,7 +1711,7 @@
       miniDone = null;
       if (paybackBox) paybackBox.hidden = true;
       dialog.classList.remove("is-story");
-      tagEl.textContent = "첫걸음 길잡이";
+      tagEl.textContent = (current && LINE_TAGS[current.key]) || "첫걸음 길잡이";
       storyEl.hidden = true;
       cardEl.hidden = false;
       choiceBox.hidden = true;
@@ -1951,8 +1969,11 @@
       });
     }
     function seohaIntroEligible(business) {
-      /* 초반 보상에 이미 알바로 편입된 옛 저장도, 영상이 빠졌으면 한 번 보게 한다. */
-      return wonsuIsManager(business) || seohaIsStaff(business);
+      /* 2026-12-21 (story-1221c) — 서하 영상(openSeoha)은 '서하가 실제로 알바(namedStaff)로 들어온 뒤'에만.
+         예전에는 노식이 점장 자리에 앉기만 해도(wonsuIsManager) 무료 합류 + 영상이 자동으로 떴는데,
+         새 1장 흐름(노식 배치 보상 → 직원 뽑기 코인 → 첫 직원 뽑기 확정으로 서하)과 겹치지 않게 거둔다.
+         서하는 이제 직원 뽑기(management.js storySeoha)로만 namedStaff 에 들어온다. */
+      return seohaIsStaff(business);
     }
 
     /* 다른 창·팝업이 떠 있는가 — 닫힌 뒤에 여유를 두고 연다. (가이드 창 자신도 포함) */
@@ -1974,15 +1995,10 @@
       var st = STORY.openSeoha;
       if (!st) return false;
       if (openSeohaSeen()) return false;
+      /* 2026-12-21 (story-1221c) — 서하는 직원 뽑기 확정으로 이미 namedStaff 에 들어와 있다.
+         예전처럼 여기서 무료 합류(joinStoryStaff)하지 않는다(중복·자동 합류 방지). */
+      if (!seohaIsStaff(business)) return false;
       build();
-      /* 알바 명단에 먼저 한 번만 합류한 뒤 첫 지원 영상을 연다. */
-      if (!seohaIsStaff(business)) {
-        var join = window.SGBHire && window.SGBHire.joinStoryStaff;
-        if (typeof join !== "function") return false;
-        var result = join("서하", "part", {place: false, silent: true});
-        if (!result || (!result.ok && result.reason !== "hired")) return false;
-        save();
-      }
       miniDone = null;
       pending = null;
       storyNext = { kind: "close", point: "openSeoha" };
@@ -2037,6 +2053,64 @@
       afterManagerTimer = window.setTimeout(function () {
         afterManagerTimer = 0;
         tryShowAfterManager();
+      }, Math.max(0, Number(delay) || 0));
+      return true;
+    }
+
+    /* ---------- 1장 완료 뒤 짧은 인물 대사 대기열 (2026-12-21 · story-1221c) ----------
+       quest-story.js claim 이 business.story.pendingLines 에 넣어 둔 키를, 다른 창·팝업이
+       모두 닫힌 뒤 500ms 여유를 두고 맨 앞부터 하나씩 꺼내 보여 준다.
+       · "nosikAlbaAsk" → 노식: "알바생 한 명이 필요할 것 같네요." (s1-8 노식 점장 배치 완료)
+       · "seohaPlaced"  → 서하: "열심히 하겠습니다! 잘 부탁드려요, 사장님!" (s1-10 서하 알바 배치 완료) */
+    var pendingLineTimer = 0;
+    var pendingLineBlockedAt = 0;
+    function pendingLineQueue(business) {
+      var story = business && business.story;
+      return story && Array.isArray(story.pendingLines) ? story.pendingLines : [];
+    }
+    function tryShowPendingLine() {
+      var business = getBusiness();
+      if (!business) return false;
+      var queue = pendingLineQueue(business);
+      if (!queue.length) { pendingLineBlockedAt = 0; return false; }
+      if (isDarkNow()) return false;
+      var key = queue[0];
+      if (!LINES[key] || !POINT_SPEAKER[key]) {
+        business.story.pendingLines = queue.slice(1);
+        save();
+        return tryShowPendingLine();
+      }
+      if (otherLayerShowing()) {
+        pendingLineBlockedAt = Date.now();
+        pendingLineTimer = window.setTimeout(function () {
+          pendingLineTimer = 0;
+          tryShowPendingLine();
+        }, 100);
+        return false;
+      }
+      if (pendingLineBlockedAt) {
+        var since = Date.now() - pendingLineBlockedAt;
+        if (since < 500) {
+          pendingLineTimer = window.setTimeout(function () {
+            pendingLineTimer = 0;
+            tryShowPendingLine();
+          }, 500 - since);
+          return false;
+        }
+        pendingLineBlockedAt = 0;
+      }
+      /* 보여 줄 대사는 먼저 대기열에서 빼고 저장한다 — 같은 대사가 두 번 나오지 않게. */
+      business.story.pendingLines = queue.slice(1);
+      save();
+      return show(key);
+    }
+    function schedulePendingLine(delay) {
+      if (pendingLineTimer) return true;
+      var business = getBusiness();
+      if (!business || !pendingLineQueue(business).length) return false;
+      pendingLineTimer = window.setTimeout(function () {
+        pendingLineTimer = 0;
+        tryShowPendingLine();
       }, Math.max(0, Number(delay) || 0));
       return true;
     }
@@ -2393,8 +2467,18 @@
       resetStoryTest: resetStoryTest,
       /* 노식 점장 배치 훅 · 기존 저장본 안전 확인 — management.js/interior.js 가 부른다. */
       startNosikCoinFilm: startNosikCoinFilm,
-      notifyWonsuPlaced: function () { return scheduleAfterManager(500); },
+      /* 2026-12-21 (story-1221c) — 서하 영상은 직원 뽑기 확정(management.js storySeoha) 직후에만
+         이 입구로 연다. 노식 점장 배치 직후 자동 재생은 거두었다(notifyWonsuPlaced 는 무동작). */
+      startSeohaCoinFilm: function () {
+        var business = getBusiness();
+        if (!business || isDarkNow() || openSeohaSeen() || !seohaIntroEligible(business)) return false;
+        if (afterManagerTimer) { window.clearTimeout(afterManagerTimer); afterManagerTimer = 0; }
+        return startOpenSeoha();
+      },
+      notifyWonsuPlaced: function () { return false; },
       ensureOpenSeoha: function () { return scheduleAfterManager(500); },
+      /* 1장 완료 뒤 짧은 인물 대사 대사열 — quest-story.js claim 이 부른다. */
+      showPendingLine: function (delay) { return schedulePendingLine(delay); },
       refreshChip: refreshChip,
       getBusiness: getBusiness,
       save: save,

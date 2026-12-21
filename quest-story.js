@@ -124,13 +124,17 @@
           exp: 200,
           coin: {kind: "manager", n: 1}
         },
-        /* 2026-12-21 현민 님 — 1장 메인 순서: 빚 3억의 시작 → 1호점의 불 → 새로 온 직원.
-           ID(s1-1·s1-2·s1-3)와 go 라우팅은 그대로 두고 배열 순서와 s1-2 제목만 바꿨다. */
+        /* 2026-12-21 현민 님 — 1장 메인 순서(7개): 빚 3억의 시작 → 1호점의 불 → 새로 온 직원
+           → 노식 점장 배치 → 직원 뽑기로 서하 → 서하 알바 배치 → 현수막 달기.
+           ID(s1-1·s1-2·s1-3·s1-4)와 go 라우팅은 그대로 두고 배열 순서와 s1-2 제목만 바꿨다.
+           2026-12-21 (story-1221c) — 기존 s1-5·s1-6·s1-7(텃밭·식자재·옆 부지)은 1장 7개 유지를
+           위해 1장에서 빼고, 노식→서하 흐름 3개를 새 id(s1-8·s1-9·s1-10)로 넣었다.
+           (옛 저장의 cleared 에 남은 s1-5~7 은 무시된다 — 지우지 않는다.) */
         {
           id: "s1-3",
           title: "1호점의 불",
           go: "bld",
-          desc: "1층 미분양 자리를 골라 업종을 정하고 개업한다.",
+          desc: "1층 미분양 자리에 편의점을 개업한다.",
           cond: {kind: "stores", n: 1},
           cash: 300000,
           exp: 200
@@ -145,38 +149,39 @@
           exp: 200
         },
         {
+          id: "s1-8",
+          title: "노식을 점장 자리에 앉히기",
+          go: "staff",
+          desc: "직원 관리에서 노식을 매장 점장 자리에 앉힌다.",
+          cond: {kind: "post", name: "노식", role: "manager"},
+          cash: 150000,
+          exp: 120,
+          coin: {kind: "staff", n: 1}
+        },
+        {
+          id: "s1-9",
+          title: "직원 뽑기로 서하 뽑기",
+          go: "staffHire",
+          desc: "노식이 건넨 직원 뽑기 코인으로 직원 뽑기를 돌려 서하를 맞이한다.",
+          cond: {kind: "seohaDraw"},
+          cash: 150000,
+          exp: 120
+        },
+        {
+          id: "s1-10",
+          title: "서하를 알바 자리에 앉히기",
+          go: "staff",
+          desc: "직원 관리에서 서하를 매장 알바 자리에 앉힌다.",
+          cond: {kind: "post", name: "서하", role: "part"},
+          cash: 150000,
+          exp: 120
+        },
+        {
           id: "s1-4",
           title: "현수막 달기",
           go: "bld",
           desc: "건물 관리에서 건물 옆 현수막의 모양이나 색을 바꿔 단다.",
           cond: {kind: "banner"},
-          cash: 150000,
-          exp: 120
-        },
-        {
-          id: "s1-5",
-          title: "텃밭 둘러보기",
-          go: "garden",
-          desc: "텃밭 화면을 열어 내 밭 두 칸과 가꿀 수 있는 작물을 확인한다.",
-          cond: {kind: "check", key: "garden"},
-          cash: 150000,
-          exp: 120
-        },
-        {
-          id: "s1-6",
-          title: "식자재 창고",
-          go: "ingredient",
-          desc: "식자재 화면을 열어 보유 재료와 시장 시세를 확인한다.",
-          cond: {kind: "check", key: "ingredient"},
-          cash: 150000,
-          exp: 120
-        },
-        {
-          id: "s1-7",
-          title: "옆 부지 살펴보기",
-          go: "estate",
-          desc: "부동산 화면을 열어 옆 부지와 건물 가격을 살펴본다.",
-          cond: {kind: "check", key: "estate"},
           cash: 150000,
           exp: 120
         }
@@ -2786,6 +2791,12 @@
     story.subs = story.subs.filter(function (id) { return typeof id === "string" && id; });
     if (!Array.isArray(story.subsubsRead)) story.subsubsRead = [];
     story.subsubsRead = story.subsubsRead.filter(function (id) { return typeof id === "string" && id; });
+    /* 2026-12-21 (story-1221c) — 보상 수령 뒤 이어서 띄울 인물 대사 대기열.
+       s1-8(노식 점장 배치) → "nosikAlbaAsk" · s1-10(서하 알바 배치) → "seohaPlaced".
+       guide.js 가 다른 창·팝업이 모두 닫힌 뒤 이 대기열의 맨 앞 대사를 꺼내 보여 준다. */
+    if (!Array.isArray(story.pendingLines)) story.pendingLines = [];
+    story.pendingLines = story.pendingLines.filter(function (id) { return typeof id === "string" && id; });
+    story.seohaCoinDraw = story.seohaCoinDraw === true;
     /* 2026-12-20 (#50085) — 달성 래치: 한 번 조건을 채운 항목 id 는 영구히 남긴다.
        완료(cleared)·서브(sub) 기록도 여기로 옮겨 적어, 재료·지분·직원을 팔거나 없애도
        완료된 퀘스트가 다시 미완료로 돌아가지 않게 한다. */
@@ -3208,6 +3219,41 @@
       assigned += Math.max(0, Math.floor(Number(lot.staffAssigned) || 0));
     }
     return Math.min(total, assigned);
+  }
+  /* 2026-12-21 (story-1221c) — 이름이 정해진 사람의 자리 배치 판정(1장 s1-8·s1-10).
+     · role "manager": 점장 자리(층·부지 모두)에 그 이름이 앉아 있는가.
+     · role "part"   : 이름 있는 직원(namedStaff)이 매장에 배치됐는가 — floor>0 또는 lot>=0.
+       lot 이 null·빈 값이면 대기로 본다(management.js 의 lotOfPerson 규칙과 같다). */
+  function postAssigned(business, name, role) {
+    if (!business || !name) return false;
+    if (role === "manager") {
+      var floors = floorsOf(business);
+      for (var i = 0; i < floors.length; i += 1) {
+        if (floors[i] && floors[i].manager === name) return true;
+      }
+      var lots = Array.isArray(business.lots) ? business.lots : [];
+      for (var j = 0; j < lots.length; j += 1) {
+        if (lots[j] && lots[j].manager === name) return true;
+      }
+      return false;
+    }
+    if (role === "part") {
+      var named = Array.isArray(business.namedStaff) ? business.namedStaff : [];
+      return named.some(function (person) {
+        if (!person || person.name !== name) return false;
+        var lotAssigned = person.lot !== undefined && person.lot !== null && person.lot !== ""
+          && Number(person.lot) >= 0;
+        return Number(person.floor) > 0 || lotAssigned;
+      });
+    }
+    return false;
+  }
+  /* 2026-12-21 (story-1221c) — 직원 뽑기에서 서하가 나왔는가(s1-9).
+     서하는 characters.js 의 STORY_RECRUIT_ONLY_CHARACTERS 라 일반 랜덤 풀에는 없고,
+     management.js 의 첫 직원 뽑기 확정(seohaCoinDraw)에서만 나온다. */
+  function seohaDrawn(business) {
+    var story = storyOf(business);
+    return Boolean(story && story.seohaCoinDraw === true);
   }
   function interiorMax(business) {
     var max = 0;
@@ -3688,6 +3734,11 @@
       case "assignedAll": return assignedAllOk(business);
       /* 2026-12-20 (#50188) — 사무실 비서 배치(b2-2) */
       case "secretary": return secretaryAssigned(business);
+      /* 2026-12-21 (story-1221c) — 1장 노식→서하 흐름.
+         post: 지정한 이름이 그 자리에 배치됐는가(manager 점장 · part 알바).
+         seohaDraw: 첫 직원 뽑기 확정으로 서하가 나왔는가. */
+      case "post": return postAssigned(business, cond.name, cond.role);
+      case "seohaDraw": return seohaDrawn(business);
       default: return false;
     }
   }
@@ -3806,6 +3857,14 @@
         now = secName ? "비서 " + secName + " 배치 완료" : "아직 비서 없음";
         break;
       }
+      /* 2026-12-21 (story-1221c) — 1장 노식→서하 흐름 */
+      case "post": {
+        var placedNow = postAssigned(business, cond.name, cond.role);
+        var postLabel = cond.role === "manager" ? "점장" : "알바";
+        now = placedNow ? cond.name + " " + postLabel + " 배치 완료" : cond.name + " " + postLabel + " 미배치";
+        break;
+      }
+      case "seohaDraw": now = seohaDrawn(business) ? "서하 뽑기 완료" : "직원 뽑기로 서하 뽑기"; break;
       default: now = "";
     }
     return now;
@@ -4114,6 +4173,18 @@
     if (quest.id === "s1-1") story.nosikIntroCoinGranted = true;
     markAchieved(story, quest.id);
     var told = applyReward(quest, business);
+    /* 2026-12-21 (story-1221c) — 보상 수령 직후 이어서 말할 인물 대사.
+       · s1-8(노식을 점장 자리에 앉히기) → 노식 "알바생 한 명이 필요할 것 같네요."
+       · s1-10(서하를 알바 자리에 앉히기) → 서하 "열심히 하겠습니다! 잘 부탁드려요, 사장님!"
+       다른 창·팝업이 닫힌 뒤 guide.js 가 business.story.pendingLines 맨 앞을 꺼내 보여 준다. */
+    var npcLineKey = quest.id === "s1-8" ? "nosikAlbaAsk" : (quest.id === "s1-10" ? "seohaPlaced" : "");
+    if (npcLineKey) {
+      if (!Array.isArray(story.pendingLines)) story.pendingLines = [];
+      if (story.pendingLines.indexOf(npcLineKey) < 0) story.pendingLines.push(npcLineKey);
+      if (window.SGBGuide && window.SGBGuide.active && typeof window.SGBGuide.active.showPendingLine === "function") {
+        try { window.SGBGuide.active.showPendingLine(550); } catch (error) { /* 다음 저장에서 다시 */ }
+      }
+    }
     /* 2026-12-19 — 장 완료 화면: 그 장의 메인이 모두 끝났으면 완료할 장 번호를 잡아 둔다(12장 포함). */
     var completedChapter = chapterAllCleared(business, beforeChapter) ? beforeChapter : 0;
     /* 2026-12-20 — 그 장을 다 마치면 점장 뽑기권 1장(챕터 클리어 보상). */
@@ -4924,6 +4995,9 @@
       }
       /* 2026-12-20 (#50188) — 비서 배치 */
       case "secretary": return secretaryAssigned(business) ? "1/1" : "0/1";
+      /* 2026-12-21 (story-1221c) — 1장 노식→서하 흐름 */
+      case "post": return postAssigned(business, cond.name, cond.role) ? "1/1" : "0/1";
+      case "seohaDraw": return seohaDrawn(business) ? "1/1" : "0/1";
       default: return "";
     }
   }

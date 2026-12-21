@@ -382,7 +382,10 @@ function isNamhwaScoutLocked(name) {
    장각 휘하의 남화 막걸리 인물이라 우리 편으로 영입되지 않는다. 연출 전용으로 두어
    해금해도 채용·뽑기·도감에 서지 않는다. */
 const STORY_FIGURE_ONLY_CHARACTERS = new Set(["남화노선(흑화)", "장보", "장량"]);
-/* 서하(2026-12-18) — 잠금 없는 연출 인물. 처음부터 채용 목록·도감에 서고 뽑기·스카우트에는 없다. */
+/* 서하(2026-12-18) — 잠금 없는 연출 인물. 처음부터 채용 목록·도감에 서고 뽑기·스카우트에는 없다.
+   2026-12-21 (story-1221c) — 1장 직원 뽑기 첫 1회 확정(storySeoha · management.js)에서는
+   characters.js 의 이 목록을 거치지 않고 storyPartCandidate("서하")로만 나온다.
+   일반 직원 뽑기 랜덤 풀·스카우트·점장 뽑기에서는 계속 빠진다. */
 const STORY_RECRUIT_ONLY_CHARACTERS = new Set(["서하"]);
 const STORY_LOCKED_CHARACTERS = new Set([...STORY_HIRE_ONLY_CHARACTERS, ...STORY_FIGURE_ONLY_CHARACTERS]);
 

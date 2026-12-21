@@ -391,6 +391,16 @@ const FLOOR_SHOPS = ["카페", "광고회사", "편의점", "배달 전문점", 
   "베이커리", "치킨·호프", "PC방", "헬스·필라테스", "스터디카페", "펫샵"];
 const FLOOR_DEFAULT_SHOP = {1: "편의점", 2: "카페", 3: "광고회사"};
 
+/* 2026-12-21 현민 님 — "1층 개업은 편의점으로 고정해줘 나중에 폐업하고 다른 업종 개업도
+   가능하게 만들건데 일단은 1층이 편의점으로 디자인돼 있어서 편의점으로 고정하는 게 좋을 거 같아".
+   · 1층 미분양 개업 화면(건물 관리·층 내부)은 편의점만 보여 주고 선택을 막는다(disabled).
+   · 개업 처리(openVacantFloor)도 1층에 다른 업종이 들어오지 않게 막는다.
+   · 나중에 폐업 뒤 다른 업종 재개업을 허용할 땐 이 함수가 "" 를 돌려주게 바꾸면 된다.
+     (다른 층과 12개 업종 데이터는 그대로 둔다.) */
+function fixedShopForFloor(level) {
+  return Math.floor(Number(level) || 0) === 1 ? "편의점" : "";
+}
+
 /* ── 업종별 정보 — 개업 화면에서 한 줄로 보여 주고, 매출 계산이 이 값을 쓴다 ──
    · trait  그 업종의 성격 한 줄(업종을 고르면 개업 버튼 위에 뜬다)
    · cost   개업비 — 지금은 12업종 모두 ECONOMY.buildCost(200만 원)로 똑같다
@@ -1947,6 +1957,9 @@ function openVacantFloor(business, level, shop) {
   const floor = business.floors[level - 1];
   /* 공사 중인 층은 개업할 수 없다 — 다 되면 미분양 층으로 열린다. */
   if (!floor || storeIsOpen(floor) || floorIsBuilding(floor) || !FLOOR_SHOPS.includes(shop)) return "unavailable";
+  /* 2026-12-21 현민 님 — 1층은 편의점으로 고정 개업(fixedShopForFloor). */
+  const lockedShop = fixedShopForFloor(level);
+  if (lockedShop && shop !== lockedShop) return "unavailable";
   const cost = shopInfoOf(shop).cost;
   if (business.cash < cost) return "cash";
 
@@ -7565,6 +7578,22 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return openingNosikReserved(business) && !!business.story?.cleared?.includes("s1-1");
   }
 
+  /* 2026-12-21 (story-1221c) — 1장 직원 뽑기 첫 1회 확정으로 '서하'가 나온다.
+     노식 점장 배치(s1-8) 보상으로 받은 직원 뽑기 코인으로 돌리는 첫 코인 뽑기에서만
+     확정 등장한다(42d8280 노식 첫 코인 확정과 같은 패턴).
+     · 서하는 characters.js 의 STORY_RECRUIT_ONLY_CHARACTERS 라 일반 랜덤·스카우트 풀에는 없다.
+     · 뽑은 뒤에는 story.seohaCoinDraw = true 로 남기고 namedStaff 에 대기 상태(place:false)로
+       넣는다 — s1-10(서하를 알바 자리에 앉히기)을 플레이어가 직접 충족하게. */
+  function openingSeohaReserved(business) {
+    return !!business && (Number(business.story?.chapter) || 1) === 1 &&
+      !business.story?.seohaCoinDraw &&
+      !(Array.isArray(business.namedStaff) && business.namedStaff.some(person => person && person.name === "서하"));
+  }
+
+  function openingSeohaDrawReady(business) {
+    return openingSeohaReserved(business) && !!business.story?.cleared?.includes("s1-8");
+  }
+
   function managerDrawPool(business) {
     const unavailable = rivalWorkerSet(business);
     for (const name of business.employees) unavailable.add(name);
@@ -8230,12 +8259,17 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (!coinIn) { nudgeSlot(); return; }
       const storyNosik = managers && coinMode && openingNosikDrawReady(current)
         ? CHARACTERS.find(person => person.name === "노식" && person.role) : null;
-      const randomCount = n - (storyNosik ? 1 : 0);
+      /* 2026-12-21 (story-1221c) — 1장 직원 뽑기 첫 1회는 서하 확정(노식 첫 코인과 같은 패턴).
+         일반 직원 뽑기 풀(staffDrawPool)에는 서하가 없다 — characters.js STORY_RECRUIT_ONLY_CHARACTERS. */
+      const storySeoha = !managers && coinMode && openingSeohaDrawReady(current)
+        ? Object.assign({}, storyPartCandidate("서하"), {drawRole: "아르바이트생"}) : null;
+      const storyFixed = storyNosik || storySeoha;
+      const randomCount = n - (storyFixed ? 1 : 0);
       for (let i = 0; i < randomCount; i++) {
         const j = i + Math.floor(Math.random() * (pool.length - i));
         [pool[i], pool[j]] = [pool[j], pool[i]];
       }
-      const selected = storyNosik ? [storyNosik, ...pool.slice(0, randomCount)] : pool.slice(0, n);
+      const selected = storyFixed ? [storyFixed, ...pool.slice(0, randomCount)] : pool.slice(0, n);
       const cost = paidCount * unitPrice;
       if (used) current.drawCoins[kind] -= used;
       const payment = (used ? label + " 코인 " + used + "개" : "") + (used && cost ? " + " : "") + (cost ? formatWon(cost) : "");
@@ -8259,7 +8293,17 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           hirePendingPost = null;
         }
       } else {
-        for (const person of selected) addNamedStaff(current, person.name, person.sprite, person.lines);
+        for (const person of selected) {
+          if (person.name === "서하") {
+            /* 직원 뽑기 확정으로 나온 서하 — 대기 상태로 합류(place:false).
+               매장 알바 자리 배치는 다음 퀘스트(s1-10)에서 플레이어가 직접 한다. */
+            current.story = current.story && typeof current.story === "object" ? current.story : (current.story = {});
+            current.story.seohaCoinDraw = true;
+            addNamedStaff(current, person.name, person.sprite, person.lines, {place: false});
+          } else {
+            addNamedStaff(current, person.name, person.sprite, person.lines);
+          }
+        }
       }
       /* 2026-12-20 로직 2단계 — b2-2 '캡슐 한 번' 기록 훅: 점장·직원 뽑기 성공 지점에서 draws +1. */
       if (window.SGBQuestStory && typeof window.SGBQuestStory.note === "function") {
@@ -8284,6 +8328,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           if (storyNosik) {
             hirePendingPost = null;
             if (window.SGBGuide?.active?.startNosikCoinFilm) window.SGBGuide.active.startNosikCoinFilm();
+            return;
+          }
+          if (storySeoha) {
+            /* 직원 뽑기 확정으로 서하가 나오면 기존 첫 알바 지원 영상(seoha-apply.mp4)을 재생한다. */
+            if (window.SGBGuide?.active?.startSeohaCoinFilm) window.SGBGuide.active.startSeohaCoinFilm();
             return;
           }
           guide(managers ? "managerDraw" : "hire");
@@ -9278,25 +9327,34 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      버튼에 바로 반영된다(2026-12-14 새 업종 3종). */
   function openFloorRow(business, level) {
     const wrap = node("div", "", "bld-floor-row");
-    const defaultShop = FLOOR_DEFAULT_SHOP[level] || FLOOR_SHOPS[0];
+    const lockedShop = fixedShopForFloor(level);
+    const defaultShop = lockedShop || FLOOR_DEFAULT_SHOP[level] || FLOOR_SHOPS[0];
     const note = node("small", "", "");
     note.classList.add("bld-shop-trait");
     let action = null;
     const refresh = shop => {
       const info = shopInfoOf(shop);
       note.textContent = (info.trait ? info.trait + " · " : "") + "개업비 " + formatWon(info.cost)
-        + " · 정산 " + formatWon(info.income) + "/회";
+        + " · 정산 " + formatWon(info.income) + "/회" + (lockedShop ? " · 1층은 " + lockedShop + " 고정" : "");
       if (action) {
         action.textContent = "개업 · " + formatWon(info.cost);
         action.disabled = getBusiness().cash < info.cost;
       }
     };
-    const select = dropdown(level + "층 업종", FLOOR_SHOPS.map(shop => [shop, shop]),
-      selectedFloorShops.get(level) || defaultShop, shop => {
+    /* 2026-12-21 현민 님 — 1층은 편의점 고정. 다른 업종을 고를 수 없게 잠근다. */
+    const shopChoices = lockedShop ? [lockedShop] : FLOOR_SHOPS;
+    const select = dropdown(level + "층 업종", shopChoices.map(shop => [shop, shop]),
+      lockedShop || selectedFloorShops.get(level) || defaultShop, shop => {
+        if (lockedShop) return;
         selectedFloorShops.set(level, shop);
         refresh(shop);
       });
     select.setAttribute("data-floor-shop", String(level));
+    if (lockedShop) {
+      select.disabled = true;
+      select.setAttribute("data-floor-shop-locked", "1");
+      select.setAttribute("aria-label", level + "층 업종 · " + lockedShop + " 고정");
+    }
     const label = node("label", "업종", "bld-field-label");
     label.append(select);
     wrap.append(label);
@@ -15278,6 +15336,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const head = node("header", "", "bank-card-head");
       head.append(node("b", "승인 금액", "bank-card-title"));
       openingLoan.append(head);
+      /* 은행원 말투 한 줄 — 받을 금액·1억원 줄 바로 위에 (2026-12-21 현민 님) */
+      openingLoan.append(node("p", "신청하신 대출금입니다.", "bank-loan-teller"));
       const approved = node("p", "", "bank-balance");
       approved.append(node("span", "받을 금액", "bank-balance-label"), node("b", bankWon(ECONOMY.startLoan), "bank-balance-value"));
       openingLoan.append(approved);
@@ -16830,12 +16890,14 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     return true;
   }
   function notifyWonsuPlaced(businessArg, name) {
+    /* 2026-12-21 (story-1221c) — 예전에는 노식이 점장 자리에 앉으면 여기서 guide.js 의
+       '쉬는 장면 → 입구 노크 → 서하' 영상을 자동으로 열었다. 새 1장 흐름에서는
+       노식 배치 보상(s1-8)으로 직원 뽑기 코인을 받고 → 직원 뽑기 확정으로 서하를 뽑은 뒤에만
+       서하 영상(startSeohaCoinFilm)이 뜬다. 그래서 이 훅은 이제 아무 일도 하지 않는다(호출 호환만 유지). */
     const business = businessArg || getBusiness();
     if (!business) return false;
     if (name && name !== "노식") return false;
-    const guide = window.SGBGuide && window.SGBGuide.active;
-    if (!guide || typeof guide.notifyWonsuPlaced !== "function") return false;
-    return guide.notifyWonsuPlaced();
+    return false;
   }
   window.SGBOpenStory = {
     ensureReward: function (businessArg) { return ensureWonsuHireReward(businessArg); },

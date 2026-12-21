@@ -22,7 +22,7 @@ EXPECTED_SUB_TOTAL = 36
 EXPECTED_SUBSUB_PER_CHAPTER = {1: 1, 2: 1, 3: 1, 4: 1, 5: 2, 6: 2, 7: 2, 8: 3, 9: 3, 10: 3, 11: 3, 12: 3}
 EXPECTED_SUBSUB_TOTAL = 75
 EXPECTED_GUIDES = ["남화노선", "노식", "서하", "노식", "노식", "황보숭", "조조", "서하", "황보숭", "조조", "조조", "황보숭"]
-EXPECTED_STAFF_COUPON_IDS = ["s2-3", "s4-2", "s5-2", "s6-2", "s7-3", "s8-4", "s9-4", "s11-1", "s12-1", "s12-3"]
+EXPECTED_STAFF_COUPON_IDS = ["s1-8", "s2-3", "s4-2", "s5-2", "s6-2", "s7-3", "s8-4", "s9-4", "s11-1", "s12-1", "s12-3"]
 HELPERS = {"노식", "서하", "황보숭", "조조"}
 LANES = {"건물 경영", "직원 육성", "기록과 자산"}
 
@@ -37,8 +37,8 @@ DEFINED_CONDS = {
     "lotBuildings", "gardenBeds", "floors", "shopKinds", "stockKinds", "banner", "raises",
     "rankUp", "interview", "hater", "stat", "taxPaid", "booking", "draw", "buy", "scout",
     "board", "finale", "assignedAll", "secretary", "chapterDraw",
-    # 2026-12-21 — 초반 1장 전용(대출 수령 · 노식 면접)
-    "openingLoan", "nosikInterview",
+    # 2026-12-21 — 초반 1장 전용(대출 수령 · 노식 면접 · 노식/서하 자리 배치 · 서하 뽑기)
+    "openingLoan", "nosikInterview", "post", "seohaDraw",
 }
 NEEDS_N = {
     "stores", "managers", "staff", "staffCount", "revenue", "lots", "yupum", "equip", "stocks",
@@ -290,10 +290,11 @@ def main():
             qid = q.get("id")
             all_ids.append(qid)
             main_quests.append((n, q))
-            # 2026-12-21 — 1장은 기존 진행 순서(빚 3억 → 1호점의 불 → 새로 온 직원 → s1-4~7),
-            # 12장은 마지막(finale) s12-5 를 맨 끝에 둔다(s12-6·s12-7 은 그 앞).
+            # 2026-12-21 — 1장은 확정된 7단계 순서(빚 3억 → 1호점의 불 → 새로 온 직원 → 노식 점장 배치
+            #   → 직원 뽑기로 서하 → 서하 알바 배치 → 현수막 달기), 12장은 마지막(finale) s12-5 를
+            #   맨 끝에 둔다(s12-6·s12-7 은 그 앞).
             expected_ids = {
-                1: ["s1-1", "s1-3", "s1-2", "s1-4", "s1-5", "s1-6", "s1-7"],
+                1: ["s1-1", "s1-3", "s1-2", "s1-8", "s1-9", "s1-10", "s1-4"],
                 12: ["s12-1", "s12-2", "s12-3", "s12-4", "s12-6", "s12-7", "s12-5"],
             }.get(n, ["s%d-%d" % (n, k + 1) for k in range(EXPECTED_MAIN_COUNTS[n - 1])])
             check(i < len(expected_ids) and qid == expected_ids[i], "%d장 메인 id 순서 오류: %s" % (n, qid))
@@ -372,6 +373,9 @@ def main():
             check(cond.get("names") == ["황보숭"], "%s: hired names 오류" % owner)
         if kind in ("draw", "chapterDraw"):
             check(cond.get("target") in ("manager", "staff"), "%s: %s target 오류" % (owner, kind))
+        if kind == "post":
+            check(cond.get("name") in ("노식", "서하"), "%s: post name 오류" % owner)
+            check(cond.get("role") in ("manager", "part"), "%s: post role 오류" % owner)
 
     def check_quest_conds(owner, q):
         base = q.get("cond") or {}
@@ -412,7 +416,8 @@ def main():
           "조건 개수 분포 %d/%d/%d != 46/20/18" % (len(dist.get(1, [])), len(dist.get(2, [])), len(dist.get(3, []))))
 
     # 보상 합계 (스티어링 최종 확정)
-    # 2026-12-21 — s1-1(빚 3억의 시작)은 대출 수령 보상으로 점장 뽑기권 1장을 준다(첫 점장 보장 뽑기).
+    # 2026-12-21 — s1-1(빚 3억의 시작)은 대출 수령 보상으로 점장 뽑기권 1장을,
+    # s1-8(노식을 점장 자리에 앉히기)은 직원 뽑기 코인 1장을 준다(story-1221c: 1장 노식→서하 흐름).
     main_manager = [q["id"] for _, q in main_quests if (q.get("coin") or {}).get("kind") == "manager" and q["id"] not in ("s1-1",)]
     main_staff = [q["id"] for _, q in main_quests if (q.get("coin") or {}).get("kind") == "staff"]
     chapter_manager = sum((((c.get("clearReward") or {}).get("coin") or {}).get("n", 0))
@@ -428,7 +433,7 @@ def main():
     check(chapter_manager == 12, "챕터 클리어 점장 뽑기권 합계 %d != 12" % chapter_manager)
     check(other_chapter_coin == [], "챕터 clearReward 형식 오류: %r" % other_chapter_coin)
     check(sorted(main_staff) == sorted(EXPECTED_STAFF_COUPON_IDS), "직원 뽑기권 위치 %r" % main_staff)
-    check(len(main_staff) == 10, "직원 뽑기권 %d != 10" % len(main_staff))
+    check(len(main_staff) == 11, "직원 뽑기권 %d != 11" % len(main_staff))
     check(not sub_coin, "서브에 뽑기권: %r" % sub_coin)
     check(not subsub_coin, "서브서브에 뽑기권: %r" % subsub_coin)
     check(joins == [("s12-5", "남화노선")], "남화노선 합류 보상 %r" % joins)

@@ -2101,19 +2101,31 @@
     /* ---------- 미분양 안내 ---------- */
     function buildVacantOverlay(business, store) {
       var wrap = node("div", "int-vacant");
+      /* 2026-12-21 현민 님 — 1층은 편의점으로 고정해 개업한다(fixedShopForFloor). */
+      var lockedShop = typeof fixedShopForFloor === "function" ? fixedShopForFloor(level) : "";
       wrap.append(node("b", "", "아직 미분양 상태예요"));
-      wrap.append(node("p", "", "이 층에 열 업종을 선택해 주세요."));
+      wrap.append(node("p", "", lockedShop ? level + "층은 " + lockedShop + "으로 개업합니다." : "이 층에 열 업종을 선택해 주세요."));
 
       var row = node("div", "int-vacant-row");
       var select = document.createElement("select");
       select.setAttribute("aria-label", level + "층 업종");
-      FLOOR_SHOPS.forEach(function (shop) {
-        var option = document.createElement("option");
-        option.value = shop;
-        option.textContent = shop;
-        select.append(option);
-      });
-      select.value = FLOOR_DEFAULT_SHOP[level] || FLOOR_SHOPS[0];
+      if (lockedShop) {
+        var fixedOption = document.createElement("option");
+        fixedOption.value = lockedShop;
+        fixedOption.textContent = lockedShop;
+        select.append(fixedOption);
+        select.value = lockedShop;
+        select.disabled = true;
+        select.setAttribute("data-floor-shop-fixed", "1");
+      } else {
+        FLOOR_SHOPS.forEach(function (shop) {
+          var option = document.createElement("option");
+          option.value = shop;
+          option.textContent = shop;
+          select.append(option);
+        });
+        select.value = FLOOR_DEFAULT_SHOP[level] || FLOOR_SHOPS[0];
+      }
       var openButton = node("button", "int-open-btn", "개업하기 · " + formatWon(ECONOMY.buildCost));
       openButton.type = "button";
       openButton.disabled = business.cash < ECONOMY.buildCost;
