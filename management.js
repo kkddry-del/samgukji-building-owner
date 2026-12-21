@@ -16038,7 +16038,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           badge = ((end && end.badge) || "SEASON 1 END · 시즌 2 예고") + " (미리보기)";
         }
         if (!scenes.length || typeof window.SGBShowStoryScene !== "function") return false;
-        window.SGBShowStoryScene({ badge: badge, scenes: scenes, button: "확인" });
+        const slides = () => window.SGBShowStoryScene({ badge: badge, scenes: scenes, button: "확인" });
+        if (kind === "ending" && window.SGBShowSeasonTwoTrailer) return window.SGBShowSeasonTwoTrailer(null, slides);
+        slides();
         return true;
       };
       const devPreviewKind = () => (devNow.ch.n === Math.max(1, devChapters.length - 1) ? "outro" : "ending");
@@ -16050,7 +16052,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         devBtn("chap-next", "장»", "다음 장 첫 메인으로 (테스트 · 조건 무시)", devNow.ch.n >= devChapters.length),
         devBtn("preview", "예고", devNow.ch.n === Math.max(1, devChapters.length - 1)
           ? "11장 끝 서하 이별 미리보기 (저장 플래그 영향 없음)"
-          : "시즌 2 예고(초선 → 동탁 → 여포) 미리보기 (저장 플래그 영향 없음)", false)
+          : "시즌 2 예고편(2분) 미리보기 (저장 플래그 영향 없음)", false)
       );
       devBar.addEventListener("click", ev => {
         const btn = ev.target && ev.target.closest ? ev.target.closest("[data-story-dev]") : null;
@@ -16067,7 +16069,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         if (devKind === "preview") {
           const pKind = devPreviewKind();
           const opened = devPreview(pKind);
-          message = opened ? "미리보기 · " + (pKind === "outro" ? "11장 끝 서하 이별" : "시즌 2 예고 (초선 → 동탁 → 여포)") : "미리보기를 열 수 없습니다";
+          message = opened ? "미리보기 · " + (pKind === "outro" ? "11장 끝 서하 이별" : "시즌 2 예고편 (2분)") : "미리보기를 열 수 없습니다";
           onChange();
           if (dialog.open) render();
           return;
@@ -16088,7 +16090,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           if (beforePos.ch.n === lastCh && beforePos.done + 1 >= beforePos.total && afterPos.done >= afterPos.total) autoKind = "ending";
           else if (beforePos.ch.n === lastCh - 1 && beforePos.done + 1 >= beforePos.total && afterPos.ch.n === lastCh) autoKind = "outro";
           if (autoKind && devPreview(autoKind)) {
-            message = "테스트 이동 · " + devLabel() + " · " + (autoKind === "ending" ? "시즌 2 예고 (초선 → 동탁 → 여포)" : "11장 끝 서하 이별");
+            message = "테스트 이동 · " + devLabel() + " · " + (autoKind === "ending" ? "시즌 2 예고편 (2분)" : "11장 끝 서하 이별");
           }
         }
       });

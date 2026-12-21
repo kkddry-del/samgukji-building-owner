@@ -3084,6 +3084,69 @@
     return true;
   }
   /* 12장 M50(남화노선 합류) 직후 — 시즌 2 예고 엔딩(초선 → 동탁 → 여포 시차 3컷 + 배지). */
+  function showSeasonTwoTrailer(onClose, fallback) {
+    var dialog = document.createElement("dialog");
+    dialog.id = "sgbStorySceneBackdrop";
+    dialog.setAttribute("aria-label", "시즌 2 예고편");
+    dialog.style.cssText = "padding:0;border:0;background:#080808;color:white;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh";
+    var video = document.createElement("video");
+    video.controls = video.playsInline = true;
+    video.style.cssText = "width:100%;height:calc(100% - 64px);object-fit:contain;display:block";
+    var bar = document.createElement("div");
+    bar.style.cssText = "display:flex;align-items:center;justify-content:space-between;padding:6px 16px";
+    var status = document.createElement("span");
+    status.setAttribute("role", "status");
+    status.textContent = "시즌 2 예고편 준비 중…";
+    var skip = document.createElement("button");
+    skip.type = "button";
+    skip.className = "beta-action";
+    skip.textContent = "건너뛰기";
+    bar.append(status, skip);
+    dialog.append(video, bar);
+    document.body.append(dialog);
+    var controller = new AbortController();
+    var url, done = false;
+    var timer = setTimeout(fail, 60000);
+    function finish(next) {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      controller.abort();
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      if (url) URL.revokeObjectURL(url);
+      dialog.close();
+      dialog.remove();
+      if (typeof next === "function") next();
+    }
+    function fail() { finish(fallback || onClose); }
+    function closeFilm() { finish(onClose); }
+    skip.onclick = video.onended = dialog.onclose = closeFilm;
+    video.onerror = fail;
+    video.onplaying = function () { status.textContent = "시즌 2 예고편 · 2분"; };
+    try { dialog.showModal(); } catch (e) { fail(); return true; }
+    var loaded = 0;
+    Promise.all(Array.from({length: 11}, function (_, i) {
+      return fetch("assets/story/films/s2-120-" + i + ".bin", {signal: controller.signal})
+        .then(function (res) {
+          if (!res.ok) throw new Error("trailer");
+          return res.arrayBuffer();
+        }).then(function (data) {
+          if (data.byteLength !== (i === 10 ? 826944 : 2250000)) throw new Error("incomplete trailer");
+          status.textContent = "예고편 준비 중 " + (++loaded) + "/11";
+          return data;
+        });
+    })).then(function (parts) {
+      if (done) return;
+      clearTimeout(timer);
+      url = URL.createObjectURL(new Blob(parts, {type: "video/mp4"}));
+      video.src = url;
+      video.play().catch(function () { status.textContent = "▶ 버튼을 눌러 재생하세요"; });
+    }).catch(fail);
+    return true;
+  }
+  window.SGBShowSeasonTwoTrailer = showSeasonTwoTrailer;
   function playEnding(business, after) {
     var story = storyOf(business);
     var ch = chapterOf(NEVER);
@@ -3091,12 +3154,10 @@
     if (story.endingSeen || !chapterAllCleared(business, NEVER)) return false;
     var scenes = ch.ending.scenes.map(function (sc) { return scenePayloadOf(sc, ch.title); }).filter(Boolean);
     if (!scenes.length) return false;
-    var shown = showSpecialScene(scenes, {
-      badge: ch.ending.badge || "SEASON 1 END · 시즌 2 예고",
-      button: "확인",
-      onClose: function () { if (typeof after === "function") after(); },
+    showSeasonTwoTrailer(after, function () {
+      if (!showSpecialScene(scenes, {badge: ch.ending.badge, button: "확인", onClose: after})
+          && typeof after === "function") after();
     });
-    if (!shown) return false;
     story.endingSeen = true;
     persistStory();
     return true;
@@ -4680,6 +4741,7 @@
     if (chapterAllCleared(business, 1)) add(CHAPTERS[0].clearFilm);
     if (seen.openManager === true) add(guides.openManager);
     if (seen.openSeoha === true) add(guides.openSeoha);
+    if (chapterAllCleared(business, NEVER)) films.push({title: "시즌 2 예고편 · 2분", trailer: true});
     return films;
   }
 
@@ -4711,6 +4773,10 @@
         play.addEventListener("click", function () {
           stop();
           area.replaceChildren();
+          if (film.trailer) {
+            showSeasonTwoTrailer(null, function () { area.append(el("p", "sm-note", "예고편을 불러오지 못했어요. 다시 시도해 주세요.")); });
+            return;
+          }
           var player = current = el("video");
           player.style.cssText = "display:block;width:100%;max-height:55vh;background:#111";
           player.controls = true;
