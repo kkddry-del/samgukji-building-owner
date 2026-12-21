@@ -11188,6 +11188,46 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
      한 번 없는 것으로 확인된 인물은 다시 요청하지 않는다. */
   const missingFullPortraits = new Set();
   const newSdProfiles = new Set(["우금", "악진", "이전", "문빙", "조홍", "만총", "엄안", "왕평", "요화", "장익", "이엄", "뇌동", "능통", "감택", "장흠", "서성", "손환", "반장", "공융", "유장", "왕윤", "이각", "곽사", "채모", "장보", "장량"]);
+  function appendTrailerPhotoButton(left, person) {
+    const src = {
+      "초선": "assets/story/story-12-choseon-arrive.webp?v=4034bac",
+      "동탁": "assets/story/story-12-season2-dongtak.webp?v=6b6ef40",
+      "여포": "assets/story/story-12-season2-yeopo.webp?v=story-1220g"
+    }[person.name];
+    if (!src) return;
+    const button = node("button", "프로필 사진 보기", "profile-trailer-photo");
+    button.type = "button";
+    button.setAttribute("aria-haspopup", "dialog");
+    button.style.cssText = "display:block;width:100%;min-height:38px;margin:6px auto;padding:6px 2px;font-size:clamp(11px,3vw,14px);font-weight:800;border:1px solid #a16c28;border-radius:9px;background:linear-gradient(#ffe9a9,#dfaa55);color:#39220b;cursor:pointer;word-break:keep-all";
+    button.addEventListener("click", event => {
+      event.stopPropagation();
+      const dialog = document.createElement("dialog");
+      dialog.setAttribute("aria-label", person.name + " 프로필 사진");
+      dialog.style.cssText = "position:fixed;inset:0;margin:auto;padding:10px;width:min(94vw,1000px);max-width:96vw;max-height:94dvh;box-sizing:border-box;background:#201a15;border:1px solid #e0b971;border-radius:16px;color:#ffe7ae;text-align:center;box-shadow:0 0 0 100vmax #000b";
+      const title = node("strong", person.name);
+      const picture = new Image();
+      picture.alt = person.name + " 시즌 2 예고편";
+      picture.style.cssText = "display:block;width:100%;height:auto;max-height:calc(90dvh - 108px);object-fit:contain;margin:9px auto;border-radius:8px";
+      picture.src = src;
+      const close = node("button", "닫기", "sgb-clear-pop-btn");
+      close.type = "button";
+      close.style.maxWidth = "280px";
+      close.addEventListener("click", () => dialog.close());
+      dialog.addEventListener("click", e => {
+        e.stopPropagation();
+        if (e.target === dialog) dialog.close();
+      });
+      dialog.addEventListener("close", () => {
+        dialog.remove();
+        if (button.isConnected) button.focus({preventScroll:true});
+      }, {once:true});
+      dialog.append(title, picture, close);
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+    left.append(button);
+  }
+
   function fullPortrait(person, opts) {
     const withAccessory = !(opts && opts.noAccessory);
     const frame = node("div", "", "profile-portrait");
@@ -11636,6 +11676,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     photo.append(fullPortrait(person), famousSlot(person, equipped));
       if (person.rarity === "SSR") photo.classList.add("ssr-gold");
     left.append(photo);
+    appendTrailerPhotoButton(left, person);
     if (showRank) {
       const nameRow = node("div", "", "profile-name-row");
       nameRow.append(node("b", person.name, "profile-name"),
@@ -11730,6 +11771,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const grid = node("div", "", "profile-body");
       const left = node("div", "", "profile-left");
       left.append(fullPortrait(person, {noAccessory: true}));
+      appendTrailerPhotoButton(left, person);
       const right = node("div", "", "profile-right");
       right.append(node("h3", person.name + " · " + person.faction, "profile-detail-title"));
       right.append(node("small", roleText(person.role) || "직업 미정", "profile-meta"));
