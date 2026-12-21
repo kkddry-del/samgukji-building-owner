@@ -1070,7 +1070,8 @@
         lineEl.textContent = line || "";
       }
       stepEl.textContent = (current.index + 1) + " / " + current.lines.length;
-      nextBtn.textContent = current.index >= current.lines.length - 1 ? "알겠습니다" : "다음";
+      /* 2026-12-21 현민 님 — 대사 창 마지막 줄 버튼도 '알겠습니다' 대신 '다음'으로 통일. */
+      nextBtn.textContent = "다음";
     }
 
     function advance() {
