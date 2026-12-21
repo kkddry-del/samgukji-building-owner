@@ -16357,6 +16357,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       window.SGBInterior.open("office");
       return;
     }
+    /* 2026-12-21 (story-1221f) — 스토리 s1-8·s1-10 의 [이동] — 직원 관리 대신 1층 매장 내부를 연다.
+       (현민 님 "여기서 이동을 누르면 1층 매장으로 가는게 아니라 직원관리로 가 … 1층매장으로 바꿔줘") */
+    if (key === "floor1" && window.SGBInterior) {
+      if (dialog && dialog.open) dialog.close();
+      window.SGBInterior.open(1);
+      return;
+    }
     if (!renderers[key]) return;
     normalizeStaffModel(getBusiness());
     stopOwnerLive();
