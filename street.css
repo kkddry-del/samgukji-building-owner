@@ -299,7 +299,7 @@
 .namhwa-hq .namhwa-group-sign{pointer-events:auto;position:absolute;z-index:3;top:8%;left:50%;transform:translate(-50%,-105%);width:max-content;min-height:18px;min-width:52px;padding:2px 6px;border:1px solid #dbc58d;border-radius:4px;color:#fff2ce;background:linear-gradient(#695b41,#3e3529);box-shadow:0 1px 3px #27353d70,inset 0 0 0 1px #e9d39c33;font:900 clamp(8px,1.28cqw,15px)/1.18 var(--font-serif);white-space:nowrap;cursor:pointer}
 .namhwa-hq .namhwa-group-sign:focus-visible{outline:2px solid #fff3ba;outline-offset:2px}
 .namhwa-hq .namhwa-window-glow{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#s-main .namhwa-hq>img{filter:saturate(.77) brightness(.97) contrast(.89) blur(.25px);opacity:.86}
+#s-main .namhwa-hq>img{filter:saturate(.74) brightness(1.02) contrast(.86) blur(.35px);opacity:.84}
 #s-main.is-night .namhwa-hq>img{filter:brightness(.87) saturate(.69) hue-rotate(4deg);opacity:.93}
 #s-main.is-night .namhwa-hq .namhwa-window-glow{display:block;filter:drop-shadow(0 0 .6px #ffd9929c)}
 #s-main.is-night .namhwa-hq .namhwa-group-sign{border-color:#e6c977;background:linear-gradient(#634f2f,#30283a);box-shadow:0 0 .45cqw #efc67a80,inset 0 0 .3cqw #daa55754}
@@ -310,7 +310,7 @@
 .hire-card.namhwa-chairman-s .hire-face img{width:142%;max-width:none;height:auto;margin:0 0 0 -21%;object-position:50% 0}
 .namhwa-s-chip{display:inline-flex;width:fit-content;margin:2px 0;border:1px solid #a06b1a;border-radius:5px;padding:2px 5px;background:linear-gradient(#ffefbe,#e8bb62);color:#4f3008;font-size:10px;font-weight:950;line-height:1.1;white-space:nowrap}
 .grp-panel .grp-face.is-chairman-s{display:block;border:2px solid #daa62f;box-shadow:0 0 0 1px #9d6219}
-.grp-panel .grp-face.is-chairman-s img{width:146%;max-width:none;height:auto;margin:0 0 0 -23%;object-position:50% 0}
+.grp-panel .grp-face.is-chairman-s img{width:100%;height:100%;max-width:none;margin:0;object-fit:cover;object-position:50% 20%}
 
 /* 중앙에서 양쪽으로 갈라지는 계통도: 직원 관리와 같은 위→아래 흐름. */
 .grp-org-building-name{text-align:center}

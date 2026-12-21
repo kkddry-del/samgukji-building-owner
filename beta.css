@@ -2565,14 +2565,21 @@ img.le-grass{
      한 번 더 살짝 눌러 뒤로 물러나 보이게 한다. 크게 보이게 하려면 이 width·top 값만 고친다.
    · 밤 — 배경(.design)과 같은 필터를 걸어 톤을 맞추고, 조금 더 어둡게 둔다. */
 .namhwa-hq{
-  position:absolute;left:47.2%;top:12.75%;width:4.01%;z-index:0;
+  /* 2026-12-21 현민 님 "바닥에서 살짝 떠 보인다" — 밑변을 원경 스카이라인·지면(y≈282px)에 닿게
+     내리고(12.75% → 15.1%), 원경 톤에 묻히도록 살짝 흐리게 한다. */
+  position:absolute;left:47.2%;top:15.1%;width:4.01%;z-index:0;
   pointer-events:none;-webkit-user-select:none;user-select:none;
+}
+.namhwa-hq::after{
+  content:""; position:absolute; left:50%; bottom:0; width:118%; height:9%;
+  transform:translate(-50%, 42%); border-radius:50%; z-index:-1;
+  background:radial-gradient(ellipse at 50% 40%, rgba(24,52,74,.42), rgba(24,52,74,0) 72%);
 }
 .namhwa-hq img{
   display:block;width:100%;height:auto;
   /* 멀리 있는 느낌 — 안개 섞은 그림에 살짝만 더 보태고, 배경의 원경처럼 흐리게 둔다. */
-  filter:saturate(1.05) brightness(1.07) contrast(.94) blur(.4px);
-  opacity:.95;
+  filter:saturate(.82) brightness(1.03) contrast(.9) blur(.35px);
+  opacity:.88;
 }
 #s-main.is-night .namhwa-hq img{filter:brightness(.62) saturate(.8) hue-rotate(8deg);opacity:.85;}
 .night-sign {

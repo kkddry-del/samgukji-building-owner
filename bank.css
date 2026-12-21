@@ -805,3 +805,15 @@
 .sgb-bank-start-btn.sgb-bank-answer:focus-visible { outline: 2px solid #244b39; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .sgb-bank-start-btn.sgb-bank-answer::before { transition: none; } }
 .sgb-bank-start .sgb-bank-swipe-hint { margin-top: 3px; color: #cbefdb; text-align: center; }
+
+/* 승인 대출금 받기 — 금액 줄 밑에, 카드 폭을 꽉 채우지 않고 오른쪽 정렬 (2026-12-21 현민 님) */
+#betaPanel.panel-bank .bank-card--loan .bank-loan-claim{
+  display: block; width: auto; margin: 8px 0 0 auto; padding: 8px 14px;
+  min-height: 36px; min-width: 0; white-space: nowrap;
+  /* 글씨색 — 밝은 금색 버튼 위에 어두운 갈색으로(맡기기 버튼과 같은 색) */
+  color: #3d2703 !important; font-weight: 900;
+  border: 1px solid #f7dc9f; border-radius: 10px;
+  background: linear-gradient(#ffe9b3, #d8a63f);
+  box-shadow: 0 2px 0 #8a5f16, inset 0 1px 0 #fff8e0;
+}
+#betaPanel.panel-bank .bank-card--loan .bank-loan-claim:active{ transform: translateY(1px); box-shadow: 0 1px 0 #8a5f16; }

@@ -136,7 +136,11 @@
 
   function faceNode(name, size) {
     var face = el("span", "grp-face" + (size ? " is-" + size : "") + (name === "남화노선" ? " is-chairman-s" : ""));
-    var path = typeof portraitPath === "function" ? portraitPath(name) : "";
+    /* 남화노선은 세로 전신 대신 얼굴 크롭(4:5) — 원형 액자에서 정수리가 잘리지 않는다. */
+    var namhwaDark = Boolean(business && business.story && business.story.namhwaDark);
+    var path = name === "남화노선"
+      ? (namhwaDark ? "assets/guide/남화노선_흑화_얼굴.webp" : "assets/guide/남화노선_얼굴.webp")
+      : (typeof portraitPath === "function" ? portraitPath(name) : "");
     if (!path) {
       var lists = [
         typeof NORMAL_CHARACTERS !== "undefined" ? NORMAL_CHARACTERS : [],
@@ -248,9 +252,13 @@
       chart.append(el("h4", "grp-org-building-name", rival.name || sign.name));
       if (info.namhwa) {
         var members = NAMHWA_SIGN.org;
+        /* 일반 직원 자리 — 위·촉·오·군웅과 같은 무작위 장수 명단(management.js 의 business.namhwa.workers).
+           회장·사장·임원은 고정 인물이라 여기에 섞이지 않는다. */
+        var namhwaWorkers = typeof namhwaWorkerNames === "function" ? namhwaWorkerNames(business) : [];
         chart.append(tier("회장", "회장", members.slice(0, 1), ""),
           tier("사장", "사장", members.slice(1, 2), ""),
-          tier("소속 임직원", "직원", members.slice(2), ""));
+          tier("소속 임직원", "직원", members.slice(2), ""),
+          tier("직원", "직원", namhwaWorkers, "소속 직원 없음"));
         org.append(chart);
         return;
       }

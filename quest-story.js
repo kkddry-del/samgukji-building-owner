@@ -133,15 +133,8 @@
           exp: 200,
           coin: {kind: "manager", n: 1}
         },
-        {
-          id: "s1-2",
-          title: "낯선 방문객",
-          go: "hire",
-          desc: "대출금 수령 보상으로 받은 점장 코인을 써서 노식을 뽑고 면접 영상을 본다.",
-          cond: {kind: "nosikInterview"},
-          cash: 200000,
-          exp: 200
-        },
+        /* 2026-12-21 현민 님 — 1장 메인 순서: 빚 3억의 시작 → 1호점의 불 → 새로 온 직원.
+           ID(s1-1·s1-2·s1-3)와 go 라우팅은 그대로 두고 배열 순서와 s1-2 제목만 바꿨다. */
         {
           id: "s1-3",
           title: "1호점의 불",
@@ -149,6 +142,15 @@
           desc: "1층 미분양 자리를 골라 업종을 정하고 개업한다.",
           cond: {kind: "stores", n: 1},
           cash: 300000,
+          exp: 200
+        },
+        {
+          id: "s1-2",
+          title: "새로 온 직원",
+          go: "hire",
+          desc: "대출금 수령 보상으로 받은 점장 코인을 써서 노식을 뽑고 면접 영상을 본다.",
+          cond: {kind: "nosikInterview"},
+          cash: 200000,
           exp: 200
         }
       ],
@@ -2534,6 +2536,41 @@
     return CHAPTERS[CHAPTERS.length - 1];
   }
 
+  /* ── 2026-12-21 (#51369) — 챕터 메인 퀘스트 순차 진행 ───────────────────
+     현민 님: "퀘스트가 챕터마다 한번에 다 진행될 수 있게 했는데 순서대로 진행되도록 바꿔줘"
+     · 같은 장의 quests[] 는 배열 순서대로 하나씩만 열린다 — 앞선 항목이 모두 story.cleared 에
+       들어 있어야 그 항목이 차례(unlocked)다.
+     · 서브 미션(subs[])과 지난 숙제는 이 규칙 밖이다(예전처럼 동시 진행).
+     · quests[] 에 없는 id(서브·조력자·검증용)는 막지 않는다.
+     · DEV_STORY_NAV(테스트 이동)는 앞선 항목을 cleared 에 넣고 옮기므로 그대로 호환된다. */
+  function questOrderIndex(quest) {
+    if (!quest || !quest.id || !quest.chapter) return -1;
+    var ch = chapterOf(quest.chapter);
+    for (var i = 0; i < ch.quests.length; i += 1) {
+      if (ch.quests[i].id === quest.id) return i;
+    }
+    return -1;
+  }
+  function questUnlocked(quest, business) {
+    var story = storyOf(business);
+    if (!story || !quest) return false;
+    if (story.cleared.indexOf(quest.id) >= 0) return true;
+    var idx = questOrderIndex(quest);
+    if (idx < 0) return true;
+    var ch = chapterOf(quest.chapter);
+    for (var i = 0; i < idx; i += 1) {
+      if (story.cleared.indexOf(ch.quests[i].id) < 0) return false;
+    }
+    return true;
+  }
+  /* 이 항목이 아직 차례가 아닌 잠김 상태인가 — 스토리 창·가이드 카드·HUD 가 함께 읽는다. */
+  function questLocked(quest, business) {
+    var story = storyOf(business);
+    if (!story || !quest) return false;
+    if (story.cleared.indexOf(quest.id) >= 0) return false;
+    return !questUnlocked(quest, business);
+  }
+
   /* ── 장 완료 화면 (2026-12-19) ───────────────────────────────────────
      장 마지막 메인 퀘스트를 받아 다음 장이 열리는 순간, 완료한 그 장의 장면 그림(CHAPTERS[n].scene.art)을
      'N장 완료' 모달로 한 번 띄운다. 그림이 없는 장은 글만.
@@ -3222,10 +3259,13 @@
     for (var i = 0; i < list.length; i += 1) {
       if (!condOkOne(list[i], business)) return false;
     }
-    /* 지금 열려 있는 장(또는 지난 장)의 항목이면 달성 사실을 영구 기록한다 — 미래 장 항목은 아직 찍지 않는다. */
+    /* 지금 열려 있는 장(또는 지난 장)의 항목이면 달성 사실을 영구 기록한다 — 미래 장 항목은 아직 찍지 않는다.
+       2026-12-21 (#51369) — 같은 장의 메인 quests[] 는 순서대로 하나씩만 열리므로 달성 래치도
+       그 항목이 차례(unlocked)일 때만 찍는다. 앞 항목을 아직 깨지 않았는데 뒤 항목 조건만 먼저
+       채운 경우는 찍지 않고, 차례가 왔을 때 조건을 다시 본다(그때 충족이면 그대로 받는다). */
     if (story && quest.id) {
       var ch = Math.floor(Number(quest.chapter) || 0);
-      if (!ch || ch <= story.chapter) markAchieved(story, quest.id);
+      if ((!ch || ch <= story.chapter) && questUnlocked(quest, business)) markAchieved(story, quest.id);
     }
     return true;
   }
@@ -3310,6 +3350,9 @@
   function ready(quest, business) {
     var story = storyOf(business);
     if (!story || story.cleared.indexOf(quest.id) >= 0) return false;
+    /* 2026-12-21 (#51369) — 차례가 와야 받는다(앞선 메인 항목을 모두 완료했을 때만).
+       잠긴 뒷 항목은 조건을 채웠어도 ready·보상 받기·자동 팝업·HUD 에서 빠진다. */
+    if (!questUnlocked(quest, business)) return false;
     /* 2026-12-20 — 12장 이사회(s12-4)는 이사회 장면(스토리 모드 장면·인물 연출)을 본 뒤에만 보상받는다.
        지분 18.5%에 닿자마자 자동 팝업이 장면보다 먼저 떠 선클레임되지 않게 막는다. */
     if (quest.id === "s12-4" && !sceneSeen(business, 12)) return false;
@@ -3619,15 +3662,20 @@
       gate: gate,
       quests: ch.quests.map(function (q) {
         var qCleared = story ? story.cleared.indexOf(q.id) >= 0 : false;
+        /* 2026-12-21 (#51369) — 앞선 항목을 아직 깨지 않았으면 잠김(locked): 제목·설명은 보이고
+           [이동]·[보상 받기] 는 비활성. */
+        var qLocked = !qCleared && !questUnlocked(q, business);
         return {
           id: q.id, title: q.title, desc: q.desc,
           /* 2026-12-20 — 이미 완료한 항목은 현재 보유량(예: 지분 0%)과 무관하게 '달성 완료'로 보여 준다. */
-          cond: "조건 · " + (qCleared ? "달성 완료" : conditionText(q, business)),
+          cond: qLocked ? "잠김 · 이전 퀘스트 완료 후 진행"
+            : "조건 · " + (qCleared ? "달성 완료" : conditionText(q, business)),
           reward: rewardText(q),
           go: q.go || "",
           pay: q.pay || 0,
           kind: (q.cond && q.cond.kind) || "",
           cleared: qCleared,
+          locked: qLocked,
         };
       }),
       subs: (ch.subs || []).map(function (sb) {
@@ -3681,6 +3729,8 @@
     if (!story) return {ok: false, reason: "none"};
     if (story.cleared.indexOf(quest.id) >= 0) return {ok: false, reason: "done"};
     if (quest.chapter !== story.chapter) return {ok: false, reason: "chapter"};
+    /* 2026-12-21 (#51369) — 메인 quests[] 는 배열 순서대로: 앞선 항목을 모두 깬 뒤에만 보상을 받는다. */
+    if (!questUnlocked(quest, business)) return {ok: false, reason: "locked"};
     /* 상환·반환 — 5장 debt는 은행 대출 잔액과 연동한다(이미 갚았으면 무료 완료, 아니면 은행 대출 상환).
        2026-12-20 — pay 항목도 more 조건(추가 축)을 먼저 모두 검사한 뒤에만 돈을 받는다(s6-1·s10-1). */
     if (quest.pay > 0) {
@@ -3849,9 +3899,11 @@
     for (var pe = 1; pe < payExtras.length; pe += 1) {
       if (!condOkOne(payExtras[pe], business)) { extraOk = false; break; }
     }
+    /* 2026-12-21 (#51369) — 메인 quests[] 순차 진행: 차례가 되지 않은 항목은 반환·상환도 잠김. */
+    var payLocked = !questUnlocked(quest, business);
     return {
       id: quest.id, title: quest.title, pay: quest.pay, kind: kind,
-      cash: cash, canPay: cash >= quest.pay && extraOk, extraOk: extraOk,
+      cash: cash, canPay: cash >= quest.pay && extraOk && !payLocked, extraOk: extraOk, locked: payLocked,
       label: won(quest.pay) + " " + (isReturn ? "반환" : "상환"),
       line: isReturn
         ? "이 돈이 어떤 마음으로 주신 돈인지 이제 알겠습니다. 그대로 돌려드리겠습니다."
@@ -4057,7 +4109,7 @@
       var headGuide = chapterOf(state.chapter).guide || "노식";
       var face = el("img");
       face.src = headGuide === "남화노선"
-        ? (story.namhwaDark && !namhwaJoined(business) ? "assets/guide/남화노선_흑화.webp" : "assets/guide/남화노선.webp")
+        ? (story.namhwaDark && !namhwaJoined(business) ? "assets/guide/남화노선_흑화_얼굴.webp" : "assets/guide/남화노선_얼굴.webp")
         : "assets/" + encodeURIComponent(headGuide) + ".webp";
       face.alt = headGuide;
       var copy = el("div");
@@ -4136,24 +4188,29 @@
 
   function questRow(quest, business, api, story) {
     var done = story.cleared.indexOf(quest.id) >= 0;
-    var isReady = !done && ready(quest, business);
-    var row = el("div", "nq-row nq-story-row" + (done ? " done" : isReady ? " ready" : ""));
+    /* 2026-12-21 (#51369) — 순차 진행: 앞선 메인 항목을 아직 깨지 않았으면 잠김. */
+    var locked = !done && !questUnlocked(quest, business);
+    var isReady = !done && !locked && ready(quest, business);
+    var row = el("div", "nq-row nq-story-row" + (done ? " done" : locked ? " locked" : isReady ? " ready" : ""));
     row.setAttribute("data-story-quest", quest.id);
+    row.setAttribute("data-story-locked", locked ? "1" : "0");
     var desc = el("div");
     desc.append(el("b", "", quest.title));
     if (!done) desc.append(el("p", "", quest.desc));
-    var cond = el("small", "", "조건 · " + (done ? "달성 완료" : conditionText(quest, business)));
+    var cond = el("small", "", locked ? "이전 퀘스트 완료 후 진행"
+      : "조건 · " + (done ? "달성 완료" : conditionText(quest, business)));
+    if (locked) cond.className = "nq-lock-note";
     desc.append(cond);
     desc.append(el("strong", "", (quest.pay > 0 ? "비용 " + won(quest.pay) + " · " : "") + rewardText(quest)));
     row.append(desc);
 
-    var action = el("button", "", done ? "완료" : isReady ? "보상 받기"
+    var action = el("button", "", done ? "완료" : locked ? "잠김" : isReady ? "보상 받기"
       : quest.pay > 0
         ? won(quest.pay) + (quest.cond && quest.cond.kind === "returnMoney" ? " 반환" : " 상환")
         : "바로가기");
     action.type = "button";
     action.setAttribute("data-story-action", quest.id);
-    if (done) action.disabled = true;
+    if (done || locked) action.disabled = true;
     if (!done && quest.pay > 0 && !isReady && (Number(business.cash) || 0) < quest.pay) {
       action.disabled = true;
       action.textContent = won(quest.pay) + " 필요";
@@ -4170,12 +4227,12 @@
         action.textContent = "조건 미충족";
       }
     }
-    if (!done && quest.id === "s12-4" && !isReady) {
+    if (!done && !locked && quest.id === "s12-4" && !isReady) {
       if (!boardGate(business).ok) action.textContent = "지분 " + BOARD_STAKE + "% 필요";
       else if (!sceneSeen(business, 12)) action.textContent = "이사회 장면 보기";
     }
     action.addEventListener("click", function () {
-      if (done) return;
+      if (done || locked) return;
       /* 8장 1억 반환 — 버튼을 누르면 은행 화면이 아니라 남화노선이 이 자리에 서서 직접 받는다.
          (2026-12-18 현민 님 "노선이 떠서 직접 반환할 수 있게") */
       if (quest.pay > 0 && quest.cond && quest.cond.kind === "returnMoney"
@@ -4558,15 +4615,22 @@
       for (var i = 0; i < ch.quests.length; i += 1) {
         var q = ch.quests[i];
         var done = story ? story.cleared.indexOf(q.id) >= 0 : false;
+        /* 2026-12-21 (#51369) — 순차 진행: 차례가 안 온 뒷 항목은 잠김(locked)으로 표시하고
+           받을 보상(claimable)·완료(ready)에서 뺀다. */
+        var qLocked = !done && !questUnlocked(q, business);
+        var qReady = !done && !qLocked && ready(q, business);
         /* 2026-12-20 — more[] 복합 조건도 축마다 진행을 모아 한 줄로 보여 준다(subProgressText). */
         var prog = subProgressText(q, business) || "";
-        items.push({ id: q.id, text: q.title + (!done && prog ? " " + prog : ""), ready: done || ready(q, business) });
+        items.push({ id: q.id, text: q.title + (!done && qLocked ? " · 잠김" : (!done && prog ? " " + prog : "")),
+          ready: done || qReady, done: done, locked: qLocked, claimable: qReady });
       }
       for (var j = 0; j < (ch.subs || []).length; j += 1) {
         var sb = ch.subs[j];
         var subDone = Boolean(story && story.subs.indexOf(sb.id) >= 0);
         var p = subProgressText(sb, business);
-        items.push({ id: sb.id, text: sb.title + (!subDone && p ? " " + p : ""), ready: subDone || subReady(sb, business), sub: true });
+        var subR = subReady(sb, business);
+        items.push({ id: sb.id, text: (sb.lane ? "[" + sb.lane + "] " : "") + sb.title + (!subDone && p ? " " + p : ""),
+          ready: subDone || subR, done: subDone, claimable: !subDone && subR, sub: true });
       }
       return { chapter: ch.n, title: ch.title, items: items };
     },
@@ -4578,7 +4642,9 @@
       var out = [];
       for (var i = 0; i < ch.quests.length; i += 1) {
         (function (q) {
-          if ((q.pay > 0 && !condOk(q, business)) || !ready(q, business)) return;
+          /* 2026-12-21 (#51369) — ready() 가 차례(unlocked)까지 본다: 잠긴 뒷 항목은 자동 팝업·목록에서 빠진다. */
+          if (!ready(q, business)) return;
+          if (q.pay > 0 && !condOk(q, business)) return;
           out.push({
             key: "story:" + q.id,
             kind: "story",
@@ -4682,6 +4748,9 @@
     outroSeen: function (business, n) { var s = storyOf(business); return Boolean(s && s.outroSeen[String(n)] === true); },
     endingSeen: function (business) { var s = storyOf(business); return Boolean(s && s.endingSeen); },
     subReady: subReady,
+    /* 2026-12-21 (#51369) — 챕터 메인 quests[] 순차 진행 조회(검증·화면 공용). */
+    questUnlocked: function (quest, business) { return questUnlocked(quest, business); },
+    questLocked: function (quest, business) { return questLocked(quest, business); },
     /* 점검용 — 항목 하나를 강제로 클리어(보상 포함). business 를 넘겨야 한다. */
     claim: function (id, business) {
       var rows = allQuests();

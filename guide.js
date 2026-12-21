@@ -92,6 +92,9 @@
      SD는 장수 SD와 같은 규격(높이 256px·투명)이고, 사진↔SD 토글은 직원 상태창과
      같은 staff-status.css 의 .sst-photo 규칙을 그대로 쓴다. */
   var FIGURE_SRC = "assets/guide/" + encodeURIComponent(GUIDE_NAME) + ".webp";
+  /* 명패 사진 틀(4:5)용 얼굴 크롭 — 세로 전신 원본(359×768)을 그대로 넣으면 정수리가 잘린다 */
+  var FACE_SRC = "assets/guide/" + encodeURIComponent(GUIDE_NAME) + "_얼굴.webp";
+  var FACE_DARK_SRC = "assets/guide/" + encodeURIComponent(GUIDE_NAME + "_흑화") + "_얼굴.webp";
   var SD_SRC = "assets/sd/" + encodeURIComponent(GUIDE_NAME) + ".webp";
 
   /* 흑화(반전 뒤) 그림 — 같은 인물의 두 번째 모습(2026-12-16). story.js 의
@@ -218,6 +221,28 @@
     },
   };
 
+  /* ---------- 남화노선 전화 장면 — 2026-12-21 현민 님 확정 대사 ----------
+     '아버지의 인연' 스토리 장면이 끝나고 퀘스트로 돌아가기 직전에 이어진다.
+     · 대사는 현민 님이 직접 구술·승인한 지시문 1줄 + 대사 4줄이 전부다(추가 대사 금지).
+     · 화면에는 주인공 한 명만 세우고 남화노선은 세우지 않는다 — 남화노선 대사는
+       수화기 아이콘 + '남화노선 · 통화 중' + '수화기 너머 목소리'로 구분한다.
+     · 네 줄은 한 카드에 한 번에 보여 준다(한 줄씩 넘기지 않음).
+     · [확인 · 퀘스트로] → 닫고 1장 스토리 제안(퀘스트/스토리 흐름)으로 이어 간다. */
+  var PHONE_SCENE = {
+    kicker: "스토리 · 남화노선",
+    title: "남화노선에게 전화",
+    direction: "주인공이 남화노선에게 전화를 건다.",
+    lines: [
+      { who: "주인공", text: "어르신, 저 주인공입니다. 잠깐 통화 괜찮으실까요?" },
+      { who: "남화노선", text: "어쩐 일인가?", phone: true },
+      { who: "주인공", text: "아버지한테 건물을 받았는데, 어떻게 운영해야 할지 모르겠습니다." },
+      { who: "남화노선", text: "그랬군. 알겠네, 내가 기본은 짚어 주지.", phone: true },
+    ],
+    button: "확인 · 퀘스트로",
+  };
+  /* 수화기 아이콘 — 말풍선 배지·주인공 옆 통화 표시에 같이 쓴다. */
+  var PHONE_ICON = '<svg class="gd-phone-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1.1-.2 1.2.4 2.5.6 3.8.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.6.6 3.8.1.4 0 .8-.2 1.1l-2.3 1.9Z"/></svg>';
+
   /* ---------- 스토리 인물 정보 ----------
      새 그림은 만들지 않는다(2026-12-18 현민 님).
      · 남화노선: 기존 전신(투명, assets/guide) + 명패 사진 + SD.
@@ -228,7 +253,7 @@
   var STORY_CHARS = {
     "남화노선": {
       name: GUIDE_NAME, note: GUIDE_NOTE,
-      figure: FIGURE_SRC, photo: FIGURE_SRC, sd: SD_SRC, framed: false, initial: "남",
+      figure: FIGURE_SRC, photo: FACE_SRC, sd: SD_SRC, framed: false, initial: "남",
       offer: "이야기가 하나 있네. 잠깐 듣게.",
     },
     "장각": {
@@ -378,7 +403,7 @@
       note: darkNow ? GUIDE_NOTE_DARK : GUIDE_NOTE,
       offer: darkNow ? GUIDE_OFFER_DARK : GUIDE_OFFER,
       figure: darkNow ? FIGURE_DARK_SRC : FIGURE_SRC,
-      photo: darkNow ? FIGURE_DARK_SRC : FIGURE_SRC,
+      photo: darkNow ? FACE_DARK_SRC : FACE_SRC,
       sd: darkNow ? SD_DARK_SRC : SD_SRC,
       framed: false,
       initial: "남",
@@ -500,6 +525,8 @@
     var footEl = null;
     var choiceBox = null;
     var questTopClose = null;
+    var questCornerClose = null;
+    var photoHero = null;
     var topAction = null;
     var dialogueAction = null;
     var paybackBox = null;
@@ -515,6 +542,12 @@
     var storyTitleEl = null;
     var storyLinesEl = null;
     var storyGoBtn = null;
+    /* 2026-12-21 — 남화노선 전화 장면 요소 */
+    var phoneEl = null;
+    var phoneLinesEl = null;
+    var phoneNextBtn = null;
+    var phoneHero = null;
+    var phoneHeroStage = null;
     var chipEl = null;
     var chipWhoEl = null;
 
@@ -588,7 +621,24 @@
       mourningFigure.hidden = true;
       mourningFigure.setAttribute("role", "img");
       mourningFigure.setAttribute("aria-label", "상주 차림의 주인공");
-      figures.append(figureWrap, mourningFigure);
+      /* 2026-12-21 — 전화 장면에서만 서는 주인공 한 명(전신). 남화노선은 세우지 않는다. */
+      phoneHero = document.createElement("div");
+      phoneHero.className = "gd-phone-hero";
+      phoneHero.hidden = true;
+      phoneHero.setAttribute("role", "img");
+      phoneHero.setAttribute("aria-label", "남화노선에게 전화를 거는 주인공");
+      phoneHeroStage = document.createElement("div");
+      phoneHeroStage.className = "gd-phone-hero-stage";
+      var phoneHeroBadge = document.createElement("span");
+      phoneHeroBadge.className = "gd-phone-hero-badge";
+      phoneHeroBadge.setAttribute("aria-hidden", "true");
+      phoneHeroBadge.innerHTML = PHONE_ICON;
+      var phoneHeroChip = document.createElement("span");
+      phoneHeroChip.className = "gd-phone-hero-chip";
+      phoneHeroChip.setAttribute("aria-hidden", "true");
+      phoneHeroChip.textContent = "통화 중";
+      phoneHero.append(phoneHeroStage, phoneHeroBadge, phoneHeroChip);
+      figures.append(figureWrap, mourningFigure, phoneHero);
       scene.append(figures);
 
       /* 스토리 장면 — 전신 그림 위에 얹는 반투명 내레이션 카드(서술체). */
@@ -625,6 +675,38 @@
       storyEl.append(storyCard);
       scene.append(storyEl);
 
+      /* 2026-12-21 — 남화노선 전화 장면 카드. 기존 스토리 카드(.gd-story-card)와 같은
+         짙은 갈색·금빛 테두리 톤을 쓰고, 지시문 + 대사 4줄을 한 카드에 한 번에 보여 준다. */
+      phoneEl = document.createElement("div");
+      phoneEl.className = "gd-story gd-phone";
+      phoneEl.hidden = true;
+      phoneEl.setAttribute("role", "region");
+      phoneEl.setAttribute("aria-label", "남화노선 전화 장면");
+      var phoneCard = document.createElement("div");
+      phoneCard.className = "gd-story-card gd-phone-card";
+      var phoneKicker = document.createElement("span");
+      phoneKicker.className = "gd-story-kicker";
+      phoneKicker.textContent = PHONE_SCENE.kicker;
+      var phoneTitle = document.createElement("h2");
+      phoneTitle.className = "gd-story-title";
+      phoneTitle.textContent = PHONE_SCENE.title;
+      var phoneDir = document.createElement("p");
+      phoneDir.className = "gd-phone-direction";
+      phoneDir.textContent = PHONE_SCENE.direction;
+      phoneLinesEl = document.createElement("div");
+      phoneLinesEl.className = "gd-story-lines gd-phone-lines";
+      phoneNextBtn = document.createElement("button");
+      phoneNextBtn.type = "button";
+      phoneNextBtn.className = "gd-story-next gd-phone-next";
+      phoneNextBtn.textContent = PHONE_SCENE.button;
+      phoneNextBtn.addEventListener("click", function (event) {
+        event.stopPropagation();
+        endPhoneScene();
+      });
+      phoneCard.append(phoneKicker, phoneTitle, phoneDir, phoneLinesEl, phoneNextBtn);
+      phoneEl.append(phoneCard);
+      scene.append(phoneEl);
+
       cardEl = document.createElement("div");
       cardEl.className = "gd-card";
 
@@ -660,7 +742,11 @@
       photoBadge.textContent = "SD";
       photoTap.append(photoBadge);
       photoTap.addEventListener("click", toggleSd);
-      photo.append(photoArt, photoSd, photoTap);
+      /* 빈소 장면에서 주인공(상주) 차례에 액자에 띄우는 얼굴 — 기존 주인공 아바타(charSVG)를 재사용한다. */
+      photoHero = document.createElement("div");
+      photoHero.className = "gd-photo-hero";
+      photoHero.hidden = true;
+      photo.append(photoArt, photoSd, photoTap, photoHero);
 
       var idBox = document.createElement("div");
       idBox.className = "gd-id";
@@ -687,7 +773,9 @@
       questBox.hidden = true;
       cardEl.append(questBox);
 
-      /* 선택 단계 전용 — '스토리 확인' 버튼 하나만 둔다(나중에 미루기 제거).
+      /* 선택 단계 전용 — '다음' 버튼 하나만 둔다(나중에 미루기 제거).
+         2026-12-21 현민 님 "스토리 확인버튼 대사 우측 아래로 이동" · "이름을 다음으로"
+         → 상단(topAction)이 아니라 대사 카드 안, 대사 줄 아래 우측에 둔다.
          가이드 대사의 '다음' 버튼(gd-foot)과 섞지 않는다: 이 단계에서는 gd-foot 을 숨긴다. */
       choiceBox = document.createElement("div");
       choiceBox.className = "gd-choice";
@@ -695,9 +783,10 @@
       yesBtn = document.createElement("button");
       yesBtn.type = "button";
       yesBtn.className = "gd-choice-btn gd-choice-yes";
-      yesBtn.textContent = "스토리 확인";
+      yesBtn.textContent = "다음";
       yesBtn.addEventListener("click", function (event) { event.stopPropagation(); acceptOffer(); });
       choiceBox.append(yesBtn);
+      cardEl.append(choiceBox);
       topAction = document.createElement("div");
       topAction.className = "gd-top-action";
       questTopClose = document.createElement("button");
@@ -706,8 +795,19 @@
       questTopClose.textContent = "닫기";
       questTopClose.hidden = true;
       questTopClose.addEventListener("click", function (event) { event.stopPropagation(); finishQuest(); });
-      topAction.append(choiceBox, questTopClose);
+      topAction.append(questTopClose);
       scene.append(topAction);
+
+      /* 스토리 퀘스트 카드 우상단의 작은 '닫기' 글자 버튼 — 하단 닫기와 같은 동작.
+         2026-12-21 현민 님 "닫기 버튼이 맨 밑에만 있거든. 위쪽에도…" → 아이콘이 아닌 작은 글자. */
+      questCornerClose = document.createElement("button");
+      questCornerClose.type = "button";
+      questCornerClose.className = "gd-corner-close";
+      questCornerClose.textContent = "닫기";
+      questCornerClose.hidden = true;
+      questCornerClose.setAttribute("aria-label", "스토리 퀘스트 카드 닫기");
+      questCornerClose.addEventListener("click", function (event) { event.stopPropagation(); finishQuest(); });
+      cardEl.append(questCornerClose);
 
       /* 돈을 내는 항목(8장 1억 반환) — 인물이 서서 직접 받는 자리(2026-12-18 현민 님). */
       paybackBox = document.createElement("div");
@@ -761,6 +861,7 @@
       dialog.addEventListener("close", function () {
         clearFilm();
         setFuneralScene(false);
+        hidePhoneScene();
         current = null;
         pending = null;
         storyNext = null;
@@ -896,12 +997,20 @@
       mourningFigure.hidden = !show;
       dialog.classList.toggle("is-funeral", show);
       dialog.classList.remove("is-protagonist-speaking");
+      if (photoHero) photoHero.hidden = true;
       if (!show) mourningFigure.replaceChildren();
     }
 
     function paintFuneralSpeaker(line) {
       var heroTurn = dialog.classList.contains("is-funeral") && !!line && line.who === "주인공";
       dialog.classList.toggle("is-protagonist-speaking", heroTurn);
+      if (photoHero) {
+        photoHero.hidden = !heroTurn;
+        if (heroTurn && !photoHero.firstElementChild && typeof opts.getProtagonistFaceHtml === "function") {
+          try { photoHero.innerHTML = opts.getProtagonistFaceHtml(); }
+          catch (error) { photoHero.textContent = "주"; }
+        }
+      }
       if (!dialog.classList.contains("is-funeral") || !currentCharInfo) return;
       nameEl.textContent = heroTurn ? "주인공" : currentCharInfo.name;
       noteEl.textContent = heroTurn ? "상주" : (currentCharInfo.note || "");
@@ -927,7 +1036,8 @@
       if (current.index >= current.lines.length - 1) {
         var st = current.finalStory;
         if (st) {
-          storyNext = { kind: "close" };
+          /* 2026-12-21 — '아버지의 인연' 이 끝나면 전화 장면으로 이어진다(아직 안 봤을 때만). */
+          storyNext = (st === STORY.contract && !phoneSceneSeen(getBusiness())) ? { kind: "phone" } : { kind: "close" };
           playStory(storyScenesOf(st), infoForName(st.char));
           return;
         }
@@ -954,17 +1064,28 @@
 
     /* ---------- 단계 그리기 ---------- */
 
-    /* 남화노선의 확인·닫기는 대화창 맨 아래, 다른 인물의 버튼 위치는 유지한다. */
+    /* 스토리 퀘스트 카드 우상단 닫기 표시 — 이 카드에서만 보이고, 헤더 글자가 닿지 않게 자리를 비운다. */
+    function setCornerClose(visible) {
+      if (!questCornerClose) return;
+      questCornerClose.hidden = !visible;
+      if (cardEl) cardEl.classList.toggle("has-corner-close", Boolean(visible));
+    }
+
+    /* 남화노선의 확인·닫기는 대화창 맨 아래, 다른 인물의 버튼 위치는 유지한다.
+       '다음'(choiceBox)은 인물과 무관하게 항상 대사 카드 안 우측 아래에 둔다. */
     function placeDialogueAction(info) {
       var host = info && info.name === GUIDE_NAME ? dialogueAction : topAction;
-      if (choiceBox.parentNode !== host) host.append(choiceBox, questTopClose);
+      if (questTopClose.parentNode !== host) host.append(questTopClose);
+      if (choiceBox.parentNode !== cardEl) cardEl.append(choiceBox);
     }
 
     function renderOffer(offer, info) {
       placeDialogueAction(info);
+      hidePhoneScene();
       setFuneralScene(offer.kind === "point" && offer.key === "contract");
       phase = "offer";
       questTopClose.hidden = true;
+      setCornerClose(false);
       miniDone = null;
       if (paybackBox) paybackBox.hidden = true;
       current = { mode: "offer" };
@@ -982,11 +1103,10 @@
       if (yesBtn) yesBtn.focus({ preventScroll: true });
     }
 
-    /* 스토리 항목의 장면 목록 — scenes 가 있으면 그 순서대로, 없으면 한 장면(STORY 항목 자체). */
+    /* 스토리 항목의 장면 목록 — scenes 가 있으면 그 순서대로, 없으면 한 장면(STORY 항목 자체).
+       2026-12-21 현민 님 "이화면은 전에처럼 대사 한번에 보이게 해줘" → '아버지의 인연'은
+       한 줄씩 끊지 않고 네 줄을 한 장면 카드에 한 번에 보여 준다. */
     function storyScenesOf(st) {
-      if (st === STORY.contract && Array.isArray(st.lines) && st.lines.length) {
-        return st.lines.map(function (line) { return Object.assign({}, st, { lines: [line], funeralTurn: true }); });
-      }
       if (st && Array.isArray(st.scenes) && st.scenes.length) return st.scenes;
       return st ? [st] : [];
     }
@@ -1053,11 +1173,13 @@
 
     function renderStory(scene, info) {
       clearFilm();
+      hidePhoneScene();
       setFuneralScene(scene === STORY.contract || scene.funeralTurn === true);
       if (scene.funeralTurn) paintFuneralSpeaker(scene.lines[0]);
       phase = "story";
       choiceBox.hidden = true;
       questTopClose.hidden = true;
+      setCornerClose(false);
       if (paybackBox) paybackBox.hidden = true;
       current = { mode: "story" };
       dialog.classList.add("is-story");
@@ -1128,6 +1250,128 @@
       if (storyGoBtn) storyGoBtn.focus({ preventScroll: true });
     }
 
+    /* ── 남화노선 전화 장면 (2026-12-21) ───────────────────────────────────
+       '아버지의 인연' 4줄이 끝나고(endStory → storyNext {kind:"phone"}) 이어서 뜬다.
+       · 주인공 한 명만 세우고(phoneHero), 남화노선 그림·명패는 숨긴다.
+       · 지시문 1줄 + 대사 4줄을 한 카드에 한 번에 보여 준다(줄마다 넘기지 않음).
+       · 남화노선 대사는 수화기 아이콘 + '남화노선 · 통화 중' 배지 + '수화기 너머 목소리'로 구분.
+       · [확인 · 퀘스트로] → 본 것으로 표시하고 닫은 뒤 1장 스토리 제안으로 이어 간다. */
+    function hidePhoneScene() {
+      if (dialog) dialog.classList.remove("is-phone");
+      if (phoneEl) phoneEl.hidden = true;
+      if (phoneHero) phoneHero.hidden = true;
+    }
+
+    function phoneSceneSeen(business) {
+      var state = guideStateOf(business);
+      return Boolean(state.seen && state.seen.contractPhone);
+    }
+
+    function renderPhoneLines() {
+      if (!phoneLinesEl) return;
+      phoneLinesEl.replaceChildren();
+      for (var i = 0; i < PHONE_SCENE.lines.length; i += 1) {
+        var item = PHONE_SCENE.lines[i];
+        var row = document.createElement("div");
+        row.className = "gd-phone-line " + (item.phone ? "is-voice" : "is-hero");
+        row.setAttribute("data-phone-line", String(i + 2));
+        var head = document.createElement("div");
+        head.className = "gd-phone-line-head";
+        if (item.phone) {
+          var badge = document.createElement("span");
+          badge.className = "gd-phone-voice-badge";
+          badge.innerHTML = PHONE_ICON;
+          badge.append(document.createTextNode(item.who + " · 통화 중"));
+          head.append(badge);
+          var note = document.createElement("span");
+          note.className = "gd-phone-voice-note";
+          var wave = document.createElement("span");
+          wave.className = "gd-phone-wave";
+          wave.setAttribute("aria-hidden", "true");
+          wave.innerHTML = "<i></i><i></i><i></i><i></i>";
+          note.append(wave, document.createTextNode("수화기 너머 목소리"));
+          head.append(note);
+        } else {
+          var face = document.createElement("span");
+          face.className = "gd-story-face";
+          face.textContent = String(item.who || "").slice(0, 1);
+          var whoName = document.createElement("b");
+          whoName.className = "gd-story-who";
+          whoName.textContent = item.who;
+          head.append(face, whoName);
+        }
+        var say = document.createElement("p");
+        say.className = "gd-phone-say";
+        say.textContent = item.text;
+        row.append(head, say);
+        phoneLinesEl.append(row);
+      }
+    }
+
+    /* 화면에 서는 주인공 한 명 — 기존 주인공 아바타(charSVG 전신)를 그대로 쓴다. */
+    function paintPhoneHero() {
+      if (!phoneHero || !phoneHeroStage || phoneHeroStage.firstElementChild) return;
+      if (typeof opts.getProtagonistFigureHtml === "function") {
+        try {
+          phoneHeroStage.innerHTML = opts.getProtagonistFigureHtml();
+          return;
+        } catch (error) { /* 아래 대체 그림 */ }
+      }
+      if (typeof opts.renderMourningProtagonist === "function") {
+        try { opts.renderMourningProtagonist(phoneHeroStage); return; } catch (error) { /* 아래 */ }
+      }
+      if (typeof opts.getProtagonistFaceHtml === "function") {
+        try { phoneHeroStage.innerHTML = opts.getProtagonistFaceHtml(); } catch (error) { /* ignore */ }
+      }
+    }
+
+    function startPhoneScene() {
+      var business = getBusiness();
+      if (phoneSceneSeen(business)) { close(); return false; }
+      build();
+      phase = "phone";
+      storyScenes = null;
+      storyNext = null;
+      setFuneralScene(false);
+      if (choiceBox) choiceBox.hidden = true;
+      if (questTopClose) questTopClose.hidden = true;
+      setCornerClose(false);
+      if (paybackBox) paybackBox.hidden = true;
+      current = { mode: "phone" };
+      dialog.classList.remove("is-story");
+      dialog.classList.add("is-phone");
+      tagEl.textContent = "스토리 장면";
+      storyEl.hidden = true;
+      cardEl.hidden = true;
+      if (footEl) footEl.hidden = true;
+      renderPhoneLines();
+      paintPhoneHero();
+      phoneHero.hidden = false;
+      phoneEl.hidden = false;
+      openDialog();
+      if (phoneNextBtn) phoneNextBtn.focus({ preventScroll: true });
+      return true;
+    }
+
+    function endPhoneScene() {
+      if (phase !== "phone") return;
+      var business = getBusiness();
+      var already = phoneSceneSeen(business);
+      if (!already) mark("contractPhone");
+      hidePhoneScene();
+      close();
+      /* [확인 · 퀘스트로] → 퀘스트/스토리 흐름으로 복귀. 아직 1장 스토리 제안을 안 봤으면
+         잠깐 뒤 남화노선의 1장 제안('아버지의 유산')을 이어서 띄운다. */
+      var state = business ? guideStateOf(business) : null;
+      if (!already && state && !state.chapters["1"] && window.setTimeout) {
+        window.setTimeout(function () {
+          if (isDialogShowing()) return;
+          if (isDarkNow()) return;
+          offerChapter(1);
+        }, 320);
+      }
+    }
+
     /* ── 미니 스토리 대화창 (2026-12-20 UI 2단계) ───────────────────────────
        스토리 서브의 서브서브([안내]·[후일담])를 기존 대화창 모양으로 띄운다:
        전신·명패 + {who, text} 말풍선 3~4줄 + [닫기], 삽화는 그 장 장면 그림을 작은 카드로.
@@ -1164,6 +1408,7 @@
 
     function renderQuest(pres, info, review) {
       placeDialogueAction(info);
+      hidePhoneScene();
       setFuneralScene(false);
       phase = "quest";
       miniDone = null;
@@ -1176,6 +1421,7 @@
       choiceBox.hidden = true;
       questBox.hidden = false;
       questTopClose.hidden = false;
+      setCornerClose(true);
       footEl.hidden = true;
       lineEl.hidden = false;
       lineEl.textContent = pres.line || "";
@@ -1204,7 +1450,11 @@
       for (var i = 0; i < list.length; i += 1) {
         var q = list[i];
         var row = document.createElement("div");
-        row.className = "gd-quest-row" + (q.cleared ? " done" : "");
+        /* 2026-12-21 (#51369) — 같은 장 메인 quests[] 순차 진행: 앞선 항목을 아직 깨지 않았으면
+           잠김(locked). 제목·설명은 그대로 보이고 [이동]/[반환] 버튼만 비활성으로 둔다. */
+        row.className = "gd-quest-row" + (q.cleared ? " done" : q.locked ? " locked" : "");
+        row.setAttribute("data-quest-id", q.id || "");
+        row.setAttribute("data-quest-locked", q.locked ? "1" : "0");
         var title = document.createElement("b");
         title.textContent = q.title;
         row.append(title);
@@ -1221,16 +1471,18 @@
         if (typeof opts.openPanel === "function" && q.go && !q.cleared) {
           var goBtn = document.createElement("button");
           goBtn.type = "button";
-          goBtn.className = "gd-quest-go";
+          goBtn.className = "gd-quest-go" + (q.locked ? " is-locked" : "");
           /* 8장 1억 반환 — [이동] 대신 [반환]. 은행 화면으로 넘어가지 않고 이 자리에서 남화노선이 받는다. */
           var isPayback = q.pay > 0 && q.kind === "returnMoney";
-          goBtn.textContent = isPayback ? "반환" : "이동";
+          goBtn.textContent = q.locked ? "잠김" : (isPayback ? "반환" : "이동");
           goBtn.setAttribute("data-go", q.go);
           if (isPayback) goBtn.setAttribute("data-pay", q.id);
-          goBtn.setAttribute("aria-label", isPayback ? q.title + " 직접 하기" : q.title + " 하러 이동");
+          goBtn.setAttribute("aria-label", q.locked ? q.title + " 잠김" : (isPayback ? q.title + " 직접 하기" : q.title + " 하러 이동"));
+          if (q.locked) goBtn.disabled = true;
           goBtn.addEventListener("click", function (event) {
             event.preventDefault();
             event.stopPropagation();
+            if (this.disabled) return;
             var payId = this.getAttribute("data-pay");
             if (payId) { openPayback(payId); return; }
             var key = this.getAttribute("data-go");
@@ -1264,9 +1516,12 @@
       var info = null;
       try { info = window.SGBQuestStory.payQuestInfo(id, business); } catch (error) { info = null; }
       if (!info) return false;
+      /* 2026-12-21 (#51369) — 메인 quests[] 순차 진행: 차례가 안 온 항목은 반환·상환도 열지 않는다. */
+      if (info.locked) return false;
       build();
       phase = "payback";
       questTopClose.hidden = true;
+      setCornerClose(false);
       miniDone = null;
       current = { mode: "payback", id: id, info: info };
       pending = null;
@@ -1339,9 +1594,11 @@
     }
 
     function renderGuideLines() {
+      hidePhoneScene();
       setFuneralScene(current && current.key === "contract");
       phase = "guide";
       questTopClose.hidden = true;
+      setCornerClose(false);
       miniDone = null;
       if (paybackBox) paybackBox.hidden = true;
       dialog.classList.remove("is-story");
@@ -1538,6 +1795,9 @@
       } else if (next.kind === "miniClose") {
         /* 미니 스토리 — 닫히면 close 이벤트가 보상 지급(onClosed)을 이어 부른다. */
         close();
+      } else if (next.kind === "phone") {
+        /* 2026-12-21 — '아버지의 인연' 다음에 이어지는 남화노선 전화 장면. */
+        startPhoneScene();
       } else if (next.kind === "chapter") {
         var business = getBusiness();
         var pres = chapterPresentation(next.chapter, business);
@@ -2010,6 +2270,7 @@
       name: GUIDE_NAME,
       story: STORY,
       storyChars: STORY_CHARS,
+      phoneScene: PHONE_SCENE,
       offerChapter: offerChapter,
       reviewChapter: reviewChapter,
       chapterFromStory: chapterFromStory,
@@ -2039,6 +2300,7 @@
     CLOSING: CLOSING,
     STORY: STORY,
     STORY_CHARS: STORY_CHARS,
+    PHONE_SCENE: PHONE_SCENE,
     /* 뽑기·채용·스카우트 풀에서 빼야 하는 이름 — characters.js 의 목록과 같은 곳을 본다. */
     isGuideOnly: function (name) {
       return typeof isGuideOnlyCharacter === "function"

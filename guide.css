@@ -256,7 +256,7 @@
 /* 대화 카드가 길어지면(퀘스트 제시 등) 카드 안에서만 스크롤한다. */
 #guideDialog .gd-card { max-height: calc(100dvh - 28px); overflow-y: auto; overscroll-behavior: contain; }
 
-/* ---------- 선택 단계 — '스토리 확인' 단일 버튼 (전체 비율에 맞춘 단정한 크기) ---------- */
+/* ---------- 선택 단계 — '다음' 단일 버튼 (대사 카드 안 우측 아래, 전체 비율에 맞춘 단정한 크기) ---------- */
 #guideDialog .gd-choice {
   display: flex; align-items: center; justify-content: flex-end; gap: 8px;
   width: 100%; margin-top: 8px;
@@ -434,12 +434,18 @@
   #guideDialog .gd-figure.is-framed { width: min(22%, 140px); max-height: 62vh; margin: 0 0 4px; }
   #guideDialog .gd-figure.is-framed img { max-height: 62vh; }
   #guideDialog .gd-figure.is-fallback { width: min(18%, 112px); max-height: 56vh; margin: 0 0 4px; }
-  #guideDialog .gd-story { width: min(70%, 480px); margin-bottom: 4px; }
-  #guideDialog .gd-story-card { padding: 9px 11px 9px; }
-  #guideDialog .gd-story-title { font-size: 16px; margin-top: 5px; }
-  #guideDialog .gd-story-lines { margin-top: 5px; gap: 4px; }
-  #guideDialog .gd-story-line { font-size: 12px; line-height: 1.5; }
-  #guideDialog .gd-story-next { min-height: 44px; margin-top: 8px; font-size: 12.5px; }
+  /* 2026-12-21 — '아버지의 인연' 네 줄이 한 화면에 다 들어오도록 가로 짧은 화면에서 인물 칸을 접고
+     스토리 카드가 대화창 폭을 다 쓰게 한다. */
+  #guideDialog.is-story .gd-characters { display: none; }
+  #guideDialog .gd-story { flex: 1 1 auto; width: auto; max-width: 640px; margin-bottom: 2px; }
+  #guideDialog .gd-story-card { padding: 8px 11px 8px; max-height: calc(100dvh - 16px); }
+  #guideDialog .gd-story-title { font-size: 15px; margin-top: 4px; }
+  #guideDialog .gd-story-lines { margin-top: 4px; gap: 3px; }
+  #guideDialog .gd-story-line { font-size: 11.5px; line-height: 1.42; }
+  #guideDialog .gd-story-line.has-who { padding: 3px 7px; gap: 2px 6px; }
+  #guideDialog .gd-story-face { width: 20px; height: 20px; }
+  #guideDialog .gd-story-who { font-size: 11.5px; }
+  #guideDialog .gd-story-next { min-height: 34px; margin-top: 6px; font-size: 12px; }
   #guideDialog .gd-choice { margin-top: 6px; gap: 6px; }
   #guideDialog .gd-choice-btn { min-height: 32px; padding: 0 14px; font-size: 12.5px; }
   #guideDialog .gd-quest-row p { display: none; }
@@ -604,4 +610,182 @@
 #guideDialog.is-funeral .gd-characters { height: calc(var(--funeral-height) * 1.12); }
 #guideDialog.is-funeral:not(.is-protagonist-speaking) .gd-funeral-avatar,
 #guideDialog.is-funeral.is-protagonist-speaking .gd-characters .gd-figure { display: none; }
-#guideDialog.is-funeral.is-protagonist-speaking .gd-head .gd-photo { visibility: hidden; }
+/* 주인공(상주) 차례 — 빈 액자가 아니라 주인공 얼굴을 액자 안에 띄운다(2026-12-21 현민 님). */
+#guideDialog.is-funeral.is-protagonist-speaking .gd-head .gd-photo .sst-photo-art,
+#guideDialog.is-funeral.is-protagonist-speaking .gd-head .gd-photo .sst-photo-sd,
+#guideDialog.is-funeral.is-protagonist-speaking .gd-head .gd-photo .sst-photo-tap { visibility: hidden; }
+#guideDialog .gd-photo-hero {
+  position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(circle at 50% 30%, #fffaf0, #eddfc2); pointer-events: none;
+}
+#guideDialog .gd-photo-hero[hidden] { display: none !important; }
+#guideDialog .gd-photo-hero > * {
+  position: absolute; left: 50%; top: 50%; height: 100%; width: auto; aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+
+/* ── 스토리 퀘스트 카드 우상단 작은 '닫기' 글자 버튼 (2026-12-21 현민 님) ──
+   하단 닫기 버튼은 그대로 두고, 카드 위쪽에서도 바로 닫을 수 있게 조용한 작은 알약 버튼을 둔다.
+   터치 영역은 30~36px, 글자는 카드 제목보다 확실히 작게(11px). */
+#guideDialog .gd-card.has-corner-close .gd-head { padding-right: 46px; }
+#guideDialog .gd-corner-close {
+  position: absolute; top: 7px; right: 8px; z-index: 3;
+  min-width: 34px; min-height: 28px; padding: 3px 6px;
+  border: 1px solid rgba(150, 110, 50, .38); border-radius: 999px;
+  background: rgba(255, 250, 240, .84); color: #7a5a20;
+  font: 800 11px/1.2 var(--font-sans); letter-spacing: .02em;
+  box-shadow: 0 1px 2px rgba(80, 55, 20, .12);
+  cursor: pointer; touch-action: manipulation;
+}
+#guideDialog .gd-corner-close[hidden] { display: none !important; }
+#guideDialog .gd-corner-close:active { transform: translateY(1px); }
+#guideDialog .gd-corner-close:focus-visible { outline: 2px solid #8a5d12; outline-offset: 2px; }
+
+/* 2026-12-21 — 가로 짧은 화면의 스토리 장면: 인물 무대를 접어 카드가 대화창 폭을 다 쓰게 한다
+   (뒤의 .is-funeral .gd-characters{display:flex} 에 밀리지 않게 맨 끝에서 !important). */
+@media (orientation: landscape) and (max-height: 560px) {
+  #guideDialog.is-story .gd-characters { display: none !important; }
+}
+
+/* =========================================================================
+   2026-12-21 — 남화노선 전화 장면 ('아버지의 인연' 다음, 퀘스트로 돌아가기 직전)
+   -------------------------------------------------------------------------
+   · 기존 스토리 카드(.gd-story-card)와 같은 짙은 갈색 바탕 · 금빛 테두리 톤을 그대로 쓴다
+     (민트/연하늘 카톡풍 말풍선을 쓰지 않는다).
+   · 지시문 1줄 + 대사 4줄을 한 카드에 한 번에 보여 준다(한 줄씩 넘기지 않음).
+   · 남화노선 대사는 수화기 아이콘 + '남화노선 · 통화 중' 금빛 배지 + '수화기 너머 목소리'로
+     구분하고, 화면에는 주인공 한 명만 세운다(남화노선 그림·명패는 숨김).
+   ========================================================================= */
+#guideDialog .gd-phone { position: relative; z-index: 3; width: 100%; }
+#guideDialog .gd-phone-card { padding: 12px 13px 11px; }
+#guideDialog .gd-phone-direction {
+  margin: 8px 0 0; padding: 6px 9px; border-radius: 10px;
+  border: 1px dashed rgba(246, 217, 141, .42); background: rgba(24, 16, 8, .34);
+  color: #f3dfb6; font-size: 12px; font-weight: 800; line-height: 1.4;
+  letter-spacing: -.01em; word-break: keep-all; text-align: center;
+}
+#guideDialog .gd-phone-direction::before { content: "▶ "; font-size: 8px; color: #d8b165; }
+#guideDialog .gd-phone-lines { margin-top: 7px; gap: 6px; }
+#guideDialog .gd-phone-line {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 6px 9px 7px; border-radius: 10px;
+  border: 1px solid rgba(246, 217, 141, .3); background: rgba(24, 16, 8, .34);
+}
+#guideDialog .gd-phone-line.is-voice {
+  border-color: rgba(246, 217, 141, .55);
+  background: rgba(38, 26, 12, .6);
+  box-shadow: 0 0 0 1px rgba(255, 233, 170, .12) inset;
+}
+#guideDialog .gd-phone-line-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+#guideDialog .gd-phone-line-head .gd-story-face { width: 22px; height: 22px; font-size: 11px; }
+#guideDialog .gd-phone-line-head .gd-story-who { font-size: 12.5px; }
+#guideDialog .gd-phone-voice-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px 2px 6px; border-radius: 999px;
+  border: 1px solid rgba(246, 217, 141, .8);
+  background: linear-gradient(180deg, rgba(246, 217, 141, .26), rgba(168, 123, 44, .22));
+  color: #ffe7a8; font: 800 11px/1.3 var(--font-sans); letter-spacing: -.01em; white-space: nowrap;
+}
+#guideDialog .gd-phone-ico { width: 12px; height: 12px; fill: currentColor; flex: 0 0 auto; }
+#guideDialog .gd-phone-voice-note {
+  display: inline-flex; align-items: center; gap: 4px;
+  font: 800 10px/1.2 var(--font-sans); color: #e2c88b; letter-spacing: .01em;
+}
+#guideDialog .gd-phone-wave { display: inline-flex; align-items: center; gap: 2px; height: 9px; }
+#guideDialog .gd-phone-wave i { display: block; width: 2px; border-radius: 1px; background: #e8c57c; animation: gd-phone-wave 1s ease-in-out infinite; }
+#guideDialog .gd-phone-wave i:nth-child(1) { height: 4px; animation-delay: 0s; }
+#guideDialog .gd-phone-wave i:nth-child(2) { height: 8px; animation-delay: .15s; }
+#guideDialog .gd-phone-wave i:nth-child(3) { height: 5px; animation-delay: .3s; }
+#guideDialog .gd-phone-wave i:nth-child(4) { height: 7px; animation-delay: .45s; }
+@keyframes gd-phone-wave { 0%, 100% { transform: scaleY(.55); } 50% { transform: scaleY(1); } }
+#guideDialog .gd-phone-say {
+  margin: 0; font-size: 14px; line-height: 1.55; font-weight: 600;
+  color: #f8eed8; word-break: keep-all; letter-spacing: -.005em;
+}
+
+/* 전화 장면에서만 서는 주인공 한 명 — 남화노선 그림·명패는 숨긴다. */
+#guideDialog.is-phone .gd-figure,
+#guideDialog.is-phone .gd-funeral-avatar { display: none !important; }
+#guideDialog .gd-phone-hero {
+  position: relative; flex: 0 0 auto;
+  width: min(40%, 168px); height: min(30vh, 262px);
+  margin: 0 0 -8px; pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(10, 6, 0, .55)) drop-shadow(0 14px 24px rgba(10, 6, 0, .62));
+}
+#guideDialog .gd-phone-hero[hidden] { display: none !important; }
+#guideDialog .gd-phone-hero-stage { position: absolute; inset: 0; }
+#guideDialog .gd-phone-hero-stage > .cc { inset: 0 auto 0 50%; aspect-ratio: 2 / 3; transform: translateX(-50%); }
+#guideDialog .gd-phone-hero-stage > .cc-bust { position: absolute; inset: 0; }
+#guideDialog .gd-phone-hero-badge {
+  position: absolute; top: 16%; right: -4%; width: 36px; height: 36px; border-radius: 50%;
+  display: grid; place-items: center; color: #ffe7a8;
+  background: radial-gradient(circle at 35% 28%, #6b4a1d, #3a2710 72%);
+  border: 2px solid #f2cf80; box-shadow: 0 0 0 3px rgba(232, 200, 119, .2), 0 4px 10px rgba(0, 0, 0, .45);
+  animation: gd-phone-ring 1.8s ease-in-out infinite;
+}
+#guideDialog .gd-phone-hero-badge .gd-phone-ico { width: 18px; height: 18px; }
+#guideDialog .gd-phone-hero-chip {
+  position: absolute; top: calc(16% + 40px); right: -22%; padding: 2px 7px; border-radius: 999px;
+  border: 1px solid rgba(246, 217, 141, .8); background: rgba(44, 29, 12, .92); color: #ffe7a8;
+  font: 800 10px/1.3 var(--font-sans); white-space: nowrap;
+}
+@keyframes gd-phone-ring {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(232, 200, 119, .2), 0 4px 10px rgba(0, 0, 0, .45); }
+  50% { box-shadow: 0 0 0 8px rgba(232, 200, 119, .06), 0 4px 10px rgba(0, 0, 0, .45); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #guideDialog .gd-phone-hero-badge, #guideDialog .gd-phone-wave i { animation: none; }
+}
+
+/* 전화 장면 — 짧은 세로 화면 */
+@media (max-height: 720px) and (orientation: portrait) {
+  #guideDialog .gd-phone-hero { height: 24vh; }
+  #guideDialog .gd-phone-say { font-size: 13px; line-height: 1.5; }
+  #guideDialog .gd-phone-direction { font-size: 11.5px; padding: 5px 8px; }
+}
+@media (orientation: portrait) and (max-height: 760px) {
+  #guideDialog .gd-phone-hero { height: 22vh; width: min(34%, 140px); }
+  #guideDialog .gd-phone-hero-badge { width: 30px; height: 30px; }
+  #guideDialog .gd-phone-hero-badge .gd-phone-ico { width: 15px; height: 15px; }
+  #guideDialog .gd-phone-hero-chip { top: calc(16% + 33px); font-size: 9px; }
+  #guideDialog .gd-phone-say { font-size: 12.5px; }
+  #guideDialog .gd-phone-card .gd-story-title { font-size: 17px; margin-top: 6px; }
+}
+@media (orientation: portrait) and (max-height: 660px) {
+  #guideDialog .gd-phone-hero { height: 18vh; }
+  #guideDialog .gd-phone-say { font-size: 12px; line-height: 1.45; }
+}
+
+/* 전화 장면 — 가로 짧은 화면(860×412 등): 주인공은 왼쪽에 세우고 카드는 오른쪽에. */
+@media (orientation: landscape) and (max-height: 560px) {
+  /* 전화 장면만 주인공(왼쪽)과 카드(오른쪽)가 나란히 서야 해서 가로에서는 대화창을 넓힌다
+     (다른 장면의 430px 폭은 그대로). */
+  #guideDialog.gd-dialog.is-phone { width: min(calc(100vw - 16px), 760px); }
+  #guideDialog .gd-phone-hero { height: 54vh; width: auto; aspect-ratio: 2 / 3; margin: 0 0 4px; }
+  #guideDialog .gd-phone-hero-badge { width: 28px; height: 28px; right: 2%; top: 14%; }
+  #guideDialog .gd-phone-hero-badge .gd-phone-ico { width: 14px; height: 14px; }
+  #guideDialog .gd-phone-hero-chip { top: calc(14% + 31px); right: -6%; font-size: 9px; }
+  #guideDialog .gd-phone-card { padding: 8px 11px 8px; }
+  #guideDialog .gd-phone-direction { margin-top: 4px; padding: 3px 7px; font-size: 11px; }
+  #guideDialog .gd-phone-lines { margin-top: 4px; gap: 3px; }
+  #guideDialog .gd-phone-line { padding: 3px 7px 4px; gap: 2px; }
+  #guideDialog .gd-phone-line-head { gap: 2px 5px; }
+  #guideDialog .gd-phone-line-head .gd-story-face { width: 18px; height: 18px; font-size: 10px; }
+  #guideDialog .gd-phone-line-head .gd-story-who { font-size: 11.5px; }
+  #guideDialog .gd-phone-voice-badge { font-size: 10px; padding: 1px 6px 1px 5px; }
+  #guideDialog .gd-phone-voice-note { font-size: 9.5px; }
+  #guideDialog .gd-phone-say { font-size: 11.5px; line-height: 1.42; }
+  #guideDialog .gd-phone-next { min-height: 34px; margin-top: 6px; font-size: 12px; }
+}
+
+/* 2026-12-21 (#51369) — 챕터 메인 퀘스트 순차 진행: 차례가 안 온 뒷 항목의 옅은 잠김 표시 */
+#guideDialog .gd-quest-row.locked { background: rgba(246, 240, 226, .55); border-color: rgba(183, 138, 60, .28); }
+#guideDialog .gd-quest-row.locked b { color: #7b6a50; }
+#guideDialog .gd-quest-row.locked p { color: #8a7a62; }
+#guideDialog .gd-quest-row.locked small { color: #99896f; }
+#guideDialog .gd-quest-row .gd-quest-go.is-locked,
+#guideDialog .gd-quest-row .gd-quest-go:disabled {
+  border-color: rgba(150, 130, 95, .45); background: rgba(232, 222, 200, .9);
+  color: #8f8068; box-shadow: none; cursor: default;
+}
+#guideDialog .gd-quest-row .gd-quest-go:disabled:active { transform: none; }
