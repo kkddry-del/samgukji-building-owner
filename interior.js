@@ -2681,7 +2681,9 @@
     }
 
     /* ---------- 건물주 플로팅 메뉴 ----------
-       캐릭터를 누르면 [보너스 지급]·[사무실 복귀] 두 버튼이 크림톤 카드에 세로로 뜬다.
+       캐릭터를 누르면 [회식비 지급]·[사무실 복귀] 두 버튼이 크림톤 카드에 세로로 뜬다.
+       (2026-12-21 현민 님 "보너스 지급을 회식비 지급으로 바꿔줘 버튼 이름을" — 화면 라벨만 바꾸고
+        내부 함수·클래스·데이터 키(payStoreBonus·visitBonus·bonus)는 그대로 둔다.)
        카드는 캐릭터(.oa) 안에 붙어 있어 매장을 둘러보며 걸어도 함께 따라가고,
        무대 오른쪽 절반에 서면 .on-left로 왼쪽에 펼쳐져 무대 밖으로 잘리지 않는다. */
     function placeOwnerMenu(actor) {
@@ -2746,7 +2748,7 @@
       var bonus = node("button", "int-owner-btn bonus");
       bonus.type = "button";
       bonus.setAttribute("role", "menuitem");
-      bonus.append(node("span", "int-owner-btn-label", "보너스 지급"));
+      bonus.append(node("span", "int-owner-btn-label", "회식비 지급"));
       bonus.append(node("span", "int-owner-btn-sub", formatWon(ECONOMY.visitBonus)));
       bonus.addEventListener("click", function () {
         var actor = floorOwner;

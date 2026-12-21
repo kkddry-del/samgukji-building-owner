@@ -22,7 +22,7 @@ EXPECTED_SUB_TOTAL = 36
 EXPECTED_SUBSUB_PER_CHAPTER = {1: 1, 2: 1, 3: 1, 4: 1, 5: 2, 6: 2, 7: 2, 8: 3, 9: 3, 10: 3, 11: 3, 12: 3}
 EXPECTED_SUBSUB_TOTAL = 75
 EXPECTED_GUIDES = ["남화노선", "노식", "서하", "노식", "노식", "황보숭", "조조", "서하", "황보숭", "조조", "조조", "황보숭"]
-EXPECTED_STAFF_COUPON_IDS = ["s1-8", "s2-3", "s4-2", "s5-2", "s6-2", "s7-3", "s8-4", "s9-4", "s11-1", "s12-1", "s12-3"]
+EXPECTED_STAFF_COUPON_IDS = ["s1-8", "s2-5", "s4-2", "s5-2", "s6-2", "s7-3", "s8-4", "s9-4", "s11-1", "s12-1", "s12-3"]
 HELPERS = {"노식", "서하", "황보숭", "조조"}
 LANES = {"건물 경영", "직원 육성", "기록과 자산"}
 
@@ -39,6 +39,8 @@ DEFINED_CONDS = {
     "board", "finale", "assignedAll", "secretary", "chapterDraw",
     # 2026-12-21 — 초반 1장 전용(대출 수령 · 노식 면접 · 노식/서하 자리 배치 · 서하 뽑기)
     "openingLoan", "nosikInterview", "post", "seohaDraw",
+    # 2026-12-21 — 2장 7단계 새 흐름(부점장 · 1회 대화 비트 · 텃밭 자동화 팀 · 2층 조조+직원)
+    "vice", "beat", "gardenCrew", "floor2Crew",
 }
 NEEDS_N = {
     "stores", "managers", "staff", "staffCount", "revenue", "lots", "yupum", "equip", "stocks",
@@ -376,6 +378,15 @@ def main():
         if kind == "post":
             check(cond.get("name") in ("노식", "서하"), "%s: post name 오류" % owner)
             check(cond.get("role") in ("manager", "part"), "%s: post role 오류" % owner)
+        if kind == "beat":
+            check(bool(cond.get("key")), "%s: beat cond 에 key 없음" % owner)
+        if kind == "gardenCrew":
+            for f in ("grow", "rent", "managers", "staff"):
+                v = cond.get(f)
+                check(isinstance(v, int) and not isinstance(v, bool) and v > 0, "%s: gardenCrew %s(양의 정수) 없음" % (owner, f))
+        if kind == "floor2Crew":
+            check(cond.get("name") == "조조", "%s: floor2Crew name 오류" % owner)
+            check(isinstance(cond.get("staff"), int) and cond.get("staff") >= 1, "%s: floor2Crew staff 오류" % owner)
 
     def check_quest_conds(owner, q):
         base = q.get("cond") or {}
@@ -412,8 +423,9 @@ def main():
             bad_counts.append((qid, cnt))
         dist.setdefault(cnt, []).append(qid)
     check(not bad_counts, "메인 조건 개수가 1~3개가 아닌 항목: %r" % bad_counts)
-    check(len(dist.get(1, [])) == 46 and len(dist.get(2, [])) == 20 and len(dist.get(3, [])) == 18,
-          "조건 개수 분포 %d/%d/%d != 46/20/18" % (len(dist.get(1, [])), len(dist.get(2, [])), len(dist.get(3, []))))
+    # 2026-12-21 2장 7단계 새 흐름 — 2장 s2-6(2조건)·s2-7(3조건)로 1/2/3 분포가 44/21/19
+    check(len(dist.get(1, [])) == 44 and len(dist.get(2, [])) == 21 and len(dist.get(3, [])) == 19,
+          "조건 개수 분포 %d/%d/%d != 44/21/19" % (len(dist.get(1, [])), len(dist.get(2, [])), len(dist.get(3, []))))
 
     # 보상 합계 (스티어링 최종 확정)
     # 2026-12-21 — s1-1(빚 3억의 시작)은 대출 수령 보상으로 점장 뽑기권 1장을,
@@ -477,9 +489,47 @@ def main():
     except ImportError:
         warnings.append("PIL 없음 — 그림 규격(1280×720)은 확인하지 못함")
 
-    # items.js EVIDENCE_SPECS.chapter = 4·6·9
+    # 2026-12-21 — '아버지의 유산' 완료 영상은 1장 완료에만, 2장은 2장 시작 장면을 6번(s2-6) 보상 직후로 미룸
+    film1 = chapters[0].get("clearFilm") or {}
+    check(film1.get("chapter") == 1, "1장 clearFilm.chapter 가 1이 아니다: %r" % film1.get("chapter"))
+    check(film1.get("art") == "assets/story/films/legacy.webp", "1장 clearFilm.art 가 legacy.webp 가 아니다: %r" % film1.get("art"))
+    check(bool(film1.get("lines")), "1장 clearFilm.lines 없음")
+    check(os.path.exists(os.path.join(ROOT, (film1.get("art") or "").split("?")[0])), "1장 clearFilm.art 파일 없음")
+    check(chapters[1].get("clearFilm") is None, "2장 clearFilm 이 아직 붙어 있다")
+    check(chapters[1].get("titleCard") is True, "2장 titleCard 가 true 가 아니다")
+    check(chapters[1].get("sceneAt") == "s2-6", "2장 sceneAt 이 s2-6 이 아니다: %r" % chapters[1].get("sceneAt"))
+    check(any(q.get("id") == chapters[1].get("sceneAt") for q in chapters[1].get("quests", [])),
+          "2장 sceneAt 퀘스트 id 가 2장 quests 에 없다")
+
+    # 2026-12-21 — 2장 7단계 새 흐름(부점장 모집 → 부동산 → 텃밭 만남 → 조조 합류 → 2층 개업 → 2층 배치·회식비 → 낡은 수첩)
+    ch2 = chapters[1]
+    ch2q = {q.get("id"): q for q in ch2.get("quests", [])}
+    check([q.get("title") for q in ch2.get("quests", [])] ==
+          ["부점장 모집", "부동산", "텃밭에서의 만남", "조조의 합류", "2층 개업", "2층에 조조·직원 배치", "낡은 수첩 발견"],
+          "2장 새 흐름 제목이 다르다: %r" % [q.get("title") for q in ch2.get("quests", [])])
+    check([q.get("go") for q in ch2.get("quests", [])] == ["hire", "estate", "garden", "garden", "bld", "floor2", "myeongmul"],
+          "2장 새 흐름 go 가 다르다: %r" % [q.get("go") for q in ch2.get("quests", [])])
+    check((ch2q["s2-1"].get("cond") or {}).get("kind") == "vice", "s2-1 cond 가 vice 가 아니다")
+    check((ch2q["s2-2"].get("cond") or {}).get("key") == "estateMoran", "s2-2 beat key 가 estateMoran 이 아니다")
+    check((ch2q["s2-3"].get("cond") or {}).get("key") == "jojoReunion", "s2-3 beat key 가 jojoReunion 이 아니다")
+    check((ch2q["s2-4"].get("cond") or {}).get("kind") == "gardenCrew" and ch2q["s2-4"].get("helper") == "jojo",
+          "s2-4 가 gardenCrew/helper jojo 가 아니다")
+    check((ch2q["s2-5"].get("coin") or {}) == {"kind": "staff", "n": 1}, "s2-5 직원 뽑기권 보상 오류")
+    check((ch2q["s2-6"].get("cond") or {}).get("kind") == "floor2Crew" and
+          any((c or {}).get("kind") == "beat" and (c or {}).get("key") == "diningTreat" for c in ch2q["s2-6"].get("more") or []),
+          "s2-6 이 floor2Crew + 회식비(beat diningTreat) 가 아니다")
+    check((ch2q["s2-7"].get("cond") or {}).get("kind") == "evidence" and (ch2q["s2-7"].get("cond") or {}).get("id") == 1,
+          "s2-7 cond 가 evidence 1 이 아니다")
+    s27_kinds = [c.get("kind") for c in [ch2q["s2-7"].get("cond")] + list(ch2q["s2-7"].get("more") or [])]
+    check(s27_kinds == ["evidence", "equip", "beat"], "s2-7 조건이 evidence+equip+beat 가 아니다: %r" % s27_kinds)
+    check("var BEATS =" in src and "estateMoran" in src and "jojoReunion" in src and "notebookFound" in src and "diningTreat" in src,
+          "quest-story.js: 2장 비트(BEATS) 데이터가 없다")
+    check("case \"vice\"" in src and "case \"beat\"" in src and "case \"gardenCrew\"" in src and "case \"floor2Crew\"" in src,
+          "quest-story.js: 새 cond 판정 case 가 없다")
+
+    # items.js EVIDENCE_SPECS.chapter = 2·6·9 (2026-12-21 — 낡은 수첩은 2장 7번에서 복원)
     items_src = open(os.path.join(ROOT, "items.js"), encoding="utf-8").read()
-    for eid, want in ((1, 4), (2, 6), (3, 9)):
+    for eid, want in ((1, 2), (2, 6), (3, 9)):
         m = re.search(r"\b%d:\s*\{\s*chapter:\s*(\d+)" % eid, items_src)
         check(bool(m) and int(m.group(1)) == want, "items.js EVIDENCE_SPECS[%d].chapter != %d" % (eid, want))
 

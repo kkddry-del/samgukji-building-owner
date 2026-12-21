@@ -1275,7 +1275,7 @@
           }
           var lineText = document.createElement("span");
           lineText.className = "gd-story-text";
-          lineText.textContent = entry.text;
+          lineText.textContent = fillOwnerTokens(entry.text);
           line.append(lineText);
         } else {
           line.textContent = list[i];
@@ -1435,8 +1435,17 @@
         playRecorder: false,
       }], info);
       if (payload.kind === "chapterFilm") {
-        /* 2026-12-21 (#51553) — 장 완료 영상 태그는 그 영상이 붙은 장 번호를 따른다(1장 → 2장). */
+        /* 2026-12-21 — 장 완료 영상 태그는 그 영상이 붙은 장 번호를 따른다(1장 완료 = legacy.mp4). */
         tagEl.textContent = (payload.chapter ? payload.chapter + "장 완료" : "장 완료");
+        openDialog();
+        return true;
+      }
+      if (payload.kind === "beat") {
+        /* 2026-12-21 — 2장 1회 대화 장면(부동산 '성남 모란' · 텃밭 조조 재회 · 2층 낡은 수첩 발견).
+           renderStory 가 줄마다 {who} 얼굴·이름을 붙이고, 닫으면 miniDone(playBeat) 이 비트를 기록한다. */
+        tagEl.textContent = payload.badge || "스토리 장면";
+        if (storyKickerEl) storyKickerEl.textContent = "스토리 · " + (payload.kicker || (info ? info.name : ""));
+        if (storyGoBtn) storyGoBtn.textContent = payload.button || "닫기";
         openDialog();
         return true;
       }
@@ -1470,7 +1479,10 @@
       }
       var shownChapter = current && current.mode === "quest" ? current.chapter : (quest.chapter || (res.state && res.state.chapter) || 1);
       var wasReview = current && current.mode === "quest" ? Boolean(current.review) : false;
-      var refreshCard = function () {
+      var refreshCard = function (info) {
+        /* 2026-12-21 — 1장 완료 영상 뒤 '2장 · 첫 개업' 타이틀 카드에서 [2장 시작]을 누르면
+           startChapter 가 이미 새 장의 스토리 퀘스트 카드를 열어 두었다 — 여기서 닫거나 다시 제안하지 않는다. */
+        if (info && info.chapterStarted) return;
         var now = getBusiness();
         if (!now) return;
         if (res.moved > 0 && res.state && res.state.chapter > shownChapter) {
@@ -1782,6 +1794,32 @@
       return storyCharInfo(name, getBusiness());
     }
 
+    /* 2026-12-21 — 주인공 이름 치환(2장 3번 조조 "혹시 {owner}이니?").
+       게임의 실제 이름은 index.html state.charName 이고 opts.getPlayer 로 받는다(없으면 저장본·HUD 명패 순서로 읽는다). */
+    function ownerName() {
+      var name = "";
+      try {
+        if (typeof opts.getPlayer === "function") {
+          var player = opts.getPlayer() || {};
+          name = String(player.charName || "").trim();
+        }
+      } catch (error) { name = ""; }
+      if (!name) {
+        try {
+          var saved = JSON.parse(window.localStorage.getItem("sgb_beta_profile") || "null");
+          if (saved && typeof saved.charName === "string") name = saved.charName.trim();
+        } catch (error) { /* 아래 HUD 명패로 */ }
+      }
+      if (!name) {
+        var hud = document.getElementById("profileName");
+        if (hud) name = String(hud.textContent || "").replace(/\s*\(건물주\)\s*$/, "").trim();
+      }
+      return name || "주인공";
+    }
+    function fillOwnerTokens(text) {
+      return String(text == null ? "" : text).replace(/\{owner\}/g, ownerName());
+    }
+
     function openOffer(offer) {
       var business = getBusiness();
       if (!business) return false;
@@ -1845,6 +1883,14 @@
         var pres = chapterPresentation(offer.chapter, business);
         if (!pres) { close(); return; }
         storyNext = { kind: "chapter", chapter: offer.chapter };
+        /* 2026-12-21 — 장면을 중반(sceneAt)으로 미뤄 둔 장(2장)은 시작할 때 장면을 틀지 않고
+           바로 그 장의 스토리 퀘스트 카드로 간다. 장각 장면은 s2-6 보상 수령 뒤에 1회 뜨다. */
+        if (pres.sceneAt) {
+          storyNext = null;
+          renderQuest(pres, infoForName(pres.guide || GUIDE_NAME));
+          openDialog();
+          return;
+        }
         playStory([pres.scene], infoForName(pres.guide || GUIDE_NAME));
       }
     }
@@ -2116,6 +2162,76 @@
       return true;
     }
 
+    /* ---------- 2장 중반 장면 대기열 (2026-12-21 · story-1221g) ----------
+       quest-story.js claim 이 s2-6('2층에 조조·직원 배치') 보상을 주면 business.story.pendingScenes 에 "2" 를
+       넣어 둔다. 다른 창·팝업이 모두 닫힌 뒤 500ms 여유를 두고, 그 장의 scene(장각 '첫 개업')을
+       1회 보여 주고 sceneShown["2"]=true 로 남긴다. */
+    var pendingSceneTimer = 0;
+    var pendingSceneBlockedAt = 0;
+    function pendingSceneQueue(business) {
+      var story = business && business.story;
+      return story && Array.isArray(story.pendingScenes) ? story.pendingScenes : [];
+    }
+    function tryShowPendingScene() {
+      var business = getBusiness();
+      if (!business) return false;
+      var queue = pendingSceneQueue(business);
+      if (!queue.length) { pendingSceneBlockedAt = 0; return false; }
+      var key = queue[0];
+      var num = Math.floor(Number(key) || 0);
+      var pres = num > 0 ? chapterPresentation(num, business) : null;
+      if (!pres || !pres.scene || !Array.isArray(pres.scene.lines) || !pres.scene.lines.length) {
+        business.story.pendingScenes = queue.slice(1);
+        save();
+        return tryShowPendingScene();
+      }
+      if (otherLayerShowing()) {
+        pendingSceneBlockedAt = Date.now();
+        pendingSceneTimer = window.setTimeout(function () {
+          pendingSceneTimer = 0;
+          tryShowPendingScene();
+        }, 100);
+        return false;
+      }
+      if (pendingSceneBlockedAt) {
+        var since = Date.now() - pendingSceneBlockedAt;
+        if (since < 500) {
+          pendingSceneTimer = window.setTimeout(function () {
+            pendingSceneTimer = 0;
+            tryShowPendingScene();
+          }, 500 - since);
+          return false;
+        }
+        pendingSceneBlockedAt = 0;
+      }
+      /* 먼저 대기열에서 빼고 본 기록을 저장한다 — 같은 장면이 두 번 나오지 않게. */
+      business.story.pendingScenes = queue.slice(1);
+      if (!business.story.sceneShown || typeof business.story.sceneShown !== "object" || Array.isArray(business.story.sceneShown)) {
+        business.story.sceneShown = {};
+      }
+      business.story.sceneShown[key] = true;
+      save();
+      build();
+      pending = null;
+      storyNext = { kind: "close" };
+      miniDone = null;
+      var info = infoForName(pres.guide || GUIDE_NAME);
+      setCharacter(info);
+      if (!playStory([pres.scene], info)) return false;
+      openDialog();
+      return dialog.open;
+    }
+    function schedulePendingScene(delay) {
+      if (pendingSceneTimer) return true;
+      var business = getBusiness();
+      if (!business || !pendingSceneQueue(business).length) return false;
+      pendingSceneTimer = window.setTimeout(function () {
+        pendingSceneTimer = 0;
+        tryShowPendingScene();
+      }, Math.max(0, Number(delay) || 0));
+      return true;
+    }
+
     /* ---------- 스토리 합류 · 이어지는 제안 (2026-12-18) ---------- */
 
     /* 창이 닫힐 때 한 번만 — join 이 있는 스토리 항목의 인물을 비용 0으로 합류시킨다.
@@ -2241,6 +2357,91 @@
         if (openedBefore) return true;
       }
       return openOffer({ kind: "chapter", chapter: num });
+    }
+
+    /* ---------- 2장 중반 스토리 비트 대화 (2026-12-21 · 2장 7단계 새 흐름) ----------
+       management.js open() 이 화면을 열 때 showBeatForPanel(key) 를 부른다.
+       quest-story.js pendingBeatFor(key, business) 가 돌려준 1회 대화(부동산 · 텃밭 · 명물 관리)를
+       guide 대화창(gd-story)으로 띄우고, 닫히면 story.beats[key]=true 로 남긴 뒤(redirect 면 화면 전환). */
+    function playBeat(payload) {
+      var business = getBusiness();
+      if (!business || !payload) return false;
+      var info = infoForName(payload.who || "");
+      return openMiniStory({
+        kind: "beat", who: payload.who || "", title: payload.title || "", badge: payload.badge || "",
+        kicker: payload.kicker || (info ? info.name : ""), art: payload.art || "", lines: payload.lines.slice(),
+      }, function () {
+        var now = getBusiness();
+        if (!now) return;
+        try {
+          if (window.SGBQuestStory && typeof window.SGBQuestStory.noteBeat === "function") {
+            window.SGBQuestStory.noteBeat(payload.key, now);
+          }
+        } catch (error) { /* 다음에 다시 */ }
+        if (typeof window.SGBQuestSave === "function") { try { window.SGBQuestSave(); } catch (error) { /* 무시 */ } }
+        else { save(); }
+        if (payload.redirect && typeof opts.openPanel === "function") {
+          try { opts.openPanel(payload.redirect); } catch (error) { /* 무시 */ }
+        }
+      });
+    }
+    var beatTimer = 0;
+    var beatQueued = "";
+    function beatLayersBlocking() {
+      if (isDialogShowing()) return true;
+      if (document.querySelector("#sgbStorySceneBackdrop, #sgbChapterTitleBackdrop, #sgbChapterClearBackdrop")) return true;
+      return Array.from(document.querySelectorAll(
+        ".sgb-quest-pop-backdrop, .sgb-clear-pop-backdrop, .sgb-bank-start-backdrop, .sgb-draw-stage"
+      )).some(function (layer) {
+        return !layer.closest("[hidden]") && layer.getClientRects().length > 0 &&
+          window.getComputedStyle(layer).visibility === "visible";
+      });
+    }
+    function showBeatForPanel(panelKey) {
+      if (!panelKey || !window.SGBQuestStory || typeof window.SGBQuestStory.pendingBeatFor !== "function") return false;
+      beatQueued = panelKey;
+      if (beatTimer) return true;
+      var attempt = function () {
+        beatTimer = 0;
+        var key = beatQueued;
+        beatQueued = "";
+        var business = getBusiness();
+        if (!business) return false;
+        /* 다른 팝업(퀘스트 완료 창·장면 모달 등)이 떠 있으면 잠시 뒤 다시 본다. 패널(betaPanel)은 열린 채로 둔다. */
+        if (beatLayersBlocking()) {
+          beatQueued = key;
+          beatTimer = window.setTimeout(attempt, 160);
+          return false;
+        }
+        var payload = null;
+        try { payload = window.SGBQuestStory.pendingBeatFor(key, business); } catch (error) { payload = null; }
+        if (!payload) return false;
+        return playBeat(payload);
+      };
+      beatTimer = window.setTimeout(attempt, 240);
+      return true;
+    }
+
+    /* 2026-12-21 — 1장 완료 영상 뒤 '2장 · 첫 개업' 전환 타이틀 카드의 [2장 시작].
+       그 장을 본 것으로 남기고, 장면(sceneAt 으로 미뤄 둔 2장 장각 '첫 개업')은 건너뛰어
+       바로 그 장의 스토리 퀘스트 카드를 연다. */
+    function startChapter(n) {
+      var business = getBusiness();
+      if (!business) return false;
+      var num = Math.floor(Number(n) || 0);
+      if (num < 1) return false;
+      var pres = chapterPresentation(num, business);
+      if (!pres) return false;
+      build();
+      pending = null;
+      storyNext = null;
+      miniDone = null;
+      markChapter(num);
+      var info = infoForName(pres.guide || GUIDE_NAME);
+      setCharacter(info);
+      renderQuest(pres, info);
+      openDialog();
+      return true;
     }
 
     /* 이미 본 장의 인물 다시 짚기 — 장면을 처음부터 다시 틀지 않고, 그 장의 인물이
@@ -2460,9 +2661,14 @@
       storyChars: STORY_CHARS,
       phoneScene: PHONE_SCENE,
       offerChapter: offerChapter,
+      startChapter: startChapter,
       reviewChapter: reviewChapter,
       chapterFromStory: chapterFromStory,
       showMiniStory: openMiniStory,
+      /* 2장 중반 장면 대기열 — quest-story.js claim 이 부른다. */
+      showPendingScene: function (delay) { return schedulePendingScene(delay); },
+      /* 2장 1회 대화 비트 — management.js open() 이 화면을 열 때 부른다. */
+      showBeatForPanel: showBeatForPanel,
       openPayback: openPayback,
       reofferPending: reofferPending,
       resetStoryTest: resetStoryTest,

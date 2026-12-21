@@ -212,13 +212,14 @@ function yupumItemImage(item){
      story:"evidence" 플래그와 장(챕터)·단서·동작(복원/수리)·재료를 얹는다.
    · FAMOUS_ITEMS·FAMOUS_ITEM_BY_OWNER·famousItemOf() 는 건드리지 않으므로
      66종의 순서·번호·뽑기 확률·일반 명물 제작은 하나도 바뀌지 않는다.
-   · chapter: 이 증거 제작이 열리는 장 번호 — 4장 낡은 수첩 · 6장 창업 계약서 · 9장 마지막 녹음기 (2026-12-20 12장 기준).
+   · chapter: 이 증거 제작이 열리는 장 번호 — 2장 낡은 수첩 · 6장 창업 계약서 · 9장 마지막 녹음기
+     (2026-12-21 2장 7단계 새 흐름: 낡은 수첩은 2장 7번에서 조조가 발견 → 복원 → 유품 장착까지 한다).
    · cost·parts(텃밭 작물 키 lettuce/tomato/chili/cucumber/cabbage/strawberry)·clue 문구는
      전부 임시 기획값이다(1단계). 2단계에서 서브 미션·지급 조건과 함께 다시 맞춘다. */
 const EVIDENCE_SPECS = {
   1: {
-    chapter: 4, chapterTitle: "낡은 수첩", action: "복원", verb: "복원",
-    clue: "옛 사무실에서 흩어진 수첩 조각을 찾았다.",
+    chapter: 2, chapterTitle: "낡은 수첩", action: "복원", verb: "복원",
+    clue: "조조가 2층 정리하다 찾은 낡은 수첩 — 안쪽에 메모가 남아 있다.",
     goal: "복원 재료와 합치면 아버지가 적어 둔 숫자가 보인다.",
     cost: 30000,
     parts: [{key: "lettuce", name: "상추", qty: 2}, {key: "strawberry", name: "딸기", qty: 1}],

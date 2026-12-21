@@ -5665,6 +5665,12 @@ function payStoreBonus(business, store) {
   if (business.cash < ECONOMY.visitBonus) return "cash";
   business.cash -= ECONOMY.visitBonus;
   store.staffBonusesPaid = (Number(store.staffBonusesPaid) || 0) + ECONOMY.visitBonus;
+  /* 2026-12-21 — 2장 6번(s2-6) '회식비 지급' 1회 기록(내부 이름은 예전 보너스 그대로). */
+  try {
+    if (window.SGBQuestStory && typeof window.SGBQuestStory.noteBeat === "function") {
+      window.SGBQuestStory.noteBeat("diningTreat", business);
+    }
+  } catch (error) { /* 기록은 다음 지급에서 다시 */ }
   return "paid";
 }
 
@@ -15930,13 +15936,19 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         devDropIds(fromChapter, true);
         const rewards = devEnsureMap("chapterRewards"), seen = devEnsureMap("clearSeen");
         const openings = devEnsureMap("openingSeen"), outros = devEnsureMap("outroSeen");
+        const sceneShown = devEnsureMap("sceneShown");
         devChapters.forEach(ch => {
           if (ch.n < fromChapter) return;
           delete rewards[String(ch.n)];
           delete seen[String(ch.n)];
           delete openings[String(ch.n)];
           delete outros[String(ch.n)];
+          delete sceneShown[String(ch.n)];
         });
+        /* 2026-12-21 — 장 중반 장면 대기열(pendingScenes)에서 되돌린 장 이후의 것은 뺀다. */
+        if (Array.isArray(devStory.pendingScenes)) {
+          devStory.pendingScenes = devStory.pendingScenes.filter(k => Math.floor(Number(k) || 0) < fromChapter);
+        }
         devStory.endingSeen = false;
       };
       const devMove = (kind) => {
@@ -15958,6 +15970,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           devDropIds(cur + 1, true);
           delete devEnsureMap("chapterRewards")[String(cur + 1)];
           delete devEnsureMap("clearSeen")[String(cur + 1)];
+          delete devEnsureMap("sceneShown")[String(cur + 1)];
           return true;
         }
         if (kind === "main-next") {
@@ -16050,7 +16063,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         try {
           if (window.SGBGuide && window.SGBGuide.active && typeof window.SGBGuide.active.close === "function") window.SGBGuide.active.close();
         } catch (error) { /* 무시 */ }
-        document.querySelectorAll("#sgbQuestPopupBackdrop, #sgbChapterClearBackdrop, #sgbStorySceneBackdrop").forEach(el => el.remove());
+        document.querySelectorAll("#sgbQuestPopupBackdrop, #sgbChapterClearBackdrop, #sgbStorySceneBackdrop, #sgbChapterTitleBackdrop").forEach(el => el.remove());
         if (devKind === "preview") {
           const pKind = devPreviewKind();
           const opened = devPreview(pKind);
@@ -16066,7 +16079,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         if (typeof autoQuestTimer !== "undefined" && autoQuestTimer) { window.clearTimeout(autoQuestTimer); autoQuestTimer = 0; }
         if (dialog.open) render();
         body.scrollTop = 0;
-        document.querySelectorAll("#sgbQuestPopupBackdrop, #sgbChapterClearBackdrop, #sgbStorySceneBackdrop").forEach(el => el.remove());
+        document.querySelectorAll("#sgbQuestPopupBackdrop, #sgbChapterClearBackdrop, #sgbStorySceneBackdrop, #sgbChapterTitleBackdrop").forEach(el => el.remove());
         /* 11장 마지막 → 12장 진입(서하 이별) · 12장 M50 통과(시즌 2 예고) 순간을 미리보기로 띄운다. */
         if (moved && devKind === "main-next") {
           const afterPos = devPos();
@@ -16364,6 +16377,12 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       window.SGBInterior.open(1);
       return;
     }
+    /* 2026-12-21 — 2장 6번(s2-6 '2층에 조조·직원 배치')의 [이동] — 2층 매장 내부를 연다(회식비 지급은 매장 안 건물주 메뉴). */
+    if (key === "floor2" && window.SGBInterior) {
+      if (dialog && dialog.open) dialog.close();
+      window.SGBInterior.open(2);
+      return;
+    }
     if (!renderers[key]) return;
     normalizeStaffModel(getBusiness());
     stopOwnerLive();
@@ -16487,6 +16506,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     // 부지 그림을 눌러 열었으면 그 부지 칸으로 내려간다.
     const focusLot = lotFocus >= 0 ? body.querySelector(".lot-block.is-focus") : null;
     if (focusLot) focusLot.scrollIntoView({block: "center"});
+    /* 2026-12-21 — 2장 1회 대화 장면(비트): 부동산(s2-2)·텃밭(s2-3)·명물 관리(s2-7) 화면을 열면
+       guide.js 가 그 화면의 대화를 1회 띄운다(부동산 대화를 닫으면 텃밭으로 이동). */
+    if (window.SGBGuide && window.SGBGuide.active && typeof window.SGBGuide.active.showBeatForPanel === "function") {
+      try { window.SGBGuide.active.showBeatForPanel(key); } catch (error) { /* 다음에 다시 */ }
+    }
   }
 
   /* ---------------------------------------------------------
@@ -16841,17 +16865,25 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
      secretary 제외)이면 그 팀의 자동 농사가 켜진다 — readCrew.canAuto 와 같은 판정이다. */
   window.SGBGardenCrewState = function (businessArg) {
     const business = businessArg || (typeof getBusiness === "function" ? getBusiness() : null);
-    if (!business) return {team1: false, team2: false, canAuto: false, managers: ["", ""], waitingManagers: 0};
+    if (!business) return {team1: false, team2: false, canAuto: false, managers: ["", ""], waitingManagers: 0, team1Staff: 0, team2Staff: 0};
     const secretaryName = business.secretary && business.secretary.name;
     const waiting = new Set();
+    const waitingStaff = new Set();
     for (const entry of staffRoster(business)) {
-      if (entry && entry.waiting && entry.name !== secretaryName) waiting.add(entry.name);
+      if (!entry || !entry.waiting || entry.name === secretaryName) continue;
+      waiting.add(entry.name);
+      /* 장수(character)가 아닌 대기 직원만 직원 자리(2·3 / 6·7번)에 앉을 수 있다 — gardenActions.readCrew 와 같은 규칙. */
+      if (!entry.character) waitingStaff.add(entry.name);
     }
     const employees = new Set(Array.isArray(business.employees) ? business.employees : []);
     const slots = Array.isArray(business.gardenWorkers) ? business.gardenWorkers : [];
     const waitingManager = i => {
       const name = slots[i];
       return typeof name === "string" && name && employees.has(name) && waiting.has(name);
+    };
+    const waitingStaffAt = i => {
+      const name = slots[i];
+      return typeof name === "string" && Boolean(name) && waitingStaff.has(name);
     };
     const managers = [typeof slots[0] === "string" ? slots[0] : "", typeof slots[1] === "string" ? slots[1] : ""];
     /* 1조(0·1번 자리) · 2조(4·5번 자리: 분당 팀) 어느 쪽이든 대기 점장 2명이 앉으면 자동 농사가 켜진다 — readCrew.canAuto 와 같다. */
@@ -16860,8 +16892,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const waitingManagers = Math.max(team1Count, team2Count);
     const team1 = team1Count === 2;
     const team2 = team2Count === 2;
+    /* 2026-12-21 — 2장 4번(s2-4) '조조의 합류' 조건: 자동 농사가 켜진 조의 직원 자리(2·3 / 6·7번)에 직원이 앉았는가. */
+    const team1Staff = [2, 3].filter(waitingStaffAt).length;
+    const team2Staff = [6, 7].filter(waitingStaffAt).length;
     return {team1, team2, canAuto: team1 || team2, managers, waitingManagers,
-      team1Count, team2Count};
+      team1Count, team2Count, team1Staff, team2Staff};
   };
   if (window.SGBGarden) window.SGBGarden.crewState = window.SGBGardenCrewState;
 
@@ -17954,6 +17989,63 @@ function SGBShowChapterClear(opts) {
 }
 window.SGBShowChapterClear = SGBShowChapterClear;
 
+/* 2026-12-21 — 장 전환 타이틀 카드. 1장 완료 영상(legacy.mp4)이 끝나면 quest-story.js showChapterClear 가 불러
+   '2장 · 첫 개업' 을 어두운 남색·갈색 + 금빛 테두리 카드로 띄운다. [2장 시작]을 누르면 그 장이 시작된다.
+   호출: window.SGBShowChapterTitle({n, title, line, badge, button, onClose}) — CSS 는 profile-plus.css 의 .sgb-chapter-title* */
+function SGBShowChapterTitle(opts) {
+  opts = opts || {};
+  const prev = document.getElementById("sgbChapterTitleBackdrop");
+  if (prev) prev.remove();
+  const backdrop = document.createElement("div");
+  backdrop.id = "sgbChapterTitleBackdrop";
+  backdrop.className = "sgb-clear-pop-backdrop sgb-chapter-title-backdrop";
+  backdrop.setAttribute("role", "dialog");
+  backdrop.setAttribute("aria-modal", "true");
+  backdrop.setAttribute("aria-label", (opts.n ? opts.n + "장 · " : "") + (opts.title || "다음 이야기"));
+  const pop = document.createElement("div");
+  pop.className = "sgb-clear-pop sgb-chapter-title is-enter";
+  if (opts.badge) {
+    const badge = document.createElement("span");
+    badge.className = "sgb-clear-pop-badge sgb-chapter-title-kicker";
+    badge.textContent = opts.badge;
+    pop.append(badge);
+  }
+  const rule = document.createElement("span");
+  rule.className = "sgb-chapter-title-rule";
+  rule.setAttribute("aria-hidden", "true");
+  pop.append(rule);
+  const heading = document.createElement("h3");
+  heading.className = "sgb-clear-pop-title sgb-chapter-title-name";
+  heading.textContent = (opts.n ? opts.n + "장 · " : "") + (opts.title || "");
+  pop.append(heading);
+  if (opts.line) {
+    const line = document.createElement("p");
+    line.className = "sgb-clear-pop-line sgb-chapter-title-line";
+    line.textContent = opts.line;
+    pop.append(line);
+  }
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "sgb-clear-pop-btn sgb-chapter-title-btn";
+  btn.textContent = opts.button || "시작";
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    backdrop.remove();
+    if (typeof opts.onClose === "function") opts.onClose();
+  };
+  btn.addEventListener("click", finish);
+  pop.append(btn);
+  backdrop.append(pop);
+  const openDialogs = document.querySelectorAll("dialog[open]");
+  const host = openDialogs.length ? openDialogs[openDialogs.length - 1] : document.body;
+  host.append(backdrop);
+  try { btn.focus({ preventScroll: true }); } catch (err) {}
+  return backdrop;
+}
+window.SGBShowChapterTitle = SGBShowChapterTitle;
+
 /* 2026-12-20 UI 2단계 — 특별 스토리 장면 모달(11장 아웃트로 · 12장 초선 오프닝 · 시즌 2 예고 엔딩).
    장 완료 모달(.sgb-clear-pop)과 같은 금빛 모양을 쓰되, {who, text} 대사를 줄마다 얼굴·화자 이름과 함께
    보여 주고 장면이 여럿이면 [다음]으로 한 컷씩 넘긴다(초선 → 동탁 → 여포 시차 3컷).
@@ -18465,6 +18557,8 @@ function SGBCheckAutoQuest(businessArg) {
     if (document.getElementById("sgbChapterClearBackdrop")) return;
     /* 2026-12-20 — 특별 장면 모달(아웃트로·오프닝·시즌2 예고)이 떠 있는 동안에는 퀘스트 팝업을 띄우지 않는다. */
     if (document.getElementById("sgbStorySceneBackdrop")) return;
+    /* 2026-12-21 — 장 전환 타이틀 카드('2장 · 첫 개업')가 떠 있는 동안에도 퀘스트 완료 팝업을 미룬다. */
+    if (document.getElementById("sgbChapterTitleBackdrop")) return;
     if (document.querySelector("#guideDialog[open]")) return;
     /* 2026-12-20 — 레벨업 스탯 선택 창이 떠 있으면 다음 퀘스트 완료 팝업은 그 창이 닫힌 뒤로 미룬다.
        (팝업이 가장 위에 열린 <dialog> 안에 붙어, 그 창이 닫히면 함께 사라지는 것을 막는다) */

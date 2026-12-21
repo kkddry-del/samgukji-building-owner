@@ -30,6 +30,8 @@
        helpers: { wonsu: {joined:true, at}, ... }, ← 조력자 합류
        chapterRewards: { "1": true, ... },      ← 챕터 클리어 점장 뽑기권 지급 기록
        draws: {manager, staff}, marketBuys, scouted ← 신규 cond 기록 카운터(로직 2단계 훅)
+       pendingLines: ["nosikAlbaAsk", ...],     ← 보상 수령 뒤 이어 띄울 인물 대사 대기열
+       pendingScenes: ["2"], sceneShown: {"2": true} ← 장 중반(sceneAt) 장면 대기열과 열람 기록
        legacy: { schema:1, chapter, cleared, subs, migratedAt } ← 옛 저장 마이그레이션 원본 보관
      }
    ========================================================================= */
@@ -59,12 +61,13 @@
     "b3-1": "b2-1", "b3-2": "b3-2", "b4-3": "b4-3", "b5-2": "b4-2", "b7-3": "b7-3",
   };
 
-  /* ── 조력자 3인 — 노식·황보숭은 채용(사서)으로, 조조는 7장 텃밭의 동창으로 합류 ──
-     노식 2장 · 황보숭 6장 · 조조 7장(고등학교 동창 — 텃밭하러 나간 친구).
-     조조는 뽑기·스카우트가 아니라 7장 텃밭에서 '혹시 일할 생각 없냐'고 물어 점장으로 데려온다:
-     텃밭 2칸 추가 매입(칸당 3,000만 원, 임대 제외) + 대기 점장 2명 배치로 자동 농사 ON.
-     2026-12-20 — 조조 합류는 7장 메인 s7-1('텃밭의 동창') 보상 한 곳으로 흡수했다(결정 ⑨).
-     HELPERS 의 조조 행은 상태 표시만 하고, 별도 [합류 확인] 으로 보상을 주지 않는다(absorbedBy). */
+  /* ── 조력자 3인 — 노식·황보숭은 채용(사서)으로, 조조는 텃밭의 동창으로 합류 ──
+     노식 2장 · 황보숭 6장 · 조조 2장(고등학교 동창 — 텃밭에서 만난 친구, 2026-12-21 2장 7단계 흐름으로 이동).
+     조조는 뽑기·스카우트가 아니라 2장 4번(s2-4 '조조의 합류') 보상으로 점장 합류한다:
+     텃밭 재배 2곳 + 임대 2곳 + 대기 점장 2명·직원 1명 배치 자동 농사(gardenCrew).
+     HELPERS 의 조조 행은 상태 표시만 하고, 별도 [합류 확인] 으로 보상을 주지 않는다(absorbedBy: "s2-4").
+     7장 메인 s7-1('텃밭의 동창')은 기존 데이터를 그대로 보존하되, 조조 합류(helper: "jojo")는
+     applyReward 가 이미 합류한 뒤에는 중복으로 넣지 않는다. */
   var HELPERS = [
     { id: "wonsu", name: "노식", chapter: 2, role: "채용·교육 조력자",
       title: "첫 점장, 노식의 합류",
@@ -74,12 +77,54 @@
       title: "황보숭의 합류",
       desc: "남화 막걸리 인사과장이자 아버지의 옛 직원. 채용으로 합류해 오래된 계약과 회사 기록을 대조하며 숨겨진 진실을 추적한다.",
       exp: 300 },
-    { id: "jojo", name: "조조", chapter: 7, role: "재무·투자 조력자",
+    { id: "jojo", name: "조조", chapter: 2, role: "재무·투자 조력자",
       title: "조조의 합류",
-      desc: "고등학교 동창. 텃밭에서 농사짓던 친구가 '혹시 일할 생각 없냐'는 말에 점장으로 합류해 남화 막걸리 인수와 투자를 돕는다.",
-      cond: {kind: "gardenAuto"}, absorbedBy: "s7-1",
+      desc: "고등학교 동창. 아버지의 밭을 대신 맡아 지키던 텃밭의 친구가 텃밭 자동화를 마치자 점장으로 합류해 남화 막걸리 인수와 투자를 돕는다.",
+      cond: {kind: "gardenCrew", grow: 2, rent: 2, managers: 2, staff: 1}, absorbedBy: "s2-4",
       exp: 400 },
   ];
+
+  /* ── 2장 중반 1회 대화 장면(비트) — 2026-12-21 2장 7단계 새 흐름 ─────────────
+     화면(부동산·텃밭·명물 관리)을 열 때 guide.js 가 pendingBeatFor(화면, business) 로 꺼내
+     스토리 대화창(gd-story)으로 한 번만 보여 준다. 닫으면 story.beats[key] = true.
+     · estateMoran  : 부동산 → 부동산 직원의 '성남 모란' 대화(s2-2). 닫으면 텃밭(garden)으로 이동(redirect).
+     · jojoReunion  : 텃밭 → 조조 재회(s2-3). text 의 {owner} 는 guide.js 가 주인공 이름으로 바꾼다.
+     · notebookFound: 명물 관리 → 조조가 2층 정리하다 낡은 수첩 발견(s2-7).
+     diningTreat 는 대화 없이 story.beats 의 기록만 남기는 조건(6번 회식비 지급 — payStoreBonus 훅). */
+  var BEATS = {
+    estateMoran: {
+      key: "estateMoran", chapter: 2, quest: "s2-2", trigger: "estate",
+      badge: "스토리 · 부동산", title: "성남 모란", who: "부동산 직원",
+      lines: [
+        {who: "부동산 직원", text: "아버님 명의로 된 땅과 건물이 더 있었습니다."},
+        {who: "주인공", text: "그게 어디인가요?"},
+        {who: "부동산 직원", text: "성남 모란에 있습니다."}
+      ],
+      redirect: "garden"
+    },
+    jojoReunion: {
+      key: "jojoReunion", chapter: 2, quest: "s2-3", trigger: "garden",
+      badge: "스토리 · 텃밭", title: "텃밭에서의 만남", who: "조조",
+      art: "assets/story/story-6-jojo-garden.webp?v=story-1220g",
+      lines: [
+        {who: "주인공", text: "누구신가요? 여긴 제 아버님의 땅인데"},
+        {who: "조조", text: "혹시 {owner}이니?"},
+        {who: "주인공", text: "혹시 조조?"},
+        {who: "조조", text: "어 맞아, 오랜만이야. 아버님 얘기는 들었어. 미안, 나도 그간 사정이 있어서… 아버님 부탁으로 여기서 아버님 밭을 잠시 맡던 중이었어."},
+        {who: "주인공", text: "아…"}
+      ],
+      redirect: ""
+    },
+    notebookFound: {
+      key: "notebookFound", chapter: 2, quest: "s2-7", trigger: "myeongmul",
+      badge: "스토리 · 2층", title: "낡은 수첩", who: "조조",
+      lines: [
+        {who: "조조", text: "어? 2층 정리하다가 이거 나왔어요. 아버님 수첩 같은데요?"},
+        {who: "주인공", text: "…낡은 수첩이네. 안쪽에 메모가 남아 있어."}
+      ],
+      redirect: ""
+    },
+  };
 
   /* ── 12장 × (메인 항목 + 서브 미션 3 + 서브서브 2) ─────────────────────
      quest = {
@@ -108,8 +153,23 @@
       from: "프롤로그",
       line: "빚 3억, 가게를 연다.",
       scene: { title: "아버지의 유산", lines: ["빚 3억, 가게를 연다."] },
-      /* 2026-12-21 (#51553) — '아버지의 유산' 42초 장 완료 영상(clearFilm)은 1장 완료가 아니라
-         2장 완료 뒤로 옮겼다(CHAPTERS[1].clearFilm). */
+      /* 2026-12-21 — 현민 님 "1장 퀘스트 완료이후 나오는 대사가 이해가 안돼 다시 바꿀게 일단 완료후
+         남화노선 주인공 노식 세명 나오는 동영상 나오게 해줘":
+         '아버지의 유산' 42초 장 완료 영상(legacy.mp4)을 2장 완료(#51553)에서 1장 완료로 되돌렸다.
+         영상·대사 데이터는 그대로이고 chapter 만 1로 맞춘다.
+         영상이 끝나거나 건너뛰기로 닫히면 '2장 · 첫 개업' 전환 타이틀 카드로 2장이 시작된다. */
+      clearFilm: {
+        title: "아버지의 유산",
+        chapter: 1,
+        art: "assets/story/films/legacy.webp",
+        lines: [
+          {who:"남화노선", text:"자네 아버님은 생전에 참으로 훌륭한 분이셨네. 이렇게 일찍 떠나시다니… 나 역시 마음이 무겁구먼."},
+          {who:"주인공", text:"감사합니다. 아직은 아버지의 빈자리가 너무 크게 느껴집니다."},
+          {who:"남화노선", text:"힘을 내게. 자네가 아버님의 뜻을 이어받아 이 건물을 훌륭히 일궈 나가리라 믿네."},
+          {who:"노식", text:"사장님! 앞으로 잘 부탁드립니다! 매출 걱정은 저한테 맡기시고요. 제가 이 동네에서 제일 잘나가는 건물로 만들어 드리겠습니다! 하하하!"},
+          {who:"주인공", text:"두 분 모두 감사합니다. 부족하지만 아버지께 부끄럽지 않도록 최선을 다하겠습니다."}
+        ]
+      },
       clearReward: {
         coin: {kind: "manager", n: 1}
       },
@@ -287,91 +347,97 @@
           {who: "노식", text: "서류 가방이 꽤 무거워 보이네요."}
         ]
       },
-      /* 2026-12-21 (#51553) — 현민 님 "그리고 이장면은 챕터 2 완료후에 뜨게 해줘 1이 아니고 2 완료 이후 장면으로".
-         원래 1장 완료(RCHAPTERS[0].clearFilm)에 붙어 있던 42초 장 완료 영상 '아버지의 유산'을
-         2장 완료 뒤로 옮겨 왔다. 영상·대사 데이터는 그대로다. */
-      clearFilm: {
-        title: "아버지의 유산",
-        chapter: 2,
-        art: "assets/story/films/legacy.webp",
-        lines: [
-          {who:"남화노선", text:"자네 아버님은 생전에 참으로 훌륭한 분이셨네. 이렇게 일찍 떠나시다니… 나 역시 마음이 무겁구먼."},
-          {who:"주인공", text:"감사합니다. 아직은 아버지의 빈자리가 너무 크게 느껴집니다."},
-          {who:"남화노선", text:"힘을 내게. 자네가 아버님의 뜻을 이어받아 이 건물을 훌륭히 일궈 나가리라 믿네."},
-          {who:"노식", text:"사장님! 앞으로 잘 부탁드립니다! 매출 걱정은 저한테 맡기시고요. 제가 이 동네에서 제일 잘나가는 건물로 만들어 드리겠습니다! 하하하!"},
-          {who:"주인공", text:"두 분 모두 감사합니다. 부족하지만 아버지께 부끄럽지 않도록 최선을 다하겠습니다."}
-        ]
-      },
+      /* 2026-12-21 — 현민 님 "그직후 2장으로 넘어간다고 화면에 나오고 2장 시작하게
+         지금나오는 장각은 2장 중반쯤 내보내는게 좋을거 같아":
+         · 2장은 1장 완료 영상(legacy.mp4) 직후 '2장 · 첫 개업' 전환 타이틀 카드로 시작한다(titleCard).
+         · 장각의 '첫 개업' 장면(scene)은 2장 시작이 아니라 6번(s2-6 '2층에 조조·직원 배치') 보상 수령 직후 1회 보여 준다(sceneAt).
+         · '아버지의 유산' 완료 영상은 1장 완료(CHAPTERS[0].clearFilm)로 되돌렸다 — 2장 완료에는 완료 영상이 없다. */
+      /* 2026-12-21 — 2장 7단계 새 흐름(현민 님 확정):
+         1 부점장 모집 → 2 부동산(부동산 직원 '성남 모란' 대화 → 텃밭으로 이동) → 3 텃밭에서의 만남(조조 재회)
+         → 4 조조의 합류(재배 2곳 + 임대 2곳 + 텃밭 점장·직원 배치 자동화) → 5 2층 개업(직원 뽑기권 1장)
+         → 6 2층에 조조·직원 배치(+매장 회식비 지급) → 7 낡은 수첩 발견(증거 1 복원 + 유품 장착). */
+      titleCard: true,
+      sceneAt: "s2-6",
       clearReward: {
         coin: {kind: "manager", n: 1}
       },
       quests: [
         {
           id: "s2-1",
-          title: "점장 한 사람",
+          title: "부점장 모집",
           go: "hire",
-          desc: "장 클리어 보상으로 받은 점장 뽑기권으로 점장 뽑기를 한 번 돌린다.",
-          /* 2026-12-21 (#51537) — 1장에서 노식을 1번 뽑았어도(누적 draws.manager >= 1)
-             2장 진입 직후 완료되지 않게, '2장에 들어온 뒤의 뽑기'만 센다(chapterDraws). */
-          cond: {kind: "chapterDraw", target: "manager", n: 1},
+          desc: "점장 모집에서 한 명을 더 뽑고 부점장으로 임명한다.",
+          /* 1장 완료 보상(점장 뽑기권 1장)으로 뽑은 점장을 매장의 부점장 자리(floors[].viceManager)에 앉힌다. */
+          cond: {kind: "vice"},
           cash: 300000,
           exp: 200
         },
         {
           id: "s2-2",
-          title: "가게를 맡기다",
-          go: "staff",
-          desc: "직원 관리에서 영업 중인 층의 점장 자리에 앉힌다.",
-          cond: {kind: "assigned"},
+          title: "부동산",
+          go: "estate",
+          desc: "부동산에 가서 아버지 명의로 남은 땅과 건물에 대한 이야기를 듣는다.",
+          cond: {kind: "beat", key: "estateMoran", label: "부동산 대화 전", doneText: "부동산 대화 완료"},
           cash: 300000,
-          exp: 250
+          exp: 200,
+          memo: "부동산 화면을 열면 부동산 직원의 '성남 모란' 대화가 1회 뜨고, 닫으면 텃밭(garden)으로 이동한다"
         },
         {
           id: "s2-3",
-          title: "함께 일할 사람",
-          go: "staffHire",
-          desc: "직원 채용에서 직원·알바 한 명을 데려와 매장에 배치되게 한다.",
-          cond: {kind: "staff", n: 1},
+          title: "텃밭에서의 만남",
+          go: "garden",
+          desc: "텃밭에 가서 아버지의 밭을 맡아 온 고등학교 동창 조조를 만난다.",
+          cond: {kind: "beat", key: "jojoReunion", label: "텃밭 재회 전", doneText: "조조 재회 완료"},
           cash: 300000,
           exp: 250,
-          coin: {kind: "staff", n: 1},
-          memo: "M05 노식 배치 직후 openSeoha '입구의 노크' 연출이 뜬다"
+          memo: "텃밭 화면을 열면 조조 재회 대화가 1회 뜬다(주인공 이름 치환)"
         },
         {
           id: "s2-4",
-          title: "첫 매출",
-          go: "revenue",
-          desc: "첫 매출을 부르도록 매장 인테리어를 2단계까지 단장한다.",
-          cond: {kind: "interior", n: 2},
-          cash: 500000,
-          exp: 250
+          title: "조조의 합류",
+          go: "garden",
+          desc: "텃밭 두 곳에 작물을 심고 밭 두 곳을 임대한다. 대기 점장 2명과 직원 1명을 텃밭에 배치해 자동 농사를 켜면 조조가 점장으로 합류한다.",
+          cond: {kind: "gardenCrew", grow: 2, rent: 2, managers: 2, staff: 1},
+          cash: 400000,
+          exp: 300,
+          helper: "jojo",
+          helperLabel: "조조 점장 합류",
+          memo: "텃밭 재배 2곳 · 임대 2곳 · 자동 농사(대기 점장 2명) 조에 직원 1명 — 보상으로 조조 점장 합류(7장 s7-1 합류는 중복 가드)"
         },
         {
           id: "s2-5",
-          title: "매대 구경",
-          go: "event",
-          desc: "행사 섭외 화면을 열어 축제 무대와 매대를 둘러본다.",
-          cond: {kind: "check", key: "event"},
-          cash: 250000,
-          exp: 180
+          title: "2층 개업",
+          go: "bld",
+          desc: "건물 관리에서 2층 미분양을 골라 업종을 정하고 두 번째 매장을 연다.",
+          cond: {kind: "stores", n: 2},
+          cash: 400000,
+          exp: 250,
+          coin: {kind: "staff", n: 1}
         },
         {
           id: "s2-6",
-          title: "두 번째 직원",
-          go: "staffHire",
-          desc: "직원 채용에서 직원·알바를 한 명 더 채용한다.",
-          cond: {kind: "staffCount", n: 2},
-          cash: 250000,
-          exp: 180
+          title: "2층에 조조·직원 배치",
+          go: "floor2",
+          desc: "직원 뽑기권으로 직원을 채용해 2층에 1명 이상 배치하고, 2층 점장 자리에 조조를 앉힌다. 매장에 방문해 직원들에게 회식비를 지급한다.",
+          cond: {kind: "floor2Crew", name: "조조", staff: 1},
+          more: [{kind: "beat", key: "diningTreat", label: "회식비 지급 전", doneText: "회식비 지급 완료"}],
+          cash: 400000,
+          exp: 300,
+          memo: "완료 보상 수령 직후 장각 '첫 개업' 장면이 1회 나온다(sceneAt s2-6)"
         },
         {
           id: "s2-7",
-          title: "옷장 갈아입기",
-          go: "closet",
-          desc: "내 옷장 화면을 열어 옷차림을 확인한다.",
-          cond: {kind: "check", key: "closet"},
-          cash: 250000,
-          exp: 180
+          title: "낡은 수첩 발견",
+          go: "myeongmul",
+          desc: "조조가 2층 정리하다 찾은 낡은 수첩(증거 1)을 명물 관리의 증거 제작에서 복원하고, 내 프로필 유품 보관함에서 장착한다.",
+          cond: {kind: "evidence", id: 1},
+          more: [
+            {kind: "equip", n: 1},
+            {kind: "beat", key: "notebookFound", label: "낡은 수첩 발견 전", doneText: "낡은 수첩 발견 완료"}
+          ],
+          cash: 500000,
+          exp: 350,
+          memo: "명물 관리 화면을 열면 조조의 낡은 수첩 발견 대화가 1회 뜬다 — 증거 1은 2장에서 복원 가능(4장 s4-3 은 스탯 배분과 함께 계속 확인)"
         }
       ],
       subs: [
@@ -665,7 +731,7 @@
           id: "s4-3",
           title: "낡은 수첩",
           go: "myeongmul",
-          desc: "증거 1(낡은 수첩)을 복원하고, 주인공 스탯 포인트를 1개 이상 배분한다.",
+          desc: "2장에서 복원한 낡은 수첩의 숫자를 다시 짚어 보고, 주인공 스탯 포인트를 1개 이상 배분한다.",
           cond: {kind: "evidence", id: 1},
           more: [{kind: "stat", n: 1}],
           exp: 400
@@ -1243,7 +1309,7 @@
           cash: 500000,
           exp: 400,
           helper: "jojo",
-          memo: "기존 6장 HELPERS 의 조조 합류를 흡수 — 조조 합류는 이 항목 보상 한 곳에서만 처리"
+          memo: "기존 6장 HELPERS 의 조조 합류를 흡수 — 2026-12-21 2장 s2-4 에서 조조가 먼저 합류하므로 applyReward 가 중복 합류를 가드한다(데이터·조건은 그대로 보존)"
         },
         {
           id: "s7-2",
@@ -2799,6 +2865,13 @@
        guide.js 가 다른 창·팝업이 모두 닫힌 뒤 이 대기열의 맨 앞 대사를 꺼내 보여 준다. */
     if (!Array.isArray(story.pendingLines)) story.pendingLines = [];
     story.pendingLines = story.pendingLines.filter(function (id) { return typeof id === "string" && id; });
+    /* 2026-12-21 — 장 중반으로 미뤄 둔 장면(2장 장각 '첫 개업' — s2-6 보상 수령 직후 1회).
+       pendingScenes: 아직 안 보여 준 장 번호 대기열("2"), sceneShown: 이미 본 장 번호 기록. */
+    if (!Array.isArray(story.pendingScenes)) story.pendingScenes = [];
+    story.pendingScenes = story.pendingScenes.filter(function (id) { return typeof id === "string" && id; });
+    if (!story.sceneShown || typeof story.sceneShown !== "object" || Array.isArray(story.sceneShown)) story.sceneShown = {};
+    /* 2026-12-21 — 2장 1회 대화 장면(비트) 열람 기록 — estateMoran · jojoReunion · notebookFound · diningTreat. */
+    if (!story.beats || typeof story.beats !== "object" || Array.isArray(story.beats)) story.beats = {};
     story.seohaCoinDraw = story.seohaCoinDraw === true;
     /* 2026-12-20 (#50085) — 달성 래치: 한 번 조건을 채운 항목 id 는 영구히 남긴다.
        완료(cleared)·서브(sub) 기록도 여기로 옮겨 적어, 재료·지분·직원을 팔거나 없애도
@@ -3031,7 +3104,9 @@
 
   /* 완료 화면을 띄우고, 닫히면 다음 장 인물 제안(offerChapter)을 이어 연다.
      2026-12-20 — 11장 완료 뒤에는 서하 아웃트로(1회), 12장 완료(final)는 합류 팝업 직후
-     시즌 2 예고가 완결 화면을 겸한다. */
+     시즌 2 예고가 완결 화면을 겸한다.
+     2026-12-21 — 1장 완료: '아버지의 유산' 영상(legacy.mp4) → '2장 · 첫 개업' 전환 타이틀 카드 → 2장 시작.
+       (2장은 sceneAt="s2-3" 이라 시작할 때 장각 장면을 틀지 않고, s2-3 보상 수령 뒤에 1회 보여 준다.) */
   function showChapterClear(business, notice, onDone) {
     if (!notice || !notice.show) {
       offerAfterClaim(business, 1);
@@ -3059,11 +3134,34 @@
       });
     };
     var ch = chapterOf(notice.n);
+    var nextCh = notice.n < NEVER ? chapterOf(notice.n + 1) : null;
+    /* 2026-12-21 — 완료 영상(1장 legacy.mp4)이 끝나거나 건너뛰기로 닫히면 곧바로 다음 장의 전환 타이틀 카드.
+       타이틀 카드의 [N장 시작]을 누르면 guide.startChapter 가 그 장을 본 것으로 남기고 퀘스트 카드를 연다. */
+    var afterFilm = function () {
+      if (nextCh && nextCh.titleCard === true && typeof window.SGBShowChapterTitle === "function") {
+        window.SGBShowChapterTitle({
+          n: nextCh.n, title: nextCh.title, line: nextCh.line,
+          badge: "다음 이야기 · CHAPTER " + nextCh.n,
+          button: nextCh.n + "장 시작",
+          onClose: function () {
+            var started = false;
+            if (window.SGBGuide && window.SGBGuide.active
+              && typeof window.SGBGuide.active.startChapter === "function") {
+              try { started = window.SGBGuide.active.startChapter(nextCh.n); } catch (error) { started = false; }
+            }
+            if (!started) offerAfterClaim(business, 1);
+            if (typeof onDone === "function") onDone({ chapterStarted: started ? nextCh.n : 0 });
+          },
+        });
+        return;
+      }
+      clearModal();
+    };
     if (ch.clearFilm && chapterAllCleared(business, ch.n)) {
       var guide = window.SGBGuide && window.SGBGuide.active;
       var payload = Object.assign({kind: "chapterFilm", who: ch.guide, chapter: ch.n}, ch.clearFilm);
-      if (guide && typeof guide.showMiniStory === "function" && guide.showMiniStory(payload, clearModal)) return true;
-      if (showSpecialScene([payload], {badge: ch.n + "장 완료", onClose: clearModal})) return true;
+      if (guide && typeof guide.showMiniStory === "function" && guide.showMiniStory(payload, afterFilm)) return true;
+      if (showSpecialScene([payload], {badge: ch.n + "장 완료", onClose: afterFilm})) return true;
     }
     if (notice.final && playEnding(business, finish)) return true;
     clearModal();
@@ -3391,6 +3489,114 @@
   function helperCondOk(helper, business) {
     if (!helper || !helper.cond) return false;
     return condOk({cond: helper.cond}, business);
+  }
+
+  /* ── 2장 7단계 새 흐름(2026-12-21) 전용 판정 ───────────────────────────────
+     · vice        s2-1: 매장 부점장 자리(floors[].viceManager)에 사람이 앉았는가.
+     · beat        s2-2·s2-3·s2-6·s2-7: 1회 대화 장면(또는 회식비 지급) 기록 story.beats[key].
+     · gardenCrew  s2-4: 재배 2곳 + 임대 2곳 + 대기 점장 2명(자동 농사) 조에 직원 1명 이상.
+     · floor2Crew  s2-6: 2층 점장 자리가 조조 + 2층 직원 1명 이상. */
+  function viceManagerName(business) {
+    var floors = floorsOf(business);
+    var employees = Array.isArray(business && business.employees) ? business.employees : [];
+    for (var i = 0; i < floors.length; i += 1) {
+      var floor = floors[i];
+      if (!floor || typeof floor.viceManager !== "string" || !floor.viceManager) continue;
+      if (floor.manager === floor.viceManager) continue;
+      if (employees.length && employees.indexOf(floor.viceManager) < 0) continue;
+      return floor.viceManager;
+    }
+    return "";
+  }
+  function beatSeen(business, key) {
+    var story = storyOf(business);
+    return Boolean(story && story.beats && key && story.beats[key] === true);
+  }
+  function noteBeat(key, businessArg) {
+    var business = businessArg || null;
+    if (!business) {
+      try {
+        business = window.SGBGuide && window.SGBGuide.active && typeof window.SGBGuide.active.getBusiness === "function"
+          ? window.SGBGuide.active.getBusiness() : null;
+      } catch (error) { business = null; }
+    }
+    var story = storyOf(business);
+    if (!story || !key) return false;
+    if (story.beats[key] === true) return false;
+    story.beats[key] = true;
+    return true;
+  }
+  /* 지금 열린 화면(panelKey)에서 1회 보여 줘야 할 비트가 있으면 돌려준다 — 없으면 null.
+     같은 장(chapter)의 quest 가 차례(unlocked)이고 아직 안 깼고, 그 비트를 아직 안 봤을 때만. */
+  function pendingBeatFor(panelKey, business) {
+    if (!panelKey) return null;
+    var story = storyOf(business);
+    if (!story) return null;
+    var chapter = chapterOf(story.chapter);
+    if (!chapter) return null;
+    var keys = Object.keys(BEATS);
+    for (var i = 0; i < keys.length; i += 1) {
+      var beat = BEATS[keys[i]];
+      if (!beat || beat.trigger !== panelKey || beat.chapter !== chapter.n) continue;
+      if (story.beats[beat.key] === true) continue;
+      var quest = null;
+      for (var j = 0; j < chapter.quests.length; j += 1) {
+        if (chapter.quests[j].id === beat.quest) { quest = chapter.quests[j]; break; }
+      }
+      if (!quest) continue;
+      if (story.cleared.indexOf(quest.id) >= 0) continue;
+      if (!questUnlocked(quest, business)) continue;
+      return {
+        key: beat.key, chapter: beat.chapter, quest: beat.quest, badge: beat.badge || "",
+        title: beat.title || "", who: beat.who || "", art: beat.art || "",
+        lines: beat.lines.map(function (line) { return {who: line.who, text: line.text}; }),
+        redirect: beat.redirect || "",
+      };
+    }
+    return null;
+  }
+  function gardenCrewProgress(business, cond) {
+    cond = cond || {};
+    var needGrow = Math.max(1, Math.floor(Number(cond.grow) || 2));
+    var needRent = Math.max(1, Math.floor(Number(cond.rent) || 2));
+    var needStaff = Math.max(1, Math.floor(Number(cond.staff) || 1));
+    var slots = gardenSlotsOf(business);
+    var plots = Array.isArray(business && business.gardenPlots) ? business.gardenPlots : [];
+    var grown = 0, rent = 0;
+    for (var i = 0; i < slots.length; i += 1) {
+      if (!slots[i] || !slots[i].owned) continue;
+      if (slots[i].kind === "rent") rent += 1;
+      var plot = plots[i];
+      if (plot && typeof plot === "object" && typeof plot.crop === "string" && plot.crop
+        && plot.plantedAt !== undefined && plot.plantedAt !== null && isFinite(Number(plot.plantedAt))) grown += 1;
+    }
+    var crew = crewStateOf(business) || {};
+    var team1 = Boolean(crew.team1), team2 = Boolean(crew.team2);
+    var team1Staff = Math.max(0, Math.floor(Number(crew.team1Staff) || 0));
+    var team2Staff = Math.max(0, Math.floor(Number(crew.team2Staff) || 0));
+    var managers = Math.max(0, Math.floor(Number(crew.waitingManagers) || 0));
+    var staffOk = (team1 && team1Staff >= needStaff) || (team2 && team2Staff >= needStaff);
+    return {
+      grown: grown, needGrow: needGrow, rent: rent, needRent: needRent,
+      autoOn: team1 || team2, managers: managers, needManagers: 2,
+      staff: Math.max(team1Staff, team2Staff), needStaff: needStaff, staffOk: staffOk,
+      ok: grown >= needGrow && rent >= needRent && (team1 || team2) && staffOk
+    };
+  }
+  function floor2CrewState(business, cond) {
+    cond = cond || {};
+    var floors = floorsOf(business);
+    var floor = floors.length > 1 ? floors[1] : null;
+    var open = Boolean(floor && floor.shop && !floor.building);
+    var manager = floor && typeof floor.manager === "string" ? floor.manager : "";
+    var want = cond.name || "조조";
+    var staff = floor ? Math.max(0, Math.floor(Number(floor.staffAssigned) || 0)) : 0;
+    var named = Array.isArray(business && business.namedStaff) ? business.namedStaff : [];
+    var namedOn2 = named.filter(function (person) { return person && Number(person.floor) === 2; }).length;
+    staff = Math.max(staff, namedOn2);
+    var needStaff = Math.max(1, Math.floor(Number(cond.staff) || 1));
+    return {open: open, manager: manager, want: want, jojo: manager === want, staff: staff, needStaff: needStaff,
+      ok: open && manager === want && staff >= needStaff};
   }
 
   /* ── 신규 cond 18종 — 판정 근거 (2026-12-20 로직 2단계) ────────────────────
@@ -3742,6 +3948,11 @@
          seohaDraw: 첫 직원 뽑기 확정으로 서하가 나왔는가. */
       case "post": return postAssigned(business, cond.name, cond.role);
       case "seohaDraw": return seohaDrawn(business);
+      /* 2026-12-21 — 2장 7단계 새 흐름: 부점장 임명 · 1회 비트(대화·회식비) · 텃밭 자동화 팀 · 2층 조조+직원 */
+      case "vice": return Boolean(viceManagerName(business));
+      case "beat": return beatSeen(business, cond.key);
+      case "gardenCrew": return gardenCrewProgress(business, cond).ok;
+      case "floor2Crew": return floor2CrewState(business, cond).ok;
       default: return false;
     }
   }
@@ -3868,6 +4079,28 @@
         break;
       }
       case "seohaDraw": now = seohaDrawn(business) ? "서하 뽑기 완료" : "직원 뽑기로 서하 뽑기"; break;
+      /* 2026-12-21 — 2장 7단계 새 흐름 */
+      case "vice": {
+        var viceNow = viceManagerName(business);
+        now = viceNow ? "부점장 " + viceNow + " 임명 완료" : "부점장 미임명";
+        break;
+      }
+      case "beat": now = beatSeen(business, cond.key) ? (cond.doneText || "확인 완료") : (cond.label || "장면 보기"); break;
+      case "gardenCrew": {
+        var gcNow = gardenCrewProgress(business, cond);
+        now = "작물 " + gcNow.grown + "/" + gcNow.needGrow + "곳 · 임대 " + gcNow.rent + "/" + gcNow.needRent
+          + "곳 · 텃밭 점장 " + Math.min(gcNow.managers, gcNow.needManagers) + "/" + gcNow.needManagers
+          + " · 직원 " + Math.min(gcNow.staff, gcNow.needStaff) + "/" + gcNow.needStaff;
+        break;
+      }
+      case "floor2Crew": {
+        var f2Now = floor2CrewState(business, cond);
+        now = f2Now.open
+          ? "2층 점장 " + (f2Now.jojo ? f2Now.want + " ✓" : (f2Now.manager || "미배치"))
+            + " · 2층 직원 " + Math.min(f2Now.staff, f2Now.needStaff) + "/" + f2Now.needStaff + "명"
+          : "2층 미개업";
+        break;
+      }
       default: now = "";
     }
     return now;
@@ -3909,6 +4142,8 @@
     if (quest.coin) parts.push((quest.coin.kind === "manager" ? "점장" : "직원") + " 뽑기권 " + quest.coin.n + "장");
     /* 2026-12-20 — M50 합류 보상은 기획안 문구 순서대로 앞에 둔다(남화노선 합류 · 회장(6등급) · 경험치 1500). */
     if (quest.join) parts.push(quest.join + " 합류" + (quest.join === "남화노선" ? " · 회장(6등급)" : ""));
+    /* 2026-12-21 — 조조 합류 보상 문구(s2-4) — 기존 7장 s7-1 은 문구를 붙이지 않는다(중복 합류 가드). */
+    if (quest.helperLabel) parts.push(quest.helperLabel);
     /* 합류 보상 문구는 "경험치 1500"이 줄바꿈으로 갈라지지 않게 줄임표 아닌 공백(\u00A0)으로 묶는다. */
     if (quest.exp) parts.push((quest.join ? "경험치\u00A0" : "경험치 ") + quest.exp);
     if (quest.yupum) parts.push("유품 " + quest.yupum + " 발견");
@@ -3947,10 +4182,17 @@
         told.push(quest.join + " 합류" + (quest.join === "남화노선" ? " · 회장(6등급)" : ""));
       }
     }
-    /* 2026-12-20 — 7장 M24(s7-1)는 기존 HELPERS 의 조조 합류를 흡수한다(결정 ⑨). */
+    /* 2026-12-20 — 7장 M24(s7-1)는 기존 HELPERS 의 조조 합류를 흡수한다(결정 ⑨).
+       2026-12-21 — 조조 합류는 2장 4번(s2-4 '조조의 합류') 보상으로 먼저 이뤄진다.
+       7장 s7-1(helper: "jojo")은 기존 데이터를 보존하되, 이미 합류한 뒤에는 중복으로 합류시키지 않고
+       '조조 점장 합류' 문구도 다시 붙이지 않는다. */
     if (quest.helper === "jojo") {
       var storyForHelper = storyOf(business);
-      if (storyForHelper) storyForHelper.helpers.jojo = {joined: true, at: Date.now()};
+      var jojoBefore = Boolean(storyForHelper && storyForHelper.helpers && storyForHelper.helpers.jojo
+        && storyForHelper.helpers.jojo.joined);
+      if (storyForHelper) {
+        storyForHelper.helpers.jojo = {joined: true, at: (jojoBefore && storyForHelper.helpers.jojo.at) || Date.now()};
+      }
       if (!helperHired(business, "조조")) {
         var jojoJoined = false;
         if (window.SGBHire && typeof window.SGBHire.joinStoryStaff === "function") {
@@ -3964,7 +4206,7 @@
           if (jojoList.indexOf("조조") < 0) jojoList.push("조조");
         }
       }
-      told.push("조조 점장 합류");
+      if (!jojoBefore) told.push("조조 점장 합류");
     }
     if (quest.exp && window.SGBPlayer && typeof window.SGBPlayer.addExp === "function") {
       window.SGBPlayer.addExp(quest.exp, "quest");
@@ -4064,6 +4306,9 @@
     var outroSeen = Boolean(story && story.outroSeen && story.outroSeen[String(ch.n)] === true);
     return {
       n: ch.n, title: ch.title, from: ch.from, line: ch.line,
+      /* 2026-12-21 — titleCard: 완료 영상 뒤 전환 타이틀 카드로 시작하는 장(2장).
+         sceneAt: 그 장의 scene 을 장 시작이 아니라 이 퀘스트 보상 수령 직후로 미뤄 둔 경우(2장 = "s2-3"). */
+      titleCard: ch.titleCard === true, sceneAt: ch.sceneAt || "",
       guide: guideName, scene: scene, playRecorder: ch.scene && ch.scene.playRecorder === true,
       openingScene: openingScene, openingSeen: openingSeen, outroScene: outroScene, outroSeen: outroSeen,
       ending: ending, endingSeen: Boolean(story && story.endingSeen),
@@ -4188,6 +4433,18 @@
         try { window.SGBGuide.active.showPendingLine(550); } catch (error) { /* 다음 저장에서 다시 */ }
       }
     }
+    /* 2026-12-21 — 2장 장각 '첫 개업' 장면은 2장 중반(s2-3 '함께 일할 사람' 보상 수령 직후)으로 미뤘다.
+       다른 창·팝업이 닫힌 뒤 guide.js 가 story.pendingScenes 맨 앞을 꺼내 그 장의 scene 을 1회 보여 준다. */
+    var chapterDef = chapterOf(quest.chapter);
+    var deferredSceneKey = chapterDef && chapterDef.sceneAt === quest.id ? String(chapterDef.n) : "";
+    if (deferredSceneKey && story.sceneShown[deferredSceneKey] !== true
+      && chapterDef.scene && Array.isArray(chapterDef.scene.lines) && chapterDef.scene.lines.length) {
+      if (!Array.isArray(story.pendingScenes)) story.pendingScenes = [];
+      if (story.pendingScenes.indexOf(deferredSceneKey) < 0) story.pendingScenes.push(deferredSceneKey);
+      if (window.SGBGuide && window.SGBGuide.active && typeof window.SGBGuide.active.showPendingScene === "function") {
+        try { window.SGBGuide.active.showPendingScene(550); } catch (error) { /* 다음 접속 때 다시 */ }
+      }
+    }
     /* 2026-12-19 — 장 완료 화면: 그 장의 메인이 모두 끝났으면 완료할 장 번호를 잡아 둔다(12장 포함). */
     var completedChapter = chapterAllCleared(business, beforeChapter) ? beforeChapter : 0;
     /* 2026-12-20 — 그 장을 다 마치면 점장 뽑기권 1장(챕터 클리어 보상). */
@@ -4280,7 +4537,7 @@
       var isJojo = helper.id === "jojo";
       var absorbed = Boolean(helper.absorbedBy && story && story.cleared.indexOf(helper.absorbedBy) >= 0);
       if (absorbed) joined = true;
-      /* 조조는 7장 메인 s7-1('텃밭의 동창')로 흡수 — HELPERS 행은 상태 표시만 하고 따로 받지 않는다. */
+      /* 조조는 2장 4번(s2-4 '조조의 합류')로 합류 — HELPERS 행은 상태 표시만 하고 따로 받지 않는다. */
       if (isJojo && helper.absorbedBy && !joined && helperHired(business, "조조")) joined = true;
       var satisfied = isJojo ? helperCondOk(helper, business) : hired;
       var state = joined ? "joined"
@@ -4297,7 +4554,7 @@
         stateText: state === "joined" ? "합류 완료"
           : state === "locked" ? helper.chapter + "장에서 합류"
           : state === "ready" ? "합류 확인 · 보상 받기"
-          : isJojo ? helper.chapter + "장 메인 · 텃밭의 동창 보상으로 합류"
+          : isJojo ? helper.chapter + "장 메인 · " + helper.title + " 보상으로 합류"
           : "채용(사서)으로 데려오기",
       };
     });
@@ -4419,7 +4676,8 @@
       src: "assets/story/films/bank-approval-call-ending.mp4.b64", encoded: true,
       lines: [{who: "하은서", text: "안녕하세요. 지난번에 연락드렸던 성남중앙은행 하은서입니다. 건물 담보로 신청하신 대출 1억 원이 승인되어 연락드렸습니다. 저희 은행을 이용해 주셔서 감사합니다."}]
     });
-    if (chapterAllCleared(business, 2)) add(CHAPTERS[1].clearFilm);
+    /* 2026-12-21 — '아버지의 유산' 완료 영상은 1장 완료(CHAPTERS[0].clearFilm)에 붙는다(2장 완료 아님). */
+    if (chapterAllCleared(business, 1)) add(CHAPTERS[0].clearFilm);
     if (seen.openManager === true) add(guides.openManager);
     if (seen.openSeoha === true) add(guides.openSeoha);
     return films;
@@ -4572,7 +4830,7 @@
         book.append(subRow(nowChapter.subs[sj], business, api, story));
       }
     }
-    /* 조력자 3인 — 노식·황보숭은 채용(사서), 조조는 7장 텃밭에서 만난 동창으로 합류(7장 s7-1 보상으로 흡수) */
+    /* 조력자 3인 — 노식·황보숭은 채용(사서), 조조는 2장 텃밭에서 만난 동창으로 합류(2장 s2-4 보상으로 흡수) */
     var helpers = helperList(business);
     if (helpers.length) {
       var helperHead = el("h4", "nq-sub-head nq-helper-head", "조력자 3인 · 스토리로 합류");
@@ -5001,6 +5259,18 @@
       /* 2026-12-21 (story-1221c) — 1장 노식→서하 흐름 */
       case "post": return postAssigned(business, cond.name, cond.role) ? "1/1" : "0/1";
       case "seohaDraw": return seohaDrawn(business) ? "1/1" : "0/1";
+      /* 2026-12-21 — 2장 7단계 새 흐름 */
+      case "vice": return viceManagerName(business) ? "1/1" : "0/1";
+      case "beat": return beatSeen(business, cond.key) ? "1/1" : "0/1";
+      case "gardenCrew": {
+        var gcProg = gardenCrewProgress(business, cond);
+        return "작물 " + gcProg.grown + "/" + gcProg.needGrow + " · 임대 " + gcProg.rent + "/" + gcProg.needRent
+          + " · 자동 " + (gcProg.autoOn ? "ON" : "OFF") + " · 직원 " + Math.min(gcProg.staff, gcProg.needStaff) + "/" + gcProg.needStaff;
+      }
+      case "floor2Crew": {
+        var f2Prog = floor2CrewState(business, cond);
+        return (f2Prog.jojo ? "조조 ✓" : "점장 —") + " · 직원 " + Math.min(f2Prog.staff, f2Prog.needStaff) + "/" + f2Prog.needStaff;
+      }
       default: return "";
     }
   }
@@ -5161,6 +5431,14 @@
     helperState: function (business) { return helperList(business); },
     /* 조조 조력자 퀘스트(7장)의 텃밭 조건 상태 — management.js 의 칸값 분기·칸 구매 카드가 읽는다. */
     gardenJojoState: gardenJojoState,
+    /* 2026-12-21 — 2장 7단계 새 흐름: 1회 대화 비트 · 부점장 · 텃밭 자동화 팀 · 2층 조조+직원 */
+    BEATS: BEATS,
+    noteBeat: noteBeat,
+    pendingBeatFor: pendingBeatFor,
+    beatSeen: function (business, key) { return beatSeen(business, key); },
+    gardenCrewProgress: gardenCrewProgress,
+    floor2CrewState: floor2CrewState,
+    viceManagerName: viceManagerName,
     /* 장 완료 화면 — 자동 완료 팝업(management.js SGBCheckAutoQuest)이 닢힌 뒤 이어 띄운다. */
     showChapterClear: showChapterClear,
     offerAfterClear: offerAfterClear,
