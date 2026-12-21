@@ -14,12 +14,13 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-EXPECTED_MAIN_COUNTS = [3, 4, 4, 4, 4, 4, 4, 5, 4, 4, 5, 5]
-EXPECTED_MAIN_TOTAL = 50
+EXPECTED_MAIN_COUNTS = [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7]      # 2026-12-21: 12장 × 7 = 84
+EXPECTED_MAIN_TOTAL = 84
 EXPECTED_SUB_PER_CHAPTER = 3
 EXPECTED_SUB_TOTAL = 36
-EXPECTED_SUBSUB_PER_SUB = 2
-EXPECTED_SUBSUB_TOTAL = 72
+# 2026-12-21 (#51640) — 서브서브: 1~4장 서브당 1 · 5~7장 서브당 2 · 8~12장 서브당 3 = 75
+EXPECTED_SUBSUB_PER_CHAPTER = {1: 1, 2: 1, 3: 1, 4: 1, 5: 2, 6: 2, 7: 2, 8: 3, 9: 3, 10: 3, 11: 3, 12: 3}
+EXPECTED_SUBSUB_TOTAL = 75
 EXPECTED_GUIDES = ["남화노선", "노식", "서하", "노식", "노식", "황보숭", "조조", "서하", "황보숭", "조조", "조조", "황보숭"]
 EXPECTED_STAFF_COUPON_IDS = ["s2-3", "s4-2", "s5-2", "s6-2", "s7-3", "s8-4", "s9-4", "s11-1", "s12-1", "s12-3"]
 HELPERS = {"노식", "서하", "황보숭", "조조"}
@@ -35,13 +36,15 @@ DEFINED_CONDS = {
     # 신규
     "lotBuildings", "gardenBeds", "floors", "shopKinds", "stockKinds", "banner", "raises",
     "rankUp", "interview", "hater", "stat", "taxPaid", "booking", "draw", "buy", "scout",
-    "board", "finale", "assignedAll", "secretary",
+    "board", "finale", "assignedAll", "secretary", "chapterDraw",
+    # 2026-12-21 — 초반 1장 전용(대출 수령 · 노식 면접)
+    "openingLoan", "nosikInterview",
 }
 NEEDS_N = {
     "stores", "managers", "staff", "staffCount", "revenue", "lots", "yupum", "equip", "stocks",
     "stake", "interior", "managerCount", "crafted", "equipped", "savings", "gardenBeds", "floors",
     "shopKinds", "stockKinds", "raises", "rankUp", "interview", "hater", "stat", "taxPaid",
-    "lotBuildings", "draw", "buy", "scout",
+    "lotBuildings", "draw", "chapterDraw", "buy", "scout",
 }
 
 # ── JS 리터럴 파서 (CHAPTERS 블록 전용: 객체·배열·문자열·숫자·true/false/null) ──
@@ -250,7 +253,7 @@ def main():
     main_counts = [len(c.get("quests", [])) for c in chapters]
     check(main_counts == EXPECTED_MAIN_COUNTS, "장별 메인 수 %r != %r" % (main_counts, EXPECTED_MAIN_COUNTS))
     total_main = sum(main_counts)
-    check(total_main == EXPECTED_MAIN_TOTAL, "메인 총합 %d != 50" % total_main)
+    check(total_main == EXPECTED_MAIN_TOTAL, "메인 총합 %d != 84" % total_main)
 
     # ids 유일성
     all_ids = []
@@ -264,8 +267,8 @@ def main():
         # 장면 그림
         sc = ch.get("scene") or {}
         art = sc.get("art", "")
-        check(bool(art), "%d장 scene.art 없음" % n)
-        check(os.path.exists(os.path.join(ROOT, art.split("?")[0])), "%d장 장면 파일 없음: %s" % (n, art))
+        check(bool(art) or n == 1, "%d장 scene.art 없음" % n)
+        check((not art) or os.path.exists(os.path.join(ROOT, art.split("?")[0])), "%d장 장면 파일 없음: %s" % (n, art))
         check(bool(sc.get("lines")), "%d장 scene.lines 없음" % n)
         check(sc.get("playRecorder") is True if n == 12 else True, "12장 scene.playRecorder 가 true 가 아니다")
         # 챕터 클리어 보상
@@ -287,7 +290,13 @@ def main():
             qid = q.get("id")
             all_ids.append(qid)
             main_quests.append((n, q))
-            check(qid == "s%d-%d" % (n, i + 1), "%d장 메인 id 순서 오류: %s" % (n, qid))
+            # 2026-12-21 — 1장은 기존 진행 순서(빚 3억 → 1호점의 불 → 새로 온 직원 → s1-4~7),
+            # 12장은 마지막(finale) s12-5 를 맨 끝에 둔다(s12-6·s12-7 은 그 앞).
+            expected_ids = {
+                1: ["s1-1", "s1-3", "s1-2", "s1-4", "s1-5", "s1-6", "s1-7"],
+                12: ["s12-1", "s12-2", "s12-3", "s12-4", "s12-6", "s12-7", "s12-5"],
+            }.get(n, ["s%d-%d" % (n, k + 1) for k in range(EXPECTED_MAIN_COUNTS[n - 1])])
+            check(i < len(expected_ids) and qid == expected_ids[i], "%d장 메인 id 순서 오류: %s" % (n, qid))
             for f in ("title", "desc", "go", "cond"):
                 check(bool(q.get(f)), "%s: %s 없음" % (qid, f))
         for sb in ch.get("subs", []):
@@ -297,17 +306,24 @@ def main():
             for f in ("title", "desc", "go", "cond"):
                 check(bool(sb.get(f)), "%s: %s 없음" % (sb.get("id"), f))
             ss_list = sb.get("subsubs", [])
-            check(len(ss_list) == EXPECTED_SUBSUB_PER_SUB, "%s: 서브서브가 %d개" % (sb.get("id"), len(ss_list)))
-            check([x.get("kind") for x in ss_list] == ["intro", "after"], "%s: 서브서브 kind 순서가 intro/after 가 아니다" % sb.get("id"))
+            ss_want = EXPECTED_SUBSUB_PER_CHAPTER[n]
+            check(len(ss_list) == ss_want, "%s: 서브서브가 %d개 (기대 %d)" % (sb.get("id"), len(ss_list), ss_want))
+            want_kinds = ["intro", "after", "after"][:ss_want]
+            want_suffixes = ["a", "b", "c"][:ss_want]
+            check([x.get("kind") for x in ss_list] == want_kinds, "%s: 서브서브 kind 순서가 %r 가 아니다" % (sb.get("id"), want_kinds))
             for k, ss in enumerate(ss_list):
                 all_ids.append(ss.get("id"))
                 subsubs.append((n, sb, ss))
-                check(ss.get("id") == "%sa" % sb.get("id") if k == 0 else ss.get("id") == "%sb" % sb.get("id"),
+                check(ss.get("id") == "%s%s" % (sb.get("id"), want_suffixes[k]),
                       "%s: 서브서브 id 규칙 오류 %s" % (sb.get("id"), ss.get("id")))
                 check(bool(ss.get("title")), "%s: 서브서브 제목 없음" % ss.get("id"))
                 check(ss.get("who") in HELPERS, "%s: 서브서브 화자 %r 가 조력자 4인이 아니다" % (ss.get("id"), ss.get("who")))
                 lines = ss.get("lines", [])
-                check(3 <= len(lines) <= 4, "%s: 대사 줄 수 %d (3~4줄)" % (ss.get("id"), len(lines)))
+                # 2026-12-21 — c(8~12장 추가분)는 1~2줄의 짧은 미니 스토리. a·b 는 3~4줄.
+                if k >= 2:
+                    check(2 <= len(lines) <= 4, "%s: 대사 줄 수 %d (2~4줄)" % (ss.get("id"), len(lines)))
+                else:
+                    check(3 <= len(lines) <= 4, "%s: 대사 줄 수 %d (3~4줄)" % (ss.get("id"), len(lines)))
                 for ln in lines:
                     check(isinstance(ln, dict) and bool(ln.get("who")) and bool(ln.get("text")), "%s: 대사 형식 오류" % ss.get("id"))
                     check(ln.get("who") in HELPERS | {"주인공"}, "%s: 대사 화자 %r" % (ss.get("id"), ln.get("who")))
@@ -327,9 +343,9 @@ def main():
     dups = sorted({x for x in all_ids if all_ids.count(x) > 1})
     check(not dups, "중복 id: %r" % dups)
     check(len(all_ids) == len(set(all_ids)), "전체 id 중복")
-    check(len(main_quests) == 50, "메인 %d개" % len(main_quests))
+    check(len(main_quests) == 84, "메인 %d개" % len(main_quests))
     check(len(subs) == 36, "서브 %d개" % len(subs))
-    check(len(subsubs) == 72, "서브서브 %d개" % len(subsubs))
+    check(len(subsubs) == 75, "서브서브 %d개" % len(subsubs))
     for n in range(1, 13):
         check(sum(1 for c, _ in subs if c == n) == 3, "%d장 서브 3개 아님" % n)
 
@@ -354,8 +370,8 @@ def main():
             check(cond.get("steps") == [13, 15.5], "%s: stakeSteps steps 오류" % owner)
         if kind == "hired":
             check(cond.get("names") == ["황보숭"], "%s: hired names 오류" % owner)
-        if kind == "draw":
-            check(cond.get("target") in ("manager", "staff"), "%s: draw target 오류" % owner)
+        if kind in ("draw", "chapterDraw"):
+            check(cond.get("target") in ("manager", "staff"), "%s: %s target 오류" % (owner, kind))
 
     def check_quest_conds(owner, q):
         base = q.get("cond") or {}
@@ -382,24 +398,22 @@ def main():
     for n, sb in subs:
         check_quest_conds(sb["id"], sb)
 
-    # 2026-12-20 확정 배분: 1~3장 1조건 · 4~8장 2조건(s8-5 3조건) · 9~12장 3조건(s12-5 1조건)
+    # 2026-12-21 — 기존 50개(1/2/3조건 분포 12/20/18) + 새 메인 34개(모두 1조건)
     dist = {1: [], 2: [], 3: []}
     bad_counts = []
     for n, q in main_quests:
         qid = q["id"]
         cnt = main_cond_counts.get(qid, 0)
-        want = 1 if n <= 3 else (3 if (qid == "s8-5" or n >= 9) else 2)
-        if qid == "s12-5":
-            want = 1
-        if cnt != want:
-            bad_counts.append((qid, cnt, want))
+        if cnt < 1 or cnt > 3:
+            bad_counts.append((qid, cnt))
         dist.setdefault(cnt, []).append(qid)
-    check(not bad_counts, "메인 조건 개수 확정 배분과 다름: %r" % bad_counts)
-    check(len(dist.get(1, [])) == 12 and len(dist.get(2, [])) == 20 and len(dist.get(3, [])) == 18,
-          "조건 개수 분포 %d/%d/%d != 12/20/18" % (len(dist.get(1, [])), len(dist.get(2, [])), len(dist.get(3, []))))
+    check(not bad_counts, "메인 조건 개수가 1~3개가 아닌 항목: %r" % bad_counts)
+    check(len(dist.get(1, [])) == 46 and len(dist.get(2, [])) == 20 and len(dist.get(3, [])) == 18,
+          "조건 개수 분포 %d/%d/%d != 46/20/18" % (len(dist.get(1, [])), len(dist.get(2, [])), len(dist.get(3, []))))
 
     # 보상 합계 (스티어링 최종 확정)
-    main_manager = [q["id"] for _, q in main_quests if (q.get("coin") or {}).get("kind") == "manager"]
+    # 2026-12-21 — s1-1(빚 3억의 시작)은 대출 수령 보상으로 점장 뽑기권 1장을 준다(첫 점장 보장 뽑기).
+    main_manager = [q["id"] for _, q in main_quests if (q.get("coin") or {}).get("kind") == "manager" and q["id"] not in ("s1-1",)]
     main_staff = [q["id"] for _, q in main_quests if (q.get("coin") or {}).get("kind") == "staff"]
     chapter_manager = sum((((c.get("clearReward") or {}).get("coin") or {}).get("n", 0))
                           for c in chapters if ((c.get("clearReward") or {}).get("coin") or {}).get("kind") == "manager")
@@ -443,7 +457,9 @@ def main():
         9: "story-7-betrayal-truth", 10: "story-8-declaration", 11: "new-namhwa-hq", 12: "story-9-board-meeting",
     }
     for ch in chapters:
-        art = ch["scene"]["art"].split("?")[0]
+        art = ((ch.get("scene") or {}).get("art") or "").split("?")[0]
+        if not art and ch["n"] == 1:
+            continue   # 1장 장면은 글 전용(art 없음)
         check(os.path.basename(art) == expected_scene_art[ch["n"]] + ".webp",
               "%d장 장면 파일 매핑 %s != %s" % (ch["n"], os.path.basename(art), expected_scene_art[ch["n"]] + ".webp"))
     try:

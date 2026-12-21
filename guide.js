@@ -499,6 +499,30 @@
     };
   }
 
+  /* 2026-12-21 (#51452·#51465) — 첫 매장 개업 직후에 노식의 '첫 매장을 여셨군요' 제안과
+     '가게 문을 열다' 장면이 먼저 뜨지 않게, 점장 뽑기·면접 뒤로 미룬다.
+     · 점장 코인으로 노식을 뽑았거나(nosikCoinDraw), 이미 노식이 내 직원/점장이면 통과.
+     · 코인으로 뽑은 경우에는 면접 영상(STORY.openManager)이 끝나 openManager 를 본 뒤에만 연다.
+     · 매장(개업한 층)이 있어야 '가게 문을 열다' 장면을 연다. */
+  function nosikOpenStoryReady(business) {
+    if (!business) return false;
+    var story = business.story || {};
+    var floors = Array.isArray(business.floors) ? business.floors : [];
+    var opened = floors.some(function (floor) { return Boolean(floor && floor.shop); });
+    if (!opened) return false;
+    var employees = Array.isArray(business.employees) ? business.employees : [];
+    var drawn = story.nosikCoinDraw === true
+      || employees.indexOf("노식") >= 0
+      || Boolean(story.earlyJoin && story.earlyJoin.wonsu)
+      || (Array.isArray(story.cleared) && story.cleared.indexOf("s1-2") >= 0);
+    if (!drawn) return false;
+    if (story.nosikCoinDraw === true) {
+      var state = guideStateOf(business);
+      if (!state.seen.openManager) return false;
+    }
+    return true;
+  }
+
   function createGuide(options) {
     var opts = options || {};
     var getBusiness = typeof opts.getBusiness === "function" ? opts.getBusiness : function () { return null; };
@@ -1392,7 +1416,8 @@
         playRecorder: false,
       }], info);
       if (payload.kind === "chapterFilm") {
-        tagEl.textContent = "1장 완료";
+        /* 2026-12-21 (#51553) — 장 완료 영상 태그는 그 영상이 붙은 장 번호를 따른다(1장 → 2장). */
+        tagEl.textContent = (payload.chapter ? payload.chapter + "장 완료" : "장 완료");
         openDialog();
         return true;
       }
@@ -1403,6 +1428,57 @@
         storyArtEl.alt = (payload.title || "") + " 이야기 그림";
       }
       openDialog();
+      return true;
+    }
+
+    /* 2026-12-21 (#51477) — 가이드 스토리 퀘스트 카드의 '완료 · 보상 받기'.
+       스토리 창과 같은 SGBQuestStory.claim 을 쓰고, 받은 뒤 카드를 새 판정으로 다시 그린다.
+       장을 다 마져 다음 장이 열렸으면(claim 안의 offerChapter 는 이 창이 열려 있어 막힌다)
+       창을 닫고 다음 장 제안을 잇는다. */
+    function claimQuestFromCard(quest) {
+      var business = getBusiness();
+      if (!business || !quest || !window.SGBQuestStory || typeof window.SGBQuestStory.claim !== "function") return false;
+      var res = window.SGBQuestStory.claim(quest.id, business);
+      if (!res || !res.ok) return false;
+      if (typeof window.SGBQuestRefresh === "function") window.SGBQuestRefresh();
+      else { save(); try { if (typeof window.SGBSyncStoryHud === "function") window.SGBSyncStoryHud(); } catch (error) { /* 무시 */ } }
+      var extra = "";
+      if (res.state && res.state.chapter === 12 && quest.id === "s12-5") extra = "스토리 완결!";
+      else if (res.moved) extra = res.state.chapter + "장이 열렸습니다";
+      if (res.moved > 0 && res.unclaimedSubs > 0) {
+        extra += (extra ? " · " : "") + res.unclaimedChapter + "장 미션 " + res.unclaimedSubs
+          + "개를 아직 못 받았어요 (지난 숙제에서 받을 수 있어요)";
+      }
+      var shownChapter = current && current.mode === "quest" ? current.chapter : (quest.chapter || (res.state && res.state.chapter) || 1);
+      var wasReview = current && current.mode === "quest" ? Boolean(current.review) : false;
+      var refreshCard = function () {
+        var now = getBusiness();
+        if (!now) return;
+        if (res.moved > 0 && res.state && res.state.chapter > shownChapter) {
+          var nextChapter = res.state.chapter;
+          close();
+          if (window.setTimeout) window.setTimeout(function () { offerChapter(nextChapter); }, 300);
+          return;
+        }
+        var pres = chapterPresentation(shownChapter, now);
+        if (!pres) { close(); return; }
+        renderQuest(pres, infoForName(pres.guide || GUIDE_NAME), wasReview);
+        openDialog();
+      };
+      if (typeof window.SGBShowQuestPopup === "function") {
+        window.SGBShowQuestPopup({
+          badge: "스토리 퀘스트",
+          title: quest.title,
+          rewards: res.told || "보상 지급 완료",
+          extra: extra,
+          onClose: function () {
+            var notice = res.clearNotice;
+            if (notice && notice.show && typeof window.SGBQuestStory.showChapterClear === "function") {
+              window.SGBQuestStory.showChapterClear(business, notice, refreshCard);
+            } else refreshCard();
+          },
+        });
+      } else refreshCard();
       return true;
     }
 
@@ -1451,10 +1527,12 @@
         var q = list[i];
         var row = document.createElement("div");
         /* 2026-12-21 (#51369) — 같은 장 메인 quests[] 순차 진행: 앞선 항목을 아직 깨지 않았으면
-           잠김(locked). 제목·설명은 그대로 보이고 [이동]/[반환] 버튼만 비활성으로 둔다. */
-        row.className = "gd-quest-row" + (q.cleared ? " done" : q.locked ? " locked" : "");
+           잠김(locked). 제목·설명은 그대로 보이고 [이동]/[반환] 버튼만 비활성으로 둔다.
+           2026-12-21 (#51477) — 조건을 채우고 차례가 온 항목(ready)은 '완료 · 보상 받기'. */
+        row.className = "gd-quest-row" + (q.cleared ? " done" : q.locked ? " locked" : q.ready ? " ready" : "");
         row.setAttribute("data-quest-id", q.id || "");
         row.setAttribute("data-quest-locked", q.locked ? "1" : "0");
+        row.setAttribute("data-quest-ready", q.ready ? "1" : "0");
         var title = document.createElement("b");
         title.textContent = q.title;
         row.append(title);
@@ -1468,7 +1546,20 @@
         row.append(meta);
         /* [이동] — 알겠습니다로 닫아 버리지 않고, 그 항목을 할 수 있는 화면을 바로 연다.
            두 항목의 버튼이 같은 세로줄에 서도록 오른쪽 위에 고정한다(2026-12-18). */
-        if (typeof opts.openPanel === "function" && q.go && !q.cleared) {
+        if (!q.cleared && q.ready) {
+          var claimBtn = document.createElement("button");
+          claimBtn.type = "button";
+          claimBtn.className = "gd-quest-go is-claim";
+          claimBtn.textContent = "완료 · 보상 받기";
+          claimBtn.setAttribute("data-claim", q.id);
+          claimBtn.setAttribute("aria-label", q.title + " 완료 · 보상 받기");
+          claimBtn.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            claimQuestFromCard(q);
+          });
+          row.append(claimBtn);
+        } else if (typeof opts.openPanel === "function" && q.go && !q.cleared) {
           var goBtn = document.createElement("button");
           goBtn.type = "button";
           goBtn.className = "gd-quest-go" + (q.locked ? " is-locked" : "");
@@ -1721,8 +1812,11 @@
         if (st.join) pendingJoin = { name: st.join.name, role: st.join.role };
         /* chapter 가 적힌 항목만 그 장을 본 것으로 표시한다(3장 건너뛰기 방지로 지금은 없음). */
         if (st.chapter) markChapter(st.chapter);
-        /* 첫 매장 개업(open) 다음에는 노식(첫 점장) 제안을 이어서 띄운다. */
-        if (offer.key === "open") nextAfterClose = { kind: "point", key: "openManager" };
+        /* 첫 매장 개업(open) 다음에는 노식(첫 점장) 제안을 이어서 띄운다.
+           (이미 면접까지 본 뒤에는 다시 띄우지 않는다 — 2026-12-21 #51452.) */
+        if (offer.key === "open" && !guideStateOf(business).seen.openManager) {
+          nextAfterClose = { kind: "point", key: "openManager" };
+        }
         /* 첫 계약은 남화노선의 독백을 마친 후 '아버지의 인연'으로 끝낸다. */
         if (offer.key === "contract" && beginGuideLines(offer.key, null, st)) return;
         storyNext = st.afterStory === "close" ? { kind: "close", point: offer.key } : { kind: "guide", key: offer.key };
@@ -1748,7 +1842,9 @@
           kind: "point", key: pending.key, char: st ? st.char : GUIDE_NAME, at: Date.now(),
         };
         /* 서하를 미뤄도 노식(첫 점장) 제안은 이어서 뜬다. */
-        if (pending.key === "open") nextAfterClose = { kind: "point", key: "openManager" };
+        if (pending.key === "open" && !state.seen.openManager) {
+          nextAfterClose = { kind: "point", key: "openManager" };
+        }
       } else if (pending.kind === "chapter") {
         var pres = chapterPresentation(pending.chapter, business);
         deferred["ch:" + pending.chapter] = {
@@ -1771,6 +1867,18 @@
       refreshChip();
     }
 
+    /* 2026-12-21 (#51452·#51465) — 노식 면접이 끝난 뒤 창이 닫히면, 개업 직후 막아 둔
+       '첫 매장' 스토리 제안(첫 매장을 여셨군요 → 가게 문을 열다 · 구인 공고)을 이어서 띄운다. */
+    function queueOpenAfterNosik() {
+      var business = getBusiness();
+      if (!business || isDarkNow()) return false;
+      var state = guideStateOf(business);
+      if (state.seen.open) return false;
+      if (!nosikOpenStoryReady(business)) return false;
+      nextAfterClose = { kind: "point", key: "open" };
+      return true;
+    }
+
     function endStory() {
       clearFilm();
       if (phase !== "story") return;
@@ -1791,6 +1899,8 @@
         /* 첫 면접을 마치면 본 상태를 남기고, 닫힐 때 노식을 점장 후보로 합류시킨다. */
         if (next.point === "openManager") mark(next.point);
         if (next.point === "openSeoha" && !openSeohaSeen()) mark(next.point);
+        /* 2026-12-21 (#51452·#51465) — 노식 면접을 마치면 개업 뒤로 미뤄 둔 '첫 매장' 스토리 제안을 이어서 연다. */
+        if (next.point === "openManager") queueOpenAfterNosik();
         close();
       } else if (next.kind === "miniClose") {
         /* 미니 스토리 — 닫히면 close 이벤트가 보상 지급(onClosed)을 이어 부른다. */
@@ -2009,6 +2119,9 @@
       var state = guideStateOf(business);
       if (isDialogShowing()) return false;
       if (state.seen[key]) return false;
+      /* 2026-12-21 (#51452·#51465) — 첫 매장 개업 직후에는 노식의 '첫 매장을 여셨군요' 제안과
+         '가게 문을 열다' 장면을 띄우지 않는다. 노식(점장) 뽑기·면접 뒤로 미룬다. */
+      if (key === "open" && !isDarkNow() && !nosikOpenStoryReady(business)) return false;
 
       /* 첫 채용과 첫 점장 뽑기가 겹치면 같은 대화에서 작별 인사 전에 안내한다.
          점장 뽑기는 스토리 장면 없이 기존처럼 가이드 대사만 보여 준다. */

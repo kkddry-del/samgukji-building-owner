@@ -789,3 +789,9 @@
   color: #8f8068; box-shadow: none; cursor: default;
 }
 #guideDialog .gd-quest-row .gd-quest-go:disabled:active { transform: none; }
+/* 2026-12-21 (#51477) — 조건을 채우고 차례가 온 항목: HUD '(완료)' 와 같은 판정으로 '완료 · 보상 받기' */
+#guideDialog .gd-quest-row.ready { background: rgba(255, 244, 207, .92); border-color: rgba(183, 138, 60, .7); }
+#guideDialog .gd-quest-row .gd-quest-go.is-claim { padding: 0 9px; font-size: 11px; white-space: nowrap; }
+#guideDialog .gd-quest-row:has(.gd-quest-go.is-claim) b { padding-right: 112px; }
+#guideDialog .gd-quest-row:has(.gd-quest-go.is-claim) p,
+#guideDialog .gd-quest-row:has(.gd-quest-go.is-claim) small { padding-right: 114px; }

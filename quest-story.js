@@ -1,5 +1,5 @@
 /* =========================================================================
-   메인 스토리 퀘스트 — 12장 · 메인 50 · 서브 36 · 서브서브(미니 스토리) 72 (2026-12-20)
+   메인 스토리 퀘스트 — 12장 · 메인 84 · 서브 36 · 서브서브(미니 스토리) 75 (2026-12-21)
    -------------------------------------------------------------------------
    기준 문서: /workspace/downloads/story-12ch-50-blueprint.md
      (12챕터 확장 기획안 + 부록 2026-12-20 최종 확정 — 챕터 클리어 점장 뽑기권 12장,
@@ -7,12 +7,12 @@
    · 12장: 1 아버지의 유산 · 2 첫 개업 · 3 건물의 부활 · 4 낡은 수첩 · 5 가게의 하루 ·
           6 아버지의 빚 · 7 깊어지는 의심 · 8 동네 잔치 · 9 배신의 진실 · 10 선전포고 ·
           11 최대주주 · 12 마지막 이사회
-   · 메인 50개(M01~M50) — 장별 3·4·4·4·4·4·4·5·4·4·5·5
+   · 메인 84개 — 장별 7개(12장 × 7) · 2026-12-21 현민 님 "퀘스트를 챕터당 7개로"
      · 장마다 챕터 클리어 보상: 점장 뽑기권 1장(clearReward) → 12장
      · 메인 중간 직원 뽑기권 10장 — s2-3·s4-2·s5-2·s6-2·s7-3·s8-4·s9-4·s11-1·s12-1·s12-3
      · M50(s12-5) = 경험치 1,500 + 남화노선 합류(join) + 시즌 1 엔딩/시즌 2 예고(ending)
    · 서브 36개(장당 3) — 라벨 [건물 경영 · 직원 육성 · 기록과 자산]
-   · 서브서브 72개(서브당 2: [안내] intro · [후일담] after) — 대화형 미니 스토리
+   · 서브서브 75개 — 1~4장 서브당 1([안내]) · 5~7장 서브당 2([안내]·[후일담]) · 8~12장 서브당 3([안내]·[후일담]·[후일담])
      · 처음 읽을 때 소액 현금 + 경험치(1~4장 3만·30, 5~8장 5만·40, 9~12장 10만·50), 다시 보기 지급 없음
    · 남화노선 전면 등장 3회 — 1장(장면·contract) · 6장(장면 story-5 한 마디) ·
      10장(반환·흑화) + 12장 M50 합류 결말 블록(story-9 장면·takeover)
@@ -108,17 +108,8 @@
       from: "프롤로그",
       line: "빚 3억, 가게를 연다.",
       scene: { title: "아버지의 유산", lines: ["빚 3억, 가게를 연다."] },
-      clearFilm: {
-        title: "아버지의 유산",
-        art: "assets/story/films/legacy.webp",
-        lines: [
-          {who:"남화노선", text:"자네 아버님은 생전에 참으로 훌륭한 분이셨네. 이렇게 일찍 떠나시다니… 나 역시 마음이 무겁구먼."},
-          {who:"주인공", text:"감사합니다. 아직은 아버지의 빈자리가 너무 크게 느껴집니다."},
-          {who:"남화노선", text:"힘을 내게. 자네가 아버님의 뜻을 이어받아 이 건물을 훌륭히 일궈 나가리라 믿네."},
-          {who:"노식", text:"사장님! 앞으로 잘 부탁드립니다! 매출 걱정은 저한테 맡기시고요. 제가 이 동네에서 제일 잘나가는 건물로 만들어 드리겠습니다! 하하하!"},
-          {who:"주인공", text:"두 분 모두 감사합니다. 부족하지만 아버지께 부끄럽지 않도록 최선을 다하겠습니다."}
-        ]
-      },
+      /* 2026-12-21 (#51553) — '아버지의 유산' 42초 장 완료 영상(clearFilm)은 1장 완료가 아니라
+         2장 완료 뒤로 옮겼다(CHAPTERS[1].clearFilm). */
       clearReward: {
         coin: {kind: "manager", n: 1}
       },
@@ -152,6 +143,42 @@
           cond: {kind: "nosikInterview"},
           cash: 200000,
           exp: 200
+        },
+        {
+          id: "s1-4",
+          title: "현수막 달기",
+          go: "bld",
+          desc: "건물 관리에서 건물 옆 현수막의 모양이나 색을 바꿔 단다.",
+          cond: {kind: "banner"},
+          cash: 150000,
+          exp: 120
+        },
+        {
+          id: "s1-5",
+          title: "텃밭 둘러보기",
+          go: "garden",
+          desc: "텃밭 화면을 열어 내 밭 두 칸과 가꿀 수 있는 작물을 확인한다.",
+          cond: {kind: "check", key: "garden"},
+          cash: 150000,
+          exp: 120
+        },
+        {
+          id: "s1-6",
+          title: "식자재 창고",
+          go: "ingredient",
+          desc: "식자재 화면을 열어 보유 재료와 시장 시세를 확인한다.",
+          cond: {kind: "check", key: "ingredient"},
+          cash: 150000,
+          exp: 120
+        },
+        {
+          id: "s1-7",
+          title: "옆 부지 살펴보기",
+          go: "estate",
+          desc: "부동산 화면을 열어 옆 부지와 건물 가격을 살펴본다.",
+          cond: {kind: "check", key: "estate"},
+          cash: 150000,
+          exp: 120
         }
       ],
       subs: [
@@ -179,21 +206,6 @@
                 {who: "노식", text: "공고는 채용 화면에서 볼 수 있다네."}
               ],
               art: "assets/story/open-job-post.webp?v=story-1220g"
-            },
-            {
-              id: "b1-1b",
-              kind: "after",
-              title: "첫 면접 자리",
-              who: "노식",
-              cash: 30000,
-              exp: 30,
-              lines: [
-                {who: "노식", text: "채용비는 사람마다 다르네."},
-                {who: "주인공", text: "비싼 사람이 더 잘하겠죠?"},
-                {who: "노식", text: "꼭 그렇지만은 않네."},
-                {who: "노식", text: "첫 면접 자리, 직접 눈으로 보게."}
-              ],
-              art: "assets/story/open-nosik-enter.webp?v=story-1220g"
             }
           ]
         },
@@ -219,20 +231,6 @@
                 {who: "주인공", text: "안 앉힌 사람은요?"},
                 {who: "노식", text: "대기 중이어도 월급은 나가네."},
                 {who: "노식", text: "자리를 잘 골라 앉히게."}
-              ]
-            },
-            {
-              id: "b1-2b",
-              kind: "after",
-              title: "월급은 아끼지 말게",
-              who: "서하",
-              cash: 30000,
-              exp: 30,
-              lines: [
-                {who: "서하", text: "사장님, 한 명만 앉혀도 매장은 돌아가요."},
-                {who: "주인공", text: "그럼 나머지는 쉬는 건가요?"},
-                {who: "서하", text: "네. 일하는 사람만 레벨이 올라요."},
-                {who: "서하", text: "월급은 아끼지 말아 주세요."}
               ]
             }
           ]
@@ -260,20 +258,6 @@
                 {who: "노식", text: "세금 정산 칸은 내 프로필에 있네."},
                 {who: "노식", text: "첫 정산서부터 펴 보게."}
               ]
-            },
-            {
-              id: "b1-3b",
-              kind: "after",
-              title: "빚 3억의 정체",
-              who: "노식",
-              cash: 30000,
-              exp: 30,
-              lines: [
-                {who: "노식", text: "빚 3억, 두 군데서 왔네."},
-                {who: "주인공", text: "은행 1억에, 회장님 지원금 2억."},
-                {who: "노식", text: "은행 1억은 이자가 붙네."},
-                {who: "노식", text: "지원금 2억은 돌려줄 돈이지."}
-              ]
             }
           ]
         }
@@ -295,6 +279,21 @@
           {who: "노식", text: "서류 가방이 꽤 무거워 보이네요."}
         ]
       },
+      /* 2026-12-21 (#51553) — 현민 님 "그리고 이장면은 챕터 2 완료후에 뜨게 해줘 1이 아니고 2 완료 이후 장면으로".
+         원래 1장 완료(RCHAPTERS[0].clearFilm)에 붙어 있던 42초 장 완료 영상 '아버지의 유산'을
+         2장 완료 뒤로 옮겨 왔다. 영상·대사 데이터는 그대로다. */
+      clearFilm: {
+        title: "아버지의 유산",
+        chapter: 2,
+        art: "assets/story/films/legacy.webp",
+        lines: [
+          {who:"남화노선", text:"자네 아버님은 생전에 참으로 훌륭한 분이셨네. 이렇게 일찍 떠나시다니… 나 역시 마음이 무겁구먼."},
+          {who:"주인공", text:"감사합니다. 아직은 아버지의 빈자리가 너무 크게 느껴집니다."},
+          {who:"남화노선", text:"힘을 내게. 자네가 아버님의 뜻을 이어받아 이 건물을 훌륭히 일궈 나가리라 믿네."},
+          {who:"노식", text:"사장님! 앞으로 잘 부탁드립니다! 매출 걱정은 저한테 맡기시고요. 제가 이 동네에서 제일 잘나가는 건물로 만들어 드리겠습니다! 하하하!"},
+          {who:"주인공", text:"두 분 모두 감사합니다. 부족하지만 아버지께 부끄럽지 않도록 최선을 다하겠습니다."}
+        ]
+      },
       clearReward: {
         coin: {kind: "manager", n: 1}
       },
@@ -304,7 +303,9 @@
           title: "점장 한 사람",
           go: "hire",
           desc: "장 클리어 보상으로 받은 점장 뽑기권으로 점장 뽑기를 한 번 돌린다.",
-          cond: {kind: "draw", target: "manager", n: 1},
+          /* 2026-12-21 (#51537) — 1장에서 노식을 1번 뽑았어도(누적 draws.manager >= 1)
+             2장 진입 직후 완료되지 않게, '2장에 들어온 뒤의 뽑기'만 센다(chapterDraws). */
+          cond: {kind: "chapterDraw", target: "manager", n: 1},
           cash: 300000,
           exp: 200
         },
@@ -336,6 +337,33 @@
           cond: {kind: "interior", n: 2},
           cash: 500000,
           exp: 250
+        },
+        {
+          id: "s2-5",
+          title: "매대 구경",
+          go: "event",
+          desc: "행사 섭외 화면을 열어 축제 무대와 매대를 둘러본다.",
+          cond: {kind: "check", key: "event"},
+          cash: 250000,
+          exp: 180
+        },
+        {
+          id: "s2-6",
+          title: "두 번째 직원",
+          go: "staffHire",
+          desc: "직원 채용에서 직원·알바를 한 명 더 채용한다.",
+          cond: {kind: "staffCount", n: 2},
+          cash: 250000,
+          exp: 180
+        },
+        {
+          id: "s2-7",
+          title: "옷장 갈아입기",
+          go: "closet",
+          desc: "내 옷장 화면을 열어 옷차림을 확인한다.",
+          cond: {kind: "check", key: "closet"},
+          cash: 250000,
+          exp: 180
         }
       ],
       subs: [
@@ -361,20 +389,6 @@
                 {who: "주인공", text: "얼마나 드는데요?"},
                 {who: "서하", text: "모던은 150만 원, 매출은 1.25배예요."},
                 {who: "서하", text: "손님도 여덟 분이나 더 오죠."}
-              ]
-            },
-            {
-              id: "b2-1b",
-              kind: "after",
-              title: "손님이 머무는 매장",
-              who: "노식",
-              cash: 30000,
-              exp: 30,
-              lines: [
-                {who: "노식", text: "그 위가 프리미엄일세."},
-                {who: "주인공", text: "거긴 얼마나 하나요?"},
-                {who: "노식", text: "300만, 매출 1.60배에 손님 +16."},
-                {who: "노식", text: "업종마다 배경도 세 장씩 있다네."}
               ]
             }
           ]
@@ -402,20 +416,6 @@
                 {who: "노식", text: "사무실에 비서 한 명 앉히십시오."},
                 {who: "노식", text: "보유 인재는 무료로 바로 앉힐 수 있습니다."}
               ]
-            },
-            {
-              id: "b2-2b",
-              kind: "after",
-              title: "비서가 하는 일",
-              who: "서하",
-              cash: 30000,
-              exp: 30,
-              lines: [
-                {who: "서하", text: "비서를 앉히면 사장실에서 매출 요약을 보여 드려요."},
-                {who: "주인공", text: "세금이나 월급도 챙겨 주나요?"},
-                {who: "서하", text: "네, 정산서를 결재하면 대신 납부해 줘요."},
-                {who: "서하", text: "매장에 들어가면 비서가 같이 따라옵니다."}
-              ]
             }
           ]
         },
@@ -441,20 +441,6 @@
                 {who: "주인공", text: "게임 하루는 얼마나 길고요?"},
                 {who: "노식", text: "영업 30분이 하루라네."},
                 {who: "노식", text: "장부를 펴 놓고 흐름을 읽어 보게."}
-              ]
-            },
-            {
-              id: "b2-3b",
-              kind: "after",
-              title: "7일 그래프",
-              who: "노식",
-              cash: 30000,
-              exp: 30,
-              lines: [
-                {who: "노식", text: "KPI 네 장, 층별 비중까지 있네."},
-                {who: "주인공", text: "7일 그래프는 뭘 보여 주죠?"},
-                {who: "노식", text: "어디에 투자할지 다음 수가 보이지."},
-                {who: "노식", text: "숫자를 읽는 눈을 길러 보게."}
               ]
             }
           ]
@@ -516,6 +502,33 @@
           cond: {kind: "crafted", n: 1},
           cash: 400000,
           exp: 300
+        },
+        {
+          id: "s3-5",
+          title: "상점 구경",
+          go: "shop",
+          desc: "상점 화면을 열어 지금 올라와 있는 상품을 확인한다.",
+          cond: {kind: "check", key: "shop"},
+          cash: 300000,
+          exp: 200
+        },
+        {
+          id: "s3-6",
+          title: "광고 모델 알아보기",
+          go: "influencer",
+          desc: "광고 모델 섭외 화면을 열어 후보와 비용을 확인한다.",
+          cond: {kind: "check", key: "influencer"},
+          cash: 300000,
+          exp: 200
+        },
+        {
+          id: "s3-7",
+          title: "인터뷰 전화 확인",
+          go: "interview",
+          desc: "인터뷰 전화 화면을 열어 걸려온 요청을 확인한다.",
+          cond: {kind: "check", key: "interview"},
+          cash: 300000,
+          exp: 200
         }
       ],
       subs: [
@@ -541,20 +554,6 @@
                 {who: "주인공", text: "그럼 배율도 거기 얹히나요?"},
                 {who: "서하", text: "네, 50만 원부터 차곡차곡요."},
                 {who: "서하", text: "숫자가 오를 때마다 기분 좋아요."}
-              ]
-            },
-            {
-              id: "b3-1b",
-              kind: "after",
-              title: "손님 인복",
-              who: "서하",
-              cash: 30000,
-              exp: 30,
-              lines: [
-                {who: "서하", text: "전역 스탯이 하나 있어요."},
-                {who: "서하", text: "'손님 인복'을 찍으면 손님이 더 와요."},
-                {who: "주인공", text: "스탯은 어디서 보죠?"},
-                {who: "서하", text: "레벨 오를 때마다 찍을 수 있어요."}
               ]
             }
           ]
@@ -582,20 +581,6 @@
                 {who: "주인공", text: "대기 중이면 일 안 하나요?"},
                 {who: "서하", text: "네, 배치해야 일해요."}
               ]
-            },
-            {
-              id: "b3-2b",
-              kind: "after",
-              title: "일하는 사람만 큰다",
-              who: "서하",
-              cash: 30000,
-              exp: 30,
-              lines: [
-                {who: "서하", text: "매장에 선 사람만 레벨이 올라요."},
-                {who: "주인공", text: "대기 중이면 그대로고요?"},
-                {who: "서하", text: "네, 그래서 자리가 중요해요."},
-                {who: "서하", text: "일하는 사람부터 챙겨 주세요."}
-              ]
             }
           ]
         },
@@ -621,20 +606,6 @@
                 {who: "주인공", text: "빌릴 수도 있죠?"},
                 {who: "서하", text: "임대는 보증금 20만, 달마다 3만이요."},
                 {who: "서하", text: "되팔기는 700만 원이에요."}
-              ]
-            },
-            {
-              id: "b3-3b",
-              kind: "after",
-              title: "두 사람이 한 조",
-              who: "서하",
-              cash: 30000,
-              exp: 30,
-              lines: [
-                {who: "서하", text: "밭 네 칸당 두 사람이 한 조예요."},
-                {who: "주인공", text: "자동 배치도 있나요?"},
-                {who: "서하", text: "켜 두면 농사는 맡길 수 있어요."},
-                {who: "서하", text: "일손이 모자라면 꼭 켜세요."}
               ]
             }
           ]
@@ -700,6 +671,33 @@
           more: [{kind: "gardenBeds", n: 4}],
           cash: 500000,
           exp: 300
+        },
+        {
+          id: "s4-5",
+          title: "직원 뽑기 한 번",
+          go: "staffHire",
+          desc: "직원 뽑기 캡슐을 한 번 돌려 새 직원을 맞이한다.",
+          cond: {kind: "chapterDraw", target: "staff", n: 1},
+          cash: 400000,
+          exp: 250
+        },
+        {
+          id: "s4-6",
+          title: "점장 뽑기 한 번",
+          go: "hire",
+          desc: "점장 뽑기를 한 번 돌려 새 점장 후보를 맞이한다.",
+          cond: {kind: "chapterDraw", target: "manager", n: 1},
+          cash: 400000,
+          exp: 250
+        },
+        {
+          id: "s4-7",
+          title: "첫 예금",
+          go: "bank",
+          desc: "은행에 100만 원을 예금해 둔다.",
+          cond: {kind: "savings", n: 1000000},
+          cash: 400000,
+          exp: 250
         }
       ],
       subs: [
@@ -725,20 +723,6 @@
                 {who: "주인공", text: "공사는 오래 걸리나요?"},
                 {who: "노식", text: "10초면 끝나지. 그 뒤엔 미분양 층."},
                 {who: "노식", text: "최대 5층까지 올릴 수 있다네."}
-              ]
-            },
-            {
-              id: "b4-1b",
-              kind: "after",
-              title: "비계와 타워크레인",
-              who: "서하",
-              cash: 30000,
-              exp: 30,
-              lines: [
-                {who: "서하", text: "공사 중에는 비계랑 타워크레인이 서요."},
-                {who: "주인공", text: "그동안 뭘 못 하죠?"},
-                {who: "서하", text: "개업이랑 배치가 막혀요."},
-                {who: "서하", text: "끝나면 업종을 고르면 돼요."}
               ]
             }
           ]
@@ -766,20 +750,6 @@
                 {who: "노식", text: "일반, 희귀, 전설, 그리고 스토리."},
                 {who: "노식", text: "장착하면 능력치가 오르지."}
               ]
-            },
-            {
-              id: "b4-2b",
-              kind: "after",
-              title: "인연 효과",
-              who: "노식",
-              cash: 30000,
-              exp: 30,
-              lines: [
-                {who: "노식", text: "원래 주인에게 붙이면 인연 효과가 한 번 더 나오네."},
-                {who: "주인공", text: "스탯 칸에서 보면 되나요?"},
-                {who: "노식", text: "그렇지. 옆의 스탯 칸을 살펴보게."},
-                {who: "노식", text: "한 칸을 아껴 쓰게."}
-              ]
             }
           ]
         },
@@ -805,20 +775,6 @@
                 {who: "주인공", text: "이게 수첩의 일부인가요?"},
                 {who: "노식", text: "복원 재료를 확인해 보게."},
                 {who: "노식", text: "증거 제작 화면에 모여 있다네."}
-              ]
-            },
-            {
-              id: "b4-3b",
-              kind: "after",
-              title: "숫자가 안 맞는다",
-              who: "노식",
-              cash: 30000,
-              exp: 30,
-              lines: [
-                {who: "노식", text: "수첩의 금액과 회사 장부가 어긋나네."},
-                {who: "주인공", text: "누가 숫자를 바꾼 걸까요?"},
-                {who: "노식", text: "그게 첫 번째 증거라네."},
-                {who: "노식", text: "차근차근 맞춰 보게."}
               ]
             }
           ]
@@ -883,6 +839,33 @@
           desc: "이번 달 세금을 정산하고, 직원·알바를 모두 합쳐 4명으로 늘린다.",
           cond: {kind: "taxPaid", n: 1},
           more: [{kind: "staffCount", n: 4}],
+          cash: 500000,
+          exp: 350
+        },
+        {
+          id: "s5-5",
+          title: "직원 뽑기 두 번째 캡슐",
+          go: "staffHire",
+          desc: "직원 뽑기 캡슐을 한 번 더 돌려 새 직원을 맞이한다.",
+          cond: {kind: "chapterDraw", target: "staff", n: 1},
+          cash: 500000,
+          exp: 350
+        },
+        {
+          id: "s5-6",
+          title: "은행 예금 500만 원",
+          go: "bank",
+          desc: "은행에 예금을 500만 원까지 모아 둔다.",
+          cond: {kind: "savings", n: 5000000},
+          cash: 500000,
+          exp: 350
+        },
+        {
+          id: "s5-7",
+          title: "프리미엄 인테리어",
+          go: "bld",
+          desc: "매장 한 곳의 인테리어를 3단계(프리미엄)까지 올린다.",
+          cond: {kind: "interior", n: 3},
           cash: 500000,
           exp: 350
         }
@@ -1070,6 +1053,33 @@
           more: [{kind: "gardenBeds", n: 6}],
           cash: 500000,
           exp: 400
+        },
+        {
+          id: "s6-5",
+          title: "명물 두 가지 장착",
+          go: "staff",
+          desc: "명물 아이템 두 가지를 서로 다른 점장·직원에게 장착한다.",
+          cond: {kind: "equipped", n: 2},
+          cash: 500000,
+          exp: 400
+        },
+        {
+          id: "s6-6",
+          title: "명물 세 번째 제작",
+          go: "myeongmul",
+          desc: "명물 아이템을 하나 더 제작해 세 가지를 갖춘다.",
+          cond: {kind: "crafted", n: 3},
+          cash: 500000,
+          exp: 400
+        },
+        {
+          id: "s6-7",
+          title: "점장 뽑기 한 번 더",
+          go: "hire",
+          desc: "점장 뽑기를 한 번 더 돌려 새 점장 후보를 맞이한다.",
+          cond: {kind: "chapterDraw", target: "manager", n: 1},
+          cash: 500000,
+          exp: 400
         }
       ],
       subs: [
@@ -1255,6 +1265,33 @@
           desc: "은행 예금 1,000만 원을 만들고, 매장 업종을 2가지 이상 운영한다.",
           cond: {kind: "savings", n: 10000000},
           more: [{kind: "shopKinds", n: 2}],
+          cash: 600000,
+          exp: 450
+        },
+        {
+          id: "s7-5",
+          title: "직원 여섯 명",
+          go: "staffHire",
+          desc: "직원·알바를 모두 합쳐 여섯 명을 둔다.",
+          cond: {kind: "staffCount", n: 6},
+          cash: 600000,
+          exp: 450
+        },
+        {
+          id: "s7-6",
+          title: "월급 인상 네 번",
+          go: "staff",
+          desc: "직원 한 명의 월급을 네 번 인상해 준다.",
+          cond: {kind: "raises", n: 4},
+          cash: 600000,
+          exp: 450
+        },
+        {
+          id: "s7-7",
+          title: "누적 매출 800만 원",
+          go: "revenue",
+          desc: "누적 매출을 800만 원까지 올린다.",
+          cond: {kind: "revenue", n: 8000000},
           cash: 600000,
           exp: 450
         }
@@ -1452,6 +1489,24 @@
           more: [{kind: "floors", n: 5}, {kind: "assignedAll"}],
           cash: 500000,
           exp: 500
+        },
+        {
+          id: "s8-6",
+          title: "명물 네 가지 제작",
+          go: "myeongmul",
+          desc: "명물 아이템을 하나 더 제작해 네 가지를 갖춘다.",
+          cond: {kind: "crafted", n: 4},
+          cash: 700000,
+          exp: 500
+        },
+        {
+          id: "s8-7",
+          title: "은행 예금 2,000만 원",
+          go: "bank",
+          desc: "은행에 예금을 2,000만 원까지 모아 둔다.",
+          cond: {kind: "savings", n: 20000000},
+          cash: 700000,
+          exp: 500
         }
       ],
       subs: [
@@ -1492,6 +1547,18 @@
                 {who: "주인공", text: "매출은 나오나요?"},
                 {who: "서하", text: "5초마다 1,000원에서 2,500원이요."},
                 {who: "서하", text: "작아도 제 몫은 하죠."}
+              ],
+            },
+            {
+              id: "b8-1c",
+              kind: "after",
+              title: "작은 가게의 첫 손님",
+              who: "서하",
+              cash: 50000,
+              exp: 40,
+              lines: [
+                {who: "서하", text: "작은 가게에도 손님이 줄을 서요."},
+                {who: "주인공", text: "작아도 제 몫을 하네."}
               ]
             }
           ]
@@ -1532,6 +1599,18 @@
                 {who: "주인공", text: "바꾸는 데 얼마나 들죠?"},
                 {who: "서하", text: "변경은 100만 원이에요."},
                 {who: "서하", text: "매장마다 배경이 세 벌씩 있어요."}
+              ],
+            },
+            {
+              id: "b8-2c",
+              kind: "after",
+              title: "불 켜진 진열대",
+              who: "서하",
+              cash: 50000,
+              exp: 40,
+              lines: [
+                {who: "서하", text: "프리미엄 매장은 불빛부터 달라요."},
+                {who: "주인공", text: "손님이 더 오래 머물겠네요."}
               ]
             }
           ]
@@ -1572,6 +1651,18 @@
                 {who: "주인공", text: "우리 골목이 몇 등이죠?"},
                 {who: "서하", text: "우리 골목과 네 세력 골목을 비교해 봐요."},
                 {who: "서하", text: "유동인구가 다 달라요."}
+              ],
+            },
+            {
+              id: "b8-3c",
+              kind: "after",
+              title: "골목의 깃발",
+              who: "서하",
+              cash: 50000,
+              exp: 40,
+              lines: [
+                {who: "서하", text: "새 현수막, 멀리서도 잘 보여요."},
+                {who: "주인공", text: "우리 가게 얼굴이 됐네."}
               ]
             }
           ]
@@ -1638,6 +1729,33 @@
           cash: 700000,
           exp: 600,
           coin: {kind: "staff", n: 1}
+        },
+        {
+          id: "s9-5",
+          title: "직원 여덟 명",
+          go: "staffHire",
+          desc: "직원·알바를 여덟 명까지 늘린다.",
+          cond: {kind: "staffCount", n: 8},
+          cash: 800000,
+          exp: 600
+        },
+        {
+          id: "s9-6",
+          title: "은행 예금 3,000만 원",
+          go: "bank",
+          desc: "은행에 예금을 3,000만 원까지 모아 둔다.",
+          cond: {kind: "savings", n: 30000000},
+          cash: 800000,
+          exp: 600
+        },
+        {
+          id: "s9-7",
+          title: "명물 다섯 가지 제작",
+          go: "myeongmul",
+          desc: "명물 아이템을 하나 더 제작해 다섯 가지를 갖춘다.",
+          cond: {kind: "crafted", n: 5},
+          cash: 800000,
+          exp: 600
         }
       ],
       subs: [
@@ -1677,6 +1795,18 @@
                 {who: "주인공", text: "매장 분위기도 달라지나요?"},
                 {who: "황보숭", text: "세 사람의 이름이 붙을수록"},
                 {who: "황보숭", text: "매장의 얼굴도 달라집니다."}
+              ],
+            },
+            {
+              id: "b9-1c",
+              kind: "after",
+              title: "명패 옆의 이름",
+              who: "황보숭",
+              cash: 100000,
+              exp: 50,
+              lines: [
+                {who: "황보숭", text: "명패 옆 이름이 세 줄이 되었군요."},
+                {who: "주인공", text: "사람마다 얼굴이 생긴 것 같아요."}
               ]
             }
           ]
@@ -1717,6 +1847,18 @@
                 {who: "주인공", text: "품목이 다 다른가요?"},
                 {who: "황보숭", text: "사람마다 다릅니다."},
                 {who: "황보숭", text: "장보기 목록에 적어 두십시오."}
+              ],
+            },
+            {
+              id: "b9-2c",
+              kind: "after",
+              title: "승급 서류",
+              who: "황보숭",
+              cash: 100000,
+              exp: 50,
+              lines: [
+                {who: "황보숭", text: "승급 기록은 이력서에 남습니다."},
+                {who: "주인공", text: "한 줄 한 줄, 제 사람들이죠."}
               ]
             }
           ]
@@ -1757,6 +1899,18 @@
                 {who: "주인공", text: "이게 아버지의…."},
                 {who: "황보숭", text: "부품을 넣어야 소리가 납니다."},
                 {who: "황보숭", text: "SD 카드는 봉인해 두십시오."}
+              ],
+            },
+            {
+              id: "b9-3c",
+              kind: "after",
+              title: "여덟 이랑의 계절",
+              who: "황보숭",
+              cash: 100000,
+              exp: 50,
+              lines: [
+                {who: "황보숭", text: "여덟 칸이면 계절마다 다 심습니다."},
+                {who: "주인공", text: "창고가 넉넉해지겠네요."}
               ]
             }
           ]
@@ -1825,6 +1979,33 @@
           more: [{kind: "staffCount", n: 8}, {kind: "stat", n: 15}],
           cash: 500000,
           exp: 600
+        },
+        {
+          id: "s10-5",
+          title: "투자 네 종목",
+          go: "bank",
+          desc: "은행 투자에서 서로 다른 종목을 네 가지 보유한다.",
+          cond: {kind: "stockKinds", n: 4},
+          cash: 900000,
+          exp: 700
+        },
+        {
+          id: "s10-6",
+          title: "누적 매출 2,000만 원",
+          go: "revenue",
+          desc: "누적 매출을 2,000만 원까지 올린다.",
+          cond: {kind: "revenue", n: 20000000},
+          cash: 900000,
+          exp: 700
+        },
+        {
+          id: "s10-7",
+          title: "다섯 매장에 점장 배치",
+          go: "staff",
+          desc: "영업 중인 매장 다섯 곳의 점장 자리를 모두 채운다.",
+          cond: {kind: "managerCount", n: 5},
+          cash: 900000,
+          exp: 700
         }
       ],
       subs: [
@@ -1864,6 +2045,18 @@
                 {who: "주인공", text: "옥상 간판 말이지?"},
                 {who: "조조", text: "네, 현수막도 같이요."},
                 {who: "조조", text: "높이 올라갈수록 눈에 띄죠."}
+              ],
+            },
+            {
+              id: "b10-1c",
+              kind: "after",
+              title: "꼭대기에서 보는 동네",
+              who: "조조",
+              cash: 100000,
+              exp: 50,
+              lines: [
+                {who: "조조", text: "5층에서 보면 동네가 다 보여요."},
+                {who: "주인공", text: "판이 작아 보이는군요."}
               ]
             }
           ]
@@ -1904,6 +2097,18 @@
                 {who: "주인공", text: "이사회에 갈 체력이 되려나."},
                 {who: "조조", text: "그 정도면 충분해요."},
                 {who: "조조", text: "열 사람의 자리를 채워 봐요."}
+              ],
+            },
+            {
+              id: "b10-2c",
+              kind: "after",
+              title: "급여 명세서",
+              who: "조조",
+              cash: 100000,
+              exp: 50,
+              lines: [
+                {who: "조조", text: "식구가 여덟이면 명세서도 여덟 장이죠."},
+                {who: "주인공", text: "한 명 한 명이 자산입니다."}
               ]
             }
           ]
@@ -1944,6 +2149,18 @@
                 {who: "주인공", text: "그 사람, 만만치 않던데."},
                 {who: "조조", text: "우린 18.5%까지 모입니다."},
                 {who: "조조", text: "첫 주식, 남화 막걸리부터죠."}
+              ],
+            },
+            {
+              id: "b10-3c",
+              kind: "after",
+              title: "이자의 방향",
+              who: "조조",
+              cash: 100000,
+              exp: 50,
+              lines: [
+                {who: "조조", text: "예금 이자는 우리 편, 대출은 반대예요."},
+                {who: "주인공", text: "방향을 잘 골라야겠네요."}
               ]
             }
           ]
@@ -2030,6 +2247,24 @@
           more: [{kind: "managers", n: 8}, {kind: "draw", target: "manager", n: 7}],
           cash: 500000,
           exp: 600
+        },
+        {
+          id: "s11-6",
+          title: "네 번째 매장",
+          go: "bld",
+          desc: "영업 중인 매장을 네 곳으로 늘린다.",
+          cond: {kind: "stores", n: 4},
+          cash: 1000000,
+          exp: 750
+        },
+        {
+          id: "s11-7",
+          title: "은행 예금 4,000만 원",
+          go: "bank",
+          desc: "은행에 예금을 4,000만 원까지 모아 둔다.",
+          cond: {kind: "savings", n: 40000000},
+          cash: 1000000,
+          exp: 750
         }
       ],
       subs: [
@@ -2069,6 +2304,18 @@
                 {who: "주인공", text: "층마다 다르게 할 수도 있나?"},
                 {who: "조조", text: "그림과 현수막 문구도 바뀌죠."},
                 {who: "조조", text: "층마다 다른 얼굴을 가질 수 있어요."}
+              ],
+            },
+            {
+              id: "b11-1c",
+              kind: "after",
+              title: "간판이 다른 거리",
+              who: "조조",
+              cash: 100000,
+              exp: 50,
+              lines: [
+                {who: "조조", text: "업종이 셋이면 간판도 셋이죠."},
+                {who: "주인공", text: "걸어 들어오는 손님도 다르겠네요."}
               ]
             }
           ]
@@ -2109,6 +2356,18 @@
                 {who: "주인공", text: "남화 막걸리 회장 말이지."},
                 {who: "조조", text: "네, 그 사람 하나뿐이었죠."},
                 {who: "조조", text: "우린 우리 자리에서 최선을 다하면 돼요."}
+              ],
+            },
+            {
+              id: "b11-2c",
+              kind: "after",
+              title: "한 자리뿐인 등급",
+              who: "조조",
+              cash: 100000,
+              exp: 50,
+              lines: [
+                {who: "조조", text: "사장 등급 위는 딱 한 자리예요."},
+                {who: "주인공", text: "그 자리를 우리 사람이 앉겠습니다."}
               ]
             }
           ]
@@ -2149,6 +2408,18 @@
                 {who: "주인공", text: "아직 못 만난 사람도 있어."},
                 {who: "조조", text: "그게 다음 목표가 되죠."},
                 {who: "조조", text: "실적을 도감으로 남기는 거예요."}
+              ],
+            },
+            {
+              id: "b11-3c",
+              kind: "after",
+              title: "도감의 빈칸",
+              who: "조조",
+              cash: 100000,
+              exp: 50,
+              lines: [
+                {who: "조조", text: "다섯 개가 모이면 도감이 꽉 차요."},
+                {who: "주인공", text: "빈칸이 다음 목표겠네요."}
               ]
             }
           ]
@@ -2253,6 +2524,24 @@
           memo: "이사회 개최 조건 = 지분 18.5% 이상 + 12장 장면 열람(15.5%에서는 열리지 않는다)"
         },
         {
+          id: "s12-6",
+          title: "명물 일곱 가지 제작",
+          go: "myeongmul",
+          desc: "명물 아이템을 하나 더 제작해 일곱 가지를 갖춘다.",
+          cond: {kind: "crafted", n: 7},
+          cash: 1000000,
+          exp: 800
+        },
+        {
+          id: "s12-7",
+          title: "은행 예금 6,000만 원",
+          go: "bank",
+          desc: "은행에 예금을 6,000만 원까지 모아 둔다.",
+          cond: {kind: "savings", n: 60000000},
+          cash: 1000000,
+          exp: 800
+        },
+        {
           id: "s12-5",
           title: "마지막 이사회 · 남화노선",
           go: "story",
@@ -2299,6 +2588,18 @@
                 {who: "주인공", text: "층별 비중이 그렇게 중요한가요?"},
                 {who: "황보숭", text: "어느 매장이 회사를 먹여 살렸는지 보입니다."},
                 {who: "황보숭", text: "이사회에서 그걸 보여 주십시오."}
+              ],
+            },
+            {
+              id: "b12-1c",
+              kind: "after",
+              title: "장부의 마지막 줄",
+              who: "황보숭",
+              cash: 100000,
+              exp: 50,
+              lines: [
+                {who: "황보숭", text: "장부 마지막 줄까지 숫자가 맞습니다."},
+                {who: "주인공", text: "이제 이사회에 들고 가죠."}
               ]
             }
           ]
@@ -2339,6 +2640,18 @@
                 {who: "주인공", text: "회장 아래 조직도가 그려지네요."},
                 {who: "황보숭", text: "회장실의 이름들, 이제 알겠습니까?"},
                 {who: "황보숭", text: "우리가 서 있을 자리도 정해져 있습니다."}
+              ],
+            },
+            {
+              id: "b12-2c",
+              kind: "after",
+              title: "다섯 자리의 이름",
+              who: "황보숭",
+              cash: 100000,
+              exp: 50,
+              lines: [
+                {who: "황보숭", text: "다섯 점장의 이름이 모두 올랐습니다."},
+                {who: "주인공", text: "빈자리 없이 회사가 섰네요."}
               ]
             }
           ]
@@ -2379,6 +2692,18 @@
                 {who: "주인공", text: "무슨 말이죠?"},
                 {who: "황보숭", text: "열 번의 수업을 마치면, 점장으로 함께 일하겠다고."},
                 {who: "황보숭", text: "…그 약속, 이제 지킬 차례입니다."}
+              ],
+            },
+            {
+              id: "b12-3c",
+              kind: "after",
+              title: "남은 돈의 무게",
+              who: "황보숭",
+              cash: 100000,
+              exp: 50,
+              lines: [
+                {who: "황보숭", text: "예금이 남아야 회사가 버팁니다."},
+                {who: "주인공", text: "뒷주머니, 단단히 채워 두죠."}
               ]
             }
           ]
@@ -2484,6 +2809,11 @@
     if (!story.draws || typeof story.draws !== "object" || Array.isArray(story.draws)) story.draws = {};
     story.draws.manager = Math.max(0, Math.floor(Number(story.draws.manager) || 0));
     story.draws.staff = Math.max(0, Math.floor(Number(story.draws.staff) || 0));
+    /* 2026-12-21 (#51537) — 장별 뽑기 카운터(이번 장에 들어온 뒤의 뽑기).
+       예전 저장본에서 2장 진입만으로 찍혀 버린 s2-1 달성 래치(아직 수령 전)는 지운다. */
+    var hadChapterDraws = !!(story.chapterDraws && typeof story.chapterDraws === "object" && !Array.isArray(story.chapterDraws));
+    if (!hadChapterDraws) story.chapterDraws = {};
+    if (!hadChapterDraws && story.achieved["s2-1"] === true && story.cleared.indexOf("s2-1") < 0) delete story.achieved["s2-1"];
     story.marketBuys = Math.max(0, Math.floor(Number(story.marketBuys) || 0));
     story.scouted = Math.max(0, Math.floor(Number(story.scouted) || 0));
     /* 2026-12-20 — 특별 장면 1회 열람 기록(2단계 UI): 11장 아웃트로 · 12장 오프닝 · 시즌 2 예고 엔딩. */
@@ -2517,7 +2847,7 @@
     return out;
   }
 
-  /* 서브서브 72편 — 검증·통계용. */
+  /* 서브서브 75편 — 검증·통계용. */
   function allSubsubs() {
     var out = [];
     for (var i = 0; i < CHAPTERS.length; i += 1) {
@@ -2717,7 +3047,7 @@
     var ch = chapterOf(notice.n);
     if (ch.clearFilm && chapterAllCleared(business, ch.n)) {
       var guide = window.SGBGuide && window.SGBGuide.active;
-      var payload = Object.assign({kind: "chapterFilm", who: ch.guide}, ch.clearFilm);
+      var payload = Object.assign({kind: "chapterFilm", who: ch.guide, chapter: ch.n}, ch.clearFilm);
       if (guide && typeof guide.showMiniStory === "function" && guide.showMiniStory(payload, clearModal)) return true;
       if (showSpecialScene([payload], {badge: ch.n + "장 완료", onClose: clearModal})) return true;
     }
@@ -3183,6 +3513,20 @@
     if (target === "staff") return staff;
     return managers;
   }
+  /* 2026-12-21 (#51537) — 이번 장에 들어온 뒤의 뽑기 횟수(s2-1 '점장 한 사람').
+     1장에서 받은 점장 뽑기권으로 이미 노식을 1번 뽑았어도, 2장 진입 직후 완료되지 않게
+     장별 뽑기 카운터(story.chapterDraws)를 따로 센다. */
+  function chapterDrawCountOf(business, target) {
+    var story = storyOf(business);
+    if (!story) return 0;
+    var bucket = story.chapterDraws && story.chapterDraws[String(story.chapter)];
+    if (!bucket || typeof bucket !== "object") return 0;
+    var managers = Math.max(0, Math.floor(Number(bucket.manager) || 0));
+    var staff = Math.max(0, Math.floor(Number(bucket.staff) || 0));
+    if (target === "any") return managers + staff;
+    if (target === "staff") return staff;
+    return managers;
+  }
   function drawLabel(target) {
     return target === "staff" ? "직원 뽑기" : target === "any" ? "뽑기" : "점장 뽑기";
   }
@@ -3334,6 +3678,8 @@
       case "taxPaid": return taxPaidCount(business) >= (cond.n || 1);
       case "booking": return bookingDone(business);
       case "draw": return drawCountOf(business, cond.target) >= (cond.n || 1);
+      /* 2026-12-21 (#51537) — 이번 장에 들어온 뒤의 뽑기만 센다(s2-1). */
+      case "chapterDraw": return chapterDrawCountOf(business, cond.target) >= (cond.n || 1);
       case "buy": return marketBuysOf(business) >= (cond.n || 1);
       case "scout": return scoutedOf(business) >= (cond.n || 1);
       case "board": return boardCondOk(business);
@@ -3439,6 +3785,7 @@
       case "taxPaid": now = "세금 정산 " + taxPaidCount(business) + "건"; break;
       case "booking": now = bookingDone(business) ? "가수 초청 완료" : "행사 섭외 전"; break;
       case "draw": now = drawLabel(cond.target) + " " + drawCountOf(business, cond.target) + "회"; break;
+      case "chapterDraw": now = "이번 장 " + drawLabel(cond.target) + " " + chapterDrawCountOf(business, cond.target) + "회"; break;
       case "buy": now = "시장 구매 " + marketBuysOf(business) + "회"; break;
       case "scout": now = "스카우트 " + scoutedOf(business) + "명"; break;
       case "board": now = boardCondOk(business) ? "이사회 개최 가능"
@@ -3665,6 +4012,9 @@
         /* 2026-12-21 (#51369) — 앞선 항목을 아직 깨지 않았으면 잠김(locked): 제목·설명은 보이고
            [이동]·[보상 받기] 는 비활성. */
         var qLocked = !qCleared && !questUnlocked(q, business);
+        /* 2026-12-21 (#51477) — HUD(hudSummary)·스토리 창 남은 항목·가이드 퀘스트 카드가 같은
+           판정(ready = 차례가 왔고 조건도 참)을 쓰도록 함께 넘긴다. */
+        var qReady = !qCleared && !qLocked && ready(q, business);
         return {
           id: q.id, title: q.title, desc: q.desc,
           /* 2026-12-20 — 이미 완료한 항목은 현재 보유량(예: 지분 0%)과 무관하게 '달성 완료'로 보여 준다. */
@@ -3676,6 +4026,7 @@
           kind: (q.cond && q.cond.kind) || "",
           cleared: qCleared,
           locked: qLocked,
+          ready: qReady,
         };
       }),
       subs: (ch.subs || []).map(function (sb) {
@@ -3686,6 +4037,7 @@
           reward: rewardText(sb),
           go: sb.go || "",
           cleared: subCleared,
+          ready: !subCleared && subReady(sb, business),
           subsubs: (sb.subsubs || []).map(function (ss) {
             var read = story ? story.subsubsRead.indexOf(ss.id) >= 0 : false;
             var opened = ss.kind === "intro" ? (story ? story.chapter >= sb.chapter : true) : subCleared;
@@ -3986,14 +4338,14 @@
     var films = [];
     function add(scene) {
       if (!scene || !/^assets\/story\/films\/(legacy|nosik-call|seoha-apply)\.webp$/.test(scene.art || "")) return;
-      films.push({ title: scene.title, poster: scene.art, src: scene.art.replace(/webp$/, "mp4"), lines: scene.lines || [] });
+      films.push({ title: scene.title + (scene.chapter ? " · " + scene.chapter + "장 완료" : ""), poster: scene.art, src: scene.art.replace(/webp$/, "mp4"), lines: scene.lines || [] });
     }
     if (seen.bankIntro === true || seen.contract === true) films.push({
       title: "은행 대출 승인 전화", poster: "assets/guide/하은서.webp",
       src: "assets/story/films/bank-approval-call-ending.mp4.b64", encoded: true,
       lines: [{who: "하은서", text: "안녕하세요. 지난번에 연락드렸던 성남중앙은행 하은서입니다. 건물 담보로 신청하신 대출 1억 원이 승인되어 연락드렸습니다. 저희 은행을 이용해 주셔서 감사합니다."}]
     });
-    if (chapterAllCleared(business, 1)) add(CHAPTERS[0].clearFilm);
+    if (chapterAllCleared(business, 2)) add(CHAPTERS[1].clearFilm);
     if (seen.openManager === true) add(guides.openManager);
     if (seen.openSeoha === true) add(guides.openSeoha);
     return films;
@@ -4560,6 +4912,7 @@
       case "taxPaid": return taxPaidCount(business) + "/" + (cond.n || 1);
       case "booking": return bookingDone(business) ? "1/1" : "0/1";
       case "draw": return drawCountOf(business, cond.target) + "/" + (cond.n || 1);
+      case "chapterDraw": return chapterDrawCountOf(business, cond.target) + "/" + (cond.n || 1);
       case "buy": return marketBuysOf(business) + "/" + (cond.n || 1);
       case "scout": return scoutedOf(business) + "/" + (cond.n || 1);
       case "board": return boardCondOk(business) ? "1/1"
@@ -4585,8 +4938,18 @@
     var story = storyOf(business);
     if (!story) return false;
     if (kind === "draw") {
-      if (detail === "staff") story.draws.staff = Math.max(0, Math.floor(Number(story.draws.staff) || 0)) + 1;
-      else story.draws.manager = Math.max(0, Math.floor(Number(story.draws.manager) || 0)) + 1;
+      /* 2026-12-21 (#51537) — 이번 장에 들어온 뒤의 뽑기 카운터(chapterDraws)도 같이 올린다. */
+      if (!story.chapterDraws || typeof story.chapterDraws !== "object" || Array.isArray(story.chapterDraws)) story.chapterDraws = {};
+      var chapterKey = String(Math.max(1, Math.floor(Number(story.chapter) || 1)));
+      var bucket = story.chapterDraws[chapterKey] && typeof story.chapterDraws[chapterKey] === "object"
+        ? story.chapterDraws[chapterKey] : (story.chapterDraws[chapterKey] = {});
+      if (detail === "staff") {
+        story.draws.staff = Math.max(0, Math.floor(Number(story.draws.staff) || 0)) + 1;
+        bucket.staff = Math.max(0, Math.floor(Number(bucket.staff) || 0)) + 1;
+      } else {
+        story.draws.manager = Math.max(0, Math.floor(Number(story.draws.manager) || 0)) + 1;
+        bucket.manager = Math.max(0, Math.floor(Number(bucket.manager) || 0)) + 1;
+      }
       return true;
     }
     if (kind === "buy") { story.marketBuys = Math.max(0, Math.floor(Number(story.marketBuys) || 0)) + 1; return true; }

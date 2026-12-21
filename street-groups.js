@@ -144,6 +144,9 @@
     if (!path) {
       var lists = [
         typeof NORMAL_CHARACTERS !== "undefined" ? NORMAL_CHARACTERS : [],
+        typeof PROMO_GIRLS !== "undefined" ? PROMO_GIRLS : [],
+        typeof STUDENT_GIRLS !== "undefined" ? STUDENT_GIRLS : [],
+        typeof CITIZENS_EXTRA !== "undefined" ? CITIZENS_EXTRA : [],
         typeof STAFF_CHARACTERS !== "undefined" ? STAFF_CHARACTERS : [],
         typeof PART_TIME_CHARACTERS !== "undefined" ? PART_TIME_CHARACTERS : []
       ];
@@ -252,12 +255,14 @@
       chart.append(el("h4", "grp-org-building-name", rival.name || sign.name));
       if (info.namhwa) {
         var members = NAMHWA_SIGN.org;
-        /* 일반 직원 자리 — 위·촉·오·군웅과 같은 무작위 장수 명단(management.js 의 business.namhwa.workers).
-           회장·사장·임원은 고정 인물이라 여기에 섞이지 않는다. */
+        /* 2026-12-21 #51502 — 남화 막걸리 본사는 회장·사장·임원(고정) 아래
+           점장 2명(CHARACTERS 장수) → 일반 직원·알바 10명(직원 뽑기 풀) 순서로 보여 준다. */
+        var namhwaManagers = typeof namhwaManagerNames === "function" ? namhwaManagerNames(business) : [];
         var namhwaWorkers = typeof namhwaWorkerNames === "function" ? namhwaWorkerNames(business) : [];
         chart.append(tier("회장", "회장", members.slice(0, 1), ""),
           tier("사장", "사장", members.slice(1, 2), ""),
           tier("소속 임직원", "직원", members.slice(2), ""),
+          tier("점장", "점장", namhwaManagers, "소속 점장 없음"),
           tier("직원", "직원", namhwaWorkers, "소속 직원 없음"));
         org.append(chart);
         return;

@@ -749,8 +749,10 @@ const RIVAL_SLOTS = [
 /* 한 세력이 경쟁 건물에서 일하는 인원 — 위·촉·오·군웅 각 4명(모두 16명). */
 const RIVAL_GROUP_SIZE = 8;
 const RIVAL_WORKERS_SIZE = 8;
-/* 남화 막걸리 본사(스토리 전용 건물) 일반 직원 자리 — 2026-12-21 현민 님 "10명으로 해 줘".
-   경쟁 세력(8명)과 같은 규칙으로 채우되 남화만 10자리. */
+/* 남화 막걸리 본사(스토리 전용 건물) — 2026-12-21 현민 님 "10명으로 해 줘" → #51502
+   "점장은 두명만 더 두고 나머지 8명은 직원으로 바꿔줘 직원수도 10명으로 늘리고".
+   점장 2명(staff · CHARACTERS 장수) + 일반 직원·알바 10명(workers · 직원 뽑기 풀). */
+const NAMHWA_MANAGERS_SIZE = 2;
 const NAMHWA_WORKERS_SIZE = 10;
 const NAMHWA_BUILDING_NAME = "남화 막걸리 본사";
 const RIVAL_GROUP_ORDER = ["위", "촉", "오", "군웅"];
@@ -767,19 +769,23 @@ function isNamhwaFixedName(name) {
 }
 
 /* 남화 막걸리 본사 — 경쟁 슬롯 6채(business.rivals) 밖의 스토리 건물.
-   회장·사장·임원은 고정이고, 그 밑 일반 직원(workers)만 위·촉·오·군웅과 같은 규칙으로
-   무작위 장수에서 뽑고 스카우트하면 새 사람으로 바꾼다.
-   workers 배열은 business.namhwa.workers 에 저장돼 새로고침에도 유지된다. */
+   회장·사장·임원(남화노선·장각·장보·장량·황보숭)은 고정이고, 그 밑
+   점장 2명(staff · CHARACTERS 장수)과 일반 직원·알바 10명(workers · 직원 뽑기 풀)만
+   무작위로 뽑고 스카우트하면 새 사람으로 바꾼다(2026-12-21 #51490·#51502).
+   staff·workers 배열은 business.namhwa 에 저장돼 새로고침에도 유지된다. */
 function namhwaEntry(business) {
   if (!business || typeof business !== "object") {
     return {key: "namhwa", faction: "군웅", name: NAMHWA_BUILDING_NAME, owner: "남화노선", staff: [], workers: [], landmark: false, namhwa: true};
   }
   const holder = business.namhwa && typeof business.namhwa === "object" && !Array.isArray(business.namhwa)
     ? business.namhwa : (business.namhwa = {});
+  if (!Array.isArray(holder.staff)) holder.staff = [];
   if (!Array.isArray(holder.workers)) holder.workers = [];
   return {
-    key: "namhwa", faction: "군웅", name: NAMHWA_BUILDING_NAME, owner: "남화노선", staff: [],
+    key: "namhwa", faction: "군웅", name: NAMHWA_BUILDING_NAME, owner: "남화노선",
     landmark: false, namhwa: true,
+    get staff() { return holder.staff; },
+    set staff(value) { holder.staff = Array.isArray(value) ? value.slice() : []; },
     get workers() { return holder.workers; },
     set workers(value) { holder.workers = Array.isArray(value) ? value.slice() : []; },
   };
@@ -787,6 +793,11 @@ function namhwaEntry(business) {
 
 function namhwaWorkerNames(business) {
   return rivalWorkerNames(namhwaEntry(business));
+}
+
+/* 남화 막걸리 본사 점장 2명 — 장수(CHARACTERS) 명단(2026-12-21 #51502). */
+function namhwaManagerNames(business) {
+  return rivalStaffNames(namhwaEntry(business));
 }
 
 /* 군웅 건물 이름 — 뽑힌 주인 이름을 로마자로 옮겨 붙인다(여포 → Lu 타워). 표에 없는
@@ -806,10 +817,14 @@ function rivalBuildingName(slot, owner) {
   return RIVAL_DEFAULT_NAMES[slot.key] || "군웅 빌딩";
 }
 
+/* 첫 점장 스토리 조력자(노식) — 경쟁 건물·남화 본사 점장/건물주 자리에 영원히 들어가지 않는다.
+   (2026-12-21 #51490·#51502 — 일반 직원 풀은 CHARACTERS 를 아예 안 쓰므로 점장 자리만 해당.) */
+const STORY_GUIDE_HELPERS = new Set(["노식"]);
+
 /* 그 세력의 건물주 후보 — CHARACTERS에서 세력이 같고 직업(role)이 있는 장수. */
 function rivalCandidates(faction) {
   const list = typeof CHARACTERS === "undefined" ? [] : CHARACTERS;
-  return list.filter(person => person && person.name && person.faction === faction && person.role && !isStoryPoolBlocked(person.name) && !DRAW_ONLY_MANAGERS.has(person.name))
+  return list.filter(person => person && person.name && person.faction === faction && person.role && !isStoryPoolBlocked(person.name) && !DRAW_ONLY_MANAGERS.has(person.name) && !isNamhwaFixedName(person.name) && !STORY_GUIDE_HELPERS.has(person.name))
     .map(person => person.name);
 }
 
@@ -916,6 +931,7 @@ function rivalPostOf(business, name) {
     if (rivalWorkerNames(rival).includes(name)) return {rival: rival, post: RIVAL_WORKER_POST};
   }
   const namhwa = namhwaEntry(business);
+  if (rivalStaffNames(namhwa).includes(name)) return {rival: namhwa, post: RIVAL_STAFF_POST};
   if (rivalWorkerNames(namhwa).includes(name)) return {rival: namhwa, post: RIVAL_WORKER_POST};
   return null;
 }
@@ -942,45 +958,80 @@ function rivalGroups(business) {
   });
 }
 
-/* 일반 직원 후보 — CHARACTERS(직업 role이 있는 장수) 중 아직 어느 경쟁 건물에도 없고
-   내가 채용하지도 않은 사람. 스토리 고정 인물(남화노선·장각·장보·장량·황보숭)·스토리 인물·
-   뽑기 전용 SSR 은 뺀다. 같은 세력 우선, 없으면 다른 세력에서 데려온다. */
+/* 직원 뽑기(직원 채용)로 나오는 일반 직원·알바 풀 — 경쟁 건물·남화 본사의 workers 자리는
+   CHARACTERS(점장/장수)가 아니라 이 풀에서만 랜덤·비중복으로 채운다(2026-12-21 #51490).
+   · 직원 채용 일반 후보(staffCandidates)와 같은 자료 — 길거리 일반인(SGBPed) · normal(일반인) ·
+     promo(일반인) · student · citizens-extra
+   · 아르바이트생 20명(PART_TIME_CHARACTERS)
+   · 그림 있는 일반 직원 인덱스(SCOUT_CHARACTER_INDEX — SCOUT_CHARACTER_ARCHETYPES 32종 포함)
+   장수(CHARACTERS)·남화 고정 인물·스토리 전용·뽑기 전용은 넣지 않는다. */
+let generalWorkerPoolCache = null;
+function generalWorkerPoolSet() {
+  if (generalWorkerPoolCache) return generalWorkerPoolCache;
+  const names = [];
+  const seen = new Set();
+  const add = name => {
+    if (!name || typeof name !== "string" || seen.has(name)) return;
+    if (isNamhwaFixedName(name)) return;
+    if (typeof CHARACTERS !== "undefined" && CHARACTERS.some(person => person && person.name === name)) return;
+    if (DRAW_ONLY_MANAGERS.has(name) || isStoryPoolBlocked(name) || isRecruitBlocked(name)) return;
+    if (name === "서하") return;
+    seen.add(name);
+    names.push(name);
+  };
+  /* 1) 직원 채용 일반 후보(staffCandidates 와 같은 자료) */
+  if (typeof window !== "undefined" && window.SGBPed && Array.isArray(window.SGBPed.characters)) {
+    for (const person of window.SGBPed.characters) add(person && person.name);
+  }
+  const pools = [
+    typeof NORMAL_CHARACTERS !== "undefined" ? NORMAL_CHARACTERS : [],
+    typeof PROMO_GIRLS !== "undefined" ? PROMO_GIRLS : (typeof window !== "undefined" && window.PROMO_GIRLS) || [],
+    typeof STUDENT_GIRLS !== "undefined" ? STUDENT_GIRLS : (typeof window !== "undefined" && window.STUDENT_GIRLS) || [],
+    typeof CITIZENS_EXTRA !== "undefined" ? CITIZENS_EXTRA : [],
+  ];
+  for (const pool of pools) {
+    if (!Array.isArray(pool)) continue;
+    for (const person of pool) {
+      if (!person || !person.name) continue;
+      if (person.eventGroup && person.eventGroup !== "일반인") continue;
+      add(person.name);
+    }
+  }
+  /* 2) 아르바이트생 20명 */
+  const partTime = typeof PART_TIME_CHARACTERS !== "undefined" ? PART_TIME_CHARACTERS
+    : (typeof window !== "undefined" && window.PART_TIME_CHARACTERS) || [];
+  if (Array.isArray(partTime)) {
+    for (const person of partTime) {
+      if (person && person.name && (!person.eventGroup || person.eventGroup === "일반인")) add(person.name);
+    }
+  }
+  /* 3) 그림 있는 일반 직원 160명(SCOUT_CHARACTER_INDEX — 32종 일러스트 + 이름 변형) */
+  if (typeof SCOUT_CHARACTER_INDEX !== "undefined" && SCOUT_CHARACTER_INDEX instanceof Map) {
+    for (const name of SCOUT_CHARACTER_INDEX.keys()) add(name);
+  }
+  generalWorkerPoolCache = new Set(names);
+  return generalWorkerPoolCache;
+}
+
+/* 일반 직원 후보 — 직원 뽑기 풀의 일반 직원·알바 중 아직 어느 경쟁 건물·남화 본사·내 직원에도
+   없는 이름을 섞어 돌려준다(장수 CHARACTERS 는 절대 넣지 않는다 — 2026-12-21 #51490). */
 function rivalWorkerCandidates(faction, blocked) {
   const taken = blocked instanceof Set ? blocked : new Set(blocked || []);
-  const free = (typeof CHARACTERS === "undefined" ? [] : CHARACTERS).filter(person =>
-    person && person.name && person.role
-    && !isStoryPoolBlocked(person.name) && !DRAW_ONLY_MANAGERS.has(person.name)
-    && !isNamhwaFixedName(person.name) && !taken.has(person.name));
-  const same = shuffled(free.filter(person => person.faction === faction).map(person => person.name));
-  const rest = shuffled(free.filter(person => person.faction !== faction).map(person => person.name));
-  return same.concat(rest);
+  return shuffled([...generalWorkerPoolSet()].filter(name => !taken.has(name)));
 }
 
-/* 직원 후보가 부족할 때만 쓰는 일반 알바 이름 — 그림이 있는 직원 32명(SCOUT_CHARACTER_ARCHETYPES)을
-   먼저, 그 밖의 예전 이름을 뒤에 둔다. */
-function rivalStaffFallbackNames() {
-  const illustrated = (typeof SCOUT_CHARACTER_ARCHETYPES !== "undefined" && Array.isArray(SCOUT_CHARACTER_ARCHETYPES)
-    ? SCOUT_CHARACTER_ARCHETYPES.map(row => row && row[0]).filter(Boolean) : []);
-  const legacy = [];
-  if (typeof SCOUT_CHARACTER_INDEX !== "undefined" && SCOUT_CHARACTER_INDEX instanceof Map) {
-    for (const name of SCOUT_CHARACTER_INDEX.keys()) if (!illustrated.includes(name)) legacy.push(name);
-  }
-  return shuffled(illustrated).concat(shuffled(legacy));
-}
-
-/* 저장본의 직원 이름이 지금도 쓸 수 있는 이름인가 — 장수(자격 있는 사람) 또는 일반 직원 이름. */
+/* 저장본의 직원 이름이 지금도 쓸 수 있는 일반 직원·알바 이름인가.
+   2026-12-21 #51490 — 예전에 잘못 들어간 장수(CHARACTERS)는 false 라 정리·교체된다. */
 function isValidRivalWorkerName(name) {
   if (!name || isNamhwaFixedName(name)) return false;
-  if (isStoryPoolBlocked(name) || DRAW_ONLY_MANAGERS.has(name)) return false;
-  if (typeof CHARACTERS !== "undefined" && CHARACTERS.some(person => person && person.name === name && person.role)) return true;
-  return typeof SCOUT_CHARACTER_INDEX !== "undefined" && SCOUT_CHARACTER_INDEX.has(name);
+  return generalWorkerPoolSet().has(name);
 }
 
 /* 아직 어느 경쟁 건물에도 없고 내가 채용하지도 않은 장수 — 빈자리를 메울 후보.
    같은 세력에 남는 사람이 있으면 그중에서, 없으면 다른 세력에서 데려온다. */
 function rivalRecruitPool(faction, blocked) {
   const taken = blocked instanceof Set ? blocked : new Set(blocked || []);
-  const free = CHARACTERS.filter(person => person && person.name && person.role && !isStoryPoolBlocked(person.name) && !DRAW_ONLY_MANAGERS.has(person.name) && !taken.has(person.name));
+  const free = CHARACTERS.filter(person => person && person.name && person.role && !isStoryPoolBlocked(person.name) && !DRAW_ONLY_MANAGERS.has(person.name) && !isNamhwaFixedName(person.name) && !STORY_GUIDE_HELPERS.has(person.name) && !taken.has(person.name));
   const same = free.filter(person => person.faction === faction);
   const rest = free.filter(person => person.faction !== faction);
   return shuffled(same.map(person => person.name)).concat(shuffled(rest.map(person => person.name)));
@@ -1015,36 +1066,23 @@ function fillRivalStaff(entries, blocked) {
   for (const entry of entries) {
     if (entry && typeof entry === "object" && !Array.isArray(entry.workers)) entry.workers = [];
   }
-  /* 직원(workers) — 세력마다 8명. CHARACTERS(직업 있는 장수) 중 아직 어디에도 없는 사람을
-     무작위로 뽑고, 후보가 부족할 때만 일반 직원 이름(rivalStaffFallbackNames)을 쓴다.
-     2026-12-21 현민 님 — "계속 똑같은 사람"이 나오던 원인은 후보가 그림 직원 32명뿐이었던 것.
+  /* 직원(workers) — 세력마다 8명. 직원 뽑기로 나오는 일반 직원·알바 풀(일반인·알바·그림 있는
+     일반 직원)에서만 무작위·비중복으로 채운다. CHARACTERS(장수)는 workers 에 넣지 않는다(2026-12-21 #51490).
      저장본에 이미 있던 직원은 여기서 건드리지 않고 빈자리만 채운다. */
   const workerUsed = new Set(used);
   for (const entry of entries) {
     if (!entry || typeof entry !== "object") continue;
     for (const name of rivalWorkerNames(entry)) workerUsed.add(name);
   }
+  const workerPool = rivalWorkerCandidates("", workerUsed);
   for (const faction of RIVAL_GROUP_ORDER) {
     const group = entries.filter(entry => entry && typeof entry === "object" && entry.faction === faction);
     if (!group.length) continue;
     const host = group[0];
     let wCount = group.reduce((sum, entry) => sum + rivalWorkerNames(entry).length, 0);
-    const pool = rivalWorkerCandidates(faction, workerUsed);
-    let fallbackPool = null;
-    while (wCount < RIVAL_WORKERS_SIZE) {
-      let name = "";
-      while (pool.length && !name) {
-        const candidate = pool.shift();
-        if (candidate && !workerUsed.has(candidate)) name = candidate;
-      }
-      if (!name) {
-        if (!fallbackPool) fallbackPool = rivalStaffFallbackNames().filter(n => !workerUsed.has(n));
-        while (fallbackPool.length && !name) {
-          const candidate = fallbackPool.shift();
-          if (candidate && !workerUsed.has(candidate)) name = candidate;
-        }
-      }
-      if (!name) break;
+    while (wCount < RIVAL_WORKERS_SIZE && workerPool.length) {
+      const name = workerPool.shift();
+      if (!name || workerUsed.has(name)) continue;
       workerUsed.add(name);
       host.workers = rivalWorkerNames(host).concat(name);
       wCount += 1;
@@ -1057,8 +1095,9 @@ function fillRivalStaff(entries, blocked) {
   return entries;
 }
 
-/* 남화 막걸리 본사 일반 직원 자리 — 군웅 우선, 없으면 다른 세력 장수에서 무작위로 채운다.
-   고정 인물(남화노선·장각·장보·장량·황보숭)은 후보에서 빠진다. 이미 있던 직원은 유지하고 빈자리만 채운다. */
+/* 남화 막걸리 본사 — 점장 2명(CHARACTERS 장수) + 일반 직원·알바 10명(직원 뽑기 풀).
+   2026-12-21 #51502 현민 님 "점장은 두명만 더 두고 나머지 8명은 직원으로 바꿔줘 직원수도 10명으로 늘리고".
+   고정 인물(남화노선·장각·장보·장량·황보숭)은 후보에서 빠진다. 이미 있던 사람은 유지하고 빈자리만 채운다. */
 function fillNamhwaStaff(business, blocked) {
   if (!business || typeof business !== "object") return business;
   const namhwa = namhwaEntry(business);
@@ -1070,27 +1109,29 @@ function fillNamhwaStaff(business, blocked) {
     for (const name of rivalWorkerNames(entry)) used.add(name);
   }
   if (namhwa.owner) used.add(namhwa.owner);
+  for (const name of rivalStaffNames(namhwa)) used.add(name);
   for (const name of rivalWorkerNames(namhwa)) used.add(name);
-  let count = rivalWorkerNames(namhwa).length;
-  const pool = rivalWorkerCandidates("군웅", used);
-  let fallbackPool = null;
-  while (count < NAMHWA_WORKERS_SIZE) {
-    let name = "";
-    while (pool.length && !name) {
-      const candidate = pool.shift();
-      if (candidate && !used.has(candidate)) name = candidate;
-    }
-    if (!name) {
-      if (!fallbackPool) fallbackPool = rivalStaffFallbackNames().filter(n => !used.has(n));
-      while (fallbackPool.length && !name) {
-        const candidate = fallbackPool.shift();
-        if (candidate && !used.has(candidate)) name = candidate;
-      }
-    }
-    if (!name) break;
+  if (typeof NAMHWA_SCOUT_ROLES !== "undefined") for (const name of Object.keys(NAMHWA_SCOUT_ROLES)) used.add(name);
+  used.add("황보숭");
+  /* 1) 점장 2명 — 아직 어디에도 없는 장수(CHARACTERS)에서 군웅 우선·무작위 */
+  const managerPool = rivalRecruitPool("군웅", used).filter(name => !isNamhwaFixedName(name) && !used.has(name));
+  let managerCount = rivalStaffNames(namhwa).length;
+  while (managerCount < NAMHWA_MANAGERS_SIZE && managerPool.length) {
+    const name = managerPool.shift();
+    if (!name || used.has(name)) continue;
+    used.add(name);
+    namhwa.staff = rivalStaffNames(namhwa).concat(name);
+    managerCount += 1;
+  }
+  /* 2) 직원 10명 — 직원 뽑기로 나오는 일반 직원·알바 풀에서 무작위·비중복 */
+  const workerPool = rivalWorkerCandidates("", used);
+  let workerCount = rivalWorkerNames(namhwa).length;
+  while (workerCount < NAMHWA_WORKERS_SIZE && workerPool.length) {
+    const name = workerPool.shift();
+    if (!name || used.has(name)) continue;
     used.add(name);
     namhwa.workers = rivalWorkerNames(namhwa).concat(name);
-    count += 1;
+    workerCount += 1;
   }
   return business;
 }
@@ -1125,14 +1166,11 @@ function replaceRivalWorker(business, rival, name, takenNames) {
     rival.staff = rivalStaffNames(rival).map(person => (person === name ? next : person));
     return {name: next, post: RIVAL_STAFF_POST};
   }
-  /* 직원 자리 — 점장 스카우트와 같은 규칙: 아직 뽑지 않은 다른 장수 한 명이 무작위로 들어간다.
-     장수 후보가 없으면 일반 직원 이름으로 채운다. */
+  /* 직원 자리 — 직원 뽑기로 나오는 일반 직원·알바 풀에서 아직 내가 채용하지 않았고 다른
+     경쟁 건물·남화 본사에서도 일하지 않는 사람 한 명이 무작위로 들어간다(2026-12-21 #51490). */
   if (rivalWorkerNames(rival).includes(name)) {
     const pool = rivalWorkerCandidates(rival.faction, taken);
-    let next = pool.shift() || "";
-    if (!next) {
-      next = rivalStaffFallbackNames().find(candidate => !taken.has(candidate)) || "";
-    }
+    const next = pool.shift() || "";
     if (!next) return {name: "", post: ""};
     rival.workers = rivalWorkerNames(rival).map(person => (person === name ? next : person));
     return {name: next, post: RIVAL_WORKER_POST};
@@ -1150,6 +1188,9 @@ function sanitizeRivalWorkers(business, hired) {
     if (rival.owner) occupied.add(rival.owner);
     for (const name of rivalStaffNames(rival)) occupied.add(name);
   }
+  const namhwa = namhwaEntry(business);
+  if (namhwa.owner) occupied.add(namhwa.owner);
+  for (const name of rivalStaffNames(namhwa)) occupied.add(name);
   const keep = name => {
     if (!name || occupied.has(name)) return false;
     if (!isValidRivalWorkerName(name)) return false;
@@ -1160,7 +1201,6 @@ function sanitizeRivalWorkers(business, hired) {
     if (!rival || typeof rival !== "object") continue;
     rival.workers = rivalWorkerNames(rival).filter(keep);
   }
-  const namhwa = namhwaEntry(business);
   namhwa.workers = rivalWorkerNames(namhwa).filter(keep);
 }
 
@@ -1200,7 +1240,7 @@ function normalizeRivals(business) {
     const staff = [];
     for (const name of rivalStaffNames(entry)) {
       if (DRAW_ONLY_MANAGERS.has(name) || name === picked || used.has(name) || hired.has(name)) continue;
-      if (isStoryPoolBlocked(name) || !CHARACTERS.some(person => person && person.name === name && person.role)) continue;
+      if (isStoryPoolBlocked(name) || STORY_GUIDE_HELPERS.has(name) || !CHARACTERS.some(person => person && person.name === name && person.role)) continue;
       used.add(name);
       staff.push(name);
     }
@@ -6294,6 +6334,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         scoutTargets.push({person: personOf(name), post, employer: "남화 막걸리", faction: "군웅", namhwa: true, locked: true});
       }
     }
+    /* 2026-12-21 #51502 — 남화 본사 점장 2명(장수 CHARACTERS). 미채용이면 스카우트 제의 대상으로 보여 준다. */
+    for (const name of namhwaManagerNames(business)) {
+      const person = personOf(name);
+      if (!person || hiredNames.has(name) || staffHired.has(name)) continue;
+      scoutTargets.push({person, post: RIVAL_STAFF_POST, employer: NAMHWA_BUILDING_NAME, faction: "군웅", namhwa: true, locked: false,
+        rivalSpot: rivalPostOf(business, name)});
+    }
 
     if (!hiredNames.has("황보숭") && !staffHired.has("황보숭")) {
       const partner = personOf("황보숭");
@@ -6421,9 +6468,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       tally.append(chip);
     }
     const namhwaCount = namhwaWorkerNames(business).length;
-    if (namhwaCount) {
-      const chip = node("span", "남화 막걸리 본사 직원 " + namhwaCount, "scout-tally-chip");
+    const namhwaManagerCount = namhwaManagerNames(business).length;
+    if (namhwaCount || namhwaManagerCount) {
+      const chip = node("span", "남화 막걸리 본사 점장 " + namhwaManagerCount + " · 직원 " + namhwaCount, "scout-tally-chip");
       chip.setAttribute("data-scout-faction", "남화 막걸리");
+      chip.setAttribute("data-scout-namhwa-managers", String(namhwaManagerCount));
+      chip.setAttribute("data-scout-namhwa-workers", String(namhwaCount));
       tally.append(chip);
     }
     wrap.append(tally);
@@ -10825,12 +10875,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     ].map(stage => Object.assign({}, stage, {reached: stakeAtLeast(stage.pct)}));
     return {
       name: "남화 막걸리 본사", chairman: "남화노선", ownerLine: "회장 남화노선 고정 배치 · 사장 장각",
-      orgLine: "회장 남화노선 → 사장 장각 → 장보 · 장량 및 직원",
+      orgLine: "회장 남화노선 → 사장 장각 → 장보 · 장량 · 황보숭 → 점장 " + namhwaManagerNames(business).length
+        + "명 → 직원 " + namhwaWorkerNames(business).length + "명",
       fixedOrg: [
         {name: "남화노선", post: "회장"}, {name: "장각", post: "사장"},
         {name: "장보", post: "영업·현장 관리 이사"}, {name: "장량", post: "자금·회계 이사"},
         {name: "황보숭", post: "인사과장"},
       ],
+      managers: namhwaManagerNames(business),
       workers: namhwaWorkerNames(business),
       stake, stakeText: "현재 남화 막걸리 지분 " + stake.toFixed(1) + "% · 이사회 개최 조건 18.5% 이상",
       boardOpen: stakeAtLeast(18.5), stages, helpers,
@@ -10905,7 +10957,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
        회장 남화노선 아래 사장 장각 → 장보·장량 및 직원이 배치된다. */
     const namhwa = {name:"남화 막걸리 본사", faction:"남화 막걸리", district:"합정", x:20, y:31,
       shops:["양조장","영업·현장팀","자금·회계팀","인사·총무팀","회장실"], owner:"남화노선", storyBuilding:true,
-      staff: [], workers: namhwaWorkerNames(business)};
+      staff: namhwaManagerNames(business), workers: namhwaWorkerNames(business)};
     const landmarks = [player, namhwa, ...landmarkRivals.map(rival => {
       const entry = rankEntry(rival);
       const location = rivalLocations[entry.faction] || {district: "합정", x: 25, y: 72};
@@ -15630,18 +15682,32 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   /* 남은 항목 목록 — 항목마다 [이동]을 달아 그 항목을 할 수 있는 화면을 바로 연다.
      2026-12-18 현민 님 "알겠습니다로 끝나는 게 아니라 옆에 이동 버튼".
      2026-12-21 (#51369) — 같은 장 메인 quests[] 순차 진행: 차례가 안 온 뒷 항목(quest.locked)은
-     제목·설명만 옅게 보이고 [이동] 버튼 대신 '이전 퀘스트 완료 후 진행' 안내를 붙인다. */
-  function storyRemainingList(remaining) {
+     제목·설명만 옅게 보이고 [이동] 버튼 대신 '이전 퀘스트 완료 후 진행' 안내를 붙인다.
+     2026-12-21 (#51477) — 조건을 채우고 차례가 온 항목(quest.ready)은 메인 HUD 의 '(완료)' 와
+     같은 판정으로 '완료 · 보상 받기' 버튼을 달아, 누르면 그 자리에서 바로 수령·다음 항목이 열린다. */
+  function storyRemainingList(remaining, actions) {
     const list = node("ul", "", "sm-remaining");
     list.setAttribute("aria-label", "남은 항목");
     for (const quest of remaining) {
       const locked = Boolean(quest.locked);
-      const li = node("li", "", "sm-remaining-row" + (locked ? " is-locked" : ""));
+      const ready = !locked && Boolean(quest.ready);
+      const li = node("li", "", "sm-remaining-row" + (locked ? " is-locked" : ready ? " is-ready" : ""));
       li.setAttribute("data-remaining-locked", locked ? "1" : "0");
+      li.setAttribute("data-remaining-ready", ready ? "1" : "0");
       li.setAttribute("data-remaining-id", quest.id || "");
       li.append(node("b", quest.title, "sm-remaining-title"), node("small", quest.desc, "sm-remaining-desc"));
       if (locked) {
         li.append(node("small", "잠김 · 이전 퀘스트 완료 후 진행", "sm-remaining-lock"));
+      } else if (ready) {
+        const claimBtn = node("button", "", "sm-remaining-go is-claim");
+        claimBtn.type = "button";
+        claimBtn.textContent = "완료 · 보상 받기";
+        claimBtn.setAttribute("data-remaining-claim", quest.id || "");
+        claimBtn.setAttribute("aria-label", quest.title + " 완료 · 보상 받기");
+        claimBtn.addEventListener("click", () => {
+          if (actions && typeof actions.claim === "function") actions.claim(quest);
+        });
+        li.append(claimBtn);
       } else if (quest.go) {
         /* 8장 1억 반환 — 은행 화면이 아니라 남화노선이 서서 직접 받는다(2026-12-18 현민 님). */
         const isPayback = quest.pay > 0 && quest.kind === "returnMoney";
@@ -15682,6 +15748,50 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* 스토리 장면 줄 — 문자열이거나 인물이 서는 줄 {who, text}(6장 텃밭의 조조) 둘 다 받는다. */
     const sceneLineText = line => (line && typeof line === "object"
       ? ((line.who ? line.who + " — " : "") + (line.text || "")) : (line || ""));
+
+    /* 2026-12-21 (#51477) — 스토리 창 남은 항목의 '완료 · 보상 받기'. 접힌 목록(questRow)과 같은
+       SGBQuestStory.claim 을 쓰고, 수령한 뒤에는 이 창을 같은 스크롤 자리에서 다시 그린다. */
+    const refreshStoryPanel = () => {
+      const keepScroll = dialog.scrollTop;
+      onChange();
+      if (document.querySelector("#guideDialog[open]")) { dialog.close(); return; }
+      if (dialog.open) render();
+      dialog.scrollTop = keepScroll;
+    };
+    const claimFromRemaining = quest => {
+      if (!quest || !window.SGBQuestStory || typeof window.SGBQuestStory.claim !== "function") return false;
+      const result = window.SGBQuestStory.claim(quest.id, business);
+      if (!result || !result.ok) {
+        message = "조건을 다시 확인해 주세요.";
+        if (dialog.open) render();
+        return false;
+      }
+      let extra = "";
+      if (result.state && result.state.chapter === 12 && quest.id === "s12-5") extra = "스토리 완결!";
+      else if (result.moved) extra = result.state.chapter + "장이 열렸습니다";
+      if (result.moved > 0 && result.unclaimedSubs > 0) {
+        extra += (extra ? " · " : "") + result.unclaimedChapter + "장 미션 " + result.unclaimedSubs
+          + "개를 아직 못 받았어요 (지난 숙제에서 받을 수 있어요)";
+      }
+      if (typeof window.SGBShowQuestPopup === "function") {
+        window.SGBShowQuestPopup({
+          badge: "스토리 퀘스트",
+          title: quest.title,
+          rewards: result.told || "보상 지급 완료",
+          extra: extra,
+          onClose: function () {
+            const notice = result.clearNotice;
+            if (notice && notice.show && typeof window.SGBQuestStory.showChapterClear === "function") {
+              window.SGBQuestStory.showChapterClear(business, notice, refreshStoryPanel);
+            }
+          },
+        });
+      }
+      message = quest.title + " 완료" + (result.told ? " · " + result.told : "") + (extra ? "  ·  " + extra : "");
+      refreshStoryPanel();
+      return true;
+    };
+    const remainingActions = { claim: claimFromRemaining };
 
     const wrap = node("section", "", "sm-wrap");
     wrap.setAttribute("data-story-mode", screen);
@@ -15917,7 +16027,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       card.append(summary);
       card.append(node("p", gate.text, "sm-note sm-gate-text"));
       if (remaining.length) {
-        card.append(storyRemainingList(remaining));
+        card.append(storyRemainingList(remaining, remainingActions));
       }
       wrap.append(card);
     } else if (screen === "scene") {
@@ -15959,7 +16069,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           + " · 전체 " + state.cleared + "/" + state.total, "sm-progress-count"));
       card.append(summary);
       if (remaining.length) {
-        card.append(storyRemainingList(remaining));
+        card.append(storyRemainingList(remaining, remainingActions));
       } else {
         card.append(node("p", "남은 항목이 없습니다. 다음 장이 곧 열립니다.", "sm-note"));
       }
@@ -16194,7 +16304,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* 2026-12-20 — 새 check 키 3개 추가: alley(동네 상권) · catalog(캐릭터 도감) · market(부동산 지도). */
     const storyCheckKey = {bld: "bld", staff: "staff", bank: "bank", "owner-profile": "wages",
       revenue: "revenue", hire: "hire", myeongmul: "myeongmul",
-      alley: "alley", catalog: "catalog", market: "market"}[key];
+      alley: "alley", catalog: "catalog", market: "market",
+      /* 2026-12-21 (#51613) — 초반 기초 확인 퀘스트용(check) — 이 화면을 열면 확인으로 기록된다. */
+      garden: "garden", ingredient: "ingredient", estate: "estate", event: "event",
+      closet: "closet", influencer: "influencer", interview: "interview", shop: "shop", staffHire: "staffHire"}[key];
     if (storyCheckKey) { noteStoryCheck(getBusiness(), storyCheckKey); onChange(); }
     if (["staff","bank","revenue","quest","story"].includes(key)) {
       questSync(getBusiness(), key);

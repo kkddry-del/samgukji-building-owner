@@ -1119,31 +1119,31 @@ img,svg{display:block;}
 .story-collapsed-hud span.is-ready{ color:rgba(255,255,255,.88); }
 
 </style>
-<link rel="stylesheet" href="beta.css?v=story-1221a">
+<link rel="stylesheet" href="beta.css?v=story-1221b">
 <link rel="stylesheet" href="influencer-phone.css?v=1">
 <link rel="stylesheet" href="event-booking.css?v=ebk-1">
-<link rel="stylesheet" href="profile-plus.css?v=story-1221a">
+<link rel="stylesheet" href="profile-plus.css?v=story-1221b">
 <link rel="stylesheet" href="staff-status.css?v=staff-relic-1215">
-<link rel="stylesheet" href="guide.css?v=story-1221a">
+<link rel="stylesheet" href="guide.css?v=story-1221b">
 <link rel="stylesheet" href="revenue-stock.css?v=1">
 <link rel="stylesheet" href="famous-chest.css?v=story-full-1218">
-<link rel="stylesheet" href="interior.css?v=story-1221a">
+<link rel="stylesheet" href="interior.css?v=story-1221b">
 <link rel="stylesheet" href="hud.css?v=ext-5f-1">
 <link rel="stylesheet" href="extension.css?v=construction-1215">
 <link rel="stylesheet" href="staff-draw.css?v=fix-1220c">
 <link rel="stylesheet" href="create.css?v=onboarding-1220a">
 <link rel="stylesheet" href="market.css?v=pets-4-1214">
 <link rel="stylesheet" href="real-estate-map.css?v=toon-2">
-<link rel="stylesheet" href="alley-map.css?v=story-1221a">
+<link rel="stylesheet" href="alley-map.css?v=story-1221b">
 <link rel="stylesheet" href="garden.css?v=garden-auto-1218f">
 <link rel="stylesheet" href="land.css?v=land-1215">
 <link rel="stylesheet" href="audio.css">
 <link rel="stylesheet" href="haptics.css?v=vibe-1212">
 <link rel="stylesheet" href="skin-toon.css?v=story-btn-1217">
-<link rel="stylesheet" href="bank.css?v=story-1221a">
+<link rel="stylesheet" href="bank.css?v=story-1221b">
 <link rel="stylesheet" href="night-windows.css?v=win-1">
 <link rel="stylesheet" href="event-booth.css?v=1212-pm2">
-<link rel="stylesheet" href="street.css?v=story-1221a">
+<link rel="stylesheet" href="street.css?v=story-1221b">
 <link rel="stylesheet" href="busking.css?v=1218-night">
 <!-- 캐릭터 승급(직급 5단계: 알바·사원·대리·과장·사장) 등급별 모습 — 2026-12-15 -->
 <link rel="stylesheet" href="rankup.css?v=all-1219">
@@ -2453,12 +2453,12 @@ img,svg{display:block;}
 .profile-scout-sd img { width: 62px; height: 74px; object-fit: contain; }
 </style>
 <script src="scout-characters.js?v=scout-portrait-colors-1221"></script>
-<script src="management.js?v=photo-0ec5720"></script>
-<script src="guide.js?v=story-1221a"></script>
+<script src="management.js?v=story-1221b"></script>
+<script src="guide.js?v=story-1221b"></script>
 <script src="story.js?v=helper-names-1220"></script>
-<!-- 메인 스토리 퀘스트 12장 · 메인 50 · 서브 36 · 서브서브 72 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
+<!-- 메인 스토리 퀘스트 12장 · 메인 84 · 서브 36 · 서브서브 75 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
      (2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에" — 퀘스트 창의 스토리 탭은 없앴다) -->
-<script src="quest-story.js?v=story-1221a"></script>
+<script src="quest-story.js?v=story-1221b"></script>
 <script src="interior.js?v=helper-names-1220"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=construction-1215"></script>
@@ -2466,7 +2466,7 @@ img,svg{display:block;}
 <script src="busking.js?v=1218-night"></script>
 <script src="night-windows.js?v=win-1"></script>
 <script src="promo-banner.js?v=shops2-1214"></script>
-<script src="street-groups.js?v=story-1221a"></script>
+<script src="street-groups.js?v=story-1221b"></script>
 <script src="street-bubble.js?v=street-1"></script>
 <script src="lots.js?v=lampleft-1214"></script>
 <script src="lot-people.js?v=lotpath-1213"></script>
@@ -4686,6 +4686,11 @@ img,svg{display:block;}
       renderMain();
       if (state.business?.story?.nosikCoinDraw && !state.business.guide?.seen?.openManager) {
         window.setTimeout(() => { if (state.screen === "main") guide?.startNosikCoinFilm?.(); }, 700);
+      } else if (state.business?.story?.nosikCoinDraw && state.business.guide?.seen?.openManager
+        && !state.business.guide?.seen?.open) {
+        /* 2026-12-21 (#51452·#51465) — 노식 뽑기·면접은 끝났는데 개업 뒤로 미뤄 둔 '첫 매장' 제안을
+           아직 안 본 저장본이면 다시 들어올 때 이어서 띄운다. */
+        window.setTimeout(() => { if (state.screen === "main") guide?.trigger?.("open"); }, 700);
       }
       armSideMenusAutoHide();
       syncEventCalls();
