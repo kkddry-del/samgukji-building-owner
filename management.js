@@ -17767,6 +17767,34 @@ function SGBShowStoryScene(opts) {
   pop.append(heading);
   const linesBox = document.createElement("div");
   linesBox.className = "sgb-scene-lines";
+  const live = /^SEASON 1 END/.test(opts.badge || "");
+  if (live) {
+    const style = document.createElement("style");
+    style.textContent = `
+      .sgb-chat-head{display:flex;align-items:center;gap:7px;margin-top:10px;padding:8px 10px;
+        background:#161515;border-radius:12px 12px 0 0;border-bottom:1px solid #ffffff20;color:#fff;font-size:13px;font-weight:700}
+      .sgb-chat-head b{background:#cc2929;color:white;font:800 10px/18px sans-serif;padding:0 6px;border-radius:4px}
+      .sgb-scene-lines.sgb-chat{display:flex;flex-direction:column;gap:8px;height:clamp(110px,24dvh,178px);
+        box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding:10px;margin:0 0 12px;
+        background:#161515;border-radius:0 0 12px 12px;text-align:left}
+      .sgb-chat .sgb-scene-line{flex:none;flex-wrap:nowrap;align-items:flex-start;background:none;border:0;
+        padding:0;gap:8px;color:#fafafa;line-height:21px;font-size:13px;font-weight:500;overflow-wrap:anywhere}
+      .sgb-chat .sgb-scene-line:first-child{margin-top:auto}
+      .sgb-chat .sgb-scene-face{width:21px;height:21px;box-sizing:border-box}
+      .sgb-chat .sgb-scene-who{margin-right:7px}
+      .sgb-chat .sgb-scene-text{flex:1;min-width:0}
+      .sgb-chat .sgb-scene-who.is-news{font-size:11px;padding:2px 5px}
+      @media(prefers-reduced-motion:no-preference){
+        .sgb-chat .sgb-scene-line{animation:sgbSceneIn .24s ease-out}
+      }`;
+    const head = document.createElement("div");
+    head.className = "sgb-chat-head";
+    head.innerHTML = "<b>LIVE</b> 실시간 채팅";
+    linesBox.classList.add("sgb-chat");
+    linesBox.setAttribute("role", "log");
+    linesBox.setAttribute("aria-label", "실시간 채팅");
+    pop.append(style, head);
+  }
   pop.append(linesBox);
   const btn = document.createElement("button");
   btn.type = "button";
@@ -17792,6 +17820,7 @@ function SGBShowStoryScene(opts) {
   let index = 0;
   let switching = false;
   let done = false;
+  let timer, revealAll;
   const paint = () => {
     const sc = scenes[index];
     if (sc.art) {
@@ -17804,6 +17833,7 @@ function SGBShowStoryScene(opts) {
     }
     heading.textContent = sc.title || "";
     linesBox.replaceChildren();
+    const rows = [];
     for (const raw of sc.lines) {
       const entry = raw && typeof raw === "object" ? raw : {who: "", text: String(raw || "")};
       const who = String(entry.who || "");
@@ -17836,10 +17866,29 @@ function SGBShowStoryScene(opts) {
       text.className = "sgb-scene-text";
       text.textContent = entry.text || "";
       row.append(text);
-      linesBox.append(row);
+      if (live && who) {
+        const name = row.querySelector("b");
+        const colors = {"초선":"#ffaacb", "주인공":"#92dbff", "동탁":"#ffcb77", "여포":"#ff9687"};
+        if (colors[who]) name.style.color = colors[who];
+        text.prepend(name);
+      }
+      rows.push(row);
     }
     cut.textContent = scenes.length > 1 ? (index + 1) + " / " + scenes.length : "";
     btn.textContent = index >= scenes.length - 1 ? (opts.button || "확인") : "다음";
+    const nextLabel = btn.textContent;
+    const show = (all) => {
+      clearTimeout(timer);
+      if (done) return;
+      do {
+        linesBox.append(rows.shift());
+      } while (all && rows.length);
+      linesBox.scrollTop = linesBox.scrollHeight;
+      revealAll = rows.length ? () => show(true) : null;
+      btn.textContent = revealAll ? "대사 모두 보기" : nextLabel;
+      if (revealAll) timer = window.setTimeout(() => { if (backdrop.isConnected) show(false); }, 2100);
+    };
+    show(!live || window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     pop.classList.remove("is-cut-enter");
     void pop.offsetWidth;
     pop.classList.add("is-cut-enter");
@@ -17848,11 +17897,13 @@ function SGBShowStoryScene(opts) {
   const finish = () => {
     if (done) return;
     done = true;
+    clearTimeout(timer);
     backdrop.remove();
     if (typeof opts.onClose === "function") opts.onClose();
   };
   btn.addEventListener("click", () => {
     if (switching) return;
+    if (revealAll) return revealAll();
     if (index < scenes.length - 1) {
       switching = true;
       pop.classList.add("is-cut-leave");
@@ -17870,6 +17921,7 @@ function SGBShowStoryScene(opts) {
   const openDialogs = document.querySelectorAll("dialog[open]");
   const host = openDialogs.length ? openDialogs[openDialogs.length - 1] : document.body;
   host.append(backdrop);
+  if (live) linesBox.scrollTop = linesBox.scrollHeight;
   return backdrop;
 }
 window.SGBShowStoryScene = SGBShowStoryScene;
