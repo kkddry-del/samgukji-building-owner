@@ -495,8 +495,11 @@
   max-height: 36vh; object-fit: contain; object-position: 50% 100%;
 }
 #guideDialog .gd-figure.is-framed { max-height: 36vh; margin-bottom: -12px; }
+/* 2026-12-22 — 액자 틀 인물은 2:3 그림(assets/full)이 기본이지만, 2장 '성남 모란'의
+   부동산 직원(정약용 초상 768×1024, 3:4)처럼 비율이 다르면 contain 이 위아래 빈 띠를
+   남긴다 — cover 로 액자 안을 꽉 채운다(2:3 그림은 그대로 꽉 차 변화 없음). */
 #guideDialog .gd-figure.is-framed img {
-  max-height: 36vh; width: auto; max-width: 100%; height: auto; object-fit: contain;
+  max-height: 36vh; width: auto; max-width: 100%; height: auto; object-fit: cover; object-position: 50% 50%;
 }
 #guideDialog .gd-figure.is-fallback { width: min(34%, 138px); max-height: 34vh; margin-bottom: -12px; }
 #guideDialog .gd-head { min-height: 108px; }

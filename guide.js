@@ -306,6 +306,17 @@
       framed: true, initial: "조",
       offer: "사장님, 돈은 거짓말을 못 합니다. 이사회 준비를 시작하시죠.",
     },
+    /* 2026-12-22 — 2장 s2-2 '성남 모란' 1회 대화(quest-story.js BEATS.estateMoran)의 화자
+       "부동산 직원". 전용 자산은 없고 부동산 • 지도 화면의 '부동산 주인'과 같은 공인중개사
+       정약용 그림(assets/citizens-extra/정약용.webp, 768×1024 · SD assets/sd-citizens-extra/정약용.webp)을
+       쓴다. 배경이 있는 3:4 초상이라 다른 스토리 인물처럼 액자 틀(framed)로 세운다. */
+    "부동산 직원": {
+      name: "부동산 직원", note: "공인중개사 · 성남 모란",
+      figure: "assets/citizens-extra/정약용.webp", photo: "assets/citizens-extra/정약용.webp",
+      sd: "assets/sd-citizens-extra/정약용.webp",
+      framed: true, initial: "부",
+      offer: "아버님 명의로 남은 땅과 건물 이야기, 들어 보시겠습니까?",
+    },
     /* 2026-12-20 — 12장 예고 초선(옆 가게 사장)과 시즌 2 예고 동탁·여포.
        세 사람 모두 characters.js 에 전신(assets/full)·초상(assets/)·SD(assets/sd)가 있어
        그 그림을 그대로 쓴다. 초선은 12장 예고·서브서브, 동탁·여포는 시즌 2 예고 2컷에서 선다. */
