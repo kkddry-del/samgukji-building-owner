@@ -11969,6 +11969,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     line.append(info, button(active ? "행사 종료" : "행사 설치", () => {
       business.eventActive = !active;
       business.eventEndsAt = active ? 0 : Date.now() + PLAZA_DURATION_MS;
+      /* 2026-12-22 — 3장 s3-5 '앞마당 행사' — 행사를 연 횟수를 이번 장 카운터(story.chapterEvents)에 남긴다. */
+      if (!active && window.SGBQuestStory && typeof window.SGBQuestStory.note === "function") {
+        try { window.SGBQuestStory.note("event", business); } catch (error) { /* 기록 실패는 무시 */ }
+      }
       update(active ? "광장 행사를 종료했습니다." : "광장 행사를 시작했습니다.");
     }));
     body.append(line);

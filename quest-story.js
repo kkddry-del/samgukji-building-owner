@@ -16,6 +16,8 @@
      · 처음 읽을 때 소액 현금 + 경험치(1~4장 3만·30, 5~8장 5만·40, 9~12장 10만·50), 다시 보기 지급 없음
    · 남화노선 전면 등장 3회 — 1장(장면·contract) · 6장(장면 story-5 한 마디) ·
      10장(반환·흑화) + 12장 M50 합류 결말 블록(story-9 장면·takeover)
+   · 2026-12-22 현민 님 확정 — 3장(건물의 부활) 새 흐름 7단계: 장사 부진 → 하윤 만남 → 하윤 고용
+     → 직원 1명 더 뽑기 → 앞마당 행사 → 2층 부점장 배치 → 2층 직원 1명 더 (+ 3장 완료 영상 clearFilm).
    · 저장: business.story 한 칸을 그대로 넓혀 쓴다(story.js 와 같은 객체).
      business.story = {
        schema: 2,                               ← 12장 데이터 형식(2026-12-20)
@@ -121,6 +123,18 @@
       lines: [
         {who: "조조", text: "어? 2층 정리하다가 이거 나왔어요. 아버님 수첩 같은데요?"},
         {who: "주인공", text: "…낡은 수첩이네. 안쪽에 메모가 남아 있어."}
+      ],
+      redirect: ""
+    },
+    /* 2026-12-22 — 3장 2번(s3-2 '하윤 만남') — 광고모델 섭외 화면을 처음 열 때 1회 대화.
+       섭외 화면(인플루언서 패널)에서 후보를 보다 서하가 하윤을 가리키는 장면. */
+    hayunMeet: {
+      key: "hayunMeet", chapter: 3, quest: "s3-2", trigger: "influencer",
+      badge: "스토리 · 광고모델 섭외", title: "하윤", who: "서하",
+      lines: [
+        {who: "서하", text: "사장님, 이 사람 어때요? 동네 매장만 800곳 넘게 다닌 매장 리뷰 블로거래요."},
+        {who: "주인공", text: "하윤… 괜찮네."},
+        {who: "서하", text: "별점은 짜게 주지만, 진짜라고 하면 다음 주까지 줄이 선대요. 제가 연락해 볼게요."}
       ],
       redirect: ""
     },
@@ -531,77 +545,106 @@
       scene: {
         title: "건물의 부활",
         art: "assets/story/story-3-revival.webp?v=story-1220g",
+        /* 2026-12-22 현민 님 확정 — 3장 진입 장면을 새 흐름(s3-1 '장사 부진')으로 교체.
+           장사가 안 돼 한숨 쉬는 주인공 곁에서 서하가 유튜브(휴대폰 화면)를 보며 광고를 제안한다. */
         lines: [
-          {who: "서하", text: "사장님, 첫 매출 찍혔어요!"},
-          {who: "주인공", text: "겨우 문을 연 건데요."},
-          {who: "황보숭", text: "사장님 아드님… 맞으시죠?"},
-          {who: "서하", text: "저, 주문 받으러 가 볼게요."}
+          {who: "", text: "장사가 잘 안 돼 한숨 쉬는 주인공. 옆에 선 서하가 휴대폰 화면을 들여다본다."},
+          {who: "서하", text: "사장님, 이 영상 좀 보세요. 동네 가게를 유튜브에 소개해 주던데요."},
+          {who: "주인공", text: "…우리 가게는 아직 손님이 너무 적어."},
+          {who: "서하", text: "그럼 우리도 광고 한번 해 보는 게 어때요? 휴대폰으로 광고모델부터 찾아볼게요."}
+        ]
+      },
+      /* 2026-12-22 — 3장 완료 영상(clearFilm). 현민 님 지시 그대로:
+         매장이 잘되는 모습 → 주인공·서하가 또렷하게 짧은 대화 → 멀리서 어둠 속 실루엣 장각
+         "저놈, 제 애비를 똑 닮았어." / 장각 옆의 보이지 않는 인물(얼굴 없이 말만) "어차피 얼마 못 갈 거야."
+         · 새 영상 파일은 아직 없다. assets/story/films/revival-1222.webp(포스터) → revival-1222.mp4(영상) 규칙으로 두고,
+           guide.js showFilm 이 파일 누락(error)을 만나면 clearFilm() 로 대사(lines)만 보여 주고 그대로 진행한다.
+         · 장각 옆 인물은 화자 이름을 "???" 로 두어 얼굴·정체를 드러내지 않는다. */
+      clearFilm: {
+        title: "건물의 부활",
+        chapter: 3,
+        art: "assets/story/films/revival-1222.webp",
+        lines: [
+          {who: "주인공", text: "요즘은 손님이 끊이질 않네요. 앞마당 행사도 잘됐고요."},
+          {who: "서하", text: "사장님, 이제 가게가 자리 잡은 것 같아요!"},
+          {who: "", text: "멀리서, 어둠 속 실루엣이 잘되는 매장을 지켜본다."},
+          {who: "장각", text: "저놈, 제 애비를 똑 닮았어."},
+          {who: "???", text: "어차피 얼마 못 갈 거야."}
         ]
       },
       clearReward: {
         coin: {kind: "manager", n: 1}
       },
+      /* 2026-12-22 현민 님 확정 — 3장(건물의 부활) 새 흐름 7단계(id s3-1~s3-7 유지):
+         1 장사 부진(3장 진입 장면) → 2 하윤 만남(광고모델 섭외 화면) → 3 하윤 고용(광고 모델 계약)
+         → 4 직원 1명 더 뽑기(이번 장 직원 뽑기 1회) → 5 앞마당 행사(행사·이벤트 → 광장 행사 설치)
+         → 6 2층 부점장 배치(1층 부점장 외 2층 부점장) → 7 2층 직원 1명 더(2층 직원 +2명, 이번 장 직원 뽑기 2회).
+         기존 3장 흐름(두 번째 불 · 셋이 된 가게 · 텃밭 수확 · 첫 명물 · 상점 · 광고모델 · 인터뷰)은 폐기.
+         서브 b3-1~b3-3 과 챕터 보상(점장 뽑기권 1장)은 그대로 둔다. */
       quests: [
         {
           id: "s3-1",
-          title: "두 번째 불",
-          go: "bld",
-          desc: "2층 미분양을 골라 업종을 정하고 두 번째 매장을 연다.",
-          cond: {kind: "stores", n: 2},
+          title: "장사 부진",
+          go: "story",
+          desc: "장사가 잘 안 돼 한숨 쉬는 주인공에게 서하가 유튜브를 보여 주며 광고를 제안한다.",
+          cond: {kind: "chapterSeen", n: 3},
           cash: 400000,
           exp: 250
         },
         {
           id: "s3-2",
-          title: "셋이 된 가게",
-          go: "staffHire",
-          desc: "3장 진입 시 서하가 대기 합류한다. 직원·알바를 모두 합쳐 3명으로 늘린다.",
-          cond: {kind: "staffCount", n: 3},
+          title: "하윤 만남",
+          go: "influencer",
+          desc: "광고모델 섭외 화면에서 매장 리뷰 블로거 하윤을 살펴보고 연락한다.",
+          cond: {kind: "beat", key: "hayunMeet", label: "광고모델 섭외 화면 열기", doneText: "하윤 섭외 화면 확인"},
           cash: 300000,
           exp: 250
         },
         {
           id: "s3-3",
-          title: "텃밭의 첫 수확",
-          go: "garden",
-          desc: "텃밭에서 다 자란 작물을 한 번 수확한다.",
-          cond: {kind: "harvest"},
+          title: "하윤 고용",
+          go: "influencer",
+          desc: "매장 리뷰 블로거 하윤을 광고 모델로 섭외한다.",
+          cond: {kind: "modelName", name: "하윤"},
           cash: 300000,
           exp: 250
         },
         {
           id: "s3-4",
-          title: "첫 명물",
-          go: "myeongmul",
-          desc: "작물과 제작비로 명물 하나를 만든다.",
-          cond: {kind: "crafted", n: 1},
+          title: "직원 1명 더 뽑기",
+          go: "staffHire",
+          desc: "광고 효과로 손님이 늘어 일손이 부족하다. 직원 뽑기를 1회 돌려 직원을 한 명 더 뽑는다.",
+          cond: {kind: "chapterDraw", target: "staff", n: 1},
           cash: 400000,
           exp: 300
         },
         {
           id: "s3-5",
-          title: "상점 구경",
-          go: "shop",
-          desc: "상점 화면을 열어 지금 올라와 있는 상품을 확인한다.",
-          cond: {kind: "check", key: "shop"},
+          title: "앞마당 행사",
+          go: "event",
+          desc: "행사·이벤트 화면에서 앞마당 행사 매대를 설치한다(광장 행사 · 60초 운영).",
+          cond: {kind: "chapterEvent", n: 1},
           cash: 300000,
           exp: 200
         },
         {
           id: "s3-6",
-          title: "광고 모델 알아보기",
-          go: "influencer",
-          desc: "광고 모델 섭외 화면을 열어 후보와 비용을 확인한다.",
-          cond: {kind: "check", key: "influencer"},
+          title: "2층 부점장 배치",
+          go: "staff",
+          desc: "부점장 한 명을 더 뽑아 2층 부점장 자리에 앉힌다.",
+          cond: {kind: "viceFloor", floor: 2},
+          more: [{kind: "viceFloor", floor: 1}],
           cash: 300000,
-          exp: 200
+          exp: 200,
+          coin: {kind: "staff", n: 1}
         },
         {
           id: "s3-7",
-          title: "인터뷰 전화 확인",
-          go: "interview",
-          desc: "인터뷰 전화 화면을 열어 걸려온 요청을 확인한다.",
-          cond: {kind: "check", key: "interview"},
+          title: "2층 직원 1명 더",
+          go: "staff",
+          desc: "2층에도 직원 한 명을 더 뽑아 배치한다.",
+          cond: {kind: "floorStaff", floor: 2, n: 2},
+          more: [{kind: "chapterDraw", target: "staff", n: 2}],
           cash: 300000,
           exp: 200
         }
@@ -2902,6 +2945,9 @@
     var hadChapterDraws = !!(story.chapterDraws && typeof story.chapterDraws === "object" && !Array.isArray(story.chapterDraws));
     if (!hadChapterDraws) story.chapterDraws = {};
     if (!hadChapterDraws && story.achieved["s2-1"] === true && story.cleared.indexOf("s2-1") < 0) delete story.achieved["s2-1"];
+    /* 2026-12-22 — 장별 행사(광장 행사 설치) 횟수(이번 장에 들어온 뒤의 것만) — 3장 s3-5 '앞마당 행사'.
+       management.js 의 행사 설치 버튼이 note("event", business) 로 올린다. */
+    if (!story.chapterEvents || typeof story.chapterEvents !== "object" || Array.isArray(story.chapterEvents)) story.chapterEvents = {};
     story.marketBuys = Math.max(0, Math.floor(Number(story.marketBuys) || 0));
     story.scouted = Math.max(0, Math.floor(Number(story.scouted) || 0));
     /* 2026-12-20 — 특별 장면 1회 열람 기록(2단계 UI): 11장 아웃트로 · 12장 오프닝 · 시즌 2 예고 엔딩. */
@@ -3585,6 +3631,43 @@
     }
     return "";
   }
+  /* ── 3장 새 흐름(2026-12-22) 전용 판정 ─────────────────────────────────────
+     · chapterSeen : n장 스토리 장면을 본 적 있는가(3장 s3-1 '장사 부진' — 3장 진입 장면).
+     · modelName   : 이름이 cond.name 인 광고 모델과 계약했는가(s3-3 '하윤 고용').
+     · chapterEvent: 이번 장에 들어온 뒤 행사(광장 행사 설치)를 연 횟수(s3-5 '앞마당 행사').
+     · viceFloor   : 그 층 부점장 자리(floors[floor-1].viceManager)에 사람이 앉았는가(s3-6).
+     · floorStaff  : 그 층 알바·직원 수가 cond.n 명 이상인가(s3-7 '2층 직원 1명 더'). */
+  function floorViceName(business, floorNo) {
+    var floors = floorsOf(business);
+    var idx = Math.max(0, Math.floor(Number(floorNo) || 1) - 1);
+    var floor = floors[idx];
+    if (!floor || !floor.shop || floor.building) return "";
+    var vice = typeof floor.viceManager === "string" ? floor.viceManager : "";
+    if (!vice || vice === floor.manager) return "";
+    var employees = Array.isArray(business && business.employees) ? business.employees : [];
+    if (employees.length && employees.indexOf(vice) < 0) return "";
+    return vice;
+  }
+  function floorStaffCount(business, floorNo) {
+    var floors = floorsOf(business);
+    var idx = Math.max(0, Math.floor(Number(floorNo) || 1) - 1);
+    var floor = floors[idx];
+    if (!floor || !floor.shop || floor.building) return 0;
+    var named = Array.isArray(business && business.namedStaff) ? business.namedStaff : [];
+    var onFloor = named.filter(function (person) { return person && Number(person.floor) === idx + 1; }).length;
+    return Math.max(onFloor, Math.max(0, Math.floor(Number(floor.staffAssigned) || 0)));
+  }
+  function chapterEventCountOf(business) {
+    var story = storyOf(business);
+    if (!story) return 0;
+    var bucket = story.chapterEvents && story.chapterEvents[String(story.chapter)];
+    return Math.max(0, Math.floor(Number(bucket) || 0));
+  }
+  function modelNamed(business, name) {
+    var model = business && business.influencer;
+    if (!model || typeof model !== "object") return false;
+    return !name || model.name === name;
+  }
   function beatSeen(business, key) {
     var story = storyOf(business);
     return Boolean(story && story.beats && key && story.beats[key] === true);
@@ -4030,6 +4113,12 @@
       case "beat": return beatSeen(business, cond.key);
       case "gardenCrew": return gardenCrewProgress(business, cond).ok;
       case "floor2Crew": return floor2CrewState(business, cond).ok;
+      /* 2026-12-22 — 3장 새 흐름 */
+      case "chapterSeen": return sceneSeen(business, cond.n || 1);
+      case "modelName": return modelNamed(business, cond.name || "");
+      case "chapterEvent": return chapterEventCountOf(business) >= (cond.n || 1);
+      case "viceFloor": return Boolean(floorViceName(business, cond.floor));
+      case "floorStaff": return floorStaffCount(business, cond.floor) >= (cond.n || 1);
       default: return false;
     }
   }
@@ -4178,6 +4267,20 @@
           : "2층 미개업";
         break;
       }
+      /* 2026-12-22 — 3장 새 흐름 */
+      case "chapterSeen": now = sceneSeen(business, cond.n || 1) ? "3장 장면 확인 완료" : "3장 스토리 장면 보기"; break;
+      case "modelName": {
+        var modelNow = cond.name || "광고 모델";
+        now = modelNamed(business, cond.name || "") ? modelNow + " 계약 완료" : modelNow + " 미계약";
+        break;
+      }
+      case "chapterEvent": now = "이번 장 행사 " + Math.min(chapterEventCountOf(business), cond.n || 1) + "/" + (cond.n || 1) + "회"; break;
+      case "viceFloor": {
+        var fvName = floorViceName(business, cond.floor);
+        now = fvName ? (cond.floor || 1) + "층 부점장 " + fvName + " 배치 완료" : (cond.floor || 1) + "층 부점장 미배치";
+        break;
+      }
+      case "floorStaff": now = (cond.floor || 1) + "층 직원 " + Math.min(floorStaffCount(business, cond.floor), cond.n || 1) + "/" + (cond.n || 1) + "명"; break;
       default: now = "";
     }
     return now;
@@ -4745,7 +4848,7 @@
     var guides = (window.SGBGuide && window.SGBGuide.story) || {};
     var films = [];
     function add(scene) {
-      if (!scene || !/^assets\/story\/films\/(legacy|nosik-call|seoha-apply)\.webp$/.test(scene.art || "")) return;
+      if (!scene || !/^assets\/story\/films\/(legacy|nosik-call|seoha-apply|revival-1222)\.webp$/.test(scene.art || "")) return;
       films.push({ title: scene.title + (scene.chapter ? " · " + scene.chapter + "장 완료" : ""), poster: scene.art, src: scene.art.replace(/webp$/, "mp4"), lines: scene.lines || [] });
     }
     if (seen.bankIntro === true || seen.contract === true) films.push({
@@ -4755,6 +4858,8 @@
     });
     /* 2026-12-21 — '아버지의 유산' 완료 영상은 1장 완료(CHAPTERS[0].clearFilm)에 붙는다(2장 완료 아님). */
     if (chapterAllCleared(business, 1)) add(CHAPTERS[0].clearFilm);
+    /* 2026-12-22 — 3장 완료 영상(건물의 부활). 파일이 아직 없어도 다시보기에서 폴백 문구와 대사가 보인다. */
+    if (chapterAllCleared(business, 3)) add(CHAPTERS[2].clearFilm);
     if (seen.openManager === true) add(guides.openManager);
     if (seen.openSeoha === true) add(guides.openSeoha);
     if (business && business.story && business.story.sceneShown && business.story.sceneShown["2"]) {
@@ -5356,6 +5461,12 @@
         var f2Prog = floor2CrewState(business, cond);
         return (f2Prog.jojo ? "조조 ✓" : "점장 —") + " · 직원 " + Math.min(f2Prog.staff, f2Prog.needStaff) + "/" + f2Prog.needStaff;
       }
+      /* 2026-12-22 — 3장 새 흐름 */
+      case "chapterSeen": return sceneSeen(business, cond.n || 1) ? "1/1" : "0/1";
+      case "modelName": return modelNamed(business, cond.name || "") ? "1/1" : "0/1";
+      case "chapterEvent": return Math.min(chapterEventCountOf(business), cond.n || 1) + "/" + (cond.n || 1);
+      case "viceFloor": return floorViceName(business, cond.floor) ? "1/1" : "0/1";
+      case "floorStaff": return Math.min(floorStaffCount(business, cond.floor), cond.n || 1) + "/" + (cond.n || 1);
       default: return "";
     }
   }
@@ -5386,6 +5497,13 @@
     }
     if (kind === "buy") { story.marketBuys = Math.max(0, Math.floor(Number(story.marketBuys) || 0)) + 1; return true; }
     if (kind === "scout") { story.scouted = Math.max(0, Math.floor(Number(story.scouted) || 0)) + 1; return true; }
+    /* 2026-12-22 — 행사(광장 행사 설치) 기록 훅 — 이번 장의 행사 횟수만 올린다(3장 s3-5). */
+    if (kind === "event") {
+      if (!story.chapterEvents || typeof story.chapterEvents !== "object" || Array.isArray(story.chapterEvents)) story.chapterEvents = {};
+      var eventKey = String(Math.max(1, Math.floor(Number(story.chapter) || 1)));
+      story.chapterEvents[eventKey] = Math.max(0, Math.floor(Number(story.chapterEvents[eventKey]) || 0)) + 1;
+      return true;
+    }
     return false;
   }
 

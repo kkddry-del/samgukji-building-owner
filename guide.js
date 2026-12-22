@@ -696,7 +696,11 @@
       storyArtEl = document.createElement("img");
       storyArtEl.alt = "";
       storyArtEl.decoding = "async";
-      storyArtEl.addEventListener("error", function () { if (!storyFilm) storyArtWrap.hidden = true; });
+      storyArtEl.addEventListener("error", function () {
+        /* 2026-12-22 — 포스터 파일이 아직 없는 완료 영상(3장 revival-1222)도 영상 오류 뒤 대사만 깔끔하게 보인다. */
+        storyArtEl.dataset.broken = "1";
+        if (!storyFilm) storyArtWrap.hidden = true;
+      });
       storyArtWrap.append(storyArtEl);
       storyKickerEl = document.createElement("span");
       storyKickerEl.className = "gd-story-kicker";
@@ -1172,12 +1176,15 @@
       old.removeAttribute("src");
       old.load();
       old.remove();
+      /* 2026-12-22 — 영상·포스터 파일이 아직 없으면(오류) 빈 포스터 틀을 숨기고 대사(lines)만 보여 준다. */
       storyArtEl.style.display = "";
+      if (storyArtEl.dataset.broken === "1") storyArtWrap.hidden = true;
       storyLinesEl.style.display = "";
       storyGoBtn.textContent = "계속";
     }
     function showFilm(scene) {
-      if (!/^assets\/story\/films\/(legacy|nosik-call|seoha-apply)\.webp$/.test(scene.art)) return;
+      /* 2026-12-22 — revival-1222 추가: 3장 완료 영상(건물의 부활). 파일 누락 시 error → clearFilm() 대사 폴백. */
+      if (!/^assets\/story\/films\/(legacy|nosik-call|seoha-apply|revival-1222)\.webp$/.test(scene.art)) return;
       var v = storyFilm = document.createElement("video");
       v.controls = true;
       v.playsInline = true;
@@ -1232,6 +1239,7 @@
       storyTitleEl.textContent = scene.title || "";
       /* 2026-12-19 — 장면 그림: 경로가 있는 장만 제목 위에 16:9 로 띄우고, 없으면 숨긴다. */
       if (storyArtWrap && storyArtEl) {
+        delete storyArtEl.dataset.broken;
         if (scene && scene.art) {
           storyArtEl.src = scene.art;
           storyArtEl.alt = (scene.title || "") + " 장면 그림";
@@ -1555,7 +1563,9 @@
 
       var list = Array.isArray(pres.quests) ? pres.quests : [];
       for (var i = 0; i < list.length; i += 1) {
-        var q = list[i];
+        /* 2026-12-22 — var → let: 아래 [완료 · 보상 받기] 클릭 핸들러가 루프의 마지막 항목(s3-7)을
+           가리켜 앞 항목(s3-1 등)을 눌렀을 때 'locked'로 조용히 실패했던 버그 수정. */
+        let q = list[i];
         var row = document.createElement("div");
         /* 2026-12-21 (#51369) — 같은 장 메인 quests[] 순차 진행: 앞선 항목을 아직 깨지 않았으면
            잠김(locked). 제목·설명은 그대로 보이고 [이동]/[반환] 버튼만 비활성으로 둔다.
