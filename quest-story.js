@@ -341,10 +341,11 @@
         title: "첫 개업",
         art: "assets/story/story-2-first-opening.webp?v=story-1220g",
         lines: [
-          {who: "장각", text: "회장님이 아끼시던 자리였죠. 아버지 빚은 아들이 갚는 겁니다."},
-          {who: "주인공", text: "그래서, 무슨 일이십니까?"},
-          {who: "장각", text: "새 간판이 오래 걸려 있으면 좋겠군요. 그럴 리가 없겠지만."},
-          {who: "노식", text: "서류 가방이 꽤 무거워 보이네요."}
+          {who: "장각", text: "개업 축하드립니다. 간판도 새로 다셨네요."},
+          {who: "주인공", text: "무슨 일로 오셨습니까?"},
+          {who: "장각", text: "남화 회장님께서 전해 달라시더군요."},
+          {who: "장각", text: "빚 갚을 날은… 달력에 잘 표시해 두시라고요."},
+          {who: "", text: "멀리서 두 사람을 지켜보던 서하가 말없이 돌아선다."}
         ]
       },
       /* 2026-12-21 — 현민 님 "그직후 2장으로 넘어간다고 화면에 나오고 2장 시작하게
@@ -3084,10 +3085,17 @@
     return true;
   }
   /* 12장 M50(남화노선 합류) 직후 — 시즌 2 예고 엔딩(초선 → 동탁 → 여포 시차 3컷 + 배지). */
+  var janggakFilm = "assets/story/films/janggak-1222.mp4";
   function showSeasonTwoTrailer(onClose, fallback) {
+    return showStoryFilm("시즌 2 예고편", "2분", null, onClose, fallback);
+  }
+  function showJanggakFilm(onClose, fallback) {
+    return showStoryFilm("첫 개업 · 장각", "20초", janggakFilm, onClose, fallback);
+  }
+  function showStoryFilm(title, duration, src, onClose, fallback) {
     var dialog = document.createElement("dialog");
     dialog.id = "sgbStorySceneBackdrop";
-    dialog.setAttribute("aria-label", "시즌 2 예고편");
+    dialog.setAttribute("aria-label", title);
     dialog.style.cssText = "padding:0;border:0;background:#080808;color:white;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh";
     var video = document.createElement("video");
     video.controls = video.playsInline = true;
@@ -3096,7 +3104,7 @@
     bar.style.cssText = "display:flex;align-items:center;justify-content:space-between;padding:6px 16px";
     var status = document.createElement("span");
     status.setAttribute("role", "status");
-    status.textContent = "시즌 2 예고편 준비 중…";
+    status.textContent = title + " 준비 중…";
     var skip = document.createElement("button");
     skip.type = "button";
     skip.className = "beta-action";
@@ -3124,17 +3132,24 @@
     function closeFilm() { finish(onClose); }
     skip.onclick = video.onended = dialog.onclose = closeFilm;
     video.onerror = fail;
-    video.onplaying = function () { status.textContent = "시즌 2 예고편 · 2분"; };
+    video.onplaying = function () { status.textContent = title + " · " + duration; };
     try { dialog.showModal(); } catch (e) { fail(); return true; }
+    if (src) {
+      video.muted = true;
+      video.onloadedmetadata = function () { clearTimeout(timer); };
+      video.src = src;
+      video.play().catch(function () { if (!done) status.textContent = "▶ 버튼을 눌러 재생하세요"; });
+      return true;
+    }
     var loaded = 0;
-    Promise.all(Array.from({length: 11}, function (_, i) {
-      return fetch("assets/story/films/s2-120-" + i + ".bin", {signal: controller.signal})
+    Promise.all(Array.from({length: 12}, function (_, i) {
+      return fetch("assets/story/films/gold-1222-" + ("0" + i).slice(-2) + ".bin", {signal: controller.signal})
         .then(function (res) {
           if (!res.ok) throw new Error("trailer");
           return res.arrayBuffer();
         }).then(function (data) {
-          if (data.byteLength !== (i === 10 ? 826944 : 2250000)) throw new Error("incomplete trailer");
-          status.textContent = "예고편 준비 중 " + (++loaded) + "/11";
+          if (data.byteLength !== (i === 11 ? 181482 : 2250000)) throw new Error("incomplete trailer");
+          status.textContent = "예고편 준비 중 " + (++loaded) + "/12";
           return data;
         });
     })).then(function (parts) {
@@ -3146,6 +3161,7 @@
     }).catch(fail);
     return true;
   }
+  window.SGBShowJanggakFilm = showJanggakFilm;
   window.SGBShowSeasonTwoTrailer = showSeasonTwoTrailer;
   function playEnding(business, after) {
     var story = storyOf(business);
@@ -3167,7 +3183,7 @@
      2026-12-20 — 11장 완료 뒤에는 서하 아웃트로(1회), 12장 완료(final)는 합류 팝업 직후
      시즌 2 예고가 완결 화면을 겸한다.
      2026-12-21 — 1장 완료: '아버지의 유산' 영상(legacy.mp4) → '2장 · 첫 개업' 전환 타이틀 카드 → 2장 시작.
-       (2장은 sceneAt="s2-3" 이라 시작할 때 장각 장면을 틀지 않고, s2-3 보상 수령 뒤에 1회 보여 준다.) */
+       (2장은 sceneAt="s2-6" 이라 시작할 때 장각 장면을 틀지 않고, s2-6 보상 수령 뒤에 1회 보여 준다.) */
   function showChapterClear(business, notice, onDone) {
     if (!notice || !notice.show) {
       offerAfterClaim(business, 1);
@@ -4368,7 +4384,7 @@
     return {
       n: ch.n, title: ch.title, from: ch.from, line: ch.line,
       /* 2026-12-21 — titleCard: 완료 영상 뒤 전환 타이틀 카드로 시작하는 장(2장).
-         sceneAt: 그 장의 scene 을 장 시작이 아니라 이 퀘스트 보상 수령 직후로 미뤄 둔 경우(2장 = "s2-3"). */
+         sceneAt: 그 장의 scene 을 장 시작이 아니라 이 퀘스트 보상 수령 직후로 미뤄 둔 경우(2장 = "s2-6"). */
       titleCard: ch.titleCard === true, sceneAt: ch.sceneAt || "",
       guide: guideName, scene: scene, playRecorder: ch.scene && ch.scene.playRecorder === true,
       openingScene: openingScene, openingSeen: openingSeen, outroScene: outroScene, outroSeen: outroSeen,
@@ -4494,7 +4510,7 @@
         try { window.SGBGuide.active.showPendingLine(550); } catch (error) { /* 다음 저장에서 다시 */ }
       }
     }
-    /* 2026-12-21 — 2장 장각 '첫 개업' 장면은 2장 중반(s2-3 '함께 일할 사람' 보상 수령 직후)으로 미뤘다.
+    /* 2026-12-21 — 2장 장각 '첫 개업' 장면은 2장 중반(s2-6 보상 수령 직후)으로 미뤘다.
        다른 창·팝업이 닫힌 뒤 guide.js 가 story.pendingScenes 맨 앞을 꺼내 그 장의 scene 을 1회 보여 준다. */
     var chapterDef = chapterOf(quest.chapter);
     var deferredSceneKey = chapterDef && chapterDef.sceneAt === quest.id ? String(chapterDef.n) : "";
@@ -4741,6 +4757,9 @@
     if (chapterAllCleared(business, 1)) add(CHAPTERS[0].clearFilm);
     if (seen.openManager === true) add(guides.openManager);
     if (seen.openSeoha === true) add(guides.openSeoha);
+    if (business && business.story && business.story.sceneShown && business.story.sceneShown["2"]) {
+      films.push({title: "2장 · 첫 개업 — 장각", src: janggakFilm, poster: "", lines: CHAPTERS[1].scene.lines});
+    }
     if (chapterAllCleared(business, NEVER)) films.push({title: "시즌 2 예고편 · 2분", trailer: true});
     return films;
   }

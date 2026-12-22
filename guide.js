@@ -2211,15 +2211,21 @@
       }
       business.story.sceneShown[key] = true;
       save();
-      build();
-      pending = null;
-      storyNext = { kind: "close" };
-      miniDone = null;
-      var info = infoForName(pres.guide || GUIDE_NAME);
-      setCharacter(info);
-      if (!playStory([pres.scene], info)) return false;
-      openDialog();
-      return dialog.open;
+      function showDialogue() {
+        build();
+        pending = null;
+        storyNext = { kind: "close" };
+        miniDone = null;
+        var info = infoForName(pres.guide || GUIDE_NAME);
+        setCharacter(info);
+        if (!playStory([pres.scene], info)) return false;
+        openDialog();
+        return dialog.open;
+      }
+      if (num === 2 && typeof window.SGBShowJanggakFilm === "function") {
+        return window.SGBShowJanggakFilm(null, showDialogue);
+      }
+      return showDialogue();
     }
     function schedulePendingScene(delay) {
       if (pendingSceneTimer) return true;
