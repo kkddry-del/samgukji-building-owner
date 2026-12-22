@@ -1122,9 +1122,9 @@ img,svg{display:block;}
 <link rel="stylesheet" href="beta.css?v=story-1221b">
 <link rel="stylesheet" href="influencer-phone.css?v=1">
 <link rel="stylesheet" href="event-booking.css?v=ebk-1">
-<link rel="stylesheet" href="profile-plus.css?v=story-1221h">
+<link rel="stylesheet" href="profile-plus.css?v=accept-1222">
 <link rel="stylesheet" href="staff-status.css?v=staff-relic-1215">
-<link rel="stylesheet" href="guide.css?v=story-1221b">
+<link rel="stylesheet" href="guide.css?v=accept-1222">
 <link rel="stylesheet" href="revenue-stock.css?v=1">
 <link rel="stylesheet" href="famous-chest.css?v=story-full-1218">
 <link rel="stylesheet" href="interior.css?v=story-1221b">
@@ -2453,12 +2453,12 @@ img,svg{display:block;}
 .profile-scout-sd img { width: 62px; height: 74px; object-fit: contain; }
 </style>
 <script src="scout-characters.js?v=scout-portrait-colors-1221"></script>
-<script src="management.js?v=3ch-1222"></script>
-<script src="guide.js?v=3ch-1222"></script>
+<script src="management.js?v=accept-1222"></script>
+<script src="guide.js?v=accept-1222"></script>
 <script src="story.js?v=helper-names-1220"></script>
 <!-- 메인 스토리 퀘스트 12장 · 메인 84 · 서브 36 · 서브서브 75 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
      (2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에" — 퀘스트 창의 스토리 탭은 없앴다) -->
-<script src="quest-story.js?v=3ch-1222"></script>
+<script src="quest-story.js?v=accept-1222"></script>
 <script src="interior.js?v=story-1221h"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=construction-1215"></script>
@@ -5086,7 +5086,7 @@ img,svg{display:block;}
     save: saveProfile,
     /* 스토리 장면 뒤 [닫기] — 2026-12-19 현민 님: 스토리 창을 자동으로 열지 않고 창만 닫는다. */
     openStory: () => management.open("story"),
-    /* 스토리 퀘스트 항목의 [이동] — 그 항목을 할 수 있는 화면(bld·estate·staff 등)을 연다 */
+    /* 스토리 퀘스트 항목의 [수락] — 그 항목을 할 수 있는 화면(bld·estate·staff 등)을 연다 */
     openPanel: (key) => management.open(key),
     /* 스토리 합류 — 첫 매장 개업 직후 서하(첫 알바)·노식(첫 점장)가 비용 없이 들어온다(2026-12-18) */
     joinStoryStaff: (name, role) => (window.SGBHire && typeof window.SGBHire.joinStoryStaff === "function"

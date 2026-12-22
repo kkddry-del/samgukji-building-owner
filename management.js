@@ -15755,12 +15755,14 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     return "assets/" + encodeURIComponent(name) + ".webp";
   }
 
-  /* 남은 항목 목록 — 항목마다 [이동]을 달아 그 항목을 할 수 있는 화면을 바로 연다.
+  /* 남은 항목 목록 — 항목마다 버튼을 달아 그 항목을 할 수 있는 화면을 바로 연다.
      2026-12-18 현민 님 "알겠습니다로 끝나는 게 아니라 옆에 이동 버튼".
      2026-12-21 (#51369) — 같은 장 메인 quests[] 순차 진행: 차례가 안 온 뒷 항목(quest.locked)은
-     제목·설명만 옅게 보이고 [이동] 버튼 대신 '이전 퀘스트 완료 후 진행' 안내를 붙인다.
+     제목·설명만 옅게 보이고 버튼 대신 '이전 퀘스트 완료 후 진행' 안내를 붙인다.
      2026-12-21 (#51477) — 조건을 채우고 차례가 온 항목(quest.ready)은 메인 HUD 의 '(완료)' 와
-     같은 판정으로 '완료 · 보상 받기' 버튼을 달아, 누르면 그 자리에서 바로 수령·다음 항목이 열린다. */
+     같은 판정으로 '완료 · 보상 받기' 버튼을 달아, 누르면 그 자리에서 바로 수령·다음 항목이 열린다.
+     2026-12-22 현민 님 — 가이드 카드와 같은 말로: 아직 안 한 항목은 [수락](누르면 그 화면이 열린다),
+     조건을 채운 항목은 [완료](누를 때만 보상). 8장 1억 반환은 [반환] 그대로. */
   function storyRemainingList(remaining, actions) {
     const list = node("ul", "", "sm-remaining");
     list.setAttribute("aria-label", "남은 항목");
@@ -15777,9 +15779,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       } else if (ready) {
         const claimBtn = node("button", "", "sm-remaining-go is-claim");
         claimBtn.type = "button";
-        claimBtn.textContent = "완료 · 보상 받기";
+        claimBtn.textContent = "완료";
         claimBtn.setAttribute("data-remaining-claim", quest.id || "");
-        claimBtn.setAttribute("aria-label", quest.title + " 완료 · 보상 받기");
+        claimBtn.setAttribute("aria-label", quest.title + " 완료");
         claimBtn.addEventListener("click", () => {
           if (actions && typeof actions.claim === "function") actions.claim(quest);
         });
@@ -15789,8 +15791,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         const isPayback = quest.pay > 0 && quest.kind === "returnMoney";
         const goBtn = node("button", "", "sm-remaining-go");
         goBtn.type = "button";
-        goBtn.textContent = isPayback ? "반환" : "이동";
-        goBtn.setAttribute("aria-label", isPayback ? quest.title + " 직접 하기" : quest.title + " 하러 이동");
+        goBtn.textContent = isPayback ? "반환" : "수락";
+        goBtn.setAttribute("aria-label", isPayback ? quest.title + " 직접 하기" : quest.title + " 수락");
         goBtn.addEventListener("click", () => {
           dialog.close();
           if (isPayback && window.SGBGuide && typeof window.SGBGuide.payback === "function") {
@@ -15825,7 +15827,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const sceneLineText = line => (line && typeof line === "object"
       ? ((line.who ? line.who + " — " : "") + (line.text || "")) : (line || ""));
 
-    /* 2026-12-21 (#51477) — 스토리 창 남은 항목의 '완료 · 보상 받기'. 접힌 목록(questRow)과 같은
+    /* 2026-12-21 (#51477) → 2026-12-22 — 스토리 창 남은 항목의 [완료]. 접힌 목록(questRow)과 같은
        SGBQuestStory.claim 을 쓰고, 수령한 뒤에는 이 창을 같은 스크롤 자리에서 다시 그린다. */
     const refreshStoryPanel = () => {
       const keepScroll = dialog.scrollTop;
@@ -16492,9 +16494,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     adResult = null;
     eventBooking = eventMode;
 
-    /* 2026-12-19 — 1~2장 스토리가 끝났는데 아직 서하·노식이 합류하지 않은 저장본이면
-       직원 관리를 여는 이 순간 대기 상태로 합류시킨다(한 번만·중복 없음, 자동 배치 없음).
-       이미 합류했거나 아직 2장 이전이면 아무것도 하지 않는다. */
+    /* 2026-12-19 → 2026-12-22 — 예전에는 3장 이상이고 서하·노식이 없는 저장본을 직원 관리에서
+       자동 합류시켰다. 이제 ensureStoryJoin 은 자동 합류를 하지 않고 이미 명단에 있는 사람의
+       earlyJoin 표시만 맞춘다(호출 호환 유지 — [완료]를 누르지 않은 합류·보상은 없다). */
     if (key === "staff") ensureStoryJoin(getBusiness());
 
     render();
@@ -16657,33 +16659,35 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     return {ok: true, role: "part", floor: floor, already: false, cost: 0};
   }
 
-  /* ── 1~2장 스토리 합류 확인 — 서하·노식 (2026-12-19) ──
-     1~2장 스토리가 끝나 3장이 열린 뒤(chapter >= 3) 서하(알바) · 노식(점장 후보)를
-     비용 0으로 실제 합류시킨다. 단 **대기 상태**로만 넣고 자동 배치하지 않는다.
-     · quest-story.js claim 이 2장 → 3장을 넘길 때, guide.js 가 창을 닫을 때,
-       직원 관리를 열 때 불린다 — 한 번만(이미 있으면 아무것도 안 함).
-     · business.story.earlyJoin = {seoha, wonsu} 로 표시해 두어 해고한 뒤에도 다시 넣지 않는다.
-     · 노식이 경쟁 건물에 있으면 그 자리를 같은 세력 후보로 메우는 규칙(joinStoryStaff) 그대로. */
+  /* ── 1~2장 스토리 합류 확인 — 서하·노식 (2026-12-19 → 2026-12-22) ──
+     2026-12-22 현민 님 — "스토리 캐릭터 … 받기 버튼 누르기 전까지는 보상이 안 들어오게" ·
+     "수락 누르면 그때부터 진행".
+     · 예전에는 3장이 열리면(또는 노식 면접 뒤) 서하(알바)·노식(점장 후보)을 비용 0으로
+       자동 합류시켰다. 이제 그런 자동 합류는 없다 — 버튼을 누르지 않고 명단에 들어오거나
+       경험치·보상이 붙는 길을 없앴다. 서하는 1장 직원 뽑기 확정, 노식은 1장 점장 뽑기로 들어온다.
+     · 이미 명단에 있는 사람의 business.story.earlyJoin 표시만 맞춘다(기존 저장본 호환).
+       이미 자동으로 합류해 버린 저장본의 명단과 earlyJoin flags 는 건드리지 않는다.
+     · quest-story.js claim · guide.js flushJoin · 직원 관리 열기에서 불러도 이제 새로 합류하는 사람은 없다. */
   function ensureStoryJoin(businessArg) {
     const business = businessArg || getBusiness();
     if (!business) return {ok: false, reason: "none", joined: []};
     const story = business.story && typeof business.story === "object" ? business.story : (business.story = {});
     const chapter = Math.floor(Number(story.chapter) || 1);
     const nosikInterviewDone = business.guide?.seen?.openManager === true;
-    if (chapter < 3 && !nosikInterviewDone) return {ok: false, reason: "chapter", joined: []};
     const flags = story.earlyJoin && typeof story.earlyJoin === "object" ? story.earlyJoin : (story.earlyJoin = {});
-    const joined = [];
+    const namedList = Array.isArray(business.namedStaff) ? business.namedStaff : [];
     let changed = false;
-    if (chapter >= 3 && !flags.seoha) {
-      const seoha = joinStoryStaff("서하", "part", {place: false, silent: true});
-      if (seoha && (seoha.ok || seoha.reason === "hired")) { flags.seoha = true; changed = true; if (seoha.ok) joined.push("서하"); }
+    if (!flags.seoha && namedList.some(person => person && person.name === "서하")) {
+      flags.seoha = true;
+      changed = true;
     }
-    if ((chapter >= 3 || nosikInterviewDone) && !flags.wonsu) {
-      const wonsu = joinStoryStaff("노식", "manager", {place: false, silent: true});
-      if (wonsu && wonsu.ok) { flags.wonsu = true; changed = true; if (!wonsu.already) joined.push("노식"); }
+    if (!flags.wonsu && (chapter >= 3 || nosikInterviewDone)
+      && Array.isArray(business.employees) && business.employees.includes("노식")) {
+      flags.wonsu = true;
+      changed = true;
     }
     if (changed) refreshOpenPanel();
-    return {ok: true, joined: joined, flags: Object.assign({}, flags)};
+    return {ok: true, joined: [], flags: Object.assign({}, flags)};
   }
 
   function scoutInfluencer(name, tier) {

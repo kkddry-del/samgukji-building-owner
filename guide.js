@@ -1467,7 +1467,8 @@
       return true;
     }
 
-    /* 2026-12-21 (#51477) — 가이드 스토리 퀘스트 카드의 '완료 · 보상 받기'.
+    /* 2026-12-21 (#51477) → 2026-12-22 — 가이드 스토리 퀘스트 카드의 [완료].
+       조건을 채워 [완료]로 바뀐 버튼을 누를 때만 여기서 보상을 준다(누르기 전에는 아무 보상도 없다).
        스토리 창과 같은 SGBQuestStory.claim 을 쓰고, 받은 뒤 카드를 새 판정으로 다시 그린다.
        장을 다 마져 다음 장이 열렸으면(claim 안의 offerChapter 는 이 창이 열려 있어 막힌다)
        창을 닫고 다음 장 제안을 잇는다. */
@@ -1563,13 +1564,15 @@
 
       var list = Array.isArray(pres.quests) ? pres.quests : [];
       for (var i = 0; i < list.length; i += 1) {
-        /* 2026-12-22 — var → let: 아래 [완료 · 보상 받기] 클릭 핸들러가 루프의 마지막 항목(s3-7)을
+        /* 2026-12-22 — var → let: 아래 [완료] 클릭 핸들러가 루프의 마지막 항목(s3-7)을
            가리켜 앞 항목(s3-1 등)을 눌렀을 때 'locked'로 조용히 실패했던 버그 수정. */
         let q = list[i];
         var row = document.createElement("div");
         /* 2026-12-21 (#51369) — 같은 장 메인 quests[] 순차 진행: 앞선 항목을 아직 깨지 않았으면
-           잠김(locked). 제목·설명은 그대로 보이고 [이동]/[반환] 버튼만 비활성으로 둔다.
-           2026-12-21 (#51477) — 조건을 채우고 차례가 온 항목(ready)은 '완료 · 보상 받기'. */
+           잠김(locked). 제목·설명은 그대로 보이고 [수락]/[반환] 버튼만 비활성으로 둔다.
+           2026-12-22 현민 님 — 캐릭터 옆 항목 버튼은 [수락]부터 시작한다. [수락]을 누르면 그때부터
+           그 항목을 할 화면이 열려 진행되고(지금의 [이동]과 같은 동작), 조건을 채우면 [완료]로 바뀐다.
+           [완료]를 누를 때만 보상(현금·경험치·뽑기권·합류)이 들어온다. */
         row.className = "gd-quest-row" + (q.cleared ? " done" : q.locked ? " locked" : q.ready ? " ready" : "");
         row.setAttribute("data-quest-id", q.id || "");
         row.setAttribute("data-quest-locked", q.locked ? "1" : "0");
@@ -1585,15 +1588,17 @@
         var meta = document.createElement("small");
         meta.textContent = [q.cond, q.reward].filter(Boolean).join(" · ");
         row.append(meta);
-        /* [이동] — 알겠습니다로 닫아 버리지 않고, 그 항목을 할 수 있는 화면을 바로 연다.
-           두 항목의 버튼이 같은 세로줄에 서도록 오른쪽 위에 고정한다(2026-12-18). */
+        /* [수락] — 알겠습니다로 닫아 버리지 않고, 그 항목을 할 수 있는 화면을 바로 연다.
+           두 항목의 버튼이 같은 세로줄에 서도록 오른쪽 위에 고정한다(2026-12-18).
+           2026-12-22 현민 님 "이동이 아니라 수락이라고 돼 있어 갖고 수락 누르면 그때부터 진행" —
+           버튼 이름을 [이동]에서 [수락]으로 바꾼다(동작은 그대로 그 화면을 연다). */
         if (!q.cleared && q.ready) {
           var claimBtn = document.createElement("button");
           claimBtn.type = "button";
           claimBtn.className = "gd-quest-go is-claim";
-          claimBtn.textContent = "완료 · 보상 받기";
+          claimBtn.textContent = "완료";
           claimBtn.setAttribute("data-claim", q.id);
-          claimBtn.setAttribute("aria-label", q.title + " 완료 · 보상 받기");
+          claimBtn.setAttribute("aria-label", q.title + " 완료");
           claimBtn.addEventListener("click", function (event) {
             event.preventDefault();
             event.stopPropagation();
@@ -1604,12 +1609,12 @@
           var goBtn = document.createElement("button");
           goBtn.type = "button";
           goBtn.className = "gd-quest-go" + (q.locked ? " is-locked" : "");
-          /* 8장 1억 반환 — [이동] 대신 [반환]. 은행 화면으로 넘어가지 않고 이 자리에서 남화노선이 받는다. */
+          /* 8장 1억 반환 — [수락] 대신 [반환]. 은행 화면으로 넘어가지 않고 이 자리에서 남화노선이 받는다. */
           var isPayback = q.pay > 0 && q.kind === "returnMoney";
-          goBtn.textContent = q.locked ? "잠김" : (isPayback ? "반환" : "이동");
+          goBtn.textContent = q.locked ? "잠김" : (isPayback ? "반환" : "수락");
           goBtn.setAttribute("data-go", q.go);
           if (isPayback) goBtn.setAttribute("data-pay", q.id);
-          goBtn.setAttribute("aria-label", q.locked ? q.title + " 잠김" : (isPayback ? q.title + " 직접 하기" : q.title + " 하러 이동"));
+          goBtn.setAttribute("aria-label", q.locked ? q.title + " 잠김" : (isPayback ? q.title + " 직접 하기" : q.title + " 수락"));
           if (q.locked) goBtn.disabled = true;
           goBtn.addEventListener("click", function (event) {
             event.preventDefault();
@@ -2252,9 +2257,9 @@
 
     /* 창이 닫힐 때 한 번만 — join 이 있는 스토리 항목의 인물을 비용 0으로 합류시킨다.
        실제 합류는 management.js 의 joinStoryStaff 가 맡는다(현금 차감 없음).
-       2026-12-19 — 서하·노식은 1~2장 스토리가 끝나면(2장 완료 → 3장 진입) management.js 의
-       SGBHire.ensureStoryJoin 이 대기 상태(자동 배치 없음)로 합류시킨다. 창이 닫힐 때마다
-       한 번 더 확인해, 이미 3장 이상인 저장본도 빠뜨리지 않는다(합류 표시가 있어 한 번만·중복 없음). */
+       2026-12-19 → 2026-12-22 — 예전에는 이 창이 닫힐 때마다 SGBHire.ensureStoryJoin 이
+       서하·노식을 3장 진입 때 자동 합류시켰다. 이제 자동 합류는 없다(현민 님 "받기 버튼 누르기 전까지는
+       보상이 안 들어오게") — ensureStoryJoin 은 이미 명단에 있는 사람의 earlyJoin 표시만 맞춘다. */
     function flushJoin() {
       var business = getBusiness();
       if (!business) return false;

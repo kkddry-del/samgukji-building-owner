@@ -2181,10 +2181,10 @@
 }
 .sm-remaining-go:active { transform: translateY(1px); }
 .sm-remaining-row:has(.sm-remaining-go) { padding-right: 62px; }
-/* 2026-12-21 (#51477) — 조건을 채우고 차례가 온 항목의 '완료 · 보상 받기' (HUD '(완료)' 와 같은 판정) */
+/* 2026-12-21 (#51477) → 2026-12-22 — 조건을 채우고 차례가 온 항목의 [완료] (HUD '(완료)' 와 같은 판정) */
 .sm-remaining-row.is-ready { background: #fff8e4; border-color: #cfa95e; }
-.sm-remaining-go.is-claim { padding: 0 9px; background: linear-gradient(180deg, #ffe6a0, #f0c265); border-color: #b6842d; white-space: nowrap; }
-.sm-remaining-row:has(.sm-remaining-go.is-claim) { padding-right: 116px; }
+.sm-remaining-go.is-claim { padding: 0 10px; background: linear-gradient(180deg, #ffe6a0, #f0c265); border-color: #b6842d; white-space: nowrap; }
+.sm-remaining-row:has(.sm-remaining-go.is-claim) { padding-right: 62px; }
 .sm-remaining-title { display: block; font-size: 13px; color: #3b2a18; }
 .sm-remaining-desc { display: block; margin-top: 2px; font-size: 11px; line-height: 1.45; color: #6a5a44; word-break: keep-all; }
 .sm-note { margin: 0; font-size: 12px; color: #6a5a44; }

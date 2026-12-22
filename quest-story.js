@@ -4634,8 +4634,9 @@
     }
     var clearNotice = completedChapter ? chapterClearNotice(business, completedChapter) : null;
     var moved = advance(business);
-    /* 2026-12-19 — 1~2장 스토리가 끝나 3장이 열리면(2장 완료 → 3장 진입) 서하·노식이
-       비용 0으로 합류한다. 대기 상태(자동 배치 없음)로 넣어 s3-1·b3-2 는 플레이어가 배치해야 충족된다. */
+    /* 2026-12-19 → 2026-12-22 — 예전에는 2장 완료 → 3장 진입 때 서하·노식을 비용 0으로 자동
+       합류시켰다. 이제 자동 합류는 없고(현민 님 "받기 버튼 누르기 전까지는 보상이 안 들어오게"),
+       ensureStoryJoin 은 이미 명단에 있는 사람의 earlyJoin 표시만 맞춘다(호출 호환 유지). */
     if (window.SGBHire && typeof window.SGBHire.ensureStoryJoin === "function") {
       try { window.SGBHire.ensureStoryJoin(business); } catch (error) { /* 합류는 다음 확인에서 다시 */ }
     }
