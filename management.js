@@ -18325,6 +18325,14 @@ function SGBShowBankStartNotice(business, onClose, options) {
   status.setAttribute("role", "status");
   status.hidden = true;
   status.textContent = locked ? "영상을 불러오는 중이에요." : "";
+  /* 2026-12-22 현민 님 — 처음 은행 직원 영상 장면을 우측 아래 [건너뛰기]로 바로 넘긴다.
+     영상이 끝났을 때(ended)와 같은 unlock 경로를 탄 뒤, 재생을 멈추고 바로 닫아 다음 단계로 이어 간다. */
+  const skip = document.createElement("button");
+  skip.type = "button";
+  skip.className = "sgb-bank-skip";
+  skip.textContent = "건너뛰기";
+  skip.hidden = true;
+  skip.setAttribute("aria-label", "은행 영상 건너뛰기");
   const resume = document.createElement("button");
   resume.type = "button";
   resume.className = "sgb-bank-start-btn";
@@ -18340,6 +18348,7 @@ function SGBShowBankStartNotice(business, onClose, options) {
     ok.disabled = ok.hidden = false;
     resume.hidden = true;
     status.hidden = true;
+    skip.hidden = true;
   };
   const showTextFallback = () => {
     fallback = true;
@@ -18378,6 +18387,14 @@ function SGBShowBankStartNotice(business, onClose, options) {
     });
   };
   resume.addEventListener("click", playFilm);
+  skip.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!locked || !backdrop.isConnected || !film) return;
+    /* ended 와 똑같이 unlock 한 뒤, 영상을 멈추고 리소스를 정리하며 닫아 다음 화면으로 넘긴다. */
+    unlock();
+    close();
+  });
   const close = () => {
     if (!backdrop.isConnected || locked) return;
     clearWatchdog();
@@ -18388,7 +18405,7 @@ function SGBShowBankStartNotice(business, onClose, options) {
   };
   ok.addEventListener("click", close);
   backdrop.addEventListener("click", e => { if (e.target === backdrop && !(options && options.lockUntilEnd)) close(); });
-  body.append(badge, name, next, swipeHint, line, extra, status, resume, ok);
+  body.append(badge, name, next, swipeHint, line, extra, status, resume, ok, skip);
   pop.append(figure, body);
   backdrop.append(pop);
   document.body.append(backdrop);
@@ -18412,6 +18429,7 @@ function SGBShowBankStartNotice(business, onClose, options) {
           clearWatchdog();
           resume.hidden = true;
           status.textContent = "영상이 끝나면 계속할 수 있어요.";
+          skip.hidden = false;
         });
         film.addEventListener("ended", () => {
           unlock();

@@ -766,6 +766,31 @@
   font-weight: 800;
 }
 .sgb-bank-start-btn:active{ transform: scale(.98); }
+/* 처음 은행원 영상 우측 아래 [건너뛰기] (2026-12-22 현민 님)
+   글씨는 위쪽 안내 글(흰색 15px 굵은 산세리프)과 같은 글씨체·색·크기대로 맞춘다. */
+.sgb-bank-skip{
+  align-self: flex-end;
+  margin-top: 4px;
+  min-height: 42px;
+  padding: 9px 18px;
+  border: 1px solid #e0b46366;
+  border-radius: 11px;
+  background: #2a3450;
+  color: #f2f6ff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -.02em;
+  box-shadow: 0 2px 0 #0b101c, inset 0 1px 0 #ffffff14;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.sgb-bank-skip:active{ transform: scale(.98); }
+.sgb-bank-skip:focus-visible{ outline: 2px solid #e0b463; outline-offset: 3px; }
+@media (max-width: 380px){
+  .sgb-bank-skip{ min-height: 40px; padding: 8px 15px; font-size: 13.5px; }
+}
 @media (max-width: 380px){
   .sgb-bank-start{ flex-direction: column; align-items: center; }
   .sgb-bank-start-figure{ width: 100%; height: 150px; }
