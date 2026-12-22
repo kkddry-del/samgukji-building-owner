@@ -109,8 +109,10 @@
 .panel-real-map .market-details {
   border: 1px solid #d6e1eb; border-radius: 18px;
   background: #fff; box-shadow: 0 2px 8px #2b4f7514;
-  scroll-margin-top: 65px;
+  /* 머리줄(제목+얼굴 줄 · 말풍선 줄)에 가리지 않게 그 높이만큼 띄운다 */
+  scroll-margin-top: 126px;
 }
+.panel-real-map .market-details h3 { scroll-margin-top: 126px; }
 .panel-real-map .market-details::before {
   content: ""; display: block; width: 29px; height: 3px;
   margin: -5px auto 8px; border-radius: 4px; background: #becbd8;
@@ -119,3 +121,139 @@
 .panel-real-map .market-floor, .panel-real-map .market-roster-card { background: #f6faff; border-color: #d7e4ed; }
 .panel-real-map .market-rooms span { background: #ecf4fe; border-color: #dae6f3; }
 .panel-real-map .market-roster-head b, .panel-real-map .market-crew { color: #334d66; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   부동산 주인 + 다섯 건물 구매 (2026-12-22 현민 님)
+   · 부동산 • 지도 창의 닫기 버튼 왼쪽 작은 얼굴(.estate-realtor)과 말풍선(.estate-realtor-bubble)
+   · 첫 방문 큰 인사(.estate-hello) → 위로 쭉 올라가 작은 얼굴로 앉는 연출
+   · 건물 상세 안 구매 카드(.estate-deal)
+   그림은 assets/citizens-extra/정약용.webp (768×1024) 한 장을 크게/얼굴 잘라 쓴다.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── 머리줄: 제목 왼쪽 · [작은 얼굴][닫기] 오른쪽, 말풍선은 다음 줄 ── */
+.panel-real-map .panel-head { flex-wrap: wrap; row-gap: 6px; column-gap: 6px; }
+.panel-real-map .panel-head h2 { margin-right: auto; }
+.estate-realtor {
+  flex: none; display: grid; place-items: center; width: 34px; height: 34px;
+  margin-left: auto; transition: opacity .18s ease;
+}
+.estate-realtor[hidden] { display: none; }
+.estate-realtor.is-arriving .estate-realtor-face { opacity: 0; }
+.estate-realtor-face {
+  display: block; width: 34px; height: 34px; box-sizing: border-box;
+  border-radius: 50%; overflow: hidden; border: 2px solid #fff; background: #e8eff7;
+  box-shadow: 0 1px 4px #2b4f7555, 0 0 0 1px #b9d2e8; transition: opacity .18s ease;
+}
+/* 얼굴만 동그랗게 — 초상 768×1024의 얼굴 자리(가로 160~620 · 세로 70~530, 460×460)를
+   34px 원 안에 꽉 채운다. (object-fit cover 로 34×45.3로 줄어든 그림을 1.67배 확대·이동) */
+.estate-realtor-face img {
+  display: block; width: 34px; height: 34px; object-fit: cover; object-position: 50% 0%;
+  transform: scale(1.67); transform-origin: 52% 22.7%;
+}
+.estate-realtor-bubble {
+  position: relative; flex: 0 0 100%; box-sizing: border-box; min-width: 0;
+  margin: 0; padding: 7px 11px 8px; border: 1px solid #bcd4e8; border-radius: 12px;
+  background: #fff; color: #22384c; font-size: 12.5px; line-height: 1.45; font-weight: 600;
+  white-space: normal; word-break: keep-all; overflow-wrap: anywhere;
+  box-shadow: 0 2px 6px #2b4f7514;
+}
+.estate-realtor-bubble[hidden] { display: none; }
+.estate-realtor-bubble::before {
+  content: ""; position: absolute; top: -6px; right: 61px; width: 10px; height: 10px;
+  background: #fff; border-left: 1px solid #bcd4e8; border-top: 1px solid #bcd4e8;
+  transform: rotate(45deg);
+}
+.estate-realtor-name {
+  display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 999px;
+  background: #e4f0fb; color: #1d5994; font-size: 10.5px; font-weight: 800; vertical-align: 1px;
+  white-space: nowrap;
+}
+.estate-realtor-bubble[data-kind="building"] { border-color: #a9cbe8; background: #f4faff; }
+.estate-realtor-bubble[data-kind="building"]::before { background: #f4faff; border-color: #a9cbe8; }
+.estate-realtor-bubble[data-kind="building"] .estate-realtor-name { background: #d6eaff; color: #124a7c; }
+
+/* ── 첫 방문 큰 인사 (dialog 안쪽 fixed — 대화창 최상위 레이어 위에 뜬다) ── */
+.estate-hello {
+  position: fixed; inset: 0; z-index: 90; display: grid; place-items: center;
+  padding: 20px; background: #14263ba8; cursor: pointer;
+}
+.estate-hello-card {
+  position: relative; display: grid; justify-items: center; gap: 10px;
+  width: min(84vw, 300px); text-align: center;
+}
+.estate-hello-bubble {
+  position: relative; order: -1; padding: 11px 15px; border-radius: 16px;
+  background: #fff; color: #22384c; font-size: 15px; font-weight: 800; line-height: 1.45;
+  word-break: keep-all; overflow-wrap: anywhere; box-shadow: 0 6px 18px #08131f66;
+}
+.estate-hello-bubble::after {
+  content: ""; position: absolute; left: 50%; bottom: -6px; width: 12px; height: 12px;
+  margin-left: -6px; background: #fff; transform: rotate(45deg);
+}
+.estate-hello-name { display: block; margin-bottom: 3px; color: #1d5994; font-size: 11.5px; font-weight: 800; }
+.estate-hello-photo {
+  width: min(58vw, 220px); aspect-ratio: 3 / 4; border-radius: 22px; overflow: hidden;
+  border: 3px solid #fff; background: #dfe9f2; box-shadow: 0 14px 34px #08131fbb;
+  will-change: transform;
+}
+.estate-hello-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; }
+.estate-hello-skip { color: #eaf3fb; font-size: 11px; font-weight: 700; opacity: .85; }
+.estate-hello-card.is-flying .estate-hello-bubble,
+.estate-hello-card.is-flying .estate-hello-skip { opacity: 0; transition: opacity .18s ease; }
+
+/* ── 건물 상세: 매출·건물 가치 + 구매 조건 + 가격 내역 ── */
+.market-building-stats, .estate-deal-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0 4px; }
+.market-building-stats > div, .estate-deal-stats > div {
+  min-width: 0; padding: 7px 8px; border: 1px solid #d6e4f0; border-radius: 9px; background: #fff;
+}
+.market-building-stats small, .estate-deal-stats small { display: block; color: #587086; font-size: 10.5px; font-weight: 700; }
+.market-building-stats b, .estate-deal-stats b { display: block; margin-top: 2px; color: #143a56; font-size: 12.5px; overflow-wrap: anywhere; }
+.estate-deal {
+  margin: 10px 0 4px; padding: 10px 11px 11px;
+  border: 1px solid #bed3e6; border-radius: 14px; background: #f7fbff;
+}
+.estate-deal h4 { margin: 0 0 6px; font-size: 13px; color: #1d3d57; }
+.estate-deal-cond {
+  margin: 4px 0 7px; padding: 7px 9px; border-radius: 9px;
+  font-size: 11.5px; line-height: 1.45; word-break: keep-all;
+}
+.estate-deal-cond.is-met { background: #e7f7ec; border: 1px solid #a9d7b6; color: #17542c; }
+.estate-deal-cond.is-lack { background: #fff4e2; border: 1px solid #ecc78e; color: #77450e; }
+.estate-deal-cond > span { display: block; font-weight: 700; }
+.estate-deal-cond > b { display: block; margin-top: 2px; font-size: 12.5px; overflow-wrap: anywhere; }
+.estate-deal-table { width: 100%; border-collapse: collapse; margin: 2px 0 5px; font-size: 12px; }
+.estate-deal-table th {
+  padding: 4px 0; text-align: left; font-weight: 600; color: #4a6378; border-bottom: 1px dashed #d5e2ee;
+}
+.estate-deal-table th small { margin-left: 4px; color: #7a8fa1; font-size: 10px; font-weight: 600; }
+.estate-deal-table td {
+  padding: 4px 0; text-align: right; font-weight: 700; color: #1c3e59;
+  border-bottom: 1px dashed #d5e2ee; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.estate-deal-table .estate-deal-total th,
+.estate-deal-table .estate-deal-total td {
+  padding-top: 6px; border-bottom: 0; color: #102f46; font-size: 13px; font-weight: 900;
+}
+.estate-deal-cash { margin: 4px 0 7px; color: #4a6378; font-size: 11.5px; font-weight: 700; }
+.estate-deal-reason { margin: 0 0 7px; color: #8a3d16; font-size: 11.5px; font-weight: 800; line-height: 1.45; word-break: keep-all; }
+.estate-deal-note { margin: 7px 0 0; color: #4c6478; font-size: 10.5px; line-height: 1.45; word-break: keep-all; }
+.estate-deal .beta-action { border-radius: 12px; min-height: 42px; font-weight: 800; width: 100%; }
+.estate-deal-buy:not(:disabled) {
+  background: linear-gradient(#2c8ed6, #1c6fae); border-color: #175c92; color: #fff; box-shadow: 0 2px 0 #134b78;
+}
+.estate-deal-buy:disabled { background: #e7edf3; border-color: #ccd8e4; color: #7b8fa1; box-shadow: none; }
+.estate-deal-confirm {
+  margin: 0 0 2px; padding: 8px 9px; border: 1px solid #e2c48e; border-radius: 10px; background: #fff8e8;
+}
+.estate-deal-confirm p { margin: 0 0 7px; font-size: 12px; font-weight: 700; line-height: 1.45; word-break: keep-all; color: #5a3a12; }
+.estate-deal .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.estate-deal .actions .beta-action { flex: 1 1 120px; width: auto; }
+.estate-deal-confirm-buy { background: linear-gradient(#1f9a5c, #167a47); border-color: #116039; color: #fff; box-shadow: 0 2px 0 #0d4b2c; }
+.estate-deal-owned {
+  margin: 0; padding: 8px 9px; border-radius: 9px; background: #e7f7ec; border: 1px solid #a9d7b6;
+  color: #17542c; font-size: 12px; font-weight: 800; line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .estate-realtor, .estate-realtor-face, .estate-hello-bubble, .estate-hello-skip { transition: none !important; animation: none !important; }
+}

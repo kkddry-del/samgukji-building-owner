@@ -756,6 +756,99 @@ const RIVAL_SLOTS = [
   {key: "warlord3", faction: "군웅", name: "", suffix: "센터", value: 365_000_000, sales: 10_000_000, landmark: false},
 ];
 
+/* ── 부동산 매물 5채 — 구매 가격표 · 조건 (2026-12-22 현민 님 저녁 통화) ─────────────
+   현민 님: "여기 보면 위촉 5건물 있잖아. 이거를 구매할 수 있게 바꿔 줘."
+   · 대상 — 지도에 크게 서는 다섯 건물: 위 Wei 타워 · 촉 Shu 빌딩 · 오 Wu 센터 · 군웅 빌딩 · 남화 막걸리 본사.
+     (군웅의 작은 건물 warlord2·warlord3 는 대상 밖이다.)
+   · 구매 조건 — 그 건물의 주식을 20% 이상 보유(1종목 100,000주 중 20,000주).
+     지분율은 은행 투자(invest.js SGBInvest.state → rows[].stake)에서 그대로 읽는다.
+   · 가격 — "땅값 + 건물값 + 수수료 + 세금 + 권리금"을 모두 낸다.
+       건물 가치(V)는 지도·순위표에 이미 쓰는 RIVAL_SLOTS.value(남화는 순위표 값 20억).
+       땅값 40% · 건물값 60% = V, 수수료 0.9% · 세금 4.6% · 권리금 5% ⇒ 합계 110.5% of V.
+     비율 근거 — 수수료 0.9%는 상업용 부동산 중개보수 법정 상한(0.9%), 세금 4.6%는
+     상업용 부동산 취득세(취득세 4% + 지방교육세 0.4% + 농어촌특별세 0.2%),
+     권리금 5%는 상가 영업권·시설 권리금 관행을 얇게 잡은 값이다(현민 님이 비율 결정을 맡김).
+     합계는 V의 110.5% — 20% 지분 매입가(시초가 기준 군웅 4,600만 · 오 8,400만 · 촉 1억 2,800만
+     · 위 1억 9,200만 · 남화 2억 6,000만)와 합쳐도 시작 현금 5억과 부지 매입 300만·증축 400만
+     규모에 견줘 후반 목표로 맞는 크기다. 원 단위는 1만 원으로 반올림한다.
+   · 남화 막걸리 본사(스토리 전용) — 18.5% 이사회 게이트와 충돌하지 않게 구매 조건은 똑같이 20%
+     (이미 18.5% 이상)로 두고, 구매해도 기존 스토리 기록·지분 단계(namhwaBuildingModel)는
+     건드리지 않는다. 기록은 business.estate.holdings.namhwa 에만 남는다.
+   · 구매 기록 — business.estate = {greeted, visits, lastGreeting, holdings:{key:{...}}}.
+     예전 저장본에는 estate 가 없다 — estateState() 가 없으면 만들어 준다. */
+const ESTATE_STAKE_MIN = 20;             // 구매 조건 — 주식 20% 이상 보유
+const ESTATE_PRICE_RATES = {
+  land: 0.40,        // 땅값 — 건물 가치의 40%
+  fee: 0.009,        // 수수료(중개보수) — 상업용 법정 상한 0.9%
+  tax: 0.046,        // 세금(취득세) — 취득세 4% + 지방교육세 0.4% + 농어촌특별세 0.2%
+  goodwill: 0.05,    // 권리금 — 상권 영업권·시설 5%
+};
+const ESTATE_TARGETS = [
+  {key: "wei",     stockId: "wi",     faction: "위",   name: "Wei 타워", value: 450_000_000, sales: 15_000_000,
+   intro: "{name}는 홍대 한복판의 대형 빌딩이에요. 매출도 덩치도 으뜸인 자리죠!"},
+  {key: "shu",     stockId: "chok",   faction: "촉",   name: "Shu 빌딩", value: 390_000_000, sales: 12_000_000,
+   intro: "{name}은 연남 숲길가의 성장형 빌딩이에요. 촉의 야무진 감각이 살아 있죠."},
+  {key: "wu",      stockId: "o",      faction: "오",   name: "Wu 센터", value: 410_000_000, sales: 13_000_000,
+   intro: "{name}는 상수 작업실 골목의 알짜 빌딩이에요. 회전도 빠르고 쓸모가 많죠."},
+  {key: "warlord", stockId: "gon",    faction: "군웅", name: "군웅 빌딩", value: 350_000_000, sales: 9_000_000,
+   intro: "{name}은 합정 먹자골목의 노련한 빌딩이에요. 오래 볼수록 값이 나오는 자리죠."},
+  {key: "namhwa",  stockId: "namhwa", faction: "남화 막걸리", name: "남화 막걸리 본사", value: 2_000_000_000, sales: 16_000_000,
+   intro: "{name}는 합정의 큰어른 같은 건물이에요. 덩치값도 다섯 곳 중 단연 으뜸이죠.", storyBuilding: true},
+];
+/* 부동산 주인 인사 — 들를 때마다 한 줄씩 돌아가고, 바로 앞 줄과는 겹치지 않는다(6개 이상). */
+const ESTATE_FIRST_HELLO = "안녕하세요! 땅 보러 오셨나 봐요.";
+const ESTATE_GREETINGS = [
+  "어서 오세요! 땅 보러 오셨나 봐요.",
+  "어서 오세요~ 지난번에 보신 자리는 어떠셨나요?",
+  "오늘도 땅 보러 오셨어요? 천천히 둘러보세요.",
+  "어서 오세요! 새로 나온 매물 보러 오셨어요?",
+  "반갑습니다! 오늘은 어떤 건물이 궁금하세요?",
+  "어머, 또 오셨네요. 발품 파실 만한 자리 골라 뒀어요.",
+  "어서 오세요. 사시든 구경하시든 편하게 보세요.",
+  "잘 오셨어요! 요즘 뜨는 자리 몇 개 있어요.",
+];
+
+/* 건물 가치 하나로 땅값·건물값·수수료·세금·권리금·합계를 낸다. 화면·구매·테스트가 모두 이 함수를 쓴다. */
+function estatePriceBreakdown(value) {
+  const round10k = amount => Math.round(amount / 10_000) * 10_000;
+  const totalValue = Math.max(0, Math.round(Number(value) || 0));
+  const land = round10k(totalValue * ESTATE_PRICE_RATES.land);
+  const building = totalValue - land;          // 땅값 + 건물값 = 건물 가치
+  const fee = round10k(totalValue * ESTATE_PRICE_RATES.fee);
+  const tax = round10k(totalValue * ESTATE_PRICE_RATES.tax);
+  const goodwill = round10k(totalValue * ESTATE_PRICE_RATES.goodwill);
+  return {value: totalValue, land, building, fee, tax, goodwill,
+    total: land + building + fee + tax + goodwill};
+}
+
+/* 지도 건물이 다섯 매물 중 하나인지 — 경쟁 건물은 rival.key, 남화는 storyBuilding 으로 찾는다. */
+function estateTargetOf(building) {
+  if (!building) return null;
+  if (building.storyBuilding) return ESTATE_TARGETS.find(target => target.key === "namhwa") || null;
+  if (building.key) return ESTATE_TARGETS.find(target => target.key === building.key) || null;
+  return null;
+}
+
+/* 저장본 business.estate — 예전 저장본에는 없다. 없으면 만들어 두고 빠진 칸을 채운다. */
+function estateState(business) {
+  if (!business || typeof business !== "object") return null;
+  const holder = business.estate && typeof business.estate === "object" && !Array.isArray(business.estate)
+    ? business.estate : (business.estate = {});
+  if (typeof holder.greeted !== "boolean") holder.greeted = false;
+  const visits = Math.floor(Number(holder.visits));
+  holder.visits = Number.isFinite(visits) && visits > 0 ? visits : 0;
+  const last = Math.floor(Number(holder.lastGreeting));
+  holder.lastGreeting = Number.isFinite(last) ? last : -1;
+  if (!holder.holdings || typeof holder.holdings !== "object" || Array.isArray(holder.holdings)) holder.holdings = {};
+  return holder;
+}
+
+/* 그 건물 소개 한 줄 — {name} 자리에 지도의 실제 건물 이름을 넣는다(군웅은 뽑힌 주인 이름을 딴 이름). */
+function estateIntroFor(building, target) {
+  if (!building || !target) return "";
+  return String(target.intro || "").replace("{name}", building.name || target.name);
+}
+
 /* 한 세력이 경쟁 건물에서 일하는 인원 — 위·촉·오·군웅 각 4명(모두 16명). */
 const RIVAL_GROUP_SIZE = 8;
 const RIVAL_WORKERS_SIZE = 8;
@@ -5933,6 +6026,31 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   phoneHome.hidden = true;
   phoneHome.setAttribute("aria-hidden", "true");
   dialog.append(phoneHome);
+  /* ── 부동산 주인 — 부동산 • 지도 창 닫기 버튼 왼쪽의 작은 얼굴과 말풍선 (2026-12-22 현민 님) ──
+     · 그림은 저장소에 이미 있는 공인중개사 정약용 초상(assets/citizens-extra/정약용.webp, 768×1024)을
+       그대로 쓴다(지도·등기부를 든 중개사 그림 — "부동산 주인" 자산은 저장소에 따로 없다).
+     · head(panel-head) 안, 닫기 form 바로 앞에 작게 뜨는 얼굴을 두고 말풍선은 다음 줄(100%)에 둔다.
+     · 큰 첫 인사 오버레이·위로 올라가는 연출은 runEstateHello() — real-estate-map.css. */
+  const ESTATE_REALTOR_PHOTO = "assets/citizens-extra/" + encodeURIComponent("정약용") + ".webp";
+  const realtorEl = node("div", "", "estate-realtor");
+  realtorEl.hidden = true;
+  const realtorFace = node("span", "", "estate-realtor-face");
+  const realtorFaceImg = document.createElement("img");
+  realtorFaceImg.src = ESTATE_REALTOR_PHOTO;
+  realtorFaceImg.alt = "부동산 주인";
+  realtorFaceImg.decoding = "async";
+  realtorFace.append(realtorFaceImg);
+  realtorEl.append(realtorFace);
+  realtorEl.setAttribute("title", "부동산 주인");
+  const realtorBubble = node("div", "", "estate-realtor-bubble");
+  realtorBubble.hidden = true;
+  realtorBubble.setAttribute("aria-live", "polite");
+  const realtorBubbleName = node("b", "부동산 주인", "estate-realtor-name");
+  const realtorBubbleText = node("span", "", "estate-realtor-text");
+  realtorBubble.append(realtorBubbleName, realtorBubbleText);
+  const panelCloseForm = head.querySelector("form");
+  if (panelCloseForm) head.insertBefore(realtorEl, panelCloseForm); else head.append(realtorEl);
+  head.append(realtorBubble);
   const panelNames = {
     quest: "퀘스트",
     story: "스토리",
@@ -5964,6 +6082,22 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   let famousGrade = "전체";
   let famousNotice = "";
   let lotFocus = 0;            // 부동산 패널을 특정 부지로 열 때 (0 = 왼쪽, 1 = 오른쪽)
+  /* 부동산 주인(부동산 • 지도 창) 상태 (2026-12-22 현민 님).
+     · estateGreetingText  이번 방문의 작은 얼굴 인사(들어갈 때마다 순환)
+     · estateBuildingIntro 고른 건물(다섯 매물) 소개 한 줄 — 있으면 인사 대신 말풍선에 뜬다.
+     · estateVisitFirst     이번 방문이 첫 방문(큰 인사)인지
+     · estateFaceReady      작은 얼굴·말풍선을 보여도 되는지(첫 큰 인사가 날아와 앉기 전에는 false)
+     · estateConfirmKey     [구매] 확인 카드를 열어 둔 건물 key · estateFocusKey 구매·확인 뒤 다시 고를 건물 key */
+  let estateGreetingText = "";
+  let estateGreetingIndex = -1;
+  let estateBuildingIntro = "";
+  let estateVisitFirst = false;
+  let estateFaceReady = false;
+  let estateConfirmKey = "";
+  let estateFocusKey = "";
+  let estateHelloOverlay = null;
+  let estateHelloTimers = [];
+  let estateHelloSnapshot = 0;
   let lotTeardown = -1;        // 철거 확인 중인 부지
   /* 2026-12-11 현민 님 시안 선택 "c" — 내 옷장은 세 시안 중 **C안(카탈로그)** 으로 연다.
      종이 질감 바탕에 점선 칸·영문 라벨·색인 번호가 붙는 스킨(.closet-c)이다.
@@ -6121,6 +6255,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     stopRevenueLive();
     stopBankLive();
     dialog.classList.remove("panel-hire-wide", "panel-shop", "panel-owner", "panel-revenue", "panel-closet", "panel-bank", CLOSET_SKIN);
+    /* 부동산 주인 — 큰 인사 오버레이·타이머 정리. 다음에 다시 열면 처음부터. */
+    clearEstateHello();
+    realtorEl.hidden = true;
+    realtorEl.classList.remove("is-arriving");
+    realtorBubble.hidden = true;
+    estateFaceReady = false;
+    estateVisitFirst = false;
+    estateConfirmKey = "";
+    estateFocusKey = "";
   });
 
   /* 화면 폭이 바뀌면(세로↔가로 회전) 매출 그래프를 그 폭에 맞춰 다시 그린다 —
@@ -10964,8 +11107,382 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     building: function () { return {name: "남화 막걸리 본사", district: "합정", chairman: "남화노선"}; },
   };
 
+  /* 부동산 매물 5채 점검·연결용 통로 (2026-12-22) — 화면·4장 퀘스트 조건이 같은 값을 읽게 한다.
+     · quote(key, business)  → {key, name, stockId, value, sales, price:{land, building, fee, tax, goodwill, total}, stake, stakeOk, ...}
+     · buy(key, business)    → 화면 [구매 확정]과 같은 구매(테스트용, 확인 단계 없음)
+     · bought(business)      → 구매한 건물 key 배열 · count(business) → 개수 */
+  window.SGBEstate = {
+    STAKE_MIN: ESTATE_STAKE_MIN,
+    targets: function () { return ESTATE_TARGETS.map(target => ({...target})); },
+    greetings: function () { return ESTATE_GREETINGS.slice(); },
+    state: function (business) {
+      const holder = estateState(business || getBusiness());
+      if (!holder) return null;
+      return {greeted: holder.greeted, visits: holder.visits, lastGreeting: holder.lastGreeting,
+        holdings: Object.keys(holder.holdings), count: Object.keys(holder.holdings).length};
+    },
+    bought: function (business) {
+      const holder = estateState(business || getBusiness());
+      return holder ? Object.keys(holder.holdings) : [];
+    },
+    count: function (business) {
+      const holder = estateState(business || getBusiness());
+      return holder ? Object.keys(holder.holdings).length : 0;
+    },
+    quote: function (key, business) {
+      const target = ESTATE_TARGETS.find(entry => entry.key === key);
+      if (!target) return null;
+      const biz = business || getBusiness();
+      const board = rivalBoard(biz);
+      const rival = target.key === "namhwa" ? null : board.find(entry => entry && entry.key === target.key);
+      const building = target.key === "namhwa" ? {name: target.name, value: target.value, sales: target.sales, storyBuilding: true}
+        : {name: rival ? rival.name : target.name, value: rival ? rival.value : target.value, sales: rival ? rival.sales : target.sales, key: target.key};
+      const quote = estateQuoteFor(building, target);
+      const stake = estateStakeOf(biz, target.stockId);
+      const holder = estateState(biz);
+      return Object.assign({}, quote, {
+        stake: stake.stake, shares: stake.shares, totalShares: stake.total,
+        stakeOk: stake.stake + 1e-9 >= ESTATE_STAKE_MIN,
+        owned: Boolean(holder && holder.holdings[target.key]),
+        cash: biz ? biz.cash : 0,
+        canBuy: Boolean(biz && !(holder && holder.holdings[target.key]) && stake.stake + 1e-9 >= ESTATE_STAKE_MIN && biz.cash >= quote.price.total),
+      });
+    },
+    buy: function (key, business) {
+      const biz = business || getBusiness();
+      const target = ESTATE_TARGETS.find(entry => entry.key === key);
+      if (!target || !biz) return {ok: false, reason: "missing"};
+      const board = rivalBoard(biz);
+      const rival = target.key === "namhwa" ? null : board.find(entry => entry && entry.key === target.key);
+      const building = target.key === "namhwa" ? {name: target.name, value: target.value, sales: target.sales, storyBuilding: true}
+        : {name: rival ? rival.name : target.name, value: rival ? rival.value : target.value, sales: rival ? rival.sales : target.sales, key: target.key};
+      const result = buyEstateBuilding(biz, building, target);
+      if (result.ok) {
+        estateFocusKey = key;
+        onChange();
+        if (panel === "market" && dialog.open) render();
+      }
+      return result;
+    },
+  };
+
+  /* ── 부동산 주인 + 다섯 건물 구매 (2026-12-22 현민 님) ─────────────────────────
+     위 상수(ESTATE_*)와 저장본 business.estate 를 읽어 화면·인사를 맡는다. */
+  function estateStakeOf(business, stockId) {
+    const fallbackTotal = (window.SGBInvest && Number(window.SGBInvest.TOTAL_SHARES)) || 100000;
+    if (!stockId || !window.SGBInvest || typeof window.SGBInvest.state !== "function") {
+      return {stake: 0, shares: 0, total: fallbackTotal};
+    }
+    try {
+      const state = window.SGBInvest.state(business);
+      const row = ((state && state.rows) || []).find(entry => entry && entry.id === stockId);
+      return row ? {stake: Number(row.stake) || 0, shares: Number(row.shares) || 0, total: Number(row.total) || fallbackTotal}
+        : {stake: 0, shares: 0, total: fallbackTotal};
+    } catch (error) { return {stake: 0, shares: 0, total: fallbackTotal}; }
+  }
+
+  /* 지도 건물 하나의 매물 견적 — 건물 가치·매출·가격 내역·소개 한 줄. 매물이 아니면 null. */
+  function estateQuoteFor(building, target) {
+    if (!building || !target) return null;
+    const rawValue = Number(building.value);
+    const value = Number.isFinite(rawValue) && rawValue > 0 ? Math.round(rawValue) : target.value;
+    const rawSales = Number(building.sales);
+    const sales = Number.isFinite(rawSales) && rawSales >= 0 ? Math.round(rawSales) : target.sales;
+    return {
+      key: target.key, stockId: target.stockId, name: building.name || target.name,
+      intro: estateIntroFor(building, target), value, sales, price: estatePriceBreakdown(value),
+      storyBuilding: Boolean(target.storyBuilding),
+    };
+  }
+
+  function estateObjectParticle(word) {
+    const text = String(word || "").trim();
+    const last = text.slice(-1);
+    const code = last ? last.charCodeAt(0) : 0;
+    const batchim = code >= 0xAC00 && code <= 0xD7A3 ? (code - 0xAC00) % 28 : 0;
+    return text + (batchim ? "을" : "를");
+  }
+
+  /* 방문 준비 — 방문 횟수를 올리고 이번 인사를 고른다(들어갈 때마다 다음 줄, 앞 줄과 겹치지 않음).
+     첫 방문이면 greeted=true 로 남겨 큰 인사는 그때 한 번만 나오게 한다. */
+  function prepareEstateVisit(business) {
+    estateConfirmKey = "";
+    estateFocusKey = "";
+    const state = estateState(business);
+    if (!state) { estateVisitFirst = false; estateFaceReady = false; return; }
+    const first = !state.greeted;
+    state.visits += 1;
+    let index = (state.visits - 1) % ESTATE_GREETINGS.length;
+    if (ESTATE_GREETINGS.length > 1 && index === state.lastGreeting) index = (index + 1) % ESTATE_GREETINGS.length;
+    state.lastGreeting = index;
+    estateGreetingIndex = index;
+    estateGreetingText = ESTATE_GREETINGS[index];
+    estateBuildingIntro = "";
+    estateVisitFirst = first;
+    estateFaceReady = !first;
+    if (first) state.greeted = true;
+  }
+
+  function paintEstateBubble() {
+    if (panel !== "market" || !estateFaceReady) { realtorBubble.hidden = true; return; }
+    const text = estateBuildingIntro || estateGreetingText;
+    realtorBubbleText.textContent = text || "";
+    realtorBubble.dataset.kind = estateBuildingIntro ? "building" : "greeting";
+    realtorBubble.hidden = !text;
+  }
+
+  function clearEstateHello() {
+    estateHelloSnapshot += 1;
+    estateHelloTimers.forEach(id => window.clearTimeout(id));
+    estateHelloTimers = [];
+    if (estateHelloOverlay) {
+      const overlay = estateHelloOverlay;
+      estateHelloOverlay = null;
+      if (overlay.parentNode) overlay.remove();
+    }
+  }
+
+  function hideEstateRealtor() {
+    clearEstateHello();
+    realtorEl.hidden = true;
+    realtorEl.classList.remove("is-arriving");
+    realtorBubble.hidden = true;
+    estateFaceReady = false;
+    estateVisitFirst = false;
+    estateBuildingIntro = "";
+    estateGreetingText = "";
+    estateGreetingIndex = -1;
+    estateConfirmKey = "";
+    estateFocusKey = "";
+  }
+
+  /* 첫 방문 — 화면 가득 큰 인사 → 위로 쭉 올라가 닫기 옆 작은 얼굴로 앉는다.
+     prefers-reduced-motion 이면 날아가는 연출 없이 인사 뒤 바로 작은 얼굴만 남긴다. */
+  function runEstateHello() {
+    clearEstateHello();
+    const snapshot = estateHelloSnapshot;
+    realtorEl.hidden = false;
+    const reduceMotion = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const overlay = node("div", "", "estate-hello");
+    overlay.dataset.estateHello = "1";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "false");
+    overlay.setAttribute("aria-label", "부동산 주인 인사");
+    const card = node("div", "", "estate-hello-card");
+    const bubble = node("div", "", "estate-hello-bubble");
+    bubble.append(node("b", "부동산 주인", "estate-hello-name"), node("span", ESTATE_FIRST_HELLO, "estate-hello-text"));
+    const photo = node("div", "", "estate-hello-photo");
+    const image = document.createElement("img");
+    image.src = ESTATE_REALTOR_PHOTO;
+    image.alt = "부동산 주인";
+    photo.append(image);
+    card.append(bubble, photo, node("small", "화면을 누르면 바로 닫혀요", "estate-hello-skip"));
+    overlay.append(card);
+    dialog.append(overlay);
+    estateHelloOverlay = overlay;
+    let finished = false;
+    const land = () => {
+      if (snapshot !== estateHelloSnapshot) return;
+      clearEstateHello();
+      realtorEl.classList.remove("is-arriving");
+      estateFaceReady = true;
+      paintEstateBubble();
+    };
+    const finish = () => {
+      if (finished || snapshot !== estateHelloSnapshot) return;
+      finished = true;
+      estateHelloTimers.forEach(id => window.clearTimeout(id));
+      estateHelloTimers = [];
+      const from = photo.getBoundingClientRect();
+      const to = realtorFace.getBoundingClientRect();
+      const canFly = !reduceMotion && typeof photo.animate === "function";
+      if (!canFly || !from.width || !from.height || !to.width || !to.height) { land(); return; }
+      card.classList.add("is-flying");
+      const dx = (to.left + to.width / 2) - (from.left + from.width / 2);
+      const dy = (to.top + to.height / 2) - (from.top + from.height / 2);
+      const anim = photo.animate([
+        {transform: "translate(0px, 0px) scale(1, 1)", opacity: 1},
+        {transform: "translate(" + dx + "px, " + dy + "px) scale(" + (to.width / from.width) + ", " + (to.height / from.height) + ")", opacity: 0.94}
+      ], {duration: 640, easing: "cubic-bezier(.5, 0, .2, 1)", fill: "forwards"});
+      anim.onfinish = land;
+      anim.oncancel = land;
+      if (snapshot === estateHelloSnapshot) estateHelloTimers.push(window.setTimeout(land, 950));
+    };
+    overlay.addEventListener("click", finish);
+    estateHelloTimers.push(window.setTimeout(finish, reduceMotion ? 2400 : 2700));
+  }
+
+  function presentEstateRealtor(business) {
+    if (panel !== "market") return;
+    realtorEl.hidden = false;
+    if (estateVisitFirst) {
+      realtorEl.classList.add("is-arriving");
+      realtorBubble.hidden = true;
+      runEstateHello();
+    } else {
+      realtorEl.classList.remove("is-arriving");
+      estateFaceReady = true;
+      paintEstateBubble();
+    }
+  }
+
+  /* 구매를 막는 까닭 — 지분 20% 미만 / 현금 부족. 둘 다면 둘 다 보여 준다. */
+  function estateRefusal(business, quote, stake) {
+    const reasons = [];
+    if (stake.stake + 1e-9 < ESTATE_STAKE_MIN) {
+      reasons.push("주식 " + ESTATE_STAKE_MIN + "% 이상 필요 — 현재 " + stake.stake.toFixed(2) + "% ("
+        + (ESTATE_STAKE_MIN - stake.stake).toFixed(2) + "%p 부족)");
+    }
+    if (business.cash < quote.price.total) {
+      reasons.push("현금이 부족합니다 — " + formatWon(quote.price.total - business.cash) + " 부족");
+    }
+    return reasons;
+  }
+
+  /* 실제 구매 — 조건과 현금을 확인하고 게임 현금(business.cash)에서 합계를 낸다.
+     기록은 business.estate.holdings[key] 에 남는다(4장 퀘스트 조건에서 읽기 쉬운 모양). */
+  function buyEstateBuilding(business, building, target) {
+    const quote = estateQuoteFor(building, target);
+    if (!business || !quote) return {ok: false, reason: "missing"};
+    const state = estateState(business);
+    if (!state) return {ok: false, reason: "missing"};
+    if (state.holdings[quote.key]) return {ok: false, reason: "owned", quote};
+    const stake = estateStakeOf(business, quote.stockId);
+    if (stake.stake + 1e-9 < ESTATE_STAKE_MIN) return {ok: false, reason: "stake", quote, stake};
+    if (business.cash < quote.price.total) return {ok: false, reason: "cash", quote, short: quote.price.total - business.cash};
+    business.cash -= quote.price.total;
+    const at = Date.now();
+    state.holdings[quote.key] = {
+      key: quote.key, name: quote.name, stockId: quote.stockId, boughtAt: at, price: quote.price.total,
+      breakdown: {value: quote.price.value, land: quote.price.land, building: quote.price.building,
+        fee: quote.price.fee, tax: quote.price.tax, goodwill: quote.price.goodwill},
+      stakeAtPurchase: Math.round(stake.stake * 100) / 100,
+    };
+    return {ok: true, quote, holding: state.holdings[quote.key]};
+  }
+
+  function estateDealDate(at) {
+    const date = new Date(Number(at) || 0);
+    if (!Number.isFinite(date.getTime())) return "";
+    return new Intl.DateTimeFormat("ko-KR", {year: "numeric", month: "numeric", day: "numeric"}).format(date);
+  }
+
+  /* 건물 상세 안의 구매 카드 — 매출 · 건물 가치 · 구매 조건(20%) · 가격 내역(땅값·건물값·수수료·세금·권리금·합계). */
+  function estateDealSection(business, building, target, quote) {
+    const state = estateState(business);
+    const stake = estateStakeOf(business, quote.stockId);
+    const holding = state.holdings[quote.key] || null;
+    const price = quote.price;
+    const section = node("section", "", "estate-deal");
+    section.dataset.estateDeal = quote.key;
+    section.dataset.stake = stake.stake.toFixed(2);
+    section.dataset.total = String(price.total);
+
+    const stats = node("div", "", "estate-deal-stats");
+    const addStat = (key, label, value) => {
+      const cell = node("div");
+      cell.dataset.estateStat = key;
+      cell.append(node("small", label), node("b", value));
+      stats.append(cell);
+    };
+    addStat("sales", "지금 들어오는 매출", formatWon(quote.sales));
+    addStat("value", "건물 가치", formatWon(quote.value));
+    section.append(stats);
+
+    section.append(node("h4", "건물 구매 · 가격 내역"));
+    const okStake = stake.stake + 1e-9 >= ESTATE_STAKE_MIN;
+    const cond = node("div", "", "estate-deal-cond " + (okStake ? "is-met" : "is-lack"));
+    cond.dataset.estateCondition = okStake ? "met" : "lack";
+    cond.append(node("span", "구매 조건 · 이 건물 주식 " + ESTATE_STAKE_MIN + "% 이상 보유"));
+    cond.append(node("b", "현재 지분 " + stake.stake.toFixed(2) + "% (" + Math.round(stake.shares).toLocaleString("ko-KR")
+      + "주 / " + Math.round(stake.total).toLocaleString("ko-KR") + "주) · "
+      + (okStake ? "조건 충족 ✓" : (ESTATE_STAKE_MIN - stake.stake).toFixed(2) + "%p 부족")));
+    section.append(cond);
+
+    const table = node("table", "", "estate-deal-table");
+    const tbody = document.createElement("tbody");
+    const addRow = (key, label, note, amount, cls) => {
+      const tr = node("tr", "", cls || "estate-deal-row");
+      tr.dataset.estateRow = key;
+      const th = node("th", label);
+      if (note) th.append(node("small", note));
+      tr.append(th, node("td", formatWon(amount)));
+      tbody.append(tr);
+    };
+    addRow("land", "땅값", "건물 가치의 40%", price.land);
+    addRow("building", "건물값", "건물 가치의 60%", price.building);
+    addRow("fee", "수수료", "중개보수 0.9%", price.fee);
+    addRow("tax", "세금", "취득세 4.6%", price.tax);
+    addRow("goodwill", "권리금", "5%", price.goodwill);
+    addRow("total", "합계", "", price.total, "estate-deal-total");
+    table.append(tbody);
+    section.append(table);
+    section.append(node("p", "보유 현금 " + formatWon(business.cash), "estate-deal-cash"));
+
+    if (holding) {
+      const owned = node("p", "구매 완료 · " + estateDealDate(holding.boughtAt) + " · " + formatWon(holding.price), "estate-deal-owned");
+      owned.dataset.estateOwned = quote.key;
+      section.append(owned);
+    } else if (estateConfirmKey === quote.key) {
+      const confirm = node("div", "", "estate-deal-confirm");
+      confirm.dataset.estateConfirm = quote.key;
+      confirm.append(node("p", "게임 현금에서 합계 " + formatWon(price.total) + "을 내고 " + estateObjectParticle(quote.name) + " 구매할까요?"));
+      const actions = node("div", "", "actions");
+      const ok = button("구매 확정 · " + formatWon(price.total), () => confirmEstatePurchase(target, quote), false);
+      ok.classList.add("estate-deal-confirm-buy");
+      ok.dataset.estateConfirmBuy = quote.key;
+      const cancel = button("취소", () => { estateConfirmKey = ""; estateFocusKey = quote.key; render(); });
+      cancel.dataset.estateCancelBuy = quote.key;
+      actions.append(ok, cancel);
+      confirm.append(actions);
+      section.append(confirm);
+    } else {
+      const reasons = estateRefusal(business, quote, stake);
+      if (reasons.length) {
+        const reason = node("p", reasons.join(" · "), "estate-deal-reason");
+        reason.dataset.estateReason = quote.key;
+        section.append(reason);
+      }
+      const buy = button("구매 · " + formatWon(price.total), () => {
+        estateConfirmKey = quote.key;
+        estateFocusKey = quote.key;
+        render();
+      }, reasons.length > 0);
+      buy.classList.add("estate-deal-buy");
+      buy.dataset.estateBuy = quote.key;
+      section.append(buy);
+    }
+    if (quote.storyBuilding) {
+      section.append(node("p", "메인 스토리 전용 건물 — 구매해도 기존 스토리 진행과 지분 단계(18.5% 이사회)는 그대로 유지됩니다.", "estate-deal-note"));
+    }
+    return section;
+  }
+
+  /* [구매 확정] — 실제 결제·기록·저장·다시 그리기. */
+  function confirmEstatePurchase(target, quote) {
+    const business = getBusiness();
+    if (!business) return null;
+    const result = buyEstateBuilding(business, {name: quote.name, value: quote.value, sales: quote.sales}, target);
+    estateConfirmKey = "";
+    estateFocusKey = quote.key;
+    if (!result.ok) {
+      message = result.reason === "stake"
+        ? "주식 " + ESTATE_STAKE_MIN + "% 이상 필요 — 현재 " + (((result.stake && result.stake.stake) || 0)).toFixed(2) + "%"
+        : result.reason === "cash" ? "현금이 부족합니다 — " + formatWon(result.short || 0) + " 부족"
+        : result.reason === "owned" ? quote.name + "은 이미 구매한 건물입니다."
+        : "지금은 구매할 수 없습니다.";
+    } else {
+      message = quote.name + " 구매 완료 · " + formatWon(result.quote.price.total) + " · 남은 현금 " + formatWon(business.cash);
+    }
+    onChange();
+    render();
+    return result;
+  }
+
   function renderMarket(business) {
     const ownValue = buildingValue(business);
+    /* 남화 막걸리 본사의 매물 기준값 — 지도 상세·구매 견적·순위표가 같은 값을 쓴다. */
+    const NAMHWA_ESTATE = ESTATE_TARGETS.find(target => target.key === "namhwa") || {value: 2_000_000_000, sales: 16_000_000};
     /* 이번 회차에 뽑힌 건물주 목록 — 랜드마크(위·촉·오·군웅)와 군웅 소형 건물로 나뉜다. */
     const board = rivalBoard(business).filter(rival => rival && typeof rival === "object" && rival.owner);
     const landmarkRivals = board.filter(rival => rival.landmark);
@@ -10996,7 +11513,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       "미분양": ["출입구", "빈 임대 공간"],
     };
     const rankEntry = rival => ({
-      owner: rival.owner, faction: rival.faction, name: rival.name,
+      key: rival.key, owner: rival.owner, faction: rival.faction, name: rival.name,
       staff: rivalStaffNames(rival), workers: rivalWorkerNames(rival),
       value: rival.value, sales: rival.sales, assets: rival.value,
     });
@@ -11027,6 +11544,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
        회장 남화노선 아래 사장 장각 → 장보·장량 및 직원이 배치된다. */
     const namhwa = {name:"남화 막걸리 본사", faction:"남화 막걸리", district:"합정", x:20, y:31,
       shops:["양조장","영업·현장팀","자금·회계팀","인사·총무팀","회장실"], owner:"남화노선", storyBuilding:true,
+      value: NAMHWA_ESTATE.value, sales: NAMHWA_ESTATE.sales,
       staff: namhwaManagerNames(business), workers: namhwaWorkerNames(business)};
     const landmarks = [player, namhwa, ...landmarkRivals.map(rival => {
       const entry = rankEntry(rival);
@@ -11095,15 +11613,20 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     function selectDistrict(name) {
       selectedDistrict = name;
       selectedBuilding = null;
+      estateConfirmKey = "";
       showSelection();
     }
 
     function openBuilding(building) {
       selectedDistrict = building.district;
       selectedBuilding = building;
+      /* 다른 건물을 고르면 그 전 건물의 [구매] 확인 카드는 접는다. */
+      const pickedTarget = estateTargetOf(building);
+      if (estateConfirmKey && (!pickedTarget || pickedTarget.key !== estateConfirmKey)) estateConfirmKey = "";
       showSelection();
       info.querySelector("h3").focus({preventScroll: true});
-      info.scrollIntoView({block: "nearest"});
+      /* 건물을 고르면 그 건물 상세(매출·건물 가치·구매 내역)의 꼭대기가 머리줄 아래로 오게 내린다. */
+      info.scrollIntoView({block: "start"});
     }
 
     function showSelection() {
@@ -11116,6 +11639,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         marker.setAttribute("aria-pressed", String(building === selectedBuilding));
       }
       info.replaceChildren();
+      const selectedTarget = selectedBuilding ? estateTargetOf(selectedBuilding) : null;
+      /* 부동산 주인 말풍선 — 다섯 매물 중 하나를 고르면 그 건물 소개, 아니면 이번 방문 인사. */
+      estateBuildingIntro = selectedBuilding && selectedTarget ? estateIntroFor(selectedBuilding, selectedTarget) : "";
+      paintEstateBubble();
       const heading = node("h3", selectedBuilding?.name || area?.name || "홍대 일대 상권");
       heading.tabIndex = -1;
       info.append(heading);
@@ -11152,6 +11679,21 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           storyBox.append(helperList);
           storyBox.append(node("p", model.stakeText, "namhwa-stake"));
           info.append(storyBox);
+        }
+        /* 다섯 매물 — 매출·건물 가치·구매 조건(주식 20%)·가격 내역·[구매].
+           매물이 아닌 건물(내 건물·군웅 소형 등)은 매출·건물 가치만 요약해 보여 준다. */
+        const dealTarget = estateTargetOf(building);
+        if (dealTarget) {
+          info.append(estateDealSection(business, building, dealTarget, estateQuoteFor(building, dealTarget)));
+        } else if (Number.isFinite(Number(building.value)) || Number.isFinite(Number(building.sales))) {
+          const stats = node("div", "", "market-building-stats");
+          for (const [key, label, amount] of [["sales", "매출", Number(building.sales) || 0], ["value", "건물 가치", Number(building.value) || 0]]) {
+            const cell = node("div");
+            cell.dataset.buildingStat = key;
+            cell.append(node("small", label), node("b", formatWon(amount)));
+            stats.append(cell);
+          }
+          info.append(stats);
         }
         const floors = node("div", "", "market-floors");
         for (const [index, shop] of [...building.shops].reverse().entries()) {
@@ -11202,6 +11744,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       marker.type = "button";
       marker.setAttribute("aria-label", [building.district, building.faction, building.name, "내부 보기"].filter(Boolean).join(" · "));
       marker.title = building.name;
+      const markerTarget = estateTargetOf(building);
+      if (markerTarget) marker.dataset.estateKey = markerTarget.key;
       const floors = Math.max(1, Math.min(5, building.shops.length));
       marker.dataset.terrainFaction = building === player ? "own" : building.faction || "local";
       if (building === player) marker.classList.add("market-marker--own");
@@ -11245,6 +11789,16 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     overview.append(filters, map, info);
     body.append(overview);
     showSelection();
+    /* 구매·확인 뒤 다시 그려도 보던 매물을 그대로 골라 둔다. */
+    if (estateFocusKey) {
+      const focusKey = estateFocusKey;
+      estateFocusKey = "";
+      const focusBuilding = [...landmarks, ...smallBuildings].find(building => {
+        const target = estateTargetOf(building);
+        return target && target.key === focusKey;
+      });
+      if (focusBuilding) openBuilding(focusBuilding);
+    }
 
     gardenLandSection(business);
 
@@ -16354,6 +16908,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const showStaffRoster = panel === "staffHire";
     head.classList.toggle("panel-head--staff-hire", showStaffRoster);
     staffHireRoster.hidden = !showStaffRoster;
+    /* 부동산 주인 얼굴·말풍선은 부동산 • 지도 창에서만 — 다른 창에서는 숨긴다. */
+    const showEstateRealtor = panel === "market";
+    realtorEl.hidden = !showEstateRealtor;
+    if (!showEstateRealtor) realtorBubble.hidden = true;
     closePostPicker();
     body.replaceChildren();
     if (SUMMARY_PANELS.has(panel)) body.append(staffSummaryLine(getBusiness()));
@@ -16499,6 +17057,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
        earlyJoin 표시만 맞춘다(호출 호환 유지 — [완료]를 누르지 않은 합류·보상은 없다). */
     if (key === "staff") ensureStoryJoin(getBusiness());
 
+    /* 부동산 • 지도 창 — 부동산 주인 준비(방문 횟수·이번 인사). 첫 방문이면 큰 인사가 뜬다. */
+    if (key === "market") prepareEstateVisit(getBusiness());
+    else hideEstateRealtor();
+
     render();
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
@@ -16519,6 +17081,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     if (window.SGBGuide && window.SGBGuide.active && typeof window.SGBGuide.active.showBeatForPanel === "function") {
       try { window.SGBGuide.active.showBeatForPanel(key); } catch (error) { /* 다음에 다시 */ }
     }
+    /* 부동산 주인 — 첫 방문이면 큰 인사 → 위로 올라가 작은 얼굴, 아니면 바로 작은 얼굴 + 인사 말풍선. */
+    if (key === "market") presentEstateRealtor(getBusiness());
   }
 
   /* ---------------------------------------------------------
