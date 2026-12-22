@@ -2023,21 +2023,14 @@
 .closet-c .cm-row span{ color: #a38b58; }
 .closet-c .cm-row b{ color: #2f2a1f; }
 
-/* 직원 관리 · 보유 SSR 카드 */
-.st-roster .st-row.is-ssr {
-  border-color: #dc8e0a;
-  box-shadow: inset 0 0 0 2px #ffda57, inset 0 0 0 transparent, 0 0 4px #ffb414aa;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .st-roster .st-row.is-ssr {
-    animation: staffSsrGlow 1.6s ease-in-out infinite alternate;
-  }
-  @keyframes staffSsrGlow {
-    to {
-      border-color: #ffbd19;
-      box-shadow: inset 0 0 0 2px #fff99e, inset 0 0 7px #ffc12c, 0 0 6px #ffae00;
-    }
-  }
+/* 직원 관리 · 보유 SSR 카드 — 2026-12-22: 깜빡이는 후광(staffSsrGlow)을 걷어 내고,
+   점장 채용 화면 위쪽 SSR 타일과 같은 차분한 금색 테두리만 정지 상태로 남긴다.
+   팀 수첩(#betaPanel.team-book .st-row)의 초록 테두리보다 우선하도록 #betaPanel을 붙인다. */
+.st-roster .st-row.is-ssr,
+#betaPanel .st-roster .st-row.is-ssr {
+  border-color: #99631f;
+  background: linear-gradient(180deg, #fffcf0, #f6e3b0);
+  box-shadow: inset 0 0 0 1px #fff8cd, inset 0 0 0 2px #be9048, 0 2px 5px #522d0933;
 }
 
 /* 프로필 아래부터 왼쪽 메뉴 접기 버튼까지 같은 간격으로 배치
@@ -2087,18 +2080,24 @@
   font:900 11px/1.2 system-ui; letter-spacing:-.04em; white-space:nowrap;
   color:#513109; background:linear-gradient(#fff2af,#edac28);
   border:1.5px solid #986014; box-shadow:0 1.5px 0 #895418; cursor:pointer;
+  display:inline-flex; align-items:center; gap:3px;
 }
+#betaPanel .nq-coin-bar .nq-coins::before { content:""; width:15px; height:15px; flex:none;
+  background:url("assets/ui/coin-staff.webp") center/contain no-repeat; }
+#betaPanel .staff-draw.is-manager .nq-coin-bar .nq-coins::before { background-image:url("assets/ui/coin-manager.webp"); }
 #betaPanel .nq-coin-bar .nq-coins:disabled { filter:grayscale(.8); cursor:default; }
 #betaPanel .nq-methods { display:flex; justify-content:center; width:100%; }
 #betaPanel .nq-methods button { width:min(100%,172px); min-width:0; min-height:43px; height:44px; padding:0 8px; border-radius:10px; white-space:nowrap; margin:0 auto; }
 #betaPanel .nq-methods .sdd-draw-face { font:900 clamp(11px,3vw,14px)/1.2 system-ui; letter-spacing:-.05em; }
 .nq-wallet { color:#6a400f; font-size:11px; text-align:center;
   display:inline-flex; align-items:center; justify-content:center; gap:4px; }
-/* 2026-12-18 현민 님 — 가진 코인은 동전 그림 × 숫자로 (점장·직원 뽑기) */
-.nq-coin-ico { width:15px; height:15px; border-radius:50%; flex:none;
-  background:radial-gradient(circle at 34% 28%, #fff6c9 0%, #ffd763 38%, #e8a81c 72%, #b8801a 100%);
-  border:1.5px solid #a9741a;
-  box-shadow:inset 0 0 0 1.5px rgba(255,246,201,.85), 0 1px 1px rgba(0,0,0,.22); }
+/* 2026-12-18 현민 님 — 가진 코인은 동전 그림 × 숫자로 (점장·직원 뽑기)
+   2026-12-22 — CSS 원 대신 직접 만든 금속 주화(assets/ui/coin-*.webp)로 바꾼다.
+   직원 뽑기는 실버·사파이어 주화, 점장 뽑기(.staff-draw.is-manager)는 금화. */
+.nq-coin-ico { width:18px; height:18px; border-radius:0; flex:none;
+  background:url("assets/ui/coin-staff.webp") center/contain no-repeat;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.28)); }
+.staff-draw.is-manager .nq-coin-ico { width:20px; height:20px; background-image:url("assets/ui/coin-manager.webp"); }
 .nq-coin-x { font-weight:900; font-size:12px; color:#8a5a17; line-height:1; }
 .nq-coin-num { font-weight:900; font-size:13px; color:#5b3708; line-height:1; }
 .staff-draw .nq-warning { white-space:pre-line; color:#913314; text-align:center; font-size:10.5px; font-weight:800; line-height:1.4; word-break:keep-all; margin:1px 0; }
@@ -2337,7 +2336,10 @@
 .ev-goal { margin: 5px 0 0; font-size: 11.5px; line-height: 1.45; color: #7a5a34; word-break: keep-all; }
 .ev-mats { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 5px; margin-top: 8px; }
 .ev-mat { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; border: 1px solid #d9c29a; border-radius: 9px; background: #fff; }
-.ev-mat-name { font-size: 11px; font-weight: 800; color: #6b4a25; }
+.ev-mat-name { font-size: 11px; font-weight: 800; color: #6b4a25; line-height: 1.25; text-align: center; word-break: keep-all; }
+.ev-mat-tag { font-style: normal; font-size: 9px; font-weight: 800; line-height: 1.2; color: #8a6a3f; letter-spacing: -.01em; }
+.ev-mat-market { border-color: #9cc6d8; background: #f2fafd; }
+.ev-mat-market .ev-mat-tag { color: #1f6580; }
 .ev-mat-have { font-size: 12.5px; font-weight: 900; color: #176441; font-variant-numeric: tabular-nums; }
 .ev-mat.short { border-color: #d58f77; background: #fff1ea; }
 .ev-mat.short .ev-mat-have { color: #a6361f; }
@@ -2349,6 +2351,7 @@
 .ev-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
 #betaPanel .ev-craft { min-width: 116px; min-height: 44px; padding: 6px 16px; border-radius: 12px; font-size: 14px; font-weight: 900; border: 1px solid #1c6f68; background: linear-gradient(#3fb5aa,#22867d); color: #fffdf3; box-shadow: 0 2px 0 #155e57; }
 #betaPanel .ev-craft:active { transform: translateY(1px); }
+#betaPanel .ev-craft:disabled { background: linear-gradient(#cfc7b5,#b5ab96); border-color: #9c917b; color: #6d6555; box-shadow: none; opacity: 1; }
 .ev-foot { margin: 9px 0 2px; font-size: 11px; color: #8a6a3f; }
 
 /* =========================================================
@@ -2790,3 +2793,102 @@
   /* 가로에서는 sm-remaining-desc 를 숨기지만 잠김 안내는 한 줄 남긴다 */
   .sm-remaining-lock { display: block; font-size: 10px; margin-top: 1px; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   2026-12-22 (#54480 현민 님) — 다중 조건 퀘스트 체크리스트
+   · 조건별 줄 분리 · 완료 항목은 ✓ + 글씨 가운데 줄(취소선) + 흐린 색
+   · 쓰는 곳: 스토리 창 남은 항목(.sm-remaining-row) · 스토리 퀘스트 목록(.nq-row) · 조력자 카드
+   · 가이드 퀘스트 카드용 #guideDialog 스타일은 guide.css 에 따로 있다.
+   ═══════════════════════════════════════════════════════════════════ */
+#betaPanel .nq-cond-list {
+  display: grid; gap: 2px; margin: 5px 0 2px; padding: 5px 7px 6px;
+  list-style: none; border-radius: 8px; border: 1px dashed #d9c39c; background: #fffdf6;
+}
+#betaPanel .nq-cond-item {
+  position: relative; min-width: 0; padding-left: 17px;
+  font-size: 11px; line-height: 1.45; font-weight: 700; color: #3b2a18; word-break: keep-all;
+}
+#betaPanel .nq-cond-mark { position: absolute; left: 0; top: 1px; width: 12px; text-align: center; font-size: 10.5px; font-weight: 900; color: #a08560; }
+#betaPanel .nq-cond-item.is-done .nq-cond-mark { color: #1f8a64; }
+#betaPanel .nq-cond-text { display: inline; }
+#betaPanel .nq-cond-item.is-done .nq-cond-text {
+  text-decoration: line-through; text-decoration-thickness: 1.5px; text-decoration-color: #9a886c;
+  color: #8a7a62; font-weight: 600;
+}
+#betaPanel .nq-cond-progress { display: inline; margin-left: 4px; font-size: 10.5px; font-weight: 800; color: #8a5a17; font-variant-numeric: tabular-nums; }
+@media (orientation: landscape) and (max-height: 560px) {
+  #betaPanel .nq-cond-list { gap: 1px; margin: 3px 0 1px; padding: 3px 6px 4px; }
+  #betaPanel .nq-cond-item { font-size: 10.5px; line-height: 1.38; }
+  .sm-remaining-row .nq-cond-list { margin: 4px 0 1px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   2026-12-22 (#54496 · #54508 현민 님) — 퀘스트 완료 팝업 중앙 아이템·인물 카드
+   "완료창 팝업 중앙에 보상으로 받는 아이템 보이게 … 밑에는 경험치·돈, 그 밑에 확인버튼"
+   "조조 같은 경우엔 조조 카드가 보여지게"
+   · .sgb-quest-pop-items: 팝업 중앙 전시 영역(이미지 크게 + 이름·수량, 2개 이상은 가로/격자)
+   · .sgb-reward-item.is-character: 인물 카드(초상 + 이름 + 직책 배지)
+   · .sgb-reward-ticket: 뽑기권 코인 아이콘(점장=금빛 · 직원=푸른빛)
+   ═══════════════════════════════════════════════════════════════════ */
+.sgb-quest-pop-items {
+  display: flex; justify-content: center; align-items: stretch; align-content: center;
+  gap: 10px; flex-wrap: wrap; margin: 2px 0 12px; padding: 12px 10px 11px;
+  border-radius: 14px; border: 1px solid rgba(184, 138, 68, .45);
+  background: radial-gradient(circle at 50% 24%, #fffdf5 0%, #f7ebd2 78%, #f0ddb8 100%);
+}
+.sgb-quest-pop-items.is-multi .sgb-reward-item { flex: 1 1 118px; max-width: 148px; }
+.sgb-reward-item { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0; max-width: 100%; }
+.sgb-reward-item-art {
+  flex: none; width: 132px; height: 132px; display: grid; place-items: center; overflow: hidden;
+  border-radius: 16px; border: 1.5px solid #d9b56d; background: #fffdf7;
+  box-shadow: 0 5px 14px rgba(90, 60, 15, .2), inset 0 0 0 3px rgba(255, 255, 255, .65);
+}
+.sgb-quest-pop-items.is-multi .sgb-reward-item-art { width: 104px; height: 104px; }
+.sgb-reward-item.is-character .sgb-reward-item-art { background: linear-gradient(180deg, #fff8e8, #f0dcb4); }
+.sgb-reward-item-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
+.sgb-reward-item.is-item .sgb-reward-item-art img { object-fit: contain; padding: 8px; }
+.sgb-reward-ticket {
+  width: 88px; height: 88px; border-radius: 50%; display: grid; place-items: center;
+  font: 900 34px/1 system-ui, sans-serif; color: #5a360a;
+  background: radial-gradient(circle at 34% 28%, #fff6c9 0%, #ffd763 38%, #e8a81c 72%, #b8801a 100%);
+  border: 3px solid #a9741a;
+  box-shadow: inset 0 0 0 3px rgba(255, 246, 201, .8), 0 3px 8px rgba(0, 0, 0, .18);
+}
+.sgb-reward-ticket.is-staff {
+  color: #0e3550; border-color: #2c6f96;
+  background: radial-gradient(circle at 34% 28%, #e8f8ff 0%, #8ad4f0 40%, #3f97c4 74%, #2c6f96 100%);
+  box-shadow: inset 0 0 0 3px rgba(232, 248, 255, .8), 0 3px 8px rgba(0, 0, 0, .18);
+}
+.sgb-reward-item-copy { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.sgb-reward-item-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  background: #5c3d1e; color: #ffe699; font-size: 10.5px; font-weight: 800; white-space: nowrap;
+}
+.sgb-reward-item-name-row { display: flex; align-items: baseline; justify-content: center; gap: 4px; flex-wrap: wrap; }
+.sgb-reward-item-name { font-size: 14px; font-weight: 900; color: #3a250f; line-height: 1.25; word-break: keep-all; }
+.sgb-reward-item-count { font-size: 12px; font-weight: 900; color: #8a4f16; white-space: nowrap; }
+.sgb-reward-item-note { display: block; font-size: 10.5px; font-weight: 700; color: #7a5629; line-height: 1.35; word-break: keep-all; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .sgb-quest-pop { padding: 12px 14px 12px; }
+  .sgb-quest-pop h3 { margin: 6px 0 2px; font-size: 15px; }
+  .sgb-quest-pop-title { margin-bottom: 8px; }
+  .sgb-quest-pop-items { margin: 0 0 8px; padding: 7px 8px; gap: 8px; }
+  .sgb-reward-item-art { width: 84px; height: 84px; }
+  .sgb-quest-pop-items.is-multi .sgb-reward-item-art { width: 72px; height: 72px; }
+  .sgb-reward-ticket { width: 60px; height: 60px; font-size: 24px; }
+  .sgb-reward-item-note { display: none; }
+  .sgb-quest-pop-rewards { margin-bottom: 8px; padding: 6px 9px; }
+  .sgb-quest-pop-btn { height: 34px; }
+}
+
+/* 2026-12-22 — 뽑기권 보상 카드 아이콘 도 RGB CSS 원(글자 '점'/'직') 대신 다른 화면과 같은
+   금속 주화 그림(assets/ui/coin-*.webp)을 쓴다. 점장=금화(.is-manager), 직원=실버·사파이어(.is-staff).
+   글자 대체 아이콘(.sgb-reward-ticket.is-item)과 가로 낮은 화면의 60px 크기는 그대로 둔다. */
+.sgb-reward-ticket.is-manager, .sgb-reward-ticket.is-staff {
+  border: 0; border-radius: 0;
+  color: transparent; font-size: 0; box-shadow: none;
+  background: center / contain no-repeat;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .18));
+}
+.sgb-reward-ticket.is-manager { background-image: url("assets/ui/coin-manager.webp"); }
+.sgb-reward-ticket.is-staff { background-image: url("assets/ui/coin-staff.webp"); }

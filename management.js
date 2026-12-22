@@ -1531,13 +1531,226 @@ function formatViewers(count) {
    이 표를 쓴다. 탑클래스는 로컬 가수의 다섯 배이고, 아이돌 지망생·댄서(rookie)는
    가장 싸다 — 이름값과 공연 규모에 따른 격차를 그대로 보여 준다. */
 const PLAZA_DURATION_MS = 60_000;
-function plazaBoothActive(business, now = Date.now()) {
-  if (!business?.eventActive) return false;
-  if (!Number.isFinite(business.eventEndsAt)) business.eventEndsAt = now + PLAZA_DURATION_MS;
-  if (business.eventEndsAt > now) return true;
+
+/* ── 광장 행사 3종 · 종료 랜덤 매출 팝업 (2026-12-22 현민 님 #54607) ──────────
+   현민 님 요청: "행사 이벤트 창 디자인좀 바꿔줄래 뭔가 창만 있는게 허전해 보여서
+   종류도 20% 특별 할인 행사 · 1+1 행사 진행 · 사은품 증정행사 같이 나눠놓고
+   행사 끝나면 팝업으로 행사 종료 행사로 인한 매출 얼마 발생 이렇게 해줘 랜덤하게
+   - % ~ + % 까지"
+   · 세 행사 모두 무료 · 60초(PLAZA_DURATION_MS) — 기존 광장 행사 흐름과 3장 s3-5
+     note("event", business) 훅을 그대로 쓴다(시작 버튼에서 한 번 기록).
+   · 결과는 행사별 범위 안에서 정수 % 하나를 뽑아
+     (현재 건물의 60초 기준 예상 매출 = settlementAmount × 60초/5초) × % 로 계산한다.
+     양수는 business.cash·revenue에 더하고, 음수는 보유 현금 한도 안에서 차감한다.
+   · 종료 결과는 business.eventResults 대기열에 넣어 두어 패널이 열려 있든 메인 화면이든
+     (또는 새로고침 뒤에도) 결과 팝업이 한 번만 뜨게 한다. */
+const PLAZA_EVENT_TYPES = [
+  { id: "discount", name: "20% 특별 할인 행사", short: "20% 할인", tag: "안정형",
+    desc: "전 품목 20% 할인으로 손님 발길을 붙잡습니다.",
+    metric: "손님 유입", min: -10, max: 35, cost: 0, durationMs: PLAZA_DURATION_MS },
+  { id: "oneplusone", name: "1+1 행사 진행", short: "1+1", tag: "대박형",
+    desc: "하나 사면 하나 더! 화제성을 노리는 승부수입니다.",
+    metric: "화제성", min: -20, max: 60, cost: 0, durationMs: PLAZA_DURATION_MS },
+  { id: "gift", name: "사은품 증정 행사", short: "사은품", tag: "균형형",
+    desc: "구매 고객에게 사은품을 드려 단골 호감도를 쌓습니다.",
+    metric: "호감도", min: -5, max: 40, cost: 0, durationMs: PLAZA_DURATION_MS },
+];
+const PLAZA_EVENT_ICONS = {
+  discount: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.4 12.1 12.1 3.4H20v7.9l-8.7 8.7z"/><circle cx="15.9" cy="7.4" r="1.35"/><path d="M8.9 15.1l5.6-5.6M9.4 10.1h.01M14.4 14.9h.01"/></svg>',
+  oneplusone: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><text x="12" y="16.4" text-anchor="middle" font-size="10.6" font-weight="900" fill="currentColor" stroke="none">1+1</text></svg>',
+  gift: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="10.2" width="16" height="9.4" rx="1.8"/><path d="M3 6.8h18v3.4H3zM12 6.8v12.8M12 6.8c-2.4 0-4.2-1.1-4.2-2.3S9.6 3 12 6.8c2.4-3.8 4.2-2.3 4.2-2.3S14.4 6.8 12 6.8z"/></svg>',
+};
+function plazaEventById(id) {
+  return PLAZA_EVENT_TYPES.find(type => type.id === id) || PLAZA_EVENT_TYPES[0];
+}
+function plazaEventTypeOf(business) {
+  return plazaEventById(business && business.eventType);
+}
+function plazaEventRangeText(type) {
+  const t = type || PLAZA_EVENT_TYPES[0];
+  return (t.min < 0 ? "-" + Math.abs(t.min) : "+" + t.min) + "% ~ +" + t.max + "%";
+}
+
+/* 지금 건물의 60초 기준 예상 매출 — 5초 정산 1회(settlementAmount)를 60초/5초=12배.
+   점장이 있는 매장이 없으면 0원이고, 팝업은 그대로 0원·코멘트로 정직하게 보여 준다. */
+function plazaEventBaseSales(business, durationMs = PLAZA_DURATION_MS) {
+  if (!business) return 0;
+  let tick = 0;
+  try { tick = settlementAmount(business); } catch (error) { tick = 0; }
+  const perTick = Math.max(0, Number(tick) || 0);
+  const ratio = Math.max(0, Number(durationMs) || PLAZA_DURATION_MS) / ECONOMY.salesIntervalMs;
+  return Math.max(0, Math.round(perTick * ratio));
+}
+function rollPlazaEventResult(business, type) {
+  const t = type || PLAZA_EVENT_TYPES[0];
+  const span = Math.max(0, t.max - t.min);
+  const percent = Math.max(t.min, Math.min(t.max, t.min + Math.floor(Math.random() * (span + 1))));
+  const durationMs = Number(t.durationMs) || PLAZA_DURATION_MS;
+  const base = plazaEventBaseSales(business, durationMs);
+  const rawAmount = Math.round(base * percent / 100);
+  return { typeId: t.id, typeName: t.name, tag: t.tag, metric: t.metric,
+    min: t.min, max: t.max, percent, base, durationMs, rawAmount };
+}
+
+/* 행사 시작 — 상태만 세운다. note("event") 기록은 화면(시작 버튼)에서 한 번 부른다. */
+function startPlazaEvent(business, typeId, now = Date.now()) {
+  if (!business) return null;
+  if (plazaBoothActive(business, now)) return null;
+  const type = plazaEventById(typeId);
+  business.eventActive = true;
+  business.eventType = type.id;
+  business.eventStartedAt = now;
+  business.eventEndsAt = now + (Number(type.durationMs) || PLAZA_DURATION_MS);
+  return type;
+}
+
+/* 행사 종료 정산 — 랜덤 % × 60초 예상 매출. 결과를 cash·revenue에 반영하고
+   business.eventResults 대기열에 넣어 종료 팝업을 띄운다. 이미 끝난 행사면 null. */
+function completePlazaEvent(business, reason = "timeout") {
+  if (!business || !business.eventActive) return null;
+  const type = plazaEventTypeOf(business);
+  const result = rollPlazaEventResult(business, type);
+  const cashBefore = Math.max(0, Math.floor(Number(business.cash) || 0));
+  let amount = result.rawAmount;
+  if (amount < 0) amount = -Math.min(-amount, cashBefore);
+  business.cash = cashBefore + amount;
+  business.revenue = Math.max(0, Math.round(Number(business.revenue) || 0) + amount);
+  result.amount = amount;
+  result.capped = amount !== result.rawAmount;
+  result.reason = reason;
+  result.at = Date.now();
   business.eventActive = false;
   business.eventEndsAt = 0;
+  business.eventType = "";
+  business.eventStartedAt = 0;
+  if (!Array.isArray(business.eventResults)) business.eventResults = [];
+  business.eventResults.push(result);
+  schedulePlazaResultPopup(business, 0);
+  return result;
+}
+function plazaBoothActive(business, now = Date.now()) {
+  if (!business) return false;
+  if (!business.eventActive) {
+    if (Array.isArray(business.eventResults) && business.eventResults.length) schedulePlazaResultPopup(business, 350);
+    return false;
+  }
+  if (!Number.isFinite(business.eventEndsAt)) {
+    business.eventEndsAt = now + (Number(plazaEventTypeOf(business).durationMs) || PLAZA_DURATION_MS);
+  }
+  if (business.eventEndsAt > now) return true;
+  completePlazaEvent(business, "timeout");
   return false;
+}
+
+/* ── 행사 종료 결과 팝업 (별도 <dialog id="eventResultDialog">) ───────────────
+   패널(#betaPanel)이 열려 있어도 그 위에 최상위 레이어로 뜨고, 메인 화면에서
+   시간이 다 돼 끝난 경우에도 뜬다. [확인]을 누르면 대기열에서 결과를 빼고
+   plazaEventHooks.refresh(저장·메인·패널 다시 그리기)를 부른다. */
+const plazaEventHooks = { refresh: null };
+let plazaPopupBusiness = null;
+let plazaResultDialogEl = null;
+let plazaResultTimer = 0;
+function ensurePlazaResultDialog() {
+  if (plazaResultDialogEl && plazaResultDialogEl.isConnected) return plazaResultDialogEl;
+  const dialog = document.createElement("dialog");
+  dialog.id = "eventResultDialog";
+  dialog.className = "evr-dialog";
+  dialog.setAttribute("aria-labelledby", "evrTitle");
+  dialog.innerHTML = ''
+    + '<div class="evr-card">'
+    +   '<div class="evr-sparks" aria-hidden="true">' + '<i></i>'.repeat(8) + '</div>'
+    +   '<div class="evr-ribbon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 14 9l6 .4-4.7 3.8L17 19.6 12 16l-5 3.6 1.7-6.4L4 9.4 10 9z"/></svg><h2 id="evrTitle">행사 종료</h2></div>'
+    +   '<p class="evr-event" data-evr-event></p>'
+    +   '<div class="evr-score" data-evr-score><span class="evr-pct" data-evr-pct></span></div>'
+    +   '<div class="evr-amount-box"><span class="evr-amount-label">행사로 인한 매출</span><strong class="evr-amount" data-evr-amount></strong></div>'
+    +   '<p class="evr-base" data-evr-base></p>'
+    +   '<p class="evr-comment" data-evr-comment></p>'
+    +   '<button type="button" class="evr-confirm" data-evr-confirm>확인</button>'
+    + '</div>';
+  document.body.append(dialog);
+  dialog.querySelector("[data-evr-confirm]").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
+  dialog.addEventListener("close", () => {
+    const business = plazaPopupBusiness;
+    if (!business || dialog.dataset.shown !== "1") return;
+    dialog.dataset.shown = "0";
+    if (Array.isArray(business.eventResults) && business.eventResults.length) {
+      business.eventResults.shift();
+      if (!business.eventResults.length) delete business.eventResults;
+    }
+    if (typeof plazaEventHooks.refresh === "function") {
+      try { plazaEventHooks.refresh(); } catch (error) { /* 저장·갱신 실패는 다음 틱에 */ }
+    }
+    if (Array.isArray(business.eventResults) && business.eventResults.length) schedulePlazaResultPopup(business, 260);
+  });
+  plazaResultDialogEl = dialog;
+  return dialog;
+}
+function plazaResultComment(type, result) {
+  if (result.base <= 0) return "매출이 잡히는 매장이 없어 이번 행사는 0원으로 정산됐어요.";
+  if (result.percent >= 30) {
+    return type.id === "oneplusone" ? "대박! 1+1 소문이 퍼져 손님이 몰렸습니다."
+      : type.id === "gift" ? "대박! 사은품을 찾아 손님이 줄을 섰습니다."
+        : "대박! 할인 소문이 퍼져 손님이 몰렸습니다.";
+  }
+  if (result.percent > 0) return "행사 효과를 톡톡히 봤어요. 매출이 올랐습니다.";
+  if (result.percent === 0) return "본전이에요. 다음 행사에서는 더 크게 웃어 봐요!";
+  if (result.percent <= -15) return "생각보다 손해가 컸어요. 다음엔 행사 종류를 바꿔 볼까요?";
+  return "아쉽게 소폭 손해를 봤어요. 다음 행사에서는 만회해 봐요!";
+}
+function renderPlazaResultDialog(dialog, result) {
+  const type = plazaEventById(result.typeId);
+  const sign = result.percent > 0 ? "up" : result.percent < 0 ? "down" : "even";
+  const score = dialog.querySelector("[data-evr-score]");
+  score.classList.remove("is-up", "is-down", "is-even");
+  score.classList.add("is-" + sign);
+  dialog.querySelector("[data-evr-event]").textContent = "광장 행사 · " + (result.typeName || type.name);
+  dialog.querySelector("[data-evr-pct]").textContent = (result.percent > 0 ? "+" : "") + result.percent + "%";
+  const amountNode = dialog.querySelector("[data-evr-amount]");
+  const amount = Math.round(Number(result.amount) || 0);
+  amountNode.textContent = (amount > 0 ? "+" : amount < 0 ? "-" : "") + formatWon(Math.abs(amount));
+  amountNode.classList.remove("is-up", "is-down", "is-even");
+  amountNode.classList.add("is-" + sign);
+  let baseText = "행사 기간 예상 매출 " + formatWon(Math.max(0, Math.round(Number(result.base) || 0)))
+    + " × " + result.percent + "%";
+  if (result.capped) baseText += " · 보유 현금 한도 안에서 반영";
+  dialog.querySelector("[data-evr-base]").textContent = baseText;
+  dialog.querySelector("[data-evr-comment]").textContent = plazaResultComment(type, result);
+  dialog.dataset.shown = "1";
+  dialog.dataset.resultType = result.typeId;
+  dialog.dataset.percent = String(result.percent);
+  dialog.dataset.amount = String(amount);
+}
+function showNextPlazaResult() {
+  const business = plazaPopupBusiness;
+  if (!business || !Array.isArray(business.eventResults) || !business.eventResults.length) return;
+  if (typeof document === "undefined" || !document.body) return;
+  const dialog = ensurePlazaResultDialog();
+  if (dialog.open) return;
+  renderPlazaResultDialog(dialog, business.eventResults[0]);
+  try { dialog.showModal(); } catch (error) { dialog.setAttribute("open", ""); }
+}
+function schedulePlazaResultPopup(business, delay = 0) {
+  if (!business || !Array.isArray(business.eventResults) || !business.eventResults.length) return;
+  plazaPopupBusiness = business;
+  if (plazaResultTimer) return;
+  if (plazaResultDialogEl && plazaResultDialogEl.open) return;
+  plazaResultTimer = window.setTimeout(() => {
+    plazaResultTimer = 0;
+    showNextPlazaResult();
+  }, Math.max(0, Number(delay) || 0));
+}
+if (typeof window !== "undefined") {
+  window.SGBPlazaEvent = {
+    TYPES: PLAZA_EVENT_TYPES,
+    typeOf: plazaEventTypeOf,
+    active: plazaBoothActive,
+    start: startPlazaEvent,
+    complete: completePlazaEvent,
+    roll: rollPlazaEventResult,
+    baseSales: plazaEventBaseSales,
+    rangeText: plazaEventRangeText,
+  };
 }
 const STAGE_FEES = {
   top: {label: "탑클래스 가수", cost: 3_000_000, bonus: 0.90, durationMs: PLAZA_DURATION_MS},
@@ -1852,6 +2065,8 @@ function newBusiness() {
     rivals: randomRivalBoard(),
     eventActive: false,
     eventEndsAt: 0,
+    eventType: "",
+    eventStartedAt: 0,
     influencer: null, stageArtist: null, stageCampaign: null,
     famousItems: {},
     /* 주인공 레벨·경험치와 아버지의 유품 3칸 (2026-12-16) — 새 게임은 Lv.1 · 미발견 0칸으로 시작한다.
@@ -3225,7 +3440,23 @@ function evidenceLockState(business, item) {
   };
 }
 
-/* 증거 제작에 드는 것 — 보유/필요와 부족한 것 목록. */
+/* 증거 제작에 드는 것 — 보유/필요와 부족한 것 목록.
+   2026-12-22(#54530): 돈 + 시장 물건 1종(pantry[item.market.key]) + 텃밭 작물 1종(gardenHarvest) 구조.
+   · market 행의 이름·단가는 INGREDIENTS 한 곳에서 읽는다(단가가 두 곳에서 갈라지지 않게).
+   · rows 는 텃밭 작물, market 은 시장 물건 한 줄 — 둘 다 보유/필요 수량을 준다. */
+function evidenceMarketRow(business, item) {
+  const spec = item && item.market && typeof item.market === "object" ? item.market : null;
+  if (!spec || !spec.key) return null;
+  const def = (typeof INGREDIENTS !== "undefined" ? INGREDIENTS : []).find(entry => entry.key === spec.key) || null;
+  const pantry = business && business.pantry && typeof business.pantry === "object" ? business.pantry : {};
+  const have = Math.max(0, Math.floor(Number(pantry[spec.key]) || 0));
+  const qty = Math.max(0, Math.floor(Number(spec.qty) || 0));
+  return {
+    key: spec.key, name: def ? def.name : spec.key, unit: def ? def.unit : 0,
+    note: def ? def.note : "", qty, have, ok: have >= qty,
+  };
+}
+
 function evidenceMaterialState(business, item) {
   const stock = business && business.gardenHarvest && typeof business.gardenHarvest === "object"
     ? business.gardenHarvest : {};
@@ -3235,16 +3466,16 @@ function evidenceMaterialState(business, item) {
     const have = Math.max(0, Math.floor(Number(stock[part.key]) || 0));
     return {key: part.key, name: part.name, qty: part.qty, have, ok: have >= part.qty};
   });
-  const total = parts.reduce((sum, part) => sum + part.qty, 0);
-  const pantryVeg = business && business.pantry ? Math.max(0, Math.floor(Number(business.pantry.veg) || 0)) : 0;
-  const pantryOk = pantryVeg >= total;
+  const market = evidenceMarketRow(business, item);
   const cash = Math.max(0, Math.floor(Number(business && business.cash) || 0));
   const cashOk = cash >= cost;
   const shortages = [];
+  if (market && !market.ok) shortages.push("시장 " + market.name + " " + (market.qty - market.have) + "개");
   for (const row of rows) if (!row.ok) shortages.push(row.name + " " + (row.qty - row.have) + "개");
-  if (!pantryOk) shortages.push("창고 채소 " + (total - pantryVeg) + "개");
   if (!cashOk) shortages.push("현금 " + evidenceWon(cost - cash));
-  return {rows, total, pantryVeg, pantryOk, cash, cost, cashOk, ok: rows.every(r => r.ok) && pantryOk && cashOk,
+  const marketOk = !market || market.ok;
+  return {rows, market, marketOk, cash, cost, cashOk,
+    ok: rows.every(r => r.ok) && marketOk && cashOk,
     shortages, text: shortages.join(" · ")};
 }
 
@@ -3269,9 +3500,13 @@ function craftEvidenceItem(business, item) {
     return {ok: false, reason: "materials", shortages: mats.shortages,
       message: "부족: " + mats.text};
   }
+  if (!business.gardenHarvest || typeof business.gardenHarvest !== "object") business.gardenHarvest = {};
   const stock = business.gardenHarvest;
   for (const part of target.parts) stock[part.key] = Math.max(0, Math.floor(Number(stock[part.key]) || 0) - part.qty);
-  if (business.pantry) business.pantry.veg = Math.max(0, Math.floor(Number(business.pantry.veg) || 0) - mats.total);
+  if (mats.market) {
+    const pantry = business.pantry && typeof business.pantry === "object" ? business.pantry : (business.pantry = {});
+    pantry[mats.market.key] = Math.max(0, Math.floor(Number(pantry[mats.market.key]) || 0) - mats.market.qty);
+  }
   business.cash = Math.max(0, Math.floor(Number(business.cash) || 0) - mats.cost);
   const record = evidenceRecord(business);
   const prev = record[id] && typeof record[id] === "object" ? record[id] : {};
@@ -6254,7 +6489,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     stopOwnerLive();
     stopRevenueLive();
     stopBankLive();
-    dialog.classList.remove("panel-hire-wide", "panel-shop", "panel-owner", "panel-revenue", "panel-closet", "panel-bank", CLOSET_SKIN);
+    dialog.classList.remove("panel-hire-wide", "panel-shop", "panel-owner", "panel-revenue", "panel-closet", "panel-bank", "panel-event-booking", "panel-plaza-event", CLOSET_SKIN);
     /* 부동산 주인 — 큰 인사 오버레이·타이머 정리. 다음에 다시 열면 처음부터. */
     clearEstateHello();
     realtorEl.hidden = true;
@@ -7832,7 +8067,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       '<path d="M75 126Q77 80 120 57q-25 30-30 68Zm15 28Q99 97 140 69q-30 41-38 85Z" fill="url(#dr-reflect)" opacity=".62"/>' +
       '<path d="M235 58q43 26 49 71M77 128q-1-26 17-50" fill="none" stroke="#f8ffef" stroke-width="2.3" stroke-linecap="round" opacity=".68"/></g>' +
       '</g><g class="dr-prize" visibility="hidden">'+ball(0,"dr-prize-ball")+'</g>' +
-      '<g class="dr-coin" visibility="hidden"><circle r="15" fill="url(#dr-token)" stroke="#724c43" stroke-width="1.7"/><circle r="11.4" fill="none" stroke="#fff2b0" stroke-width="1.3"/><path d="M0-7l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#fff2b0" stroke="#bd8548" stroke-width=".7"/></g></svg>';
+      /* 코인 그림 — 2026-12-22: CSS 동그라미 대신 직접 만든 금속 주화(점장=금화, 직원=실버·사파이어). */
+      '<g class="dr-coin" visibility="hidden"><image href="assets/ui/coin-' + (managers ? "manager" : "staff") + '.webp" x="-17" y="-17" width="34" height="34"/></g></svg>';
     art.innerHTML = markup.replace(/(id="|url\(#)(dr-[\w-]+)/g, (_, open, name)=>open+artworkKey+"-"+name);
     const mix = [...art.querySelectorAll(".dr-mix-ball")];
     const prize = art.querySelector(".dr-prize");
@@ -7973,22 +8209,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const back = node("span", "✦", "dr-card-back");
       back.setAttribute("aria-hidden", "true");
       const plate = node("div", "", "dr-card-frame");
-      if (managers && person.rarity === "SSR") {
-        card.classList.add("ssr-reveal");
-        const sparks = node("span", "", "ssr-sparks");
-        sparks.setAttribute("aria-hidden", "true");
-        for (let j = 0; j < 8; j++) sparks.append(node("i", "✦"));
-        plate.append(sparks);
-        const nova = node("span", "", "ssr-nova");
-        nova.setAttribute("aria-hidden", "true");
-        for (let ray = 0; ray < 16; ray++) {
-          const mote = node("i", ray % 2 ? "✦" : "◆");
-          mote.style.setProperty("--angle", (ray * 22.5) + "deg");
-          mote.style.setProperty("--lag", (720 + (ray % 3) * 95) + "ms");
-          nova.append(mote);
-        }
-        card.append(nova);
-      }
+      if (managers && person.rarity === "SSR") card.classList.add("ssr-reveal");
       const picture = node("div", "", "dr-portrait");
       const face = drawFace(person);
       if (face.tagName === "IMG") face.loading = "eager";
@@ -12495,41 +12716,184 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   }
 
   let plazaTick;
-  function watchPlaza(end, tick) {
+  let plazaSelectedType = "";
+  function watchPlaza(end, tick, onEnd) {
     clearInterval(plazaTick);
     const refresh = () => {
       const left = Math.ceil((end - Date.now()) / 1000);
       if (left <= 0) {
         clearInterval(plazaTick);
         message = "";
-        render();
+        if (typeof onEnd === "function") onEnd();
+        else render();
         return;
       }
       tick(left);
     };
     plazaTick = setInterval(refresh, 1000);
   }
+  /* 광장 행사 창 (2026-12-22 현민 님 #54607) — 3종 선택 카드 · 진행 중 남은 시간 바 ·
+     종료하면 completePlazaEvent가 결과 팝업(eventResultDialog)을 띄운다. */
   function renderEvent(business) {
     const active = plazaBoothActive(business);
-    const line = node("div", "", "panel-row");
-    const info = node("div");
-    const desc = node("small");
-    const show = left => { desc.textContent = "홍보 매대 운영 중 · 남은 " + left + "초"; };
+    const activeType = plazaEventTypeOf(business);
+    if (!plazaSelectedType || !PLAZA_EVENT_TYPES.some(type => type.id === plazaSelectedType)) {
+      plazaSelectedType = PLAZA_EVENT_TYPES[0].id;
+    }
+    if (active) plazaSelectedType = activeType.id;
+    const durationMs = Number(activeType.durationMs) || PLAZA_DURATION_MS;
+    const wrap = node("div", "", "evp" + (active ? " is-running" : ""));
+
+    /* 1) 머리 — 지금 우리 건물·매장 분위기와 행사 안내 */
+    const hero = node("div", "", "evp-hero");
+    const heroCopy = node("div", "", "evp-hero-copy");
+    const kicker = node("span", "", "evp-kicker");
+    kicker.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18M5 19 12 5l7 14M9.4 19v-4.4h5.2V19"/></svg><span>광장 행사 부스</span>';
+    heroCopy.append(kicker);
+    heroCopy.append(node("h3", active ? activeType.name : "오늘의 행사, 골라서 열어 보세요", "evp-title"));
+    const openShops = (Array.isArray(business?.floors) ? business.floors : [])
+      .filter(floor => storeIsOpen(floor)).map(floor => floor.shop);
+    const mood = openShops.length
+      ? (getBuildingName() || "내 건물") + " 앞 광장 · " + openShops.slice(0, 3).join("·")
+        + (openShops.length > 3 ? " 외 " + (openShops.length - 3) + "곳" : "") + " 영업 중"
+      : (getBuildingName() || "내 건물") + " 앞 광장 · 아직 영업 중인 매장이 없습니다";
+    heroCopy.append(node("p", mood, "evp-mood"));
+    const badge = node("div", "", "evp-hero-badge");
     if (active) {
-      show(Math.ceil((business.eventEndsAt - Date.now()) / 1000));
-      watchPlaza(business.eventEndsAt, show);
-    } else desc.textContent = "행사 매대는 시작 후 60초 동안 운영됩니다.";
-    info.append(node("strong", "광장 행사"), desc);
-    line.append(info, button(active ? "행사 종료" : "행사 설치", () => {
-      business.eventActive = !active;
-      business.eventEndsAt = active ? 0 : Date.now() + PLAZA_DURATION_MS;
-      /* 2026-12-22 — 3장 s3-5 '앞마당 행사' — 행사를 연 횟수를 이번 장 카운터(story.chapterEvents)에 남긴다. */
-      if (!active && window.SGBQuestStory && typeof window.SGBQuestStory.note === "function") {
-        try { window.SGBQuestStory.note("event", business); } catch (error) { /* 기록 실패는 무시 */ }
-      }
-      update(active ? "광장 행사를 종료했습니다." : "광장 행사를 시작했습니다.");
-    }));
-    body.append(line);
+      badge.append(node("small", "진행 중"));
+      const leftWrap = node("span", "", "evp-left");
+      const leftStrong = node("strong", String(Math.max(0, Math.ceil((business.eventEndsAt - Date.now()) / 1000))));
+      leftStrong.setAttribute("data-event-left", "");
+      leftWrap.append(leftStrong, node("i", "초"));
+      badge.append(leftWrap);
+    } else {
+      badge.append(node("small", "이용"));
+      badge.append(node("b", "무료 · 60초"));
+    }
+    hero.append(heroCopy, badge);
+    wrap.append(hero);
+
+    /* 2) 진행 중 — 어떤 행사인지 · 남은 시간 바 */
+    if (active) {
+      const live = node("section", "", "evp-live");
+      live.setAttribute("aria-live", "polite");
+      const top = node("div", "", "evp-live-top");
+      top.append(node("span", "● 진행 중", "evp-live-pill"));
+      top.append(node("strong", activeType.name, "evp-live-name"));
+      const time = node("span", "", "evp-live-time");
+      const timeB = node("b", String(Math.max(0, Math.ceil((business.eventEndsAt - Date.now()) / 1000))), "evp-live-sec");
+      timeB.setAttribute("data-event-left", "");
+      time.append(timeB, node("i", "초 남음"));
+      top.append(time);
+      live.append(top);
+      const bar = node("div", "", "evp-progress");
+      bar.setAttribute("role", "progressbar");
+      bar.setAttribute("aria-label", "행사 남은 시간");
+      bar.setAttribute("aria-valuemin", "0");
+      bar.setAttribute("aria-valuemax", "100");
+      const startedAt = Number(business.eventStartedAt) || business.eventEndsAt - durationMs;
+      const totalMs = Math.max(1, business.eventEndsAt - startedAt);
+      const leftPct = Math.max(0, Math.min(100, ((business.eventEndsAt - Date.now()) / totalMs) * 100));
+      bar.setAttribute("aria-valuenow", String(Math.round(leftPct)));
+      const fill = node("i", "", "evp-progress-fill");
+      fill.setAttribute("data-event-progress", "");
+      fill.style.width = leftPct.toFixed(1) + "%";
+      bar.append(fill);
+      live.append(bar);
+      live.append(node("p", "행사가 끝나면 종료 팝업에서 랜덤 매출 결과를 정산합니다. 예상 변동 "
+        + plazaEventRangeText(activeType) + ".", "evp-live-note"));
+      wrap.append(live);
+      const updateTimer = left => {
+        const sec = Math.max(0, left);
+        wrap.querySelectorAll("[data-event-left]").forEach(el => { el.textContent = String(sec); });
+        const fillEl = wrap.querySelector("[data-event-progress]");
+        if (fillEl) {
+          const pct = Math.max(0, Math.min(100, ((business.eventEndsAt - Date.now()) / totalMs) * 100));
+          fillEl.style.width = pct.toFixed(1) + "%";
+          const progressEl = fillEl.parentElement;
+          if (progressEl) progressEl.setAttribute("aria-valuenow", String(Math.round(pct)));
+        }
+      };
+      watchPlaza(business.eventEndsAt, updateTimer, () => {
+        if (typeof plazaEventHooks.refresh === "function") plazaEventHooks.refresh();
+        else render();
+      });
+    }
+
+    /* 3) 3종 행사 선택 카드 */
+    const cards = node("div", "", "evp-cards");
+    cards.setAttribute("role", "radiogroup");
+    cards.setAttribute("aria-label", "행사 종류");
+    for (const type of PLAZA_EVENT_TYPES) {
+      const selected = type.id === plazaSelectedType;
+      const isActive = active && type.id === activeType.id;
+      const card = node("button", "", "evp-card evp-card--" + type.id
+        + (selected ? " is-selected" : "") + (isActive ? " is-active" : "")
+        + (active && !isActive ? " is-locked" : ""));
+      card.type = "button";
+      card.setAttribute("data-event-card", type.id);
+      card.setAttribute("role", "radio");
+      card.setAttribute("aria-checked", String(selected));
+      card.setAttribute("aria-label", type.name + " · " + type.tag + " · " + plazaEventRangeText(type) + " · 무료 60초");
+      if (active && !isActive) card.disabled = true;
+      const icon = node("span", "", "evp-card-icon");
+      icon.innerHTML = PLAZA_EVENT_ICONS[type.id] || "";
+      const main = node("span", "", "evp-card-main");
+      const topRow = node("span", "", "evp-card-top");
+      topRow.append(node("span", type.tag, "evp-card-tag"));
+      topRow.append(node("span", plazaEventRangeText(type), "evp-card-range"));
+      if (isActive) topRow.append(node("span", "● 진행 중", "evp-card-now"));
+      main.append(topRow);
+      main.append(node("strong", type.name, "evp-card-name"));
+      main.append(node("small", type.desc, "evp-card-desc"));
+      main.append(node("span", (type.cost ? formatWon(type.cost) : "무료") + " · "
+        + Math.round((Number(type.durationMs) || PLAZA_DURATION_MS) / 1000) + "초 · " + type.metric, "evp-card-meta"));
+      const check = node("span", "", "evp-card-check");
+      check.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5 10 17l8.5-9.5"/></svg>';
+      card.append(icon, main, check);
+      card.addEventListener("click", () => {
+        if (active || plazaSelectedType === type.id) return;
+        plazaSelectedType = type.id;
+        message = "";
+        render();
+      });
+      cards.append(card);
+    }
+    wrap.append(cards);
+
+    /* 4) 시작 / 종료 버튼 */
+    const foot = node("div", "", "evp-foot");
+    if (active) {
+      const endBtn = button("행사 종료", () => {
+        const result = completePlazaEvent(business, "manual");
+        if (!result) return;
+        update("행사를 종료했습니다. 결과 팝업을 확인하세요.");
+      });
+      endBtn.classList.add("evp-cta", "evp-cta-end");
+      endBtn.setAttribute("data-event-end", "");
+      foot.append(endBtn);
+      foot.append(node("p", "남은 시간이 지나면 자동으로 종료되고 결과 팝업이 뜹니다.", "evp-note"));
+    } else {
+      const chosen = plazaEventById(plazaSelectedType);
+      const startBtn = button(chosen.name + " 시작", () => {
+        const type = startPlazaEvent(business, chosen.id);
+        if (!type) { update("이미 진행 중인 행사가 있습니다."); return; }
+        /* 2026-12-22 — 3장 s3-5 '앞마당 행사' — 행사를 연 횟수를 이번 장 카운터(story.chapterEvents)에 남긴다. */
+        if (window.SGBQuestStory && typeof window.SGBQuestStory.note === "function") {
+          try { window.SGBQuestStory.note("event", business); } catch (error) { /* 기록 실패는 무시 */ }
+        }
+        update(type.name + " 시작 · " + Math.round((Number(type.durationMs) || PLAZA_DURATION_MS) / 1000)
+          + "초 뒤 종료 팝업이 뜹니다.");
+      });
+      startBtn.classList.add("evp-cta", "evp-cta-start");
+      startBtn.setAttribute("data-event-start", chosen.id);
+      foot.append(startBtn);
+      const expected = plazaEventBaseSales(business, chosen.durationMs);
+      foot.append(node("p", "무료 · 60초 진행 · 지금 매장 기준 60초 예상 매출 "
+        + formatWon(expected) + "의 " + plazaEventRangeText(chosen) + "가 랜덤 정산됩니다.", "evp-note"));
+    }
+    wrap.append(foot);
+    body.append(wrap);
   }
 
   /* ---------------------------------------------------------
@@ -16317,6 +16681,22 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
      같은 판정으로 '완료 · 보상 받기' 버튼을 달아, 누르면 그 자리에서 바로 수령·다음 항목이 열린다.
      2026-12-22 현민 님 — 가이드 카드와 같은 말로: 아직 안 한 항목은 [수락](누르면 그 화면이 열린다),
      조건을 채운 항목은 [완료](누를 때만 보상). 8장 1억 반환은 [반환] 그대로. */
+  /* 2026-12-22 (#54480) — 남은 항목 안의 다중 조건 체크리스트(완료 줄은 ✓ + 취소선). */
+  function storyCondChecklist(items) {
+    const ul = node("ul", "", "nq-cond-list sm-remaining-cond");
+    ul.setAttribute("data-cond-list", "1");
+    ul.setAttribute("aria-label", "완료 조건");
+    for (const it of items) {
+      const li = node("li", "", "nq-cond-item" + (it.done ? " is-done" : ""));
+      li.setAttribute("data-cond-done", it.done ? "1" : "0");
+      const mark = node("span", it.done ? "✓" : "○", "nq-cond-mark");
+      mark.setAttribute("aria-hidden", "true");
+      li.append(mark, node("span", it.label || "", "nq-cond-text"));
+      if (!it.done && it.progress) li.append(node("span", "(" + it.progress + ")", "nq-cond-progress"));
+      ul.append(li);
+    }
+    return ul;
+  }
   function storyRemainingList(remaining, actions) {
     const list = node("ul", "", "sm-remaining");
     list.setAttribute("aria-label", "남은 항목");
@@ -16328,6 +16708,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       li.setAttribute("data-remaining-ready", ready ? "1" : "0");
       li.setAttribute("data-remaining-id", quest.id || "");
       li.append(node("b", quest.title, "sm-remaining-title"), node("small", quest.desc, "sm-remaining-desc"));
+      if (Array.isArray(quest.condItems) && quest.condItems.length > 1) li.append(storyCondChecklist(quest.condItems));
       if (locked) {
         li.append(node("small", "잠김 · 이전 퀘스트 완료 후 진행", "sm-remaining-lock"));
       } else if (ready) {
@@ -16410,12 +16791,19 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           badge: "스토리 퀘스트",
           title: quest.title,
           rewards: result.told || "보상 지급 완료",
+          /* 2026-12-22 (#54496 · #54508) — 뽑기권·유품·조조 합류 같은 아이템/인물 보상은 팝업 중앙에 크게 */
+          rewardItems: result.rewardItems || [],
           extra: extra,
           onClose: function () {
             const notice = result.clearNotice;
             if (notice && notice.show && typeof window.SGBQuestStory.showChapterClear === "function") {
               window.SGBQuestStory.showChapterClear(business, notice, refreshStoryPanel);
+              return;
             }
+            /* 2026-12-22 — s3-3 '하윤 고용' 완료 영상(하윤 카페 광고 콘티 v2). 다 본 뒤에 스토리 창을 다시 그린다. */
+            if (typeof window.SGBQuestStory.showQuestFilm === "function"
+              && window.SGBQuestStory.showQuestFilm(quest.id, business, refreshStoryPanel)) return;
+            refreshStoryPanel();
           },
         });
       }
@@ -16989,6 +17377,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const showPhone = key === "influencer" && !eventMode;
     dialog.classList.toggle("panel-influencer-phone", showPhone);
     dialog.classList.toggle("panel-event-booking", eventMode);
+    /* 광장 행사 창(3종 카드) — event-booth.css의 .evp-* 스킨은 이 클래스일 때만 적용된다. */
+    dialog.classList.toggle("panel-plaza-event", key === "event");
     phoneBar.hidden = phoneHome.hidden = !showPhone;
     if (showPhone) {
       phoneTime.textContent = new Intl.DateTimeFormat("ko-KR", {
@@ -17124,6 +17514,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     onChange();
     if (panel && renderers[panel]) render();
   }
+  /* 광장 행사 종료 팝업([확인])·종료 시각 도달 → 저장·메인·열린 패널을 한 번에 맞춘다. */
+  plazaEventHooks.refresh = refreshOpenPanel;
 
   function addNamedStaff(business, name, sprite, lines, options) {
     const list = namedStaffList(business);
@@ -17763,7 +18155,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   /* ── 증거 제작 API (2026-12-18 현민 님 새 기획) ──────────────────────────
      점검·다른 파일(guide.js 의 녹음기 재생 등)이 쓰는 통로. 화면은 myeongmul.js 증거 제작 탭. */
   window.SGBEvidence = {
-    items: function () { return EVIDENCE_ITEMS.map(item => ({...item, parts: (item.parts || []).map(part => ({...part}))})); },
+    items: function () { return EVIDENCE_ITEMS.map(item => ({...item, market: item.market ? {...item.market} : null, parts: (item.parts || []).map(part => ({...part}))})); },
     /* 증거 3종의 지금 상태 — 잠금·재료·보유·봉인을 한 번에. */
     state: function () {
       const business = getBusiness();
@@ -17774,8 +18166,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           id: item.id, name: item.name, chapter: item.chapter, action: item.action,
           done: lock.done, locked: lock.locked, chapterLocked: lock.chapterLocked,
           prevLocked: lock.prevLocked, reason: lock.reason, needChapter: lock.needChapter,
-          recipe: {cost: item.cost, parts: mats.rows.map(row => ({key: row.key, name: row.name, qty: row.qty, have: row.have, ok: row.ok}))},
-          cash: mats.cash, cashOk: mats.cashOk, pantryOk: mats.pantryOk,
+          recipe: {cost: item.cost, market: mats.market ? {key: mats.market.key, name: mats.market.name, unit: mats.market.unit, qty: mats.market.qty, have: mats.market.have, ok: mats.market.ok} : null,
+            parts: mats.rows.map(row => ({key: row.key, name: row.name, qty: row.qty, have: row.have, ok: row.ok}))},
+          cash: mats.cash, cashOk: mats.cashOk, marketOk: mats.marketOk,
           canCraft: !lock.done && !lock.locked && mats.ok, shortages: mats.shortages.slice(),
         };
       });
@@ -18435,6 +18828,72 @@ function SGBShowQuestPopup(opts) {
       titleActions.append(title);
       pop.append(titleActions);
     } else pop.append(title);
+  }
+  /* 2026-12-22 (#54496 · #54508 현민 님) — 아이템·인물 보상 카드를 팝업 중앙에 크게 보여 준다.
+     "퀘스트 완료하면서 아이템 나오는 경우엔 완료창 팝업 중앙에 보상으로 받는 아이템 보이게 해줘"
+     "조조 같은 경우엔 조조 카드가 보여지게"
+     rewardItems 가 없으면 기존 완료 팝업 모양을 그대로 둔다. */
+  const rewardItems = Array.isArray(opts.rewardItems) ? opts.rewardItems.filter(Boolean) : [];
+  if (rewardItems.length) {
+    const showcase = document.createElement("div");
+    showcase.className = "sgb-quest-pop-items" + (rewardItems.length > 1 ? " is-multi" : "");
+    showcase.setAttribute("data-reward-items", String(rewardItems.length));
+    rewardItems.forEach(item => {
+      const type = item.type === "character" ? "character" : item.type === "ticket" ? "ticket" : "item";
+      const card = document.createElement("div");
+      card.className = "sgb-reward-item is-" + type;
+      const art = document.createElement("div");
+      art.className = "sgb-reward-item-art";
+      if (item.img) {
+        const img = document.createElement("img");
+        img.src = item.img;
+        img.alt = item.name || "";
+        img.decoding = "async";
+        art.append(img);
+      } else if (item.icon === "ticket-manager" || item.icon === "ticket-staff") {
+        const icon = document.createElement("span");
+        icon.className = "sgb-reward-ticket " + (item.icon === "ticket-manager" ? "is-manager" : "is-staff");
+        icon.textContent = item.icon === "ticket-manager" ? "점" : "직";
+        icon.setAttribute("aria-hidden", "true");
+        art.append(icon);
+      } else {
+        const fallback = document.createElement("span");
+        fallback.className = "sgb-reward-ticket is-item";
+        fallback.textContent = String(item.name || "아").slice(0, 1);
+        fallback.setAttribute("aria-hidden", "true");
+        art.append(fallback);
+      }
+      const copy = document.createElement("div");
+      copy.className = "sgb-reward-item-copy";
+      if (item.badge) {
+        const badge = document.createElement("small");
+        badge.className = "sgb-reward-item-badge";
+        badge.textContent = item.badge;
+        copy.append(badge);
+      }
+      const nameRow = document.createElement("div");
+      nameRow.className = "sgb-reward-item-name-row";
+      const nameEl = document.createElement("b");
+      nameEl.className = "sgb-reward-item-name";
+      nameEl.textContent = item.name || "";
+      nameRow.append(nameEl);
+      if (item.count !== undefined && item.count !== null) {
+        const countEl = document.createElement("span");
+        countEl.className = "sgb-reward-item-count";
+        countEl.textContent = "×" + (Number(item.count) || 1);
+        nameRow.append(countEl);
+      }
+      copy.append(nameRow);
+      if (item.note) {
+        const noteEl = document.createElement("small");
+        noteEl.className = "sgb-reward-item-note";
+        noteEl.textContent = item.note;
+        copy.append(noteEl);
+      }
+      card.append(art, copy);
+      showcase.append(card);
+    });
+    pop.append(showcase);
   }
   if (opts.rewards) {
     const box = document.createElement("div");
@@ -19133,7 +19592,11 @@ window.SGBShowBankStartNotice = SGBShowBankStartNotice;
 
 /* 2026-12-18 현민 님 — 모든 퀘스트(스토리·서브·조력자·메인·일일) 조건이 완료되면
    접힌 목록을 찾아 누르지 않아도 [보상 받기] 창을 바로 띄운다. 받고 나면 창이 닫히고
-   왼쪽 위 간략화 화면(#storyCollapsedHud)도 즉시 갱신된다. */
+   왼쪽 위 간략화 화면(#storyCollapsedHud)도 즉시 갱신된다.
+   2026-12-22 현민 님 — "가끔 들어가다 보면 내가 완료를 누르진 않는데. 자기 스스로 완료됐다고
+   퀘스트가 완료돼 갖고 보상이 받는 건 뭐야? 보상이 팝업 창이 갑자기 떠." → "어, 자동 팝업을 빼 줘."
+   스토리·서브·조력자 항목은 자동으로 띄우지 않는다. 가이드 카드·스토리 창 '남은 항목'·조력자
+   카드의 [완료]를 직접 누를 때만 보상이 들어오고, 빨간 점(hasReady)·HUD 는 그대로 둔다. */
 const dismissedAutoPrompts = new Set();
 let autoQuestTimer = 0;
 function SGBCheckAutoQuest(businessArg) {
@@ -19161,7 +19624,11 @@ function SGBCheckAutoQuest(businessArg) {
 
     const candidates = [];
     if (window.SGBQuestStory && typeof window.SGBQuestStory.readyList === "function") {
-      for (const item of window.SGBQuestStory.readyList(b)) candidates.push(item);
+      for (const item of window.SGBQuestStory.readyList(b)) {
+        /* 2026-12-22 — 스토리·서브·조력자(readyList 가 돌려주는 항목)는 자동 완료 팝업을 띄우지 않는다. */
+        if (!item || item.kind === "story" || item.kind === "sub" || item.kind === "helper") continue;
+        candidates.push(item);
+      }
     }
 
     const next = candidates.find(c => !dismissedAutoPrompts.has(c.key));

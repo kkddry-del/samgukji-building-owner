@@ -97,11 +97,14 @@
   color: #674725;
   font-size: 12px;
 }
-#betaPanel.panel-fam-chest .famous-item-row {
+/* 2026-12-22 — 이 크림색 규칙은 일반 명물 줄에만 적용한다. 제일 윗줄 스토리 명물(증거 3종)
+   `.famous-item-row.evidence-row` 는 profile-plus.css 의 다크 슬레이트 배경·흰 글씨 설계라
+   여기서 :not(.evidence-row) 를 빼면 크림 배경 위 흰 글씨가 되어 제목이 보이지 않는다. */
+#betaPanel.panel-fam-chest .famous-item-row:not(.evidence-row) {
   background: linear-gradient(#fff9e8,#f3e2bf);
   border-color: #dbc394;
 }
-#betaPanel.panel-fam-chest .famous-item-row:hover { border-color: #916534; }
+#betaPanel.panel-fam-chest .famous-item-row:not(.evidence-row):hover { border-color: #916534; }
 #betaPanel.panel-fam-chest .famous-filter[aria-pressed="true"] { background: #6c4529; border-color: #6c4529; }
 
 /* Reveal from the brass seam. No overlay intercepts taps or changes scroll height. */

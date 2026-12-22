@@ -616,7 +616,7 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
   function refreshSummary() {
     const made = business.craftedFamous.length + (typeof evidenceDoneCount === "function" ? evidenceDoneCount(business) : 0);
     summary.textContent = "제작 완료 " + made + "종 / 전체 " + total + "종 (명물 " + FAMOUS_ITEMS.length + " · 스토리 증거 " + evidenceItems.length
-      + ") · 텃밭 작물은 보유/필요 수량입니다. 제작 시 작물과 비용이 차감됩니다.";
+      + ") · 돈 + 시장 물건 + 텃밭 작물로 제작합니다. 시장 물건과 작물은 보유/필요 수량입니다.";
   }
   refreshSummary();
   body.append(summary);
@@ -777,7 +777,9 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
       const matsLine = node("span", "", "ev-row-mats");
       const paintMats = () => {
         const now = evidenceMaterialState(business, item);
-        const bits = now.rows.map(row => row.name + " " + row.have + "/" + row.qty);
+        const bits = [];
+        if (now.market) bits.push("시장 " + now.market.name + " " + now.market.have + "/" + now.market.qty);
+        for (const row of now.rows) bits.push(row.name + " " + row.have + "/" + row.qty);
         bits.push("제작비 " + evidenceWon(now.cost));
         matsLine.textContent = bits.join(" · ");
         matsLine.classList.toggle("is-short", !now.ok);
@@ -975,8 +977,9 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
    · items.js 의 EVIDENCE_ITEMS(스토리 등급 · YUPUM_ITEMS 의 복사본)를 그린다.
    · 잠금: 그 증거의 장(chapter 4·5·7)에 이르고 + 앞 증거를 완성해야 열린다.
      잠긴 줄에는 "4장에서 열림" 처럼 이유를 또렷하게 쓴다.
-   · 재료는 기존 텃밭 작물(lettuce/tomato/chili/cucumber/cabbage/strawberry)과 현금 —
-     증거마다 다른 조합·비용(임시 기획값, items.js EVIDENCE_SPECS).
+   · 재료는 돈 + 시장 물건 1종(pantry, management.js INGREDIENTS의 key) + 텃밭 작물 1종
+     (gardenHarvest lettuce/tomato/chili/cucumber/cabbage/strawberry) — 증거마다 다른 조합과 비용
+     (items.js EVIDENCE_SPECS). 2026-12-22(#54530) 현민 님 요청으로 돈 + 시장 물건 + 작물 하나로 변경.
    · 성공하면 management.js 의 craftEvidenceItem 이 재료·비용을 빼고 unlockYupum 으로
      유품 보관함에 1개를 넣는다. 녹음기(3번)는 봉인 상태(12장 이사회 장면에서 재생).
    ========================================================= */
@@ -984,13 +987,13 @@ function renderEvidencePanel(body, business, node, windows, context) {
   const items = typeof EVIDENCE_ITEMS !== "undefined" && Array.isArray(EVIDENCE_ITEMS) ? EVIDENCE_ITEMS : [];
   const intro = node("div", "", "ev-intro");
   intro.append(node("b", "증거 제작 · 아버지의 유품"),
-    node("p", "단서를 찾아 재료와 합치면 완성됩니다. 완성품은 내 프로필의 유품 보관함에 1개 지급되고, 장착은 획득 후에 고릅니다."));
+    node("p", "단서를 찾아 돈과 시장 물건, 텃밭 작물을 합치면 완성됩니다. 완성품은 내 프로필의 유품 보관함에 1개 지급되고, 장착은 획득 후에 고릅니다."));
   body.append(intro);
   const list = node("div", "", "ev-list");
   for (const item of items) list.append(evidenceCard(item, business, node, windows, context));
   body.append(list);
   if (items.length) {
-    body.append(node("p", "증거는 1 → 2 → 3 순서로만 완성합니다 · 재료와 비용은 임시 기획값입니다.", "ev-foot"));
+    body.append(node("p", "증거는 1 → 2 → 3 순서로만 완성합니다 · 돈 + 시장 물건 1종 + 텃밭 작물 1종이 들어갑니다.", "ev-foot"));
   }
 }
 
@@ -1054,16 +1057,28 @@ function evidenceCard(item, business, node, windows, context) {
 
   const matsBox = node("div", "", "ev-mats");
   const refs = [];
-  for (const part of item.parts || []) {
-    const row = node("span", "", "ev-mat");
+  /* 2026-12-22(#54530): 돈 · 시장 물건 1종 · 텃밭 작물 1종 — 어느 칸이 시장/텃밭 재료인지 이름 아래에 붙인다. */
+  let marketRef = null;
+  if (mats.market) {
+    const row = node("span", "", "ev-mat ev-mat-market");
     const have = node("span", "", "ev-mat-have");
-    row.append(node("b", part.name, "ev-mat-name"), have);
+    const tag = node("em", "시장 " + evidenceWon(mats.market.unit) + "/개", "ev-mat-tag");
+    row.append(node("b", mats.market.name, "ev-mat-name"), tag, have);
+    matsBox.append(row);
+    marketRef = {key: mats.market.key, row, have};
+  }
+  for (const part of item.parts || []) {
+    const row = node("span", "", "ev-mat ev-mat-crop");
+    const have = node("span", "", "ev-mat-have");
+    const tag = node("em", "텃밭", "ev-mat-tag");
+    row.append(node("b", part.name, "ev-mat-name"), tag, have);
     matsBox.append(row);
     refs.push({key: part.key, row, have});
   }
   const cashRow = node("span", "", "ev-mat ev-mat-cash");
   const cashHave = node("span", "", "ev-mat-have");
-  cashRow.append(node("b", "제작비", "ev-mat-name"), cashHave);
+  const cashTag = node("em", "돈", "ev-mat-tag");
+  cashRow.append(node("b", "제작비", "ev-mat-name"), cashTag, cashHave);
   matsBox.append(cashRow);
   card.append(matsBox);
 
@@ -1071,8 +1086,15 @@ function evidenceCard(item, business, node, windows, context) {
   shortage.setAttribute("role", "status");
   card.append(shortage);
 
+  let craft = null;
   function repaint() {
     const now = evidenceMaterialState(business, item);
+    if (marketRef) {
+      const state = now.market || {have: 0, qty: 0, ok: false};
+      marketRef.have.textContent = state.have + "/" + state.qty;
+      marketRef.row.classList.toggle("short", !state.ok);
+      marketRef.row.classList.toggle("ok", state.ok);
+    }
     for (const ref of refs) {
       const state = now.rows.find(entry => entry.key === ref.key) || {have: 0, qty: 0, ok: false};
       ref.have.textContent = state.have + "/" + state.qty;
@@ -1091,16 +1113,21 @@ function evidenceCard(item, business, node, windows, context) {
       shortage.classList.remove("is-ok");
       shortage.textContent = "부족: " + now.shortages.join(" · ");
     }
+    if (craft) {
+      craft.disabled = !now.ok;
+      craft.setAttribute("aria-label", item.name + " " + item.action
+        + (now.ok ? "" : " · 불가 · 부족: " + now.shortages.join(" · ")));
+    }
     return now;
   }
-  repaint();
 
   const actions = node("div", "", "ev-actions");
-  const craft = node("button", "", "beta-action ev-craft");
+  craft = node("button", "", "beta-action ev-craft");
   craft.type = "button";
   craft.setAttribute("data-evidence-action", String(item.id));
   craft.setAttribute("aria-label", item.name + " " + item.action);
   craft.textContent = item.action;
+  repaint();
   craft.addEventListener("click", () => {
     const result = typeof context.onEvidenceCraft === "function" ? context.onEvidenceCraft(item) : {ok: false};
     if (!result || !result.ok) {

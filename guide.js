@@ -1194,8 +1194,9 @@
       storyGoBtn.textContent = "계속";
     }
     function showFilm(scene) {
-      /* 2026-12-22 — revival-1222 추가: 3장 완료 영상(건물의 부활). 파일 누락 시 error → clearFilm() 대사 폴백. */
-      if (!/^assets\/story\/films\/(legacy|nosik-call|seoha-apply|revival-1222)\.webp$/.test(scene.art)) return;
+      /* 2026-12-22 — revival-1222 추가: 3장 완료 영상(건물의 부활). 파일 누락 시 error → clearFilm() 대사 폴백.
+         2026-12-22 — hayun-cafe-1222 추가: 3장 s3-3 '하윤 고용' 완료 영상(하윤 카페 광고 콘티 v2). */
+      if (!/^assets\/story\/films\/(legacy|nosik-call|seoha-apply|revival-1222|hayun-cafe-1222)\.webp$/.test(scene.art)) return;
       var v = storyFilm = document.createElement("video");
       v.controls = true;
       v.playsInline = true;
@@ -1459,6 +1460,15 @@
         openDialog();
         return true;
       }
+      if (payload.kind === "questFilm") {
+        /* 2026-12-22 — 퀘스트 완료 영상(3장 s3-3 하윤 고용 → 하윤 카페 광고 콘티 v2).
+           showFilm 이 장면 그림(webp) → mp4 를 재생하고, 파일이 없거나 오류면 clearFilm() 이
+           대사(lines)만 보여 주고 그대로 닫힌다. 버튼 글씨는 showFilm(건너뛰기)·clearFilm(계속)이 맡는다. */
+        tagEl.textContent = payload.badge || "스토리 장면";
+        if (storyKickerEl) storyKickerEl.textContent = "스토리 · " + (payload.kicker || (info ? info.name : ""));
+        openDialog();
+        return true;
+      }
       if (payload.kind === "beat") {
         /* 2026-12-21 — 2장 1회 대화 장면(부동산 '성남 모란' · 텃밭 조조 재회 · 2층 낡은 수첩 발견).
            renderStory 가 줄마다 {who} 얼굴·이름을 붙이고, 닫으면 miniDone(playBeat) 이 비트를 기록한다. */
@@ -1521,12 +1531,19 @@
           badge: "스토리 퀘스트",
           title: quest.title,
           rewards: res.told || "보상 지급 완료",
+          /* 2026-12-22 (#54496 · #54508) — 뽑기권·유품·조조 합류 같은 아이템/인물 보상은 팝업 중앙에 크게 */
+          rewardItems: res.rewardItems || [],
           extra: extra,
           onClose: function () {
             var notice = res.clearNotice;
             if (notice && notice.show && typeof window.SGBQuestStory.showChapterClear === "function") {
               window.SGBQuestStory.showChapterClear(business, notice, refreshCard);
-            } else refreshCard();
+              return;
+            }
+            /* 2026-12-22 — s3-3 '하윤 고용' 완료 영상(하윤 카페 광고 콘티 v2). 다 본 뒤에 카드로 돌아온다. */
+            if (window.SGBQuestStory && typeof window.SGBQuestStory.showQuestFilm === "function"
+              && window.SGBQuestStory.showQuestFilm(quest.id, business, refreshCard)) return;
+            refreshCard();
           },
         });
       } else refreshCard();
@@ -1597,8 +1614,38 @@
           row.append(desc);
         }
         var meta = document.createElement("small");
-        meta.textContent = [q.cond, q.reward].filter(Boolean).join(" · ");
+        /* 2026-12-22 (#54480) — 다중 조건 퀘스트는 조건별 체크리스트로 보여 주고 '조건 · …' 한 줄은 뺀다.
+           잠긴 항목은 '잠김 · 이전 퀘스트 완료 후 진행' 안내를 남긴다. 단일 조건은 기존 한 줄 그대로. */
+        var condItems = Array.isArray(q.condItems) && q.condItems.length > 1 ? q.condItems : null;
+        meta.textContent = [(!condItems || q.locked) ? q.cond : "", q.reward].filter(Boolean).join(" · ");
         row.append(meta);
+        if (condItems) {
+          var condListEl = document.createElement("ul");
+          condListEl.className = "nq-cond-list gd-quest-cond";
+          condListEl.setAttribute("data-cond-list", "1");
+          condListEl.setAttribute("aria-label", q.title + " 완료 조건");
+          condItems.forEach(function (it) {
+            var li = document.createElement("li");
+            li.className = "nq-cond-item gd-quest-cond-item" + (it.done ? " is-done" : "");
+            li.setAttribute("data-cond-done", it.done ? "1" : "0");
+            var mark = document.createElement("span");
+            mark.className = "nq-cond-mark gd-quest-cond-mark";
+            mark.setAttribute("aria-hidden", "true");
+            mark.textContent = it.done ? "✓" : "○";
+            var textEl = document.createElement("span");
+            textEl.className = "nq-cond-text gd-quest-cond-text";
+            textEl.textContent = it.label || "";
+            li.append(mark, textEl);
+            if (!it.done && it.progress) {
+              var prog = document.createElement("span");
+              prog.className = "nq-cond-progress gd-quest-cond-progress";
+              prog.textContent = "(" + it.progress + ")";
+              li.append(prog);
+            }
+            condListEl.append(li);
+          });
+          row.append(condListEl);
+        }
         /* [수락] — 알겠습니다로 닫아 버리지 않고, 그 항목을 할 수 있는 화면을 바로 연다.
            두 항목의 버튼이 같은 세로줄에 서도록 오른쪽 위에 고정한다(2026-12-18).
            2026-12-22 현민 님 "이동이 아니라 수락이라고 돼 있어 갖고 수락 누르면 그때부터 진행" —
@@ -1721,6 +1768,7 @@
           badge: "스토리 퀘스트",
           title: info.title,
           rewards: result.told || "보상 지급 완료",
+          rewardItems: result.rewardItems || [],
           extra: extra,
           /* 2026-12-20 — 8장 마지막 메인(2억 반환)처럼 환불·상원 창에서 받는 항목도
              보상 팝업을 닫으면 그 장의 완료 화면(장면 그림 모달)을 이어서 띄운다.

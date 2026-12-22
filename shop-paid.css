@@ -105,8 +105,16 @@
   color: #6b430a; font: 900 26px/1 var(--font-serif);
   box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .45), 0 2px 3px rgba(70, 45, 5, .28);
 }
-.shop-coin-art.is-manager .shop-coin-glyph { border-color: #8d1c16; background: radial-gradient(circle at 34% 30%, #ffd9c9, #e06a4a 58%, #a8321e); color: #5c150b; }
-.shop-coin-art.is-staff .shop-coin-glyph { border-color: #2c5c7c; background: radial-gradient(circle at 34% 30%, #d9f1ff, #63a9d6 58%, #2f6f9c); color: #103c59; }
+/* 2026-12-22 현민 님 — 뽑기 코인 카드: CSS 원(●) 대신 직접 만든 금속 주화 그림(assets/ui/coin-*.webp)을 쓴다.
+   점장 코인은 금화(왕관), 직원 코인은 실버·사파이어 주화(보석). 다이아(.is-diamond)는 그대로 둔다. */
+.shop-coin-art.is-coin .shop-coin-glyph {
+  width: 66px; height: 66px; border: 0; border-radius: 0; box-shadow: none;
+  color: transparent; font-size: 0;
+  background-position: center; background-repeat: no-repeat; background-size: contain;
+  filter: drop-shadow(0 3px 3px rgba(70, 45, 5, .32));
+}
+.shop-coin-art.is-manager .shop-coin-glyph { background-image: url("assets/ui/coin-manager.webp"); }
+.shop-coin-art.is-staff .shop-coin-glyph { background-image: url("assets/ui/coin-staff.webp"); }
 .shop-coin-art.is-diamond .shop-coin-glyph {
   border-radius: 10px; transform: rotate(45deg) scale(.86);
   border-color: #2f77a8; background: linear-gradient(135deg, #d9f3ff, #6fc0ef 55%, #2b80b8);

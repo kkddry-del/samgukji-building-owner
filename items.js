@@ -214,29 +214,36 @@ function yupumItemImage(item){
      66종의 순서·번호·뽑기 확률·일반 명물 제작은 하나도 바뀌지 않는다.
    · chapter: 이 증거 제작이 열리는 장 번호 — 2장 낡은 수첩 · 6장 창업 계약서 · 9장 마지막 녹음기
      (2026-12-21 2장 7단계 새 흐름: 낡은 수첩은 2장 7번에서 조조가 발견 → 복원 → 유품 장착까지 한다).
-   · cost·parts(텃밭 작물 키 lettuce/tomato/chili/cucumber/cabbage/strawberry)·clue 문구는
-     전부 임시 기획값이다(1단계). 2단계에서 서브 미션·지급 조건과 함께 다시 맞춘다. */
+   · 2026-12-22 현민 님(#54530) "증거물 제작할때도 돈이랑 + 시장 물건 + 작물 하나 이렇게 해서
+     제작하게 만들어줘 제작이 너무 쉬운거 같아" → 증거 3종 모두
+       돈(cost) + 시장 물건 1종(market.key·qty — management.js INGREDIENTS 의 key) + 텃밭 작물 1종(parts[0])
+     구조로 바꿨다(기존: 돈 + 작물 2종 + 창고 채소 총량).
+     · market 이름·단가는 INGREDIENTS 한 곳이 기준이라 여기에는 key 와 수량만 적는다.
+     · cost·수량·clue 문구는 장별 난이도(2장 → 6장 → 9장)에 맞춘 기획값이다. */
 const EVIDENCE_SPECS = {
   1: {
     chapter: 2, chapterTitle: "낡은 수첩", action: "복원", verb: "복원",
     clue: "조조가 2층 정리하다 찾은 낡은 수첩 — 안쪽에 메모가 남아 있다.",
     goal: "복원 재료와 합치면 아버지가 적어 둔 숫자가 보인다.",
-    cost: 30000,
-    parts: [{key: "lettuce", name: "상추", qty: 2}, {key: "strawberry", name: "딸기", qty: 1}],
+    cost: 50000,
+    market: {key: "goods", qty: 3},          /* 시장 — 그릇·생활용품 (복원용 장갑·보존 용품) */
+    parts: [{key: "lettuce", name: "상추", qty: 3}],
   },
   2: {
     chapter: 6, chapterTitle: "아버지의 빚", action: "복원", verb: "복원",
     clue: "황보숭이 건넨 찢어진 창업 계약서를 아버지의 인감 자료와 대조한다.",
     goal: "복원하면 수첩과 계약서의 금액을 비교할 수 있다.",
-    cost: 50000,
-    parts: [{key: "tomato", name: "토마토", qty: 2}, {key: "cucumber", name: "오이", qty: 2}],
+    cost: 100000,
+    market: {key: "drink", qty: 5},          /* 시장 — 음료·포장재 (보존 필름·포장 용기) */
+    parts: [{key: "tomato", name: "토마토", qty: 4}],
   },
   3: {
     chapter: 9, chapterTitle: "배신의 진실", action: "수리", verb: "수리",
     clue: "황보숭이 금고에서 찾은 고장 난 녹음기와 SD 카드. 부품을 넣어 수리한다.",
     goal: "봉인 상태로 획득한다 — 12장 이사회에서 처음 재생한다.",
-    cost: 80000,
-    parts: [{key: "chili", name: "고추", qty: 2}, {key: "cabbage", name: "배추", qty: 2}],
+    cost: 200000,
+    market: {key: "goods", qty: 6},          /* 시장 — 그릇·생활용품 (드라이버·배터리·테이프) */
+    parts: [{key: "chili", name: "고추", qty: 5}],
     sealed: true,
   },
 };
@@ -245,6 +252,7 @@ const EVIDENCE_ITEMS = YUPUM_ITEMS.map(item => {
   const spec = EVIDENCE_SPECS[item.id] || {};
   return Object.assign({}, item, spec, {
     story: "evidence", yupum: "yupum", grade: "스토리",
+    market: spec.market ? Object.assign({}, spec.market) : null,
     parts: spec.parts.map(part => Object.assign({}, part)),
   });
 });

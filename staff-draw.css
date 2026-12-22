@@ -29,9 +29,11 @@
 .sdt-mouth{width:16px;height:54px;border-radius:5px;background:linear-gradient(#100a16 0 30%,#05030a 31% 100%);box-shadow:inset 0 6px 6px #000000cc,inset 0 -2px 0 #cfe2f02e,0 1px 0 #f4f9ff8f}
 .staff-draw-toggle[aria-expanded="true"] .sdt-mouth{box-shadow:inset 0 6px 6px #000000cc,inset 0 -3px 3px #ffc9784d,0 1px 0 #f4f9ff8f}
 .sdt-flash{width:56px;height:76px;border-radius:28px;opacity:0;pointer-events:none;background:radial-gradient(ellipse at center,#fff1c2 0 22%,#ffd27ab3 44%,transparent 72%)}
-.sdt-coin{position:absolute;left:50%;top:44%;width:22px;height:22px;margin-top:-11px;border:2px solid #6a3d15;border-radius:50%;opacity:0;pointer-events:none;transform:translate(-50%,0) scale(.9);background:radial-gradient(circle at 36% 28%,#fffdf0 0 9%,#ffe898 10% 30%,#f8be44 31% 60%,#d98f20 61% 100%);box-shadow:inset 0 0 0 1px #ffeaa7cc,inset -2px -3px 0 #a76b1a66,0 1px 3px #00000066,0 0 0 1px #8a5416}
-.sdt-coin::after{content:"";position:absolute;inset:4.5px;border-radius:50%;border:1px solid #c2801f;opacity:.55}
-.sdt-coin::before{content:"";position:absolute;left:5px;top:4px;width:6px;height:4px;border-radius:50%;background:#fffdf2;opacity:.85;transform:rotate(-26deg);filter:blur(.2px)}
+/* 2026-12-22 현민 님 — "점장 코인이랑 직원 코인 코인 디자인도 다시 짜줘, 좀 더 디테일 하게"
+   CSS 원 대신 직접 만든 금속 주화 그림(assets/ui/coin-*.webp, 512px)을 그대로 쓴다.
+   점장 뽑기는 금화(왕관), 직원 뽑기는 실버·사파이어 주화(보석). */
+.sdt-coin{position:absolute;left:50%;top:44%;width:25px;height:25px;margin-top:-12.5px;opacity:0;pointer-events:none;transform:translate(-50%,0) scale(.9);background:url("assets/ui/coin-staff.webp") center/contain no-repeat;filter:drop-shadow(0 1px 2px #00000066)}
+.staff-draw.is-manager .sdt-coin{width:28px;height:28px;margin-top:-14px;background-image:url("assets/ui/coin-manager.webp")}
 /* ── 뽑기 버튼 색 규칙 (2026-12-12 현민 님) ──────────────────────────────
    "뽑기가 회색으로 돼 있어서 지금 버튼을 누를 수 있는 건지 없는 건지 확인이 안 되거든."
    "뽑을 수 있으면 주황색으로 표시되게."
@@ -43,7 +45,8 @@
 .sdd-draw .sdd-draw-face{display:block;font:950 16px/1.15 system-ui;letter-spacing:-.05em;color:#fff8e6;text-shadow:0 2px 0 #a8432c}
 .sdd-draw .sdd-draw-state{display:flex;align-items:center;justify-content:center;gap:4px;color:#fff4d9;text-shadow:0 1px 0 #a8432c}
 /* 동전을 아직 안 넣었을 때만 문구 앞에 작은 금화 하나 */
-.sdd-draw-state::before{content:"";width:10px;height:10px;flex:none;border-radius:50%;border:1.5px solid #8a5416;background:radial-gradient(circle at 34% 28%,#fffdf0 0 12%,#ffe898 13% 40%,#f2b64a 41% 100%);box-shadow:0 1px 0 #0000002e}
+.sdd-draw-state::before{content:"";width:13px;height:13px;flex:none;background:url("assets/ui/coin-staff.webp") center/contain no-repeat;filter:drop-shadow(0 1px 0 #0000002e)}
+.staff-draw.is-manager .sdd-draw-state::before{background-image:url("assets/ui/coin-manager.webp")}
 .staff-draw.is-coin .sdd-draw-state::before,
 .staff-draw.is-locked .sdd-draw-state::before{display:none}
 /* 점장 뽑기는 같은 규칙에 보랏빛만 다르다 */
@@ -648,38 +651,30 @@ body:has(.draw-reveal[open][data-phase="reveal"]) #betaPanel::backdrop{backgroun
 .staff-draw-toggle:focus-visible .sdt-plate{outline:3px solid #3f78e0;outline-offset:2px}
 .staff-draw-toggle:focus-visible .sdd-tag{outline:2px solid #3f78e0;outline-offset:1px}
 
-/* SSR 점장 — 카드 앞면이 보일 때만 빛나고 이후 금테를 남긴다. */
+/* SSR 점장 — 2026-12-22 현민 님
+   "ssr 캐릭터 주위에 깜빡이는거 없애주고, 점장뽑기 위에 화면 색처럼 ssr만 금색으로 만들어줘"
+   · 금색 기준은 점장 채용 화면 위쪽 'SSR 캐릭터' 타일(.ssr-tile)의 톤 그대로 —
+     바탕 linear-gradient(135deg,#fff8de,#dfb96d 29%,#fff3ca 55%,#f7dda0 78%,#c79b4e),
+     테두리 #99631f, 안쪽 링 #fff8cd·#be9048, 글자 #412000·#593603, 태그 #392013→#67421e + #ffe5a1.
+   · 반짝임·후광·회전(ssr-sweep·ssr-star·ssr-nova)은 걷어 내고 정지 상태로 둔다.
+   · 금색은 SSR에만 — 다른 등급의 카드·테두리(.dr-card-frame 기본)는 그대로 둔다. */
 .hired-thumb.ssr-gold,.profile-photo.ssr-gold,.catalog-card.ssr-gold {
-  outline:2px solid #ffcb39;outline-offset:-2px;
-  box-shadow:inset 0 0 0 4px #91500b,0 0 6px #ffb113ab;
+  outline:2px solid #99631f;outline-offset:-2px;
+  box-shadow:inset 0 0 0 1px #fff8cd,inset 0 0 0 3px #be9048,0 2px 5px #522d0933;
 }
 .ssr-reveal .dr-card-frame {
-  background:linear-gradient(125deg,#ffae14 5%,#fffbd6 14%,#ffc324 22%,#db7014 35%,#ffcb37 43%,#fff 50%,#ffe784 54%,#ff9900 65%,#fff5a0 80%,#ffad12);
-  background-size:260% 100%;
+  background:linear-gradient(135deg,#fff8de,#dfb96d 29%,#fff3ca 55%,#f7dda0 78%,#c79b4e);
+  color:#412000;
 }
 .ssr-reveal .dr-card-frame::before {
   inset:clamp(3px,1vw,6px);
-  background:radial-gradient(ellipse at 50% 42%,#ae5a80,#542465 55%,#281743 80%);
+  background:linear-gradient(160deg,#fffdf2 0 24%,#fbebbe 55%,#efd28c 82%,#ddb565 100%);
 }
-.ssr-reveal .dr-role {color:#fff3a8;letter-spacing:.13em;text-shadow:0 0 5px #ff9700}
+.ssr-reveal .dr-portrait {background:#ffebbc}
+.ssr-reveal .dr-role {color:#ffe5a1;letter-spacing:.1em;text-shadow:none;background:linear-gradient(90deg,#392013,#67421e,#392013);border-radius:6px 6px 2px 2px;padding:1px 0}
+.ssr-reveal .dr-name {color:#412000;text-shadow:0 1px 0 #fff6d0}
 .draw-reveal[data-phase="reveal"] .dr-person.ssr-reveal {
-  filter:drop-shadow(0 0 4px #ffb41e) drop-shadow(0 4px 5px #471344);
-}
-.ssr-sparks {position:absolute;inset:0;pointer-events:none;z-index:3}
-.ssr-sparks i {position:absolute;left:10%;top:12%;opacity:0;color:white;font:900 clamp(10px,4vw,22px)/1 sans-serif;text-shadow:0 0 4px #fff,0 0 8px #ffb000}
-.ssr-sparks i:nth-child(even){left:90%}
-.ssr-sparks i:nth-child(3),.ssr-sparks i:nth-child(4){top:37%;--t:.84s}
-.ssr-sparks i:nth-child(5),.ssr-sparks i:nth-child(6){top:63%;--t:.9s}
-.ssr-sparks i:nth-child(7),.ssr-sparks i:nth-child(8){top:84%;--t:.96s}
-@media (prefers-reduced-motion:no-preference){
-  .draw-reveal[data-phase="reveal"]:not(.is-closing):not(.is-settled) .ssr-reveal .dr-card-frame {animation:ssr-sweep 1.42s .65s ease-out both}
-  .draw-reveal[data-phase="reveal"]:not(.is-closing):not(.is-settled) .ssr-sparks i {animation:ssr-star .69s var(--t,.78s) ease-out 2 both}
-}
-@keyframes ssr-sweep {from{background-position:100% 0}to{background-position:0 0}}
-@keyframes ssr-star {
-  0%{opacity:0;transform:translate(-50%,-50%) scale(.1) rotate(-45deg)}
-  42%{opacity:1;transform:translate(-50%,-50%) scale(1.25) rotate(0)}
-  100%{opacity:0;transform:translate(-50%,-85%) scale(.25) rotate(60deg)}
+  filter:drop-shadow(0 6px 5px #2b1a0e99);
 }
 
 .ssr-featured {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(3px,1vw,8px);margin:4px 0 10px}
@@ -695,49 +690,22 @@ body:has(.draw-reveal[open][data-phase="reveal"]) #betaPanel::backdrop{backgroun
 .ssr-featured .ssr-tile.is-quest .ssr-tag {background:linear-gradient(90deg,#1e3152,#3a5b8f,#1e3152);color:#d9ebff}
 .ssr-featured .ssr-tile.is-quest small {color:#214a86}
 
-.ssr-featured .ssr-tile::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 36%,#fff9cc22 45%,#fffde660 50%,#fff9cc22 55%,transparent 64%);transform:translateX(-115%)}
-.ssr-featured .ssr-tile::before{content:"";position:absolute;top:4px;right:3px;width:12px;height:12px;pointer-events:none;background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
-@media(prefers-reduced-motion:no-preference){
-  .ssr-featured .ssr-tile::after{animation:recruitGoldSweep 3.8s ease-in-out infinite}
-  .ssr-featured .ssr-tile::before{animation:recruitGoldStar 1.35s ease-in-out infinite alternate}
-  .ssr-featured .ssr-tile:nth-child(even)::after{animation-delay:.32s}
-}
-@keyframes recruitGoldSweep{0%{transform:translateX(-115%)}55%,100%{transform:translateX(115%)}}
-@keyframes recruitGoldStar{from{transform:scale(.4);opacity:.45}to{transform:scale(1);opacity:1}}
+/* 2026-12-22 — 타일 위를 쓸고 지나가던 빛(recruitGoldSweep)과 깜빡이던 별(recruitGoldStar)을 걷어 내고
+   작은 별 하나만 정지 상태로 남긴다. */
+.ssr-featured .ssr-tile::before{content:"";position:absolute;top:4px;right:3px;width:12px;height:12px;pointer-events:none;background:#fff;opacity:.85;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
 
-/* SSR 공개 순간 — 카드 바깥의 후광과 금빛 입자는 앞면의 글자를 가리지 않는다. */
+/* SSR 공개 순간 — 2026-12-22: 카드 바깥의 후광·광선·금빛 입자(ssr-nova)를 모두 걷어 낸다.
+   카드가 한 번 떠오르는 등장(ssr-arrival)만 남기고, 그 뒤로는 아무것도 깜빡이지 않는다. */
 .dr-person.ssr-reveal {position:relative;isolation:isolate}
-.ssr-nova {display:none;position:absolute;inset:0;z-index:-1;pointer-events:none}
 .draw-reveal[data-phase="reveal"] .ssr-reveal .dr-role {
-  justify-self:center;padding:1px 9%;border-radius:100px;color:#402049;
-  background:linear-gradient(120deg,#ffb82b,#fffbd6,#ffc03b);text-shadow:none;
-  box-shadow:0 0 6px #ffaf23;
+  justify-self:center;padding:1px 9%;border-radius:100px;color:#ffe5a1;
+  background:linear-gradient(90deg,#392013,#67421e,#392013);text-shadow:none;
+  box-shadow:inset 0 0 0 1px #99631f;
 }
 @media(prefers-reduced-motion:no-preference) {
   .draw-reveal[data-phase="reveal"]:not(.is-settled):not(.is-closing) .ssr-reveal {
     z-index:2;animation:ssr-arrival 2.25s ease-out both;
   }
-  .draw-reveal[data-phase="reveal"]:not(.is-settled):not(.is-closing) .ssr-nova {
-    display:block;
-  }
-  .ssr-nova::before,.ssr-nova::after {
-    content:"";position:absolute;left:50%;top:50%;width:164%;aspect-ratio:1;
-    border-radius:50%;animation:ssr-rays 1.48s .64s ease-out both;
-    background:repeating-conic-gradient(#fff6a6 0deg,#ffb833aa 4deg,transparent 8deg 18deg);
-    mask-image:radial-gradient(black 22%,transparent 70%);
-    -webkit-mask-image:radial-gradient(black 22%,transparent 70%);
-  }
-  .ssr-nova::after {
-    width:120%;background:transparent;border:3px solid #fff4b3;
-    box-shadow:0 0 14px 5px #ffb327,inset 0 0 12px #ffc331;
-    mask-image:none;-webkit-mask-image:none;animation:ssr-ring .86s .71s ease-out both;
-  }
-  .ssr-nova i {
-    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-    color:#fffad5;text-shadow:0 0 3px #ff8a00,0 0 6px #ffcb42;
-    font:900 clamp(10px,3.8vw,21px)/1 sans-serif;animation:ssr-mote 1.12s var(--lag) ease-out both;
-  }
-  .ssr-nova i:nth-child(even){color:#ffd04d;font-size:10px}
 }
 @keyframes ssr-arrival {
   0%{opacity:0;transform:translateY(48px) scale(.42) rotate(var(--sway))}
@@ -747,22 +715,6 @@ body:has(.draw-reveal[open][data-phase="reveal"]) #betaPanel::backdrop{backgroun
   57%{transform:scale(1.035)}
   80%{transform:scale(1.045)}
   100%{opacity:1;transform:scale(1)}
-}
-@keyframes ssr-rays {
-  0%{opacity:0;transform:translate(-50%,-50%) scale(.45)}
-  22%{opacity:1}
-  100%{opacity:0;transform:translate(-50%,-50%) scale(1.44) rotate(52deg)}
-}
-@keyframes ssr-ring {
-  0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}
-  25%{opacity:1}
-  100%{opacity:0;transform:translate(-50%,-50%) scale(1.55)}
-}
-@keyframes ssr-mote {
-  0%{opacity:0;transform:rotate(var(--angle)) translateY(-27%) scale(.2)}
-  26%{opacity:1}
-  48%{opacity:1;transform:rotate(var(--angle)) translateY(-60%) scale(1)}
-  100%{opacity:0;transform:rotate(var(--angle)) translateY(-78%) scale(.35)}
 }
 
 /* 2026-12-18 현민 님 — 좌측 뽑기 그림을 위로 늘리고 우측 뽑기 창을 살짝 줄여 둘이 같은 크기로 */

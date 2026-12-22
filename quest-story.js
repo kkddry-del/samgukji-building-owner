@@ -606,6 +606,20 @@
           go: "influencer",
           desc: "매장 리뷰 블로거 하윤을 광고 모델로 섭외한다.",
           cond: {kind: "modelName", name: "하윤"},
+          /* 2026-12-22 — 3장 s3-3 '하윤 고용' 완료 영상(하윤 카페 광고 콘티 v2, 14초).
+             [완료] 팝업을 닫으면 안내자 대화창에서 이 영상을 한 번 재생하고, 다 보면(또는 파일이
+             없어 대사만 보면) 스토리 창이 새로 그려진다. 다시 보기는 '지난 영상 보기'에 남는다. */
+          film: {
+            title: "하윤 카페 광고 콘티",
+            badge: "하윤 고용 완료",
+            who: "하윤",
+            art: "assets/story/films/hayun-cafe-1222.webp",
+            lines: [
+              {who: "하윤", text: "저를 광고 모델로 선택해 주셔서 너무 감사합니다."},
+              {who: "하윤", text: "광고는 이렇게 진행될 예정이에요."},
+              {who: "하윤", text: "보시고 고치시고 싶으신 부분 있으시면 언제든 편하게 말씀해 주세요!"}
+            ]
+          },
           cash: 300000,
           exp: 250
         },
@@ -3292,6 +3306,54 @@
   }
   function offerAfterClear(business) { offerAfterClaim(business, 1); }
 
+  /* ── 퀘스트 완료 영상 (2026-12-22) — 3장 s3-3 '하윤 고용' → 하윤 카페 광고 콘티 v2 ─────
+     [완료] 보상 팝업이 닫힌 뒤 안내자 대화창(guide.js showMiniStory → showFilm)에서 14초 영상을
+     한 번 재생한다. 파일이 없거나 재생이 안 되면 showFilm 의 error → clearFilm() 이 대사(lines)만
+     보여 주고 그대로 닫힌다. 본 기록은 story.filmsSeen[퀘스트 id] 에 남기고, '지난 영상 보기'가
+     s3-3 을 깨면 다시 볼 수 있게 pastFilms 에도 넣는다. */
+  var QUEST_FILMS = {
+    "s3-3": {
+      title: "하윤 카페 광고 콘티",
+      badge: "하윤 고용 완료",
+      who: "하윤",
+      art: "assets/story/films/hayun-cafe-1222.webp",
+      lines: [
+        {who: "하윤", text: "저를 광고 모델로 선택해 주셔서 너무 감사합니다."},
+        {who: "하윤", text: "광고는 이렇게 진행될 예정이에요."},
+        {who: "하윤", text: "보시고 고치시고 싶으신 부분 있으시면 언제든 편하게 말씀해 주세요!"}
+      ]
+    }
+  };
+  function questFilmOf(id) { return (id && QUEST_FILMS[id]) || null; }
+  function showQuestFilm(id, business, onDone) {
+    var film = questFilmOf(id);
+    if (!film) return false;
+    var story = storyOf(business);
+    if (story) {
+      if (!story.filmsSeen || typeof story.filmsSeen !== "object" || Array.isArray(story.filmsSeen)) story.filmsSeen = {};
+      if (story.filmsSeen[id] === true) return false;
+      story.filmsSeen[id] = true;
+      persistStory();
+    }
+    var payload = {
+      kind: "questFilm", badge: film.badge || "스토리 장면", who: film.who || "",
+      kicker: film.who || "", title: film.title || "", art: film.art || "",
+      lines: (film.lines || []).slice(), button: "닫기",
+    };
+    var guide = window.SGBGuide && window.SGBGuide.active;
+    if (guide && typeof guide.showMiniStory === "function") {
+      var shown = false;
+      try { shown = guide.showMiniStory(payload, onDone); } catch (error) { shown = false; }
+      if (shown) return true;
+    }
+    if (showSpecialScene([{title: film.title, art: film.art, lines: payload.lines}], {
+      badge: payload.badge, button: "확인",
+      onClose: function () { if (typeof onDone === "function") onDone(); },
+    })) return true;
+    if (typeof onDone === "function") onDone();
+    return false;
+  }
+
   /* 그 장의 서브 미션 중 아직 못 받은 개수 — 장이 넘어가기 전 경고에 쓴다. */
   function chapterSubsLeft(business, chapterNumber) {
     var story = storyOf(business);
@@ -4295,7 +4357,7 @@
   }
 
   /* 챕터 클리어 보상 — 1~12장 각 장 완료 시 점장 뽑기권 1장(총 12장). 2026-12-20 최종 확정. */
-  function grantChapterClearReward(business, n) {
+  function grantChapterClearReward(business, n, rewardItems) {
     var story = storyOf(business);
     var ch = chapterOf(n);
     if (!story || !ch || !ch.clearReward || !ch.clearReward.coin) return "";
@@ -4313,6 +4375,7 @@
     var key = coin.kind === "manager" ? "manager" : "staff";
     business.drawCoins = business.drawCoins || {};
     business.drawCoins[key] = Math.max(0, Math.floor(Number(business.drawCoins[key]) || 0)) + (coin.n || 1);
+    if (rewardItems) rewardItems.push(rewardTicketItem(key, coin.n || 1, ch.n + "장 완료 보상"));
     return ch.n + "장 완료 · " + (key === "manager" ? "점장" : "직원") + " 뽑기권 " + (coin.n || 1) + "장";
   }
 
@@ -4335,7 +4398,43 @@
     return parts.join(" · ");
   }
 
-  function applyReward(quest, business) {
+  /* ── 2026-12-22 (#54508 · #54496 현민 님) — 퀘스트 완료 팝업 중앙에 보여 줄 아이템·인물 카드 ──
+     "퀘스트 완료하면서 아이템 나오는 경우엔 완료창 팝업 중앙에 보상으로 받는 아이템 보이게 해줘
+      밑에는 완료후 받는 경험치 돈 이런거 보이게 해주고 그밑에 확인버튼 만들어주고"
+     "조조 같은 경우엔 조조 카드가 보여지게"
+     → applyReward 가 실제로 지급한 것만(이미 합류한 조조는 빼고) result.rewardItems 배열에 담는다.
+       · 뽑기권: { type:"ticket", icon:"ticket-manager|ticket-staff", name, count, note }
+       · 유품:   { type:"item", img:"assets/items/yupum/yupum-N.svg", name, count, note }
+       · 인물:   { type:"character", img, name, badge, note } (조조 합류·남화노선 합류·해금 인물) */
+  function rewardTicketItem(kind, count, note) {
+    var manager = kind === "manager";
+    return {
+      type: "ticket", icon: manager ? "ticket-manager" : "ticket-staff",
+      name: manager ? "점장 뽑기권" : "직원 뽑기권",
+      count: Math.max(1, Math.floor(Number(count) || 1)),
+      note: note || (manager ? "점장 뽑기 1회" : "직원 뽑기 1회")
+    };
+  }
+  function rewardCharacterImg(name) {
+    if (name === "남화노선") return "assets/guide/남화노선_얼굴.webp";
+    return "assets/" + encodeURIComponent(name) + ".webp";
+  }
+  function rewardCharacterItem(name, badge, note) {
+    if (!name) return null;
+    return { type: "character", img: rewardCharacterImg(name), name: name, badge: badge || "합류", note: note || "" };
+  }
+  function rewardYupumItem(id) {
+    var num = Math.floor(Number(id) || 0);
+    if (!num) return null;
+    var item = (typeof yupumItemOf === "function") ? yupumItemOf(num) : null;
+    return {
+      type: "item", img: "assets/items/yupum/yupum-" + num + ".svg",
+      name: item && item.name ? item.name : "아버지의 유품 " + num, count: 1,
+      note: (item && item.desc) || "유품 보관함에 지급"
+    };
+  }
+
+  function applyReward(quest, business, rewardItems) {
     var told = [];
     if (quest.cash) {
       business.cash = (Number(business.cash) || 0) + quest.cash;
@@ -4346,12 +4445,21 @@
       var key = quest.coin.kind === "manager" ? "manager" : "staff";
       business.drawCoins[key] = Math.max(0, Math.floor(Number(business.drawCoins[key]) || 0)) + quest.coin.n;
       told.push((key === "manager" ? "점장" : "직원") + " 뽑기권 " + quest.coin.n + "장");
+      if (rewardItems) rewardItems.push(rewardTicketItem(key, quest.coin.n));
     }
     if (quest.yupum && window.SGBYupum && typeof window.SGBYupum.unlock === "function") {
       window.SGBYupum.unlock(quest.yupum);
     }
+    if (quest.yupum && rewardItems) {
+      var yupumReward = rewardYupumItem(quest.yupum);
+      if (yupumReward) rewardItems.push(yupumReward);
+    }
     if (quest.unlock && window.SGBStory && typeof window.SGBStory.unlock === "function") {
-      if (window.SGBStory.unlock(quest.unlock)) told.push(quest.unlock + " 해금");
+      if (window.SGBStory.unlock(quest.unlock)) {
+        told.push(quest.unlock + " 해금");
+        var unlockedCard = rewardCharacterItem(quest.unlock, "합류 해금", "동료로 합류합니다");
+        if (unlockedCard && rewardItems) rewardItems.push(unlockedCard);
+      }
     }
     /* 2026-12-20 — M50(s12-5) 남화노선 합류. SGBStory.unlock 은 쓰지 않는다(가이드 전용 인물이라 false).
        이미 있으면 중복으로 넣지 않는다. */
@@ -4360,6 +4468,10 @@
       if (joinList.indexOf(quest.join) < 0) {
         joinList.push(quest.join);
         told.push(quest.join + " 합류" + (quest.join === "남화노선" ? " · 회장(6등급)" : ""));
+        var joinCard = rewardCharacterItem(quest.join,
+          quest.join === "남화노선" ? "회장(6등급) 합류" : "합류",
+          quest.join === "남화노선" ? "남화 막걸리 회장" : "");
+        if (joinCard && rewardItems) rewardItems.push(joinCard);
       }
     }
     /* 2026-12-20 — 7장 M24(s7-1)는 기존 HELPERS 의 조조 합류를 흡수한다(결정 ⑨).
@@ -4386,7 +4498,11 @@
           if (jojoList.indexOf("조조") < 0) jojoList.push("조조");
         }
       }
-      if (!jojoBefore) told.push("조조 점장 합류");
+      if (!jojoBefore) {
+        told.push("조조 점장 합류");
+        var jojoCard = rewardCharacterItem("조조", "점장 합류", "재무·투자 조력자 · 고등학교 동창");
+        if (jojoCard && rewardItems) rewardItems.push(jojoCard);
+      }
     }
     if (quest.exp && window.SGBPlayer && typeof window.SGBPlayer.addExp === "function") {
       window.SGBPlayer.addExp(quest.exp, "quest");
@@ -4514,6 +4630,8 @@
           cleared: qCleared,
           locked: qLocked,
           ready: qReady,
+          /* 2026-12-22 (#54480) — 다중 조건이면 조건별 체크리스트(완료 줄은 UI 가 취소선). 단일 조건은 null. */
+          condItems: condItemsFor(q, business),
         };
       }),
       subs: (ch.subs || []).map(function (sb) {
@@ -4525,6 +4643,7 @@
           go: sb.go || "",
           cleared: subCleared,
           ready: !subCleared && subReady(sb, business),
+          condItems: condItemsFor(sb, business),
           subsubs: (sb.subsubs || []).map(function (ss) {
             var read = story ? story.subsubsRead.indexOf(ss.id) >= 0 : false;
             var opened = ss.kind === "intro" ? (story ? story.chapter >= sb.chapter : true) : subCleared;
@@ -4600,7 +4719,8 @@
     story.cleared.push(quest.id);
     if (quest.id === "s1-1") story.nosikIntroCoinGranted = true;
     markAchieved(story, quest.id);
-    var told = applyReward(quest, business);
+    var rewardItems = [];
+    var told = applyReward(quest, business, rewardItems);
     /* 2026-12-21 (story-1221c) — 보상 수령 직후 이어서 말할 인물 대사.
        · s1-8(노식을 점장 자리에 앉히기) → 노식 "알바생 한 명이 필요할 것 같네요."
        · s1-10(서하를 알바 자리에 앉히기) → 서하 "열심히 하겠습니다! 잘 부탁드려요, 사장님!"
@@ -4629,7 +4749,7 @@
     var completedChapter = chapterAllCleared(business, beforeChapter) ? beforeChapter : 0;
     /* 2026-12-20 — 그 장을 다 마치면 점장 뽑기권 1장(챕터 클리어 보상). */
     if (completedChapter) {
-      var clearRewardTold = grantChapterClearReward(business, completedChapter);
+      var clearRewardTold = grantChapterClearReward(business, completedChapter, rewardItems);
       if (clearRewardTold) told = told ? told + " · " + clearRewardTold : clearRewardTold;
     }
     var clearNotice = completedChapter ? chapterClearNotice(business, completedChapter) : null;
@@ -4645,7 +4765,7 @@
     /* 2026-12-19 — 장이 넘어갈 때 아직 못 받은 그 장의 서브가 있으면 몇 개인지 돌려준다(경고 문구). */
     var leftSubs = moved > 0 ? chapterSubsLeft(business, beforeChapter) : 0;
     return {ok: true, told: told, moved: moved, state: stateOf(business),
-      unclaimedChapter: beforeChapter, unclaimedSubs: leftSubs, clearNotice: clearNotice};
+      rewardItems: rewardItems, unclaimedChapter: beforeChapter, unclaimedSubs: leftSubs, clearNotice: clearNotice};
   }
 
   /* 서브 미션 보상 받기 — 조건이 찼으면 story.subs 에 남기고 보상을 준다.
@@ -4658,10 +4778,11 @@
     if (!condOk(sub, business)) return {ok: false, reason: "cond"};
     story.subs.push(sub.id);
     markAchieved(story, sub.id);
-    var told = applyReward(sub, business);
+    var rewardItems = [];
+    var told = applyReward(sub, business, rewardItems);
     /* 18.5%에 닿아 이사회 조건이 열리면 12장 이사회 장면을 바로 제안한다. */
     if (story.chapter === NEVER) offerAfterClaim(business, 0);
-    return {ok: true, told: told, state: stateOf(business)};
+    return {ok: true, told: told, state: stateOf(business), rewardItems: rewardItems};
   }
 
   /* 장이 넘어갔거나 12장 이사회 조건이 열렸을 때 그 장의 인물을 부른다.
@@ -4726,12 +4847,16 @@
         : helper.absorbedBy ? "pending"
         : (hired || satisfied) ? "ready" : "pending";
       var condText = isJojo && !joined && state !== "locked" ? conditionText({cond: helper.cond}, business) : "";
+      /* 2026-12-22 (#54480) — 조조처럼 조건이 여러 축인 조력자는 조건별 체크리스트(밭 임대·작물·점장·직원). */
+      var condItems = helper.cond ? condItemsFor({cond: helper.cond}, business, {forceDone: joined}) : null;
       return {
         id: helper.id, name: helper.name, role: helper.role, title: helper.title,
         desc: helper.desc, chapter: helper.chapter, exp: helper.exp,
         absorbedBy: helper.absorbedBy || "",
         hired: hired, joined: joined, state: state,
+        cond: helper.cond || null,
         condText: condText,
+        condItems: condItems,
         stateText: state === "joined" ? "합류 완료"
           : state === "locked" ? helper.chapter + "장에서 합류"
           : state === "ready" ? "합류 확인 · 보상 받기"
@@ -4798,6 +4923,7 @@
     }
     story.helpers[id] = {joined: true, at: Date.now()};
     var told = "";
+    var rewardItems = [];
     if (isJojo && !alreadyHired) {
       /* 동창 인연 — 뽑기·스카우트가 아니라 '혹시 일할 생각 없냐'는 말로 점장 후보(employees)에 합류.
          joinStoryStaff 와 같은 비용 0 합류 — 이미 다른 건물에 있으면 그 자리를 같은 세력 후보로 메운다. */
@@ -4813,12 +4939,14 @@
         if (employees.indexOf(helper.name) < 0) employees.push(helper.name);
       }
       told = "조조 점장 합류";
+      var helperCard = rewardCharacterItem(helper.name, "점장 합류", helper.role || "조력자");
+      if (helperCard) rewardItems.push(helperCard);
     }
     if (helper.exp && window.SGBPlayer && typeof window.SGBPlayer.addExp === "function") {
       window.SGBPlayer.addExp(helper.exp, "quest");
       told = told ? told + " · 경험치 " + helper.exp : "경험치 " + helper.exp;
     }
-    return {ok: true, told: told, helper: helper, already: alreadyHired};
+    return {ok: true, told: told, helper: helper, already: alreadyHired, rewardItems: rewardItems};
   }
 
   /* ── 화면 — 스토리 창 안에 그린다(nq-* 클래스 재사용) ─────────────────── */
@@ -4849,7 +4977,7 @@
     var guides = (window.SGBGuide && window.SGBGuide.story) || {};
     var films = [];
     function add(scene) {
-      if (!scene || !/^assets\/story\/films\/(legacy|nosik-call|seoha-apply|revival-1222)\.webp$/.test(scene.art || "")) return;
+      if (!scene || !/^assets\/story\/films\/(legacy|nosik-call|seoha-apply|revival-1222|hayun-cafe-1222)\.webp$/.test(scene.art || "")) return;
       films.push({ title: scene.title + (scene.chapter ? " · " + scene.chapter + "장 완료" : ""), poster: scene.art, src: scene.art.replace(/webp$/, "mp4"), lines: scene.lines || [] });
     }
     if (seen.bankIntro === true || seen.contract === true) films.push({
@@ -4859,6 +4987,12 @@
     });
     /* 2026-12-21 — '아버지의 유산' 완료 영상은 1장 완료(CHAPTERS[0].clearFilm)에 붙는다(2장 완료 아님). */
     if (chapterAllCleared(business, 1)) add(CHAPTERS[0].clearFilm);
+    /* 2026-12-22 — 3장 s3-3 '하윤 고용' 완료 영상(하윤 카페 광고 콘티 v2). s3-3 을 깬 뒤에 목록에 남는다. */
+    if (business && business.story && Array.isArray(business.story.cleared)
+      && business.story.cleared.indexOf("s3-3") >= 0 && QUEST_FILMS["s3-3"]) {
+      var q38 = QUEST_FILMS["s3-3"];
+      add({ title: q38.title + " · 3장 하윤 고용", art: q38.art, lines: q38.lines });
+    }
     /* 2026-12-22 — 3장 완료 영상(건물의 부활). 파일이 아직 없어도 다시보기에서 폴백 문구와 대사가 보인다. */
     if (chapterAllCleared(business, 3)) add(CHAPTERS[2].clearFilm);
     if (seen.openManager === true) add(guides.openManager);
@@ -5072,11 +5206,19 @@
     var desc = el("div");
     desc.append(el("b", "", quest.title));
     if (!done) desc.append(el("p", "", quest.desc));
-    var cond = el("small", "", locked ? "이전 퀘스트 완료 후 진행"
-      : "조건 · " + (done ? "달성 완료" : conditionText(quest, business)));
-    if (locked) cond.className = "nq-lock-note";
-    desc.append(cond);
+    /* 2026-12-22 (#54480) — 다중 조건이면 조건별 체크리스트로 보여 주고 기존 '조건 · …' 한 줄은 뺀다.
+       잠긴 항목은 '이전 퀘스트 완료 후 진행' 안내를 남기고, 잠김 안내는 퀘스트 단위라 그대로 둔다. */
+    var condItems = condItemsFor(quest, business);
+    if (!condItems) {
+      var cond = el("small", "", locked ? "이전 퀘스트 완료 후 진행"
+        : "조건 · " + (done ? "달성 완료" : conditionText(quest, business)));
+      if (locked) cond.className = "nq-lock-note";
+      desc.append(cond);
+    } else if (locked) {
+      desc.append(el("small", "nq-lock-note", "이전 퀘스트 완료 후 진행"));
+    }
     desc.append(el("strong", "", (quest.pay > 0 ? "비용 " + won(quest.pay) + " · " : "") + rewardText(quest)));
+    if (condItems) desc.append(condItemListEl(condItems));
     row.append(desc);
 
     var action = el("button", "", done ? "완료" : locked ? "잠김" : isReady ? "보상 받기"
@@ -5158,6 +5300,8 @@
             badge: "스토리 퀘스트",
             title: quest.title,
             rewards: result.told || "보상 지급 완료",
+            /* 2026-12-22 (#54496 · #54508) — 뽑기권·유품·조조 합류 같은 아이템/인물 보상은 팝업 중앙에 크게 */
+            rewardItems: result.rewardItems || [],
             extra: extra,
             /* 2026-12-19 — 보상 창을 닫으면 장 완료 화면(그 장의 장면 그림)을 한 번 띄운다. */
             onClose: function () {
@@ -5165,7 +5309,13 @@
                 showChapterClear(business, notice, function () {
                   if (api && typeof api.refresh === "function") api.refresh();
                 });
+                return;
               }
+              /* 2026-12-22 — s3-3 '하윤 고용' 완료 영상(하윤 카페 광고 콘티). 다 본 뒤에 스토리 창을 새로 그린다. */
+              if (showQuestFilm(quest.id, business, function () {
+                if (api && typeof api.refresh === "function") api.refresh();
+              })) return;
+              if (api && typeof api.refresh === "function") api.refresh();
             }
           });
         }
@@ -5217,6 +5367,7 @@
             badge: past ? "지난 숙제 · " + pastChapter + "장" : "스토리 서브 미션",
             title: sub.title,
             rewards: result.told || "보상 지급 완료",
+            rewardItems: result.rewardItems || [],
           });
         }
         if (api && typeof api.notice === "function") {
@@ -5341,7 +5492,10 @@
     var desc = el("div");
     desc.append(el("b", "", helper.title + " · " + helper.name));
     desc.append(el("p", "", helper.chapter + "장 · " + helper.role + " — " + helper.desc));
-    if (helper.condText) desc.append(el("small", "", "조건 · " + helper.condText));
+    /* 2026-12-22 (#54480) — 조력자(조조) 다중 조건은 조건별 체크리스트(완료 줄 취소선)로 보여 준다. */
+    var helperItems = !helper.joined && helper.state !== "locked" ? helper.condItems : null;
+    if (helperItems && helperItems.length > 1) desc.append(condItemListEl(helperItems));
+    else if (helper.condText) desc.append(el("small", "", "조건 · " + helper.condText));
     desc.append(el("small", "", helper.stateText));
     desc.append(el("strong", "", (isJojo ? "조조 점장 합류 · " : "") + "경험치 " + helper.exp));
     row.append(desc);
@@ -5365,6 +5519,7 @@
             heading: isJojo ? "혹시 일할 생각 없냐?" : undefined,
             title: helper.name + " · " + helper.role,
             rewards: result.told || "합류 완료",
+            rewardItems: result.rewardItems || [],
             extra: isJojo ? "텃밭에서 만난 고등학교 동창 조조가 점장으로 합류했습니다 — 직원 관리에서 매장에 배치할 수 있어요"
               : "메인에 " + helper.name + "이(가) 등장합니다",
           });
@@ -5470,6 +5625,203 @@
       case "floorStaff": return Math.min(floorStaffCount(business, cond.floor), cond.n || 1) + "/" + (cond.n || 1);
       default: return "";
     }
+  }
+
+  /* ── 다중 조건 퀘스트 체크리스트 (2026-12-22 #54480 현민 님) ───────────────
+     현민 님: "조건이 여러개인 퀘스트같은 경우엔 내가 완료한 퀘스트는 글씨 가운데 줄이
+     그어진다던가 해서 완료한것 처럼 나오게 해줄 수 있을까? … 조조의 합류 퀘스트 같은
+     경우엔 밭 2곳 임대하기 / 점장 2명 임명하기 / 일하는 직원 1명이상 두기 이렇게 해서
+     완료한거 줄그어놓게. 여러개인 퀘스트들은 이렇게 보기 쉽게 정리하고"
+     · more[] 가 있거나 한 cond 안에 여러 축을 묶은 gardenCrew·floor2Crew 를 조건별 줄로 나눈다.
+     · 판정은 condOkOne · gardenCrewProgress · floor2CrewState · subProgressTextOne 를 그대로 써서
+       ready()·condOk() 와 어긋나지 않게 한다. 퀘스트를 이미 완료(cleared·서브 완료·달성 래치)했으면
+       현재 보유량이 줄어도 모든 줄을 완료로 본다.
+     · 단일 조건 퀘스트는 null 을 돌려주어 기존 한 줄 "조건 · …" 표시를 그대로 둔다. */
+  function isMultiCond(quest) {
+    var list = condList(quest);
+    if (list.length > 1) return true;
+    if (list.length === 1 && (list[0].kind === "gardenCrew" || list[0].kind === "floor2Crew")) return true;
+    return false;
+  }
+  var BEAT_ITEM_LABELS = {
+    diningTreat: "직원들에게 회식비 지급하기",
+    notebookFound: "낡은 수첩 발견하기"
+  };
+  function condCheckItemLabel(key) {
+    if (key === "alley") return "동네 상권 지도 확인하기";
+    if (key === "market") return "남화 막걸리 본사 확인하기";
+    if (key === "catalog") return "캐릭터 도감 확인하기";
+    return "화면에서 확인하기";
+  }
+  function condItemLabel(cond) {
+    cond = cond || {};
+    var n = Math.max(1, Math.floor(Number(cond.n) || 1));
+    switch (cond.kind) {
+      case "stores": return "매장 " + n + "곳 열기";
+      case "managers": return "장수 점장 " + n + "명 모으기";
+      case "assigned": return "점장 배치하기";
+      case "staff": return "직원 " + n + "명 매장에 배치하기";
+      case "staffPlaced": return "직원 한 명 매장에 배치하기";
+      case "staffCount": return "직원·알바 " + n + "명 두기";
+      case "revenue": return "누적 매출 " + won(cond.n || 0) + " 넘기기";
+      case "lots": return "부지 " + n + "칸 사기";
+      case "debt": return "은행 대출 1억 원 상환하기";
+      case "returnMoney": return "지원금 2억 원 반환하기";
+      case "yupum": return "유품 " + n + "점 찾기";
+      case "equip": return "유품 " + n + "점 장착하기";
+      case "stocks": return "남화 막걸리 주식 사기";
+      case "stake": return "남화 막걸리 지분 " + cond.n + "% 확보하기";
+      case "stakeSteps": return "남화 막걸리 지분 " + (cond.steps || []).join("% → ") + "% 확보하기";
+      case "check": return condCheckItemLabel(cond.key);
+      case "interior": return "매장 인테리어 " + n + "단계까지 올리기";
+      case "managerCount": return "점장 " + n + "곳 배치하기";
+      case "harvest": return "작물 수확하기";
+      case "evidence":
+        if (cond.id === 1) return "낡은 수첩(증거 1) 복원하기";
+        if (cond.id === 2) return "창업 계약서(증거 2) 복원하기";
+        if (cond.id === 3) return "고장 난 녹음기(증거 3) 수리하기";
+        return "증거 " + n + "개 완성하기";
+      case "crafted": return "명물 " + n + "개 제작하기";
+      case "equipped": return "명물 " + n + "개 장착하기";
+      case "model": return "광고 모델 계약하기";
+      case "openingLoan": return "은행 대출금 1억 원 받기";
+      case "nosikInterview": return "노식 면접 보기";
+      case "savings": return "예금 " + won(cond.n || 0) + " 만들기";
+      case "stage": return "광장 공연 열기";
+      case "hired": return (cond.names || []).join("·") + " 영입하기";
+      case "gardenAuto": return "텃밭 2칸 사고 자동 농사 켜기";
+      case "lotBuildings": return "부지에 소형 건물 " + n + "채 짓기";
+      case "gardenBeds": return "텃밭 " + n + "칸 확보하기";
+      case "floors": return "건물 " + n + "층까지 증축하기";
+      case "shopKinds": return "매장 업종 " + n + "가지 운영하기";
+      case "stockKinds": return "주식 " + n + "종목 보유하기";
+      case "banner": return "현수막 바꾸기";
+      case "raises": return "월급 " + n + "회 인상하기";
+      case "rankUp": return "승급 " + rankGradeLabel(cond.n) + "까지 올리기";
+      case "interview": return "전화 응대 " + n + "건 하기";
+      case "hater": return "악플러 응대 " + n + "건 하기";
+      case "stat": return "스탯 포인트 " + n + "개 배분하기";
+      case "taxPaid": return "세금 정산 " + n + "건 하기";
+      case "booking": return "행사 섭외로 가수 초청하기";
+      case "draw": return drawLabel(cond.target) + " " + n + "회 돌리기";
+      case "chapterDraw": return "이번 장 " + drawLabel(cond.target) + " " + n + "회 돌리기";
+      case "buy": return "동네 시장에서 식자재 " + n + "번 사기";
+      case "scout": return "스카우트 제의 " + n + "명 성공하기";
+      case "board": return "지분 " + BOARD_STAKE + "%로 이사회 열기";
+      case "finale": return "앞선 항목 모두 완료하기";
+      case "assignedAll": return "영업 중인 모든 층에 점장 배치하기";
+      case "secretary": return "사장실에 비서 배치하기";
+      case "post": return cond.name + (cond.role === "manager" ? " 점장 자리 배치하기" : " 알바 배치하기");
+      case "seohaDraw": return "직원 뽑기로 서하 뽑기";
+      case "vice": return "부점장 임명하기";
+      case "beat": {
+        var beat = BEAT_ITEM_LABELS[cond.key] || "";
+        if (!beat) beat = cond.doneText ? String(cond.doneText).replace(/\s*완료$/, "") + "하기"
+          : String(cond.label || "장면 보기").replace(/\s*전$/, "") + "하기";
+        return beat;
+      }
+      case "chapterSeen": return (cond.n || 1) + "장 스토리 장면 보기";
+      case "modelName": return (cond.name || "광고 모델") + " 계약하기";
+      case "chapterEvent": return "이번 장 행사 " + n + "회 열기";
+      case "viceFloor": return (cond.floor || 1) + "층 부점장 배치하기";
+      case "floorStaff": return (cond.floor || 1) + "층 직원 " + n + "명 배치하기";
+      default: return "";
+    }
+  }
+  function gardenCrewItems(cond, business, forceDone) {
+    var gc = gardenCrewProgress(business, cond);
+    return [
+      { label: "밭 " + gc.needRent + "곳 임대하기", done: forceDone || gc.rent >= gc.needRent,
+        progress: Math.min(gc.rent, gc.needRent) + "/" + gc.needRent },
+      { label: "밭 " + gc.needGrow + "곳에 작물 심기", done: forceDone || gc.grown >= gc.needGrow,
+        progress: Math.min(gc.grown, gc.needGrow) + "/" + gc.needGrow },
+      { label: "대기 점장 " + gc.needManagers + "명 텃밭에 배치하기", done: forceDone || gc.autoOn,
+        progress: Math.min(gc.managers, gc.needManagers) + "/" + gc.needManagers },
+      { label: "일하는 직원 " + gc.needStaff + "명 이상 두기", done: forceDone || gc.staffOk,
+        progress: Math.min(gc.staff, gc.needStaff) + "/" + gc.needStaff },
+    ];
+  }
+  function floor2CrewItems(cond, business, forceDone) {
+    var f2 = floor2CrewState(business, cond);
+    return [
+      { label: "2층 개업하기", done: forceDone || f2.open, progress: "" },
+      { label: "2층 점장 자리에 " + f2.want + " 앉히기", done: forceDone || (f2.open && f2.jojo), progress: "" },
+      { label: "2층에 일하는 직원 " + f2.needStaff + "명 이상 두기", done: forceDone || (f2.open && f2.staff >= f2.needStaff),
+        progress: Math.min(f2.staff, f2.needStaff) + "/" + f2.needStaff },
+    ];
+  }
+  function condItemOne(cond, business, forceDone) {
+    var label = condItemLabel(cond);
+    if (!label) return null;
+    var done = Boolean(forceDone || condOkOne(cond, business));
+    var progress = "";
+    if (!done) {
+      if (cond.kind === "gardenAuto") {
+        var gj = gardenJojoState(business);
+        progress = "매입 " + Math.min(gj.bought, gj.need) + "/" + gj.need
+          + " · 점장 " + Math.min(gj.waitingManagers, 2) + "/2";
+      } else {
+        progress = subProgressTextOne(cond, business) || "";
+        /* 0/1 · 1/1 은 체크 표시와 같은 뜻이라 진행 수를 따로 붙이지 않는다. */
+        if (progress === "0/1" || progress === "1/1") progress = "";
+      }
+    }
+    return { label: label, done: done, progress: progress };
+  }
+  function condItemsFor(quest, business, options) {
+    if (!quest || !isMultiCond(quest)) return null;
+    var forceDone = Boolean(options && options.forceDone);
+    var id = quest.id || "";
+    var story = storyOf(business);
+    if (!forceDone && story && id) {
+      if ((Array.isArray(story.cleared) && story.cleared.indexOf(id) >= 0)
+        || (Array.isArray(story.subs) && story.subs.indexOf(id) >= 0)
+        || isAchieved(story, id)) forceDone = true;
+    }
+    var list = condList(quest);
+    var items = [];
+    for (var i = 0; i < list.length; i += 1) {
+      var cond = list[i];
+      if (!cond) continue;
+      if (cond.kind === "gardenCrew") {
+        var gcItems = gardenCrewItems(cond, business, forceDone);
+        for (var g = 0; g < gcItems.length; g += 1) items.push(gcItems[g]);
+        continue;
+      }
+      if (cond.kind === "floor2Crew") {
+        var f2Items = floor2CrewItems(cond, business, forceDone);
+        for (var f = 0; f < f2Items.length; f += 1) items.push(f2Items[f]);
+        continue;
+      }
+      var item = condItemOne(cond, business, forceDone);
+      if (item) items.push(item);
+    }
+    return items.length > 1 ? items : null;
+  }
+  function condItems(quest, business) { return condItemsFor(quest, business); }
+  function helperCondItems(helper, business) {
+    if (!helper) return null;
+    /* helperList 가 돌려준 항목이면 이미 계산된 condItems 를 그대로 쓴다. */
+    if (Array.isArray(helper.condItems)) return helper.condItems;
+    if (!helper.cond) return null;
+    return condItemsFor({cond: helper.cond}, business, {forceDone: Boolean(helper.joined)});
+  }
+  /* 조건별 체크리스트 DOM — 완료 줄은 is-done(취소선·✓), 진행 중 줄은 글씨만 진하게 + (진행 수). */
+  function condItemListEl(items, className) {
+    var list = el("ul", className || "nq-cond-list");
+    list.setAttribute("data-cond-list", "1");
+    list.setAttribute("aria-label", "완료 조건");
+    for (var i = 0; i < items.length; i += 1) {
+      var it = items[i] || {};
+      var li = el("li", "nq-cond-item" + (it.done ? " is-done" : ""));
+      li.setAttribute("data-cond-done", it.done ? "1" : "0");
+      var mark = el("span", "nq-cond-mark", it.done ? "✓" : "○");
+      mark.setAttribute("aria-hidden", "true");
+      li.append(mark, el("span", "nq-cond-text", it.label || ""));
+      if (!it.done && it.progress) li.append(el("span", "nq-cond-progress", "(" + it.progress + ")"));
+      list.append(li);
+    }
+    return list;
   }
 
   /* ── 기록 훅 3곳 (2026-12-20 로직 2단계) ─────────────────────────────────
@@ -5645,6 +5997,9 @@
     viceManagerName: viceManagerName,
     /* 장 완료 화면 — 자동 완료 팝업(management.js SGBCheckAutoQuest)이 닢힌 뒤 이어 띄운다. */
     showChapterClear: showChapterClear,
+    /* 2026-12-22 — 퀘스트 완료 영상(3장 s3-3 하윤 카페 광고 콘티 v2) */
+    showQuestFilm: showQuestFilm,
+    questFilm: questFilmOf,
     offerAfterClear: offerAfterClear,
     markClearSeen: markClearSeen,
     clearSeen: function (business, n) { return clearSeenOf(business, n); },
@@ -5687,6 +6042,9 @@
       return st && st.achieved && typeof st.achieved === "object" ? Object.keys(st.achieved).filter(function (k) { return st.achieved[k] === true; }) : [];
     },
     condList: condList,
+    /* 2026-12-22 (#54480) — 다중 조건 체크리스트(조건별 줄 + 완료 여부) */
+    condItems: condItems,
+    helperCondItems: helperCondItems,
     condOkOne: function (cond, business) { return condOkOne(cond, business); },
     condOk: function (quest, business) { return condOk(quest, business); },
   };
