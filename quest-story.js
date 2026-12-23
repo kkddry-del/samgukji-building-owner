@@ -96,7 +96,7 @@
   var BEATS = {
     estateMoran: {
       key: "estateMoran", chapter: 2, quest: "s2-2", trigger: "estate",
-      badge: "스토리 · 부동산", title: "성남 모란", who: "부동산 직원",
+      badge: "스토리 · 부동산", title: "정약용 (부동산 직원)", who: "부동산 직원",
       lines: [
         {who: "부동산 직원", text: "아버님 명의로 된 땅과 건물이 더 있었습니다."},
         {who: "주인공", text: "그게 어디인가요?"},
@@ -109,11 +109,10 @@
       badge: "스토리 · 텃밭", title: "텃밭에서의 만남", who: "조조",
       art: "assets/story/story-6-jojo-garden.webp?v=story-1220g",
       lines: [
-        {who: "주인공", text: "누구신가요? 여긴 제 아버님의 땅인데"},
         {who: "조조", text: "혹시 {owner}이니?"},
         {who: "주인공", text: "혹시 조조?"},
-        {who: "조조", text: "어 맞아, 오랜만이야. 아버님 얘기는 들었어. 미안, 나도 그간 사정이 있어서… 아버님 부탁으로 여기서 아버님 밭을 잠시 맡던 중이었어."},
-        {who: "주인공", text: "아…"}
+        {who: "조조", text: "어 맞아, 오랜만이야. 아버님 얘기는 들었어."},
+        {who: "조조", text: "미안, 나도 그간 사정이 있어서... 아버님 부탁으로 여기서 아버님 밭을 잠시 맡던 중이었어."}
       ],
       redirect: ""
     },
@@ -165,8 +164,8 @@
       title: "아버지의 유산",
       guide: "남화노선",
       from: "프롤로그",
-      line: "빚 3억, 가게를 연다.",
-      scene: { title: "아버지의 유산", lines: ["빚 3억, 가게를 연다."] },
+      line: "시작 풍경뒤에 가려진 시야",
+      scene: { title: "아버지의 유산", lines: ["시작 풍경뒤에 가려진 시야"] },
       /* 2026-12-21 — 현민 님 "1장 퀘스트 완료이후 나오는 대사가 이해가 안돼 다시 바꿀게 일단 완료후
          남화노선 주인공 노식 세명 나오는 동영상 나오게 해줘":
          '아버지의 유산' 42초 장 완료 영상(legacy.mp4)을 2장 완료(#51553)에서 1장 완료로 되돌렸다.
@@ -217,7 +216,7 @@
           id: "s1-2",
           title: "새로 온 직원",
           go: "hire",
-          desc: "대출금 수령 보상으로 받은 점장 코인을 써서 노식을 뽑고 면접 영상을 본다.",
+          desc: "대출금 수령 보상으로 받은 점장 코인을 써서 노식을 뽑고 점장 면접 장면을 본다.",
           cond: {kind: "nosikInterview"},
           cash: 200000,
           exp: 200
@@ -236,7 +235,7 @@
         },
         {
           id: "s1-9",
-          title: "직원 뽑기로 서하 뽑기",
+          title: "직원 이라쓰고 가족이라 읽는다",
           go: "staffHire",
           desc: "노식이 건넨 직원 뽑기 코인으로 직원 뽑기를 돌려 서하를 맞이한다.",
           cond: {kind: "seohaDraw"},
@@ -357,7 +356,7 @@
         lines: [
           {who: "장각", text: "개업 축하드립니다. 간판도 새로 다셨네요."},
           {who: "주인공", text: "무슨 일로 오셨습니까?"},
-          {who: "장각", text: "남화 회장님께서 전해 달라시더군요."},
+          {who: "장각", text: "아버지 빚은 아들이 갚는 겁니다."},
           {who: "장각", text: "빚 갚을 날은… 달력에 잘 표시해 두시라고요."},
           {who: "", text: "멀리서 두 사람을 지켜보던 서하가 말없이 돌아선다."}
         ]
@@ -383,7 +382,10 @@
           go: "hire",
           desc: "점장 모집에서 한 명을 더 뽑고 부점장으로 임명한다.",
           /* 1장 완료 보상(점장 뽑기권 1장)으로 뽑은 점장을 매장의 부점장 자리(floors[].viceManager)에 앉힌다. */
-          cond: {kind: "vice"},
+          /* 2026-12-24 현민 님 — 두 줄 조건(다중 조건 취소선):
+             ① 점장 뽑기 코인 사용하기 ② 점장 뽑기로 나온 인물 부점장으로 영입 */
+          cond: {kind: "managerCoin", label: "점장 뽑기 코인 사용하기"},
+          more: [{kind: "vice", label: "점장 뽑기로 나온 인물 부점장으로 영입"}],
           cash: 300000,
           exp: 200
         },
@@ -417,6 +419,8 @@
           exp: 300,
           helper: "jojo",
           helperLabel: "조조 점장 합류",
+          /* 2026-12-24 현민 님 — 특별 퀘스트(제목 파란색 + [스페셜] 배지). 다른 특별 퀘스트에도 special: true 로 재사용. */
+          special: true,
           memo: "텃밭 재배 2곳 · 임대 2곳 · 자동 농사(대기 점장 2명) 조에 직원 1명 — 보상으로 조조 점장 합류(7장 s7-1 합류는 중복 가드)"
         },
         {
@@ -608,7 +612,7 @@
           cond: {kind: "modelName", name: "하윤"},
           /* 2026-12-22 — 3장 s3-3 '하윤 고용' 완료 영상(하윤 카페 광고 콘티 v2, 14초).
              [완료] 팝업을 닫으면 안내자 대화창에서 이 영상을 한 번 재생하고, 다 보면(또는 파일이
-             없어 대사만 보면) 스토리 창이 새로 그려진다. 다시 보기는 '지난 영상 보기'에 남는다. */
+             영상은 자동 재생하지 않고(2026-12-24) 대사만 보여 준다. 다시 보기는 '지난 이야기'에 남는다. */
           film: {
             title: "하윤 카페 광고 콘티",
             badge: "하윤 고용 완료",
@@ -3270,11 +3274,13 @@
         onClose: afterClear,
       });
     };
-    var ch = chapterOf(notice.n);
     var nextCh = notice.n < NEVER ? chapterOf(notice.n + 1) : null;
-    /* 2026-12-21 — 완료 영상(1장 legacy.mp4)이 끝나거나 건너뛰기로 닫히면 곧바로 다음 장의 전환 타이틀 카드.
-       타이틀 카드의 [N장 시작]을 누르면 guide.startChapter 가 그 장을 본 것으로 남기고 퀘스트 카드를 연다. */
-    var afterFilm = function () {
+    /* 2026-12-21 — '2장 · 첫 개업' 전환 타이틀 카드.
+       타이틀 카드의 [N장 시작]을 누르면 guide.startChapter 가 그 장을 본 것으로 남기고 퀘스트 카드를 연다.
+       2026-12-24 현민 님 — 1장 완료 '아버지의 유산'(legacy.mp4)·3장 완료(revival) 실사 영상 자동 재생을
+       껐다. 장 완료 영상은 '지난 이야기'에서 골라 보고, 흐름은 영상 없이 바로 다음 단계로 이어진다
+       (1장 완료 → '2장 · 첫 개업' 타이틀 카드, 그 밖의 장 → 장 완료 화면). */
+    var showNextTitleCard = function () {
       if (nextCh && nextCh.titleCard === true && typeof window.SGBShowChapterTitle === "function") {
         window.SGBShowChapterTitle({
           n: nextCh.n, title: nextCh.title, line: nextCh.line,
@@ -3290,27 +3296,21 @@
             if (typeof onDone === "function") onDone({ chapterStarted: started ? nextCh.n : 0 });
           },
         });
-        return;
+        return true;
       }
-      clearModal();
+      return false;
     };
-    if (ch.clearFilm && chapterAllCleared(business, ch.n)) {
-      var guide = window.SGBGuide && window.SGBGuide.active;
-      var payload = Object.assign({kind: "chapterFilm", who: ch.guide, chapter: ch.n}, ch.clearFilm);
-      if (guide && typeof guide.showMiniStory === "function" && guide.showMiniStory(payload, afterFilm)) return true;
-      if (showSpecialScene([payload], {badge: ch.n + "장 완료", onClose: afterFilm})) return true;
-    }
     if (notice.final && playEnding(business, finish)) return true;
+    if (showNextTitleCard()) return true;
     clearModal();
     return true;
   }
   function offerAfterClear(business) { offerAfterClaim(business, 1); }
 
   /* ── 퀘스트 완료 영상 (2026-12-22) — 3장 s3-3 '하윤 고용' → 하윤 카페 광고 콘티 v2 ─────
-     [완료] 보상 팝업이 닫힌 뒤 안내자 대화창(guide.js showMiniStory → showFilm)에서 14초 영상을
-     한 번 재생한다. 파일이 없거나 재생이 안 되면 showFilm 의 error → clearFilm() 이 대사(lines)만
-     보여 주고 그대로 닫힌다. 본 기록은 story.filmsSeen[퀘스트 id] 에 남기고, '지난 영상 보기'가
-     s3-3 을 깨면 다시 볼 수 있게 pastFilms 에도 넣는다. */
+     2026-12-24 현민 님 — 퀘스트 완료 뒤 실사 영상 자동 재생 제거. [완료] 팝업이 닫히면
+     영상 없이 바로 스토리 화면으로 돌아간다. 영상·대사는 '지난 이야기'의 지난 영상에서 본다.
+     본 기록만 story.filmsSeen[퀘스트 id] 에 남긴다. */
   var QUEST_FILMS = {
     "s3-3": {
       title: "하윤 카페 광고 콘티",
@@ -3325,32 +3325,31 @@
     }
   };
   function questFilmOf(id) { return (id && QUEST_FILMS[id]) || null; }
+  /* 2026-12-24 현민 님 — s1-9 '직원 이라쓰고 가족이라 읽는다' [완료] 뒤(보상 팝업 닫힘) 서하 첫 인사.
+     가이드 대사창(LINES.seohaGreet)을 바로 띄우고 닫히면 onDone 으로 화면을 새로 그린다. */
+  var QUEST_LINES = { "s1-9": "seohaGreet" };
   function showQuestFilm(id, business, onDone) {
+    var lineKey = id && QUEST_LINES[id];
+    if (lineKey) {
+      var lineGuide = window.SGBGuide && window.SGBGuide.active;
+      if (lineGuide && typeof lineGuide.showLine === "function") {
+        var lineShown = false;
+        try { lineShown = lineGuide.showLine(lineKey, onDone); } catch (error) { lineShown = false; }
+        if (lineShown) return true;
+      }
+      return false;
+    }
     var film = questFilmOf(id);
     if (!film) return false;
     var story = storyOf(business);
     if (story) {
       if (!story.filmsSeen || typeof story.filmsSeen !== "object" || Array.isArray(story.filmsSeen)) story.filmsSeen = {};
-      if (story.filmsSeen[id] === true) return false;
-      story.filmsSeen[id] = true;
-      persistStory();
+      if (story.filmsSeen[id] !== true) {
+        story.filmsSeen[id] = true;
+        persistStory();
+      }
     }
-    var payload = {
-      kind: "questFilm", badge: film.badge || "스토리 장면", who: film.who || "",
-      kicker: film.who || "", title: film.title || "", art: film.art || "",
-      lines: (film.lines || []).slice(), button: "닫기",
-    };
-    var guide = window.SGBGuide && window.SGBGuide.active;
-    if (guide && typeof guide.showMiniStory === "function") {
-      var shown = false;
-      try { shown = guide.showMiniStory(payload, onDone); } catch (error) { shown = false; }
-      if (shown) return true;
-    }
-    if (showSpecialScene([{title: film.title, art: film.art, lines: payload.lines}], {
-      badge: payload.badge, button: "확인",
-      onClose: function () { if (typeof onDone === "function") onDone(); },
-    })) return true;
-    if (typeof onDone === "function") onDone();
+    /* 2026-12-24 현민 님 — 자동 재생 없음. false 를 돌려주면 부른 쪽이 곧바로 화면을 새로 그린다. */
     return false;
   }
 
@@ -3692,6 +3691,12 @@
       return floor.viceManager;
     }
     return "";
+  }
+  /* 2026-12-24 현민 님 — s2-1 '부점장 모집' 첫 줄 조건: 점장 뽑기 코인을 사용했는가.
+     management.js 점장 뽑기에서 코인을 쓴 순간(used && managers) story.managerCoinUsed = true 로 남긴다. */
+  function managerCoinUsed(business) {
+    var story = storyOf(business);
+    return Boolean(story && story.managerCoinUsed === true);
   }
   /* ── 3장 새 흐름(2026-12-22) 전용 판정 ─────────────────────────────────────
      · chapterSeen : n장 스토리 장면을 본 적 있는가(3장 s3-1 '장사 부진' — 3장 진입 장면).
@@ -4172,6 +4177,7 @@
       case "seohaDraw": return seohaDrawn(business);
       /* 2026-12-21 — 2장 7단계 새 흐름: 부점장 임명 · 1회 비트(대화·회식비) · 텃밭 자동화 팀 · 2층 조조+직원 */
       case "vice": return Boolean(viceManagerName(business));
+      case "managerCoin": return managerCoinUsed(business);
       case "beat": return beatSeen(business, cond.key);
       case "gardenCrew": return gardenCrewProgress(business, cond).ok;
       case "floor2Crew": return floor2CrewState(business, cond).ok;
@@ -4245,7 +4251,7 @@
       case "model": now = modelSigned(business) ? "계약 완료" : "광고 모델 미계약"; break;
       case "openingLoan": now = openingLoanReceived(business) ? "대출금 1억 원 수령 완료" : "대출금 1억 원 수령 대기"; break;
       case "nosikInterview": now = condOkOne(cond, business) ? "노식 면접 완료" :
-        (story?.nosikCoinDraw ? "노식 면접 영상 보기" : "점장 코인으로 노식 뽑기"); break;
+        (story?.nosikCoinDraw ? "노식 면접 보기" : "점장 코인으로 노식 뽑기"); break;
       case "savings": now = "예금 " + won(savingsBalance(business)); break;
       case "stage": now = stageHeld(business) ? "공연 개최 완료" : "아직 공연 전"; break;
       case "hired": now = (cond.names || []).map(function (name) {
@@ -4306,13 +4312,14 @@
         now = placedNow ? cond.name + " " + postLabel + " 배치 완료" : cond.name + " " + postLabel + " 미배치";
         break;
       }
-      case "seohaDraw": now = seohaDrawn(business) ? "서하 뽑기 완료" : "직원 뽑기로 서하 뽑기"; break;
+      case "seohaDraw": now = seohaDrawn(business) ? "서하 뽑기 완료" : "직원 이라쓰고 가족이라 읽는다"; break;
       /* 2026-12-21 — 2장 7단계 새 흐름 */
       case "vice": {
         var viceNow = viceManagerName(business);
         now = viceNow ? "부점장 " + viceNow + " 임명 완료" : "부점장 미임명";
         break;
       }
+      case "managerCoin": now = managerCoinUsed(business) ? "점장 뽑기 코인 사용 완료" : "점장 뽑기 코인 사용 전"; break;
       case "beat": now = beatSeen(business, cond.key) ? (cond.doneText || "확인 완료") : (cond.label || "장면 보기"); break;
       case "gardenCrew": {
         var gcNow = gardenCrewProgress(business, cond);
@@ -4620,6 +4627,7 @@
         var qReady = !qCleared && !qLocked && ready(q, business);
         return {
           id: q.id, title: q.title, desc: q.desc,
+          special: q.special === true,
           /* 2026-12-20 — 이미 완료한 항목은 현재 보유량(예: 지분 0%)과 무관하게 '달성 완료'로 보여 준다. */
           cond: qLocked ? "잠김 · 이전 퀘스트 완료 후 진행"
             : "조건 · " + (qCleared ? "달성 완료" : conditionText(q, business)),
@@ -4725,7 +4733,9 @@
        · s1-8(노식을 점장 자리에 앉히기) → 노식 "알바생 한 명이 필요할 것 같네요."
        · s1-10(서하를 알바 자리에 앉히기) → 서하 "열심히 하겠습니다! 잘 부탁드려요, 사장님!"
        다른 창·팝업이 닫힌 뒤 guide.js 가 business.story.pendingLines 맨 앞을 꺼내 보여 준다. */
-    var npcLineKey = quest.id === "s1-8" ? "nosikAlbaAsk" : (quest.id === "s1-10" ? "seohaPlaced" : "");
+    /* 2026-12-24 현민 님 — s1-9는 팝업 닫힘 뒤 showQuestFilm 이 서하 첫 인사(LINES.seohaGreet)를
+       바로 띄우고, s1-10 '서하를 알바 자리에 앉히기' 뒤 한 줄 인사만 대기열에 남긴다. */
+    var npcLineKey = quest.id === "s1-10" ? "seohaPlaced" : "";
     if (npcLineKey) {
       if (!Array.isArray(story.pendingLines)) story.pendingLines = [];
       if (story.pendingLines.indexOf(npcLineKey) < 0) story.pendingLines.push(npcLineKey);
@@ -4970,128 +4980,208 @@
     return employees.indexOf("남화노선") >= 0;
   }
 
-  /* Past films are read-only playback, not a story trigger. */
+  /* Past films are read-only playback inside '지난 이야기' — they never trigger a story step.
+     2026-12-24 현민 님 — 옛 별도 다시보기 메뉴를 없애고 실사 동영상을 '지난 이야기' 안에서
+     직접 골라 재생한다. 자동 재생을 껐으므로(guide.js showFilm·2장 장각·은행 시작·s3-3)
+     해당 장면·퀘스트를 지나쳤으면 seen 플래그가 비어 있어도 목록에 뜨도록 판정을 넓힌다. */
   function pastFilms(business) {
     var guide = business && business.guide;
     var seen = (guide && guide.seen) || {};
-    var guides = (window.SGBGuide && window.SGBGuide.story) || {};
+    /* 2026-12-24 — SGBGuide.story 는 안내자 api(SGBGuide.active.story) 쪽에만 있어서
+       예전 코드(guides.openManager)가 늘 빈 값이었다. STORY 내보내기(STORY·story·active.story)를 모두 본다. */
+    var guides = (window.SGBGuide && (window.SGBGuide.STORY || window.SGBGuide.story
+      || (window.SGBGuide.active && window.SGBGuide.active.story))) || {};
+    var story = (business && business.story) || {};
+    var cleared = Array.isArray(story.cleared) ? story.cleared : [];
+    var chapter = Number(story.chapter) || 1;
+    var sceneShown = (story.sceneShown && typeof story.sceneShown === "object") ? story.sceneShown : {};
+    var filmsSeen = (story.filmsSeen && typeof story.filmsSeen === "object") ? story.filmsSeen : {};
+    var staff = Array.isArray(business && business.namedStaff) ? business.namedStaff : [];
+    var employees = Array.isArray(business && business.employees) ? business.employees : [];
     var films = [];
-    function add(scene) {
-      if (!scene || !/^assets\/story\/films\/(legacy|nosik-call|seoha-apply|revival-1222|hayun-cafe-1222)\.webp$/.test(scene.art || "")) return;
-      films.push({ title: scene.title + (scene.chapter ? " · " + scene.chapter + "장 완료" : ""), poster: scene.art, src: scene.art.replace(/webp$/, "mp4"), lines: scene.lines || [] });
+    function add(scene, extra) {
+      if (!scene) return;
+      var info = extra || {};
+      films.push({
+        id: info.id || "",
+        label: info.label || scene.title || "",
+        title: scene.title + (scene.chapter ? " · " + scene.chapter + "장 완료" : ""),
+        chapter: Number(info.chapter) || 0,
+        poster: scene.art || "",
+        src: info.src || (scene.art || "").replace(/webp$/, "mp4"),
+        lines: scene.lines || [],
+        encoded: Boolean(info.encoded),
+        trailer: Boolean(info.trailer),
+      });
     }
-    if (seen.bankIntro === true || seen.contract === true) films.push({
-      title: "은행 대출 승인 전화", poster: "assets/guide/하은서.webp",
-      src: "assets/story/films/bank-approval-call-ending.mp4.b64", encoded: true,
-      lines: [{who: "하은서", text: "안녕하세요. 지난번에 연락드렸던 성남중앙은행 하은서입니다. 건물 담보로 신청하신 대출 1억 원이 승인되어 연락드렸습니다. 저희 은행을 이용해 주셔서 감사합니다."}]
-    });
-    /* 2026-12-21 — '아버지의 유산' 완료 영상은 1장 완료(CHAPTERS[0].clearFilm)에 붙는다(2장 완료 아님). */
-    if (chapterAllCleared(business, 1)) add(CHAPTERS[0].clearFilm);
-    /* 2026-12-22 — 3장 s3-3 '하윤 고용' 완료 영상(하윤 카페 광고 콘티 v2). s3-3 을 깬 뒤에 목록에 남는다. */
-    if (business && business.story && Array.isArray(business.story.cleared)
-      && business.story.cleared.indexOf("s3-3") >= 0 && QUEST_FILMS["s3-3"]) {
+    /* 시작 부분 은행 직원 통화 — 은행 안내를 닫았거나 계약 장면·1장 이후를 지났으면 목록에 남는다. */
+    if (seen.bankIntro === true || seen.contract === true || seen.contractPhone === true
+      || chapter > 1 || cleared.length > 0) {
+      add({
+        title: "은행 대출 승인 전화", art: "assets/guide/하은서.webp",
+        lines: [{who: "하은서", text: "안녕하세요. 지난번에 연락드렸던 성남중앙은행 하은서입니다. 건물 담보로 신청하신 대출 1억 원이 승인되어 연락드렸습니다. 저희 은행을 이용해 주셔서 감사합니다."}]
+      }, {
+        id: "bank-call",
+        label: "은행 직원 통화 · 하은서 대출 승인 전화",
+        src: "assets/story/films/bank-approval-call-ending.mp4.b64",
+        encoded: true,
+      });
+    }
+    /* 1장 노식 점장 등장(첫 점장 면접) — 장면을 봤거나 s1-2 클리어·노식 합류·2장 이후. */
+    if (seen.openManager === true || cleared.indexOf("s1-2") >= 0 || chapter > 1
+      || employees.indexOf("노식") >= 0 || story.nosikCoinDraw === true) {
+      add(guides.openManager, {
+        id: "nosik-call",
+        label: "노식 점장 등장 · 첫 점장 면접 (1장)",
+      });
+    }
+    /* 1장 서하 알바 등장(첫 알바 지원) — 장면을 봤거나 s1-9·s1-10 클리어·서하 합류·2장 이후. */
+    if (seen.openSeoha === true || cleared.indexOf("s1-9") >= 0 || cleared.indexOf("s1-10") >= 0
+      || staff.some(function (person) { return person && person.name === "서하"; }) || chapter > 1) {
+      add(guides.openSeoha, {
+        id: "seoha-apply",
+        label: "서하 알바 등장 · 첫 알바 지원 (1장)",
+      });
+    }
+    /* 2026-12-21 — '아버지의 유산'(남화노선·주인공·노식) 완료 영상은 1장 완료(CHAPTERS[0].clearFilm)에 붙는다. */
+    if (chapterAllCleared(business, 1)) {
+      add(CHAPTERS[0].clearFilm, {
+        id: "legacy",
+        label: "아버지의 유산 · 남화노선·주인공·노식 (1장 완료)",
+      });
+    }
+    /* 2장 중반 장각 '첫 개업' — 장면을 봤거나(sceneShown['2']) s2-6 클리어·2장 완료. */
+    if (sceneShown["2"] === true || cleared.indexOf("s2-6") >= 0 || chapterAllCleared(business, 2)) {
+      add({
+        title: "2장 · 첫 개업 — 장각",
+        art: "assets/story/story-2-first-opening.webp?v=story-1220g",
+        lines: CHAPTERS[1].scene.lines,
+      }, {
+        id: "janggak",
+        label: "장각 등장 · 첫 개업 (2장)",
+        src: janggakFilm,
+      });
+    }
+    /* 2026-12-22 — 3장 s3-3 '하윤 고용' 완료 영상(하윤 카페 광고 콘티 v2). */
+    if (QUEST_FILMS["s3-3"] && (cleared.indexOf("s3-3") >= 0 || filmsSeen["s3-3"] === true
+      || chapterAllCleared(business, 3))) {
       var q38 = QUEST_FILMS["s3-3"];
-      add({ title: q38.title + " · 3장 하윤 고용", art: q38.art, lines: q38.lines });
+      add({ title: q38.title, art: q38.art, lines: q38.lines }, {
+        id: "hayun-cafe",
+        label: "하윤 카페 광고 콘티 · 하윤 고용 (3장)",
+      });
     }
     /* 2026-12-22 — 3장 완료 영상(건물의 부활). 파일이 아직 없어도 다시보기에서 폴백 문구와 대사가 보인다. */
-    if (chapterAllCleared(business, 3)) add(CHAPTERS[2].clearFilm);
-    if (seen.openManager === true) add(guides.openManager);
-    if (seen.openSeoha === true) add(guides.openSeoha);
-    if (business && business.story && business.story.sceneShown && business.story.sceneShown["2"]) {
-      films.push({title: "2장 · 첫 개업 — 장각", src: janggakFilm, poster: "", lines: CHAPTERS[1].scene.lines});
+    if (chapterAllCleared(business, 3)) {
+      add(CHAPTERS[2].clearFilm, { id: "revival", label: "건물의 부활 (3장 완료)" });
     }
-    if (chapterAllCleared(business, NEVER)) films.push({title: "시즌 2 예고편 · 2분", trailer: true});
+    /* 12장 완료 시즌 2 예고편 — 자동 재생은 그대로 두고(12-24 보고), 다시보기에는 지난 이야기에 넣는다. */
+    if (chapterAllCleared(business, NEVER)) {
+      films.push({ id: "season2", label: "시즌 2 예고편 · 2분 (12장 완료)", title: "시즌 2 예고편 · 2분", chapter: 12, poster: "", src: "", lines: [], trailer: true });
+    }
     return films;
   }
 
-  function mountPastFilms(wrap, business) {
+  /* 2026-12-24 현민 님 — '지난 이야기' 안에 붙는 지난 영상 목록(별도 다시보기 메뉴·창 없음).
+     버튼을 누르면 그 자리 아래에 재생기 카드가 열리고 [목록으로]를 누르면 재생을 멈추고 돌아온다.
+     스토리 창은 닫지 않는다. */
+  function mountPastStoryFilms(wrap, business) {
     var films = pastFilms(business);
-    var opener = el("button", "beta-action", "지난 영상 보기");
-    opener.type = "button";
-    opener.style.width = "100%";
-    opener.addEventListener("click", function () {
-      var gallery = el("dialog", "beta-panel");
-      gallery.setAttribute("aria-label", "지난 영상 보기");
-      var head = el("div", "panel-head");
-      var close = el("button", "beta-action", "닫기");
-      close.type = "button";
-      close.autofocus = true;
-      close.addEventListener("click", function () { gallery.close(); });
-      head.append(el("h2", "", "지난 영상 보기"), close);
-      var area = el("div");
-      var current = null;
-      var request = null;
-      function stop() {
-        if (request) { request.abort(); request = null; }
-        if (current) { current.pause(); current.removeAttribute("src"); current.load(); current = null; }
-      }
-      if (!films.length) area.append(el("p", "sm-note", "아직 다시 볼 영상이 없어요."));
-      films.forEach(function (film) {
-        var play = el("button", "beta-action", film.title);
-        play.type = "button";
-        play.addEventListener("click", function () {
-          stop();
-          area.replaceChildren();
-          if (film.trailer) {
-            showSeasonTwoTrailer(null, function () { area.append(el("p", "sm-note", "예고편을 불러오지 못했어요. 다시 시도해 주세요.")); });
-            return;
-          }
-          var player = current = el("video");
-          player.style.cssText = "display:block;width:100%;max-height:55vh;background:#111";
-          player.controls = true;
-          player.playsInline = true;
-          player.poster = film.poster;
-          player.setAttribute("aria-label", film.title);
-          var status = el("p", "sm-note");
-          status.setAttribute("role", "status");
-          var caption = el("details", "sm-past-item");
-          caption.append(el("summary", "sm-past-item-summary", "대사 보기"));
-          film.lines.forEach(function (line) {
-            caption.append(el("p", "sm-past-line", typeof line === "string" ? line : (line.who ? line.who + " — " : "") + line.text));
-          });
-          function fallback() {
-            if (current !== player) return;
-            status.textContent = "영상을 재생할 수 없어요. 아래에서 대사를 볼 수 있어요.";
-            caption.open = true;
-          }
-          function ready(src, autoplay) {
-            if (current !== player || !gallery.open) return;
-            player.src = src;
-            if (autoplay) {
-              var pending = player.play();
-              if (pending) pending.catch(function () {
-                if (current === player) status.textContent = "재생 버튼을 누르면 영상이 시작돼요.";
-              });
-            } else status.textContent = "재생 버튼을 누르면 영상이 시작돼요.";
-          }
-          player.addEventListener("error", fallback);
-          area.append(el("h3", "", film.title), player, status, caption);
-          if (film.encoded) {
-            request = new AbortController();
-            status.textContent = "영상을 불러오는 중이에요.";
-            fetch(film.src, {signal: request.signal}).then(function (res) {
-              if (!res.ok) throw new Error("film");
-              return res.text();
-            }).then(function (payload) {
-              var data = payload.trim();
-              if (!/^[A-Za-z0-9+/]+={0,2}$/.test(data)) throw new Error("film");
-              ready("data:video/mp4;base64," + data, false);
-            }).catch(fallback);
-          } else ready(film.src, true);
-        });
-        gallery.append(play);
-      });
-      gallery.prepend(head);
-      gallery.append(area);
-      gallery.addEventListener("close", function () {
+    if (!films.length) return;
+    var box = el("div", "sm-past-films");
+    box.setAttribute("data-story-films", "1");
+    var head = el("div", "sm-past-films-head");
+    head.append(el("b", "", "지난 영상"), el("small", "", "눌러서 재생"));
+    var list = el("div", "sm-past-film-list");
+    var host = el("div", "sm-past-film-host");
+    var current = null;
+    var request = null;
+    var buttons = [];
+    function stop() {
+      if (request) { request.abort(); request = null; }
+      if (current) { current.pause(); current.removeAttribute("src"); current.load(); current = null; }
+    }
+    function clearPlaying() {
+      buttons.forEach(function (b) { b.classList.remove("is-playing"); });
+    }
+    films.forEach(function (film, index) {
+      var play = el("button", "sm-past-film-btn");
+      play.type = "button";
+      play.setAttribute("data-story-film", film.id || String(index));
+      play.textContent = film.label || film.title;
+      play.addEventListener("click", function () {
         stop();
-        gallery.remove();
-        if (opener.isConnected) opener.focus({preventScroll: true});
-      }, {once: true});
-      document.body.append(gallery);
-      try { gallery.showModal(); } catch (error) { gallery.remove(); throw error; }
+        host.replaceChildren();
+        clearPlaying();
+        play.classList.add("is-playing");
+        if (film.trailer) {
+          showSeasonTwoTrailer(function () { clearPlaying(); }, function () {
+            clearPlaying();
+            host.replaceChildren(el("p", "sm-note sm-past-film-status", "예고편을 불러오지 못했어요. 다시 시도해 주세요."));
+          });
+          return;
+        }
+        var card = el("div", "sm-past-film-card");
+        card.setAttribute("data-story-film-card", film.id || String(index));
+        var title = el("p", "sm-past-film-title", film.title || film.label || "");
+        var player = current = el("video", "sm-past-film-player");
+        player.controls = true;
+        player.playsInline = true;
+        if (film.poster) player.poster = film.poster;
+        player.setAttribute("aria-label", film.title || film.label || "지난 영상");
+        var status = el("p", "sm-note sm-past-film-status");
+        status.setAttribute("role", "status");
+        var caption = el("details", "sm-past-item sm-past-film-lines");
+        caption.append(el("summary", "sm-past-item-summary", "대사 보기"));
+        (film.lines || []).forEach(function (line) {
+          caption.append(el("p", "sm-past-line", typeof line === "string" ? line : (line.who ? line.who + " — " : "") + line.text));
+        });
+        var back = el("button", "beta-action sm-past-film-back", "목록으로");
+        back.type = "button";
+        back.addEventListener("click", function () {
+          stop();
+          host.replaceChildren();
+          clearPlaying();
+          try { play.focus({preventScroll: true}); } catch (error) { /* 무시 */ }
+        });
+        var failed = false;
+        function fallback() {
+          if (current !== player) return;
+          failed = true;
+          status.textContent = "영상을 재생할 수 없어요. 아래에서 대사를 볼 수 있어요.";
+          caption.open = true;
+        }
+        function ready(src, autoplay) {
+          if (current !== player) return;
+          player.src = src;
+          if (autoplay) {
+            var pending = player.play();
+            if (pending) pending.catch(function () {
+              if (current === player && !failed) status.textContent = "재생 버튼을 누르면 영상이 시작돼요.";
+            });
+          } else if (!failed) status.textContent = "재생 버튼을 누르면 영상이 시작돼요.";
+        }
+        player.addEventListener("error", fallback);
+        card.append(title, player, status, caption, back);
+        host.append(card);
+        if (film.encoded) {
+          request = new AbortController();
+          status.textContent = "영상을 불러오는 중이에요.";
+          fetch(film.src, {signal: request.signal}).then(function (res) {
+            if (!res.ok) throw new Error("film");
+            return res.text();
+          }).then(function (payload) {
+            var data = payload.trim();
+            if (!/^[A-Za-z0-9+/]+={0,2}$/.test(data)) throw new Error("film");
+            ready("data:video/mp4;base64," + data, true);
+          }).catch(fallback);
+        } else ready(film.src, true);
+      });
+      buttons.push(play);
+      list.append(play);
     });
-    wrap.append(opener);
+    box.append(head, list, host);
+    wrap.append(box);
   }
 
   function mount(body, api, options) {
@@ -5204,7 +5294,12 @@
     row.setAttribute("data-story-quest", quest.id);
     row.setAttribute("data-story-locked", locked ? "1" : "0");
     var desc = el("div");
-    desc.append(el("b", "", quest.title));
+    var qTitle = el("b", "", quest.title);
+    if (quest.special === true) {
+      qTitle.className = "is-special";
+      qTitle.prepend(el("span", "스페셜", "special-pill"));
+    }
+    desc.append(qTitle);
     if (!done) desc.append(el("p", "", quest.desc));
     /* 2026-12-22 (#54480) — 다중 조건이면 조건별 체크리스트로 보여 주고 기존 '조건 · …' 한 줄은 뺀다.
        잠긴 항목은 '이전 퀘스트 완료 후 진행' 안내를 남기고, 잠김 안내는 퀘스트 단위라 그대로 둔다. */
@@ -5311,7 +5406,8 @@
                 });
                 return;
               }
-              /* 2026-12-22 — s3-3 '하윤 고용' 완료 영상(하윤 카페 광고 콘티). 다 본 뒤에 스토리 창을 새로 그린다. */
+              /* 2026-12-24 — s3-3 '하윤 고용' 완료 영상은 자동 재생하지 않는다('지난 이야기'에서 다시 보기).
+             showQuestFilm 은 filmsSeen 기록만 남기고 false → 바로 스토리 창을 새로 그린다. */
               if (showQuestFilm(quest.id, business, function () {
                 if (api && typeof api.refresh === "function") api.refresh();
               })) return;
@@ -5607,6 +5703,7 @@
       case "seohaDraw": return seohaDrawn(business) ? "1/1" : "0/1";
       /* 2026-12-21 — 2장 7단계 새 흐름 */
       case "vice": return viceManagerName(business) ? "1/1" : "0/1";
+      case "managerCoin": return managerCoinUsed(business) ? "1/1" : "0/1";
       case "beat": return beatSeen(business, cond.key) ? "1/1" : "0/1";
       case "gardenCrew": {
         var gcProg = gardenCrewProgress(business, cond);
@@ -5712,8 +5809,9 @@
       case "assignedAll": return "영업 중인 모든 층에 점장 배치하기";
       case "secretary": return "사장실에 비서 배치하기";
       case "post": return cond.name + (cond.role === "manager" ? " 점장 자리 배치하기" : " 알바 배치하기");
-      case "seohaDraw": return "직원 뽑기로 서하 뽑기";
-      case "vice": return "부점장 임명하기";
+      case "seohaDraw": return "직원 이라쓰고 가족이라 읽는다";
+      case "vice": return cond.label || "부점장 임명하기";
+      case "managerCoin": return cond.label || "점장 뽑기 코인 사용하기";
       case "beat": {
         var beat = BEAT_ITEM_LABELS[cond.key] || "";
         if (!beat) beat = cond.doneText ? String(cond.doneText).replace(/\s*완료$/, "") + "하기"
@@ -5867,7 +5965,8 @@
     BOARD_STAKE: BOARD_STAKE,
     NAMHWA_STAKE: NAMHWA_STAKE,
     mount: mount,
-    mountPastFilms: mountPastFilms,
+    pastFilms: pastFilms,
+    mountPastStoryFilms: mountPastStoryFilms,
     state: stateOf,
     head: headLine,
     hudSummary: function (business) {
@@ -5888,7 +5987,7 @@
         /* 2026-12-20 — more[] 복합 조건도 축마다 진행을 모아 한 줄로 보여 준다(subProgressText). */
         var prog = subProgressText(q, business) || "";
         items.push({ id: q.id, text: q.title + (!done && qLocked ? " · 잠김" : (!done && prog ? " " + prog : "")),
-          ready: done || qReady, done: done, locked: qLocked, claimable: qReady });
+          ready: done || qReady, done: done, locked: qLocked, claimable: qReady, special: q.special === true });
       }
       for (var j = 0; j < (ch.subs || []).length; j += 1) {
         var sb = ch.subs[j];

@@ -6476,6 +6476,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
        창이 다시 열려 있으면 정리하지 않는다(열 때 open()이 이미 상태를 맞춘다). */
     if (dialog.open) return;
     if (disposeGarden) { disposeGarden(); disposeGarden = null; }
+    /* 2026-12-24 — '지난 이야기' 안 재생기 영상을 창을 닫을 때 멈춘다. */
+    dialog.querySelectorAll("video").forEach(v => { try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {} });
     dialog.classList.remove("panel-garden");
     profileModal.hidden = true;
     taxModal.hidden = true;
@@ -8339,7 +8341,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         cards.removeAttribute("aria-hidden");
         close.disabled = false;
         if (interviewNext) {
-          close.textContent = "노식 면접 영상 보기";
+          close.textContent = "노식 면접 보기";
           storyRevealTimer = window.setTimeout(dismissResult, reduced ? 1100 : FLIP_MS + 1050);
         }
         close.focus({preventScroll:true});
@@ -8492,6 +8494,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       warning.hidden = !poolMax || !extra;
       warning.textContent = extra ? "코인이 부족합니다." : "";
       coins.disabled = busy || !poolMax || (extra > 0 && business.cash < extra*unitPrice);
+      /* 2026-12-24 현민 님 — 보유 코인이 있어 [코인 뽑기]로 뽑을 수 있으면 버튼을 깜빡여 시선을 끈다.
+         코인을 다 쓰거나 뽑기가 진행 중(disabled)이면 CSS :not(:disabled)로 바로 멈춘다. */
+      coins.classList.toggle("is-coin-pulse", held > 0 && !coins.disabled);
       coins.setAttribute("aria-label",label + " 코인 뽑기 · 코인 " + Math.min(n,held) + "개 · 현금 " + extra + "명");
       const need = poolMax > 0 ? drawNeed() : 0;
       const short = need > 0 && business.cash < need;
@@ -8648,6 +8653,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const selected = storyFixed ? [storyFixed, ...pool.slice(0, randomCount)] : pool.slice(0, n);
       const cost = paidCount * unitPrice;
       if (used) current.drawCoins[kind] -= used;
+      /* 2026-12-24 현민 님 — 점장 뽑기 코인을 진짜 썼으면 s2-1 '부점장 모집' 첫 줄 조건 완료. */
+      if (used && managers) {
+        if (!current.story || typeof current.story !== "object") current.story = {};
+        current.story.managerCoinUsed = true;
+      }
       const payment = (used ? label + " 코인 " + used + "개" : "") + (used && cost ? " + " : "") + (cost ? formatWon(cost) : "");
       // 결제와 채용을 함께 저장하므로 연출 중에 닫아도 비용만 사라지지 않는다.
       /* 매장 줄 [채용]에서 들어왔으면·뽑힌 첫 사람을 그 매장 그 자리에 바로 앉힌다.
@@ -9748,6 +9758,17 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       /* 첫 개업이면 초반 가이드(서하 첫 알바 제안 → 이어서 노식 첫 점장 제안)가 뜬다. */
       guide("open");
     }, business.cash < shopInfoOf(select.value).cost);
+    /* 2026-12-24 현민 님 — 1장 '1호점의 불'(s1-3)을 받은 뒤 1층 미분양 [개업] 버튼만 깜빡여 시선을 끈다.
+       2층 버튼은 깜빡이지 않고, 1층을 개업하면 버튼 자체가 사라져 깜빡임이 멈춘다. */
+    action.setAttribute("data-floor-open", String(level));
+    const storeQuestPending = (() => {
+      const st = business.story || {};
+      const cleared = Array.isArray(st.cleared) ? st.cleared : [];
+      const anyOpen = (Array.isArray(business.floors) ? business.floors : []).some(f => f && f.shop && !f.building);
+      return (Number(st.chapter) || 1) === 1 && cleared.indexOf("s1-1") >= 0
+        && cleared.indexOf("s1-3") < 0 && !anyOpen;
+    })();
+    if (level === 1 && storeQuestPending) action.classList.add("is-open-pulse");
     wrap.append(action);
     refresh(select.value);
     return wrap;
@@ -16244,6 +16265,27 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const available = room >= BANK.loanMin ? room : 0;
     bankShown = [savings, loan, limit].join("|");
 
+    /* 2026-12-24 현민 님 — 1장 첫 퀘스트(빚 3억의 시작) [수락]으로 열린 은행 화면 왼쪽 위에
+       은행원 하은서 가이드를 세우고, [대출금 받기] 버튼을 깜빡이게 해 시선을 모은다.
+       대출금을 받으면(openingLoanClaimed === true) 가이드·깜빡임 모두 사라진다. */
+    const openingLoanPending = bank.openingLoanClaimed === false;
+    if (openingLoanPending) {
+      const guide = node("div", "", "bank-guide");
+      guide.setAttribute("data-bank-guide", "opening-loan");
+      guide.setAttribute("role", "note");
+      const guideImg = document.createElement("img");
+      guideImg.className = "bank-guide-face";
+      guideImg.src = "assets/guide/" + encodeURIComponent("하은서") + ".webp";
+      guideImg.alt = "은행원 하은서";
+      guideImg.decoding = "async";
+      guideImg.addEventListener("error", () => { guideImg.style.display = "none"; });
+      const bubble = node("div", "", "bank-guide-bubble");
+      bubble.append(node("b", "하은서 · 성남중앙은행", "bank-guide-name"),
+        node("p", "고객님, 신청하신 대출금 여기 있습니다.", "bank-guide-say"));
+      guide.append(guideImg, bubble);
+      body.append(guide);
+    }
+
     /* 윗줄 세 칸 — 보유 현금 · 대출 · 예금 */
     const ledger = node("div", "", "bank-ledger");
     const tile = (label, value, sub, kind) => {
@@ -16282,7 +16324,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         message = "대출금 " + bankWon(result.amount) + " 받았습니다";
         refreshOpenPanel();
       });
-      receive.classList.add("bank-loan-claim");
+      receive.classList.add("bank-loan-claim", "is-pulse");
       receive.setAttribute("data-bank", "claim-opening-loan");
       openingLoan.append(receive);
       body.append(openingLoan);
@@ -16707,7 +16749,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       li.setAttribute("data-remaining-locked", locked ? "1" : "0");
       li.setAttribute("data-remaining-ready", ready ? "1" : "0");
       li.setAttribute("data-remaining-id", quest.id || "");
-      li.append(node("b", quest.title, "sm-remaining-title"), node("small", quest.desc, "sm-remaining-desc"));
+      const titleEl = node("b", quest.title, "sm-remaining-title" + (quest.special ? " is-special" : ""));
+      if (quest.special) titleEl.prepend(node("span", "스페셜", "special-pill"));
+      li.append(titleEl, node("small", quest.desc, "sm-remaining-desc"));
       if (Array.isArray(quest.condItems) && quest.condItems.length > 1) li.append(storyCondChecklist(quest.condItems));
       if (locked) {
         li.append(node("small", "잠김 · 이전 퀘스트 완료 후 진행", "sm-remaining-lock"));
@@ -16727,9 +16771,19 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         const goBtn = node("button", "", "sm-remaining-go");
         goBtn.type = "button";
         goBtn.textContent = isPayback ? "반환" : "수락";
+        goBtn.setAttribute("data-remaining-go", quest.id || "");
         goBtn.setAttribute("aria-label", isPayback ? quest.title + " 직접 하기" : quest.title + " 수락");
+        /* 2026-12-24 현민 님 — 진행 가능한 [수락] 버튼은 모두 깜빡여 시선을 끈다(1호점의 불·새로 온 직원 등).
+           [완료](is-claim)도 같은 펄스. 반환 버튼은 별도 색이라 제외한다. */
+        if (!isPayback) goBtn.classList.add("is-accept-pulse");
         goBtn.addEventListener("click", () => {
           dialog.close();
+          /* 1호점의 불 [수락]을 누르면 남화노선 가이드를 거둔다(다음에 열었을 때 다시 뜨지 않게). */
+          if (quest.id === "s1-3") {
+            const cur = getBusiness();
+            if (cur && cur.story) cur.story.storeAskDismissed = true;
+            if (typeof onChange === "function") onChange();
+          }
           if (isPayback && window.SGBGuide && typeof window.SGBGuide.payback === "function") {
             window.setTimeout(() => { window.SGBGuide.payback(quest.id); }, 220);
             return;
@@ -16754,6 +16808,12 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const finished = state.chapter >= (qs.CHAPTERS ? qs.CHAPTERS.length : 12)
       && state.inChapter >= state.inChapterTotal && state.cleared >= state.total;
     const remaining = (pres.quests || []).filter(quest => !quest.cleared);
+    /* 2026-12-24 현민 님 — '빚 3억의 시작' 완료 뒤 1장 '1호점의 불'을 받을 차례(첫 미완료)가 되면
+       스토리 창에 남화노선 가이드를 띄우고 [수락] 버튼을 깜빡인다. [수락]을 누르면 사라진다. */
+    const nextUnfinished = remaining[0] || null;
+    const storeAskReady = Boolean(nextUnfinished && nextUnfinished.id === "s1-3" && !nextUnfinished.ready
+      && business && business.story && Array.isArray(business.story.cleared)
+      && business.story.cleared.indexOf("s1-1") >= 0 && business.story.storeAskDismissed !== true);
     /* 12장 이사회 문은 지분 18.5% 이상일 때만 열린다(15.5%에서는 열리지 않는다). */
     const gate = state.chapter === 12 && typeof qs.boardGate === "function" ? qs.boardGate(business) : null;
     const gateBlocked = Boolean(gate && !gate.ok && !seen && !finished);
@@ -16811,7 +16871,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       refreshStoryPanel();
       return true;
     };
-    const remainingActions = { claim: claimFromRemaining };
+    const remainingActions = { claim: claimFromRemaining, storeAsk: storeAskReady };
 
     const wrap = node("section", "", "sm-wrap");
     wrap.setAttribute("data-story-mode", screen);
@@ -16832,6 +16892,25 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     );
     head.append(face, copy);
     wrap.append(head);
+
+    /* 2026-12-24 현민 님 — '빚 3억의 시작' 완료 뒤 남화노선 가이드 한 마디(은행원 좌측 가이드와 같은 톤의
+       좌측 인물 + 말풍선). [수락]을 누르거나 1호점의 불을 이미 깼으면 사라진다. */
+    if (storeAskReady) {
+      const guide = node("div", "", "sm-guide");
+      guide.setAttribute("data-story-guide", "store-ask");
+      guide.setAttribute("role", "note");
+      const guideImg = document.createElement("img");
+      guideImg.className = "sm-guide-face";
+      guideImg.src = "assets/guide/" + encodeURIComponent("남화노선_얼굴") + ".webp";
+      guideImg.alt = "남화노선";
+      guideImg.decoding = "async";
+      guideImg.addEventListener("error", () => { guideImg.style.display = "none"; });
+      const bubble = node("div", "", "sm-guide-bubble");
+      bubble.append(node("b", "남화노선 · 남화 막걸리 회장", "sm-guide-name"),
+        node("p", "자네 이제 1층에 매장 생각해둔 장사거리가 있나?", "sm-guide-say"));
+      guide.append(guideImg, bubble);
+      wrap.append(guide);
+    }
 
     /* 스토리 퀘스트 라벨 — 테스트 이동 바와 한 줄에 왼쪽 정렬(테스트 바가 꺼져도 보인다). */
     const navRow = node("div", "", "sm-nav-row");
@@ -17093,7 +17172,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       /* 이미 본 장면 — 같은 장면을 다시 틀지 않고 지금 진행 상황만 보여 준다. */
       const card = node("div", "", "sm-progress");
       const summary = node("p", "", "sm-progress-summary");
-      summary.append(node("b", "지난 영상 보기에서 다시 보실 수 있습니다."),
+      summary.append(node("b", "지난 이야기에서 다시 보실 수 있습니다."),
         node("span", "이번 장 " + state.inChapter + "/" + state.inChapterTotal
           + " · 전체 " + state.cleared + "/" + state.total, "sm-progress-count"));
       card.append(summary);
@@ -17163,34 +17242,44 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
 
     /* 지난 이야기 — 2026-12-18 밤 현민 님 "완료한 이전 스토리도 다 볼 수 있게, 밑에 내리면".
        이미 지나온 장의 장면 전문을 아래로 내려 다시 읽는다. 장마다 접혀 있고 눌러서 펼친다.
+       2026-12-24 현민 님 — 옛 별도 다시보기 메뉴를 없애고 실사 동영상(은행 직원 통화·노식 점장
+       등장·서하 알바 등장·아버지의 유산·장각·하윤·건물의 부활·시즌 2 예고)을 이 '지난 이야기'
+       안에서 직접 골라 재생한다. 1장 진행 중처럼 지나온 장이 아직 없어도 영상이 있으면 연다.
        판정·보상에는 손대지 않는다 — presentation() 의 장면 줄만 그대로 읽는다. */
     const pastFrom = 1;
     const pastTo = screen === "done" ? state.chapter : state.chapter - 1;
-    if (pastTo >= pastFrom) {
+    const pastFilms = typeof qs.pastFilms === "function" ? qs.pastFilms(business) : [];
+    const hasPastChapters = pastTo >= pastFrom;
+    if (hasPastChapters || pastFilms.length) {
       const pastHead = node("div", "", "sm-past-head");
+      const headParts = [];
+      if (hasPastChapters) headParts.push((pastTo - pastFrom + 1) + "장");
+      if (pastFilms.length) headParts.push("영상 " + pastFilms.length + "개");
       pastHead.append(node("b", "지난 이야기", "sm-past-heading"),
-        node("small", pastTo - pastFrom + 1 + "장 · 눌러서 펼치기", "sm-past-head-sub"));
+        node("small", headParts.join(" · ") + (hasPastChapters ? " · 눌러서 펼치기" : " · 눌러서 재생"), "sm-past-head-sub"));
       wrap.append(pastHead);
-      const pastList = node("div", "", "sm-past-list");
-      for (let n = pastFrom; n <= pastTo; n += 1) {
-        const past = qs.presentation(n, business);
-        const item = document.createElement("details");
-        item.className = "sm-past-item";
-        item.setAttribute("data-story-past", String(n));
-        const summaryRow = document.createElement("summary");
-        summaryRow.className = "sm-past-item-summary";
-        summaryRow.append(node("span", n + "장", "sm-past-ch"),
-          node("b", past.title || "", "sm-past-title"),
-          node("small", past.guide || "", "sm-past-guide"));
-        const pastBody = node("div", "", "sm-past-body");
-        pastBody.append(node("p", past.scene.title || past.title || "", "sm-past-scene-title"));
-        for (const line of (past.scene.lines || [])) pastBody.append(node("p", sceneLineText(line), "sm-past-line"));
-        item.append(summaryRow, pastBody);
-        pastList.append(item);
+      if (hasPastChapters) {
+        const pastList = node("div", "", "sm-past-list");
+        for (let n = pastFrom; n <= pastTo; n += 1) {
+          const past = qs.presentation(n, business);
+          const item = document.createElement("details");
+          item.className = "sm-past-item";
+          item.setAttribute("data-story-past", String(n));
+          const summaryRow = document.createElement("summary");
+          summaryRow.className = "sm-past-item-summary";
+          summaryRow.append(node("span", n + "장", "sm-past-ch"),
+            node("b", past.title || "", "sm-past-title"),
+            node("small", past.guide || "", "sm-past-guide"));
+          const pastBody = node("div", "", "sm-past-body");
+          pastBody.append(node("p", past.scene.title || past.title || "", "sm-past-scene-title"));
+          for (const line of (past.scene.lines || [])) pastBody.append(node("p", sceneLineText(line), "sm-past-line"));
+          item.append(summaryRow, pastBody);
+          pastList.append(item);
+        }
+        wrap.append(pastList);
       }
-      wrap.append(pastList);
+      if (pastFilms.length && typeof qs.mountPastStoryFilms === "function") qs.mountPastStoryFilms(wrap, business);
     }
-    if (typeof qs.mountPastFilms === "function") qs.mountPastFilms(wrap, business);
     body.append(wrap);
 
     qs.mount(moreBody, {
@@ -17301,6 +17390,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     realtorEl.hidden = !showEstateRealtor;
     if (!showEstateRealtor) realtorBubble.hidden = true;
     closePostPicker();
+    /* 2026-12-24 — 패널을 다시 그리기 전에 '지난 이야기' 재생기 영상을 멈춘다(소리만 남지 않게). */
+    body.querySelectorAll("video").forEach(v => { try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {} });
     body.replaceChildren();
     if (SUMMARY_PANELS.has(panel)) body.append(staffSummaryLine(getBusiness()));
     if (message) {
@@ -17463,6 +17554,15 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     // 현수막·다른 패널에서 '그 층 개업'으로 들어오면 그 줄을 화면 가운데로 데려온다.
     const focusRow = buildingFocusFloor ? body.querySelector(".bld-floor-card.is-focus") : null;
     if (focusRow) focusRow.scrollIntoView({block: "center"});
+    /* 2026-12-24 현민 님 — 1장 '1호점의 불' [수락]으로 건물 관리를 열면 깜빡이는 1층 개업 버튼이
+       바로 보이게 그 카드로 스크롤을 맞춘다. */
+    if (key === "bld" && !focusRow) {
+      const pulseOpen = body.querySelector('.bld-floor-row .beta-action.is-open-pulse');
+      if (pulseOpen) {
+        const pulseCard = pulseOpen.closest(".bld-floor-card") || pulseOpen;
+        pulseCard.scrollIntoView({block: "center"});
+      }
+    }
     // 부지 그림을 눌러 열었으면 그 부지 칸으로 내려간다.
     const focusLot = lotFocus >= 0 ? body.querySelector(".lot-block.is-focus") : null;
     if (focusLot) focusLot.scrollIntoView({block: "center"});
@@ -19324,8 +19424,10 @@ function SGBShowBankStartNotice(business, onClose, options) {
   ok.type = "button";
   ok.className = "sgb-bank-start-btn";
   ok.textContent = "확인";
-  const useFilm = noticeAmount === "1억 원" &&
-    !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  /* 2026-12-24 현민 님 — 시작 부분 은행 직원 통화 실사 영상(bank-approval-call-ending) 자동 재생 제거.
+     바로 승인 안내 카드(사진·글)만 보여 주고 [확인]으로 계약 장면으로 넘어간다.
+     통화 영상은 '지난 이야기'의 지난 영상에서 다시 본다. */
+  const useFilm = false;
   let waitingForNext = Boolean(useFilm && options && options.lockUntilEnd);
   let locked = waitingForNext;
   const next = document.createElement("button");

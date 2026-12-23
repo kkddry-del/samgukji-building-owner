@@ -2086,6 +2086,15 @@
   background:url("assets/ui/coin-staff.webp") center/contain no-repeat; }
 #betaPanel .staff-draw.is-manager .nq-coin-bar .nq-coins::before { background-image:url("assets/ui/coin-manager.webp"); }
 #betaPanel .nq-coin-bar .nq-coins:disabled { filter:grayscale(.8); cursor:default; }
+/* 2026-12-24 현민 님 — 점장·직원 채용에서 보유 코인이 있어 코인 뽑기로 뽑을 수 있을 때 깜빡임 */
+@keyframes sgbCoinBtnPulse{
+  0%,100%{ transform:scale(1); box-shadow:0 0 0 0 rgba(255,224,138,0), 0 0 0 rgba(255,200,90,0); }
+  50%{ transform:scale(1.07); box-shadow:0 0 0 5px rgba(255,224,138,.5), 0 0 15px 3px rgba(255,196,80,.9); }
+}
+#betaPanel .nq-coin-bar .nq-coins.is-coin-pulse:not(:disabled){ animation:sgbCoinBtnPulse 1.05s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce){
+  #betaPanel .nq-coin-bar .nq-coins.is-coin-pulse:not(:disabled){ animation:none; outline:2px solid #b6842d; outline-offset:2px; }
+}
 #betaPanel .nq-methods { display:flex; justify-content:center; width:100%; }
 #betaPanel .nq-methods button { width:min(100%,172px); min-width:0; min-height:43px; height:44px; padding:0 8px; border-radius:10px; white-space:nowrap; margin:0 auto; }
 #betaPanel .nq-methods .sdd-draw-face { font:900 clamp(11px,3vw,14px)/1.2 system-ui; letter-spacing:-.05em; }
@@ -2151,6 +2160,18 @@
 .sm-head { display: flex; align-items: center; gap: 10px; padding: 10px 11px; border: 1px solid #ae8749; border-radius: 14px; background: linear-gradient(120deg,#173f42,#203043); color: #fff8df; }
 .sm-head img { flex: none; width: 58px; height: 70px; border: 2px solid #edcd85; border-radius: 11px; object-fit: cover; object-position: 50% 0%; background: #eddbb7; }
 .sm-head-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+/* ---------- 2026-12-24 현민 님 — '빚 3억의 시작' 완료 뒤 스토리 창 남화노선 가이드 ---------- */
+.sm-guide{ display: flex; align-items: flex-end; gap: 9px; padding: 8px 10px 8px 9px; border: 1px solid #ae8749; border-radius: 14px; background: linear-gradient(120deg,#173f42,#203043); color: #fff8df; box-shadow: inset 0 1px 0 #ffffff18; }
+.sm-guide-face{ flex: none; width: 52px; height: 62px; object-fit: contain; object-position: 50% 100%; border-radius: 10px; border: 2px solid #edcd85; background: radial-gradient(120% 100% at 50% 0%, #fff7e0 0%, #e8d3a8 100%); }
+.sm-guide-bubble{ position: relative; flex: 1 1 auto; min-width: 0; padding: 7px 10px 8px; border-radius: 11px; background: #fff8e6; color: #3d2703; border: 1px solid #e0b463; box-shadow: 0 2px 6px #0004; }
+.sm-guide-bubble::before{ content: ""; position: absolute; left: -7px; top: 50%; width: 12px; height: 12px; background: #fff8e6; border-left: 1px solid #e0b463; border-bottom: 1px solid #e0b463; transform: translateY(-50%) rotate(45deg); }
+.sm-guide-name{ display: block; font-size: 10.5px; font-weight: 800; color: #8a5f16; letter-spacing: -.01em; }
+.sm-guide-say{ margin: 2px 0 0; font-size: 12.5px; font-weight: 800; line-height: 1.4; word-break: keep-all; color: #3d2703; }
+@media (orientation: landscape) and (max-height: 560px){
+  .sm-guide{ padding: 5px 8px; gap: 7px; }
+  .sm-guide-face{ width: 40px; height: 48px; }
+  .sm-guide-say{ font-size: 11.5px; }
+}
 .sm-kicker { font-size: 10px; font-weight: 800; letter-spacing: .08em; color: #a2ecdf; }
 .sm-title { color: #ffdc8b; font-size: 18px; font-weight: 900; line-height: 1.25; }
 .sm-line { margin: 2px 0 0; font-size: 12px; line-height: 1.5; font-weight: 600; color: #f4f1e2; word-break: keep-all; }
@@ -2184,7 +2205,22 @@
 .sm-remaining-row.is-ready { background: #fff8e4; border-color: #cfa95e; }
 .sm-remaining-go.is-claim { padding: 0 10px; background: linear-gradient(180deg, #ffe6a0, #f0c265); border-color: #b6842d; white-space: nowrap; }
 .sm-remaining-row:has(.sm-remaining-go.is-claim) { padding-right: 62px; }
+.sm-remaining-go.is-accept-pulse { padding: 0 10px; background: linear-gradient(180deg, #fff0c4, #f7d27a); border-color: #b6842d; white-space: nowrap; }
+.sm-remaining-row:has(.sm-remaining-go.is-accept-pulse) { padding-right: 62px; }
+/* 2026-12-24 현민 님 — 받을 수 있는 [완료] 버튼이 깜빡이며 시선을 끈다. 보상을 받으면 버튼이 사라져 멉춘다. */
+@keyframes sgbClaimBtnPulse{
+  0%,100%{ transform: scale(1); box-shadow: 0 2px 0 #b6842d, 0 0 0 0 rgba(255,224,138,0), 0 0 0 rgba(255,200,90,0); }
+  50%{ transform: scale(1.07); box-shadow: 0 2px 0 #b6842d, 0 0 0 5px rgba(255,224,138,.45), 0 0 14px 2px rgba(255,196,80,.85); }
+}
+.sm-remaining-go.is-claim, .sm-remaining-go.is-accept-pulse, #guideDialog .gd-quest-row .gd-quest-go.is-claim, #guideDialog .gd-quest-row .gd-quest-go.is-accept-pulse{ animation: sgbClaimBtnPulse 1.05s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce){
+  .sm-remaining-go.is-claim, .sm-remaining-go.is-accept-pulse, #guideDialog .gd-quest-row .gd-quest-go.is-claim, #guideDialog .gd-quest-row .gd-quest-go.is-accept-pulse{ animation: none; outline: 2px solid #b6842d; outline-offset: 2px; }
+}
 .sm-remaining-title { display: block; font-size: 13px; color: #3b2a18; }
+/* 2026-12-24 현민 님 — 특별 퀘스트(조조의 합류) 제목 파란색 + [스페셜] 작은 배지 */
+.special-pill{ display: inline-block; margin-right: 5px; padding: 1px 6px; border-radius: 999px; border: 1px solid #9dbcf5; background: #e7efff; color: #1d4ed8; font-size: 10px; font-weight: 900; line-height: 1.35; letter-spacing: -.01em; vertical-align: 1px; }
+.sm-remaining-title.is-special{ color: #1d4ed8; }
+#betaPanel .nq-row .is-special{ color: #1d4ed8; }
 .sm-remaining-desc { display: block; margin-top: 2px; font-size: 11px; line-height: 1.45; color: #6a5a44; word-break: keep-all; }
 .sm-note { margin: 0; font-size: 12px; color: #6a5a44; }
 /* 2026-12-21 — 큰 '이동' 제목 없이 설명만, 컴팩트하게 가운데 정렬 */
@@ -2269,6 +2305,29 @@
 .sm-past-scene-title { margin: 8px 0 6px; font: 700 15px/1.25 var(--font-serif, serif); color: #ffe7a8; word-break: keep-all; }
 .sm-past-line { margin: 0 0 6px; font-size: 12.5px; line-height: 1.6; font-weight: 600; color: #f8eed8; word-break: keep-all; }
 .sm-past-line:last-child { margin-bottom: 0; }
+/* ---------- 2026-12-24 지난 이야기 안 지난 영상 재생 (옛 별도 다시보기 메뉴 통합) ---------- */
+.sm-past-films { display: grid; gap: 6px; margin-top: 8px; }
+.sm-past-films-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin: 2px 2px 0; }
+.sm-past-films-head b { font-size: 12.5px; font-weight: 900; color: #5a3a12; }
+.sm-past-films-head small { font-size: 10.5px; font-weight: 700; color: #907149; }
+.sm-past-film-list { display: grid; gap: 5px; }
+#betaPanel .sm-past-film-btn {
+  display: flex; align-items: center; gap: 6px; width: 100%; min-height: 38px; padding: 7px 11px;
+  border: 1px solid #dac7a4; border-radius: 11px; background: #fffaf0; color: #3b2a18;
+  font: 800 12.5px/1.3 var(--font-sans, sans-serif); text-align: left; cursor: pointer; word-break: keep-all;
+}
+#betaPanel .sm-past-film-btn::before { content: "\25B6"; flex: none; font-size: 10px; color: #a2762c; }
+#betaPanel .sm-past-film-btn.is-playing { border-color: #a2762c; background: linear-gradient(180deg,#fff3c9,#f3d993); color: #5d3e0d; }
+.sm-past-film-host:empty { display: none; }
+.sm-past-film-card { display: grid; gap: 6px; padding: 9px; border: 1px solid #dac7a4; border-radius: 12px; background: #1f160a; }
+.sm-past-film-title { margin: 0; font: 700 13.5px/1.3 var(--font-serif, serif); color: #ffe7a8; word-break: keep-all; }
+.sm-past-film-player { display: block; width: 100%; max-height: 55vh; border-radius: 9px; background: #111; }
+.sm-past-film-status { margin: 0; color: #e9dcbe; }
+.sm-past-film-card .sm-past-item { border-color: #6b4a1d; background: #2c1e0d; }
+.sm-past-film-card .sm-past-item-summary { color: #ffe7a8; padding: 6px 9px; font-size: 11.5px; font-weight: 800; }
+.sm-past-film-card .sm-past-body { border-top-color: #6b4a1d; }
+.sm-past-film-card .sm-past-line { font-size: 12px; }
+#betaPanel .sm-past-film-back { justify-self: end; min-height: 32px; padding: 5px 12px; font-size: 12px; }
 
 @media (orientation: landscape) and (max-height: 560px) {
   .sm-wrap { gap: 5px; padding: 2px 0 3px; }
@@ -2294,6 +2353,8 @@
   .sm-past-item-summary { padding: 5px 9px; }
   .sm-past-body { padding: 2px 10px 8px; }
   .sm-past-line { font-size: 11.5px; line-height: 1.5; }
+  #betaPanel .sm-past-film-btn { min-height: 32px; padding: 5px 9px; font-size: 11.5px; }
+  .sm-past-film-player { max-height: 46vh; }
   .sm-remaining-desc { display: none; }   /* 가로에서는 항목 제목만 — 자세한 설명은 '이번 장 항목' 펼침에 있다 */
 }
 

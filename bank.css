@@ -845,6 +845,48 @@
 }
 #betaPanel .bank-card--loan .bank-loan-claim:active,
 .bank-card--loan .bank-loan-claim:active{ transform: translateY(1px); box-shadow: 0 1px 0 #8a5f16; }
+/* 2026-12-24 현민 님 — 대출금 받을 게 있으면 [대출금 받기] 버튼을 부드럽게 깜빡이게 해 시선을 모은다.
+   대출금을 받은 뒤에는 버튼 자체가 사라진다(renderBank). 모션 줄이기면 깜빡임 대신 금색 테두리만. */
+@keyframes bankLoanPulse{
+  0%, 100%{ transform: scale(1); box-shadow: 0 2px 0 #8a5f16, inset 0 1px 0 #fff8e0, 0 0 0 0 #ffe08a00; }
+  50%{ transform: scale(1.05); box-shadow: 0 2px 0 #8a5f16, inset 0 1px 0 #fff8e0, 0 0 0 6px #ffe08a55, 0 0 18px 3px #ffc85acc; }
+}
+.bank-card--loan .bank-loan-claim.is-pulse{ animation: bankLoanPulse 1.15s ease-in-out infinite; transform-origin: center right; }
+@media (prefers-reduced-motion: reduce){
+  .bank-card--loan .bank-loan-claim.is-pulse{ animation: none; outline: 2px solid #ffe08a; outline-offset: 2px; }
+}
+
+/* ---------- 2026-12-24 은행원 가이드 — 첫 대출금 받기 전 은행 화면 왼쪽 위 ---------- */
+.bank-guide{
+  display: flex; align-items: flex-end; gap: 9px;
+  margin: 10px 0 0; padding: 8px 10px 8px 8px;
+  border: 1px solid #e0b46355; border-radius: 13px;
+  background: linear-gradient(180deg, #1c2844 0%, #141c30 100%);
+  box-shadow: inset 0 1px 0 #ffffff14;
+}
+.bank-guide-face{
+  flex: none; width: 58px; height: 78px; object-fit: cover; object-position: 50% 8%;
+  border-radius: 10px; border: 1.5px solid #e0b463; background: #fff;
+  box-shadow: 0 2px 6px #0008;
+}
+.bank-guide-bubble{
+  position: relative; flex: 1 1 auto; min-width: 0;
+  padding: 7px 10px 8px; border-radius: 11px;
+  background: #fff8e6; color: #3d2703;
+  border: 1px solid #e0b463; box-shadow: 0 2px 6px #0006;
+}
+.bank-guide-bubble::before{
+  content: ""; position: absolute; left: -7px; top: 50%; width: 12px; height: 12px;
+  background: #fff8e6; border-left: 1px solid #e0b463; border-bottom: 1px solid #e0b463;
+  transform: translateY(-50%) rotate(45deg);
+}
+.bank-guide-name{ display: block; font-size: 10.5px; font-weight: 800; color: #8a5f16; letter-spacing: -.01em; }
+.bank-guide-say{ margin: 2px 0 0; font-size: 12.5px; font-weight: 800; line-height: 1.4; word-break: keep-all; color: #3d2703; }
+@media (max-height: 520px){
+  .bank-guide{ margin-top: 6px; padding: 5px 8px; gap: 7px; }
+  .bank-guide-face{ width: 42px; height: 54px; }
+  .bank-guide-say{ font-size: 11.5px; }
+}
 
 /* 은행원 말투 한 줄 — 받을 금액 줄 바로 위 (2026-12-21 현민 님)
    story-1221e — 현민 님 "흰색으로 글씨색 바꿔줘" → #e6d6b0 대신 흰색(#ffffff). */

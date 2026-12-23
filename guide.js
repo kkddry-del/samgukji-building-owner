@@ -90,9 +90,11 @@
        LINES 에만 있고 POINTS·OFFER_ORDER 밖이라 지점 seen·제안과는 무관하다. */
     nosikAlbaAsk: "노식",
     seohaPlaced: "서하",
+    /* 2026-12-24 현민 님 — s1-9 '직원 이라쓰고 가족이라 읽는다' 완료 뒤 서하 첫 인사. */
+    seohaGreet: "서하",
   };
   /* 여러 줄 대화가 아닌 한두 줄 “짧은 대사”의 윗 표식 — 첫걸음 길잡이와 구분한다. */
-  var LINE_TAGS = { nosikAlbaAsk: "스토리 대사", seohaPlaced: "스토리 대사" };
+  var LINE_TAGS = { nosikAlbaAsk: "스토리 대사", seohaPlaced: "스토리 대사", seohaGreet: "스토리 대사" };
 
   /* 그림 — 대화에 서는 전신(assets/guide/)과 명패 사진 틀에서 바뀌는 SD(assets/sd/).
      SD는 장수 SD와 같은 규격(높이 256px·투명)이고, 사진↔SD 토글은 직원 상태창과
@@ -159,7 +161,7 @@
     open: {
       char: "노식",
       title: "첫 매장의 문",
-      offer: "첫 매장을 여셨군요. 사장님의 첫걸음을 함께 보시죠.",
+      offer: "안녕하세요 구인 보고 연락드렸습니다.\n노식이라고 합니다.\n여기 이력서.",
       scenes: [
         {
           title: "가게 문을 열다",
@@ -354,8 +356,8 @@
       "빈 층부터 채우시죠. 빈 자리는 금방 소문이 나는 법입니다.",
     ],
     open: [
-      "첫 매장은 문 여는 순간이 제일 어렵죠. …잘하셨습니다.",
-      "파는 물건보다, 다시 올 손님을 남기는 장사가 오래 갑니다.",
+      "사장님 앞으로 잘부탁드립니다.",
+      "손이 많이 가네요 이제 시작 이니까요 직원이 한명더 있으면 더 빨리 할수 있을거 같습니다.",
     ],
     lot: [
       "부지 하나 얻는 건 판을 넓히는 일이죠. 옆 건물 눈치도 보시면서 사시죠.",
@@ -365,9 +367,11 @@
       "사람을 너무 많이 거느리면 그만큼 소비도 따릅니다.",
       "쓰든 안 쓰든 직원 월급은 계속 나가니, 그 점은 유의하십시오.",
     ],
+    /* 2026-12-24 현민 님 — 부점장(첫 점장) 뽑기 뒤 노식 장면을 1페이지로 줄임.
+       본문 한 줄 + 다른 색 도움말 한 줄(help). */
     hire: [
-      "사람을 들일 땐 실력만 보지 마십시오. 어디서 무엇을 배웠는지 보셔야 합니다.",
-      "월급은 아끼지 말고 자리는 아껴 주십시오. 다 먹고살러 온 사람들입니다.",
+      { text: "당연히 직원이 많을수록 월급이 더 많이 나가니 유의하세요.",
+        help: "도움말) 배치하지 않은 직원도 매달 월급이 나갑니다" },
     ],
     /* 2026-12-21 (story-1221c) — 1장 완료 뒤 짧은 대사(quest-story claim 이 대기열에 넣는다).
        · s1-8 노식 점장 배치 완료 → 노식: 알바생 한 명이 필요할 것 같네요.
@@ -378,6 +382,10 @@
     ],
     seohaPlaced: [
       "열심히 하겠습니다! 잘 부탁드려요, 사장님!",
+    ],
+    /* 2026-12-24 현민 님 — s1-9 '직원 이라쓰고 가족이라 읽는다' 완료 뒤 서하가 나와 하는 첫 인사. */
+    seohaGreet: [
+      "사장님 안녕하세요 서하라고 합니다 앞으로 잘부탁드려요",
     ],
   };
 
@@ -1077,7 +1085,20 @@
       if (!current || current.mode !== "guide") return;
       var line = current.lines[current.index];
       if (current.key === "contract") paintFuneralSpeaker(line);
-      if (line && typeof line === "object" && line.who) {
+      if (line && typeof line === "object" && !line.who && (line.text || line.help)) {
+        /* 2026-12-24 현민 님 — 본문 한 줄 + 그 아래 다른 색 도움말 한 줄(예: LINES.hire) */
+        lineEl.replaceChildren();
+        var lineMain = document.createElement("span");
+        lineMain.className = "gd-line-main";
+        lineMain.textContent = line.text || "";
+        lineEl.append(lineMain);
+        if (line.help) {
+          var lineHelp = document.createElement("span");
+          lineHelp.className = "gd-line-help";
+          lineHelp.textContent = line.help;
+          lineEl.append(lineHelp);
+        }
+      } else if (line && typeof line === "object" && line.who) {
         var speaker = document.createElement("strong");
         speaker.textContent = line.who + ": ";
         lineEl.replaceChildren(speaker, document.createTextNode(line.text || ""));
@@ -1094,8 +1115,12 @@
       if (current.index >= current.lines.length - 1) {
         var st = current.finalStory;
         if (st) {
-          /* 2026-12-21 — '아버지의 인연' 이 끝나면 전화 장면으로 이어진다(아직 안 봤을 때만). */
-          storyNext = (st === STORY.contract && !phoneSceneSeen(getBusiness())) ? { kind: "phone" } : { kind: "close" };
+          /* 2026-12-21 — '아버지의 인연' 이 끝나면 전화 장면으로 이어진다(아직 안 봤을 때만).
+             2026-12-24 현민 님 — '남화노선에게 전화' 장면과 1장 '스토리 제안' 화면을 뺐다.
+             '아버지의 인연' 장면이 끝나면 바로 1장 장면('아버지의 유산')으로 잇는다. */
+          var businessAfter = getBusiness();
+          var chapter1Seen = businessAfter ? Boolean(guideStateOf(businessAfter).chapters["1"]) : false;
+          storyNext = (st === STORY.contract && !chapter1Seen) ? { kind: "chapterStart", chapter: 1 } : { kind: "close" };
           playStory(storyScenesOf(st), infoForName(st.char));
           return;
         }
@@ -1194,43 +1219,10 @@
       storyGoBtn.textContent = "계속";
     }
     function showFilm(scene) {
-      /* 2026-12-22 — revival-1222 추가: 3장 완료 영상(건물의 부활). 파일 누락 시 error → clearFilm() 대사 폴백.
-         2026-12-22 — hayun-cafe-1222 추가: 3장 s3-3 '하윤 고용' 완료 영상(하윤 카페 광고 콘티 v2). */
-      if (!/^assets\/story\/films\/(legacy|nosik-call|seoha-apply|revival-1222|hayun-cafe-1222)\.webp$/.test(scene.art)) return;
-      var v = storyFilm = document.createElement("video");
-      v.controls = true;
-      v.playsInline = true;
-      var seohaFilm = /\/seoha-apply\.webp$/.test(scene.art);
-      v.poster = scene.art;
-      v.setAttribute("aria-label", scene.title);
-      v.style.cssText = "width:100%;height:100%;display:block;object-fit:contain;background:#111";
-      v.addEventListener("click", function(e){ e.stopPropagation(); });
-      v.addEventListener("error", function(){ if (storyFilm === v) clearFilm(); });
-      v.addEventListener("ended", function(){
-        if (storyFilm !== v) return;
-        storyGoBtn.textContent = "계속";
-        storyLinesEl.style.display = "";
-        if (seohaFilm && !openSeohaSeen()) mark("openSeoha");
-      });
-      storyArtEl.style.display = "none";
-      storyLinesEl.style.display = "none";
-      storyGoBtn.textContent = "건너뛰기";
-      storyArtWrap.append(v);
-      v.src = scene.art.replace(/webp$/, "mp4");
-      var play = v.play();
-      if (play) play.catch(function(){
-        if (storyFilm !== v) return;
-        /* 모바일이 소리 나는 자동재생을 막으면 서하 영상만 무음으로 다시 시작한다. */
-        if (seohaFilm && !v.muted) {
-          v.muted = true;
-          var mutedPlay = v.play();
-          if (mutedPlay) mutedPlay.catch(function () {
-            if (storyFilm === v) { storyLinesEl.style.display = ""; storyGoBtn.textContent = "계속"; }
-          });
-          return;
-        }
-        storyLinesEl.style.display = "";
-      });
+      /* 2026-12-24 현민 님 — 게임 중간 실사 동영상 자동 재생 제거.
+         노식 등장(nosik-call) · 서하 등장(seoha-apply) · 아버지의 유산(legacy) · 하윤(hayun-cafe) ·
+         건물의 부활(revival)은 장면 그림(webp)과 대사만 보여 주고 영상은 '지난 이야기'에서 직접 고른다. */
+      return;
     }
 
     function renderStory(scene, info) {
@@ -1591,10 +1583,23 @@
       questBox.append(qhead);
 
       var list = Array.isArray(pres.quests) ? pres.quests : [];
-      for (var i = 0; i < list.length; i += 1) {
+      /* 2026-12-24 현민 님 — 이 장의 퀘스트를 한꺼번에 다 띄우지 않고, 지금 진행할
+         첫 미완료 퀘스트 하나만 보여 준다. [완료]하면 다시 그려서 다음 퀘스트 하나가 이어진다. */
+      var currentQuest = null;
+      for (var qi = 0; qi < list.length; qi += 1) {
+        if (!list[qi].cleared) { currentQuest = list[qi]; break; }
+      }
+      if (!currentQuest) {
+        var emptyNote = document.createElement("p");
+        emptyNote.className = "gd-quest-empty";
+        emptyNote.textContent = "이 장의 스토리 퀘스트를 모두 마쳤습니다.";
+        questBox.append(emptyNote);
+      }
+      var visibleQuests = currentQuest ? [currentQuest] : [];
+      for (var i = 0; i < visibleQuests.length; i += 1) {
         /* 2026-12-22 — var → let: 아래 [완료] 클릭 핸들러가 루프의 마지막 항목(s3-7)을
            가리켜 앞 항목(s3-1 등)을 눌렀을 때 'locked'로 조용히 실패했던 버그 수정. */
-        let q = list[i];
+        let q = visibleQuests[i];
         var row = document.createElement("div");
         /* 2026-12-21 (#51369) — 같은 장 메인 quests[] 순차 진행: 앞선 항목을 아직 깨지 않았으면
            잠김(locked). 제목·설명은 그대로 보이고 [수락]/[반환] 버튼만 비활성으로 둔다.
@@ -1607,6 +1612,14 @@
         row.setAttribute("data-quest-ready", q.ready ? "1" : "0");
         var title = document.createElement("b");
         title.textContent = q.title;
+        /* 2026-12-24 현민 님 — 특별 퀘스트(조조의 합류)는 제목 파란색 + 작은 [스페셜] 배지. */
+        if (q.special) {
+          title.className = "is-special";
+          var spPill = document.createElement("span");
+          spPill.className = "special-pill";
+          spPill.textContent = "스페셜";
+          title.prepend(spPill);
+        }
         row.append(title);
         if (q.desc) {
           var desc = document.createElement("p");
@@ -1671,6 +1684,20 @@
           var isPayback = q.pay > 0 && q.kind === "returnMoney";
           goBtn.textContent = q.locked ? "잠김" : (isPayback ? "반환" : "수락");
           goBtn.setAttribute("data-go", q.go);
+          /* 2026-12-24 현민 님 — '빚 3억의 시작' 완료 뒤 1장 '1호점의 불' [수락] 버튼을 깜빡여 시선을 끈다.
+             [수락]을 누르면 남화노선 가이드와 함께 거둔다(storeAskDismissed). */
+          var storeAskActive = false;
+          if (q.id === "s1-3") {
+            var askBiz = getBusiness();
+            var askStory = askBiz && askBiz.story;
+            var askCleared = askStory && Array.isArray(askStory.cleared) ? askStory.cleared : [];
+            storeAskActive = Boolean(askStory && (Number(askStory.chapter) || 1) === 1
+              && askCleared.indexOf("s1-1") >= 0 && askCleared.indexOf("s1-3") < 0
+              && askStory.storeAskDismissed !== true);
+            if (storeAskActive) goBtn.classList.add("is-accept-pulse");
+          }
+          /* 2026-12-24 현민 님 — 진행 가능한 [수락] 버튼은 모두 깜빡여 시선을 끈다([완료]는 is-claim). */
+          if (!q.locked && !isPayback) goBtn.classList.add("is-accept-pulse");
           if (isPayback) goBtn.setAttribute("data-pay", q.id);
           goBtn.setAttribute("aria-label", q.locked ? q.title + " 잠김" : (isPayback ? q.title + " 직접 하기" : q.title + " 수락"));
           if (q.locked) goBtn.disabled = true;
@@ -1682,6 +1709,12 @@
             if (payId) { openPayback(payId); return; }
             var key = this.getAttribute("data-go");
             if (!key || typeof opts.openPanel !== "function") return;
+            /* 1호점의 불 [수락] → 남화노선 가이드·[수락] 깜빡임을 거둔다. */
+            if (storeAskActive) {
+              var askNow = getBusiness();
+              if (askNow && askNow.story) askNow.story.storeAskDismissed = true;
+              try { save(); } catch (error) { /* 저장 실패는 다음 저장에서 */ }
+            }
             /* 닫기 연출을 기다리지 않고 바로 닫은 뒤 그 화면을 연다. */
             if (dialog.open) dialog.close();
             opts.openPanel(key);
@@ -2044,9 +2077,9 @@
       } else if (next.kind === "miniClose") {
         /* 미니 스토리 — 닫히면 close 이벤트가 보상 지급(onClosed)을 이어 부른다. */
         close();
-      } else if (next.kind === "phone") {
-        /* 2026-12-21 — '아버지의 인연' 다음에 이어지는 남화노선 전화 장면. */
-        startPhoneScene();
+      } else if (next.kind === "chapterStart") {
+        /* 2026-12-24 — '남화노선에게 전화' · 1장 '스토리 제안' 을 거치지 않고 바로 1장 장면으로. */
+        if (!startChapterScene(next.chapter)) close();
       } else if (next.kind === "chapter") {
         var business = getBusiness();
         var pres = chapterPresentation(next.chapter, business);
@@ -2159,23 +2192,10 @@
 
     /* 노식 점장 배치 알림 · 기존 저장본 안전 확인 — 둘 다 같은 입구. 배치가 없으면 아무 일도 없다. */
     function scheduleAfterManager(delay) {
-      if (afterManagerTimer) return true;
-      var business = getBusiness();
-      if (!business || isDarkNow() || openSeohaSeen() || !seohaIntroEligible(business)) return false;
-      /* 이미 다른 창·팝업이 떠 있으면 그때부터 100ms 마다 닫힘을 본다(닫힌 뒤 500ms 여유). */
-      if (otherLayerShowing()) {
-        afterManagerBlockedAt = Date.now();
-        afterManagerTimer = window.setTimeout(function () {
-          afterManagerTimer = 0;
-          tryShowAfterManager();
-        }, 100);
-        return true;
-      }
-      afterManagerTimer = window.setTimeout(function () {
-        afterManagerTimer = 0;
-        tryShowAfterManager();
-      }, Math.max(0, Number(delay) || 0));
-      return true;
+      /* 2026-12-24 현민 님 — '서하 등장(첫 알바 지원)' 장면 자동 팝업 제거.
+         서하 인사는 s1-9 '직원 이라쓰고 가족이라 읽는다' 완료 뒤(seohaGreet)로 옮겼고,
+         seoha-apply 영상은 '지난 이야기'의 지난 영상에서만 본다. */
+      return false;
     }
 
     /* ---------- 1장 완료 뒤 짧은 인물 대사 대기열 (2026-12-21 · story-1221c) ----------
@@ -2196,7 +2216,9 @@
       if (!queue.length) { pendingLineBlockedAt = 0; return false; }
       if (isDarkNow()) return false;
       var key = queue[0];
-      if (!LINES[key] || !POINT_SPEAKER[key]) {
+      /* 2026-12-24 현민 님 — s1-8 뒤 '스토리 대사'(nosikAlbaAsk) 팝업은 중복이라 뺐다.
+         이미 대기열에 남아 있는 옛 저장본도 건너뛰고 다음 대기열을 본다. */
+      if (key === "nosikAlbaAsk" || !LINES[key] || !POINT_SPEAKER[key]) {
         business.story.pendingLines = queue.slice(1);
         save();
         return tryShowPendingLine();
@@ -2296,9 +2318,8 @@
         openDialog();
         return dialog.open;
       }
-      if (num === 2 && typeof window.SGBShowJanggakFilm === "function") {
-        return window.SGBShowJanggakFilm(null, showDialogue);
-      }
+      /* 2026-12-24 현민 님 — 2장 중반 장각 '첫 개업' 실사 영상(janggak-1222.mp4) 자동 재생 제거.
+         장면 카드(그림·대사)만 보여 주고, 영상은 '지난 이야기'의 지난 영상에서 다시 본다. */
       return showDialogue();
     }
     function schedulePendingScene(delay) {
@@ -2399,7 +2420,8 @@
       if (key === "managerDraw") {
         var firstHire = !state.done && !state.seen.hire;
         mark(key, firstHire);
-        return firstHire ? show("hire", LINES.managerDraw) : show(key);
+        /* 2026-12-24 현민 님 — 첫 점장 뽑기(부점장) 뒤 노식 장면은 1페이지(본문+도움말)만. */
+        return firstHire ? show("hire") : show(key);
       }
       /* 노식(openManager)는 첫 매장 개업에 딸린 제안이라 다섯 지점 완료(done)와 따로 본다. */
       if (state.done && key !== "openManager") return false;
@@ -2436,7 +2458,30 @@
         } catch (error) { openedBefore = false; }
         if (openedBefore) return true;
       }
+      /* 2026-12-24 현민 님 — 1장 남화노선 '스토리 제안'("이야기가 하나 있네. 잠깐 듣게.") 화면을
+         빼고, 바로 1장 장면('아버지의 유산')을 띄운다. 다음 단계는 1장 스토리 퀘스트 카드. */
+      if (num === 1) return startChapterScene(num);
       return openOffer({ kind: "chapter", chapter: num });
+    }
+
+    /* 2026-12-24 현민 님 — 1장 장면('아버지의 유산')을 스토리 제안 화면 없이 바로 연다.
+       [계속]을 누르면 storyNext {kind:"chapter"} 로 1장 스토리 퀘스트 카드가 이어진다.
+       ('남화노선에게 전화' 장면 뒤 offerChapter(1) · 스토리 창 [이동] · 미뤄 둔 1장 제안이 같은 길) */
+    function startChapterScene(n) {
+      var business = getBusiness();
+      if (!business) return false;
+      var pres = chapterPresentation(n, business);
+      if (!pres) return false;
+      build();
+      pending = null;
+      miniDone = null;
+      storyNext = { kind: "chapter", chapter: n };
+      markChapter(n);
+      var info = infoForName(pres.guide || GUIDE_NAME);
+      setCharacter(info);
+      if (!playStory([pres.scene], info)) { close(); return false; }
+      openDialog();
+      return dialog.open;
     }
 
     /* ---------- 2장 중반 스토리 비트 대화 (2026-12-21 · 2장 7단계 새 흐름) ----------
@@ -2754,16 +2799,26 @@
       resetStoryTest: resetStoryTest,
       /* 노식 점장 배치 훅 · 기존 저장본 안전 확인 — management.js/interior.js 가 부른다. */
       startNosikCoinFilm: startNosikCoinFilm,
+      /* 2026-12-24 현민 님 — 퀘스트 완료 직후 한 줄 '스토리 대사'(예: s1-9 뒤 서하 첫 인사)를
+         바로 띄우고, 닫히면 onClosed 를 부른다. 다른 창 위에 겹쳐 뜼으며 닫으면 그 창으로 돌아간다. */
+      showLine: function (key, onClosed) {
+        var business = getBusiness();
+        if (!business || !LINES[key] || !POINT_SPEAKER[key]) return false;
+        build();
+        var ok = beginGuideLines(key, null, null);
+        if (!ok) return false;
+        miniDone = typeof onClosed === "function" ? onClosed : null;
+        if (dialog && !dialog.open) openDialog();
+        return true;
+      },
       /* 2026-12-21 (story-1221c) — 서하 영상은 직원 뽑기 확정(management.js storySeoha) 직후에만
          이 입구로 연다. 노식 점장 배치 직후 자동 재생은 거두었다(notifyWonsuPlaced 는 무동작). */
       startSeohaCoinFilm: function () {
-        var business = getBusiness();
-        if (!business || isDarkNow() || openSeohaSeen() || !seohaIntroEligible(business)) return false;
-        if (afterManagerTimer) { window.clearTimeout(afterManagerTimer); afterManagerTimer = 0; }
-        return startOpenSeoha();
+        /* 2026-12-24 현민 님 — 서하 등장(seoha-apply) 장면 자동 팝업 제거. '지난 이야기'에서만 본다. */
+        return false;
       },
       notifyWonsuPlaced: function () { return false; },
-      ensureOpenSeoha: function () { return scheduleAfterManager(500); },
+      ensureOpenSeoha: function () { return false; },
       /* 1장 완료 뒤 짧은 인물 대사 대사열 — quest-story.js claim 이 부른다. */
       showPendingLine: function (delay) { return schedulePendingLine(delay); },
       refreshChip: refreshChip,
