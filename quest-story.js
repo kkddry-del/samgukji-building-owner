@@ -3202,14 +3202,14 @@
       return true;
     }
     var loaded = 0;
-    Promise.all(Array.from({length: 12}, function (_, i) {
-      return fetch("assets/story/films/gold-1222-" + ("0" + i).slice(-2) + ".bin", {signal: controller.signal})
+    Promise.all(Array.from({length: 7}, function (_, i) {
+      return fetch("assets/story/films/hero-1223-" + ("0" + i).slice(-2) + ".bin", {signal: controller.signal})
         .then(function (res) {
           if (!res.ok) throw new Error("trailer");
           return res.arrayBuffer();
         }).then(function (data) {
-          if (data.byteLength !== (i === 11 ? 181482 : 2250000)) throw new Error("incomplete trailer");
-          status.textContent = "예고편 준비 중 " + (++loaded) + "/12";
+          if (data.byteLength !== (i === 6 ? 1723415 : 2250000)) throw new Error("incomplete trailer");
+          status.textContent = "예고편 준비 중 " + (++loaded) + "/7";
           return data;
         });
     })).then(function (parts) {
