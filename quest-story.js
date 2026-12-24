@@ -1,5 +1,5 @@
 /* =========================================================================
-   메인 스토리 퀘스트 — 12장 · 메인 84 · 서브 36 · 서브서브(미니 스토리) 75 (2026-12-21)
+   메인 스토리 퀘스트 — 12장 · 메인 84 · 서브 36 · 서브서브(미니 스토리) 74 (2026-12-24)
    -------------------------------------------------------------------------
    기준 문서: /workspace/downloads/story-12ch-50-blueprint.md
      (12챕터 확장 기획안 + 부록 2026-12-20 최종 확정 — 챕터 클리어 점장 뽑기권 12장,
@@ -9,15 +9,19 @@
           11 최대주주 · 12 마지막 이사회
    · 메인 84개 — 장별 7개(12장 × 7) · 2026-12-21 현민 님 "퀘스트를 챕터당 7개로"
      · 장마다 챕터 클리어 보상: 점장 뽑기권 1장(clearReward) → 12장
-     · 메인 중간 직원 뽑기권 10장 — s2-3·s4-2·s5-2·s6-2·s7-3·s8-4·s9-4·s11-1·s12-1·s12-3
+     · 메인 중간 직원 뽑기권 10장 — s2-3·s4-3·s5-2·s6-2·s7-3·s8-4·s9-4·s11-1·s12-1·s12-3
      · M50(s12-5) = 경험치 1,500 + 남화노선 합류(join) + 시즌 1 엔딩/시즌 2 예고(ending)
    · 서브 36개(장당 3) — 라벨 [건물 경영 · 직원 육성 · 기록과 자산]
-   · 서브서브 75개 — 1~4장 서브당 1([안내]) · 5~7장 서브당 2([안내]·[후일담]) · 8~12장 서브당 3([안내]·[후일담]·[후일담])
+   · 서브서브 74개 — 1~4장 서브당 1([안내]) · 5~7장 서브당 2([안내]·[후일담]) · 8~12장 서브당 3([안내]·[후일담]·[후일담])
+     (2026-12-24 현민 님 — 9장 b9-3b 「아버지의 금고」가 9장 진입 장면 「배신의 진실」과 같은 대사라 삭제. 9장 b9-3 은 2개)
      · 처음 읽을 때 소액 현금 + 경험치(1~4장 3만·30, 5~8장 5만·40, 9~12장 10만·50), 다시 보기 지급 없음
    · 남화노선 전면 등장 3회 — 1장(장면·contract) · 6장(장면 story-5 한 마디) ·
      10장(반환·흑화) + 12장 M50 합류 결말 블록(story-9 장면·takeover)
    · 2026-12-22 현민 님 확정 — 3장(건물의 부활) 새 흐름 7단계: 장사 부진 → 하윤 만남 → 하윤 고용
      → 직원 1명 더 뽑기 → 앞마당 행사 → 2층 부점장 배치 → 2층 직원 1명 더 (+ 3장 완료 영상 clearFilm).
+   · 2026-12-24 현민 님 확정 — 4장(낡은 수첩) 새 흐름 7단계: 낡은 수첩(4장 진입 장면) → 옆 부지 매입
+     → 작은 가게 세우기 → 3층 증축 → 직원 뽑기 한 번 → 스탯 포인트 배분 → 첫 예금.
+     단계마다 한 화면·한 행동·한 조건(more 없음). 4장 진입 장면의 장보 대사는 조조·노식·주인공 대사로 교체(그림도 노식·주인공·조조).
    · 저장: business.story 한 칸을 그대로 넓혀 쓴다(story.js 와 같은 객체).
      business.story = {
        schema: 2,                               ← 12장 데이터 형식(2026-12-20)
@@ -68,8 +72,8 @@
      조조는 뽑기·스카우트가 아니라 2장 4번(s2-4 '조조의 합류') 보상으로 점장 합류한다:
      텃밭 재배 2곳 + 임대 2곳 + 대기 점장 2명·직원 1명 배치 자동 농사(gardenCrew).
      HELPERS 의 조조 행은 상태 표시만 하고, 별도 [합류 확인] 으로 보상을 주지 않는다(absorbedBy: "s2-4").
-     7장 메인 s7-1('텃밭의 동창')은 기존 데이터를 그대로 보존하되, 조조 합류(helper: "jojo")는
-     applyReward 가 이미 합류한 뒤에는 중복으로 넣지 않는다. */
+     2026-12-24 — 7장 메인 s7-1 에 남아 있던 helper: "jojo"(옛 6장 조조 합류 흡수분)와 '→ 조조 합류' 문구도
+     스토리 중복이라 뺐다. 조조 합류는 2장 s2-4 한 곳에서만 한다. */
   var HELPERS = [
     { id: "wonsu", name: "노식", chapter: 2, role: "채용·교육 조력자",
       title: "첫 점장, 노식의 합류",
@@ -119,9 +123,14 @@
     notebookFound: {
       key: "notebookFound", chapter: 2, quest: "s2-7", trigger: "myeongmul",
       badge: "스토리 · 2층", title: "낡은 수첩", who: "조조",
+      /* 2026-12-24 현민 님 — 4장 '낡은 수첩' 그림(노식·주인공·조조)을 2장 s2-7
+         조조가 2층 정리하다 수첩을 찾는 이 장면에도 띄운다. 그림 구도(조조가 수첩 조각을
+         가리키고 노식이 곁에서 지켜보는 모습)에 맞춰 노식 한 줄을 더한다. */
+      art: "assets/story/story-4-old-notebook.webp?v=batch-1224-ch4",
       lines: [
         {who: "조조", text: "어? 2층 정리하다가 이거 나왔어요. 아버님 수첩 같은데요?"},
-        {who: "주인공", text: "…낡은 수첩이네. 안쪽에 메모가 남아 있어."}
+        {who: "주인공", text: "…낡은 수첩이네. 안쪽에 메모가 남아 있어."},
+        {who: "노식", text: "서랍 안쪽에서 나온 조각일세. 숫자가 서로 통하는지 한번 맞춰 보게."}
       ],
       redirect: ""
     },
@@ -456,7 +465,7 @@
           ],
           cash: 500000,
           exp: 350,
-          memo: "명물 관리 화면을 열면 조조의 낡은 수첩 발견 대화가 1회 뜬다 — 증거 1은 2장에서 복원 가능(4장 s4-3 은 스탯 배분과 함께 계속 확인)"
+          memo: "명물 관리 화면을 열면 조조의 낡은 수첩 발견 대화가 1회 뜬다 — 증거 1은 2장에서 복원 가능(4장 s4-6 에서 주인공 스탯 배분으로 이어서 확인)"
         }
       ],
       subs: [
@@ -756,75 +765,80 @@
       line: "낡은 수첩을 찾는다.",
       scene: {
         title: "낡은 수첩",
-        art: "assets/story/story-4-old-notebook.webp?v=story-1220g",
+        art: "assets/story/story-4-old-notebook.webp?v=batch-1224-ch4",
+        /* 2026-12-24 현민 님 — 4장 그림을 노식·주인공·조조 구도로 바꾸고(2장에서 수첩을 찾은
+           조조가 서랍 앞에 선 장면), 장보였던 두 줄도 조조로 바꿨다. 장면 뜻(서랍 안쪽 수첩 조각,
+           숫자가 안 맞음)은 그대로. */
         lines: [
-          {who: "장보", text: "사장님이 끝까지 보던 자리입니다."},
-          {who: "노식", text: "서랍 안쪽에서 수첩 조각이요?"},
-          {who: "장보", text: "다 맞춰 보시겠습니까?"},
+          {who: "조조", text: "사장님이 끝까지 보시던 자리예요. 서랍 안쪽에서 수첩 조각이 나왔어요."},
+          {who: "노식", text: "서랍 안쪽에서 수첩 조각이로군."},
+          {who: "조조", text: "한번 다 맞춰 보시겠어요? 숫자가 서로 통하는지 보시죠."},
           {who: "주인공", text: "숫자가… 서로 안 맞네요."}
         ]
       },
       clearReward: {
         coin: {kind: "manager", n: 1}
       },
+      /* 2026-12-24 현민 님 확정 — 4장(낡은 수첩) 새 흐름 7단계(id s4-1~s4-7 유지):
+         1 낡은 수첩(4장 진입 장면) → 2 옆 부지 매입 → 3 작은 가게 세우기 → 4 3층 증축
+         → 5 직원 뽑기 한 번 → 6 스탯 포인트 배분 → 7 첫 예금.
+         단계마다 한 화면·한 행동·한 조건 — 옛 more 다중 조건은 없앴다.
+         옛 조건 중 점장 뽑기(누적 2회·한 번), 누적 매출 100만, 텃밭 4칸, 증거 1(2장 s2-7 에서 이미 복원)은 뺐다.
+         서브 b4-1~b4-3(3층 증축·명물 장착·증거 제작 화면)과 챕터 보상(점장 뽑기권 1장)은 그대로다. */
       quests: [
         {
           id: "s4-1",
+          title: "낡은 수첩",
+          go: "story",
+          desc: "서랍 안쪽에서 낡은 수첩 조각이 나온다. 노식과 함께 조각의 숫자를 맞춰 본다.",
+          cond: {kind: "chapterSeen", n: 4},
+          cash: 400000,
+          exp: 250
+        },
+        {
+          id: "s4-2",
           title: "옆 부지 매입",
           go: "estate",
-          desc: "부동산에서 건물 옆 부지를 한 칸 사고(300만), 점장 뽑기를 누적 2회 돌린다.",
+          desc: "부동산에서 건물 옆 부지를 한 칸 산다(300만 원).",
           cond: {kind: "lots", n: 1},
-          more: [{kind: "draw", target: "manager", n: 2}],
           cash: 500000,
           exp: 300
         },
         {
-          id: "s4-2",
-          title: "부지 위의 작은 가게",
+          id: "s4-3",
+          title: "작은 가게 세우기",
           go: "estate",
-          desc: "산 부지에 소형 건물 하나를 세우고, 건물을 3층까지 증축한다(증축 400만).",
+          desc: "산 부지에 소형 건물 하나를 세워 작은 가게를 연다.",
           cond: {kind: "lotBuildings", n: 1},
-          more: [{kind: "floors", n: 3}],
           cash: 500000,
           exp: 300,
           coin: {kind: "staff", n: 1}
         },
         {
-          id: "s4-3",
-          title: "낡은 수첩",
-          go: "myeongmul",
-          desc: "2장에서 복원한 낡은 수첩의 숫자를 다시 짚어 보고, 주인공 스탯 포인트를 1개 이상 배분한다.",
-          cond: {kind: "evidence", id: 1},
-          more: [{kind: "stat", n: 1}],
-          exp: 400
-        },
-        {
           id: "s4-4",
-          title: "숫자가 안 맞는다",
-          go: "revenue",
-          desc: "누적 매출 100만 원을 넘기고, 텃밭을 4칸까지 확보한다.",
-          cond: {kind: "revenue", n: 1000000},
-          more: [{kind: "gardenBeds", n: 4}],
-          cash: 500000,
-          exp: 300
+          title: "3층 증축",
+          go: "bld",
+          desc: "건물 관리에서 3층을 증축한다(증축비 400만 원).",
+          cond: {kind: "floors", n: 3},
+          cash: 400000,
+          exp: 250
         },
         {
           id: "s4-5",
           title: "직원 뽑기 한 번",
           go: "staffHire",
-          desc: "직원 뽑기 캡슐을 한 번 돌려 새 직원을 맞이한다.",
+          desc: "직원 뽑기 화면에서 직원 뽑기를 한 번 돌려 새 직원을 맞이한다.",
           cond: {kind: "chapterDraw", target: "staff", n: 1},
           cash: 400000,
           exp: 250
         },
         {
           id: "s4-6",
-          title: "점장 뽑기 한 번",
-          go: "hire",
-          desc: "점장 뽑기를 한 번 돌려 새 점장 후보를 맞이한다.",
-          cond: {kind: "chapterDraw", target: "manager", n: 1},
-          cash: 400000,
-          exp: 250
+          title: "스탯 포인트 배분",
+          go: "owner-profile",
+          desc: "내 프로필에서 주인공 스탯 포인트를 1개 이상 배분한다.",
+          cond: {kind: "stat", n: 1},
+          exp: 400
         },
         {
           id: "s4-7",
@@ -1182,11 +1196,13 @@
         },
         {
           id: "s6-4",
-          title: "아버지의 수첩을 차다",
-          go: "owner-profile",
-          desc: "유품 보관함에서 낡은 수첩을 장착하고, 텃밭을 6칸까지 확보한다.",
-          cond: {kind: "equip", n: 1},
-          more: [{kind: "gardenBeds", n: 6}],
+          /* 2026-12-24 현민 님 — 낡은 수첩(증거 1) 복원·장착은 2장 s2-7 에서 이미 끝났다.
+             옛 제목 '아버지의 수첩을 차다' 와 equip 1 조건은 그 흐름의 잔재(이미 충족)라 스토리 중복으로 보고
+             걷어 냈다. 남는 행동은 텃밭 6칸이다(조건 수치·보상 그대로). */
+          title: "텃밭 6칸",
+          go: "garden",
+          desc: "텃밭을 6칸까지 확보한다.",
+          cond: {kind: "gardenBeds", n: 6},
           cash: 500000,
           exp: 400
         },
@@ -1347,16 +1363,11 @@
       guide: "조조",
       from: "중반 ①",
       line: "어긋난 숫자, 동창 조조.",
-      scene: {
-        title: "깊어지는 의심",
-        art: "assets/story/story-6-jojo-garden.webp?v=story-1220g",
-        lines: [
-          {who: "조조", text: "……어, 너 여기서 뭐 해?"},
-          {who: "주인공", text: "아버지 수첩, 숫자가 안 맞아서."},
-          {who: "조조", text: "그 얼굴… 크게 벌일 얼굴인데?"},
-          {who: "주인공", text: "혹시, 일할 생각 없냐?"}
-        ]
-      },
+      /* 2026-12-24 현민 님 — 7장 진입 장면 「깊어지는 의심」은 2장 s2-3 '텃밭에서의 만남'
+         (BEATS.jojoReunion 비트)과 같은 그림(story-6-jojo-garden.webp)·같은 조조 재회 대사이고,
+         마지막 줄 '혹시, 일할 생각 없냐?'는 2장 s2-4 '조조의 합류'(이미 합류 완료)를 다시 하는
+         옛 흐름이라 스토리 중복으로 보고 뺐다. 장은 line 한 줄로 시작한다
+         (scene 이 없으면 chapterPresentation 이 ch.line 한 줄짜리 장면으로 연다). */
       clearReward: {
         coin: {kind: "manager", n: 1}
       },
@@ -1365,19 +1376,22 @@
           id: "s7-1",
           title: "텃밭의 동창",
           go: "garden",
-          desc: "텃밭 2칸을 더 사고(칸당 3,000만) 대기 점장 2명으로 자동 농사를 켠다 → 조조 합류. 장수 점장 4명.",
+          desc: "텃밭 2칸을 더 사고(칸당 3,000만) 대기 점장 2명으로 자동 농사를 켠다. 장수 점장 4명.",
           cond: {kind: "gardenAuto"},
           more: [{kind: "managers", n: 4}],
           cash: 500000,
           exp: 400,
-          helper: "jojo",
-          memo: "기존 6장 HELPERS 의 조조 합류를 흡수 — 2026-12-21 2장 s2-4 에서 조조가 먼저 합류하므로 applyReward 가 중복 합류를 가드한다(데이터·조건은 그대로 보존)"
+          /* 2026-12-24 현민 님 — 조조는 2장 s2-4 에서 이미 합류했다. 옛 6장에서 넘어온 helper: "jojo" 와
+             '→ 조조 합류' 문구는 같은 사건을 다시 보여 주는 스토리 중복이라 뺐다. 행동·조건은 그대로다. */
+          memo: "조조 합류는 2장 s2-4 로 일원화 — s7-1 은 텃밭 자동 농사·장수 점장 4명만 본다(2026-12-24)"
         },
         {
           id: "s7-2",
-          title: "광고 모델 첫 계약",
+          /* 2026-12-24 현민 님 — 첫 광고 계약(하윤 고용)은 3장 s3-3 에서 이미 했다. '첫'을 빼고 같은 사건을
+             다시 첫 계약처럼 보여 주지 않는다. 행동·조건(광고 모델·텃밭 7칸)은 그대로다. */
+          title: "광고 모델 계약",
           go: "influencer",
-          desc: "인플루언서·연예인과 첫 광고 계약을 맺고, 텃밭을 7칸까지 확보한다.",
+          desc: "인플루언서·연예인과 광고 계약을 맺고, 텃밭을 7칸까지 확보한다.",
           cond: {kind: "model"},
           more: [{kind: "gardenBeds", n: 7}],
           cash: 500000,
@@ -1597,9 +1611,11 @@
         },
         {
           id: "s8-3",
+          /* 2026-12-24 현민 님 — 3층 증축은 4장 s4-4 에서 이미 했다. '3층을 증축해' 문구를 빼고
+             '3층에 세 번째 매장을 열고'로 맞췄다(행동·조건 그대로). */
           title: "세 번째 매장",
           go: "bld",
-          desc: "3층을 증축해 세 번째 매장을 열고, 직원·알바를 모두 합쳐 6명으로 늘린다.",
+          desc: "3층에 세 번째 매장을 열고, 직원·알바를 모두 합쳐 6명으로 늘린다.",
           cond: {kind: "stores", n: 3},
           more: [{kind: "staffCount", n: 6}],
           cash: 600000,
@@ -2023,22 +2039,11 @@
                 {who: "황보숭", text: "밭이 넓을수록 쓸 곳도 많아집니다."}
               ]
             },
+            /* 2026-12-24 현민 님 — 옛 b9-3b 「아버지의 금고」는 9장 진입 장면 「배신의 진실」
+               (금고 맨 안쪽에서 나왔습니다 · 부품을 넣어야 소리가 나옵니다 · SD 카드는 봉인해 둡시다)과
+               같은 대사를 두 번째로 보여 주는 후일담이라 삭제했다. 뒤 항목 id 를 b9-3b 로 잇는다. */
             {
               id: "b9-3b",
-              kind: "after",
-              title: "아버지의 금고",
-              who: "황보숭",
-              cash: 100000,
-              exp: 50,
-              lines: [
-                {who: "황보숭", text: "금고 안쪽에서 녹음기가 나왔습니다."},
-                {who: "주인공", text: "이게 아버지의…."},
-                {who: "황보숭", text: "부품을 넣어야 소리가 납니다."},
-                {who: "황보숭", text: "SD 카드는 봉인해 두십시오."}
-              ],
-            },
-            {
-              id: "b9-3c",
               kind: "after",
               title: "여덟 이랑의 계절",
               who: "황보숭",
@@ -4337,7 +4342,7 @@
         break;
       }
       /* 2026-12-22 — 3장 새 흐름 */
-      case "chapterSeen": now = sceneSeen(business, cond.n || 1) ? "3장 장면 확인 완료" : "3장 스토리 장면 보기"; break;
+      case "chapterSeen": now = sceneSeen(business, cond.n || 1) ? (cond.n || 1) + "장 장면 확인 완료" : (cond.n || 1) + "장 스토리 장면 보기"; break;
       case "modelName": {
         var modelNow = cond.name || "광고 모델";
         now = modelNamed(business, cond.name || "") ? modelNow + " 계약 완료" : modelNow + " 미계약";
@@ -4481,10 +4486,9 @@
         if (joinCard && rewardItems) rewardItems.push(joinCard);
       }
     }
-    /* 2026-12-20 — 7장 M24(s7-1)는 기존 HELPERS 의 조조 합류를 흡수한다(결정 ⑨).
-       2026-12-21 — 조조 합류는 2장 4번(s2-4 '조조의 합류') 보상으로 먼저 이뤄진다.
-       7장 s7-1(helper: "jojo")은 기존 데이터를 보존하되, 이미 합류한 뒤에는 중복으로 합류시키지 않고
-       '조조 점장 합류' 문구도 다시 붙이지 않는다. */
+    /* 조조 합류 보상 — 2장 4번(s2-4 '조조의 합류', helper: "jojo") 한 곳에서만 한다.
+       2026-12-24 — 옛 7장 s7-1 의 helper: "jojo" 는 뺐다(같은 합류를 두 번 보여 주던 중복).
+       이미 조조를 보유한 저장본에서는 중복으로 합류시키지 않고 '조조 점장 합류' 문구도 다시 붙이지 않는다. */
     if (quest.helper === "jojo") {
       var storyForHelper = storyOf(business);
       var jojoBefore = Boolean(storyForHelper && storyForHelper.helpers && storyForHelper.helpers.jojo
@@ -4688,6 +4692,25 @@
       if (CHAPTERS[pc].subs.some(function (sub) { return subReady(sub, business); })) return true;
     }
     return helperList(business).some(function (helper) { return helper.state === "ready"; });
+  }
+
+  /* 2026-12-24 현민 님 — 스토리 퀘스트 창 자동 열림(guide.js)이 읽는 가벼운 판정.
+     지금 장의 첫 미완료 메인 항목 하나와 그것이 '완료 가능(ready)'인지, 그리고 그 장의 장면을
+     이미 보았는지(chapterSeen)를 돌려준다. 메인이 모두 끝났으면 id 가 빈 문자열이다. */
+  function autoTarget(business) {
+    var story = storyOf(business);
+    if (!story) return null;
+    var ch = chapterOf(story.chapter);
+    if (!ch) return null;
+    var seen = sceneSeen(business, ch.n);
+    for (var i = 0; i < ch.quests.length; i += 1) {
+      var q = ch.quests[i];
+      if (story.cleared.indexOf(q.id) >= 0) continue;
+      var unlocked = questUnlocked(q, business);
+      return { chapter: ch.n, id: q.id, title: q.title, unlocked: unlocked,
+        ready: unlocked && ready(q, business), chapterSeen: seen, clearedCount: story.cleared.length };
+    }
+    return { chapter: ch.n, id: "", title: "", unlocked: false, ready: false, chapterSeen: seen, clearedCount: story.cleared.length };
   }
 
   function claim(quest, business) {
@@ -6000,6 +6023,7 @@
       return { chapter: ch.n, title: ch.title, items: items };
     },
     hasReady: hasReady,
+    autoTarget: autoTarget,
     readyList: function (business) {
       var story = storyOf(business);
       if (!story) return [];

@@ -19,8 +19,10 @@ EXPECTED_MAIN_TOTAL = 84
 EXPECTED_SUB_PER_CHAPTER = 3
 EXPECTED_SUB_TOTAL = 36
 # 2026-12-21 (#51640) — 서브서브: 1~4장 서브당 1 · 5~7장 서브당 2 · 8~12장 서브당 3 = 75
+# 2026-12-24 — 9장 b9-3b 「아버지의 금고」가 9장 진입 장면 「배신의 진실」과 같은 대사라 삭제 → 74
 EXPECTED_SUBSUB_PER_CHAPTER = {1: 1, 2: 1, 3: 1, 4: 1, 5: 2, 6: 2, 7: 2, 8: 3, 9: 3, 10: 3, 11: 3, 12: 3}
-EXPECTED_SUBSUB_TOTAL = 75
+EXPECTED_SUBSUB_OVERRIDE = {"b9-3": 2}
+EXPECTED_SUBSUB_TOTAL = 74
 EXPECTED_GUIDES = ["남화노선", "노식", "서하", "노식", "노식", "황보숭", "조조", "서하", "황보숭", "조조", "조조", "황보숭"]
 EXPECTED_STAFF_COUPON_IDS = ["s1-8", "s2-5", "s4-2", "s5-2", "s6-2", "s7-3", "s8-4", "s9-4", "s11-1", "s12-1", "s12-3"]
 HELPERS = {"노식", "서하", "황보숭", "조조"}
@@ -269,9 +271,11 @@ def main():
         # 장면 그림
         sc = ch.get("scene") or {}
         art = sc.get("art", "")
-        check(bool(art) or n == 1, "%d장 scene.art 없음" % n)
+        # 2026-12-24 — 7장 진입 장면은 2장 조조 재회(비트)와 같은 그림·대사라 뺐다(scene 없음 → line 한 줄로 시작)
+        check(bool(art) or n in (1, 7), "%d장 scene.art 없음" % n)
         check((not art) or os.path.exists(os.path.join(ROOT, art.split("?")[0])), "%d장 장면 파일 없음: %s" % (n, art))
-        check(bool(sc.get("lines")), "%d장 scene.lines 없음" % n)
+        if n != 7:
+            check(bool(sc.get("lines")), "%d장 scene.lines 없음" % n)
         check(sc.get("playRecorder") is True if n == 12 else True, "12장 scene.playRecorder 가 true 가 아니다")
         # 챕터 클리어 보상
         cr = ch.get("clearReward") or {}
@@ -309,7 +313,7 @@ def main():
             for f in ("title", "desc", "go", "cond"):
                 check(bool(sb.get(f)), "%s: %s 없음" % (sb.get("id"), f))
             ss_list = sb.get("subsubs", [])
-            ss_want = EXPECTED_SUBSUB_PER_CHAPTER[n]
+            ss_want = EXPECTED_SUBSUB_OVERRIDE.get(sb.get("id"), EXPECTED_SUBSUB_PER_CHAPTER[n])
             check(len(ss_list) == ss_want, "%s: 서브서브가 %d개 (기대 %d)" % (sb.get("id"), len(ss_list), ss_want))
             want_kinds = ["intro", "after", "after"][:ss_want]
             want_suffixes = ["a", "b", "c"][:ss_want]
@@ -323,7 +327,8 @@ def main():
                 check(ss.get("who") in HELPERS, "%s: 서브서브 화자 %r 가 조력자 4인이 아니다" % (ss.get("id"), ss.get("who")))
                 lines = ss.get("lines", [])
                 # 2026-12-21 — c(8~12장 추가분)는 1~2줄의 짧은 미니 스토리. a·b 는 3~4줄.
-                if k >= 2:
+                # 2026-12-24 — b9-3b(옛 b9-3c 「여덟 이랑의 계절」)는 2줄 후일담 그대로 b 로 옮겼다.
+                if k >= 2 or ss.get("id") == "b9-3b":
                     check(2 <= len(lines) <= 4, "%s: 대사 줄 수 %d (2~4줄)" % (ss.get("id"), len(lines)))
                 else:
                     check(3 <= len(lines) <= 4, "%s: 대사 줄 수 %d (3~4줄)" % (ss.get("id"), len(lines)))
@@ -348,7 +353,7 @@ def main():
     check(len(all_ids) == len(set(all_ids)), "전체 id 중복")
     check(len(main_quests) == 84, "메인 %d개" % len(main_quests))
     check(len(subs) == 36, "서브 %d개" % len(subs))
-    check(len(subsubs) == 75, "서브서브 %d개" % len(subsubs))
+    check(len(subsubs) == EXPECTED_SUBSUB_TOTAL, "서브서브 %d개 (기대 %d)" % (len(subsubs), EXPECTED_SUBSUB_TOTAL))
     for n in range(1, 13):
         check(sum(1 for c, _ in subs if c == n) == 3, "%d장 서브 3개 아님" % n)
 
@@ -475,8 +480,8 @@ def main():
     }
     for ch in chapters:
         art = ((ch.get("scene") or {}).get("art") or "").split("?")[0]
-        if not art and ch["n"] == 1:
-            continue   # 1장 장면은 글 전용(art 없음)
+        if not art and ch["n"] in (1, 7):
+            continue   # 1장 장면은 글 전용(art 없음) · 7장은 중복 진입 장면 삭제(2026-12-24)
         check(os.path.basename(art) == expected_scene_art[ch["n"]] + ".webp",
               "%d장 장면 파일 매핑 %s != %s" % (ch["n"], os.path.basename(art), expected_scene_art[ch["n"]] + ".webp"))
     try:

@@ -831,3 +831,18 @@
 #guideDialog .gd-quest-row:has(.gd-quest-go.is-claim) b { padding-right: 56px; }
 #guideDialog .gd-quest-row:has(.gd-quest-go.is-claim) p,
 #guideDialog .gd-quest-row:has(.gd-quest-go.is-claim) small { padding-right: 58px; }
+/* 2026-12-24 현민 님 — [완료] 버튼을 손가락으로 한 번에 누르기 쉽게.
+   카드 아래 전체 너비 · 높이 48px · 좌우 패딩 18px · 큰 글씨. 제목·설명·체크리스트와 겹치지 않도록
+   오른쪽 여백도 되돌린다. 깜빡임(펄스)은 profile-plus.css 의 is-claim 규칙이 그대로 맡는다. */
+#guideDialog .gd-quest-row .gd-quest-go.is-claim {
+  position: static; display: flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 48px; margin-top: 9px; padding: 0 18px; border-radius: 12px;
+  font-size: 15px; font-weight: 900; letter-spacing: .01em; white-space: nowrap;
+  background: linear-gradient(180deg, #ffedb4, #f7cb60 58%, #e2a93d); color: #3f2b08;
+  border: 1.5px solid #a5761f;
+  box-shadow: 0 2px 0 #a5761f, 0 4px 10px -4px rgba(80, 50, 10, .45);
+  touch-action: manipulation;
+}
+#guideDialog .gd-quest-row:has(.gd-quest-go.is-claim) b,
+#guideDialog .gd-quest-row:has(.gd-quest-go.is-claim) p,
+#guideDialog .gd-quest-row:has(.gd-quest-go.is-claim) small { padding-right: 0; }

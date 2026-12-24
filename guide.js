@@ -210,13 +210,16 @@
       ]
     },
     lot: {
-      char: "장보",
+      /* 2026-12-24 현민 님 — 첫 부지 매입은 4장 '옆 부지 매입'에서 일어난다. 4장은 노식이 안내자이고
+         장보(장각 쪽 적대 인물)는 4장에 나오면 안 된다 → 이 지점 장면도 노식이 말한다(POINT_SPEAKER.lot 과 같게).
+         옛 장보 대사 '땅은 아직 회사가 더 많습니다'는 노식 말투의 응원 한마디로 바꿨다. */
+      char: "노식",
       title: "옆 땅과 옛 창고",
-      offer: "사장님, 이 땅에 얽힌 사정부터 아셔야 합니다.",
+      offer: "사장님, 옆 땅을 넓히셨군요. 이 땅에 얽힌 이야기부터 해 두시죠.",
       lines: [
-        { who: "장보", text: "낡은 창고 자리, 계약하셨더군요." },
+        { who: "노식", text: "낡은 창고 자리, 계약하셨군요." },
         { who: "주인공", text: "아버지가 욕심내던 곳입니다." },
-        { who: "장보", text: "땅은 아직 회사가 더 많습니다." },
+        { who: "노식", text: "한 칸 넓혔으니, 작게 세우고 크게 굴려 보십시오." },
       ],
     },
     hire: {
@@ -2763,6 +2766,134 @@
       return guideStateOf(business);
     }
 
+    /* ── 2026-12-24 현민 님 — 스토리 퀘스트 자동 열림 ─────────────────────────
+       "스토리 퀘스트는 완료돼면 스토리 퀘스트 창이 열리게 해줄래 혹시 중간에 이벤트성 대사가 나오면
+        대사나 상호작용 다 끝난후에 퀘스트창 열리게 해줘"
+       · 지금 장의 첫 미완료 스토리 항목(quest-story.js autoTarget)이 '완료 가능(ready)'이 되거나,
+         [완료]로 보상받아 다음 항목으로 넘어가면 스토리 퀘스트 카드(reviewChapter → renderQuest)를 저절로 연다.
+       · 단, 이벤트성 대사·장면(스토리 제안·장면·길잡이 대사·미니 스토리·비트·대기열의 pendingLines/pendingScenes),
+         보상 팝업·장 완료 화면·타이틀 카드·스탯 선택 창·뽑기 결과 무대·레벨업 팝업 같은 상호작용이
+         떠 있거나 줄 서 있으면, 모두 닫히고 STORY_AUTO_IDLE_MS 만큼 잠잠해진 뒤에 연다.
+       · 관리 패널(betaPanel)은 예외다 — 그 화면 안에서 조건을 채운 직후에도 바로 열려 [완료]를 누를 수 있게
+         (단, 패널 안 입력칸에 글자를 치고 있는 동안은 기다린다).
+       · 이미 스토리 카드가 열려 있으면 중복으로 다시 그리거나 깜빡이지 않는다.
+       · 그 장의 장면(chapters[n])을 아직 안 봤으면 기존 장 제시(offerChapter → 장면 → 카드)에 맡긴다.
+       1~12장 공용 — 어느 장이든 이 하나의 훅만 탄다. */
+    var STORY_AUTO_POLL_MS = 240;
+    var STORY_AUTO_IDLE_MS = 520;
+    var storyAutoTimer = 0;
+    var storyAutoLast = null;      /* 마지막으로 본 { chapter, id, ready, chapterSeen, clearedCount } */
+    var storyAutoPending = null;   /* { chapter, id, reason: ready | next | initial } — 열기를 기다리는 카드 */
+    var storyAutoBlockedAt = 0;    /* 마지막으로 상호작용에 막혔던 시각 */
+    var storyAutoOpened = null;    /* 이 훅이 마지막으로 연 카드 */
+    var storyAutoOpenCount = 0;
+    var storyAutoMuted = {};       /* 사용자가 직접 닫은 항목은 같은 항목에 대해 다시 열지 않는다 */
+    var storyAutoRetry = 0;
+
+    function storyAutoDomBlocked() {
+      if (typeof document === "undefined") return true;
+      var main = document.getElementById("s-main");
+      if (!main || !main.classList.contains("is-active")) return true;
+      var dialogs = document.querySelectorAll("dialog[open]");
+      for (var i = 0; i < dialogs.length; i += 1) {
+        var dl = dialogs[i];
+        if (!dl || typeof dl.getClientRects !== "function") { return true; }
+        if (!dl.getClientRects().length) continue;
+        /* 작업 패널(betaPanel)은 대기하지 않는다 — 그 안에서 조건을 채우면 바로 카드가 뜨게. */
+        if (dl.id === "betaPanel") {
+          var active = document.activeElement;
+          if (active && dl.contains(active) && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return true;
+          continue;
+        }
+        return true;
+      }
+      var overlays = document.querySelectorAll(
+        ".sgb-quest-pop-backdrop, .sgb-clear-pop-backdrop, .sgb-bank-start-backdrop, .fm-modal:not([hidden]), .int-picker, #sheetWrap.on"
+      );
+      for (var j = 0; j < overlays.length; j += 1) {
+        var ov = overlays[j];
+        if (ov && typeof ov.getClientRects === "function" && ov.getClientRects().length) return true;
+      }
+      /* 뽑기 레버가 돌기 시작해 결과 무대(draw-reveal)가 열리기 전 440ms 구간도 기다린다. */
+      var drawing = document.querySelector("#betaPanel .staff-draw-machine.is-drawing, #betaPanel .staff-draw.is-lever");
+      if (drawing && typeof drawing.getClientRects === "function" && drawing.getClientRects().length) return true;
+      return false;
+    }
+
+    function storyAutoEventQueued(business) {
+      /* 아직 창이 열리기 전 타이머·대기열 구간도 '이벤트성 대사가 나올 예정'으로 보고 기다린다. */
+      if (beatQueued || beatTimer) return true;
+      if (pendingLineTimer || pendingSceneTimer) return true;
+      if (afterManagerTimer) return true;
+      if (nextAfterClose) return true;
+      var story = business && business.story;
+      if (story) {
+        if (Array.isArray(story.pendingLines) && story.pendingLines.length) return true;
+        if (Array.isArray(story.pendingScenes) && story.pendingScenes.length) return true;
+      }
+      if (window.SGBLevelPopupQueue) {
+        try {
+          if (typeof SGBLevelPopupQueue.active === "function" && SGBLevelPopupQueue.active() === "stats") return true;
+          if (typeof SGBLevelPopupQueue.pending === "function" && SGBLevelPopupQueue.pending().length) return true;
+        } catch (error) { /* 레벨업 큐 확인 실패는 무시 */ }
+      }
+      return false;
+    }
+
+    function storyAutoTick() {
+      var business = getBusiness();
+      if (!business || !window.SGBQuestStory || typeof window.SGBQuestStory.autoTarget !== "function") return;
+      var target = null;
+      try { target = window.SGBQuestStory.autoTarget(business); } catch (error) { target = null; }
+      if (!target) return;
+      var cur = { chapter: Number(target.chapter) || 0, id: target.id || "", ready: Boolean(target.ready),
+        chapterSeen: Boolean(target.chapterSeen), clearedCount: Number(target.clearedCount) || 0 };
+      var prev = storyAutoLast;
+      storyAutoLast = cur;
+      if (!cur.id) { storyAutoPending = null; return; }
+      /* 이미 스토리 카드가 열려 있으면 그 카드가 현재 항목을 보여 주고 있다 — 중복으로 열지 않는다. */
+      if (dialog && dialog.open && phase === "quest" && current && current.mode === "quest") {
+        storyAutoPending = null;
+        storyAutoRetry = 0;
+        return;
+      }
+      /* 장면을 아직 안 본 장이면 기존 장 제시(offerChapter → 장면 → 카드)에 맡긴다. */
+      if (!cur.chapterSeen) { storyAutoPending = null; return; }
+      var key = cur.chapter + ":" + cur.id;
+      var sameQuest = Boolean(prev && prev.chapter === cur.chapter && prev.id === cur.id);
+      var becameReady = cur.ready && !(sameQuest && prev && prev.ready);
+      var changedQuest = Boolean(prev && prev.id && !sameQuest);
+      var initial = !prev;
+      if (becameReady || changedQuest || (initial && cur.ready)) {
+        if (!storyAutoMuted[key]) {
+          storyAutoPending = { chapter: cur.chapter, id: cur.id,
+            reason: changedQuest ? "next" : (becameReady ? "ready" : "initial") };
+          storyAutoRetry = 0;
+        }
+      }
+      if (!storyAutoPending) return;
+      if (storyAutoDomBlocked() || storyAutoEventQueued(business)) {
+        storyAutoBlockedAt = Date.now();
+        return;
+      }
+      if (storyAutoBlockedAt) {
+        var since = Date.now() - storyAutoBlockedAt;
+        if (since < STORY_AUTO_IDLE_MS) return;
+        storyAutoBlockedAt = 0;
+      }
+      var want = storyAutoPending;
+      storyAutoPending = null;
+      storyAutoOpened = { chapter: want.chapter, id: want.id, reason: want.reason };
+      storyAutoOpenCount += 1;
+      var opened = false;
+      try { opened = reviewChapter(want.chapter); } catch (error) { opened = false; }
+      if (!opened) {
+        storyAutoRetry += 1;
+        if (storyAutoRetry <= 3) { storyAutoPending = want; storyAutoBlockedAt = Date.now(); }
+        else { storyAutoRetry = 0; }
+      }
+    }
+
     var api = {
       trigger: trigger,
       show: show,
@@ -2824,8 +2955,16 @@
       refreshChip: refreshChip,
       getBusiness: getBusiness,
       save: save,
+      /* 2026-12-24 — 스토리 퀘스트 자동 열림 상태·수동 점검(검증용). */
+      storyAuto: {
+        status: function () { return { last: storyAutoLast, pending: storyAutoPending, opened: storyAutoOpened,
+          count: storyAutoOpenCount, blockedAt: storyAutoBlockedAt, muted: Object.assign({}, storyAutoMuted) }; },
+        tick: storyAutoTick,
+        idleMs: STORY_AUTO_IDLE_MS
+      },
     };
     window.SGBGuide.active = api;
+    if (!storyAutoTimer && window.setInterval) storyAutoTimer = window.setInterval(storyAutoTick, STORY_AUTO_POLL_MS);
     refreshChip();
     return api;
   }
