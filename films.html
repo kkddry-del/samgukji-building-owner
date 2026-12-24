@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>삼국지 건물주 · 스토리 영상 모음</title>
+<meta name="description" content="《삼국지 건물주》 메인 스토리 영상 7편을 한곳에서 볼 수 있어요.">
+<meta name="theme-color" content="#0b1529">
+<meta property="og:type" content="website">
+<meta property="og:title" content="삼국지 건물주 · 스토리 영상 모음">
+<meta property="og:description" content="빚 3억에서 시작한 건물주 이야기 — 메인 스토리 영상 7편을 한곳에서.">
+<meta property="og:image" content="https://kkddry-del.github.io/samgukji-building-owner/assets/story/films/legacy.webp">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1529'/%3E%3Cpath d='M32 12 52 26v4H12v-4zM16 34h6v16h-6zm13 0h6v16h-6zm13 0h6v16h-6zM12 52h40v4H12z' fill='%23e0b15e'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#080f1e;
+  --panel:#12223f;
+  --panel-2:#0f1c36;
+  --line:rgba(224,177,94,.17);
+  --line-soft:rgba(255,255,255,.06);
+  --gold:#e0b15e;
+  --gold-hi:#f7d994;
+  --gold-deep:#b8863a;
+  --ink:#f4eee0;
+  --ink-2:#d3dbeb;
+  --muted:#94a6c5;
+  --radius:20px;
+  --font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Pretendard",system-ui,"Segoe UI",sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;background:#080f1e;}
+body{
+  margin:0;
+  min-height:100vh;
+  font-family:var(--font);
+  color:var(--ink);
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  background-color:#080f1e;
+  background-image:
+    radial-gradient(900px 480px at 50% -90px, rgba(224,177,94,.20), rgba(224,177,94,0) 65%),
+    radial-gradient(760px 460px at 102% -40px, rgba(56,106,208,.20), rgba(56,106,208,0) 62%),
+    radial-gradient(720px 520px at -5% 38%, rgba(36,72,148,.16), rgba(36,72,148,0) 62%),
+    linear-gradient(180deg,#0b1529 0%,#0a1224 42%,#080f1e 100%);
+  background-repeat:no-repeat;
+  background-size:auto, auto, auto, 100% 100%;
+}
+button{font-family:inherit;}
+
+/* ───── hero ───── */
+.hero{padding:clamp(38px,6.4vw,68px) 20px clamp(22px,3.4vw,36px);text-align:center;}
+.hero-inner{max-width:760px;margin:0 auto;}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:12px;
+  margin:0 0 16px;font-size:11.5px;font-weight:700;letter-spacing:.22em;
+  color:var(--gold);text-transform:uppercase;
+}
+.eyebrow::before,.eyebrow::after{content:"";width:26px;height:1px;background:linear-gradient(90deg,rgba(224,177,94,0),var(--gold));}
+.eyebrow::after{transform:scaleX(-1);}
+h1{
+  margin:0;font-size:clamp(27px,5.4vw,42px);font-weight:800;letter-spacing:-.03em;line-height:1.2;
+  color:var(--ink);
+}
+h1 .sep{color:var(--gold);font-weight:600;margin:0 .08em;}
+h1 .nw{display:inline-block;white-space:nowrap;}
+h1 .gold{
+  background:linear-gradient(180deg,#fff1cf 8%,#f0c97c 55%,#cf9c4a 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.lede{
+  margin:16px auto 0;max-width:540px;font-size:15px;line-height:1.7;color:var(--muted);
+  word-break:keep-all;
+}
+.hero-actions{
+  margin-top:24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 16px;
+}
+.btn-game{
+  display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 24px;
+  border-radius:999px;text-decoration:none;font-size:15px;font-weight:800;letter-spacing:-.01em;
+  color:#1c1304;background:linear-gradient(180deg,#f7d994 0%,#e0b15e 55%,#cd9a48 100%);
+  box-shadow:0 10px 26px -10px rgba(224,177,94,.65), inset 0 1px 0 rgba(255,255,255,.55);
+  transition:transform .16s ease, box-shadow .16s ease, filter .16s ease;
+}
+.btn-game:hover{transform:translateY(-1px);filter:brightness(1.05);box-shadow:0 14px 30px -10px rgba(224,177,94,.75), inset 0 1px 0 rgba(255,255,255,.55);}
+.btn-game:active{transform:translateY(0);}
+.btn-game .arrow{font-size:16px;line-height:1;transform:translateY(-1px);}
+.hero-note{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:.02em;}
+.hero-note b{color:var(--gold-hi);font-weight:700;}
+
+/* ───── grid ───── */
+.films{
+  max-width:1120px;margin:0 auto;padding:6px 16px 10px;
+  display:grid;grid-template-columns:minmax(0,1fr);gap:18px;
+}
+
+/* ───── card ───── */
+.card{
+  position:relative;display:flex;flex-direction:column;min-width:0;
+  background:linear-gradient(180deg,#152748 0%,#0f1c36 100%);
+  border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+  box-shadow:0 20px 44px -26px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.05);
+  transition:border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+@media (hover:hover){
+  .card:hover{border-color:rgba(224,177,94,.34);transform:translateY(-2px);box-shadow:0 26px 52px -26px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.06);}
+}
+.stage{
+  position:relative;aspect-ratio:16/9;background:
+    radial-gradient(120% 90% at 50% 0%, #10203e 0%, #071022 70%);
+  overflow:hidden;
+}
+.stage video{
+  display:block;width:100%;height:100%;object-fit:contain;background:#050a15;
+  transition:opacity .2s ease;
+}
+.stage video:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;}
+.card[data-state="cover"] .stage video,
+.card[data-state="loading"] .stage video{opacity:0;pointer-events:none;}
+
+.meta{padding:15px 17px 18px;}
+.meta-top{display:flex;align-items:center;gap:10px;margin-bottom:9px;}
+.badge{
+  display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;
+  font-size:12px;font-weight:800;letter-spacing:.02em;color:#231703;white-space:nowrap;
+  background:linear-gradient(180deg,#f7d994 0%,#dcaa52 100%);
+  box-shadow:0 3px 10px -3px rgba(224,177,94,.5);
+}
+.badge--end{
+  color:#2a1608;
+  background:linear-gradient(180deg,#ffe9b0 0%,#e6b869 100%);
+}
+.dur{
+  margin-left:auto;font-size:12.5px;font-weight:600;color:var(--muted);
+  font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap;
+}
+.title{margin:0;font-size:18px;font-weight:750;letter-spacing:-.02em;line-height:1.35;color:var(--ink);}
+.desc{margin:6px 0 0;font-size:13.5px;line-height:1.6;color:var(--muted);word-break:keep-all;}
+
+/* ───── cover (lazy films without poster) ───── */
+.cover{
+  position:absolute;inset:0;width:100%;height:100%;
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:9px;
+  padding:16px;border:0;cursor:pointer;text-align:center;color:var(--ink);
+  -webkit-tap-highlight-color:transparent;
+}
+.cover::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(118deg, rgba(255,255,255,.035) 0 1px, transparent 1px 24px);
+}
+.cover--bank{
+  background:
+    radial-gradient(260px 170px at 50% 30%, rgba(224,177,94,.34), rgba(224,177,94,0) 72%),
+    radial-gradient(420px 230px at 88% 104%, rgba(56,106,208,.28), rgba(56,106,208,0) 66%),
+    linear-gradient(158deg,#17294e 0%,#0e1a35 56%,#0a1428 100%);
+}
+.cover--gold{
+  background:
+    radial-gradient(360px 210px at 22% 16%, rgba(224,177,94,.36), rgba(224,177,94,0) 70%),
+    radial-gradient(420px 260px at 92% 96%, rgba(168,44,44,.22), rgba(168,44,44,0) 66%),
+    linear-gradient(150deg,#1b2c51 0%,#111d3a 52%,#0a1428 100%);
+}
+.cover > *{position:relative;z-index:1;}
+.ring{
+  width:58px;height:58px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--gold-hi);
+  background:radial-gradient(circle at 50% 35%, rgba(224,177,94,.26), rgba(224,177,94,.06) 70%);
+  border:1.5px solid rgba(224,177,94,.55);
+  box-shadow:0 0 0 6px rgba(224,177,94,.07), 0 10px 24px -10px rgba(224,177,94,.6);
+  animation:ringPulse 2.4s ease-in-out infinite;
+}
+.ring svg{width:30px;height:30px;display:block;}
+@keyframes ringPulse{0%,100%{box-shadow:0 0 0 6px rgba(224,177,94,.07), 0 10px 24px -10px rgba(224,177,94,.6);}50%{box-shadow:0 0 0 10px rgba(224,177,94,.05), 0 12px 28px -8px rgba(224,177,94,.75);}}
+.cover-kicker{font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--gold-hi);opacity:.92;}
+.cover-big{
+  font-size:clamp(30px,7.4vw,42px);font-weight:900;letter-spacing:-.03em;line-height:1.08;
+  background:linear-gradient(180deg,#fff4d6 8%,#efc778 55%,#bf8a3c 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 4px 14px rgba(224,177,94,.25));
+}
+.cover-big em{font-style:normal;font-weight:700;font-size:.6em;letter-spacing:.1em;margin-left:.28em;}
+.cover-cta{
+  display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 19px;margin-top:2px;
+  border-radius:999px;font-size:13.5px;font-weight:800;letter-spacing:-.01em;color:#1d1304;
+  background:linear-gradient(180deg,#f7d994 0%,#e0b15e 55%,#cd9a48 100%);
+  box-shadow:0 10px 22px -10px rgba(224,177,94,.7), inset 0 1px 0 rgba(255,255,255,.5);
+  transition:filter .16s ease, transform .16s ease;
+}
+.cover-cta small{font-size:11.5px;font-weight:700;opacity:.68;margin-left:1px;}
+.cover:hover .cover-cta{filter:brightness(1.06);transform:translateY(-1px);}
+.cover:active .cover-cta{transform:translateY(0);}
+.cover:focus-visible{outline:2px solid var(--gold);outline-offset:-4px;}
+.tri{width:0;height:0;border-left:9px solid currentColor;border-top:5.5px solid transparent;border-bottom:5.5px solid transparent;}
+
+/* ───── loading / error / nudge overlays ───── */
+.load,.fail{
+  position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;padding:18px;text-align:center;
+}
+.load{background:linear-gradient(160deg,rgba(15,28,54,.97),rgba(8,15,30,.98));}
+.fail{background:linear-gradient(160deg,rgba(22,24,42,.97),rgba(8,12,24,.98));}
+.card[data-state="cover"] .cover{display:flex;}
+.card[data-state="loading"] .load{display:flex;}
+.card[data-state="error"] .fail{display:flex;}
+.card[data-state="error"] .stage video{opacity:.18;pointer-events:none;}
+
+.spinner{
+  width:34px;height:34px;border-radius:50%;
+  border:3px solid rgba(224,177,94,.2);border-top-color:var(--gold);
+  animation:spin .85s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.load-text{
+  margin:0;font-size:13px;font-weight:600;color:var(--ink-2);
+  letter-spacing:.01em;font-variant-numeric:tabular-nums;word-break:keep-all;
+}
+.bar{
+  width:min(240px,74%);height:6px;border-radius:99px;overflow:hidden;position:relative;
+  background:rgba(255,255,255,.09);
+}
+.bar i{
+  display:block;height:100%;width:0%;border-radius:inherit;
+  background:linear-gradient(90deg,#d7a24c,#f7d994);
+  transition:width .18s ease;
+}
+.bar.is-indet i{width:38%;animation:indet 1.2s ease-in-out infinite;}
+@keyframes indet{0%{transform:translateX(-115%);}100%{transform:translateX(300%);}}
+
+.fail-text{margin:0;max-width:290px;font-size:13px;line-height:1.6;color:#eadcc1;word-break:keep-all;}
+.retry{
+  height:36px;padding:0 19px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(224,177,94,.75);background:rgba(224,177,94,.12);
+  color:var(--gold-hi);font-size:13px;font-weight:700;letter-spacing:.01em;
+  transition:background .15s ease, color .15s ease;
+}
+.retry:hover{background:var(--gold);color:#1c1203;}
+.retry:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px;}
+
+.nudge{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  display:none;align-items:center;gap:8px;height:52px;padding:0 24px;border-radius:999px;
+  background:rgba(10,16,30,.82);border:1.5px solid var(--gold);color:var(--gold-hi);
+  font-size:14px;font-weight:800;cursor:pointer;backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+}
+.nudge:not([hidden]){display:inline-flex;}
+.nudge[hidden]{display:none;}
+
+/* ───── footer ───── */
+.foot{
+  max-width:1120px;margin:0 auto;padding:26px 20px max(44px, env(safe-area-inset-bottom));text-align:center;
+  font-size:12.5px;color:var(--muted);letter-spacing:.01em;
+}
+.foot::before{
+  content:"";display:block;width:min(520px,72%);height:1px;margin:0 auto 20px;
+  background:linear-gradient(90deg,rgba(224,177,94,0),rgba(224,177,94,.4),rgba(224,177,94,0));
+}
+.foot p{margin:0;}
+.foot a{color:var(--gold-hi);text-decoration:none;font-weight:700;}
+.foot a:hover{text-decoration:underline;}
+
+/* ───── desktop / wider ───── */
+@media (min-width:640px){
+  .meta{padding:16px 20px 20px;}
+  .title{font-size:19px;}
+  .desc{font-size:14px;}
+}
+@media (min-width:880px){
+  .films{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;padding:8px 28px 12px;}
+  .card--wide{
+    grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);
+    align-items:center;
+  }
+  .card--wide .meta{padding:26px 34px 26px 30px;}
+  .card--wide .title{font-size:24px;}
+  .card--wide .desc{font-size:14.5px;margin-top:8px;}
+  .card--wide .badge{height:26px;font-size:12.5px;padding:0 12px;}
+  .card--wide .cover-big{font-size:58px;}
+  .card--wide .cover-kicker{font-size:13px;}
+  .card--wide .ring{width:64px;height:64px;}
+  .card--wide .ring svg{width:33px;height:33px;}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;}
+  .spinner{border-top-color:var(--gold);}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">삼국지 건물주 · Story Films</p>
+    <h1><span class="nw">삼국지 건물주 <span class="sep">·</span></span> <span class="nw gold">스토리 영상 모음</span></h1>
+    <p class="lede">빚 3억에서 시작한 건물주 이야기. 지금까지 만든 메인 스토리 영상 7편을 한곳에서 이어 볼 수 있어요.</p>
+    <div class="hero-actions">
+      <a class="btn-game" href="./">게임 해보기 <span class="arrow" aria-hidden="true">→</span></a>
+      <span class="hero-note"><b>7편</b> · 약 4분 · 무료로 감상</span>
+    </div>
+  </div>
+</header>
+
+<main class="films" aria-label="스토리 영상 목록">
+
+  <!-- 1. 은행 승인 통화 (1장) — base64 텍스트를 눌렀을 때만 받아서 재생 -->
+  <article class="card" data-film="bank" data-kind="b64" data-state="cover" data-load-label="통화 영상을 불러오는 중">
+    <div class="stage">
+      <video class="player" controls playsinline preload="none"
+             data-src="assets/story/films/bank-approval-call-ending.mp4.b64"
+             aria-label="은행 대출 승인 전화 영상"></video>
+
+      <button class="cover cover--bank" type="button" aria-label="은행 대출 승인 전화 영상 불러오기">
+        <span class="ring" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/>
+            <path d="M15.2 4.4a7.2 7.2 0 0 1 4.4 4.4" stroke-opacity=".75"/>
+            <path d="M16.9 1.9a10.4 10.4 0 0 1 5.2 5.2" stroke-opacity=".45"/>
+          </svg>
+        </span>
+        <span class="cover-kicker">성남중앙은행 · 하은서</span>
+        <span class="cover-cta"><span class="tri" aria-hidden="true"></span>눌러서 재생</span>
+      </button>
+
+      <div class="load" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <p class="load-text">통화 영상을 불러오는 중…</p>
+        <div class="bar"><i></i></div>
+      </div>
+      <div class="fail" role="alert">
+        <p class="fail-text">영상을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.</p>
+        <button class="retry" type="button">다시 시도</button>
+      </div>
+      <button class="nudge" type="button" hidden aria-label="영상 재생"><span class="tri" aria-hidden="true"></span>재생</button>
+    </div>
+    <div class="meta">
+      <div class="meta-top"><span class="badge">1장</span><span class="dur">0:20</span></div>
+      <h2 class="title">은행 대출 승인 전화</h2>
+      <p class="desc">성남중앙은행 하은서의 전화 한 통 — 건물 담보 대출 1억 원이 승인됐다는 소식으로 이야기가 시작됩니다.</p>
+    </div>
+  </article>
+
+  <!-- 2. 아버지의 유산 · 남화노선 (1장 완료) -->
+  <article class="card" data-film="legacy" data-kind="direct" data-state="ready">
+    <div class="stage">
+      <video class="player" controls playsinline preload="metadata"
+             poster="assets/story/films/legacy.webp"
+             src="assets/story/films/legacy.mp4"
+             aria-label="아버지의 유산 영상"></video>
+      <div class="fail" role="alert">
+        <p class="fail-text">영상을 재생하지 못했어요. 연결을 확인하고 다시 시도해 주세요.</p>
+        <button class="retry" type="button">다시 시도</button>
+      </div>
+    </div>
+    <div class="meta">
+      <div class="meta-top"><span class="badge badge--end">1장 완료</span><span class="dur">0:42</span></div>
+      <h2 class="title">아버지의 유산</h2>
+      <p class="desc">1장을 마치면 — 남화노선과 노식이 아버지의 뜻을 이어받으라고 말을 건넵니다.</p>
+    </div>
+  </article>
+
+  <!-- 3. 노식 지원 · 전화 (1장) -->
+  <article class="card" data-film="nosik" data-kind="direct" data-state="ready">
+    <div class="stage">
+      <video class="player" controls playsinline preload="metadata"
+             poster="assets/story/films/nosik-call.webp"
+             src="assets/story/films/nosik-call.mp4"
+             aria-label="첫 점장 면접 노식 영상"></video>
+      <div class="fail" role="alert">
+        <p class="fail-text">영상을 재생하지 못했어요. 연결을 확인하고 다시 시도해 주세요.</p>
+        <button class="retry" type="button">다시 시도</button>
+      </div>
+    </div>
+    <div class="meta">
+      <div class="meta-top"><span class="badge">1장</span><span class="dur">0:21</span></div>
+      <h2 class="title">첫 점장 면접 · 노식</h2>
+      <p class="desc">구인 공고를 보고 노식이 전화를 걸어옵니다. 첫 점장 면접이 시작됩니다.</p>
+    </div>
+  </article>
+
+  <!-- 4. 서하 알바 지원 (1장) -->
+  <article class="card" data-film="seoha" data-kind="direct" data-state="ready">
+    <div class="stage">
+      <video class="player" controls playsinline preload="metadata"
+             poster="assets/story/films/seoha-apply.webp"
+             src="assets/story/films/seoha-apply.mp4"
+             aria-label="첫 알바 지원 서하 영상"></video>
+      <div class="fail" role="alert">
+        <p class="fail-text">영상을 재생하지 못했어요. 연결을 확인하고 다시 시도해 주세요.</p>
+        <button class="retry" type="button">다시 시도</button>
+      </div>
+    </div>
+    <div class="meta">
+      <div class="meta-top"><span class="badge">1장</span><span class="dur">0:11</span></div>
+      <h2 class="title">첫 알바 지원 · 서하</h2>
+      <p class="desc">직원 뽑기를 돌리자 서하가 이력서를 들고 매장으로 달려옵니다.</p>
+    </div>
+  </article>
+
+  <!-- 5. 장각 첫 개업 · 실사 새 버전 (2장) -->
+  <article class="card" data-film="janggak" data-kind="direct" data-state="ready">
+    <div class="stage">
+      <video class="player" controls playsinline preload="metadata"
+             poster="assets/story/films/janggak-1222.webp?v=batch-1224-janggak"
+             src="assets/story/films/janggak-1222.mp4?v=batch-1224-janggak"
+             aria-label="첫 개업 장각 영상"></video>
+      <div class="fail" role="alert">
+        <p class="fail-text">영상을 재생하지 못했어요. 연결을 확인하고 다시 시도해 주세요.</p>
+        <button class="retry" type="button">다시 시도</button>
+      </div>
+    </div>
+    <div class="meta">
+      <div class="meta-top"><span class="badge">2장</span><span class="dur">0:15</span></div>
+      <h2 class="title">첫 개업 · 장각</h2>
+      <p class="desc">개업을 축하하러 찾아온 장각이 아버지에 얽힌 이야기를 꺼냅니다.</p>
+    </div>
+  </article>
+
+  <!-- 6. 하윤 카페 만남 (3장) -->
+  <article class="card" data-film="hayun" data-kind="direct" data-state="ready">
+    <div class="stage">
+      <video class="player" controls playsinline preload="metadata"
+             poster="assets/story/films/hayun-cafe-1222.webp"
+             src="assets/story/films/hayun-cafe-1222.mp4"
+             aria-label="하윤 카페 광고 콘티 영상"></video>
+      <div class="fail" role="alert">
+        <p class="fail-text">영상을 재생하지 못했어요. 연결을 확인하고 다시 시도해 주세요.</p>
+        <button class="retry" type="button">다시 시도</button>
+      </div>
+    </div>
+    <div class="meta">
+      <div class="meta-top"><span class="badge">3장</span><span class="dur">0:14</span></div>
+      <h2 class="title">하윤 카페 광고 콘티</h2>
+      <p class="desc">하윤 고용 완료 — 카페에서 광고 콘티를 함께 살펴봅니다.</p>
+    </div>
+  </article>
+
+  <!-- 7. 시즌 2 예고편 · 2분 (12장) — 12개 청크를 눌렀을 때만 순서대로 받아서 붙임 -->
+  <article class="card card--wide" data-film="season2" data-kind="chunks" data-state="cover" data-load-label="예고편을 불러오는 중">
+    <div class="stage">
+      <video class="player" controls playsinline preload="none"
+             aria-label="시즌 2 예고편 영상"></video>
+
+      <button class="cover cover--gold" type="button" aria-label="시즌 2 예고편 영상 불러오기">
+        <span class="cover-kicker">12장을 마치고 —</span>
+        <span class="cover-big">시즌 2 <em>예고편</em></span>
+        <span class="cover-cta"><span class="tri" aria-hidden="true"></span>예고편 보기 <small>약 25MB</small></span>
+      </button>
+
+      <div class="load" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <p class="load-text">예고편을 불러오는 중…</p>
+        <div class="bar"><i></i></div>
+      </div>
+      <div class="fail" role="alert">
+        <p class="fail-text">예고편을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.</p>
+        <button class="retry" type="button">다시 시도</button>
+      </div>
+      <button class="nudge" type="button" hidden aria-label="예고편 재생"><span class="tri" aria-hidden="true"></span>재생</button>
+    </div>
+    <div class="meta">
+      <div class="meta-top"><span class="badge">12장</span><span class="dur">2:00</span></div>
+      <h2 class="title">시즌 2 예고편</h2>
+      <p class="desc">12장을 마치면 공개되는 시즌 2 예고편. 2분 분량으로, 눌러서 불러온 뒤 이어서 재생됩니다.</p>
+    </div>
+  </article>
+
+</main>
+
+<footer class="foot">
+  <p>《삼국지 건물주》 메인 스토리 영상 7편 · <a href="./">게임 해보기 →</a></p>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  /* 시즌 2 예고편 — quest-story.js 의 showSeasonTwoTrailer 와 같은 12청크(마지막 181,482바이트). */
+  var TRAILER = {
+    count: 12,
+    total: 24731482,
+    sizes: [2250000, 2250000, 2250000, 2250000, 2250000, 2250000,
+            2250000, 2250000, 2250000, 2250000, 2250000, 181482]
+  };
+  var B64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
+  var STALL_MS = 45000;
+
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".card"));
+  var states = new Map();
+
+  function setState(card, state) {
+    var st = states.get(card);
+    if (st) st.state = state;
+    card.setAttribute("data-state", state);
+  }
+
+  function pauseOthers(active) {
+    cards.forEach(function (card) {
+      if (card === active) return;
+      var st = states.get(card);
+      var video = card.querySelector("video");
+      if (!st || !video) return;
+      if (st.busy) resetLazy(card);
+      if (!video.paused) {
+        try { video.pause(); } catch (error) { /* 무시 */ }
+      }
+      if (st.state === "loading") resetLazy(card);
+    });
+  }
+
+  /* 대기 중이던 지연 로딩을 취소하고 커버 상태로 되돌린다. */
+  function resetLazy(card) {
+    var st = states.get(card);
+    if (!st) return;
+    if (st.watch) { clearInterval(st.watch); st.watch = 0; }
+    if (st.abort) {
+      try { st.abort.abort(); } catch (error) { /* 무시 */ }
+      st.abort = null;
+    }
+    st.busy = false;
+    if (st.url) {
+      URL.revokeObjectURL(st.url);
+      st.url = null;
+    }
+    var video = card.querySelector("video");
+    var nudge = card.querySelector(".nudge");
+    if (nudge) nudge.hidden = true;
+    if (st.state === "ready" || st.state === "loading" || st.state === "error") {
+      st.resetting = true;
+      video.pause();
+      video.removeAttribute("src");
+      try { video.load(); } catch (error) { /* 무시 */ }
+      st.resetting = false;
+    }
+    var bar = card.querySelector(".bar");
+    if (bar) {
+      bar.classList.remove("is-indet");
+      bar.firstElementChild.style.width = "0%";
+    }
+    setState(card, "cover");
+  }
+
+  function fetchBytes(url, signal, onProgress) {
+    return fetch(url, { signal: signal, credentials: "same-origin" }).then(function (res) {
+      if (!res.ok) throw new Error("http " + res.status);
+      var total = parseInt(res.headers.get("content-length") || "0", 10) || 0;
+      if (!res.body || typeof res.body.getReader !== "function") {
+        return res.arrayBuffer().then(function (buf) {
+          onProgress(buf.byteLength, total);
+          return new Uint8Array(buf);
+        });
+      }
+      var reader = res.body.getReader();
+      var chunks = [];
+      var received = 0;
+      function pump() {
+        return reader.read().then(function (step) {
+          if (step.done) {
+            var out = new Uint8Array(received);
+            var offset = 0;
+            for (var i = 0; i < chunks.length; i += 1) {
+              out.set(chunks[i], offset);
+              offset += chunks[i].byteLength;
+            }
+            return out;
+          }
+          chunks.push(step.value);
+          received += step.value.byteLength;
+          onProgress(received, total);
+          return pump();
+        });
+      }
+      return pump();
+    });
+  }
+
+  /* bank-approval-call-ending.mp4.b64 — 받은 글자를 base64 로 풀어 mp4 Blob 으로. */
+  function loadB64(card, st, progress) {
+    var video = card.querySelector("video");
+    var url = video.getAttribute("data-src");
+    return fetchBytes(url, st.abort.signal, function (received, total) {
+      var ratio = (total > 0 && received <= total) ? (received / total) : null;
+      progress(ratio, "");
+    }).then(function (bytes) {
+      var text = new TextDecoder("utf-8").decode(bytes).trim();
+      if (!text || !B64_RE.test(text)) throw new Error("invalid data");
+      var bin = atob(text);
+      var len = bin.length;
+      var out = new Uint8Array(len);
+      for (var i = 0; i < len; i += 1) out[i] = bin.charCodeAt(i);
+      return new Blob([out], { type: "video/mp4" });
+    });
+  }
+
+  /* gold-1222-00.bin ~ 11.bin — 순서대로 받아 하나의 mp4 Blob 으로 합친다. */
+  function loadChunks(card, st, progress) {
+    var parts = [];
+    var loaded = 0;
+    var index = 0;
+    function step() {
+      if (index >= TRAILER.count) {
+        return Promise.resolve(new Blob(parts, { type: "video/mp4" }));
+      }
+      var i = index;
+      var url = "assets/story/films/gold-1222-" + ("0" + i).slice(-2) + ".bin";
+      var expected = TRAILER.sizes[i];
+      return fetchBytes(url, st.abort.signal, function (received) {
+        var shown = Math.min(received, expected);
+        progress((loaded + shown) / TRAILER.total, (i + 1) + "/" + TRAILER.count);
+      }).then(function (bytes) {
+        if (bytes.byteLength !== expected) throw new Error("incomplete chunk " + i);
+        parts.push(bytes);
+        loaded += bytes.byteLength;
+        index += 1;
+        return step();
+      });
+    }
+    return step();
+  }
+
+  function startLoad(card) {
+    var st = states.get(card);
+    if (!st || st.busy) return;
+    pauseOthers(card);
+    st.busy = true;
+    st.failed = false;
+    st.abort = new AbortController();
+    st.lastTick = Date.now();
+
+    var video = card.querySelector("video");
+    var load = card.querySelector(".load");
+    var loadText = card.querySelector(".load-text");
+    var bar = card.querySelector(".bar");
+    var nudge = card.querySelector(".nudge");
+    var label = card.getAttribute("data-load-label") || "영상을 불러오는 중";
+    if (nudge) nudge.hidden = true;
+    bar.classList.remove("is-indet");
+    bar.firstElementChild.style.width = "0%";
+    loadText.textContent = label + "…";
+    setState(card, "loading");
+
+    function progress(ratio, extra) {
+      st.lastTick = Date.now();
+      if (ratio === null || !isFinite(ratio)) {
+        bar.classList.add("is-indet");
+        bar.firstElementChild.style.width = "";
+        loadText.textContent = label + (extra ? " · " + extra : "") + "…";
+        return;
+      }
+      var pct = Math.max(0, Math.min(100, Math.round(ratio * 100)));
+      bar.classList.remove("is-indet");
+      bar.firstElementChild.style.width = pct + "%";
+      loadText.textContent = label + " " + (extra ? extra + " · " : "") + pct + "%";
+    }
+
+    function fail(error) {
+      if (st.failed) return;
+      st.failed = true;
+      if (st.watch) { clearInterval(st.watch); st.watch = 0; }
+      var aborted = error && error.name === "AbortError";
+      if (st.abort) {
+        try { st.abort.abort(); } catch (e) { /* 무시 */ }
+        st.abort = null;
+      }
+      st.busy = false;
+      if (aborted) return;
+      var timedOut = error && error.message === "timeout";
+      var failText = card.querySelector(".fail-text");
+      if (failText) {
+        failText.textContent = timedOut
+          ? "네트워크가 느려 영상을 다 불러오지 못했어요. 다시 시도해 주세요."
+          : "영상을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.";
+      }
+      setState(card, "error");
+    }
+
+    st.watch = setInterval(function () {
+      if (!st.busy) return;
+      if (Date.now() - st.lastTick > STALL_MS) fail(new Error("timeout"));
+    }, 1000);
+
+    var job = st.kind === "b64"
+      ? loadB64(card, st, progress)
+      : loadChunks(card, st, progress);
+
+    job.then(function (blob) {
+      if (st.failed || !st.busy) return;
+      if (st.watch) { clearInterval(st.watch); st.watch = 0; }
+      st.busy = false;
+      st.abort = null;
+      if (st.url) {
+        URL.revokeObjectURL(st.url);
+        st.url = null;
+      }
+      st.url = URL.createObjectURL(blob);
+      st.resetting = true;
+      video.src = st.url;
+      video.preload = "auto";
+      try { video.load(); } catch (error) { /* 무시 */ }
+      setState(card, "ready");
+      st.resetting = false;
+      var played = video.play();
+      if (played && typeof played.catch === "function") {
+        played.catch(function (error) {
+          if (error && error.name === "AbortError") return;
+          if (st.state !== "ready" || !video.paused) return;
+          if (nudge) nudge.hidden = false;
+        });
+      }
+    }).catch(fail);
+  }
+
+  cards.forEach(function (card) {
+    var st = {
+      kind: card.getAttribute("data-kind") || "direct",
+      state: card.getAttribute("data-state") || "ready",
+      busy: false,
+      failed: false,
+      abort: null,
+      url: null,
+      watch: 0,
+      resetting: false,
+      lastTick: 0
+    };
+    states.set(card, st);
+
+    var video = card.querySelector("video");
+    var cover = card.querySelector(".cover");
+    var retry = card.querySelector(".retry");
+    var nudge = card.querySelector(".nudge");
+
+    if (cover) {
+      cover.addEventListener("click", function () { startLoad(card); });
+    }
+    if (retry) {
+      retry.addEventListener("click", function () {
+        if (st.kind === "direct") {
+          setState(card, "ready");
+          try { video.load(); } catch (error) { /* 무시 */ }
+        } else {
+          startLoad(card);
+        }
+      });
+    }
+    if (nudge) {
+      nudge.addEventListener("click", function () {
+        nudge.hidden = true;
+        var played = video.play();
+        if (played && typeof played.catch === "function") {
+          played.catch(function () { nudge.hidden = false; });
+        }
+      });
+    }
+    video.addEventListener("play", function () {
+      if (nudge) nudge.hidden = true;
+      pauseOthers(card);
+    });
+    video.addEventListener("error", function () {
+      if (st.resetting) return;
+      if (st.state !== "ready") return;
+      if (!video.getAttribute("src") && !video.currentSrc) return;
+      setState(card, "error");
+    });
+  });
+})();
+</script>
+</body>
+</html>
