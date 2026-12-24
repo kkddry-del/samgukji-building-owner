@@ -361,13 +361,13 @@
       line: "첫 매장, 장각이 찾아온다.",
       scene: {
         title: "첫 개업",
-        art: "assets/story/story-2-first-opening.webp?v=story-1220g",
+        art: "assets/story/films/janggak-1222.webp?v=batch-1224-janggak",
         lines: [
           {who: "장각", text: "개업 축하드립니다. 간판도 새로 다셨네요."},
           {who: "주인공", text: "무슨 일로 오셨습니까?"},
-          {who: "장각", text: "아버지 빚은 아들이 갚는 겁니다."},
-          {who: "장각", text: "빚 갚을 날은… 달력에 잘 표시해 두시라고요."},
-          {who: "", text: "멀리서 두 사람을 지켜보던 서하가 말없이 돌아선다."}
+          {who: "장각", text: "네 아버지 얘기하러 왔지. 예전에 네 아버지 때문에 우리 회사가 망할 뻔했거든."},
+          {who: "장각", text: "그 책임, 네가 감당해야 할 거야. 각오해 두라고."},
+          {who: "", text: "장각의 말에 주인공의 얼굴이 굳는다."}
         ]
       },
       /* 2026-12-21 — 현민 님 "그직후 2장으로 넘어간다고 화면에 나오고 2장 시작하게
@@ -3154,12 +3154,12 @@
     return true;
   }
   /* 12장 M50(남화노선 합류) 직후 — 시즌 2 예고 엔딩(초선 → 동탁 → 여포 시차 3컷 + 배지). */
-  var janggakFilm = "assets/story/films/janggak-1222.mp4";
+  var janggakFilm = "assets/story/films/janggak-1222.mp4?v=batch-1224-janggak";
   function showSeasonTwoTrailer(onClose, fallback) {
     return showStoryFilm("시즌 2 예고편", "2분", null, onClose, fallback);
   }
   function showJanggakFilm(onClose, fallback) {
-    return showStoryFilm("첫 개업 · 장각", "20초", janggakFilm, onClose, fallback);
+    return showStoryFilm("첫 개업 · 장각", "15초", janggakFilm, onClose, fallback);
   }
   function showStoryFilm(title, duration, src, onClose, fallback) {
     var dialog = document.createElement("dialog");
@@ -5077,7 +5077,7 @@
     if (sceneShown["2"] === true || cleared.indexOf("s2-6") >= 0 || chapterAllCleared(business, 2)) {
       add({
         title: "2장 · 첫 개업 — 장각",
-        art: "assets/story/story-2-first-opening.webp?v=story-1220g",
+        art: "assets/story/films/janggak-1222.webp?v=batch-1224-janggak",
         lines: CHAPTERS[1].scene.lines,
       }, {
         id: "janggak",
