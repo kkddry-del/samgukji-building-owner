@@ -1131,11 +1131,14 @@
         decorateShop(artName, profile, !!tierArt);
         buildFloorActors(business, store, profile, popularity, bgArt);
         spawnFloorHater(business);
+        spawnFloorStoryIntruder(business);
         spawnFloorInterviewGuest(business);
         if (ownerVisiting) showFloorOwner(true);
         if (tierArt) probeTierArt(stage, tierArt);
       } else {
         stage.append(buildVacantOverlay(business, store));
+        /* 2026-12-26 — 5장 s5-3: 퀘스트가 진행 중이면 2층 점회가 비어 있어도 찾아온 장보가 서 있어 누를 수 있게 한다. */
+        spawnFloorStoryIntruder(business);
       }
 
       /* 아래 카드 */
@@ -1143,6 +1146,7 @@
       body.append(cardsEl);
       renderCards(business, store, profile, popularity);
       if (open) renderHaterBar(business);
+      renderStoryIntruderBar(business);
       appendElevator(business);
 
       startLoop();
@@ -1549,6 +1553,73 @@
         config.onChange();
         open(level);
       });
+      bar.append(kick);
+      cardsEl.prepend(bar);
+    }
+
+    /* ---------- 5장 '반갑지 않은 손님' — 2층 매장의 악플러 장보 (2026-12-26) ----------
+       s5-3 '2층 매장의 악플러'가 진행 중(수락~퇴치)일 때만 2층 매장에 서서 말풍선을 띄운다.
+       장보를 누르면(또는 아래 경고줄의 [퇴치]) 짧은 대면 대사 → [퇴치] → 사라진다.
+       매출 삭감(-25%)은 management.js storeSalesAmount 의 storyIntruderMultiplier 가 맡는다. */
+    function storyIntruderOnFloor(business) {
+      var api = window.SGBStoryIntruders;
+      if (!api || typeof api.atFloor !== "function") return null;
+      var list = [];
+      try { list = api.atFloor(business, level) || []; } catch (error) { list = []; }
+      return list.length ? list[0] : null;
+    }
+
+    function banFloorStoryIntruder(intr) {
+      var api = window.SGBStoryIntruders;
+      if (!api || typeof api.openBanish !== "function" || !intr) return;
+      api.openBanish(getBusiness(), intr.key, function () {
+        /* 퇴치 완료 — 장보가 사라진 매장을 다시 그리고, 메인·HUD 도 맞춘다. */
+        if (dialog.open) open(level);
+        if (typeof window.SGBSyncStoryHud === "function") { try { window.SGBSyncStoryHud(); } catch (error) { /* 무시 */ } }
+      });
+    }
+
+    function spawnFloorStoryIntruder(business) {
+      var intr = storyIntruderOnFloor(business);
+      if (!intr) return null;
+      /* 매장 오른쪽 진열대 앞 — 직원·서하 이름표와 겹치지 않는 자리. */
+      var actor = addActor("intruder", {x0: 86, y0: 87, x1: 86, y1: 87}, {
+        src: intr.sprite,
+        x: 86, y: 87,
+        base: 31,
+        label: intr.tag,
+        lines: intr.bubble
+      });
+      actor.el.classList.add("is-story-intruder");
+      actor.el.setAttribute("data-story-intruder", intr.key);
+      actor.el.setAttribute("role", "button");
+      actor.el.setAttribute("tabindex", "0");
+      actor.el.setAttribute("aria-label", intr.who + " 내쫓기");
+      var kick = function (event) {
+        if (event) { event.preventDefault(); event.stopPropagation(); }
+        banFloorStoryIntruder(intr);
+      };
+      actor.el.addEventListener("click", kick);
+      actor.el.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") kick(event);
+      });
+      return actor;
+    }
+
+    function renderStoryIntruderBar(business) {
+      var intr = storyIntruderOnFloor(business);
+      if (!intr || !cardsEl) return;
+      var bar = node("div", "int-hater int-intruder");
+      bar.setAttribute("data-story-intruder-bar", intr.key);
+      var text = node("div", "int-hater-text");
+      text.append(node("b", "", intr.title + " 출현"));
+      text.append(node("small", "", level + "층에 머무는 중 · 이 층 매출 -"
+        + Math.round((intr.penalty || 0) * 100) + "% · 눌러서 내쫓기"));
+      bar.append(text);
+      var kick = node("button", "int-btn int-btn-hater int-btn-intruder", "퇴치");
+      kick.type = "button";
+      kick.setAttribute("aria-label", intr.who + " 퇴치");
+      kick.addEventListener("click", function () { banFloorStoryIntruder(intr); });
       bar.append(kick);
       cardsEl.prepend(bar);
     }

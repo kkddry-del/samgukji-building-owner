@@ -4,7 +4,7 @@
    기준 문서: /workspace/downloads/story-12ch-50-blueprint.md
      (12챕터 확장 기획안 + 부록 2026-12-20 최종 확정 — 챕터 클리어 점장 뽑기권 12장,
       메인 중간 직원 뽑기권 10장, 서브/서브서브 뽑기권 0장, M50 남화노선 합류 + 시즌 2 예고)
-   · 12장: 1 아버지의 유산 · 2 첫 개업 · 3 건물의 부활 · 4 낡은 수첩 · 5 가게의 하루 ·
+   · 12장: 1 아버지의 유산 · 2 첫 개업 · 3 건물의 부활 · 4 낡은 수첩 · 5 반갑지 않은 손님 ·
           6 아버지의 빚 · 7 깊어지는 의심 · 8 동네 잔치 · 9 배신의 진실 · 10 선전포고 ·
           11 최대주주 · 12 마지막 이사회
    · 메인 84개 — 장별 7개(12장 × 7) · 2026-12-21 현민 님 "퀘스트를 챕터당 7개로"
@@ -405,7 +405,11 @@
          1 부점장 모집 → 2 부동산(부동산 직원 '성남 모란' 대화 → 텃밭으로 이동) → 3 텃밭에서의 만남(조조 재회)
          → 4 조조의 합류(재배 2곳 + 임대 2곳 + 텃밭 점장·직원 배치 자동화) → 5 2층 개업(직원 뽑기권 1장)
          → 6 2층에 조조·직원 배치(+매장 회식비 지급) → 7 낡은 수첩 발견(증거 1 복원 + 유품 장착). */
-      titleCard: true,
+      /* 2026-12-26 현민 님 — "2장 넘어갈때 넘어간다는 2장으로 전환된다는 화면이 안떠".
+         2장도 다른 장(3장~12장)과 같은 챕터 타이틀 카드(guide.js showChapterTitleCard · sgb-chapter-intro:
+         '제 2장 / 첫 개업 / 첫 매장, 장각이 찾아온다.')로 시작한다.
+         예전 2장 전용 전환 카드(titleCard: true → SGBShowChapterTitle '2장 · 첫 개업')는 더 쓰지 않는다
+         (titleCard 를 빼야 1장 완료 → 2장 진입이 다른 장과 같은 길로 흐른다). */
       /* 2026-12-25 현민 님 — "이장면도 빼줘 다음에 넣을거라": 장각 '첫 개업' 장면을 잠시 내린다.
          그림·대사 데이터와 영상 파일(assets/story/films/janggak-1222.mp4 · .webp)은 그대로 두고,
          scenePaused 로 자동으로 뜨지 않게만 막는다 — 2장 마지막 s2-7 을 받으면 바로 3장 '건물의 부활' 로 넘어간다. */
@@ -824,6 +828,13 @@
           {who: "주인공", text: "숫자가… 서로 안 맞네요."}
         ]
       },
+      /* 2026-12-26 현민 님 — "4장 이 사진 [2장]이랑 겹쳐" · "이거 빼줘".
+         4장 진입 장면('낡은 수첩' · story-4-old-notebook.webp · 조조·노식·주인공 4줄)이 2장 s2-7
+         '낡은 수첩 발견' 장면과 같은 그림·같은 이야기라 겹친다 → 장면을 잠시 내린다(scenePaused).
+         · 그림·대사 데이터와 assets/story/story-4-old-notebook.webp 파일, 2장 s2-7 의 '낡은 수첩' 장면은 그대로 둔다.
+         · 4장 타이틀 카드('제 4장 · 낡은 수첩') 뒤 바로 4장 스토리 퀘스트 카드(s4-1)로 간다.
+         · s4-1 의 조건 chapterSeen(4) 는 4장을 시작(가이드 카드 열림 · guide.chapters['4'])하면 채워진다. */
+      scenePaused: true,
       clearReward: {
         coin: {kind: "manager", n: 1}
       },
@@ -981,18 +992,36 @@
     },
     {
       n: 5,
-      title: "가게의 하루",
+      title: "반갑지 않은 손님",
       guide: "노식",
       from: "성장 ②",
-      line: "시장, 전화, 그리고 월급날.",
+      line: "장각과 형제들이 찾아온다.",
+      /* 2026-12-26 — 스토리 제안 창(노식)에서 건네는 한 줄. 없으면 노식의 기본 제안 대사가 나온다. */
+      offer: "사장님, 장각 쪽에서 또 사람을 보낸 모양입니다.",
+      /* 2026-12-26 현민 님 확정 — 새 5장(7단계).
+         · 제목 "반갑지 않은 손님" (원문: "제목은 반갑지 않은 손님").
+         · 장 시작 장면: 2장에서 scenePaused: true 로 보류해 둔 장각 실사 영상(janggak-1222.mp4 · .webp)을
+           이곳 5장 시작 장면으로 옮겨 재사용한다(2장의 장면 데이터·scenePaused 는 그대로 둔다).
+           그림(poster)은 장면 카드에, 15초 영상은 장면 카드의 [영상 보기] 버튼으로 직접 재생한다
+           (2026-12-24 실사 영상 자동 재생 제거 규칙 유지).
+         · 5-1 '장보러 간 날' 은 그대로(시장 1회 구매 + 텃밭 5칸, 현금 40만·경험치 300).
+         · 5-2 는 기존 조건(월급 인상 1회 + 장수 점장 2명, 현금 40만·경험치 300·직원 코인 1) 그대로,
+           [수락] 때 장각이 시비 거는 짧은 장면(startScene)을 더한다.
+         · 5-3·5-4·5-5: 장각이 시킨 장보·장량이 2층 매장 · 좌측 확장부지 · 텃밭에 나타나
+           그 퀘스트가 진행 중(수락~퇴치)일 때만 매출을 깎는다. 눌러서 퇴치하면(banish) 즉시 멈춘다.
+         · 5-6: 부동산 • 지도에서 남화 막걸리 본사를 누르면 1층 로비 대면 장면 → 장면 확인 시 완료.
+         · 5-7: "남화노선을 넘겠다" 다짐 뒤 1층 더 증축(시작 시점 층수 + 1) → 5장 완료 → 6장. */
       scene: {
-        title: "가게의 하루",
-        art: "assets/story/new-shop-day.webp?v=story-1220g",
+        title: "반갑지 않은 손님",
+        art: "assets/story/films/janggak-1222.webp?v=ch5-1226",
+        film: "assets/story/films/janggak-1222.mp4?v=ch5-1226",
+        filmTitle: "장각 · 반갑지 않은 손님",
+        filmDuration: "15초",
         lines: [
-          {who: "노식", text: "시장 골목이 아침부터 붐비네."},
-          {who: "주인공", text: "장부엔 숫자가 안 맞고요."},
-          {who: "노식", text: "전화도 울리고, 세금도 나가지."},
-          {who: "주인공", text: "가게의 하루, 이렇게 바쁜 거군요."}
+          {who: "장각", text: "가게가 제법 커졌군. 축하할 만하네."},
+          {who: "주인공", text: "또 무슨 일이십니까."},
+          {who: "장각", text: "네 아버지가 남긴 게 아직 많아서 말이지. 천천히 챙겨 보자고."},
+          {who: "", text: "장각이 매장을 한 바퀴 둘러보며 웃는다."}
         ]
       },
       clearReward: {
@@ -1018,54 +1047,105 @@
           more: [{kind: "managers", n: 2}],
           cash: 400000,
           exp: 300,
-          coin: {kind: "staff", n: 1}
+          coin: {kind: "staff", n: 1},
+          startScene: {
+            title: "장각의 시비",
+            badge: "5장 · 첫 월급 인상",
+            lines: [
+              {who: "장각", text: "직원 월급이나 올려 줄 여유가 있나 보군. 손님은 줄고 있는데."},
+              {who: "주인공", text: "가게 일은 제가 알아서 합니다."},
+              {who: "장각", text: "그렇게 큰소리치기 전에, 주위부터 잘 살펴야 할 텐데."}
+            ]
+          }
         },
         {
           id: "s5-3",
-          title: "전화가 울리면",
-          go: "interview",
-          desc: "전화 이벤트 한 건을 직접 응대하고, 명물을 2개까지 제작한다.",
-          cond: {kind: "interview", n: 1},
-          more: [{kind: "crafted", n: 2}],
-          cash: 500000,
-          exp: 350
+          title: "2층 매장의 악플러",
+          go: "floor2",
+          desc: "2층 가게에 악플러로 들어온 장보를 찾아 쫓아낸다. 매장에서 장보를 누르면 퇴치할 수 있다.",
+          cond: {kind: "banish", id: "s5-3", who: ["장보"]},
+          cash: 400000,
+          exp: 300,
+          startScene: {
+            title: "악플러 장보",
+            badge: "5장 · 2층 매장",
+            lines: [
+              {who: "장각", text: "장보, 저 가게 리뷰 좀 험하게 달아 주게."},
+              {who: "장보", text: "맡겨만 주십시오. 별점 테러 한 번이면 손님 발길 끊어 놓죠."},
+              {who: "장각", text: "얼굴은 들키지 말고."}
+            ]
+          }
         },
         {
           id: "s5-4",
-          title: "세금 정산서",
-          go: "owner-profile",
-          desc: "이번 달 세금을 정산하고, 직원·알바를 모두 합쳐 4명으로 늘린다.",
-          cond: {kind: "taxPaid", n: 1},
-          more: [{kind: "staffCount", n: 4}],
-          cash: 500000,
-          exp: 350
+          title: "확장부지의 장량",
+          go: "main",
+          desc: "좌측 확장부지에 와서 시비 거는 장량을 쫓아낸다. 메인 화면 왼쪽 부지의 장량을 누르면 퇴치할 수 있다.",
+          cond: {kind: "banish", id: "s5-4", who: ["장량"]},
+          cash: 400000,
+          exp: 300,
+          startScene: {
+            title: "확장부지의 장량",
+            badge: "5장 · 확장부지",
+            lines: [
+              {who: "장각", text: "장량, 저쪽 부지에 가서 사장 행세 좀 하고 오게."},
+              {who: "장량", text: "장부부터 다시 짜 드리죠. 계산은 제가 확실히 합니다."}
+            ]
+          }
         },
         {
           id: "s5-5",
-          title: "직원 뽑기 두 번째 캡슐",
-          go: "staffHire",
-          desc: "직원 뽑기 캡슐을 한 번 더 돌려 새 직원을 맞이한다.",
-          cond: {kind: "chapterDraw", target: "staff", n: 1},
+          title: "텃밭의 형제들",
+          go: "garden",
+          desc: "텃밭에서 시비 거는 장량과 장보를 함께 쫓아낸다. 텃밭에서 두 사람을 각각 누르면 퇴치할 수 있다.",
+          cond: {kind: "banish", id: "s5-5", who: ["장량", "장보"]},
           cash: 500000,
-          exp: 350
+          exp: 350,
+          startScene: {
+            title: "텃밭의 형제들",
+            badge: "5장 · 텃밭",
+            lines: [
+              {who: "장보", text: "사장님, 밭에 돌멩이가 가득하네요. 별점 1점 감이에요."},
+              {who: "장량", text: "수확도 반으로 줄여 드리죠. 계산은 제가 합니다."},
+              {who: "주인공", text: "둘 다 지금 당장 나가 주세요."}
+            ]
+          }
         },
         {
           id: "s5-6",
-          title: "은행 예금 500만 원",
-          go: "bank",
-          desc: "은행에 예금을 500만 원까지 모아 둔다.",
-          cond: {kind: "savings", n: 5000000},
-          cash: 500000,
-          exp: 350
+          title: "남화 본사 찾아가기",
+          go: "market",
+          desc: "부동산 • 지도에서 남화 막걸리 본사를 눌러 1층 로비에서 할 말을 전한다.",
+          cond: {kind: "namhwaLobby"},
+          cash: 400000,
+          exp: 300,
+          startScene: {
+            title: "남화 막걸리 본사 · 1층 로비",
+            badge: "5장 · 반갑지 않은 손님",
+            lines: [
+              {who: "주인공", text: "앞으론 그러지 말아라. 참지 않겠다."},
+              {who: "장각", text: "큰소리는 잘도 치시네. 얼마나 버틸지 궁금하군."},
+              {who: "", text: "돌아서는 주인공의 등 뒤에서, 장각이 조용히 비웃는다."}
+            ]
+          }
         },
         {
           id: "s5-7",
-          title: "프리미엄 인테리어",
+          title: "남화노선을 넘어서",
           go: "bld",
-          desc: "매장 한 곳의 인테리어를 3단계(프리미엄)까지 올린다.",
-          cond: {kind: "interior", n: 3},
+          desc: "남화노선을 넘겠다는 각오로 건물을 1층 더 증축한다.",
+          cond: {kind: "expansion"},
           cash: 500000,
-          exp: 350
+          exp: 350,
+          startScene: {
+            title: "남화노선을 넘어서",
+            badge: "5장 · 1층 증축",
+            lines: [
+              {who: "주인공", text: "남화노선을 넘겠다. 이제는 내 힘으로 키우겠다."},
+              {who: "노식", text: "그 각오라면 층을 하나 더 올려야죠. 제가 도울게요."},
+              {who: "주인공", text: "좋아. 1층 더 올리자."}
+            ]
+          }
         }
       ],
       subs: [
@@ -2921,6 +3001,304 @@
     }
   }
 
+
+  /* ── 5장 '반갑지 않은 손님' — 장각의 부하 장보·장량 (2026-12-26 현민 님 확정) ────────────
+     · 5-3(2층 매장 장보) · 5-4(좌측 확장부지 장량) · 5-5(텃밭 장량·장보)는 그 퀘스트가
+       '진행 중'일 때만 — 지금 장의 차례가 된 메인 항목이고 [수락]으로 시작한 뒤, 아직
+       퇴치·완료 전일 때만 — 모습을 드러내고 매출을 깎는다. 다른 장·퇴치 뒤·완료 뒤에는 절대 깎지 않는다.
+     · 퇴치 기록은 story.banished[키] = true. 키는 "s5-3:장보" 처럼 '퀘스트id:이름'.
+     · 배율 — 2층 매장 매출 -25% · 좌측 확장부지 매출 -25% · 텃밭(남은 사람 1명당) 모든 매장 매출 -10% 와
+       텃밭 수확 -25%. 모두 storeSalesAmount · lotIncomeAmount · harvestPlot 한 곳에서만 곱한다.
+     · 그림은 저장소에 이미 있는 SD(assets/sd/장보.webp · assets/sd/장량.webp)를 그대로 쓴다. */
+  var INTRUDERS = [
+    {
+      key: "s5-3:장보", quest: "s5-3", who: "장보", place: "floor2", floor: 2,
+      penalty: 0.25, harvest: 0,
+      title: "악플러 장보", tag: "악플러 · 장보", short: "매출 -25%",
+      note: "2층 매장 매출 -25% · 장보를 눌러 내쫓기",
+      sprite: "assets/sd/장보.webp",
+      bubble: ["여기 별점 1점이네", "이 가게 소문 안 좋던데", "사장님 나와 보세요"],
+      banish: {
+        title: "악플러 장보",
+        badge: "5장 · 2층 매장",
+        lines: [
+          {who: "장보", text: "사장님, 리뷰에 별점이 왜 이렇게 박혀요? 힘 좀 빼시죠."},
+          {who: "주인공", text: "할 말 없으면 나가 주세요."},
+          {who: "장보", text: "…기억해 두시죠."}
+        ]
+      }
+    },
+    {
+      key: "s5-4:장량", quest: "s5-4", who: "장량", place: "lot", floor: 0,
+      penalty: 0.25, harvest: 0,
+      title: "확장부지의 장량", tag: "시비 · 장량", short: "매출 -25%",
+      note: "좌측 확장부지 매출 -25% · 장량을 눌러 내쫓기",
+      sprite: "assets/sd/장량.webp",
+      bubble: ["이 땅, 우리 땅이에요", "서류부터 다시 보시죠", "장부가 이상한데요?"],
+      banish: {
+        title: "확장부지의 장량",
+        badge: "5장 · 확장부지",
+        lines: [
+          {who: "장량", text: "이 땅, 서류가 잘못됐어요. 처음부터 다시 보시죠."},
+          {who: "주인공", text: "우리 땅입니다. 나가세요."},
+          {who: "장량", text: "…흥, 나중에 서류 들고 다시 오죠."}
+        ]
+      }
+    },
+    {
+      key: "s5-5:장량", quest: "s5-5", who: "장량", place: "garden", floor: 0,
+      penalty: 0.10, harvest: 0.25,
+      title: "텃밭의 장량", tag: "텃밭 · 장량", short: "수확 -25%",
+      note: "텃밭 방해 · 남은 사람 1명당 모든 매장 매출 -10% · 수확 -25%",
+      sprite: "assets/sd/장량.webp",
+      bubble: ["이 밭, 절반은 우리 땅입니다", "수확 계산 다시 해 드리죠"],
+      banish: {
+        title: "텃밭의 장량",
+        badge: "5장 · 텃밭",
+        lines: [
+          {who: "장량", text: "이 밭, 절반은 우리 땅입니다. 장부를 보시죠."},
+          {who: "주인공", text: "장부 장난은 그만두고 나가세요."}
+        ]
+      }
+    },
+    {
+      key: "s5-5:장보", quest: "s5-5", who: "장보", place: "garden", floor: 0,
+      penalty: 0.10, harvest: 0.25,
+      title: "텃밭의 장보", tag: "텃밭 · 장보", short: "수확 -25%",
+      note: "텃밭 방해 · 남은 사람 1명당 모든 매장 매출 -10% · 수확 -25%",
+      sprite: "assets/sd/장보.webp",
+      bubble: ["이 흙 냄새 별로네요", "별점 1점이겠어요"],
+      banish: {
+        title: "텃밭의 장보",
+        badge: "5장 · 텃밭",
+        lines: [
+          {who: "장보", text: "사장님, 이 흙 냄새 별로네요. 별점 1점이겠어요."},
+          {who: "주인공", text: "그 말은 밖에 나가서 하세요."}
+        ]
+      }
+    }
+  ];
+
+  function banishedMap(business) {
+    var story = storyOf(business);
+    if (!story) return {};
+    if (!story.banished || typeof story.banished !== "object" || Array.isArray(story.banished)) story.banished = {};
+    return story.banished;
+  }
+  function ch5Record(business) {
+    var story = storyOf(business);
+    if (!story) return {};
+    if (!story.ch5 || typeof story.ch5 !== "object" || Array.isArray(story.ch5)) story.ch5 = {};
+    return story.ch5;
+  }
+  /* 이 퀘스트가 지금 '진행 중'인가 — 지금 장의 차례가 된 첫 미완료 메인 항목이고 [수락]으로 시작했으며 아직 완료 전. */
+  function questOngoing(business, questId) {
+    var story = storyOf(business);
+    if (!story || !questId) return false;
+    if (story.cleared.indexOf(questId) >= 0) return false;
+    if (Number(story.chapter) !== 5) return false;
+    var ch = chapterOf(story.chapter);
+    var q = null;
+    for (var i = 0; i < ch.quests.length; i += 1) {
+      if (ch.quests[i].id === questId) { q = ch.quests[i]; break; }
+    }
+    if (!q) return false;
+    if (!questUnlocked(q, business)) return false;
+    return questStarted(questId, business);
+  }
+  function intruderActive(business, intr) {
+    if (!intr) return false;
+    if (!questOngoing(business, intr.quest)) return false;
+    return banishedMap(business)[intr.key] !== true;
+  }
+  function activeIntruders(business, place) {
+    var out = [];
+    for (var i = 0; i < INTRUDERS.length; i += 1) {
+      var intr = INTRUDERS[i];
+      if (place && intr.place !== place) continue;
+      if (intruderActive(business, intr)) out.push(intr);
+    }
+    return out;
+  }
+  function intruderByKey(key) {
+    for (var i = 0; i < INTRUDERS.length; i += 1) if (INTRUDERS[i].key === key) return INTRUDERS[i];
+    return null;
+  }
+  /* 매장(층·부지) 하나에 곱하는 장보·장량 방해 배율 — 진행 중인 퀘스트가 없으면 정확히 1. */
+  function intruderSalesMultiplier(business, store) {
+    if (!business || !store) return 1;
+    var mult = 1;
+    var floors = floorsOf(business);
+    var lots = Array.isArray(business && business.lots) ? business.lots : [];
+    var floorIndex = floors.indexOf(store);
+    var lotIndex = lots.indexOf(store);
+    for (var i = 0; i < INTRUDERS.length; i += 1) {
+      var intr = INTRUDERS[i];
+      if (!intruderActive(business, intr)) continue;
+      if (intr.place === "floor2") {
+        if (floorIndex === (intr.floor || 2) - 1) mult *= (1 - intr.penalty);
+      } else if (intr.place === "lot") {
+        if (lotIndex === 0) mult *= (1 - intr.penalty);
+      } else if (intr.place === "garden") {
+        /* 텃밭 방해 — 남은 사람 수만큼 모든 매장 매출에 반영된다. */
+        mult *= (1 - intr.penalty);
+      }
+    }
+    return mult;
+  }
+  /* 텃밭 수확 배율 — 남아 있는 텃밭 방해꾼 수만큼 수확이 줄어든다(최소 1개는 남긴다). */
+  function intruderHarvestMultiplier(business) {
+    var list = activeIntruders(business, "garden");
+    var mult = 1;
+    for (var i = 0; i < list.length; i += 1) mult *= (1 - (list[i].harvest || 0));
+    return mult;
+  }
+  function markBanished(business, key) {
+    if (!business || !key) return false;
+    banishedMap(business)[key] = true;
+    return true;
+  }
+  /* 침입자를 누르면(또는 퇴치 버튼) — 짧은 대면 대사 → [퇴치] → story.banished 기록 → onDone. */
+  function openIntruderBanish(business, key, onDone) {
+    var intr = intruderByKey(key);
+    if (!business || !intr || !intruderActive(business, intr)) return false;
+    var finish = function () {
+      markBanished(business, intr.key);
+      persistStory();
+      if (typeof onDone === "function") onDone(intr);
+    };
+    var scene = intr.banish || {};
+    var lines = Array.isArray(scene.lines) && scene.lines.length ? scene.lines : [{who: "", text: intr.who + "을(를) 내쫓았다."}];
+    if (typeof window.SGBShowStoryScene === "function") {
+      try {
+        window.SGBShowStoryScene({
+          badge: scene.badge || ("5장 · " + intr.title),
+          scenes: [{ title: scene.title || intr.title, lines: lines }],
+          button: "퇴치",
+          onClose: finish
+        });
+        return true;
+      } catch (error) { /* 장면을 못 띄우면 바로 퇴치 */ }
+    }
+    finish();
+    return true;
+  }
+
+  /* ── 5-6 '남화 본사 찾아가기' — 부동산 • 지도에서 남화 막걸리 본사를 누르면 1층 로비 대면 장면 ── */
+  function namhwaLobbyActive(business) {
+    if (!business || !questOngoing(business, "s5-6")) return false;
+    return ch5Record(business).lobbySeen !== true;
+  }
+  function openNamhwaLobby(business, onDone) {
+    if (!business || !namhwaLobbyActive(business)) return false;
+    var ch = chapterOf(5);
+    var q = null;
+    for (var i = 0; i < ch.quests.length; i += 1) if (ch.quests[i].id === "s5-6") { q = ch.quests[i]; break; }
+    var scene = q && q.startScene;
+    if (!scene || !Array.isArray(scene.lines) || !scene.lines.length) return false;
+    var finish = function () {
+      ch5Record(business).lobbySeen = true;
+      persistStory();
+      if (typeof onDone === "function") onDone();
+    };
+    if (typeof window.SGBShowStoryScene === "function") {
+      try {
+        window.SGBShowStoryScene({
+          badge: scene.badge || "5장 · 반갑지 않은 손님",
+          scenes: [{ title: scene.title || "남화 막걸리 본사 · 1층 로비", lines: scene.lines }],
+          button: "확인",
+          onClose: finish
+        });
+        return true;
+      } catch (error) { /* 장면을 못 띄우면 바로 방문 기록 */ }
+    }
+    finish();
+    return true;
+  }
+
+  /* ── 5-7 '남화노선을 넘어서' — 시작 시점 층수 + 1층 증축(완공) ──────────────────────
+     · [수락] 순간의 완공 층수를 story.ch5.expansionBase 에 남긴다(startQuest).
+     · 기준점이 없는 저장본은 처음 판정할 때의 층수를 기준점으로 삼는다(gardenBase 와 같은 방식).
+     · 이미 최고 층(ECONOMY.maxFloors = 5)이면 더 올릴 수 없으니 완료로 처리한다. */
+  function completedFloorCount(business) {
+    var floors = floorsOf(business);
+    var n = 0;
+    for (var i = 0; i < floors.length; i += 1) {
+      var f = floors[i];
+      if (f && f.status === "building") continue;
+      n += 1;
+    }
+    return n;
+  }
+  function floorCap() {
+    var eco = null;
+    try { if (typeof ECONOMY !== "undefined") eco = ECONOMY; } catch (error) { eco = null; }
+    if (!eco && window.ECONOMY) eco = window.ECONOMY;
+    var cap = eco && Number(eco.maxFloors);
+    return Number.isFinite(cap) && cap > 0 ? Math.floor(cap) : 5;
+  }
+  /* record=true 면 기준점이 없을 때 지금 층수를 저장본에 남긴다(실제 판정용). */
+  function expansionState(business, record) {
+    var story = storyOf(business);
+    var ch5 = ch5Record(business);
+    var now = completedFloorCount(business);
+    var cap = floorCap();
+    if (now >= cap) return {ok: true, now: now, base: now, cap: cap, target: cap, full: true};
+    var raw = ch5.expansionBase;
+    var base = Number(raw);
+    var hasBase = raw !== undefined && raw !== null && Number.isFinite(base) && base >= 1;
+    if (!hasBase) {
+      base = now;
+      if (record && story) ch5.expansionBase = base;
+      hasBase = true;
+    }
+    return {ok: now >= base + 1, now: now, base: base, cap: cap, target: Math.min(cap, base + 1), full: false};
+  }
+
+  /* ── [수락] 뒤 한 번 보여 주는 퀘스트 시작 장면(startScene) — 5-2·5-3·5-4·5-5·5-7 ───────────
+     guide.js 의 [시작 · ⚡5] 버튼과 management.js 스토리 창의 [수락] 이 startQuest 가 성공한 직후
+     playQuestStartScene(id, business, onDone) 을 부른다. 본 기록은 story.startScenes[id] = true.
+     장면은 기존 특별 장면 모달(SGBShowStoryScene — 글·화자 얼굴)을 그대로 쓴다. */
+  function startSceneOf(questId) {
+    /* s5-6 '남화 본사 찾아가기'의 startScene 은 [수락] 때가 아니라
+       부동산 • 지도에서 남화 막걸리 본사를 누르는 순간(openNamhwaLobby)에 보여 준다. */
+    if (questId === "s5-6") return null;
+    var rows = allQuests();
+    for (var i = 0; i < rows.length; i += 1) {
+      if (rows[i].quest.id === questId) return rows[i].quest.startScene || null;
+    }
+    return null;
+  }
+  function startSceneSeen(business, questId) {
+    var story = storyOf(business);
+    return Boolean(story && story.startScenes && story.startScenes[questId] === true);
+  }
+  function playQuestStartScene(questId, business, onClose) {
+    var scene = startSceneOf(questId);
+    if (!scene || !business || !Array.isArray(scene.lines) || !scene.lines.length) return false;
+    if (startSceneSeen(business, questId)) return false;
+    /* 같은 순간에 다시 불리지 않게 먼저 본 것으로 남긴다. */
+    var story = storyOf(business);
+    if (!story) return false;
+    if (!story.startScenes || typeof story.startScenes !== "object" || Array.isArray(story.startScenes)) story.startScenes = {};
+    story.startScenes[questId] = true;
+    persistStory();
+    var finish = function () { if (typeof onClose === "function") onClose(); };
+    if (typeof window.SGBShowStoryScene === "function") {
+      try {
+        window.SGBShowStoryScene({
+          badge: scene.badge || "스토리 퀘스트",
+          scenes: [{ title: scene.title || "", lines: scene.lines }],
+          button: "계속",
+          onClose: finish
+        });
+        return true;
+      } catch (error) { /* 장면을 못 띄우면 바로 진행 */ }
+    }
+    finish();
+    return true;
+  }
+
   /* ── 옛 9장 저장본 → 12장 마이그레이션 (2026-12-20) ───────────────────────
      · 저장본은 지우지 않는다. 옛 chapter 를 새 chapter 로 옮기고, 옛 cleared[] 를 뜻이 같은
        새 메인 id 로 바꾼다. 지나온 장(< 새 chapter)의 메인은 자동 완료 처리하되 보상은 지급하지 않는다.
@@ -2987,6 +3365,11 @@
     if (!story.sceneShown || typeof story.sceneShown !== "object" || Array.isArray(story.sceneShown)) story.sceneShown = {};
     /* 2026-12-21 — 2장 1회 대화 장면(비트) 열람 기록 — estateMoran · jojoReunion · notebookFound · diningTreat. */
     if (!story.beats || typeof story.beats !== "object" || Array.isArray(story.beats)) story.beats = {};
+    /* 2026-12-26 — 5장 '반갑지 않은 손님': 장보·장량 퇴치 기록(banished) · 5장 진행 기록(ch5: lobbySeen · expansionBase)
+       · [수락] 뒤 한 번 보여 준 시작 장면 기록(startScenes). */
+    if (!story.banished || typeof story.banished !== "object" || Array.isArray(story.banished)) story.banished = {};
+    if (!story.ch5 || typeof story.ch5 !== "object" || Array.isArray(story.ch5)) story.ch5 = {};
+    if (!story.startScenes || typeof story.startScenes !== "object" || Array.isArray(story.startScenes)) story.startScenes = {};
     story.seohaCoinDraw = story.seohaCoinDraw === true;
     /* 2026-12-20 (#50085) — 달성 래치: 한 번 조건을 채운 항목 id 는 영구히 남긴다.
        완료(cleared)·서브(sub) 기록도 여기로 옮겨 적어, 재료·지분·직원을 팔거나 없애도
@@ -3210,12 +3593,12 @@
     return true;
   }
   /* 12장 M50(남화노선 합류) 직후 — 시즌 2 예고 엔딩(초선 → 동탁 → 여포 시차 3컷 + 배지). */
-  var janggakFilm = "assets/story/films/janggak-1222.mp4?v=batch-1224-janggak";
+  var janggakFilm = "assets/story/films/janggak-1222.mp4?v=ch5-1226";
   function showSeasonTwoTrailer(onClose, fallback) {
     return showStoryFilm("시즌 2 예고편", "2분", null, onClose, fallback);
   }
   function showJanggakFilm(onClose, fallback) {
-    return showStoryFilm("첫 개업 · 장각", "15초", janggakFilm, onClose, fallback);
+    return showStoryFilm("반갑지 않은 손님 · 장각", "15초", janggakFilm, onClose, fallback);
   }
   function showStoryFilm(title, duration, src, onClose, fallback) {
     var dialog = document.createElement("dialog");
@@ -3287,6 +3670,8 @@
     return true;
   }
   window.SGBShowJanggakFilm = showJanggakFilm;
+  /* 2026-12-26 — 스토리 장면 카드의 [영상 보기] 버튼(guide.js)이 mp4 를 직접 재생할 때 쓴다. */
+  window.SGBShowStoryFilm = showStoryFilm;
   window.SGBShowSeasonTwoTrailer = showSeasonTwoTrailer;
   function playEnding(business, after) {
     var story = storyOf(business);
@@ -3336,7 +3721,10 @@
       });
     };
     var nextCh = notice.n < NEVER ? chapterOf(notice.n + 1) : null;
-    /* 2026-12-21 — '2장 · 첫 개업' 전환 타이틀 카드.
+    /* 2026-12-21 — '2장 · 첫 개업' 전환 타이틀 카드(예전 2장 전용 · titleCard: true 인 장에만).
+       2026-12-26 현민 님 — 2장도 3장~12장과 같은 챕터 타이틀 카드(sgb-chapter-intro '제 2장 · 첫 개업')로
+       시작하게 돼 titleCard: true 인 장이 없다 — 그래서 1장 완료 모달('다음 장으로') 뒤
+       offerAfterClaim → guide.offerChapter(2) → 타이틀 카드 → 2장 스토리 퀘스트 카드로 이어진다.
        타이틀 카드의 [N장 시작]을 누르면 guide.startChapter 가 그 장을 본 것으로 남기고 퀘스트 카드를 연다.
        2026-12-24 현민 님 — 1장 완료 '아버지의 유산'(legacy.mp4)·3장 완료(revival) 실사 영상 자동 재생을
        껐다. 장 완료 영상은 '지난 이야기'에서 골라 보고, 흐름은 영상 없이 바로 다음 단계로 이어진다
@@ -4309,6 +4697,19 @@
       case "chapterEvent": return chapterEventCountOf(business) >= (cond.n || 1);
       case "viceFloor": return Boolean(floorViceName(business, cond.floor));
       case "floorStaff": return floorStaffCount(business, cond.floor) >= (cond.n || 1);
+      /* 2026-12-26 — 5장 '반갑지 않은 손님': 장보·장량 퇴치(banish) · 남화 본사 1층 로비(namhwaLobby) · 1층 더 증축(expansion) */
+      case "banish": {
+        if (!cond.id) return false;
+        var bNames = Array.isArray(cond.who) && cond.who.length ? cond.who : [""];
+        var bGone = banishedMap(business);
+        for (var bi = 0; bi < bNames.length; bi += 1) {
+          var bKey = bNames[bi] ? cond.id + ":" + bNames[bi] : cond.id;
+          if (bGone[bKey] !== true) return false;
+        }
+        return true;
+      }
+      case "namhwaLobby": return ch5Record(business).lobbySeen === true;
+      case "expansion": return expansionState(business, true).ok;
       default: return false;
     }
   }
@@ -4319,7 +4720,12 @@
     if(!story) return {ok:false,reason:"none"};
     var q=chapterOf(story.chapter).quests.find(function(x){return x.id===id;});
     if(!q || story.cleared.indexOf(id)>=0 || !questUnlocked(q,business)) return {ok:false,reason:"locked"};
-    return window.SGBEnergy.begin(business,id);
+    var result = window.SGBEnergy.begin(business,id);
+    /* 2026-12-26 현민 님 — 5장 s5-7 '남화노선을 넘어서': [수락] 순간의 완공 층수를 기준점으로 남긴다(그 뒤 +1층 증축). */
+    if (result && result.ok && id === "s5-7" && !result.already) {
+      ch5Record(business).expansionBase = completedFloorCount(business);
+    }
+    return result;
   }
   function questStarted(id,business) { return window.SGBEnergy.started(business,id); }
   function ready(quest, business) {
@@ -4467,7 +4873,14 @@
         break;
       }
       /* 2026-12-22 — 3장 새 흐름 */
-      case "chapterSeen": now = sceneSeen(business, cond.n || 1) ? (cond.n || 1) + "장 장면 확인 완료" : (cond.n || 1) + "장 스토리 장면 보기"; break;
+      /* 2026-12-26 — 장면을 잠시 내린 장(4장 '낡은 수첩' scenePaused)은 보여 줄 장면이 없으니 '장면' 대신 '시작'으로 적는다. */
+      case "chapterSeen": {
+        var csPaused = Boolean(chapterOf(cond.n || 1) && chapterOf(cond.n || 1).scenePaused);
+        now = sceneSeen(business, cond.n || 1)
+          ? (cond.n || 1) + (csPaused ? "장 시작 확인 완료" : "장 장면 확인 완료")
+          : (cond.n || 1) + (csPaused ? "장 시작하기" : "장 스토리 장면 보기");
+        break;
+      }
       case "modelName": {
         var modelNow = cond.name || "광고 모델";
         now = modelNamed(business, cond.name || "") ? modelNow + " 계약 완료" : modelNow + " 미계약";
@@ -4480,6 +4893,22 @@
         break;
       }
       case "floorStaff": now = (cond.floor || 1) + "층 직원 " + Math.min(floorStaffCount(business, cond.floor), cond.n || 1) + "/" + (cond.n || 1) + "명"; break;
+      /* 2026-12-26 — 5장 '반갑지 않은 손님' */
+      case "banish": {
+        var bnNames = Array.isArray(cond.who) && cond.who.length ? cond.who : [];
+        var bnGone = banishedMap(business);
+        if (!bnNames.length) { now = bnGone[cond.id] === true ? "퇴치 완료" : "아직 남아 있음"; break; }
+        now = bnNames.map(function (name) {
+          return name + (bnGone[cond.id + ":" + name] === true ? " 퇴치 ✓" : " 아직 있음");
+        }).join(" · ");
+        break;
+      }
+      case "namhwaLobby": now = ch5Record(business).lobbySeen === true ? "남화 본사 1층 로비 방문 완료" : "남화 본사 1층 로비로 찾아가기"; break;
+      case "expansion": {
+        var exNow = expansionState(business, false);
+        now = exNow.full ? "최고 " + exNow.cap + "층 달성" : "지금 " + exNow.now + "층 · 목표 " + exNow.target + "층";
+        break;
+      }
       default: now = "";
     }
     return now;
@@ -4735,6 +5164,7 @@
           if (!page || !Array.isArray(page.lines) || !page.lines.length) return null;
           return { title: page.title || ch.scene.title || ch.title, kicker: page.kicker || "",
             button: page.button || "계속", art: page.art || ch.scene.art || "",
+            film: page.film || "", filmTitle: page.filmTitle || "", filmDuration: page.filmDuration || "",
             lines: page.lines.slice(), playRecorder: false };
         }).filter(Boolean)
       : null;
@@ -4742,12 +5172,17 @@
        장면을 내리지 않는다(presentation().scene = null). 그림·대사·영상 파일은 그대로 두고,
        guide.js 의 pendingScenes 대기열도 pres.scene 이 없으면 그 장면을 걷어 낸다. */
     var scenePaused = ch.scenePaused === true;
+    /* 2026-12-26 — 5장 시작 장면은 2장에서 보류해 둔 장각 실사 영상(janggak-1222)을 재사용한다.
+       scene.film = 장면 카드의 [영상 보기] 버튼이 직접 재생할 mp4 주소(자동 재생은 하지 않는다). */
+    var sceneFilm = { film: ch.scene && ch.scene.film ? ch.scene.film : "",
+      filmTitle: (ch.scene && ch.scene.filmTitle) || "", filmDuration: (ch.scene && ch.scene.filmDuration) || "" };
     var scene = scenePaused ? null : (scenePages && scenePages.length
       ? scenePages[0]
       : (ch.scene && Array.isArray(ch.scene.lines) && ch.scene.lines.length
         ? { title: ch.scene.title || ch.title, lines: ch.scene.lines.slice(),
-            playRecorder: ch.scene.playRecorder === true, art: ch.scene.art || "" }
-        : { title: ch.title, lines: [ch.line], playRecorder: false, art: "" }));
+            playRecorder: ch.scene.playRecorder === true, art: ch.scene.art || "",
+            film: sceneFilm.film, filmTitle: sceneFilm.filmTitle, filmDuration: sceneFilm.filmDuration }
+        : { title: ch.title, lines: [ch.line], playRecorder: false, art: "", film: "", filmTitle: "", filmDuration: "" }));
     var copyScene = function (raw, fallbackTitle) {
       if (!raw || !Array.isArray(raw.lines) || !raw.lines.length) return null;
       return { title: raw.title || fallbackTitle || ch.title, lines: raw.lines.slice(),
@@ -4768,8 +5203,10 @@
     var outroSeen = Boolean(story && story.outroSeen && story.outroSeen[String(ch.n)] === true);
     return {
       n: ch.n, title: ch.title, from: ch.from, line: ch.line,
+      offer: ch.offer || "",
       /* 2026-12-21 — titleCard: 완료 영상 뒤 전환 타이틀 카드로 시작하는 장(2장).
-         sceneAt: 그 장의 scene 을 장 시작이 아니라 이 퀘스트 보상 수령 직후로 미뤄 둔 경우(2장 = "s2-6"). */
+         2026-12-26 — 2장도 다른 장과 같은 챕터 타이틀 카드(sgb-chapter-intro)를 쓰게 돼서 지금 titleCard 인 장은 없다
+         (필드는 호환을 위해 그대로 둔다 — 빈값 false). */
       titleCard: ch.titleCard === true, sceneAt: ch.sceneAt || "", scenePaused: ch.scenePaused === true,
       guide: guideName, scene: scene, scenePages: scenePages && scenePages.length ? scenePages : null,
       playRecorder: ch.scene && ch.scene.playRecorder === true,
@@ -4790,6 +5227,11 @@
           /* 2026-12-25 현민 님 — 퀘스트마다 따로 적은 안내자 대사(없으면 빈 문자열) */
           line: q.line || "",
           special: q.special === true,
+          /* 2026-12-26 — [수락]으로 퀘스트를 시작할 때 한 번 보여 줄 시작 장면(5장) 과 이미 본 기록 */
+          startScene: q.startScene && Array.isArray(q.startScene.lines) && q.startScene.lines.length
+            ? { title: q.startScene.title || q.title, badge: q.startScene.badge || "", lines: q.startScene.lines.slice() }
+            : null,
+          startSceneSeen: Boolean(story && story.startScenes && story.startScenes[q.id] === true),
           /* 2026-12-20 — 이미 완료한 항목은 현재 보유량(예: 지분 0%)과 무관하게 '달성 완료'로 보여 준다. */
           cond: qLocked ? "잠김 · 이전 퀘스트 완료 후 진행"
             : "조건 · " + (qCleared ? "달성 완료" : conditionText(q, business)),
@@ -5232,15 +5674,16 @@
         label: "아버지의 유산 · 남화노선·주인공·노식 (1장 완료)",
       });
     }
-    /* 2장 중반 장각 '첫 개업' — 장면을 봤거나(sceneShown['2']) s2-6 클리어·2장 완료. */
-    if (sceneShown["2"] === true || cleared.indexOf("s2-6") >= 0 || chapterAllCleared(business, 2)) {
+    /* 2026-12-26 현민 님 — 2장에서 보류해 둔 장각 실사 영상(janggak-1222)은 5장 시작 장면('반갑지 않은 손님')으로
+       옮겨 재사용한다. 5장을 시작했거나 지나쳤으면 '지난 이야기 → 지난 영상'에 남는다. */
+    if (sceneSeen(business, 5) || chapter > 5) {
       add({
-        title: "2장 · 첫 개업 — 장각",
-        art: "assets/story/films/janggak-1222.webp?v=batch-1224-janggak",
-        lines: CHAPTERS[1].scene.lines,
+        title: "5장 · 반갑지 않은 손님 — 장각",
+        art: "assets/story/films/janggak-1222.webp?v=ch5-1226",
+        lines: CHAPTERS[4].scene.lines,
       }, {
         id: "janggak",
-        label: "장각 등장 · 첫 개업 (2장)",
+        label: "장각 등장 · 반갑지 않은 손님 (5장)",
         src: janggakFilm,
       });
     }
@@ -5393,9 +5836,18 @@
         ? (story.namhwaDark && !namhwaJoined(business) ? "assets/guide/남화노선_흑화_얼굴.webp" : "assets/guide/남화노선_얼굴.webp")
         : "assets/" + encodeURIComponent(headGuide) + ".webp";
       face.alt = headGuide;
+      /* 2026-12-26 현민 님 — "퀘스트 이름도 계속 1장 · 아버지의 유산 이야 1장 뭐뭐 / 챕터이름(작은글씨)".
+         스토리 창 머리도 위(굵게) '{장}장 · {지금 할 퀘스트 이름}', 아래(작은 글씨) '{챕터 이름}' 두 줄로 보여 준다.
+         2장~12장 공통 — 이 장의 첫 미완료 메인 퀘스트 이름을 쓴다(다 미쳤으면 장 제목). */
+      var headChapter = chapterOf(state.chapter);
+      var headQuest = null;
+      for (var hq = 0; hq < (headChapter.quests || []).length; hq += 1) {
+        if (story.cleared.indexOf(headChapter.quests[hq].id) < 0) { headQuest = headChapter.quests[hq]; break; }
+      }
       var copy = el("div");
       copy.append(
-        el("b", "", state.chapter + "장 · " + state.title),
+        el("b", "", state.chapter + "장 · " + (headQuest ? headQuest.title : state.title)),
+        el("small", "nq-story-chapter", state.title),
         el("p", "", state.line),
         el("small", "", "이번 장 " + state.inChapter + "/" + state.inChapterTotal
           + "  ·  전체 " + state.cleared + "/" + state.total + "  ·  " + state.from
@@ -5911,6 +6363,21 @@
       case "chapterEvent": return Math.min(chapterEventCountOf(business), cond.n || 1) + "/" + (cond.n || 1);
       case "viceFloor": return floorViceName(business, cond.floor) ? "1/1" : "0/1";
       case "floorStaff": return Math.min(floorStaffCount(business, cond.floor), cond.n || 1) + "/" + (cond.n || 1);
+      /* 2026-12-26 — 5장 '반갑지 않은 손님' */
+      case "banish": {
+        var pNames = Array.isArray(cond.who) && cond.who.length ? cond.who : [""];
+        var pGone = banishedMap(business);
+        var pCount = 0;
+        for (var pbi = 0; pbi < pNames.length; pbi += 1) {
+          if (pGone[pNames[pbi] ? cond.id + ":" + pNames[pbi] : cond.id] === true) pCount += 1;
+        }
+        return pCount + "/" + pNames.length;
+      }
+      case "namhwaLobby": return ch5Record(business).lobbySeen === true ? "1/1" : "0/1";
+      case "expansion": {
+        var exProg = expansionState(business, false);
+        return exProg.full ? "최고 " + exProg.cap + "층" : Math.min(exProg.now, exProg.target) + "/" + exProg.target + "층";
+      }
       default: return "";
     }
   }
@@ -6009,11 +6476,15 @@
           : String(cond.label || "장면 보기").replace(/\s*전$/, "") + "하기";
         return beat;
       }
-      case "chapterSeen": return (cond.n || 1) + "장 스토리 장면 보기";
+      case "chapterSeen": return (cond.n || 1) + (chapterOf(cond.n || 1) && chapterOf(cond.n || 1).scenePaused ? "장 시작하기" : "장 스토리 장면 보기");
       case "modelName": return (cond.name || "광고 모델") + " 계약하기";
       case "chapterEvent": return "이번 장 행사 " + n + "회 열기";
       case "viceFloor": return (cond.floor || 1) + "층 부점장 배치하기";
       case "floorStaff": return (cond.floor || 1) + "층 직원 " + n + "명 배치하기";
+      /* 2026-12-26 — 5장 '반갑지 않은 손님' */
+      case "banish": return (Array.isArray(cond.who) && cond.who.length ? cond.who.join(" · ") : "침입자") + " 퇴치하기";
+      case "namhwaLobby": return "남화 본사 1층 로비 찾아가기";
+      case "expansion": return "건물 1층 더 증축하기";
       default: return "";
     }
   }
@@ -6342,6 +6813,32 @@
     helperCondItems: helperCondItems,
     condOkOne: function (cond, business) { return condOkOne(cond, business); },
     condOk: function (quest, business) { return condOk(quest, business); },
+    /* 2026-12-26 — 5장 '반갑지 않은 손님' 공개 API */
+    startScene: playQuestStartScene,
+    startSceneSeen: startSceneSeen,
+    intruders: activeIntruders,
+    openIntruderBanish: openIntruderBanish,
+    openNamhwaLobby: openNamhwaLobby,
+    namhwaLobbyActive: namhwaLobbyActive,
+    expansionState: function (business) { return expansionState(business, false); },
+    completedFloorCount: completedFloorCount,
+  };
+
+  /* 2026-12-26 — 5장 장보·장량 방해(진행 중인 퀘스트의 침입자) API — management.js · interior.js · lots.js · garden.js 가
+     같은 판정(salesMultiplier · harvestMultiplier · active)을 쓴다. 퀘스트가 진행 중이 아니면 항상 비어 있고 배율 1. */
+  window.SGBStoryIntruders = {
+    all: function (business) { return activeIntruders(business); },
+    active: function (business, place) { return activeIntruders(business, place); },
+    atFloor: function (business, level) {
+      return activeIntruders(business, "floor2").filter(function (it) { return Number(it.floor) === Number(level); });
+    },
+    atLot: function (business) { return activeIntruders(business, "lot"); },
+    atGarden: function (business) { return activeIntruders(business, "garden"); },
+    salesMultiplier: intruderSalesMultiplier,
+    harvestMultiplier: intruderHarvestMultiplier,
+    openBanish: openIntruderBanish,
+    openNamhwaLobby: openNamhwaLobby,
+    lobbyActive: namhwaLobbyActive
   };
 
   /* 미니 스토리 대화창 — 스토리 창의 [읽기] 버튼과 점검·테스트가 같은 입구로 부른다.

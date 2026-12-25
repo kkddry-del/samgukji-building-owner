@@ -43,6 +43,8 @@ DEFINED_CONDS = {
     "openingLoan", "nosikInterview", "post", "seohaDraw",
     # 2026-12-21 — 2장 7단계 새 흐름(부점장 · 1회 대화 비트 · 텃밭 자동화 팀 · 2층 조조+직원)
     "vice", "beat", "gardenCrew", "floor2Crew",
+    # 2026-12-26 — 5장 '반갑지 않은 손님'(장보·장량 퇴치 · 남화 본사 1층 로비 · 1층 더 증축)
+    "banish", "namhwaLobby", "expansion",
 }
 NEEDS_N = {
     "stores", "managers", "staff", "staffCount", "revenue", "lots", "yupum", "equip", "stocks",
@@ -392,6 +394,9 @@ def main():
         if kind == "floor2Crew":
             check(cond.get("name") == "조조", "%s: floor2Crew name 오류" % owner)
             check(isinstance(cond.get("staff"), int) and cond.get("staff") >= 1, "%s: floor2Crew staff 오류" % owner)
+        if kind == "banish":
+            check(bool(cond.get("id")), "%s: banish cond 에 id 없음" % owner)
+            check(isinstance(cond.get("who"), list) and len(cond.get("who")) >= 1, "%s: banish who 오류" % owner)
 
     def check_quest_conds(owner, q):
         base = q.get("cond") or {}
@@ -475,7 +480,7 @@ def main():
     # 장면 매핑 (기존 재활용)
     expected_scene_art = {
         1: "story-1-fathers-legacy", 2: "story-2-first-opening", 3: "story-3-revival", 4: "story-4-old-notebook",
-        5: "new-shop-day", 6: "story-5-fathers-debt", 7: "story-6-jojo-garden", 8: "new-neighborhood-festival",
+        5: "janggak-1222", 6: "story-5-fathers-debt", 7: "story-6-jojo-garden", 8: "new-neighborhood-festival",
         9: "story-7-betrayal-truth", 10: "story-8-declaration", 11: "new-namhwa-hq", 12: "story-9-board-meeting",
     }
     for ch in chapters:

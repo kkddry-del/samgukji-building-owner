@@ -378,6 +378,41 @@ window.SGBGarden = (() => {
     player.append(feet, art2);
     world.append(player);
 
+    /* ---------- 5장 '반갑지 않은 손님' — 텃밭의 장량·장보 (2026-12-26 현민 님) ----------
+       s5-5 '텃밭의 형제들'이 진행 중(수락~퇴치)일 때만 텃밭에 나타난다. 각자 누르면 [퇴치].
+       남아 있는 사람 수만큼 모든 매장 매출 -10% · 텃밭 수확 -25% — management.js storyIntruderMultiplier ·
+       storyHarvestMultiplier 가 SGBStoryIntruders 판정을 그대로 쓴다. */
+    const intruderApi = window.SGBStoryIntruders;
+    const gardenIntruders = (intruderApi && typeof intruderApi.atGarden === "function" && api.business)
+      ? (intruderApi.atGarden(api.business) || []) : [];
+    const INTRUDER_SPOT = { "장량": [120, 578], "장보": [900, 586] };
+    gardenIntruders.forEach(intr => {
+      const spot = INTRUDER_SPOT[intr.who] || [512, 640];
+      const btn = make("button", "gd-intruder");
+      btn.type = "button";
+      btn.dataset.intruderKey = intr.key;
+      btn.setAttribute("aria-label", intr.who + " 내쫓기 · " + intr.note);
+      const img = make("img", "gd-intruder-img");
+      img.src = intr.sprite;
+      img.alt = "";
+      img.decoding = "async";
+      const tag = make("span", "gd-intruder-tag", intr.tag);
+      const loss = make("span", "gd-intruder-loss", intr.short);
+      btn.append(img, tag, loss);
+      place(btn, spot[0], spot[1]);
+      setTall(btn, 132 * depth(spot[1]));
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        if (!window.SGBStoryIntruders || typeof window.SGBStoryIntruders.openBanish !== "function") return;
+        window.SGBStoryIntruders.openBanish(api.business, intr.key, () => {
+          /* 퇴치 완료 — 텃밭 화면을 다시 그려 남은 사람·수확 배율·매출을 바로 맞춘다. */
+          if (typeof window.SGBRefreshOpenPanel === "function") window.SGBRefreshOpenPanel();
+          else btn.remove();
+        });
+      });
+      world.append(btn);
+    });
+
     /* ---------- 뽑은 비서 동행 ---------- */
     const SEC_BEAT = 0.28, SEC_GAP = 58, SEC_GAP_SWING = 22, SEC_GAP_MIN = 46, SEC_GAP_MAX = 82;
     const SEC_SPEED = 380, SEC_EDGE = 58, SEC_TOP = 360, SEC_BOTTOM = WORLD_H - 40;

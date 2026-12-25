@@ -622,10 +622,10 @@ function lotIncomeAmount(business, lot) {
   const staff = lotStaffMultiplier(business, lot);
   /* 주인공 전역 스탯 '장사 수완' — 모든 매장(부지 소형 건물 포함) 매출 +0.4%/레벨. */
   const sales = 1 + Math.max(0, playerStatEffect(business, "sales"));
-  if (def.fixed) return Math.round(def.income * staff * sales);
+  if (def.fixed) return Math.round(def.income * staff * sales * storyIntruderMultiplier(business, lot));
   /* 인플루언서·광고(무대 포함) 배율에 인터뷰 응대 결과(-10%~+10%)까지 곱한다 */
   const boost = bookingRevenueMultiplier(business) * interviewMultiplier(business);
-  return Math.round(def.income * (1 + (boost - 1) * (def.mult || 1)) * staff * sales);
+  return Math.round(def.income * (1 + (boost - 1) * (def.mult || 1)) * staff * sales * storyIntruderMultiplier(business, lot));
 }
 
 function lotIncomeTotal(business) {
@@ -2605,6 +2605,8 @@ function storeSalesAmount(business, store) {
     /* 인터뷰 응대 결과(-10%~+10%)도 같은 매출 배율로 곱한다 */
     * interviewMultiplier(business)
     * haterMultiplier(business, store) * pantryMultiplier(business)
+    /* 5장 장보·장량 방해(진행 중인 퀘스트일 때만 — 아니면 ×1) */
+    * storyIntruderMultiplier(business, store)
     /* 일하는 사람의 레벨도 매출에 조금씩 보탠다 — 아래 staffLevelSalesBonus 참고 */
     * (1 + staffLevelSalesBonus(business, store))
     /* 주인공 전역 스탯 '장사 수완' — 모든 매장 매출 +0.4%/레벨(2026-12-19). 스탯이 없으면 ×1 */
@@ -4333,6 +4335,22 @@ function haterMultiplier(business, store) {
   return haterOfFloor(business, store) ? 1 - HATER_PENALTY : 1;
 }
 
+/* ── 5장 '반갑지 않은 손님' — 장보·장량 방해 배율 (2026-12-26 현민 님) ─────────
+   5-3(2층 매장 장보) · 5-4(좌측 확장부지 장량) · 5-5(텃밭 장량·장보)가 진행 중(수락~퇴치)일 때만
+   quest-story.js SGBStoryIntruders.salesMultiplier 가 1 보다 작은 값을 돌려준다.
+   퀘스트가 진행 중이 아니거나 퇴치·완료 뒤면 정확히 1 — 기존 매출과 한 푼도 다르지 않다. */
+function storyIntruderMultiplier(business, store) {
+  if (!business || !store) return 1;
+  const api = window.SGBStoryIntruders;
+  if (!api || typeof api.salesMultiplier !== "function") return 1;
+  try { return Number(api.salesMultiplier(business, store)) || 1; } catch (error) { return 1; }
+}
+function storyHarvestMultiplier(business) {
+  const api = window.SGBStoryIntruders;
+  if (!api || typeof api.harvestMultiplier !== "function") return 1;
+  try { return Number(api.harvestMultiplier(business)) || 1; } catch (error) { return 1; }
+}
+
 function pantryOf(business) {
   if (!business) return {};
   if (!business.pantry || typeof business.pantry !== "object") business.pantry = {};
@@ -5887,6 +5905,9 @@ function revenueBreakdown(business) {
       note = (floor.manager ? "점장 " + floor.manager : "점장 미배치 · 수입 0")
         + (viceManagerOf(floor) ? " · 부점장 " + viceManagerOf(floor) : "");
       badge = "인테리어 " + stage.level + "단계 · " + stage.name;
+      /* 2026-12-26 — 5장 장보·장량 방해: 진행 중인 퀘스트가 있을 때만 그 층 매출 감소를 매장 줄에 표시한다. */
+      const intrMult = storyIntruderMultiplier(business, floor);
+      if (intrMult < 0.999) badge += " · 방해 " + (Math.round((1 - intrMult) * 1000) / 10) + "%↓";
     }
     rows.push({
       key: "floor" + (index + 1),
@@ -5922,6 +5943,8 @@ function revenueBreakdown(business) {
         note = lot.manager ? "점장 " + lot.manager : "점장 미배치 · 수입 0";
         badge = "점장 운영";
       }
+      const lotIntrMult = storyIntruderMultiplier(business, lot);
+      if (lotIntrMult < 0.999) badge += (badge ? " · " : "") + "방해 " + (Math.round((1 - lotIntrMult) * 1000) / 10) + "%↓";
     } else if (lot) {
       name = "빈 땅";
       note = "부동산에서 올릴 건물을 고르면 매출이 잡힙니다";
@@ -9990,6 +10013,19 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       root.append(banner);
     }
 
+    /* 2026-12-26 — 5장 '반갑지 않은 손님': 장보·장량이 매장을 방해하는 동안(진행 중인 퀘스트가 있을 때만)
+       매출 화면 맨 위에 경고줄을 띄운다. 퇴치·완료 뒤에는 목록이 비어 줄도 사라진다. */
+    const intrudersNow = window.SGBStoryIntruders && typeof window.SGBStoryIntruders.active === "function"
+      ? window.SGBStoryIntruders.active(business) : [];
+    intrudersNow.forEach(intr => {
+      const banner = node("div", "", "rev-hater rev-intruder");
+      const bannerText = node("div");
+      bannerText.append(node("b", intr.title + " 출현"));
+      bannerText.append(node("small", intr.note));
+      banner.append(bannerText);
+      root.append(banner);
+    });
+
     /* ---------- 1. KPI 4장 ---------- */
     const kpis = node("div", "", "rev-kpis");
     function kpiTile(label, noteText, extraClass) {
@@ -11937,7 +11973,28 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       showSelection();
     }
 
+    /* 2026-12-26 — 5장 s5-6 '남화 본사 찾아가기': 퀘스트가 진행 중(s5-6 수락~완료 전, 로비 장면을 아직 안 봄)이면
+       남화 막걸리 본사를 누를 때 1층 로비 대면 장면을 먼저 연다. 장면을 닫으면 lobbySeen 이 남아 s5-6 이 완료 가능해진다. */
+    function tryCh5NamhwaLobby() {
+      const api = window.SGBStoryIntruders;
+      if (!api || typeof api.openNamhwaLobby !== "function") return false;
+      try {
+        if (typeof api.lobbyActive === "function" && !api.lobbyActive(business)) return false;
+        return Boolean(api.openNamhwaLobby(business, function () {
+          if (typeof window.SGBRefreshOpenPanel === "function") window.SGBRefreshOpenPanel();
+          else if (typeof onChange === "function") onChange();
+        }));
+      } catch (error) { return false; }
+    }
+    const ch5LobbyActive = (function () {
+      const api = window.SGBStoryIntruders;
+      if (!namhwa || !api || typeof api.lobbyActive !== "function") return false;
+      try { return Boolean(api.lobbyActive(business)); } catch (error) { return false; }
+    })();
+
     function openBuilding(building) {
+      /* 5장 s5-6 — 남화 막걸리 본사를 누르면 1층 로비 대면 장면을 먼저 연다. */
+      if (building === namhwa && ch5LobbyActive && tryCh5NamhwaLobby()) return;
       selectedDistrict = building.district;
       selectedBuilding = building;
       /* 다른 건물을 고르면 그 전 건물의 [구매] 확인 카드는 접는다. */
@@ -11999,6 +12056,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           storyBox.append(helperList);
           storyBox.append(node("p", model.stakeText, "namhwa-stake"));
           info.append(storyBox);
+          if (ch5LobbyActive) {
+            info.append(node("p", "1층 로비에서 장각에게 할 말을 전하세요.", "market-hint ch5-lobby-hint"));
+            const lobbyGo = button("1층 로비로 가기", () => { tryCh5NamhwaLobby(); });
+            lobbyGo.classList.add("ch5-lobby-go");
+            info.append(lobbyGo);
+          }
         }
         /* 다섯 매물 — 매출·건물 가치·구매 조건(주식 20%)·가격 내역·[구매].
            매물이 아닌 건물(내 건물·군웅 소형 등)은 매출·건물 가치만 요약해 보여 준다. */
@@ -12114,6 +12177,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       </svg>`;
       marker.append(art);
       if (isLandmark) marker.append(node("span", building === player ? "내 건물" : building.faction, "market-building-chip"));
+      if (building === namhwa && ch5LobbyActive) {
+        marker.classList.add("is-story-target");
+        marker.dataset.ch5Target = "1";
+      }
       marker.addEventListener("click", () => openBuilding(building));
       position(marker, building);
       markers.set(building, marker);
@@ -16313,7 +16380,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (automatic && !crew.ready[team]) return {ok:false};
       if(!automatic && !window.SGBEnergy.payAction(business,"garden"))return {ok:false,reason:"energy"};
       const repeat = (i < 4 ? crew.assigned.slice(0, 4) : crew.assigned.slice(4)).some(Boolean);
-      const count = growth.crop.units;
+      /* 2026-12-26 — 5장 s5-5 '텃밭의 형제들': 장량·장보가 텃밭에 남아 있는 동안만 수확이 준다(최소 1개). */
+      const count = Math.max(1, Math.round(growth.crop.units * storyHarvestMultiplier(business)));
       const pantry = pantryOf(business);
       pantry.veg = (Number(pantry.veg) || 0) + count;
       /* 작물별 누계 — 텃밭 화면 아래 '수확한 작물' 띠가 읽는다.
@@ -17145,7 +17213,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const refreshStoryPanel = () => {
       const keepScroll = dialog.scrollTop;
       onChange();
-      if (document.querySelector("#guideDialog[open]")) { dialog.close(); return; }
+      /* 2026-12-26 — 다음 장 타이틀 카드(제 N장, dialog.sgb-chapter-intro)가 떠 있으면 그 뒤에 가이드 퀘스트 카드가
+         이어 열리므로(guide.js startChapterScene) 스토리 창은 여기서 닫는다 — 예전처럼 가이드 카드만 남는다. */
+      if (document.querySelector("#guideDialog[open]") || document.querySelector("dialog.sgb-chapter-intro")) { dialog.close(); return; }
       if (dialog.open) render();
       dialog.scrollTop = keepScroll;
     };
@@ -17192,16 +17262,21 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const remainingActions = { claim: claimFromRemaining, storeAsk: storeAskReady, start: quest => {
       const result=qs.startQuest(quest.id,business);
       if(!result.ok) { message=result.reason==="energy"?"에너지가 부족합니다 · 5개 필요":"퀘스트 조건을 확인해 주세요."; render(); return; }
-      const next = qs.presentation(state.chapter, business).quests.find(item => item.id === quest.id);
-      message="퀘스트 시작 · 에너지 5개 사용";
-      if (next && !next.ready && !next.pay && next.go && next.go !== "story") {
-        if (quest.id === "s1-3" && business.story) business.story.storeAskDismissed = true;
-        onChange();
-        dialog.close();
-        open(next.go);
-        return;
-      }
-      refreshStoryPanel();
+      const afterStart = () => {
+        const next = qs.presentation(state.chapter, business).quests.find(item => item.id === quest.id);
+        message="퀘스트 시작 · 에너지 5개 사용";
+        if (next && !next.ready && !next.pay && next.go && next.go !== "story") {
+          if (quest.id === "s1-3" && business.story) business.story.storeAskDismissed = true;
+          onChange();
+          dialog.close();
+          open(next.go);
+          return;
+        }
+        refreshStoryPanel();
+      };
+      /* 2026-12-26 — 5장 퀘스트([수락])는 시작 직후 그 퀘스트의 짧은 장면(startScene)을 한 번 보여 주고 이어 간다. */
+      if (typeof qs.startScene === "function" && qs.startScene(quest.id, business, afterStart)) return;
+      afterStart();
     } };
 
     const wrap = node("section", "", "sm-wrap");
@@ -17216,9 +17291,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     face.alt = guideName + " 프로필";
     face.decoding = "async";
     const copy = node("div", "", "sm-head-copy");
+    /* 2026-12-26 현민 님 — "퀘스트 이름도 계속 1장 · 아버지의 유산 이야 1장 뭐뭐 / 챕터이름(작은글씨)".
+       스토리 창 머리도 두 줄로: 위(굵게) '{장}장 · {지금 할 퀘스트 이름}' · 아래(작은 글씨) '{챕터 이름}'.
+       1장~12장 공통 — 이 장의 첫 미완료 메인 퀘스트 이름을 쓴다(다 마쳤으면 장 제목). */
     copy.append(
       node("small", "스토리 모드 · " + guideName, "sm-kicker"),
-      node("b", state.chapter + "장 · " + state.title, "sm-title"),
+      node("b", state.chapter + "장 · " + (nextUnfinished ? nextUnfinished.title : state.title), "sm-title"),
+      node("small", state.title, "sm-chapter"),
       node("p", state.line, "sm-line")
     );
     head.append(face, copy);
@@ -17785,6 +17864,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   }
 
   function open(key, options = {}) {
+    /* 2026-12-26 — 5장 s5-4 '확장부지의 장량' [수락]: 패널을 닫고 메인 화면으로 돌아간다
+       (장량은 메인 화면 왼쪽 확장부지에 서서 매출을 깎고 있다 — 그를 누르면 퇴치). */
+    if (key === "main") { if (dialog && dialog.open) dialog.close(); return; }
     /* 2026-12-20 (#50188) — 스토리 퀘스트 b2-2 '사무실 비서 배치' 의 [이동]·[바로가기] —
        사장실(건물주 사무실) 화면으로 바로 연다(비서 배치 카드는 그 화면 안에 있다). */
     if (key === "office" && window.SGBInterior) {
@@ -18001,6 +18083,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     onChange();
     if (panel && renderers[panel]) render();
   }
+  /* 2026-12-26 — 5장 퇴치·로비 장면처럼 패널 밖에서 상태가 바뀐 뒤 열린 패널(텃밭 등)을 다시 그리는 통로. */
+  window.SGBRefreshOpenPanel = refreshOpenPanel;
   /* 광장 행사 종료 팝업([확인])·종료 시각 도달 → 저장·메인·열린 패널을 한 번에 맞춘다. */
   plazaEventHooks.refresh = refreshOpenPanel;
 
@@ -19288,6 +19372,62 @@ function bankWonShort(amount) {
 /* 2026-12-18 현민 님(#44456) — 퀘스트 완료 팝업.
    스토리·메인·일일 퀘스트 완료(보상 수령) 때 "퀘스트를 완료했습니다!" 문구와 받은 보상 내역을 띄운다.
    호출: window.SGBShowQuestPopup({badge, title, rewards, extra}) — CSS 는 profile-plus.css 의 .sgb-quest-pop* */
+/* 2026-12-26 — SSR 캐릭터 합류 완료 팝업(조조의 합류)의 폭죽·컨페티 파티클을 만든다.
+   카드 하단 왼쪽·오른쪽 모서리에서 위쪽 반원으로 퍼지는 폭죽 두 송이 + 아래쪽에서 흩날리는
+   컨페티 리본 두 물결. 색은 금색·파란색(SSR)·주황색. 씨드 고정 난수라 다시 열어도 같은 모양이고,
+   파티클 수는 불꽃·리본 52개 + 섬광 2개로 가볍게 둔다. 움직임은 CSS(@keyframes sgbPopFirework, profile-plus.css). */
+function SGBBuildSsrFireworks() {
+  const fx = document.createElement("div");
+  fx.className = "sgb-quest-pop-fx";
+  fx.setAttribute("aria-hidden", "true");
+  const palette = [
+    ["#ffd45a", "#ffe9a6"], ["#3d8bff", "#8fc7ff"], ["#ff9a2e", "#ffd08a"], ["#ffe07a", "#fff3c4"],
+  ];
+  let seed = 20261226;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  const add = (tag, css) => {
+    const p = document.createElement(tag);
+    p.style.cssText = css;
+    fx.append(p);
+    return p;
+  };
+  /* ① 카드 아래 왼쪽·오른쪽 모서리(카드 바깥)에서 터지는 폭죽 두 송이 — 섬광(b) + 위로 퍼지는 불꽃·리본(i) 14개씩.
+     시작점을 카드 아래 바깥(-26px)에 두어 [확인] 버튼·보상 칸에 가리지 않고 카드 좌우 바깥·하단에서 보인다. */
+  [10, 90].forEach((bx, bi) => {
+    add("b", "left:" + (bx - 9) + "%;bottom:-40px;width:86px;height:86px;--delay:" + (bi * 0.1).toFixed(2) + "s;");
+    for (let i = 0; i < 14; i += 1) {
+      const ang = (10 + (i / 13) * 160 + (rnd() * 8 - 4)) * Math.PI / 180;
+      const dist = 62 + rnd() * 92;
+      const dx = Math.round(Math.cos(ang) * dist);
+      const up = Math.round(Math.sin(ang) * dist);
+      const col = palette[i % palette.length];
+      const round = i % 3 !== 0;
+      const w = round ? 5 + Math.round(rnd() * 4) : 3 + Math.round(rnd() * 2);
+      const h = round ? w : 8 + Math.round(rnd() * 5);
+      const delay = (i >= 7 ? 0.62 : 0) + rnd() * 0.12;
+      add("i", "left:" + bx + "%;bottom:-26px;width:" + w + "px;height:" + h + "px;background:" + col[0] + ";"
+        + (round ? "border-radius:50%;box-shadow:0 0 8px 2px " + col[0] + ";" : "border-radius:2px;box-shadow:0 0 4px " + col[0] + ";")
+        + "--dx:" + dx + "px;--dy:" + (-up) + "px;--rot:" + Math.round((rnd() * 2 - 1) * 220) + "deg;"
+        + "--delay:" + delay.toFixed(2) + "s;--dur:" + (1.05 + rnd() * 0.5).toFixed(2) + "s;--sc:" + (0.7 + rnd() * 0.5).toFixed(2) + ";");
+    }
+  });
+  /* ② 카드 아래 바깥에서 위로 흩날리는 컨페티 리본 24개 — 두 물결(0.3s · 0.9s). 좌우 가장자리(바깥)에 조금 더 모은다. */
+  for (let i = 0; i < 24; i += 1) {
+    const wave = i < 14 ? 0 : 1;
+    const edge = i % 3 !== 1;
+    const x = edge ? (i % 2 === 0 ? 1 + rnd() * 11 : 88 + rnd() * 11) : 16 + rnd() * 68;
+    const dx = Math.round((rnd() - 0.5) * 70);
+    const up = 120 + rnd() * 150;
+    const col = palette[(i + 1) % palette.length];
+    const w = 4 + Math.round(rnd() * 2);
+    const h = 8 + Math.round(rnd() * 5);
+    add("i", "left:" + x.toFixed(1) + "%;bottom:" + (-20 + Math.round(rnd() * 14)) + "px;width:" + w + "px;height:" + h + "px;background:" + col[1] + ";"
+      + "border-radius:2px;box-shadow:0 0 4px " + col[0] + ";--dx:" + dx + "px;--dy:" + (-up) + "px;--rot:" + Math.round((rnd() * 2 - 1) * 300) + "deg;"
+      + "--delay:" + (0.3 + wave * 0.6 + rnd() * 0.3).toFixed(2) + "s;--dur:" + (1.3 + rnd() * 0.6).toFixed(2) + "s;--sc:" + (0.7 + rnd() * 0.4).toFixed(2) + ";");
+  }
+  return fx;
+}
+
 function SGBShowQuestPopup(opts) {
   opts = opts || {};
   const prev = document.getElementById("sgbQuestPopupBackdrop");
@@ -19327,6 +19467,14 @@ function SGBShowQuestPopup(opts) {
      "조조 같은 경우엔 조조 카드가 보여지게"
      rewardItems 가 없으면 기존 완료 팝업 모양을 그대로 둔다. */
   const rewardItems = Array.isArray(opts.rewardItems) ? opts.rewardItems.filter(Boolean) : [];
+  /* 2026-12-26 현민 님 — "퀘스트 완료해서 조조 나올때 밑에 폭죽 터트리는 장면도 같이 넣어줄래".
+     SSR 캐릭터 합류 팝업(조조의 합류)이면 카드 하단·좌우에서 금색·파란색(SSR)·주황색 폭죽·컨페티가
+     위로 퍼졌다 사라진다. 글자·카드 얼굴·이름·버튼을 가리지 않도록 배경쪽 레이어(z-index:-1)에 깔고
+     클릭을 막지 않는다(pointer-events:none). */
+  if (rewardItems.some(item => item.type === "character" && item.rarity === "SSR")) {
+    pop.classList.add("has-ssr-fx");
+    pop.append(SGBBuildSsrFireworks());
+  }
   if (rewardItems.length) {
     const showcase = document.createElement("div");
     showcase.className = "sgb-quest-pop-items" + (rewardItems.length > 1 ? " is-multi" : "");

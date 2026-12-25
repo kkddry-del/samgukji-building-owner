@@ -386,6 +386,8 @@
 #guideDialog .gd-quest-head { display: flex; flex-direction: column; gap: 1px; }
 #guideDialog .gd-quest-head b { font: 700 15px/1.3 var(--font-serif); color: var(--ink); }
 #guideDialog .gd-quest-head small { font-size: 11px; font-weight: 700; color: var(--ink-soft); }
+/* 2026-12-26 현민 님 — 퀘스트 카드 머리 두 줄: 위 '3장 · 직원 1명 더 뽑기' · 아래 작은 글씨 '건물의 부활' */
+#guideDialog .gd-quest-head .gd-quest-chapter { font-size: 10.5px; font-weight: 700; letter-spacing: .02em; color: #8a6a3a; }
 #guideDialog .gd-quest-row {
   position: relative;
   padding: 7px 9px 8px; border-radius: 10px;
