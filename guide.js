@@ -185,7 +185,9 @@
        2026-12-19 — 자동 합류·점장 자리 배치는 없다(2장 점장 채용에서 플레이어가 모신다). afterStory: 장면 뒤 대사 없이 닫는다. */
     openManager: {
       char: "노식", title: "첫 점장 면접",
-      art: "assets/story/films/nosik-call.webp",
+      /* 2026-12-26 현민 님 — 1장 장면 정지 그림은 웹툰 그림체(nosik-apply-1226.webp)로.
+         실사 영상(nosik-call.mp4)과 지난 영상 항목의 포스터(nosik-call.webp)는 그대로 둔다(pastFilms 에서 명시). */
+      art: "assets/story/nosik-apply-1226.webp?v=ch5lobby-1226",
       offer: "사장님, 인터넷에 올리신 구인 공고 보고 연락드립니다.",
       lines: [
         {who:"노식", text:"인터넷으로 구인 공고 보고 연락드립니다."},

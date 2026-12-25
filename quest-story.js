@@ -1010,10 +1010,14 @@
          · 5-3·5-4·5-5: 장각이 시킨 장보·장량이 2층 매장 · 좌측 확장부지 · 텃밭에 나타나
            그 퀘스트가 진행 중(수락~퇴치)일 때만 매출을 깎는다. 눌러서 퇴치하면(banish) 즉시 멈춘다.
          · 5-6: 부동산 • 지도에서 남화 막걸리 본사를 누르면 1층 로비 대면 장면 → 장면 확인 시 완료.
-         · 5-7: "남화노선을 넘겠다" 다짐 뒤 1층 더 증축(시작 시점 층수 + 1) → 5장 완료 → 6장. */
+         · 5-7: "남화노선을 넘겠다" 다짐 뒤 1층 더 증축(시작 시점 층수 + 1) → 5장 완료 → 6장.
+         · 2026-12-26 현민 님 — 5장 시작 장면 정지 그림은 웹툰 그림체(janggak-opening-1226.webp)로,
+           15초 실사 영상(janggak-1222.mp4)은 [영상 보기] 버튼으로만 그대로 재생한다(자동 재생 없음).
+         · 2026-12-26 현민 님 — 5장 로비 실사 영상(namhwa-lobby-1226)은 clearFilm 에 두고 1·3장처럼
+           자동 재생·팝업 없이 chapterAllCleared(5) 일 때 '지난 이야기 → 지난 영상' 맨 끝에만 담는다. */
       scene: {
         title: "반갑지 않은 손님",
-        art: "assets/story/films/janggak-1222.webp?v=ch5-1226",
+        art: "assets/story/janggak-opening-1226.webp?v=ch5lobby-1226",
         film: "assets/story/films/janggak-1222.mp4?v=ch5-1226",
         filmTitle: "장각 · 반갑지 않은 손님",
         filmDuration: "15초",
@@ -1022,6 +1026,22 @@
           {who: "주인공", text: "또 무슨 일이십니까."},
           {who: "장각", text: "네 아버지가 남긴 게 아직 많아서 말이지. 천천히 챙겨 보자고."},
           {who: "", text: "장각이 매장을 한 바퀴 둘러보며 웃는다."}
+        ]
+      },
+      /* 2026-12-26 현민 님 — 5-6 '남화 본사 1층 로비' 실사 3컷 영상(약 14.5초).
+         1·3장 clearFilm 과 같은 형식: 자동 재생·자동 팝업 없음. 5장을 모두 마치면(chapterAllCleared(5)
+         또는 6장 이후) pastFilms() 가 '지난 이야기 → 지난 영상' 맨 끝에 담고, 누를 때만 재생된다.
+         art(포스터)는 실사 1컷 기준 포스터, lines 는 영상 속 장면 대사. */
+      clearFilm: {
+        title: "남화 본사 1층 로비 · 반갑지 않은 손님",
+        chapter: 5,
+        art: "assets/story/films/namhwa-lobby-1226.webp?v=ch5lobby-1226",
+        lines: [
+          {who: "주인공", text: "앞으론 그러지 말아라. 참지 않겠다."},
+          {who: "장각", text: "큰소리는 잘도 치시네. 얼마나 버틸지 궁금하군."},
+          {who: "", text: "돌아서는 주인공의 등 뒤에서, 장각이 조용히 비웃는다."},
+          {who: "", text: "일행이 로비를 빠져나간다. 서하의 뒷모습을, 장각이 오래 바라본다."},
+          {who: "", text: "그 모든 것을, 위층 난간의 남화노선이 조용히 내려다보고 있다."}
         ]
       },
       clearReward: {
@@ -1119,13 +1139,36 @@
           cond: {kind: "namhwaLobby"},
           cash: 400000,
           exp: 300,
+          /* 2026-12-26 현민 님 — 5-6 로비 장면을 웹툰 그림 3컷으로 나눠 [다음]으로 넘겨 본다.
+             1컷 말다툼 → 2컷 돌아서는 일행과 서하를 바라보는 장각 → 3컷 위층 난간의 남화노선.
+             그림은 웹툰 그림체(실사 cut*.png 는 '지난 영상' 영상에만 쓴다). */
           startScene: {
             title: "남화 막걸리 본사 · 1층 로비",
             badge: "5장 · 반갑지 않은 손님",
-            lines: [
-              {who: "주인공", text: "앞으론 그러지 말아라. 참지 않겠다."},
-              {who: "장각", text: "큰소리는 잘도 치시네. 얼마나 버틸지 궁금하군."},
-              {who: "", text: "돌아서는 주인공의 등 뒤에서, 장각이 조용히 비웃는다."}
+            scenes: [
+              {
+                title: "남화 막걸리 본사 · 1층 로비",
+                art: "assets/story/namhwa-lobby-cut1-1226.webp?v=ch5lobby-1226",
+                lines: [
+                  {who: "주인공", text: "앞으론 그러지 말아라. 참지 않겠다."},
+                  {who: "장각", text: "큰소리는 잘도 치시네. 얼마나 버틸지 궁금하군."}
+                ]
+              },
+              {
+                title: "돌아서는 등 뒤",
+                art: "assets/story/namhwa-lobby-cut2-1226.webp?v=ch5lobby-1226",
+                lines: [
+                  {who: "", text: "돌아서는 주인공의 등 뒤에서, 장각이 조용히 비웃는다."},
+                  {who: "", text: "주인공과 일행이 로비를 빠져나간다. 서하의 뒷모습을, 장각이 오래 바라본다."}
+                ]
+              },
+              {
+                title: "위층 난간",
+                art: "assets/story/namhwa-lobby-cut3-1226.webp?v=ch5lobby-1226",
+                lines: [
+                  {who: "", text: "그 모든 것을, 위층 난간의 남화노선이 조용히 내려다보고 있다."}
+                ]
+              }
             ]
           }
         },
@@ -3195,7 +3238,25 @@
     var q = null;
     for (var i = 0; i < ch.quests.length; i += 1) if (ch.quests[i].id === "s5-6") { q = ch.quests[i]; break; }
     var scene = q && q.startScene;
-    if (!scene || !Array.isArray(scene.lines) || !scene.lines.length) return false;
+    if (!scene) return false;
+    /* 3컷(scenes) — 컷마다 그림(art)과 대사를 따로 넘긴다. 옛 한 컷(lines) 데이터도 그대로 받는다. */
+    var cuts = [];
+    var k;
+    if (Array.isArray(scene.scenes) && scene.scenes.length) {
+      for (k = 0; k < scene.scenes.length; k += 1) {
+        var cut = scene.scenes[k];
+        if (!cut || !Array.isArray(cut.lines) || !cut.lines.length) continue;
+        cuts.push({
+          title: cut.title || scene.title || "남화 막걸리 본사 · 1층 로비",
+          art: cut.art || "",
+          lines: cut.lines.slice()
+        });
+      }
+    }
+    if (!cuts.length && Array.isArray(scene.lines) && scene.lines.length) {
+      cuts.push({ title: scene.title || "남화 막걸리 본사 · 1층 로비", art: scene.art || "", lines: scene.lines.slice() });
+    }
+    if (!cuts.length) return false;
     var finish = function () {
       ch5Record(business).lobbySeen = true;
       persistStory();
@@ -3205,7 +3266,7 @@
       try {
         window.SGBShowStoryScene({
           badge: scene.badge || "5장 · 반갑지 않은 손님",
-          scenes: [{ title: scene.title || "남화 막걸리 본사 · 1층 로비", lines: scene.lines }],
+          scenes: cuts,
           button: "확인",
           onClose: finish
         });
@@ -3594,6 +3655,7 @@
   }
   /* 12장 M50(남화노선 합류) 직후 — 시즌 2 예고 엔딩(초선 → 동탁 → 여포 시차 3컷 + 배지). */
   var janggakFilm = "assets/story/films/janggak-1222.mp4?v=ch5-1226";
+  var namhwaLobbyFilm = "assets/story/films/namhwa-lobby-1226.mp4?v=ch5lobby-1226";
   function showSeasonTwoTrailer(onClose, fallback) {
     return showStoryFilm("시즌 2 예고편", "2분", null, onClose, fallback);
   }
@@ -5631,7 +5693,7 @@
         label: info.label || scene.title || "",
         title: scene.title + (scene.chapter ? " · " + scene.chapter + "장 완료" : ""),
         chapter: Number(info.chapter) || 0,
-        poster: scene.art || "",
+        poster: info.poster || scene.art || "",
         src: info.src || (scene.art || "").replace(/webp$/, "mp4"),
         lines: scene.lines || [],
         encoded: Boolean(info.encoded),
@@ -5654,9 +5716,13 @@
     /* 1장 노식 점장 등장(첫 점장 면접) — 장면을 봤거나 s1-2 클리어·노식 합류·2장 이후. */
     if (seen.openManager === true || cleared.indexOf("s1-2") >= 0 || chapter > 1
       || employees.indexOf("노식") >= 0 || story.nosikCoinDraw === true) {
+      /* 2026-12-26 현민 님 — 1장 장면 그림(guides.openManager.art)은 웹툰으로 바뀌었지만
+         지난 영상의 노식 항목은 실사 영상·실사 포스터 그대로다(명시). */
       add(guides.openManager, {
         id: "nosik-call",
         label: "노식 점장 등장 · 첫 점장 면접 (1장)",
+        poster: "assets/story/films/nosik-call.webp",
+        src: "assets/story/films/nosik-call.mp4",
       });
     }
     /* 1장 서하 알바 등장(첫 알바 지원) — 장면을 봤거나 s1-9·s1-10 클리어·서하 합류·2장 이후. */
@@ -5703,6 +5769,16 @@
     /* 12장 완료 시즌 2 예고편 — 자동 재생은 그대로 두고(12-24 보고), 다시보기에는 지난 이야기에 넣는다. */
     if (chapterAllCleared(business, NEVER)) {
       films.push({ id: "season2", label: "시즌 2 예고편 · 2분 (12장 완료)", title: "시즌 2 예고편 · 2분", chapter: 12, poster: "", src: "", lines: [], trailer: true });
+    }
+    /* 2026-12-26 현민 님 — 5장 완료 영상(5-6 남화 본사 1층 로비 실사 3컷, 약 14.5초).
+       1·3장 clearFilm 과 같은 방식: 자동 재생·팝업 없이 5장을 모두 마치면(chapterAllCleared(5) 또는 6장 이후)
+       '지난 이야기 → 지난 영상'의 맨 끝에만 담긴다. 5-6 만 끝낸 때(lobbySeen)에는 아직 넣지 않는다. */
+    if (chapterAllCleared(business, 5) || chapter > 5) {
+      add(CHAPTERS[4].clearFilm, {
+        id: "namhwa-lobby",
+        label: "남화 본사 1층 로비 · 반갑지 않은 손님 (5장 완료)",
+        src: namhwaLobbyFilm,
+      });
     }
     return films;
   }
