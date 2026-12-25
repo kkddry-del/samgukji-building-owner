@@ -8,7 +8,7 @@
    · 음소거 버튼과 볼륨은 오른쪽 아래 구석(메인에서는 오른쪽 세로 메뉴 아래)에 있고,
      설정(톱니) 메뉴 안에도 같은 조절기가 있다. 설정은 localStorage에 남는다.
 
-   재즈는 장면별로 합성한다. 환경음과 효과음 파일은 assets/audio/ 아래에 있고, 브라우저가 ogg를 못 읽으면 mp3로 받는다.
+   배경음은 MP3로 재생한다. 환경음과 효과음 파일은 assets/audio/ 아래에 있고, 브라우저가 ogg를 못 읽으면 mp3로 받는다.
    ========================================================================= */
 (function () {
   "use strict";
@@ -59,23 +59,6 @@
     }
   };
 
-  // 장면별 테마: 박자, 이조(반음), 코드 진행, 선율, 음색(피아노/비브라폰/기타).
-  var themes = {
-    title:[72,0,0,0,0], create:[76,2,1,2,1], contract:[70,-2,2,3,0],
-    main:[82,0,1,1,0], settings:[68,0,3,5,2], group:[75,1,2,4,0],
-    store:[86,2,0,3,2], cafe:[74,-2,1,4,0], office:[72,3,3,0,0],
-    restaurant:[84,-1,2,1,2], bakery:[80,1,0,2,0], pub:[83,-3,3,3,2],
-    pc:[82,2,2,4,1], gym:[88,0,1,3,0], study:[66,-1,0,5,0],
-    pet:[84,3,0,1,1], pharmacy:[72,1,1,5,2], beauty:[78,-2,3,2,1],
-    boss:[71,-3,2,5,0], event:[88,2,1,0,1], booking:[83,2,2,3,1],
-    quest:[80,0,2,2,1], story:[68,-2,3,4,0], shop:[84,-1,1,0,2],
-    staff:[79,2,3,1,0], hire:[82,1,2,0,2], staffHire:[85,0,0,4,1],
-    building:[76,-1,3,3,0], estate:[74,3,2,2,2], map:[81,0,0,5,2],
-    catalog:[75,-3,1,2,1], revenue:[73,2,0,0,0], ads:[82,-2,0,1,2],
-    relic:[72,0,3,4,1], interview:[78,-1,2,0,0], profile:[71,2,1,4,2],
-    ingredients:[84,1,3,1,2], garden:[76,3,1,5,1], closet:[78,0,0,2,2],
-    status:[72,2,2,1,0], bank:[70,-3,0,3,0], alley:[82,1,1,4,2]
-  };
   var menus = {
     "퀘스트":"quest","스토리":"story","상점":"shop","직원 관리":"staff",
     "점장 채용":"hire","직원 채용":"staffHire","건물 관리":"building",
@@ -92,44 +75,18 @@
   };
   var ambience = { study:"cafe", bakery:"cafe", boss:"office", pub:"restaurant",
     pc:"store", gym:"store", pet:"store", pharmacy:"store", beauty:"store", booking:"event" };
-  Object.keys(themes).forEach(function (key) {
-    SCENES[key] = Object.assign({}, SCENES[ambience[key] || key], {bgm:"jazz-" + key});
-  });
-
-  // 16마디를 한 번 합성하고 잔향을 첫 부분에 겹쳐 끊김 없이 반복한다.
-  var recentMusic = new Map(), waiting = new Map(), jazzWorker;
-  function loadJazz(key) {
-    if (recentMusic.has(key)) return Promise.resolve(recentMusic.get(key));
-    if (waiting.has(key)) return waiting.get(key).promise;
-    if (!jazzWorker) {
-      jazzWorker = new Worker("cafe-jazz.js?v=1219a");
-      jazzWorker.onmessage = function (e) {
-        var data = e.data, task = waiting.get(data.key);
-        waiting.delete(data.key);
-        try {
-          var buf = ctx.createBuffer(1, data.mix.length, 16000);
-          buf.getChannelData(0).set(data.mix);
-          if (recentMusic.size >= 3) recentMusic.delete(recentMusic.keys().next().value);
-          recentMusic.set(data.key,buf);
-          task.resolve(buf);
-        } catch (err) { task.reject(err); }
-      };
-      jazzWorker.onerror = function (err) {
-        jazzWorker.terminate();
-        jazzWorker = null;
-        waiting.forEach(function (task) { task.reject(err); });
-        waiting.clear();
-      };
-    }
-    var task = {};
-    task.promise = new Promise(function (resolve,reject) {
-      task.resolve = resolve;
-      task.reject = reject;
+  var scores = {
+    empire: "title create contract main",
+    waltz: "store cafe office restaurant bakery pub pc gym study pet pharmacy beauty boss",
+    piano: "settings staff hire staffHire revenue profile status bank menu",
+    strings: "group building estate map relic catalog story",
+    winds: "quest shop event booking ads interview ingredients garden closet alley"
+  };
+  Object.keys(scores).forEach(function (track) {
+    scores[track].split(" ").forEach(function (key) {
+      SCENES[key] = Object.assign({}, SCENES[ambience[key] || key], {bgm:"score-" + track});
     });
-    jazzWorker.postMessage({key:key,spec:themes[key]});
-    waiting.set(key,task);
-    return task.promise;
-  }
+  });
 
   /* ---------- 설정 ---------- */
   var prefs = readPrefs();
@@ -168,15 +125,8 @@
     if (buffers[name]) return Promise.resolve(buffers[name]);
     if (pending[name]) return pending[name];
     if (!ctx) return Promise.resolve(null);
-    if (name.indexOf("jazz-") === 0) {
-      var key = name.slice(5);
-      return Promise.resolve().then(function () { return loadJazz(key); }).catch(function (err) {
-        console.warn("[audio] 재즈 합성 실패",err);
-        var fallback = ambience[key] || (["title","main","store","cafe","office","restaurant","event"].includes(key) ? key : "main");
-        return loadBuffer("bgm-" + fallback);
-      });
-    }
-    var url = BASE + name + (oggOk ? ".ogg" : ".mp3");
+    var score = name.indexOf("score-") === 0;
+    var url = BASE + name + (score || !oggOk ? ".mp3" : ".ogg");
     pending[name] = fetch(url, { cache: "force-cache" })
       .then(function (r) {
         if (!r.ok) throw new Error(url + " " + r.status);
@@ -186,6 +136,10 @@
         return new Promise(function (res, rej) { ctx.decodeAudioData(ab, res, rej); });
       })
       .then(function (buf) {
+        if (score) {
+          var cached = Object.keys(buffers).filter(function (k) { return k.startsWith("score-"); });
+          if (cached.length >= 3) delete buffers[cached[0]];
+        }
         buffers[name] = buf;
         delete pending[name];
         return buf;
@@ -258,9 +212,9 @@
   function applyScene(name) {
     var def = SCENES[name] || SCENES.title;
     window.clearTimeout(sfxTimer);
-    layers.forEach(fadeOutLayer);
-    layers = [];
-    if (def.bgm) layers.push(startLayer(def.bgm, "bgm", 1, FADE));
+    var keep = layers.find(function (layer) { return layer.name === def.bgm; });
+    layers.forEach(function (layer) { if (layer !== keep) fadeOutLayer(layer); });
+    layers = keep ? [keep] : [startLayer(def.bgm, "bgm", 0.68, FADE)];
     (def.amb || []).forEach(function (p) { layers.push(startLayer(p[0], "amb", p[1], FADE)); });
     if (def.sfx && def.sfx.length) scheduleSfx(def.sfx, def.gap || [8, 16]);
     if (name === "main") startBusWatch(); else stopBusWatch();
@@ -315,7 +269,7 @@
   }
 
   function interiorScene() {
-    var d = document.querySelector("dialog.int-dialog") || document.getElementById("int-dialog");
+    var d = document.querySelector("dialog.int-dialog[open]") || document.getElementById("int-dialog");
     if (!d || !d.open) return null;
     var h = d.querySelector(".int-head h2");
     var txt = h ? h.textContent : "";
@@ -331,7 +285,7 @@
     var title = document.getElementById("panelTitle");
     var interior = interiorScene();
     if (panel && panel.open && (!interior || panel.contains(document.activeElement))) {
-      return (title && menus[title.textContent.trim()]) || "main";
+      return (title && menus[title.textContent.trim()]) || "menu";
     }
     if (interior) return interior;
     if (group && group.open) return "group";
@@ -545,6 +499,20 @@
     }
     var name = currentScene();
     setScene(name);
+    if (ctx) {
+      var videoPlaying = Array.prototype.some.call(document.querySelectorAll("video"), function (v) {
+        return !v.paused && !v.ended && !v.muted && v.volume > 0;
+      });
+      var music = layers[0];
+      if (music && music.src && !!music.ducked !== videoPlaying) {
+        music.ducked = videoPlaying;
+        var gain = music.gain.gain, now = ctx.currentTime;
+        var level = gain.value;
+        gain.cancelScheduledValues(now);
+        gain.setValueAtTime(level, now);
+        gain.linearRampToValueAtTime(CAT.bgm * 0.68 * (videoPlaying ? 0.15 : 1), now + 0.35);
+      }
+    }
     placeButton();   /* 손님 유무·악수 연출로 그림 크기가 바뀌어도 따라간다 */
   }
 
