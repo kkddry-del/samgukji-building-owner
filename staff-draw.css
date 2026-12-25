@@ -735,42 +735,59 @@ body:has(.draw-reveal[open][data-phase="reveal"]) #betaPanel::backdrop{backgroun
 .sdd-lever{height:68px !important;}
 .staff-draw .sdd-deck .sdd-draw{height:40px !important; min-height:40px !important;}
 
-/* =========================================================================
-   2026-12-25 현민 님 — 뽑기 결과 화면 '결과 확인' 버튼 반응형 위치
-   "결과확인 버튼좀 세로 모드에선 위로 가로모드에선 캐릭터 안겹치게 겹치면 캐릭터 위로 뜨데"
-   · 세로(portrait): 화면 맨 바닥(가로로 돌리면… 안내 바로 위)에 떠 있던 버튼을 캐릭터 카드 바로 아래
-     (22px 여백)로 올리고, 카드+버튼을 한 묶음으로 화면 세로 가운데에 둔다.
-   · 가로(landscape): 버튼을 오른쪽 빈 자리에 세로 가운데로 고정(right 24px · top 50% · translateY(-50%)).
-     카드와 겹치지 않게 폭을 슬림하게 줄였고, 화면이 좁아 카드와 겹치는 경우에도
-     버튼이 카드보다 위(z-index 30)라 항상 누를 수 있다.
-   ========================================================================= */
+/* 2026-12-25 — 결과 확인: 가로 화면에서도 카드 밑 중앙에 별도 영역을 두고
+   카드와 버튼이 겹치지 않도록 한다. 세로 화면은 기존 위치를 유지한다. */
 @media (orientation: portrait) {
   .draw-reveal[open][data-phase="reveal"] { justify-content: center; gap: 0; }
   .draw-reveal[data-phase="reveal"] .draw-reveal-arena { flex: 0 1 auto; }
   .draw-reveal[data-phase="reveal"] .draw-reveal-footer { margin-top: 22px; padding: 0; }
 }
 @media (orientation: landscape) {
+  .draw-reveal[open][data-phase="reveal"] {
+    --dr-card-space: max(100px, calc(min(100dvh, 890px) - 128px));
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .draw-reveal[data-phase="reveal"] .draw-reveal-arena {
+    flex: 1 0 auto;
+  }
   .draw-reveal[data-phase="reveal"] .draw-reveal-footer {
-    position: fixed;
-    right: max(24px, calc((100vw - 720px) / 2 + env(safe-area-inset-right, 0px) + 24px));
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 30;
+    position: relative;
+    flex: 0 0 auto;
     margin: 0;
-    padding: 0;
+    padding: 0 0 4px;
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
+    align-items: center;
     gap: 6px;
-    width: clamp(112px, 18vw, 156px);
-    pointer-events: none;
+    width: 100%;
   }
-  .draw-reveal[data-phase="reveal"] .draw-reveal-footer > * { pointer-events: auto; }
   .draw-reveal[data-phase="reveal"] .draw-reveal-footer .dr-flip-hint {
-    position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%);
-    margin: 0; width: max-content; max-width: 92vw;
+    margin: 0;
+    max-width: 100%;
   }
   .draw-reveal[data-phase="reveal"] .draw-reveal-footer .dr-close {
-    min-width: 0; width: 100%; min-height: 42px; padding: 0 12px; font-size: 13px;
+    min-width: 0;
+    width: clamp(112px, 18vw, 156px);
+    max-width: 100%;
+    min-height: 42px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  /* 화면 높이가 작을 때도 최대 10장(4열 x 3행)을 버튼 위에 배치한다. */
+  .draw-reveal[data-phase="reveal"] .dr-card-frame {
+    height: min(clamp(118px, 32vw, 192px), max(78px, calc((var(--dr-card-space) - 12px) / 2)));
+  }
+  .draw-reveal[data-phase="reveal"] .draw-reveal-cards[data-band="1"] .dr-card-frame {
+    height: min(clamp(210px, 68vw, 310px), var(--dr-card-space));
+  }
+  .draw-reveal[data-phase="reveal"] .draw-reveal-cards[data-band="2"] .dr-card-frame {
+    height: min(clamp(160px, 46vw, 255px), var(--dr-card-space));
+  }
+  .draw-reveal[data-phase="reveal"] .draw-reveal-cards[data-band="3"] .dr-card-frame {
+    height: min(clamp(118px, 32vw, 192px), var(--dr-card-space));
+  }
+  .draw-reveal[data-phase="reveal"] .draw-reveal-cards[data-band="many"] .dr-card-frame {
+    height: min(clamp(94px, 24vw, 138px), max(72px, calc((var(--dr-card-space) - 10px) / 3)));
   }
 }

@@ -10666,12 +10666,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
      (파랑 = 거주지에서 골목으로, 빨강 = 골목에서 거주지로)
      own 말풍선은 가운데 공원이 아니라 아래쪽 중앙 '내 건물' 블록 위에 올라간다. */
   const ALLEY_SPOTS = {
-    chok:   {x: 50,   y: 15.5, inRoute: "M352 162 L360 93",                       outRoute: "M360 93 L352 162"},
-    gunung: {x: 24.5, y: 26.5, inRoute: "M274 226 L208 177 L112 141",              outRoute: "M112 141 L208 177 L274 226"},
-    wi:     {x: 75.5, y: 29,   inRoute: "M427 224 L520 154 L551 144",              outRoute: "M551 144 L520 154 L427 224"},
-    own:    {x: 44,   y: 74.5, inRoute: "M310 246 L238 336",                       outRoute: "M238 336 L310 246"},
-    o:      {x: 75.5, y: 71,   inRoute: "M410 246 L493 272 L589 289",              outRoute: "M589 289 L493 272 L410 246"},
-    namhwa: {x: 20.5, y: 73,   inRoute: "M284 255 C 250 280 195 300 143 308",      outRoute: "M143 308 C 195 300 250 280 284 255"},
+    chok:   {x: 55.6, y: 17.5, inRoute: "M352 162 L360 93",                       outRoute: "M360 93 L352 162"},
+    gunung: {x: 10.3, y: 27.6, inRoute: "M274 226 L208 177 L112 141",              outRoute: "M112 141 L208 177 L274 226"},
+    wi:     {x: 90.5, y: 32.5,   inRoute: "M427 224 L520 154 L551 144",              outRoute: "M551 144 L520 154 L427 224"},
+    own:    {x: 45.8, y: 81.0, inRoute: "M310 246 L238 336",                       outRoute: "M238 336 L310 246"},
+    o:      {x: 91.3, y: 69.5,   inRoute: "M410 246 L493 272 L589 289",              outRoute: "M589 289 L493 272 L410 246"},
+    namhwa: {x: 11.0, y: 65.7,   inRoute: "M284 255 C 250 280 195 300 143 308",      outRoute: "M143 308 C 195 300 250 280 284 255"},
   };
   /* ── 세력권 톤 색 (2026-12-19 현민 님) ─────────────────────────────────
      "그 마을 색깔을 전체적으로 톤 색깔을 붉은색, 초록색, 세력권 색깔. 바꿔 줄래?"
@@ -10694,35 +10694,25 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     "내 골목":     {tone: "#e7b23d", deep: "#5c3a00", soft: "#fdf1cd", wash: "#dd9c1c"},
     "남화 막걸리": {tone: "#2d97a6", deep: "#0b3a42", soft: "#dff1f4", wash: "#1c93a4"},
   };
-  /* 지도 그림(assets/alley-map-bg.webp · 1120×630) 위 마을 자리.
-     마을마다 [중심 x, 중심 y, 반폭] — 지도는 정투영(2:1)이라 세로 반높이는 반폭의 절반이다.
-     그림을 다시 그리면 이 숫자도 그 자리에서 다시 잰다. */
+  /* 배경 원본 1120×630 위 각 상가 블록의 지붕, 벽, 보도 외곽을 따라 그린 구역.
+     그림과 SVG는 동일한 cover/slice 좌표계를 사용해 화면 크기에 따라 함께 잘린다. */
   const ALLEY_TONE_ART = {
     width: 1120, height: 630,
-    /* 2026-12-19 — 주변 상권(위·촉·오·군웅·남화) 반폭을 살짝 줄이고(190→178 등),
-       가운데 공원은 빼고 '내 건물' 블록만 내 골목 구역으로 둔다.
-       가운데 공원 자리에는 주민 거주지(소형 아파트, alleyHomesSvg)가 들어간다. */
-    /* 2026-12-21 — 색 띠 중심을 마커(ALLEY_SPOTS)가 앉은 골목 자리로 다시 맞추고,
-       반폭은 골목마다 약 9%씩 줄였다(중심은 그대로, 색·불투명도·점선·깃발은 그대로).
-       마커 퍼센트 ↔ 그림 좌표(1120×630, 세로 맞춤·가로 가운데 크롭: 가시 폭 756, 시작 x 182):
-         svgX = 182 + x% × 7.56 · svgY = y% × 6.3 */
     zones: {
-      chok:   [[560, 98,  162]],
-      gunung: [[367, 167, 157]],
-      wi:     [[753, 183, 162]],
-      o:      [[753, 447, 162]],
-      namhwa: [[337, 460, 162]],
-      /* 내 골목 — 아래쪽 중앙 내 건물 블록 */
-      own:    [[515, 469, 178]],
+      gunung: "M36 203 L76 181 L100 138 L147 116 L179 98 L182 81 L223 78 L259 98 L277 109 L314 112 L349 132 L354 156 L387 178 L405 188 L228 275 L36 215 Z",
+      chok: "M424 132 L458 110 L477 68 L519 52 L554 33 L560 15 L586 7 L631 22 L649 44 L682 43 L722 58 L730 96 L763 107 L786 121 L614 210 L424 145 Z",
+      wi: "M696 222 L730 202 L752 165 L791 152 L835 127 L838 112 L865 108 L914 126 L941 143 L975 144 L1004 160 L1011 185 L1046 207 L1056 221 L891 312 L696 234 Z",
+      namhwa: "M43 422 L83 400 L118 353 L161 335 L201 314 L209 299 L239 298 L275 318 L308 326 L348 344 L367 361 L370 389 L411 408 L428 419 L256 505 L43 435 Z",
+      own: "M321 532 L354 509 L388 465 L432 445 L455 426 L478 414 L487 405 L514 408 L555 426 L575 442 L608 438 L644 456 L653 485 L688 503 L708 518 L528 613 L321 539 Z",
+      o: "M710 457 L743 431 L779 394 L820 375 L852 354 L860 338 L888 337 L932 353 L957 372 L991 368 L1026 386 L1034 413 L1070 427 L1088 444 L915 544 L710 467 Z",
     },
-    /* 마을 깃발(군기)을 꽂는 자리 — 마을 앞 왼쪽 보도(사람이 다니는 자리) */
     flags: {
-      chok:   [494, 178],
-      gunung: [232, 246],
-      wi:     [792, 272],
-      o:      [916, 398],
-      namhwa: [212, 420],
-      own:    [360, 545],
+      chok: [496, 163],
+      gunung: [235, 265],
+      wi: [798, 259],
+      o: [900, 534],
+      namhwa: [245, 486],
+      own: [425, 559],
     },
   };
   const ALLEY_GROUPS = [
@@ -10830,46 +10820,17 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     };
   }
 
-  /* 마름모(정투영 2:1) 길 문자열 — 중심 x·y, 반폭 hw. */
-  function alleyDiamond(cx, cy, hw) {
-    const hh = hw / 2;
-    return "M" + (cx - hw) + " " + cy + " L" + cx + " " + (cy - hh)
-      + " L" + (cx + hw) + " " + cy + " L" + cx + " " + (cy + hh) + " Z";
-  }
-
-  /* 마을 전체 톤 — 지도 그림 위에 세력 색을 깔아 그 구역 건물·바닥 색을 물들인다.
-     mix-blend-mode: color 라서 건물의 명암·무늬는 그대로 남고 색만 세력 색으로 간다.
-     마을 자리에 맞춘 타원 그라데이션(가운데 진하고 가장자리로 사라짐)이라
-     길 같은 회색 바닥은 원래 색을 지킨다. */
+  /* 실제 상가 외곽만 색을 입힌다. 도로와 중앙 주거지는 원래 색을 유지한다. */
   function alleyToneSvg(model) {
     const art = ALLEY_TONE_ART;
-    let defs = "";
-    let shapes = "";
-    let seq = 0;
-    for (const alley of model.alleys) {
+    const shapes = model.alleys.map(alley => {
       const tone = ALLEY_TONES[alley.faction];
-      const zones = art.zones[alley.key] || [];
-      if (!tone || !zones.length) continue;
-      for (const [cx, cy, hw] of zones) {
-        seq += 1;
-        const id = "alleyWash" + seq;
-        defs += '<radialGradient id="' + id + '" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="' + hw
-          + '" gradientTransform="translate(' + cx + " " + cy + ') scale(1 .46)">'
-          + '<stop offset="0" stop-color="' + tone.wash + '"/>'
-          + '<stop offset=".56" stop-color="' + tone.wash + '" stop-opacity=".86"/>'
-          + '<stop offset=".84" stop-color="' + tone.wash + '" stop-opacity=".44"/>'
-          + '<stop offset="1" stop-color="' + tone.wash + '" stop-opacity="0"/>'
-          + "</radialGradient>";
-        /* 마름모로 잘라 이웃 마을끼리 색이 섞이지 않게 한다(마름모 꼭짓점은 이미
-           그라데이션이 0이라 잘린 자리가 보이지 않는다). */
-        /* 내 골목만 진하게(1), 주변 상권은 살짝 옅게(.76) — 겹친 opacity(.64)까지 곱해진다. */
-        shapes += '<path d="' + alleyDiamond(cx, cy, hw) + '" fill="url(#' + id + ')" opacity="' + (alley.own ? 1 : 0.76) + '"/>';
-      }
-    }
-    if (!shapes) return "";
+      const d = art.zones[alley.key];
+      if (!tone || !d) return "";
+      return '<path d="' + d + '" fill="' + tone.wash + '" opacity="' + (alley.own ? .94 : .79) + '"/>';
+    }).join("");
     return '<svg class="alley-tone" viewBox="0 0 ' + art.width + " " + art.height
-      + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">'
-      + "<defs>" + defs + "</defs>" + shapes + "</svg>";
+      + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' + shapes + "</svg>";
   }
 
   /* 마을 깃발(군기) — 그림 파일을 새로 만들지 않고 선·면으로 그린다(SVG).
@@ -10901,8 +10862,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     for (const alley of model.alleys) {
       const tone = ALLEY_TONES[alley.faction];
       if (!tone) continue;
-      for (const [cx, cy, hw] of art.zones[alley.key] || []) {
-        const d = alleyDiamond(cx, cy, hw);
+      const d = art.zones[alley.key];
+      if (d) {
         if (alley.own) {
           /* 내 골목 경계 — 금빛 후광을 깐 뒤 굵고 또렷한 금색 점선 */
           out += '<path d="' + d + '" fill="none" stroke="#ffd35a" stroke-opacity=".32" stroke-width="10" stroke-linejoin="round"/>';
