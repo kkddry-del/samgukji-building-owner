@@ -11753,10 +11753,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const landmarkRivals = board.filter(rival => rival.landmark);
     const smallRivals = board.filter(rival => !rival.landmark);
     const districts = [
-      {name: "홍대", feature: "거리 공연", icon: "♫", x: 58, y: 38},
+      {name: "홍대", feature: "거리 공연", icon: "♫", x: 56, y: 37},
       {name: "연남", feature: "숲길 산책", icon: "♧", x: 72, y: 12},
       {name: "합정", feature: "먹자골목", icon: "♨", x: 23, y: 54},
-      {name: "상수", feature: "작업실 골목", icon: "✎", x: 77, y: 77},
+      {name: "상수", feature: "작업실 골목", icon: "✎", x: 79, y: 66},
     ];
     const layouts = {
       "본사 로비": ["안내 데스크","방문객 라운지"],
@@ -11820,7 +11820,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       {name: "골목 공연장", district: "홍대", x: 60, y: 58, shops: ["공연장"]},
       {name: "숲길 카페", district: "연남", x: 88, y: 21, shops: ["카페"]},
       {name: "모퉁이 분식", district: "합정", x: 12, y: 66, shops: ["분식집"]},
-      {name: "창가 작업실", district: "상수", x: 88, y: 83, shops: ["작업실"]},
+      {name: "창가 작업실", district: "상수", x: 89, y: 79, shops: ["작업실"]},
       ...smallRivals.map((rival, index) => ({
         ...rankEntry(rival), district: "합정", x: 37 + index * 12, y: 81, shops: [rivalShopOf(rival)],
       })),
@@ -11834,28 +11834,30 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     terrain.setAttribute("aria-hidden", "true");
     const avenue = "M-12 239Q116 269 210 229T614 54M63 406Q111 293 241 186L386 -10M292 410Q341 327 375 278T593 231";
     const lanes = "M-9 132L132 114 185 151 273 131 340 125 405 109 499 115 612 73M-12 73L110 39 182 79 256 96 331 106M69 -8L114 58 137 114 155 197 177 234M207 -6L216 60 268 99 289 150M-8 290L79 268 156 263 206 224 261 239 312 273 396 257 459 222 514 189 605 197M161 357L186 313 230 281 261 239 310 209 350 173M255 392L310 347 319 294 382 267 422 203 470 160 513 137M413 401L451 351 493 331 603 311M470 396L513 363 526 314 552 279 609 281M550 61L557 126 595 166 613 172";
-    const groves = [[23,88],[46,82],[68,76],[126,60],[146,74],[190,115],[217,120],[12,211],[32,206],[52,201],[80,195],[338,118],[360,110],[383,104],[404,96],[464,81],[484,74],[507,66],[569,42],[581,57],[573,172],[551,166],[522,167],[411,218],[434,207],[471,196],[24,305],[45,310],[68,315],[111,325],[133,337],[173,351],[191,358],[215,365],[244,373],[262,380],[374,378],[398,369],[421,360],[550,286],[573,289]];
+    // 게임 속 건물 위치를 기준으로 한 상권 약도
     terrain.innerHTML = `<svg viewBox="0 0 600 400" preserveAspectRatio="none">
       <defs>
-        <linearGradient id="park" x2=".3" y2="1"><stop stop-color="#e1efac"/><stop offset="1" stop-color="#91c88b"/></linearGradient>
-        <linearGradient id="water" x2="0" y2="1"><stop stop-color="#8ae6ed"/><stop offset="1" stop-color="#42a8dc"/></linearGradient>
-        <radialGradient id="leaf" cx=".32" cy=".22" r=".8"><stop stop-color="#ebf999"/><stop offset=".56" stop-color="#89c849"/><stop offset="1" stop-color="#388459"/></radialGradient>
-        <radialGradient id="bloom" cx=".32" cy=".22" r=".8"><stop stop-color="#fff6ef"/><stop offset=".55" stop-color="#ffb6c5"/><stop offset="1" stop-color="#ce6685"/></radialGradient>
-        <pattern id="paving" width="16" height="10" patternUnits="userSpaceOnUse"><path d="M0 0H16M0 5H16M0 0V5M8 5V10" stroke="#a28262" opacity=".16" fill="none"/></pattern>
-        <g id="taxi"><ellipse rx="12" ry="5" cy="2" fill="#304658" opacity=".4"/><rect x="-11" y="-5" width="22" height="10" rx="4" fill="currentColor"/><rect x="-7" y="-4" width="13" height="8" rx="3" fill="#35566c"/><rect x="-4" y="-4" width="7" height="8" rx="2" fill="currentColor"/><path d="M-8-4H8" stroke="#fff9" stroke-width="1.6"/></g>
+        <pattern id="estate-block" width="91" height="67" patternUnits="userSpaceOnUse" patternTransform="rotate(-27)">
+          <rect width="91" height="67" fill="#fff"/>
+          <rect width="87" height="63" fill="#f1f2f4"/>
+          <path fill="#e3e6ea" stroke="#dce0e5" d="M4 4h21v17H4zM30 4h12v24H30zM47 5h34v13H66v8H47zM5 26h15v13H5zM5 44h15v14H5zM25 34h32v24H25zM63 31h17v10H63zM63 46h20v12H63z"/>
+        </pattern>
       </defs>
-      <rect width="600" height="400" fill="#eee1c9"/><rect width="600" height="400" fill="url(#paving)"/>
-      <path d="M-5 103L176 50 223 115 4 158ZM280 108L600 0V50L315 146ZM0 170L90 150 130 200 0 228ZM340 236L438 165 510 198 463 240ZM306 400L408 339 470 355 430 400Z" fill="url(#park)"/>
-      <path d="M-4 322Q102 325 174 363T315 406H-4Z" fill="url(#water)" stroke="#fff9dd" stroke-width="7"/>
-      <path d="M5 342q52 4 88 19M34 362l30 7m11 3 27 9M4 382l25 5" stroke="white" opacity=".65" fill="none" stroke-width="3" stroke-linecap="round"/>
-      <g fill="none"><path d="${lanes}" stroke="#fff8e8" stroke-width="13"/><path d="${lanes}" stroke="#b9b7ae" stroke-width="8"/>
-      <path d="${avenue}" stroke="#fff9e9" stroke-width="33"/><path d="${avenue}" stroke="#858d95" stroke-width="25"/><path d="${avenue}" stroke="#656f7c" stroke-width="21"/><path d="${avenue}" stroke="#ffdf87" stroke-width="1.7" stroke-dasharray="10 5"/></g>
-      ${[[120,247,0],[273,201,-23],[352,312,-55],[526,226,1]].map(([x,y,r])=>`<path transform="translate(${x} ${y}) rotate(${r})" d="M-6 0H7" stroke="white" stroke-width="18" stroke-dasharray="2 2"/>`).join("")}
-      ${[[53,243,5,"#ffae31"],[218,221,-24,"#fff"],[323,75,-52,"#f87553"],[491,229,-3,"#7fdcec"],[335,350,-58,"#fff"]].map(([x,y,r,c])=>`<use href="#taxi" transform="translate(${x} ${y}) rotate(${r})" color="${c}"/>`).join("")}
-      ${groves.map(([x,y],i)=>`<g transform="translate(${x} ${y}) scale(${.8+i%4*.11})"><ellipse cx="6" rx="13" ry="5" fill="#50583d" opacity=".24"/><path d="M0 0V-12" stroke="#82563c" stroke-width="4"/><g fill="url(#${i%5<2?"bloom":"leaf"})"><circle cx="-5" cy="-13" r="8"/><circle cx="5" cy="-14" r="8"/><circle cy="-20" r="10"/></g></g>`).join("")}</svg>`;
+      <rect width="600" height="400" fill="url(#estate-block)"/>
+      <path fill="#cde9d1" d="M0 83L94 52 135 110 0 146ZM295 107L600 0V34L311 135ZM356 208L464 158 482 190 420 232ZM0 301Q97 302 192 349L329 400H0Z"/>
+      <path d="M-4 322Q102 325 174 363T315 406H-4Z" fill="#aad9f5"/>
+      <g fill="none" stroke-linejoin="round">
+        <path d="${lanes}" stroke="#dce0e5" stroke-width="11"/><path d="${lanes}" stroke="white" stroke-width="9"/>
+        <path d="${avenue}" stroke="#d8c8a3" stroke-width="19"/><path d="${avenue}" stroke="#fff1c4" stroke-width="16"/>
+        <path d="${avenue}" stroke="white" stroke-width="2"/>
+        <path d="M-5 273L192 242 333 172 486 99 615 36" stroke="#48ad82" stroke-width="4"/>
+      </g>
+      <g fill="white" stroke="#279767" stroke-width="4"><circle cx="192" cy="242" r="7"/><circle cx="333" cy="172" r="7"/></g>
+      <text x="25" y="377" fill="#447fa6" font-size="18" letter-spacing="6">한강</text>
+    </svg>`;
     map.append(terrain);
     const info = node("section", "", "market-details");
-    const mapLabel = node("p", "홍대 · 연남 · 합정 · 상수", "market-map-label");
+    const mapLabel = node("p", "마포구 상권", "market-map-label");
     const mapReset = button("전체 지도", () => {
       selectDistrict("전체");
       map.scrollIntoView({block: "nearest"});
@@ -11984,8 +11986,18 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       for (const building of [...landmarks, ...smallBuildings]) {
         if (area && building.district !== area.name) continue;
         const label = building === namhwa ? building.name : building.faction ? building.faction + " · " + building.name : building.name;
-        choices.append(button(label, () => openBuilding(building)));
+        const row = button("", () => openBuilding(building));
+        const summary = node("span", "", "estate-summary");
+        summary.append(node("b", label), node("small", building.district + " · " + building.shops.slice(0, 2).join(" / ")));
+        row.append(summary);
+        if (Number.isFinite(building.value)) {
+          const price = node("span", "", "estate-value");
+          price.append(node("small", "건물 가치"), node("b", formatWon(building.value)));
+          row.append(price);
+        }
+        choices.append(row);
       }
+      heading.append(node("span", choices.childElementCount + "곳", "estate-count"));
       info.append(choices);
     }
 
@@ -11997,7 +12009,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     for (const district of districts) {
       const label = node("button", "", "market-place");
       label.type = "button";
-      label.append(node("b", district.icon + " " + district.name), node("small", district.feature));
+      label.append(node("b", district.name), node("small", district.feature));
       label.addEventListener("click", () => selectDistrict(district.name));
       districtButtons.get(district.name).push(label);
       position(label, district);
@@ -12011,41 +12023,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       marker.title = building.name;
       const markerTarget = estateTargetOf(building);
       if (markerTarget) marker.dataset.estateKey = markerTarget.key;
-      const floors = Math.max(1, Math.min(5, building.shops.length));
       marker.dataset.terrainFaction = building === player ? "own" : building.faction || "local";
       if (building === player) marker.classList.add("market-marker--own");
-      const art = node("span", "", "market-building-art");
-      art.setAttribute("aria-hidden", "true");
-      const top = 33 - floors * 5;
-      art.innerHTML = building === namhwa ? `<svg viewBox="0 0 80 98" focusable="false">
-<defs>
-<linearGradient id="nh-glass" x2=".92" y2=".4"><stop stop-color="#146582"/><stop offset=".44" stop-color="#84e0dc"/><stop offset=".5" stop-color="#45bfc9"/><stop offset="1" stop-color="#13657b"/></linearGradient>
-<linearGradient id="nh-gold"><stop stop-color="#af7328"/><stop offset=".42" stop-color="#fff3b6"/><stop offset="1" stop-color="#d8a34a"/></linearGradient></defs>
-<ellipse cx="41" cy="80" rx="37" ry="7" fill="#163b47" opacity=".32"/>
-<path d="M6 70L40 60 76 68V78L47 87 6 80Z" fill="#e4cc99" stroke="#775534"/>
-<path d="M13 75V32L33 24 33 74M53 73V31L69 37V73" fill="url(#nh-glass)" stroke="#194e60" stroke-width="2"/>
-<path d="M24 76V18L46 23V81Z" fill="url(#nh-glass)" stroke="#175365"/>
-<path d="M46 23L59 16V75L46 81Z" fill="#155368"/>
-<path d="M25 18L40 11 59 16 46 24Z M32 17L40 4 50 17 44 19Z" fill="url(#nh-gold)" stroke="#946329"/>
-<path d="M40 4V0M24 18V76M46 23V79M59 16V75M13 32L24 28M59 32L69 37" stroke="#ffdf88" stroke-width="2"/>
-<path d="M31 21V76M39 23V76M53 21V77" stroke="#d7fffa" opacity=".65"/>
-${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#163c54" stroke-width="1.5" opacity=".65" fill="none"/>').join("")}
-<path d="M29 78V67L43 70V81Z" fill="#153448" stroke="#ffe493" stroke-width="2"/>
-<path d="M21 65L43 69 62 61" stroke="url(#nh-gold)" stroke-width="4" fill="none"/>
-<g fill="#45966d" stroke="#23624b"><circle cx="12" cy="72" r="6"/><circle cx="68" cy="71" r="6"/></g>
-<path d="M16 15l1 5 5 1-5 1-1 5-1-5-5-1 5-1Z" fill="white"/></svg>` : `<svg viewBox="0 0 50 52" focusable="false">
-        <ellipse cx="26" cy="44" rx="23" ry="5" fill="#443224" opacity=".29"/>
-        <path d="M33 ${top}l11-7v${43-top}l-11 7" fill="var(--side)" stroke="#635446"/>
-        <rect x="5" y="${top}" width="29" height="${43-top}" rx="2" fill="#fff1ce" stroke="#715944"/>
-        <path d="M4 ${top}l10-7h31l-11 7Z" fill="var(--roof)" stroke="#725e52" stroke-linejoin="round"/>
-        <path d="M13 ${top-2}l5-3h18l-5 3Z" fill="var(--side)"/>
-        ${Array.from({length:floors},(_,i)=>`<g transform="translate(7 ${top+1+i*5})"><rect width="25" height="4" rx="1" fill="#275477"/><path d="M1 1H24" stroke="#9cdff5"/><path d="M8 0v4m9 0v4" stroke="#ffe9bd"/><path d="M29 0l6-4v3l-6 4" fill="#35506b"/></g>`).join("")}
-        <rect x="7" y="34" width="25" height="9" fill="#845438"/><path d="M8 39h8m7 0h8" stroke="#ffda76" stroke-width="5"/>
-        <path d="M6 33h27l2 4H4Z" fill="var(--facade)" stroke="var(--window)"/><path d="M10 35h21" stroke="#fff" stroke-width="3" stroke-dasharray="3 4"/>
-        <circle cx="5" cy="40" r="3" fill="#75ae36"/><circle cx="36" cy="39" r="4" fill="#ff9fb6"/>
-      </svg>`;
-      marker.append(art);
-      if (isLandmark) marker.append(node("span", building === player ? "내 건물" : building.faction, "market-building-chip"));
+      const pin = node("span", isLandmark ? (building === namhwa ? "남화" : building.faction) : "", "estate-pin");
+      pin.setAttribute("aria-hidden", "true");
+      marker.append(pin);
       marker.addEventListener("click", () => openBuilding(building));
       position(marker, building);
       markers.set(building, marker);
