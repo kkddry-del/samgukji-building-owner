@@ -57,6 +57,21 @@
   letter-spacing: -.03em;
   text-shadow: 0 1px 0 #4a3410, 0 0 12px #ffcc6655;
 }
+/* 2026-12-25 현민 님 "여기 은행 좌측에 은행 마크 붙여줘"
+   — 은행 패널 제목 '은행' 왼쪽에 다크네이비·골드 톤의 금색 클래식 은행(기둥) 마크.
+   은행 패널(#betaPanel.panel-bank)에만 적용되고 다른 패널 제목은 그대로다. */
+#betaPanel.panel-bank .panel-head h2::before{
+  content: "";
+  display: inline-block;
+  width: 21px;
+  height: 21px;
+  margin-right: 7px;
+  vertical-align: -3px;
+  background: linear-gradient(180deg, #fff0bd 0%, #f1c66c 45%, #c48f2f 100%);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%202.2%202.4%207.2v1.9h19.2V7.2L12%202.2Zm-6.9%208.4h2.6v7.6H5.1Zm5.1%200h2.6v7.6h-2.6Zm5.1%200h2.6v7.6h-2.6ZM2.6%2019.4h18.8v2.4H2.6Z%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%202.2%202.4%207.2v1.9h19.2V7.2L12%202.2Zm-6.9%208.4h2.6v7.6H5.1Zm5.1%200h2.6v7.6h-2.6Zm5.1%200h2.6v7.6h-2.6ZM2.6%2019.4h18.8v2.4H2.6Z%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 1px 0 rgba(60, 40, 4, .6)) drop-shadow(0 0 5px rgba(255, 200, 90, .45));
+}
 #betaPanel.panel-bank .panel-head .beta-action{
   color: #3d2703;
   font-weight: 800;

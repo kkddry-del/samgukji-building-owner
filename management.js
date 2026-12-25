@@ -40,7 +40,7 @@ const ECONOMY = {
   gardenPlotRent: 30_000,
   gardenBedsMax: 8,
   salesIntervalMs: 5_000,
-  visitBonus: 100_000,
+  visitBonus: 500_000,   /* 2026-12-25 현민 님 — 회식비 지급 50만원(예전 10만원) */
   /* 월급 — 직급마다 기본값. 직원 관리에서 [월급인상]을 누르면 10% 오르고,
      오른 만큼(한 달치)을 그 자리에서 지급한다. 인상은 그 직원의 사기를 올려
      그 사람이 맡은 매장 매출이 조금씩 오른다(PAYROLL_BONUS_STEP). */
@@ -18379,8 +18379,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     equip: function (number, on) {
       const result = setYupumEquipped(getBusiness(), number, on);
       if (!result.ok) return result;
-      onChange();
-      if (panel && dialog.open) render();
+      /* 2026-12-25 — 장착 완료 안내를 패널 상태 줄에 남긴다(내 프로필 유품 칸 장착과 같은 문구). */
+      const bonusPercent = Math.round(yupumExpBonus(getBusiness()) * 100);
+      playerStatusText(result.item.name + (result.equipped ? " 장착" : " 해제")
+        + (bonusPercent ? " · 경험치 획득 +" + bonusPercent + "%" : ""));
       return result;
     },
     state: function () { return yupumStateOf(getBusiness()); },

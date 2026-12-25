@@ -612,9 +612,9 @@
     heading.append(lvBadge, titleBox);
     var closeForm = document.createElement("form");
     closeForm.method = "dialog";
-    var closeButton = node("button", "int-close", "닫기");
+    var closeButton = node("button", "int-close int-exit", "닫기");
     closeButton.type = "submit";
-    var autoButton = node("button", "int-close", "자동 배치");
+    var autoButton = node("button", "int-close int-auto", "자동 배치");
     autoButton.type = "button";
     autoButton.style.marginRight = "10px";
     autoButton.style.whiteSpace = "nowrap";
@@ -2824,8 +2824,13 @@
           setOwnerMenu(actor, false);
           onChange();
           refreshMoney(business, store);
+          /* 2026-12-25 현민 님 — 회식비를 지급하면 사장이 점장에게 걸어가
+             "점장님 오늘 직원분들이랑 끝나고 회식 하세요." 라고 말을 건네고,
+             머리 위에 '- 50만원 💵' 가 잠깐 떠오른다. */
+          walkToManagerForDining(actor);
+        } else {
+          showVisitLine(actor, message, performance.now(), 2600);
         }
-        showVisitLine(actor, result === "paid" ? "오늘도 수고 많았어요!" : message, performance.now(), 2600);
       });
 
       var home = node("button", "int-owner-btn home");
@@ -2839,8 +2844,7 @@
         sendFloorOwnerHome(actor);
       });
 
-      menu.append(bonus, home);
-      menu.addEventListener("keydown", function (event) {
+      menu.append(bonus, home);      menu.addEventListener("keydown", function (event) {
         if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
         var items = [bonus, home];
         var at = items.indexOf(document.activeElement);
@@ -2998,6 +3002,51 @@
       clampBubble(actor);
     }
 
+    /* ---------- 2026-12-25 현민 님 — 회식비 지급 연출 ----------
+       지급하면 사장이 점장 앞(stops.counter)으로 걸어가
+       "점장님 오늘 직원분들이랑 끝나고 회식 하세요." 라고 말을 건네고,
+       머리 위에 '- 50만원 💵' 가 1.6초쯤 떠오르다 사라진다. */
+    var DINING_LINE = "점장님 오늘 직원분들이랑 끝나고 회식 하세요.";
+    function ownerWonShortText(amount) {
+      var value = Math.max(0, Math.round(Number(amount) || 0));
+      if (value >= 10000) {
+        var man = value / 10000;
+        return (Math.round(man * 10) / 10).toString().replace(/\.0$/, "") + "만원";
+      }
+      return formatWon(value);
+    }
+    function showOwnerSpendFloat(actor, amount) {
+      if (!actor || !actor.el) return;
+      if (actor.spendFloat && actor.spendFloat.parentNode) actor.spendFloat.parentNode.removeChild(actor.spendFloat);
+      var el = node("span", "int-spend-float");
+      el.setAttribute("aria-hidden", "true");
+      el.textContent = "- " + ownerWonShortText(amount) + " \uD83D\uDCB5";
+      actor.el.append(el);
+      actor.spendFloat = el;
+      window.setTimeout(function () {
+        if (el.parentNode) el.parentNode.removeChild(el);
+        if (actor.spendFloat === el) actor.spendFloat = null;
+      }, 1800);
+    }
+    function diningArrived(actor, now) {
+      if (!actor) return;
+      if (floorManager) actor.el.classList.toggle("flip", floorManager.x < actor.x);
+      showVisitLine(actor, DINING_LINE, now, 3200);
+      showOwnerSpendFloat(actor, ECONOMY.visitBonus);
+      actor.phase = "dined";
+      actor.nextVisitBeat = now + 3200;
+    }
+    function walkToManagerForDining(actor) {
+      var target = actor.stops && actor.stops.counter ? actor.stops.counter : null;
+      if (!target || Math.hypot(actor.x - target.x, actor.y - target.y) < 2.4) {
+        if (target) { actor.x = target.x; actor.y = target.y; placeActor(actor, true); }
+        diningArrived(actor, performance.now());
+        return;
+      }
+      actor.companion = null;
+      moveFloorOwner(actor, target, "dining");
+    }
+
     function stepFloorOwner(actor, dt, now) {
       if (reduceMotion.matches && actor.state === "walk") {
         actor.x = actor.tx;
@@ -3050,6 +3099,8 @@
           showVisitLine(actor, floorManager ? "오늘 매장 상황은 어때요?" : "매장 상태를 둘러볼게요.", now, 1600);
           actor.phase = floorManager ? "report" : "tour-break";
           actor.nextVisitBeat = now + 1600;
+        } else if (actor.phase === "dining") {
+          diningArrived(actor, now);
         } else if (actor.phase === "approach" && actors.includes(actor.companion)) {
           var kind = actor.companion.kind;
           var lines = VISIT_CHATS[kind];
@@ -3083,7 +3134,7 @@
         } else if (actor.phase === "farewell") {
           actor.companion = null;
           moveFloorOwner(actor, actor.stops.entry, "leaving");
-        } else if (actor.phase === "reported" || actor.phase === "tour-break") {
+        } else if (actor.phase === "reported" || actor.phase === "tour-break" || actor.phase === "dined") {
           actor.phase = "tour-break";
           tourFloor(actor, now);
         }

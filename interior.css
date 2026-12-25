@@ -59,6 +59,38 @@
   background:#f4e6ca; color:var(--ink); font:inherit; font-size:12px; font-weight:800;
   cursor:pointer;
 }
+/* 2026-12-25 현민 님 "위에 닫기랑 자동배치 버튼 버튼 색 다른색으로 바꿔서 눈에 띄게 해줘"
+   — 크림빛 머리 배경 위에서 두 버튼이 한눈에 구분되고 또렷하게 보이게 한다.
+   · 자동 배치(.int-auto): 맑고 산뜻한 세이지·포레스트 그린 그라데이션 + 흰 글씨
+   · 닫기(.int-exit): 따뜻한 테라코타·에스프레소 그라데이션 + 크림빛 글씨 (모든 층·부지 공통) */
+.int-head .int-close.int-auto{
+  border:1px solid #236b3b;
+  background:linear-gradient(180deg, #7fd08a 0%, #46a35f 52%, #2f8449 100%);
+  color:#ffffff; font-weight:900;
+  text-shadow:0 1px 0 rgba(16, 60, 30, .45);
+  box-shadow:0 2px 0 #1f5c33, inset 0 1px 0 rgba(255, 255, 255, .42), 0 2px 6px rgba(24, 78, 42, .32);
+}
+.int-head .int-close.int-auto:hover{
+  background:linear-gradient(180deg, #8fdc99 0%, #52b06b 52%, #37934f 100%);
+}
+.int-head .int-close.int-auto:active{
+  transform:translateY(1px); box-shadow:0 1px 0 #1f5c33, inset 0 1px 0 rgba(255, 255, 255, .3);
+}
+.int-head .int-close.int-auto:focus-visible{ outline:2px solid #1f5c33; outline-offset:2px; }
+.int-head .int-close.int-exit{
+  border:1px solid #7a3218;
+  background:linear-gradient(180deg, #d98a5f 0%, #b55a35 56%, #96401f 100%);
+  color:#fff8ef; font-weight:900;
+  text-shadow:0 1px 0 rgba(70, 25, 8, .5);
+  box-shadow:0 2px 0 #742e15, inset 0 1px 0 rgba(255, 240, 226, .35), 0 2px 6px rgba(104, 44, 20, .3);
+}
+.int-head .int-close.int-exit:hover{
+  background:linear-gradient(180deg, #e3986e 0%, #c06641 56%, #a24a27 100%);
+}
+.int-head .int-close.int-exit:active{
+  transform:translateY(1px); box-shadow:0 1px 0 #742e15, inset 0 1px 0 rgba(255, 240, 226, .28);
+}
+.int-head .int-close.int-exit:focus-visible{ outline:2px solid #7a3218; outline-offset:2px; }
 
 /* ---------- 본문 ---------- */
 .int-body{ padding:9px 10px 11px; overflow:auto; -webkit-overflow-scrolling:touch; }
@@ -1540,6 +1572,25 @@
   50%{ transform:translateX(-50%) translateY(-.6cqh); }
 }
 
+/* ③-3 2026-12-25 현민 님 — 회식비 지급 순간 주인공 머리 위에 아주 작게
+   '- 50만원 💵' 가 떠올랐다 사라지는 연출(1.6초) */
+.int-spend-float{
+  position:absolute; left:50%; bottom:calc(100% + 54px); transform:translateX(-50%);
+  padding:1px 6px 2px; border-radius:999px;
+  border:1px solid rgba(160,100,24,.5);
+  background:rgba(255,248,226,.94);
+  color:#a3341a; font-size:clamp(8px, 2.45cqw, 11px); font-weight:900; line-height:1.15;
+  letter-spacing:-.02em; white-space:nowrap; pointer-events:none; z-index:6;
+  box-shadow:0 1px 4px rgba(60,30,0,.24);
+  animation:intSpendFloat 1.6s ease-out forwards;
+}
+@keyframes intSpendFloat{
+  0%{ opacity:0; transform:translateX(-50%) translateY(6px) scale(.86); }
+  16%{ opacity:1; transform:translateX(-50%) translateY(0) scale(1); }
+  70%{ opacity:1; transform:translateX(-50%) translateY(-9px) scale(1); }
+  100%{ opacity:0; transform:translateX(-50%) translateY(-20px) scale(.96); }
+}
+
 /* ④ 플로팅 메뉴 — 종이 사각 카드 대신 둥근 캡슐형 크림 글래스 */
 .int-owner-menu{
   bottom:45%; left:63%; align-items:flex-start;
@@ -1587,4 +1638,5 @@
   .int-floor-actions .int-btn.is-visit-pulse{ animation:none; outline:2.5px solid #b6842d; outline-offset:2px; }
   .oa.is-dining-guide::before{ animation:none; opacity:.9; }
   .int-dining-guide{ animation:none; }
+  .int-spend-float{ animation-duration:.01s; }
 }

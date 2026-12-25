@@ -184,11 +184,11 @@
     heading.append(lvBadge, titleBox);
     var closeForm = document.createElement("form");
     closeForm.method = "dialog";
-    var closeButton = node("button", "int-close", "닫기");
+    var closeButton = node("button", "int-close int-exit", "닫기");
     closeButton.type = "submit";
     /* 층 매장 내부(interior.js)와 같은 [자동 배치] — 빈 점장·직원 자리만 채운다.
        2026-12-14 현민 님 "왼쪽 부지도 직원 점장 자동 배치 버튼 만들어줘". */
-    var autoButton = node("button", "int-close", "자동 배치");
+    var autoButton = node("button", "int-close int-auto", "자동 배치");
     autoButton.type = "button";
     autoButton.setAttribute("data-lot-auto", "");
     autoButton.style.marginRight = "10px";

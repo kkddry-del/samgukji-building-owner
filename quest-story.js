@@ -3005,6 +3005,8 @@
     if (!story.openingSeen || typeof story.openingSeen !== "object" || Array.isArray(story.openingSeen)) story.openingSeen = {};
     if (!story.outroSeen || typeof story.outroSeen !== "object" || Array.isArray(story.outroSeen)) story.outroSeen = {};
     story.endingSeen = Boolean(story.endingSeen);
+    /* 2026-12-25 — 1장 '아버지의 유산' 장면 뒤 남화노선 아버님 부조금 2억 안내 창을 본 기록(1회). */
+    story.namhwaSupportNotice = story.namhwaSupportNotice === true;
     story.schema = SCHEMA;
     story.debtPaid = Boolean(story.debtPaid);
     story.moneyReturned = Boolean(story.moneyReturned);
@@ -3111,9 +3113,14 @@
   function chapterClearNotice(business, n) {
     var ch = chapterOf(n);
     if (!ch) return null;
+    /* 2026-12-25 현민 님 "2장 마지막에 장각이 찾아온다 이부분 장각 사진 나오는거 없애줘 / 중복돼"
+       — 2장 완료 모달(ch.scene.art = 장각 사진)과 그 직후에 뜨는 미룬 장면(sceneAt: s2-7 뒤
+       '첫 개업' 장면)이 같은 장각 사진을 쓴다. 장 완료 모달에서는 그림을 빼고 제목·한 줄만
+       띄워 같은 장각 사진이 두 번 나오지 않게 한다(장면 카드가 사진을 이어 보여 준다). */
+    var sharedWithScene = Boolean(ch.sceneAt && ch.scene && ch.scene.art);
     return {
       n: ch.n, title: ch.title, line: ch.line,
-      art: (ch.scene && ch.scene.art) || "",
+      art: sharedWithScene ? "" : ((ch.scene && ch.scene.art) || ""),
       final: ch.n === NEVER,
       show: !clearSeenOf(business, ch.n),
     };

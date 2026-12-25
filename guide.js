@@ -2150,7 +2150,16 @@
         var business = getBusiness();
         var pres = chapterPresentation(next.chapter, business);
         if (!pres) { close(); return; }
-        renderQuest(pres, infoForName(pres.guide || GUIDE_NAME));
+        var showChapterCard = function () {
+          var now = getBusiness();
+          var cardPres = chapterPresentation(next.chapter, now) || pres;
+          renderQuest(cardPres, infoForName(cardPres.guide || GUIDE_NAME));
+        };
+        /* 2026-12-25 현민 님 — 1장 '아버지의 유산' 장면([계속]) 직후, 남화노선의 아버님 부조금 2억
+           안내 창을 1회 띄운 뒤 [확인]을 누르면 1장 스토리 퀘스트 카드로 이어진다.
+           시작 현금에 이미 들어 있는 돈이라 현금은 건드리지 않는다(이중 지급 없음). */
+        if (next.chapter === 1 && showNamhwaSupportNotice(business, showChapterCard)) return;
+        showChapterCard();
       }
     }
 
@@ -2545,6 +2554,28 @@
     /* 2026-12-24 현민 님 — 1장 장면('아버지의 유산')을 스토리 제안 화면 없이 바로 연다.
        [계속]을 누르면 storyNext {kind:"chapter"} 로 1장 스토리 퀘스트 카드가 이어진다.
        ('남화노선에게 전화' 장면 뒤 offerChapter(1) · 스토리 창 [이동] · 미뤄 둔 1장 제안이 같은 길) */
+    /* 2026-12-25 현민 님 — 1장 '아버지의 유산' 장면 뒤 안내 창:
+       "남화노선으로 부터 아버님 부주금 으로 2억을 받았습니다" — 2억을 언제 받았는지 분명하지
+       않아서. 2억은 시작 현금(5억 − 은행 대출 1억)에 이미 포함된 기존 경제 그대로이고
+       (10장 '2억 반환'에서 돌려준다), 여기서는 현금을 더하지 않고 안내 창만 1회 띄운다.
+       본 기록은 business.story.namhwaSupportNotice = true 로 남겨 다시 보지 않는다. */
+    function showNamhwaSupportNotice(business, after) {
+      if (!business) return false;
+      if (!business.story || typeof business.story !== "object" || Array.isArray(business.story)) business.story = {};
+      var story = business.story;
+      if (story.namhwaSupportNotice === true) return false;
+      if (typeof window.SGBShowChapterClear !== "function") return false;
+      story.namhwaSupportNotice = true;
+      save();
+      window.SGBShowChapterClear({
+        badge: "남화노선",
+        title: "아버님 부조금 2억",
+        line: "남화노선으로부터 아버님 부조금으로 2억을 받았습니다.",
+        button: "확인",
+        onClose: function () { if (typeof after === "function") after(); },
+      });
+      return true;
+    }
     function startChapterScene(n) {
       var business = getBusiness();
       if (!business) return false;

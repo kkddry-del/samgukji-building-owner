@@ -109,6 +109,7 @@ function buildFamousWindows(host, dialog) {
   fxWords.append(fxTitle, fxName);
   fx.append(fxVeil, fxGlow, fxBeams, fxRing, fxStars, fxCore, fxWords);
 
+  /* 증거 완성 창의 [장착] — 이미 장착돼 있으면 아무것도 바꾸지 않고 닫기만 한다. */
   /* ---------- ② 완성 창 ---------- */
   const done = famousEl("div", "fm-modal fm-done");
   done.hidden = true;
@@ -273,7 +274,18 @@ function buildFamousWindows(host, dialog) {
 
   /* 닫기 · 배경 · Esc — 내 창이 떠 있으면 그 창부터 닫는다(패널은 그대로). */
   doneClose.addEventListener("click", () => closeFamousDone());
-  doneOk.addEventListener("click", () => closeFamousDone());
+  /* 2026-12-25 현민 님 — 아버지의 유품(증거) 복원 완료 창의 하단 버튼은 [장착].
+     누르면 기존 유품 장착 로직(SGBYupum.equip → setYupumEquipped + onChange)을 그대로 타
+     효과·유품 1점 장착하기 퀘스트 조건이 바로 반영되고 창을 닫는다.
+     이미 장착된 유품이면 버튼 글씨가 [확인]이라 누르면 그냥 닫힌다. ×는 지금처럼 닫기만. */
+  doneOk.addEventListener("click", () => {
+    const current = windows.item;
+    if (current && current.story === "evidence") {
+      equipEvidenceFromDone(current);
+      return;
+    }
+    closeFamousDone();
+  });
   doneBackdrop.addEventListener("click", () => closeFamousDone());
   doneEquip.addEventListener("click", () => {
     const current = windows.item;
@@ -341,6 +353,202 @@ function famousReturnFocus(windows) {
       : null;
   windows.trigger = null;
   if (target) target.focus({preventScroll: true});
+}
+
+/* 2026-12-25 현민 님 — 아버지의 유품(증거) 복원 완료 창의 하단 [장착].
+   이미 장착돼 있으면 아무것도 바꾸지 않고 닫기만 한다. */
+function evidenceYupumEquipped(id) {
+  const api = window.SGBYupum;
+  if (!api || typeof api.state !== "function") return false;
+  try {
+    const state = api.state();
+    const slots = state && Array.isArray(state.slots) ? state.slots : [];
+    return slots.some(slot => slot && Number(slot.id) === Number(id) && slot.equipped === true);
+  } catch (error) { return false; }
+}
+function equipEvidenceFromDone(item) {
+  const windows = famousWindowHost;
+  if (!windows || !item || windows.done.hidden) return;
+  if (!evidenceYupumEquipped(item.id)) {
+    const api = window.SGBYupum;
+    if (api && typeof api.equip === "function") {
+      try { api.equip(item.id, true); } catch (error) { /* 아래에서 닫는다 */ }
+    }
+  }
+  const context = windows.context || {};
+  closeFamousDone(false);
+  if (typeof context.refreshPanel === "function") {
+    try { context.refreshPanel(); } catch (error) { /* 다음 그리기에서 반영 */ }
+  }
+}
+
+/* ---------- 2026-12-25 현민 님 — 완성된 증거물 상세(5장 넘기기) ----------
+   이미 장착한 증거물 카드를 누르면 열린다. 1장 = 큰 사진 + 어디서·누가 발견했는지,
+   2~5장 = 아버지가 남긴 기록·단서. 내용은 quest-story.js 스토리와 items.js 증거 자료 그대로다. */
+const EVIDENCE_STORY = {
+  1: {
+    kicker: "아버지의 유품 · 증거 1 · 2장 복원",
+    pages: [
+      { photo: true, head: "발견 — 2장 · 첫 개업 (s2-7)", lines: [
+        "2층 옛 사무실, 조조가 2층을 정리하던 중 서랍 안쪽에서 낡은 수첩을 찾았다. \"서랍안에 이게 뭐지?\"",
+        "조조가 불러 세운 주인공이 함께 들여다보았다. \"이거 잠깐 봐봐, 아버지 물건 같은데.\" 수첩 안쪽에는 아버지의 글씨로 남은 메모가 있었다."
+      ] },
+      { head: "아버지의 기록 ① — 첫 페이지", lines: [
+        "수첩에는 남화노선과의 갈등이 처음 적힌 페이지가 남아 있었다.",
+        "4장에서 조각의 숫자를 맞춰 보니 서로 통하지 않았다 — \"숫자가… 서로 안 맞네요.\""
+      ] },
+      { head: "아버지의 기록 ② — 빚 1억", lines: [
+        "아버지가 남긴 빚 1억. 6장에서 황보숭과 노식은 이렇게 말한다.",
+        "\"빚 1억, 기록이 두 군데입니다.\""
+      ] },
+      { head: "아버지의 기록 ③ — 남화노선", lines: [
+        "남화노선은 그 빚을 두고 이렇게 말했다. \"그 빚, 굳이 갚을 필요는 없었네… 아니, 자네가 갚을 빚이지. 해 보게.\"",
+        "수첩의 숫자와 남화노선의 말이 어딘가 어긋난다."
+      ] },
+      { head: "아버지의 기록 ④ — 남겨진 단서", lines: [
+        "수첩의 숫자를 창업 계약서와 맞춰 보면 금액이 서로 통하지 않는다.",
+        "다음 단서는 6장의 ‘아버지의 창업 계약서’."
+      ] },
+    ],
+  },
+  2: {
+    kicker: "아버지의 유품 · 증거 2 · 6장 복원",
+    pages: [
+      { photo: true, head: "발견 — 6장 · 아버지의 빚 (s6-3)", lines: [
+        "황보숭이 건넨 찢어진 창업 계약서를 아버지의 인감 자료와 대조한다.",
+        "6장 첫 장면에서 황보숭이 말한다. \"찢어진 계약서부터 대조해 보시죠.\""
+      ] },
+      { head: "아버지의 기록 ① — 찢어진 계약서", lines: [
+        "아버지의 창업 계약서에는 사업상 배신의 단서가 남은 조항이 있다.",
+        "찢어진 부분은 아버지의 인감 자료와 맞춰 보아야 비로소 읽힌다."
+      ] },
+      { head: "아버지의 기록 ② — 두 군데 기록", lines: [
+        "황보숭의 말에 노식이 답한다.",
+        "\"빚 1억, 기록이 두 군데입니다.\""
+      ] },
+      { head: "아버지의 기록 ③ — 남화노선의 한마디", lines: [
+        "\"그 빚, 굳이 갚을 필요는 없었네.\"",
+        "\"…아니, 자네가 갚을 빚이지. 해 보게.\""
+      ] },
+      { head: "아버지의 기록 ④ — 남겨진 단서", lines: [
+        "복원하면 수첩과 계약서의 금액을 나란히 비교할 수 있다.",
+        "남아 있는 다음 단서는 9장의 ‘아버지의 마지막 녹음기’."
+      ] },
+    ],
+  },
+  3: {
+    kicker: "아버지의 유품 · 증거 3 · 9장 수리",
+    pages: [
+      { photo: true, head: "발견 — 9장 · 배신의 진실 (s9-1)", lines: [
+        "황보숭이 금고 맨 안쪽에서 고장 난 녹음기와 SD 카드를 찾아 왔다. \"금고 맨 안쪽에서 나왔습니다.\"",
+        "\"아버지 이름이 붙어 있군요.\" — 녹음기에는 아버지의 이름이 붙어 있었다."
+      ] },
+      { head: "아버지의 기록 ① — 고장 난 녹음기", lines: [
+        "황보숭: \"부품을 넣어야 소리가 나옵니다.\"",
+        "부품을 넣어 수리하면 처음으로 소리가 나온다."
+      ] },
+      { head: "아버지의 기록 ② — SD 카드", lines: [
+        "주인공: \"SD 카드는 봉인해 둡시다.\"",
+        "수리 직후 녹음기는 봉인 상태로 남는다."
+      ] },
+      { head: "아버지의 기록 ③ — 봉인", lines: [
+        "죽음과 남화노선의 관계가 담긴 목소리.",
+        "그 목소리는 12장 이사회에서 처음 재생된다 — 그전에는 들을 수 없다."
+      ] },
+      { head: "아버지의 기록 ④ — 이사회", lines: [
+        "지분 18.5%, 최대 주주로 맞이한 12장 이사회. 남화노선이 \"…서류는 어쩔 수 없었네.\"라고 말하자 주인공이 녹음기를 꺼낸다.",
+        "\"녹음기, 지금 들려드리죠.\" — 서하: \"…아버지? 그 목소리, 알아요.\""
+      ] },
+    ],
+  },
+};
+
+let evidenceDetail = null;   /* { el, item, page } */
+function closeEvidenceDetail() {
+  if (!evidenceDetail) return;
+  const el = evidenceDetail.el;
+  evidenceDetail = null;
+  if (el && el.parentNode) el.parentNode.removeChild(el);
+}
+function openEvidenceDetail(item) {
+  const story = item ? EVIDENCE_STORY[Number(item.id)] : null;
+  if (!story) return;
+  closeEvidenceDetail();
+  const modal = famousEl("div", "fm-modal ev-detail-modal");
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
+  modal.setAttribute("aria-labelledby", "evDetailTitle");
+  const backdrop = famousEl("div", "fm-backdrop ev-detail-backdrop");
+  const sheet = famousEl("div", "fm-sheet ev-detail-sheet");
+  sheet.tabIndex = -1;
+  const x = famousEl("button", "fm-close ev-detail-x", "×");
+  x.type = "button";
+  x.setAttribute("aria-label", "증거물 상세 닫기");
+  const kicker = famousEl("p", "fm-kicker ev-detail-kicker", story.kicker);
+  const title = famousEl("h2", "fm-title ev-detail-title", item.name);
+  title.id = "evDetailTitle";
+  const body = famousEl("div", "ev-detail-body");
+  const count = famousEl("p", "ev-detail-count");
+  count.setAttribute("aria-live", "polite");
+  const actions = famousEl("div", "ev-detail-actions");
+  const prev = famousEl("button", "ev-detail-btn ev-detail-prev", "이전");
+  prev.type = "button";
+  const next = famousEl("button", "ev-detail-btn ev-detail-next", "다음 장");
+  next.type = "button";
+  const closeBtn = famousEl("button", "ev-detail-btn ev-detail-close", "닫기");
+  closeBtn.type = "button";
+  actions.append(prev, next, closeBtn);
+  sheet.append(x, kicker, title, body, count, actions);
+  modal.append(backdrop, sheet);
+  const host = (famousWindowHost && famousWindowHost.host && famousWindowHost.host.isConnected)
+    ? famousWindowHost.host : document.body;
+  host.append(modal);
+  evidenceDetail = {el: modal, item, page: 0};
+
+  const total = story.pages.length;
+  const paint = () => {
+    const page = evidenceDetail ? evidenceDetail.page : 0;
+    const data = story.pages[page];
+    body.replaceChildren();
+    if (data.photo) {
+      const photo = famousEl("div", "ev-detail-photo");
+      const img = document.createElement("img");
+      img.src = famousItemImage(item);
+      img.alt = item.name;
+      img.decoding = "async";
+      photo.append(img);
+      body.append(photo);
+    }
+    const sec = famousEl("section", "ev-detail-sec");
+    sec.append(famousEl("h3", "ev-detail-head", data.head));
+    (data.lines || []).forEach(line => sec.append(famousEl("p", "ev-detail-line", line)));
+    body.append(sec);
+    count.textContent = (page + 1) + " / " + total;
+    prev.disabled = page === 0;
+    next.textContent = page === total - 1 ? "처음으로" : "다음 장";
+    sheet.scrollTop = 0;
+  };
+  const go = delta => {
+    if (!evidenceDetail) return;
+    evidenceDetail.page = Math.max(0, Math.min(total - 1, evidenceDetail.page + delta));
+    paint();
+  };
+  prev.addEventListener("click", () => go(-1));
+  next.addEventListener("click", () => {
+    if (!evidenceDetail) return;
+    if (evidenceDetail.page === total - 1) { evidenceDetail.page = 0; paint(); return; }
+    go(1);
+  });
+  closeBtn.addEventListener("click", closeEvidenceDetail);
+  x.addEventListener("click", closeEvidenceDetail);
+  backdrop.addEventListener("click", closeEvidenceDetail);
+  modal.addEventListener("keydown", event => {
+    if (event.key === "Escape") { event.preventDefault(); closeEvidenceDetail(); }
+    else if (event.key === "ArrowRight") { event.preventDefault(); go(1); }
+    else if (event.key === "ArrowLeft") { event.preventDefault(); go(-1); }
+  });
+  paint();
+  sheet.focus({preventScroll: true});
 }
 
 /* ---------- ① 제작 연출 → ② 완성 창 ---------- */
@@ -412,6 +620,11 @@ function showFamousDone(item, trigger) {
     ? "완성품이 내 프로필의 유품 보관함에 1개 지급되었습니다." + (item.id === 3 ? " (봉인 상태)" : "")
     : "새로운 명물이 제작되어 보관함에 등록되었습니다!";
   windows.doneEquip.hidden = evidence;
+  /* 2026-12-25 현민 님 — 증거 완료 창의 하단 버튼은 [확인] 대신 [장착](이미 장착됐으면 [확인]).
+     누르면 그 자리에서 유품을 장착하고(기존 SGBYupum.equip) 창을 닫는다. ×는 지금처럼 닫기만. */
+  const alreadyEquipped = evidence ? evidenceYupumEquipped(item.id) : false;
+  windows.doneOk.textContent = evidence && !alreadyEquipped ? "장착" : "확인";
+  windows.doneOk.setAttribute("aria-label", evidence && !alreadyEquipped ? item.name + " 장착" : "확인");
   windows.done.hidden = false;
   windows.doneSheet.focus({preventScroll: true});
 }
@@ -1067,6 +1280,37 @@ function evidenceCard(item, business, node, windows, context) {
         : "12장 이사회에서 재생되었습니다.", "ev-note"));
     }
     if (item.goal) card.append(node("p", item.goal, "ev-goal"));
+    /* 2026-12-25 현민 님 — 완성된 증거물 카드를 누르면:
+       아직 안 장착했으면 내 프로필(유품 보관함) 장착 화면을 바로 열고,
+       이미 장착했으면 증거물 사진·설명(5장) 팝업을 연다. */
+    const equippedNow = evidenceYupumEquipped(item.id);
+    card.classList.add("is-done-card");
+    card.setAttribute("data-evidence-done", String(item.id));
+    card.setAttribute("role", "button");
+    card.setAttribute("tabindex", "0");
+    card.setAttribute("aria-label", item.name + (equippedNow ? " · 증거물 보기" : " · 눌러서 유품 보관함에서 장착하기"));
+    const hint = node("p", equippedNow ? "눌러서 증거물 보기" : "눌러서 유품 보관함에서 장착하기",
+      "ev-done-hint " + (equippedNow ? "is-view" : "is-equip"));
+    card.append(hint);
+    const openDone = () => {
+      if (!evidenceYupumEquipped(item.id)) {
+        if (typeof window.SGBOpenPanel === "function") {
+          window.SGBOpenPanel("owner-profile");
+          window.setTimeout(() => {
+            const box = document.querySelector("#betaPanel .op-yupum");
+            if (box && typeof box.scrollIntoView === "function") box.scrollIntoView({block: "center"});
+          }, 260);
+        }
+        return;
+      }
+      openEvidenceDetail(item);
+    };
+    card.addEventListener("click", openDone);
+    card.addEventListener("keydown", event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      openDone();
+    });
     return card;
   }
 

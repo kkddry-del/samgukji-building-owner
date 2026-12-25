@@ -1198,6 +1198,52 @@
   transition: transform .26s cubic-bezier(.2, .9, .3, 1.1), opacity .18s;
 }
 .mkt-sheet.is-open { transform: none; opacity: 1; }
+
+/* 2026-12-25 현민 님 "내가 살 물건 누르면 좌측에 매대 사장님 가이드 캐릭처럼 나와서
+   시장의 사장님 말투로 말거는 장면" — 장부 위 왼쪽에 그 매대 사장님 전신 SD 가
+   가이드 캐릭터처럼 크게 서고, 장부 안 대사 줄(말풍선)이 그 사장님 말이다. */
+.mkt-vendor {
+  position: absolute;
+  left: 4px;
+  bottom: calc(100% - 2px);
+  width: 74px;
+  height: 126px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity .2s ease, transform .24s cubic-bezier(.22, .9, .3, 1.15);
+}
+.mkt-sheet.is-open .mkt-vendor { opacity: 1; transform: none; }
+.mkt-vendor.is-in { animation: mkt-vendor-in .38s cubic-bezier(.22, .9, .3, 1.15) both; }
+.mkt-vendor-img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  filter: drop-shadow(0 2px 2px rgba(30, 14, 2, .45)) drop-shadow(0 8px 12px rgba(30, 14, 2, .45));
+}
+.mkt-vendor::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 62%;
+  height: 10px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(20, 9, 1, .48) 0%, rgba(20, 9, 1, 0) 78%);
+}
+@keyframes mkt-vendor-in {
+  from { opacity: 0; transform: translateY(20px) scale(.9); }
+  to { opacity: 1; transform: none; }
+}
 .mkt-sheet-close {
   position: absolute;
   top: 6px; right: 7px;
@@ -1219,14 +1265,37 @@
 .mkt-sheet-who b { display: block; font: 900 13px/1.2 var(--font-serif); letter-spacing: -.01em; }
 .mkt-sheet-who small { display: block; margin-top: 1px; font: 700 10px/1.2 var(--font-sans); color: #8a6a3a; }
 .mkt-sheet-line {
-  margin: 5px 0 7px;
+  position: relative;
+  margin: 6px 0 8px;
+  padding: 6px 9px;
+  border-radius: 12px;
+  border: 1.5px solid #d6b473;
+  background: #fffdf4;
+  box-shadow: 0 2px 0 rgba(150, 110, 45, .18);
   font: 700 11.5px/1.4 var(--font-sans);
   color: #4a321a;
   word-break: keep-all;
 }
-.mkt-buy { display: flex; align-items: stretch; gap: 5px; }
+/* 말풍선 꼬리 — 장부 위에 선 사장님 쪽(왼쪽 위)을 가리킨다 */
+.mkt-sheet-line::before {
+  content: "";
+  position: absolute;
+  left: 24px;
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  background: #fffdf4;
+  border-left: 1.5px solid #d6b473;
+  border-top: 1.5px solid #d6b473;
+}
+.mkt-sheet-line.is-talk { animation: mkt-line-talk .28s ease-out; }
+@keyframes mkt-line-talk { 0% { transform: scale(.97); } 55% { transform: scale(1.015); } 100% { transform: none; } }
+/* 2026-12-25 — 위 줄에 품목 정보, 아래 줄에 [1개] [10개] [50개] 균등 분할 */
+.mkt-buy { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
 .mkt-item {
-  flex: 1;
+  flex: none;
+  width: 100%;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -1236,6 +1305,7 @@
   background: linear-gradient(180deg, #f4ffe9, #e3f3d0);
   border: 1.5px solid #8ab86a;
 }
+.mkt-packs { display: flex; align-items: stretch; gap: 5px; }
 .mkt-ico { width: 26px; height: 26px; flex: none; }
 .mkt-ico svg { width: 100%; height: 100%; }
 .mkt-item-text { min-width: 0; }
@@ -1259,6 +1329,7 @@
   background: linear-gradient(180deg, #fff4d4, #f6dc9c);
 }
 .mkt-pack.is-deal small { color: #8a5410; }
+.mkt-pack.is-deal.is-selected { border-color: #1f6b3a; }
 /* 장부 위 행사 띠 */
 .mkt-deal-chip {
   display: block;
@@ -1272,24 +1343,61 @@
   color: #6b2a05;
   font: 900 10px/1.2 var(--font-sans);
 }
+.mkt-deal-chip[hidden] { display: none; }
 .mkt-pack {
-  flex: none;
-  width: 66px;
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 1px;
+  padding: 3px 2px;
   border-radius: 10px;
   border: 1.5px solid #b78a3c;
   background: linear-gradient(180deg, #fff5dd, #f0d9a6);
   color: #4a2c0c;
   box-shadow: 0 2px 0 rgba(120, 80, 25, .25);
 }
-.mkt-pack b { font: 900 13px/1.1 var(--font-sans); }
-.mkt-pack small { font: 700 9px/1.15 var(--font-sans); color: #7a5423; }
+/* 1개·10개·50개 — 이제 누르면 '선택만' 바뀐다. 선택된 개수는 초록빛으로 또렷하게 */
+.mkt-pack { cursor: pointer; }
+.mkt-pack b { font: 900 12.5px/1.1 var(--font-sans); white-space: nowrap; }
+.mkt-pack small { font: 700 9px/1.15 var(--font-sans); color: #7a5423; white-space: nowrap; }
 .mkt-pack:active { background: #e7c780; }
+.mkt-pack.is-selected,
+.mkt-pack.is-selected.is-deal {
+  border-color: #1f6b3a;
+  background: linear-gradient(180deg, #7fd08a 0%, #46a35f 55%, #2f8449 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 0 rgba(16, 60, 30, .45);
+  box-shadow: 0 2px 0 #1f5c33, inset 0 1px 0 rgba(255, 255, 255, .42), 0 0 0 2px rgba(255, 246, 210, .65);
+}
+.mkt-pack.is-selected small,
+.mkt-pack.is-selected.is-deal small { color: #f2ffe9; }
 .mkt-pack.is-poor { opacity: .55; }
+/* 2026-12-25 — 아래 폭 넓은 [구매 · 총액] 버튼(누를 때만 실제 구매) */
+.mkt-buy-go {
+  width: 100%;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 11px;
+  border: 1.5px solid #a87b2c;
+  background: linear-gradient(180deg, #ffe49a 0%, #f0bf5c 55%, #d6993a 100%);
+  color: #40290a;
+  font: 900 14px/1.15 var(--font-sans);
+  letter-spacing: -.01em;
+  box-shadow: 0 2px 0 #a87b2c, inset 0 1px 0 rgba(255, 255, 255, .55);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.mkt-buy-go:active { transform: translateY(1px); box-shadow: 0 1px 0 #a87b2c, inset 0 1px 0 rgba(255, 255, 255, .4); }
+.mkt-buy-go.is-deal { border-color: #d08a1f; background: linear-gradient(180deg, #fff0b8 0%, #f7c95f 55%, #e09c2e 100%); }
+.mkt-buy-go.is-poor, .mkt-buy-go:disabled { opacity: .52; cursor: not-allowed; box-shadow: 0 2px 0 rgba(120, 80, 25, .35); }
 .mkt-sheet-foot {
   display: flex;
   justify-content: space-between;
@@ -1410,7 +1518,7 @@
   }
   .mkt-buy { flex-wrap: wrap; }
   .mkt-item { flex: 1 1 100%; }
-  .mkt-pack { flex: 1; width: auto; }
+  .mkt-pack { flex: 1 1 0; width: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1422,4 +1530,5 @@
   .mkt3d-player.is-walk .mkt3d-art { animation-duration: 1.2s; }
   .mkt-pet-body { animation: none; }
   .mkt-pet.is-walk .mkt-pet-body { animation: none; }
+  .mkt-vendor, .mkt-vendor.is-in, .mkt-sheet-line.is-talk { animation: none; transition: none; }
 }

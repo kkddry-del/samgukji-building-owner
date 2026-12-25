@@ -208,59 +208,59 @@
     /* 넓은 화면 좌판의 대사 — 품목별로 같은 말투를 쓴다(새 품목을 만들지 않는다) */
     var WIDE_LINES = {
       veg: {
-        greet: ["어서 와요! 새벽에 경매장에서 골라 온 채소예요.", "오늘 들어온 건 아주 싱싱해요."],
-        deal: ["채소 50개 묶음이면 한 아름 더 얹어 드려요.", "많이 사 가시면 값 빼 드릴게요."],
-        chat: ["시장은 발이 넓어야 장사가 돼요.", "흙 묻은 게 제일 싱싱한 거예요."],
+          greet: ["어이구~ 어서 와요! 새벽에 경매장에서 골라 온 채소예요~", "오늘 들어온 건 아주 싱싱해요~", "어서 오소! 오늘 아침에 바로 올라온 채소예요!"],
+          deal: ["채소 50개 묶음이면 한 아름 더 얹어 드려요~", "많이 사 가시면 값 빼 드릴게요~"],
+          chat: ["시장은 발이 넓어야 장사가 돼요~", "흙 묻은 게 제일 싱싱한 거예요~"],
       },
       meat: {
-        greet: ["오늘 아침에 손질한 고기예요.", "어느 걸로 드릴까요? 두께 맞춰 잘라 드려요."],
-        deal: ["50개 묶음이면 뼈째 손질해서 드려요.", "오늘 들어온 게 마지막이에요."],
-        chat: ["고기는 두께가 다예요.", "손님 얼굴 보면 뭘 살지 알 것 같아요."],
+          greet: ["어이구~ 어서 오소! 오늘 아침에 손질한 고기예요~", "어느 걸로 드릴까요? 두께 맞춰 잘라 드려요~", "어서 오소! 오늘 고기 아주 좋아요!"],
+          deal: ["50개 묶음이면 뼈째 손질해서 드려요~", "오늘 들어온 게 마지막이에요~ 얼른 사 가소!"],
+          chat: ["고기는 두께가 다예요~", "손님 얼굴 보면 뭘 살지 알 것 같아요~"],
       },
       dairy: {
-        greet: ["어서 오세요. 아침에 온 우유예요.", "한 조각 맛보고 가요. 시장 인심이에요."],
-        deal: ["50개 묶음이면 아이스박스에 넣어 드려요.", "이번 주에 담근 게 제일 맛있어요."],
-        chat: ["우유는 아침에 사야 신선해요.", "가게 앞 수다가 제일 재밌어요."],
+          greet: ["어이구~ 어서 오세요! 아침에 온 우유예요~", "한 조각 맛보고 가요~ 시장 인심이에요!", "어서 오세요~ 방금 들어온 우유·치즈예요!"],
+          deal: ["50개 묶음이면 아이스박스에 넣어 드려요~", "이번 주에 담근 게 제일 맛있어요~"],
+          chat: ["우유는 아침에 사야 신선해요~", "가게 앞 수다가 제일 재밌어요~"],
       },
       drink: {
-        greet: ["식혜 한 사발 드릴까요?", "음료도 컵도 다 있어요."],
-        deal: ["50개 묶음이면 박스째 드려요.", "오늘만 이 값이에요."],
-        chat: ["장사는 손님 얼굴 외우는 게 반이에요.", "저녁에 불 켜지면 여기가 제일 예뻐요."],
+          greet: ["어서 오소~ 식혜 한 사발 드릴까요?", "음료도 컵도 다 있어요~", "어이구~ 어서 오소! 필요한 것 다 여기 있소!"],
+          deal: ["50개 묶음이면 박스째 드려요~", "오늘만 이 값이에요~ 얼른 챙기소!"],
+          chat: ["장사는 손님 얼굴 외우는 게 반이에요~", "저녁에 불 켜지면 여기가 제일 예뻐요~"],
       },
       hotbar: {
-        greet: ["방금 부쳤어요. 따끈해요.", "한 접시 드시고 가세요."],
-        deal: ["10개면 한 접시 더 드려요.", "50개면 상자에 담아 드려요."],
-        chat: ["기름이 좋아야 부침개가 맛있어요.", "줄 서는 날은 금방 나가요."],
+          greet: ["어이구~ 어서 오소! 방금 부쳤어요, 따끈해요!", "한 접시 드시고 가세요~", "어서 오소! 금방 부친 거 따끈따끈해요!"],
+          deal: ["10개면 한 접시 더 드려요~", "50개면 상자에 담아 드려요~"],
+          chat: ["기름이 좋아야 부침개가 맛있어요~", "줄 서는 날은 금방 나가요~"],
       },
       tteok: {
-        greet: ["떡은 아침에 쳐서 다듬었어요.", "만두 금방 찼어요. 김 나는 게 보이죠?"],
-        deal: ["10모면 고물 조금 더 얹어 드려요.", "50개면 한 상자에 담아 드려요."],
-        chat: ["떡은 쫄깃한 게 제일이에요.", "만두는 김 오를 때 먹어야 합니다."],
+          greet: ["어이구~ 어서 오세요! 떡은 아침에 쳐서 다듬었어요~", "만두 금방 찼어요~ 김 나는 게 보이죠?", "어서 오세요~ 방금 찐 떡·만두예요!"],
+          deal: ["10모면 고물 조금 더 얹어 드려요~", "50개면 한 상자에 담아 드려요~"],
+          chat: ["떡은 쫄깃한 게 제일이에요~", "만두는 김 오를 때 먹어야 합니다~"],
       },
       dryfish: {
-        greet: ["갈치가 이번에 두툼해요.", "마른 오징어도 방금 내린 거예요."],
-        deal: ["10손이면 끈으로 묶어 드려요.", "50마리면 상자째 드려요."],
-        chat: ["마른 영이 쫙 붙어야 싱싱한 거예요.", "명절에는 갈치가 제일 먼저 나가요."],
+          greet: ["어이구~ 어서 오시게! 갈치가 이번에 두툼해요~", "마른 오징어도 방금 내린 거예요~", "어서 오시게! 오늘 건어물 좋은 게 들어왔네!"],
+          deal: ["10손이면 끈으로 묶어 드려요~", "50마리면 상자째 드려요~"],
+          chat: ["마른 영이 쫙 붙어야 싱싱한 거예요~", "명절에는 갈치가 제일 먼저 나가요~"],
       },
       yeot: {
-        greet: ["엿 좀 늘여 볼래요?", "방금 잘랐어요. 한 조각 드셔 보세요."],
-        deal: ["10개면 한 봉지 더 드려요.", "약과는 한 상자에 담아 드려요."],
-        chat: ["엿은 한 번 늘렸다 접어야 쫄깃해요.", "옛날에는 엿 하나로 친구도 삼았지요."],
+          greet: ["어이구~ 어서 오세요! 엿 좀 늘여 볼래요?", "방금 잘랐어요~ 한 조각 드셔 보세요!", "어서 오세요~ 엿 좀 늘여 보실래요?"],
+          deal: ["10개면 한 봉지 더 드려요~", "약과는 한 상자에 담아 드려요~"],
+          chat: ["엿은 한 번 늘렸다 접어야 쫄깃해요~", "옛날에는 엿 하나로 친구도 삼았지요~"],
       },
       matveg: {
-        greet: ["돗자리에 그냥 펼쳐 놨어요. 골라 가세요.", "아침에 밭에서 바로 올라온 이예요."],
-        deal: ["10단이면 보자기에 싸서 드려요.", "많이 사 가시면 값 빼 드려요."],
-        chat: ["바닥에 팔면 서울 사람들은 신기해해요.", "흔들어 보세요. 무거운 게 좋은 거예요."],
+          greet: ["어이구~ 어서 오소! 돗자리에 그냥 펼쳐 놨어요~ 골라 가소!", "아침에 밭에서 바로 올라온 거예요~", "어서 오소! 아침에 밭에서 바로 온 거예요, 골라 가소!"],
+          deal: ["10단이면 보자기에 싸서 드려요~", "많이 사 가시면 값 빼 드려요~"],
+          chat: ["바닥에 팔면 서울 사람들은 신기해해요~", "흔들어 보세요~ 무거운 게 좋은 거예요!"],
       },
       potato: {
-        greet: ["고구마가 이번에 달아요.", "감자도 포슬포슬한 걸로 골라 놨어요."],
-        deal: ["10되면 보자기에 싸서 드려요.", "50개면 봉다리에 담아 드려요."],
-        chat: ["고구마는 껍질이 벗겨진 게 더 달아요.", "감자는 손에 올려 봐야 무게가 보여요."],
+          greet: ["어이구~ 어서 오소! 고구마가 이번에 달아요~", "감자도 포슬포슬한 걸로 골라 놨어요~", "어서 오소! 고구마·감자 방금 캤어요!"],
+          deal: ["10되면 보자기에 싸서 드려요~", "50개면 봉다리에 담아 드려요~"],
+          chat: ["고구마는 껍질이 벗겨진 게 더 달아요~", "감자는 손에 올려 봐야 무게가 보여요~"],
       },
       goods: {
-        greet: ["그릇 하나씩 골라 보세요. 다 다르게 만들었어요.", "수건도 값이 착해요."],
-        deal: ["10점이면 신문지로 싸서 드려요.", "50점이면 박스째 드려요."],
-        chat: ["그릇은 뒤집어 보면 틀린 게 보여요.", "시장은 손님 보는 재미가 있어요."],
+          greet: ["어이구~ 어서 오세요! 그릇 하나씩 골라 보세요~", "수건도 값이 착해요~", "어서 오세요! 하나씩 골라 보시면 더 재밌어요!"],
+          deal: ["10점이면 신문지로 싸서 드려요~", "50점이면 박스째 드려요~"],
+          chat: ["그릇은 뒤집어 보면 틀린 게 보여요~", "시장은 손님 보는 재미가 있어요~"],
       },
     };
     function wideShopOf(def) {
@@ -984,6 +984,16 @@
     var sheetClose = make("button", "mkt-sheet-close", "\u00d7");
     sheetClose.type = "button";
     sheetClose.setAttribute("aria-label", "장부 닫기");
+    /* 2026-12-25 현민 님 "내가 살 물건 누르면 좌측에 매대 사장님 가이드 캐릭처럼 나와서
+       시장의 사장님 말투로 말거는 장면 넣어줘" — 장부 위 왼쪽에 그 매대 사장님 전신 SD 가
+       가이드 캐릭터처럼 크게 서고, 장부 안 대사 줄(말풍선)이 그 사장님 말이다. */
+    var vendor = make("div", "mkt-vendor");
+    vendor.setAttribute("aria-hidden", "true");
+    var vendorImg = make("img", "mkt-vendor-img");
+    vendorImg.alt = "";
+    vendorImg.decoding = "async";
+    vendor.appendChild(vendorImg);
+    var vendorTimer = 0;
     var sheetTop = make("div", "mkt-sheet-top");
     var sheetFace = make("img", "mkt-sheet-face");
     sheetFace.alt = "";
@@ -1009,18 +1019,29 @@
     itemBox.appendChild(itemIcon);
     itemBox.appendChild(itemText);
     buyRow.appendChild(itemBox);
+    /* 2026-12-25 현민 님 "시장에서 물건 살때 1개씩도 살수 있게 해줘" — 품목 정보는 위 줄,
+       [1개] [10개] [50개] 세 버튼은 아래 줄에 균등 분할로 놓는다(390 폭에서 넘침·겹침 없음). */
+    var packRow = make("div", "mkt-packs");
     var packButtons = [];
-    [10, 50].forEach(function (pack) {
-      var b = make("button", "mkt-pack");
+    [1, 10, 50].forEach(function (pack) {
+      var b = make("button", "mkt-pack" + (pack === 1 ? " is-one" : ""));
       b.type = "button";
       b.dataset.pack = String(pack);
-      var big = make("b", "", pack + "개");
+      var big = make("b", "", pack === 1 ? "1개" : pack + "개");
       var small = make("small", "");
       b.appendChild(big);
       b.appendChild(small);
-      buyRow.appendChild(b);
+      packRow.appendChild(b);
       packButtons.push(b);
     });
+    buyRow.appendChild(packRow);
+    /* 2026-12-25 현민 님 "시장 물건구매할때 아래 구매버튼 만들어서 위에서 개수 선택하고 구매할수 있게"
+       — 위 [1개][10개][50개] 는 선택만 바꾸고, 아래 폭 넓은 [구매 · 총액] 을 눌러야 실제로 산다. */
+    var buyBtn = make("button", "mkt-buy-go");
+    buyBtn.type = "button";
+    buyBtn.textContent = "\uAD6C\uB9E4";
+    buyRow.appendChild(buyBtn);
+    var selectedPack = 1;   /* 기본 1개 · 시장 안에서는 직전에 고른 개수를 유지한다 */
     var sheetFoot = make("div", "mkt-sheet-foot");
     var footStock = make("span", "mkt-stock");
     var footCash = make("span", "mkt-cash");
@@ -1030,6 +1051,7 @@
     sheetNote.setAttribute("role", "status");
     var talkBtn = make("button", "mkt-talk", "다른 말 걸기");
     talkBtn.type = "button";
+    sheet.appendChild(vendor);
     sheet.appendChild(sheetClose);
     sheet.appendChild(sheetTop);
     sheet.appendChild(sheetDeal);
@@ -2409,6 +2431,10 @@
       sheetShop.textContent = currentShop.name;
       sheetMerchant.textContent = currentShop.merchant.name + " · " + currentShop.merchant.role;
       sheetFace.src = currentShop.merchant.img;
+      /* 2026-12-25 — 장부 위 왼쪽에 서는 매대 사장님 초상화(전신 SD, 가이드 캐릭터처럼 크게) */
+      if (vendorImg.getAttribute("src") !== currentShop.merchant.img) {
+        vendorImg.src = currentShop.merchant.img;
+      }
       sheetDeal.hidden = !deal;
       if (deal) sheetDeal.textContent = "\uD83C\uDF89 오늘의 행사 · " + deal.rate + "% 특가";
       itemBox.classList.toggle("is-deal", !!deal);
@@ -2427,7 +2453,17 @@
         b.lastElementChild.textContent = ctx.formatWon(cost);
         b.classList.toggle("is-poor", business.cash < cost);
         b.classList.toggle("is-deal", !!deal);
+        var on = pack === selectedPack;
+        b.classList.toggle("is-selected", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
       });
+      var chosenCost = unit * selectedPack;
+      var poor = business.cash < chosenCost;
+      buyBtn.textContent = "\uAD6C\uB9E4 \u00b7 " + ctx.formatWon(chosenCost);
+      buyBtn.classList.toggle("is-deal", !!deal);
+      buyBtn.classList.toggle("is-poor", poor);
+      buyBtn.disabled = poor;
+      buyBtn.setAttribute("aria-label", item.name + " " + selectedPack + "\uAC1C \uAD6C\uB9E4 \u00b7 " + ctx.formatWon(chosenCost));
       footStock.textContent = "총 재고 " + unitsNow() + "개 · 보너스 +" + bonusNow().toFixed(1) + "%";
       footCash.textContent = "현금 " + ctx.formatWon(business.cash);
     }
@@ -2482,12 +2518,22 @@
     /* ── 장부 열기·닫기 ───────────────────────────────────── */
     function liftFor() {
       /* 장부가 열리면 사장을 가리지 않게 카메라를 올린다(px)
-         sy() 에는 화면 위로 숨긴 EXTRA 가 들어 있으니 빼고 화면 위치로 따진다. */
-      var sheetTop = stage.clientHeight - 226;
+         sy() 에는 화면 위로 숨긴 EXTRA 가 들어 있으니 빼고 화면 위치로 따진다.
+         2026-12-25 — 장부가 커졌으니(사장님 초상화·1개 버튼) 고정값 대신 실제 높이를 잰다. */
+      var sheetTop = stage.clientHeight - (sheet.offsetHeight || 226) - 14;
       var py = (sy(me.y) - EXTRA) * view.s;
       return clamp(py - (sheetTop - 30), 0, (EXTRA - 60) * view.s);
     }
+    /* 사장님 등장 — 열 때마다·다른 매대로 바뀔 때마다 한 번씩 떠오른다 */
+    function playVendorIn() {
+      vendor.classList.remove("is-in");
+      void vendor.offsetWidth;
+      vendor.classList.add("is-in");
+      clearTimeout(vendorTimer);
+      vendorTimer = setTimeout(function () { vendor.classList.remove("is-in"); }, 460);
+    }
     function openSheet(shop) {
+      var swapping = Boolean(currentShop && currentShop.id !== shop.id && !sheet.hidden);
       currentShop = shop;
       refreshSheetNumbers();
       var line = pick(shop.merchant.lines.greet);
@@ -2495,7 +2541,11 @@
       sheetNote.textContent = "";
       sheet.hidden = false;
       stage.classList.add("has-sheet");
-      requestAnimationFrame(function () { sheet.classList.add("is-open"); });
+      requestAnimationFrame(function () {
+        sheet.classList.add("is-open");
+        playVendorIn();
+      });
+      if (swapping) playVendorIn();
       hint.classList.add("is-gone");
       hideBubbles();
       markNear(shop);
@@ -2514,37 +2564,48 @@
     talkBtn.addEventListener("click", function () {
       if (!currentShop) return;
       var lines = currentShop.merchant.lines;
-      var line = pick(lines.deal.concat(lines.chat, lines.greet));
+      var pool = lines.deal.concat(lines.chat, lines.greet);
+      var line = pick(pool);
+      /* 지금 떠 있는 말과 같은 대사가 다시 나오지 않게 */
+      for (var tries = 0; tries < 8 && ("\u201c" + line + "\u201d") === sheetLine.textContent; tries += 1) line = pick(pool);
       sheetLine.textContent = "\u201c" + line + "\u201d";
-
+      sheetLine.classList.remove("is-talk");
+      void sheetLine.offsetWidth;
+      sheetLine.classList.add("is-talk");
     });
+    /* 개수 버튼은 선택만 바꾼다(구매 안 됨) */
     packButtons.forEach(function (b) {
       b.addEventListener("click", function () {
         if (!currentShop) return;
-        var item = itemOf(currentShop);
-        if (!item) return;
-        var deal = dealOf(currentShop);
-        var pack = Number(b.dataset.pack);
-        /* 행사 좌판은 할인가(unit)만 바꾼 사본을 넘긴다 — 재고·현금 계산은 기존 그대로 */
-        var bought = deal
-          ? {key: item.key, name: item.name, unit: deal.unit, note: item.note}
-          : item;
-        var result = ctx.buy(bought, pack);
-        if (!result || !result.ok) {
-          sheetNote.textContent = result && result.reason === "cash"
-            ? "현금이 부족해요." : "지금은 살 수 없어요.";
-          sheetNote.classList.add("is-warn");
-          return;
-        }
-        sheetNote.classList.remove("is-warn");
-        sheetNote.textContent = ctx.formatWon(result.cost) + " \u2014 " + item.name + " " + pack
-          + "개를 " + (deal ? "특가로 " : "") + "사 왔어요.";
-        playerEl.classList.add("is-happy");
-        setTimeout(function () { playerEl.classList.remove("is-happy"); }, 520);
+        selectedPack = Number(b.dataset.pack) || 1;
         refreshSheetNumbers();
-        refreshHud();
-
       });
+    });
+    /* 2026-12-25 — 아래 [구매 · 총액] 버튼을 눌렀을 때만 실제로 산다(기존 ctx.buy 한 곳). */
+    buyBtn.addEventListener("click", function () {
+      if (!currentShop) return;
+      var item = itemOf(currentShop);
+      if (!item) return;
+      var deal = dealOf(currentShop);
+      var pack = selectedPack;
+      /* 행사 좌판은 할인가(unit)만 바꾼 사본을 넘긴다 — 재고·현금 계산은 기존 그대로 */
+      var bought = deal
+        ? {key: item.key, name: item.name, unit: deal.unit, note: item.note}
+        : item;
+      var result = ctx.buy(bought, pack);
+      if (!result || !result.ok) {
+        sheetNote.textContent = result && result.reason === "cash"
+          ? "현금이 부족해요." : "지금은 살 수 없어요.";
+        sheetNote.classList.add("is-warn");
+        return;
+      }
+      sheetNote.classList.remove("is-warn");
+      sheetNote.textContent = ctx.formatWon(result.cost) + " \u2014 " + item.name + " " + pack
+        + "개를 " + (deal ? "특가로 " : "") + "사 왔어요.";
+      playerEl.classList.add("is-happy");
+      setTimeout(function () { playerEl.classList.remove("is-happy"); }, 520);
+      refreshSheetNumbers();
+      refreshHud();
     });
 
     /* ── 가까운 매대 표시 ─────────────────────────────────── */
