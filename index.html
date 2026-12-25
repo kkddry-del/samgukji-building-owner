@@ -4265,7 +4265,7 @@ img,svg{display:block;}
   let rejectPreview = null;
 
   function isWaitingInterview(entry){
-    return (entry.kind === "press" || entry.kind === "influencer") && (entry.state === "new" || entry.state === "seen");
+    return entry.kind !== "hater" && entry.state !== "done";
   }
 
   function openRejectInterviews(){
@@ -4276,7 +4276,7 @@ img,svg{display:block;}
     const before = interviewEffectPercent(business);
     const after = Math.max(INTERVIEW_OUTCOME_MIN, before - names.size);
     rejectPreview = {business, calls, names, before, after};
-    $("rejectSummary").textContent = "인터뷰 요청자 " + names.size + "명 · 요청 " + calls.length + "건\n기자·인플루언서만 해당\n"
+    $("rejectSummary").textContent = "인터뷰 요청자 " + names.size + "명 · 요청 " + calls.length + "건\n악플러를 제외한 모든 대기 전화\n"
       + "수익률 보정 " + effectPercentText(before) + " → " + effectPercentText(after)
       + "\n1명당 1%p 감소 · 최저 -10%";
     rejectDialog.showModal();
