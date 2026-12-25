@@ -490,15 +490,15 @@ function openEvidenceDetail(item) {
   const body = famousEl("div", "ev-detail-body");
   const count = famousEl("p", "ev-detail-count");
   count.setAttribute("aria-live", "polite");
+  /* 2026-12-25 현민 님 — 하단 [닫기] 버튼은 빼고(오른쪽 위 × 로 닫기), [이전]·[다음]을 아담하게 줄여
+     한 줄 가운데 [이전] 1 / 5 [다음] 로 놓는다. */
   const actions = famousEl("div", "ev-detail-actions");
   const prev = famousEl("button", "ev-detail-btn ev-detail-prev", "이전");
   prev.type = "button";
-  const next = famousEl("button", "ev-detail-btn ev-detail-next", "다음 장");
+  const next = famousEl("button", "ev-detail-btn ev-detail-next", "다음");
   next.type = "button";
-  const closeBtn = famousEl("button", "ev-detail-btn ev-detail-close", "닫기");
-  closeBtn.type = "button";
-  actions.append(prev, next, closeBtn);
-  sheet.append(x, kicker, title, body, count, actions);
+  actions.append(prev, count, next);
+  sheet.append(x, kicker, title, body, actions);
   modal.append(backdrop, sheet);
   const host = (famousWindowHost && famousWindowHost.host && famousWindowHost.host.isConnected)
     ? famousWindowHost.host : document.body;
@@ -525,7 +525,8 @@ function openEvidenceDetail(item) {
     body.append(sec);
     count.textContent = (page + 1) + " / " + total;
     prev.disabled = page === 0;
-    next.textContent = page === total - 1 ? "처음으로" : "다음 장";
+    /* 마지막 장에서는 그대로 '처음으로'(누르면 1장으로) — 글씨만 아담하게. */
+    next.textContent = page === total - 1 ? "처음으로" : "다음";
     sheet.scrollTop = 0;
   };
   const go = delta => {
@@ -539,7 +540,6 @@ function openEvidenceDetail(item) {
     if (evidenceDetail.page === total - 1) { evidenceDetail.page = 0; paint(); return; }
     go(1);
   });
-  closeBtn.addEventListener("click", closeEvidenceDetail);
   x.addEventListener("click", closeEvidenceDetail);
   backdrop.addEventListener("click", closeEvidenceDetail);
   modal.addEventListener("keydown", event => {
@@ -968,8 +968,9 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
     const info = node("span", "", "fim-body");
     info.append(node("span", item.name, "fim-name"),
       node("span", "스토리 증거 · " + item.chapter + "장 " + item.chapterTitle, "fim-meta"));
+    const equippedNow = lock.done && typeof evidenceYupumEquipped === "function" && evidenceYupumEquipped(item.id);
     const stateText = lock.done
-      ? (recorder && recorder.sealed ? "완성 · 봉인 상태" : "완성 · 유품 보관함")
+      ? (recorder && recorder.sealed ? "완성 · 봉인 상태" : equippedNow ? "완성 · 장착 중" : "완성 · 유품 보관함")
       : lock.locked ? "🔒 " + lock.reason
       : mats && mats.ok ? item.action + " 가능 · 재료 준비 완료" : item.action + " 가능 · 재료 확인";
     const stateEl = node("span", stateText, "fim-bonus ev-row-state");
@@ -984,6 +985,27 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
       if (typeof refreshPanel === "function") refreshPanel();
     });
     li.append(open);
+    /* 2026-12-25 현민 님 — "퀘스트로 증거물 만들었으면 처음에 장착버튼 나와서 장착할수 있게 해주고
+       장착후엔 사라지게 해줘": 완성했지만 아직 안 장착한 스토리 명물 카드에 [장착] 버튼을 붙이고,
+       장착된 뒤에는 버튼을 숨긴다(위 stateText 가 '장착 중'으로 바뀜).
+       누르면 기존 SGBYupum.equip(setYupumEquipped + onChange) 으로 바로 장착 — 효과·퀘스트 조건 반영. */
+    if (lock.done && !equippedNow) {
+      const equipBox = node("div", "", "ev-row-equip");
+      const equipBtn = node("button", "", "beta-action ev-row-btn is-equip");
+      equipBtn.type = "button";
+      equipBtn.textContent = "장착";
+      equipBtn.setAttribute("data-evidence-equip", String(item.id));
+      equipBtn.setAttribute("aria-label", item.name + " 장착");
+      equipBtn.addEventListener("click", event => {
+        event.stopPropagation();
+        const api = window.SGBYupum;
+        if (!api || typeof api.equip !== "function") return;
+        try { api.equip(item.id, true); } catch (error) { /* 아래에서 다시 그린다 */ }
+        if (typeof refreshPanel === "function") refreshPanel();
+      });
+      equipBox.append(equipBtn);
+      li.append(equipBox);
+    }
     /* 제일 윗줄에서 바로 제작 — 재료(보유/필요)와 [복원/수리] 버튼 */
     if (mats) {
       const craftBox = node("div", "", "ev-row-craft");

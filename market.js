@@ -503,9 +503,11 @@
     /* 이름표 — 천막 위 한 줄. 행사 좌판은 이름표 옆에 `특가 -20%` 배지를 붙인다 */
     function nameTag(shop) {
       var tag = make("div", "mkt3d-nametag");
+      tag.dataset.shop = shop.id;
       tag.appendChild(make("span", "mkt3d-label", shop.label || shop.short));
       var deal = dealOf(shop);
       if (deal) tag.appendChild(make("span", "mkt3d-deal", "특가 -" + deal.rate + "%"));
+      if (haggledOf(shop)) tag.appendChild(make("span", "mkt3d-haggle", "흥정 -10%"));
       return tag;
     }
 
@@ -1008,6 +1010,9 @@
     /* 행사 좌판일 때만 보이는 띠 — 오늘의 행사 · 20% 특가 */
     var sheetDeal = make("div", "mkt-deal-chip");
     sheetDeal.hidden = true;
+    /* 2026-12-25 현민 님 — 흥정 성공한 매대에 붙는 `흥정 -10%` 배지 */
+    var sheetHaggle = make("span", "mkt-haggle-chip", "흥정 -10%");
+    sheetHaggle.hidden = true;
     var buyRow = make("div", "mkt-buy");
     var itemBox = make("div", "mkt-item");
     var itemIcon = make("span", "mkt-ico");
@@ -1018,16 +1023,45 @@
     itemText.appendChild(itemPrice);
     itemBox.appendChild(itemIcon);
     itemBox.appendChild(itemText);
+    /* 2026-12-25 현민 님 — "1개씩 구매 가능하게 1개씩 구매 눌르면 위에 1개2개3개 이렇게 갯수 바뀌어서
+       내가 원하는 개수만큼 살수 있게": 고정 1/10/50 선택 대신 누적 가산 방식으로 바꿨다.
+       · 품목 정보 오른쪽에 [-] 3개 [+] 스테퍼와 작은 '보유 N개'·'1개로 초기화'
+       · 아래 [+1개] [+10개] [+50개] 는 누를 때마다 선택 수량에 더한다(오늘 매대 재고까지만).
+       · 아래 [구매 · 총액] 은 qty × 단가(특가·흥정 반영) — 누를 때만 사고, 사면 수량은 다시 1개로 돌아간다. */
+    var qtyBox = make("div", "mkt-qty");
+    var qtyStepper = make("div", "mkt-qty-step");
+    var qtyMinus = make("button", "mkt-qty-btn mkt-qty-minus", "\u2212");
+    qtyMinus.type = "button";
+    qtyMinus.setAttribute("aria-label", "1개 빼기");
+    var qtyValue = make("b", "mkt-qty-num", "1개");
+    qtyValue.setAttribute("aria-live", "polite");
+    var qtyPlus = make("button", "mkt-qty-btn mkt-qty-plus", "+");
+    qtyPlus.type = "button";
+    qtyPlus.setAttribute("aria-label", "1개 더하기");
+    qtyStepper.appendChild(qtyMinus);
+    qtyStepper.appendChild(qtyValue);
+    qtyStepper.appendChild(qtyPlus);
+    var qtyMeta = make("div", "mkt-qty-meta");
+    var heldWrap = make("span", "mkt-held");
+    heldWrap.appendChild(document.createTextNode("보유 "));
+    var heldValue = make("b", "", "0개");
+    heldWrap.appendChild(heldValue);
+    var qtyReset = make("button", "mkt-qty-reset", "1개로 초기화");
+    qtyReset.type = "button";
+    qtyMeta.appendChild(heldWrap);
+    qtyMeta.appendChild(qtyReset);
+    qtyBox.appendChild(qtyStepper);
+    qtyBox.appendChild(qtyMeta);
+    itemBox.appendChild(qtyBox);
     buyRow.appendChild(itemBox);
-    /* 2026-12-25 현민 님 "시장에서 물건 살때 1개씩도 살수 있게 해줘" — 품목 정보는 위 줄,
-       [1개] [10개] [50개] 세 버튼은 아래 줄에 균등 분할로 놓는다(390 폭에서 넘침·겹침 없음). */
+    /* 누적 가산 버튼 — 누를 때마다 qty 가 +1 / +10 / +50 (구매 안 됨, 오늘 매대 재고까지) */
     var packRow = make("div", "mkt-packs");
     var packButtons = [];
     [1, 10, 50].forEach(function (pack) {
-      var b = make("button", "mkt-pack" + (pack === 1 ? " is-one" : ""));
+      var b = make("button", "mkt-pack is-add");
       b.type = "button";
       b.dataset.pack = String(pack);
-      var big = make("b", "", pack === 1 ? "1개" : pack + "개");
+      var big = make("b", "", "+" + pack + "개");
       var small = make("small", "");
       b.appendChild(big);
       b.appendChild(small);
@@ -1036,12 +1070,12 @@
     });
     buyRow.appendChild(packRow);
     /* 2026-12-25 현민 님 "시장 물건구매할때 아래 구매버튼 만들어서 위에서 개수 선택하고 구매할수 있게"
-       — 위 [1개][10개][50개] 는 선택만 바꾸고, 아래 폭 넓은 [구매 · 총액] 을 눌러야 실제로 산다. */
+       — 위 [+1개][+10개][+50개] 는 수량만 바꾸고, 아래 폭 넓은 [구매 · 총액] 을 눌러야 실제로 산다. */
     var buyBtn = make("button", "mkt-buy-go");
     buyBtn.type = "button";
-    buyBtn.textContent = "\uAD6C\uB9E4";
+    buyBtn.textContent = "구매";
     buyRow.appendChild(buyBtn);
-    var selectedPack = 1;   /* 기본 1개 · 시장 안에서는 직전에 고른 개수를 유지한다 */
+    var selectedQty = 1;   /* 기본 1개 · 시장 안에서는 직전에 고른 개수를 유지한다 */
     var sheetFoot = make("div", "mkt-sheet-foot");
     var footStock = make("span", "mkt-stock");
     var footCash = make("span", "mkt-cash");
@@ -1049,12 +1083,13 @@
     sheetFoot.appendChild(footCash);
     var sheetNote = make("p", "mkt-sheet-note");
     sheetNote.setAttribute("role", "status");
-    var talkBtn = make("button", "mkt-talk", "다른 말 걸기");
+    var talkBtn = make("button", "mkt-talk", "시장 사장님과의 대화");
     talkBtn.type = "button";
     sheet.appendChild(vendor);
     sheet.appendChild(sheetClose);
     sheet.appendChild(sheetTop);
     sheet.appendChild(sheetDeal);
+    sheet.appendChild(sheetHaggle);
     sheet.appendChild(sheetLine);
     sheet.appendChild(buyRow);
     var sheetLast = make("div", "mkt-sheet-last");
@@ -2421,13 +2456,85 @@
       return items.find(function (it) { return it.key === shop.item; }) || null;
     }
 
+    /* ── 오늘의 매대 재고 · 흥정 (2026-12-25 현민 님) ───────────────────────────
+       "재고 항목은 시장상인이 실제 가지고 있는 내가 살수 있는 재고 수량 나타나게 해줘
+        하루에 구매 할수 있는 개수를 50개 미만으로 줄여서 매대 마다 다르게 해주고
+        구매하면 숫자 줄게 해주고"
+       · 매대(shop.id)마다 날짜(daySeed)로 정해지는 오늘 상인 재고 — 15~48개(50개 미만), 매대마다 다르다.
+       · 오늘 산 개수·흥정 성공은 business.marketDaily = { day, sold:{shopId}, haggle:{shopId} } 에 남긴다 —
+         같은 날에는 새로고침해도 유지되고, 날짜(daySeed)가 바뀌면 비워 다시 채워진다. */
+    function shopHash(id) {
+      var h = 2166136261;
+      var s = String(id || "");
+      for (var i = 0; i < s.length; i += 1) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+    function dailyStockOf(shop) {
+      if (!shop) return 0;
+      var rnd = seeded(daySeed() + 5171 + (shopHash(shop.id || shop.name) % 9973));
+      return 15 + Math.floor(rnd() * 34);   /* 15 ~ 48개 (50개 미만) */
+    }
+    function dailyRecord() {
+      var day = daySeed();
+      if (!business.marketDaily || typeof business.marketDaily !== "object" || business.marketDaily.day !== day) {
+        business.marketDaily = { day: day, sold: {}, haggle: {} };
+      }
+      if (!business.marketDaily.sold || typeof business.marketDaily.sold !== "object") business.marketDaily.sold = {};
+      if (!business.marketDaily.haggle || typeof business.marketDaily.haggle !== "object") business.marketDaily.haggle = {};
+      return business.marketDaily;
+    }
+    function soldOf(shop) {
+      if (!shop) return 0;
+      var rec = dailyRecord();
+      return Math.max(0, Math.floor(Number(rec.sold[shop.id]) || 0));
+    }
+    function remainingOf(shop) {
+      if (!shop) return 0;
+      return Math.max(0, dailyStockOf(shop) - soldOf(shop));
+    }
+    /* ── 흥정 — 시장 사장님과의 대화: 매대마다 하루 1회 한정 · 누를 때마다 20% 확률로 10% 할인 성공 ── */
+    var HAGGLE_RATE = 0.10;
+    var HAGGLE_CHANCE = 0.20;
+    var HAGGLE_LINES = [
+      "어이구~ 손님, 인상이 좋으니까 내가 싸게 해 줄게! 오늘만 10% 깎아 드려요~",
+      "아이고~ 손님 얼굴을 보니 안 깎아 줄 수가 없구만! 오늘만 10% 빼 드릴게요~",
+      "어허, 손님 인상이 참 좋으시네! 내 정으로 오늘만 10% 싸게 드릴게~"
+    ];
+    function haggledOf(shop) {
+      if (!shop) return false;
+      var rec = dailyRecord();
+      return rec.haggle[shop.id] === true;
+    }
+    function haggleUnit(baseUnit, shop) {
+      var u = Number(baseUnit) || 0;
+      if (!haggledOf(shop)) return u;
+      return Math.max(10, Math.round(u * (1 - HAGGLE_RATE)));
+    }
+    function markHaggleStall(shop) {
+      if (!shop) return;
+      var tags = stage.querySelectorAll(".mkt3d-nametag[data-shop]");
+      for (var i = 0; i < tags.length; i += 1) {
+        if (tags[i].getAttribute("data-shop") !== shop.id) continue;
+        if (!tags[i].querySelector(".mkt3d-haggle")) {
+          tags[i].appendChild(make("span", "mkt3d-haggle", "흥정 -10%"));
+        }
+      }
+    }
+
+
     function refreshSheetNumbers() {
       if (!currentShop) return;
       var item = itemOf(currentShop);
       if (!item) return;
       var deal = dealOf(currentShop);
-      var unit = deal ? deal.unit : item.unit;
-      var stock = Number((ctx.pantryOf ? ctx.pantryOf()[item.key] : 0)) || 0;
+      var haggled = haggledOf(currentShop);
+      var baseUnit = deal ? deal.unit : item.unit;
+      var unit = haggleUnit(baseUnit, currentShop);   /* 흥정 성공한 매대는 10% 더 깎는다 */
+      var held = Number((ctx.pantryOf ? ctx.pantryOf()[item.key] : 0)) || 0;
+      var remaining = remainingOf(currentShop);   /* 오늘 시장 상인이 팔 수 있는 남은 재고 */
       sheetShop.textContent = currentShop.name;
       sheetMerchant.textContent = currentShop.merchant.name + " · " + currentShop.merchant.role;
       sheetFace.src = currentShop.merchant.img;
@@ -2437,36 +2544,57 @@
       }
       sheetDeal.hidden = !deal;
       if (deal) sheetDeal.textContent = "\uD83C\uDF89 오늘의 행사 · " + deal.rate + "% 특가";
+      sheetHaggle.hidden = !haggled;
       itemBox.classList.toggle("is-deal", !!deal);
+      itemBox.classList.toggle("is-haggle", !!haggled);
       itemIcon.innerHTML = ICONS[item.key] || "";
       itemName.textContent = item.name;
-      /* 행사 좌판은 원가에 취소선을 긋고 할인가를 나란히 보여 준다 */
-      if (deal) {
-        itemPrice.innerHTML = "1개 <s>" + ctx.formatWon(item.unit) + "</s> " + ctx.formatWon(unit)
-          + " · 재고 " + stock + "개";
+      /* 위쪽 품목 박스의 '재고'는 내 보유(pantry)가 아니라 오늘 시장 상인이 팔 수 있는 남은 수량(상인 재고)이다.
+         내 보유는 아래 수량 스테퍼 옆 '보유 N개'로 옮겼다. */
+      var soldOut = remaining <= 0;
+      var stockText = " · 상인 재고 " + remaining + "개" + (soldOut ? " · 오늘 품절" : "");
+      var priceHead = "1개 ";
+      if (deal || haggled) {
+        priceHead += "<s>" + ctx.formatWon(item.unit) + "</s> ";
+        if (deal && haggled) priceHead += "<s>" + ctx.formatWon(baseUnit) + "</s> ";
+        priceHead += ctx.formatWon(unit);
       } else {
-        itemPrice.textContent = "1개 " + ctx.formatWon(item.unit) + " · 재고 " + stock + "개";
+        priceHead += ctx.formatWon(unit);
       }
+      itemPrice.innerHTML = priceHead + stockText;
+      /* 선택 수량은 1 ~ 남은 재고(오늘 품절이면 0) 사이로 잠근다 */
+      if (soldOut) selectedQty = 0;
+      else if (selectedQty < 1) selectedQty = 1;
+      else if (selectedQty > remaining) selectedQty = remaining;
       packButtons.forEach(function (b) {
         var pack = Number(b.dataset.pack);
-        var cost = unit * pack;
-        b.lastElementChild.textContent = ctx.formatWon(cost);
-        b.classList.toggle("is-poor", business.cash < cost);
+        var addCost = unit * pack;
+        b.lastElementChild.textContent = "+" + ctx.formatWon(addCost);
+        b.classList.toggle("is-poor", business.cash < addCost);
         b.classList.toggle("is-deal", !!deal);
-        var on = pack === selectedPack;
-        b.classList.toggle("is-selected", on);
-        b.setAttribute("aria-pressed", on ? "true" : "false");
+        b.classList.toggle("is-haggle", !!haggled);
+        b.disabled = soldOut || selectedQty >= remaining;   /* 남은 재고가 없거나 이미 다 담았으면 못 누름 */
+        b.setAttribute("aria-label", "+" + pack + "개 더 담기 · " + ctx.formatWon(addCost));
       });
-      var chosenCost = unit * selectedPack;
-      var poor = business.cash < chosenCost;
-      buyBtn.textContent = "\uAD6C\uB9E4 \u00b7 " + ctx.formatWon(chosenCost);
+      qtyValue.textContent = selectedQty + "개";
+      heldValue.textContent = held + "개";
+      qtyMinus.disabled = selectedQty <= 1;
+      qtyPlus.disabled = soldOut || selectedQty >= remaining;
+      qtyReset.disabled = selectedQty <= 1;
+      var chosenCost = unit * selectedQty;
+      var poor = soldOut || chosenCost <= 0 || business.cash < chosenCost;
+      buyBtn.textContent = soldOut ? "오늘 품절" : ("구매 · " + ctx.formatWon(chosenCost));
       buyBtn.classList.toggle("is-deal", !!deal);
+      buyBtn.classList.toggle("is-haggle", !!haggled);
       buyBtn.classList.toggle("is-poor", poor);
       buyBtn.disabled = poor;
-      buyBtn.setAttribute("aria-label", item.name + " " + selectedPack + "\uAC1C \uAD6C\uB9E4 \u00b7 " + ctx.formatWon(chosenCost));
-      footStock.textContent = "총 재고 " + unitsNow() + "개 · 보너스 +" + bonusNow().toFixed(1) + "%";
+      buyBtn.setAttribute("aria-label", soldOut
+        ? item.name + " 오늘 품절"
+        : item.name + " " + selectedQty + "개 구매 · " + ctx.formatWon(chosenCost));
+      footStock.textContent = "내 보유 총 " + unitsNow() + "개 · 보너스 +" + bonusNow().toFixed(1) + "%";
       footCash.textContent = "현금 " + ctx.formatWon(business.cash);
     }
+
 
     /* ── 말풍선 ───────────────────────────────────────────── */
     function hideBubbles() {
@@ -2573,40 +2701,104 @@
       void sheetLine.offsetWidth;
       sheetLine.classList.add("is-talk");
     });
-    /* 개수 버튼은 선택만 바꾼다(구매 안 됨) */
+    /* 개수 버튼은 수량만 바꾼다(구매 안 됨) — [+1개][+10개][+50개] 누를 때마다 누적, 오늘 남은 재고까지 */
     packButtons.forEach(function (b) {
       b.addEventListener("click", function () {
         if (!currentShop) return;
-        selectedPack = Number(b.dataset.pack) || 1;
+        var remaining = remainingOf(currentShop);
+        if (remaining <= 0) return;
+        var add = Number(b.dataset.pack) || 1;
+        selectedQty = Math.max(1, Math.min(remaining, selectedQty + add));
         refreshSheetNumbers();
       });
     });
-    /* 2026-12-25 — 아래 [구매 · 총액] 버튼을 눌렀을 때만 실제로 산다(기존 ctx.buy 한 곳). */
+    qtyMinus.addEventListener("click", function () {
+      if (!currentShop) return;
+      selectedQty = Math.max(1, selectedQty - 1);
+      refreshSheetNumbers();
+    });
+    qtyPlus.addEventListener("click", function () {
+      if (!currentShop) return;
+      var remaining = remainingOf(currentShop);
+      if (remaining <= 0) return;
+      selectedQty = Math.max(1, Math.min(remaining, selectedQty + 1));
+      refreshSheetNumbers();
+    });
+    qtyReset.addEventListener("click", function () {
+      if (!currentShop) return;
+      selectedQty = remainingOf(currentShop) > 0 ? 1 : 0;
+      refreshSheetNumbers();
+    });
+    /* 2026-12-25 현민 님 — "시장 사장님과의 대화": 매대마다 하루 1회 한정 · 누를 때마다 20% 확률로 흥정 10% 성공.
+       이미 흥정한 매대는 다시 대화해도 할인 없이 일반 시장 사장님 말투만 나온다. */
+    talkBtn.addEventListener("click", function () {
+      if (!currentShop) return;
+      var shop = currentShop;
+      var success = false;
+      if (!haggledOf(shop) && Math.random() < HAGGLE_CHANCE) {
+        var rec = dailyRecord();
+        rec.haggle[shop.id] = true;
+        success = true;
+        markHaggleStall(shop);
+      }
+      var line;
+      if (success) {
+        line = pick(HAGGLE_LINES);
+      } else {
+        var lines = shop.merchant.lines;
+        var pool = lines.deal.concat(lines.chat, lines.greet);
+        line = pick(pool);
+        for (var tries = 0; tries < 8 && ("\u201c" + line + "\u201d") === sheetLine.textContent; tries += 1) line = pick(pool);
+      }
+      sheetLine.textContent = "\u201c" + line + "\u201d";
+      sheetLine.classList.remove("is-talk");
+      void sheetLine.offsetWidth;
+      sheetLine.classList.add("is-talk");
+      refreshSheetNumbers();
+      if (success) {
+        /* 흥정 성공은 산 것과 별개로 바로 저장한다 */
+        if (typeof ctx.save === "function") { try { ctx.save(); } catch (error) { /* 다음 저장에서 */ } }
+        sheetNote.classList.remove("is-warn");
+        sheetNote.textContent = "흥정 성공! 오늘 이 매대는 10% 할인돼요.";
+      }
+    });
+    /* 2026-12-25 — 아래 [구매 · 총액] 버튼을 눌렀을 때만 실제로 산다(기존 ctx.buy 한 곳).
+       선택 수량(qty)만큼 사고, 산 뒤에는 수량을 다시 1개로 돌린다. 상인 재고도 그만큼 준다. */
     buyBtn.addEventListener("click", function () {
       if (!currentShop) return;
-      var item = itemOf(currentShop);
+      var shop = currentShop;
+      var item = itemOf(shop);
       if (!item) return;
-      var deal = dealOf(currentShop);
-      var pack = selectedPack;
-      /* 행사 좌판은 할인가(unit)만 바꾼 사본을 넘긴다 — 재고·현금 계산은 기존 그대로 */
-      var bought = deal
-        ? {key: item.key, name: item.name, unit: deal.unit, note: item.note}
-        : item;
-      var result = ctx.buy(bought, pack);
+      var deal = dealOf(shop);
+      var haggled = haggledOf(shop);
+      var qty = selectedQty;
+      var remaining = remainingOf(shop);
+      if (qty < 1 || qty > remaining) { refreshSheetNumbers(); return; }
+      /* 흥정·특가가 반영된 단가로 넘긴다 — 재고·현금 계산은 기존 ctx.buy 그대로 */
+      var unit = haggleUnit(deal ? deal.unit : item.unit, shop);
+      var bought = {key: item.key, name: item.name, unit: unit, note: item.note};
+      /* 오늘 산 개수를 먼저 적고 ctx.buy(→ onChange 로 저장) — 실패하면 되돌린다. */
+      var rec = dailyRecord();
+      rec.sold[shop.id] = (Number(rec.sold[shop.id]) || 0) + qty;
+      var result = ctx.buy(bought, qty);
       if (!result || !result.ok) {
+        rec.sold[shop.id] = Math.max(0, (Number(rec.sold[shop.id]) || 0) - qty);
         sheetNote.textContent = result && result.reason === "cash"
           ? "현금이 부족해요." : "지금은 살 수 없어요.";
         sheetNote.classList.add("is-warn");
+        refreshSheetNumbers();
         return;
       }
       sheetNote.classList.remove("is-warn");
-      sheetNote.textContent = ctx.formatWon(result.cost) + " \u2014 " + item.name + " " + pack
-        + "개를 " + (deal ? "특가로 " : "") + "사 왔어요.";
+      sheetNote.textContent = ctx.formatWon(result.cost) + " \u2014 " + item.name + " " + qty
+        + "개를 " + (haggled ? "흥정해서 " : (deal ? "특가로 " : "")) + "사 왔어요.";
       playerEl.classList.add("is-happy");
       setTimeout(function () { playerEl.classList.remove("is-happy"); }, 520);
+      selectedQty = remainingOf(shop) > 0 ? 1 : 0;
       refreshSheetNumbers();
       refreshHud();
     });
+
 
     /* ── 가까운 매대 표시 ─────────────────────────────────── */
     function markNear(shop) {

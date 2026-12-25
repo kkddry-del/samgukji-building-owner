@@ -2399,7 +2399,7 @@
 .ev-done-hint::after { content: " ›"; font-weight: 900; }
 .ev-done-hint.is-equip { color: #a56214; }
 
-/* 2026-12-25 현민 님 — 완성된 증거물 상세 팝업(5장 넘기기: 이전 · 다음 장 · 닫기) */
+/* 2026-12-25 현민 님 — 완성된 증거물 상세 팝업(5장 넘기기: [이전] 1 / 5 [다음] · 닫기는 오른쪽 위 ×) */
 .ev-detail-sheet { max-height: min(92dvh, 760px); }
 .ev-detail-kicker { margin-bottom: 2px; }
 .ev-detail-title { margin-bottom: 8px; }
@@ -2410,13 +2410,12 @@
 .ev-detail-head { margin: 0 0 6px; font: 900 13.5px/1.35 var(--font-serif, serif); color: #7a4413; letter-spacing: -.01em; word-break: keep-all; }
 .ev-detail-line { margin: 0; font-size: 12.5px; line-height: 1.62; font-weight: 600; color: #4a3524; word-break: keep-all; overflow-wrap: anywhere; }
 .ev-detail-line + .ev-detail-line { margin-top: 6px; }
-.ev-detail-count { margin: 9px 0 0; text-align: center; font: 900 11.5px/1.2 var(--font-sans, sans-serif); color: #8a6a3c; letter-spacing: .06em; }
-.ev-detail-actions { display: flex; gap: 7px; margin-top: 8px; }
-.ev-detail-btn { flex: 1 1 0; min-width: 0; min-height: 42px; padding: 5px 8px; border-radius: 11px; border: 1.5px solid #c9a45e; background: linear-gradient(180deg, #fff6dd, #f0d9a6); color: #4a2c0c; font: 800 13px/1.2 var(--font-sans, sans-serif); cursor: pointer; }
+.ev-detail-count { margin: 0; min-width: 34px; text-align: center; font: 900 11.5px/1.2 var(--font-sans, sans-serif); color: #8a6a3c; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.ev-detail-actions { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; }
+.ev-detail-btn { flex: 0 0 auto; min-width: 50px; min-height: 28px; padding: 3px 13px; border-radius: 9px; border: 1.5px solid #c9a45e; background: linear-gradient(180deg, #fff6dd, #f0d9a6); color: #4a2c0c; font: 800 11.5px/1.2 var(--font-sans, sans-serif); cursor: pointer; }
 .ev-detail-btn:active { transform: translateY(1px); }
 .ev-detail-btn:disabled { opacity: .45; cursor: default; transform: none; }
-.ev-detail-next { border-color: #a87b2c; background: linear-gradient(180deg, #ffe49a 0%, #f0bf5c 55%, #d6993a 100%); color: #40290a; font-weight: 900; box-shadow: 0 2px 0 #a87b2c; }
-.ev-detail-close { border-color: #b4674e; background: linear-gradient(180deg, #ffe9e0, #f4c9b8); color: #8f2f14; }
+.ev-detail-next { border-color: #a87b2c; background: linear-gradient(180deg, #ffe49a 0%, #f0bf5c 55%, #d6993a 100%); color: #40290a; font-weight: 900; box-shadow: 0 1px 0 #a87b2c; }
 .ev-note { margin: 6px 0 0; font-size: 11.5px; line-height: 1.5; font-weight: 700; color: #6b4a1d; word-break: keep-all; }
 .ev-clue { display: flex; align-items: flex-start; gap: 6px; margin: 9px 0 0; padding: 7px 9px; border-radius: 10px; background: #f2fbf9; border: 1px solid #9fd8d0; }
 .ev-clue-tag { flex: none; font-size: 10.5px; font-weight: 900; color: #0b4f55; background: #c3efe7; border-radius: 999px; padding: 2px 7px; }
@@ -2485,6 +2484,17 @@
 }
 .evidence-row-wrap.is-locked .ev-row-craft { border-color: #3a3f4a; background: #15181d; }
 .evidence-row-wrap.is-done .ev-row-craft { border-color: #3f7a5c; background: #14201b; }
+/* 2026-12-25 현민 님 — 완성·미장착 스토리 명물 카드 아래 [장착] 버튼(장착하면 사라진다) */
+.ev-row-equip {
+  display: flex; flex-direction: column; align-items: stretch; gap: 0;
+  margin: 0; padding: 5px 6px 6px;
+  border: 1px solid #3f7a5c; border-top: 1px solid rgba(255,255,255,.08);
+  border-radius: 0 0 10px 10px; background: #14201b;
+}
+#betaPanel .ev-row-equip .ev-row-btn.is-equip {
+  border-color: #3d8f63; background: linear-gradient(180deg, #4fae7c, #2f7a52);
+  box-shadow: 0 2px 0 #1f5236; color: #f3fff8;
+}
 .ev-row-craft.is-shake { animation: ev-shake .34s; }
 .ev-row-mats { min-width: 0; font-size: 9.5px; font-weight: 700; line-height: 1.25; color: #cbd5e1; word-break: keep-all; text-align: center; }
 .ev-row-mats.is-short { color: #fca5a5; }
@@ -3031,3 +3041,142 @@
 .ev-mat.ev-mat-link:focus-visible{ outline: 2px solid #b6842d; outline-offset: 1px; }
 .ev-mat.ev-mat-link.is-short-link{ border-color: #c96a4f; box-shadow: 0 0 0 2px rgba(217,122,90,.22); }
 .ev-mat.ev-mat-link.is-short-link::after{ color: #a6361f; opacity: 1; }
+
+/* ── 2026-12-25 현민 님 — 3장 s3-3 '하윤 고용' [완료] 뒤 하윤의 인스타그램 DM 장면 (SGBShowInstaDM) ──
+   동영상 아님 · 정적 UI 팝업: 상태줄 + 하윤 프로필(인스타 그라디언트 링)·@hayun_review·방금 전(활동 중 점)
+   + DM 말풍선 두 개 + '메시지 보내기…' 입력줄 장식 + [답장하기 · 계속]. */
+.sgb-insta-dm-backdrop{
+  position:fixed; inset:0; z-index:10010;
+  display:flex; align-items:center; justify-content:center; padding:16px;
+  background:rgba(12,10,18,.66); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+  font-family:system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;
+}
+.sgb-insta-dm{
+  width:min(340px, 100%); overflow:hidden; border-radius:24px;
+  background:#fff; color:#1c1c1e; border:1px solid #e7e2db;
+  box-shadow:0 20px 48px rgba(0,0,0,.5), 0 0 0 4px rgba(255,255,255,.08);
+  animation:sgbInstaDmIn .26s ease-out;
+}
+@keyframes sgbInstaDmIn{ from{ opacity:0; transform:translateY(10px) scale(.97);} to{ opacity:1; transform:none;} }
+@media (prefers-reduced-motion: reduce){ .sgb-insta-dm{ animation:none; } }
+.sgb-insta-dm-status{
+  display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
+  height:26px; padding:0 16px; font-size:10.5px; font-weight:800; color:#1c1c1e;
+  font-variant-numeric:tabular-nums;
+}
+.sgb-insta-dm-cam{ width:42px; height:13px; border-radius:9px; background:#18181b; position:relative; }
+.sgb-insta-dm-cam::after{ content:""; position:absolute; right:6px; top:4px; width:5px; height:5px; border-radius:50%; background:#4a4a55; }
+.sgb-insta-dm-batt{ justify-self:end; position:relative; width:17px; height:9px; border:1.2px solid #3a3a40; border-radius:2.5px; }
+.sgb-insta-dm-batt::before{ content:""; position:absolute; inset:1.2px 2.5px 1.2px 1.2px; border-radius:1px; background:#2c2c31; }
+.sgb-insta-dm-batt::after{ content:""; position:absolute; right:-3.2px; top:2px; width:1.6px; height:3.5px; border-radius:0 1px 1px 0; background:#3a3a40; }
+.sgb-insta-dm-head{
+  display:flex; align-items:center; gap:8px;
+  padding:4px 12px 10px; border-bottom:1px solid #efebe4; background:#fff;
+}
+.sgb-insta-dm-back{
+  flex:0 0 auto; width:24px; height:28px; padding:0; border:0; background:transparent;
+  color:#1c1c1e; font-size:26px; line-height:24px; font-weight:600; cursor:pointer;
+}
+.sgb-insta-dm-avatar{
+  flex:0 0 auto; width:40px; height:40px; padding:2px; border-radius:50%;
+  background:conic-gradient(from 210deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5, #feda75);
+}
+.sgb-insta-dm-avatar img{ display:block; width:100%; height:100%; object-fit:cover; border-radius:50%; border:2px solid #fff; box-sizing:border-box; background:#f3ede4; }
+.sgb-insta-dm-who{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; line-height:1.2; }
+.sgb-insta-dm-name{ font-size:13.5px; font-weight:900; letter-spacing:-.02em; color:#111; }
+.sgb-insta-dm-handle{ font-size:10.5px; font-weight:600; color:#8a8a8f; }
+.sgb-insta-dm-live{ flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:700; color:#5d8a5f; white-space:nowrap; }
+.sgb-insta-dm-live i{ width:6px; height:6px; border-radius:50%; background:#3ecf5a; box-shadow:0 0 0 2px rgba(62,207,90,.2); }
+.sgb-insta-dm-more{ flex:0 0 auto; font-size:18px; font-weight:900; color:#9a9aa0; line-height:1; padding:0 2px; }
+.sgb-insta-dm-thread{
+  padding:12px 12px 8px; min-height:188px;
+  background:linear-gradient(180deg,#fdfbf8,#f8f4ee);
+}
+.sgb-insta-dm-day{ text-align:center; font-size:10px; font-weight:800; letter-spacing:.04em; color:#a3a3a8; margin-bottom:10px; }
+.sgb-insta-dm-msg-row{ display:flex; align-items:flex-end; gap:6px; margin-top:8px; }
+.sgb-insta-dm-msg-avatar{ flex:0 0 auto; width:24px; height:24px; border-radius:50%; overflow:hidden; background:#eae4da; }
+.sgb-insta-dm-msg-avatar img{ width:100%; height:100%; object-fit:cover; display:block; }
+.sgb-insta-dm-bubble{
+  margin:0; max-width:80%; padding:9px 12px;
+  border-radius:16px 16px 16px 4px; border:1px solid #ece7df;
+  background:#fff; color:#26262a; font-size:12.8px; line-height:1.5; font-weight:600;
+  word-break:keep-all; overflow-wrap:anywhere;
+  box-shadow:0 1px 2px rgba(40,30,10,.05);
+}
+.sgb-insta-dm-stamp{ margin:8px 2px 0 32px; font-size:9.5px; font-weight:700; color:#a8a8ad; }
+.sgb-insta-dm-compose{ display:flex; align-items:center; gap:8px; padding:9px 12px 4px; background:#fff; }
+.sgb-insta-dm-input{
+  flex:1 1 auto; padding:8px 13px; border-radius:999px; border:1px solid #e1dcd3;
+  background:#faf9f6; color:#a6a6ab; font-size:11.5px; font-weight:600;
+}
+.sgb-insta-dm-heart{ flex:0 0 auto; font-size:18px; line-height:1; color:#c4c4c8; }
+.sgb-insta-dm-btn{
+  display:block; width:calc(100% - 24px); height:42px; margin:9px 12px 13px; border:0; border-radius:13px;
+  background:linear-gradient(135deg,#f7a63a 0%, #ee2a7b 52%, #8a3ffc 100%);
+  color:#fff; font-size:13.5px; font-weight:900; letter-spacing:-.01em; cursor:pointer;
+  box-shadow:0 4px 12px rgba(238,42,123,.30);
+}
+.sgb-insta-dm-btn:active{ transform:translateY(1px); }
+.sgb-insta-dm-btn:focus-visible{ outline:2px solid #6a3ad1; outline-offset:2px; }
+
+/* ── 2026-12-25 현민 님 — 매 장 시작 타이틀 카드 (guide.js showChapterTitleCard) ──
+   장이 처음 시작될 때 장면 직전에 약 2.2초 띄우는 다크 네이비·골드 톤 오버레이.
+   상단 '제 N장' · 가운데 장 제목 · 아래 부제(line) · 화면을 누르면 바로 넘어간다. */
+dialog.sgb-chapter-intro {
+  position: fixed; inset: 0; margin: 0; padding: 16px;
+  width: 100vw; height: 100dvh; max-width: none; max-height: none;
+  border: 0; background: transparent; color: #f6e7c4;
+  display: grid; place-items: center; overflow: hidden;
+  font-family: system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+  cursor: pointer;
+}
+dialog.sgb-chapter-intro::backdrop {
+  background: radial-gradient(ellipse at 50% 42%, rgba(22, 28, 52, .88), rgba(6, 8, 16, .96));
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+}
+.sgb-chapter-intro-card {
+  position: relative; width: min(100%, 420px); padding: 26px 20px 22px;
+  text-align: center;
+  background:
+    radial-gradient(120% 85% at 50% 0%, rgba(86, 112, 184, .30), transparent 62%),
+    linear-gradient(172deg, #1b2440 0%, #17182a 48%, #15100b 100%);
+  border: 2px solid #e2b96a; border-radius: 16px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .62), inset 0 0 0 4px rgba(226, 185, 106, .12);
+  animation: sgbChapterIntroIn .34s cubic-bezier(.2, .7, .2, 1) both;
+}
+.sgb-chapter-intro-card::before,
+.sgb-chapter-intro-card::after {
+  content: ""; position: absolute; width: 92px; height: 92px; pointer-events: none;
+  border: 1px solid rgba(226, 185, 106, .3); transform: rotate(45deg);
+}
+.sgb-chapter-intro-card::before { left: -58px; top: -58px; }
+.sgb-chapter-intro-card::after { right: -58px; bottom: -58px; }
+.sgb-chapter-intro-num {
+  display: inline-block; padding: 4px 14px; border-radius: 999px;
+  border: 1px solid rgba(232, 200, 119, .55); background: rgba(232, 200, 119, .12);
+  color: #ffe7a8; font-size: 12.5px; font-weight: 800; letter-spacing: .2em;
+}
+.sgb-chapter-intro-rule {
+  display: block; width: 74%; height: 1px; margin: 16px auto 0; position: relative;
+  background: linear-gradient(90deg, transparent, rgba(232, 200, 119, .85), transparent);
+}
+.sgb-chapter-intro-rule::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px;
+  background: #e8c877; transform: translate(-50%, -50%) rotate(45deg);
+  box-shadow: 0 0 8px rgba(232, 200, 119, .55);
+}
+.sgb-chapter-intro-title {
+  margin: 16px 0 8px; font-size: 30px; font-weight: 900; letter-spacing: -.01em; line-height: 1.2;
+  color: #ffe9b0; text-shadow: 0 2px 14px rgba(0, 0, 0, .55); word-break: keep-all;
+}
+.sgb-chapter-intro-line {
+  margin: 0 0 18px; font-size: 14px; font-weight: 600; color: #e9dcbe; word-break: keep-all;
+}
+.sgb-chapter-intro-skip { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .04em; color: rgba(232, 214, 178, .55); }
+dialog.sgb-chapter-intro.is-out { animation: sgbChapterIntroOut .3s ease-in both; }
+@keyframes sgbChapterIntroIn { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes sgbChapterIntroOut { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .sgb-chapter-intro-card { animation: none; }
+  dialog.sgb-chapter-intro.is-out { animation: none; opacity: 0; }
+}

@@ -406,9 +406,10 @@
          → 4 조조의 합류(재배 2곳 + 임대 2곳 + 텃밭 점장·직원 배치 자동화) → 5 2층 개업(직원 뽑기권 1장)
          → 6 2층에 조조·직원 배치(+매장 회식비 지급) → 7 낡은 수첩 발견(증거 1 복원 + 유품 장착). */
       titleCard: true,
-      /* 2026-12-25 현민 님 — 장각 '첫 개업' 장면은 s2-6 보상 직후가 아니라 2장 마지막 s2-7('낡은 수첩 발견')
-         완료 직후에 1회 보여 준다. 그 전에 느닺없이 장각이 나오지 않게 sceneAt 을 s2-7 로 옯겼다. */
-      sceneAt: "s2-7",
+      /* 2026-12-25 현민 님 — "이장면도 빼줘 다음에 넣을거라": 장각 '첫 개업' 장면을 잠시 내린다.
+         그림·대사 데이터와 영상 파일(assets/story/films/janggak-1222.mp4 · .webp)은 그대로 두고,
+         scenePaused 로 자동으로 뜨지 않게만 막는다 — 2장 마지막 s2-7 을 받으면 바로 3장 '건물의 부활' 로 넘어간다. */
+      scenePaused: true,
       clearReward: {
         coin: {kind: "manager", n: 1}
       },
@@ -582,17 +583,34 @@
       title: "건물의 부활",
       guide: "서하",
       from: "초반 ②",
-      line: "첫 매출, 불이 켜진다.",
+      /* 2026-12-25 현민 님 — 3장은 매출 성장 이야기라 부제를 "매출에 불이 켜진다."로 바꿨다. */
+      line: "매출에 불이 켜진다.",
       scene: {
         title: "건물의 부활",
-        art: "assets/story/story-3-revival.webp?v=story-1220g",
-        /* 2026-12-22 현민 님 확정 — 3장 진입 장면을 새 흐름(s3-1 '장사 부진')으로 교체.
-           장사가 안 돼 한숨 쉬는 주인공 곁에서 서하가 유튜브(휴대폰 화면)를 보며 광고를 제안한다. */
+        art: "assets/story/story-3-revival.webp?v=ch3-1225",
+        /* 2026-12-25 현민 님 — 3장 진입 장면을 두 창(1·2번 [다음]) + 하윤 디저트 홍보 사진(3번 [계속])으로 나눴다.
+           · 그림: 오른쪽 승마복 황보숭을 지운 버전(서하·주인공 둘이 휴대폰을 보며 이야기).
+           · 1번 창 [다음]: 주인공 '손님이 많이 줄었네...' → 서하 '여기 봐요! 웨이팅 1시간...' → 주인공 '광고 한번 해 볼까?'
+           · 2번 창 [다음]: 서하 '아니에요.. 제가 무슨...' → '요새 눈여겨본 사람이 있는데 여기 이 사람이에요.' (핸드폰)
+           · 3번 창 [계속]: 하윤이 디저트 카페에서 디저트를 먹으며 홍보하는 새 그림(story-3-hayun-promo.webp) → 닫으면 s3-1 '장사 부진' 카드. */
+        pages: [
+          { button: "다음", lines: [
+            {who: "주인공", text: "손님이 많이 줄었네. 요새 경기가 안 좋아서 그런가?"},
+            {who: "서하", text: "아니에요, 여기 봐요! 여긴 어느 인플루언서가 광고를 잘해서 웨이팅만 1시간이 넘는데요."},
+            {who: "주인공", text: "그래? 우리도 광고 한번 해 볼까? 서하야, 넌 어때?"}
+          ]},
+          { button: "다음", lines: [
+            {who: "서하", text: "아니에요.. 제가 무슨..."},
+            {who: "서하", text: "요새 눈여겨본 사람이 있는데 여기 이 사람이에요. (핸드폰을 보여 준다)"}
+          ]},
+          { button: "계속", art: "assets/story/story-3-hayun-promo.webp?v=ch3-1225", lines: [
+            {who: "서하", text: "바로 디저트 맛집 리뷰로 요즘 인기인 하윤이에요!"}
+          ]}
+        ],
         lines: [
-          {who: "", text: "장사가 잘 안 돼 한숨 쉬는 주인공. 옆에 선 서하가 휴대폰 화면을 들여다본다."},
-          {who: "서하", text: "사장님, 이 영상 좀 보세요. 동네 가게를 유튜브에 소개해 주던데요."},
-          {who: "주인공", text: "…우리 가게는 아직 손님이 너무 적어."},
-          {who: "서하", text: "그럼 우리도 광고 한번 해 보는 게 어때요? 휴대폰으로 광고모델부터 찾아볼게요."}
+          {who: "주인공", text: "손님이 많이 줄었네. 요새 경기가 안 좋아서 그런가?"},
+          {who: "서하", text: "아니에요, 여기 봐요! 여긴 어느 인플루언서가 광고를 잘해서 웨이팅만 1시간이 넘는데요."},
+          {who: "주인공", text: "그래? 우리도 광고 한번 해 볼까? 서하야, 넌 어때?"}
         ]
       },
       /* 2026-12-22 — 3장 완료 영상(clearFilm). 현민 님 지시 그대로:
@@ -669,6 +687,8 @@
           title: "직원 1명 더 뽑기",
           go: "staffHire",
           desc: "광고 효과로 손님이 늘어 일손이 부족하다. 직원 뽑기를 1회 돌려 직원을 한 명 더 뽑는다.",
+          /* 2026-12-25 현민 님 — 이 퀘스트 제안/스토리 창에서 장 부제 대신 서하가 하는 대사. */
+          line: "사장님, 손님이 갑자기 늘어서 힘들어요. 직원 한 명만 더 뽑아 주세요.",
           cond: {kind: "chapterDraw", target: "staff", n: 1},
           cash: 400000,
           exp: 300
@@ -3117,7 +3137,8 @@
        — 2장 완료 모달(ch.scene.art = 장각 사진)과 그 직후에 뜨는 미룬 장면(sceneAt: s2-7 뒤
        '첫 개업' 장면)이 같은 장각 사진을 쓴다. 장 완료 모달에서는 그림을 빼고 제목·한 줄만
        띄워 같은 장각 사진이 두 번 나오지 않게 한다(장면 카드가 사진을 이어 보여 준다). */
-    var sharedWithScene = Boolean(ch.sceneAt && ch.scene && ch.scene.art);
+    /* 2026-12-25 현민 님 — scenePaused(2장 장각 '첫 개업' 잠시 내림) 장은 장 완료 모달에도 그림을 빼지 않는다 */
+    var sharedWithScene = Boolean((ch.sceneAt && ch.scene && ch.scene.art) || ch.scenePaused);
     return {
       n: ch.n, title: ch.title, line: ch.line,
       art: sharedWithScene ? "" : ((ch.scene && ch.scene.art) || ""),
@@ -3382,12 +3403,33 @@
     var film = questFilmOf(id);
     if (!film) return false;
     var story = storyOf(business);
+    var filmFirst = !(story && story.filmsSeen && story.filmsSeen[id] === true);
     if (story) {
       if (!story.filmsSeen || typeof story.filmsSeen !== "object" || Array.isArray(story.filmsSeen)) story.filmsSeen = {};
       if (story.filmsSeen[id] !== true) {
         story.filmsSeen[id] = true;
         persistStory();
       }
+    }
+    /* 2026-12-25 현민 님 — s3-3 '하윤 고용' [완료] 뒤(보상 팝업이 닫히면) 하윤이 보내는 인스타그램 DM 장면을 1회 띄운다.
+       동영상이 아니라 정적 UI 팝업 — [답장하기 · 계속]을 누르면 onDone → 다음 퀘스트('직원 1명 더 뽑기') 카드로 이어진다. */
+    if (id === "s3-3" && filmFirst && typeof window.SGBShowInstaDM === "function") {
+      var dmShown = false;
+      try {
+        dmShown = Boolean(window.SGBShowInstaDM({
+          name: "하윤",
+          handle: "@hayun_review",
+          photo: "assets/blogger/hayun.webp",
+          time: "방금 전",
+          messages: [
+            "안녕하세요, 사장님! 방금 계약 확인했어요 😊",
+            "앞으로 잘 부탁드려요! 예쁘게 담아서 제대로 홍보해 드릴게요 ✨"
+          ],
+          button: "답장하기 · 계속",
+          onClose: function () { if (typeof onDone === "function") onDone(); }
+        }));
+      } catch (error) { dmShown = false; }
+      if (dmShown) return true;
     }
     /* 2026-12-24 현민 님 — 자동 재생 없음. false 를 돌려주면 부른 쪽이 곧바로 화면을 새로 그린다. */
     return false;
@@ -3744,7 +3786,28 @@
      (스크린샷처럼 ①을 이미 끝낸 채 처음 [수락]을 눌러도 곧바로 매장 화면으로 간다) */
   function questGo(q, business) {
     if (q && q.id === "s2-1") return managerCoinUsed(business) ? "floor1" : "hire";
+    /* 2026-12-25 현민 님 — "직원 부족할때 수락 눌르면 지원관리 화면으로 이동하는데 관리가 아니라
+       직원뽑기 화면으로 이동하게 바꿔줘": 이번 장 직원 뽑기 횟수 조건(chapterDraw staff)이 아직
+       안 찼으면 직원 관리(staff) 대신 직원 뽑기 화면(staffHire)으로 간다(뽑기 기계로 자동 스크롤).
+       뽑기 조건을 채우고 배치만 남았으면 원래 가는 곳(직원 관리) 그대로. */
+    if (q && (q.go === "staff" || q.go === "staffHire") && questStaffDrawPending(q, business)) return "staffHire";
     return (q && q.go) || "";
+  }
+  /* 퀘스트 조건(cond·more)에 "이번 장 직원 뽑기 n회"(chapterDraw staff)가 있고 아직 안 찼는가. */
+  function questStaffDrawPending(q, business) {
+    if (!q) return false;
+    var need = 0;
+    var conds = [];
+    if (q.cond) conds.push(q.cond);
+    if (Array.isArray(q.more)) conds = conds.concat(q.more);
+    for (var i = 0; i < conds.length; i += 1) {
+      var c = conds[i];
+      if (!c || c.kind !== "chapterDraw") continue;
+      if ((c.target || "staff") !== "staff") continue;
+      need = Math.max(need, Math.floor(Number(c.n) || 1));
+    }
+    if (!need) return false;
+    return chapterDrawCountOf(business, "staff") < need;
   }
   /* ── 3장 새 흐름(2026-12-22) 전용 판정 ─────────────────────────────────────
      · chapterSeen : n장 스토리 장면을 본 적 있는가(3장 s3-1 '장사 부진' — 3장 진입 장면).
@@ -4657,10 +4720,26 @@
       if (chapterCleared.indexOf("s2-4") >= 0) guideName = "조조";
     }
     /* 2026-12-19 — 장면 그림(16:9 webp) — 있으면 장면 창이 제목 위에 보여 준다. 없는 장은 빈 문자열. */
-    var scene = ch.scene && Array.isArray(ch.scene.lines) && ch.scene.lines.length
-      ? { title: ch.scene.title || ch.title, lines: ch.scene.lines.slice(),
-          playRecorder: ch.scene.playRecorder === true, art: ch.scene.art || "" }
-      : { title: ch.title, lines: [ch.line], playRecorder: false, art: "" };
+    /* 2026-12-25 현민 님 — ch.scene.pages 가 있으면 한 장면을 창(페이지) 여러 개로 나눠 보여 준다.
+       페이지마다 art(그림)·button(버튼 글씨)·lines(대사)를 따로 쓸 수 있고, scene 은 첫 페이지를 가리킨다. */
+    var scenePages = Array.isArray(ch.scene && ch.scene.pages) && ch.scene.pages.length
+      ? ch.scene.pages.map(function (page) {
+          if (!page || !Array.isArray(page.lines) || !page.lines.length) return null;
+          return { title: page.title || ch.scene.title || ch.title, kicker: page.kicker || "",
+            button: page.button || "계속", art: page.art || ch.scene.art || "",
+            lines: page.lines.slice(), playRecorder: false };
+        }).filter(Boolean)
+      : null;
+    /* 2026-12-25 현민 님 — "이장면도 빼줘 다음에 넣을거라": scenePaused 인 장(2장 장각 '첫 개업')은
+       장면을 내리지 않는다(presentation().scene = null). 그림·대사·영상 파일은 그대로 두고,
+       guide.js 의 pendingScenes 대기열도 pres.scene 이 없으면 그 장면을 걷어 낸다. */
+    var scenePaused = ch.scenePaused === true;
+    var scene = scenePaused ? null : (scenePages && scenePages.length
+      ? scenePages[0]
+      : (ch.scene && Array.isArray(ch.scene.lines) && ch.scene.lines.length
+        ? { title: ch.scene.title || ch.title, lines: ch.scene.lines.slice(),
+            playRecorder: ch.scene.playRecorder === true, art: ch.scene.art || "" }
+        : { title: ch.title, lines: [ch.line], playRecorder: false, art: "" }));
     var copyScene = function (raw, fallbackTitle) {
       if (!raw || !Array.isArray(raw.lines) || !raw.lines.length) return null;
       return { title: raw.title || fallbackTitle || ch.title, lines: raw.lines.slice(),
@@ -4683,8 +4762,9 @@
       n: ch.n, title: ch.title, from: ch.from, line: ch.line,
       /* 2026-12-21 — titleCard: 완료 영상 뒤 전환 타이틀 카드로 시작하는 장(2장).
          sceneAt: 그 장의 scene 을 장 시작이 아니라 이 퀘스트 보상 수령 직후로 미뤄 둔 경우(2장 = "s2-6"). */
-      titleCard: ch.titleCard === true, sceneAt: ch.sceneAt || "",
-      guide: guideName, scene: scene, playRecorder: ch.scene && ch.scene.playRecorder === true,
+      titleCard: ch.titleCard === true, sceneAt: ch.sceneAt || "", scenePaused: ch.scenePaused === true,
+      guide: guideName, scene: scene, scenePages: scenePages && scenePages.length ? scenePages : null,
+      playRecorder: ch.scene && ch.scene.playRecorder === true,
       openingScene: openingScene, openingSeen: openingSeen, outroScene: outroScene, outroSeen: outroSeen,
       ending: ending, endingSeen: Boolean(story && story.endingSeen),
       clearReward: ch.clearReward || null,
@@ -4699,6 +4779,8 @@
         var qReady = !qCleared && !qLocked && ready(q, business);
         return {
           id: q.id, title: q.title, desc: q.desc,
+          /* 2026-12-25 현민 님 — 퀘스트마다 따로 적은 안내자 대사(없으면 빈 문자열) */
+          line: q.line || "",
           special: q.special === true,
           /* 2026-12-20 — 이미 완료한 항목은 현재 보유량(예: 지분 0%)과 무관하게 '달성 완료'로 보여 준다. */
           cond: qLocked ? "잠김 · 이전 퀘스트 완료 후 진행"
@@ -4829,7 +4911,7 @@
        다른 창·팝업이 닫힌 뒤 guide.js 가 story.pendingScenes 맨 앞을 꺼내 그 장의 scene 을 1회 보여 준다. */
     var chapterDef = chapterOf(quest.chapter);
     var deferredSceneKey = chapterDef && chapterDef.sceneAt === quest.id ? String(chapterDef.n) : "";
-    if (deferredSceneKey && story.sceneShown[deferredSceneKey] !== true
+    if (deferredSceneKey && !chapterDef.scenePaused && story.sceneShown[deferredSceneKey] !== true
       && chapterDef.scene && Array.isArray(chapterDef.scene.lines) && chapterDef.scene.lines.length) {
       if (!Array.isArray(story.pendingScenes)) story.pendingScenes = [];
       if (story.pendingScenes.indexOf(deferredSceneKey) < 0) story.pendingScenes.push(deferredSceneKey);

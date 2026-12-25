@@ -6294,6 +6294,26 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   const panelCloseForm = head.querySelector("form");
   if (panelCloseForm) head.insertBefore(realtorEl, panelCloseForm); else head.append(realtorEl);
   head.append(realtorBubble);
+  /* 2026-12-25 현민 님 — "행사종료 버튼 우측위 작게 이동해줘 크기 줄여주고 밑에는 닫기 버튼 만들어주고
+     행사 종료 버튼이 아래 크게 있으니까 실수로 누를거 같아": 행사가 진행 중일 때만
+     헤더 오른쪽(닫기 옆)에 작은 [행사 종료] 버튼을 둔다. 하단 큰 버튼 자리는 [닫기](패널만 닫기)로. */
+  const eventHeadEnd = node("button", "행사 종료", "event-head-end");
+  eventHeadEnd.type = "button";   /* form(method=dialog) 안이라 submit 되지 않게 button 으로 */
+  eventHeadEnd.hidden = true;
+  eventHeadEnd.setAttribute("data-event-end-head", "");
+  eventHeadEnd.setAttribute("aria-label", "행사 종료하고 결과 보기");
+  eventHeadEnd.addEventListener("click", () => {
+    const biz = getBusiness();
+    if (!biz || !plazaBoothActive(biz)) return;
+    const result = completePlazaEvent(biz, "manual");
+    if (!result) return;
+    update("행사를 종료했습니다. 결과 팝업을 확인하세요.");
+  });
+  if (panelCloseForm) {
+    const closeAction = panelCloseForm.querySelector(".beta-action");
+    if (closeAction) panelCloseForm.insertBefore(eventHeadEnd, closeAction);
+    else panelCloseForm.append(eventHeadEnd);
+  } else head.append(eventHeadEnd);
   const panelNames = {
     quest: "퀘스트",
     story: "스토리",
@@ -12974,15 +12994,15 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* 4) 시작 / 종료 버튼 */
     const foot = node("div", "", "evp-foot");
     if (active) {
-      const endBtn = button("행사 종료", () => {
-        const result = completePlazaEvent(business, "manual");
-        if (!result) return;
-        update("행사를 종료했습니다. 결과 팝업을 확인하세요.");
-      });
-      endBtn.classList.add("evp-cta", "evp-cta-end");
-      endBtn.setAttribute("data-event-end", "");
-      foot.append(endBtn);
-      foot.append(node("p", "남은 시간이 지나면 자동으로 종료되고 결과 팝업이 뜹니다.", "evp-note"));
+      /* 2026-12-25 현민 님 — 하단 큰 [행사 종료] 는 실수로 누를 수 있어(현민 님 "행사 종료 버튼이 아래 크게 있으니까
+         실수로 누를거 같아") 헤더 오른쪽의 작은 [행사 종료] 버튼으로 옮겼다. 하단에는 행사를 유지한 채
+         패널만 닫는 [닫기] 버튼을 둔다. */
+      eventHeadEnd.hidden = false;
+      const closeFoot = button("닫기", () => { if (dialog.open) dialog.close(); });
+      closeFoot.classList.add("evp-cta", "evp-cta-close");
+      closeFoot.setAttribute("data-event-close", "");
+      foot.append(closeFoot);
+      foot.append(node("p", "행사는 그대로 진행돼요. 남은 시간이 지나면 자동으로 종료되고 결과 팝업이 뜹니다.", "evp-note"));
     } else {
       const chosen = plazaEventById(plazaSelectedType);
       const startBtn = button(chosen.name + " 시작", () => {
@@ -13037,6 +13057,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         units: () => pantryUnits(business),
         bonus: () => Math.round(Math.min(PANTRY_BONUS_MAX, pantryUnits(business) * 0.001) * 1000) / 10,
         buy: buyIngredient,
+        /* 2026-12-25 현민 님 — 시장 흥정 성공처럼 산 것 없이 바뀌는 기록(오늘의 재고·흥정)도 바로 저장한다 */
+        save: () => { try { onChange(); } catch (error) { /* 다음 저장에서 */ } },
         isOpen: () => dialog.open && panel === "ingredient",
       });
       return;
@@ -16496,9 +16518,52 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     }
 
     /* 금액 입력 칸 — 입력한 값은 창을 다시 그려도 bankDraft에 남아 있다. */
+    /* 2026-12-25 현민 님 — "찾을 금액 맡길금액 오른쪽에 작은 흰색 글씨로 내가 지금 찾고 있는 금액 한글로 나오게:
+       예를들면 999999 를 입력하고 찾을려고 하면 한글로 구십구만구천구백구십구 원": 입력한 숫자를 한글로 읽은 금액을 보여 준다. */
+    const KOREAN_DIGITS = ["", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"];
+    const KOREAN_UNITS = ["", "십", "백", "천"];
+    const KOREAN_BIG = ["", "만", "억", "조", "경"];
+    const koreanAmountText = value => {
+      let n = Math.max(0, Math.floor(Number(value) || 0));
+      if (!n) return "";
+      let out = "";
+      let bigIdx = 0;
+      while (n > 0) {
+        const chunk = n % 10000;
+        if (chunk > 0) {
+          let part = "";
+          let c = chunk;
+          let u = 0;
+          while (c > 0) {
+            const d = c % 10;
+            /* 십·백·천 앞의 '일'은 보통 읽지 않는다 — 100000 → '십만 원' (10,000,000 → '천만 원') */
+            if (d > 0) part = (d === 1 && u > 0 ? "" : KOREAN_DIGITS[d]) + KOREAN_UNITS[u] + part;
+            c = Math.floor(c / 10);
+            u += 1;
+          }
+          out = part + (KOREAN_BIG[bigIdx] || "") + out;
+        }
+        n = Math.floor(n / 10000);
+        bigIdx += 1;
+      }
+      return out + " 원";
+    };
     const field = (key, label) => {
       const wrap = node("label", "", "bank-field");
-      wrap.append(node("span", label, "bank-field-label"));
+      /* 맡길 금액·찾을 금액만 — 라벨 줄 오른쪽에 한글 금액(실시간) */
+      if (key === "deposit" || key === "withdraw") {
+        const head = node("span", "", "bank-field-head");
+        head.append(node("span", label, "bank-field-label"));
+        const ko = node("span", "", "bank-field-ko");
+        ko.setAttribute("aria-live", "polite");
+        ko.setAttribute("data-bank-ko", key);
+        ko.textContent = koreanAmountText(bankDraft[key]);
+        head.append(ko);
+        wrap.append(head);
+        wrap.__paintKo = value => { ko.textContent = koreanAmountText(value); };
+      } else {
+        wrap.append(node("span", label, "bank-field-label"));
+      }
       const input = node("input", "", "bank-input");
       input.type = "number";
       input.setAttribute("inputmode", "numeric");
@@ -16508,6 +16573,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       input.setAttribute("aria-label", label);
       input.addEventListener("input", () => {
         bankDraft[key] = Math.max(0, Math.round(Number(input.value) || 0));
+        if (typeof wrap.__paintKo === "function") wrap.__paintKo(bankDraft[key]);
       });
       wrap.append(input);
       return wrap;
@@ -16573,6 +16639,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         refreshOpenPanel();
       }),
       [
+        /* 2026-12-25 현민 님 — "은행 1000만 왼쪽에 100만 10만도 만들어줘": 빠른 금액 버튼을 10만·100만·1,000만·1억·전액 으로 */
+        chip("10만", () => { bankDraft.deposit = 100_000; render(); }),
+        chip("100만", () => { bankDraft.deposit = 1_000_000; render(); }),
         chip("1,000만", () => { bankDraft.deposit = 10_000_000; render(); }),
         chip("1억", () => { bankDraft.deposit = 100_000_000; render(); }),
         chip("전액", () => { bankDraft.deposit = Math.max(0, getBusiness().cash); render(); }),
@@ -16587,6 +16656,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         refreshOpenPanel();
       }),
       [
+        chip("10만", () => { bankDraft.withdraw = 100_000; render(); }, savings < 100_000),
+        chip("100만", () => { bankDraft.withdraw = 1_000_000; render(); }, savings < 1_000_000),
         chip("1,000만", () => { bankDraft.withdraw = 10_000_000; render(); }, savings < 10_000_000),
         chip("전액 해지", () => {
           const result = bankWithdrawAll(getBusiness());
@@ -17564,6 +17635,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       status.setAttribute("role", "status");
       body.append(status);
     }
+    /* 행사 진행 중에만 헤더 오른쪽의 작은 [행사 종료] 버튼 — renderEvent 가 다시 켠다. */
+    eventHeadEnd.hidden = true;
     renderers[panel](getBusiness());
     /* 증축 카드 미니어처의 앞 상태 — 건물 관리가 아닌 창을 그리면 비워 둔다(다음에 열 때 옛 상태로 애니메이션이 튀지 않게) */
     if (panel !== "bld") bldMiniPrev = null;
@@ -18806,8 +18879,9 @@ const BANK = {
   savingsRate: 0.005,         /* 예금 — 하루 0.5% 복리 (게임 한 달 30일이면 약 +16%) */
   termMonths: 12,
   loanRate: 0.008,            /* 대출 — 하루 0.8% 복리 (게임 한 달 30일이면 약 +27%) */
-  depositMin: 1_000_000,      /* 한 번에 맡기는 최소 금액 — 100만 원 */
-  withdrawMin: 1_000_000,     /* 한 번에 찾는 최소 금액 — 100만 원 */
+  /* 2026-12-25 현민 님 — "적은 금액은 맡겨 지지가 않아": 예금 맡기기·찾기 최소 금액을 100만 원 → 1원으로 */
+  depositMin: 1,              /* 한 번에 맡기는 최소 금액 — 1원 */
+  withdrawMin: 1,             /* 한 번에 찾는 최소 금액 — 1원 */
   loanMin: 1_000_000,         /* 한 번에 빌리는 최소 금액 — 100만 원 */
   loanLimitRatio: 0.5,        /* 대출 한도 = 건물 가치의 50% */
   loanLimitMin: 50_000_000,   /* 한도 하한 — 5,000만 원 */
@@ -18816,11 +18890,12 @@ const BANK = {
   keepLogs: 6,                /* 화면에 남기는 정산 기록 수 */
 };
 
-/* 금액은 1만 원 단위로 내린다 — 원 단위 자투리는 다루지 않는다. */
+/* 금액은 원 단위까지 그대로 다룬다 — 2026-12-25 현민 님 "적은 금액은 맡겨 지지가 않아"
+   (예금 최소 100만 원 → 1원, 예전에는 1만 원 단위로 내렸다). */
 function bankAmountOf(value) {
   const raw = Math.round(Number(value) || 0);
   if (!Number.isFinite(raw) || raw <= 0) return 0;
-  return Math.floor(raw / 10_000) * 10_000;
+  return raw;
 }
 
 function bankSlotOf(slot) {
@@ -19284,6 +19359,138 @@ function SGBShowQuestPopup(opts) {
   return backdrop;
 }
 window.SGBShowQuestPopup = SGBShowQuestPopup;
+
+/* 2026-12-25 현민 님 — 3장 s3-3 '하윤 고용' [완료] 뒤(보상 팝업이 닫히면) 하윤이 보내는 인스타그램 DM 장면.
+   동영상이 아니라 정적 UI 팝업이다 — 하윤 프로필 사진·@hayun_review·방금 전(활동 중)과 DM 말풍선 두 개,
+   아래에는 메시지 입력줄 모양 장식과 [답장하기 · 계속] 버튼. 누르면 닫히고 다음 퀘스트 카드로 이어진다.
+   호출: window.SGBShowInstaDM({name, handle, photo, time, messages, button, onClose}) — CSS 는 profile-plus.css 의 .sgb-insta-dm* */
+function SGBShowInstaDM(opts) {
+  opts = opts || {};
+  const prev = document.getElementById("sgbInstaDmBackdrop");
+  if (prev) prev.remove();
+  const backdrop = document.createElement("div");
+  backdrop.id = "sgbInstaDmBackdrop";
+  backdrop.className = "sgb-insta-dm-backdrop";
+  backdrop.setAttribute("role", "dialog");
+  backdrop.setAttribute("aria-modal", "true");
+  backdrop.setAttribute("aria-label", (opts.name || "하윤") + " 인스타그램 디엠");
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    backdrop.remove();
+    if (typeof opts.onClose === "function") opts.onClose();
+  };
+  const phone = document.createElement("div");
+  phone.className = "sgb-insta-dm";
+  /* 상태줄 — 왼쪽 시각 · 가운데 카메라 홈 · 오른쪽 배터리(광고모델 섭외 폰과 같은 느낌) */
+  const status = document.createElement("div");
+  status.className = "sgb-insta-dm-status";
+  status.setAttribute("aria-hidden", "true");
+  const statusTime = document.createElement("span");
+  statusTime.className = "sgb-insta-dm-time";
+  statusTime.textContent = "9:41";
+  const statusCam = document.createElement("span");
+  statusCam.className = "sgb-insta-dm-cam";
+  const statusBatt = document.createElement("span");
+  statusBatt.className = "sgb-insta-dm-batt";
+  status.append(statusTime, statusCam, statusBatt);
+  /* DM 상단 바 — 뒤로(닫기) · 프로필 사진 · 이름/핸들 · 방금 전(활동 중 점) · 더보기 */
+  const head = document.createElement("div");
+  head.className = "sgb-insta-dm-head";
+  const back = document.createElement("button");
+  back.type = "button";
+  back.className = "sgb-insta-dm-back";
+  back.setAttribute("aria-label", "디엠 닫기");
+  back.textContent = "\u2039";
+  back.addEventListener("click", finish);
+  const avatar = document.createElement("span");
+  avatar.className = "sgb-insta-dm-avatar";
+  if (opts.photo) {
+    const img = document.createElement("img");
+    img.src = opts.photo;
+    img.alt = (opts.name || "하윤") + " 프로필 사진";
+    img.decoding = "async";
+    avatar.append(img);
+  }
+  const who = document.createElement("div");
+  who.className = "sgb-insta-dm-who";
+  const whoName = document.createElement("b");
+  whoName.className = "sgb-insta-dm-name";
+  whoName.textContent = opts.name || "하윤";
+  const whoSub = document.createElement("span");
+  whoSub.className = "sgb-insta-dm-handle";
+  whoSub.textContent = opts.handle || "@hayun_review";
+  who.append(whoName, whoSub);
+  const live = document.createElement("span");
+  live.className = "sgb-insta-dm-live";
+  const liveDot = document.createElement("i");
+  liveDot.setAttribute("aria-hidden", "true");
+  live.append(liveDot, document.createTextNode(opts.time || "방금 전"));
+  const more = document.createElement("span");
+  more.className = "sgb-insta-dm-more";
+  more.setAttribute("aria-hidden", "true");
+  more.textContent = "\u22ef";
+  head.append(back, avatar, who, live, more);
+  /* 대화 영역 */
+  const thread = document.createElement("div");
+  thread.className = "sgb-insta-dm-thread";
+  const day = document.createElement("div");
+  day.className = "sgb-insta-dm-day";
+  day.textContent = "오늘";
+  thread.append(day);
+  const messages = Array.isArray(opts.messages) ? opts.messages : [];
+  messages.forEach(function (text) {
+    const row = document.createElement("div");
+    row.className = "sgb-insta-dm-msg-row";
+    const mini = document.createElement("span");
+    mini.className = "sgb-insta-dm-msg-avatar";
+    if (opts.photo) {
+      const miniImg = document.createElement("img");
+      miniImg.src = opts.photo;
+      miniImg.alt = "";
+      miniImg.decoding = "async";
+      mini.append(miniImg);
+    }
+    const bubble = document.createElement("p");
+    bubble.className = "sgb-insta-dm-bubble";
+    bubble.textContent = String(text || "");
+    row.append(mini, bubble);
+    thread.append(row);
+  });
+  const stamp = document.createElement("div");
+  stamp.className = "sgb-insta-dm-stamp";
+  stamp.textContent = "방금 전 · 모두 읽음";
+  thread.append(stamp);
+  /* 입력줄 모양 장식 + [답장하기 · 계속] */
+  const compose = document.createElement("div");
+  compose.className = "sgb-insta-dm-compose";
+  compose.setAttribute("aria-hidden", "true");
+  const fakeInput = document.createElement("span");
+  fakeInput.className = "sgb-insta-dm-input";
+  fakeInput.textContent = "메시지 보내기…";
+  const heart = document.createElement("span");
+  heart.className = "sgb-insta-dm-heart";
+  heart.textContent = "\u2661";
+  compose.append(fakeInput, heart);
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "sgb-insta-dm-btn";
+  btn.setAttribute("data-insta-dm-continue", "1");
+  btn.textContent = opts.button || "답장하기 · 계속";
+  btn.addEventListener("click", finish);
+  phone.append(status, head, thread, compose, btn);
+  backdrop.append(phone);
+  backdrop.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") { event.preventDefault(); finish(); }
+  });
+  const openDialogs = document.querySelectorAll("dialog[open]");
+  const host = openDialogs.length ? openDialogs[openDialogs.length - 1] : document.body;
+  host.append(backdrop);
+  try { btn.focus({ preventScroll: true }); } catch (err) {}
+  return backdrop;
+}
+window.SGBShowInstaDM = SGBShowInstaDM;
 
 /* 2026-12-19 — 장 완료 화면. 장 마지막 메인 퀘스트를 받아 다음 장이 열리는 순간,
    완료한 그 장의 장면 그림(CHAPTERS[n].scene.art)을 한 장 띄우는 모달.

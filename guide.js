@@ -505,6 +505,12 @@
     if (!qs || typeof qs.presentation !== "function") return null;
     try { return qs.presentation(n, business); } catch (error) { return null; }
   }
+  /* 2026-12-25 현민 님 — 한 장면을 여러 창(pages)으로 나눈 장은 presentation().scenePages 목록을 그대로 넘긴다.
+     (3장 '건물의 부활': 1·2번 창 [다음] → 3번 창 하윤 디저트 홍보 그림 [계속]) 없으면 예전처럼 한 장면. */
+  function chapterSceneList(pres) {
+    if (pres && Array.isArray(pres.scenePages) && pres.scenePages.length) return pres.scenePages;
+    return pres && pres.scene ? [pres.scene] : [];
+  }
 
   /* ---------- 저장본 ---------- */
 
@@ -1554,6 +1560,19 @@
           /* 2026-12-25 현민 님 — 미뤄 둔 장각 '첫 개업' 장면(pendingScenes)이 대기 중이면 3장 장면보다
              먼저 그 장면을 보여 주고, 장면이 닫힐 때 pendingSceneNextChapter 로 다음 장 제안을 이어 연다. */
           var pendNow = now.story && Array.isArray(now.story.pendingScenes) ? now.story.pendingScenes : [];
+          /* 2026-12-25 현민 님 — 잠시 내린 장면(scenePaused: 2장 장각 '첫 개업')은 대기열에서 걷어 내고
+             다음 장(3장) 제안으로 바로 이어 간다 — presentation().scene 이 null 이면 내린 장면. */
+          if (pendNow.length) {
+            var pendKeep = pendNow.filter(function (key) {
+              var p2 = chapterPresentation(Math.floor(Number(key) || 0), now);
+              return Boolean(p2 && p2.scene && Array.isArray(p2.scene.lines) && p2.scene.lines.length);
+            });
+            if (pendKeep.length !== pendNow.length) {
+              now.story.pendingScenes = pendKeep;
+              try { save(); } catch (error) { /* 다음 저장에서 */ }
+              pendNow = pendKeep;
+            }
+          }
           if (pendNow.length && typeof window.SGBGuide === "object" && window.SGBGuide.active
             && typeof window.SGBGuide.active.showPendingScene === "function") {
             try { window.SGBGuide.active.showPendingScene(0); } catch (error) { /* 아래 기존 흐름 */ }
@@ -1609,7 +1628,6 @@
       setCornerClose(true);
       footEl.hidden = true;
       lineEl.hidden = false;
-      lineEl.textContent = pres.line || "";
       stepEl.textContent = pres.n + "장";
       /* 2026-12-19 현민 님 — 가이드 밑 '스토리 창 열기' 버튼이 헷갈린다며 [닫기]로 바꿔 달라 하셨다.
          새 장 제시(review=false)든 다시 짚기(review=true)든 같은 [닫기] 버튼이다. */
@@ -1623,6 +1641,10 @@
       for (var lq = 0; lq < questList.length; lq += 1) {
         if (!questList[lq].cleared) { leadQuest = questList[lq]; break; }
       }
+      /* 2026-12-25 현민 님 — 이 차례의 퀘스트에 따로 적은 안내자 대사가 있으면 장 부제(pres.line) 대신 보여 준다.
+         (3장 s3-4 '직원 1명 더 뽑기' — 서하: "사장님, 손님이 갑자기 늘어서 힘들어요. 직원 한 명만 더 뽑아 주세요.")
+         나머지 퀘스트·장 카드에는 장 부제('매출에 불이 켜진다.') 그대로. */
+      lineEl.textContent = (leadQuest && leadQuest.line) || pres.line || "";
       var ssrQuest = Boolean(leadQuest && leadQuest.id === "s2-4");
       if (ssrQuest) {
         info = infoForName("조조");
@@ -2052,20 +2074,35 @@
         storyNext = st.afterStory === "close" ? { kind: "close", point: offer.key } : { kind: "guide", key: offer.key };
         playStory(storyScenesOf(st), infoForName(st.char));
       } else if (offer.kind === "chapter") {
-        markChapter(offer.chapter);
-        var pres = chapterPresentation(offer.chapter, business);
-        if (!pres) { close(); return; }
-        storyNext = { kind: "chapter", chapter: offer.chapter };
-        /* 2026-12-21 — 장면을 중반(sceneAt)으로 미뤄 둔 장(2장)은 시작할 때 장면을 틀지 않고
-           바로 그 장의 스토리 퀘스트 카드로 간다. 장각 장면은 s2-6 보상 수령 뒤에 1회 뜨다. */
-        if (pres.sceneAt) {
-          storyNext = null;
-          renderQuest(pres, infoForName(pres.guide || GUIDE_NAME));
-          openDialog();
-          return;
+        var presOff = chapterPresentation(offer.chapter, business);
+        if (!presOff) { markChapter(offer.chapter); close(); return; }
+        /* 2026-12-25 현민 님 — 처음 시작하는 장이면 타이틀 카드(제 N장 · 제목 · 부제)를 먼저 띄운다. */
+        if (!presOff.titleCard && chapterTitlePending(business, offer.chapter)) {
+          markChapterTitleSeen(offer.chapter);
+          if (showChapterTitleCard(offer.chapter, function () { openAcceptedChapter(offer.chapter); })) return;
         }
-        playStory([pres.scene], infoForName(pres.guide || GUIDE_NAME));
+        openAcceptedChapter(offer.chapter);
       }
+    }
+
+    /* [스토리 받기]로 장 제안을 수락한 뒤 — 그 장을 본 것으로 남기고 장면(또는 카드)을 연다. */
+    function openAcceptedChapter(chapterN) {
+      var business = getBusiness();
+      if (!business) return;
+      markChapter(chapterN);
+      var pres = chapterPresentation(chapterN, business);
+      if (!pres) { close(); return; }
+      storyNext = { kind: "chapter", chapter: chapterN };
+      /* 2026-12-21 — 장면을 중반(sceneAt)으로 미뤄 둔 장(2장)은 시작할 때 장면을 틀지 않고
+         바로 그 장의 스토리 퀘스트 카드로 간다. 장각 장면은 s2-6 보상 수령 뒤에 1회 뜨다. */
+      /* 2026-12-25 현민 님 — 잠시 내린 장면(scenePaused: 2장 첫 개업)도 장면 없이 바로 카드로. */
+      if (pres.sceneAt || pres.scenePaused || !pres.scene) {
+        storyNext = null;
+        renderQuest(pres, infoForName(pres.guide || GUIDE_NAME));
+        openDialog();
+        return;
+      }
+      playStory(chapterSceneList(pres), infoForName(pres.guide || GUIDE_NAME));
     }
 
     function deferOffer() {
@@ -2576,11 +2613,87 @@
       });
       return true;
     }
+    /* ── 2026-12-25 현민 님 — 매 장 시작 타이틀 카드 ─────────────────────────────
+       "매 장 시작할때 몇 장 무슨 주제로 시작한다 이런거 띄어줄래?"
+       장이 처음 시작될 때(장 진입 장면이 열리기 직전) 다크 네이비·골드 톤 타이틀 카드를 약 2.2초 띄우고
+       부드럽게 페이드아웃하며 원래 흐름(after)으로 넘어간다. 화면을 누르면 즉시 넘어간다.
+       같은 장은 두 번 띄우지 않는다 — business.story.titleSeen[n]. 2장은 기존 '2장 · 첫 개업' 타이틀 카드가 그 역할. */
+    var CHAPTER_TITLE_MS = 2200;
+    var chapterTitleTimer = 0;
+    function chapterTitlePending(business, n) {
+      var story = business && business.story;
+      var seen = story && story.titleSeen && typeof story.titleSeen === "object" ? story.titleSeen : {};
+      return seen[String(n)] !== true;
+    }
+    function markChapterTitleSeen(n) {
+      var business = getBusiness();
+      if (!business) return;
+      if (!business.story || typeof business.story !== "object") business.story = {};
+      if (!business.story.titleSeen || typeof business.story.titleSeen !== "object" || Array.isArray(business.story.titleSeen)) {
+        business.story.titleSeen = {};
+      }
+      business.story.titleSeen[String(n)] = true;
+      try { save(); } catch (error) { /* 다음 저장에서 */ }
+    }
+    function showChapterTitleCard(n, after) {
+      var business = getBusiness();
+      var pres = business ? chapterPresentation(n, business) : null;
+      if (!pres) { if (typeof after === "function") after(); return false; }
+      var old = document.getElementById("sgbChapterIntro");
+      if (old) old.remove();
+      var dlg = document.createElement("dialog");
+      dlg.id = "sgbChapterIntro";
+      dlg.className = "sgb-chapter-intro";
+      dlg.setAttribute("aria-label", "제 " + pres.n + "장 " + (pres.title || ""));
+      var card = document.createElement("div");
+      card.className = "sgb-chapter-intro-card";
+      var num = document.createElement("span");
+      num.className = "sgb-chapter-intro-num";
+      num.textContent = "제 " + pres.n + "장";
+      var rule = document.createElement("i");
+      rule.className = "sgb-chapter-intro-rule";
+      rule.setAttribute("aria-hidden", "true");
+      var title = document.createElement("h2");
+      title.className = "sgb-chapter-intro-title";
+      title.textContent = pres.title || "";
+      var line = document.createElement("p");
+      line.className = "sgb-chapter-intro-line";
+      line.textContent = pres.line || "";
+      var skip = document.createElement("span");
+      skip.className = "sgb-chapter-intro-skip";
+      skip.textContent = "화면을 누르면 넘어가요";
+      card.append(num, rule, title, line, skip);
+      dlg.append(card);
+      document.body.append(dlg);
+      try { dlg.showModal(); } catch (error) { dlg.setAttribute("open", ""); }
+      var done = false;
+      var finish = function () {
+        if (done) return;
+        done = true;
+        window.clearTimeout(chapterTitleTimer);
+        chapterTitleTimer = 0;
+        dlg.classList.add("is-out");
+        window.setTimeout(function () {
+          try { if (dlg.open) dlg.close(); } catch (error) { /* 무시 */ }
+          if (dlg.parentNode) dlg.parentNode.removeChild(dlg);
+          if (typeof after === "function") after();
+        }, 300);
+      };
+      dlg.addEventListener("click", finish);
+      dlg.addEventListener("cancel", function (event) { event.preventDefault(); finish(); });
+      chapterTitleTimer = window.setTimeout(finish, CHAPTER_TITLE_MS);
+      return true;
+    }
     function startChapterScene(n) {
       var business = getBusiness();
       if (!business) return false;
       var pres = chapterPresentation(n, business);
       if (!pres) return false;
+      /* 2026-12-25 현민 님 — 처음 시작하는 장이면 타이틀 카드를 먼저 띄운 뒤 이어서 장면을 연다. */
+      if (!pres.titleCard && chapterTitlePending(business, n)) {
+        markChapterTitleSeen(n);
+        if (showChapterTitleCard(n, function () { startChapterScene(n); })) return true;
+      }
       build();
       pending = null;
       miniDone = null;
@@ -2588,7 +2701,7 @@
       markChapter(n);
       var info = infoForName(pres.guide || GUIDE_NAME);
       setCharacter(info);
-      if (!playStory([pres.scene], info)) { close(); return false; }
+      if (!playStory(chapterSceneList(pres), info)) { close(); return false; }
       openDialog();
       return dialog.open;
     }
@@ -2667,6 +2780,13 @@
       if (num < 1) return false;
       var pres = chapterPresentation(num, business);
       if (!pres) return false;
+      /* 2026-12-25 현민 님 — 2장은 기존 '2장 · 첫 개업' 타이틀 카드가 이미 그 역할을 한다.
+         그 밖의 장을 처음 시작할 때는 새 타이틀 카드를 먼저 띄운다. */
+      if (pres.titleCard) markChapterTitleSeen(num);
+      else if (chapterTitlePending(business, num)) {
+        markChapterTitleSeen(num);
+        if (showChapterTitleCard(num, function () { startChapter(num); })) return true;
+      }
       build();
       pending = null;
       storyNext = null;

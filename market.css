@@ -433,6 +433,20 @@
   50% { box-shadow: 0 2px 5px rgba(90, 34, 0, .45), 0 0 12px rgba(255, 196, 70, .85); }
 }
 
+/* 2026-12-25 현민 님 — 흥정(시장 사장님과의 대화) 성공 매대 배지 `흥정 -10%`. 특가 배지 옆에 나란히 붙는다 */
+.mkt3d-haggle {
+  padding: 1.5px 5px 2px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffd0c2, #ef6f5a);
+  border: 1px solid #fff0e6;
+  color: #5a1206;
+  font: 900 6.5px/1.2 var(--font-sans);
+  letter-spacing: -.02em;
+  box-shadow: 0 2px 5px rgba(90, 20, 0, .45), 0 0 8px rgba(255, 120, 90, .55);
+  animation: mkt3d-deal-pulse 2.8s ease-in-out infinite;
+}
+
+
 /* 행사 좌판 발밑의 은은한 금빛 링 — 통로가 복잡해지지 않게 바닥에만 깔는 빛 */
 .mkt3d-deal-floor {
   position: absolute;
@@ -1328,7 +1342,7 @@
 .mkt-packs { display: flex; align-items: stretch; gap: 5px; }
 .mkt-ico { width: 26px; height: 26px; flex: none; }
 .mkt-ico svg { width: 100%; height: 100%; }
-.mkt-item-text { min-width: 0; }
+.mkt-item-text { flex: 1 1 auto; min-width: 0; }
 .mkt-item-text b { display: block; font: 900 12.5px/1.2 var(--font-sans); color: #25451a; letter-spacing: -.02em; }
 .mkt-item-text small { display: block; margin-top: 1px; font: 700 9.5px/1.25 var(--font-sans); color: #47712f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 행사 좌판 장부 — 원가에 취소선, 옆에 할인가 */
@@ -1364,6 +1378,21 @@
   font: 900 10px/1.2 var(--font-sans);
 }
 .mkt-deal-chip[hidden] { display: none; }
+/* 2026-12-25 현민 님 — 흥정 성공 띠(`흥정 -10%`) */
+.mkt-haggle-chip {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  margin: 5px 0 0;
+  padding: 2px 8px 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffd9cd, #f38c74);
+  border: 1px solid #d96a52;
+  color: #5a1206;
+  font: 900 10px/1.2 var(--font-sans);
+}
+.mkt-haggle-chip[hidden] { display: none; }
+
 .mkt-pack {
   flex: 1 1 0;
   width: auto;
@@ -1380,22 +1409,29 @@
   color: #4a2c0c;
   box-shadow: 0 2px 0 rgba(120, 80, 25, .25);
 }
-/* 1개·10개·50개 — 이제 누르면 '선택만' 바뀐다. 선택된 개수는 초록빛으로 또렷하게 */
+/* 2026-12-25 현민 님 — [+1개] [+10개] [+50개]: 누를 때마다 선택 수량에 더한다(누적 가산).
+   현재 선택 수량은 품목 정보 오른쪽 [-] 3개 [+] 스테퍼가 보여 준다. */
 .mkt-pack { cursor: pointer; }
 .mkt-pack b { font: 900 12.5px/1.1 var(--font-sans); white-space: nowrap; }
 .mkt-pack small { font: 700 9px/1.15 var(--font-sans); color: #7a5423; white-space: nowrap; }
-.mkt-pack:active { background: #e7c780; }
-.mkt-pack.is-selected,
-.mkt-pack.is-selected.is-deal {
-  border-color: #1f6b3a;
-  background: linear-gradient(180deg, #7fd08a 0%, #46a35f 55%, #2f8449 100%);
-  color: #ffffff;
-  text-shadow: 0 1px 0 rgba(16, 60, 30, .45);
-  box-shadow: 0 2px 0 #1f5c33, inset 0 1px 0 rgba(255, 255, 255, .42), 0 0 0 2px rgba(255, 246, 210, .65);
-}
-.mkt-pack.is-selected small,
-.mkt-pack.is-selected.is-deal small { color: #f2ffe9; }
+.mkt-pack:active { background: #e7c780; transform: translateY(1px); }
+.mkt-pack:disabled { opacity: .45; cursor: default; transform: none; }
 .mkt-pack.is-poor { opacity: .55; }
+.mkt-pack.is-haggle { border-color: #d96a52; }
+
+/* ── 수량 스테퍼: 품목 정보 오른쪽 [-] 3개 [+] · 아래 '보유 N개'·'1개로 초기화' ── */
+.mkt-qty { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.mkt-qty-step { display: flex; align-items: center; gap: 3px; }
+.mkt-qty-num { min-width: 32px; text-align: center; font: 900 13px/1 var(--font-sans); color: #1f5e2c; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.mkt-qty-btn { width: 26px; height: 26px; padding: 0; display: grid; place-items: center; border-radius: 8px; border: 1.5px solid #6ea55c; background: linear-gradient(180deg, #f2ffe9, #d5edc0); color: #1f5e2c; font: 900 15px/1 var(--font-sans); cursor: pointer; box-shadow: 0 1.5px 0 #7ba56a; touch-action: manipulation; }
+.mkt-qty-btn:active { transform: translateY(1px); box-shadow: 0 .5px 0 #7ba56a; }
+.mkt-qty-btn:disabled { opacity: .4; cursor: default; box-shadow: none; transform: none; }
+.mkt-qty-meta { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.mkt-held { font: 700 9px/1.2 var(--font-sans); color: #47712f; }
+.mkt-held b { font-weight: 900; color: #1f5e2c; }
+.mkt-qty-reset { padding: 0; border: 0; background: none; color: #4d7a3e; font: 800 9px/1.2 var(--font-sans); text-decoration: underline; text-decoration-color: rgba(77, 122, 62, .55); cursor: pointer; }
+.mkt-qty-reset:disabled { opacity: .35; cursor: default; text-decoration: none; }
+.mkt-item.is-haggle { border-color: #d96a52; }
 /* 2026-12-25 — 아래 폭 넓은 [구매 · 총액] 버튼(누를 때만 실제 구매) */
 .mkt-buy-go {
   width: 100%;
@@ -1417,6 +1453,7 @@
 }
 .mkt-buy-go:active { transform: translateY(1px); box-shadow: 0 1px 0 #a87b2c, inset 0 1px 0 rgba(255, 255, 255, .4); }
 .mkt-buy-go.is-deal { border-color: #d08a1f; background: linear-gradient(180deg, #fff0b8 0%, #f7c95f 55%, #e09c2e 100%); }
+.mkt-buy-go.is-haggle { border-color: #d96a52; background: linear-gradient(180deg, #ffe2d6 0%, #f6a58f 55%, #de7a60 100%); }
 .mkt-buy-go.is-poor, .mkt-buy-go:disabled { opacity: .52; cursor: not-allowed; box-shadow: 0 2px 0 rgba(120, 80, 25, .35); }
 .mkt-sheet-foot {
   display: flex;
@@ -1450,6 +1487,7 @@
   background: rgba(255, 255, 255, .5);
   color: #6b4a24;
   font: 800 10px/1.3 var(--font-sans);
+  white-space: nowrap;
 }
 
 /* ---------- 고양이·강아지 (3D 카툰 스프라이트) ---------- */
@@ -1545,6 +1583,7 @@
   .mkt3d-merchant .mkt3d-actor-img,
   .mkt3d-browser .mkt3d-merchant-img,
   .mkt3d-deal,
+  .mkt3d-haggle,
   .mkt3d-steam i,
   .mkt3d-flag { animation: none; }
   .mkt3d-player.is-walk .mkt3d-art { animation-duration: 1.2s; }

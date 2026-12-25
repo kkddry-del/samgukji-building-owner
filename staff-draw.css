@@ -734,3 +734,43 @@ body:has(.draw-reveal[open][data-phase="reveal"]) #betaPanel::backdrop{backgroun
 .sdd-pair .sdt-plate{height:68px !important;}
 .sdd-lever{height:68px !important;}
 .staff-draw .sdd-deck .sdd-draw{height:40px !important; min-height:40px !important;}
+
+/* =========================================================================
+   2026-12-25 현민 님 — 뽑기 결과 화면 '결과 확인' 버튼 반응형 위치
+   "결과확인 버튼좀 세로 모드에선 위로 가로모드에선 캐릭터 안겹치게 겹치면 캐릭터 위로 뜨데"
+   · 세로(portrait): 화면 맨 바닥(가로로 돌리면… 안내 바로 위)에 떠 있던 버튼을 캐릭터 카드 바로 아래
+     (22px 여백)로 올리고, 카드+버튼을 한 묶음으로 화면 세로 가운데에 둔다.
+   · 가로(landscape): 버튼을 오른쪽 빈 자리에 세로 가운데로 고정(right 24px · top 50% · translateY(-50%)).
+     카드와 겹치지 않게 폭을 슬림하게 줄였고, 화면이 좁아 카드와 겹치는 경우에도
+     버튼이 카드보다 위(z-index 30)라 항상 누를 수 있다.
+   ========================================================================= */
+@media (orientation: portrait) {
+  .draw-reveal[open][data-phase="reveal"] { justify-content: center; gap: 0; }
+  .draw-reveal[data-phase="reveal"] .draw-reveal-arena { flex: 0 1 auto; }
+  .draw-reveal[data-phase="reveal"] .draw-reveal-footer { margin-top: 22px; padding: 0; }
+}
+@media (orientation: landscape) {
+  .draw-reveal[data-phase="reveal"] .draw-reveal-footer {
+    position: fixed;
+    right: max(24px, calc((100vw - 720px) / 2 + env(safe-area-inset-right, 0px) + 24px));
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 30;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    width: clamp(112px, 18vw, 156px);
+    pointer-events: none;
+  }
+  .draw-reveal[data-phase="reveal"] .draw-reveal-footer > * { pointer-events: auto; }
+  .draw-reveal[data-phase="reveal"] .draw-reveal-footer .dr-flip-hint {
+    position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%);
+    margin: 0; width: max-content; max-width: 92vw;
+  }
+  .draw-reveal[data-phase="reveal"] .draw-reveal-footer .dr-close {
+    min-width: 0; width: 100%; min-height: 42px; padding: 0 12px; font-size: 13px;
+  }
+}
