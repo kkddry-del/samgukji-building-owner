@@ -776,6 +776,18 @@ img,svg{display:block;}
 .call-events { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .call-events-head { margin: 0 0 1px; font-size: 10.5px; font-weight: 800; color: #6b5130; letter-spacing: -.03em; }
 .call-events-head b { color: #a82721; }
+.call-reject, .reject-actions button {
+  min-height:44px; border:0; border-radius:12px; padding:9px 5px;
+  font:inherit; font-weight:900; font-size:14px; color:white; background:#23365d; cursor:pointer;
+}
+.call-reject, .reject-actions .call-reject { background:linear-gradient(#d43638,#ab1725); box-shadow:0 2px 4px #68182133; }
+#rejectInterviews { width:min(90vw,350px); box-sizing:border-box; padding:21px 16px 16px;
+  margin:auto; border:2px solid #dfbe78; border-radius:20px; background:#fff9ea; color:#322415; text-align:center; word-break:keep-all; }
+#rejectInterviews::backdrop { background:#090f22ab; }
+#rejectInterviews h3 { margin:0; font-size:18px; }
+#rejectSummary { font-size:14px; line-height:1.6; margin:12px 0 6px; white-space:pre-line; }
+#rejectWarning { font-size:12px; color:#ba1723; margin:0 0 16px; line-height:1.5; }
+.reject-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .call-event-list { display: grid; gap: 6px; }
 .call-event {
   display: flex; align-items: center; gap: 7px; width: 100%; padding: 6px 7px; text-align: left; cursor: pointer;
@@ -2399,6 +2411,16 @@ img,svg{display:block;}
   </div>
 </dialog>
 
+<dialog id="rejectInterviews" aria-labelledby="rejectTitle" aria-describedby="rejectSummary rejectWarning">
+  <h3 id="rejectTitle">인터뷰를 모두 거절할까요?</h3>
+  <p id="rejectSummary"></p>
+  <p id="rejectWarning">응대 거절시 인터뷰어가 악감정을 품을 수 있습니다</p>
+  <div class="reject-actions">
+    <button type="button" id="answerInterview" autofocus>인터뷰 응대</button>
+    <button type="button" id="confirmReject" class="call-reject">인터뷰 거절</button>
+  </div>
+</dialog>
+
 <!-- 국세청·노동청 독촉 전화 — 비서가 미납분을 알려 주고 「둘 다 한 번에 낼까요?」를 묻는다.
      즉시 납부로 세금·월급·가산세를 한 번에 정산하고, 미루기를 누르면 전화 화면 위쪽 칸에
      그대로 남아 나중에 다시 받아 낼 수 있다(현민 님 2026-12-14). -->
@@ -3586,7 +3608,7 @@ img,svg{display:block;}
     if (!business) return 0;
     const stored = Math.max(0, Number(business.interviewCount) || 0);
     const fromLog = (Array.isArray(business.callLog) ? business.callLog : [])
-      .filter(entry => (entry.kind === "press" || entry.kind === "influencer") && entry.state === "done" && !entry.autoAnswered).length;
+      .filter(entry => (entry.kind === "press" || entry.kind === "influencer") && entry.state === "done" && !entry.autoAnswered && !entry.rejected).length;
     const count = Math.max(stored, fromLog);
     if (count !== stored) business.interviewCount = count;
     return count;
@@ -3772,7 +3794,7 @@ img,svg{display:block;}
   }
 
   function callRevenueEffect(business, entry, log){
-    if (!business || !entry) return null;
+    if (!business || !entry || entry.rejected) return null;
     if (entry.kind === "hater") {
       /* 비서가 대신 응대한 악플러 — 직접 맞서지 못한 손실(0%·-1%·-2%)이 배율로 남는다. */
       if (entry.state === "done" && Number.isFinite(entry.effectPercent)) {
@@ -3850,7 +3872,7 @@ img,svg{display:block;}
       && log.find(function(entry){ return entry.id === business.pressCallId && (entry.kind === "press" || entry.kind === "influencer"); }))
       || log.find(function(entry){
         return (entry.kind === "press" || entry.kind === "influencer") && entry.state === "done"
-          && !Number.isFinite(entry.effectPercent);
+          && !entry.rejected && !Number.isFinite(entry.effectPercent);
       });
     business.pressCallId = "";
     if (target) {
@@ -4161,7 +4183,7 @@ img,svg{display:block;}
     card.setAttribute("aria-label", entry.name + " " + callLabel(entry)
       + (effect && Number.isFinite(effect.amount) ? " · 매출 " + signedWonText(effect.amount)
         : effect && !effect.pending ? " · 매출 " + effectPercentText(effect.percent) : "")
-      + (done ? (entry.autoAnswered ? " · 비서 응대 완료" : " · 대응 완료") : " · 대응 열기"));
+      + (done ? (entry.rejected ? " · 인터뷰 거절" : entry.autoAnswered ? " · 비서 응대 완료" : " · 대응 완료") : " · 대응 열기"));
 
     const faceWrap = document.createElement("span");
     faceWrap.className = "ce-face-wrap";
@@ -4200,7 +4222,7 @@ img,svg{display:block;}
     const line = document.createElement("small");
     /* 응대를 마친 카드에는 결과 이름을 한 줄로 붙인다(금액은 사진 옆 배지가 맡는다).
        비서가 대신 응대한 카드는 ‘비서 응대 · -3%’ · ‘비서 응대 · 0%’처럼 구분해 적는다. */
-    line.textContent = done
+    line.textContent = entry.rejected ? "인터뷰 거절" : done
       ? (entry.autoAnswered
           ? "비서 응대 · " + effectPercentText(entry.effectPercent)
           : "대응 완료" + (entry.effectLabel ? " · " + entry.effectLabel : ""))
@@ -4213,8 +4235,8 @@ img,svg{display:block;}
       if (Number.isFinite(entry.doneClock)) {
         const game = gameDateText(entry.doneClock);
         const real = realDateText(entry.doneAt);
-        when.textContent = "응대 " + game;
-        when.title = (real ? real + "에 응대" : "응대한 시각") + " · 게임 시각 " + game + " (게임 1시간 = 하루)";
+        when.textContent = (entry.rejected ? "거절 " : "응대 ") + game;
+        when.title = entry.rejected ? real + " 거절" : (real ? real + "에 응대" : "응대한 시각") + " · 게임 시각 " + game + " (게임 1시간 = 하루)";
       } else {
         when.textContent = "응대 시각 기록 없음";
       }
@@ -4237,6 +4259,60 @@ img,svg{display:block;}
     card.addEventListener("click", function(){ respondCall(entry); });
     return card;
   }
+
+  const rejectDialog = $("rejectInterviews");
+  let rejectPreview = null;
+
+  function isWaitingReporter(entry){
+    return entry.kind === "press" && (entry.state === "new" || entry.state === "seen");
+  }
+
+  function openRejectInterviews(){
+    const business = state.business;
+    const calls = business.callLog.filter(isWaitingReporter);
+    if (!calls.length) return renderCallScreen();
+    const names = new Set(calls.map(entry => entry.name));
+    const before = interviewEffectPercent(business);
+    const after = Math.max(INTERVIEW_OUTCOME_MIN, before - names.size);
+    rejectPreview = {business, calls, names, before, after};
+    $("rejectSummary").textContent = "기자 " + names.size + "명 · 요청 " + calls.length + "건\n"
+      + "수익률 보정 " + effectPercentText(before) + " → " + effectPercentText(after)
+      + "\n1명당 1%p 감소 · 최저 -10%";
+    rejectDialog.showModal();
+  }
+
+  function resolveInterviews(reject){
+    if (!rejectDialog.open || !rejectPreview) return;
+    const {business, calls, names, before, after} = rejectPreview;
+    rejectPreview = null;
+    rejectDialog.close();
+    if (business !== state.business || !callScreen.open) return;
+    // 비서 자동 응대나 새 전화로 확인 내용이 바뀌면 다시 선택하도록 한다.
+    const current = business.callLog.filter(isWaitingReporter);
+    if (current.length !== calls.length || current.some((entry,i) => entry.id !== calls[i].id)
+        || before !== interviewEffectPercent(business)) {
+      renderCallScreen();
+      toast("대기 전화나 수익률이 바뀌었습니다. 다시 확인해 주세요.");
+      return;
+    }
+    if (!reject) return respondCall(current[0]);
+    const doneAt = Date.now();
+    const doneClock = gameClockMs(business);
+    current.forEach(entry => Object.assign(entry, {state:"done", rejected:true, doneAt, doneClock}));
+    const guest = business.pressGuest;
+    if (guest && guest.kind === "press" && names.has(guest.name)) business.pressGuest = null;
+    business.interviewEffect = {
+      percent:after, label:"인터뷰 거절", name:"기자 " + names.size + "명",
+      kind:"press", at:doneAt, callId:current[0].id
+    };
+    saveProfile();
+    renderMain();
+    renderCallScreen();
+    toast("기자 " + names.size + "명 인터뷰 거절 · 수익률 보정 " + effectPercentText(after));
+  }
+  $("answerInterview").addEventListener("click", () => resolveInterviews(false));
+  $("confirmReject").addEventListener("click", () => resolveInterviews(true));
+  rejectDialog.addEventListener("cancel", () => { rejectPreview = null; });
 
   function renderCallScreen(){
     const business = state.business;
@@ -4301,6 +4377,14 @@ img,svg{display:block;}
       list.append(empty);
     }
     pending.forEach(entry => list.append(buildCallCard(entry, business, log)));
+    if (pending.some(isWaitingReporter)) {
+      const reject = document.createElement("button");
+      reject.type = "button";
+      reject.className = "call-reject";
+      reject.textContent = "인터뷰 모두거절";
+      reject.addEventListener("click", openRejectInterviews);
+      list.append(reject);
+    }
     /* 응대를 마친 카드는 맨 아래 접힌 묶음으로 — 머리를 누르면 펼쳐진다. */
     if (done.length) {
       const group = document.createElement("div");
