@@ -624,6 +624,7 @@ function showFamousDone(item, trigger) {
      누르면 그 자리에서 유품을 장착하고(기존 SGBYupum.equip) 창을 닫는다. ×는 지금처럼 닫기만. */
   const alreadyEquipped = evidence ? evidenceYupumEquipped(item.id) : false;
   windows.doneOk.textContent = evidence && !alreadyEquipped ? "장착" : "확인";
+  windows.doneOk.classList.toggle("fm-evidence-equip", evidence && !alreadyEquipped);
   windows.doneOk.setAttribute("aria-label", evidence && !alreadyEquipped ? item.name + " 장착" : "확인");
   windows.done.hidden = false;
   windows.doneSheet.focus({preventScroll: true});

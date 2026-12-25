@@ -1,0 +1,53 @@
+/* In-game advertisement-contract announcement. No external broadcast or video service. */
+.model-contract-live {
+  box-sizing:border-box; position:fixed; inset:0; margin:auto;
+  width:min(94vw,760px); height:min(92dvh,620px); max-width:94vw; max-height:92dvh;
+  padding:0; border:1px solid #42434a; border-radius:18px; overflow:hidden;
+  background:#15151a; color:#f7f5f4; font:14px/1.4 system-ui,sans-serif;
+  box-shadow:0 20px 70px #0009;
+}
+.model-contract-live[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.model-contract-live::backdrop{background:rgba(11,10,20,.85)}
+.mcl-header{display:flex;align-items:center;gap:10px;padding:11px 15px;border-bottom:1px solid #39393e}
+.mcl-play{display:grid;place-items:center;flex:none;width:31px;height:22px;border-radius:7px;background:#f12539;color:white;font-size:13px}
+.mcl-heading{display:grid;flex:1;min-width:0;gap:1px}
+.mcl-heading strong{font-size:16px;letter-spacing:-.03em}
+.mcl-heading small{font-size:11px;color:#b5b4bc}
+.mcl-live,.mcl-sponsored,.mcl-viewers{font-size:11px;font-weight:800;border-radius:5px;padding:4px 7px;white-space:nowrap}
+.mcl-live{background:#d61935;color:#fff}
+.mcl-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px;align-items:start;overflow:auto;overscroll-behavior:contain;padding:12px 15px}
+.mcl-main,.mcl-details{min-width:0}
+.mcl-screen{position:relative;width:100%;height:clamp(200px,42dvh,340px);overflow:hidden;border:1px solid #4a404f;border-radius:12px;background:radial-gradient(ellipse at 50% 45%,#725a63,#31243a 57%,#13131b 100%);display:grid;place-items:center;isolation:isolate}
+.mcl-photo{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;object-position:center 40%;color:#fff;font-size:80px;text-align:center}
+.mcl-screen .general-avatar{display:grid;place-items:center;background:transparent}
+.mcl-sponsored,.mcl-viewers{position:absolute;top:9px;background:#111c;color:#fff}
+.mcl-sponsored{left:9px}.mcl-viewers{right:9px}
+.mcl-nameplate{position:absolute;inset:auto 0 0;display:grid;justify-items:start;gap:1px;padding:22px 13px 11px;background:linear-gradient(transparent,#15131ae8 44%,#131219);pointer-events:none}
+.mcl-nameplate strong{font-size:24px;line-height:1.2;color:#fff}
+.mcl-nameplate small:first-child{font-size:10px;letter-spacing:.18em;font-weight:900;color:#ffca86}
+.mcl-nameplate small:last-child{font-size:12px;color:#eee0d9}
+.mcl-video-title{display:grid;gap:3px;padding:10px 1px}
+.mcl-video-title strong{font-size:16px}
+.mcl-video-title small{font-size:11px;color:#bab9c1}
+.mcl-details{display:grid;gap:7px}
+.mcl-card,.mcl-chat{display:grid;gap:3px;padding:10px 11px;border:1px solid #3c3c45;border-radius:10px;background:#222228;overflow-wrap:anywhere}
+.mcl-card h3,.mcl-chat h3{margin:0 0 2px;font-size:12px;color:#d2ccd6;font-weight:750}
+.mcl-card strong{font-size:15px;color:#f8f5f2}
+.mcl-card small,.mcl-card p,.mcl-chat p{margin:0;font-size:12px;color:#d0cbd4;line-height:1.4}
+.mcl-ad{border-color:#5e4e37;background:linear-gradient(135deg,#302a28,#232127)}
+.mcl-ad .mcl-effect{color:#77dab0;font-size:19px}
+.mcl-chat p{color:#c7c3d7;font-size:11px;padding:3px 0;border-top:1px solid #39383e}
+.mcl-footer{display:grid;justify-items:center;gap:8px;padding:9px 15px 12px;background:#24242a;border-top:1px solid #3e3c44}
+.mcl-speech{display:flex;align-items:center;gap:10px;width:100%;max-width:600px;min-height:46px;opacity:0;visibility:hidden;transform:translateY(5px);transition:opacity .25s,transform .25s}
+.model-contract-live.is-speaking .mcl-speech{visibility:visible;opacity:1;transform:none}
+.mcl-owner-face{flex:0 0 43px;width:43px;height:43px;border-radius:50%;background:#e4bd83;overflow:hidden;border:1px solid #fbdc9e;display:grid;place-items:center}
+.mcl-owner-face svg,.mcl-owner-face img{width:100%;height:100%;object-fit:cover}
+.mcl-words{display:grid;gap:1px;min-width:0;flex:1}
+.mcl-words small{font-size:10px;color:#ffca86;font-weight:800}
+.mcl-words strong{font-size:14px;line-height:1.45;color:white;word-break:keep-all}
+.mcl-confirm{visibility:hidden;min-width:140px;min-height:40px;padding:8px 20px;border:0;border-radius:999px;background:#f5f4f2;color:#17171a;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #b5afb7}
+.model-contract-live.is-ready .mcl-confirm{visibility:visible}
+.mcl-confirm:focus-visible{outline:3px solid #ffce71;outline-offset:3px}
+@media (max-width:620px) and (orientation:portrait){.mcl-layout{grid-template-columns:minmax(0,1fr);gap:5px;padding:9px 10px}.mcl-screen{height:clamp(185px,33dvh,300px)}.mcl-footer{padding-inline:10px}}
+@media (orientation:landscape) and (max-height:480px){.model-contract-live{height:96dvh;max-height:96dvh}.mcl-header{padding:6px 10px}.mcl-layout{padding:8px 10px}.mcl-screen{height:clamp(145px,46dvh,280px)}.mcl-footer{padding:6px 10px;gap:4px}.mcl-speech{min-height:35px}.mcl-owner-face{flex-basis:32px;width:32px;height:32px}.mcl-confirm{min-height:34px;padding:5px 18px}}
+@media(prefers-reduced-motion:reduce){.mcl-speech{transition:none}}

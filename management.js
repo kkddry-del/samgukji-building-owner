@@ -13308,11 +13308,94 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     body.append(item);
   }
 
+  /* 광고모델 신규 계약 성공 직후의 게임 내 방송. 실제 방송이나 광고 송출은 하지 않는다.
+     계약 금액·기간·매출 효과는 저장된 계약 그대로 읽고, 확인을 누르면 기존 목록으로 돌아간다. */
+  function showModelContractLive(candidate, contract) {
+    if (!candidate || !contract || contract.name !== candidate.name) return;
+    if (document.querySelector(".model-contract-live[open]")) return;
+    const person = personOf(candidate.name);
+    const live = node("dialog", "", "model-contract-live");
+    live.setAttribute("aria-label", "광고모델 계약 발표 방송");
+    const header = node("header", "", "mcl-header");
+    const logo = node("span", "▶", "mcl-play");
+    logo.setAttribute("aria-hidden", "true");
+    const heading = node("div", "", "mcl-heading");
+    heading.append(node("strong", "광고모델 공식 발표"), node("small", "건물주 LIVE · 게임 내 방송"));
+    const badge = node("b", "● 라이브", "mcl-live");
+    header.append(logo, heading, badge);
+
+    const layout = node("div", "", "mcl-layout");
+    const main = node("section", "", "mcl-main");
+    const screen = node("div", "", "mcl-screen");
+    const photo = portrait(person);
+    if (photo.tagName === "IMG") { photo.loading = "eager"; photo.alt = person.name + " 광고모델 프로필"; }
+    photo.classList.add("mcl-photo");
+    screen.append(photo, node("span", "광고 포함", "mcl-sponsored"),
+      node("span", formatViewers(candidate.viewers) || "공식 발표", "mcl-viewers"));
+    const nameplate = node("div", "", "mcl-nameplate");
+    nameplate.append(node("small", "NEW AD MODEL"), node("strong", person.name),
+      node("small", getBuildingName() + " 공식 광고모델"));
+    screen.append(nameplate);
+    main.append(screen);
+    const title = node("div", "", "mcl-video-title");
+    title.append(node("strong", person.name + " 님과 새롭게 함께합니다"),
+      node("small", "공식 광고모델 계약 완료 · " + candidate.tierLabel));
+    main.append(title);
+
+    const details = node("section", "", "mcl-details");
+    const bio = node("div", "", "mcl-card");
+    bio.append(node("h3", "모델 이력"), node("strong", person.name),
+      node("p", influencerSubtitle(person)));
+    const meta = [person.age ? person.age + "세" : "", person.nationality, "오늘 인기 " + candidate.rank + "위"].filter(Boolean).join(" · ");
+    bio.append(node("small", meta));
+    if (person.concept) bio.append(node("p", person.concept));
+    if (person.bio) bio.append(node("p", person.bio));
+    const ad = node("div", "", "mcl-card mcl-ad");
+    ad.append(node("h3", "광고 계약"), node("small", "월 광고료"),
+      node("strong", formatWon(contract.cost)), node("small", "매출 상승 효과"),
+      node("strong", formatSignedPercent((contract.multiplier - 1) * 100), "mcl-effect"),
+      node("p", "계약 기간 · 게임 100일 (실제 100시간)"));
+    const chat = node("div", "", "mcl-chat");
+    chat.append(node("h3", "실시간 채팅"), node("p", "시청자01  축하해요!"),
+      node("p", "동네 주민  앞으로 기대할게요!"));
+    details.append(bio, ad, chat);
+    layout.append(main, details);
+
+    const footer = node("footer", "", "mcl-footer");
+    const speech = node("div", "", "mcl-speech");
+    speech.setAttribute("aria-live", "polite");
+    const ownerFace = ownerPortrait();
+    ownerFace.classList.add("mcl-owner-face");
+    const words = node("div", "", "mcl-words");
+    words.append(node("small", "주인공"), node("strong", "앞으로 저희 광고모델로 잘 부탁드려요."));
+    speech.append(ownerFace, words);
+    const confirm = node("button", "확인", "mcl-confirm");
+    confirm.type = "button";
+    confirm.disabled = true;
+    confirm.addEventListener("click", () => live.close());
+    footer.append(speech, confirm);
+    live.append(header, layout, footer);
+    document.body.append(live);
+    let speechTimer = 0, confirmTimer = 0;
+    live.addEventListener("close", () => {
+      clearTimeout(speechTimer);
+      clearTimeout(confirmTimer);
+      live.remove();
+    }, {once: true});
+    live.showModal();
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const speak = () => { if (live.open) live.classList.add("is-speaking"); };
+    const ready = () => { if (live.open) { live.classList.add("is-ready"); confirm.disabled = false; } };
+    if (reduced) { speak(); ready(); }
+    else { speechTimer = setTimeout(speak, 650); confirmTimer = setTimeout(ready, 2250); }
+  }
+
   /* 섭외·광고 문의 두 버튼을 한 칸에 세로로 쌓는다. 현금이 모자라면 그 버튼만 비활성. */
   function candidateActions(person, influencer, affordable) {
     const wrap = node("div", "", "influencer-actions");
     wrap.append(button(influencer ? "활동 중" : affordable ? "섭외" : "현금 부족", () => {
       if (activeInfluencer(getBusiness())) return;
+      let completed = false;
       buy(person.cost, () => {
         recordAdvertisingFee(getBusiness(), person.cost, "모델 섭외 · " + person.name, "model");
         getBusiness().influencer = {
@@ -13322,7 +13405,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           cost: person.cost,
           interviewed: false,
         };
+        completed = true;
       }, person.name + " 섭외 완료 · 매출 +" + Math.round(person.bonus * 100) + "% · 게임 100일(실제 100시간)");
+      if (completed) showModelContractLive(person, getBusiness().influencer);
     }, Boolean(influencer) || !affordable));
     const adLabel = influencer?.name === person.name ? "계약 중" : "광고 문의";
     const ad = button(bookingWord(adLabel, "행사 문의"), () => {

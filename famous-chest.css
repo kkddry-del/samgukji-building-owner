@@ -388,3 +388,20 @@
 /* 2026-12-18 — 스토리 등급(청록 + 금테) 완성·상세 창 테두리 */
 .fm-hero-img.g-story { border-color:#2d9a92; box-shadow:0 0 0 3px #bff3ea, 0 10px 22px -8px #0e5754cc; }
 .fm-photo.g-story { border-color:#2d9a92; box-shadow:0 0 0 2px #bff3ea, 0 6px 16px -8px #0e5754cc; }
+
+/* 증거 복원 후 미장착 유품 — 퀘스트처럼 빛나는 작은 청록색 장착 버튼. */
+#betaPanel .fm-done-sheet .fm-actions:has(.fm-evidence-equip){justify-content:center;padding:3px 0 4px}
+#betaPanel .fm-done-sheet .fm-actions .beta-action.fm-evidence-equip{
+  flex:0 1 58%;width:min(58%,200px);max-width:200px;min-height:34px;
+  padding:4px 12px;border:1px solid #16766e;border-radius:10px;
+  background:linear-gradient(180deg,#43bfb1,#168b80 62%,#0c776f);color:#fff;
+  text-shadow:0 1px 1px #09544f;box-shadow:0 2px 0 #0c5e58,inset 0 1px 0 #a6e8dc;
+  animation:fmEvidenceEquipPulse 1.05s ease-in-out infinite;
+}
+@keyframes fmEvidenceEquipPulse{
+  0%,100%{transform:scale(1);box-shadow:0 2px 0 #0c5e58,inset 0 1px 0 #a6e8dc,0 0 0 0 #69d9cc00}
+  50%{transform:scale(1.045);box-shadow:0 2px 0 #0c5e58,inset 0 1px 0 #d1fff5,0 0 0 4px #69d9cc44,0 0 15px 2px #37c7b5ad}
+}
+@media(prefers-reduced-motion:reduce){
+  #betaPanel .fm-done-sheet .fm-actions .beta-action.fm-evidence-equip{animation:none;outline:2px solid #32998e;outline-offset:2px}
+}
