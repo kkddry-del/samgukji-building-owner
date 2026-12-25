@@ -214,6 +214,7 @@ window.SGBGarden = (() => {
         harvestPlot: (i, units, auto) => source.harvestPlot(start + i, units, auto),
         buyBed: (kind, i) => source.buyBed(kind, start + i),
         autoAssign: () => source.autoAssign(region),
+        autoAssignPlan: () => (source.autoAssignPlan ? source.autoAssignPlan(region) : null),
         setSlot: (i, name) => source.setSlot(slot + i, name, true),
         readSpeed: () => (source.readSpeed ? source.readSpeed(region) : 1),
         readAllSpeed: i => (source.readSpeed ? source.readSpeed(Math.floor(i / MAX_BEDS)) : 1),
@@ -812,15 +813,16 @@ window.SGBGarden = (() => {
     }
 
     /* ---------- 수확물 띠·나무통 ---------- */
-    const storage = make("dialog");
+    const storage = make("dialog", "gd-storage");
     storage.setAttribute("aria-label", "공동 창고");
-    storage.style.cssText = "margin:auto;padding:0;border:0;border-radius:15px;width:min(86vw,320px);max-height:85dvh;overflow:auto";
+    storage.style.cssText = "margin:auto;padding:0;border:0;border-radius:18px;width:min(88vw,340px);max-height:85dvh;overflow:auto;background:transparent";
     const storageTitle = make("b", "gd-buy-title");
-    const storageList = make("div");
+    /* 2026-12-25 현민 님 — 공동 창고를 나무 상자 모양으로, 작물은 한 줄에 두 개씩. */
+    const storageList = make("div", "gd-crate-grid");
     storageList.style.cssText = "display:grid;gap:6px";
     const storageClose = make("button", "gd-buy-close", "닫기");
     storageClose.type = "button";
-    const storageCard = make("div", "gd-buy-card");
+    const storageCard = make("div", "gd-buy-card gd-crate-card");
     storageCard.style.boxSizing = "border-box";
     storageCard.append(storageTitle, storageList, storageClose);
     storage.append(storageCard);
@@ -846,10 +848,16 @@ window.SGBGarden = (() => {
         stripList.append(make("span", "gd-harvest-empty", "아직 수확한 작물이 없어"));
       } else {
         for (const [key, n] of entries) {
+          /* 2026-12-25 현민 님 — 칩을 '[작물 사진] × 10'처럼 이름을 빼고 컴팩트하게 해 한 줄에 더 많이 보이게.
+             작물 이름은 툴팁(title)과 aria-label 로 남긴다. */
           const item = make("span", "gd-harvest-item");
           const img = make("img");
           img.src = cropSrc(key, 3); img.alt = "";
-          item.append(img, make("span", "", CROPS[key].name), make("b", "", String(Math.floor(Number(n)))));
+          const count = Math.floor(Number(n));
+          item.title = CROPS[key].name + " " + count.toLocaleString("ko-KR") + "개";
+          item.setAttribute("aria-label", CROPS[key].name + " " + count.toLocaleString("ko-KR") + "개");
+          /* 2026-12-25 현민 님 — 상단 칩 줄은 ': 10' 표기로(공동 창고 상자 팝업은 '× 고추 10개' 그대로). */
+          item.append(img, make("b", "gd-harvest-count", ": " + count.toLocaleString("ko-KR")));
           if (key === highlightKey) item.classList.add("is-new");
           stripList.append(item);
         }
@@ -862,17 +870,19 @@ window.SGBGarden = (() => {
       const total = entries.reduce((s, [, n]) => s + Math.floor(Number(n) || 0), 0);
       if (storage.open) {
         storageTitle.textContent = "공동 창고 · 총 " + total.toLocaleString("ko-KR") + "개";
-        storageList.replaceChildren(...Array.from(stripList.children, item => {
-          const row = item.cloneNode(true);
-          row.classList.remove("is-new");
-          row.style.cssText = "gap:8px;padding:6px 10px;font-size:14px";
-          const count = row.querySelector("b");
-          if (count) {
-            count.style.cssText = "margin-left:auto;font-size:14px";
-            count.textContent += "개";
-          }
-          return row;
-        }));
+        /* 2026-12-25 현민 님 — 나무 상자 안에 한 줄 두 개씩 '× 고추 10개'(앞에 작물 아이콘) 형식으로 보여 준다. */
+        if (!entries.length) {
+          storageList.replaceChildren(make("span", "gd-harvest-empty gd-crate-empty", "아직 수확한 작물이 없어"));
+        } else {
+          storageList.replaceChildren(...entries.map(([key, n]) => {
+            const cell = make("div", "gd-crate-item");
+            const icon = make("img", "gd-crate-icon");
+            icon.src = cropSrc(key, 3); icon.alt = "";
+            cell.append(icon, make("span", "gd-crate-text",
+              "× " + CROPS[key].name + " " + Math.floor(Number(n)).toLocaleString("ko-KR") + "개"));
+            return cell;
+          }));
+        }
       }
       crateCount.hidden = total <= 0;
       crateCount.textContent = total > 0 ? "×" + total : "";
@@ -1529,6 +1539,15 @@ window.SGBGarden = (() => {
       slots.append(team);
     }
     auto.addEventListener("click", () => {
+      /* 2026-12-25 현민 님 — 빈 점장 자리(경운기·밭일)는 있는데 넣을 수 있는 대기 점장이 0명이면
+         바로 배치하지 않고 '점장 모집' 확인 팝업을 띄운다(닫기 → 그대로, 확인 → 점장 채용 화면). */
+      const plan = api.autoAssignPlan ? api.autoAssignPlan() : null;
+      if (plan && plan.openManagerSlots > 0 && plan.freeManagers === 0) {
+        expanded = -1;
+        refreshCrew();
+        if (typeof api.promptNoManager === "function") api.promptNoManager();
+        return;
+      }
       const added = api.autoAssign();
       expanded = -1;
       refreshCrew();

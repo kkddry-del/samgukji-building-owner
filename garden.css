@@ -230,14 +230,15 @@
 /* ---------- 장면 아래: 수확한 작물 띠 ---------- */
 .gd-harvest-strip{margin:6px 1px 0;padding:5px 7px;border:1px solid #d8d7b3;border-radius:11px;
   background:linear-gradient(#fffdf0,#f6f2db);display:flex;align-items:center;gap:6px;min-width:0;}
-.gd-harvest-title{flex:0 0 auto;font-size:10px;font-weight:900;color:#4a6039;letter-spacing:-.01em;}
-.gd-harvest-list{display:flex;gap:5px;overflow-x:auto;min-width:0;padding:1px 0 2px;
-  scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.gd-harvest-title{flex:0 0 auto;font-size:9.5px;font-weight:900;color:#4a6039;letter-spacing:-.03em;}
+.gd-harvest-list{display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;overflow-y:hidden;min-width:0;padding:1px 0 2px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x;}
 .gd-harvest-list::-webkit-scrollbar{display:none;}
-.gd-harvest-item{display:flex;align-items:center;gap:2px;flex:0 0 auto;padding:2px 6px 2px 3px;border-radius:99px;
+/* 2026-12-25 현민 님 — 칩을 '[작물 사진] × 10' 컴팩트형으로(이름은 툴팁·aria-label). 넘치는 칩은 좌우로 스와이프해 본다. */
+.gd-harvest-item{display:flex;align-items:center;gap:1px;flex:0 0 auto;padding:1px 5px 1px 2px;border-radius:99px;
   background:#eef3d6;border:1px solid #cdd6a4;color:#3f5531;font-size:10px;font-weight:800;white-space:nowrap;}
-.gd-harvest-item img{width:16px;height:16px;object-fit:contain;filter:drop-shadow(0 1px 1px #2c241440);}
-.gd-harvest-item b{font-size:11px;color:#4e6b2f;}
+.gd-harvest-item img{width:15px;height:15px;object-fit:contain;filter:drop-shadow(0 1px 1px #2c241440);}
+.gd-harvest-item b{font-size:10.5px;color:#4e6b2f;font-variant-numeric:tabular-nums;letter-spacing:-.02em;}
 .gd-harvest-empty{font-size:10px;font-weight:700;color:#7b7f5c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .gd-harvest-item.is-new{animation:gd-harvest-new 1.5s ease-out 1;}
 @keyframes gd-harvest-new{
@@ -498,3 +499,293 @@
 .gd-cell > .gd-bed-art{transform-origin:50% 90%}
 .gd-cell:has(> .gd-bed:is([data-plot="1"],[data-plot="3"])) > .gd-bed-art{transform:skewX(-10.35deg)}
 .gd-cell:has(> .gd-bed:is([data-plot="2"],[data-plot="4"])) > .gd-bed-art{transform:skewX(9.2deg)}
+/* 2026-12-25 현민 님 — 정약용(부동산) 대사 뒤 텃밭 관리로 이어지는 흐름에서만 상단 '닫기' 버튼이
+   깜빡여 닫을 차례임을 알린다. 기존 보상 [완료] 버튼 깜빡임(sgbClaimBtnPulse · profile-plus.css)을 그대로 쓴다.
+   관리 화면(management.js)이 흐름일 때만 .is-close-pulse 를 붙이고, 버튼을 눌러 닫으면 뗀다. */
+#betaPanel.panel-garden .panel-head form .beta-action.is-close-pulse{
+  background:linear-gradient(180deg,#ffe6a0,#f0c265);border-color:#b6842d;color:#4a3410;font-weight:800;
+  animation:sgbClaimBtnPulse 1.05s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce){
+  #betaPanel.panel-garden .panel-head form .beta-action.is-close-pulse{
+    animation:none;outline:2px solid #b6842d;outline-offset:2px;
+  }
+}
+
+/* 2026-12-25 현민 님 — 텃밭 관리 '직원 자동 배치'에서 넣을 점장이 없을 때 뜨는 확인 팝업.
+   게임 톤(크림·베이지 카드 + 금빛 테두리 + 기존 완료 팝업과 같은 폰트·그림자)에 맞추고,
+   아래 [닫기]·[확인] 두 버튼은 가운데 정렬에 사이를 넉넉히(18px) 띄운다. */
+.gd-nomgr-backdrop{
+  position:fixed; inset:0; z-index:9999;
+  display:flex; align-items:center; justify-content:center; padding:20px;
+  background:rgba(15,10,5,.55); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px);
+  font-family:system-ui,-apple-system,sans-serif;
+}
+.gd-nomgr-pop{
+  width:min(320px, 88vw); padding:20px 20px 18px; border-radius:18px;
+  background:linear-gradient(180deg,#fffaf0 0%,#f7ecd5 52%,#eedfbe 100%);
+  border:2px solid #b88a44;
+  box-shadow:0 0 0 2px rgba(255,250,240,.75) inset, 0 0 0 3px rgba(183,138,60,.25), 0 16px 36px rgba(0,0,0,.42);
+  color:#2b1e10; text-align:center;
+  animation:gdnomgrIn .2s ease-out;
+}
+@keyframes gdnomgrIn{ from{ opacity:0; transform:translateY(8px) scale(.97); } to{ opacity:1; transform:none; } }
+.gd-nomgr-badge{
+  display:inline-block; padding:3px 10px; border-radius:999px;
+  border:1px solid #b7c08c; background:#e9f0cd; color:#3d4f2c;
+  font-size:11px; font-weight:800; letter-spacing:-.01em;
+}
+.gd-nomgr-title{
+  margin:12px 0 5px; font-size:17px; font-weight:900; line-height:1.35;
+  color:#2b1e10; word-break:keep-all; letter-spacing:-.02em;
+}
+.gd-nomgr-line{
+  margin:0 0 18px; font-size:14px; font-weight:700; line-height:1.5;
+  color:#6b4c28; word-break:keep-all;
+}
+.gd-nomgr-actions{
+  display:flex; justify-content:center; align-items:center; gap:18px;
+}
+.gd-nomgr-btn{
+  flex:0 1 auto; min-width:108px; min-height:44px; padding:0 18px;
+  border-radius:12px; font:800 15px/1 system-ui,-apple-system,sans-serif;
+  cursor:pointer; touch-action:manipulation; white-space:nowrap;
+}
+.gd-nomgr-btn:active{ transform:translateY(1px); }
+.gd-nomgr-btn:focus-visible{ outline:2px solid #8a5d12; outline-offset:2px; }
+.gd-nomgr-btn.is-close{
+  border:1.5px solid #b88a44;
+  background:linear-gradient(180deg,#fdf3dc,#f0deb6);
+  color:#5b3d17; box-shadow:0 2px 0 rgba(168,123,44,.45);
+}
+.gd-nomgr-btn.is-ok{
+  border:1.5px solid #8a5d12;
+  background:linear-gradient(180deg,#ffe08a 0%,#f2b844 58%,#d99228 100%);
+  color:#2f2007; box-shadow:0 2px 0 #8a5d12, 0 5px 12px -6px rgba(70,44,8,.55);
+}
+@media (max-width:340px){
+  .gd-nomgr-actions{ gap:12px; }
+  .gd-nomgr-btn{ min-width:96px; padding:0 12px; }
+}
+@media (prefers-reduced-motion: reduce){
+  .gd-nomgr-pop{ animation:none; }
+}
+
+/* =========================================================================
+   2026-12-25 현민 님 — 텃밭 관리 창 테마: "집에서 화분·텃밭 키우는" 홈가드닝 느낌
+   -------------------------------------------------------------------------
+   기능·레이아웃·구조·그림은 그대로 두고, 텃밭 관리 패널(#betaPanel.panel-garden) 안의
+   색감·테두리·질감만 따뜻한 원목(테라코타 브라운) + 세이지·올리브 그린 + 크림으로 다듬는다.
+   다른 패널에는 번지지 않게 전부 #betaPanel.panel-garden 아래로만 한정한다.
+   ========================================================================= */
+#betaPanel.panel-garden{
+  border:2px solid #c69c6d !important;
+  border-radius:20px;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(143,97,63,.07) 1px, transparent 1.3px) 0 0/15px 15px,
+    linear-gradient(180deg,#fbf8ee 0%,#f5f7eb 48%,#f0f4e2 100%);
+  box-shadow:0 0 0 3px rgba(255,252,240,.6), 0 18px 36px -14px rgba(60,40,20,.5) !important;
+}
+/* 머리줄 — 원목 느낌의 크림 띠 + 아래쪽 잔디(세이지) 실선 */
+#betaPanel.panel-garden .panel-head{
+  background:linear-gradient(180deg,#fbf3e2 0%,#f4e7cd 100%);
+  border-bottom:2px solid #c69c6d;
+  border-radius:16px 16px 0 0;
+  padding:9px 4px 8px;
+  box-shadow:inset 0 -3px 0 #dfe8d0;
+}
+#betaPanel.panel-garden .panel-head h2{
+  display:inline-flex; align-items:center; gap:7px;
+  color:#5a3d22; font-weight:900; letter-spacing:-.02em;
+}
+/* 제목 옆 작은 화분 새싹 포인트 */
+#betaPanel.panel-garden .panel-head h2::before{
+  content:"🌱";
+  display:inline-grid; place-items:center; flex:0 0 auto;
+  width:28px; height:28px; border-radius:50%;
+  background:radial-gradient(circle at 50% 32%,#f2f8e4,#cfe3b6 78%);
+  border:1.5px solid #a9c28b; box-shadow:inset 0 1px 0 #fff, 0 1px 0 #d9c6a4;
+  font-size:15px; line-height:1;
+}
+/* 머리줄 닫기 버튼 — 원목 테두리 크림 버튼(깜빡임 .is-close-pulse 는 위 규칙이 그대로 이어받는다) */
+#betaPanel.panel-garden .panel-head form .beta-action{
+  border:1.5px solid #c69c6d; border-radius:14px;
+  background:linear-gradient(180deg,#fffaf0,#f3e4c8);
+  color:#6a4524; font-weight:800;
+  box-shadow:0 2px 0 #d3b088;
+}
+#betaPanel.panel-garden .panel-head form .beta-action:active{ transform:translateY(1px); box-shadow:0 1px 0 #d3b088; }
+/* 직원 자동 배치 — 세이지 그린 알약 버튼 */
+#betaPanel.panel-garden .panel-head .gd-auto{
+  border:1.5px solid #8fae74; border-radius:99px;
+  background:linear-gradient(180deg,#f3f8e8,#d9e7c4);
+  color:#3c5a34; box-shadow:0 1px 0 #b2c79a;
+}
+#betaPanel.panel-garden .panel-head .gd-auto:active{ transform:translateY(1px); box-shadow:none; }
+
+/* 지역 탭(성남/분당) — 고른 탭은 세이지 그린, 나머지는 원목 크림 */
+#betaPanel.panel-garden .gd-land-nav button{
+  min-height:40px; border-radius:14px 14px 11px 11px;
+  border:1.5px solid #c69c6d;
+  background:linear-gradient(180deg,#fffaf0,#f4e8d2);
+  color:#6a4524; font-weight:900;
+  box-shadow:0 2px 0 #d9bf98;
+}
+#betaPanel.panel-garden .gd-land-nav button[aria-pressed="true"],
+#betaPanel.panel-garden .gd-region[data-region="1"] .gd-land-nav button[aria-pressed="true"]{
+  border-color:#4e7a52;
+  background:linear-gradient(180deg,#83ab80 0%,#4e7a52 60%,#3f6844 100%);
+  color:#fffbe8; box-shadow:0 2px 0 #35583a, 0 4px 10px -4px rgba(40,70,40,.45);
+}
+/* 위쪽 띠(성남 텃밭 2/4칸…) — 크림 종이 + 원목 점선 테. ※ 밭 진행 막대(.gd-live .gd-bar)는 건드리지 않는다 */
+#betaPanel.panel-garden .gd-view > .gd-bar{
+  /* .gd-bar 는 밭 진행 막대(높이 8px)와 이름이 겹쳐 글자가 아래로 잘려 보이던 것을 바로 잡는다 */
+  height:auto; min-height:0; overflow:visible;
+  background:linear-gradient(180deg,#fffdf6,#f6efdd);
+  border:1.5px dashed #cfae82; border-radius:13px;
+  color:#5a4026;
+}
+#betaPanel.panel-garden .gd-view > .gd-bar b{ color:#5a3d22; }
+#betaPanel.panel-garden .gd-bar-count{
+  color:#48633c; background:#e6efd6; border:1px solid #b9cb9b;
+}
+#betaPanel.panel-garden .gd-bar-sky{ color:#87735a; }
+
+/* 밭 화면 액자 — 원목 틀에 끼운 작은 정원 */
+#betaPanel.panel-garden .gd-viewport{
+  border:2px solid #c69c6d; border-radius:18px;
+  box-shadow:inset 0 0 0 2px #fff8e6, 0 3px 8px rgba(90,60,30,.22);
+}
+
+/* 공동 창고·수확한 작물 띠 */
+#betaPanel.panel-garden .gd-harvest-strip{
+  background:linear-gradient(180deg,#fffdf6,#f6efdd);
+  border:1.5px dashed #cfae82; border-radius:13px;
+}
+#betaPanel.panel-garden .gd-harvest-title{ color:#7a5532; }
+#betaPanel.panel-garden .gd-harvest-item{
+  background:#edf4e0; border-color:#bcd0a2; color:#3f5531;
+}
+#betaPanel.panel-garden .gd-harvest-item b{ color:#4a6635; }
+#betaPanel.panel-garden .gd-harvest-empty{ color:#87735a; }
+
+/* 밭 칸 미리보기(성1·성2·분1…) — 작은 화분 칸 느낌 */
+#betaPanel.panel-garden .gd-mini-beds{
+  background:#f2efe0; border:1.5px dashed #cdbb95; border-radius:12px;
+}
+#betaPanel.panel-garden .gd-mini-bed{
+  background:#fffdf4; border-color:#cdbb95; border-radius:9px;
+}
+#betaPanel.panel-garden .gd-mini-bed.has-next{
+  border-color:#6e9a5e; background:#f0f7e6;
+}
+#betaPanel.panel-garden .gd-mini-num{ color:#6b5537; }
+
+#betaPanel.panel-garden .gd-feedback{ color:#6b5a3a; }
+
+/* 밭 정보 카드 */
+#betaPanel.panel-garden .gd-card{
+  background:#fffdf6; border:1.5px solid #d2bd99; border-radius:15px;
+  box-shadow:0 2px 0 rgba(198,156,109,.3);
+}
+#betaPanel.panel-garden .gd-card-head{
+  background:linear-gradient(180deg,#f7efdc,#f1e5cc); border-bottom:1px solid #ddc9a5;
+}
+#betaPanel.panel-garden .gd-card-head b{ color:#5a3d22; }
+#betaPanel.panel-garden .gd-card-close{
+  border:1px solid #c69c6d; background:#fffaf0; color:#6a4524; border-radius:9px;
+}
+
+/* 텃밭 직원 카드 — 크림 카드 + 원목 테 + 세이지 포인트 */
+#betaPanel.panel-garden .gd-crew{
+  background:linear-gradient(180deg,#fffdf6 0%,#f8f2e2 100%);
+  border:1.5px solid #d2bd99; border-radius:16px;
+  box-shadow:0 2px 0 rgba(198,156,109,.35), inset 0 1px 0 #fff;
+  color:#4a3a26;
+}
+#betaPanel.panel-garden .gd-crew-head h3{ color:#5a3d22; font-weight:900; }
+#betaPanel.panel-garden .gd-crew-count{
+  background:#e4eed4; border:1px solid #b9cba0; color:#48633c;
+}
+#betaPanel.panel-garden .gd-crew.is-short .gd-crew-count{
+  background:#ffe6d6; border:1px solid #e0a886; color:#8c3a1c;
+}
+#betaPanel.panel-garden .gd-team-label{ color:#6b4b2c; font-size:11px; letter-spacing:.02em; }
+#betaPanel.panel-garden .gd-role{ color:#7b6448; }
+#betaPanel.panel-garden .gd-choice{
+  background:#fffdf3; border:1.5px solid #d6c3a1; border-radius:11px; color:#4a3a26;
+}
+#betaPanel.panel-garden .gd-avatar{
+  background:#dcead0; color:#3f5a37; border:1px solid #b3c9a2;
+}
+#betaPanel.panel-garden .gd-crew-notice{
+  background:#fff0e2; border:1px solid #e3b493; color:#8c4a26;
+}
+#betaPanel.panel-garden .gd-crew-note{ color:#6f6347; }
+#betaPanel.panel-garden .gd-options{ color:#4a3a26; }
+@media (prefers-reduced-motion: reduce){
+  #betaPanel.panel-garden .gd-land-nav button,
+  #betaPanel.panel-garden .panel-head form .beta-action,
+  #betaPanel.panel-garden .panel-head .gd-auto{ transition:none; }
+}
+
+/* =========================================================================
+   2026-12-25 현민 님 — 텃밭 관리 '공동 창고' 팝업을 따뜻한 나무 상자(우드 크레이트) 모양으로
+   · 짙은 원목 테두리 + 가로 판자 나뭇결 + 크림빛 연목재 슬롯
+   · 작물은 한 줄에 두 개씩, '× 고추 10개' 형식(앞에 작물 아이콘 유지)
+   ========================================================================= */
+dialog.gd-storage::backdrop { background: #1b120a99; }
+.gd-storage .gd-crate-card.gd-crate-card{
+  position: relative;
+  box-sizing: border-box;
+  padding: 13px 13px 12px;
+  border: 4px solid #7a4a22;
+  border-radius: 18px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 2px, transparent 2px 44px),
+    repeating-linear-gradient(0deg, rgba(70,36,10,.16) 0 1px, transparent 1px 26px),
+    linear-gradient(180deg, #cf9657 0, #b97c3e 46%, #a3672f 100%);
+  box-shadow:
+    inset 0 0 0 2px #f1cf94,
+    inset 0 0 0 5px #8a5527,
+    inset 0 10px 18px rgba(60,30,8,.32),
+    0 14px 30px rgba(20,10,3,.55);
+  color: #4a2c12;
+}
+/* 안쪽 판자 이음매 (점선 못 박힌 테) */
+.gd-crate-card::before{
+  content: ""; position: absolute; inset: 8px; border-radius: 11px; pointer-events: none;
+  border: 1px dashed rgba(255,228,176,.38);
+  box-shadow: inset 0 0 0 1px rgba(90,50,18,.25);
+}
+.gd-storage .gd-crate-card .gd-buy-title{
+  position: relative; display: block; text-align: center;
+  margin: 1px 0 10px; padding: 6px 8px;
+  border-radius: 9px;
+  background: linear-gradient(#5c3418, #7c4c26);
+  color: #ffe9b8; font-weight: 900; letter-spacing: -.02em;
+  box-shadow: inset 0 1px 0 #a8703a, 0 2px 0 #4a2a12;
+}
+.gd-crate-card .gd-crate-grid{
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.gd-crate-item{
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  padding: 7px 8px; border-radius: 10px;
+  border: 1.5px solid #a5713a;
+  background: linear-gradient(180deg, #fff7e3, #f3dfb8);
+  box-shadow: inset 0 1px 0 #fff, 0 2px 0 #7f4f26;
+  color: #4a2c12; font-size: 13px; font-weight: 800; line-height: 1.25;
+}
+.gd-crate-item .gd-crate-icon{ flex: none; width: 26px; height: 26px; object-fit: contain; }
+.gd-crate-text{ min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 900; letter-spacing: -.02em; }
+.gd-crate-empty{ display: block; grid-column: 1 / -1; text-align: center; color: #ffe9b8; font-weight: 800; padding: 10px 0; }
+.gd-storage .gd-crate-card .gd-buy-close{
+  position: relative;
+  margin-top: 11px;
+  border: 1px solid #7a4a22; border-radius: 10px;
+  background: linear-gradient(#ffe7b0, #e5bd74); color: #4a2a12; font-weight: 900;
+  box-shadow: 0 2px 0 #6d4220;
+}

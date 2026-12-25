@@ -6254,8 +6254,16 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   head.prepend(phoneBar);
   const famousChestLid = node("div", "", "famous-chest-lid");
   famousChestLid.hidden = true;
-  famousChestLid.setAttribute("aria-hidden", "true");
-  famousChestLid.append(node("span", "", "famous-chest-lock"));
+  /* 2026-12-25 현민 님 — 뚜껑 양쪽 금색 판 안의 별(✧)을 빼고, 왼쪽 판에 '명물 관리' 제목,
+     오른쪽 판에 '닫기' 버튼을 넣는다(가운데 자물쇠는 그대로). 기존 아래 머리줄은 숨긴다. */
+  const famousChestTitle = node("span", "명물 관리", "famous-chest-plate famous-chest-plate-title");
+  const famousChestLock = node("span", "", "famous-chest-lock");
+  famousChestLock.setAttribute("aria-hidden", "true");
+  const famousChestClose = node("button", "닫기", "famous-chest-plate famous-chest-plate-close");
+  famousChestClose.type = "button";
+  famousChestClose.setAttribute("aria-label", "명물 관리 창 닫기");
+  famousChestClose.addEventListener("click", () => { if (dialog.open) dialog.close(); });
+  famousChestLid.append(famousChestTitle, famousChestLock, famousChestClose);
   head.prepend(famousChestLid);
   const phoneHome = node("div", "", "influencer-phone-home");
   phoneHome.hidden = true;
@@ -6447,6 +6455,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   dialog.addEventListener("close", () => { if (dialog.open) return; clearInterval(plazaTick); });
   /* Esc는 열린 팝업 하나만 닫는다 — 스카우트 제의 → 프로필 → 패널 순서. */
   dialog.addEventListener("cancel", event => {
+    /* 2026-12-25 현민 님 — 텃밭 '점장 없음' 확인 팝업이 떠 있으면 Esc 는 그 팝업만 닫는다. */
+    if (dialog.querySelector(".gd-nomgr-backdrop")) {
+      event.preventDefault();
+      dialog.querySelectorAll(".gd-nomgr-backdrop").forEach(el => el.remove());
+      return;
+    }
     if (!scoutModal.hidden) {
       event.preventDefault();
       closeScoutOffer();
@@ -6475,10 +6489,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
        이 close 이벤트가 늦게 와 방금 열린 은행 창의 panel-bank 클래스를 벗겨 버렸다.
        창이 다시 열려 있으면 정리하지 않는다(열 때 open()이 이미 상태를 맞춘다). */
     if (dialog.open) return;
+    dialog.querySelectorAll(".gd-nomgr-backdrop").forEach(el => el.remove());
     if (disposeGarden) { disposeGarden(); disposeGarden = null; }
     /* 2026-12-24 — '지난 이야기' 안 재생기 영상을 창을 닫을 때 멈춘다. */
     dialog.querySelectorAll("video").forEach(v => { try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {} });
     dialog.classList.remove("panel-garden");
+    { const closePulseBtn = dialog.querySelector(".panel-head form .beta-action"); if (closePulseBtn) closePulseBtn.classList.remove("is-close-pulse"); }
     profileModal.hidden = true;
     taxModal.hidden = true;
     profileName = "";
@@ -8483,7 +8499,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const n = Math.max(1, Math.min(max, Math.floor(count.valueAsNumber) || 1));
       coinIn = n >= 1;
       const held = questCoins(business,kind);
-      const extra = Math.max(0,n-held);
       /* 2026-12-18 현민 님 — "코인 모양 하나 하고 옆에 곱하기를 해서 내가 가진 코인 숫자
          보일 수 있게 해 줄래?" → 글자 대신 동전 그림 × 보유 수로 보여 준다. */
       wallet.replaceChildren(
@@ -8491,13 +8506,16 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         node("span", "×", "nq-coin-x"),
         node("span", String(held), "nq-coin-num"));
       wallet.setAttribute("aria-label", label + " 코인 " + held + "개");
-      warning.hidden = !poolMax || !extra;
-      warning.textContent = extra ? "코인이 부족합니다." : "";
-      coins.disabled = busy || !poolMax || (extra > 0 && business.cash < extra*unitPrice);
+      /* 2026-12-25 현민 님 — 선택 인원이 보유 코인보다 많아도 막지 않고 보유 코인만큼만 뽑는다.
+         "코인이 부족합니다." 는 보유 코인이 0개일 때만 표시하고, 그때는 뽑기가 실행되지 않는다. */
+      const noCoin = held < 1;
+      warning.hidden = !poolMax || !noCoin;
+      warning.textContent = noCoin ? "코인이 부족합니다." : "";
+      coins.disabled = busy || !poolMax;
       /* 2026-12-24 현민 님 — 보유 코인이 있어 [코인 뽑기]로 뽑을 수 있으면 버튼을 깜빡여 시선을 끈다.
          코인을 다 쓰거나 뽑기가 진행 중(disabled)이면 CSS :not(:disabled)로 바로 멈춘다. */
       coins.classList.toggle("is-coin-pulse", held > 0 && !coins.disabled);
-      coins.setAttribute("aria-label",label + " 코인 뽑기 · 코인 " + Math.min(n,held) + "개 · 현금 " + extra + "명");
+      coins.setAttribute("aria-label",label + " 코인 뽑기 · 코인 " + Math.min(n,held) + "개" + (held > 0 ? " · " + Math.min(n,held) + "명 뽑기" : " · 코인 없음"));
       const need = poolMax > 0 ? drawNeed() : 0;
       const short = need > 0 && business.cash < need;
       const canDraw = poolMax > 0 && !short;   // 뽑을 수 있는가 = 버튼 색의 유일한 기준
@@ -8620,15 +8638,20 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (!pool.length) { announceLimit(); return; }
       /* 금액이 모자라면 — 회색 버튼이 짧게 흔들리며 모자란 금액만 알려 준다(뽑기·차감 없음). */
       const coinMode = event.submitter === coins;
-      /* 2026-12-18 현민 님 — 코인이 0개일 때 '코인 뽑기'를 누르면 현금으로 넘어가지 않고 바로 막는다. */
-      if (coinMode && questCoins(current, kind) < n) {
+      const held = questCoins(current, kind);
+      /* 2026-12-18 현민 님 — 코인이 0개일 때 '코인 뽑기'를 누르면 현금으로 넘어가지 않고 바로 막는다.
+         2026-12-25 현민 님 — 코인이 1개 이상 있으면 선택 인원보다 적어도 막지 않고,
+         실제 뽑는 수 = min(선택 인원, 보유 코인, 남은 후보) 만큼만 뽑고 그만큼만 코인을 차감한다.
+         코인 뽑기에서는 현금을 더 내지 않는다(현금 뽑기 로직은 그대로). */
+      if (coinMode && held < 1) {
         denyDraw();
         syncDeck();
         line.textContent = "코인이 부족합니다.";
         return;
       }
-      const used = coinMode ? Math.min(n,questCoins(current,kind)) : 0;
-      const paidCount = n - used;
+      const used = coinMode ? Math.min(n, held, pool.length) : 0;
+      const drawCount = coinMode ? used : n;
+      const paidCount = coinMode ? 0 : n;
       if (paidCount && current.cash < unitPrice * paidCount) {
         denyDraw();
         syncDeck();
@@ -8645,12 +8668,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const storySeoha = !managers && coinMode && openingSeohaDrawReady(current)
         ? Object.assign({}, storyPartCandidate("서하"), {drawRole: "아르바이트생"}) : null;
       const storyFixed = storyNosik || storySeoha;
-      const randomCount = n - (storyFixed ? 1 : 0);
+      const randomCount = drawCount - (storyFixed ? 1 : 0);
       for (let i = 0; i < randomCount; i++) {
         const j = i + Math.floor(Math.random() * (pool.length - i));
         [pool[i], pool[j]] = [pool[j], pool[i]];
       }
-      const selected = storyFixed ? [storyFixed, ...pool.slice(0, randomCount)] : pool.slice(0, n);
+      const selected = storyFixed ? [storyFixed, ...pool.slice(0, randomCount)] : pool.slice(0, drawCount);
       const cost = paidCount * unitPrice;
       if (used) current.drawCoins[kind] -= used;
       /* 2026-12-24 현민 님 — 점장 뽑기 코인을 진짜 썼으면 s2-1 '부점장 모집' 첫 줄 조건 완료. */
@@ -8735,7 +8758,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           busy = false;
           announceLimit();
           revealStage.reveal(payment, !!storyNosik);
-          line.textContent = n + "명 채용 완료 · " + payment + " 사용" + (placedText ? " · " + placedText : "");
+          line.textContent = drawCount + "명 채용 완료 · " + payment + " 사용" + (placedText ? " · " + placedText : "");
         });
       };
       window.setTimeout(beginReveal, 440);
@@ -15951,6 +15974,57 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     paint();
   }
 
+  /* 2026-12-25 현민 님 — 텃밭 관리 '직원 자동 배치'를 눌렀을 때 빈 점장 자리는 있는데 넣을 수 있는
+     대기 점장이 없으면 띄우는 확인 팝업. [닫기] → 팝업만 닫고 텃밭 관리 유지,
+     [확인] → 팝업을 닫고 점장 채용(점장 뽑기) 화면을 연다. */
+  function showGardenNoManagerPopup() {
+    const prev = dialog.querySelector(".gd-nomgr-backdrop");
+    if (prev) prev.remove();
+    const backdrop = document.createElement("div");
+    backdrop.className = "gd-nomgr-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    backdrop.setAttribute("aria-labelledby", "gdNoMgrTitle");
+    const pop = document.createElement("div");
+    pop.className = "gd-nomgr-pop";
+    const badge = document.createElement("span");
+    badge.className = "gd-nomgr-badge";
+    badge.textContent = "텃밭 직원";
+    const title = document.createElement("h3");
+    title.className = "gd-nomgr-title";
+    title.id = "gdNoMgrTitle";
+    title.textContent = "현재 자동배치할 점장이 없습니다.";
+    const line = document.createElement("p");
+    line.className = "gd-nomgr-line";
+    line.textContent = "새로 점장을 모집 하겠습니까?";
+    const actions = document.createElement("div");
+    actions.className = "gd-nomgr-actions";
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "gd-nomgr-btn is-close";
+    closeBtn.textContent = "닫기";
+    const okBtn = document.createElement("button");
+    okBtn.type = "button";
+    okBtn.className = "gd-nomgr-btn is-ok";
+    okBtn.textContent = "확인";
+    const dismiss = () => {
+      backdrop.remove();
+      try { const autoBtn = dialog.querySelector(".gd-auto"); if (autoBtn) autoBtn.focus({ preventScroll: true }); } catch (error) { /* 무시 */ }
+    };
+    closeBtn.addEventListener("click", dismiss);
+    okBtn.addEventListener("click", () => {
+      backdrop.remove();
+      if (panel === "garden" && dialog.open) open("hire");
+    });
+    backdrop.addEventListener("click", event => { if (event.target === backdrop) dismiss(); });
+    actions.append(closeBtn, okBtn);
+    pop.append(badge, title, line, actions);
+    backdrop.append(pop);
+    dialog.append(backdrop);
+    try { closeBtn.focus({ preventScroll: true }); } catch (error) { /* 무시 */ }
+    return backdrop;
+  }
+
   function gardenActions(business) {
     const waiting = () => {
       const names = new Set();
@@ -16153,6 +16227,21 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         if (added) { business.gardenWorkers = assigned; onChange(); }
         return added;
       },
+      /* 2026-12-25 현민 님 — '직원 자동 배치' 전에 빈 점장 자리와 넣을 수 있는 대기 점장 수를 센다.
+         점장 자리(경운기·밭일)가 비어 있는데 대기 점장이 0명이면 확인 팝업을 띄운다. */
+      autoAssignPlan(region = 0) {
+        const crew = readCrew();
+        const {choices, assigned} = crew;
+        const free = choices.filter(p => !assigned.includes(p.name));
+        const start = region * 4;
+        return {
+          openManagerSlots: [0, 1].filter(i => !assigned[start + i]).length,
+          freeManagers: free.filter(p => p.kind === "manager").length,
+          openStaffSlots: [2, 3].filter(i => !assigned[start + i]).length,
+          freeStaff: free.filter(p => p.kind === "staff").length,
+        };
+      },
+      promptNoManager() { showGardenNoManagerPopup(); },
       setSlot(i, name, transfer = false) {
         if (!(i >= 0 && i < GARDEN_TEAM_SIZE * 2)) return;
         const {choices, assigned} = readCrew();
@@ -17405,6 +17494,26 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const nextPhoneView = panel === "influencer" ? influencerView : null;
     if (nextPhoneView !== null && renderedInfluencerView !== nextPhoneView) body.scrollTop = 0;
     renderedInfluencerView = nextPhoneView;
+    syncGardenClosePulse();
+  }
+
+  /* 2026-12-25 현민 님 — 정약용(부동산) 대사 뒤 텃밭 관리로 이어지는 흐름에서만 상단 '닫기' 버튼이
+     깜빡인다(평소 텃밭 관리를 열었을 때는 그대로). 부동산 대화(s2-2 estateMoran)를 본 뒤 s2-2 보상을
+     받기 전까지, 그리고 텃밭 재회(s2-3 jojoReunion)를 본 뒤 s2-3 보상을 받기 전까지 두 대사를 다
+     지나면 더는 깜빡이지 않는다. 버튼을 눌러 창을 닫으면 close 이벤트에서 바로 끈다. */
+  function gardenClosePulseWanted(business) {
+    const story = business && business.story;
+    if (!story || Number(story.chapter) !== 2) return false;
+    const beats = story.beats && typeof story.beats === "object" ? story.beats : {};
+    const cleared = Array.isArray(story.cleared) ? story.cleared : [];
+    if (beats.estateMoran === true && cleared.indexOf("s2-2") < 0) return true;
+    if (beats.jojoReunion === true && cleared.indexOf("s2-3") < 0) return true;
+    return false;
+  }
+  function syncGardenClosePulse() {
+    const closeBtn = dialog.querySelector(".panel-head form .beta-action");
+    if (!closeBtn) return;
+    closeBtn.classList.toggle("is-close-pulse", dialog.open && panel === "garden" && gardenClosePulseWanted(getBusiness()));
   }
 
   /* 2026-12-25 현민 님 — 점장·직원 뽑기 화면의 뽑기 기계(.staff-draw)가 sticky 헤더 바로 아래에
@@ -17562,6 +17671,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     render();
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
+    syncGardenClosePulse();
     /* 2026-12-25 현민 님 — 점장 뽑기·직원 뽑기 화면("점장 채용"·"직원 채용")은 맨 위가 아니라
        뽑기 기계가 화면에 바로 들어오게 스크롤을 내려서 연다. 버튼 클릭·퀘스트 [수락]·가이드
        이동 모두 이 open() 한 곳으로 들어오므로 여기서 한 번만 맞춘다. */
@@ -18074,6 +18184,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
      패널은 닫지 않고( SGBQuestRefresh 와 다름) 저장·메인 화면·스토리 HUD 만 맞춘다. */
   window.SGBQuestSave = function () {
     onChange();
+    /* 2026-12-25 현민 님 — 텃밭 대화(비트)를 닫아 기록한 직후 텃밭 관리의 닫기 버튼 깜빡임을 바로 다시 맞춘다. */
+    syncGardenClosePulse();
     if (typeof window.SGBSyncStoryHud === "function") window.SGBSyncStoryHud();
   };
 
@@ -18965,8 +19077,11 @@ function SGBShowQuestPopup(opts) {
     showcase.setAttribute("data-reward-items", String(rewardItems.length));
     rewardItems.forEach(item => {
       const type = item.type === "character" ? "character" : item.type === "ticket" ? "ticket" : "item";
+      /* 2026-12-25 현민 님 — 조조 합류처럼 SSR 캐릭터 카드는 금밋 SSR 카드(.is-ssr)로 보여 준다. */
+      const ssrItem = type === "character" && item.rarity === "SSR";
       const card = document.createElement("div");
-      card.className = "sgb-reward-item is-" + type;
+      card.className = "sgb-reward-item is-" + type + (ssrItem ? " is-ssr" : "");
+      if (ssrItem) card.setAttribute("data-ssr", "1");
       const art = document.createElement("div");
       art.className = "sgb-reward-item-art";
       if (item.img) {
@@ -19001,6 +19116,12 @@ function SGBShowQuestPopup(opts) {
       const nameEl = document.createElement("b");
       nameEl.className = "sgb-reward-item-name";
       nameEl.textContent = item.name || "";
+      if (ssrItem) {
+        const ssrBadge = document.createElement("span");
+        ssrBadge.className = "sgb-reward-ssr-tag";
+        ssrBadge.textContent = "SSR";
+        nameRow.append(ssrBadge);
+      }
       nameRow.append(nameEl);
       if (item.count !== undefined && item.count !== null) {
         const countEl = document.createElement("span");

@@ -503,6 +503,47 @@
     var getPlayer = config.getPlayer || function () { return {char: {}, charName: "", buildingName: ""}; };
     var openPanel = config.openPanel || function () {};
 
+    /* 2026-12-25 현민 님 — 2장 s2-6 '2층에 조조·직원 배지'에서 '직원들에게 회식비 지급하기'만 미완료인가.
+       이 상태의 2층 매장에서만 [영업점 내방] 버튼이 깜빡이고, 사장 캐릭터 위 '회식비 지급' 안내가 나온다. */
+    function diningTreatOnlyPending(business) {
+      if (!business || Number(level) !== 2) return false;
+      var story = business.story;
+      if (!story || Number(story.chapter) !== 2) return false;
+      var target = null;
+      if (window.SGBQuestStory && typeof window.SGBQuestStory.autoTarget === "function") {
+        try { target = window.SGBQuestStory.autoTarget(business); } catch (e) { target = null; }
+      }
+      if (!target || target.id !== "s2-6" || !target.unlocked) return false;
+      var beats = story.beats && typeof story.beats === "object" ? story.beats : {};
+      if (beats.diningTreat === true) return false;
+      var floor = Array.isArray(business.floors) ? business.floors[1] : null;
+      if (!floor || !floor.shop || floor.building) return false;
+      if (floor.manager !== "조조") return false;
+      var staff = Math.max(0, Math.floor(Number(floor.staffAssigned) || 0));
+      var named = Array.isArray(business.namedStaff) ? business.namedStaff : [];
+      var namedOn2 = named.filter(function (person) { return person && Number(person.floor) === 2; }).length;
+      return Math.max(staff, namedOn2) >= 1;
+    }
+    /* 2026-12-25 현민 님 — 2장 s2-6 '2층 점장 자리에 조조 앉히기'가 지금 차례(미완료)인가.
+       점장 선택 목록에서 조조 줄을 깜빡여 찾기 쉽게 한다. */
+    function jojoManagerQuestActive(business) {
+      if (!business || !business.story || Number(business.story.chapter) !== 2) return false;
+      var cleared = Array.isArray(business.story.cleared) ? business.story.cleared : [];
+      if (cleared.indexOf("s2-6") >= 0) return false;
+      var target = null;
+      if (window.SGBQuestStory && typeof window.SGBQuestStory.autoTarget === "function") {
+        try { target = window.SGBQuestStory.autoTarget(business); } catch (e) { target = null; }
+      }
+      return Boolean(target && target.id === "s2-6" && target.unlocked);
+    }
+    /* 2026-12-25 현민 님 — 이름 있는 인물이 SSR 캐릭터(제골량·주유·여포·조조)인가. */
+    function isSsrCharacter(name) {
+      for (var i = 0; i < CHARACTERS.length; i += 1) {
+        if (CHARACTERS[i].name === name) return CHARACTERS[i].rarity === "SSR";
+      }
+      return false;
+    }
+
     /* 승급(직급 5단계: 알바~사장) 표시 — 매장·사무실에 서 있는 모습도 명단·상태창과 같은 등급 색·오라를 쓴다.
        (2026-12-15 현민 님: "승급될 때마다 캐릭터를 좀 바꿀 거거든.")
        등급 계산은 management.js의 markRankLook 한 곳이 하고, 여기서는 요소에 붙이기만 한다.
@@ -2270,6 +2311,8 @@
       var store = business.floors[level - 1];
       if (!store || !store.shop) return;
       var isVice = role === "vice";
+      /* 2026-12-25 현민 님 — s2-6 '2층 점장 자리에 조조 앉히기' 진행 중이고 아직 앉히지 않았으면 조조 줄을 깜빡인다. */
+      var jojoHint = !isVice && level === 2 && store.manager !== "조조" && jojoManagerQuestActive(business);
       pickerEl = node("div", "int-picker");
       var sheet = node("div", "int-picker-sheet");
       sheet.append(node("b", "int-picker-title", level + "층 " + (isVice ? "부점장" : "점장") + " 선택"));
@@ -2287,6 +2330,10 @@
       business.employees.forEach(function (name) {
         var row = node("button", "int-picker-row" + (name === postOf(store, role) ? " current" : ""));
         row.type = "button";
+        /* 2026-12-25 현민 님 — 점장·부점장 선택 목록에서 조조 줄을 깜빡여 찾기 쉽게 한다.
+           s2-6 '점장 자리에 조조 앉히기'가 지금 차례(미완료)이고 아직 앉히지 않았을 때만. */
+        var rowHint = jojoHint && name === "조조";
+        if (rowHint) row.classList.add("is-jojo-hint");
         var thumb = node("span", "pick-face");
         var src = portraitPath(name);
         if (src) {
@@ -2299,7 +2346,10 @@
           thumb.textContent = name.slice(0, 1);
         }
         var labelBox = node("span", "pick-label");
-        labelBox.append(node("b", "", name));
+        /* 2026-12-25 현민 님 — SSR 캐릭터 이름은 파란 글씨로 표시한다. */
+        var nameEl = node("b", "", name);
+        if (isSsrCharacter(name)) nameEl.classList.add("is-ssr");
+        labelBox.append(nameEl);
         var where = postWhere(business, name);
         labelBox.append(node("small", "", where ? where + " 근무 중" : "대기 중"));
         row.append(thumb, labelBox);
@@ -2318,7 +2368,15 @@
         if (event.target === pickerEl) closePostPicker();
       });
       panel.append(pickerEl);
-      window.requestAnimationFrame(function () { if (pickerEl) pickerEl.classList.add("show"); });
+      window.requestAnimationFrame(function () {
+        if (!pickerEl) return;
+        pickerEl.classList.add("show");
+        /* 2026-12-25 현민 님 — 깜빡이는 조조 줄이 목록 아래에 묻혀 있으면 바로 보이게 스크롤한다. */
+        if (jojoHint) {
+          var hintRow = pickerEl.querySelector(".int-picker-row.is-jojo-hint");
+          if (hintRow) hintRow.scrollIntoView({ block: "center" });
+        }
+      });
     }
 
     function closePostPicker() {
@@ -2447,7 +2505,9 @@
         var face = node("span", "pick-face");
         face.append(staffThumbnail(person, citizenSprite(floor + index)));
         var text = node("span", "pick-label");
-        text.append(node("b", "", person.name), node("small", "", label));
+        var staffNameEl = node("b", "", person.name);
+        if (isSsrCharacter(person.name)) staffNameEl.classList.add("is-ssr");
+        text.append(staffNameEl, node("small", "", label));
         item.append(face, text);
         item.addEventListener("click", function () {
           var release = Number(person.floor) === floor;
@@ -2760,6 +2820,7 @@
           : result === "cash" ? "보너스를 지급할 현금이 부족해요." : "이 층에 배치된 직원이 없어요.";
         cardsEl.querySelector(".int-visit-note").textContent = message;
         if (result === "paid") {
+          clearDiningGuide();
           setOwnerMenu(actor, false);
           onChange();
           refreshMoney(business, store);
@@ -2791,10 +2852,27 @@
       action.addEventListener("click", function () {
         var actor = floorOwner;
         if (!actor || actor.leaving) return;
+        /* 2026-12-25 현민 님 — '회식비 지급' 안내는 한 번 누르면(캐릭터 탭) 바로 사라진다. */
+        clearDiningGuide();
         setOwnerMenu(actor, actor.menu.hidden);
       });
 
       figure.el.append(action, menu);
+      /* 2026-12-25 현민 님 — s2-6 '회식비 지급'만 미완료인 2층 방문에서만 사장 캐릭터 주위가 깜빡이고
+         머리 위에 [▼ 회식비 지급] 안내 문구를 띄운다(버튼 아님 · 누르면 사라짐). */
+      var diningGuideOn = diningTreatOnlyPending(getBusiness());
+      var diningGuide = null;
+      if (diningGuideOn) {
+        figure.el.classList.add("is-dining-guide");
+        diningGuide = node("span", "int-dining-guide", "회식비 지급");
+        diningGuide.setAttribute("aria-hidden", "true");
+        figure.el.append(diningGuide);
+      }
+      var clearDiningGuide = function () {
+        figure.el.classList.remove("is-dining-guide");
+        if (diningGuide && diningGuide.parentNode) diningGuide.parentNode.removeChild(diningGuide);
+        diningGuide = null;
+      };
       figuresEl.append(figure.el);
       floorOwner = {
         kind: "floorOwner", el: figure.el, bubble: figure.bubble, action: action, menu: menu, base: 36,
@@ -3021,7 +3099,11 @@
       interiorButton.addEventListener("click", function () { openInteriorPicker(store); });
       var visit = node("button", "int-btn primary", floorOwner ? "사장실로 돌아가기" : "영업점 내방");
       visit.type = "button";
+      /* 2026-12-25 현민 님 — s2-6 '직원들에게 회식비 지급하기'만 남았을 때 2층 매장의 [영업점 내방] 이 깜빡인다. */
+      var diningHint = !floorOwner && diningTreatOnlyPending(getBusiness());
+      if (diningHint) visit.classList.add("is-visit-pulse");
       visit.addEventListener("click", function () {
+        visit.classList.remove("is-visit-pulse");
         if (floorOwner) {
           sendFloorOwnerHome(floorOwner);
         } else {
@@ -3034,6 +3116,12 @@
       note.setAttribute("role", "status");
       foot.append(interiorButton, visit, note);
       cardsEl.append(foot);
+      /* 2026-12-25 현민 님 — 깜빡이는 [영업점 내방] 버튼이 바로 보이게 살짝 내려 맞춘다. */
+      if (diningHint) {
+        window.requestAnimationFrame(function () {
+          if (visit.isConnected) visit.scrollIntoView({ block: "center" });
+        });
+      }
     }
 
     /* 점장·직원 배치 화면은 기존 betaPanel을 쓴다. 그 패널이 닫히면 이 층으로 돌아온다. */
@@ -4185,7 +4273,9 @@
         thumb.textContent = cand.name.slice(0, 1);
       }
       var labelBox = node("span", "pick-label");
-      labelBox.append(node("b", "", cand.name));
+      var secNameEl = node("b", "", cand.name);
+      if (isSsrCharacter(cand.name)) secNameEl.classList.add("is-ssr");
+      labelBox.append(secNameEl);
       labelBox.append(node("small", "", cand.owned
         ? (cand.current ? "비서로 배치 중" : cand.desc + " · " + cand.where)
         : cand.desc));

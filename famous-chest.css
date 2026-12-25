@@ -11,38 +11,29 @@
 }
 #betaPanel.panel-fam-chest::backdrop { background: #282016bc; }
 #betaPanel.panel-fam-chest .panel-head {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0 8px;
-  align-items: center;
-  padding: 0 11px 6px;
-  border-bottom: 2px solid #e5bb75;
-  border-radius: 18px 18px 0 0;
-  background: linear-gradient(#a16438 0 37%, #744220 75%, #59321d);
-  color: #fff0c9;
-  perspective: 430px;
-}
-#betaPanel.panel-fam-chest .panel-head h2 {
-  padding: 6px 0 4px;
-  font-family: var(--font-serif);
-  font-size: 20px;
-  letter-spacing: -.045em;
-  text-shadow: 0 2px #482819;
-}
-#betaPanel.panel-fam-chest .panel-head .beta-action {
-  color: #52321e;
-  background: linear-gradient(#ffe7a9, #dbab62);
-  border-color: #e7c47d;
-  border-radius: 11px;
-  min-height: 32px;
-  font-weight: 780;
-}
-#betaPanel.panel-fam-chest .famous-chest-lid:not([hidden]) {
   display: block;
-  grid-column: 1 / -1;
-  position: relative;
-  height: clamp(43px, 11dvh, 70px);
-  margin: 6px -8px 5px;
+  padding: 0;
+  border-bottom: 0;
+  background: none;
+  border-radius: 0;
+  perspective: none;
+}
+/* 2026-12-25 현민 님 — 명물 관리 뚜껑에 제목·닫기를 넣었으니 아래 머리줄(h2 · 닫기 form)은 숨긴다. */
+#betaPanel.panel-fam-chest .panel-head > h2,
+#betaPanel.panel-fam-chest .panel-head > form {
+  display: none !important;
+}
+/* 2026-12-25 현민 님 — 금색 판 별(✧)을 빼고 양쪽 판을 넓고 낮게 대칭으로.
+   왼쪽 판 = '명물 관리' 제목 · 가운데 = 자물쇠 · 오른쪽 판 = '닫기' 버튼 */
+#betaPanel.panel-fam-chest .famous-chest-lid:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  height: clamp(50px, 12dvh, 74px);
+  margin: 6px -5px 4px;
+  padding: 0 4.5%;
+  box-sizing: border-box;
   border: 3px solid #d8a250;
   border-bottom: 5px solid #f0bd66;
   border-radius: 23px 23px 7px 7px;
@@ -52,27 +43,47 @@
     linear-gradient(90deg, #4a241f55, transparent 23% 77%, #4a241f55),
     url("assets/famous-chest-wood.svg") center / 100% 100%, #94563a;
   transform-origin: 50% 100%;
-  pointer-events: none;
+  pointer-events: auto;
 }
-.famous-chest-lid::before, .famous-chest-lid::after {
-  position: absolute;
-  content: "✧";
-  top: 10%; bottom: 3%;
-  display: grid; place-items: center;
-  width: 14%; min-width: 24px;
+.famous-chest-lid::before, .famous-chest-lid::after { content: none; display: none; }
+.famous-chest-plate {
+  display: grid;
+  place-items: center;
+  justify-self: stretch;
+  min-width: 0;
+  height: 68%;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-radius: 16px 16px 6px 6px;
   border-left: 1px solid #f7d781;
   border-right: 1px solid #7e4a25;
-  color: #784721;
   background: linear-gradient(105deg, #b77735, #f5d388 40%, #ca9048 72%, #9e5e2c);
+  color: #5c3413;
+  font: 900 clamp(14px, 4.3vw, 18px)/1 var(--font-serif);
+  letter-spacing: -.03em;
   text-shadow: 0 1px #fbe3a3;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 #ffe9ae, inset 0 -2px 0 #8a5528, 0 2px 3px #3b201859;
 }
-.famous-chest-lid::before { left: 8%; border-radius: 17px 5px 4px 4px; }
-.famous-chest-lid::after { right: 8%; border-radius: 5px 17px 4px 4px; }
+.famous-chest-plate-close {
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  letter-spacing: -.01em;
+  color: #5c3413;
+  appearance: none;
+}
+.famous-chest-plate-close:hover { filter: brightness(1.04); }
+.famous-chest-plate-close:active { transform: translateY(1px); filter: brightness(.96); }
+.famous-chest-plate-close:focus-visible { outline: 2px solid #ffe7a8; outline-offset: 2px; }
 .famous-chest-lock {
-  position: absolute;
-  left: 50%; bottom: 0;
-  width: 34px; height: 28px;
-  transform: translate(-50%, 31%);
+  position: relative;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  justify-self: center;
+  width: 34px;
+  height: 28px;
   border: 1px solid #f5cf82;
   border-radius: 7px 7px 11px 11px;
   background: linear-gradient(130deg, #ffe7ac, #d59848 67%, #8b4d29);

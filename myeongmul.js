@@ -997,6 +997,27 @@ function renderEvidencePanel(body, business, node, windows, context) {
   }
 }
 
+/* 2026-12-25 현민 님 — 증거 제작의 부족한 재료 칸을 누르면 그 재료가 있는 화면으로 옮겨 준다.
+   · 시장(그릇·생활용품 등) → 식자재 구입(시장) 패널을 열고, 장보기 목록에서 그 물건 줄을 눌러 그 좌산으로 걸어간다.
+   · 텃밭(상추 등) → 텃밭 관리 패널을 연다. */
+function goEvidenceMarket(key) {
+  if (typeof window.SGBOpenPanel !== "function") return false;
+  window.SGBOpenPanel("ingredient");
+  if (key && window.setTimeout) {
+    const safeKey = String(key).replace(/["\\]/g, "");
+    window.setTimeout(function () {
+      const rowEl = document.querySelector('.mkt-list-row[data-item="' + safeKey + '"]');
+      if (rowEl) rowEl.click();
+    }, 140);
+  }
+  return true;
+}
+function goEvidenceGarden() {
+  if (typeof window.SGBOpenPanel !== "function") return false;
+  window.SGBOpenPanel("garden");
+  return true;
+}
+
 function evidenceCard(item, business, node, windows, context) {
   const lock = evidenceLockState(business, item);
   const mats = evidenceMaterialState(business, item);
@@ -1060,7 +1081,13 @@ function evidenceCard(item, business, node, windows, context) {
   /* 2026-12-22(#54530): 돈 · 시장 물건 1종 · 텃밭 작물 1종 — 어느 칸이 시장/텃밭 재료인지 이름 아래에 붙인다. */
   let marketRef = null;
   if (mats.market) {
-    const row = node("span", "", "ev-mat ev-mat-market");
+    /* 2026-12-25 현민 님 — 부족한 재료 칸을 누르면 시장(식자재 구입) 화면으로 가고,
+       장보기 목록에서 그 물건 줄을 눌러 그 좌산으로 걸어간다. */
+    const row = node("button", "", "ev-mat ev-mat-market ev-mat-link ev-mat-market-link");
+    row.type = "button";
+    row.setAttribute("aria-label", mats.market.name + " · 시장으로 이동");
+    row.setAttribute("title", mats.market.name + " · 시장으로 이동");
+    row.addEventListener("click", () => goEvidenceMarket(mats.market.key));
     const have = node("span", "", "ev-mat-have");
     const tag = node("em", "시장 " + evidenceWon(mats.market.unit) + "/개", "ev-mat-tag");
     row.append(node("b", mats.market.name, "ev-mat-name"), tag, have);
@@ -1068,7 +1095,12 @@ function evidenceCard(item, business, node, windows, context) {
     marketRef = {key: mats.market.key, row, have};
   }
   for (const part of item.parts || []) {
-    const row = node("span", "", "ev-mat ev-mat-crop");
+    /* 2026-12-25 현민 님 — 텃밭 작물 칸을 누르면 텃밭 관리 화면으로 간다. */
+    const row = node("button", "", "ev-mat ev-mat-crop ev-mat-link ev-mat-crop-link");
+    row.type = "button";
+    row.setAttribute("aria-label", part.name + " · 텃밭 관리로 이동");
+    row.setAttribute("title", part.name + " · 텃밭 관리로 이동");
+    row.addEventListener("click", () => goEvidenceGarden());
     const have = node("span", "", "ev-mat-have");
     const tag = node("em", "텃밭", "ev-mat-tag");
     row.append(node("b", part.name, "ev-mat-name"), tag, have);
@@ -1094,12 +1126,14 @@ function evidenceCard(item, business, node, windows, context) {
       marketRef.have.textContent = state.have + "/" + state.qty;
       marketRef.row.classList.toggle("short", !state.ok);
       marketRef.row.classList.toggle("ok", state.ok);
+      marketRef.row.classList.toggle("is-short-link", !state.ok);
     }
     for (const ref of refs) {
       const state = now.rows.find(entry => entry.key === ref.key) || {have: 0, qty: 0, ok: false};
       ref.have.textContent = state.have + "/" + state.qty;
       ref.row.classList.toggle("short", !state.ok);
       ref.row.classList.toggle("ok", state.ok);
+      ref.row.classList.toggle("is-short-link", !state.ok);
     }
     cashHave.textContent = evidenceWon(now.cost);
     cashRow.classList.toggle("short", !now.cashOk);

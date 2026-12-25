@@ -93,18 +93,31 @@
   /* ── 2장 중반 1회 대화 장면(비트) — 2026-12-21 2장 7단계 새 흐름 ─────────────
      화면(부동산·텃밭·명물 관리)을 열 때 guide.js 가 pendingBeatFor(화면, business) 로 꺼내
      스토리 대화창(gd-story)으로 한 번만 보여 준다. 닫으면 story.beats[key] = true.
-     · estateMoran  : 부동산 → 부동산 직원의 '성남 모란' 대화(s2-2). 닫으면 텃밭(garden)으로 이동(redirect).
-     · jojoReunion  : 텃밭 → 조조 재회(s2-3). text 의 {owner} 는 guide.js 가 주인공 이름으로 바꾼다.
+     · estateMoran  : 부동산 → 다산 부동산(정약용) 대화(s2-2). 두 창으로 나눠 보여 주고 닫으면 텃밭(garden)으로 이동(redirect).
+     · jojoReunion  : 텃밭 → 조조 재회(s2-3). 두 창으로 나눠 보여 준다. text 의 {owner} 는 guide.js 가 주인공 이름으로 바꾼다.
+     두 비트 모두 pages: [{button, kicker?, title?, lines}] 로 창(페이지)을 나눈다 — 2026-12-25 현민 님.
      · notebookFound: 명물 관리 → 조조가 2층 정리하다 낡은 수첩 발견(s2-7).
      diningTreat 는 대화 없이 story.beats 의 기록만 남기는 조건(6번 회식비 지급 — payStoreBonus 훅). */
   var BEATS = {
     estateMoran: {
       key: "estateMoran", chapter: 2, quest: "s2-2", trigger: "estate",
       badge: "스토리 · 부동산", title: "정약용 (부동산 직원)", who: "부동산 직원",
-      lines: [
-        {who: "부동산 직원", text: "아버님 명의로 된 땅과 건물이 더 있었습니다."},
-        {who: "주인공", text: "그게 어디인가요?"},
-        {who: "부동산 직원", text: "성남 모란에 있습니다."}
+      /* 2026-12-25 현민 님 — 대사를 다산 부동산(정약용) 대사로 바꾸고 두 창으로 나눴다.
+         1번 창 [다음]: 직원 인사 → 주인공 인사 → 정약용이 이름을 알아본다(정체를 밝히기 전 두 줄은 '부동산 직원').
+         2번 창 [닫기]: 아버님이 맡겨 둔 성남의 작은 땅 문서를 건넨다. 닫으면 텃밭(garden)으로 이동. */
+      pages: [
+        { kicker: "부동산 직원", title: "다산 부동산", button: "다음", lines: [
+          {who: "부동산 직원", text: "어서오세요 다산 부동산 입니다."},
+          {who: "부동산 직원", text: "땅 보러 오셨나봐요?"},
+          {who: "주인공", text: "네 안녕하세요"},
+          {who: "정약용", text: "혹시 {owner} 아니세요?"}
+        ]},
+        { kicker: "정약용", title: "정약용 (부동산 직원)", button: "닫기", lines: [
+          {who: "정약용", text: "맞구나? {owner} .."},
+          {who: "정약용", text: "잠시만 .. 아버님이 {owner} 오면 드리라고 하신게 있어요."},
+          {who: "정약용", text: "성남에 있는 작은 땅인데 .. (땅문서를 건넨다)"},
+          {who: "주인공", text: "지금 가봐야 겠네요 정말 감사합니다."}
+        ]}
       ],
       redirect: "garden"
     },
@@ -112,11 +125,17 @@
       key: "jojoReunion", chapter: 2, quest: "s2-3", trigger: "garden",
       badge: "스토리 · 텃밭", title: "텃밭에서의 만남", who: "조조",
       art: "assets/story/story-6-jojo-garden.webp?v=story-1220g",
-      lines: [
-        {who: "조조", text: "혹시 {owner}이니?"},
-        {who: "주인공", text: "혹시 조조?"},
-        {who: "조조", text: "어 맞아, 오랜만이야. 아버님 얘기는 들었어."},
-        {who: "조조", text: "미안, 나도 그간 사정이 있어서... 아버님 부탁으로 여기서 아버님 밭을 잠시 맡던 중이었어."}
+      /* 2026-12-25 현민 님 — 한 창에 4줄이면 위쪽 조조 얼굴이 화면 밖으로 밀려 잘려서
+         두 창(한 창에 2줄)으로 나눴다. {owner} 는 guide.js 가 주인공 이름으로 바꾼다. */
+      pages: [
+        { button: "다음", lines: [
+          {who: "조조", text: "어? 혹시 {owner} 아니야?"},
+          {who: "주인공", text: "어… 조조? 진짜 오랜만이다!"}
+        ]},
+        { button: "닫기", lines: [
+          {who: "조조", text: "잘 지냈어? 아버님 일은… 정말 유감이야."},
+          {who: "조조", text: "부탁하신 게 있어서, 요즘 여기서 이 밭 좀 돌보고 있었거든."}
+        ]}
       ],
       redirect: ""
     },
@@ -124,13 +143,20 @@
       key: "notebookFound", chapter: 2, quest: "s2-7", trigger: "myeongmul",
       badge: "스토리 · 2층", title: "낡은 수첩", who: "조조",
       /* 2026-12-24 현민 님 — 4장 '낡은 수첩' 그림(노식·주인공·조조)을 2장 s2-7
-         조조가 2층 정리하다 수첩을 찾는 이 장면에도 띄운다. 그림 구도(조조가 수첩 조각을
-         가리키고 노식이 곁에서 지켜보는 모습)에 맞춰 노식 한 줄을 더한다. */
-      art: "assets/story/story-4-old-notebook.webp?v=batch-1224-ch4",
-      lines: [
-        {who: "조조", text: "어? 2층 정리하다가 이거 나왔어요. 아버님 수첩 같은데요?"},
-        {who: "주인공", text: "…낡은 수첩이네. 안쪽에 메모가 남아 있어."},
-        {who: "노식", text: "서랍 안쪽에서 나온 조각일세. 숫자가 서로 통하는지 한번 맞춰 보게."}
+         조조가 2층 정리하다 수첩을 찾는 이 장면에도 띄운다. */
+      art: "assets/story/story-4-old-notebook.webp?v=batch-1225-b",
+      /* 2026-12-25 현민 님 — 대사를 바꾸고 두 창(1번 3줄 · 2번 2줄)으로 나눴다.
+         위쪽 조조 초상화가 안 잘리게 한 창에 2~3줄만 둔다. {owner} 는 guide.js 가 주인공 이름으로 바꾼다. */
+      pages: [
+        { button: "다음", lines: [
+          {who: "조조", text: "자 .. 청소나 해볼까?"},
+          {who: "조조", text: "서랍안에 이게 뭐지?"},
+          {who: "조조", text: "{owner} ..!.!!. 이리로 잠깐!!"}
+        ]},
+        { button: "닫기", lines: [
+          {who: "주인공", text: "무슨일 있어?"},
+          {who: "조조", text: "이거 잠깐 봐봐 아버지 물건 같은데"}
+        ]}
       ],
       redirect: ""
     },
@@ -380,7 +406,9 @@
          → 4 조조의 합류(재배 2곳 + 임대 2곳 + 텃밭 점장·직원 배치 자동화) → 5 2층 개업(직원 뽑기권 1장)
          → 6 2층에 조조·직원 배치(+매장 회식비 지급) → 7 낡은 수첩 발견(증거 1 복원 + 유품 장착). */
       titleCard: true,
-      sceneAt: "s2-6",
+      /* 2026-12-25 현민 님 — 장각 '첫 개업' 장면은 s2-6 보상 직후가 아니라 2장 마지막 s2-7('낡은 수첩 발견')
+         완료 직후에 1회 보여 준다. 그 전에 느닺없이 장각이 나오지 않게 sceneAt 을 s2-7 로 옯겼다. */
+      sceneAt: "s2-7",
       clearReward: {
         coin: {kind: "manager", n: 1}
       },
@@ -451,7 +479,7 @@
           more: [{kind: "beat", key: "diningTreat", label: "회식비 지급 전", doneText: "회식비 지급 완료"}],
           cash: 400000,
           exp: 300,
-          memo: "완료 보상 수령 직후 장각 '첫 개업' 장면이 1회 나온다(sceneAt s2-6)"
+          memo: "완료 보상 수령 직후 장각 '첫 개업' 장면이 1회 나온다(sceneAt s2-7)"
         },
         {
           id: "s2-7",
@@ -765,7 +793,7 @@
       line: "낡은 수첩을 찾는다.",
       scene: {
         title: "낡은 수첩",
-        art: "assets/story/story-4-old-notebook.webp?v=batch-1224-ch4",
+        art: "assets/story/story-4-old-notebook.webp?v=batch-1225-b",
         /* 2026-12-24 현민 님 — 4장 그림을 노식·주인공·조조 구도로 바꾸고(2장에서 수첩을 찾은
            조조가 서랍 앞에 선 장면), 장보였던 두 줄도 조조로 바꿨다. 장면 뜻(서랍 안쪽 수첩 조각,
            숫자가 안 맞음)은 그대로. */
@@ -3786,10 +3814,21 @@
       if (!quest) continue;
       if (story.cleared.indexOf(quest.id) >= 0) continue;
       if (!questUnlocked(quest, business)) continue;
+      /* 2026-12-25 — 한 비트를 pages(창) 여러 개로 보여 줄 수 있다. pages 가 없으면 lines 한 창. */
+      var pages = Array.isArray(beat.pages) && beat.pages.length
+        ? beat.pages.map(function (page) {
+          return {
+            button: page.button || "", kicker: page.kicker || "", title: page.title || "",
+            lines: (page.lines || []).map(function (line) { return {who: line.who, text: line.text}; }),
+          };
+        })
+        : [{ button: beat.button || "", kicker: beat.kicker || "", title: beat.title || "",
+          lines: (beat.lines || []).map(function (line) { return {who: line.who, text: line.text}; }) }];
       return {
         key: beat.key, chapter: beat.chapter, quest: beat.quest, badge: beat.badge || "",
         title: beat.title || "", who: beat.who || "", art: beat.art || "",
-        lines: beat.lines.map(function (line) { return {who: line.who, text: line.text}; }),
+        lines: pages[0].lines,
+        pages: pages,
         redirect: beat.redirect || "",
       };
     }
@@ -4439,9 +4478,17 @@
     if (name === "남화노선") return "assets/guide/남화노선_얼굴.webp";
     return "assets/" + encodeURIComponent(name) + ".webp";
   }
+  function rewardCharacterRarity(name) {
+    var list = (typeof CHARACTERS !== "undefined" && Array.isArray(CHARACTERS)) ? CHARACTERS : [];
+    for (var i = 0; i < list.length; i += 1) {
+      if (list[i] && list[i].name === name) return list[i].rarity || "";
+    }
+    return "";
+  }
   function rewardCharacterItem(name, badge, note) {
     if (!name) return null;
-    return { type: "character", img: rewardCharacterImg(name), name: name, badge: badge || "합류", note: note || "" };
+    return { type: "character", img: rewardCharacterImg(name), name: name, badge: badge || "합류", note: note || "",
+      rarity: rewardCharacterRarity(name) };
   }
   function rewardYupumItem(id) {
     var num = Math.floor(Number(id) || 0);
@@ -4596,6 +4643,12 @@
     var story = storyOf(business);
     /* 2026-12-20 — 남화노선은 1장(초반 인사·자금 지원)만. 장 guide 가 비었을 때의 기본 안내자도 노식. */
     var guideName = ch.guide || "노식";
+    /* 2026-12-25 현민 님 — 2장은 '조조의 합류'(s2-4) 보상을 받은 뒤부터 노식 대신 조조가 말을 건다.
+       합류 전(s2-1~s2-4)과 다른 장의 guide 는 그대로 둔다. */
+    if (ch.n === 2 && story) {
+      var chapterCleared = Array.isArray(story.cleared) ? story.cleared : [];
+      if (chapterCleared.indexOf("s2-4") >= 0) guideName = "조조";
+    }
     /* 2026-12-19 — 장면 그림(16:9 webp) — 있으면 장면 창이 제목 위에 보여 준다. 없는 장은 빈 문자열. */
     var scene = ch.scene && Array.isArray(ch.scene.lines) && ch.scene.lines.length
       ? { title: ch.scene.title || ch.title, lines: ch.scene.lines.slice(),
@@ -4823,6 +4876,14 @@
   function offerAfterClaim(business, moved) {
     var story = storyOf(business);
     if (!story) return;
+    /* 2026-12-25 현민 님 — 미뤄 둔 장각 '첫 개업' 장면(pendingScenes)이 대기 중이면 그 장면을 먼저
+       보여 주고, 그 장면이 닫힌 뒤 guide.js 가 다음 장 제안을 이어서 연다(3장 장면이 먼저 뜨지 않게). */
+    if (Array.isArray(story.pendingScenes) && story.pendingScenes.length
+      && window.SGBGuide && window.SGBGuide.active
+      && typeof window.SGBGuide.active.showPendingScene === "function") {
+      try { window.SGBGuide.active.showPendingScene(0); } catch (error) { /* 아래 기존 흐름 */ }
+      return;
+    }
     if (story.chapter === NEVER && !story.openingSeen[String(NEVER)]
       && playOpeningScene(business, NEVER, function () { offerAfterClaim(business, 0); })) return;
     if (!window.SGBGuide || typeof window.SGBGuide.offerChapter !== "function") return;

@@ -317,10 +317,19 @@
        정약용 그림(assets/citizens-extra/정약용.webp, 768×1024 · SD assets/sd-citizens-extra/정약용.webp)을
        쓴다. 배경이 있는 3:4 초상이라 다른 스토리 인물처럼 액자 틀(framed)로 세운다. */
     "부동산 직원": {
-      name: "부동산 직원", note: "공인중개사 · 성남 모란",
+      name: "부동산 직원", note: "공인중개사 · 다산 부동산",
       figure: "assets/citizens-extra/정약용.webp", photo: "assets/citizens-extra/정약용.webp",
       sd: "assets/sd-citizens-extra/정약용.webp",
       framed: true, initial: "부",
+      offer: "아버님 명의로 남은 땅과 건물 이야기, 들어 보시겠습니까?",
+    },
+    /* 2026-12-25 현민 님 — 다산 부동산 대사(2장 s2-2)에서 이름을 밝힌 뒤("혹시 … 아니세요?"부터)의
+       화자 표시. "부동산 직원"과 같은 정약용 그림을 쓴다. */
+    "정약용": {
+      name: "정약용", note: "공인중개사 · 다산 부동산",
+      figure: "assets/citizens-extra/정약용.webp", photo: "assets/citizens-extra/정약용.webp",
+      sd: "assets/sd-citizens-extra/정약용.webp",
+      framed: true, initial: "정",
       offer: "아버님 명의로 남은 땅과 건물 이야기, 들어 보시겠습니까?",
     },
     /* 2026-12-20 — 12장 예고 초선(옆 가게 사장)과 시즌 2 예고 동탁·여포.
@@ -953,6 +962,15 @@
         if (next && window.setTimeout) {
           window.setTimeout(function () { scheduleNextOffer(next, 0); }, 260);
         }
+        /* 2026-12-25 현민 님 — 미뤄 둔 장각 '첫 개업' 장면을 닫으면 다음 장(3장) 제안을 이어서 연다. */
+        var afterSceneChapter = pendingSceneNextChapter;
+        pendingSceneNextChapter = 0;
+        if (afterSceneChapter && window.setTimeout) {
+          window.setTimeout(function () {
+            if (isDialogShowing()) return;
+            offerChapter(afterSceneChapter);
+          }, 260);
+        }
         /* 노식이 점장 자리에 앉은 뒤 아직 서하 장면을 안 봤으면 — 다른 창이 닫힌 지금 이어서 확인. */
         scheduleAfterManager(450);
       });
@@ -1174,7 +1192,7 @@
       miniDone = null;
       if (paybackBox) paybackBox.hidden = true;
       current = { mode: "offer" };
-      dialog.classList.remove("is-story");
+      dialog.classList.remove("is-story", "is-special-ssr");
       setCharacter(info);
       tagEl.textContent = "스토리 제안";
       storyEl.hidden = true;
@@ -1239,9 +1257,10 @@
       if (paybackBox) paybackBox.hidden = true;
       current = { mode: "story" };
       dialog.classList.add("is-story");
-      tagEl.textContent = "스토리 장면";
+      dialog.classList.remove("is-special-ssr");
+      tagEl.textContent = scene.badge || "스토리 장면";
       var sceneSpeaker = scene.funeralTurn && scene.lines[0] && scene.lines[0].who;
-      storyKickerEl.textContent = "스토리 · " + (sceneSpeaker || (info ? info.name : GUIDE_NAME));
+      storyKickerEl.textContent = "스토리 · " + (sceneSpeaker || scene.kicker || (info ? info.name : GUIDE_NAME));
       storyTitleEl.textContent = scene.title || "";
       /* 2026-12-19 — 장면 그림: 경로가 있는 장만 제목 위에 16:9 로 띄우고, 없으면 숨긴다. */
       if (storyArtWrap && storyArtEl) {
@@ -1303,6 +1322,8 @@
       }
       storyEl.hidden = false;
       showFilm(scene);
+      /* 2026-12-25 현민 님 — 창(페이지)마다 버튼 글씨를 따로 줄 수 있다(한 대화를 두 창으로 나눌 때 다음 → 닫기). */
+      if (storyGoBtn) storyGoBtn.textContent = scene.button || "계속";
       cardEl.hidden = true;
       if (storyGoBtn) storyGoBtn.focus({ preventScroll: true });
     }
@@ -1395,7 +1416,7 @@
       setCornerClose(false);
       if (paybackBox) paybackBox.hidden = true;
       current = { mode: "phone" };
-      dialog.classList.remove("is-story");
+      dialog.classList.remove("is-story", "is-special-ssr");
       dialog.classList.add("is-phone");
       tagEl.textContent = "스토리 장면";
       storyEl.hidden = true;
@@ -1434,7 +1455,8 @@
        전신·명패 + {who, text} 말풍선 3~4줄 + [닫기], 삽화는 그 장 장면 그림을 작은 카드로.
        닫히면 그 창이 진짜로 닫힌 뒤 onClosed 를 부른다(quest-story.js 가 처음 1회 보상을 지급). */
     function openMiniStory(payload, onClosed) {
-      if (!payload || !Array.isArray(payload.lines) || !payload.lines.length) return false;
+      var paged = Boolean(payload && Array.isArray(payload.pages) && payload.pages.length);
+      if (!payload || (!paged && !(Array.isArray(payload.lines) && payload.lines.length))) return false;
       var business = getBusiness();
       build();
       pending = null;
@@ -1442,12 +1464,26 @@
       miniDone = typeof onClosed === "function" ? onClosed : null;
       var info = infoForName(payload.who || "");
       setCharacter(info);
-      playStory([{
+      /* 2026-12-25 현민 님 — 한 대화를 여러 창(페이지)으로 나눠 보여 줄 수 있다(2장 부동산 · 텃밭 재회).
+         pages 가 있으면 페이지마다 한 창이고, 버튼 글씨·윗표식·제목도 페이지마다 따로 쓴다. */
+      var scenes = paged ? payload.pages.map(function (page) {
+        return {
+          title: page.title || payload.title || "",
+          kicker: page.kicker || "",
+          badge: payload.badge || "",
+          lines: (page.lines || []).slice(),
+          art: payload.art || "",
+          button: page.button || "다음",
+          playRecorder: false,
+        };
+      }) : [{
         title: payload.title || "",
+        badge: payload.badge || "",
         lines: payload.lines.slice(),
         art: payload.art || "",
         playRecorder: false,
-      }], info);
+      }];
+      playStory(scenes, info);
       if (payload.kind === "chapterFilm") {
         /* 2026-12-21 — 장 완료 영상 태그는 그 영상이 붙은 장 번호를 따른다(1장 완료 = legacy.mp4). */
         tagEl.textContent = (payload.chapter ? payload.chapter + "장 완료" : "장 완료");
@@ -1465,10 +1501,13 @@
       }
       if (payload.kind === "beat") {
         /* 2026-12-21 — 2장 1회 대화 장면(부동산 '성남 모란' · 텃밭 조조 재회 · 2층 낡은 수첩 발견).
-           renderStory 가 줄마다 {who} 얼굴·이름을 붙이고, 닫으면 miniDone(playBeat) 이 비트를 기록한다. */
+           renderStory 가 줄마다 {who} 얼굴·이름을 붙이고, 닫으면 miniDone(playBeat) 이 비트를 기록한다.
+           2026-12-25 — pages 로 나뉜 대화는 renderStory 가 창마다 윗표식·제목·버튼 글씨를 맞춘다. */
         tagEl.textContent = payload.badge || "스토리 장면";
-        if (storyKickerEl) storyKickerEl.textContent = "스토리 · " + (payload.kicker || (info ? info.name : ""));
-        if (storyGoBtn) storyGoBtn.textContent = payload.button || "닫기";
+        if (!paged) {
+          if (storyKickerEl) storyKickerEl.textContent = "스토리 · " + (payload.kicker || (info ? info.name : ""));
+          if (storyGoBtn) storyGoBtn.textContent = payload.button || "닫기";
+        }
         openDialog();
         return true;
       }
@@ -1512,6 +1551,14 @@
         if (res.moved > 0 && res.state && res.state.chapter > shownChapter) {
           var nextChapter = res.state.chapter;
           close();
+          /* 2026-12-25 현민 님 — 미뤄 둔 장각 '첫 개업' 장면(pendingScenes)이 대기 중이면 3장 장면보다
+             먼저 그 장면을 보여 주고, 장면이 닫힐 때 pendingSceneNextChapter 로 다음 장 제안을 이어 연다. */
+          var pendNow = now.story && Array.isArray(now.story.pendingScenes) ? now.story.pendingScenes : [];
+          if (pendNow.length && typeof window.SGBGuide === "object" && window.SGBGuide.active
+            && typeof window.SGBGuide.active.showPendingScene === "function") {
+            try { window.SGBGuide.active.showPendingScene(0); } catch (error) { /* 아래 기존 흐름 */ }
+            return;
+          }
           if (window.setTimeout) window.setTimeout(function () { offerChapter(nextChapter); }, 300);
           return;
         }
@@ -1568,6 +1615,23 @@
          새 장 제시(review=false)든 다시 짚기(review=true)든 같은 [닫기] 버튼이다. */
       nextBtn.textContent = "닫기";
       questBox.replaceChildren();
+
+      /* 2026-12-25 현민 님 — [스페셜] 조조의 합류(s2-4) 카드는 안내자를 노식 대신 조조로 세우고
+         금밋 SSR 카드로 꾸민다(다른 장·일반 퀘스트 카드는 그대로). */
+      var questList = Array.isArray(pres.quests) ? pres.quests : [];
+      var leadQuest = null;
+      for (var lq = 0; lq < questList.length; lq += 1) {
+        if (!questList[lq].cleared) { leadQuest = questList[lq]; break; }
+      }
+      var ssrQuest = Boolean(leadQuest && leadQuest.id === "s2-4");
+      if (ssrQuest) {
+        info = infoForName("조조");
+        setCharacter(info);
+        dialog.classList.add("is-special-ssr");
+      } else if (dialog.classList.contains("is-special-ssr")) {
+        dialog.classList.remove("is-special-ssr");
+        setCharacter(info || infoForName(GUIDE_NAME));
+      }
 
       var qhead = document.createElement("div");
       qhead.className = "gd-quest-head";
@@ -2267,6 +2331,8 @@
        1회 보여 주고 sceneShown["2"]=true 로 남긴다. */
     var pendingSceneTimer = 0;
     var pendingSceneBlockedAt = 0;
+    /* 2026-12-25 현민 님 — 미뤄 둔 장면(2장 장각 '첫 개업')을 닫으면 이어서 제안할 다음 장 번호. */
+    var pendingSceneNextChapter = 0;
     function pendingSceneQueue(business) {
       var story = business && business.story;
       return story && Array.isArray(story.pendingScenes) ? story.pendingScenes : [];
@@ -2315,6 +2381,7 @@
         pending = null;
         storyNext = { kind: "close" };
         miniDone = null;
+        pendingSceneNextChapter = num + 1;
         var info = infoForName(pres.guide || GUIDE_NAME);
         setCharacter(info);
         if (!playStory([pres.scene], info)) return false;
@@ -2505,7 +2572,8 @@
       var info = infoForName(payload.who || "");
       return openMiniStory({
         kind: "beat", who: payload.who || "", title: payload.title || "", badge: payload.badge || "",
-        kicker: payload.kicker || (info ? info.name : ""), art: payload.art || "", lines: payload.lines.slice(),
+        kicker: payload.kicker || (info ? info.name : ""), art: payload.art || "",
+        lines: payload.lines.slice(), pages: payload.pages || null,
       }, function () {
         var now = getBusiness();
         if (!now) return;
