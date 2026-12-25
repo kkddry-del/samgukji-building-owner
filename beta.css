@@ -2106,9 +2106,9 @@ img.le-grass{
   box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
 }
 
-/* 증축 미니어처 한 장을 옥상 1칸, 상층 각 1칸, 상점 2칸으로 나눠 쌓는다. */
+/* 증축 미니어처 한 장을 옥상, 상층 각 1칸, 상점 2칸으로 나눠 쌓는다. */
 .bld-mini{
-  --unit:14px;
+  --unit:13px;--cap:8px;
   grid-column:1;grid-row:1 / span 2;
   position:relative;align-self:stretch;width:68px;min-height:102px;
 }
@@ -2126,20 +2126,22 @@ img.le-grass{
   background:radial-gradient(ellipse,#58361866,transparent 72%);
 }
 .bld-mini-body{
-  position:absolute;bottom:3px;left:2px;width:64px;
+  position:absolute;bottom:3px;left:0;width:68px;
   display:flex;flex-direction:column-reverse;
   filter:drop-shadow(1px 2px 1px #60391433);
 }
 .bld-mini-floor,.bld-mini-roof{
   position:relative;height:var(--unit);width:100%;
-  background:url("shop-mini.webp") center 66.6667% / 100% calc(7 * var(--unit)) no-repeat;
+  background:url("shop-mini.webp") center 65.035% / 100% calc(6 * var(--unit) + var(--cap)) no-repeat;
 }
 .bld-mini-floor[data-lv="1"]{height:calc(2 * var(--unit));background-position:center bottom}
-.bld-mini-floor[data-lv="3"]{background-position:center 50%}
-.bld-mini-floor[data-lv="4"]{background-position:center 33.3333%}
-.bld-mini-floor[data-lv="5"]{background-position:center 16.6667%}
-.bld-mini-roof{order:1;z-index:1;background-position:center top}
-.bld-mini-floor.is-future,.bld-mini-floor i,.bld-mini-sign{display:none}
+.bld-mini-floor[data-lv="3"]{background-position:center 47.086%}
+.bld-mini-floor[data-lv="4"]{background-position:center 29.1375%}
+.bld-mini-floor[data-lv="5"]{background-position:center 11.189%}
+.bld-mini-roof{order:1;height:var(--cap);z-index:1;background-position:center top}
+.market-marker--own .market-building-art{position:relative;display:block;height:51px}
+.market-marker--own .bld-mini-body{--unit:8px;--cap:5px;width:42px;left:50%;transform:translateX(-50%);bottom:10px}
+.market-marker--own .bld-mini-floor.is-building{animation:none}
 .bld-mini-floor.is-built{filter:saturate(.48) brightness(.87)}
 .bld-mini-floor.is-building::after{
   content:"";position:absolute;inset:1px 9% 2px;

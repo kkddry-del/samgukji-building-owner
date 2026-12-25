@@ -9542,10 +9542,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   /* 증축 카드 왼쪽의 작은 미니어처 건물 — 2026-12-25 현민 님
      "증축버튼 좌측에 내 건물 모양 하나 작게 만들어 주고 현재 몇층짜리 건물이고 증축시 올라가는 모양
       넣어줄래? 작은 미니어쳐 처럼 보기 편하게".
-     · 아래(1F)부터 지어진 층만큼 층 블록을 쌓고, 위 남은 층(최대 5층)은 점선 윤곽으로 보여 준다.
-       영업 중인 층은 불 켜진 창, 미분양 층은 차분한 창, 공사 중 층은 노란 줄무늬로 구분한다.
-     · 공사가 시작되면(층이 붙으면) 새 층이 아래에서 위로 솟아오르고 옥상이 한 칸 올라가며,
-       공사가 끝나면 완공된 층이 다시 한 번 솟아오르며 불이 들어온다. */
+     · 공사 시작 시 옥상이 한 층 올라가고 완공 시 새 층이 밝아진다. */
   let bldMiniPrev = null;            /* 바로 앞 증축 카드의 {floors, buildingLevel} — 공사 시작·완공을 알아채 애니메이션을 켠다 */
   function buildingMini(business, floors, max, buildingLevel) {
     const prev = bldMiniPrev;
@@ -9566,31 +9563,31 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     badge.setAttribute("aria-hidden", "true");
     const ground = node("span", "", "bld-mini-ground");
     ground.setAttribute("aria-hidden", "true");
+    mini.append(badge, ground, shopModel(business, buildingLevel, justBuilt));
+    return mini;
+  }
+
+  /* 건물 관리와 부동산 지도가 같은 층별 외관을 사용한다. */
+  function shopModel(business, buildingLevel, justBuilt = 0) {
+    const floors = business.floors.length;
     const bodyEl = node("div", "", "bld-mini-body");
-    /* 지붕(옥상) — 지어진 층 수만큼 위로 올라간다(CSS bottom: --floors × 층 높이) */
+    /* 옥상은 CSS order로 최상층 위에 놓는다. */
     const roof = node("div", "", "bld-mini-roof");
     roof.setAttribute("aria-hidden", "true");
-    roof.append(node("span", "상가", "bld-mini-sign"));
     bodyEl.append(roof);
     /* 1F부터 차례대로 — flex-direction: column-reverse라 화면에서는 아래에서 위로 쌓인다 */
-    for (let level = 1; level <= max; level += 1) {
+    for (let level = 1; level <= floors; level += 1) {
       const fl = node("span", "", "bld-mini-floor");
       fl.dataset.lv = String(level);
-      if (level <= floors) {
-        const building = Boolean(buildingLevel) && level === buildingLevel;
-        const open = !building && storeIsOpen(business.floors[level - 1]);
-        fl.classList.add(building ? "is-building" : (open ? "is-open" : "is-built"));
-        if (!building) {
-          for (let w = 0; w < 4; w += 1) fl.append(node("i", "", ""));
-        }
-        if (justBuilt && level === justBuilt) fl.classList.add("is-new");
-      } else {
-        fl.classList.add("is-future");
-      }
+
+      const building = Boolean(buildingLevel) && level === buildingLevel;
+      const open = !building && storeIsOpen(business.floors[level - 1]);
+      fl.classList.add(building ? "is-building" : (open ? "is-open" : "is-built"));
+
+      if (justBuilt && level === justBuilt) fl.classList.add("is-new");
       bodyEl.append(fl);
     }
-    mini.append(badge, ground, bodyEl);
-    return mini;
+    return bodyEl;
   }
 
   /* 증축 줄 — 지금 몇 층인지 점으로 보여 주고 [1개 층 증축]을 둔다.
@@ -12083,7 +12080,10 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const art = node("span", "", "market-building-art");
       art.setAttribute("aria-hidden", "true");
       const top = 33 - floors * 5;
-      art.innerHTML = building === namhwa ? `<svg viewBox="0 0 80 98" focusable="false">
+      if (building === player) {
+        const active = business.floors.findIndex(floorIsBuilding) + 1;
+        art.append(shopModel(business, active));
+      } else art.innerHTML = building === namhwa ? `<svg viewBox="0 0 80 98" focusable="false">
 <defs>
 <linearGradient id="nh-glass" x2=".92" y2=".4"><stop stop-color="#146582"/><stop offset=".44" stop-color="#84e0dc"/><stop offset=".5" stop-color="#45bfc9"/><stop offset="1" stop-color="#13657b"/></linearGradient>
 <linearGradient id="nh-gold"><stop stop-color="#af7328"/><stop offset=".42" stop-color="#fff3b6"/><stop offset="1" stop-color="#d8a34a"/></linearGradient></defs>
