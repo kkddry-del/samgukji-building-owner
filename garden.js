@@ -903,7 +903,7 @@ window.SGBGarden = (() => {
     /* ---------- 걷기 ---------- */
     function paint() {
       place(player, pos[0], pos[1]);
-      setTall(player, 140 * depth(pos[1]));
+      setTall(player, 154 * depth(pos[1]));
       player.dataset.x = pos[0].toFixed(1);
       player.dataset.y = pos[1].toFixed(1);
     }
