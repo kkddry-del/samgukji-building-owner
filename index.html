@@ -781,6 +781,7 @@ img,svg{display:block;}
   font:inherit; font-weight:900; font-size:14px; color:white; background:#23365d; cursor:pointer;
 }
 .call-reject, .reject-actions .call-reject { background:linear-gradient(#d43638,#ab1725); box-shadow:0 2px 4px #68182133; }
+.call-reject:disabled { opacity:.64; cursor:default; }
 #rejectInterviews { width:min(90vw,350px); box-sizing:border-box; padding:21px 16px 16px;
   margin:auto; border:2px solid #dfbe78; border-radius:20px; background:#fff9ea; color:#322415; text-align:center; word-break:keep-all; }
 #rejectInterviews::backdrop { background:#090f22ab; }
@@ -4263,19 +4264,19 @@ img,svg{display:block;}
   const rejectDialog = $("rejectInterviews");
   let rejectPreview = null;
 
-  function isWaitingReporter(entry){
-    return entry.kind === "press" && (entry.state === "new" || entry.state === "seen");
+  function isWaitingInterview(entry){
+    return (entry.kind === "press" || entry.kind === "influencer") && (entry.state === "new" || entry.state === "seen");
   }
 
   function openRejectInterviews(){
     const business = state.business;
-    const calls = business.callLog.filter(isWaitingReporter);
+    const calls = business.callLog.filter(isWaitingInterview);
     if (!calls.length) return renderCallScreen();
     const names = new Set(calls.map(entry => entry.name));
     const before = interviewEffectPercent(business);
     const after = Math.max(INTERVIEW_OUTCOME_MIN, before - names.size);
     rejectPreview = {business, calls, names, before, after};
-    $("rejectSummary").textContent = "기자 " + names.size + "명 · 요청 " + calls.length + "건\n"
+    $("rejectSummary").textContent = "인터뷰 요청자 " + names.size + "명 · 요청 " + calls.length + "건\n기자·인플루언서만 해당\n"
       + "수익률 보정 " + effectPercentText(before) + " → " + effectPercentText(after)
       + "\n1명당 1%p 감소 · 최저 -10%";
     rejectDialog.showModal();
@@ -4288,7 +4289,7 @@ img,svg{display:block;}
     rejectDialog.close();
     if (business !== state.business || !callScreen.open) return;
     // 비서 자동 응대나 새 전화로 확인 내용이 바뀌면 다시 선택하도록 한다.
-    const current = business.callLog.filter(isWaitingReporter);
+    const current = business.callLog.filter(isWaitingInterview);
     if (current.length !== calls.length || current.some((entry,i) => entry.id !== calls[i].id)
         || before !== interviewEffectPercent(business)) {
       renderCallScreen();
@@ -4300,15 +4301,15 @@ img,svg{display:block;}
     const doneClock = gameClockMs(business);
     current.forEach(entry => Object.assign(entry, {state:"done", rejected:true, doneAt, doneClock}));
     const guest = business.pressGuest;
-    if (guest && guest.kind === "press" && names.has(guest.name)) business.pressGuest = null;
+    if (guest && current.some(entry => entry.kind === guest.kind && entry.name === guest.name)) business.pressGuest = null;
     business.interviewEffect = {
-      percent:after, label:"인터뷰 거절", name:"기자 " + names.size + "명",
-      kind:"press", at:doneAt, callId:current[0].id
+      percent:after, label:"인터뷰 거절", name:"인터뷰 요청자 " + names.size + "명",
+      kind:current[0].kind, at:doneAt, callId:current[0].id
     };
     saveProfile();
     renderMain();
     renderCallScreen();
-    toast("기자 " + names.size + "명 인터뷰 거절 · 수익률 보정 " + effectPercentText(after));
+    toast("인터뷰 요청자 " + names.size + "명 인터뷰 거절 · 수익률 보정 " + effectPercentText(after));
   }
   $("answerInterview").addEventListener("click", () => resolveInterviews(false));
   $("confirmReject").addEventListener("click", () => resolveInterviews(true));
@@ -4377,11 +4378,12 @@ img,svg{display:block;}
       list.append(empty);
     }
     pending.forEach(entry => list.append(buildCallCard(entry, business, log)));
-    if (pending.some(isWaitingReporter)) {
+    {
       const reject = document.createElement("button");
       reject.type = "button";
       reject.className = "call-reject";
-      reject.textContent = "인터뷰 모두거절";
+      reject.disabled = !pending.some(isWaitingInterview);
+      reject.textContent = reject.disabled ? "인터뷰 모두거절 · 대기 없음" : "인터뷰 모두거절";
       reject.addEventListener("click", openRejectInterviews);
       list.append(reject);
     }
