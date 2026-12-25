@@ -493,3 +493,8 @@
   font-size:10.5px;font-weight:800;line-height:1.2;
   border:1px solid #1d57a6;background:linear-gradient(180deg,#5da8ff,#2f7bd8);color:#ffffff;box-shadow:0 1px 0 #cfe4ff;
 }
+
+/* 중앙 길 쪽 물길을 수직으로 맞춘다. 그림만 보정하고 작물과 버튼은 그대로 둔다. */
+.gd-cell > .gd-bed-art{transform-origin:50% 90%}
+.gd-cell:has(> .gd-bed:is([data-plot="1"],[data-plot="3"])) > .gd-bed-art{transform:skewX(-10.35deg)}
+.gd-cell:has(> .gd-bed:is([data-plot="2"],[data-plot="4"])) > .gd-bed-art{transform:skewX(9.2deg)}
