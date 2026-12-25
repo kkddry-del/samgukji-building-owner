@@ -1108,10 +1108,10 @@
 .mkt-list-row:active { background: rgba(255, 214, 130, .68); }
 /* 장보기 전용 상품 사진, 4열 × 3행. 마지막 칸은 공통 장바구니. */
 .mkt-list-ico {
-  flex: 0 0 26px;
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+  border-radius: 3px;
   background: #fff6e9 url("assets/market-groceries-1225.webp") 100% 100% / 400% 300% no-repeat;
   box-shadow: inset 0 0 0 1px rgba(102,65,25,.1);
 }
