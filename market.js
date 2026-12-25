@@ -1137,7 +1137,7 @@
         row.type = "button";
         row.dataset.item = item.key;
         var ico = make("span", "mkt-list-ico");
-        ico.innerHTML = ICONS[item.key] || "";
+        ico.setAttribute("aria-hidden", "true");
         var txt = make("span", "mkt-list-tx");
         var b = make("b", "", item.name);
         var small = make("small", "");
