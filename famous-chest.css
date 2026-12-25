@@ -3,109 +3,81 @@
 #betaPanel.panel-fam-chest {
   width: min(calc(100% - 24px), 570px);
   max-height: min(calc(100dvh - 24px), 760px);
-  padding: 0 8px 8px;
-  border: 3px solid #704322 !important;
-  border-radius: 29px 29px 19px 19px;
-  background: linear-gradient(90deg, #80532c, #bd8148 48%, #80532c);
-  box-shadow: 0 0 0 2px #d3a866, 0 12px 0 -5px #4d2b19, 0 24px 55px #1e130cbb;
+  --chest-time: .65s;
+  --walnut: linear-gradient(180deg,#fff0cd12,#180e0b45 45%,#1209059c),
+    linear-gradient(90deg,#1a0f0bcc,#321f18a8 36%,#231712ae 70%,#170e09cc),
+    url("assets/famous-chest-wood.svg") center / cover, #543528;
+  --brass: linear-gradient(105deg,#8a714c,#c0a679 28%,#d1ba90 48%,#aa9067 83%,#90734d);
+  --stud: radial-gradient(circle at 40% 34%,#e1cda6,#8f7652 44%,#47331f 60%,transparent 72%);
+  padding:0 6px 6px;
+  border:1px solid #251913 !important;
+  border-radius:24px 24px 10px 10px;
+  background:var(--walnut);
+  box-shadow:inset 0 0 0 1px #c6ab7959,0 4px 5px #100c0966,0 20px 45px #100b087a;
 }
-#betaPanel.panel-fam-chest::backdrop { background: #282016bc; }
+#betaPanel.panel-fam-chest::backdrop { background:#12100ecc; }
 #betaPanel.panel-fam-chest .panel-head {
-  display: block;
-  padding: 0;
-  border-bottom: 0;
-  background: none;
-  border-radius: 0;
-  perspective: none;
+  display:block; padding:0; border:0; background:none; border-radius:0; perspective:none;
 }
-/* 2026-12-25 현민 님 — 명물 관리 뚜껑에 제목·닫기를 넣었으니 아래 머리줄(h2 · 닫기 form)은 숨긴다. */
 #betaPanel.panel-fam-chest .panel-head > h2,
-#betaPanel.panel-fam-chest .panel-head > form {
-  display: none !important;
-}
-/* 2026-12-25 현민 님 — 금색 판 별(✧)을 빼고 양쪽 판을 대칭으로.
-   2026-12-25 2차 — "명물관리 버튼이 이름이랑 같이 작게 줄여줘": 뚜껑 높이·양쪽 판·글씨·자물쇠를
-   모두 같은 비율로 아담하게(양 판 92×32.6px · 글씨 13.26px · 자물쇠 26×21px · 뚜껑 56px).
-   왼쪽 판 = '명물 관리' 제목 · 가운데 = 자물쇠 · 오른쪽 판 = '닫기' 버튼 */
+#betaPanel.panel-fam-chest .panel-head > form { display:none !important; }
 #betaPanel.panel-fam-chest .famous-chest-lid:not([hidden]) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  column-gap: 6px;
-  height: clamp(44px, 10dvh, 56px);
-  margin: 5px -5px 3px;
-  padding: 0 4.5%;
-  box-sizing: border-box;
-  border: 3px solid #d8a250;
-  border-bottom: 5px solid #f0bd66;
-  border-radius: 20px 20px 6px 6px;
-  box-shadow: inset 0 0 0 2px #7c4a28, inset 0 -7px 12px #2a171b99, 0 3px 0 #45251a;
-  background:
-    radial-gradient(ellipse at 50% 95%, #ffe4a53c, transparent 60%),
-    linear-gradient(90deg, #4a241f55, transparent 23% 77%, #4a241f55),
-    url("assets/famous-chest-wood.svg") center / 100% 100%, #94563a;
-  transform-origin: 50% 100%;
-  pointer-events: auto;
+  position:relative; display:grid; grid-template-columns:1fr auto 1fr;
+  align-items:center; gap:6px; height:clamp(54px,10dvh,68px);
+  margin:1px -5px 2px; padding:0 8%; box-sizing:border-box;
+  border-radius:23px 23px 2px 2px; overflow:hidden;
+  border-top:1px solid #ae916b; border-bottom:2px solid #21150f;
+  background:linear-gradient(#0003,transparent 26%,transparent 80%,#0a050566),var(--walnut);
+  box-shadow:inset 0 1px #ffe3ac22,inset 0 -1px #b69968,0 2px 3px #1f120b88;
+  pointer-events:auto;
 }
-.famous-chest-lid::before, .famous-chest-lid::after { content: none; display: none; }
+.famous-chest-lid::before,.famous-chest-lid::after {
+  content:""; position:absolute; inset-block:0; width:4%; pointer-events:none;
+  background:var(--stud) center 20% / 5px 5px no-repeat,
+    var(--stud) center 84% / 5px 5px no-repeat,
+    linear-gradient(#36231299,#fff0c622 28%,#3a271689),var(--brass);
+  box-shadow:inset 1px 0 #e6d4aa77,inset -1px 0 #513c25,1px 0 3px #1f130e99;
+}
+.famous-chest-lid::before { left:4%; }
+.famous-chest-lid::after { right:4%; }
 .famous-chest-plate {
-  display: grid;
-  place-items: center;
-  justify-self: center;
-  width: min(100%, 92px);
-  min-width: 0;
-  height: 68%;
-  min-height: 30px;
-  padding: 0 6px;
-  box-sizing: border-box;
-  border-radius: 12px 12px 5px 5px;
-  border-left: 1px solid #f7d781;
-  border-right: 1px solid #7e4a25;
-  background: linear-gradient(105deg, #b77735, #f5d388 40%, #ca9048 72%, #9e5e2c);
-  color: #5c3413;
-  font: 900 clamp(11px, 3.4vw, 14px)/1 var(--font-serif);
-  letter-spacing: -.03em;
-  text-shadow: 0 1px #fbe3a3;
-  white-space: nowrap;
-  box-shadow: inset 0 1px 0 #ffe9ae, inset 0 -2px 0 #8a5528, 0 2px 3px #3b201859;
+  display:grid; place-items:center; justify-self:center;
+  width:min(95%,94px); height:36px; box-sizing:border-box;
+  border:1px solid #47341f; border-radius:3px;
+  background:var(--stud) 5px center / 4px 4px no-repeat,
+    var(--stud) right 5px center / 4px 4px no-repeat,
+    repeating-linear-gradient(0deg,#fff5da10 0 1px,#43321a0c 1px 2px),var(--brass);
+  color:#291e13; font:700 clamp(12px,3.3vw,14px)/1 var(--font-serif);
+  white-space:nowrap; text-shadow:0 1px #f4e7cb66;
+  box-shadow:inset 0 1px #f4e6c9a6,inset 0 -1px #675133,0 2px 3px #100a0688;
 }
 .famous-chest-plate-close {
-  cursor: pointer;
-  font-family: var(--font-sans);
-  font-weight: 800;
-  letter-spacing: -.01em;
-  color: #5c3413;
-  appearance: none;
+  padding:0; cursor:pointer; font-family:var(--font-sans); appearance:none;
 }
-.famous-chest-plate-close:hover { filter: brightness(1.04); }
-.famous-chest-plate-close:active { transform: translateY(1px); filter: brightness(.96); }
-.famous-chest-plate-close:focus-visible { outline: 2px solid #ffe7a8; outline-offset: 2px; }
+.famous-chest-plate-close:active { filter:brightness(.88); }
+.famous-chest-plate-close:focus-visible { outline:2px solid ivory; outline-offset:2px; }
 .famous-chest-lock {
-  position: relative;
-  left: auto;
-  bottom: auto;
-  transform: none;
-  justify-self: center;
-  width: 26px;
-  height: 21px;
-  border: 1px solid #f5cf82;
-  border-radius: 6px 6px 9px 9px;
-  background: linear-gradient(130deg, #ffe7ac, #d59848 67%, #8b4d29);
-  box-shadow: 0 2px 3px #3b2018;
+  position:relative; justify-self:center; width:30px; height:38px;
+  border:1px solid #473521; border-radius:3px 3px 12px 12px;
+  background:linear-gradient(#44341e77,transparent 22%,#44341e44),var(--brass);
+  box-shadow:inset 0 1px #e6cc9c,0 2px 4px #110904aa;
 }
 .famous-chest-lock::before {
-  content: "";
-  position: absolute; inset: 6px 9px 4px;
-  background: radial-gradient(circle at 50% 30%, #532b1d 0 2.2px, transparent 2.8px),
-    linear-gradient(#532b1d,#532b1d) center bottom / 2.4px 7px no-repeat;
+  content:""; position:absolute; inset:0;
+  background:var(--stud) 4px 4px / 4px 4px no-repeat,var(--stud) right 4px top 4px / 4px 4px no-repeat,
+    radial-gradient(circle at 50% 43%,#1b130e 3.5px,transparent 4px),
+    linear-gradient(#19110c,#2b1f14) center 64% / 4px 10px no-repeat;
+  filter:drop-shadow(0 1px #f5dbab88);
 }
 #betaPanel.panel-fam-chest #panelBody {
-  padding: 1px 11px 10px;
-  border-inline: 2px solid #d6a460;
-  border-bottom: 3px solid #d6a460;
-  border-radius: 0 0 12px 12px;
-  color: #3f2b21;
-  background: radial-gradient(ellipse at 50% 0%, #ffedbd, #fff8ec 280px);
+  padding:1px 11px 10px; border:1px solid #9c865f; border-radius:0 0 5px 5px;
+  color:#332b22; background:#f5f1e7; box-shadow:inset 0 2px 8px #38231321;
+}
+#betaPanel.panel-fam-chest .famous-tab {
+  background:#ece6da; color:#42392e; border:1px solid #c9bdab; border-radius:5px; box-shadow:none;
+}
+#betaPanel.panel-fam-chest .famous-tab.is-on {
+  background:#42352c; color:#fff9ed; border-color:#42352c;
 }
 #betaPanel.panel-fam-chest .famous-summary {
   margin: 8px 0 2px;
@@ -125,7 +97,7 @@
 /* Reveal from the brass seam. No overlay intercepts taps or changes scroll height. */
 @media (prefers-reduced-motion: no-preference) {
   #betaPanel.panel-fam-chest[open] {
-    animation: chest-unseal .46s cubic-bezier(.25,.75,.22,1);
+    animation: chest-unseal var(--chest-time) cubic-bezier(.25,.75,.22,1);
   }
   #betaPanel.panel-fam-chest[open]::before,
   #betaPanel.panel-fam-chest[open]::after {
@@ -135,18 +107,17 @@
     z-index: 5;
     inset-inline: 0;
     height: 50%;
-    background:
-      linear-gradient(90deg, transparent 9%, #b67b39 9%, #ffde8a 12%, #a46028 15%, transparent 15% 85%, #b67b39 85%, #ffde8a 88%, #a46028 91%, transparent 91%),
-      url("assets/famous-chest-wood.svg") center / cover, #93542e;
-    box-shadow: inset 0 0 0 3px #e6b45e, inset 0 0 24px #361807;
-    animation: chest-slide .46s cubic-bezier(.46,.06,.21,1) forwards;
+    background:var(--brass) 4.16% center / 4% 100% no-repeat,
+      var(--brass) 95.84% center / 4% 100% no-repeat,var(--walnut);
+    box-shadow:inset 0 0 0 1px #a88b60,inset 0 0 24px #190e09b3;
+    animation: chest-slide var(--chest-time) cubic-bezier(.46,.06,.21,1) forwards;
   }
   #betaPanel.panel-fam-chest[open]::before { top: 0; transform-origin: top; }
   #betaPanel.panel-fam-chest[open]::after { bottom: 0; transform-origin: bottom; }
 }
 @keyframes chest-unseal {
   from { clip-path: inset(42% 0 42% round 14px); }
-  to { clip-path: inset(0 round 18px); }
+  to { clip-path: inset(0 round 24px 24px 10px 10px); }
 }
 @keyframes chest-slide {
   from { transform: scaleY(1); }
