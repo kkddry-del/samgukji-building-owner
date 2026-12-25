@@ -17407,6 +17407,23 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     renderedInfluencerView = nextPhoneView;
   }
 
+  /* 2026-12-25 현민 님 — 점장·직원 뽑기 화면의 뽑기 기계(.staff-draw)가 sticky 헤더 바로 아래에
+     오도록 패널 스크롤을 맞춘다. 헤더 높이(직원 채용은 채용한 직원 줄이 붙어 더 높다)와 그 위
+     내용(SSR 타일·채용한 점장 줄·안내 문구)이 달라도 열 때마다 실제 위치를 재서 맞춘다. */
+  function scrollToDrawMachine() {
+    const box = body.querySelector(".staff-draw");
+    if (!box) return;
+    const frame = dialog.getBoundingClientRect();
+    const head = dialog.querySelector(".panel-head");
+    const boxTop = box.getBoundingClientRect().top - frame.top + dialog.scrollTop;
+    const headBottom = head ? Math.max(0, head.getBoundingClientRect().bottom - frame.top) : 0;
+    const max = Math.max(0, dialog.scrollHeight - dialog.clientHeight);
+    const target = Math.max(0, Math.min(boxTop - headBottom - 8, max));
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (typeof dialog.scrollTo === "function") dialog.scrollTo({top: target, behavior: reduce ? "auto" : "smooth"});
+    else dialog.scrollTop = target;
+  }
+
   function open(key, options = {}) {
     /* 2026-12-20 (#50188) — 스토리 퀘스트 b2-2 '사무실 비서 배치' 의 [이동]·[바로가기] —
        사장실(건물주 사무실) 화면으로 바로 연다(비서 배치 카드는 그 화면 안에 있다). */
@@ -17545,6 +17562,14 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     render();
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
+    /* 2026-12-25 현민 님 — 점장 뽑기·직원 뽑기 화면("점장 채용"·"직원 채용")은 맨 위가 아니라
+       뽑기 기계가 화면에 바로 들어오게 스크롤을 내려서 연다. 버튼 클릭·퀘스트 [수락]·가이드
+       이동 모두 이 open() 한 곳으로 들어오므로 여기서 한 번만 맞춘다. */
+    if (key === "hire" || key === "staffHire") {
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => { if (dialog.open && panel === key) scrollToDrawMachine(); });
+      });
+    }
     /* 매출 관리는 패널이 열린 뒤의 폭을 재야 그래프가 정확히 들어간다 — 한 번 더 그린다. */
     if (key === "revenue") {
       window.requestAnimationFrame(() => {

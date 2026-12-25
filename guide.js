@@ -89,12 +89,11 @@
     /* 2026-12-21 (story-1221c) — 1장 노식→서하 흐름의 완료 뒤 한 마디.
        LINES 에만 있고 POINTS·OFFER_ORDER 밖이라 지점 seen·제안과는 무관하다. */
     nosikAlbaAsk: "노식",
-    seohaPlaced: "서하",
     /* 2026-12-24 현민 님 — s1-9 '직원 이라쓰고 가족이라 읽는다' 완료 뒤 서하 첫 인사. */
     seohaGreet: "서하",
   };
   /* 여러 줄 대화가 아닌 한두 줄 “짧은 대사”의 윗 표식 — 첫걸음 길잡이와 구분한다. */
-  var LINE_TAGS = { nosikAlbaAsk: "스토리 대사", seohaPlaced: "스토리 대사", seohaGreet: "스토리 대사" };
+  var LINE_TAGS = { nosikAlbaAsk: "스토리 대사", seohaGreet: "스토리 대사" };
 
   /* 그림 — 대화에 서는 전신(assets/guide/)과 명패 사진 틀에서 바뀌는 SD(assets/sd/).
      SD는 장수 SD와 같은 규격(높이 256px·투명)이고, 사진↔SD 토글은 직원 상태창과
@@ -380,13 +379,11 @@
     ],
     /* 2026-12-21 (story-1221c) — 1장 완료 뒤 짧은 대사(quest-story claim 이 대기열에 넣는다).
        · s1-8 노식 점장 배치 완료 → 노식: 알바생 한 명이 필요할 것 같네요.
-       · s1-10 서하 알바 배치 완료 → 서하: 열심히 하겠습니다! 잘 부탁드려요, 사장님! */
+       2026-12-25 현민 님 — s1-10 서하 알바 배치 완료 뒤 '스토리 대사'(seohaPlaced: "열심히 하겠습니다!
+       잘 부탁드려요, 사장님!") 는 어디에도 띄우지 않고 지웠다. 대기열에 남아 있는 옛 저장본도 건너뛴다. */
     nosikAlbaAsk: [
       "점장 자리를 맡았으니, 이제 매장을 돌릴 사람이 필요하겠네요.",
       "알바생 한 명이 필요할 것 같네요.",
-    ],
-    seohaPlaced: [
-      "열심히 하겠습니다! 잘 부탁드려요, 사장님!",
     ],
     /* 2026-12-24 현민 님 — s1-9 '직원 이라쓰고 가족이라 읽는다' 완료 뒤 서하가 나와 하는 첫 인사. */
     seohaGreet: [
@@ -2207,7 +2204,7 @@
        quest-story.js claim 이 business.story.pendingLines 에 넣어 둔 키를, 다른 창·팝업이
        모두 닫힌 뒤 500ms 여유를 두고 맨 앞부터 하나씩 꺼내 보여 준다.
        · "nosikAlbaAsk" → 노식: "알바생 한 명이 필요할 것 같네요." (s1-8 노식 점장 배치 완료)
-       · "seohaPlaced"  → 서하: "열심히 하겠습니다! 잘 부탁드려요, 사장님!" (s1-10 서하 알바 배치 완료) */
+       · "seohaPlaced"  → 2026-12-25 현민 님 "그냥 빼줘" — 대사째 지웠다. 옛 저장본의 대기열에 남아 있어도 건너뛴다. */
     var pendingLineTimer = 0;
     var pendingLineBlockedAt = 0;
     function pendingLineQueue(business) {
@@ -2222,8 +2219,9 @@
       if (isDarkNow()) return false;
       var key = queue[0];
       /* 2026-12-24 현민 님 — s1-8 뒤 '스토리 대사'(nosikAlbaAsk) 팝업은 중복이라 뺐다.
+         2026-12-25 현민 님 — s1-10 뒤 서하 '스토리 대사'(seohaPlaced)도 지웠다.
          이미 대기열에 남아 있는 옛 저장본도 건너뛰고 다음 대기열을 본다. */
-      if (key === "nosikAlbaAsk" || !LINES[key] || !POINT_SPEAKER[key]) {
+      if (key === "nosikAlbaAsk" || key === "seohaPlaced" || !LINES[key] || !POINT_SPEAKER[key]) {
         business.story.pendingLines = queue.slice(1);
         save();
         return tryShowPendingLine();

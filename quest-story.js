@@ -2928,8 +2928,8 @@
     if (!Array.isArray(story.subsubsRead)) story.subsubsRead = [];
     story.subsubsRead = story.subsubsRead.filter(function (id) { return typeof id === "string" && id; });
     /* 2026-12-21 (story-1221c) — 보상 수령 뒤 이어서 띄울 인물 대사 대기열.
-       s1-8(노식 점장 배치) → "nosikAlbaAsk" · s1-10(서하 알바 배치) → "seohaPlaced".
-       guide.js 가 다른 창·팝업이 모두 닫힌 뒤 이 대기열의 맨 앞 대사를 꺼내 보여 준다. */
+       s1-8(노식 점장 배치) → "nosikAlbaAsk". (2026-12-24 nosikAlbaAsk · 2026-12-25 seohaPlaced 는
+       더 이상 넣지 않는다 — 옛 저장본의 대기열 값은 guide.js 가 건너뛴다.) */
     if (!Array.isArray(story.pendingLines)) story.pendingLines = [];
     story.pendingLines = story.pendingLines.filter(function (id) { return typeof id === "string" && id; });
     /* 2026-12-21 — 장 중반으로 미뤄 둔 장면(2장 장각 '첫 개업' — s2-6 보상 수령 직후 1회).
@@ -3702,6 +3702,14 @@
   function managerCoinUsed(business) {
     var story = storyOf(business);
     return Boolean(story && story.managerCoinUsed === true);
+  }
+  /* 2026-12-25 현민 님 — 2장 s2-1 '부점장 모집'의 [수락] 동선은 조건 진행에 따라 달라진다.
+     · ① 점장 뽑기 코인 사용하기 전      → 점장 뽑기 화면(hire) — 뽑기 기계가 보이게 열린다
+     · ① 완료 · ② 부점장으로 영입 전       → 1층 매장 화면(floor1, interior)에서 부점장 자리에 앉힌다
+     (스크린샷처럼 ①을 이미 끝낸 채 처음 [수락]을 눌러도 곧바로 매장 화면으로 간다) */
+  function questGo(q, business) {
+    if (q && q.id === "s2-1") return managerCoinUsed(business) ? "floor1" : "hire";
+    return (q && q.go) || "";
   }
   /* ── 3장 새 흐름(2026-12-22) 전용 판정 ─────────────────────────────────────
      · chapterSeen : n장 스토리 장면을 본 적 있는가(3장 s3-1 '장사 부진' — 3장 진입 장면).
@@ -4636,7 +4644,7 @@
           cond: qLocked ? "잠김 · 이전 퀘스트 완료 후 진행"
             : "조건 · " + (qCleared ? "달성 완료" : conditionText(q, business)),
           reward: rewardText(q),
-          go: q.go || "",
+          go: questGo(q, business),
           pay: q.pay || 0,
           kind: (q.cond && q.cond.kind) || "",
           cleared: qCleared,
@@ -4752,20 +4760,11 @@
     markAchieved(story, quest.id);
     var rewardItems = [];
     var told = applyReward(quest, business, rewardItems);
-    /* 2026-12-21 (story-1221c) — 보상 수령 직후 이어서 말할 인물 대사.
-       · s1-8(노식을 점장 자리에 앉히기) → 노식 "알바생 한 명이 필요할 것 같네요."
-       · s1-10(서하를 알바 자리에 앉히기) → 서하 "열심히 하겠습니다! 잘 부탁드려요, 사장님!"
-       다른 창·팝업이 닫힌 뒤 guide.js 가 business.story.pendingLines 맨 앞을 꺼내 보여 준다. */
     /* 2026-12-24 현민 님 — s1-9는 팝업 닫힘 뒤 showQuestFilm 이 서하 첫 인사(LINES.seohaGreet)를
-       바로 띄우고, s1-10 '서하를 알바 자리에 앉히기' 뒤 한 줄 인사만 대기열에 남긴다. */
-    var npcLineKey = quest.id === "s1-10" ? "seohaPlaced" : "";
-    if (npcLineKey) {
-      if (!Array.isArray(story.pendingLines)) story.pendingLines = [];
-      if (story.pendingLines.indexOf(npcLineKey) < 0) story.pendingLines.push(npcLineKey);
-      if (window.SGBGuide && window.SGBGuide.active && typeof window.SGBGuide.active.showPendingLine === "function") {
-        try { window.SGBGuide.active.showPendingLine(550); } catch (error) { /* 다음 저장에서 다시 */ }
-      }
-    }
+       바로 띄운다.
+       2026-12-25 현민 님 "그냥 빼줘" — s1-10 '서하를 알바 자리에 앉히기' 보상 뒤에 이어지던 서하
+       '스토리 대사'(seohaPlaced: "열심히 하겠습니다! 잘 부탁드려요, 사장님!")는 대기열에 넣지 않고
+       지웠다. 다른 곳으로 옮기지도 않는다. */
     /* 2026-12-21 — 2장 장각 '첫 개업' 장면은 2장 중반(s2-6 보상 수령 직후)으로 미뤘다.
        다른 창·팝업이 닫힌 뒤 guide.js 가 story.pendingScenes 맨 앞을 꺼내 그 장의 scene 을 1회 보여 준다. */
     var chapterDef = chapterOf(quest.chapter);
@@ -5393,7 +5392,8 @@
           window.setTimeout(function () { window.SGBGuide.chapterFromStory(12); }, 200);
           return;
         }
-        if (api && typeof api.open === "function" && quest.go) api.open(quest.go);
+        var dest = questGo(quest, business);
+        if (api && typeof api.open === "function" && dest) api.open(dest);
         return;
       }
       var result = claim(quest, business);
@@ -6040,7 +6040,7 @@
             id: q.id,
             badge: "스토리 퀘스트 · " + ch.n + "장",
             title: q.title,
-            go: q.go || "",
+            go: questGo(q, business),
             extra: q.id === "s12-5" ? "스토리 완결!" : "",
             reward: rewardText(q) || "보상 지급",
             claim: function (b) { return claim(q, b); }
