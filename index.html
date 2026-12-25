@@ -781,6 +781,10 @@ img,svg{display:block;}
   font:inherit; font-weight:900; font-size:14px; color:white; background:#23365d; cursor:pointer;
 }
 .call-reject, .reject-actions .call-reject { background:linear-gradient(#d43638,#ab1725); box-shadow:0 2px 4px #68182133; }
+.call-event-list > .call-reject {
+  justify-self:end; width:fit-content; max-width:100%; min-height:32px;
+  padding:5px 12px; border-radius:9px; font-size:12px; line-height:1.3;
+}
 .call-reject:disabled { opacity:.64; cursor:default; }
 #rejectInterviews { width:min(90vw,350px); box-sizing:border-box; padding:21px 16px 16px;
   margin:auto; border:2px solid #dfbe78; border-radius:20px; background:#fff9ea; color:#322415; text-align:center; word-break:keep-all; }
