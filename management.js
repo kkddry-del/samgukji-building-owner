@@ -2784,7 +2784,7 @@ function normalizeStaffLevels(business) {
        Lv.10 1,980→5,400 · Lv.15 4,480→10,050 · Lv.20 7,980→14,000 · Lv.30 17,980→26,250 ·
        Lv.40 31,980→38,925 · Lv.50 49,980→53,100 → 한 판 전체로는 거의 같게(+6%) 둔다.
      · 목표 감각: 처음 10분에 2~3레벨. 레벨을 조건으로 잠근 콘텐츠(레벨 게이팅)는 없다 —
-       스탯 포인트 지급(레벨 5의 배수)만 조금 늦게 온다.
+       스탯 포인트 지급만 조금 늦게 온다.
    · 경험치 지급처 셋 — 현민 님이 정한 비중대로 "정산은 조금, 큰 행동은 크게, 퀘스트는 제일 크게":
        1) 매출 정산 — 누적 매출(business.revenue)이 늘어난 만큼 10만 원당 1
        2) 큰 행동 — 부지 매입 · 매장 개업 · 층 증축 · 직원 채용 · 직원 승급
@@ -2871,7 +2871,7 @@ function playerLevelInfo(business) {
   const maxed = level >= PLAYER_LEVEL.max;
   const need = maxed ? 0 : playerExpNeed(level);
   const exp = record ? record.exp : 0;
-  /* 주인공 전역 스탯 요약(2026-12-19) — 5레벨마다 5포인트, 미분배 = 지급 총량 - 배분한 합. */
+  /* 주인공 전역 스탯 요약(2026-12-19) — 레벨당 1포인트, 미분배 = 지급 총량 - 배분한 합. */
   const statInfo = playerStatsInfo(business);
   return {
     level, exp, need, maxed,
@@ -3108,17 +3108,15 @@ function addPlayerExp(business, amount, reason = "") {
 /* ── 주인공 전역 스탯 (현민 님 2026-12-19 통화) ─────────────────────────────
    "주인공 스탯을 따로 만들어야겠네, 또." · "그거는 매장 전체에 다 포함되는 거지? 점장들은 매장, 매장, 매장마다."
    · 점장·직원 능력치(그 매장만)와 별개로, 모든 매장·모든 층에 똑같이 걸리는 주인공 전용 스탯 5종이다.
-   · 2026-12-19 저녁 현민 님: "캐시랑 보너스가 레벨 1마다가 들어가니까 너무 자주 뜨거든. 레벨 5마다 스탯을 5 주는 게 어떨까?"
-     → 5레벨마다(Lv.5·10·15…50) 스탯 포인트 5개를 준다. 후보 3개 중 하나를 고르면
-       남은 포인트 중 최대 5개(PLAYER_STAT_STEP_POINTS)를 그 스탯에 한 번에 올린다 — 나머지 둘은 사라진다.
+   · Lv.1부터 레벨당 1포인트를 받고 후보 3개 중 하나에 1포인트씩 배분한다.
      후보 3개는 record.statsOffer에 저장해 새로고침해도 같은 선택지가 뜬다.
    · 전역이라 효과는 작게 잡았다 — 매출 +0.4%·손님 +0.5%·직원 경험치 +1%·주인공 경험치 +1%·전기·수도 -0.5%/포인트.
      후보는 아직 덜 오른 스탯부터 3개를 뽑으므로(동률은 랜덤) 최대 Lv.50에서 50포인트가 고르게 나뉜다
      → 한 스탯에 몰아도 최대 +20%·+25%·+50%·+50%·-25%.
    · 저장: business.player.stats = {sales, guests, staffGrowth, expGain, cost} (배분한 포인트 수)
            business.player.statsOffer = [3개 키] | null
-   · 지급 총량 = floor(level / PLAYER_STAT_STEP_LEVEL) × PLAYER_STAT_STEP_POINTS — Lv.1~4 0, Lv.5 5, Lv.10 10 … Lv.50 50.
-     미분배 = max(0, 지급 총량 - 배분한 합). 예전 규칙으로 더 많이 배분해 둔 저장본(Lv.4에 3포인트 등)도
+   · 지급 총량은 현재 레벨과 같다.
+     미분배 = max(0, 지급 총량 - 배분한 합). 기존 배분이 총량보다 많아도
      배분은 깎지 않고 미분배 0으로 둔다(재설정하면 새 총량 기준으로 돌아간다).
    · [스탯 재설정] — 배분을 모두 0으로 되돌리고 남은 포인트로 다시 고르게 한다(레벨·경험치·유품 그대로).
      비용은 PLAYER_STAT_RESET 한 곳에서만 정한다(테스트 기간 0 = 무료).
@@ -3135,8 +3133,8 @@ const PLAYER_STAT_BY_KEY = Object.fromEntries(PLAYER_STATS.map(def => [def.key, 
 /* [스탯 재설정] 비용 — 테스트 기간에는 0(무료). 나중에 다이아 소모를 붙이려면 cost 숫자만 바꾼다. */
 const PLAYER_STAT_RESET = {cost: 0, purse: "dia"};
 /* 스탯 지급 단위 (2026-12-19 저녁 현민 님) — 이 레벨마다 이만큼의 포인트를 준다. 숫자는 여기 한 곳만 고친다. */
-const PLAYER_STAT_STEP_LEVEL = 5;
-const PLAYER_STAT_STEP_POINTS = 5;
+const PLAYER_STAT_STEP_LEVEL = 1;
+const PLAYER_STAT_STEP_POINTS = 1;
 
 /* 스탯 한 개의 배분 개수 — 자주 불리는 계산식(매출·손님·경험치)이 쓰는 가벼운 읽기. */
 function playerStatCount(business, key) {
@@ -3172,7 +3170,6 @@ function playerStatsInfo(business) {
     allocated += count;
   }
   const level = record ? record.level : 1;
-  /* 5레벨마다 5포인트 — Lv.1~4 0, Lv.5 5, Lv.10 10, … Lv.50 50. */
   const total = Math.max(0, Math.floor(level / PLAYER_STAT_STEP_LEVEL) * PLAYER_STAT_STEP_POINTS);
   const unallocated = Math.max(0, total - allocated);
   return {level, total, allocated, unallocated, stats,
@@ -3199,7 +3196,7 @@ function ensurePlayerStatsOffer(business) {
   return draw.slice();
 }
 
-/* 후보 하나를 고른다 — 남은 포인트 중 최대 5(PLAYER_STAT_STEP_POINTS)를 그 스탯에 한 번에 올리고,
+/* 후보 하나를 골라 1포인트를 배분한다.
    나머지 후보는 소멸. 남은 포인트가 있으면 다음 후보 3개를 뽑는다. */
 function choosePlayerStat(business, key) {
   const record = playerOf(business);
@@ -14341,13 +14338,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
      · 레벨업하면 레벨업 팝업 큐(SGBLevelPopupQueue)가 토스트 → 선택 창 순서로 하나씩 띄운다.
        2026-12-20 현민 님: "같은 창이 동시에 떠도 레벨업 관련 창은 맨 마지막에" — 다른 창이 열려 있으면
        모두 닫히고 잠깐 조용해진 뒤에 연다(큐는 파일 위 SGBLevelPopupQueue 참고).
-       2026-12-19 저녁부터는 레벨 5마다 스탯 +5 — 이번 레벨업이 레벨 5의 배수(Lv.5·10…)를 넘었을 때만 연다.
+       포인트는 레벨마다 쌓이고 레벨업 알림 주기는 기존 5레벨을 유지한다.
      · 선택 창은 betaPanel과 별개의 <dialog class="ps-dialog">라 패널이 닫혀 있어도 뜬다.
-     · 미분배 포인트가 여러 개(기존 세이브·재설정)면 고를 때마다 +5씩, 다음 후보 3개가 이어진다. */
+     · 미분배 포인트가 여러 개(기존 세이브·재설정)면 고를 때마다 +1씩, 다음 후보 3개가 이어진다. */
   let statsResetConfirm = false;   // 내 프로필 [스탯 재설정] 두 번째 확인 칸을 열었는지
   let statsDialogSource = "";      // "levelup" | "load" | "profile" | "reset" | "manual"
   let statsDialogLast = "";        // 방금 고른 스탯 키 — 결과 줄에 보여 준다
-  let statsDialogLastGain = 0;     // 방금 고른 스탯에 오른 포인트 (보통 5)
+  let statsDialogLastGain = 0;     // 방금 고른 스탯에 오른 포인트
 
   const statsDialog = node("dialog", "", "ps-dialog");
   statsDialog.id = "playerStatsDialog";
@@ -14409,7 +14406,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       : "스탯 배분 완료";
     psSub.textContent = offer
       ? "Lv." + info.level + " · 후보 3개 중 하나를 고르면 그 스탯이 +" + gain + " 오릅니다. 나머지 둘은 사라집니다."
-      : "Lv." + info.level + " · 배분을 마쳤습니다. 레벨 " + PLAYER_STAT_STEP_LEVEL + "마다 스탯 +" + PLAYER_STAT_STEP_POINTS + "를 받습니다.";
+      : "Lv." + info.level + " · 배분을 마쳤습니다. 레벨당 스탯 포인트 1개를 받습니다.";
     const countMain = node("b", offer ? "남은 포인트 " + info.unallocated + "개" : "배분 " + info.allocated + " / " + info.total,
       "ps-count-main");
     const countSub = node("small", offer ? "배분 " + info.allocated + " / " + info.total
@@ -14582,15 +14579,14 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       list.append(row);
     }
     section.append(list);
-    section.append(node("p", "주인공 스탯은 모든 매장·모든 층에 똑같이 걸립니다. 점장 능력치는 그 점장이 배치된 매장에만 걸립니다. 레벨 "
-      + PLAYER_STAT_STEP_LEVEL + "마다 스탯 포인트 " + PLAYER_STAT_STEP_POINTS + "개를 받고, 한 번 고르면 +"
+    section.append(node("p", "주인공 스탯은 모든 매장·모든 층에 똑같이 걸립니다. 점장 능력치는 그 점장이 배치된 매장에만 걸립니다. 레벨당 스탯 포인트 "
+      + PLAYER_STAT_STEP_POINTS + "개를 받고, 한 번 고르면 +"
       + PLAYER_STAT_STEP_POINTS + " 오릅니다.",
       "op-pstats-note"));
     return section;
   }
 
   /* 레벨업 알림 — 이번 레벨업이 레벨 5의 배수(Lv.5·10·15…)를 넘었을 때만 알린다.
-     현민 님 2026-12-19 저녁: "캐시랑 보너스가 레벨 1마다가 들어가니까 너무 자주 뜨거든. 레벨 5마다 스탯을 5 주는 게 어떨까?"
      2026-12-20 현민 님: "레벨업 관련 창은 맨 마지막에" — 알림 토스트와 스탯 선택 창을 한꺼번에 띄우지 않고
      레벨업 팝업 큐에 [토스트, 스탯 선택 창] 순서로 넣는다. 다른 창이 모두 닫힌 뒤에 하나씩 뜬다.
      2026-12-20 현민 님: "레벨이 올랐습니다 이문구만 쓰고 캐릭터 레벨 올라도 스텍 올리는 창은
@@ -14601,7 +14597,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const detail = event && event.detail ? event.detail : {};
     const rawLevels = Array.isArray(detail.levels) && detail.levels.length ? detail.levels : [detail.level];
     const reached = rawLevels.map(n => Math.round(Number(n) || 0))
-      .filter(n => n > 0 && n % PLAYER_STAT_STEP_LEVEL === 0);
+      .filter(n => n > 0 && n % 5 === 0);
     if (!reached.length) return;
     SGBLevelPopupQueue.enqueue({kind: "toast", text: "레벨이 올랐습니다."});
     /* 스탯 선택 창 자동 오픈은 저장본당 처음 한 번만 — 두 번째 레벨업부터는 토스트만 띄운다. */
