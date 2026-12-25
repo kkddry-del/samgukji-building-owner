@@ -2132,7 +2132,7 @@ img.le-grass{
 }
 .bld-mini-floor,.bld-mini-roof{
   position:relative;height:var(--unit);width:100%;
-  background:url("shop-mini.webp") center 65.035% / 100% calc(6 * var(--unit) + var(--cap)) no-repeat;
+  background:url("shop-glass-1225.webp") center 65.035% / 100% calc(6 * var(--unit) + var(--cap)) no-repeat;
 }
 .bld-mini-floor[data-lv="1"]{height:calc(2 * var(--unit));background-position:center bottom}
 .bld-mini-floor[data-lv="3"]{background-position:center 47.086%}
