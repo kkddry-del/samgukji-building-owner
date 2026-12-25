@@ -84,7 +84,7 @@
   };
   Object.keys(scores).forEach(function (track) {
     scores[track].split(" ").forEach(function (key) {
-      SCENES[key] = Object.assign({}, SCENES[ambience[key] || key], {bgm:"score-" + track});
+      SCENES[key] = Object.assign({}, SCENES[ambience[key] || key], {bgm:"score-bounce-" + track});
     });
   });
 
