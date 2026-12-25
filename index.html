@@ -1160,7 +1160,7 @@ img,svg{display:block;}
 }
 
 </style>
-<link rel="stylesheet" href="beta.css?v=glass-1225b">
+<link rel="stylesheet" href="beta.css?v=energy-1225">
 <link rel="stylesheet" href="influencer-phone.css?v=1">
 <link rel="stylesheet" href="event-booking.css?v=batch-1223">
 <link rel="stylesheet" href="profile-plus.css?v=batch-1225-f">
@@ -1188,7 +1188,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="busking.css?v=1218-night">
 <!-- 캐릭터 승급(직급 5단계: 알바·사원·대리·과장·사장) 등급별 모습 — 2026-12-15 -->
 <link rel="stylesheet" href="rankup.css?v=all-1219">
-<link rel="stylesheet" href="shop-paid.css?v=batch-1223">
+<link rel="stylesheet" href="shop-paid.css?v=energy-1225">
 <!-- 점장·직원 SD 액세서리(모자·안경·목걸이) — SD·프로필 초상 겹쳐 그리기 · 상태창 칸 · 유료 잠금 — 2026-12-19 -->
 <link rel="stylesheet" href="staff-accessories.css?v=all-1219">
 <style id="toon-login-style">
@@ -2114,8 +2114,8 @@ img,svg{display:block;}
           <span class="hs-profile-stats" id="profileStats" aria-hidden="true" hidden></span>
         </button>
         <button class="hs res-gold press" data-soon="골드 충전" aria-label="골드 충전"></button>
-        <button class="hs res-dia press" data-soon="다이아 충전" aria-label="다이아 충전"></button>
-        <button class="hs res-energy press" data-soon="에너지 충전" aria-label="에너지 충전"></button>
+        <button class="hs res-dia press" data-panel="shop" data-shop-category="다이아 충전" aria-label="다이아 충전"><span id="liveDiamond" class="live-resource-number">0</span></button>
+        <button class="hs res-energy press" data-panel="shop" data-shop-category="에너지 충전" aria-label="에너지 충전"><span id="liveEnergy" class="live-resource-number">150/150</span></button>
         <button class="hs phone press" id="interviewPhone" aria-label="인터뷰 전화">
           <b class="call-badge" hidden>1</b>
           <b class="call-alert" id="callAlert" hidden aria-hidden="true">!</b>
@@ -2504,13 +2504,14 @@ img,svg{display:block;}
 .profile-scout-sd img { width: 62px; height: 74px; object-fit: contain; }
 </style>
 <script src="scout-characters.js?v=scout-portrait-colors-1221"></script>
-<script src="management.js?v=stat-five-1225"></script>
-<script src="guide.js?v=batch-1225-f"></script>
+<script src="energy.js?v=energy-1225"></script>
+<script src="management.js?v=energy-1225"></script>
+<script src="guide.js?v=energy-1225"></script>
 <script src="story.js?v=helper-names-1220"></script>
 <!-- 메인 스토리 퀘스트 12장 · 메인 84 · 서브 36 · 서브서브 75 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
      (2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에" — 퀘스트 창의 스토리 탭은 없앴다) -->
-<script src="quest-story.js?v=batch-1225-f"></script>
-<script src="interior.js?v=batch-1225-d"></script>
+<script src="quest-story.js?v=energy-1225"></script>
+<script src="interior.js?v=energy-1225"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=construction-1215"></script>
 <script src="ambient.js?v=all-1219"></script>
@@ -2994,6 +2995,7 @@ img,svg{display:block;}
   function saveProfile() {
     if (!state.onboardingDone) return;
     const {char, charName, buildingName, business} = state;
+    if (business && window.SGBEnergy) window.SGBEnergy.state(business);
     if (business && typeof questSync === "function") questSync(business);
     const job = state.job;
     if (!setStorage(SAVE_KEY, JSON.stringify({version: 1, char, job, charName, buildingName, business}))) {
@@ -4301,6 +4303,7 @@ img,svg{display:block;}
       return;
     }
     if (!reject) return respondCall(current[0]);
+    if(!window.SGBEnergy.payAction(business,"interview"))return;
     const doneAt = Date.now();
     const doneClock = gameClockMs(business);
     current.forEach(entry => Object.assign(entry, {state:"done", rejected:true, doneAt, doneClock}));
@@ -4739,6 +4742,7 @@ img,svg{display:block;}
   function respondCall(entry){
     const business = state.business;
     if (!business || !entry) return;
+    if(entry.state!=="done"&&!window.SGBEnergy.payAction(business,"interview"))return;
     entry.state = "done";
     /* 응대한 시각을 그 카드에 남긴다 — 실제 시각과 게임 시각(1시간 = 하루) 둘 다.
        목록 아래 접힌 묶음이 “응대 3월 14일 18:36”처럼 보여 준다(현민 님 2026-12-15). */
@@ -5352,6 +5356,10 @@ img,svg{display:block;}
   function renderMain(){
     state.business ||= newBusiness();
     const business = state.business;
+    const energy = window.SGBEnergy.state(business);
+    const d = $("liveDiamond"), e = $("liveEnergy");
+    if(d) { d.textContent = (Number(business.diamonds)||0).toLocaleString("ko-KR"); d.parentElement.setAttribute("aria-label","다이아 "+d.textContent+" · 충전"); }
+    if(e) { e.textContent = energy.value+"/150"; e.parentElement.setAttribute("aria-label","에너지 "+e.textContent+" · 충전"); }
     const buildingName = state.buildingName.trim() || "내 건물";
     const phoneElement = $("interviewPhone");
     const unseen = unseenCalls(business);
@@ -5523,6 +5531,7 @@ img,svg{display:block;}
       const openOptions = {floor: Number(trigger.dataset.buildingFloor) || 0};
       /* 무대에서 연 인플루언서 패널은 '행사 섭외' 말투로 (2026-12-09) */
       if (trigger.dataset.panelMode) openOptions.mode = trigger.dataset.panelMode;
+      if (trigger.dataset.shopCategory) openOptions.category = trigger.dataset.shopCategory;
       if (trigger.dataset.lot !== undefined) openOptions.lot = Number(trigger.dataset.lot) || 0;
       management.open(trigger.dataset.panel || trigger.dataset.nav, openOptions);
     }

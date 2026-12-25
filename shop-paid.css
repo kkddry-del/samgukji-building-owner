@@ -128,3 +128,13 @@
   font: 900 12px/1.25 var(--font-sans, system-ui);
 }
 .shop-coin-bonus { right: auto; left: 10px; border-color: #2f77a8; background: #e3f4ff; color: #123f5c; }
+.shop-coin-art.is-diamond .shop-coin-glyph {
+  width:66px;height:66px;border:0;border-radius:0;transform:none;box-shadow:none;
+  color:transparent;font-size:0;
+  background: url("assets/ui/diamond-hud.webp") center/contain no-repeat;
+  filter:drop-shadow(0 2px 3px rgba(21,11,65,.35));
+}
+.shop-coin-art.is-energy .shop-coin-glyph{
+  color:#fff8bb;background:linear-gradient(140deg,#ffdf70,#dc9325);border-color:#914b0b;
+  font:900 36px/1 system-ui;
+}

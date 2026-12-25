@@ -2389,6 +2389,8 @@
     function applyPost(store, role, name) {
       var business = getBusiness();
       var isVice = role === "vice";
+      if ((isVice?viceManagerOf(store):store.manager)===name)return;
+      if(!window.SGBEnergy.payAction(business,["staff","floor"+level]))return;
       if (name) {
         var stores = storeList(business);
         for (var i = 0; i < stores.length; i += 1) {
@@ -2511,7 +2513,7 @@
         item.append(face, text);
         item.addEventListener("click", function () {
           var release = Number(person.floor) === floor;
-          if (!moveNamedStaff(business, person, release ? 0 : floor)) return;
+          let ok=false; window.SGBEnergy.runAction(business,["staff","floor"+floor],()=>{ok=moveNamedStaff(business,person,release?0:floor);},onChange); if(!ok)return;
           closePostPicker();
           status = {text: person.name + (release ? " 직원을 대기로 이동했습니다." : " 직원을 " + floor + "층에 배치했습니다.")};
           onChange();
@@ -2575,7 +2577,7 @@
       minus.setAttribute("aria-label", "이 층 직원 줄이기");
       minus.disabled = storeStaffOf(store) <= 0;
       minus.addEventListener("click", function () {
-        if (!adjustStoreStaff(business, store, -1)) return;
+        let ok=false; window.SGBEnergy.runAction(business,["staff","floor"+level],()=>{ok=adjustStoreStaff(business,store,-1);},onChange); if(!ok)return;
         onChange();
         status = null;
         build();
@@ -2585,7 +2587,7 @@
       plus.setAttribute("aria-label", "이 층 직원 늘리기");
       plus.disabled = staffTotalsNow.waiting <= 0 || storeStaffOf(store) >= officeStaffLimit(store);
       plus.addEventListener("click", function () {
-        if (!adjustStoreStaff(business, store, 1)) return;
+        let ok=false; window.SGBEnergy.runAction(business,["staff","floor"+level],()=>{ok=adjustStoreStaff(business,store,1);},onChange); if(!ok)return;
         onChange();
         status = null;
         build();
@@ -2606,7 +2608,7 @@
       settleButton.type = "button";
       settleButton.disabled = !store.manager;
       settleButton.addEventListener("click", function () {
-        var result = settleSales(business, store);
+        var result; window.SGBEnergy.runAction(business,["revenue","floor"+level],()=>{result=settleSales(business,store);},onChange); if(!result)return;
         if (!result.ok) {
           status = {text: result.reason === "interval"
             ? "직전 정산 후 " + salesIntervalText(store) + "가 지나면 다시 받을 수 있어요."
@@ -2815,7 +2817,7 @@
         if (!actor || actor.leaving) return;
         var business = getBusiness();
         var store = business.floors[level - 1];
-        var result = payStoreBonus(business, store);
+        var result; window.SGBEnergy.runAction(business,["staff","floor"+level],()=>{result=payStoreBonus(business,store);},onChange); if(!result)return;
         var message = result === "paid" ? level + "층 근무팀에 " + formatWon(ECONOMY.visitBonus) + " 보너스를 지급했어요."
           : result === "cash" ? "보너스를 지급할 현금이 부족해요." : "이 층에 배치된 직원이 없어요.";
         cardsEl.querySelector(".int-visit-note").textContent = message;

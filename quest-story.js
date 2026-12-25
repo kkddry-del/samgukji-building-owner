@@ -4314,12 +4314,20 @@
   }
 
   /* 지금 장의 항목이고, 아직 보상받지 않았고, 조건이 찼는가. */
+  function startQuest(id,business) {
+    var story=storyOf(business);
+    if(!story) return {ok:false,reason:"none"};
+    var q=chapterOf(story.chapter).quests.find(function(x){return x.id===id;});
+    if(!q || story.cleared.indexOf(id)>=0 || !questUnlocked(q,business)) return {ok:false,reason:"locked"};
+    return window.SGBEnergy.begin(business,id);
+  }
+  function questStarted(id,business) { return window.SGBEnergy.started(business,id); }
   function ready(quest, business) {
     var story = storyOf(business);
     if (!story || story.cleared.indexOf(quest.id) >= 0) return false;
     /* 2026-12-21 (#51369) — 차례가 와야 받는다(앞선 메인 항목을 모두 완료했을 때만).
        잠긴 뒷 항목은 조건을 채웠어도 ready·보상 받기·자동 팝업·HUD 에서 빠진다. */
-    if (!questUnlocked(quest, business)) return false;
+    if (!questUnlocked(quest, business) || !questStarted(quest.id,business)) return false;
     /* 2026-12-20 — 12장 이사회(s12-4)는 이사회 장면(스토리 모드 장면·인물 연출)을 본 뒤에만 보상받는다.
        지분 18.5%에 닿자마자 자동 팝업이 장면보다 먼저 떠 선클레임되지 않게 막는다. */
     if (quest.id === "s12-4" && !sceneSeen(business, 12)) return false;
@@ -4791,6 +4799,7 @@
           kind: (q.cond && q.cond.kind) || "",
           cleared: qCleared,
           locked: qLocked,
+          started: qCleared || questStarted(q.id,business),
           ready: qReady,
           /* 2026-12-22 (#54480) — 다중 조건이면 조건별 체크리스트(완료 줄은 UI 가 취소선). 단일 조건은 null. */
           condItems: condItemsFor(q, business),
@@ -4870,6 +4879,7 @@
     if (quest.chapter !== story.chapter) return {ok: false, reason: "chapter"};
     /* 2026-12-21 (#51369) — 메인 quests[] 는 배열 순서대로: 앞선 항목을 모두 깬 뒤에만 보상을 받는다. */
     if (!questUnlocked(quest, business)) return {ok: false, reason: "locked"};
+    if (!questStarted(quest.id,business)) return {ok:false,reason:"notStarted"};
     /* 상환·반환 — 5장 debt는 은행 대출 잔액과 연동한다(이미 갚았으면 무료 완료, 아니면 은행 대출 상환).
        2026-12-20 — pay 항목도 more 조건(추가 축)을 먼저 모두 검사한 뒤에만 돈을 받는다(s6-1·s10-1). */
     if (quest.pay > 0) {
@@ -5488,19 +5498,20 @@
     if (condItems) desc.append(condItemListEl(condItems));
     row.append(desc);
 
-    var action = el("button", "", done ? "완료" : locked ? "잠김" : isReady ? "보상 받기"
+    var started = done || questStarted(quest.id,business);
+    var action = el("button", "", done ? "완료" : locked ? "잠김" : !started ? "시작 · ⚡5" : isReady ? "보상 받기"
       : quest.pay > 0
         ? won(quest.pay) + (quest.cond && quest.cond.kind === "returnMoney" ? " 반환" : " 상환")
         : "바로가기");
     action.type = "button";
     action.setAttribute("data-story-action", quest.id);
     if (done || locked) action.disabled = true;
-    if (!done && quest.pay > 0 && !isReady && (Number(business.cash) || 0) < quest.pay) {
+    if (started && !done && quest.pay > 0 && !isReady && (Number(business.cash) || 0) < quest.pay) {
       action.disabled = true;
       action.textContent = won(quest.pay) + " 필요";
     }
     /* 2026-12-20 — pay 항목의 more 조건이 남았으면 상환·반환 버튼을 잠근다. */
-    if (!done && quest.pay > 0 && !isReady) {
+    if (started && !done && quest.pay > 0 && !isReady) {
       var rowExtras = condList(quest);
       var rowExtraOk = true;
       for (var reIdx = 1; reIdx < rowExtras.length; reIdx += 1) {
@@ -5511,12 +5522,19 @@
         action.textContent = "조건 미충족";
       }
     }
-    if (!done && !locked && quest.id === "s12-4" && !isReady) {
+    if (started && !done && !locked && quest.id === "s12-4" && !isReady) {
       if (!boardGate(business).ok) action.textContent = "지분 " + BOARD_STAKE + "% 필요";
       else if (!sceneSeen(business, 12)) action.textContent = "이사회 장면 보기";
     }
     action.addEventListener("click", function () {
       if (done || locked) return;
+      if(!started) {
+        var begin=startQuest(quest.id,business);
+        if(!begin.ok) { if(api && api.notice) api.notice("에너지가 부족합니다 · 5개 필요"); return; }
+        if(typeof window.SGBQuestSave==="function") window.SGBQuestSave();
+        if(api && api.refresh) api.refresh();
+        return;
+      }
       /* 8장 1억 반환 — 버튼을 누르면 은행 화면이 아니라 남화노선이 이 자리에 서서 직접 받는다.
          (2026-12-18 현민 님 "노선이 떠서 직접 반환할 수 있게") */
       if (quest.pay > 0 && quest.cond && quest.cond.kind === "returnMoney"
@@ -6174,6 +6192,7 @@
     },
     hasReady: hasReady,
     autoTarget: autoTarget,
+    startQuest: startQuest,
     readyList: function (business) {
       var story = storyOf(business);
       if (!story) return [];

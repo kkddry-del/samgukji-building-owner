@@ -2044,6 +2044,7 @@ function newBusiness() {
     /* 다이아 — 상점 유료 상품 결제에 쓰는 화폐(2026-12-19 현민 님 "다이아 구매로 바꾼 다음에 다이아를 현금으로 살 수 있게").
        기본 0, 충전(원 결제)으로만 늘고 상점 [구매]에서 차감된다. */
     diamonds: 0,
+    energyState: {value:150, at:Date.now(), started:{}},
     /* 새 게임은 은행 대출 1억이 잡힌 채로 시작한다(2026-12-18 현민 님 "대출금이 1억이 있는 상태로 시작").
        금액은 ECONOMY.startLoan 한 곳에서만 정한다. */
     bank: {
@@ -3497,6 +3498,7 @@ function craftEvidenceItem(business, item) {
     return {ok: false, reason: "materials", shortages: mats.shortages,
       message: "부족: " + mats.text};
   }
+  if(!window.SGBEnergy.payAction(business,["myeongmul","owner-profile","evidence"]))return {ok:false,reason:"energy",message:"에너지가 부족합니다"};
   if (!business.gardenHarvest || typeof business.gardenHarvest !== "object") business.gardenHarvest = {};
   const stock = business.gardenHarvest;
   for (const part of target.parts) stock[part.key] = Math.max(0, Math.floor(Number(stock[part.key]) || 0) - part.qty);
@@ -5217,6 +5219,7 @@ function rankUpPromote(business, name) {
   if (!plan) return {ok: false, reason: "unknown"};
   if (plan.maxed) return {ok: false, reason: "max", plan};
   if (!plan.ready) return {ok: false, reason: "need", plan};
+  if(!window.SGBEnergy.payAction(business,["staff","owner-profile","staff-status"])) return {ok:false,reason:"energy",plan};
   const pantry = pantryOf(business);
   business.cash -= plan.req.cash;
   for (const row of plan.req.items) {
@@ -5427,6 +5430,7 @@ function normalizeStaffModel(business) {
   migrateRenamedHelpers(business);
   /* 다이아 잔액 — 없던 저장본(구세이브)은 0 으로 맞춘다. */
   business.diamonds = Math.max(0, Math.floor(Number(business.diamonds) || 0));
+  if (window.SGBEnergy) window.SGBEnergy.state(business);
   if (business.influencer?.stage === true) {
     business.stageArtist = business.influencer;
     business.influencer = null;
@@ -5532,6 +5536,7 @@ function craftFamousItem(business, item) {
   const total = parts.reduce((sum,p) => sum+p.qty,0);
   if (!(business.cash >= cost) || !(business.pantry?.veg >= total)
     || parts.some(p => !(stock?.[p.key] >= p.qty))) return false;
+  if(!window.SGBEnergy.payAction(business,"myeongmul"))return false;
   for (const p of parts) stock[p.key] -= p.qty;
   business.pantry.veg -= total;
   business.cash -= cost;
@@ -5583,10 +5588,12 @@ function setFamousOwnerEquip(business, item, on, name = item?.owner) {
   if (!business.craftedFamous.includes(item.owner)) return false;
   if (!on) {
     if (business.famousItems[name] !== item.owner) return false;
+    if(!window.SGBEnergy.payAction(business,"myeongmul"))return false;
     delete business.famousItems[name];
     return true;
   }
-  if (!canWearFamous(business, name)) return false;
+  if (!canWearFamous(business, name)||business.famousItems[name]===item.owner) return false;
+  if(!window.SGBEnergy.payAction(business,"myeongmul"))return false;
   for (const [who, whose] of Object.entries(business.famousItems)) {
     if (whose === item.owner) delete business.famousItems[who];
   }
@@ -6097,6 +6104,7 @@ const SHOP_COIN_SKUS = [
 const SHOP_SSR_SKU_BY_CHAR = {"제갈량": "ssr_zhuge", "주유": "ssr_zhouyu", "여포": "ssr_lvbu"};
 const SHOP_SKUS = [
   ...DIAMOND_PACKS,
+  ...[10,50,100].map(n=>({id:"energy_"+n,kind:"energy",cat:"에너지 충전",name:"에너지 "+n+"개",price:n/10,energy:n,desc:"다이아 "+n/10+"개로 에너지를 충전합니다. 최대 150개."})),
   ...SHOP_COIN_SKUS,
   {id: "look_outfit", kind: "look", cat: "꾸미기", name: "의상 팩", price: 290,
     image: "assets/create/hero3d/m/tn/top_robe.webp",
@@ -6581,7 +6589,13 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const element = node("button", label, "beta-action");
     element.type = "button";
     element.disabled = disabled;
-    element.addEventListener("click", onClick);
+    element.addEventListener("click", event => {
+      const actionable=/^(1개 층 증축|개업 ·|폐업 확정|층 철거 확정|철거 확정|판매 확정|매출 받기|갚기|상환|전액 상환|전액 해지|입금|출금|맡기기|찾기|빌리기|납부|전체 납부|해고 확정|제작하기|장착하기|장착 해제|행사 종료|인터뷰 모두거절)/.test(label)
+        || (panel==="event" && / 시작$/.test(label));
+      if(actionable && !["shop","hire","staffHire","ingredient","closet","story","quest"].includes(panel))
+        return window.SGBEnergy.runAction(getBusiness(),panel,()=>onClick.call(element,event),onChange);
+      return onClick.call(element,event);
+    });
     return element;
   }
 
@@ -7273,7 +7287,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     yes.type = "button";
     yes.setAttribute("data-staff-fire", entry.name);
     yes.addEventListener("click", () => {
-      const result = dismissStaff(getBusiness(), entry.name);
+      let result; window.SGBEnergy.runAction(getBusiness(),"staff",()=>{result=dismissStaff(getBusiness(),entry.name);},onChange); if(!result)return;
       staffAction = {name: "", kind: ""};
       if (!result.ok) { update(result.reason === "storyLocked" ? "서하는 해고할 수 없습니다." : entry.name + " 님을 명단에서 찾지 못했습니다."); return; }
       update(entry.name + " 님 해고 완료"
@@ -7435,6 +7449,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     go.addEventListener("click", () => {
       const result = rankUpPromote(getBusiness(), entry.name);
       if (!result.ok) {
+        if(result.reason==="energy"){update("에너지가 부족합니다");return;}
         if (result.reason === "max") update("최고 등급입니다 · " + rankUpLabel(rankUpMaxGrade(entry.name)) + "에서 더 오르지 않습니다.");
         else update("아직 조건이 모자랍니다 · " + rankUpMissingLines(result.plan).join(" · "));
         return;
@@ -7777,7 +7792,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           option.addEventListener("click", () => {
             closePostPicker();
             trigger.focus({preventScroll:true});
-            if (name !== current) choose(name);
+            if (name !== current && window.SGBEnergy.payAction(business,["staff","floor1","floor2"])) choose(name);
           });
           list.append(option);
         }
@@ -7849,7 +7864,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           step.setAttribute("aria-label", label + " 배치 직원" + (add ? " 늘리기" : " 줄이기"));
           step.disabled = add ? count >= LOT_STAFF_SLOTS || !free : !count;
           step.addEventListener("click", () => {
-            const ok = add ? addLotStaff(business, store, lotIndex) : removeLotStaff(business, store, lotIndex);
+            let ok=false; window.SGBEnergy.runAction(business,"staff",()=>{ok=add ? addLotStaff(business, store, lotIndex) : removeLotStaff(business, store, lotIndex);},onChange);
             if (!ok) return;
             update(label + " " + (add ? "직원 1명 배치" : "직원 1명 대기 전환"));
           });
@@ -7893,7 +7908,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
         step.addEventListener("click", () => {
           const person = add ? next : (part && extra > 0 ? null : assigned.at(-1));
           if (person) {
-            if (!moveNamedStaff(business, person, add ? level : 0)) return;
+            let ok=false; window.SGBEnergy.runAction(business,["staff","floor"+level],()=>{ok=moveNamedStaff(business,person,add?level:0);},onChange); if(!ok)return;
           } else {
             if (!part || (add ? !anonymous : extra <= 0)) return;
             store.staffAssigned = storeStaffOf(store) + change;
@@ -9234,7 +9249,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
   /* 상품을 이미 가졌는가 — SSR 3인 세트는 세 명을 다 가지면 보유로 본다.
      소모성(뽑기 코인·다이아 충전)은 아무리 사도 계속 [구매]가 남는다(보유 판정 false). */
   function shopOwns(business, sku) {
-    if (sku.kind === "coin" || sku.kind === "diamond") return false;
+    if (sku.kind === "coin" || sku.kind === "diamond" || sku.kind === "energy") return false;
     if (sku.kind === "ssr" && Array.isArray(sku.chars)) return sku.chars.every(name => ownedSsrCharacter(business, name));
     if (sku.kind === "acc" && Array.isArray(sku.accIds)) return sku.accIds.every(id => iapOwns(business, id));
     return iapOwns(business, sku.id);
@@ -9255,6 +9270,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       iap.boughtAt[sku.id] = now;
       update(sku.name + " 충전 — 보유 " + business.diamonds + " 다이아");
       return;
+    }
+    if (sku.kind === "energy") {
+      const result=window.SGBEnergy.exchange(business,sku.energy,sku.price);
+      if(!result.ok) { update(result.reason==="cap"?"최대 에너지 150개를 넘길 수 없습니다.": "다이아가 부족합니다."); return; }
+      update(sku.name+" 충전 · "+result.value+"/150"); return;
     }
     if (sku.kind !== "coin" && shopOwns(business, sku)) return;
     const balance = diamondBalance(business);
@@ -9314,6 +9334,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           : " · 보유 다이아 " + diamondBalance(business) + " · 다이아로 결제"));
       box.append(buy);
       if (sku.kind === "diamond") box.append(node("small", SHOP_TEST_FREE_UNLOCK ? "테스트 — 결제 없이 바로 충전돼요" : "원(₩) 결제", "shop-test-note"));
+      else if (sku.kind === "energy") box.append(node("small", "최대 150개 · 반복 구매 가능", "shop-test-note"));
       else if (sku.kind === "coin") box.append(node("small", "구매하면 바로 코인이 쌓여요 · 몇 번이든 다시 살 수 있어요", "shop-test-note"));
       else if (SHOP_TEST_FREE_UNLOCK) box.append(node("small", "테스트 — 결제 없이 바로 열려요", "shop-test-note"));
       return box;
@@ -9339,11 +9360,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return box;
   }
 
+  let shopCategory = "전체";
   function renderShop() {
     const business = getBusiness();
     iapBag(business);
     applyCharSkinStyles(business);
-    const categories = ["전체", "다이아 충전", "뽑기 코인", "꾸미기", "SD 액세서리", "장수 스킨", "SSR 캐릭터", "명물", "인테리어 소품"];
+    const categories = ["전체", "다이아 충전", "에너지 충전", "뽑기 코인", "꾸미기", "SD 액세서리", "장수 스킨", "SSR 캐릭터", "명물", "인테리어 소품"];
     const products = [
       ...SHOP_SKUS.map(sku => ({...sku, category: sku.cat})),
       ...SHOP_SOON_PRODUCTS,
@@ -9353,9 +9375,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     hero.append(
       node("h3", "스페셜 컬렉션"),
       node("p", SHOP_TEST_FREE_UNLOCK
-        ? "다이아 충전 · 뽑기 코인 · 꾸미기 팩 · SD 액세서리 · 장수 스킨 · SSR 캐릭터. 테스트 기간에는 [구매]를 누르면 결제 없이 바로 열립니다."
+        ? "다이아 충전 · 뽑기 코인 · 꾸미기 팩 · SD 액세서리 · 장수 스킨 · SSR 캐릭터. 테스트 기간의 다이아 충전은 실제 결제 없이 진행됩니다. 에너지·상품에는 표시된 다이아가 차감됩니다."
         : "다이아 충전 · 뽑기 코인 · 꾸미기 팩 · SD 액세서리 · 장수 스킨 · SSR 캐릭터를 준비했습니다."),
-      node("p", "보유 다이아 " + diamondBalance(business) + " ◆", "shop-diamond-balance"),
+      node("p", "보유 다이아 " + diamondBalance(business) + " ◆ · 에너지 " + window.SGBEnergy.state(business).value + "/150", "shop-diamond-balance"),
     );
     const filters = node("div", "", "shop-filters");
     filters.setAttribute("role", "group");
@@ -9377,11 +9399,11 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
           card.setAttribute("data-rank-title", rankUpLabel(skinGrade));
         }
         let art;
-        if (product.kind === "diamond" || product.kind === "coin") {
+        if (product.kind === "diamond" || product.kind === "coin" || product.kind === "energy") {
           /* 다이아 충전 · 뽑기 코인 카드 — 새 그림 없이 CSS 로 그리는 동전·다이아 모양(shop-paid.css) */
-          art = node("div", "", "shop-product-art shop-coin-art" + (product.kind === "diamond" ? " is-diamond" : " is-coin is-" + product.coinKind));
+          art = node("div", "", "shop-product-art shop-coin-art" + (product.kind === "diamond" ? " is-diamond" : product.kind==="energy" ? " is-energy" : " is-coin is-" + product.coinKind));
           art.setAttribute("aria-hidden", "true");
-          art.append(node("span", product.kind === "diamond" ? "◆" : "●", "shop-coin-glyph"));
+          art.append(node("span", product.kind === "diamond" ? "◆" : product.kind==="energy" ? "⚡" : "●", "shop-coin-glyph"));
           if (product.kind === "coin" && product.coins > 1) art.append(node("b", "×" + product.coins, "shop-coin-count"));
           if (product.kind === "diamond" && product.bonus) art.append(node("b", "+" + product.bonus, "shop-coin-bonus"));
         } else if (product.kind === "acc") {
@@ -9423,12 +9445,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     for (const category of categories) {
       const filter = button(category, () => {
         for (const other of filters.children) other.setAttribute("aria-pressed", String(other === filter));
-        showProducts(category);
+        shopCategory=category; showProducts(category);
       });
-      filter.setAttribute("aria-pressed", String(category === categories[0]));
+      filter.setAttribute("aria-pressed", String(category === shopCategory));
       filters.append(filter);
     }
-    showProducts(categories[0]);
+    showProducts(shopCategory);
     body.append(hero, filters, grid);
   }
 
@@ -9509,6 +9531,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
   function setBanner(business, patch) {
     var cur = bannerStyle(business);
+    if((!patch.shape||patch.shape===cur.shape)&&(!patch.color||patch.color===cur.color)) return;
+    if(!window.SGBEnergy.payAction(business,"bld")) return;
     business.banner = {
       shape: patch.shape || cur.shape,
       color: patch.color || cur.color
@@ -12642,6 +12666,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       renderProfile();
       return;
     }
+    if(!window.SGBEnergy.payAction(business,["myeongmul","staff","owner-profile"]))return;
     /* 명물은 하나뿐 — 건물주(내 프로필)나 다른 사람이 들고 있었으면 그 자리에서 넘겨받는다. */
     let takenFrom = "";
     for (const [who, whose] of Object.entries(business.famousItems)) {
@@ -12663,6 +12688,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   function unequipFamous(person) {
     const business = getBusiness();
     normalizeFamousItems(business);
+    if(!business.famousItems[person.name] || !window.SGBEnergy.payAction(business,["myeongmul","staff","owner-profile"]))return;
     delete business.famousItems[person.name];
     famousSheetOpen = false;
     famousNotice = person.name + " 명물을 장착 해제했습니다.";
@@ -13175,6 +13201,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       render();
       return;
     }
+    if(!window.SGBEnergy.payAction(business,"interview"))return;
     const total = Math.max(0, Math.min(3, score + influencerQuestion.conditionBonus));
     const key = total === 3 ? "great" : total === 2 ? "good" : total === 1 ? "fail" : "ruin";
     const result = INTERVIEW_RESULTS[key];
@@ -14464,8 +14491,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   }
 
   function pickStatsCard(key) {
-    const result = choosePlayerStat(getBusiness(), key);
-    if (!result.ok) { renderStatsDialog(); return; }
+    let result; window.SGBEnergy.runAction(getBusiness(),"owner-profile",()=>{result=choosePlayerStat(getBusiness(),key);},onChange);
+    if (!result || !result.ok) { renderStatsDialog(); return; }
     statsDialogLast = key;
     statsDialogLastGain = result.gain || 0;
     statsDialogAfterChange();
@@ -14695,7 +14722,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   /* 다시 그린 뒤 키보드 초점을 잃지 않게 — 누른 칸으로 돌아간다. */
   let yupumFocus = "";
   function equipYupumSlot(id, on) {
-    const result = setYupumEquipped(getBusiness(), id, on);
+    let result; window.SGBEnergy.runAction(getBusiness(),["owner-profile","myeongmul"],()=>{result=setYupumEquipped(getBusiness(),id,on);},onChange);
+    if(!result)return;
     if (!result.ok) {
       if (result.reason === "locked") update("아직 발견하지 못한 유품입니다");
       return;
@@ -15291,6 +15319,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     go.addEventListener("click", () => {
       const result = rankUpPromote(getBusiness(), info.name);
       if (!result.ok) {
+        if(result.reason==="energy"){update("에너지가 부족합니다");return;}
         if (result.reason === "max") update("최고 등급입니다 · " + rankUpLabel(rankUpMaxGrade(info.name)) + "에서 더 오르지 않습니다.");
         else update("아직 조건이 모자랍니다 · " + rankUpMissingLines(result.plan).join(" · "));
         return;
@@ -16166,6 +16195,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (!bedOfOwned(i)) return {ok: false, reason: "bed"};
       const list = readPlots();
       if (list[i]) return {ok: false, reason: "planted"};
+      if(!window.SGBEnergy.payAction(business,"garden"))return {ok:false,reason:"energy"};
       list[i] = {crop: crop, plantedAt: Date.now()};
       business.gardenPlots = list;
       onChange();
@@ -16235,6 +16265,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const growth = window.SGBGarden.growthOf(plot, now, gardenSpeed(crew, team));
       if (!growth || growth.stage !== 3) return {ok:false};
       if (automatic && !crew.ready[team]) return {ok:false};
+      if(!automatic && !window.SGBEnergy.payAction(business,"garden"))return {ok:false,reason:"energy"};
       const repeat = (i < 4 ? crew.assigned.slice(0, 4) : crew.assigned.slice(4)).some(Boolean);
       const count = growth.crop.units;
       const pantry = pantryOf(business);
@@ -16297,6 +16328,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         const max = gardenBedSlots(business).length;
         if (!Number.isInteger(i) || i < 0 || i >= max || !window.SGBGarden.isCrop(key)) return;
         if (!Array.isArray(business.gardenSeeds)) business.gardenSeeds = [];
+        if(business.gardenSeeds[i]===key)return;
+        if(!window.SGBEnergy.payAction(business,"garden"))return;
         business.gardenSeeds[i] = key;
         onChange();
       },
@@ -16318,7 +16351,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           assigned[i] = pool.shift().name;
           added += 1;
         }
-        if (added) { business.gardenWorkers = assigned; onChange(); }
+        if (added) { if(!window.SGBEnergy.payAction(business,"garden"))return 0; business.gardenWorkers = assigned; onChange(); }
         return added;
       },
       /* 2026-12-25 현민 님 — '직원 자동 배치' 전에 빈 점장 자리와 넣을 수 있는 대기 점장 수를 센다.
@@ -16346,6 +16379,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           if (!transfer || Math.floor(from / 4) === Math.floor(i / 4)) return;
           assigned[from] = "";
         }
+        if(assigned[i]===name)return;
+        if(!window.SGBEnergy.payAction(business,"garden"))return;
         assigned[i] = name;
         business.gardenWorkers = assigned;
         onChange();
@@ -16656,7 +16691,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         chip("100만", () => { bankDraft.withdraw = 1_000_000; render(); }, savings < 1_000_000),
         chip("1,000만", () => { bankDraft.withdraw = 10_000_000; render(); }, savings < 10_000_000),
         chip("전액 해지", () => {
-          const result = bankWithdrawAll(getBusiness());
+          let result; window.SGBEnergy.runAction(getBusiness(),"bank",()=>{result=bankWithdrawAll(getBusiness());},onChange); if(!result)return;
           message = result.ok
             ? "예금 전액 해지 · " + bankWon(result.amount) + " · 보유 현금 " + bankWon(result.cash)
             : bankReasonText(result, "savings");
@@ -16727,7 +16762,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       }),
       [
         chip("전액 상환", () => {
-          const result = bankRepayAll(getBusiness());
+          let result; window.SGBEnergy.runAction(getBusiness(),"bank",()=>{result=bankRepayAll(getBusiness());},onChange); if(!result)return;
           message = result.ok
             ? "대출 전액 상환 · " + bankWon(result.amount) + " · 보유 현금 " + bankWon(result.cash)
             : bankReasonText(result, "loan");
@@ -16987,6 +17022,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (Array.isArray(quest.condItems) && quest.condItems.length > 1) li.append(storyCondChecklist(quest.condItems));
       if (locked) {
         li.append(node("small", "잠김 · 이전 퀘스트 완료 후 진행", "sm-remaining-lock"));
+      } else if (!quest.started) {
+        const startBtn = node("button","시작 · ⚡5","sm-remaining-go");
+        startBtn.type="button"; startBtn.setAttribute("data-quest-start",quest.id);
+        startBtn.addEventListener("click",()=>actions.start(quest));
+        li.append(startBtn);
       } else if (ready) {
         const claimBtn = node("button", "", "sm-remaining-go is-claim");
         claimBtn.type = "button";
@@ -17103,7 +17143,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       refreshStoryPanel();
       return true;
     };
-    const remainingActions = { claim: claimFromRemaining, storeAsk: storeAskReady };
+    const remainingActions = { claim: claimFromRemaining, storeAsk: storeAskReady, start: quest => {
+      const result=qs.startQuest(quest.id,business);
+      if(!result.ok) { message=result.reason==="energy"?"에너지가 부족합니다 · 5개 필요":"퀘스트 조건을 확인해 주세요."; render(); return; }
+      message="퀘스트 시작 · 에너지 5개 사용"; refreshStoryPanel();
+    } };
 
     const wrap = node("section", "", "sm-wrap");
     wrap.setAttribute("data-story-mode", screen);
@@ -17708,6 +17752,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     stopStatusLive();
     stopBankLive();
     panel = key;
+    if(key==="shop") shopCategory=options.category||"전체";
     /* 27개 서브 미션의 '확인' 항목 — 그 화면을 열면 확인한 것으로 기록한다.
        2026-12-19 — 매출 관리(revenue) · 점장 채용(hire) · 명물 관리(myeongmul)를 더했다
        (2장 b2-1·b2-2, 4장 b4-3 이 2·4장 진행 순서에서 실제로 열 수 있는 화면). */

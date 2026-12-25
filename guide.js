@@ -1751,7 +1751,20 @@
            두 항목의 버튼이 같은 세로줄에 서도록 오른쪽 위에 고정한다(2026-12-18).
            2026-12-22 현민 님 "이동이 아니라 수락이라고 돼 있어 갖고 수락 누르면 그때부터 진행" —
            버튼 이름을 [이동]에서 [수락]으로 바꾼다(동작은 그대로 그 화면을 연다). */
-        if (!q.cleared && q.ready) {
+        if (!q.cleared && !q.locked && !q.started) {
+          var startBtn=document.createElement("button");
+          startBtn.type="button"; startBtn.className="gd-quest-go is-accept-pulse"; startBtn.textContent="시작 · ⚡5";
+          startBtn.setAttribute("data-quest-start",q.id);
+          startBtn.addEventListener("click",function(event){
+            event.preventDefault(); event.stopPropagation();
+            var result=window.SGBQuestStory.startQuest(q.id,getBusiness());
+            if(!result.ok){ window.SGBEnergy.notice(); startBtn.textContent="에너지 5개 필요"; return; }
+            save();
+            if(dialog.open) dialog.close();
+            if(typeof opts.openPanel==="function") opts.openPanel("story");
+          });
+          row.append(startBtn);
+        } else if (!q.cleared && q.ready) {
           var claimBtn = document.createElement("button");
           claimBtn.type = "button";
           claimBtn.className = "gd-quest-go is-claim";

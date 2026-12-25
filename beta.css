@@ -2589,3 +2589,13 @@ img.le-grass{
    다시 하던 것 — 2026-12-15 성능 진단. 창을 닫으면 그 자리에서 다시 돈다.) */
 body.is-panel-cover #s-main,
 body.is-panel-cover #s-main * { animation-play-state: paused !important; }
+
+/* Live balances overlay only the numbers; preserve the original gemstone, bolt and plus. */
+.hs.res-dia .live-resource-number,.hs.res-energy .live-resource-number{
+  position:absolute;top:25%;height:48%;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#111827,#030a11 70%);color:#fff;font-weight:800;
+  font-size:3.0cqh;letter-spacing:-.045em;line-height:1;white-space:nowrap;
+  text-shadow:0 .1cqh .15cqh #000;pointer-events:none;border-radius:.15cqw;
+}
+.hs.res-dia .live-resource-number{left:34%;width:46%;}
+.hs.res-energy .live-resource-number{left:26%;width:62%;font-size:2.7cqh;}
