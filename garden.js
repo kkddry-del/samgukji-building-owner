@@ -1562,9 +1562,11 @@ window.SGBGarden = (() => {
       const {choices, assigned} = data;
       const staff = assigned.filter(Boolean).length;
       const sp = api.readSpeed ? api.readSpeed() : 1;
-      count.textContent = staff + "/4명 · ×" + sp.toFixed(2).replace(/\.?0+$/, "");
-      note.textContent = "동네당 점장 2명(경운기·밭일) + 직원 2명(물주기·거름주기)을 둘 수 있어요. 점장 2명이면 자동 농사가 켜지고, 인원이 많을수록 작물 성장이 빨라져요 (현재 ×"
-        + sp.toFixed(2).replace(/\.?0+$/, "") + " · 4명 최대 ×1.9).";
+      /* 2026-12-25 — 점장 2명이면 기본(×1), 직원 1명 ×1.125(+12.5%) · 직원 2명 ×1.25(+25%). */
+      const speedText = v => "×" + String(Math.round(Number(v) * 1000) / 1000);
+      count.textContent = staff + "/4명 · " + speedText(sp);
+      note.textContent = "동네당 점장 2명(경운기·밭일) + 직원 2명(물주기·거름주기)을 둘 수 있어요. 점장 2명이면 자동 심기·수확이 켜지고, 직원이 있으면 최대 25% 빨라져요 (현재 "
+        + speedText(sp) + " · 최대 ×1.25).";
       const enough = data.canAuto && beds.some(b => b.owned);
       notice.hidden = enough;
       const autoMissing = [0, 1].filter(idx => !assigned[idx]).length;

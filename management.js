@@ -9539,6 +9539,60 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     return wrap;
   }
 
+  /* 증축 카드 왼쪽의 작은 미니어처 건물 — 2026-12-25 현민 님
+     "증축버튼 좌측에 내 건물 모양 하나 작게 만들어 주고 현재 몇층짜리 건물이고 증축시 올라가는 모양
+      넣어줄래? 작은 미니어쳐 처럼 보기 편하게".
+     · 아래(1F)부터 지어진 층만큼 층 블록을 쌓고, 위 남은 층(최대 5층)은 점선 윤곽으로 보여 준다.
+       영업 중인 층은 불 켜진 창, 미분양 층은 차분한 창, 공사 중 층은 노란 줄무늬로 구분한다.
+     · 공사가 시작되면(층이 붙으면) 새 층이 아래에서 위로 솟아오르고 옥상이 한 칸 올라가며,
+       공사가 끝나면 완공된 층이 다시 한 번 솟아오르며 불이 들어온다. */
+  let bldMiniPrev = null;            /* 바로 앞 증축 카드의 {floors, buildingLevel} — 공사 시작·완공을 알아채 애니메이션을 켠다 */
+  function buildingMini(business, floors, max, buildingLevel) {
+    const prev = bldMiniPrev;
+    const justBuilt = prev && prev.buildingLevel > 0 && prev.floors === floors && !buildingLevel
+      ? prev.buildingLevel : 0;
+    bldMiniPrev = {floors: floors, buildingLevel: buildingLevel};
+    const mini = node("div", "", "bld-mini");
+    mini.setAttribute("role", "img");
+    mini.setAttribute("aria-label", "내 건물 미니어처 — 지금 " + floors + "층 · 최대 " + max + "층"
+      + (buildingLevel ? " · " + buildingLevel + "층 공사 중" : ""));
+    mini.style.setProperty("--floors", String(floors));
+    mini.dataset.floors = String(floors);
+    if (buildingLevel) mini.classList.add("is-building");
+    if (justBuilt) mini.classList.add("has-new");
+    if (floors >= max) mini.classList.add("is-full");
+
+    const badge = node("span", floors + "F", "bld-mini-badge");
+    badge.setAttribute("aria-hidden", "true");
+    const ground = node("span", "", "bld-mini-ground");
+    ground.setAttribute("aria-hidden", "true");
+    const bodyEl = node("div", "", "bld-mini-body");
+    /* 지붕(옥상) — 지어진 층 수만큼 위로 올라간다(CSS bottom: --floors × 층 높이) */
+    const roof = node("div", "", "bld-mini-roof");
+    roof.setAttribute("aria-hidden", "true");
+    roof.append(node("span", "상가", "bld-mini-sign"));
+    bodyEl.append(roof);
+    /* 1F부터 차례대로 — flex-direction: column-reverse라 화면에서는 아래에서 위로 쌓인다 */
+    for (let level = 1; level <= max; level += 1) {
+      const fl = node("span", "", "bld-mini-floor");
+      fl.dataset.lv = String(level);
+      if (level <= floors) {
+        const building = Boolean(buildingLevel) && level === buildingLevel;
+        const open = !building && storeIsOpen(business.floors[level - 1]);
+        fl.classList.add(building ? "is-building" : (open ? "is-open" : "is-built"));
+        if (!building) {
+          for (let w = 0; w < 4; w += 1) fl.append(node("i", "", ""));
+        }
+        if (justBuilt && level === justBuilt) fl.classList.add("is-new");
+      } else {
+        fl.classList.add("is-future");
+      }
+      bodyEl.append(fl);
+    }
+    mini.append(badge, ground, bodyEl);
+    return mini;
+  }
+
   /* 증축 줄 — 지금 몇 층인지 점으로 보여 주고 [1개 층 증축]을 둔다.
      증축비를 내면 층이 공사 중(building)으로 붙어 ECONOMY.buildMs 뒤 미분양 층이 된다.
      그동안 버튼은 "공사 중 · N초"로 잠기고, 한 층이 끝나야 다음 층을 올릴 수 있다. */
@@ -9549,11 +9603,12 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const full = floors >= max;
     const buildingFloor = business.floors.find(floorIsBuilding) || null;
     const buildingLevel = buildingFloor ? business.floors.indexOf(buildingFloor) + 1 : 0;
+    block.append(buildingMini(business, floors, max, buildingLevel));
+    const info = node("div", "", "bld-extend-info");
     const text = node("div", "", "bld-extend-text");
     text.append(node("b", "층 증축"));
     text.append(node("small", "지금 " + floors + "층 · 최대 " + max + "층 · 한 층 " + formatWon(ECONOMY.expansionCost)
       + " · 공사 " + buildSecondsText()));
-    block.append(text);
 
     const pips = node("div", "", "bld-pips");
     pips.setAttribute("aria-hidden", "true");
@@ -9562,7 +9617,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (buildingLevel && level === buildingLevel) pip.classList.add("is-building");
       pips.append(pip);
     }
-    block.append(pips);
+    info.append(text, pips);
+    block.append(info);
 
     const action = button(full ? "최고 " + max + "층"
       : buildingFloor ? floorBuildLabel(buildingFloor)
@@ -16138,16 +16194,29 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       onChange();
       return true;
     }
+    /* 작물 성장·수확 속도 — 2026-12-25 현민 님 "점장 2명만 있어서 자동심기 자동수확 가능하게 해줘
+       직원 있으면 최대 25프로 빠르게 수확하게 해주고".
+       → 점장 2명(경운기·밭일)이면 기본 ×1.0, 텃밭 직원(물주기·거름주기)이 있으면
+         한 명 +12.5%(×1.125) · 두 명 +25%(×1.25) — 점장 수는 속도를 올리지 않는다. */
+    const gardenSpeed = (crew, team = 0) => {
+      const start = team * GARDEN_BEDS_PER_TEAM;
+      const staff = crew.assigned.slice(start + 2, start + 4).filter(Boolean).length;
+      return [1, 1.125, 1.25][Math.min(2, Math.max(0, staff))];
+    };
     const harvestPlot = (i, units, automatic = false) => {
       if (!bedOfOwned(i)) return {ok: false, reason: "bed"};
       const list = readPlots();
       const plot = list[i];
       if (!plot) return {ok: false, reason: "empty"};
       const now = Date.now();
-      const growth = window.SGBGarden.growthOf(plot, now);
-      if (!growth || growth.stage !== 3) return {ok:false};
       const crew = readCrew();
-      if (automatic && !crew.ready[Math.floor(i / GARDEN_BEDS_PER_TEAM)]) return {ok:false};
+      const team = Math.floor(i / GARDEN_BEDS_PER_TEAM);
+      /* 2026-12-25 버그 수정 — 전에는 여기만 1배속(growthOf(plot, now))으로 판정해서,
+         텃밭 직원으로 빨라진 만큼 화면·자동 수확은 '다 자랐어'인데 수확은 거부됐다
+         ("자동 수확을 할 수 없어"). 화면·자동 타이머와 같은 속도로 판정한다. */
+      const growth = window.SGBGarden.growthOf(plot, now, gardenSpeed(crew, team));
+      if (!growth || growth.stage !== 3) return {ok:false};
+      if (automatic && !crew.ready[team]) return {ok:false};
       const repeat = (i < 4 ? crew.assigned.slice(0, 4) : crew.assigned.slice(4)).some(Boolean);
       const count = growth.crop.units;
       const pantry = pantryOf(business);
@@ -16214,10 +16283,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         onChange();
       },
       readSpeed(region = 0) {
-        const crew = readCrew();
-        const start = region * 4;
-        const n = crew.assigned.slice(start, start + 4).filter(Boolean).length;
-        return [1, 1.15, 1.35, 1.6, 1.9][Math.min(4, Math.max(0, n))];
+        return gardenSpeed(readCrew(), region);
       },
       autoAssign(region = 0) {
         const crew = readCrew();
@@ -17499,6 +17565,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       body.append(status);
     }
     renderers[panel](getBusiness());
+    /* 증축 카드 미니어처의 앞 상태 — 건물 관리가 아닌 창을 그리면 비워 둔다(다음에 열 때 옛 상태로 애니메이션이 튀지 않게) */
+    if (panel !== "bld") bldMiniPrev = null;
     /* 공사 중인 층이 있으면 그동안 카운트다운 시계를 돌린다. */
     if (buildingFloors(getBusiness()).length) startBuildTicker();
     const nextPhoneView = panel === "influencer" ? influencerView : null;
