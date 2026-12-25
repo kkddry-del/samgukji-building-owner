@@ -6177,8 +6177,11 @@
         var qReady = !done && !qLocked && ready(q, business);
         /* 2026-12-20 — more[] 복합 조건도 축마다 진행을 모아 한 줄로 보여 준다(subProgressText). */
         var prog = subProgressText(q, business) || "";
-        items.push({ id: q.id, text: q.title + (!done && qLocked ? " · 잠김" : (!done && prog ? " " + prog : "")),
-          ready: done || qReady, done: done, locked: qLocked, claimable: qReady, special: q.special === true });
+        var current = !done && !qLocked;
+        var needsStart = current && !questStarted(q.id, business);
+        items.push({ id: q.id, text: q.title + (needsStart ? " · 시작 ⚡5" : (!done && qLocked ? " · 잠김" : (!done && prog ? " " + prog : ""))),
+          ready: done || qReady, done: done, locked: qLocked, current: current, needsStart: needsStart,
+          claimable: qReady, special: q.special === true });
       }
       for (var j = 0; j < (ch.subs || []).length; j += 1) {
         var sb = ch.subs[j];

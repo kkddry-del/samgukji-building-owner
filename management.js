@@ -17069,7 +17069,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (locked) {
         li.append(node("small", "잠김 · 이전 퀘스트 완료 후 진행", "sm-remaining-lock"));
       } else if (!quest.started) {
-        const startBtn = node("button","시작 · ⚡5","sm-remaining-go");
+        const startBtn = node("button","시작 · ⚡5","sm-remaining-go is-accept-pulse");
         startBtn.type="button"; startBtn.setAttribute("data-quest-start",quest.id);
         startBtn.addEventListener("click",()=>actions.start(quest));
         li.append(startBtn);
@@ -17135,7 +17135,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* 12장 이사회 문은 지분 18.5% 이상일 때만 열린다(15.5%에서는 열리지 않는다). */
     const gate = state.chapter === 12 && typeof qs.boardGate === "function" ? qs.boardGate(business) : null;
     const gateBlocked = Boolean(gate && !gate.ok && !seen && !finished);
-    const screen = gateBlocked ? "gate" : !seen ? "scene" : finished ? "done" : "progress";
+    const screen = gateBlocked ? "gate" : !seen && pres.scene ? "scene" : finished ? "done" : "progress";
     /* 스토리 장면 줄 — 문자열이거나 인물이 서는 줄 {who, text}(6장 텃밭의 조조) 둘 다 받는다. */
     const sceneLineText = line => (line && typeof line === "object"
       ? ((line.who ? line.who + " — " : "") + (line.text || "")) : (line || ""));
@@ -17192,7 +17192,16 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const remainingActions = { claim: claimFromRemaining, storeAsk: storeAskReady, start: quest => {
       const result=qs.startQuest(quest.id,business);
       if(!result.ok) { message=result.reason==="energy"?"에너지가 부족합니다 · 5개 필요":"퀘스트 조건을 확인해 주세요."; render(); return; }
-      message="퀘스트 시작 · 에너지 5개 사용"; refreshStoryPanel();
+      const next = qs.presentation(state.chapter, business).quests.find(item => item.id === quest.id);
+      message="퀘스트 시작 · 에너지 5개 사용";
+      if (next && !next.ready && !next.pay && next.go && next.go !== "story") {
+        if (quest.id === "s1-3" && business.story) business.story.storeAskDismissed = true;
+        onChange();
+        dialog.close();
+        open(next.go);
+        return;
+      }
+      refreshStoryPanel();
     } };
 
     const wrap = node("section", "", "sm-wrap");
@@ -17593,8 +17602,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
             node("b", past.title || "", "sm-past-title"),
             node("small", past.guide || "", "sm-past-guide"));
           const pastBody = node("div", "", "sm-past-body");
-          pastBody.append(node("p", past.scene.title || past.title || "", "sm-past-scene-title"));
-          for (const line of (past.scene.lines || [])) pastBody.append(node("p", sceneLineText(line), "sm-past-line"));
+          if (past.scene) {
+            pastBody.append(node("p", past.scene.title || past.title || "", "sm-past-scene-title"));
+            for (const line of (past.scene.lines || [])) pastBody.append(node("p", sceneLineText(line), "sm-past-line"));
+          } else {
+            // 일시 중단된 장면(2장 장각)은 null이다. 지난 이야기 목록과 새 장 진행을 막지 않는다.
+            pastBody.append(node("p", "이 장면은 현재 공개 준비 중입니다.", "sm-past-line"));
+          }
           item.append(summaryRow, pastBody);
           pastList.append(item);
         }

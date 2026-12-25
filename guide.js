@@ -1758,10 +1758,25 @@
           startBtn.addEventListener("click",function(event){
             event.preventDefault(); event.stopPropagation();
             var result=window.SGBQuestStory.startQuest(q.id,getBusiness());
-            if(!result.ok){ window.SGBEnergy.notice(); startBtn.textContent="에너지 5개 필요"; return; }
+            if(!result.ok){
+              if (result.reason === "energy") { window.SGBEnergy.notice(); startBtn.textContent="에너지 5개 필요"; }
+              return;
+            }
+            var updatedBusiness = getBusiness();
+            var updated = chapterPresentation(pres.n, updatedBusiness);
+            var active = updated && updated.quests.find(function(item) { return item.id === q.id; });
+            // 조건을 이미 충족했다면 바로 [완료]로 갱신하고, 아니면 실제 퀘스트 화면을 연다.
+            // 반환/상환과 스토리 장면은 기존 확인 과정을 유지한다.
+            if (active && !active.ready && !active.pay && active.go && active.go !== "story"
+              && typeof opts.openPanel === "function") {
+              if (q.id === "s1-3" && updatedBusiness.story) updatedBusiness.story.storeAskDismissed = true;
+              save();
+              if (dialog.open) dialog.close();
+              opts.openPanel(active.go);
+              return;
+            }
             save();
-            if(dialog.open) dialog.close();
-            if(typeof opts.openPanel==="function") opts.openPanel("story");
+            if (updated) { renderQuest(updated, infoForName(updated.guide || GUIDE_NAME), review); openDialog(); }
           });
           row.append(startBtn);
         } else if (!q.cleared && q.ready) {
