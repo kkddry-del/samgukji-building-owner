@@ -2029,7 +2029,7 @@
       if (view.isWide) {
         var px = function (p) { return p / s; };
         var py = function (p) { return p / s + EXTRA; };
-        view.ui.push({x0: px(sw - 112), x1: px(sw - 2), y0: py(98), y1: py(136)});
+        view.ui.push({x0: px(sw - 112), x1: px(sw - 2), y0: py(116), y1: py(154)});
         view.ui.push({x0: px(sw - 116), x1: px(sw - 2), y0: py(sh - 120), y1: py(sh - 2)});
         /* 소품 자리 잡을 때 쓰려고 세계 좌표로도 옮겨 둔다 */
         view.uiW = view.ui.map(function (r) {

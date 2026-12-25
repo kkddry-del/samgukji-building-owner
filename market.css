@@ -1027,7 +1027,9 @@
    그 물건을 파는 좌판으로 걸어간다. 4.6초 손대지 않으면 메인 메뉴처럼 위로 접힌다. */
 .mkt-list {
   position: absolute;
-  top: 104px;
+  top: 122px;
+  /* 하단 이동 패드 위에 8px 간격을 남기고 목록 안에서 스크롤 */
+  max-height: calc(100% - 122px - 116px);
   right: 8px;
   width: 156px;
   z-index: 26;
