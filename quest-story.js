@@ -1003,17 +1003,53 @@
           id: "s5-1",
           title: "장보러 간 날",
           go: "ingredient",
-          desc: "동네 시장에서 식자재를 한 번 사고, 텃밭을 5칸까지 넓힌다.",
-          cond: {kind: "buy", n: 1},
+          /* 2026-12-26 현민 님 — "동네 시장에서 식자재 사는거 구체적으로 3종류 정해줘" + 완료하면 산 재료 3종 소진.
+             재료 퀘스트(보유 기준 예외): 채소·과일(veg) · 정육·수산(meat) · 유제품·소스(dairy) 각 1개 이상. */
+          desc: "동네 시장에서 채소·과일, 정육·수산, 유제품·소스를 각각 1개 이상 사고, 텃밭을 5칸까지 넓힌다. (완료하면 산 재료 3종을 냅니다)",
+          cond: {kind: "haveItems", items: [{key: "veg", n: 1}, {key: "meat", n: 1}, {key: "dairy", n: 1}]},
           more: [{kind: "gardenBeds", n: 5}],
           cash: 400000,
-          exp: 300
+          exp: 300,
+          /* 2026-12-26 현민 님 — [완료] 보상 뒤 1회: 장보러 나온 주인공·서하가 시장 골목에서 장보·장량을 마주치는 3컷 조우.
+             대사는 사용자가 쓴 원문 그대로, {건물이름} 은 플레이어의 실제 건물 이름으로 치환된다. */
+          endScene: {
+            badge: "5장 · 장보러 간 날",
+            button: "확인",
+            scenes: [
+              {
+                title: "동네 시장 · 낯익은 얼굴",
+                art: "assets/story/ch5-market-cut1-1226.webp?v=questbase-1226",
+                lines: [
+                  {who: "장량", text: "{건물이름} 건물주 아니신가?"},
+                  {who: "장보", text: "아? 그 회사 배신한 이사분 아드님?"},
+                  {who: "장량", text: "그 건물도 회사 팔아먹은 돈으로 올렸다지?"}
+                ]
+              },
+              {
+                title: "동네 시장 · 서하의 한마디",
+                art: "assets/story/ch5-market-cut2-1226.webp?v=questbase-1226",
+                lines: [
+                  {who: "서하", text: "말조심해요!"},
+                  {who: "주인공", text: "어디서 헛소리 하고 다니지말고 꺼져"}
+                ]
+              },
+              {
+                title: "동네 시장 · 돌아서는 형제",
+                art: "assets/story/ch5-market-cut3-1226.webp?v=questbase-1226",
+                lines: [
+                  {who: "장량", text: "잠깐 저 여자 .."},
+                  {who: "장보", text: "왜?"},
+                  {who: "장량", text: "아니야 내가 잘못 본 거겠지?"}
+                ]
+              }
+            ]
+          }
         },
         {
           id: "s5-2",
           title: "첫 월급 인상",
           go: "staff",
-          desc: "직원 한 사람의 월급을 올리고(월급인상 1회), 장수 점장을 2명 모은다.",
+          desc: "수락한 뒤 직원 한 사람의 월급을 올리고(월급인상 1회), 장수 점장을 2명 더 뽑는다.",
           cond: {kind: "raises", n: 1},
           more: [{kind: "managers", n: 2}],
           cash: 400000,
@@ -1034,7 +1070,7 @@
           id: "s5-4",
           title: "세금 정산서",
           go: "owner-profile",
-          desc: "이번 달 세금을 정산하고, 직원·알바를 모두 합쳐 4명으로 늘린다.",
+          desc: "수락한 뒤 이번 달 세금을 정산하고, 직원·알바를 4명 더 늘린다.",
           cond: {kind: "taxPaid", n: 1},
           more: [{kind: "staffCount", n: 4}],
           cash: 500000,
@@ -1252,8 +1288,10 @@
           id: "s6-1",
           title: "장보러 간 날",
           go: "ingredient",
-          desc: "동네 시장에서 식자재를 한 번 사고, 텃밭을 5칸까지 넓힌다.",
-          cond: {kind: "buy", n: 1},
+          /* 2026-12-26 — 5장 s5-1 과 같은 내용(같은 제목의 장 반복) — 재료 3종 지정·완료 시 소진을 똑같이 맞춘다.
+             완료 컷신은 5장 s5-1 에서 한 번 보여 주므로 여기에는 넣지 않는다. */
+          desc: "동네 시장에서 채소·과일, 정육·수산, 유제품·소스를 각각 1개 이상 사고, 텃밭을 5칸까지 넓힌다. (완료하면 산 재료 3종을 냅니다)",
+          cond: {kind: "haveItems", items: [{key: "veg", n: 1}, {key: "meat", n: 1}, {key: "dairy", n: 1}]},
           more: [{kind: "gardenBeds", n: 5}],
           cash: 400000,
           exp: 300
@@ -1262,7 +1300,7 @@
           id: "s6-2",
           title: "첫 월급 인상",
           go: "staff",
-          desc: "직원 한 사람의 월급을 올리고(월급인상 1회), 장수 점장을 2명 모은다.",
+          desc: "수락한 뒤 직원 한 사람의 월급을 올리고(월급인상 1회), 장수 점장을 2명 더 뽑는다.",
           cond: {kind: "raises", n: 1},
           more: [{kind: "managers", n: 2}],
           cash: 400000,
@@ -3560,6 +3598,77 @@
     return true;
   }
 
+  /* ── [완료] 뒤 1회 보여 주는 완료 컷신(endScene) — 2026-12-26 현민 님 5장 s5-1 '장보러 간 날' —
+     장보러 나온 주인공·서하가 시장 골목에서 장보·장량과 마주치는 3컷 조우.
+     보상 팝업이 닫힌 뒤(3개 화면 모두) playQuestEndScene(id, business, onDone) 이 1회 띄운다.
+     본 기록은 story.questEndSeen[id] = true. 그림은 컷마다 art 가 바뀌고, {건물이름} 은 실제 건물 이름으로 치환된다. */
+  function buildingNameOf(business) {
+    try {
+      var saved = JSON.parse(window.localStorage.getItem("sgb_beta_profile") || "null");
+      if (saved && typeof saved.buildingName === "string" && saved.buildingName.trim()) return saved.buildingName.trim();
+    } catch (error) { /* 아래로 */ }
+    var el = document.getElementById("roofName");
+    var text = el && el.textContent ? el.textContent.trim() : "";
+    if (text) return text;
+    return (business && typeof business.buildingName === "string" && business.buildingName.trim()) || "우리 건물";
+  }
+  function endSceneOf(questId) {
+    var rows = allQuests();
+    for (var i = 0; i < rows.length; i += 1) {
+      if (rows[i].quest.id === questId) return rows[i].quest.endScene || null;
+    }
+    return null;
+  }
+  function endSceneSeen(business, questId) {
+    var story = storyOf(business);
+    return Boolean(story && story.questEndSeen && story.questEndSeen[questId] === true);
+  }
+  function fillSceneText(text, business) {
+    var name = buildingNameOf(business);
+    return String(text == null ? "" : text).replace(/\{건물이름\}/g, name);
+  }
+  function playQuestEndScene(questId, business, onClose) {
+    var scene = endSceneOf(questId);
+    if (!scene || !business) return false;
+    var story = storyOf(business);
+    if (!story) return false;
+    if (endSceneSeen(business, questId)) return false;
+    var rawScenes = Array.isArray(scene.scenes) ? scene.scenes
+      : (Array.isArray(scene.lines) ? [{ title: scene.title || "", art: scene.art || "", lines: scene.lines }] : []);
+    var scenes = [];
+    for (var i = 0; i < rawScenes.length; i += 1) {
+      var sc = rawScenes[i] || {};
+      var lines = [];
+      var rawLines = Array.isArray(sc.lines) ? sc.lines : [];
+      for (var j = 0; j < rawLines.length; j += 1) {
+        var line = rawLines[j];
+        if (line && typeof line === "object") lines.push({ who: line.who || "", text: fillSceneText(line.text, business) });
+        else lines.push({ who: "", text: fillSceneText(line, business) });
+      }
+      if (!lines.length) continue;
+      scenes.push({ title: fillSceneText(sc.title || scene.title || "", business), art: sc.art || "", lines: lines });
+    }
+    if (!scenes.length) return false;
+    if (!story.questEndSeen || typeof story.questEndSeen !== "object" || Array.isArray(story.questEndSeen)) story.questEndSeen = {};
+    /* 한 번만 — 띄우기 전에 본 것으로 남긴다(중복 표시 방지). */
+    story.questEndSeen[questId] = true;
+    persistStory();
+    var finish = function () { if (typeof onClose === "function") onClose(); };
+    if (typeof window.SGBShowStoryScene === "function") {
+      try {
+        window.SGBShowStoryScene({
+          badge: scene.badge || "스토리 퀘스트",
+          scenes: scenes,
+          button: scene.button || "확인",
+          onClose: finish
+        });
+        return true;
+      } catch (error) { /* 장면을 못 띄우면 바로 진행 */ }
+    }
+    finish();
+    return true;
+  }
+
   /* ── 옛 9장 저장본 → 12장 마이그레이션 (2026-12-20) ───────────────────────
      · 저장본은 지우지 않는다. 옛 chapter 를 새 chapter 로 옮기고, 옛 cleared[] 를 뜻이 같은
        새 메인 id 로 바꾼다. 지나온 장(< 새 chapter)의 메인은 자동 완료 처리하되 보상은 지급하지 않는다.
@@ -3663,6 +3772,27 @@
     /* 2026-12-26 현민 님 — chapterDraw(직원·점장 뽑기 N회) 조건은 그 퀘스트를 [수락]한 뒤에 뽑은 횟수만 센다.
        수락 시점의 장별 뽑기 누계(story.chapterDraws[장])를 퀘스트별 기준선(story.questDrawBase[id])으로 남긴다. */
     if (!story.questDrawBase || typeof story.questDrawBase !== "object" || Array.isArray(story.questDrawBase)) story.questDrawBase = {};
+    /* 2026-12-26 현민 님 — "모든 퀘스트는 퀘스트 수락 이후에 일어나는 일 기준"(재료 퀘스트 빼고).
+       [수락]한 순간의 누적값 스냅샷(story.questBases[id]) · 시장 품목별 구매 누계(story.buyCounts) ·
+       완료 컷신 1회 열람 기록(story.questEndSeen). */
+    if (!story.questBases || typeof story.questBases !== "object" || Array.isArray(story.questBases)) story.questBases = {};
+    if (!story.buyCounts || typeof story.buyCounts !== "object" || Array.isArray(story.buyCounts)) story.buyCounts = {};
+    if (!story.questEndSeen || typeof story.questEndSeen !== "object" || Array.isArray(story.questEndSeen)) story.questEndSeen = {};
+    /* 예전 코드는 수락 전에도 조건이 차면 story.achieved 에 달성 래치를 찍었다 —
+       아직 [수락]하지 않은 메인 퀘스트의 옛 래치는 지워, 수락하자마자 완료로 보이지 않게 한다. */
+    (function () {
+      var cleared = story.cleared;
+      for (var id in story.achieved) {
+        if (!Object.prototype.hasOwnProperty.call(story.achieved, id)) continue;
+        if (story.achieved[id] !== true) continue;
+        if (cleared.indexOf(id) >= 0) continue;
+        var rec = mainQuestRecord(id);
+        if (!rec) continue;
+        var e = business && business.energyState;
+        var accepted = Boolean(e && e.started && e.started[id] === true);
+        if (!accepted) delete story.achieved[id];
+      }
+    })();
     /* 2026-12-22 — 장별 행사(광장 행사 설치) 횟수(이번 장에 들어온 뒤의 것만) — 3장 s3-5 '앞마당 행사'.
        management.js 의 행사 설치 버튼이 note("event", business) 로 올린다. */
     if (!story.chapterEvents || typeof story.chapterEvents !== "object" || Array.isArray(story.chapterEvents)) story.chapterEvents = {};
@@ -4881,13 +5011,201 @@
     var name = typeof sec === "string" ? sec : (sec && sec.name);
     return Boolean(name && String(name).trim());
   }
+  /* ── 2026-12-26 현민 님 — "모든 퀘스트는 퀘스트 수락 이후에 일어나는 일 기준"(재료 퀘스트 빼고) ──
+     메인 퀘스트는 [수락](startQuest → energyState.started[id])한 순간의 누적값을 story.questBases[id]에
+     기준선으로 남기고, 그 뒤에 늘어난 몫만 센다. 수락 전에는 행동형 조건을 완료(✓)로 보지 않는다.
+     · 재료/보유 조건(haveItems)만 예외 — 가진 재료를 그대로 인정하고, [완료]할 때 그 재료를 소진한다.
+     · 서브 미션은 [수락] 단계가 없으므로 예전 판정 그대로(기준선 없음).
+     · 이 기능 전에 이미 수락해 둔 저장본은 기준선이 없어 예전처럼 누적값을 그대로 쓴다. */
+  var MAIN_QUEST_INDEX = null;
+  function mainQuestRecord(id) {
+    if (!id) return null;
+    if (!MAIN_QUEST_INDEX) {
+      MAIN_QUEST_INDEX = {};
+      for (var ci = 0; ci < CHAPTERS.length; ci += 1) {
+        for (var qi = 0; qi < CHAPTERS[ci].quests.length; qi += 1) {
+          MAIN_QUEST_INDEX[CHAPTERS[ci].quests[qi].id] = { chapter: CHAPTERS[ci].n, quest: CHAPTERS[ci].quests[qi] };
+        }
+      }
+    }
+    return Object.prototype.hasOwnProperty.call(MAIN_QUEST_INDEX, id) ? MAIN_QUEST_INDEX[id] : null;
+  }
+  function isMainQuestId(id) { return Boolean(mainQuestRecord(id)); }
+  function isMaterialCond(cond) { return Boolean(cond && cond.kind === "haveItems"); }
+  function questIsMaterialOnly(quest) {
+    var list = condList(quest);
+    if (!list.length) return false;
+    for (var i = 0; i < list.length; i += 1) { if (!isMaterialCond(list[i])) return false; }
+    return true;
+  }
+  function questBaseOf(business, questId) {
+    var story = storyOf(business);
+    var bases = story && story.questBases;
+    var base = bases && questId ? bases[questId] : null;
+    return base && typeof base === "object" ? base : null;
+  }
+  function questSnapshot(business) {
+    var story = storyOf(business);
+    var chapterKey = String(Math.max(1, Math.floor(Number(story.chapter) || 1)));
+    var bucket = story.chapterDraws && story.chapterDraws[chapterKey] && typeof story.chapterDraws[chapterKey] === "object"
+      ? story.chapterDraws[chapterKey] : {};
+    var promoted = {};
+    var table = promotedGradeTable(business);
+    if (table) {
+      for (var key in table) {
+        if (Object.prototype.hasOwnProperty.call(table, key)) promoted[key] = Math.max(0, Math.floor(Number(table[key]) || 0));
+      }
+    }
+    var buys = {};
+    var rawBuys = story.buyCounts && typeof story.buyCounts === "object" ? story.buyCounts : {};
+    for (var bk in rawBuys) {
+      if (Object.prototype.hasOwnProperty.call(rawBuys, bk)) buys[bk] = Math.max(0, Math.floor(Number(rawBuys[bk]) || 0));
+    }
+    /* 사람별 월급 인상 누적 횟수 — 수락 뒤 한 사람이 몇 번 더 올렸는지(최대)를 정확히 세려고 함께 남긴다. */
+    var raisesBy = {};
+    var payroll = business && business.payroll && typeof business.payroll === "object" ? business.payroll : {};
+    for (var rk in payroll) {
+      if (Object.prototype.hasOwnProperty.call(payroll, rk)) raisesBy[rk] = Math.max(0, Math.floor(Number(payroll[rk] && payroll[rk].raises) || 0));
+    }
+    return {
+      at: Math.floor(Number(story.chapter) || 1),
+      draws: { manager: drawCountOf(business, "manager"), staff: drawCountOf(business, "staff") },
+      chapterDraws: { manager: Math.max(0, Math.floor(Number(bucket.manager) || 0)), staff: Math.max(0, Math.floor(Number(bucket.staff) || 0)) },
+      marketBuys: marketBuysOf(business),
+      scout: scoutedOf(business),
+      raises: maxRaises(business),
+      raisesBy: raisesBy,
+      promoted: promoted,
+      interview: interviewCountOf(business),
+      hater: haterDoneCount(business),
+      tax: taxPaidCount(business),
+      stat: allocatedStatCount(business),
+      crafted: craftedCount(business),
+      equipped: equippedCount(business),
+      event: Math.max(0, Math.floor(Number(story.chapterEvents && story.chapterEvents[chapterKey]) || 0)),
+      buys: buys,
+      employees: Array.isArray(business.employees) ? business.employees.length : 0,
+      staff: staffTotal(business)
+    };
+  }
+  function recordQuestBase(business, quest) {
+    var story = storyOf(business);
+    if (!story || !quest || !quest.id) return null;
+    if (!story.questBases || typeof story.questBases !== "object" || Array.isArray(story.questBases)) story.questBases = {};
+    if (story.questBases[quest.id] && typeof story.questBases[quest.id] === "object") return story.questBases[quest.id];
+    var snap = questSnapshot(business);
+    story.questBases[quest.id] = snap;
+    return snap;
+  }
+  /* 수락 뒤 늘어난 몫 — 메인 퀘스트가 아니거나(서브) 기준선이 없는 예전 저장본은 지금 값을 그대로 돌려준다.
+     아직 [수락]하지 않은 메인 퀘스트(재료 퀘스트 제외)는 0. */
+  function postCount(business, questId, totalNow, baseValue) {
+    var now = Math.max(0, Math.floor(Number(totalNow) || 0));
+    if (!questId || !isMainQuestId(questId)) return now;
+    if (!questStarted(questId, business)) {
+      var rec = mainQuestRecord(questId);
+      return rec && questIsMaterialOnly(rec.quest) ? now : 0;
+    }
+    var base = questBaseOf(business, questId);
+    if (!base) return now;
+    return Math.max(0, now - Math.max(0, Math.floor(Number(baseValue) || 0)));
+  }
+  /* 수락 뒤에 [진급하기]로 오른 등급 — 기준선(수락 시점 rankPromoted 표)보다 오른 사람 중 최고 등급. */
+  function postPromotedGrade(business, base) {
+    var table = promotedGradeTable(business);
+    if (!table) return 0;
+    var before = base && base.promoted && typeof base.promoted === "object" ? base.promoted : {};
+    var best = 0;
+    for (var key in table) {
+      if (!Object.prototype.hasOwnProperty.call(table, key)) continue;
+      var cur = Math.floor(Number(table[key]) || 0);
+      var was = Math.floor(Number(before[key]) || 0);
+      if (cur > was && cur > best) best = cur;
+    }
+    return best;
+  }
+  /* 수락 뒤에 한 사람이 더 올린 월급 인상 횟수의 최댓값 — 사람별 기준선(raisesBy)과의 차이. */
+  function raisesAfter(business, base, name) {
+    var payroll = business && business.payroll && typeof business.payroll === "object" ? business.payroll : {};
+    var before = base && base.raisesBy && typeof base.raisesBy === "object" ? base.raisesBy : {};
+    var best = 0;
+    for (var key in payroll) {
+      if (!Object.prototype.hasOwnProperty.call(payroll, key)) continue;
+      if (name && key !== name) continue;
+      var cur = Math.max(0, Math.floor(Number(payroll[key] && payroll[key].raises) || 0));
+      var was = Math.max(0, Math.floor(Number(before[key]) || 0));
+      if (cur - was > best) best = cur - was;
+    }
+    return best;
+  }
+  function mainRankUpNow(business, questId, cond) {
+    var need = cond.n || 1;
+    if (!questId || !isMainQuestId(questId)) return maxRankGrade(business) >= need;
+    if (!questStarted(questId, business)) return false;
+    var base = questBaseOf(business, questId);
+    if (!base) return maxRankGrade(business) >= need;
+    return postPromotedGrade(business, base) >= need;
+  }
+  /* ── 재료 퀘스트(재료/보유 예외) — 가진 재료를 그대로 인정하고 [완료]할 때 소진한다. */
+  function ingredientNameOf(key) {
+    var list = (typeof INGREDIENTS !== "undefined" && Array.isArray(INGREDIENTS)) ? INGREDIENTS : [];
+    for (var i = 0; i < list.length; i += 1) if (list[i] && list[i].key === key) return list[i].name || key;
+    return key;
+  }
+  function questMaterialNeeds(quest) {
+    var list = condList(quest);
+    var needs = [];
+    for (var i = 0; i < list.length; i += 1) {
+      if (!isMaterialCond(list[i])) continue;
+      var items = Array.isArray(list[i].items) ? list[i].items : [];
+      for (var j = 0; j < items.length; j += 1) {
+        if (!items[j] || !items[j].key) continue;
+        needs.push({ key: items[j].key, name: ingredientNameOf(items[j].key), n: Math.max(1, Math.floor(Number(items[j].n) || 1)) });
+      }
+    }
+    return needs;
+  }
+  function questMaterialCheck(quest, business) {
+    var needs = questMaterialNeeds(quest);
+    if (!needs.length) return { ok: true, short: [], needs: needs };
+    var pantry = business && business.pantry && typeof business.pantry === "object" ? business.pantry : {};
+    var short = [];
+    for (var i = 0; i < needs.length; i += 1) {
+      var have = Math.max(0, Math.floor(Number(pantry[needs[i].key]) || 0));
+      if (have < needs[i].n) short.push({ key: needs[i].key, name: needs[i].name, need: needs[i].n, have: have, lack: needs[i].n - have });
+    }
+    return { ok: short.length === 0, short: short, needs: needs };
+  }
+  function consumeQuestMaterials(quest, business) {
+    var check = questMaterialCheck(quest, business);
+    if (!check.ok || !check.needs.length) return check;
+    var pantry = business.pantry;
+    for (var i = 0; i < check.needs.length; i += 1) {
+      var row = check.needs[i];
+      /* 음수가 절대 나지 않게 0에서 멈춘다(pantry.veg 같은 공유 칸 포함). */
+      pantry[row.key] = Math.max(0, Math.floor(Number(pantry[row.key]) || 0) - row.n);
+    }
+    return check;
+  }
+  function materialShortText(short) {
+    return (short || []).map(function (row) { return row.name + " " + row.lack + "개 부족"; }).join(" · ");
+  }
+  function materialShortMessage(short) {
+    var text = materialShortText(short);
+    return "재료가 부족합니다" + (text ? " · " + text : "");
+  }
   /* 퀘스트 하나 = condList 의 모든 조건 AND. 이미 달성 래치가 찍힌 id 는 현재 조건과 무관하게 참. */
   function condOk(quest, business) {
     if (!quest) return false;
     var story = storyOf(business);
-    if (story && quest.id && isAchieved(story, quest.id)) return true;
+    if (story && quest.id && isAchieved(story, quest.id)) {
+      /* 2026-12-26 — 메인 퀘스트의 달성 래치는 [수락]한 뒤에만 인정한다(수락 전 옛 래치는 무시). */
+      if (!isMainQuestId(quest.id) || questStarted(quest.id, business)) return true;
+    }
     var list = condList(quest);
     if (!list.length) return false;
+    /* 2026-12-26 — 메인 퀘스트는 [수락] 전에는 행동형 조건을 완료로 보지 않는다(재료/보유 퀘스트만 예외). */
+    if (quest.id && isMainQuestId(quest.id) && !questStarted(quest.id, business) && !questIsMaterialOnly(quest)) return false;
     for (var i = 0; i < list.length; i += 1) {
       if (!condOkOne(list[i], business, quest.id)) return false;
     }
@@ -4910,11 +5228,19 @@
     var story = storyOf(business);
     switch (cond.kind) {
       case "stores": return openStores(business) >= (cond.n || 1);
-      case "managers": return Array.isArray(business.employees) ? business.employees.length >= (cond.n || 1) : false;
+      /* 2026-12-26 — 점장 모으기·직원 늘리기·월급 인상·뽑기·승급 같은 행동/횟수 조건은 [수락] 뒤에 늘어난 몫만 센다. */
+      case "managers": {
+        var empNow = Array.isArray(business.employees) ? business.employees.length : 0;
+        var empBase = questBaseOf(business, questId);
+        return postCount(business, questId, empNow, empBase ? empBase.employees : 0) >= (cond.n || 1);
+      }
       case "assigned": return floorsOf(business).some(function (floor) { return Boolean(floor && floor.manager); });
       case "staff": return staffPlacedTotal(business) >= (cond.n || 1);
       case "staffPlaced": return staffPlacedCount(business) >= 1;
-      case "staffCount": return staffTotal(business) >= (cond.n || 1);
+      case "staffCount": {
+        var staffBase = questBaseOf(business, questId);
+        return postCount(business, questId, staffTotal(business), staffBase ? staffBase.staff : 0) >= (cond.n || 1);
+      }
       case "revenue": return (Number(business.revenue) || 0) >= (cond.n || 1);
       case "lots": return lotsOwned(business) >= (cond.n || 1);
       case "debt":
@@ -4933,8 +5259,14 @@
       case "managerCount": return managerCount(business) >= (cond.n || 1);
       case "harvest": return harvestDone(business);
       case "evidence": return cond.id ? evidenceDone(business, cond.id) : evidenceDoneCount(business) >= (cond.n || 1);
-      case "crafted": return craftedCount(business) >= (cond.n || 1);
-      case "equipped": return equippedCount(business) >= (cond.n || 1);
+      case "crafted": {
+        var craftedBase = questBaseOf(business, questId);
+        return postCount(business, questId, craftedCount(business), craftedBase ? craftedBase.crafted : 0) >= (cond.n || 1);
+      }
+      case "equipped": {
+        var equippedBase = questBaseOf(business, questId);
+        return postCount(business, questId, equippedCount(business), equippedBase ? equippedBase.equipped : 0) >= (cond.n || 1);
+      }
       case "model": return modelSigned(business);
       case "openingLoan": return openingLoanReceived(business);
       case "nosikInterview": return story?.nosikCoinDraw === true
@@ -4958,18 +5290,67 @@
       case "shopKinds": return shopKindsCount(business) >= (cond.n || 1);
       case "stockKinds": return stockKindsCount(business) >= (cond.n || 1);
       case "banner": return bannerChanged(business);
-      case "raises": return maxRaises(business, cond.name) >= (cond.n || 1);
-      case "rankUp": return maxRankGrade(business) >= (cond.n || 1);
-      case "interview": return interviewCountOf(business) >= (cond.n || 1);
-      case "hater": return haterDoneCount(business) >= (cond.n || 1);
-      case "stat": return allocatedStatCount(business) >= (cond.n || 1);
-      case "taxPaid": return taxPaidCount(business) >= (cond.n || 1);
+      case "raises": {
+        if (questId && isMainQuestId(questId)) {
+          if (!questStarted(questId, business)) return false;
+          var raiseBase = questBaseOf(business, questId);
+          if (raiseBase) {
+            /* 2026-12-26 — 수락 시점의 사람별 누적 인상 횟수(raisesBy)보다 더 올린 몫의 최댓값.
+               (예전 기준선에 raisesBy 가 없으면 maxRaises 차이로 대체) */
+            if (raiseBase.raisesBy && typeof raiseBase.raisesBy === "object") return raisesAfter(business, raiseBase, cond.name) >= (cond.n || 1);
+            return postCount(business, questId, maxRaises(business, cond.name), raiseBase.raises || 0) >= (cond.n || 1);
+          }
+        }
+        return maxRaises(business, cond.name) >= (cond.n || 1);
+      }
+      case "rankUp": return mainRankUpNow(business, questId, cond);
+      case "interview": {
+        var interviewBase = questBaseOf(business, questId);
+        return postCount(business, questId, interviewCountOf(business), interviewBase ? interviewBase.interview : 0) >= (cond.n || 1);
+      }
+      case "hater": {
+        var haterBase = questBaseOf(business, questId);
+        return postCount(business, questId, haterDoneCount(business), haterBase ? haterBase.hater : 0) >= (cond.n || 1);
+      }
+      case "stat": {
+        var statBase = questBaseOf(business, questId);
+        return postCount(business, questId, allocatedStatCount(business), statBase ? statBase.stat : 0) >= (cond.n || 1);
+      }
+      case "taxPaid": {
+        var taxBase = questBaseOf(business, questId);
+        return postCount(business, questId, taxPaidCount(business), taxBase ? taxBase.tax : 0) >= (cond.n || 1);
+      }
       case "booking": return bookingDone(business);
-      case "draw": return drawCountOf(business, cond.target) >= (cond.n || 1);
+      case "draw": {
+        var drawBase = questBaseOf(business, questId);
+        var drawTarget = cond.target || "manager";
+        var drawBucket = drawBase && drawBase.draws && typeof drawBase.draws === "object" ? drawBase.draws : null;
+        var drawBefore = drawBucket ? (drawTarget === "any" ? (Number(drawBucket.manager) || 0) + (Number(drawBucket.staff) || 0) : Number(drawBucket[drawTarget]) || 0) : 0;
+        return postCount(business, questId, drawCountOf(business, drawTarget), drawBefore) >= (cond.n || 1);
+      }
       /* 2026-12-21 (#51537) — 이번 장에 들어온 뒤의 뽑기만 센다(s2-1). */
       case "chapterDraw": return questChapterDrawCountOf(business, questId, cond.target) >= (cond.n || 1);
-      case "buy": return marketBuysOf(business) >= (cond.n || 1);
-      case "scout": return scoutedOf(business) >= (cond.n || 1);
+      case "buy": {
+        var buyBase = questBaseOf(business, questId);
+        return postCount(business, questId, marketBuysOf(business), buyBase ? buyBase.marketBuys : 0) >= (cond.n || 1);
+      }
+      /* 2026-12-26 — s5-1 '장보러 간 날' 재료 퀘스트(재료/보유 예외): 정해진 재료를 각 n개 이상 가지고 있는가.
+         [완료]할 때 그만큼 pantry 에서 소진한다(claim → consumeQuestMaterials). */
+      case "haveItems": {
+        var hqItems = Array.isArray(cond.items) ? cond.items : [];
+        if (!hqItems.length) return false;
+        var hqPantry = business && business.pantry && typeof business.pantry === "object" ? business.pantry : {};
+        for (var hqi = 0; hqi < hqItems.length; hqi += 1) {
+          var hqNeed = Math.max(1, Math.floor(Number(hqItems[hqi] && hqItems[hqi].n) || 1));
+          var hqHave = Math.max(0, Math.floor(Number(hqPantry[hqItems[hqi].key]) || 0));
+          if (hqHave < hqNeed) return false;
+        }
+        return true;
+      }
+      case "scout": {
+        var scoutBase = questBaseOf(business, questId);
+        return postCount(business, questId, scoutedOf(business), scoutBase ? scoutBase.scout : 0) >= (cond.n || 1);
+      }
       case "board": return boardCondOk(business);
       case "finale": return finaleOk(business);
       /* 2026-12-20 — 영업 중인 모든 층에 점장이 배치됐는가(s8-5) */
@@ -4990,7 +5371,10 @@
       /* 2026-12-22 — 3장 새 흐름 */
       case "chapterSeen": return sceneSeen(business, cond.n || 1);
       case "modelName": return modelNamed(business, cond.name || "");
-      case "chapterEvent": return chapterEventCountOf(business) >= (cond.n || 1);
+      case "chapterEvent": {
+        var eventBase = questBaseOf(business, questId);
+        return postCount(business, questId, chapterEventCountOf(business), eventBase ? eventBase.event : 0) >= (cond.n || 1);
+      }
       case "viceFloor": return Boolean(floorViceName(business, cond.floor));
       case "floorStaff": return floorStaffCount(business, cond.floor) >= (cond.n || 1);
       /* 2026-12-26 — 5장 '반갑지 않은 손님': 장보·장량 퇴치(banish) · 남화 본사 1층 로비(namhwaLobby) · 1층 더 증축(expansion) */
@@ -5020,6 +5404,12 @@
     /* 2026-12-26 현민 님 — 5장 s5-7 '남화노선을 넘어서': [수락] 순간의 완공 층수를 기준점으로 남긴다(그 뒤 +1층 증축). */
     if (result && result.ok && id === "s6-7" && !result.already) {
       ch6Record(business).expansionBase = completedFloorCount(business);
+    }
+    /* 2026-12-26 현민 님 — "모든 퀘스트는 퀘스트 수락 이후에 일어나는 일 기준"(재료 퀘스트 빼고):
+       [수락]한 순간의 모든 누적값을 퀘스트별 기준선(story.questBases[id])으로 남긴다.
+       (수락한 뒤에 늘어난 몫만 센다 — 점장·직원 뽑기, 월급 인상, 승급, 시장 구매, 응대, 제작·장착 등) */
+    if (result && result.ok && !result.already && q) {
+      recordQuestBase(business, q);
     }
     /* 2026-12-26 현민 님 — chapterDraw 조건(직원·점장 뽑기 N회)이 있는 퀘스트는 [수락] 순간의
        뽑기 누계를 기준선으로 남긴다 — 수락한 뒤에 뽑은 횟수만 센다. */
@@ -5062,13 +5452,15 @@
     cond = cond || {};
     var now = "";
     var story = storyOf(business);
+    var qid = quest && quest.id;
+    var qb = questBaseOf(business, qid);
     switch (cond.kind) {
       case "stores": now = "지금 " + openStores(business) + "곳"; break;
-      case "managers": now = "지금 " + (Array.isArray(business.employees) ? business.employees.length : 0) + "명"; break;
+      case "managers": now = "수락 후 " + postCount(business, qid, Array.isArray(business.employees) ? business.employees.length : 0, qb ? qb.employees : 0) + "명"; break;
       case "assigned": now = "지금 " + floorsOf(business).filter(function (f) { return f && f.manager; }).length + "곳"; break;
       case "staff": now = "지금 " + staffPlacedTotal(business) + "명"; break;
       case "staffPlaced": now = "배치 " + staffPlacedCount(business) + "곳"; break;
-      case "staffCount": now = "지금 " + staffTotal(business) + "명"; break;
+      case "staffCount": now = "수락 후 " + postCount(business, qid, staffTotal(business), qb ? qb.staff : 0) + "명"; break;
       case "revenue": now = "누적 " + won(Number(business.revenue) || 0); break;
       case "lots": now = "지금 " + lotsOwned(business) + "칸"; break;
       case "yupum": now = "발견 " + yupumUnlocked(business) + "개"; break;
@@ -5086,8 +5478,8 @@
       case "harvest": now = harvestDone(business) ? "수확 완료" : "아직 수확 전"; break;
       case "evidence": now = cond.id ? (evidenceDone(business, cond.id) ? "증거 완성" : "증거 제작 전")
         : "완성 " + evidenceDoneCount(business) + "/3"; break;
-      case "crafted": now = "제작 " + craftedCount(business) + "개"; break;
-      case "equipped": now = "장착 " + equippedCount(business) + "개"; break;
+      case "crafted": now = "수락 후 제작 " + postCount(business, qid, craftedCount(business), qb ? qb.crafted : 0) + "개"; break;
+      case "equipped": now = "수락 후 장착 " + postCount(business, qid, equippedCount(business), qb ? qb.equipped : 0) + "개"; break;
       case "model": now = modelSigned(business) ? "계약 완료" : "광고 모델 미계약"; break;
       case "openingLoan": now = openingLoanReceived(business) ? "대출금 1억 원 수령 완료" : "대출금 1억 원 수령 대기"; break;
       case "nosikInterview": now = condOkOne(cond, business) ? "노식 면접 완료" :
@@ -5110,23 +5502,48 @@
       case "shopKinds": now = "영업 업종 " + shopKindsCount(business) + "가지"; break;
       case "stockKinds": now = "보유 종목 " + stockKindsCount(business) + "개"; break;
       case "banner": now = bannerChanged(business) ? "현수막 교체 완료" : "기본 현수막"; break;
-      case "raises": now = "최대 월급인상 " + maxRaises(business, cond.name) + "회"; break;
+      case "raises": now = "수락 후 월급 인상 " + ((qid && isMainQuestId(qid) && qb && qb.raisesBy && typeof qb.raisesBy === "object") ? raisesAfter(business, qb, cond.name) : postCount(business, qid, maxRaises(business, cond.name), qb ? qb.raises : 0)) + "회"; break;
       case "rankUp": {
         var promotedBest = maxRankGrade(business);
+        if (qid && isMainQuestId(qid)) {
+          if (!questStarted(qid, business)) { now = "수락 후 승급 0명"; break; }
+          if (qb) {
+            var postBest = postPromotedGrade(business, qb);
+            now = postBest > 0 ? "수락 후 최고 등급 " + rankGradeLabel(postBest) : "수락 후 승급 없음";
+            break;
+          }
+        }
         now = promotedBest > 0
           ? "최고 등급 " + rankGradeLabel(promotedBest) + " · 승급 " + promotedCount(business) + "명"
           : "아직 승급 없음";
         break;
       }
-      case "interview": now = "응대 " + interviewCountOf(business) + "건"; break;
-      case "hater": now = "악플러 응대 " + haterDoneCount(business) + "건"; break;
-      case "stat": now = "배분 " + allocatedStatCount(business) + "포인트"; break;
-      case "taxPaid": now = "세금 정산 " + taxPaidCount(business) + "건"; break;
+      case "interview": now = "수락 후 응대 " + postCount(business, qid, interviewCountOf(business), qb ? qb.interview : 0) + "건"; break;
+      case "hater": now = "수락 후 악플러 응대 " + postCount(business, qid, haterDoneCount(business), qb ? qb.hater : 0) + "건"; break;
+      case "stat": now = "수락 후 배분 " + postCount(business, qid, allocatedStatCount(business), qb ? qb.stat : 0) + "포인트"; break;
+      case "taxPaid": now = "수락 후 세금 정산 " + postCount(business, qid, taxPaidCount(business), qb ? qb.tax : 0) + "건"; break;
       case "booking": now = bookingDone(business) ? "가수 초청 완료" : "행사 섭외 전"; break;
-      case "draw": now = drawLabel(cond.target) + " " + drawCountOf(business, cond.target) + "회"; break;
+      case "draw": {
+        var ctTarget = cond.target || "manager";
+        var ctBucket = qb && qb.draws && typeof qb.draws === "object" ? qb.draws : null;
+        var ctBefore = ctBucket ? (ctTarget === "any" ? (Number(ctBucket.manager) || 0) + (Number(ctBucket.staff) || 0) : Number(ctBucket[ctTarget]) || 0) : 0;
+        now = "수락 후 " + drawLabel(cond.target) + " " + postCount(business, qid, drawCountOf(business, ctTarget), ctBefore) + "회";
+        break;
+      }
       case "chapterDraw": now = "수락 후 " + drawLabel(cond.target) + " " + questChapterDrawCountOf(business, quest && quest.id, cond.target) + "회"; break;
-      case "buy": now = "시장 구매 " + marketBuysOf(business) + "회"; break;
-      case "scout": now = "스카우트 " + scoutedOf(business) + "명"; break;
+      case "buy": now = "수락 후 시장 구매 " + postCount(business, qid, marketBuysOf(business), qb ? qb.marketBuys : 0) + "회"; break;
+      /* 2026-12-26 — 재료 퀘스트(보유 기준): 품목별 보유 수 / 필요 수 */
+      case "haveItems": {
+        var ctItems = Array.isArray(cond.items) ? cond.items : [];
+        var ctPantry = business && business.pantry && typeof business.pantry === "object" ? business.pantry : {};
+        now = ctItems.map(function (it) {
+          var need = Math.max(1, Math.floor(Number(it && it.n) || 1));
+          var have = Math.max(0, Math.floor(Number(ctPantry[it && it.key]) || 0));
+          return ingredientNameOf(it && it.key) + " " + Math.min(have, need) + "/" + need;
+        }).join(" · ");
+        break;
+      }
+      case "scout": now = "수락 후 스카우트 " + postCount(business, qid, scoutedOf(business), qb ? qb.scout : 0) + "명"; break;
       case "board": now = boardCondOk(business) ? "이사회 개최 가능"
         : (!sceneSeen(business, NEVER) ? "이사회 장면 보기 전"
           : "지분 " + boardGate(business).now.toFixed(1) + "% / " + BOARD_STAKE + "%"); break;
@@ -5190,7 +5607,7 @@
         now = modelNamed(business, cond.name || "") ? modelNow + " 계약 완료" : modelNow + " 미계약";
         break;
       }
-      case "chapterEvent": now = "이번 장 행사 " + Math.min(chapterEventCountOf(business), cond.n || 1) + "/" + (cond.n || 1) + "회"; break;
+      case "chapterEvent": now = "수락 후 이번 장 행사 " + Math.min(postCount(business, qid, chapterEventCountOf(business), qb ? qb.event : 0), cond.n || 1) + "/" + (cond.n || 1) + "회"; break;
       case "viceFloor": {
         var fvName = floorViceName(business, cond.floor);
         now = fvName ? (cond.floor || 1) + "층 부점장 " + fvName + " 배치 완료" : (cond.floor || 1) + "층 부점장 미배치";
@@ -5626,6 +6043,11 @@
     /* 2026-12-21 (#51369) — 메인 quests[] 는 배열 순서대로: 앞선 항목을 모두 깬 뒤에만 보상을 받는다. */
     if (!questUnlocked(quest, business)) return {ok: false, reason: "locked"};
     if (!questStarted(quest.id,business)) return {ok:false,reason:"notStarted"};
+    /* 2026-12-26 — 재료 퀘스트는 [완료] 누르는 순간 실제 재고가 모자라면(중간에 써 버린 경우) 완료되지 않고 부족 안내를 돌려준다. */
+    var earlyMaterial = questMaterialCheck(quest, business);
+    if (!earlyMaterial.ok) {
+      return {ok: false, reason: "material", short: earlyMaterial.short, message: materialShortMessage(earlyMaterial.short)};
+    }
     /* 상환·반환 — 5장 debt는 은행 대출 잔액과 연동한다(이미 갚았으면 무료 완료, 아니면 은행 대출 상환).
        2026-12-20 — pay 항목도 more 조건(추가 축)을 먼저 모두 검사한 뒤에만 돈을 받는다(s6-1·s10-1). */
     if (quest.pay > 0) {
@@ -5651,6 +6073,12 @@
       }
     } else if (!condOk(quest, business)) {
       return {ok: false, reason: "cond"};
+    }
+    /* 2026-12-26 현민 님 — 재료 모으는 퀘스트(재료/보유 예외)는 [완료]할 때 그 재료를 실제로 소진한다.
+       중간에 써 버려 모자라면 완료되지 않고 부족 안내를 돌려준다(음수 재고 0). */
+    var materialConsume = consumeQuestMaterials(quest, business);
+    if (!materialConsume.ok) {
+      return {ok: false, reason: "material", short: materialConsume.short, message: materialShortMessage(materialConsume.short)};
     }
     var beforeChapter = story.chapter;
     story.cleared.push(quest.id);
@@ -6381,10 +6809,11 @@
       }
       var result = claim(quest, business);
       if (!result.ok) {
-        if (api && typeof api.notice === "function") {
+                if (api && typeof api.notice === "function") {
           api.notice(result.reason === "cash"
             ? "현금이 모자랍니다 · " + won(quest.pay) + " 필요"
-            : "조건을 다시 확인해 주세요.");
+            : result.reason === "material" ? (result.message || materialShortMessage(result.short))
+              : "조건을 다시 확인해 주세요.");
         }
       } else {
         var extra = "";
@@ -6414,10 +6843,15 @@
               }
               /* 2026-12-24 — s3-3 '하윤 고용' 완료 영상은 자동 재생하지 않는다('지난 이야기'에서 다시 보기).
              showQuestFilm 은 filmsSeen 기록만 남기고 false → 바로 스토리 창을 새로 그린다. */
-              if (showQuestFilm(quest.id, business, function () {
+              var afterEndScene = function () {
+                if (showQuestFilm(quest.id, business, function () {
+                  if (api && typeof api.refresh === "function") api.refresh();
+                })) return;
                 if (api && typeof api.refresh === "function") api.refresh();
-              })) return;
-              if (api && typeof api.refresh === "function") api.refresh();
+              };
+              /* 2026-12-26 — 퀘스트 완료 컷신(endScene: 5장 s5-1 시장 조우 3컷)이 있으면 한 번 먼저 보여 준다. */
+              if (playQuestEndScene(quest.id, business, afterEndScene)) return;
+              afterEndScene();
             }
           });
         }
@@ -6650,7 +7084,11 @@
     cond = cond || {};
     switch (cond.kind) {
       case "stores": return openStores(business) + "/" + (cond.n || 1);
-      case "managers": return (Array.isArray(business.employees) ? business.employees.length : 0) + "/" + (cond.n || 1);
+      /* 2026-12-26 — 수락 후 진행분(postCount)으로 진행 수를 보여 준다. */
+      case "managers": {
+        var pmBase = questBaseOf(business, questId);
+        return postCount(business, questId, Array.isArray(business.employees) ? business.employees.length : 0, pmBase ? pmBase.employees : 0) + "/" + (cond.n || 1);
+      }
       case "assigned": return floorsOf(business).filter(function (f) { return f && f.manager; }).length + "/1";
       case "staff": return staffPlacedTotal(business) + "/" + (cond.n || 1);
       case "lots": return lotsOwned(business) + "/" + (cond.n || 1);
@@ -6661,14 +7099,23 @@
       case "hired": return (cond.names || []).filter(function (name) { return helperHired(business, name); }).length + "/" + (cond.names || []).length;
       case "check": return checkDone(business, cond.key) ? "1/1" : "0/1";
       case "staffPlaced": return (staffPlacedCount(business) > 0 ? 1 : 0) + "/1";
-      case "staffCount": return staffTotal(business) + "/" + (cond.n || 1);
+      case "staffCount": {
+        var psBase = questBaseOf(business, questId);
+        return postCount(business, questId, staffTotal(business), psBase ? psBase.staff : 0) + "/" + (cond.n || 1);
+      }
       case "interior": return interiorMax(business) + "/" + (cond.n || 1) + "단계";
       case "managerCount": return managerCount(business) + "/" + (cond.n || 1);
       case "harvest": return harvestDone(business) ? "1/1" : "0/1";
       case "evidence": return cond.id ? (evidenceDone(business, cond.id) ? "1/1" : "0/1")
         : evidenceDoneCount(business) + "/3";
-      case "crafted": return craftedCount(business) + "/" + (cond.n || 1);
-      case "equipped": return equippedCount(business) + "/" + (cond.n || 1);
+      case "crafted": {
+        var pcBase = questBaseOf(business, questId);
+        return postCount(business, questId, craftedCount(business), pcBase ? pcBase.crafted : 0) + "/" + (cond.n || 1);
+      }
+      case "equipped": {
+        var peBase = questBaseOf(business, questId);
+        return postCount(business, questId, equippedCount(business), peBase ? peBase.equipped : 0) + "/" + (cond.n || 1);
+      }
       case "model": return modelSigned(business) ? "1/1" : "0/1";
       case "openingLoan": return openingLoanReceived(business) ? "1억 원 수령 완료" : "1억 원 수령 대기";
       case "nosikInterview": return condOkOne(cond, business) ? "면접 완료" : "노식 면접 대기";
@@ -6684,17 +7131,69 @@
       case "shopKinds": return shopKindsCount(business) + "/" + (cond.n || 1);
       case "stockKinds": return stockKindsCount(business) + "/" + (cond.n || 1);
       case "banner": return bannerChanged(business) ? "1/1" : "0/1";
-      case "raises": return maxRaises(business, cond.name) + "/" + (cond.n || 1);
-      case "rankUp": return maxRankGrade(business) + "/" + (cond.n || 1);   /* 실제 승급 기록 기준 — 승급 전 0 */
-      case "interview": return interviewCountOf(business) + "/" + (cond.n || 1);
-      case "hater": return haterDoneCount(business) + "/" + (cond.n || 1);
-      case "stat": return allocatedStatCount(business) + "/" + (cond.n || 1);
-      case "taxPaid": return taxPaidCount(business) + "/" + (cond.n || 1);
+      case "raises": {
+        if (questId && isMainQuestId(questId)) {
+          if (!questStarted(questId, business)) return "0/" + (cond.n || 1);
+          var prBase = questBaseOf(business, questId);
+          if (prBase) {
+            if (prBase.raisesBy && typeof prBase.raisesBy === "object") return raisesAfter(business, prBase, cond.name) + "/" + (cond.n || 1);
+            return postCount(business, questId, maxRaises(business, cond.name), prBase.raises || 0) + "/" + (cond.n || 1);
+          }
+        }
+        return maxRaises(business, cond.name) + "/" + (cond.n || 1);
+      }
+      case "rankUp": {
+        /* 실제 승급 기록 기준 — 수락 뒤에 오른 등급(postPromotedGrade)만 센다. */
+        if (questId && isMainQuestId(questId)) {
+          if (!questStarted(questId, business)) return "0/" + (cond.n || 1);
+          var prBase2 = questBaseOf(business, questId);
+          if (prBase2) return postPromotedGrade(business, prBase2) + "/" + (cond.n || 1);
+        }
+        return maxRankGrade(business) + "/" + (cond.n || 1);
+      }
+      case "interview": {
+        var piBase = questBaseOf(business, questId);
+        return postCount(business, questId, interviewCountOf(business), piBase ? piBase.interview : 0) + "/" + (cond.n || 1);
+      }
+      case "hater": {
+        var phBase = questBaseOf(business, questId);
+        return postCount(business, questId, haterDoneCount(business), phBase ? phBase.hater : 0) + "/" + (cond.n || 1);
+      }
+      case "stat": {
+        var pstBase = questBaseOf(business, questId);
+        return postCount(business, questId, allocatedStatCount(business), pstBase ? pstBase.stat : 0) + "/" + (cond.n || 1);
+      }
+      case "taxPaid": {
+        var ptxBase = questBaseOf(business, questId);
+        return postCount(business, questId, taxPaidCount(business), ptxBase ? ptxBase.tax : 0) + "/" + (cond.n || 1);
+      }
       case "booking": return bookingDone(business) ? "1/1" : "0/1";
-      case "draw": return drawCountOf(business, cond.target) + "/" + (cond.n || 1);
+      case "draw": {
+        var pdBase = questBaseOf(business, questId);
+        var pdTarget = cond.target || "manager";
+        var pdBucket = pdBase && pdBase.draws && typeof pdBase.draws === "object" ? pdBase.draws : null;
+        var pdBefore = pdBucket ? (pdTarget === "any" ? (Number(pdBucket.manager) || 0) + (Number(pdBucket.staff) || 0) : Number(pdBucket[pdTarget]) || 0) : 0;
+        return postCount(business, questId, drawCountOf(business, pdTarget), pdBefore) + "/" + (cond.n || 1);
+      }
       case "chapterDraw": return questChapterDrawCountOf(business, questId, cond.target) + "/" + (cond.n || 1);
-      case "buy": return marketBuysOf(business) + "/" + (cond.n || 1);
-      case "scout": return scoutedOf(business) + "/" + (cond.n || 1);
+      case "buy": {
+        var pbBase = questBaseOf(business, questId);
+        return postCount(business, questId, marketBuysOf(business), pbBase ? pbBase.marketBuys : 0) + "/" + (cond.n || 1);
+      }
+      /* 2026-12-26 — 재료 퀘스트(보유 기준): 품목별 가진 수 / 필요 수 */
+      case "haveItems": {
+        var hqItems = Array.isArray(cond.items) ? cond.items : [];
+        var hqPantry = business && business.pantry && typeof business.pantry === "object" ? business.pantry : {};
+        return hqItems.map(function (it) {
+          var need = Math.max(1, Math.floor(Number(it && it.n) || 1));
+          var have = Math.max(0, Math.floor(Number(hqPantry[it && it.key]) || 0));
+          return ingredientNameOf(it && it.key) + " " + Math.min(have, need) + "/" + need;
+        }).join(" · ");
+      }
+      case "scout": {
+        var pscBase = questBaseOf(business, questId);
+        return postCount(business, questId, scoutedOf(business), pscBase ? pscBase.scout : 0) + "/" + (cond.n || 1);
+      }
       case "board": return boardCondOk(business) ? "1/1"
         : (sceneSeen(business, NEVER) ? namhwaStake(business).toFixed(1) + "%/" + BOARD_STAKE + "%" : "0/1");
       case "finale": return finalePriorCount(business) + "/" + (chapterOf(NEVER).quests.length - 1);
@@ -6723,7 +7222,10 @@
       /* 2026-12-22 — 3장 새 흐름 */
       case "chapterSeen": return sceneSeen(business, cond.n || 1) ? "1/1" : "0/1";
       case "modelName": return modelNamed(business, cond.name || "") ? "1/1" : "0/1";
-      case "chapterEvent": return Math.min(chapterEventCountOf(business), cond.n || 1) + "/" + (cond.n || 1);
+      case "chapterEvent": {
+        var pevBase = questBaseOf(business, questId);
+        return Math.min(postCount(business, questId, chapterEventCountOf(business), pevBase ? pevBase.event : 0), cond.n || 1) + "/" + (cond.n || 1);
+      }
       case "viceFloor": return floorViceName(business, cond.floor) ? "1/1" : "0/1";
       case "floorStaff": return Math.min(floorStaffCount(business, cond.floor), cond.n || 1) + "/" + (cond.n || 1);
       /* 2026-12-26 — 5장 '반갑지 않은 손님' */
@@ -6776,11 +7278,11 @@
     var n = Math.max(1, Math.floor(Number(cond.n) || 1));
     switch (cond.kind) {
       case "stores": return "매장 " + n + "곳 열기";
-      case "managers": return "장수 점장 " + n + "명 모으기";
+      case "managers": return "장수 점장 " + n + "명 더 뽑기";
       case "assigned": return "점장 배치하기";
       case "staff": return "직원 " + n + "명 매장에 배치하기";
       case "staffPlaced": return "직원 한 명 매장에 배치하기";
-      case "staffCount": return "직원·알바 " + n + "명 두기";
+      case "staffCount": return "직원·알바 " + n + "명 더 늘리기";
       case "revenue": return "누적 매출 " + won(cond.n || 0) + " 넘기기";
       case "lots": return "부지 " + n + "칸 사기";
       case "debt": return "은행 대출 1억 원 상환하기";
@@ -6824,6 +7326,13 @@
       case "draw": return drawLabel(cond.target) + " " + n + "회 돌리기";
       case "chapterDraw": return drawLabel(cond.target) + " " + n + "회 돌리기";
       case "buy": return "동네 시장에서 식자재 " + n + "번 사기";
+      /* 2026-12-26 — 재료 퀘스트(보유 기준, 완료 시 소진) */
+      case "haveItems": {
+        var hiNames = (Array.isArray(cond.items) ? cond.items : []).map(function (it) {
+          return ingredientNameOf(it && it.key) + " " + Math.max(1, Math.floor(Number(it && it.n) || 1)) + "개";
+        });
+        return hiNames.join(" · ") + " 모으기 (완료 시 소진)";
+      }
       case "scout": return "스카우트 제의 " + n + "명 성공하기";
       case "board": return "지분 " + BOARD_STAKE + "%로 이사회 열기";
       case "finale": return "앞선 항목 모두 완료하기";
@@ -6876,7 +7385,11 @@
   function condItemOne(cond, business, forceDone, questId) {
     var label = condItemLabel(cond);
     if (!label) return null;
+    var main = isMainQuestId(questId);
+    var accepted = !main || questStarted(questId, business);
     var done = Boolean(forceDone || condOkOne(cond, business, questId));
+    /* 2026-12-26 — [수락] 전에는 행동형 조건에 ✓를 찍지 않는다(재료/보유 조건만 예외). */
+    if (main && !accepted && !forceDone && !isMaterialCond(cond)) done = false;
     var progress = "";
     if (!done) {
       if (cond.kind === "gardenAuto") {
@@ -6899,7 +7412,7 @@
     if (!forceDone && story && id) {
       if ((Array.isArray(story.cleared) && story.cleared.indexOf(id) >= 0)
         || (Array.isArray(story.subs) && story.subs.indexOf(id) >= 0)
-        || isAchieved(story, id)) forceDone = true;
+        || (isAchieved(story, id) && (!isMainQuestId(id) || questStarted(id, business)))) forceDone = true;
     }
     var list = condList(quest);
     var items = [];
@@ -6973,7 +7486,16 @@
       }
       return true;
     }
-    if (kind === "buy") { story.marketBuys = Math.max(0, Math.floor(Number(story.marketBuys) || 0)) + 1; return true; }
+    if (kind === "buy") {
+      story.marketBuys = Math.max(0, Math.floor(Number(story.marketBuys) || 0)) + 1;
+      /* 2026-12-26 — 품목별 구매 누계(story.buyCounts) — 시장에서 산 그 품목의 개수만큼 쌓는다. */
+      if (detail && typeof detail === "object" && detail.key) {
+        if (!story.buyCounts || typeof story.buyCounts !== "object" || Array.isArray(story.buyCounts)) story.buyCounts = {};
+        var qty = Math.max(1, Math.floor(Number(detail.qty) || 1));
+        story.buyCounts[detail.key] = Math.max(0, Math.floor(Number(story.buyCounts[detail.key]) || 0)) + qty;
+      }
+      return true;
+    }
     if (kind === "scout") { story.scouted = Math.max(0, Math.floor(Number(story.scouted) || 0)) + 1; return true; }
     /* 2026-12-22 — 행사(광장 행사 설치) 기록 훅 — 이번 장의 행사 횟수만 올린다(3장 s3-5). */
     if (kind === "event") {
@@ -7180,6 +7702,8 @@
     condOk: function (quest, business) { return condOk(quest, business); },
     /* 2026-12-26 — 5장 '반갑지 않은 손님' 공개 API */
     startScene: playQuestStartScene,
+    showQuestEndScene: playQuestEndScene,
+    endSceneOf: endSceneOf,
     startSceneSeen: startSceneSeen,
     intruders: activeIntruders,
     openIntruderBanish: openIntruderBanish,

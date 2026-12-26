@@ -271,7 +271,7 @@
       offer: "이야기가 하나 있네. 잠깐 듣게.",
     },
     "장각": {
-      name: "장각", note: "남화 막걸리 사장 · 예전 명상 힐링센터 원장",
+      name: "장각", note: "남화 막걸리 사장",
       figure: "assets/full/장각.webp", photo: "assets/장각.webp", sd: "assets/sd/장각.webp",
       framed: true, initial: "장",
       offer: "다음 이야기를 들려드리겠습니다. 잠시 시간을 내 주시죠.",
@@ -1637,9 +1637,15 @@
               return;
             }
             /* 2026-12-22 — s3-3 '하윤 고용' 완료 영상(하윤 카페 광고 콘티 v2). 다 본 뒤에 카드로 돌아온다. */
-            if (window.SGBQuestStory && typeof window.SGBQuestStory.showQuestFilm === "function"
-              && window.SGBQuestStory.showQuestFilm(quest.id, business, refreshCard)) return;
-            refreshCard();
+            var afterEndScene = function () {
+              if (window.SGBQuestStory && typeof window.SGBQuestStory.showQuestFilm === "function"
+                && window.SGBQuestStory.showQuestFilm(quest.id, business, refreshCard)) return;
+              refreshCard();
+            };
+            /* 2026-12-26 — 퀘스트 완료 컷신(endScene: 5장 s5-1 시장 조우 3컷)이 있으면 한 번 먼저 보여 준다. */
+            if (window.SGBQuestStory && typeof window.SGBQuestStory.showQuestEndScene === "function"
+              && window.SGBQuestStory.showQuestEndScene(quest.id, business, afterEndScene)) return;
+            afterEndScene();
           },
         });
       } else refreshCard();

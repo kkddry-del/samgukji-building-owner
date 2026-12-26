@@ -5406,13 +5406,29 @@ function rankUpIsPartTimer(name) {
   return pool.some(person => person && person.name === name);
 }
 
+/* 점장 후보(장수) 이름인지 — 2026-12-26 현민 님 "모든 점장은 대리부터 시작하게 해줘".
+   점장 뽑기·채용 풀(CHARACTERS)의 장수는 점장 후보이므로, 뽑기 결과·채용 카드·매장에 앉기 전
+   대기 상태에서도 기본 등급을 대리(3)로 본다. (알바 1 · 일반 직원 2 는 그대로) */
+function rankUpIsManagerCandidate(name) {
+  if (!name) return false;
+  const list = (typeof CHARACTERS !== "undefined" && Array.isArray(CHARACTERS)) ? CHARACTERS
+    : (Array.isArray(window.CHARACTERS) ? window.CHARACTERS : []);
+  return list.some(person => person && person.name === name && person.role);
+}
+
 /* 저장본에 등급이 없을 때의 기본값 — 예전 화면의 직급 이름을 그대로 등급으로 옮긴다.
-   · 장수 채용(employees) → 사원(2)   · 이름 있는 일반 직원 → 사원(2)   · 아르바이트생 → 알바(1)
+   · 장수 점장 후보(뽑기 풀·employees) → 대리(3)  · 이름 있는 일반 직원 → 사원(2)  · 아르바이트생 → 알바(1)
+   (2026-12-26: 장수는 뽑기·채용 직후 아직 매장에 앉지 않았어도 대리부터 — 예전에는 배치 전까지 사원(2)으로 보였다)
    (자리와 상관없는 순수 기본값 — 점장 자리 하한은 rankUpDefaultGrade가 따로 본다) */
 function rankUpBaseGrade(business, name) {
   if (!name) return 1;
-  const base = (Array.isArray(business?.employees) && business.employees.includes(name)) ? 2
-    : (rankUpIsPartTimer(name) ? 1 : 2);
+  const employees = Array.isArray(business?.employees) ? business.employees : [];
+  if (employees.includes(name)) return Math.max(3, rankUpStartGrade(name));
+  const named = Array.isArray(business?.namedStaff) ? business.namedStaff : [];
+  const asRegularStaff = named.some(person => person && person.name === name);
+  /* 일반 직원·알바 자리로 스카우트된 장수는 그 자리 기본값(사원·알바)을 따른다. */
+  if (!asRegularStaff && rankUpIsManagerCandidate(name)) return Math.max(3, rankUpStartGrade(name));
+  const base = rankUpIsPartTimer(name) ? 1 : 2;
   /* 장각처럼 시작 등급을 정해 둔 사람은 새로 채용해도 그 등급부터(2026-12-16). */
   return Math.max(base, rankUpStartGrade(name));
 }
@@ -5433,7 +5449,12 @@ function rankUpGradeOf(business, name) {
   const grade = Number.isFinite(saved) && saved >= 1 ? saved : rankUpDefaultGrade(business, name);
   /* 시작 등급(장각 5 · 남화노선 6) 아래로는 내려가지 않는다. 천장은 사람마다 다르다 —
      회장(6)은 남화노선 전용이라, 다른 이름에 저장된 6은 5(사장)로 내려 읽는다(2026-12-16). */
-  return Math.max(1, rankUpStartGrade(name), Math.min(rankUpMaxGrade(name), grade));
+  /* 2026-12-26 — 모든 점장은 대리(3)부터: 점장 자리·장수 점장 후보(employees)는 저장본에 낮은 값이 있어도 대리 밑으로 내려 읽지 않는다.
+     (일반 직원·알바로 일하는 이름은 그 자리 기본값 — 사원 2 · 알바 1) */
+  const isManagerSide = rankOf(business, name) === "manager"
+    || (Array.isArray(business?.employees) && business.employees.includes(name));
+  const floor = isManagerSide ? Math.max(1, Number(RANK_POST_MIN_GRADE.manager) || 3) : 1;
+  return Math.max(floor, rankUpStartGrade(name), Math.min(rankUpMaxGrade(name), grade));
 }
 
 function rankUpLabel(grade) {
@@ -5696,7 +5717,10 @@ function normalizeRankGrades(business) {
     if (!name) continue;
     /* 2026-12-16: 장각(5) · 남화노선(6)처럼 시작 등급을 정해 둔 사람은 불러올 때 그 등급 이상으로만 올린다(내리지 않는다).
        천장도 사람마다 다르다 — 회장(6)은 남화노선 전용이라 다른 이름은 5(사장)로 내려 읽는다. */
-    const floor = Math.max(rankOf(business, name) === "manager" ? Math.max(1, Number(RANK_POST_MIN_GRADE.manager) || 1) : 1,
+    /* 2026-12-26 — 점장 자리와 장수 점장 후보(employees)는 대리(3) 미만이면 대리로 올려 둔다(모든 점장 시작 등급 = 대리). */
+    const managerSide = rankOf(business, name) === "manager"
+      || (Array.isArray(business.employees) && business.employees.includes(name));
+    const floor = Math.max(managerSide ? Math.max(1, Number(RANK_POST_MIN_GRADE.manager) || 3) : 1,
       rankUpStartGrade(name));
     const grade = Math.max(floor, Math.min(rankUpMaxGrade(name), Math.floor(Number(clean[name]) || 1)));
     if (grade > 1) clean[name] = grade;
@@ -13537,9 +13561,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     business.cash -= cost;
     const pantry = pantryOf(business);
     pantry[item.key] = (Number(pantry[item.key]) || 0) + pack;
-    /* 2026-12-20 로직 2단계 — s5-1 '장보러 간 날' 기록 훅: 시장 구매 성공 시 marketBuys +1. */
+    /* 2026-12-20 로직 2단계 — s5-1 '장보러 간 날' 기록 훅: 시장 구매 성공 시 marketBuys +1.
+       2026-12-26 — 품목별 구매 누계(story.buyCounts)도 함께 올리라고 품목·수량을 넘긴다. */
     if (window.SGBQuestStory && typeof window.SGBQuestStory.note === "function") {
-      try { window.SGBQuestStory.note("buy", business); } catch (error) { /* 기록 실패는 무시 */ }
+      try { window.SGBQuestStory.note("buy", business, {key: item.key, qty: pack}); } catch (error) { /* 기록 실패는 무시 */ }
     }
     onChange();
     return {ok: true, cost: cost, stock: pantry[item.key], units: pantryUnits(business)};
@@ -18432,7 +18457,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (!quest || !window.SGBQuestStory || typeof window.SGBQuestStory.claim !== "function") return false;
       const result = window.SGBQuestStory.claim(quest.id, business);
       if (!result || !result.ok) {
-        message = "조건을 다시 확인해 주세요.";
+        message = result && result.reason === "material"
+          ? (result.message || "재료가 부족합니다")
+          : "조건을 다시 확인해 주세요.";
         if (dialog.open) render();
         return false;
       }
@@ -18458,6 +18485,12 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
               return;
             }
             /* 2026-12-22 — s3-3 '하윤 고용' 완료 영상(하윤 카페 광고 콘티 v2). 다 본 뒤에 스토리 창을 다시 그린다. */
+            if (typeof window.SGBQuestStory.showQuestEndScene === "function"
+              && window.SGBQuestStory.showQuestEndScene(quest.id, business, function () {
+                if (typeof window.SGBQuestStory.showQuestFilm === "function"
+                  && window.SGBQuestStory.showQuestFilm(quest.id, business, refreshStoryPanel)) return;
+                refreshStoryPanel();
+              })) return;
             if (typeof window.SGBQuestStory.showQuestFilm === "function"
               && window.SGBQuestStory.showQuestFilm(quest.id, business, refreshStoryPanel)) return;
             refreshStoryPanel();
