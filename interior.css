@@ -1670,3 +1670,19 @@
   .int-dining-guide{ animation:none; }
   .int-spend-float{ animation-duration:.01s; }
 }
+
+/* 매장 직책은 승급 등급과 별개로 동일한 색을 유지한다. */
+.int-figures > .crew-badge, .lot-int-stage .le-person.is-crew .crew-badge {
+  position:absolute; transform:translateX(-50%); z-index:1001; pointer-events:none;
+  box-sizing:border-box; width:max-content; max-width:21cqw; white-space:nowrap;
+  padding:0 1.1cqw; border:1px solid var(--crew-edge); border-radius:999px;
+  background:var(--crew-fill); color:var(--crew-ink);
+  font-size:clamp(7px,2.4cqw,12px); font-weight:900; line-height:1.35;
+  letter-spacing:-.035em; box-shadow:0 .45cqh .9cqh #28140855;
+  text-overflow:ellipsis; overflow:hidden;
+}
+.crew-badge.manager { --crew-fill:#ffdf80; --crew-ink:#583300; --crew-edge:#a56712; }
+.crew-badge.vice { --crew-fill:#c3e1ff; --crew-ink:#113b78; --crew-edge:#3973b5; }
+.crew-badge.staff { --crew-fill:#baf1cc; --crew-ink:#104e33; --crew-edge:#30835d; }
+.crew-badge.part { --crew-fill:#e8d5ff; --crew-ink:#54208b; --crew-edge:#9251b6; }
+.ia:is(.manager,.vice,.staff) > .ia-bubble { width:max-content; max-width:32cqw; }
