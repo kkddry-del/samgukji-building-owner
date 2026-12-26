@@ -654,3 +654,21 @@
   .sgf-eat { min-width: 30px; padding: 0 4px; font-size: 10px; }
   .sgf-tray-go { padding: 5px 10px 6px; font-size: 11.5px; }
 }
+
+.sst-rows dd.sst-salary {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px;
+}
+.sst-salary .sst-raise {
+  flex: none; margin-left: auto; width: auto; min-height: 28px; padding: 4px 9px;
+  border: 1px solid #65a99b; border-radius: 10px;
+  background: linear-gradient(#edf9f5, #c9eee0); color: #135c49;
+  box-shadow: 0 2px 0 #a8cfc8; font: inherit; font-size: 11px; line-height: 1.2;
+  white-space: nowrap; cursor: pointer; touch-action: manipulation;
+}
+.sst-raise::before {
+  content: ""; display: inline-block; width: 10px; height: 11px; margin-right: 4px;
+  background: currentColor; vertical-align: -1px;
+  clip-path: polygon(50% 0,100% 55%,70% 55%,70% 100%,30% 100%,30% 55%,0 55%);
+}
+.sst-raise:active { transform: translateY(1px); box-shadow: none; }
+.sst-raise:focus-visible { outline: 2px solid #1c6f68; outline-offset: 2px; }
