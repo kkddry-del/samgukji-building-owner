@@ -6773,7 +6773,8 @@
       desc.append(el("small", "nq-lock-note", "이전 퀘스트 완료 후 진행"));
     }
     desc.append(el("strong", "", (quest.pay > 0 ? "비용 " + won(quest.pay) + " · " : "") + rewardText(quest)));
-    if (condItems) desc.append(condItemListEl(condItems, null, !done && !locked && !isReady));
+    if (condItems) desc.append(condItemListEl(condItems, null, !done && !locked && !isReady,
+      !done && !locked && !isReady && questStarted(quest.id, business) && api && api.open));
     row.append(desc);
 
     var started = done || questStarted(quest.id,business);
@@ -7417,6 +7418,53 @@
         progress: Math.min(f2.staff, f2.needStaff) + "/" + f2.needStaff },
     ];
   }
+  // 조건 문구는 표시용으로만 쓰고 이동할 곳은 조건 종류로 정한다.
+  function conditionRoute(cond, id) {
+    switch (cond.kind) {
+      case "draw": case "chapterDraw": return {panel: cond.target === "staff" ? "staffHire" : "hire"};
+      case "check": return {panel: cond.key === "wages" ? "owner-profile" : cond.key};
+      case "viceFloor": case "floorStaff": return {panel: "floor" + cond.floor};
+      case "haveItems": return {panel: "ingredient", marketItem: cond.items?.[0]?.key};
+      case "beat": return {panel: cond.key === "notebookFound" ? "myeongmul" : "floor2"};
+      case "returnMoney": return {panel: "quest-payback", questId: id};
+      case "booking": return {panel: "influencer", mode: "event"};
+    }
+    var panel = CONDITION_PANELS[cond.kind];
+    return panel ? {panel: panel, section: cond.kind} : null;
+  }
+  var CONDITION_PANELS = {
+    interview: "interview", crafted: "myeongmul", equipped: "myeongmul", evidence: "myeongmul",
+    yupum: "myeongmul", equip: "owner-profile", stat: "owner-profile", taxPaid: "owner-profile",
+    managers: "hire", managerCoin: "hire", hired: "hire", scout: "hire", vice: "floor1",
+    raises: "staff", managerCount: "staff", assignedAll: "staff", staffCount: "staffHire",
+    gardenAuto: "garden", gardenBeds: "garden", revenue: "revenue", stage: "event", model: "influencer",
+    floors: "bld", stores: "bld", shopKinds: "bld", interior: "bld", lotBuildings: "estate",
+    debt: "bank", savings: "bank", stocks: "bank", stake: "bank", stakeSteps: "bank",
+    board: "bank", stockKinds: "bank"
+  };
+
+  function bindConditionText(li, item, navigate) {
+    if (!navigate || item.done || !item.route) return;
+    var label = li.querySelector(".nq-cond-text");
+    var count = li.querySelector(".nq-cond-progress");
+    function go(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      navigate(item.route.panel, item.route);
+    }
+    label.setAttribute("role", "link");
+    label.tabIndex = 0;
+    label.style.cursor = "pointer";
+    label.addEventListener("click", go);
+    label.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" && !event.repeat) go(event);
+    });
+    if (count) {
+      count.style.cursor = "pointer";
+      count.addEventListener("click", go);
+    }
+  }
+
   function condItemOne(cond, business, forceDone, questId) {
     var label = condItemLabel(cond);
     if (!label) return null;
@@ -7457,16 +7505,19 @@
       if (!cond) continue;
       if (cond.kind === "gardenCrew") {
         var gcItems = gardenCrewItems(cond, business, forceDone);
-        for (var g = 0; g < gcItems.length; g += 1) items.push(gcItems[g]);
+        for (var g = 0; g < gcItems.length; g += 1) items.push(Object.assign(gcItems[g], {route: {panel: g === 3 ? s24StaffStep(business) || "garden" : "garden"}}));
         continue;
       }
       if (cond.kind === "floor2Crew") {
         var f2Items = floor2CrewItems(cond, business, forceDone);
-        for (var f = 0; f < f2Items.length; f += 1) items.push(f2Items[f]);
+        for (var f = 0; f < f2Items.length; f += 1) items.push(Object.assign(f2Items[f], {route: f2Items[0].done ? {panel: "floor2"} : {panel: "bld", floor: 2}}));
         continue;
       }
       var item = condItemOne(cond, business, forceDone, id);
-      if (item) items.push(item);
+      if (item) {
+        if (!item.done) item.route = conditionRoute(cond, id);
+        items.push(item);
+      }
     }
     return items.length > 1 ? items : null;
   }
@@ -7481,7 +7532,7 @@
   /* 조건별 체크리스트 DOM — 완료 줄은 is-done(취소선·✓), 진행 중 줄은 글씨만 진하게 + (진행 수).
      2026-12-26 현민 님 — 지금 진행 중인 퀘스트 카드의 미완료 조건 줄에만 is-cond-pulse 를 붙여
      그 줄만 은은하게 깜빡인다(pulse 가 참일 때 · 완료된 줄은 붙지 않는다). */
-  function condItemListEl(items, className, pulse) {
+  function condItemListEl(items, className, pulse, navigate) {
     var list = el("ul", className || "nq-cond-list");
     list.setAttribute("data-cond-list", "1");
     list.setAttribute("aria-label", "완료 조건");
@@ -7493,6 +7544,7 @@
       mark.setAttribute("aria-hidden", "true");
       li.append(mark, el("span", "nq-cond-text", it.label || ""));
       if (!it.done && it.progress) li.append(el("span", "nq-cond-progress", "(" + it.progress + ")"));
+      bindConditionText(li, it, navigate);
       list.append(li);
     }
     return list;
@@ -7734,6 +7786,7 @@
     },
     condList: condList,
     /* 2026-12-22 (#54480) — 다중 조건 체크리스트(조건별 줄 + 완료 여부) */
+    bindConditionText: bindConditionText,
     condItems: condItems,
     helperCondItems: helperCondItems,
     condOkOne: function (cond, business) { return condOkOne(cond, business); },
