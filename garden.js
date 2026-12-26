@@ -1669,7 +1669,9 @@ window.SGBGarden = (() => {
     const crew = make("section", "gd-crew");
     const header = make("div", "gd-crew-head");
     const count = make("span", "gd-crew-count");
-    const auto = make("button", "gd-auto", "직원 자동 배치");
+    /* refreshCrew() 는 roundBuy 등에서 auto 보다 먼저 불릴 수 있어 var + null 확인을 쓴다(2026-12-26). */
+    var auto = make("button", "gd-auto", "직원 자동 배치");
+    var autoBtn = auto;   /* refreshCrew 안에는 같은 이름의 지역 변수(let auto)가 있어 버튼은 autoBtn 으로 가리킨다 */
     auto.type = "button";
     const closeForm = root.closest("#betaPanel")?.querySelector(".panel-head > form[method='dialog']");
     const headerRight = make("div", "gd-crew-right");
@@ -1742,6 +1744,15 @@ window.SGBGarden = (() => {
       const {choices, assigned} = data;
       const staff = assigned.filter(Boolean).length;
       const sp = api.readSpeed ? api.readSpeed() : 1;
+      /* 2026-12-26 현민 님 — 2장 s2-4 '조조의 합류' 마지막 조건(일하는 직원 1명 이상 두기)만 남았을 때
+         이 화면의 대기 직원이 있으면 [직원 자동 배치] 버튼과 첫 빈 직원 칸(물주기·거름주기)을
+         깜빡인다. 직원을 배치해 조건이 끝나면(또는 다른 화면이면) 바로 꺼진다. */
+      const s24Step = (autoBtn && typeof api.s24StaffStep === "function") ? api.s24StaffStep() : "";
+      const freeStaffNow = choices.filter(x => x.kind === "staff" && !assigned.includes(x.name)).length;
+      const staffPulse = Boolean(autoBtn) && s24Step === "garden" && data.canAuto && freeStaffNow > 0;
+      if (autoBtn) autoBtn.classList.toggle("is-quest-pulse", staffPulse);
+      let emptyStaffSlot = -1;
+      if (staffPulse) for (let i = 2; i < 4; i++) if (!assigned[i]) { emptyStaffSlot = i; break; }
       /* 2026-12-25 — 점장 2명이면 기본(×1), 직원 1명 ×1.125(+12.5%) · 직원 2명 ×1.25(+25%). */
       const speedText = v => "×" + String(Math.round(Number(v) * 1000) / 1000);
       count.textContent = staff + "/4명 · " + speedText(sp);
@@ -1801,6 +1812,7 @@ window.SGBGarden = (() => {
       selects.forEach((sel, i) => {
         const person = choices.find(x => x.name === assigned[i]);
         showFace(sel, person);
+        if (sel.parentElement) sel.parentElement.classList.toggle("is-quest-pulse", staffPulse && i === emptyStaffSlot);
         sel.append(make("span", "", expanded === i ? "▴" : "▾"));
         sel.setAttribute("aria-expanded", String(expanded === i));
         sel.setAttribute("aria-label", (i % 2 ? "밭일" : "경운기") + " 직원 선택 · " + (person?.name || "미배치"));

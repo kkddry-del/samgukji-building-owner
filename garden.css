@@ -823,3 +823,23 @@ dialog.gd-storage::backdrop { background: #1b120a99; }
 @media (prefers-reduced-motion: reduce){
   .gd-solo-btn[data-mode="harvest"]{animation:none;}
 }
+
+/* =========================================================================
+   2026-12-26 현민 님 — 2장 s2-4 '조조의 합류' 마지막 조건(일하는 직원 1명 이상 두기)만 남았을 때
+   · [수락] → 텃밭: 상단 [직원 자동 배치] 버튼과 아래 첫 빈 직원 칸(직원 1 · 물주기 등)이 깜빡인다.
+   · s2-1 의 is-auto-pulse 와 같은 1.05초 펄스. 배치를 끝내면 garden.js 가 클래스를 뗀다. */
+#betaPanel.panel-garden .panel-head .gd-auto.is-quest-pulse{ animation:gdQuestAutoPulse 1.05s ease-in-out infinite; }
+@keyframes gdQuestAutoPulse{
+  0%,100%{ transform:scale(1); box-shadow:0 1px 0 #b2c79a, 0 0 0 0 rgba(255,224,138,0); }
+  50%{ transform:scale(1.07); box-shadow:0 1px 0 #b2c79a, 0 0 0 5px rgba(255,224,138,.62), 0 0 16px 3px rgba(255,196,80,.85); }
+}
+#betaPanel.panel-garden .gd-slot.is-quest-pulse .gd-choice{ animation:gdQuestSlotPulse 1.05s ease-in-out infinite; }
+#betaPanel.panel-garden .gd-slot.is-quest-pulse .gd-role{ color:#a2571a; }
+@keyframes gdQuestSlotPulse{
+  0%,100%{ box-shadow:0 0 0 0 rgba(255,190,60,0); border-color:#d6c3a1; }
+  50%{ box-shadow:0 0 0 5px rgba(255,224,138,.62), 0 0 14px 2px rgba(255,196,80,.85); border-color:#e0a43c; }
+}
+@media (prefers-reduced-motion: reduce){
+  #betaPanel.panel-garden .panel-head .gd-auto.is-quest-pulse{ animation:none; outline:2.5px solid #b6842d; outline-offset:2px; }
+  #betaPanel.panel-garden .gd-slot.is-quest-pulse .gd-choice{ animation:none; outline:2.5px solid #b6842d; outline-offset:2px; }
+}

@@ -1583,9 +1583,9 @@
           id: "s7-1",
           title: "1억 상환",
           go: "bank",
-          desc: "아버지가 남긴 빚 1억을 갚는다. 현금 1억과 장수 점장 3명이 있어야 한다.",
+          desc: "아버지가 남긴 빚 1억을 갚는다. 현금 1억이 있어야 하고, 수락한 뒤 장수 점장을 2명 더 뽑는다.",
           cond: {kind: "debt"},
-          more: [{kind: "managers", n: 3}],
+          more: [{kind: "managers", n: 2}],
           exp: 400,
           pay: 100000000
         },
@@ -1791,14 +1791,14 @@
           id: "s8-1",
           title: "텃밭의 동창",
           go: "garden",
-          desc: "텃밭 2칸을 더 사고(칸당 3,000만) 대기 점장 2명으로 자동 농사를 켠다. 장수 점장 4명.",
+          desc: "텃밭 2칸을 더 사고(칸당 3,000만) 대기 점장 2명으로 자동 농사를 켠다. 수락한 뒤 장수 점장을 2명 더 뽑는다.",
           cond: {kind: "gardenAuto"},
-          more: [{kind: "managers", n: 4}],
+          more: [{kind: "managers", n: 2}],
           cash: 500000,
           exp: 400,
           /* 2026-12-24 현민 님 — 조조는 2장 s2-4 에서 이미 합류했다. 옛 7장에서 넘어온 helper: "jojo" 와
              '→ 조조 합류' 문구는 같은 사건을 다시 보여 주는 스토리 중복이라 뺐다. 행동·조건은 그대로다. */
-          memo: "조조 합류는 2장 s2-4 로 일원화 — s8-1 은 텃밭 자동 농사·장수 점장 4명만 본다(2026-12-24)"
+          memo: "조조 합류는 2장 s2-4 로 일원화 — s8-1 은 텃밭 자동 농사·장수 점장 2명만 본다(2026-12-26)"
         },
         {
           id: "s8-2",
@@ -2280,9 +2280,9 @@
           id: "s10-3",
           title: "점장 셋의 믿음",
           go: "staff",
-          desc: "세 매장에 점장을 앉히고, 장수 점장 5명과 점장 뽑기 누적 4회를 채운다.",
+          desc: "세 매장에 점장을 앉히고, 수락한 뒤 장수 점장을 2명 더 뽑으며 점장 뽑기 누적 4회를 채운다.",
           cond: {kind: "managerCount", n: 3},
-          more: [{kind: "managers", n: 5}, {kind: "draw", target: "manager", n: 4}],
+          more: [{kind: "managers", n: 2}, {kind: "draw", target: "manager", n: 4}],
           cash: 600000,
           exp: 550
         },
@@ -2768,9 +2768,9 @@
           id: "s12-2",
           title: "투자 다섯 종목",
           go: "bank",
-          desc: "다섯 종목을 모두 한 주 이상 보유하고, 장수 점장 6명과 월급 인상 3회를 채운다.",
+          desc: "다섯 종목을 모두 한 주 이상 보유하고, 수락한 뒤 장수 점장을 2명 더 뽑으며 월급 인상 3회를 채운다.",
           cond: {kind: "stockKinds", n: 5},
-          more: [{kind: "managers", n: 6}, {kind: "raises", n: 3}],
+          more: [{kind: "managers", n: 2}, {kind: "raises", n: 3}],
           cash: 600000,
           exp: 600
         },
@@ -2788,9 +2788,9 @@
           id: "s12-4",
           title: "지분 15.5% 확보",
           go: "bank",
-          desc: "13%를 넘긴 뒤 15.5%까지 확보한다. 장수 점장 7명과 스탯 20포인트도 채운다.",
+          desc: "13%를 넘긴 뒤 15.5%까지 확보한다. 수락한 뒤 장수 점장을 2명 더 뽑고, 스탯 20포인트도 채운다.",
           cond: {kind: "stakeSteps", steps: [13, 15.5]},
-          more: [{kind: "managers", n: 7}, {kind: "stat", n: 20}],
+          more: [{kind: "managers", n: 2}, {kind: "stat", n: 20}],
           cash: 1000000,
           exp: 800
         },
@@ -2798,9 +2798,9 @@
           id: "s12-5",
           title: "캐릭터 도감",
           go: "catalog",
-          desc: "캐릭터 도감을 확인하고, 장수 점장 8명과 점장 뽑기 누적 7회를 채운다.",
+          desc: "캐릭터 도감을 확인하고, 수락한 뒤 장수 점장을 2명 더 뽑으며 점장 뽑기 누적 7회를 채운다.",
           cond: {kind: "check", key: "catalog"},
-          more: [{kind: "managers", n: 8}, {kind: "draw", target: "manager", n: 7}],
+          more: [{kind: "managers", n: 2}, {kind: "draw", target: "manager", n: 7}],
           cash: 500000,
           exp: 600
         },
@@ -3040,9 +3040,9 @@
           id: "s13-1",
           title: "지분 18.5% 확보",
           go: "bank",
-          desc: "남화 막걸리 지분 18.5% 이상을 확보하고, 명물 6개와 장수 점장 9명을 갖춘다.",
+          desc: "남화 막걸리 지분 18.5% 이상과 명물 6개를 갖추고, 수락한 뒤 장수 점장을 2명 더 뽑는다.",
           cond: {kind: "stake", n: 18.5},
-          more: [{kind: "crafted", n: 6}, {kind: "managers", n: 9}],
+          more: [{kind: "crafted", n: 6}, {kind: "managers", n: 2}],
           cash: 1000000,
           exp: 900,
           coin: {kind: "staff", n: 1}
@@ -3072,9 +3072,9 @@
           id: "s13-4",
           title: "이사회 소집",
           go: "bank",
-          desc: "지분 18.5% 이상으로 이사회 장면을 열고, 장수 점장 10명과 예금 5,000만 원을 갖춘다.",
+          desc: "지분 18.5% 이상으로 이사회 장면을 열고, 수락한 뒤 장수 점장을 2명 더 뽑으며 예금 5,000만 원을 갖춘다.",
           cond: {kind: "board"},
-          more: [{kind: "managers", n: 10}, {kind: "savings", n: 50000000}],
+          more: [{kind: "managers", n: 2}, {kind: "savings", n: 50000000}],
           cash: 500000,
           exp: 700,
           memo: "이사회 개최 조건 = 지분 18.5% 이상 + 13장 장면 열람(15.5%에서는 열리지 않는다)"
@@ -4575,12 +4575,37 @@
      · ① 점장 뽑기 코인 사용하기 전      → 점장 뽑기 화면(hire) — 뽑기 기계가 보이게 열린다
      · ① 완료 · ② 부점장으로 영입 전       → 1층 매장 화면(floor1, interior)에서 부점장 자리에 앉힌다
      (스크린샷처럼 ①을 이미 끝낸 채 처음 [수락]을 눌러도 곧바로 매장 화면으로 간다) */
+  /* 2026-12-26 현민 님 — 2장 s2-4 '조조의 합류': 앞 세 조건(밭 2곳 임대 · 밭 2곳에 작물 심기 ·
+     대기 점장 2명 텃밭에 배치)이 끝나고 '일하는 직원 1명 이상 두기'만 남았는가. */
+  function s24StaffPending(business) {
+    var story = storyOf(business);
+    if (!story || Number(story.chapter) !== 2) return false;
+    var cleared = Array.isArray(story.cleared) ? story.cleared : [];
+    if (cleared.indexOf("s2-4") >= 0) return false;
+    var gc = gardenCrewProgress(business, {grow: 2, rent: 2, managers: 2, staff: 1});
+    return !gc.staffOk && gc.rent >= gc.needRent && gc.grown >= gc.needGrow && gc.autoOn;
+  }
+  /* s2-4 [수락] 2단계 동선 — 남은 것이 '일하는 직원 1명 이상 두기'뿐일 때:
+     · 배치할 수 있는 대기 직원이 없다  → "staffHire" (직원 뽑기 화면 · 뽑기 버튼 깜빡임)
+     · 이미 뽑아 둔 대기 직원이 있다     → "garden"    (텃밭 · [직원 자동 배치]·빈 직원 칸 깜빡임)
+     그 밖에는 "" (기존 go 그대로). */
+  function s24StaffStep(business) {
+    if (!s24StaffPending(business)) return "";
+    var crew = crewStateOf(business) || {};
+    return Number(crew.waitingStaff) > 0 ? "garden" : "staffHire";
+  }
   function questGo(q, business) {
     /* 첫 월급 인상은 점장 모집이 남아 있으면 뽑기부터 안내한다. */
     if (q && (q.id === "s5-2" || q.id === "s6-2") && condList(q).some(function (cond) {
       return cond.kind === "managers" && !condOkOne(cond, business, q.id);
     })) return "hire";
     if (q && q.id === "s2-1") return managerCoinUsed(business) ? "floor1" : "hire";
+    /* 2026-12-26 현민 님 — "일하는 직원 1명두기 남았을때 수락 누르면 직원뽑기로 가게 해주고"
+       "뽑고 나서 수락 누르면 직원배치 깜빡이게 해줘" → s2-4 만 남았을 때 두 갈래 동선. */
+    if (q && q.id === "s2-4") {
+      var s24 = s24StaffStep(business);
+      if (s24) return s24;
+    }
     /* 2026-12-25 현민 님 — "직원 부족할때 수락 눌르면 지원관리 화면으로 이동하는데 관리가 아니라
        직원뽑기 화면으로 이동하게 바꿔줘": 이번 장 직원 뽑기 횟수 조건(chapterDraw staff)이 아직
        안 찼으면 직원 관리(staff) 대신 직원 뽑기 화면(staffHire)으로 간다(뽑기 기계로 자동 스크롤).
@@ -7565,6 +7590,8 @@
     hasReady: hasReady,
     autoTarget: autoTarget,
     startQuest: startQuest,
+    s24StaffStep: s24StaffStep,
+    s24StaffPending: s24StaffPending,
     readyList: function (business) {
       var story = storyOf(business);
       if (!story) return [];

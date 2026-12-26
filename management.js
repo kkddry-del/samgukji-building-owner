@@ -913,6 +913,7 @@ const RIVAL_ROMAN = {
   장각: "Jang", 유표: "Yu", 장로: "Jang", 마등: "Ma", 화웅: "Hwa", 진궁: "Jin",
   맹획: "Maeng", 축융부인: "Chuk", 한복: "Han",
   공융: "Kong", 유장: "Yujang", 왕윤: "Wang", 이각: "Lee", 곽사: "Kwak", 채모: "Chae",
+  안량: "An", 문추: "Mun", 고순: "Ko", 장수: "Jangsu", 한수: "Hansu", 기령: "Ki",
 };
 const RIVAL_DEFAULT_NAMES = {warlord: "Warlord 빌딩", warlord2: "Hero 타워", warlord3: "Legend 센터"};
 
@@ -7244,13 +7245,8 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       scoutTargets.push({person, post: RIVAL_STAFF_POST, employer: NAMHWA_BUILDING_NAME, faction: "군웅", namhwa: true, locked: false,
         rivalSpot: rivalPostOf(business, name)});
     }
-
-    if (!hiredNames.has("황보숭") && !staffHired.has("황보숭")) {
-      const partner = personOf("황보숭");
-      scoutTargets.push({person: partner, post: "인사과장", employer: "남화 막걸리",
-        faction: "군웅", namhwa: true, locked: false, storyPartner: true,
-        rivalSpot: rivalPostOf(business, partner.name)});
-    }
+    /* 2026-12-26 현민 님 — 황보숭도 스토리 퀘스트 잠김. NAMHWA_SCOUT_ROLES에 함께 들어가
+       위 고정 인물 반복문에서 locked:true 로 나온다(따로 storyPartner 로 넣지 않는다). */
 
     /* 매장 줄 [채용]에서 들어왔으면 어느 매장 어느 자리를 채울지 맨 위에 적어 둔다 —
        채용·뽑기를 마치면 그 자리에 바로 앉히고 직원 관리로 돌아간다. */
@@ -7388,7 +7384,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const namhwaPeople = people.filter(item => item.namhwa);
     if (namhwaPeople.length) {
       wrap.append(node("h3", "남화 막걸리", "ssr-heading"),
-        node("p", "회장과 세 임원은 제의 잠김 · 황보숭은 스토리 조력자입니다.", "panel-section-note"));
+        node("p", "회장과 임원·황보숭은 스토리 퀘스트 잠김입니다.", "panel-section-note"));
       const namhwaGrid = node("div", "", "hire-grid scout-grid");
       for (const item of namhwaPeople) {
         const card = hireCard(item.person, {scout: item.locked || Boolean(item.rivalSpot), employer: item.employer, post: item.post});
@@ -7430,13 +7426,14 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       const employer = options.employer || "경쟁 건물";
       const post = options.post || "";
       const locked = isNamhwaScoutLocked(person.name);
-      mini = node("button", locked ? "스카우트 제의 · 잠김" : "스카우트 제의", "hire-mini hire-scout");
+      mini = node("button", locked ? "스토리 퀘스트 잠김" : "스카우트 제의", "hire-mini hire-scout" + (locked ? " is-story-locked" : ""));
       mini.type = "button";
       mini.disabled = locked;
       mini.setAttribute("data-scout", person.name);
       mini.setAttribute("data-scout-building", employer);
+      if (locked) mini.setAttribute("data-story-locked", "1");
       mini.setAttribute("aria-label", person.name + " 스카우트 제의 · " + [employer, post].filter(Boolean).join(" ")
-        + " · " + (locked ? "잠김" : formatWon(scoutFee(person))));
+        + " · " + (locked ? "스토리 퀘스트 잠김" : formatWon(scoutFee(person))));
       if (!locked) mini.addEventListener("click", () => openScoutOffer(person, mini));
     } else {
       mini = node("button", "채용 · " + formatWon(recruitmentCost(person, "manager")), "hire-mini");
@@ -8863,6 +8860,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const drawFace = managers ? portrait : staffFace;
     const box = node("section", "", "staff-draw" + (managers ? " is-manager" : ""));
     box.dataset.drawKind = kind;
+    /* 2026-12-26 현민 님 — 2장 s2-4 '조조의 합류' 마지막 조건(일하는 직원 1명 이상 두기)만 남고
+       배치할 대기 직원이 없으면 [수락] 이 직원 뽑기 화면으로 오므로, 뽑기 버튼을 깜빡여 시선을 끈다. */
+    if (!managers) {
+      try {
+        const s24Step = window.SGBQuestStory && typeof window.SGBQuestStory.s24StaffStep === "function"
+          ? window.SGBQuestStory.s24StaffStep(business) : "";
+        box.classList.toggle("is-quest-pulse", s24Step === "staffHire");
+      } catch (error) { /* 안내용 표시라 실패해도 뽑기 화면은 그대로 연다 */ }
+    }
     const intro = node("div", "", "staff-draw-intro");
     const lead = node("div", "", "staff-draw-copy");
     lead.append(node("strong", label + " 뽑기"), node("p", managers
@@ -12694,8 +12700,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   /* 전신 프로필 — assets/full/{이름}.webp 를 먼저 시도하고, 아직 없으면
      기존 초상(assets/{이름}.webp)으로 조용히 넘어간다. (목록 썸네일은 그대로 기존 초상)
      한 번 없는 것으로 확인된 인물은 다시 요청하지 않는다. */
-  const missingFullPortraits = new Set();
-  const newSdProfiles = new Set(["우금", "악진", "이전", "문빙", "조홍", "만총", "엄안", "왕평", "요화", "장익", "이엄", "뇌동", "능통", "감택", "장흠", "서성", "손환", "반장", "공융", "유장", "왕윤", "이각", "곽사", "채모", "장보", "장량"]);
+  /* 2026-12-26 신규 장수 25명(expand25-1226) — 전신 그림(assets/full)은 아직 없다. 초상(assets/{이름}.webp)으로
+     바로 가게 미리 없음으로 표시해 404 요청이 나가지 않게 한다. 프로필 창 SD 보기 토글도 같이 붙인다. */
+  const newManager25 = ["가후", "방덕", "등애", "종회", "곽회", "진군", "미축", "손건", "간옹", "관흥", "주창", "비의", "장완", "동윤", "황권", "제갈근", "장굉", "고옹", "정봉", "안량", "문추", "고순", "장수", "한수", "기령"];
+  const missingFullPortraits = new Set(newManager25);
+  const newSdProfiles = new Set(["우금", "악진", "이전", "문빙", "조홍", "만총", "엄안", "왕평", "요화", "장익", "이엄", "뇌동", "능통", "감택", "장흠", "서성", "손환", "반장", "공융", "유장", "왕윤", "이각", "곽사", "채모", "장보", "장량", ...newManager25]);
   function appendTrailerPhotoButton(left, person) {
     const src = {
       "초선": "assets/story/story-12-choseon-arrive.webp?v=4034bac",
@@ -13211,7 +13220,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const canJoin = drawOnly && ownedSsrCharacter(business, person.name) && !hired;
     const label = partStoryOnly ? "첫 알바 · 스토리로 합류"
       : hired ? (questOnly ? "합류 완료" : "채용 완료")
-      : lockedScout ? "스카우트 제의 · 잠김"
+      : lockedScout ? "스토리 퀘스트 잠김"
         : questOnly ? "퀘스트로 합류"
         : canJoin ? "합류하기" : drawOnly ? "뽑기로만 가능"
           : isRival ? (affordable ? "스카우트 제의 · " + formatWon(cost) : "현금 부족")
@@ -17831,6 +17840,12 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         };
       },
       promptNoManager() { showGardenNoManagerPopup(); },
+      /* 2026-12-26 현민 님 — 2장 s2-4 '조조의 합류': '일하는 직원 1명 이상 두기'만 남았을 때의 [수락] 동선.
+         ""(기본) · "staffHire"(대기 직원 없음 → 직원 뽑기) · "garden"(대기 직원 있음 → 텃밭에서 배치). */
+      s24StaffStep() {
+        return window.SGBQuestStory && typeof window.SGBQuestStory.s24StaffStep === "function"
+          ? window.SGBQuestStory.s24StaffStep(business) : "";
+      },
       setSlot(i, name, transfer = false) {
         if (!(i >= 0 && i < GARDEN_TEAM_SIZE * 2)) return;
         const {choices, assigned} = readCrew();
@@ -19453,7 +19468,12 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* 점장이 있는 매장부터 3명까지 차례로 배치하고, 자리가 없으면 대기로 둔다.
        2026-12-19 — options.place === false 이면 자동 배치 없이 대기(floor 0)로만 둔다(스토리 합류 서하). */
     let floor = 0;
-    if (!(options && options.place === false)) {
+    /* 2026-12-26 현민 님 — 2장 s2-4 '조조의 합류'에서 '일하는 직원 1명 이상 두기'만 남은 상태라면
+       새로 뽑은 직원은 매장이 아니라 텃밭 직원 칸(물주기·거름주기)에 앉힐 사람이다.
+       매장에 자동 배치하지 않고 대기(floor 0)로 두어 텃밭 [직원 자동 배치]로 세울 수 있게 한다. */
+    const gardenPending = window.SGBQuestStory && typeof window.SGBQuestStory.s24StaffStep === "function"
+      && window.SGBQuestStory.s24StaffStep(business) === "staffHire";
+    if (!(options && options.place === false) && !gardenPending) {
       for (const [index, store] of business.floors.entries()) {
         if (!storeIsOpen(store)) continue;
         if (storeStaffOf(store) >= 3) continue;
@@ -19701,6 +19721,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const spot = rivalPostOf(business, name);
     return {
       cash: business.cash,
+      locked: typeof isNamhwaScoutLocked === "function" && isNamhwaScoutLocked(name),
       drawOnly: DRAW_ONLY_MANAGERS.has(name),
       hiredCharacter: business.employees.includes(name),
       rival: Boolean(spot),
@@ -19791,8 +19812,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* 2026-12-21 — 2장 4번(s2-4) '조조의 합류' 조건: 자동 농사가 켜진 조의 직원 자리(2·3 / 6·7번)에 직원이 앉았는가. */
     const team1Staff = [2, 3].filter(waitingStaffAt).length;
     const team2Staff = [6, 7].filter(waitingStaffAt).length;
+    /* 2026-12-26 현민 님 — 2장 s2-4 마지막 조건(일하는 직원 1명 이상 두기)의 [수락] 동선을 가르는 값.
+       아직 텃밭 직원 자리(2·3 / 6·7번)에 앉지 않은 '대기 직원' 수(readCrew.choices 의 staff 와 같은 규칙). */
+    const placedStaff = new Set([2, 3, 6, 7].map(i => (typeof slots[i] === "string" && waitingStaff.has(slots[i])) ? slots[i] : "").filter(Boolean));
+    const waitingStaffFree = [...waitingStaff].filter(name => !placedStaff.has(name)).length;
     return {team1, team2, canAuto: team1 || team2, managers, waitingManagers,
-      team1Count, team2Count, team1Staff, team2Staff};
+      team1Count, team2Count, team1Staff, team2Staff,
+      waitingStaff: waitingStaffFree, waitingStaffTotal: waitingStaff.size};
   };
   if (window.SGBGarden) window.SGBGarden.crewState = window.SGBGardenCrewState;
 

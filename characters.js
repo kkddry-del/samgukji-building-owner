@@ -1,6 +1,6 @@
 "use strict";
 
-// Notion 도감의 90명 + 남화노선 + 스토리 캐릭터 3명(2026-12-16). 직업이 미정인 경우 빈 문자열을 사용한다.
+// Notion 도감의 90명 + 남화노선 + 스토리 캐릭터 3명(2026-12-16) + 신규 장수 25명(2026-12-26, expand25-1226) = 115명. 직업이 미정인 경우 빈 문자열을 사용한다.
 // stats — 성실성(diligence) · 기술(skill) · 직원과의 케미(chemistry) · 평판(reputation), 1~100.
 // bio — 삼국지 원전의 성격을 현대 사업가 설정에 옮긴 한두 문장.
 const CHARACTERS = [
@@ -74,6 +74,24 @@ const CHARACTERS = [
   {"name": "만총", "pitch": "면접 오면서 이 건물 시세를 뽑아 왔습니다. 보시겠습니까?", "faction": "위", "role": "예전 감정평가사", "portrait": true,
     "stats": {"diligence": 72, "skill": 70, "chemistry": 38, "reputation": 56},
     "bio": "숫자와 서류만 보고 사람을 판단하는 감정평가사. 냉정한 결론 때문에 미움을 사지만 틀린 적은 드물다."},
+  {"name": "가후", "pitch": "정답은 이미 나와 있습니다. 사장님이 아직 안 물어보셨을 뿐이죠.", "faction": "위", "role": "예전 경영 컨설턴트", "portrait": true,
+    "stats": {"diligence": 84, "skill": 97, "chemistry": 52, "reputation": 72},
+    "bio": "지고 하면 사양하고 이기면 달려드는 냉철한 컨설턴트. 주인을 두 번 갈아탄 이력이 있어 신뢰가 갈린다."},
+  {"name": "방덕", "pitch": "전 상대가 누구든 문 앞을 비우는 법이 없습니다.", "faction": "위", "role": "예전 경호팀장", "portrait": true,
+    "stats": {"diligence": 96, "skill": 88, "chemistry": 68, "reputation": 82},
+    "bio": "목숨을 걸고 맡은 자리를 지키는 경호팀장. 끝까지 버티다 늘 상처를 안고 돌아오는 게 흠이다."},
+  {"name": "등애", "pitch": "이 산도 밀면 평지가 됩니다. 계획서는 제가 들고 갑니다.", "faction": "위", "role": "예전 신도시 개발팀장", "portrait": true,
+    "stats": {"diligence": 92, "skill": 86, "chemistry": 58, "reputation": 76},
+    "bio": "험한 땅도 밀어 평지로 만드는 개척자. 말이 느린 탓에 회의에서 밀리지만 현장은 누구보다 잘 안다."},
+  {"name": "종회", "pitch": "이 기획서만 결재 받으면, 그다음은 제가 알아서 하겠습니다.", "faction": "위", "role": "예전 기획조정실장", "portrait": true,
+    "stats": {"diligence": 66, "skill": 94, "chemistry": 56, "reputation": 70},
+    "bio": "큰 그림을 그리는 데 타의 추종을 불허하는 기획자. 옳다고 믿으면 윗선의 결재를 건너뛴다."},
+  {"name": "곽회", "pitch": "재고 숫자는 제가 밤새 맞춰 놓겠습니다. 문만 안 여시면 됩니다.", "faction": "위", "role": "예전 물류센터장", "portrait": true,
+    "stats": {"diligence": 84, "skill": 86, "chemistry": 56, "reputation": 76},
+    "bio": "정해진 규칙과 수비 범위를 지키는 물류센터장. 보수적이라 새 시도 앞에서는 한 걸음 물러선다."},
+  {"name": "진군", "pitch": "규정대로 하시죠. 사람이 바뀌어도 제도는 남습니다.", "faction": "위", "role": "예전 HR 제도팀장", "portrait": true,
+    "stats": {"diligence": 84, "skill": 90, "chemistry": 72, "reputation": 86},
+    "bio": "인사 제도와 규정을 설계하는 HR 제도팀장. 원칙대로라 서운한 사람이 한둘이 아니다."},
   // 촉
   {"name": "유비", "pitch": "신발 한 켤레 팔러 나갔다가 평생 같이 일할 동생 둘을 얻었습니다.", "faction": "촉", "role": "예전 건물주 겸 신발회사 사장", "portrait": true,
     "stats": {"diligence": 94, "skill": 83, "chemistry": 100, "reputation": 99},
@@ -144,6 +162,33 @@ const CHARACTERS = [
   {"name": "뇌동", "pitch": "텐트는 혼자 칩니다. 매출은 같이 올리고 싶습니다.", "faction": "촉", "role": "예전 캠핑용품 사장", "portrait": true,
     "stats": {"diligence": 44, "skill": 46, "chemistry": 41, "reputation": 29},
     "bio": "험한 산길을 달려온 캠핑용품 사장. 싸움은 서툴지만 길 잃은 사람은 절대 두고 가지 않는다."},
+  {"name": "미축", "pitch": "돈은 제가 대겠습니다. 대신 장부에 한 푼도 틀리면 안 됩니다.", "faction": "촉", "role": "예전 재무·회계 이사", "portrait": true,
+    "stats": {"diligence": 88, "skill": 80, "chemistry": 82, "reputation": 88},
+    "bio": "돈줄을 쥔 재무·회계 이사. 아끼고 아끼는 습관 때문에 큰 투자 결정에서는 가끔 뒤로 밀린다."},
+  {"name": "손건", "pitch": "계약서에 꼭 넣어야 할 조항이 하나 있습니다. 제가 써 드릴게요.", "faction": "촉", "role": "예전 계약·법무 팀장", "portrait": true,
+    "stats": {"diligence": 80, "skill": 84, "chemistry": 86, "reputation": 80},
+    "bio": "말솜씨 하나로 위기를 넘기는 계약·법무 팀장. 큰일 앞에서는 잔뜩 겁을 먹는 버릇이 있다."},
+  {"name": "간옹", "pitch": "사장님 욕 먹는 글도 제가 웃음으로 바꿔 놓겠습니다.", "faction": "촉", "role": "예전 커뮤니티 매니저", "portrait": true,
+    "stats": {"diligence": 66, "skill": 72, "chemistry": 96, "reputation": 78},
+    "bio": "누구와도 금세 친해지는 커뮤니티 매니저. 농담이 지나쳐 진지한 자리에서도 말이 가벼워진다."},
+  {"name": "관흥", "pitch": "아버지의 이름에 부끄럽지 않은 브랜드를 만들어 보겠습니다.", "faction": "촉", "role": "예전 브랜드 매니저", "portrait": true,
+    "stats": {"diligence": 86, "skill": 84, "chemistry": 82, "reputation": 86},
+    "bio": "집안의 이름을 현대 브랜드로 잇는 차세대 장수. 의욕이 앞서서 혼자 다 해내려 한다."},
+  {"name": "주창", "pitch": "사장님 문단속은 제가 맡습니다. 인사는 좀 서툴러도 괜찮겠죠?", "faction": "촉", "role": "예전 매장 보안반장", "portrait": true,
+    "stats": {"diligence": 90, "skill": 84, "chemistry": 60, "reputation": 62},
+    "bio": "묵묵히 문을 지키는 매장 보안반장. 말주변이 없어 손님 응대에는 좀처럼 나서지 않는다."},
+  {"name": "비의", "pitch": "무리한 사장님과 일하는 사람들, 둘 다 챙기겠습니다. 둘 다 무리하시면 안 되니까요.", "faction": "촉", "role": "예전 운영지원 실장", "portrait": true,
+    "stats": {"diligence": 86, "skill": 86, "chemistry": 86, "reputation": 84},
+    "bio": "사장과 직원 사이를 오가며 판을 정리하는 운영지원 실장. 어느 쪽도 완전히 편들지 않아 미움을 산다."},
+  {"name": "장완", "pitch": "이런 작은 일은 제가 해 두겠습니다. 사장님은 큰일만 보시죠.", "faction": "촉", "role": "예전 총무·관리 팀장", "portrait": true,
+    "stats": {"diligence": 88, "skill": 80, "chemistry": 82, "reputation": 76},
+    "bio": "묵묵히 뒷일을 챙기는 총무·관리 팀장. 눈에 띄는 일은 늘 남에게 양보한다."},
+  {"name": "동윤", "pitch": "장부에 손대는 건 제가 허락하지 않겠습니다. 사장님도 포함입니다.", "faction": "촉", "role": "예전 내부감사 팀장", "portrait": true,
+    "stats": {"diligence": 90, "skill": 86, "chemistry": 60, "reputation": 84},
+    "bio": "원칙을 목숨처럼 지키는 내부감사 팀장. 너무 깐깐해서 웃는 얼굴을 좀처럼 못 보여 준다."},
+  {"name": "황권", "pitch": "이 보고서는 사장님이 꼭 보셔야 합니다. 뒤집으시면 안 됩니다.", "faction": "촉", "role": "예전 전략기획 과장", "portrait": true,
+    "stats": {"diligence": 82, "skill": 88, "chemistry": 74, "reputation": 80},
+    "bio": "자료로 판을 뒤집는 전략기획 과장. 충언을 끝까지 밀어붙이다 윗사람에게 밉보인다."},
   // 오
   {"name": "손권", "pitch": "형이 물려준 PC방에서 시작했습니다. 제 실력은 단골에게 물어보세요.", "faction": "오", "role": "예전 PC방 사장", "portrait": true,
     "stats": {"diligence": 90, "skill": 91, "chemistry": 88, "reputation": 94},
@@ -214,6 +259,18 @@ const CHARACTERS = [
   {"name": "반장", "pitch": "희망 연봉은 일단 낮게 부르겠습니다. 더 쓰실 분 계십니까?", "faction": "오", "role": "예전 경매 대행업 사장", "portrait": true,
     "stats": {"diligence": 54, "skill": 60, "chemistry": 25, "reputation": 21},
     "bio": "빚쟁이 물건을 척척 찾아내는 경매 대행 사장. 실적은 좋지만 돈 앞에서 눈이 뒤집힌다는 평이 있다."},
+  {"name": "제갈근", "pitch": "싸우지 않고 이기는 협상이 제 전문입니다. 차부터 드시죠.", "faction": "오", "role": "예전 대외협력 이사", "portrait": true,
+    "stats": {"diligence": 84, "skill": 84, "chemistry": 88, "reputation": 86},
+    "bio": "말 한마디로 화를 잦아들게 하는 대외협력 이사. 동생의 그늘에 가려졌다는 말을 제일 싫어한다."},
+  {"name": "장굉", "pitch": "기사는 제가 쓰겠습니다. 사장님은 발표만 하시면 됩니다.", "faction": "오", "role": "예전 홍보·PR 팀장", "portrait": true,
+    "stats": {"diligence": 78, "skill": 86, "chemistry": 80, "reputation": 82},
+    "bio": "글 한 편으로 회사 이미지를 바꾸는 홍보·PR 팀장. 자존심이 세서 남이 쓴 원고는 절대 못 고친다."},
+  {"name": "고옹", "pitch": "서류는 다 봤습니다. 이제 제 말을 들으실 차례입니다.", "faction": "오", "role": "예전 인사·감사 위원", "portrait": true,
+    "stats": {"diligence": 70, "skill": 74, "chemistry": 78, "reputation": 86},
+    "bio": "오랜 경험으로 판을 읽는 인사·감사 위원. 말이 길어 회의를 늘어지게 하는 게 유일한 흠이다."},
+  {"name": "정봉", "pitch": "이 건물 배관은 제가 다 외우고 있습니다. 오십 년 넘게 지켜봤으니까요.", "faction": "오", "role": "예전 설비안전 팀장", "portrait": true,
+    "stats": {"diligence": 76, "skill": 82, "chemistry": 70, "reputation": 74},
+    "bio": "늙은 몸도 잊고 현장을 뛰는 설비안전 팀장. 고집이 세서 새 설비 앞에서는 두 배로 꼼꼼하다."},
   // 군웅
   {"name": "여포", "rarity": "SSR", "pitch": "실적은 자신 있습니다. 전 직장에 전화는 몇 군데나 하실 겁니까?", "faction": "군웅", "role": "예전 종합격투기 선수", "portrait": true,
     "stats": {"diligence": 94, "skill": 100, "chemistry": 72, "reputation": 100},
@@ -284,6 +341,24 @@ const CHARACTERS = [
   {"name": "채모", "pitch": "바람 바뀌는 건 금방 알아챕니다. 회의실에서도 그렇습니다.", "faction": "군웅", "role": "예전 마리나 사장", "portrait": true,
     "stats": {"diligence": 46, "skill": 55, "chemistry": 33, "reputation": 26},
     "bio": "큰 호숫가 마리나를 운영하는 사장. 배 다루는 솜씨는 확실하지만 편이 바뀌는 속도도 빠르다."},
+  {"name": "안량", "pitch": "첫째 날은 제가 나갑니다. 계약서는 두 벌 챙겨 주십시오.", "faction": "군웅", "role": "예전 영업1팀장", "portrait": true,
+    "stats": {"diligence": 80, "skill": 90, "chemistry": 62, "reputation": 56},
+    "bio": "말보다 속도로 밀어붙이는 영업 1팀장. 실적에는 거침이 없지만 뒷정리를 자주 놓친다."},
+  {"name": "문추", "pitch": "이번 달 목표요? 제가 팀장인데 그 정도는 식은 죽이죠.", "faction": "군웅", "role": "예전 영업2팀장", "portrait": true,
+    "stats": {"diligence": 74, "skill": 88, "chemistry": 50, "reputation": 48},
+    "bio": "힘으로 밀어붙이는 영업 2팀장. 성격이 급해 늘 먼저 달려들다가 호구를 잃는다."},
+  {"name": "고순", "pitch": "명령은 한 번만 하십시오. 그다음부터는 현장이 알아서 합니다.", "faction": "군웅", "role": "예전 현장통제 팀장", "portrait": true,
+    "stats": {"diligence": 95, "skill": 88, "chemistry": 62, "reputation": 76},
+    "bio": "명령 한 번에 칼같이 움직이는 현장통제 팀장. 충성하는 상대가 바뀌면 조용히 자리도 바꾼다."},
+  {"name": "장수", "pitch": "가맹점은 많을수록 좋습니다. 책임질 가맹점만 골라서요.", "faction": "군웅", "role": "예전 가맹사업 본부장", "portrait": true,
+    "stats": {"diligence": 78, "skill": 82, "chemistry": 64, "reputation": 68},
+    "bio": "현실적인 계산이 빠른 가맹사업 본부장. 기회가 보이면 남의 세력에도 곧바로 이름을 올린다."},
+  {"name": "한수", "pitch": "이 일대 점포 가운데 제 말을 안 들을 곳은 없습니다.", "faction": "군웅", "role": "예전 지역본부장", "portrait": true,
+    "stats": {"diligence": 76, "skill": 78, "chemistry": 70, "reputation": 82},
+    "bio": "서북의 실세로 불리는 지역본부장. 오래 쌓은 인맥으로 지역을 쥐고 있지만 변화에는 느리다."},
+  {"name": "기령", "pitch": "직영점이 몇 개든 제가 다 돌겠습니다. 사장님은 지켜보시면 됩니다.", "faction": "군웅", "role": "예전 직영점 총괄팀장", "portrait": true,
+    "stats": {"diligence": 82, "skill": 86, "chemistry": 66, "reputation": 72},
+    "bio": "직영점 전체를 훑는 총괄팀장. 자신감이 넘쳐 윗사람이 하찮아 보이는 말을 서슴지 않는다."},
   {name:"남화노선", faction:"군웅", role:"남화 막걸리 회장", rarity:"S",
     portraitImage:"assets/guide/남화노선.webp", sdImage:"assets/sd/남화노선.webp",
     pitch:"이제는 내가 자네 가게의 문을 열어 볼 차례로군.",
@@ -373,8 +448,9 @@ function isGuideOnlyCharacter(name) {
      와 같은 방식이고, management.js 는 아래 세 함수만 본다. */
 const STORY_HIRE_ONLY_CHARACTERS = new Set([]);
 
-/* 남화 막걸리 회장과 세 임원은 스카우트 목록에서 미리 볼 수 있지만 현재 영입 불가. */
-const NAMHWA_SCOUT_ROLES = Object.freeze({"남화노선":"회장", "장각":"사장", "장보":"영업·현장 관리 이사", "장량":"자금·회계 이사"});
+/* 남화 막걸리 회장·사장·임원·황보숭은 스카우트 목록에서 미리 볼 수 있지만 지금은 영입 불가.
+   2026-12-26 현민 님 "여기는 황보숭까지 잠가주고 스토리 퀘스트 잠김 이렇게 표시해줘" — 다섯 사람 모두 스토리 퀘스트 잠김. */
+const NAMHWA_SCOUT_ROLES = Object.freeze({"남화노선":"회장", "장각":"사장", "장보":"영업·현장 관리 이사", "장량":"자금·회계 이사", "황보숭":"인사과장"});
 function isNamhwaScoutLocked(name) {
   return Object.prototype.hasOwnProperty.call(NAMHWA_SCOUT_ROLES, name);
 }

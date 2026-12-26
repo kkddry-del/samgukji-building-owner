@@ -1291,6 +1291,8 @@
       if (st.cash < cost) return { label: "현금 부족 · 스카우트 " + won(cost), disabled: true, cls: "scout" };
       return { label: "스카우트 · " + won(cost), disabled: false, cls: "scout" };
     }
+    /* 2026-12-26 현민 님 — 남화 막걸리 회장·사장·임원·황보숭은 거리 카드에서도 스토리 퀘스트 잠김. */
+    if (st.locked) return { label: "스토리 퀘스트 잠김", disabled: true, cls: "" };
     if (st.drawOnly && !st.hiredCharacter) return { label: "SSR · 점장 뽑기 전용", disabled: true, cls: "" };
     if (st.hiredCharacter) return { label: "채용됨", disabled: true, cls: "" };
     /* 다른 건물에서 일하는 장수 — 거리 카드에서도 [채용] 대신 [스카우트]를 보낸다. */
@@ -1319,6 +1321,9 @@
       restartTimer(3000);
     } else if (result && result.reason === "rival") {
       render(info, a.name + " 님은 지금 경쟁 건물 소속이 아닙니다.");
+      restartTimer(3000);
+    } else if (result && result.reason === "scoutLocked") {
+      render(info, "스토리 퀘스트 잠김입니다.");
       restartTimer(3000);
     } else if (result && result.reason === "busy") {
       render(info, result.name + " 님 섭외가 진행 중입니다.");
