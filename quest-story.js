@@ -1590,10 +1590,10 @@
         },
         {
           id: "s7-2",
-          title: "황보숭 영입",
-          go: "hire",
-          desc: "점장 채용에서 황보숭을 영입하고, 명물을 한 사람에게 장착한다.",
-          cond: {kind: "hired", names: ["황보숭"]},
+          title: "황보숭 찾기",
+          go: "main",
+          desc: "메인 화면에서 남화그룹을 열고 황보숭의 초상화를 누른다. 명물도 한 사람에게 장착한다.",
+          cond: {kind: "namhwaHwang"},
           more: [{kind: "equipped", n: 1}],
           cash: 500000,
           exp: 400,
@@ -3382,7 +3382,7 @@
     var story = storyOf(business);
     if (!story || !questId) return false;
     if (story.cleared.indexOf(questId) >= 0) return false;
-    if (Number(story.chapter) !== 6) return false;
+    if (Number(story.chapter) !== (questId === "s7-2" ? 7 : 6)) return false;
     var ch = chapterOf(story.chapter);
     var q = null;
     for (var i = 0; i < ch.quests.length; i += 1) {
@@ -3471,6 +3471,15 @@
   }
 
   /* ── 5-6 '남화 본사 찾아가기' — 메인 화면에서 남화그룹 본사를 누르면 1층 로비 대면 장면 ── */
+  function namhwaHwangPending(business) {
+    return Boolean(questOngoing(business, "s7-2") && !storyOf(business).namhwaHwangFound);
+  }
+  function findNamhwaHwang(business) {
+    if (!namhwaHwangPending(business)) return false;
+    storyOf(business).namhwaHwangFound = true;
+    persistStory();
+    return true;
+  }
   function namhwaLobbyActive(business) {
     if (!business || !questOngoing(business, "s6-6")) return false;
     return ch6Record(business).lobbySeen !== true;
@@ -4594,6 +4603,7 @@
     return Number(crew.waitingStaff) > 0 ? "garden" : "staffHire";
   }
   function questGo(q, business) {
+    if (q && q.id === "s7-2") return storyOf(business)?.namhwaHwangFound ? "myeongmul" : "main";
     /* 첫 월급 인상은 점장 모집이 남아 있으면 뽑기부터 안내한다. */
     if (q && (q.id === "s5-2" || q.id === "s6-2") && condList(q).some(function (cond) {
       return cond.kind === "managers" && !condOkOne(cond, business, q.id);
@@ -5021,6 +5031,7 @@
      cleared/subs 기록은 이미 영구 완료 판정이고, 여기에 조건 달성 시점의 래치를 더해
      [보상 받기] 전에 재료를 팔아 버려도 퀘스트가 되살아나 미완료로 돌아가지 않게 한다. */
   function isAchieved(story, id) {
+    if (story && id === "s7-2" && !story.namhwaHwangFound && (!Array.isArray(story.cleared) || story.cleared.indexOf(id) < 0)) return false;
     return Boolean(story && id && story.achieved && story.achieved[id] === true);
   }
   function markAchieved(story, id) {
@@ -5422,6 +5433,7 @@
         }
         return true;
       }
+      case "namhwaHwang": return Boolean(story && (story.namhwaHwangFound || story.cleared.indexOf("s7-2") >= 0));
       case "namhwaLobby": return ch6Record(business).lobbySeen === true;
       case "expansion": return expansionState(business, true).ok;
       default: return false;
@@ -5658,6 +5670,7 @@
         }).join(" · ");
         break;
       }
+      case "namhwaHwang": now = condOkOne(cond, business, qid) ? "황보숭 찾기 완료" : "남화그룹에서 황보숭 찾기"; break;
       case "namhwaLobby": now = ch6Record(business).lobbySeen === true ? "남화 본사 1층 로비 방문 완료" : "남화 본사 1층 로비로 찾아가기"; break;
       case "expansion": {
         var exNow = expansionState(business, false);
@@ -7273,6 +7286,7 @@
         }
         return pCount + "/" + pNames.length;
       }
+      case "namhwaHwang": return condOkOne(cond, business, questId) ? "1/1" : "0/1";
       case "namhwaLobby": return ch6Record(business).lobbySeen === true ? "1/1" : "0/1";
       case "expansion": {
         var exProg = expansionState(business, false);
@@ -7390,6 +7404,7 @@
       case "floorStaff": return (cond.floor || 1) + "층 직원 " + n + "명 배치하기";
       /* 2026-12-26 — 5장 '반갑지 않은 손님' */
       case "banish": return (Array.isArray(cond.who) && cond.who.length ? cond.who.join(" · ") : "침입자") + " 퇴치하기";
+      case "namhwaHwang": return "남화그룹에서 황보숭 찾기";
       case "namhwaLobby": return "남화 본사 1층 로비 찾아가기";
       case "expansion": return "건물 1층 더 증축하기";
       default: return "";
@@ -7438,7 +7453,7 @@
     raises: "staff", managerCount: "staff", assignedAll: "staff", staffCount: "staffHire",
     gardenAuto: "garden", gardenBeds: "garden", revenue: "revenue", stage: "event", model: "influencer",
     floors: "bld", stores: "bld", shopKinds: "bld", interior: "bld", lotBuildings: "estate",
-    debt: "bank", savings: "bank", stocks: "bank", stake: "bank", stakeSteps: "bank",
+    namhwaHwang: "main", debt: "bank", savings: "bank", stocks: "bank", stake: "bank", stakeSteps: "bank",
     board: "bank", stockKinds: "bank"
   };
 
@@ -7799,6 +7814,8 @@
     openIntruderBanish: openIntruderBanish,
     openNamhwaLobby: openNamhwaLobby,
     namhwaLobbyActive: namhwaLobbyActive,
+    namhwaHwangPending: namhwaHwangPending,
+    findNamhwaHwang: findNamhwaHwang,
     namhwaVisitPending: function (business) { return questOngoing(business, "s6-6"); },
     expansionState: function (business) { return expansionState(business, false); },
     completedFloorCount: completedFloorCount,

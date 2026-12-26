@@ -233,6 +233,30 @@
       var who = el("span", "grp-org-person");
       who.append(el("b", "", name), el("small", "", role));
       row.append(who);
+      var story = window.SGBQuestStory;
+      if (info.namhwa && name === "황보숭" && story && story.namhwaHwangPending && story.namhwaHwangPending(business)) {
+        row.setAttribute("role", "button");
+        row.setAttribute("aria-label", "황보숭 찾기");
+        row.tabIndex = 0;
+        row.style.cursor = "pointer";
+        row.style.outline = "2px solid #d6b75d";
+        row.style.outlineOffset = "2px";
+        who.append(el("small", "", "퀘스트 · 찾기"));
+        var meet = function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (story.findNamhwaHwang(business)) {
+            // 저장으로 화면이 다시 그려진 뒤, 계통도는 유지하고 완료 여부를 알려 준다.
+            render();
+          }
+        };
+        row.addEventListener("click", meet);
+        row.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" || event.key === " ") meet(event);
+        });
+      } else if (info.namhwa && name === "황보숭" && business && business.story && business.story.namhwaHwangFound) {
+        who.append(el("small", "", "✓ 찾기 완료"));
+      }
       return row;
     }
     function tier(label, role, people, emptyText) {
@@ -397,8 +421,9 @@
   function syncHeadquarters() {
     var story = window.SGBQuestStory;
     var pending = Boolean(story && story.namhwaVisitPending && story.namhwaVisitPending(business));
-    if (hq) hq.classList.toggle("is-visit-target", pending);
-    if (hqSign) hqSign.setAttribute("aria-label", !pending ? "남화그룹 · 본사 계통도 보기"
+    var hwangPending = Boolean(story && story.namhwaHwangPending && story.namhwaHwangPending(business));
+    if (hq) hq.classList.toggle("is-visit-target", pending || hwangPending);
+    if (hqSign) hqSign.setAttribute("aria-label", !pending ? (hwangPending ? "남화그룹 · 황보숭 찾기" : "남화그룹 · 본사 계통도 보기")
       : story.namhwaLobbyActive(business) ? "남화그룹 · 1층 로비로 가기" : "남화 본사 찾아가기 · 퀘스트 완료하기");
     return pending;
   }
