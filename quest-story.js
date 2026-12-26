@@ -4576,6 +4576,10 @@
      · ① 완료 · ② 부점장으로 영입 전       → 1층 매장 화면(floor1, interior)에서 부점장 자리에 앉힌다
      (스크린샷처럼 ①을 이미 끝낸 채 처음 [수락]을 눌러도 곧바로 매장 화면으로 간다) */
   function questGo(q, business) {
+    /* 첫 월급 인상은 점장 모집이 남아 있으면 뽑기부터 안내한다. */
+    if (q && (q.id === "s5-2" || q.id === "s6-2") && condList(q).some(function (cond) {
+      return cond.kind === "managers" && !condOkOne(cond, business, q.id);
+    })) return "hire";
     if (q && q.id === "s2-1") return managerCoinUsed(business) ? "floor1" : "hire";
     /* 2026-12-25 현민 님 — "직원 부족할때 수락 눌르면 지원관리 화면으로 이동하는데 관리가 아니라
        직원뽑기 화면으로 이동하게 바꿔줘": 이번 장 직원 뽑기 횟수 조건(chapterDraw staff)이 아직
