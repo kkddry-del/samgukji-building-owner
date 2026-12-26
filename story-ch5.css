@@ -4,7 +4,7 @@
    · 왼쪽 부지 장사 지역의 장량(lot-interior.js) — s6-4 진행 중에만 보인다
    · 텃밭의 장량·장보(.gd-intruder · garden.js) — s5-5 진행 중에만 보인다
    · 2층 매장의 장보는 interior.js 가 만드는 .ia.intruder (경고줄은 기존 .int-hater 모양 + .int-intruder)
-   · 부동산 • 지도에서 남화 막걸리 본사 표식(.market-marker.is-story-target · 5-6) 깜빡임
+   · 6장 남화 본사 찾아가기 — 메인 남화그룹 본사 강조
    · 5장 시작 장면 카드의 [영상 보기] 버튼(.gd-story-film · guide.js)
    ========================================================================== */
 
@@ -109,21 +109,24 @@
 /* ── 매출 관리 — 방해 경고줄(기존 .rev-hater 모양 위에 색만 맞춤) ──────────── */
 .rev-intruder{ border-color:#e0a79a; }
 
-/* ── 부동산 • 지도 — 남화 막걸리 본사(5-6) 목표 표식 ────────────────────── */
-.market-marker.is-story-target{ z-index:3; }
-.market-marker.is-story-target::after{
-  content:""; position:absolute; inset:-9%; border-radius:50%; pointer-events:none;
-  border:2px solid #ffd45a;
-  box-shadow:0 0 0 3px rgba(255,212,90,.35), 0 0 18px 4px rgba(255,196,60,.65);
-  animation:ch5TargetPulse 1.3s ease-in-out infinite;
+/* 6장 · 남화 본사 찾아가기 */
+#s-main .namhwa-hq.is-visit-target {
+  z-index: 12; pointer-events: auto; cursor: pointer; touch-action: manipulation;
 }
-@keyframes ch5TargetPulse{ 0%,100%{ opacity:.55; transform:scale(.94); } 50%{ opacity:1; transform:scale(1.06); } }
+#s-main .namhwa-hq.is-visit-target::before {
+  content: ""; position: absolute; inset: -10% -28% -5%; border-radius: 32%;
+  border: 2px solid #fff3a4;
+  box-shadow: 0 0 0 2px #ef961acc, 0 0 1.3cqw .5cqw #ffcf37ed, inset 0 0 .8cqw #ffb017bd;
+  animation: hqVisitPulse 1.25s ease-in-out infinite;
+}
+@keyframes hqVisitPulse {
+  0%,100% { opacity:.32; transform:scale(.95); }
+  50% { opacity:1; transform:scale(1.09); }
+}
 @media (prefers-reduced-motion:reduce){
-  .market-marker.is-story-target::after{ animation:none; opacity:.9; }
+  #s-main .namhwa-hq.is-visit-target::before{ animation:none; }
   .gd-intruder{ animation:none; }
 }
-.ch5-lobby-hint{ margin:6px 0 2px; font-weight:800; color:#8a2f1c; }
-.ch5-lobby-go{ display:block; width:100%; margin:6px 0 2px; min-height:40px; font-weight:900; }
 
 /* ── 5장 시작 장면 카드의 [영상 보기] 버튼 (guide.js · 자동 재생 아님) ────── */
 #guideDialog .gd-story-film{
