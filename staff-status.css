@@ -534,6 +534,11 @@
 .sgf-tray-count { flex: 1 1 auto; min-width: 0; color: var(--ink-soft); font-size: 10px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sgf-tray-total { flex: none; color: #6b4a12; font-size: 11px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sgf-tray-total.is-zero { color: var(--ink-mute); font-weight: 700; }
+/* 2026-12-26 현민 님 — 공용 채소·과일 재고 띠 (텃밭 작물·시장 '채소·과일'이 함께 쓰는 한 칸) */
+.sgf-veg { margin: 3px 0 0; color: #3c5a3f; font-size: 10px; font-weight: 800; line-height: 1.35; word-break: keep-all; font-variant-numeric: tabular-nums; }
+.sgf-veg.is-empty { color: #a8241b; }
+.sgf-card.is-vegout .sgf-pick { opacity: .5; }
+.sgf-card.is-vegout .sgf-exp { opacity: .6; }
 .sgf-tray-body { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .sgf-tray-slots { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 5px; min-height: 34px; }
 .sgf-tray-hint { color: var(--ink-mute); font-size: 10.5px; font-weight: 700; line-height: 1.35; word-break: keep-all; }

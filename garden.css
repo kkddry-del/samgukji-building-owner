@@ -796,3 +796,30 @@ dialog.gd-storage::backdrop { background: #1b120a99; }
 .gd-seed.is-short .gd-seed-cost{color:#a8241b;}
 .gd-seed-cash{margin-top:4px;font-weight:800;color:#5a6b3c;}
 .gd-next-opt-cost{color:#8a5a14;font-weight:800;}
+
+/* ---------- 2026-12-26 현민 님 — 직원·점장 없는 구역은 주인공이 직접 재배 ----------
+   자동 농사 조(점장 2명)가 없는 구역의 밭 위에 [씨 뿌리기](빈 밭) · [수확하기](다 자란 밭) 버튼을 띄우고,
+   구역 안내 띠로 “직원 없음 · 직접 씨 뿌리고 다 자라면 직접 수확해요”를 보여 준다.
+   직원이 배치된 구역은 이 버튼·안내 없이 기존 자동 심기·자동 수확 그대로다. */
+.gd-solo-btn{position:absolute;z-index:6;transform:translate(-50%,-50%);
+  display:inline-flex;align-items:center;justify-content:center;min-height:22px;padding:3px 9px;
+  border-radius:99px;border:1.5px solid #b5651d;cursor:pointer;font:inherit;line-height:1.1;
+  font-size:clamp(9px,2vw,11.5px);font-weight:900;white-space:nowrap;
+  background:linear-gradient(#ffe9b0,#f2b64c);color:#5a3206;
+  box-shadow:0 2px 0 #8a5c1d99,0 3px 6px #2b241a44;touch-action:manipulation;}
+.gd-solo-btn[hidden]{display:none;}
+.gd-solo-btn[data-mode="harvest"]{border-color:#2f6119;background:linear-gradient(#b7e86a,#6db238);color:#143006;
+  box-shadow:0 2px 0 #3c6320,0 4px 8px #1d261266;animation:gd-solo-pulse 1.5s ease-in-out infinite;}
+@keyframes gd-solo-pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.15)}}
+.gd-solo-btn:active{transform:translate(-50%,-40%);box-shadow:none;}
+.gd-solo-btn:focus-visible{outline:2px solid #286a65;outline-offset:2px;}
+.gd-solo-hint{margin:5px 1px 0;padding:4px 8px;border-radius:9px;border:1px solid #b9c7a0;background:#f1f6e4;
+  color:#40552f;font-size:10.5px;font-weight:800;line-height:1.3;text-align:center;word-break:keep-all;}
+.gd-solo-hint[hidden]{display:none;}
+.gd-solo-note{color:#2f5a2a;font-weight:800;}
+.gd-next-opt.is-short{opacity:.62;}
+.gd-next-opt.is-short .gd-next-opt-cost{color:#a8241b;}
+.gd-world[data-sky="night"] .gd-solo-hint{background:#26331fe6;border-color:#6f855c;color:#dbe8c4;}
+@media (prefers-reduced-motion: reduce){
+  .gd-solo-btn[data-mode="harvest"]{animation:none;}
+}

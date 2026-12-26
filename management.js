@@ -2893,7 +2893,7 @@ function staffFeedStock(business) {
     const def = (typeof INGREDIENTS !== "undefined" ? INGREDIENTS : []).find(entry => entry.key === key) || null;
     markets.push({group: "market", key, name: def ? def.name : key, exp, have, unit: def ? def.unit : 0});
   }
-  return {crops, markets};
+  return {crops, markets, veg: vegHave};
 }
 
 function staffFeedItemName(group, key) {
@@ -3003,6 +3003,22 @@ function feedStaffLevelBatch(business, name, items) {
   return {ok: true, used, expGained, kinds, requested, lines, stopped,
     fromLevel: start.level, toLevel: end.level, fromExp: start.exp, levels: end.level - start.level,
     expNow: end.exp, need: staffExpNeed(end.level), maxed: end.level >= maxLv, maxLv};
+}
+
+/* 2026-12-26 현민 님 — 예상 EXP 미리보기.
+   “여러 작물을 선택했을 때 표시되는 예상 경험치와 실제 획득 경험치가 다르다 — 공용 채소 재고가 1개뿐이면
+    화면에는 +60인데 실제로는 상추만 먹어 +10” → 미리보기도 실제와 같은 함수(feedStaffLevelBatch)로 계산한다.
+   상태 복사본(pantry·gardenHarvest·staffLevels) 위에서 한 번 돌려 보고 원본 business 는 건드리지 않는다.
+   담은 순서·공용 채소·과일(pantry.veg) 한도·직급 상한이 실제 [모두 먹기]와 똑같이 반영된다. */
+function previewStaffFeedBatch(business, name, items) {
+  if (!business || !name) return null;
+  const table = staffLevelsMap(business);
+  const copy = Object.assign({}, business, {
+    pantry: Object.assign({}, business.pantry || {}),
+    gardenHarvest: Object.assign({}, business.gardenHarvest || {}),
+    staffLevels: Object.assign({}, table, {[name]: Object.assign({}, table[name] || {})}),
+  });
+  return feedStaffLevelBatch(copy, name, items);
 }
 
 function staffLevelsMap(business) {
@@ -16650,6 +16666,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const trayCount = node("small", "", "sgf-tray-count");
     const trayTotal = node("span", "", "sgf-tray-total");
     trayHead.append(trayTitle, trayCount, trayTotal);
+    /* 2026-12-26 현민 님 — 공용 채소·과일 재고 표시 (텃밭 작물 6종 + 시장 '채소·과일'이 함께 쓰는 한 칸).
+       선택 중이면 “남음 M/N개”.  */
+    const trayVeg = node("p", "", "sgf-veg");
+    trayVeg.dataset.feedVeg = "1";
+    trayVeg.setAttribute("aria-live", "polite");
     const trayBody = node("div", "", "sgf-tray-body");
     const traySlots = node("div", "", "sgf-tray-slots");
     const trayGo = node("button", "모두 먹기", "sgf-tray-go");
@@ -16657,12 +16678,12 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     trayGo.dataset.feedAllSelected = "1";
     trayGo.addEventListener("click", () => actAll());
     trayBody.append(traySlots, trayGo);
-    tray.append(trayHead, trayBody);
+    tray.append(trayHead, trayVeg, trayBody);
 
     const groups = node("div", "", "sgf-groups");
     const emptyNote = node("p", "가진 작물·식자재가 없어요 — 텃밭에서 수확하거나 시장에서 사 오세요", "sgf-empty");
     emptyNote.hidden = true;
-    const note = node("p", "작물 그림을 누르면 골라 담기고, [모두 먹기]로 한 번에 먹여요 · [-] [+] 수량 뒤 [먹기]는 그 종류만 · 직급 상한(알바 10·사원 20·대리 30·과장 40·사장 ∞)에서 멈춰요", "sgf-note");
+    const note = node("p", "작물 그림을 누르면 골라 담기고, [모두 먹기]로 한 번에 먹여요 · [-] [+] 수량 뒤 [먹기]는 그 종류만 · 직급 상한(알바 10·사원 20·대리 30·과장 40·사장 ∞)에서 멈춰요 · 텃밭 작물과 시장 '채소·과일'은 공용 채소·과일 재고를 함께 써요", "sgf-note");
     const closeBtn = node("button", "닫기", "sgf-close-btn");
     closeBtn.type = "button";
     closeBtn.addEventListener("click", () => sheet.close());
@@ -16674,6 +16695,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const qtyPick = new Map();   /* key → 카드의 수량 선택 값(기본 1) */
     const currentStock = new Map();
     let lastGain = null;         /* 방금 먹여 오른 수치 — 다음 선택 전까지 게이지 위에 보인다 */
+    let expectedExp = 0;         /* 트레이에 담긴 것을 실제로 먹일 때 오르는 EXP (previewStaffFeedBatch) */
     let sparkTimer = 0;
 
     function keyOf(entry) { return entry.group + ":" + entry.key; }
@@ -16685,6 +16707,66 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const top = Math.max(1, Math.floor(Number(have) || 1));
       return Math.max(1, Math.min(top, Math.floor(Number(value) || 1)));
     }
+    /* 2026-12-26 현민 님 — 공용 채소·과일(pantry.veg) 한도 추적.
+       텃밭 작물 6종과 시장 '채소·과일'(veg)은 pantry.veg 라는 같은 칸을 함께 쓴다(하나 먹이면 1씩 줄어든다).
+       그래서 작물별 보유 수만 세면 여러 종류를 담았을 때 예상 EXP 가 실제보다 커진다. */
+    function isVegEntry(entry) {
+      return Boolean(entry) && (entry.group === "crop" || (entry.group === "market" && entry.key === "veg"));
+    }
+    function vegTotalNow() {
+      const live = getBusiness();
+      return Math.max(0, Math.floor(Number(live && live.pantry && live.pantry.veg) || 0));
+    }
+    /* 이 키를 뺀 나머지가 트레이에서 쓰고 있는 공용 veg 수 */
+    function vegUsedByOthers(key) {
+      let used = 0;
+      for (const other of order) {
+        if (other === key || !picked.has(other)) continue;
+        const e = currentStock.get(other);
+        if (!e || !isVegEntry(e)) continue;
+        used += Math.max(0, Math.floor(Number(picked.get(other)) || 0));
+      }
+      return used;
+    }
+    function vegUsedNow() {
+      return vegUsedByOthers("");
+    }
+    /* 이 카드에서 고를 수 있는 최대 수량 — 보유 수량과 (veg 항목이면) 남은 공용 veg 예산 중 작은 쪽 */
+    function maxPickFor(key) {
+      const entry = currentStock.get(key);
+      if (!entry) return 0;
+      const have = Math.max(0, Math.floor(Number(entry.have) || 0));
+      if (!isVegEntry(entry)) return have;
+      return Math.min(have, Math.max(0, vegTotalNow() - vegUsedByOthers(key)));
+    }
+    function vegShortText() {
+      const total = vegTotalNow();
+      const left = Math.max(0, total - vegUsedNow());
+      return "공용 채소·과일 재고(" + total + "개)가 부족해요" + (left < total ? " · 남음 " + left + "개" : "");
+    }
+    /* 담긴 순서대로 공용 veg 예산을 나눠 준다 — 재고가 줄었으면 이하로 맞추고, 남은 예산이 0이면 트레이에서 뺀다. */
+    function normalizePicked() {
+      let vegLeft = vegTotalNow();
+      for (const key of [...order]) {
+        const entry = currentStock.get(key);
+        if (!entry || !picked.has(key)) {
+          picked.delete(key);
+          const at = order.indexOf(key); if (at >= 0) order.splice(at, 1);
+          continue;
+        }
+        const have = Math.max(0, Math.floor(Number(entry.have) || 0));
+        const want = Math.max(1, Math.floor(Number(picked.get(key)) || 1));
+        let q = Math.min(want, have);
+        if (isVegEntry(entry)) q = Math.min(q, vegLeft);
+        if (q < 1) {
+          picked.delete(key);
+          const at = order.indexOf(key); if (at >= 0) order.splice(at, 1);
+          continue;
+        }
+        picked.set(key, q);
+        if (isVegEntry(entry)) vegLeft = Math.max(0, vegLeft - q);
+      }
+    }
     function trayList() {
       const out = [];
       for (const key of order) {
@@ -16693,6 +16775,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         out.push({key, entry, qty: Math.max(1, Math.min(entry.have, picked.get(key) || 1))});
       }
       return out;
+    }
+    function trayItems() {
+      return trayList().map(item => ({group: item.entry.group, key: item.entry.key, qty: item.qty}));
     }
     /* 지금 경험치에 gain 을 더하면 어느 레벨·경험치가 되는지 — 미리보기 막대·수치의 근거.
        직급 상한(maxLv)에 닿으면 그 자리에서 멈춘다(사장 이상은 maxLv = Infinity 라 멈추지 않는다). */
@@ -16745,16 +16830,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       currentStock.clear();
       for (const entry of stock.crops) currentStock.set(keyOf(entry), entry);
       for (const entry of stock.markets) currentStock.set(keyOf(entry), entry);
-      /* 목록에서 빠진 것(0개)은 트레이·수량 선택에서도 뺀다. 남은 수량이 줄면 그 이하로 맞춘다. */
-      for (const key of [...picked.keys()]) {
-        const entry = currentStock.get(key);
-        if (!entry) { picked.delete(key); const at = order.indexOf(key); if (at >= 0) order.splice(at, 1); }
-        else if (picked.get(key) > entry.have) picked.set(key, entry.have);
-      }
+      /* 목록에서 빠진 것(0개)은 트레이·수량 선택에서도 뺀다. 남은 수량·공용 veg 예산이 줄면 그 이하로 맞춘다. */
+      normalizePicked();
       for (const key of [...qtyPick.keys()]) {
         const entry = currentStock.get(key);
-        if (!entry) qtyPick.delete(key);
-        else qtyPick.set(key, capQty(qtyPick.get(key), entry.have));
+        if (!entry) { qtyPick.delete(key); continue; }
+        const maxNow = maxPickFor(key);
+        qtyPick.set(key, maxNow < 1 ? Math.max(1, Math.floor(Number(qtyPick.get(key)) || 1)) : capQty(qtyPick.get(key), maxNow));
       }
       /* 게이지 — 현재 경험치 막대(.sgf-bar-fill)와 선택한 만큼의 미리보기(.sgf-bar-preview) */
       const fillPct = maxed ? 100 : Math.min(100, (record.exp / need) * 100);
@@ -16763,11 +16845,15 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       lvBar.setAttribute("aria-valuemax", String(maxed ? 100 : need));
       lvBar.setAttribute("aria-valuenow", String(maxed ? need : record.exp));
       const pickedNow = maxed ? [] : trayList();
-      const gNow = pickedNow.reduce((sum, item) => sum + item.entry.exp * item.qty, 0);
+      /* 2026-12-26 현민 님 — 예상 EXP 는 실제 [모두 먹기]와 같은 함수(feedStaffLevelBatch)를
+         상태 복사본에 돌려 계산한다. 공용 veg 한도·직급 상한·담은 순서가 실제와 달라지지 않는다. */
+      const previewRun = (!maxed && pickedNow.length) ? previewStaffFeedBatch(live, name, trayItems()) : null;
+      const gNow = previewRun && previewRun.ok ? previewRun.expGained : 0;
+      expectedExp = gNow;
       let previewPct = 0, nextText = "";
       lvGain.classList.remove("is-preview", "is-up");
-      if (!maxed && gNow > 0) {
-        const proj = projectGain(record.level, record.exp, gNow, maxLv);
+      if (!maxed && gNow > 0 && previewRun) {
+        const proj = {level: previewRun.toLevel, exp: previewRun.expNow, need: previewRun.need, maxed: previewRun.maxed};
         previewPct = proj.level > record.level ? 100 : Math.min(100, (proj.exp / proj.need) * 100);
         if (proj.level > record.level) {
           lvGain.textContent = "+" + gNow + " EXP (Lv." + record.level + " → Lv." + proj.level + (proj.maxed ? " · " + capTitle + " 상한" : "") + ")";
@@ -16793,7 +16879,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
 
       groups.replaceChildren();
       if (maxed) {
-        picked.clear(); order.length = 0;
+        picked.clear(); order.length = 0; expectedExp = 0;
         tray.hidden = true;
         groups.hidden = true;
         emptyNote.hidden = false;
@@ -16809,10 +16895,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         const grid = node("div", "", "sgf-grid");
         for (const entry of list) {
           const key = keyOf(entry);
-          const qty = capQty(qtyPick.has(key) ? qtyPick.get(key) : 1, entry.have);
-          qtyPick.set(key, qty);
+          const maxNow = maxPickFor(key);
+          const qty = maxNow > 0 ? capQty(qtyPick.has(key) ? qtyPick.get(key) : 1, maxNow)
+            : Math.max(1, Math.floor(Number(qtyPick.get(key)) || 1));
+          if (maxNow > 0) qtyPick.set(key, qty);
           const isPicked = picked.has(key);
-          const card = node("div", "", "sgf-card" + (isPicked ? " is-picked" : ""));
+          const vegOut = isVegEntry(entry) && maxNow < 1;
+          const card = node("div", "", "sgf-card" + (isPicked ? " is-picked" : "") + (vegOut ? " is-vegout" : ""));
           card.dataset.feedCard = key;
           const pick = node("button", "", "sgf-pick");
           pick.type = "button";
@@ -16855,7 +16944,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           const plus = node("button", "+", "sgf-plus");
           plus.type = "button";
           plus.dataset.feedPlus = key;
-          plus.disabled = qty >= entry.have;
+          /* 공용 veg 예산 때문에 막힌 경우엔 버튼을 끄지 않고, 누르면 "재고 부족" 안내를 띄운다 */
+          const vegCapped = isVegEntry(entry) && maxNow < entry.have;
+          plus.disabled = !vegCapped && qty >= maxNow;
           plus.setAttribute("aria-label", entry.name + " 수량 늘리기");
           plus.addEventListener("click", () => changeQty(key, 1));
           qtyBox.append(minus, num, plus);
@@ -16863,7 +16954,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           eat.type = "button";
           eat.dataset.feedEat = key;
           eat.dataset.feedUse = key;
-          eat.setAttribute("aria-label", entry.name + " " + qty + "개 먹기 · +" + (entry.exp * qty) + " EXP");
+          const eatGain = entry.exp * (vegOut ? 0 : qty);
+          eat.setAttribute("aria-label", entry.name + " " + qty + "개 먹기 · +" + eatGain + " EXP" + (vegOut ? " · 공용 재고 부족" : ""));
           eat.addEventListener("click", () => eatCard(key));
           foot.append(qtyBox, eat);
           card.append(foot);
@@ -16891,12 +16983,21 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     function renderTray() {
       traySlots.replaceChildren();
       const list = trayList();
-      let total = 0, units = 0;
-      for (const item of list) { total += item.entry.exp * item.qty; units += item.qty; }
+      let units = 0;
+      for (const item of list) units += item.qty;
       trayCount.textContent = list.length ? list.length + "종 · " + units + "개" : "아직 고른 것이 없어요";
-      trayTotal.textContent = "총 +" + total + " EXP";
+      /* 2026-12-26 현민 님 — 총 +EXP 는 실제 [모두 먹기]와 같은 계산(previewStaffFeedBatch)의 결과(expectedExp) */
+      trayTotal.textContent = "총 +" + expectedExp + " EXP";
       trayTotal.classList.toggle("is-zero", !list.length);
       trayGo.disabled = !list.length;
+      /* 공용 채소·과일 재고 — 선택 중이면 “남음 M/N개” */
+      const vegTotal = vegTotalNow();
+      const vegUsed = vegUsedNow();
+      const vegLeft = Math.max(0, vegTotal - vegUsed);
+      trayVeg.textContent = vegUsed > 0
+        ? "공용 채소·과일 재고: 남음 " + vegLeft + "/" + vegTotal + "개"
+        : "공용 채소·과일 재고: " + vegTotal + "개";
+      trayVeg.classList.toggle("is-empty", vegUsed > 0 && vegLeft <= 0);
       if (!list.length) {
         traySlots.append(node("span", "아래 작물 그림을 눌러 담아 보세요", "sgf-tray-hint"));
         return;
@@ -16925,7 +17026,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       }
     }
 
-    /* 카드 그림 클릭 — 담기/빼기(다중 선택). 담을 때 카드의 수량 선택 값으로 담는다. */
+    /* 카드 그림 클릭 — 담기/빼기(다중 선택). 담을 때 카드의 수량 선택 값으로 담는다.
+       공용 veg 예산이 남아 있지 않으면 담지 않고 “공용 채소·과일 재고 부족” 안내를 띄운다. */
     function togglePick(key) {
       const entry = currentStock.get(key);
       if (!entry) return;
@@ -16933,18 +17035,31 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         picked.delete(key);
         const at = order.indexOf(key); if (at >= 0) order.splice(at, 1);
       } else {
-        picked.set(key, capQty(qtyPick.get(key) || 1, entry.have));
+        if (isVegEntry(entry)) {
+          const left = vegTotalNow() - vegUsedByOthers(key);
+          if (left < 1) { showWarn(vegShortText()); return; }
+          picked.set(key, Math.min(capQty(qtyPick.get(key) || 1, entry.have), left, entry.have));
+        } else {
+          picked.set(key, capQty(qtyPick.get(key) || 1, entry.have));
+        }
         order.push(key);
       }
       lastGain = null;
       refresh();
     }
-    /* 카드의 [-] [+] — 수량을 바꾼다. 이미 트레이에 담겨 있으면 트레이 수량과 예상 EXP·미리보기 막대도 바로 반영. */
+    /* 카드의 [-] [+] — 수량을 바꾼다. 이미 트레이에 담겨 있으면 트레이 수량과 예상 EXP·미리보기 막대도 바로 반영.
+       공용 veg 예산이 다 닿으면 수량을 늘리지 않고 안내를 띄운다. */
     function changeQty(key, delta) {
       const entry = currentStock.get(key);
       if (!entry) return;
-      const cur = capQty(qtyPick.get(key) || 1, entry.have);
-      const qty = capQty(cur + delta, entry.have);
+      const maxNow = maxPickFor(key);
+      const cur = maxNow > 0 ? capQty(qtyPick.get(key) || 1, maxNow)
+        : Math.max(1, Math.floor(Number(qtyPick.get(key)) || 1));
+      if (delta > 0 && cur >= maxNow) {
+        if (isVegEntry(entry) && maxNow < entry.have) showWarn(vegShortText());
+        return;
+      }
+      const qty = maxNow > 0 ? capQty(cur + delta, maxNow) : 1;
       if (qty === cur) return;
       qtyPick.set(key, qty);
       if (picked.has(key)) picked.set(key, qty);
@@ -16981,13 +17096,15 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const live = getBusiness();
       const entry = currentStock.get(key);
       if (!entry) return;
-      const want = capQty(qtyPick.get(key) || 1, entry.have);
+      const maxNow = maxPickFor(key);
+      if (isVegEntry(entry) && maxNow < 1) { showWarn(vegShortText()); return; }
+      const want = capQty(qtyPick.get(key) || 1, maxNow || entry.have);
       const target = targetOf(key);
       const result = feedStaffLevelBatch(live, name, [{group: target.group, key: target.key, qty: want}]);
       if (!result.ok) {
         showWarn(result.reason === "max"
           ? rankUpLabel(rankUpGradeOf(live, name)) + " 최고 레벨(Lv." + staffMaxLevel(live, name) + ")이에요 — 진급하면 더 올라가요"
-          : "가지고 있는 게 없어요");
+          : (isVegEntry(entry) ? vegShortText() : "가지고 있는 게 없어요"));
         refresh();
         return;
       }
@@ -17000,7 +17117,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const live = getBusiness();
       const list = trayList();
       if (!list.length) return;
-      const items = list.map(item => ({group: item.entry.group, key: item.entry.key, qty: item.qty}));
+      const items = trayItems();
       const result = feedStaffLevelBatch(live, name, items);
       if (!result.ok) {
         showWarn(result.reason === "max"

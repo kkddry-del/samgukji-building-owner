@@ -274,7 +274,7 @@ window.SGBGarden = (() => {
     const setTall = (el, worldPx) => { el.style.height = worldPx / WORLD_H * 100 + "%"; };
 
     /* ---------- 밭 8칸 ---------- */
-    const cells = [], plantBoxes = [], chips = [], tags = [], plusBtns = [], nextBtns = [];
+    const cells = [], plantBoxes = [], chips = [], tags = [], plusBtns = [], nextBtns = [], soloBtns = [];
     for (const bed of BEDS) {
       const cell = make("div", "gd-cell");
       cell.style.left = bed.left / W * 100 + "%";
@@ -325,14 +325,24 @@ window.SGBGarden = (() => {
       const nextBtnImg = make("img");
       nextBtnImg.alt = "";
       nextBtn.append(nextBtnImg, make("span", "gd-next-txt"));
-      cell.append(art, lot, plants, btn, tag, plus, chip, nextBtn);
+      /* 2026-12-26 현민 님 — 직원·점장이 없는 구역은 주인공이 직접 재배한다.
+         빈 밭 위에는 [씨 뿌리기], 다 자란 밭 위에는 [수확하기] 버튼을 띄운다.
+         (점장 2명 자동 조가 있으면 숨기고 기존 자동 심기·자동 수확 그대로) */
+      const soloBtn = make("button", "gd-solo-btn");
+      soloBtn.type = "button";
+      soloBtn.hidden = true;
+      soloBtn.dataset.soloBed = String(bed.n);
+      soloBtn.style.left = (bed.plus[0] - bed.left) / bed.w * 100 + "%";
+      soloBtn.style.top = (bed.plus[1] - bed.top) / bed.h * 100 + "%";
+      cell.append(art, lot, plants, btn, tag, plus, chip, nextBtn, soloBtn);
       world.append(cell);
-      cells.push({cell, art, lot, tag, plus, btn, plants, chip, next: nextBtn, bed});
+      cells.push({cell, art, lot, tag, plus, btn, plants, chip, next: nextBtn, solo: soloBtn, bed});
       plantBoxes.push(plants);
       chips.push(chip);
       tags.push(tag);
       plusBtns.push(plus);
       nextBtns.push(nextBtn);
+      soloBtns.push(soloBtn);
       nextBtn.addEventListener("click", e => {
         e.stopPropagation();
         openNextDialog(bed);
@@ -341,12 +351,33 @@ window.SGBGarden = (() => {
         e.stopPropagation();
         openBuy(bed.n);
       });
+      soloBtn.addEventListener("click", e => {
+        e.stopPropagation();
+        if (!beds[bed.n - 1].owned) return;
+        const plot = plots[bed.n - 1];
+        if (!plot) {
+          /* 빈 밭 — 주인공이 직접 작물을 골라 씨를 뿌린다(씨앗값 과금은 기존 plantPlot 그대로) */
+          closeCard();
+          openPlantDialog(bed);
+          return;
+        }
+        const g = growthOf(plot, Date.now(), api.readSpeed());
+        if (g && g.stage === 3) {
+          /* 다 자란 밭 — 주인공이 직접 눌러 수확한다(자동 수확·자동 이어 심기 없음) */
+          closeCard();
+          startHarvest(bed);
+        }
+      });
       btn.addEventListener("click", e => {
         e.stopPropagation();
         closeCard();
         /* 2026-12-18 현민 님 — 밭 찍고 주인공이 가까이 가면 아래 버튼 안 눌러도 바로 작물 바꾸기 창 */
         walk(bed.walk, bed.n + "번 밭 앞에 도착했어", () => {
-          if (beds[bed.n - 1].owned) openNextDialog(bed);
+          if (!beds[bed.n - 1].owned) return;
+          /* 2026-12-26 — 직원·점장 없음 구역은 다가가도 '다음 작물' 팝업을 띄우지 않는다.
+             아래 밭 카드에서 바로 씨를 뿌리거나(빈 밭) 수확한다(다 자란 밭). */
+          if (isManualRegion()) return;
+          openNextDialog(bed);
         });
         openCard(bed);
       });
@@ -564,6 +595,7 @@ window.SGBGarden = (() => {
     nextDialog.append(nextCard);
     view.append(nextDialog);
     let nextBedN = 0;
+    let cropDialogMode = "next";   /* "next" = 다음 작물 예약 · "plant" = 빈 밭에 직접 씨 뿌리기 */
 
     function closeNextDialog() {
       nextBedN = 0;
@@ -577,6 +609,7 @@ window.SGBGarden = (() => {
     function chooseNext(key) {
       const n = nextBedN;
       if (!n || !CROPS[key]) return;
+      if (cropDialogMode === "plant") { plantDirect(n, key); return; }
       api.setSeed(n - 1, key);
       readPlots();
       refreshBeds();
@@ -587,36 +620,73 @@ window.SGBGarden = (() => {
       closeNextDialog();
     }
 
-    function openNextDialog(bed) {
+    /* 2026-12-26 현민 님 — 빈 밭에 주인공이 직접 씨 뿌리기.
+       씨앗값 차감·장부(gardenCostLedger)·에너지 판정은 기존 api.plantPlot 하나가 그대로 처리한다. */
+    function plantDirect(n, key) {
+      const c = CROPS[key];
+      const r = api.plantPlot ? api.plantPlot(n - 1, key) : null;
+      if (!r || !r.ok) {
+        let msg = "지금은 심을 수 없어";
+        if (r && r.reason === "cash") msg = "씨앗값이 모자라요 — " + won(r.need) + " 더 필요해요";
+        else if (r && r.reason === "energy") msg = "에너지가 부족해요";
+        else if (r && r.reason === "planted") msg = "이미 자라는 작물이 있어요";
+        nextFoot.textContent = msg;
+        badge.textContent = msg;
+        return;
+      }
+      readPlots();
+      refreshBeds();
+      paintSoloAll();
+      closeNextDialog();
+      badge.textContent = n + "번 밭에 " + c.name + " 씨를 뿌렸어 · 씨앗값 " + won(r.cost) + " 차감";
+      pileFloat(bedByN(n), c.name + " 씨 뿌림");
+      if (cardBed && cardBed.n === n) renderCard(cardBed);
+    }
+
+    function openNextDialog(bed) { openCropDialog(bed, "next"); }
+    function openPlantDialog(bed) { openCropDialog(bed, "plant"); }
+
+    function openCropDialog(bed, mode) {
       if (!beds[bed.n - 1].owned) return;
       if (cardBed && cardBed.n !== bed.n) closeCard();
       nextBedN = bed.n;
+      cropDialogMode = mode === "plant" ? "plant" : "next";
+      const planting = cropDialogMode === "plant";
       const idx = bed.n - 1, plot = plots[idx], curKey = plot ? plot.crop : "", nextKey = nextSeedOf(idx);
-      nextTitle.textContent = places[region] + " · " + bed.n + "번 밭 — 다음 작물 고르기";
-      nextDialog.setAttribute("aria-label", nextTitle.textContent);
-      nextSub.textContent = plot
-        ? "지금 자라는 작물: " + CROPS[curKey].name + " · 수확이 끝나면 이 밭에 심을 작물을 골라요"
-        : "빈 밭이에요 · 이 밭에 다음으로 심을 작물을 골라요";
-      const crewNow = api.readCrew();
-      nextFoot.textContent = (crewNow.assigned.some(Boolean)
-        ? "작물을 고르면 바로 저장돼요. 배치된 직원이 수확을 마치면 이 밭에 고른 작물을 이어 심어요."
-        : "작물을 고르면 바로 저장돼요. 수확 뒤 자동으로 이어 심으려면 텃밭 직원을 배치해 주세요.")
-        + " 심을 때마다 씨앗값이 들어요.";
+      if (planting) {
+        nextTitle.textContent = places[region] + " · " + bed.n + "번 밭 — 씨 뿌리기";
+        nextDialog.setAttribute("aria-label", nextTitle.textContent);
+        nextSub.textContent = "빈 밭이에요 · 직접 심을 작물을 골라 씨를 뿌려요";
+        nextFoot.textContent = "씨를 뿌리면 바로 심어지고 씨앗값이 현금에서 빠져요. 다 자라면 밭 위 [수확하기]를 눌러 직접 수확해요.";
+      } else {
+        nextTitle.textContent = places[region] + " · " + bed.n + "번 밭 — 다음 작물 고르기";
+        nextDialog.setAttribute("aria-label", nextTitle.textContent);
+        nextSub.textContent = plot
+          ? "지금 자라는 작물: " + CROPS[curKey].name + " · 수확이 끝나면 이 밭에 심을 작물을 골라요"
+          : "빈 밭이에요 · 이 밭에 다음으로 심을 작물을 골라요";
+        const crewNow = api.readCrew();
+        nextFoot.textContent = (crewNow.assigned.some(Boolean)
+          ? "작물을 고르면 바로 저장돼요. 배치된 직원이 수확을 마치면 이 밭에 고른 작물을 이어 심어요."
+          : "작물을 고르면 바로 저장돼요. 수확 뒤 자동으로 이어 심으려면 텃밭 직원을 배치해 주세요.")
+          + " 심을 때마다 씨앗값이 들어요.";
+      }
       nextGrid.replaceChildren();
+      const cashForPlant = planting ? cashNow() : 0;
       for (const key of ORDER) {
         const c = CROPS[key];
         const opt = make("button", "gd-next-opt");
         opt.type = "button";
         opt.dataset.crop = key;
-        const on = key === nextKey;
+        const on = !planting && key === nextKey;
         opt.classList.toggle("is-on", on);
+        opt.classList.toggle("is-short", planting && cashForPlant < seedCostOf(key));
         opt.setAttribute("aria-pressed", String(on));
         const img = make("img");
         img.src = cropSrc(key, 3); img.alt = "";
         const txt = make("span", "gd-next-opt-txt");
         const nameRow = make("span", "gd-next-opt-name");
         nameRow.append(document.createTextNode(c.name));
-        if (key === curKey) nameRow.append(make("i", "gd-next-cur", "지금 자람"));
+        if (!planting && key === curKey) nameRow.append(make("i", "gd-next-cur", "지금 자람"));
         const perHour = Math.round(c.units * 60 / c.min * 10) / 10;
         txt.append(nameRow,
           make("small", "gd-next-opt-info", c.min + "분 · 수확 " + c.units + "개"),
@@ -666,7 +736,9 @@ window.SGBGarden = (() => {
         if (!beds[localIdx].owned) { openBuy(bed.n); return; }
         closeCard();
         walk(bed.walk, bed.n + "번 밭 앞에 도착했어", () => {
-          if (beds[localIdx].owned) openNextDialog(bed);
+          if (!beds[localIdx].owned) return;
+          if (isManualRegion()) return;
+          openNextDialog(bed);
         });
         openCard(bed);
       });
@@ -688,7 +760,9 @@ window.SGBGarden = (() => {
         const nextKey = typeof api.allSeedFor === "function"
           ? api.allSeedFor(gi, plot ? plot.crop : undefined)
           : nextSeedOf(slot.localIdx);
-        const hasChange = Boolean(st.owned && nextKey && (!plot || nextKey !== plot.crop));
+        /* 2026-12-26 — 지금 보는 구역이 직원 없음(수동 재배)이면 자동 이어 심기가 없으니 '다음 작물' 화살표도 빠진다 */
+        const manualSlot = slot.rIdx === region && isManualRegion();
+        const hasChange = !manualSlot && Boolean(st.owned && nextKey && (!plot || nextKey !== plot.crop));
         slot.slot.classList.toggle("is-owned", Boolean(st.owned));
         slot.slot.classList.toggle("is-empty", Boolean(st.owned && !plot));
         slot.slot.classList.toggle("has-next", hasChange);
@@ -718,7 +792,11 @@ window.SGBGarden = (() => {
           + (hasChange ? " · 다음 작물 " + CROPS[nextKey].name : ""));
       }
     }
-    view.append(nav, bar, strip, viewport, miniBeds, badge, card);
+    /* 2026-12-26 현민 님 — 직원·점장이 없는 구역 안내 띠 */
+    const soloHint = make("p", "gd-solo-hint", "직원 없음 · 직접 씨 뿌리고 다 자라면 직접 수확해요");
+    soloHint.dataset.soloHint = "1";
+    soloHint.hidden = true;
+    view.append(nav, bar, strip, viewport, soloHint, miniBeds, badge, card);
     const scene = make("div", "gd-layout");
     scene.append(view);
     root.append(scene);
@@ -749,6 +827,45 @@ window.SGBGarden = (() => {
       return kind === "rent" ? "임대" : "부지";
     }
 
+    /* ---------- 2026-12-26 현민 님 — 직원·점장이 없는 구역은 주인공이 직접 재배 ----------
+       "텃밭에서 직원이 없어도 주인공이 직접 재배 할수 있게 해줘 대신 씨도 직접 뿌리고
+        다자라면 수확도 본인이 하게" · "점장 두명 두면 그대로 자동인건 유지하고"
+       · 자동 농사는 구역마다 점장 2명(경운기·밭일)이 다 배치돼야 켜진다(api.readCrew().canAuto).
+       · 그 조가 없는 구역(수동 구역)은 빈 밭 → [씨 뿌리기](직접 작물 선택 → plantPlot),
+         다 자란 밭 → [수확하기](직접 눌러 수확) 버튼을 밭 위에 띄운다.
+         자동 수확·자동 이어 심기는 하지 않는다. 직원이 배치된 구역은 기존 자동 그대로다. */
+    function isManualRegion() {
+      const crewNow = api.readCrew();
+      return !crewNow.canAuto;
+    }
+    function paintSolo(i) {
+      const btn = soloBtns[i];
+      if (!btn) return;
+      const st = beds[i], plot = plots[i];
+      let mode = "";
+      if (st.owned && isManualRegion() && !(mission && mission.bed && mission.bed.n === i + 1)) {
+        if (!plot) mode = "plant";
+        else {
+          const g = growthOf(plot, Date.now(), api.readSpeed());
+          if (g && g.stage === 3) mode = "harvest";
+        }
+      }
+      btn.hidden = !mode;
+      btn.dataset.mode = mode;
+      if (mode === "plant") {
+        btn.textContent = "씨 뿌리기";
+        btn.setAttribute("aria-label", places[region] + " " + (i + 1) + "번 밭 직접 씨 뿌리기");
+      } else if (mode === "harvest") {
+        btn.textContent = "수확하기";
+        btn.setAttribute("aria-label", places[region] + " " + (i + 1) + "번 밭 " + CROPS[plot.crop].name + " 직접 수확하기");
+      } else {
+        btn.removeAttribute("aria-label");
+      }
+    }
+    function paintSoloAll() {
+      for (let i = 0; i < MAX_BEDS; i++) paintSolo(i);
+    }
+
     /* ---------- 밭마다 '다음 작물' ----------
        business.gardenSeeds[i]에 예약된 다음 작물(api.seedFor)이 있으면 그것, 없으면 지금 자라는 작물을
        이어 심는다. 빈 밭이면 직원이 자동으로 심을 첫 작물(기본 상추)이다.
@@ -771,7 +888,8 @@ window.SGBGarden = (() => {
     }
     function paintNext(i) {
       const el = nextBtns[i], bed = BEDS[i], st = beds[i];
-      el.hidden = !st.owned;
+      /* 2026-12-26 — 직원 없는 구역은 자동 이어 심기가 없으므로 '다음 작물' 배지를 숨긴다 */
+      el.hidden = !st.owned || isManualRegion();
       if (!st.owned) return;
       const key = nextSeedOf(i), change = nextIsChange(i), plot = plots[i];
       el.classList.toggle("is-change", change);
@@ -841,6 +959,7 @@ window.SGBGarden = (() => {
     function refreshBeds() {
       BEDS.forEach(bed => {
         paintNext(bed.n - 1);
+        paintSolo(bed.n - 1);
         if (!beds[bed.n - 1].owned) { plantBoxes[bed.n - 1].replaceChildren(); paintMiniSlot(bed.n - 1); return; }
         drawBed(bed.n);
         const plot = plots[bed.n - 1];
@@ -1150,7 +1269,7 @@ window.SGBGarden = (() => {
       }
       if (!plot) {
         cardBody.dataset.mode = "seed";
-        cardBody.append(make("p", "gd-ask", "이 밭에 무엇을 심을까?"));
+        cardBody.append(make("p", "gd-ask", isManualRegion() ? "이 밭에 어떤 씨를 뿌릴까?" : "이 밭에 무엇을 심을까?"));
         const cashHere = cashNow();
         const grid = make("div", "gd-seeds");
         for (const key of ORDER) {
@@ -1176,12 +1295,13 @@ window.SGBGarden = (() => {
             }
             readPlots();
             refreshBeds();
-            badge.textContent = bed.n + "번 밭에 " + c.name + " 모종을 심었어 · 씨앗값 " + won(r.cost) + " 차감";
+            badge.textContent = bed.n + "번 밭에 " + c.name + (isManualRegion() ? " 씨를 뿌렸어" : " 모종을 심었어") + " · 씨앗값 " + won(r.cost) + " 차감";
             renderCard(bed);
           });
           grid.append(b);
         }
         cardBody.append(grid);
+        if (isManualRegion()) cardBody.append(make("p", "gd-note gd-solo-note", "직원 없음 · 직접 씨 뿌리고 다 자라면 직접 수확해요"));
         cardBody.append(make("p", "gd-note", "심고 " + CROPS[ORDER[0]].min + "~" + Math.max(...ORDER.map(k => CROPS[k].min)) + "분 뒤에 다 자라요. 수확하면 식자재 창고(채소·과일)에 쌓여요."));
         cardBody.append(make("p", "gd-note gd-seed-cash", "보유 현금 " + won(cashHere) + " · 씨앗값은 심을 때마다 빠져요"));
         if (st.kind === "rent") cardBody.append(make("p", "gd-note gd-rent-note", "임대한 밭이에요 · 매달 임대료 " + won(costInfo.rent) + "이 정산에서 나가요"));
@@ -1226,8 +1346,11 @@ window.SGBGarden = (() => {
       nextRow.setAttribute("aria-label",
         places[region] + " " + bed.n + "번 밭 다음 작물 " + CROPS[nextKey].name + " · 눌러서 바꾸기");
       nextRow.addEventListener("click", () => openNextDialog(bed));
-      actions.append(nextRow, harvest);
+      /* 2026-12-26 — 직원 없는 구역(수동)은 '다음 작물' 없이 [수확하기] 하나만 보여 준다 */
+      if (isManualRegion()) actions.append(harvest);
+      else actions.append(nextRow, harvest);
       cardBody.append(live, actions);
+      if (isManualRegion()) cardBody.append(make("p", "gd-note gd-solo-note", "직원 없음 · 다 자라면 [수확하기]를 눌러 직접 수확해요 (자동 수확·이어 심기 없음)"));
       paintLive(bed, g);
       if (st.kind === "rent") cardBody.append(make("p", "gd-note gd-rent-note", "임대한 밭이에요 · 매달 임대료 " + won(costInfo.rent) + "이 정산에서 나가요"));
     }
@@ -1437,10 +1560,12 @@ window.SGBGarden = (() => {
         if (!g || g.stage < 3) return;
         const result = api.harvestPlot ? api.harvestPlot(idx, g.crop.units, automatic) : null;
         if (!result || !result.ok) {
-          badge.textContent = automatic ? "자동 수확을 할 수 없어" : "지금은 수확할 수 없어";
+          badge.textContent = automatic ? "자동 수확을 할 수 없어"
+            : (result && result.reason === "energy" ? "에너지가 부족해요" : "지금은 수확할 수 없어");
           return;
         }
         plots[idx] = null;
+        paintSolo(idx);
         const hasDriver = Boolean(assignedDriver);
         const hasHelper = !fieldActor.hidden;
         const scene = {
@@ -1631,13 +1756,27 @@ window.SGBGarden = (() => {
         refreshBeds();
       }
       const blocked = auto && auto.blockedCash ? auto.blockedCash : 0;
-      notice.hidden = enough && !blocked;
       const autoMissing = [0, 1].filter(idx => !assigned[idx]).length;
+      const manualNow = !data.canAuto;
+      const hasBed = beds.some(b => b.owned);
+      /* 2026-12-26 현민 님 — 직원·점장이 한 명도 없는 구역은 안내 띠로
+         “직원 없음 · 직접 씨 뿌리고 다 자라면 직접 수확해요”를 띄우고,
+         점장은 있지만 모자라 자동이 꺼진 경우만 경고를 남긴다. */
+      const hintText = !hasBed ? ""
+        : staff === 0 ? "직원 없음 · 직접 씨 뿌리고 다 자라면 직접 수확해요"
+        : manualNow ? "자동 농사 꺼짐(점장 " + autoMissing + "명 더 필요) · 직접 씨 뿌리고 다 자라면 직접 수확해요"
+        : "";
+      soloHint.textContent = hintText;
+      soloHint.hidden = !hintText;
       notice.textContent = !enough
-        ? (beds.some(b => b.owned) ? "자동 농사에 점장 " + autoMissing + "명이 더 필요해요." : places[region] + "에서 밭을 임대하거나 구매하세요.")
+        ? (!hasBed ? places[region] + "에서 밭을 임대하거나 구매하세요."
+          : staff === 0 ? "" : "자동 농사에 점장 " + autoMissing + "명이 더 필요해요.")
         : blocked ? "씨앗값이 모자라 자동 심기가 " + blocked + "칸 멈췄어요 — 현금 " + won(cashNow()) + " · 씨앗값은 심을 때마다 빠져요"
         : "";
-      crew.classList.toggle("is-short", !enough || Boolean(blocked));
+      notice.hidden = !notice.textContent;
+      crew.classList.toggle("is-short", Boolean(blocked) || (!enough && staff > 0));
+      paintSoloAll();
+      BEDS.forEach(bed => paintNext(bed.n - 1));
       if (cardBed && !mission) renderCard(cardBed);
       optionsBox.hidden = expanded < 0;
       optionsBox.replaceChildren();
@@ -1702,12 +1841,14 @@ window.SGBGarden = (() => {
           drawBed(bed.n);
           chips[bed.n - 1].textContent = chipText(bed.n);
           chips[bed.n - 1].classList.toggle("is-ready", g.stage === 3);
+          paintSolo(bed.n - 1);
         }
       });
     }, 10000);
 
     /* ---------- 직원 자동 수확 ---------- */
     const autoTimer = setInterval(() => {
+      if (isManualRegion()) paintSoloAll();
       if (api.tendOther()) refreshHarvest();
       if (mission) return;
       const crewNow = api.readCrew();
