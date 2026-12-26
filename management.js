@@ -18480,7 +18480,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   /* 2026-12-22 (#54480) — 남은 항목 안의 다중 조건 체크리스트(완료 줄은 ✓ + 취소선).
      2026-12-26 현민 님 — 지금 진행 중인(잠기지 않은) 퀘스트 카드의 미완료 조건 줄에만
      is-cond-pulse 를 붙여 그 줄만 은은하게 깜빡인다(완료 줄 · 잠긴 카드는 그대로). */
-  function storyCondChecklist(items, pulse) {
+  function storyCondChecklist(items, pulse, active) {
     const ul = node("ul", "", "nq-cond-list sm-remaining-cond");
     ul.setAttribute("data-cond-list", "1");
     ul.setAttribute("aria-label", "완료 조건");
@@ -18491,6 +18491,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       mark.setAttribute("aria-hidden", "true");
       li.append(mark, node("span", it.label || "", "nq-cond-text"));
       if (!it.done && it.progress) li.append(node("span", "(" + it.progress + ")", "nq-cond-progress"));
+      if (active) window.SGBQuestStory.bindConditionText?.(li, it, (key, options) => {
+        dialog.close();
+        open(key, options);
+      });
       ul.append(li);
     }
     return ul;
@@ -18508,7 +18512,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const titleEl = node("b", quest.title, "sm-remaining-title" + (quest.special ? " is-special" : ""));
       if (quest.special) titleEl.prepend(node("span", "스페셜", "special-pill"));
       li.append(titleEl, node("small", quest.desc, "sm-remaining-desc"));
-      if (Array.isArray(quest.condItems) && quest.condItems.length > 1) li.append(storyCondChecklist(quest.condItems, !locked));
+      if (Array.isArray(quest.condItems) && quest.condItems.length > 1) li.append(storyCondChecklist(quest.condItems, !locked, quest.started && !locked && !ready));
       if (locked) {
         li.append(node("small", "잠김 · 이전 퀘스트 완료 후 진행", "sm-remaining-lock"));
       } else if (!quest.started) {
@@ -19250,6 +19254,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   function open(key, options = {}) {
     /* 2026-12-26 — 5장 s5-4 '확장부지의 장량' [수락]: 패널을 닫고 메인 화면으로 돌아간다
        (장량은 메인 화면 왼쪽 확장부지에 서서 매출을 깎고 있다 — 그를 누르면 퇴치). */
+    if (key === "quest-payback") {
+      if (dialog.open) dialog.close();
+      window.SGBGuide.payback(options.questId);
+      return;
+    }
     if (key === "main") { if (dialog && dialog.open) dialog.close(); return; }
     /* 2026-12-20 (#50188) — 스토리 퀘스트 b2-2 '사무실 비서 배치' 의 [이동]·[바로가기] —
        사장실(건물주 사무실) 화면으로 바로 연다(비서 배치 카드는 그 화면 안에 있다). */
@@ -19359,7 +19368,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     statsResetConfirm = false;
     statsDialogLast = "";
     /* 명물 관리를 새로 열면 [명물] 탭부터 — 증거 제작 탭은 안에서 고른다(2026-12-18). */
-    if (key === "myeongmul" && typeof famousPanelShowTab === "function") famousPanelShowTab("famous");
+    if (key === "myeongmul" && typeof famousPanelShowTab === "function") famousPanelShowTab(options.section === "evidence" ? "evidence" : "famous");
     Object.assign(staffRelicView, {open: false, grade: "전체", notice: "", focus: ""});
     staffAction = {name: "", kind: ""};
     /* 부지 그림에서 열면 그 부지를 강조한다 — 그냥 부동산 버튼으로 열면 강조 없음(-1). */
@@ -19393,7 +19402,26 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* 2026-12-25 현민 님 — 점장 뽑기·직원 뽑기 화면("점장 채용"·"직원 채용")은 맨 위가 아니라
        뽑기 기계가 화면에 바로 들어오게 스크롤을 내려서 연다. 버튼 클릭·퀘스트 [수락]·가이드
        이동 모두 이 open() 한 곳으로 들어오므로 여기서 한 번만 맞춘다. */
-    if (key === "hire" || key === "staffHire") {
+    const section = options.section;
+    const targetSelector = {
+      crafted: ".famous-craft", taxPaid: ".op-tax-btn", equip: ".op-yupum", stat: ".op-pstats",
+      savings: ".bank-card--savings", debt: ".bank-card--loan", interior: ".bld-interior",
+      stocks: ".bank-card--invest", stockKinds: ".bank-card--invest", stake: ".bank-card--invest",
+      stakeSteps: ".bank-card--invest", board: ".bank-card--invest", scout: ".scout-toggle"
+    }[section];
+    if (targetSelector || options.marketItem) {
+      window.requestAnimationFrame(() => {
+        if (!dialog.open || panel !== key) return;
+        if (options.marketItem) {
+          const row = [...body.querySelectorAll(".mkt-list-row")].find(el => el.dataset.item === options.marketItem);
+          if (row) row.click();
+          return;
+        }
+        const target = body.querySelector(targetSelector);
+        if (target) target.scrollIntoView({block: "center"});
+      });
+    }
+    else if (key === "hire" || key === "staffHire") {
       window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => { if (dialog.open && panel === key) scrollToDrawMachine(); });
       });
