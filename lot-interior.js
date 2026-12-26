@@ -726,7 +726,7 @@
         /* 움직임 줄이기 — 문 앞에 서 있는 모습 한 장면만 남긴다. */
         actors.forEach(function (a) { a.el.classList.remove("walking"); });
         var spot = actorAt("crew");
-        if (spot) spawnBubble(pick(CREW_LINES[curDef.id] || CITIZEN_LINES), spot.x, headY(spot), -2);
+        if (spot) spawnBubble(pick(CREW_LINES[curDef.id] || CITIZEN_LINES), spot.x, headY(spot));
       }
     }
 
@@ -843,8 +843,7 @@
       actor.el.classList.toggle("is-off", !on);
     }
     function headY(actor) {
-      /* 말풍선 자리(무대 위 기준 %) — 머리 꼭대기보다 한 칸(7%) 위에 띄운다.
-         (말풍선은 translate(-50%,-50%)라 이 값이 말풍선의 한가운데가 된다.) */
+      /* 말풍선 아래 모서리를 머리 위 이름표보다 높게 둔다. */
       return Math.max(5, 100 - (actor.bottom + actor.h) - (actor.kind === "crew" ? 13 : 7));
     }
     function actorAt(kind) {
@@ -945,12 +944,13 @@
     }
 
     /* ---------- 말풍선 ---------- */
-    function spawnBubble(text, xPct, yPct, tilt) {
+    function spawnBubble(text, xPct, yPct) {
       if (!bubbleLayer) return null;
       var el = node("div", "lot-bubble", text);
-      el.style.left = Math.max(8, Math.min(88, xPct)) + "%";
+      var center = Math.max(20, Math.min(80, xPct + (xPct < 50 ? 6 : -6)));
+      el.style.left = center + "%";
+      el.style.setProperty("--speech-tail", center > xPct ? "25%" : "75%");
       el.style.top = yPct + "%";
-      el.style.setProperty("--tilt", tilt + "deg");
       bubbleLayer.append(el);
       var rec = {el: el};
       bubbles.push(rec);
@@ -978,7 +978,7 @@
          말풍선만 제자리에 남아 사람과 따로 떠 보인다. 둘 다 가게 안에 있으면 조용히 둔다. */
       var who = pick(working);
       var lines = CREW_LINES[curDef.id] || CITIZEN_LINES;
-      spawnBubble(pick(lines), who.x, headY(who) - 2, rand(-3.4, 2.6));
+      spawnBubble(pick(lines), who.x, headY(who));
     }
 
     /* ---------- 한 프레임 ---------- */
