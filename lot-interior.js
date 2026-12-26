@@ -768,8 +768,10 @@
       /* SD 액세서리 — 부지 상점 점장·직원 그림(.le-flip) 위에 같은 규칙으로 겹친다 (2026-12-19) */
       if (person.name && window.SGBAccessories) window.SGBAccessories.attach(flip, person.name);
       el.append(flip);
-      var who = person.name || "알바";
-      el.append(node("small", "le-tag", (kind === "manager" ? "점장 " : "직원 ") + who));
+      var part = kind === "staff" && (!person.name || window.SGBRankUp.grade(person.name) === 1);
+      var role = kind === "manager" ? "점장" : part ? "알바" : "직원";
+      el.append(node("small", "le-tag crew-badge " + (part ? "part" : kind),
+        role + (person.name ? " · " + person.name : "")));
       host.append(el);
       /* 자리 — 점장은 문 왼쪽, 직원은 문 오른쪽. 들어갔다 나오면 늘 제자리로 돌아온다.
          문 바로 앞을 비워 두어(1.3칸) 가게 입구가 사람에 가리지 않게 한다. */
@@ -843,7 +845,7 @@
     function headY(actor) {
       /* 말풍선 자리(무대 위 기준 %) — 머리 꼭대기보다 한 칸(7%) 위에 띄운다.
          (말풍선은 translate(-50%,-50%)라 이 값이 말풍선의 한가운데가 된다.) */
-      return Math.max(5, 100 - (actor.bottom + actor.h) - 7);
+      return Math.max(5, 100 - (actor.bottom + actor.h) - (actor.kind === "crew" ? 13 : 7));
     }
     function actorAt(kind) {
       for (var i = 0; i < actors.length; i += 1) {
