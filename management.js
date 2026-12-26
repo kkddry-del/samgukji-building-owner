@@ -9191,10 +9191,9 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
                매장 알바 자리 배치는 다음 퀘스트(s1-10)에서 플레이어가 직접 한다. */
             current.story = current.story && typeof current.story === "object" ? current.story : (current.story = {});
             current.story.seohaCoinDraw = true;
-            addNamedStaff(current, person.name, person.sprite, person.lines, {place: false});
-          } else {
-            addNamedStaff(current, person.name, person.sprite, person.lines);
           }
+          // 직원 뽑기는 전원 대기 상태로 합류하고, 매장 배치는 별도로 진행한다.
+          addNamedStaff(current, person.name, person.sprite, person.lines, {place: false});
         }
       }
       /* 2026-12-20 로직 2단계 — b2-2 '캡슐 한 번' 기록 훅: 점장·직원 뽑기 성공 지점에서 draws +1. */
