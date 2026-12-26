@@ -1370,8 +1370,67 @@
         var left = x.toFixed(2) + "%", bottom = (100 - y).toFixed(2) + "%";
         if (tag.style.left !== left) tag.style.left = left;
         if (tag.style.bottom !== bottom) tag.style.bottom = bottom;
-        var offset = "calc(" + (desk ? 82 : 100) + "% + " + (10 + top - y).toFixed(1) + "cqh)";
-        if (actor.bubble.style.bottom !== offset) actor.bubble.style.bottom = offset;
+        actor.tagY = y;
+      }
+      layoutFloorBubbles(placed);
+    }
+
+    // 무대 기준 좌표(%). 말풍선 꼬리와 그림자가 이름표에 닿지 않게 여유를 둔다.
+    function bubblePosition(x, head, w, h, blocks) {
+      var side = x < 50 ? 1 : -1;
+      var dx = Math.min(7, w * .26);
+      var target = x + side * dx;
+      var bottom = Math.max(h + 2, head - 3);
+      var xs = [target, x - side * dx], ys = [bottom];
+      blocks.forEach(function (r) {
+        xs.push(r.left - w / 2 - 1, r.right + w / 2 + 1);
+        ys.push(r.top - 3);
+      });
+      var best, score = Infinity;
+      for (var j = 0; j < ys.length; j++) {
+        if (ys[j] < h + 2 || ys[j] > bottom) continue;
+        for (var i = 0; i < xs.length; i++) {
+          var cx = clamp(xs[i], 2 + w / 2, 98 - w / 2);
+          var b = ys[j], cost = Math.abs(cx - target) + (bottom - b) * 1.3;
+          if (cost >= score) continue;
+          for (var k = 0; k < blocks.length; k++) {
+            var r = blocks[k];
+            if (cx + w / 2 > r.left - .8 && cx - w / 2 < r.right + .8 &&
+                b > r.top - 2.9 && b - h < r.bottom + 3) cost += r.badge ? 10000 : 1000;
+          }
+          if (cost < score) {
+            score = cost;
+            best = {left: cx - w / 2, right: cx + w / 2, top: b - h, bottom: b, cx: cx};
+          }
+          if (score === 0) return best;
+        }
+      }
+      return best;
+    }
+
+    function layoutFloorBubbles(tags) {
+      var blocks = tags.map(function (t) {
+        return {left:t.x - 10.5, right:t.x + 10.5, top:t.y - 8, bottom:t.y, badge:true};
+      });
+      for (var i = 0; i < actors.length; i++) {
+        var actor = actors[i], el = actor.bubble;
+        if (!el.classList.contains("show")) continue;
+        if (el.parentNode !== figuresEl) figuresEl.append(el);
+        var size = actor.speechSize;
+        if (!size || size.text !== el.textContent || size.viewport !== window.innerWidth ||
+            size.height !== window.innerHeight) {
+          var sw = figuresEl.clientWidth, sh = figuresEl.clientHeight;
+          if (!sw || !sh) continue;
+          size = actor.speechSize = {text: el.textContent, viewport: window.innerWidth, height: window.innerHeight,
+            w: 100 * el.offsetWidth / sw, h: 100 * el.offsetHeight / sh};
+        }
+        var head = actor.crewTag ? actor.tagY - 8 : actor.y - figureHeight(actor);
+        if (actor.kind === "hater" || actor.kind === "intruder") head -= 12;
+        var box = bubblePosition(actor.x, head, size.w, size.h, blocks);
+        blocks.push(box);
+        el.style.left = box.cx.toFixed(2) + "%";
+        el.style.bottom = (100 - box.bottom).toFixed(2) + "%";
+        el.style.setProperty("--speech-tail", clamp(50 + (actor.x - box.cx) * 100 / size.w, 18, 82).toFixed(1) + "%");
       }
     }
 
@@ -2119,6 +2178,7 @@
     }
 
     function fadeOutActor(actor) {
+      if (actor.bubble.parentNode === figuresEl) actor.bubble.remove();
       actors = actors.filter(function (other) { return other !== actor; });
       if (actor.mode === "appointment") nextAppointmentAt = performance.now() + rand(5500, 9500);
       if (actor.seat) actor.seat.taken = false;
@@ -4843,6 +4903,10 @@
     /* 말풍선이 무대 밖으로 잘리지 않게 좌우로 밀어 준다 */
     function clampBubble(actor) {
       if (!stageEl) return;
+      if (mode === "floor") {
+        layoutCrewTags();
+        return;
+      }
       actor.bubble.style.marginLeft = "0px";
       var stageRect = stageEl.getBoundingClientRect();
       var rect = actor.bubble.getBoundingClientRect();
@@ -4962,6 +5026,7 @@
         var leaving = staff.pop();
         actors = actors.filter(function (a) { return a !== leaving; });
         if (leaving.crewTag) leaving.crewTag.remove();
+        if (leaving.bubble.parentNode === figuresEl) leaving.bubble.remove();
         if (leaving.el.parentNode) leaving.el.parentNode.removeChild(leaving.el);
       }
     }
