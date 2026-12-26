@@ -1005,8 +1005,12 @@
           go: "ingredient",
           /* 2026-12-26 현민 님 — "동네 시장에서 식자재 사는거 구체적으로 3종류 정해줘" + 완료하면 산 재료 3종 소진.
              재료 퀘스트(보유 기준 예외): 채소·과일(veg) · 정육·수산(meat) · 유제품·소스(dairy) 각 1개 이상. */
-          desc: "동네 시장에서 채소·과일, 정육·수산, 유제품·소스를 각각 1개 이상 산다. (완료하면 산 재료 3종을 냅니다)",
-          cond: {kind: "haveItems", items: [{key: "veg", n: 1}, {key: "meat", n: 1}, {key: "dairy", n: 1}]},
+          desc: "동네 시장에서 정육·수산, 유제품·소스, 채소·과일을 각각 1개 이상 산다. (완료하면 산 재료 3종을 냅니다)",
+          cond: {kind: "haveItems", items: [{key: "meat", n: 1}]},
+          more: [
+            {kind: "haveItems", items: [{key: "dairy", n: 1}]},
+            {kind: "haveItems", items: [{key: "veg", n: 1}]}
+          ],
           cash: 400000,
           exp: 300,
           /* 2026-12-26 현민 님 — [완료] 보상 뒤 1회: 장보러 나온 주인공·서하가 시장 골목에서 장보·장량을 마주치는 3컷 조우.
@@ -1289,8 +1293,12 @@
           go: "ingredient",
           /* 2026-12-26 — 5장 s5-1 과 같은 내용(같은 제목의 장 반복) — 재료 3종 지정·완료 시 소진을 똑같이 맞춘다.
              완료 컷신은 5장 s5-1 에서 한 번 보여 주므로 여기에는 넣지 않는다. */
-          desc: "동네 시장에서 채소·과일, 정육·수산, 유제품·소스를 각각 1개 이상 산다. (완료하면 산 재료 3종을 냅니다)",
-          cond: {kind: "haveItems", items: [{key: "veg", n: 1}, {key: "meat", n: 1}, {key: "dairy", n: 1}]},
+          desc: "동네 시장에서 정육·수산, 유제품·소스, 채소·과일을 각각 1개 이상 산다. (완료하면 산 재료 3종을 냅니다)",
+          cond: {kind: "haveItems", items: [{key: "meat", n: 1}]},
+          more: [
+            {kind: "haveItems", items: [{key: "dairy", n: 1}]},
+            {kind: "haveItems", items: [{key: "veg", n: 1}]}
+          ],
           cash: 400000,
           exp: 300
         },
@@ -7329,7 +7337,7 @@
         var hiNames = (Array.isArray(cond.items) ? cond.items : []).map(function (it) {
           return ingredientNameOf(it && it.key) + " " + Math.max(1, Math.floor(Number(it && it.n) || 1)) + "개";
         });
-        return hiNames.join(" · ") + " 모으기 (완료 시 소진)";
+        return hiNames.join(" · ") + (hiNames.length === 1 ? " 모으기" : " 모으기 (완료 시 소진)");
       }
       case "scout": return "스카우트 제의 " + n + "명 성공하기";
       case "board": return "지분 " + BOARD_STAKE + "%로 이사회 열기";
@@ -7395,7 +7403,8 @@
         progress = "매입 " + Math.min(gj.bought, gj.need) + "/" + gj.need
           + " · 점장 " + Math.min(gj.waitingManagers, 2) + "/2";
       } else {
-        progress = subProgressTextOne(cond, business, questId) || "";
+        progress = isMaterialCond(cond) && cond.items.length === 1 && cond.items[0].n === 1
+          ? "" : subProgressTextOne(cond, business, questId) || "";
         /* 0/1 · 1/1 은 체크 표시와 같은 뜻이라 진행 수를 따로 붙이지 않는다. */
         if (progress === "0/1" || progress === "1/1") progress = "";
       }
