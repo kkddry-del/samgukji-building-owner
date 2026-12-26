@@ -412,7 +412,16 @@
         titleText.textContent = "부지 · 빈 땅";
         subText.textContent = buildingName() + " 옆 부지";
         autoButton.hidden = true;
-        body.append(node("p", "int-status", "이 부지에는 아직 건물이 없습니다."));
+        var intr = lotIntruder();
+        if (intr) {
+          titleText.textContent = "왼쪽 부지 · 장사 지역";
+          stageEl = node("div", "int-stage lot-int-stage is-ext");
+          buildGround(stageEl);
+          placeIntruder(stageEl, intr);
+          body.append(stageEl);
+        } else {
+          body.append(node("p", "int-status", "이 부지에는 아직 건물이 없습니다."));
+        }
         return;
       }
       var state = staffState();
@@ -563,10 +572,44 @@
     }
 
     /* ---------- 가게 밖 ---------- */
-    function buildExteriorStage(stage) {
-      stage.setAttribute("aria-label", curDef.name + " 가게 밖 — 점장·직원이 일하고 시민이 지나갑니다");
-      var box = buildingBox(curDef.id);
+    function lotIntruder() {
+      var api = window.SGBStoryIntruders;
+      return lotIndex === 0 && api ? api.atLot(getBusiness())[0] : null;
+    }
 
+    function placeIntruder(stage, intr) {
+      if (!intr) return;
+      var actor = node("button", "lot-angry");
+      actor.type = "button";
+      actor.setAttribute("aria-label", intr.who + " 내쫓기 · " + intr.note);
+      actor.dataset.intruderKey = intr.key;
+      var turn = node("span", "lot-angry-turn");
+      var img = node("img");
+      img.src = intr.sprite;
+      img.alt = "";
+      img.draggable = false;
+      turn.append(img);
+      var mood = node("span", "lot-angry-mood");
+      mood.setAttribute("aria-hidden", "true");
+      mood.innerHTML =
+        '<svg viewBox="0 0 32 32"><path fill="#ffda30" stroke="#a84407" d="M19 1 5 18h9l-3 13 16-20h-9z"/></svg>' +
+        '<svg viewBox="0 0 32 32"><path fill="#45445e" stroke="#282443" d="M7 24a6 6 0 0 1-1-12 8 8 0 0 1 15-3 6 6 0 0 1 7 6 5 5 0 0 1-2 9Z"/><path stroke="#a1a4c5" fill="none" d="M9 13q2-7 9-4"/><path stroke="#69b9ff" d="m10 26-2 4m9-4-2 4m9-4-2 4"/></svg>' +
+        '<svg viewBox="0 0 32 32" fill="#f52219"><path d="M11 5Q11 1 16 1T21 5L19 20H13Z"/><circle cx="16" cy="26" r="4"/></svg>';
+      var tag = node("span", "lot-angry-tag", intr.who + " · " + intr.short);
+      actor.append(turn, mood, tag);
+      actor.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (actor.disabled) return;
+        actor.disabled = true;
+        if (!window.SGBStoryIntruders.openBanish(getBusiness(), intr.key, function () {
+          if (dialog.open && stageEl === stage) build();
+        })) actor.disabled = false;
+      });
+      stage.append(actor);
+    }
+
+    function buildGround(stage) {
       /* ① 배경 — 메인 배경 그림을 확대해 왼쪽 부지 둘레만 보이게 자른다. */
       var scene = node("div", "le-scene");
       scene.style.width = (BG_W / SCENE.w * 100) + "%";
@@ -590,6 +633,13 @@
       pad.style.backgroundImage = "url('" + GROUND_SRC + "')";
       stage.append(pad);
 
+    }
+
+    function buildExteriorStage(stage) {
+      stage.setAttribute("aria-label", curDef.name + " 가게 밖 — 점장·직원이 일하고 시민이 지나갑니다");
+      var box = buildingBox(curDef.id);
+      buildGround(stage);
+      placeIntruder(stage, lotIntruder());
       /* ③ 상점 앞 돌길 — 문에서 앞 보도까지. 건물 그림 아래에 깔린다. */
       var path = node("span", "le-path");
       path.style.left = px(doorPx(curDef.id) - WALKWAY.w / 2) + "%";
