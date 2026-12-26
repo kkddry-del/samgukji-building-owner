@@ -983,6 +983,21 @@
 
 /* 펼친 보유 명물 목록 — 패널 몸통이 이미 스크롤되므로 격자는 스스로 굴리지 않는다. */
 .op-relic-sheet { margin-top: 0; padding-top: 8px; }
+/* 캐릭터 명물 장착 목록 — 작업 버튼만 청록색, 기존 닫기 버튼과 같은 높이. */
+.op-relic-sheet .famous-sheet-title { flex: 1 1 0; overflow-wrap: anywhere; }
+.op-relic-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 5px; }
+.op-relic-actions .famous-sheet-close { white-space: nowrap; }
+.op-relic-actions .op-relic-craft {
+  background: linear-gradient(#e6f5ef, #cce6df);
+  border-color: #80aaa2; color: #225e57;
+  padding-inline: 9px; box-shadow: 0 1px 0 #9ebdb4;
+}
+.op-relic-actions .op-relic-craft:active { background: #b9d9d0; }
+.op-relic-actions .op-relic-craft:focus-visible { outline: 2px solid #286c61; outline-offset: 2px; }
+@media (max-width: 380px) {
+  .op-relic-actions { gap: 4px; }
+  .op-relic-actions .famous-sheet-close { padding-inline: 7px; }
+}
 .op-relic-sheet .famous-grid { max-height: none; overflow: visible; }
 .op-relic-sheet .famous-cell img { max-height: 74px; }
 .op-relic-wearer {

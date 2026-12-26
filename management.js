@@ -14923,7 +14923,14 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       view.focus = '[data-action="' + view.action + '"]';
       refreshOpenPanel();
     });
-    head.append(title, close);
+    const craft = node("button", "명물 제작", "famous-sheet-close op-relic-craft");
+    craft.type = "button";
+    craft.setAttribute("data-action", "staff-relic-craft");
+    craft.setAttribute("aria-label", "명물 제작 화면 열기");
+    craft.addEventListener("click", () => open("myeongmul"));
+    const actions = node("div", "", "op-relic-actions");
+    actions.append(craft, close);
+    head.append(title, actions);
     sheet.append(head);
 
     if (owned.length) {
