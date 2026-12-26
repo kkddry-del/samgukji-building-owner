@@ -589,6 +589,8 @@
     var figure = null;
     var figureFallback = null;
     var mourningFigure = null;
+    /* 2026-12-26 현민 님 — 장례식 장면 '아버지의 인연' 상단 그림: 남화노선 스탠딩 대신 근조화환 단독 누끼. */
+    var wreathFigure = null;
     var photoArt = null;
     var photoImg = null;
     var photoFallback = null;
@@ -702,6 +704,15 @@
       mourningFigure.hidden = true;
       mourningFigure.setAttribute("role", "img");
       mourningFigure.setAttribute("aria-label", "상주 차림의 주인공");
+      /* 2026-12-26 현민 님 — '아버지의 인연' 스토리 카드 위쪽 그림 = 근조화환 누끼(투명 webp). */
+      wreathFigure = document.createElement("div");
+      wreathFigure.className = "gd-wreath";
+      wreathFigure.hidden = true;
+      var wreathImg = document.createElement("img");
+      wreathImg.src = "assets/story/funeral-wreath-1226.webp?v=wreath-1226";
+      wreathImg.alt = "근조화환";
+      wreathImg.decoding = "async";
+      wreathFigure.append(wreathImg);
       /* 2026-12-21 — 전화 장면에서만 서는 주인공 한 명(전신). 남화노선은 세우지 않는다. */
       phoneHero = document.createElement("div");
       phoneHero.className = "gd-phone-hero";
@@ -719,7 +730,7 @@
       phoneHeroChip.setAttribute("aria-hidden", "true");
       phoneHeroChip.textContent = "통화 중";
       phoneHero.append(phoneHeroStage, phoneHeroBadge, phoneHeroChip);
-      figures.append(figureWrap, mourningFigure, phoneHero);
+      figures.append(figureWrap, mourningFigure, wreathFigure, phoneHero);
       scene.append(figures);
 
       /* 스토리 장면 — 전신 그림 위에 얹는 반투명 내레이션 카드(서술체). */
@@ -1097,6 +1108,8 @@
     /* 계약 뒤 첫 만남에서만 저장된 아바타와 별도의 상주 차림을 보여 준다. */
     function setFuneralScene(active) {
       if (!mourningFigure) return;
+      if (!active && dialog) dialog.classList.remove("is-wreath");
+      if (!active && wreathFigure) wreathFigure.hidden = true;
       if (active && typeof opts.renderMourningProtagonist === "function" && mourningFigure.hidden) {
         try { opts.renderMourningProtagonist(mourningFigure); } catch (error) { mourningFigure.replaceChildren(); }
       }
@@ -1176,7 +1189,8 @@
     function close() {
       if (!dialog || !dialog.open) { current = null; phase = null; storyScenes = null; return; }
       storyScenes = null;
-      dialog.classList.remove("is-on");
+      dialog.classList.remove("is-on", "is-wreath");
+      if (wreathFigure) wreathFigure.hidden = true;
       if (closeTimer) { window.clearTimeout(closeTimer); closeTimer = 0; }
       /* 접히는 동안 그림이 남지 않게 잠깐 뒤에 닫는다(모션 줄이기면 바로). */
       var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1271,6 +1285,11 @@
       clearFilm();
       hidePhoneScene();
       setFuneralScene(scene === STORY.contract || scene.funeralTurn === true);
+      /* 2026-12-26 현민 님 — '아버지의 인연' 스토리 카드: 위쪽 그림을 남화노선 스탠딩 대신 근조화환 단독 누끼로.
+         대화 속 남화노선 이름·작은 얼굴 아이콘·대사는 그대로다. */
+      var wreathOn = scene === STORY.contract;
+      if (wreathFigure) wreathFigure.hidden = !wreathOn;
+      if (dialog) dialog.classList.toggle("is-wreath", wreathOn);
       if (scene.funeralTurn) paintFuneralSpeaker(scene.lines[0]);
       phase = "story";
       choiceBox.hidden = true;
@@ -2702,6 +2721,9 @@
         badge: "남화노선",
         title: "아버님 부조금 2억",
         line: "남화노선으로부터 아버님 부조금으로 2억을 받았습니다.",
+        /* 2026-12-26 현민 님 — 제목·본문의 '2억' 금색 강조, 확인 버튼은 콤팩트 가운데 정렬. */
+        highlight: "2억",
+        compactButton: true,
         button: "확인",
         onClose: function () { if (typeof after === "function") after(); },
       });

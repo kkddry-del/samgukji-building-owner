@@ -2624,6 +2624,16 @@
   color:#40300f; font-size:14px; font-weight:800;
 }
 .sgb-clear-pop-btn:active{ transform:translateY(1px); }
+/* 2026-12-26 현민 님 — '아버님 부조금 2억' 창: '2억' 금색 강조 + 콤팩트 가운데 정렬 확인 버튼 */
+.sgb-clear-pop-hl{
+  color:#ffdf73; font-weight:900; font-size:1.12em; letter-spacing:.01em;
+  text-shadow:0 0 10px rgba(255,214,102,.55), 0 0 22px rgba(255,190,70,.32);
+}
+.sgb-clear-pop-line .sgb-clear-pop-hl{ font-size:1.18em; }
+.sgb-clear-pop-btn.is-compact{
+  display:block; width:auto; min-width:120px; height:40px; min-height:40px;
+  margin:16px auto 0; padding:0 28px; font-size:14px;
+}
 
 /* ── 2026-12-21 장 전환 타이틀 카드 — 1장 완료 영상 뒤 '2장 · 첫 개업' (SGBShowChapterTitle) ── */
 .sgb-chapter-title-backdrop{

@@ -662,6 +662,19 @@
 #guideDialog.is-funeral .gd-characters { height: calc(var(--funeral-height) * 1.12); }
 #guideDialog.is-funeral:not(.is-protagonist-speaking) .gd-funeral-avatar,
 #guideDialog.is-funeral.is-protagonist-speaking .gd-characters .gd-figure { display: none; }
+/* 2026-12-26 현민 님 — '아버지의 인연' 스토리 카드 상단 그림: 남화노선 스탠딩 대신 근조화환 단독 누끼 */
+#guideDialog .gd-wreath { display: none; }
+#guideDialog .gd-wreath[hidden] { display: none !important; }
+#guideDialog.is-funeral .gd-characters .gd-wreath:not([hidden]) {
+  display: flex; align-items: flex-end; justify-content: center;
+  height: calc(var(--funeral-height) * 0.9); max-width: min(72%, 320px); margin: 0 auto;
+}
+#guideDialog.is-wreath .gd-characters .gd-figure,
+#guideDialog.is-wreath .gd-characters .gd-funeral-avatar { display: none !important; }
+#guideDialog .gd-wreath img {
+  display: block; height: 100%; width: auto; max-width: 100%; object-fit: contain;
+  filter: drop-shadow(0 10px 16px rgba(0,0,0,.5));
+}
 /* 주인공(상주) 차례 — 빈 액자가 아니라 주인공 얼굴을 액자 안에 띄운다(2026-12-21 현민 님). */
 #guideDialog.is-funeral.is-protagonist-speaking .gd-head .gd-photo .sst-photo-art,
 #guideDialog.is-funeral.is-protagonist-speaking .gd-head .gd-photo .sst-photo-sd,

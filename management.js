@@ -21002,6 +21002,29 @@ window.SGBShowInstaDM = SGBShowInstaDM;
    완료한 그 장의 장면 그림(CHAPTERS[n].scene.art)을 한 장 띄우는 모달.
    문구·그림 경로는 quest-story.js(chapterClearNotice)가 넘기고 이 함수는 그리기만 한다.
    그림이 없는 장은 그림 없이 제목·한 줄만 나온다. 호출: window.SGBShowChapterClear(opts) */
+/* 2026-12-26 현민 님 — 안내 창 제목·본문에서 특정 글자(예: '2억')를 금색 굵은 강조로 감싸 준다.
+   (색·글로우는 profile-plus.css 의 .sgb-clear-pop-hl) */
+function sgbHighlightInto(el, text, token) {
+  const str = String(text == null ? "" : text);
+  const key = String(token || "");
+  el.textContent = "";
+  if (!key) { el.textContent = str; return; }
+  let idx = 0;
+  let pos = str.indexOf(key, idx);
+  let guard = 0;
+  while (pos >= 0 && guard < 20) {
+    if (pos > idx) el.append(document.createTextNode(str.slice(idx, pos)));
+    const span = document.createElement("span");
+    span.className = "sgb-clear-pop-hl";
+    span.textContent = key;
+    el.append(span);
+    idx = pos + key.length;
+    pos = str.indexOf(key, idx);
+    guard += 1;
+  }
+  if (idx < str.length) el.append(document.createTextNode(str.slice(idx)));
+}
+
 function SGBShowChapterClear(opts) {
   opts = opts || {};
   const prev = document.getElementById("sgbChapterClearBackdrop");
@@ -21031,17 +21054,20 @@ function SGBShowChapterClear(opts) {
   }
   const heading = document.createElement("h3");
   heading.className = "sgb-clear-pop-title";
-  heading.textContent = (opts.n ? opts.n + "장 · " : "") + (opts.title || "");
+  const headingText = (opts.n ? opts.n + "장 · " : "") + (opts.title || "");
+  if (opts.highlight) sgbHighlightInto(heading, headingText, opts.highlight);
+  else heading.textContent = headingText;
   pop.append(heading);
   if (opts.line) {
     const line = document.createElement("p");
     line.className = "sgb-clear-pop-line";
-    line.textContent = opts.line;
+    if (opts.highlight) sgbHighlightInto(line, opts.line, opts.highlight);
+    else line.textContent = opts.line;
     pop.append(line);
   }
   const btn = document.createElement("button");
   btn.type = "button";
-  btn.className = "sgb-clear-pop-btn";
+  btn.className = "sgb-clear-pop-btn" + (opts.compactButton ? " is-compact" : "");
   btn.textContent = opts.button || "확인";
   let done = false;
   const finish = () => {
