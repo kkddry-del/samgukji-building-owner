@@ -1167,7 +1167,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="profile-plus.css?v=wreath-1226">
 <link rel="stylesheet" href="staff-status.css?v=salary-dd836949">
 <link rel="stylesheet" href="guide.css?v=wreath-1226">
-<link rel="stylesheet" href="story-ch5.css?v=ch13-1226">
+<link rel="stylesheet" href="story-ch5.css?v=angry-fe733432">
 <link rel="stylesheet" href="revenue-stock.css?v=1">
 <link rel="stylesheet" href="famous-chest.css?v=evidence-equip-1225">
 <link rel="stylesheet" href="interior.css?v=ch13-1226">
@@ -2507,12 +2507,12 @@ img,svg{display:block;}
 </style>
 <script src="scout-characters.js?v=scout-portrait-colors-1221"></script>
 <script src="energy.js?v=energy-1225"></script>
-<script src="management.js?v=cond-fd0447af"></script>
+<script src="management.js?v=angry-f724b983"></script>
 <script src="guide.js?v=cond-0758a9a8"></script>
 <script src="story.js?v=helper-names-1220"></script>
 <!-- 메인 스토리 퀘스트 13장 · 메인 91 · 서브 39 · 서브서브 80 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
      (2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에" — 퀘스트 창의 스토리 탭은 없앴다) -->
-<script src="quest-story.js?v=cond-650b066a"></script>
+<script src="quest-story.js?v=angry-8e5b4cc3"></script>
 <script src="interior.js?v=garden-cost-1226"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=construction-1215"></script>
@@ -2522,9 +2522,9 @@ img,svg{display:block;}
 <script src="promo-banner.js?v=shops2-1214"></script>
 <script src="street-groups.js?v=story-1221b"></script>
 <script src="street-bubble.js?v=street-1"></script>
-<script src="lots.js?v=ch13-1226"></script>
+<script src="lots.js?v=angry-db0a08b7"></script>
 <script src="lot-people.js?v=lotpath-1213"></script>
-<script src="lot-interior.js?v=batch-1225-d"></script>
+<script src="lot-interior.js?v=angry-875597fb"></script>
 <script src="income.js?v=revenue-tier-1214"></script>
 <script src="audio.js?v=bounce-1225"></script>
 <script src="haptics.js?v=vibe-1212"></script>
@@ -5116,6 +5116,7 @@ img,svg{display:block;}
   let guide = null;
 
   const management = createManagement({
+    openLot: index => lotInterior.open(index),
     renderOwnerFace: () => charSVG(state.char),
     getBusiness: () => state.business,
     getBuildingName: () => state.buildingName.trim() || "내 건물",
