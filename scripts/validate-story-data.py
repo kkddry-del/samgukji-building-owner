@@ -274,10 +274,14 @@ def main():
         sc = ch.get("scene") or {}
         art = sc.get("art", "")
         # 2026-12-24 — 7장 진입 장면은 2장 조조 재회(비트)와 같은 그림·대사라 뺐다(scene 없음 → line 한 줄로 시작)
-        check(bool(art) or n in (1, 7), "%d장 scene.art 없음" % n)
+        # 2026-12-26 — 4장 진입 '낡은 수첩' 장면도 2장 s2-7 과 겹춘다 없앴다(scene 없음 · 완료 모달은 clearArt).
+        check(bool(art) or n in (1, 4, 7), "%d장 scene.art 없음" % n)
         check((not art) or os.path.exists(os.path.join(ROOT, art.split("?")[0])), "%d장 장면 파일 없음: %s" % (n, art))
-        if n != 7:
+        if n not in (4, 7):
             check(bool(sc.get("lines")), "%d장 scene.lines 없음" % n)
+        clear_art = ch.get("clearArt") or ""
+        if clear_art:
+            check(os.path.exists(os.path.join(ROOT, clear_art.split("?")[0])), "%d장 clearArt 파일 없음: %s" % (n, clear_art))
         check(sc.get("playRecorder") is True if n == 12 else True, "12장 scene.playRecorder 가 true 가 아니다")
         # 챕터 클리어 보상
         cr = ch.get("clearReward") or {}
@@ -485,8 +489,8 @@ def main():
     }
     for ch in chapters:
         art = ((ch.get("scene") or {}).get("art") or "").split("?")[0]
-        if not art and ch["n"] in (1, 7):
-            continue   # 1장 장면은 글 전용(art 없음) · 7장은 중복 진입 장면 삭제(2026-12-24)
+        if not art and ch["n"] in (1, 4, 7):
+            continue   # 1장 장면은 글 전용(art 없음) · 4·7장은 중복 진입 장면 삭제(2026-12-24 · 2026-12-26)
         check(os.path.basename(art) == expected_scene_art[ch["n"]] + ".webp",
               "%d장 장면 파일 매핑 %s != %s" % (ch["n"], os.path.basename(art), expected_scene_art[ch["n"]] + ".webp"))
     try:

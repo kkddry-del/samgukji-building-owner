@@ -15,7 +15,10 @@ const ECONOMY = {
   staffHireCost: 500_000,
   lotCost: 3_000_000,
   buildCost: 2_000_000,
-  expansionCost: 4_000_000,
+  /* 2026-12-26 현민 님 — 층 증축 비용을 층별로 올린다: 2→3층 3,000만 · 3→4층 4,000만 · 4→5층 5,000만.
+     (2층은 원래 있는 층이라 1→2층 증축은 없다 — 코드상 1층에서 불릴 때만 쓰는 안전 폴백 2,000만) */
+  expansionCost: 20_000_000,
+  expansionCostByFloor: {2: 30_000_000, 3: 40_000_000, 4: 50_000_000},
   /* 층 증축 공사 시간 — 2026-12-10 현민 님 통화: "층수 올릴 때 바로. 한 층 올릴 때마다
      일정 시간을 둬서, 그 공사하는 애니메이션이 나왔으면 좋겠거든." ("아, 10초, 10초, 10초.")
      이 한 값만 바꾸면 공사 연출 길이·버튼 카운트·완공 시각이 함께 따라간다.
@@ -2146,6 +2149,15 @@ function jojoGardenPriceActive(business) {
 }
 
 
+/* 지금 floorCount층에서 다음 층으로 올릴 때 드는 증축비(2026-12-26 현민 님 층별 단계 금액).
+   2→3층 3,000만 · 3→4층 4,000만 · 4→5층 5,000만. 1→2층은 보통 없고, 불리면 안전 폴백 ECONOMY.expansionCost(2,000만). */
+function expansionCostFor(floorCount) {
+  const n = Math.floor(Number(floorCount) || 0);
+  const table = ECONOMY.expansionCostByFloor || {};
+  if (Object.prototype.hasOwnProperty.call(table, n)) return table[n];
+  return Math.max(0, Number(ECONOMY.expansionCost) || 0);
+}
+
 function buildingValue(business) {
   const owned = business.lots.filter(Boolean);
   /* 부지에 올라간 건물값 — 소형 건물은 제값, 예전 저장본의 부지 매장은 기존 건설비. */
@@ -2154,10 +2166,13 @@ function buildingValue(business) {
     if (def) return sum + def.cost;
     return sum + (lot.shop ? ECONOMY.buildCost : 0);
   }, 0);
+  /* 증축된 층을 올린 순서대로 층별 증축비를 더한다(2→3층 3,000만 · 3→4층 4,000만 · 4→5층 5,000만). */
+  let expandedValue = 0;
+  for (let f = START_FLOOR_SHOPS.length; f < business.floors.length; f += 1) expandedValue += expansionCostFor(f);
   return ECONOMY.buildingValue
     + owned.length * ECONOMY.lotCost
     + builtValue
-    + (business.floors.length - START_FLOOR_SHOPS.length) * ECONOMY.expansionCost;
+    + expandedValue;
 }
 
 function formatWon(amount) {
@@ -9662,14 +9677,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const floors = business.floors.length;
     const max = ECONOMY.maxFloors;
     const full = floors >= max;
+    const nextCost = full ? 0 : expansionCostFor(floors);
     const buildingFloor = business.floors.find(floorIsBuilding) || null;
     const buildingLevel = buildingFloor ? business.floors.indexOf(buildingFloor) + 1 : 0;
     block.append(buildingMini(business, floors, max, buildingLevel));
     const info = node("div", "", "bld-extend-info");
     const text = node("div", "", "bld-extend-text");
     text.append(node("b", "층 증축"));
-    text.append(node("small", "지금 " + floors + "층 · 최대 " + max + "층 · 한 층 " + formatWon(ECONOMY.expansionCost)
-      + " · 공사 " + buildSecondsText()));
+    text.append(node("small", "지금 " + floors + "층 · 최대 " + max + "층"
+      + (full ? "" : " · 한 층 " + formatWon(nextCost)) + " · 공사 " + buildSecondsText()));
 
     const pips = node("div", "", "bld-pips");
     pips.setAttribute("aria-hidden", "true");
@@ -9683,15 +9699,15 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
     const action = button(full ? "최고 " + max + "층"
       : buildingFloor ? floorBuildLabel(buildingFloor)
-      : "1개 층 증축 · " + formatWon(ECONOMY.expansionCost), () => {
+      : "1개 층 증축 · " + formatWon(nextCost), () => {
       const now = getBusiness();
       if (now.floors.length >= ECONOMY.maxFloors) return;
       /* 공사 중인 층이 있으면 다음 층은 그 층이 끝난 뒤에 — 한 층씩 올린다. */
       if (now.floors.some(floorIsBuilding)) return;
-      buy(ECONOMY.expansionCost, () => {
+      buy(expansionCostFor(now.floors.length), () => {
         expandFloor(now);
       }, (now.floors.length + 1) + "층 증축 공사 시작 · " + buildSecondsText() + " 뒤 완공됩니다");
-    }, full || Boolean(buildingFloor) || business.cash < ECONOMY.expansionCost);
+    }, full || Boolean(buildingFloor) || business.cash < nextCost);
     if (buildingFloor) {
       action.classList.add("is-building");
       action.dataset.buildFloor = String(buildingLevel);
@@ -11258,21 +11274,25 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
 
     for (const [index, lot] of business.lots.entries()) body.append(lotBlock(business, index, lot));
 
-    /* 증축 — 건물 관리와 같은 규칙(공사 중 층으로 붙는다)을 쓴다. */
+    /* 증축 — 건물 관리와 같은 규칙(공사 중 층으로 붙는다)을 쓴다. 비용은 층별 단계 금액(2→3층 3,000만 · 3→4층 4,000만 · 4→5층 5,000만). */
     const estateBuilding = business.floors.find(floorIsBuilding) || null;
     const estateBuildingLevel = estateBuilding ? business.floors.indexOf(estateBuilding) + 1 : 0;
-    const expand = button(estateBuilding ? floorBuildLabel(estateBuilding) : "1개 층 증축", () => {
+    const estateFull = business.floors.length >= ECONOMY.maxFloors;
+    const estateNextCost = estateFull ? 0 : expansionCostFor(business.floors.length);
+    const expand = button(estateBuilding ? floorBuildLabel(estateBuilding)
+      : estateFull ? "최고 " + ECONOMY.maxFloors + "층" : "1개 층 증축 · " + formatWon(estateNextCost), () => {
       if (business.floors.length >= ECONOMY.maxFloors) return;
       if (business.floors.some(floorIsBuilding)) return;
-      buy(ECONOMY.expansionCost, () => { expandFloor(business); },
+      buy(expansionCostFor(business.floors.length), () => { expandFloor(business); },
         (business.floors.length + 1) + "층 증축 공사 시작 · " + buildSecondsText() + " 뒤 완공 · 건물 관리에서 업종을 고르세요");
-    }, business.floors.length >= ECONOMY.maxFloors || Boolean(estateBuilding)
-      || business.cash < ECONOMY.expansionCost);
+    }, estateFull || Boolean(estateBuilding)
+      || business.cash < estateNextCost);
     if (estateBuilding) {
       expand.classList.add("is-building");
       expand.dataset.buildFloor = String(estateBuildingLevel);
     }
-    row("내 상가 증축", business.floors.length + "층 / " + ECONOMY.maxFloors + "층 · " + formatWon(ECONOMY.expansionCost)
+    row("내 상가 증축", business.floors.length + "층 / " + ECONOMY.maxFloors + "층"
+      + (estateFull ? "" : " · " + formatWon(estateNextCost))
       + (estateBuilding ? " · " + floorBuildLabel(estateBuilding) : ""), expand);
 
     gardenLandSection(business);
@@ -15668,11 +15688,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   function renderStaffStatus(business) {
     const info = staffStatusInfo(business, statusTarget);
     if (!info) {
+      hideStatusChangeButton();
       title.textContent = "직원 상태창";
       body.append(node("p", "명단이나 매장에서 직원을 누르면 상태창이 열립니다.", "panel-status"));
       return;
     }
     title.textContent = info.label + " 상태창";
+    syncStatusChangeButton(business, info);
     const root = node("div", "", "sst-root" + (info.rank === "manager" ? " is-manager" : ""));
     /* 승급 등급을 창 전체에 표시한다 — 명패 테두리·오라·이름 옆 배지가 이 클래스를 본다 */
     root.classList.add(rankUpClass(info.grade));
@@ -15908,6 +15930,56 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     statusSdView = false;
     open("staff-status");
     return true;
+  }
+
+  /* 2026-12-26 현민 님 — 상태창 머리의 [점장 변경]·[부점장 변경]·[직원 변경].
+     매장에 배치된 사람의 상태창에서만, 그 자리에 맞는 버튼 하나를 머리(닫기 옆)에 작게 띄운다.
+     누르면 그 층 매장의 기존 자리 선택 시트(interior.js 의 점장·부점장 선택 · 직원 배치)를 연다. */
+  let statusChangeBtn = null;
+  function hideStatusChangeButton() {
+    if (statusChangeBtn) statusChangeBtn.hidden = true;
+  }
+  function statusPostChange(business, info) {
+    if (!business || !info || !info.store) return null;
+    const store = info.store;
+    const floors = Array.isArray(business.floors) ? business.floors : [];
+    const index = floors.indexOf(store);
+    if (index < 0 || !store.shop) return null;
+    const floor = index + 1;
+    if (store.manager === info.name) return {kind: "manager", floor: floor, label: "점장 변경"};
+    if (viceManagerOf(store) === info.name) return {kind: "vice", floor: floor, label: "부점장 변경"};
+    const named = namedStaffList(business).find(person => person && person.name === info.name);
+    if (named && Number(named.floor) === floor) return {kind: "staff", floor: floor, label: "직원 변경"};
+    return null;
+  }
+  function syncStatusChangeButton(business, info) {
+    const form = dialog.querySelector(".panel-head form");
+    if (!form) return;
+    if (!statusChangeBtn) {
+      statusChangeBtn = node("button", "", "sst-post-change");
+      statusChangeBtn.type = "button";
+      statusChangeBtn.setAttribute("data-status-post-change", "");
+      statusChangeBtn.addEventListener("click", () => {
+        const biz = getBusiness();
+        const target = statusPostChange(biz, staffStatusInfo(biz, statusTarget));
+        if (!target) return;
+        hideStatusChangeButton();
+        if (dialog.open) dialog.close();
+        const interior = window.SGBInterior;
+        if (!interior) return;
+        if (target.kind === "staff") {
+          if (typeof interior.openStaffPicker === "function") interior.openStaffPicker(target.floor);
+        } else if (typeof interior.openPostPicker === "function") {
+          interior.openPostPicker(target.floor, target.kind);
+        }
+      });
+      form.prepend(statusChangeBtn);
+    }
+    const target = statusPostChange(business, info);
+    if (!target) { statusChangeBtn.hidden = true; return; }
+    statusChangeBtn.hidden = false;
+    statusChangeBtn.textContent = target.label;
+    statusChangeBtn.setAttribute("aria-label", info.name + " " + target.label);
   }
 
   /* ---------------------------------------------------------
@@ -17104,13 +17176,15 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
      같은 판정으로 '완료 · 보상 받기' 버튼을 달아, 누르면 그 자리에서 바로 수령·다음 항목이 열린다.
      2026-12-22 현민 님 — 가이드 카드와 같은 말로: 아직 안 한 항목은 [수락](누르면 그 화면이 열린다),
      조건을 채운 항목은 [완료](누를 때만 보상). 8장 1억 반환은 [반환] 그대로. */
-  /* 2026-12-22 (#54480) — 남은 항목 안의 다중 조건 체크리스트(완료 줄은 ✓ + 취소선). */
-  function storyCondChecklist(items) {
+  /* 2026-12-22 (#54480) — 남은 항목 안의 다중 조건 체크리스트(완료 줄은 ✓ + 취소선).
+     2026-12-26 현민 님 — 지금 진행 중인(잠기지 않은) 퀘스트 카드의 미완료 조건 줄에만
+     is-cond-pulse 를 붙여 그 줄만 은은하게 깜빡인다(완료 줄 · 잠긴 카드는 그대로). */
+  function storyCondChecklist(items, pulse) {
     const ul = node("ul", "", "nq-cond-list sm-remaining-cond");
     ul.setAttribute("data-cond-list", "1");
     ul.setAttribute("aria-label", "완료 조건");
     for (const it of items) {
-      const li = node("li", "", "nq-cond-item" + (it.done ? " is-done" : ""));
+      const li = node("li", "", "nq-cond-item" + (it.done ? " is-done" : "") + (pulse && !it.done ? " is-cond-pulse" : ""));
       li.setAttribute("data-cond-done", it.done ? "1" : "0");
       const mark = node("span", it.done ? "✓" : "○", "nq-cond-mark");
       mark.setAttribute("aria-hidden", "true");
@@ -17133,7 +17207,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const titleEl = node("b", quest.title, "sm-remaining-title" + (quest.special ? " is-special" : ""));
       if (quest.special) titleEl.prepend(node("span", "스페셜", "special-pill"));
       li.append(titleEl, node("small", quest.desc, "sm-remaining-desc"));
-      if (Array.isArray(quest.condItems) && quest.condItems.length > 1) li.append(storyCondChecklist(quest.condItems));
+      if (Array.isArray(quest.condItems) && quest.condItems.length > 1) li.append(storyCondChecklist(quest.condItems, !locked));
       if (locked) {
         li.append(node("small", "잠김 · 이전 퀘스트 완료 후 진행", "sm-remaining-lock"));
       } else if (!quest.started) {
@@ -17797,6 +17871,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     stopRevenueLive();
     stopBankLive();
     title.textContent = (panel === "influencer" && eventBooking) ? "행사 섭외" : panelNames[panel];
+    if (panel !== "staff-status") hideStatusChangeButton();
     const showStaffRoster = panel === "staffHire";
     head.classList.toggle("panel-head--staff-hire", showStaffRoster);
     staffHireRoster.hidden = !showStaffRoster;

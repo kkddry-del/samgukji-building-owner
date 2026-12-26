@@ -1535,6 +1535,14 @@
 }
 .int-floor-actions .int-btn.is-visit-pulse{ animation:intVisitPulse 1.05s ease-in-out infinite; }
 
+/* ②-2 2장 s2-1 '부점장 모집' ① 완료·② 미완료 — 1층 매장 머리의 [자동 배치] 버튼 깜빡임
+   (interior.js 가 1층 매장이고 s2-1 ① 완료·② 미완료일 때만 is-auto-pulse 를 붙인다) */
+@keyframes intAutoPulse{
+  0%,100%{ transform:scale(1); box-shadow:0 2px 0 #1f5c33, inset 0 1px 0 rgba(255,255,255,.42), 0 0 0 0 rgba(255,224,138,0); }
+  50%{ transform:scale(1.07); box-shadow:0 2px 0 #1f5c33, inset 0 1px 0 rgba(255,255,255,.42), 0 0 0 5px rgba(255,224,138,.62), 0 0 16px 3px rgba(255,196,80,.85); }
+}
+.int-head .int-close.int-auto.is-auto-pulse{ animation:intAutoPulse 1.05s ease-in-out infinite; }
+
 /* ③-1 사장 캐릭터 주위 펄스 링 + 금빛 후광 */
 .oa.is-dining-guide .oa-art{ filter:drop-shadow(0 0 5px rgba(255,216,120,.85)) drop-shadow(0 0 12px rgba(255,190,60,.5)); }
 .oa.is-dining-guide::before{
@@ -1636,6 +1644,7 @@
 @media (prefers-reduced-motion: reduce){
   .int-picker-row.is-jojo-hint{ animation:none; outline:2.5px solid #b6842d; outline-offset:1px; }
   .int-floor-actions .int-btn.is-visit-pulse{ animation:none; outline:2.5px solid #b6842d; outline-offset:2px; }
+  .int-head .int-close.int-auto.is-auto-pulse{ animation:none; outline:2.5px solid #b6842d; outline-offset:2px; }
   .oa.is-dining-guide::before{ animation:none; opacity:.9; }
   .int-dining-guide{ animation:none; }
   .int-spend-float{ animation-duration:.01s; }

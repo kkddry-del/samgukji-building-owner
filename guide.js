@@ -1768,7 +1768,8 @@
           condListEl.setAttribute("aria-label", q.title + " 완료 조건");
           condItems.forEach(function (it) {
             var li = document.createElement("li");
-            li.className = "nq-cond-item gd-quest-cond-item" + (it.done ? " is-done" : "");
+            li.className = "nq-cond-item gd-quest-cond-item" + (it.done ? " is-done" : "")
+              + (!q.locked && !it.done ? " is-cond-pulse" : "");
             li.setAttribute("data-cond-done", it.done ? "1" : "0");
             var mark = document.createElement("span");
             mark.className = "nq-cond-mark gd-quest-cond-mark";

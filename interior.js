@@ -503,7 +503,28 @@
     var getPlayer = config.getPlayer || function () { return {char: {}, charName: "", buildingName: ""}; };
     var openPanel = config.openPanel || function () {};
 
-    /* 2026-12-25 현민 님 — 2장 s2-6 '2층에 조조·직원 배지'에서 '직원들에게 회식비 지급하기'만 미완료인가.
+    /* 2026-12-26 현민 님 — 2장 s2-1 '부점장 모집'에서 ① 점장 뽑기 코인 사용 완료 · ② 부점장 영입 전인가.
+       이 상태에서 s2-1 [수락] 이 1층 매장(floor1)을 열면 상단 [자동 배치] 버튼을 깜빡여 시선을 끈다.
+       부점장이 앉거나(s2-1 완료·② 완료) 다른 층·다른 매장을 열면 깜빡이지 않는다.
+       (quest-story.js viceManagerName · managerCoinUsed 와 같은 판정) */
+    function viceHirePending(business) {
+      if (!business || !business.story || Number(business.story.chapter) !== 2) return false;
+      var story = business.story;
+      var cleared = Array.isArray(story.cleared) ? story.cleared : [];
+      if (cleared.indexOf("s2-1") >= 0) return false;
+      if (story.managerCoinUsed !== true) return false;
+      var floors = Array.isArray(business.floors) ? business.floors : [];
+      var employees = Array.isArray(business.employees) ? business.employees : [];
+      for (var i = 0; i < floors.length; i += 1) {
+        var floor = floors[i];
+        if (!floor || typeof floor.viceManager !== "string" || !floor.viceManager) continue;
+        if (floor.manager === floor.viceManager) continue;
+        if (employees.length && employees.indexOf(floor.viceManager) < 0) continue;
+        return false;
+      }
+      return true;
+    }
+    /* 2026-12-25 현민 님 — 2장 s2-6 '2층에 조조·직원 배치'에서 '직원들에게 회식비 지급하기'만 미완료인가.
        이 상태의 2층 매장에서만 [영업점 내방] 버튼이 깜빡이고, 사장 캐릭터 위 '회식비 지급' 안내가 나온다. */
     function diningTreatOnlyPending(business) {
       if (!business || Number(level) !== 2) return false;
@@ -1065,6 +1086,10 @@
       var store = mode === "floor" ? business.floors[level - 1] : null;
       autoButton.hidden = !store || !store.shop;
       autoButton.style.display = autoButton.hidden ? "none" : "";
+      /* 2026-12-26 현민 님 — 2장 s2-1 ① 완료·② 미완료: 1층 매장에서만 [자동 배치] 버튼이 깜빡인다.
+         부점장을 앉히거나 다른 층·다른 매장으로 가거나 창을 다시 그리면 여기서 바로 꺼진다. */
+      autoButton.classList.toggle("is-auto-pulse",
+        mode === "floor" && level === 1 && !autoButton.hidden && viceHirePending(business));
       var ownerVisiting = floorOwner && !floorOwner.leaving;
       floorOwner = null;
       floorSecretary = null;
@@ -4930,7 +4955,30 @@
       });
     }
 
+    /* 2026-12-26 현민 님 — 점장·부점장·직원 상태창의 [점장 변경]·[부점장 변경]·[직원 변경]이
+       이 층 매장의 기존 자리 선택 시트(점장·부점장 선택 · 직원 배치)를 바로 연다.
+       그 층 매장을 연 뒤(이미 열려 있으면 그대로) 시트를 띄운다. */
+    function openPostPickerAt(floorNo, role) {
+      var business = getBusiness();
+      if (!business || !Array.isArray(business.floors) || !business.floors.length) return;
+      var floor = clamp(Number(floorNo) || 1, 1, business.floors.length);
+      var store = business.floors[floor - 1];
+      if (!store || !store.shop) return;
+      open(floor);
+      openPostPicker(role === "vice" ? "vice" : "manager");
+    }
+    function openStaffPickerAt(floorNo) {
+      var business = getBusiness();
+      if (!business || !Array.isArray(business.floors) || !business.floors.length) return;
+      var floor = clamp(Number(floorNo) || 1, 1, business.floors.length);
+      var store = business.floors[floor - 1];
+      if (!store || !store.shop) return;
+      open(floor);
+      openStaffPicker();
+    }
+
     var api = {open: open, close: close, reopen: reopen, refreshPlayer: refreshPlayer,
+      openPostPicker: openPostPickerAt, openStaffPicker: openStaffPickerAt,
       isOpen: function () { return dialog.open; }};
     window.SGBInterior = api;
     return api;

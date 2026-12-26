@@ -2916,6 +2916,22 @@
   color: #8a7a62; font-weight: 600;
 }
 #betaPanel .nq-cond-progress { display: inline; margin-left: 4px; font-size: 10.5px; font-weight: 800; color: #8a5a17; font-variant-numeric: tabular-nums; }
+/* 2026-12-26 현민 님 — 현재 진행 중인(잠기지 않은) 퀘스트의 미완료 조건 줄만 은은하게 깜빡임.
+   완료 줄(✓ 취소선)·잠긴 카드 줄에는 is-cond-pulse 가 붙지 않는다. */
+@keyframes sgbCondItemPulse{
+  0%,100%{ background-color: rgba(244, 200, 92, 0); }
+  50%{ background-color: rgba(244, 200, 92, .30); }
+}
+@keyframes sgbCondMarkPulse{
+  0%,100%{ color: #a08560; opacity: .72; transform: scale(1); }
+  50%{ color: #c8871d; opacity: 1; transform: scale(1.22); }
+}
+#betaPanel .nq-cond-item.is-cond-pulse { border-radius: 5px; animation: sgbCondItemPulse 1.6s ease-in-out infinite; }
+#betaPanel .nq-cond-item.is-cond-pulse .nq-cond-mark { transform-origin: 50% 55%; animation: sgbCondMarkPulse 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce){
+  #betaPanel .nq-cond-item.is-cond-pulse { animation: none; background-color: rgba(244, 200, 92, .22); }
+  #betaPanel .nq-cond-item.is-cond-pulse .nq-cond-mark { animation: none; color: #b6842d; opacity: 1; }
+}
 @media (orientation: landscape) and (max-height: 560px) {
   #betaPanel .nq-cond-list { gap: 1px; margin: 3px 0 1px; padding: 3px 6px 4px; }
   #betaPanel .nq-cond-item { font-size: 10.5px; line-height: 1.38; }

@@ -18,6 +18,18 @@
   padding: 0 16px 14px;
 }
 .beta-panel.panel-status-card .panel-head h2 { font-family: var(--font-serif); letter-spacing: -.01em; }
+/* 2026-12-26 현민 님 — 상태창 머리의 [점장 변경]·[부점장 변경]·[직원 변경](닫기 옆 작은 보조 버튼).
+   크림·베이지 톤의 단정한 아웃라인 버튼으로 닫기와 같은 높이에 나란히 선다. */
+#betaPanel.panel-status-card .panel-head form { display: flex; align-items: center; gap: 6px; margin: 0; }
+#betaPanel.panel-status-card .panel-head form .sst-post-change {
+  min-height: 38px; padding: 5px 11px; border-radius: 8px;
+  border: 1px solid #c9a763; background: linear-gradient(180deg, #fff8e6, #f5e6c4);
+  color: #5a3a12; font: inherit; font-size: 12.5px; font-weight: 800; line-height: 1.2;
+  white-space: nowrap; cursor: pointer; box-shadow: 0 1.5px 0 #c9a763;
+}
+#betaPanel.panel-status-card .panel-head form .sst-post-change:active { transform: translateY(1px); box-shadow: none; }
+#betaPanel.panel-status-card .panel-head form .sst-post-change:focus-visible { outline: 2px solid #8a5d12; outline-offset: 2px; }
+#betaPanel.panel-status-card .panel-head form .sst-post-change[hidden] { display: none; }
 
 /* ---------- 1. 명패 ---------- */
 .sst-root { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; }

@@ -144,7 +144,7 @@
       badge: "스토리 · 2층", title: "낡은 수첩", who: "조조",
       /* 2026-12-24 현민 님 — 4장 '낡은 수첩' 그림(노식·주인공·조조)을 2장 s2-7
          조조가 2층 정리하다 수첩을 찾는 이 장면에도 띄운다. */
-      art: "assets/story/story-4-old-notebook.webp?v=batch-1225-b",
+      art: "assets/story/story-4-old-notebook.webp?v=batch-1226-b",
       /* 2026-12-25 현민 님 — 대사를 바꾸고 두 창(1번 3줄 · 2번 2줄)으로 나눴다.
          위쪽 조조 초상화가 안 잘리게 한 창에 2~3줄만 둔다. {owner} 는 guide.js 가 주인공 이름으로 바꾼다. */
       pages: [
@@ -270,7 +270,7 @@
         },
         {
           id: "s1-9",
-          title: "직원 이라쓰고 가족이라 읽는다",
+          title: "일잘하는 직원 뽑기 너무 어려워",
           go: "staffHire",
           desc: "노식이 건넨 직원 뽑기 코인으로 직원 뽑기를 돌려 서하를 맞이한다.",
           cond: {kind: "seohaDraw"},
@@ -384,7 +384,7 @@
       title: "첫 개업",
       guide: "노식",
       from: "초반 ①",
-      line: "첫 매장, 장각이 찾아온다.",
+      line: "가족같은 회사를 만들고 싶어서 ..",
       scene: {
         title: "첫 개업",
         art: "assets/story/films/janggak-1222.webp?v=batch-1224-janggak",
@@ -723,7 +723,7 @@
           go: "staff",
           desc: "2층에도 직원 한 명을 더 뽑아 배치한다.",
           cond: {kind: "floorStaff", floor: 2, n: 2},
-          more: [{kind: "chapterDraw", target: "staff", n: 2}],
+          more: [{kind: "chapterDraw", target: "staff", n: 1}],
           cash: 300000,
           exp: 200
         }
@@ -811,30 +811,18 @@
     },
     {
       n: 4,
-      title: "낡은 수첩",
+      title: "가게 확장 이러다 부자 되겠어 ~",
       guide: "노식",
       from: "성장 ①",
       line: "낡은 수첩을 찾는다.",
-      scene: {
-        title: "낡은 수첩",
-        art: "assets/story/story-4-old-notebook.webp?v=batch-1225-b",
-        /* 2026-12-24 현민 님 — 4장 그림을 노식·주인공·조조 구도로 바꾸고(2장에서 수첩을 찾은
-           조조가 서랍 앞에 선 장면), 장보였던 두 줄도 조조로 바꿨다. 장면 뜻(서랍 안쪽 수첩 조각,
-           숫자가 안 맞음)은 그대로. */
-        lines: [
-          {who: "조조", text: "사장님이 끝까지 보시던 자리예요. 서랍 안쪽에서 수첩 조각이 나왔어요."},
-          {who: "노식", text: "서랍 안쪽에서 수첩 조각이로군."},
-          {who: "조조", text: "한번 다 맞춰 보시겠어요? 숫자가 서로 통하는지 보시죠."},
-          {who: "주인공", text: "숫자가… 서로 안 맞네요."}
-        ]
-      },
-      /* 2026-12-26 현민 님 — "4장 이 사진 [2장]이랑 겹쳐" · "이거 빼줘".
-         4장 진입 장면('낡은 수첩' · story-4-old-notebook.webp · 조조·노식·주인공 4줄)이 2장 s2-7
-         '낡은 수첩 발견' 장면과 같은 그림·같은 이야기라 겹친다 → 장면을 잠시 내린다(scenePaused).
-         · 그림·대사 데이터와 assets/story/story-4-old-notebook.webp 파일, 2장 s2-7 의 '낡은 수첩' 장면은 그대로 둔다.
-         · 4장 타이틀 카드('제 4장 · 낡은 수첩') 뒤 바로 4장 스토리 퀘스트 카드(s4-1)로 간다.
-         · s4-1 의 조건 chapterSeen(4) 는 4장을 시작(가이드 카드 열림 · guide.chapters['4'])하면 채워진다. */
+      /* 2026-12-26 현민 님 — 4장 진입 '낡은 수첩' 장면은 2장 s2-7 '낡은 수첩 발견'과 그림·이야기가
+         겹쳐 없앤다(scene 데이터 삭제 · scenePaused). 4장 타이틀 카드 뒤 바로 4장 스토리 퀘스트 카드(s4-1)로
+         가고, s4-1 의 조건 chapterSeen(4) 는 4장을 시작(가이드 카드 열림 · guide.chapters['4'])하면 채워진다.
+         4장 완료 모달(clearArt · clearLine)은 건물 밖에서 새 층이 공사로 올라가는 장면을 서하·노식·조조가
+         바라보는 새 그림과 새 한 줄을 쓴다(2장 s2-7 의 '낡은 수첩' 장면은 그대로 둔다). */
       scenePaused: true,
+      clearArt: "assets/story/ch4-clear-expansion-1226.webp?v=batch-1226-b",
+      clearLine: "건물을 한 층 더 올릴 준비를 마쳤다.",
       clearReward: {
         coin: {kind: "manager", n: 1}
       },
@@ -877,7 +865,7 @@
           id: "s4-4",
           title: "3층 증축",
           go: "bld",
-          desc: "건물 관리에서 3층을 증축한다(증축비 400만 원).",
+          desc: "건물 관리에서 3층을 증축한다(증축비 3,000만 원).",
           cond: {kind: "floors", n: 3},
           cash: 400000,
           exp: 250
@@ -928,7 +916,7 @@
               cash: 30000,
               exp: 30,
               lines: [
-                {who: "노식", text: "3층 위로 쌓으려면 증축비 400만 원일세."},
+                {who: "노식", text: "2층에서 3층으로 쌓으려면 증축비 3,000만 원일세."},
                 {who: "주인공", text: "공사는 오래 걸리나요?"},
                 {who: "노식", text: "10초면 끝나지. 그 뒤엔 미분양 층."},
                 {who: "노식", text: "최대 5층까지 올릴 수 있다네."}
@@ -1796,7 +1784,7 @@
           id: "s8-4",
           title: "동네 상권 지도",
           go: "alley",
-          desc: "동네 상권 지도를 확인하고, 건물을 4층까지 증축한다(증축 400만).",
+          desc: "동네 상권 지도를 확인하고, 건물을 4층까지 증축한다(증축 4,000만).",
           cond: {kind: "check", key: "alley"},
           more: [{kind: "floors", n: 4}],
           cash: 500000,
@@ -3460,6 +3448,9 @@
     var hadChapterDraws = !!(story.chapterDraws && typeof story.chapterDraws === "object" && !Array.isArray(story.chapterDraws));
     if (!hadChapterDraws) story.chapterDraws = {};
     if (!hadChapterDraws && story.achieved["s2-1"] === true && story.cleared.indexOf("s2-1") < 0) delete story.achieved["s2-1"];
+    /* 2026-12-26 현민 님 — chapterDraw(직원·점장 뽑기 N회) 조건은 그 퀘스트를 [수락]한 뒤에 뽑은 횟수만 센다.
+       수락 시점의 장별 뽑기 누계(story.chapterDraws[장])를 퀘스트별 기준선(story.questDrawBase[id])으로 남긴다. */
+    if (!story.questDrawBase || typeof story.questDrawBase !== "object" || Array.isArray(story.questDrawBase)) story.questDrawBase = {};
     /* 2026-12-22 — 장별 행사(광장 행사 설치) 횟수(이번 장에 들어온 뒤의 것만) — 3장 s3-5 '앞마당 행사'.
        management.js 의 행사 설치 버튼이 note("event", business) 로 올린다. */
     if (!story.chapterEvents || typeof story.chapterEvents !== "object" || Array.isArray(story.chapterEvents)) story.chapterEvents = {};
@@ -3583,9 +3574,11 @@
        띄워 같은 장각 사진이 두 번 나오지 않게 한다(장면 카드가 사진을 이어 보여 준다). */
     /* 2026-12-25 현민 님 — scenePaused(2장 장각 '첫 개업' 잠시 내림) 장은 장 완료 모달에도 그림을 빼지 않는다 */
     var sharedWithScene = Boolean((ch.sceneAt && ch.scene && ch.scene.art) || ch.scenePaused);
+    /* 2026-12-26 현민 님 — 4장 완료 모달은 새 공사 그림(ch.clearArt)과 새 한 줄(ch.clearLine)을 쓴다. */
+    var clearArt = ch.clearArt || (sharedWithScene ? "" : ((ch.scene && ch.scene.art) || ""));
     return {
-      n: ch.n, title: ch.title, line: ch.line,
-      art: sharedWithScene ? "" : ((ch.scene && ch.scene.art) || ""),
+      n: ch.n, title: ch.title, line: ch.clearLine || ch.line,
+      art: clearArt,
       final: ch.n === NEVER,
       show: !clearSeenOf(business, ch.n),
     };
@@ -4257,7 +4250,7 @@
       need = Math.max(need, Math.floor(Number(c.n) || 1));
     }
     if (!need) return false;
-    return chapterDrawCountOf(business, "staff") < need;
+    return questChapterDrawCountOf(business, q.id, "staff") < need;
   }
   /* ── 3장 새 흐름(2026-12-22) 전용 판정 ─────────────────────────────────────
      · chapterSeen : n장 스토리 장면을 본 적 있는가(3장 s3-1 '장사 부진' — 3장 진입 장면).
@@ -4581,6 +4574,35 @@
     if (target === "staff") return staff;
     return managers;
   }
+  /* 2026-12-26 현민 님 — "전에 한 퀘스트에서 직원 뽑기를 한 것까지 세는 것 같다. 수락 이후에 개수만 세라".
+     퀘스트를 [수락]한 순간의 장별 뽑기 누계를 기준선으로 남기고, 그 뒤에 뽑은 횟수만 센다.
+     기준선이 없는 예전 저장본(이 기능 전에 이미 시작한 퀘스트)은 예전처럼 이번 장 누계를 그대로 쓴다. */
+  function recordQuestDrawBase(business, questId) {
+    var story = storyOf(business);
+    if (!story || !questId) return null;
+    if (!story.questDrawBase || typeof story.questDrawBase !== "object" || Array.isArray(story.questDrawBase)) story.questDrawBase = {};
+    if (story.questDrawBase[questId] && typeof story.questDrawBase[questId] === "object") return story.questDrawBase[questId];
+    var base = {
+      chapter: story.chapter,
+      manager: chapterDrawCountOf(business, "manager"),
+      staff: chapterDrawCountOf(business, "staff")
+    };
+    story.questDrawBase[questId] = base;
+    return base;
+  }
+  function questChapterDrawCountOf(business, questId, target) {
+    var total = chapterDrawCountOf(business, target);
+    if (!questId) return total;
+    var story = storyOf(business);
+    var base = story && story.questDrawBase ? story.questDrawBase[questId] : null;
+    if (!base || typeof base !== "object") {
+      /* 기준선이 없다 — 아직 수락 전이면 0회, 예전 저장본에서 이미 수락해 둔 퀘스트면 예전처럼 이번 장 누계. */
+      return questStarted(questId, business) ? total : 0;
+    }
+    if (Number(base.chapter) !== Number(story.chapter)) return 0;
+    var before = Math.max(0, Math.floor(Number(base[target]) || 0));
+    return Math.max(0, total - before);
+  }
   function drawLabel(target) {
     return target === "staff" ? "직원 뽑기" : target === "any" ? "뽑기" : "점장 뽑기";
   }
@@ -4655,7 +4677,7 @@
     var list = condList(quest);
     if (!list.length) return false;
     for (var i = 0; i < list.length; i += 1) {
-      if (!condOkOne(list[i], business)) return false;
+      if (!condOkOne(list[i], business, quest.id)) return false;
     }
     /* 지금 열려 있는 장(또는 지난 장)의 항목이면 달성 사실을 영구 기록한다 — 미래 장 항목은 아직 찍지 않는다.
        2026-12-21 (#51369) — 같은 장의 메인 quests[] 는 순서대로 하나씩만 열리므로 달성 래치도
@@ -4671,7 +4693,7 @@
     // 이전 저장은 5억 시작금에 이미 포함되어 있었으므로 수령 완료로 이어준다.
     return Boolean(business) && (!business.bank || business.bank.openingLoanClaimed !== false);
   }
-  function condOkOne(cond, business) {
+  function condOkOne(cond, business, questId) {
     cond = cond || {};
     var story = storyOf(business);
     switch (cond.kind) {
@@ -4733,7 +4755,7 @@
       case "booking": return bookingDone(business);
       case "draw": return drawCountOf(business, cond.target) >= (cond.n || 1);
       /* 2026-12-21 (#51537) — 이번 장에 들어온 뒤의 뽑기만 센다(s2-1). */
-      case "chapterDraw": return chapterDrawCountOf(business, cond.target) >= (cond.n || 1);
+      case "chapterDraw": return questChapterDrawCountOf(business, questId, cond.target) >= (cond.n || 1);
       case "buy": return marketBuysOf(business) >= (cond.n || 1);
       case "scout": return scoutedOf(business) >= (cond.n || 1);
       case "board": return boardCondOk(business);
@@ -4786,6 +4808,14 @@
     /* 2026-12-26 현민 님 — 5장 s5-7 '남화노선을 넘어서': [수락] 순간의 완공 층수를 기준점으로 남긴다(그 뒤 +1층 증축). */
     if (result && result.ok && id === "s5-7" && !result.already) {
       ch5Record(business).expansionBase = completedFloorCount(business);
+    }
+    /* 2026-12-26 현민 님 — chapterDraw 조건(직원·점장 뽑기 N회)이 있는 퀘스트는 [수락] 순간의
+       뽑기 누계를 기준선으로 남긴다 — 수락한 뒤에 뽑은 횟수만 센다. */
+    if (result && result.ok && !result.already && q) {
+      var drawConds = condList(q);
+      for (var dc = 0; dc < drawConds.length; dc += 1) {
+        if (drawConds[dc] && drawConds[dc].kind === "chapterDraw") { recordQuestDrawBase(business, q.id); break; }
+      }
     }
     return result;
   }
@@ -4882,7 +4912,7 @@
       case "taxPaid": now = "세금 정산 " + taxPaidCount(business) + "건"; break;
       case "booking": now = bookingDone(business) ? "가수 초청 완료" : "행사 섭외 전"; break;
       case "draw": now = drawLabel(cond.target) + " " + drawCountOf(business, cond.target) + "회"; break;
-      case "chapterDraw": now = "이번 장 " + drawLabel(cond.target) + " " + chapterDrawCountOf(business, cond.target) + "회"; break;
+      case "chapterDraw": now = "수락 후 " + drawLabel(cond.target) + " " + questChapterDrawCountOf(business, quest && quest.id, cond.target) + "회"; break;
       case "buy": now = "시장 구매 " + marketBuysOf(business) + "회"; break;
       case "scout": now = "스카우트 " + scoutedOf(business) + "명"; break;
       case "board": now = boardCondOk(business) ? "이사회 개최 가능"
@@ -4910,7 +4940,7 @@
         now = placedNow ? cond.name + " " + postLabel + " 배치 완료" : cond.name + " " + postLabel + " 미배치";
         break;
       }
-      case "seohaDraw": now = seohaDrawn(business) ? "서하 뽑기 완료" : "직원 이라쓰고 가족이라 읽는다"; break;
+      case "seohaDraw": now = seohaDrawn(business) ? "서하 뽑기 완료" : "일잘하는 직원 뽑기 너무 어려워"; break;
       /* 2026-12-21 — 2장 7단계 새 흐름 */
       case "vice": {
         var viceNow = viceManagerName(business);
@@ -5389,10 +5419,10 @@
     if (quest.pay > 0) {
       var payExtras = condList(quest);
       for (var pe = 1; pe < payExtras.length; pe += 1) {
-        if (!condOkOne(payExtras[pe], business)) return {ok: false, reason: "cond"};
+        if (!condOkOne(payExtras[pe], business, quest.id)) return {ok: false, reason: "cond"};
       }
       if (quest.cond.kind === "debt") {
-        if (!condOkOne(quest.cond, business)) {
+        if (!condOkOne(quest.cond, business, quest.id)) {
           if (typeof window.SGBBankRepay === "function") {
             var repayRes = window.SGBBankRepay(business, quest.pay, false);
             if (!repayRes || !repayRes.ok) return {ok: false, reason: (repayRes && repayRes.reason) || "cash"};
@@ -5582,7 +5612,7 @@
     var payExtras = condList(quest);
     var extraOk = true;
     for (var pe = 1; pe < payExtras.length; pe += 1) {
-      if (!condOkOne(payExtras[pe], business)) { extraOk = false; break; }
+      if (!condOkOne(payExtras[pe], business, quest.id)) { extraOk = false; break; }
     }
     /* 2026-12-21 (#51369) — 메인 quests[] 순차 진행: 차례가 되지 않은 항목은 반환·상환도 잠김. */
     var payLocked = !questUnlocked(quest, business);
@@ -6023,7 +6053,7 @@
       desc.append(el("small", "nq-lock-note", "이전 퀘스트 완료 후 진행"));
     }
     desc.append(el("strong", "", (quest.pay > 0 ? "비용 " + won(quest.pay) + " · " : "") + rewardText(quest)));
-    if (condItems) desc.append(condItemListEl(condItems));
+    if (condItems) desc.append(condItemListEl(condItems, null, !done && !locked && !isReady));
     row.append(desc);
 
     var started = done || questStarted(quest.id,business);
@@ -6043,7 +6073,7 @@
       var rowExtras = condList(quest);
       var rowExtraOk = true;
       for (var reIdx = 1; reIdx < rowExtras.length; reIdx += 1) {
-        if (!condOkOne(rowExtras[reIdx], business)) { rowExtraOk = false; break; }
+        if (!condOkOne(rowExtras[reIdx], business, quest.id)) { rowExtraOk = false; break; }
       }
       if (!rowExtraOk) {
         action.disabled = true;
@@ -6309,7 +6339,7 @@
     desc.append(el("p", "", helper.chapter + "장 · " + helper.role + " — " + helper.desc));
     /* 2026-12-22 (#54480) — 조력자(조조) 다중 조건은 조건별 체크리스트(완료 줄 취소선)로 보여 준다. */
     var helperItems = !helper.joined && helper.state !== "locked" ? helper.condItems : null;
-    if (helperItems && helperItems.length > 1) desc.append(condItemListEl(helperItems));
+    if (helperItems && helperItems.length > 1) desc.append(condItemListEl(helperItems, null, true));
     else if (helper.condText) desc.append(el("small", "", "조건 · " + helper.condText));
     desc.append(el("small", "", helper.stateText));
     desc.append(el("strong", "", (isJojo ? "조조 점장 합류 · " : "") + "경험치 " + helper.exp));
@@ -6354,12 +6384,12 @@
     var list = condList(sub);
     var parts = [];
     for (var si = 0; si < list.length; si += 1) {
-      var p = subProgressTextOne(list[si], business);
+      var p = subProgressTextOne(list[si], business, sub && sub.id);
       if (p) parts.push(p);
     }
     return parts.join(" · ");
   }
-  function subProgressTextOne(cond, business) {
+  function subProgressTextOne(cond, business, questId) {
     cond = cond || {};
     switch (cond.kind) {
       case "stores": return openStores(business) + "/" + (cond.n || 1);
@@ -6405,7 +6435,7 @@
       case "taxPaid": return taxPaidCount(business) + "/" + (cond.n || 1);
       case "booking": return bookingDone(business) ? "1/1" : "0/1";
       case "draw": return drawCountOf(business, cond.target) + "/" + (cond.n || 1);
-      case "chapterDraw": return chapterDrawCountOf(business, cond.target) + "/" + (cond.n || 1);
+      case "chapterDraw": return questChapterDrawCountOf(business, questId, cond.target) + "/" + (cond.n || 1);
       case "buy": return marketBuysOf(business) + "/" + (cond.n || 1);
       case "scout": return scoutedOf(business) + "/" + (cond.n || 1);
       case "board": return boardCondOk(business) ? "1/1"
@@ -6535,7 +6565,7 @@
       case "taxPaid": return "세금 정산 " + n + "건 하기";
       case "booking": return "행사 섭외로 가수 초청하기";
       case "draw": return drawLabel(cond.target) + " " + n + "회 돌리기";
-      case "chapterDraw": return "이번 장 " + drawLabel(cond.target) + " " + n + "회 돌리기";
+      case "chapterDraw": return drawLabel(cond.target) + " " + n + "회 돌리기";
       case "buy": return "동네 시장에서 식자재 " + n + "번 사기";
       case "scout": return "스카우트 제의 " + n + "명 성공하기";
       case "board": return "지분 " + BOARD_STAKE + "%로 이사회 열기";
@@ -6543,7 +6573,7 @@
       case "assignedAll": return "영업 중인 모든 층에 점장 배치하기";
       case "secretary": return "사장실에 비서 배치하기";
       case "post": return cond.name + (cond.role === "manager" ? " 점장 자리 배치하기" : " 알바 배치하기");
-      case "seohaDraw": return "직원 이라쓰고 가족이라 읽는다";
+      case "seohaDraw": return "일잘하는 직원 뽑기 너무 어려워";
       case "vice": return cond.label || "부점장 임명하기";
       case "managerCoin": return cond.label || "점장 뽑기 코인 사용하기";
       case "beat": {
@@ -6586,10 +6616,10 @@
         progress: Math.min(f2.staff, f2.needStaff) + "/" + f2.needStaff },
     ];
   }
-  function condItemOne(cond, business, forceDone) {
+  function condItemOne(cond, business, forceDone, questId) {
     var label = condItemLabel(cond);
     if (!label) return null;
-    var done = Boolean(forceDone || condOkOne(cond, business));
+    var done = Boolean(forceDone || condOkOne(cond, business, questId));
     var progress = "";
     if (!done) {
       if (cond.kind === "gardenAuto") {
@@ -6597,7 +6627,7 @@
         progress = "매입 " + Math.min(gj.bought, gj.need) + "/" + gj.need
           + " · 점장 " + Math.min(gj.waitingManagers, 2) + "/2";
       } else {
-        progress = subProgressTextOne(cond, business) || "";
+        progress = subProgressTextOne(cond, business, questId) || "";
         /* 0/1 · 1/1 은 체크 표시와 같은 뜻이라 진행 수를 따로 붙이지 않는다. */
         if (progress === "0/1" || progress === "1/1") progress = "";
       }
@@ -6629,7 +6659,7 @@
         for (var f = 0; f < f2Items.length; f += 1) items.push(f2Items[f]);
         continue;
       }
-      var item = condItemOne(cond, business, forceDone);
+      var item = condItemOne(cond, business, forceDone, id);
       if (item) items.push(item);
     }
     return items.length > 1 ? items : null;
@@ -6642,14 +6672,16 @@
     if (!helper.cond) return null;
     return condItemsFor({cond: helper.cond}, business, {forceDone: Boolean(helper.joined)});
   }
-  /* 조건별 체크리스트 DOM — 완료 줄은 is-done(취소선·✓), 진행 중 줄은 글씨만 진하게 + (진행 수). */
-  function condItemListEl(items, className) {
+  /* 조건별 체크리스트 DOM — 완료 줄은 is-done(취소선·✓), 진행 중 줄은 글씨만 진하게 + (진행 수).
+     2026-12-26 현민 님 — 지금 진행 중인 퀘스트 카드의 미완료 조건 줄에만 is-cond-pulse 를 붙여
+     그 줄만 은은하게 깜빡인다(pulse 가 참일 때 · 완료된 줄은 붙지 않는다). */
+  function condItemListEl(items, className, pulse) {
     var list = el("ul", className || "nq-cond-list");
     list.setAttribute("data-cond-list", "1");
     list.setAttribute("aria-label", "완료 조건");
     for (var i = 0; i < items.length; i += 1) {
       var it = items[i] || {};
-      var li = el("li", "nq-cond-item" + (it.done ? " is-done" : ""));
+      var li = el("li", "nq-cond-item" + (it.done ? " is-done" : "") + (pulse && !it.done ? " is-cond-pulse" : ""));
       li.setAttribute("data-cond-done", it.done ? "1" : "0");
       var mark = el("span", "nq-cond-mark", it.done ? "✓" : "○");
       mark.setAttribute("aria-hidden", "true");

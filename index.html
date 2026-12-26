@@ -1164,13 +1164,13 @@ img,svg{display:block;}
 <link rel="stylesheet" href="influencer-phone.css?v=1">
 <link rel="stylesheet" href="model-live.css?v=1225">
 <link rel="stylesheet" href="event-booking.css?v=batch-1223">
-<link rel="stylesheet" href="profile-plus.css?v=ch2title-1226">
-<link rel="stylesheet" href="staff-status.css?v=staff-relic-1215">
-<link rel="stylesheet" href="guide.css?v=ch2title-1226">
+<link rel="stylesheet" href="profile-plus.css?v=batch-1226-b">
+<link rel="stylesheet" href="staff-status.css?v=batch-1226-b">
+<link rel="stylesheet" href="guide.css?v=batch-1226-b">
 <link rel="stylesheet" href="story-ch5.css?v=ch5-1226">
 <link rel="stylesheet" href="revenue-stock.css?v=1">
 <link rel="stylesheet" href="famous-chest.css?v=evidence-equip-1225">
-<link rel="stylesheet" href="interior.css?v=batch-1225-d">
+<link rel="stylesheet" href="interior.css?v=batch-1226-b">
 <link rel="stylesheet" href="hud.css?v=ext-5f-1">
 <link rel="stylesheet" href="extension.css?v=construction-1215">
 <link rel="stylesheet" href="staff-draw.css?v=result-center-1225">
@@ -2507,13 +2507,13 @@ img,svg{display:block;}
 </style>
 <script src="scout-characters.js?v=scout-portrait-colors-1221"></script>
 <script src="energy.js?v=energy-1225"></script>
-<script src="management.js?v=ch5-1226"></script>
-<script src="guide.js?v=ch5lobby-1226"></script>
+<script src="management.js?v=batch-1226-b"></script>
+<script src="guide.js?v=batch-1226-b"></script>
 <script src="story.js?v=helper-names-1220"></script>
 <!-- 메인 스토리 퀘스트 12장 · 메인 84 · 서브 36 · 서브서브 75 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
      (2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에" — 퀘스트 창의 스토리 탭은 없앴다) -->
-<script src="quest-story.js?v=ch5lobby-1226"></script>
-<script src="interior.js?v=ch5-1226"></script>
+<script src="quest-story.js?v=batch-1226-b"></script>
+<script src="interior.js?v=batch-1226-b"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=construction-1215"></script>
 <script src="ambient.js?v=all-1219"></script>
@@ -2946,7 +2946,14 @@ img,svg{display:block;}
     const max = Number.isFinite(ECONOMY.maxFloors) ? ECONOMY.maxFloors : 5;
     if (business.floors.length <= max) return;
     const removed = business.floors.splice(max);
-    const refund = removed.length * (Number.isFinite(ECONOMY.expansionCost) ? ECONOMY.expansionCost : 0);
+    /* 2026-12-26 — 층별 증축비(2→3층 3,000만 · 3→4층 4,000만 · 4→5층 5,000만)를 잘라낸 층마다 돌려준다. */
+    const tierTable = ECONOMY.expansionCostByFloor || {};
+    let refund = 0;
+    for (let i = 0; i < removed.length; i += 1) {
+      const from = max + i;
+      refund += Object.prototype.hasOwnProperty.call(tierTable, from) ? tierTable[from]
+        : (Number.isFinite(ECONOMY.expansionCost) ? ECONOMY.expansionCost : 0);
+    }
     if (refund) business.cash += refund;
     /* 잘라낸 결과를 바로 저장한다 — 다음 새로고침에서 같은 층을 또 돌려주지 않게. */
     saveProfile();
