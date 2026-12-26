@@ -12410,28 +12410,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       showSelection();
     }
 
-    /* 2026-12-26 — 5장 s5-6 '남화 본사 찾아가기': 퀘스트가 진행 중(s5-6 수락~완료 전, 로비 장면을 아직 안 봄)이면
-       남화 막걸리 본사를 누를 때 1층 로비 대면 장면을 먼저 연다. 장면을 닫으면 lobbySeen 이 남아 s5-6 이 완료 가능해진다. */
-    function tryCh5NamhwaLobby() {
-      const api = window.SGBStoryIntruders;
-      if (!api || typeof api.openNamhwaLobby !== "function") return false;
-      try {
-        if (typeof api.lobbyActive === "function" && !api.lobbyActive(business)) return false;
-        return Boolean(api.openNamhwaLobby(business, function () {
-          if (typeof window.SGBRefreshOpenPanel === "function") window.SGBRefreshOpenPanel();
-          else if (typeof onChange === "function") onChange();
-        }));
-      } catch (error) { return false; }
-    }
-    const ch5LobbyActive = (function () {
-      const api = window.SGBStoryIntruders;
-      if (!namhwa || !api || typeof api.lobbyActive !== "function") return false;
-      try { return Boolean(api.lobbyActive(business)); } catch (error) { return false; }
-    })();
-
     function openBuilding(building) {
-      /* 5장 s5-6 — 남화 막걸리 본사를 누르면 1층 로비 대면 장면을 먼저 연다. */
-      if (building === namhwa && ch5LobbyActive && tryCh5NamhwaLobby()) return;
       selectedDistrict = building.district;
       selectedBuilding = building;
       /* 다른 건물을 고르면 그 전 건물의 [구매] 확인 카드는 접는다. */
@@ -12493,12 +12472,6 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
           storyBox.append(helperList);
           storyBox.append(node("p", model.stakeText, "namhwa-stake"));
           info.append(storyBox);
-          if (ch5LobbyActive) {
-            info.append(node("p", "1층 로비에서 장각에게 할 말을 전하세요.", "market-hint ch5-lobby-hint"));
-            const lobbyGo = button("1층 로비로 가기", () => { tryCh5NamhwaLobby(); });
-            lobbyGo.classList.add("ch5-lobby-go");
-            info.append(lobbyGo);
-          }
         }
         /* 다섯 매물 — 매출·건물 가치·구매 조건(주식 20%)·가격 내역·[구매].
            매물이 아닌 건물(내 건물·군웅 소형 등)은 매출·건물 가치만 요약해 보여 준다. */
@@ -12614,10 +12587,6 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       </svg>`;
       marker.append(art);
       if (isLandmark) marker.append(node("span", building === player ? "내 건물" : building.faction, "market-building-chip"));
-      if (building === namhwa && ch5LobbyActive) {
-        marker.classList.add("is-story-target");
-        marker.dataset.ch5Target = "1";
-      }
       marker.addEventListener("click", () => openBuilding(building));
       position(marker, building);
       markers.set(building, marker);
@@ -19262,7 +19231,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       window.SGBGuide.payback(options.questId);
       return;
     }
-    if (key === "main") { if (dialog && dialog.open) dialog.close(); return; }
+    if (key === "main") {
+      if (dialog.open) dialog.close();
+      if (window.SGBGroupSigns) window.SGBGroupSigns.sync(getBusiness());
+      return;
+    }
     /* 2026-12-20 (#50188) — 스토리 퀘스트 b2-2 '사무실 비서 배치' 의 [이동]·[바로가기] —
        사장실(건물주 사무실) 화면으로 바로 연다(비서 배치 카드는 그 화면 안에 있다). */
     if (key === "office" && window.SGBInterior) {
