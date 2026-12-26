@@ -1249,7 +1249,7 @@
            [수락] 때 장각이 시비 거는 짧은 장면(startScene)을 더한다.
          · 5-3·5-4·5-5: 장각이 시킨 장보·장량이 2층 매장 · 좌측 확장부지 · 텃밭에 나타나
            그 퀘스트가 진행 중(수락~퇴치)일 때만 매출을 깎는다. 눌러서 퇴치하면(banish) 즉시 멈춘다.
-         · 5-6: 부동산 • 지도에서 남화 막걸리 본사를 누르면 1층 로비 대면 장면 → 장면 확인 시 완료.
+         · 5-6: 메인 화면에서 남화그룹 본사를 누르면 1층 로비 대면 장면 → 장면 확인 시 완료.
          · 5-7: "남화노선을 넘겠다" 다짐 뒤 1층 더 증축(시작 시점 층수 + 1) → 6장 완료 → 7장.
          · 2026-12-26 현민 님 — 6장 시작 장면 정지 그림은 웹툰 그림체(janggak-opening-1226.webp)로,
            15초 실사 영상(janggak-1222.mp4)은 [영상 보기] 버튼으로만 그대로 재생한다(자동 재생 없음).
@@ -1378,8 +1378,8 @@
         {
           id: "s6-6",
           title: "남화 본사 찾아가기",
-          go: "market",
-          desc: "부동산 • 지도에서 남화 막걸리 본사를 눌러 1층 로비에서 할 말을 전한다.",
+          go: "main",
+          desc: "메인 화면에서 깜빡이는 남화그룹 본사를 눌러 1층 로비에서 할 말을 전한다.",
           cond: {kind: "namhwaLobby"},
           cash: 400000,
           exp: 300,
@@ -3471,7 +3471,7 @@
     return true;
   }
 
-  /* ── 5-6 '남화 본사 찾아가기' — 부동산 • 지도에서 남화 막걸리 본사를 누르면 1층 로비 대면 장면 ── */
+  /* ── 5-6 '남화 본사 찾아가기' — 메인 화면에서 남화그룹 본사를 누르면 1층 로비 대면 장면 ── */
   function namhwaLobbyActive(business) {
     if (!business || !questOngoing(business, "s6-6")) return false;
     return ch6Record(business).lobbySeen !== true;
@@ -3566,7 +3566,7 @@
      장면은 기존 특별 장면 모달(SGBShowStoryScene — 글·화자 얼굴)을 그대로 쓴다. */
   function startSceneOf(questId) {
     /* s5-6 '남화 본사 찾아가기'의 startScene 은 [수락] 때가 아니라
-       부동산 • 지도에서 남화 막걸리 본사를 누르는 순간(openNamhwaLobby)에 보여 준다. */
+       메인 화면에서 남화그룹 본사를 누르는 순간(openNamhwaLobby)에 보여 준다. */
     if (questId === "s6-6") return null;
     var rows = allQuests();
     for (var i = 0; i < rows.length; i += 1) {
@@ -7800,6 +7800,7 @@
     openIntruderBanish: openIntruderBanish,
     openNamhwaLobby: openNamhwaLobby,
     namhwaLobbyActive: namhwaLobbyActive,
+    namhwaVisitPending: function (business) { return questOngoing(business, "s6-6"); },
     expansionState: function (business) { return expansionState(business, false); },
     completedFloorCount: completedFloorCount,
   };
