@@ -1685,4 +1685,31 @@
 .crew-badge.vice { --crew-fill:#c3e1ff; --crew-ink:#113b78; --crew-edge:#3973b5; }
 .crew-badge.staff { --crew-fill:#baf1cc; --crew-ink:#104e33; --crew-edge:#30835d; }
 .crew-badge.part { --crew-fill:#e8d5ff; --crew-ink:#54208b; --crew-edge:#9251b6; }
-.ia:is(.manager,.vice,.staff) > .ia-bubble { width:max-content; max-width:32cqw; }
+
+/* 직책 표시와 같은 무대 좌표를 사용해 사람 뒤에 대사가 가려지지 않게 한다. */
+.int-figures > .ia-bubble,
+.lot-int-stage .lot-bubble {
+  box-sizing:border-box; width:max-content; max-width:35cqw;
+  padding:.38em .72em; border-radius:clamp(6px,2.6cqw,13px);
+  border:1.4px solid #654729;
+  background:#fff9eb; color:#392719; line-height:1.32;
+  white-space:normal; word-break:keep-all; overflow-wrap:anywhere;
+  box-shadow:0 2px 4px #3f260d38; text-align:center;
+}
+.int-figures > .ia-bubble {
+  z-index:1000; transform-origin:var(--speech-tail,50%) 100%;
+  transition:opacity .15s ease, transform .16s ease-out, visibility .15s;
+}
+.int-figures > .ia-bubble::after,
+.lot-int-stage .lot-bubble::after {
+  box-sizing:border-box; left:var(--speech-tail,50%); bottom:-.36em; margin:0;
+  width:.68em; height:.68em; background:#fff9eb;
+  border:0; border-right:1.4px solid #654729; border-bottom:1.4px solid #654729;
+  border-radius:0 0 .12em 0; transform:translateX(-50%) rotate(45deg);
+}
+.lot-int-stage .lot-bubble {
+  filter:none; opacity:1; transform:translate(-50%,-100%);
+  animation:none; transition:opacity .2s; text-shadow:none;
+}
+.lot-int-stage .lot-bubble.out { opacity:0; }
+
