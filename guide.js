@@ -1810,6 +1810,12 @@
               prog.textContent = "(" + it.progress + ")";
               li.append(prog);
             }
+            if (q.started && !q.locked && !q.ready && !q.cleared && typeof opts.openPanel === "function") {
+              window.SGBQuestStory.bindConditionText?.(li, it, function (key, options) {
+                if (dialog.open) dialog.close();
+                opts.openPanel(key, options);
+              });
+            }
             condListEl.append(li);
           });
           row.append(condListEl);
