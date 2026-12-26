@@ -51,38 +51,38 @@ const NORMAL_CHARACTERS = [
   // ── 인플루언서 · 사회부 기자
   {"name": "박지원", "nationality": "한국", "eventGroup": "인플루언서", "category": "사회부 기자", "subCategory": "사회부 기자", "roleType": "인플루언서", "job": "탐사보도 기자",
     "bio": "발로 뛰는 탐사보도 담당. 취재 수첩이 열하일기만큼 두꺼워질 때 특종이 터진다.",
-    "sdImage": "assets/sd-normal/박지원.webp"},
+    "portraitImage": "assets/normal/박지원.webp", "sdImage": "assets/sd-normal/박지원.webp"},
   {"name": "프랭클린", "nationality": "미국", "eventGroup": "인플루언서", "category": "사회부 기자", "subCategory": "사회부 기자", "roleType": "인플루언서", "job": "사회부 데스크",
     "bio": "인쇄소에서 신문까지 직접 찍어 본 사회부 데스크. 취재 아이디어가 떠오르면 연날리기를 시작한다.",
-    "sdImage": "assets/sd-normal/프랭클린.webp"},
+    "portraitImage": "assets/normal/프랭클린.webp", "sdImage": "assets/sd-normal/프랭클린.webp"},
   {"name": "후쿠자와 유키치", "nationality": "일본", "eventGroup": "인플루언서", "category": "사회부 기자", "subCategory": "사회부 기자", "roleType": "인플루언서", "job": "논설위원",
     "bio": "사설 한 편으로 동네를 깨우는 논설위원. '학문의 권장' 시리즈는 지금도 1면을 채운다.",
-    "sdImage": "assets/sd-normal/후쿠자와 유키치.webp"},
+    "portraitImage": "assets/normal/후쿠자와 유키치.webp", "sdImage": "assets/sd-normal/후쿠자와 유키치.webp"},
 
   // ── 인플루언서 · 유튜버
   {"name": "장영실", "nationality": "한국", "eventGroup": "인플루언서", "category": "유명 유튜버", "subCategory": "유튜버", "roleType": "인플루언서", "job": "발명 실험 채널",
     "bio": "구독자 100만 발명 채널 운영자. 측우기를 만들어 놓고 '이게 왜 되는 거지?'라고 중얼거린다.",
-    "sdImage": "assets/sd-normal/장영실.webp"},
+    "portraitImage": "assets/normal/장영실.webp", "sdImage": "assets/sd-normal/장영실.webp"},
   {"name": "오다 노부나가", "nationality": "일본", "eventGroup": "인플루언서", "category": "유명 유튜버", "subCategory": "유튜버", "roleType": "인플루언서", "job": "역사 브이로그",
     "bio": "전국시대 브이로그 채널 주인장. '인생 50년' 시리즈가 오늘도 조회수 1위다.",
-    "sdImage": "assets/sd-normal/오다 노부나가.webp"},
+    "portraitImage": "assets/normal/오다 노부나가.webp", "sdImage": "assets/sd-normal/오다 노부나가.webp"},
   {"name": "에밀리 디킨슨", "nationality": "미국", "eventGroup": "인플루언서", "category": "유명 유튜버", "subCategory": "유튜버", "roleType": "인플루언서", "job": "방구석 브이로그",
     "bio": "집 밖을 나가지 않고 찍는 방구석 브이로그. 짧은 시 한 줄에 댓글 1만 개가 달린다.",
-    "sdImage": "assets/sd-normal/에밀리 디킨슨.webp"},
+    "portraitImage": "assets/normal/에밀리 디킨슨.webp", "sdImage": "assets/sd-normal/에밀리 디킨슨.webp"},
 
   // ── 연예인 · 탑클래스 가수
   {"name": "황진이", "nationality": "한국", "eventGroup": "연예인", "category": "탑클래스 가수", "subCategory": "탑클래스 가수", "roleType": "인플루언서", "job": "가객 출신 디바",
     "bio": "한 소절에 객석을 조용하게 만드는 탑클래스 가수. 앵콜 무대에서 시조를 하나 던진다.",
-    "sdImage": "assets/sd-normal/황진이.webp"},
+    "portraitImage": "assets/normal/황진이.webp", "sdImage": "assets/sd-normal/황진이.webp"},
   {"name": "이즈모노 오쿠니", "nationality": "일본", "eventGroup": "연예인", "category": "탑클래스 가수", "subCategory": "탑클래스 가수", "roleType": "인플루언서", "job": "퍼포먼스 가수",
     "bio": "무대 문법을 새로 쓴 퍼포머. 오프닝 한 동작에 조명과 카메라가 따라온다.",
-    "sdImage": "assets/sd-normal/이즈모노 오쿠니.webp"},
+    "portraitImage": "assets/normal/이즈모노 오쿠니.webp", "sdImage": "assets/sd-normal/이즈모노 오쿠니.webp"},
 
   // ── 연예인 · 탑클래스 배우
   {"name": "다테 마사무네", "nationality": "일본", "eventGroup": "연예인", "category": "탑클래스 배우", "subCategory": "탑클래스 배우", "roleType": "인플루언서", "job": "안대 액션 배우",
     "bio": "안대가 트레이드마크인 액션 배우. 대역 없이 액션 한 큐를 끝내고 트로피를 든다.",
-    "sdImage": "assets/sd-normal/다테 마사무네.webp"},
+    "portraitImage": "assets/normal/다테 마사무네.webp", "sdImage": "assets/sd-normal/다테 마사무네.webp"},
   {"name": "아멜리아 에어하트", "nationality": "미국", "eventGroup": "연예인", "category": "탑클래스 배우", "subCategory": "탑클래스 배우", "roleType": "인플루언서", "job": "스턴트 배우",
     "bio": "직접 조종하며 찍는 스턴트 배우. 비행기 액션 장면만큼은 대역을 쓰지 않는다.",
-    "sdImage": "assets/sd-normal/아멜리아 에어하트.webp"},
+    "portraitImage": "assets/normal/아멜리아 에어하트.webp", "sdImage": "assets/sd-normal/아멜리아 에어하트.webp"},
 ];

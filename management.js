@@ -1460,11 +1460,54 @@ function todayKey(date = new Date()) {
   return date.getFullYear() + "-" + month + "-" + day;
 }
 
+/* 날짜별 시청자수 기록 — 2026-12-26 현민 님 "그 밑에 그래프로 시청자 수 등락폭도".
+   저장본은 {date, viewers, history} 모양이다. history 는 {이름: [{date, viewers}, ...]} 로
+   날짜가 바뀔 때마다 그날 값을 옮겨 쌓는다. 예전 저장본(history 없음)도 그대로 읽는다. */
+const VIEWER_HISTORY_LIMIT = 30;
+function cleanViewerHistory(source) {
+  const history = {};
+  if (!source || typeof source !== "object") return history;
+  for (const [name, rows] of Object.entries(source)) {
+    if (!Array.isArray(rows)) continue;
+    const byDate = new Map();
+    for (const row of rows) {
+      if (!row || typeof row.date !== "string" || !Number.isFinite(row.viewers)) continue;
+      byDate.set(row.date, {date: row.date, viewers: row.viewers});
+    }
+    if (!byDate.size) continue;
+    history[name] = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-VIEWER_HISTORY_LIMIT);
+  }
+  return history;
+}
+
+function viewerHistoryWith(history, date, viewers) {
+  const next = cleanViewerHistory(history);
+  if (!date || !viewers || typeof viewers !== "object") return next;
+  for (const [name, count] of Object.entries(viewers)) {
+    if (!Number.isFinite(count)) continue;
+    const rows = (next[name] || []).filter(row => row.date !== date);
+    rows.push({date, viewers: count});
+    next[name] = rows.sort((a, b) => a.date.localeCompare(b.date)).slice(-VIEWER_HISTORY_LIMIT);
+  }
+  return next;
+}
+
+/* 오늘 저장본을 만들 때 — 다른 날짜의 예전 저장본이 있으면 그날 값을 기록에 옮겨 두고 오늘 값을 더한다. */
+function viewerStoreSnapshot(previous, date, viewers) {
+  let history = cleanViewerHistory(previous && previous.history);
+  if (previous && typeof previous.date === "string" && previous.date !== date && previous.viewers) {
+    history = viewerHistoryWith(history, previous.date, previous.viewers);
+  }
+  history = viewerHistoryWith(history, date, viewers);
+  return {date, viewers, history};
+}
+
 function readViewerStore() {
   try {
     const raw = window.localStorage.getItem(INFLUENCER_RANK_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
-    return parsed && typeof parsed === "object" && parsed.viewers && typeof parsed.viewers === "object" ? parsed : null;
+    if (!parsed || typeof parsed !== "object" || !parsed.viewers || typeof parsed.viewers !== "object") return null;
+    return {date: parsed.date, viewers: parsed.viewers, history: cleanViewerHistory(parsed.history)};
   } catch (error) {
     return null;
   }
@@ -1479,6 +1522,25 @@ function saveViewerStore(store) {
   }
 }
 
+/* 한 인물의 날짜별 시청자수 기록 — 최근 7일(기록이 적으면 있는 만큼).
+   오늘 값이 빠진 날은 건너뛰고, 오늘 값이 아직 기록에 없으면 저장본의 오늘 값으로 채운다. */
+function viewerHistoryOf(name) {
+  const store = readViewerStore();
+  const today = todayKey();
+  const storeRows = store && store.history ? store.history[name] : null;
+  const cacheRows = influencerViewerCache && influencerViewerCache.history ? influencerViewerCache.history[name] : null;
+  const rows = Array.isArray(storeRows) && storeRows.length ? storeRows
+    : Array.isArray(cacheRows) && cacheRows.length ? cacheRows : [];
+  let clean = cleanViewerHistory({[name]: rows})[name] || [];
+  const todayCount = store && store.date === today && Number.isFinite(store.viewers?.[name]) ? store.viewers[name]
+    : influencerViewerCache && influencerViewerCache.date === today && Number.isFinite(influencerViewerCache.viewers?.[name])
+      ? influencerViewerCache.viewers[name] : NaN;
+  if (Number.isFinite(todayCount) && !clean.some(row => row.date === today)) {
+    clean = [...clean, {date: today, viewers: todayCount}].sort((a, b) => a.date.localeCompare(b.date)).slice(-VIEWER_HISTORY_LIMIT);
+  }
+  return clean.slice(-7);
+}
+
 /* 시청자수 순위 — 오늘 날짜의 저장본이 있고 후보 전원의 값이 들어 있으면 그대로 쓰고,
    날짜가 바뀌었거나 새 후보가 생겼으면 오늘 몫을 새로 뽑는다. 1위가 맨 위.
    저장소가 막힌 화면에서도 같은 날 순위가 흘들지 않도록 메모리에도 한 번 보관해 둔다. */
@@ -1490,18 +1552,28 @@ function influencerRanking() {
   const finished = source => Boolean(source) && source.date === date
     && roster.every(person => Number.isFinite(source.viewers[person.name]));
   const store = readViewerStore();
-  const viewers = finished(store) ? store.viewers
-    : finished(influencerViewerCache) ? influencerViewerCache.viewers
+  const finishedStore = finished(store);
+  const finishedCache = finished(influencerViewerCache);
+  const viewers = finishedStore ? store.viewers
+    : finishedCache ? influencerViewerCache.viewers
       : {};
-  if (!finished(store) && !finished(influencerViewerCache)) {
+  if (!finishedStore && !finishedCache) {
     for (const person of roster) {
       const [low, high] = INFLUENCER_VIEWERS[person.tierKey] || INFLUENCER_VIEWERS.rising;
       viewers[person.name] = Math.round((low + Math.random() * (high - low)) / 100) * 100;
     }
-    influencerViewerCache = {date, viewers};
-    saveViewerStore({date, viewers});
-  } else if (finished(influencerViewerCache) && !finished(store)) {
-    saveViewerStore({date, viewers});
+    influencerViewerCache = viewerStoreSnapshot(store, date, viewers);
+    saveViewerStore(influencerViewerCache);
+  } else if (finishedCache && !finishedStore) {
+    influencerViewerCache = viewerStoreSnapshot(store, date, viewers);
+    saveViewerStore(influencerViewerCache);
+  } else {
+    /* 오늘 저장본은 이미 있다 — 예전 형식(history 없음)이면 오늘 값을 기록에 한 번 더해 둔다. */
+    const snapshot = viewerStoreSnapshot(store, date, viewers);
+    const known = store.history || {};
+    const changed = Object.keys(snapshot.history).some(name => JSON.stringify(known[name] || []) !== JSON.stringify(snapshot.history[name]));
+    if (changed) { saveViewerStore(snapshot); store.history = snapshot.history; }
+    if (!finishedCache) influencerViewerCache = snapshot;
   }
   const rows = roster.map(person => ({...person, viewers: viewers[person.name]}));
   rows.sort((a, b) => b.viewers - a.viewers || String(a.name).localeCompare(String(b.name), "ko"));
@@ -1519,14 +1591,30 @@ function influencerRanking() {
 }
 
 /* 시청자수 표기 — 1만 명 이상은 “42.5만명”, 그 아래는 “8,400명”처럼. */
-function formatViewers(count) {
+function formatViewerCount(count) {
   if (!Number.isFinite(count)) return "";
-  if (count >= 100_000_000) return "시청자 " + Number((count / 100_000_000).toFixed(1)) + "억명";
+  if (count >= 100_000_000) return Number((count / 100_000_000).toFixed(1)) + "억명";
   if (count >= 10_000) {
     const man = count / 10_000;
-    return "시청자 " + (man >= 100 ? Math.round(man).toLocaleString("ko-KR") : man.toFixed(1)) + "만명";
+    return (man >= 100 ? Math.round(man).toLocaleString("ko-KR") : man.toFixed(1)) + "만명";
   }
-  return "시청자 " + new Intl.NumberFormat("ko-KR").format(count) + "명";
+  return new Intl.NumberFormat("ko-KR").format(count) + "명";
+}
+function formatViewers(count) {
+  if (!Number.isFinite(count)) return "";
+  if (count === 0) return "시청자 0명";
+  return "시청자 " + formatViewerCount(count);
+}
+
+/* 그래프 축 숫자 — “42.5만”처럼 짧게. */
+function viewerShort(count) {
+  if (!Number.isFinite(count)) return "";
+  if (count >= 100_000_000) return Number((count / 100_000_000).toFixed(1)) + "억";
+  if (count >= 10_000) {
+    const man = count / 10_000;
+    return (man >= 100 ? Math.round(man).toLocaleString("ko-KR") : man.toFixed(1)) + "만";
+  }
+  return new Intl.NumberFormat("ko-KR").format(count);
 }
 
 /* 무대 「행사 섭외」 전용 출연료·공연 효과 — 2026-12-10 현민 님 "섭외비 유명한 가수는 더 올려주고".
@@ -13210,6 +13298,173 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     return parts.filter(Boolean).join(" · ") || "직업 미정";
   }
 
+  /* ── 큰 초상 프로필 ── 2026-12-26 현민 님 요청.
+     "프로필 사진 눌렀을 때 그 큰 화면" + "프로필 오른쪽에 순위가 몇인지, 시청자 몇인지, 월 광고료가 얼만지"
+     + "그 밑에 그래프로 시청자 수 등락폭도". 섭외 목록 썸네일과 계약 발표 방송 초상에서 같은 창을 연다. */
+  function ensureInfluencerPortraitStyles() {
+    if (document.getElementById("sgb-influencer-portrait-styles")) return;
+    const style = document.createElement("style");
+    style.id = "sgb-influencer-portrait-styles";
+    style.textContent = [
+      ".ifp-dialog { position: fixed; inset: 0; margin: auto; width: min(96vw, 560px); max-width: 96vw; max-height: 92dvh; box-sizing: border-box; padding: 12px; border: 1px solid #c99a4e; border-radius: 18px; background: #1c1712; color: #f6ead0; box-shadow: 0 0 0 100vmax #000c; overflow: auto; overscroll-behavior: contain; }",
+      ".ifp-dialog::backdrop { background: transparent; }",
+      ".ifp-top { display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr); gap: 10px; align-items: start; }",
+      ".ifp-photo { aspect-ratio: 3 / 4; width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid #6e5836; background: radial-gradient(ellipse at 50% 40%, #4a3a30, #17130f 75%); }",
+      ".ifp-photo img, .ifp-photo .general-avatar { display: grid; place-items: center; width: 100%; height: 100%; object-fit: contain; object-position: center 30%; font-size: 56px; color: #f6ead0; }",
+      ".ifp-info { min-width: 0; display: flex; flex-direction: column; gap: 6px; }",
+      ".ifp-name { font-size: clamp(19px, 5.6vw, 24px); line-height: 1.15; font-weight: 900; color: #fff6e3; word-break: keep-all; }",
+      ".ifp-sub { font-size: 12px; line-height: 1.35; color: #e3c893; word-break: keep-all; }",
+      ".ifp-facts { display: grid; gap: 5px; margin: 2px 0 0; }",
+      ".ifp-fact { display: grid; gap: 1px; padding: 5px 8px; border-radius: 9px; background: #2b241d; border: 1px solid #4a3c2b; }",
+      ".ifp-fact dt { margin: 0; font-size: 10.5px; font-weight: 800; letter-spacing: .02em; color: #d7b070; }",
+      ".ifp-fact dd { margin: 0; font-size: 14px; font-weight: 800; line-height: 1.25; color: #fff6e3; font-variant-numeric: tabular-nums; word-break: keep-all; }",
+      ".ifp-trend { margin-top: 10px; padding: 9px 10px 6px; border-radius: 12px; background: #25201a; border: 1px solid #45392a; }",
+      ".ifp-trend-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }",
+      ".ifp-trend-title { font-size: 12px; font-weight: 800; color: #e8cf9a; }",
+      ".ifp-trend-delta { flex: none; font-size: 13px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }",
+      ".ifp-trend-delta.is-up { color: #ff8173; }",
+      ".ifp-trend-delta.is-down { color: #7dbdff; }",
+      ".ifp-trend-delta.is-flat { color: #d7c9ae; }",
+      ".ifp-chart { display: block; width: 100%; height: auto; margin-top: 4px; overflow: visible; }",
+      ".ifp-chart text { font-size: 11px; font-weight: 700; fill: #d9cbb2; }",
+      ".ifp-chart text.ifp-peak { fill: #ffe7ae; }",
+      ".ifp-note { margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: #d9cbb2; }",
+      ".ifp-bio { margin: 8px 2px 0; font-size: 12px; line-height: 1.5; color: #cfc1a8; word-break: keep-all; }",
+      ".ifp-close { display: block; width: 100%; max-width: 280px; min-height: 42px; margin: 10px auto 0; border: 0; border-radius: 999px; background: #f5f4f2; color: #17171a; font-size: 15px; font-weight: 900; cursor: pointer; box-shadow: 0 3px 0 #b5afb7; }",
+      ".ifp-close:focus-visible { outline: 3px solid #ffce71; outline-offset: 3px; }",
+    ].join("\n");
+    document.head.append(style);
+  }
+
+  function svgNode(tag, attrs, text) {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, value] of Object.entries(attrs || {})) element.setAttribute(key, value);
+    if (text != null) element.textContent = text;
+    return element;
+  }
+
+  function viewerDeltaText(diff) {
+    if (diff > 0) return "▲ +" + new Intl.NumberFormat("ko-KR").format(diff);
+    if (diff < 0) return "▼ -" + new Intl.NumberFormat("ko-KR").format(Math.abs(diff));
+    return "변동 없음";
+  }
+
+  /* 시청자 수 등락 그래프 — viewerHistoryOf()가 돌려준 기록을 그대로 그린다.
+     기록이 하루(한 점)뿐이면 선을 지어내지 않고 점 하나와 "기록 쌓는 중" 안내만 보여 준다. */
+  function viewerTrendGraph(rows) {
+    const wrap = node("div", "", "ifp-trend-body");
+    const latest = rows[rows.length - 1];
+    if (rows.length < 2) {
+      const todayText = latest ? formatViewerCount(latest.viewers) : "0명";
+      const single = svgNode("svg", {viewBox: "0 0 320 64", class: "ifp-chart", role: "img",
+        "aria-label": "시청자 수 기록 쌓는 중 · 오늘 " + todayText});
+      single.append(
+        svgNode("line", {x1: 16, y1: 30, x2: 304, y2: 30, stroke: "#5a4a34", "stroke-width": 1.5, "stroke-dasharray": "4 5"}),
+        svgNode("circle", {cx: 160, cy: 30, r: 6, fill: "#ffd98a", stroke: "#1c1712", "stroke-width": 2}),
+      );
+      wrap.append(single, node("p", "기록 쌓는 중 · 오늘 " + todayText, "ifp-note"));
+      return wrap;
+    }
+    const W = 320, H = 112, padL = 18, padR = 18, padT = 26, padB = 26;
+    const values = rows.map(row => row.viewers);
+    const first = values[0], last = values[values.length - 1];
+    const rawMin = Math.min(...values), rawMax = Math.max(...values);
+    const span = rawMax - rawMin;
+    const pad = span > 0 ? span * 0.18 : Math.max(100, rawMax * 0.05);
+    const lo = rawMin - pad, hi = rawMax + pad;
+    const x = index => padL + (W - padL - padR) * (index / (rows.length - 1));
+    const y = value => padT + (H - padT - padB) * (1 - (value - lo) / (hi - lo));
+    const up = last > first, down = last < first;
+    const color = up ? "#ff8173" : down ? "#7dbdff" : "#e8cf9a";
+    const svg = svgNode("svg", {viewBox: "0 0 " + W + " " + H, class: "ifp-chart", role: "img",
+      "aria-label": "최근 " + rows.length + "일 시청자 수 " + viewerShort(first) + "에서 " + viewerShort(last) + "로 " + (up ? "상승" : down ? "하락" : "변동 없음")});
+    svg.append(
+      svgNode("line", {x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: "#4a3d2c", "stroke-width": 1}),
+      svgNode("line", {x1: padL, y1: padT, x2: W - padR, y2: padT, stroke: "#3d3325", "stroke-width": 1, "stroke-dasharray": "3 5"}),
+    );
+    const points = rows.map((row, index) => x(index).toFixed(1) + "," + y(row.viewers).toFixed(1));
+    svg.append(svgNode("polygon", {points: x(0).toFixed(1) + "," + (H - padB) + " " + points.join(" ") + " " + x(rows.length - 1).toFixed(1) + "," + (H - padB), fill: color, "fill-opacity": "0.14"}));
+    svg.append(svgNode("polyline", {points: points.join(" "), fill: "none", stroke: color, "stroke-width": 2.4, "stroke-linejoin": "round", "stroke-linecap": "round"}));
+    rows.forEach((row, index) => svg.append(svgNode("circle", {cx: x(index).toFixed(1), cy: y(row.viewers).toFixed(1), r: 3.2, fill: "#1c1712", stroke: color, "stroke-width": 2})));
+    svg.append(svgNode("text", {x: padL, y: H - 7, "text-anchor": "start"}, "시작 " + viewerShort(first)));
+    svg.append(svgNode("text", {x: W - padR, y: H - 7, "text-anchor": "end"}, "오늘 " + viewerShort(last)));
+    const maxIndex = values.indexOf(rawMax);
+    const maxX = Math.min(W - 46, Math.max(46, x(maxIndex)));
+    const maxY = Math.max(13, y(rawMax) - 8);
+    svg.append(svgNode("text", {x: maxX.toFixed(1), y: maxY.toFixed(1), "text-anchor": "middle", class: "ifp-peak"}, "최고 " + viewerShort(rawMax)));
+    wrap.append(svg);
+    return wrap;
+  }
+
+  /* 큰 초상 프로필 창 — 초상(3:4) 왼쪽, 오른쪽에 이름·부제·오늘 순위·시청자 수·월 광고료,
+     그 아래에 시청자 수 등락 그래프. opts.fee 를 주면 그 값을 월 광고료로 쓴다(계약 발표 방송의 계약 금액). */
+  function openInfluencerPortrait(candidate, opts) {
+    if (!candidate || !candidate.name) return;
+    const options = opts || {};
+    const trigger = options.trigger || null;
+    ensureInfluencerPortraitStyles();
+    if (document.querySelector(".ifp-dialog[open]")) return;
+    const person = personOf(candidate.name);
+    const name = person.name || candidate.name;
+    const model = activeInfluencer(getBusiness());
+    const fee = Number.isFinite(options.fee) ? options.fee
+      : model && model.name === name ? model.cost
+        : Number.isFinite(candidate.cost) ? candidate.cost : NaN;
+    const sheet = document.createElement("dialog");
+    sheet.className = "ifp-dialog";
+    sheet.setAttribute("aria-label", name + " 큰 초상 프로필");
+    const top = node("div", "", "ifp-top");
+    const photo = node("div", "", "ifp-photo");
+    const image = portrait(person);
+    if (image.tagName === "IMG") { image.alt = name + " 큰 초상"; image.loading = "eager"; }
+    photo.append(image);
+    const info = node("div", "", "ifp-info");
+    info.append(node("strong", name, "ifp-name"), node("small", influencerSubtitle(person), "ifp-sub"));
+    const facts = node("dl", "", "ifp-facts");
+    const addFact = (label, value) => {
+      if (!value) return;
+      const fact = node("div", "", "ifp-fact");
+      fact.append(node("dt", label), node("dd", value));
+      facts.append(fact);
+    };
+    if (Number.isFinite(candidate.rank)) addFact("오늘 인기 순위", "오늘 인기 " + candidate.rank + "위");
+    if (Number.isFinite(candidate.viewers)) addFact("시청자 수", formatViewers(candidate.viewers));
+    if (Number.isFinite(fee)) addFact("월 광고료", "월 광고료 " + formatWon(fee));
+    info.append(facts);
+    top.append(photo, info);
+
+    const rows = viewerHistoryOf(name);
+    const trend = node("section", "", "ifp-trend");
+    const head = node("div", "", "ifp-trend-head");
+    head.append(node("span", rows.length >= 2 ? "시청자 수 등락 · 최근 " + rows.length + "일" : "시청자 수 등락", "ifp-trend-title"));
+    if (rows.length >= 2) {
+      const diff = rows[rows.length - 1].viewers - rows[0].viewers;
+      const delta = node("span", viewerDeltaText(diff), "ifp-trend-delta " + (diff > 0 ? "is-up" : diff < 0 ? "is-down" : "is-flat"));
+      delta.setAttribute("aria-label", "시청자 수 " + new Intl.NumberFormat("ko-KR").format(Math.abs(diff)) + "명 " + (diff > 0 ? "상승" : diff < 0 ? "하락" : "변동 없음"));
+      head.append(delta);
+    } else {
+      head.append(node("span", "기록 1일차", "ifp-trend-delta is-flat"));
+    }
+    trend.append(head, viewerTrendGraph(rows));
+
+    const close = node("button", "닫기", "ifp-close");
+    close.type = "button";
+    close.addEventListener("click", () => sheet.close());
+    sheet.addEventListener("click", event => {
+      event.stopPropagation();
+      if (event.target === sheet) sheet.close();
+    });
+    sheet.addEventListener("close", () => {
+      sheet.remove();
+      if (trigger && trigger.isConnected) trigger.focus({preventScroll: true});
+    }, {once: true});
+    sheet.append(top, trend);
+    if (person.bio) sheet.append(node("p", person.bio, "ifp-bio"));
+    sheet.append(close);
+    document.body.append(sheet);
+    sheet.showModal();
+  }
+
   /* 초상 + 이름/설명 행 — 채용 목록과 인플루언서 목록이 같은 모양을 쓴다.
      onOpen을 주면 좌측 초상·이름 영역이 프로필 팝업을 여는 버튼이 된다. */
   function personRow(person, lines, action, onOpen) {
@@ -13324,6 +13579,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       "#betaPanel .beta-action.cancel-model:active { background: #a01e25; box-shadow: inset 0 2px 4px #72121c; }",
       "#betaPanel .influencer-rank-row { justify-content: flex-start; gap: 10px; }",
       "#betaPanel .influencer-rank-row > .beta-action { margin-left: auto; }",
+      "#betaPanel .influencer-avatar-btn { flex: none; display: block; margin: 0; padding: 0; border: 0; border-radius: 9px; background: none; line-height: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }",
+      "#betaPanel .influencer-avatar-btn:focus-visible { outline: 2px solid #b8862c; outline-offset: 2px; }",
+      "#betaPanel .influencer-avatar-btn .influencer-avatar { display: block; }",
       "#betaPanel .influencer-rank { flex: none; width: 36px; height: 34px; display: grid; place-items: center; border-radius: 10px; font-size: 12px; font-weight: 800; letter-spacing: -0.3px; color: #7a5a22; background: linear-gradient(#f6ead0, #e7d5b1); border: 1px solid #dcc49a; }",
       "#betaPanel .influencer-rank.rank-1 { color: #5a3d04; background: linear-gradient(#ffeaa6, #e6b32f); border-color: #c1911c; box-shadow: inset 0 0 0 1px #fff6d8; }",
       "#betaPanel .influencer-rank.rank-2 { color: #454c58; background: linear-gradient(#f5f7fa, #c8d0db); border-color: #a8b2c0; box-shadow: inset 0 0 0 1px #ffffff; }",
@@ -13378,7 +13636,17 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const item = node("div", "", "panel-row influencer-rank-row");
     item.append(rankBadge(person.rank));
     const text = node("div", "", "influencer-person");
-    text.append(avatar(person.name));
+    /* 작은 초상을 누르면 큰 초상 프로필 — 2026-12-26 현민 님 "프로필 사진 눌렀을 때 큰 화면". */
+    const avatarButton = node("button", "", "influencer-avatar-btn");
+    avatarButton.type = "button";
+    avatarButton.setAttribute("aria-label", person.name + " 큰 초상 보기");
+    avatarButton.setAttribute("aria-haspopup", "dialog");
+    avatarButton.append(avatar(person.name));
+    avatarButton.addEventListener("click", event => {
+      event.stopPropagation();
+      openInfluencerPortrait(person, {trigger: avatarButton});
+    });
+    text.append(avatarButton);
     const info = node("div", "", "influencer-info");
     info.append(node("strong", person.name));
     info.append(node("small", influencerSubtitle(person)));
@@ -13417,6 +13685,20 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const photo = portrait(person);
     if (photo.tagName === "IMG") { photo.loading = "eager"; photo.alt = person.name + " 광고모델 프로필"; }
     photo.classList.add("mcl-photo");
+    /* 계약 발표 초상을 누르면 큰 초상 프로필 — 2026-12-26 현민 님 "프로필 사진 눌렀을 때도 큰 화면". */
+    photo.setAttribute("role", "button");
+    photo.setAttribute("tabindex", "0");
+    photo.setAttribute("aria-haspopup", "dialog");
+    photo.setAttribute("aria-label", person.name + " 큰 초상 보기");
+    photo.title = "눌러서 크게 보기";
+    photo.style.cursor = "pointer";
+    const openBig = () => openInfluencerPortrait(candidate, {fee: contract.cost, trigger: photo});
+    photo.addEventListener("click", event => { event.stopPropagation(); openBig(); });
+    photo.addEventListener("keydown", event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      openBig();
+    });
     screen.append(photo, node("span", "광고 포함", "mcl-sponsored"),
       node("span", formatViewers(candidate.viewers) || "공식 발표", "mcl-viewers"));
     const nameplate = node("div", "", "mcl-nameplate");
@@ -13426,7 +13708,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     main.append(screen);
     const title = node("div", "", "mcl-video-title");
     title.append(node("strong", person.name + " 님과 새롭게 함께합니다"),
-      node("small", "공식 광고모델 계약 완료 · " + candidate.tierLabel));
+      node("small", "공식 광고모델 계약 완료 · " + candidate.tierLabel + " · 초상을 누르면 크게 보기"));
     main.append(title);
 
     const details = node("section", "", "mcl-details");
