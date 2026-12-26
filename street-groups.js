@@ -393,11 +393,25 @@
   });
 
   var hq = frame.querySelector(".namhwa-hq");
+  var hqSign = hq && hq.querySelector("[data-namhwa-group-sign]");
+  function syncHeadquarters() {
+    var story = window.SGBQuestStory;
+    var pending = Boolean(story && story.namhwaVisitPending && story.namhwaVisitPending(business));
+    if (hq) hq.classList.toggle("is-visit-target", pending);
+    if (hqSign) hqSign.setAttribute("aria-label", !pending ? "남화그룹 · 본사 계통도 보기"
+      : story.namhwaLobbyActive(business) ? "남화그룹 · 1층 로비로 가기" : "남화 본사 찾아가기 · 퀘스트 완료하기");
+    return pending;
+  }
   if (hq) {
-    var hqSign = hq.querySelector("[data-namhwa-group-sign]");
-    if (hqSign) hqSign.addEventListener("click", function (event) {
+    hq.addEventListener("click", function (event) {
       event.preventDefault();
       event.stopPropagation();
+      if (syncHeadquarters()) {
+        var story = window.SGBQuestStory;
+        if (story.namhwaLobbyActive(business)) story.openNamhwaLobby(business, syncHeadquarters);
+        else window.SGBOpenPanel("story");
+        return;
+      }
       open(NAMHWA_SIGN.faction);
     });
   }
@@ -405,6 +419,7 @@
   /* 게임 상태가 바뀔 때마다 index.html renderMain이 불러 준다. */
   function sync(next) {
     business = next || business;
+    syncHeadquarters();
     if (panel && panel.open) render();
   }
 
