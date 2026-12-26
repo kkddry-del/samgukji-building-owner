@@ -1155,6 +1155,7 @@
         applyInteriorStyle(store);
         decorateShop(artName, profile, !!tierArt);
         buildFloorActors(business, store, profile, popularity, bgArt);
+        layoutCrewTags();
         spawnFloorHater(business);
         spawnFloorStoryIntruder(business);
         spawnFloorInterviewGuest(business);
@@ -1217,18 +1218,14 @@
     }
 
     function staffOptions(named, i, profile) {
-      if (named) {
-        var src = staffSprite(named, citizenSprite(level + i));
-        var lines = (window.SGBPed && window.SGBPed.linesFor(named.sprite)) || named.lines;
-        return {
-          src: src,
-          base: 27,
-          alt: i % 2 === 1,
-          tagLabel: named.name || "직원",
-          lines: (lines && lines.length) ? lines : profile.staffLines
-        };
-      }
-      return { src: citizenSprite(level + i), base: 27, alt: i % 2 === 1, lines: profile.staffLines };
+      var name = named && named.name;
+      var part = !name || window.SGBRankUp.grade(name) === 1;
+      var lines = named && ((window.SGBPed && window.SGBPed.linesFor(named.sprite)) || named.lines);
+      return {
+        src: staffSprite(named, citizenSprite(level + i)), base: 27,
+        part: part, tagLabel: (part ? "알바" : "직원") + (name ? " · " + name : ""),
+        lines: lines && lines.length ? lines : profile.staffLines
+      };
     }
 
     function citizenSprite(index) {
@@ -1301,14 +1298,11 @@
       var bubble = node("div", "ia-bubble");
       el.append(bubble);
 
-      if (kind === "manager" || kind === "boss") {
+      if (kind === "boss") {
         var tag = node("div", "ia-tag manager");
         tag.append(node("span", "dot"), document.createTextNode(options.label || "점장"));
         el.append(tag);
-      } else if (kind === "vice") {
-        var viceTag = node("div", "ia-tag vice");
-        viceTag.append(node("span", "dot"), document.createTextNode(options.label || "부점장"));
-        el.append(viceTag);
+
       } else if (kind === "secretary") {
         var secretaryTag = node("div", "ia-tag secretary");
         secretaryTag.append(node("span", "dot"), document.createTextNode(options.label || "비서"));
@@ -1317,11 +1311,7 @@
         var visitTag = node("div", "ia-tag " + (options.tagClass || "manager"));
         visitTag.append(node("span", "dot"), document.createTextNode(options.label || "보고"));
         el.append(visitTag);
-      } else if (kind === "staff") {
-        var staffTag = node("div", "ia-tag staff" + (options.alt ? " alt" : ""));
-        staffTag.append(node("span", "dot"), document.createTextNode(options.tagLabel || "직원"));
-        el.append(staffTag);
-      } else if (options.label) {
+      } else if (options.label && kind !== "manager" && kind !== "vice") {
         el.append(node("div", "ia-tag", options.label));
       }
       return {el: el, art: art, img: img, bubble: bubble};
@@ -1350,10 +1340,39 @@
         lines: options.lines || [],
         seed: Math.random() * 100
       };
+      if (kind === "manager" || kind === "vice" || kind === "staff") {
+        actor.crewTag = node("div", "crew-badge " + (options.part ? "part" : kind), options.tagLabel || options.label);
+        figuresEl.append(actor.crewTag);
+      }
       placeActor(actor, true);
       actor.el.classList.add("idle");
       actors.push(actor);
       return actor;
+    }
+
+    // 이름표는 가구와 손님보다 앞에 두되 인물 좌표를 그대로 따라간다.
+    function layoutCrewTags() {
+      var placed = [];
+      for (var i = 0; i < actors.length; i++) {
+        var actor = actors[i];
+        if (!actor.crewTag) continue;
+        var desk = actor.el.classList.contains("desk-worker");
+        var height = figureHeight(actor) * (desk ? .82 : 1);
+        var top = actor.y - height - 1;
+        var x = clamp(actor.x, 11, 89);
+        var y = top;
+        // 두 사람이 교차할 때 뒤에 추가된 이름표만 한 줄씩 올린다.
+        while (y > 14 && placed.some(function (pos) {
+          return Math.abs(pos.x - x) < 21 && Math.abs(pos.y - y) < 7.2;
+        })) y -= 7.5;
+        placed.push({x: x, y: y});
+        var tag = actor.crewTag;
+        var left = x.toFixed(2) + "%", bottom = (100 - y).toFixed(2) + "%";
+        if (tag.style.left !== left) tag.style.left = left;
+        if (tag.style.bottom !== bottom) tag.style.bottom = bottom;
+        var offset = "calc(" + (desk ? 82 : 100) + "% + " + (10 + top - y).toFixed(1) + "cqh)";
+        if (actor.bubble.style.bottom !== offset) actor.bubble.style.bottom = offset;
+      }
     }
 
     function figureHeight(actor) {
@@ -1466,7 +1485,7 @@
       if (vice) addGreetActor(vice, profile);
       else if (store.manager) figuresEl.append(buildManagerSlot(business, profile, "vice"));
 
-      /* 알바 — 초록/주황 [직원] 태그. 카드로 채용한 이름 있는 알바가 먼저 선다. */
+      /* 직원과 알바의 머리 위 이름표. 카드로 채용한 이름 있는 알바가 먼저 선다. */
       for (var i = 0; i < staffCount; i += 1) addFloorStaff(profile, namedStaff[i], i);
 
       /* 손님 — 인기 단계에 따라 3~20명, 빈 테이블 자리로 걸어가 앉거나 서서 둘러본다 */
@@ -4885,6 +4904,7 @@
         spawnGuest(currentProfile, nextGuestSprite());
       }
       for (var i = 0; i < actors.length; i += 1) stepActor(actors[i], dt, now);
+      if (mode === "floor") layoutCrewTags();
       frameId = window.requestAnimationFrame(frame);
     }
 
@@ -4941,6 +4961,7 @@
       while (staff.length > want) {
         var leaving = staff.pop();
         actors = actors.filter(function (a) { return a !== leaving; });
+        if (leaving.crewTag) leaving.crewTag.remove();
         if (leaving.el.parentNode) leaving.el.parentNode.removeChild(leaving.el);
       }
     }
