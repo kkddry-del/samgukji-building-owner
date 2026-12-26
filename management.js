@@ -9783,6 +9783,10 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
   function shopBuy(sku) {
     const business = getBusiness();
     const iap = iapBag(business);
+    if (sku.retired) {
+      update(sku.name + " — 개편 준비 중이라 지금은 판매하지 않습니다");
+      return;
+    }
     if (sku.kind === "diamond") {
       if (!SHOP_TEST_FREE_UNLOCK) { update("결제 연동 준비 중입니다. 곧 구글 플레이 결제로 열립니다."); return; }
       const now = Date.now();
@@ -9843,6 +9847,11 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
   }
   function shopPaidBlock(business, sku) {
     const box = node("div", "", "shop-paid");
+    if (sku.retired) {
+      /* 개편으로 잠긴 기존 액세서리·3종 세트 — 판매 중지 안내만 */
+      box.append(node("span", "판매 중지 · 개편 준비 중", "shop-owned shop-retired-note"));
+      return box;
+    }
     box.append(node("span", shopPriceText(sku), "shop-price"));
     if (!shopOwns(business, sku)) {
       const buy = button("구매", () => shopBuy(sku));
@@ -9928,14 +9937,29 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
           if (product.kind === "coin" && product.coins > 1) art.append(node("b", "×" + product.coins, "shop-coin-count"));
           if (product.kind === "diamond" && product.bonus) art.append(node("b", "+" + product.bonus, "shop-coin-bonus"));
         } else if (product.kind === "acc") {
-          /* SD 액세서리 카드 — 새 그림 없이 staff-accessories.css 의 모양(.acc-*)을 SD 상자 비율로 얹는다 */
-          art = node("div", "", "shop-product-art shop-acc-art" + (product.accBundle ? " is-bundle" : ""));
+          /* SD 액세서리 카드 — 2026-12-27 개편:
+             · 펫(고양이·강아지) = assets/pets 그림 그대로
+             · 기존 3종·세트 = 판매 중지(retired) — 흐린 모양 + 자물쇠 */
+          art = node("div", "", "shop-product-art shop-acc-art"
+            + (product.accBundle ? " is-bundle" : "")
+            + (product.accSpecies ? " is-pet" : "")
+            + (product.retired ? " is-retired" : ""));
           art.setAttribute("aria-hidden", "true");
           const box = node("span", "", "shop-acc-box");
-          const shapes = product.accBundle
-            ? (window.SGBAccessories ? window.SGBAccessories.SLOTS.map(slot => slot.shape) : [])
-            : [product.accShape];
-          for (const shape of shapes) box.append(node("i", "", "acc acc-" + shape));
+          if (product.accSpecies && product.petImage) {
+            const petImg = document.createElement("img");
+            petImg.className = "shop-acc-pet-img";
+            petImg.src = product.petImage;
+            petImg.alt = "";
+            petImg.decoding = "async";
+            box.append(petImg);
+          } else {
+            const shapes = product.accBundle
+              ? (window.SGBAccessories ? window.SGBAccessories.SLOTS.map(slot => slot.shape) : [])
+              : [product.accShape];
+            for (const shape of shapes) box.append(node("i", "", "acc acc-" + shape));
+            if (product.retired) box.append(node("span", "🔒", "shop-acc-lock"));
+          }
           art.append(box);
         } else {
           art = node("img", "", "shop-product-art");
@@ -14982,11 +15006,250 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     return effect;
   }
 
+  /* ── 전용 명물 · 바로 제작 칸 (2026-12-27 현민 님) ──────────────────────
+     "노식 예로 들면 노식 착용할수 있을 아이템창 끝에 노식 전용 아이템 하나 만들수 있는 칸을 만들어줘
+      프로필 창에서 아이템이 너무 많아서 명물 칸에서 찾고 하기에 너무 번거로울거 같아"
+     · 전용 명물 = FAMOUS_ITEMS 중 owner 가 그 사람 이름과 같은 것(스토리 등급 제외).
+       알바·직원 전용 명물(owner = pt-01·st-01 …)은 사람 이름이 아니라 여기 해당하지 않는다.
+     · 아직 안 만든 전용 명물이 있을 때만 명물 장착 그리드 맨 끝에 '+ 바로 제작' 칸 하나를 붙인다.
+     · 칸을 누르면 140종 목록을 뒤지지 않고 바로 그 명물의 재료·제작비 확인 창이 뜬다.
+       실제 제작은 명물 관리의 [제작]과 똑같이 craftFamousItem() 하나만 쓴다(중복 차감 없음). */
+  function dedicatedRelicOf(name) {
+    if (!name || typeof FAMOUS_ITEMS === "undefined" || !Array.isArray(FAMOUS_ITEMS)) return null;
+    return FAMOUS_ITEMS.find(item => item && item.owner === name && item.grade !== "스토리" && !item.story) || null;
+  }
+
+  let relicCraftConfirm = null;
+  let relicCraftCloseBound = false;
+
+  function closeRelicCraftConfirm(restoreFocus = true) {
+    const win = relicCraftConfirm;
+    if (!win) return;
+    relicCraftConfirm = null;
+    if (win.el && win.el.parentNode) win.el.parentNode.removeChild(win.el);
+    if (restoreFocus && win.trigger && win.trigger.isConnected) win.trigger.focus({preventScroll: true});
+  }
+
+  /* 전용 명물 제작 칸 — 보유 명물 그리드 맨 끝 1칸. 점선 테두리로 '아직 미제작 · 눌러서 만들기'를 드러낸다. */
+  function dedicatedCraftCell(view, business, name, item) {
+    const cell = node("button", "", "famous-cell op-craft-cell g-" + famousGradeClass(item.grade));
+    cell.type = "button";
+    cell.setAttribute("data-action", "staff-relic-craft-slot");
+    cell.setAttribute("data-craft-owner", item.owner);
+    const bonus = famousBonusText(item) || "능력치 보정 없음";
+    const bond = bondText(item, "");
+    cell.setAttribute("aria-label", item.name + " · " + item.grade + " · " + name + " 전용 제작"
+      + " · " + bonus + " · " + bond + " · 눌러서 바로 제작");
+    cell.title = item.name + " · " + item.grade + " · 전용 제작";
+    const thumb = node("span", "", "op-craft-thumb");
+    const image = document.createElement("img");
+    image.src = famousItemImage(item);
+    image.alt = "";
+    image.loading = "lazy";
+    image.decoding = "async";
+    thumb.append(image, node("span", "+", "op-craft-plus"));
+    cell.append(thumb,
+      node("em", "전용 제작", "op-craft-badge"),
+      node("span", item.name, "famous-cell-name"),
+      node("em", item.grade, "item-grade g-" + famousGradeClass(item.grade)),
+      node("small", bonus, "fim-bonus"),
+      node("small", bond, "item-bond"),
+      node("span", "+ 바로 제작", "op-craft-cta"));
+    cell.addEventListener("click", () => openRelicCraftConfirm(view, business, name, item));
+    return cell;
+  }
+
+  /* 전용 명물 바로 제작 확인 창 — 재료(보유/필요)·제작비를 보여 주고 [제작]으로 바로 만든다. */
+  function openRelicCraftConfirm(view, business, name, item) {
+    closeRelicCraftConfirm(false);
+    const recipe = famousRecipe(item);
+    const parts = Array.isArray(recipe.parts) ? recipe.parts : [];
+    const cost = Number(recipe.cost) || 0;
+    const cropTotal = parts.reduce((sum, part) => sum + (Number(part.qty) || 0), 0);
+
+    const modal = node("div", "", "fm-modal op-craft-modal");
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-labelledby", "opCraftTitle");
+    modal.setAttribute("data-craft-owner", item.owner);
+    const backdrop = node("div", "", "fm-backdrop");
+    const sheet = node("div", "", "fm-sheet op-craft-sheet");
+    sheet.tabIndex = -1;
+
+    const close = node("button", "×", "fm-close");
+    close.type = "button";
+    close.setAttribute("aria-label", "전용 명물 제작 창 닫기");
+    const kicker = node("p", name + " 전용 명물 · 바로 제작", "fm-kicker");
+    const title = node("h2", item.name, "fm-title");
+    title.id = "opCraftTitle";
+
+    const hero = node("div", "", "fm-hero");
+    const image = document.createElement("img");
+    image.className = "fm-hero-img g-" + famousGradeClass(item.grade);
+    image.src = famousItemImage(item);
+    image.alt = item.name + " 아이콘";
+    image.decoding = "async";
+    hero.append(image);
+
+    const nameRow = node("p", "", "fm-name-row");
+    nameRow.append(node("b", item.name, "fm-name"),
+      node("em", item.grade, "item-grade g-" + famousGradeClass(item.grade)));
+
+    const effects = node("div", "", "fm-effects");
+    const baseEffect = node("div", "", "fm-effect");
+    baseEffect.append(node("b", "기본 효과"), node("span", famousBonusText(item) || "능력치 보정 없음"));
+    const bondEffect = node("div", "", "fm-effect is-bond");
+    bondEffect.append(node("b", "인연 효과"), node("span", famousBondEffect(item)));
+    effects.append(baseEffect, bondEffect);
+    const desc = node("p", item.desc || "", "fm-desc");
+
+    /* 재료 — 텃밭 작물(보유/필요)과 창고 채소, 제작비 */
+    const matsBox = node("div", "", "op-craft-mats");
+    const matRows = [];
+    for (const part of parts) {
+      const row = node("div", "", "op-craft-mat");
+      const have = node("span", "", "op-craft-have");
+      row.append(node("b", part.name || part.key), have);
+      matsBox.append(row);
+      matRows.push({key: part.key, name: part.name || part.key, qty: Number(part.qty) || 0, have, row});
+    }
+    const vegRow = node("div", "", "op-craft-mat");
+    const vegHave = node("span", "", "op-craft-have");
+    vegRow.append(node("b", "채소·과일 창고"), vegHave);
+    matsBox.append(vegRow);
+    const cashRow = node("div", "", "op-craft-mat");
+    const cashHave = node("span", "", "op-craft-have");
+    cashRow.append(node("b", "제작비"), cashHave);
+    matsBox.append(cashRow);
+
+    const status = node("p", "", "op-craft-status");
+    status.setAttribute("role", "status");
+    const actions = node("div", "", "fm-actions");
+    const cancel = node("button", "닫기", "beta-action");
+    cancel.type = "button";
+    const make = node("button", "제작", "beta-action fm-primary op-craft-make");
+    make.type = "button";
+    make.setAttribute("data-craft-action", item.owner);
+    make.setAttribute("aria-label", item.name + " 제작");
+    actions.append(cancel, make);
+
+    sheet.append(close, kicker, title, hero, nameRow, effects, desc, matsBox, status, actions);
+    modal.append(backdrop, sheet);
+    dialog.append(modal);
+
+    const shake = () => {
+      sheet.classList.remove("is-shake");
+      void sheet.offsetWidth;
+      sheet.classList.add("is-shake");
+    };
+
+    function paint() {
+      const live = getBusiness();
+      const stock = live.gardenHarvest || {};
+      const veg = Math.max(0, Math.floor(Number(live.pantry && live.pantry.veg) || 0));
+      const cash = Number(live.cash) || 0;
+      const energy = window.SGBEnergy && typeof window.SGBEnergy.state === "function"
+        ? Number(window.SGBEnergy.state(live).value) || 0 : 1;
+      const shortages = [];
+      for (const row of matRows) {
+        const have = Math.max(0, Math.floor(Number(stock[row.key]) || 0));
+        row.have.textContent = have + "/" + row.qty;
+        row.row.classList.toggle("is-short", have < row.qty);
+        if (have < row.qty && shortages.indexOf(row.name) < 0) shortages.push(row.name);
+      }
+      vegHave.textContent = veg + "/" + cropTotal;
+      vegRow.classList.toggle("is-short", veg < cropTotal);
+      if (veg < cropTotal) shortages.push("채소·과일 창고");
+      cashHave.textContent = "보유 " + formatWon(cash) + " / 필요 " + formatWon(cost);
+      cashRow.classList.toggle("is-short", cash < cost);
+      if (cash < cost) shortages.push("자금");
+      if (energy < 1) shortages.push("에너지");
+      make.disabled = shortages.length > 0;
+      status.classList.toggle("is-ok", shortages.length === 0);
+      status.classList.toggle("is-short", shortages.length > 0);
+      status.textContent = shortages.length
+        ? "부족: " + shortages.join(" · ")
+        : "재료 준비 완료 · 제작하면 보유 명물에 바로 등록됩니다 (에너지 1)";
+      return shortages;
+    }
+    paint();
+
+    make.addEventListener("click", () => {
+      if (paint().length) { shake(); return; }
+      const live = getBusiness();
+      if (!craftFamousItem(live, item)) {
+        /* 막판에 에너지 지불에서 막힌 경우 등 — 상태만 다시 그린다 */
+        paint();
+        shake();
+        return;
+      }
+      closeRelicCraftConfirm(false);
+      onChange();
+      view.notice = item.name + " 제작 완료";
+      view.open = true;
+      view.focus = '.op-relic-sheet .famous-cell[data-owner="' + item.owner + '"]';
+      const windows = famousWindows(body);
+      windows.trigger = null;
+      windows.context = {
+        business: live,
+        openProfile: openProfile,
+        ownerSpot: entry => famousOwnerSpot(live, entry),
+        equipStaff: () => {
+          const members = new Map();
+          for (const entry of staffRoster(live)) {
+            if (entry.character || !famousStaffEligible(live, entry.name)) continue;
+            members.set(entry.name, {
+              image: entry.image,
+              label: (entry.partTime ? "알바" : "직원") + " · " + rankUpLabel(rankUpGradeOf(live, entry.name)),
+            });
+          }
+          return members;
+        },
+        setOwnerEquip: (entry, on, who) => {
+          const liveBiz = getBusiness();
+          if (!setFamousOwnerEquip(liveBiz, entry, on, who)) return false;
+          message = who + " — " + entry.name + (on ? " 장착" : " 장착 해제");
+          onChange();
+          return true;
+        },
+        refreshPanel: () => { refreshOpenPanel(); },
+      };
+      /* 연출 → 완성 창. 그 사이 상태창을 다시 그려 제작 칸이 사라지고 보유 목록에 새 명물이 들어온다. */
+      playFamousCraftFx(windows, item, () => {
+        refreshOpenPanel();
+        showFamousDone(item, null);
+      });
+    });
+
+    cancel.addEventListener("click", () => closeRelicCraftConfirm());
+    close.addEventListener("click", () => closeRelicCraftConfirm());
+    backdrop.addEventListener("click", () => closeRelicCraftConfirm());
+    modal.addEventListener("keydown", event => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeRelicCraftConfirm();
+    }, true);
+
+    relicCraftConfirm = {el: modal, trigger: document.activeElement, item};
+    if (!relicCraftCloseBound) {
+      relicCraftCloseBound = true;
+      dialog.addEventListener("close", () => closeRelicCraftConfirm(false));
+    }
+    sheet.focus({preventScroll: true});
+  }
+
   /* 보유 명물 목록 — 내가 만든 것만. 고르면 바로 장착(다른 사람 것이면 옮겨 온다). */
   function relicSheet(view, business, name) {
     const current = relicItem(business, name);
     const owned = [...new Set(Array.isArray(business.craftedFamous) ? business.craftedFamous : [])]
       .map(famousItemOf).filter(Boolean);
+    /* 그 사람 이름으로 된 전용 명물 — 미보유일 때만 그리드 맨 끝에 바로 제작 칸을 붙인다. */
+    const dedicated = dedicatedRelicOf(name);
+    const dedicatedOwned = Boolean(dedicated && owned.some(entry => entry.owner === dedicated.owner));
+    const dedicatedPending = Boolean(dedicated && !dedicatedOwned);
+    const showDedicatedCraft = Boolean(dedicatedPending
+      && (view.grade === "전체" || view.grade === dedicated.grade));
     const sheet = node("section", "", "famous-sheet op-relic-sheet");
     sheet.id = view.id;
     sheet.setAttribute("aria-label", view.label);
@@ -15014,7 +15277,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     head.append(title, actions);
     sheet.append(head);
 
-    if (owned.length) {
+    if (owned.length || dedicatedPending) {
       const filters = node("div", "", "famous-filters");
       filters.setAttribute("role", "group");
       filters.setAttribute("aria-label", "명물 등급");
@@ -15045,7 +15308,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     }
 
     const list = owned.filter(item => view.grade === "전체" || item.grade === view.grade);
-    if (list.length) {
+    if (list.length || showDedicatedCraft) {
       const grid = node("div", "", "famous-grid");
       for (const item of list) {
         const on = Boolean(current && current.owner === item.owner);
@@ -15072,11 +15335,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         cell.addEventListener("click", () => equipRelic(view, name, item));
         grid.append(cell);
       }
+      /* 맨 끝 — 아직 안 만든 전용 명물의 '+ 바로 제작' 칸 */
+      if (showDedicatedCraft) grid.append(dedicatedCraftCell(view, business, name, dedicated));
       sheet.append(grid);
     } else {
-      sheet.append(node("p", owned.length ? "이 등급의 명물이 없습니다."
+      sheet.append(node("p", (owned.length || dedicatedPending) ? "이 등급의 명물이 없습니다."
         : "명물 관리에서 텃밭 수확물과 제작비로 명물을 만들 수 있습니다.", "famous-sheet-note"));
-      if (!owned.length) {
+      if (!owned.length && !dedicatedPending) {
         const go = node("button", "명물 관리 열기 · 만들기", "beta-action op-relic-go");
         go.type = "button";
         go.addEventListener("click", () => open("myeongmul"));
@@ -16224,13 +16489,17 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   }
 
   /* ---------------------------------------------------------
-     SD 액세서리 3칸 — 밀짚모자 · 둥근 안경 · 금 목걸이 (2026-12-19 현민 님)
-     · 기본 상태는 미착용(빈 칸). 액세서리는 유료 아이템(잠금)이며,
-       테스트 기간에는 두 스위치(TEST_ALL_LOOKS_OPEN · SHOP_TEST_FREE_UNLOCK)가
-       모두 true 일 때만 전부 열린다 — staff-accessories.js.
-     · 잠긴 칸에는 [구매] 버튼이 붙는다 — 결제 연동 전에는 SHOP_TEST_FREE_UNLOCK 이
-       true 인 동안 테스트로 바로 지급(상점 shopBuy 와 같은 iap 저장칸).
-     · 착용하면 매장 안 SD·상태창 SD 미리보기·프로필 초상·명단 얼굴 위에 같이 그려진다.
+     SD 액세서리 — 펫 6종(고양이 2 · 강아지 2 · 카피바라 · 라마) + 왼손 목줄 (2026-12-27 현민 님 개편)
+     · "악세사리는 팻 두종류 고양이 강아지 만들어 주소 캐릭터상 착용시 왼손에 목줄 잡고
+       다닐수 있게 팻이랑 만들어줘 기존꺼는 잠가놔줘 착용시 너무 안어울려"
+       + "강아지 고양이 종류도 2종류씩 해줘 귀엽고 이쁜걸로" "캐피바라랑 라마도 추가 시켜줘"
+     · 기존 3종(모자·안경·목걸이)은 개편 준비 중으로 강제 잠금 — 눌러도 착용되지 않고
+       예전 저장본 값도 normalize·worn 에서 버려지므로 화면에 겹쳐 보이지 않는다.
+     · 펫은 한 사람에 한 마리(pet 슬롯) — 같은 펫을 다시 누르면 해제, 다른 펫을 누르면 교체.
+     · 유료 아이템(잠금)이며 테스트 기간에는 두 스위치(TEST_ALL_LOOKS_OPEN ·
+       SHOP_TEST_FREE_UNLOCK)가 모두 true 일 때만 전부 열린다 — staff-accessories.js.
+     · 착용하면 매장 안 SD·상태창 SD 미리보기·텃밭·부지 상점 등 SD 캐릭터 위에만
+       펫과 왼손→목걸이 곡선 목줄이 함께 그려진다(초상화 얼굴 위에는 안 그린다).
      --------------------------------------------------------- */
   /* 상태창 SD 미리보기에 넣을 그림 주소 — 장수는 SD(assets/sd/{이름}.webp),
      일반인·알바는 매장에서 서는 스프라이트를 그대로 쓴다. */
@@ -16279,84 +16548,121 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     preview.append(sdWrap);
     row.append(preview);
 
-    const slots = node("div", "", "sst-acc-slots");
+    /* 2026-12-27 개편 — 펫 6종(고양이 2 · 강아지 2 · 카피바라 · 라마) 고르는 칸.
+       3열×2줄 그리드 — 한 마리만 함께 다니고(같은 펫을 다시 누르면 해제),
+       기존 3종은 아래 잠긴 칩 줄로 뺐다. */
+    const side = node("div", "", "sst-acc-side");
+    side.append(node("small", "함께 다니는 펫 · 한 마리", "sst-acc-side-title"));
+    const petsBox = node("div", "", "sst-acc-pets");
+    side.append(petsBox);
+    row.append(side);
+    section.append(row);
+
+    /* 기존 3종(모자·안경·목걸이) — 개편 준비 중 · 누를 수 없는 잠긴 칩 */
+    const retiredRow = node("div", "", "sst-acc-retired");
+    retiredRow.setAttribute("role", "group");
+    retiredRow.setAttribute("aria-label", "개편 준비 중인 액세서리");
+    for (const slot of acc.SLOTS) {
+      const chip = node("button", "", "acc-slot acc-retired-chip is-locked is-retired");
+      chip.type = "button";
+      chip.disabled = true;
+      chip.setAttribute("data-acc-slot", slot.key);
+      chip.setAttribute("data-acc-retired", "1");
+      chip.setAttribute("aria-disabled", "true");
+      chip.setAttribute("aria-label", slot.label + " · 잠김 · 개편 준비 중");
+      chip.title = slot.name + " — 개편 준비 중이라 지금은 착용할 수 없어요";
+      chip.append(node("span", "🔒", "acc-retired-lock"),
+        node("b", slot.label, "acc-retired-label"),
+        node("small", "준비 중", "acc-retired-state"));
+      retiredRow.append(chip);
+    }
+    section.append(retiredRow);
+
     const notice = node("p", "", "sst-acc-note");
+    section.append(notice);
 
     const paintNotice = () => {
       const now = acc.worn(business, info.name);
-      if (now.length) notice.textContent = now.map(slot => slot.label + " " + slot.name).join(" · ")
-        + " 착용 중 — SD·프로필 초상에 함께 보입니다";
-      else if (acc.isLocked()) notice.textContent = "유료 액세서리입니다 · [구매] 후 칸을 누르면 착용됩니다";
-      else notice.textContent = "칸을 누르면 바로 착용됩니다 · SD·프로필 초상에 함께 보입니다";
+      if (now.length) {
+        const pet = now.find(slot => slot.species) || now[0];
+        notice.textContent = pet.label + " 펫 동행 중 — SD 캐릭터 왼손 목줄에 이어져 함께 다닙니다";
+      } else if (!acc.isUnlocked(business, "pet")) {
+        notice.textContent = "유료 액세서리입니다 · [구매] 후 칸을 누르면 펫이 함께 다닙니다";
+      } else {
+        notice.textContent = "펫을 누르면 바로 동행합니다 · SD 캐릭터 왼손 목줄에 이어져 함께 다녀요";
+      }
     };
 
-    function buildSlots() {
-      slots.replaceChildren();
-      for (const slot of acc.SLOTS) {
-        const wornNow = acc.worn(business, info.name).some(entry => entry.key === slot.key);
-        const hasItem = Boolean(slot.item);
-        const locked = !acc.isUnlocked(business, slot.key);
-        const art = node("span", "", "acc-slot-art" + (hasItem ? "" : " is-empty"));
-        if (hasItem) {
-          const shape = document.createElement("i");
-          shape.className = "acc acc-" + slot.shape;
-          art.append(shape);
-        } else {
-          art.append(node("span", "—", "acc-slot-none"));
-        }
-        if (locked) {
-          /* 잠긴 유료 칸 — [구매]로 연다 (2026-12-19 유료화) */
-          const box = node("div", "", "acc-slot is-locked");
-          box.setAttribute("data-acc-slot", slot.key);
+    function buildPets() {
+      petsBox.replaceChildren();
+      const wornPet = acc.stateOf(business, info.name).pet || "";
+      for (const pet of acc.PETS) {
+        const unlocked = acc.isUnlocked(business, pet.species);
+        const active = wornPet === pet.species;
+        if (!unlocked) {
+          /* 잠긴 유료 칸 — [구매]로 연다 (기존 액세서리와 같은 iap 저장칸) */
+          const box = node("div", "", "acc-pet-slot is-locked");
+          box.setAttribute("data-pet-slot", pet.species);
           box.setAttribute("role", "group");
-          box.setAttribute("aria-label", slot.label + " · 잠김 · " + slot.name + " " + wonPrice(slot.price));
-          box.append(art, node("b", slot.label, "acc-slot-label"),
-            node("small", "잠김 · " + wonPrice(slot.price), "acc-slot-state"));
+          box.setAttribute("aria-label", pet.name + " 펫 · 잠김 · " + wonPrice(pet.price));
+          const thumb = node("span", "", "acc-pet-thumb");
+          const tImg = document.createElement("img");
+          tImg.src = pet.image;
+          tImg.alt = "";
+          tImg.decoding = "async";
+          thumb.append(tImg);
+          box.append(thumb, node("b", pet.name, "acc-pet-slot-label"),
+            node("small", "잠김 · " + wonPrice(pet.price), "acc-pet-slot-state"));
           const buyBtn = node("button", "구매", "acc-slot-buy");
           buyBtn.type = "button";
-          buyBtn.setAttribute("data-acc-buy", slot.key);
-          buyBtn.setAttribute("aria-label", slot.name + " 구매 · " + wonPrice(slot.price)
+          buyBtn.setAttribute("data-pet-buy", pet.species);
+          buyBtn.setAttribute("aria-label", pet.name + " 펫 구매 · " + wonPrice(pet.price)
             + (acc.canBuyFree() ? " · 테스트 기간에는 결제 없이 바로 해제" : ""));
           buyBtn.addEventListener("click", () => {
-            const result = acc.buy(business, slot.key);
+            const result = acc.buy(business, pet.species);
             if (!result.ok) {
               if (result.reason === "payment") update("결제 연동 준비 중입니다. 곧 구글 플레이 결제로 열립니다.");
-              else if (result.reason === "owned") { buildSlots(); paintNotice(); }
+              else if (result.reason === "owned") { buildPets(); paintNotice(); }
               return;
             }
-            update(slot.name + " 구매 완료 · 이제 칸을 눌러 착용할 수 있어요");
+            update(pet.name + " 펫 구매 완료 · 이제 칸을 눌러 함께 다닐 수 있어요");
+            buildPets();
+            paintNotice();
           });
           box.append(buyBtn);
-          slots.append(box);
+          petsBox.append(box);
           continue;
         }
-        const btn = node("button", "", "acc-slot");
+        const btn = node("button", "", "acc-pet-slot is-" + pet.species + (active ? " is-worn" : ""));
         btn.type = "button";
-        btn.setAttribute("data-acc-slot", slot.key);
-        btn.classList.toggle("is-worn", wornNow);
-        btn.classList.toggle("is-empty", !hasItem);
-        btn.setAttribute("aria-pressed", String(wornNow));
-        btn.disabled = !hasItem;
-        btn.append(art, node("b", wornNow ? slot.name : slot.label, "acc-slot-label"),
-          node("small", wornNow ? "착용 중 · 누르면 해제" : !hasItem ? "아직 없음" : "누르면 착용", "acc-slot-state"));
-        btn.setAttribute("aria-label", info.name + " " + slot.label + " · "
-          + (wornNow ? slot.name + " 착용 중 · 눌러서 해제" : !hasItem ? "아직 없음" : slot.name + " 착용하기"));
+        btn.setAttribute("data-pet-slot", pet.species);
+        btn.setAttribute("data-pet-name", pet.name);
+        btn.setAttribute("aria-pressed", String(active));
+        btn.setAttribute("aria-label", info.name + " " + pet.name + " 펫 · "
+          + (active ? "동행 중 · 눌러서 해제" : "함께 다니기"));
+        btn.title = pet.name + (active ? " · 동행 중 (누르면 해제)" : " · 함께 다니기");
+        const thumb = node("span", "", "acc-pet-thumb");
+        const tImg = document.createElement("img");
+        tImg.src = pet.image;
+        tImg.alt = "";
+        tImg.decoding = "async";
+        thumb.append(tImg);
+        btn.append(thumb,
+          node("b", pet.label, "acc-pet-slot-label"),
+          node("span", active ? "✓" : "", "acc-pet-slot-check"));
         btn.addEventListener("click", () => {
-          if (btn.disabled) return;
-          const result = acc.toggle(business, info.name, slot.key);
+          const result = acc.togglePet(business, info.name, pet.species);
           if (!result.ok) return;
           acc.refreshAll();
-          buildSlots();
+          buildPets();
           paintNotice();
           onChange();
         });
-        slots.append(btn);
+        petsBox.append(btn);
       }
     }
 
-    buildSlots();
-    row.append(slots);
-    section.append(row, notice);
+    buildPets();
     paintNotice();
     return section;
   }
@@ -20257,17 +20563,30 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     },
   };
 
-  /* SD 액세서리 점검용 API (2026-12-19) — 상태창 버튼과 같은 함수(SGBAccessories)를 쓴다.
-     · state(이름) → {hat, glasses, necklace} · worn(이름) → 낀 칸 key 배열 · owns(key) → 샀는지
-     · toggle(이름, "hat"|"glasses"|"necklace") → 저장·화면 갱신까지
-     · buy("glasses"|"hat"|"necklace"|"bundle") → [구매]와 같은 지급(테스트 기간 결제 없이) */
+  /* SD 액세서리 점검용 API (2026-12-27 펫 개편) — 상태창 버튼과 같은 함수(SGBAccessories)를 쓴다.
+     · state(이름) → {hat:"", glasses:"", necklace:"", pet:""|"cat"|"cat2"|"dog"|"dog2"|"capybara"|"llama"} · worn(이름) → 낀 칸 key 배열("pet" 등)
+     · pet(이름) → ""|"cat"|"cat2"|... · owns(key) → 샀는지(예: "cat2" · "acc_pet_cat2")
+     · toggle(이름, 펫 species) → 펫 착용·해제(같은 펫 다시 누르면 해제)
+     · toggle(이름, "hat"|"glasses"|"necklace") → 기존 3종은 개편 준비 중 reason:"retired"
+     · buy(펫 species | 펫 SKU) → [구매]와 같은 지급(테스트 기간 결제 없이) */
   window.SGBStaffAccessories = {
     state: function (name) { return window.SGBAccessories ? window.SGBAccessories.stateOf(getBusiness(), name) : {}; },
-    worn: function (name) { return window.SGBAccessories ? window.SGBAccessories.worn(getBusiness(), name).map(slot => slot.key) : []; },
+    worn: function (name) { return window.SGBAccessories ? window.SGBAccessories.worn(getBusiness(), name).map(slot => slot.species ? "pet" : slot.key) : []; },
+    pet: function (name) { return window.SGBAccessories ? (window.SGBAccessories.stateOf(getBusiness(), name).pet || "") : ""; },
     owns: function (key) { return window.SGBAccessories ? window.SGBAccessories.owns(getBusiness(), key) : false; },
     toggle: function (name, key) {
       const business = getBusiness();
       const result = window.SGBAccessories ? window.SGBAccessories.toggle(business, name, key) : {ok: false, reason: "missing"};
+      if (result.ok) {
+        window.SGBAccessories.refreshAll();
+        onChange();
+        if (panel === "staff-status" && dialog.open) render();
+      }
+      return result;
+    },
+    togglePet: function (name, species) {
+      const business = getBusiness();
+      const result = window.SGBAccessories ? window.SGBAccessories.togglePet(business, name, species) : {ok: false, reason: "missing"};
       if (result.ok) {
         window.SGBAccessories.refreshAll();
         onChange();

@@ -72,12 +72,13 @@
 .sst-photo-art[hidden] { display: none; }
 .sst-photo > img.sst-photo-sd {
   display: block; width: 100%; height: 100%;
-  padding: 5% 5% 7%; box-sizing: border-box;
-  object-fit: contain; object-position: 50% 100%;
+  /* 2026-12-27 — 왼손 쪽 펫·목줄이 오른쪽 여백에 들어가게 SD 를 왼쪽에 붙여 선다 */
+  padding: 5% 0 7% 3%; box-sizing: border-box;
+  object-fit: contain; object-position: 0% 100%;
   background: radial-gradient(ellipse at 50% 74%, #fff8e3, #ecdbc0 78%);
 }
 .sst-photo > img.sst-photo-sd[hidden] { display: none; }
-.sst-photo.is-sd { width: 104px; height: 132px; background: #f6ead2; }
+.sst-photo.is-sd { width: 112px; height: 132px; background: #f6ead2; }
 .sst-photo-tap {
   position: absolute; inset: 0; padding: 0; margin: 0; border: 0;
   background: transparent; cursor: pointer; touch-action: manipulation;
@@ -408,7 +409,7 @@
 @media (max-width: 560px) {
   .sst-grid { grid-template-columns: minmax(0, 1fr); }
   .sst-photo { width: 76px; height: 94px; }
-  .sst-photo.is-sd { width: 92px; height: 118px; }
+  .sst-photo.is-sd { width: 104px; height: 118px; }
   .sst-name { font-size: 18px; }
   .sst-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .op-bills { gap: 4px 8px; }
@@ -428,7 +429,7 @@
   /* 360·320px 폰 — 초상·칸을 함께 줄여 긴 이름도 두 줄 안에 앉힌다. */
   .sst-hero { gap: 8px; padding: 9px 9px 9px 8px; }
   .sst-photo { width: 68px; height: 86px; }
-  .sst-photo.is-sd { width: 84px; height: 106px; }
+  .sst-photo.is-sd { width: 96px; height: 106px; }
   .sst-name { font-size: 16.5px; }
   .sst-hero .op-slot { width: 50px; max-width: 50px; }
   .sst-hero .op-slot-btn { width: 50px; height: 50px; border-radius: 11px; }
