@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""《삼국지 건물주》 12챕터 스토리 데이터 무결성 검사 (2026-12-20 · 1단계 데이터).
+"""《삼국지 건물주》 13챕터 스토리 데이터 무결성 검사 (2026-12-26 · 13장 재편 ch13-1226).
 
 검사 대상: 저장소의 quest-story.js (var CHAPTERS = [...]), items.js(EVIDENCE_SPECS),
           assets/story/ 그림 파일.
@@ -14,17 +14,17 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-EXPECTED_MAIN_COUNTS = [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7]      # 2026-12-21: 12장 × 7 = 84
-EXPECTED_MAIN_TOTAL = 84
+EXPECTED_MAIN_COUNTS = [7] * 13                                   # 2026-12-26: 13장 × 7 = 91
+EXPECTED_MAIN_TOTAL = 91
 EXPECTED_SUB_PER_CHAPTER = 3
-EXPECTED_SUB_TOTAL = 36
+EXPECTED_SUB_TOTAL = 39
 # 2026-12-21 (#51640) — 서브서브: 1~4장 서브당 1 · 5~7장 서브당 2 · 8~12장 서브당 3 = 75
 # 2026-12-24 — 9장 b9-3b 「아버지의 금고」가 9장 진입 장면 「배신의 진실」과 같은 대사라 삭제 → 74
-EXPECTED_SUBSUB_PER_CHAPTER = {1: 1, 2: 1, 3: 1, 4: 1, 5: 2, 6: 2, 7: 2, 8: 3, 9: 3, 10: 3, 11: 3, 12: 3}
-EXPECTED_SUBSUB_OVERRIDE = {"b9-3": 2}
-EXPECTED_SUBSUB_TOTAL = 74
-EXPECTED_GUIDES = ["남화노선", "노식", "서하", "노식", "노식", "황보숭", "조조", "서하", "황보숭", "조조", "조조", "황보숭"]
-EXPECTED_STAFF_COUPON_IDS = ["s1-8", "s2-5", "s4-2", "s5-2", "s6-2", "s7-3", "s8-4", "s9-4", "s11-1", "s12-1", "s12-3"]
+EXPECTED_SUBSUB_PER_CHAPTER = {1: 1, 2: 1, 3: 1, 4: 1, 5: 2, 6: 2, 7: 2, 8: 2, 9: 3, 10: 3, 11: 3, 12: 3, 13: 3}
+EXPECTED_SUBSUB_OVERRIDE = {"b10-3": 2}
+EXPECTED_SUBSUB_TOTAL = 80
+EXPECTED_GUIDES = ["남화노선", "노식", "서하", "노식", "노식", "노식", "황보숭", "조조", "서하", "황보숭", "조조", "조조", "황보숭"]
+EXPECTED_STAFF_COUPON_IDS = ["s1-8", "s2-5", "s3-6", "s4-3", "s5-2", "s6-2", "s7-2", "s8-3", "s9-4", "s10-4", "s12-1", "s13-1", "s13-3"]
 HELPERS = {"노식", "서하", "황보숭", "조조"}
 LANES = {"건물 경영", "직원 육성", "기록과 자산"}
 
@@ -45,6 +45,8 @@ DEFINED_CONDS = {
     "vice", "beat", "gardenCrew", "floor2Crew",
     # 2026-12-26 — 5장 '반갑지 않은 손님'(장보·장량 퇴치 · 남화 본사 1층 로비 · 1층 더 증축)
     "banish", "namhwaLobby", "expansion",
+    # 2026-12-21~26 — 2·3장 새 흐름 추가분 (기존 판정은 quest-story.js 에 있으나 목록에 없던 것들)
+    "managerCoin", "chapterSeen", "modelName", "chapterEvent", "viceFloor", "floorStaff",
 }
 NEEDS_N = {
     "stores", "managers", "staff", "staffCount", "revenue", "lots", "yupum", "equip", "stocks",
@@ -246,20 +248,20 @@ def main():
     chapters = JsParser(extract_literal(src, "var CHAPTERS =")).parse()
 
     # 소스 상수 확인
-    check(re.search(r"var NEVER = 12;", src) is not None, "quest-story.js: var NEVER = 12 가 아니다")
+    check(re.search(r"var NEVER = 13;", src) is not None, "quest-story.js: var NEVER = 13 이 아니다")
     check("migrateLegacyStory" in src and "schema: 1" in src, "quest-story.js: 옛 저장 마이그레이션이 없다")
     check("subsubsRead" in src, "quest-story.js: subsubsRead 저장칸이 없다")
     check("chapterRewards" in src, "quest-story.js: chapterRewards 저장칸이 없다")
 
     # 장 수·번호
-    check(len(chapters) == 12, "장 수 %d != 12" % len(chapters))
-    check([c.get("n") for c in chapters] == list(range(1, 13)), "장 번호가 1~12 순서가 아니다")
+    check(len(chapters) == 13, "장 수 %d != 13" % len(chapters))
+    check([c.get("n") for c in chapters] == list(range(1, 14)), "장 번호가 1~13 순서가 아니다")
     check([c.get("guide") for c in chapters] == EXPECTED_GUIDES, "장별 가이드 매핑이 다르다: %r" % [c.get("guide") for c in chapters])
 
     main_counts = [len(c.get("quests", [])) for c in chapters]
     check(main_counts == EXPECTED_MAIN_COUNTS, "장별 메인 수 %r != %r" % (main_counts, EXPECTED_MAIN_COUNTS))
     total_main = sum(main_counts)
-    check(total_main == EXPECTED_MAIN_TOTAL, "메인 총합 %d != 84" % total_main)
+    check(total_main == EXPECTED_MAIN_TOTAL, "메인 총합 %d != 91" % total_main)
 
     # ids 유일성
     all_ids = []
@@ -275,14 +277,14 @@ def main():
         art = sc.get("art", "")
         # 2026-12-24 — 7장 진입 장면은 2장 조조 재회(비트)와 같은 그림·대사라 뺐다(scene 없음 → line 한 줄로 시작)
         # 2026-12-26 — 4장 진입 '낡은 수첩' 장면도 2장 s2-7 과 겹춘다 없앴다(scene 없음 · 완료 모달은 clearArt).
-        check(bool(art) or n in (1, 4, 7), "%d장 scene.art 없음" % n)
+        check(bool(art) or n in (1, 4, 8), "%d장 scene.art 없음" % n)
         check((not art) or os.path.exists(os.path.join(ROOT, art.split("?")[0])), "%d장 장면 파일 없음: %s" % (n, art))
-        if n not in (4, 7):
+        if n not in (4, 8):
             check(bool(sc.get("lines")), "%d장 scene.lines 없음" % n)
         clear_art = ch.get("clearArt") or ""
         if clear_art:
             check(os.path.exists(os.path.join(ROOT, clear_art.split("?")[0])), "%d장 clearArt 파일 없음: %s" % (n, clear_art))
-        check(sc.get("playRecorder") is True if n == 12 else True, "12장 scene.playRecorder 가 true 가 아니다")
+        check(sc.get("playRecorder") is True if n == 13 else True, "13장 scene.playRecorder 가 true 가 아니다")
         # 챕터 클리어 보상
         cr = ch.get("clearReward") or {}
         cc = cr.get("coin") or {}
@@ -307,7 +309,7 @@ def main():
             #   맨 끝에 둔다(s12-6·s12-7 은 그 앞).
             expected_ids = {
                 1: ["s1-1", "s1-3", "s1-2", "s1-8", "s1-9", "s1-10", "s1-4"],
-                12: ["s12-1", "s12-2", "s12-3", "s12-4", "s12-6", "s12-7", "s12-5"],
+                13: ["s13-1", "s13-2", "s13-3", "s13-4", "s13-6", "s13-7", "s13-5"],
             }.get(n, ["s%d-%d" % (n, k + 1) for k in range(EXPECTED_MAIN_COUNTS[n - 1])])
             check(i < len(expected_ids) and qid == expected_ids[i], "%d장 메인 id 순서 오류: %s" % (n, qid))
             for f in ("title", "desc", "go", "cond"):
@@ -334,7 +336,7 @@ def main():
                 lines = ss.get("lines", [])
                 # 2026-12-21 — c(8~12장 추가분)는 1~2줄의 짧은 미니 스토리. a·b 는 3~4줄.
                 # 2026-12-24 — b9-3b(옛 b9-3c 「여덟 이랑의 계절」)는 2줄 후일담 그대로 b 로 옮겼다.
-                if k >= 2 or ss.get("id") == "b9-3b":
+                if k >= 2 or ss.get("id") == "b10-3b":
                     check(2 <= len(lines) <= 4, "%s: 대사 줄 수 %d (2~4줄)" % (ss.get("id"), len(lines)))
                 else:
                     check(3 <= len(lines) <= 4, "%s: 대사 줄 수 %d (3~4줄)" % (ss.get("id"), len(lines)))
@@ -343,8 +345,8 @@ def main():
                     check(ln.get("who") in HELPERS | {"주인공"}, "%s: 대사 화자 %r" % (ss.get("id"), ln.get("who")))
                     check(ln.get("who") != "남화노선", "%s: 남화노선이 서브서브에 나온다" % ss.get("id"))
                 check(ss.get("who") == sb.get("subsubs")[k].get("who"), "internal")
-                # 서브서브 보상 (부록: 1~4장 3만·30 / 5~8장 5만·40 / 9~12장 10만·50)
-                want_cash, want_exp = (30000, 30) if n <= 4 else ((50000, 40) if n <= 8 else (100000, 50))
+                # 서브서브 보상 (13장 재편: 1~4장 3만·30 / 5~9장 5만·40 / 10~13장 10만·50)
+                want_cash, want_exp = (30000, 30) if n <= 4 else ((50000, 40) if n <= 9 else (100000, 50))
                 check(ss.get("cash") == want_cash and ss.get("exp") == want_exp,
                       "%s: 서브서브 보상 %r/%r != %d/%d" % (ss.get("id"), ss.get("cash"), ss.get("exp"), want_cash, want_exp))
                 check("coin" not in ss, "%s: 서브서브에 뽑기권이 있다" % ss.get("id"))
@@ -357,10 +359,10 @@ def main():
     dups = sorted({x for x in all_ids if all_ids.count(x) > 1})
     check(not dups, "중복 id: %r" % dups)
     check(len(all_ids) == len(set(all_ids)), "전체 id 중복")
-    check(len(main_quests) == 84, "메인 %d개" % len(main_quests))
-    check(len(subs) == 36, "서브 %d개" % len(subs))
+    check(len(main_quests) == 91, "메인 %d개" % len(main_quests))
+    check(len(subs) == 39, "서브 %d개" % len(subs))
     check(len(subsubs) == EXPECTED_SUBSUB_TOTAL, "서브서브 %d개 (기대 %d)" % (len(subsubs), EXPECTED_SUBSUB_TOTAL))
-    for n in range(1, 13):
+    for n in range(1, 14):
         check(sum(1 for c, _ in subs if c == n) == 3, "%d장 서브 3개 아님" % n)
 
     # cond 종류·파라미터 (2026-12-20 — more[] 배열 AND 조건 지원)
@@ -438,8 +440,8 @@ def main():
         dist.setdefault(cnt, []).append(qid)
     check(not bad_counts, "메인 조건 개수가 1~3개가 아닌 항목: %r" % bad_counts)
     # 2026-12-21 2장 7단계 새 흐름 — 2장 s2-6(2조건)·s2-7(3조건)로 1/2/3 분포가 44/21/19
-    check(len(dist.get(1, [])) == 44 and len(dist.get(2, [])) == 21 and len(dist.get(3, [])) == 19,
-          "조건 개수 분포 %d/%d/%d != 44/21/19" % (len(dist.get(1, [])), len(dist.get(2, [])), len(dist.get(3, []))))
+    check(len(dist.get(1, [])) == 51 and len(dist.get(2, [])) == 21 and len(dist.get(3, [])) == 19,
+          "조건 개수 분포 %d/%d/%d != 51/21/19" % (len(dist.get(1, [])), len(dist.get(2, [])), len(dist.get(3, []))))
 
     # 보상 합계 (스티어링 최종 확정)
     # 2026-12-21 — s1-1(빚 3억의 시작)은 대출 수령 보상으로 점장 뽑기권 1장을,
@@ -456,21 +458,21 @@ def main():
     subsub_coin = [ss["id"] for _, _, ss in subsubs if "coin" in ss or "join" in ss]
     joins = [(q["id"], q["join"]) for _, q in main_quests if q.get("join")]
     check(main_manager == [], "메인 중간에 점장 뽑기권이 남아 있다: %r" % main_manager)
-    check(chapter_manager == 12, "챕터 클리어 점장 뽑기권 합계 %d != 12" % chapter_manager)
+    check(chapter_manager == 13, "챕터 클리어 점장 뽑기권 합계 %d != 13" % chapter_manager)
     check(other_chapter_coin == [], "챕터 clearReward 형식 오류: %r" % other_chapter_coin)
     check(sorted(main_staff) == sorted(EXPECTED_STAFF_COUPON_IDS), "직원 뽑기권 위치 %r" % main_staff)
-    check(len(main_staff) == 11, "직원 뽑기권 %d != 11" % len(main_staff))
+    check(len(main_staff) == 13, "직원 뽑기권 %d != 13" % len(main_staff))
     check(not sub_coin, "서브에 뽑기권: %r" % sub_coin)
     check(not subsub_coin, "서브서브에 뽑기권: %r" % subsub_coin)
-    check(joins == [("s12-5", "남화노선")], "남화노선 합류 보상 %r" % joins)
-    m50 = [q for _, q in main_quests if q["id"] == "s12-5"][0]
+    check(joins == [("s13-5", "남화노선")], "남화노선 합류 보상 %r" % joins)
+    m50 = [q for _, q in main_quests if q["id"] == "s13-5"][0]
     check(m50.get("exp") == 1500, "M50 경험치 %r != 1500" % m50.get("exp"))
     check(not m50.get("coin"), "M50 에 뽑기권이 있다")
     # 특례 (환불·상환·흑화)
-    m37 = [q for _, q in main_quests if q["id"] == "s10-1"][0]
-    check(m37.get("pay") == 200000000 and m37.get("say") == "returnMoney" and m37.get("dark") is True, "s10-1 반환 특례 오류")
-    m20 = [q for _, q in main_quests if q["id"] == "s6-1"][0]
-    check(m20.get("pay") == 100000000, "s6-1 상환 pay 오류")
+    m37 = [q for _, q in main_quests if q["id"] == "s11-1"][0]
+    check(m37.get("pay") == 200000000 and m37.get("say") == "returnMoney" and m37.get("dark") is True, "s11-1 반환 특례 오류")
+    m20 = [q for _, q in main_quests if q["id"] == "s7-1"][0]
+    check(m20.get("pay") == 100000000, "s7-1 상환 pay 오류")
 
     # 가이드·장면 자산
     expected_assets = [
@@ -484,13 +486,14 @@ def main():
     # 장면 매핑 (기존 재활용)
     expected_scene_art = {
         1: "story-1-fathers-legacy", 2: "story-2-first-opening", 3: "story-3-revival", 4: "story-4-old-notebook",
-        5: "janggak-1222", 6: "story-5-fathers-debt", 7: "story-6-jojo-garden", 8: "new-neighborhood-festival",
-        9: "story-7-betrayal-truth", 10: "story-8-declaration", 11: "new-namhwa-hq", 12: "story-9-board-meeting",
+        5: "new-shop-day", 6: "janggak-opening-1226", 7: "story-5-fathers-debt", 8: "story-6-jojo-garden",
+        9: "new-neighborhood-festival", 10: "story-7-betrayal-truth", 11: "story-8-declaration", 12: "new-namhwa-hq",
+        13: "story-9-board-meeting",
     }
     for ch in chapters:
         art = ((ch.get("scene") or {}).get("art") or "").split("?")[0]
-        if not art and ch["n"] in (1, 4, 7):
-            continue   # 1장 장면은 글 전용(art 없음) · 4·7장은 중복 진입 장면 삭제(2026-12-24 · 2026-12-26)
+        if not art and ch["n"] in (1, 4, 8):
+            continue   # 1장 장면은 글 전용(art 없음) · 4·8장은 중복 진입 장면 삭제(2026-12-24 · 2026-12-26)
         check(os.path.basename(art) == expected_scene_art[ch["n"]] + ".webp",
               "%d장 장면 파일 매핑 %s != %s" % (ch["n"], os.path.basename(art), expected_scene_art[ch["n"]] + ".webp"))
     try:
@@ -541,24 +544,24 @@ def main():
     check("case \"vice\"" in src and "case \"beat\"" in src and "case \"gardenCrew\"" in src and "case \"floor2Crew\"" in src,
           "quest-story.js: 새 cond 판정 case 가 없다")
 
-    # items.js EVIDENCE_SPECS.chapter = 2·6·9 (2026-12-21 — 낡은 수첩은 2장 7번에서 복원)
+    # items.js EVIDENCE_SPECS.chapter = 2·7·10 (2026-12-26 13장 재편 — 옛 2·6·9장 → 2·7·10장)
     items_src = open(os.path.join(ROOT, "items.js"), encoding="utf-8").read()
-    for eid, want in ((1, 2), (2, 6), (3, 9)):
+    for eid, want in ((1, 2), (2, 7), (3, 10)):
         m = re.search(r"\b%d:\s*\{\s*chapter:\s*(\d+)" % eid, items_src)
         check(bool(m) and int(m.group(1)) == want, "items.js EVIDENCE_SPECS[%d].chapter != %d" % (eid, want))
 
     # 관리 화면 상수
     mgmt_src = open(os.path.join(ROOT, "management.js"), encoding="utf-8").read()
-    check("Math.min(12, Math.max(1, chapter))" in mgmt_src, "management.js storyChapterOf 상한이 12가 아니다")
-    check("state.chapter === 12 && typeof qs.boardGate" in mgmt_src, "management.js renderStory 이사회 게이트가 12장이 아니다")
+    check("Math.min(13, Math.max(1, chapter))" in mgmt_src, "management.js storyChapterOf 상한이 13이 아니다")
+    check("state.chapter === 13 && typeof qs.boardGate" in mgmt_src, "management.js renderStory 이사회 게이트가 13장이 아니다")
     check("alley: \"alley\", catalog: \"catalog\", market: \"market\"" in mgmt_src, "management.js storyCheckKey 새 키 3개 없음")
-    check("chapter >= 9 ? (roleText(person.role)" in mgmt_src, "management.js 서하 '학생' 공개 기준이 9장이 아니다")
+    check("chapter >= 10 ? (roleText(person.role)" in mgmt_src, "management.js 서하 '학생' 공개 기준이 10장이 아니다")
     check("\"mentor\",1]" not in mgmt_src and "\"mentor\"," not in mgmt_src, "management.js QUEST_MAIN 에 mentor 보상이 남아 있다")
     guide_src = open(os.path.join(ROOT, "guide.js"), encoding="utf-8").read()
-    check("if (chapter >= 9) return note;" in guide_src, "guide.js 서하 '학생' 공개 기준이 9장이 아니다")
+    check("if (chapter >= 10) return note;" in guide_src, "guide.js 서하 '학생' 공개 기준이 10장이 아니다")
 
     # 결과 출력
-    print("== 12챕터 스토리 데이터 검증 ==")
+    print("== 13챕터 스토리 데이터 검증 ==")
     print("장:", len(chapters), "| 메인:", total_main, "| 서브:", len(subs), "| 서브서브:", len(subsubs))
     print("장별 메인:", main_counts)
     print("점장 뽑기권: 챕터 클리어 %d (메인 중간 %d)" % (chapter_manager, len(main_manager)))

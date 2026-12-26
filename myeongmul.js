@@ -398,7 +398,7 @@ const EVIDENCE_STORY = {
         "4장에서 조각의 숫자를 맞춰 보니 서로 통하지 않았다 — \"숫자가… 서로 안 맞네요.\""
       ] },
       { head: "아버지의 기록 ② — 빚 1억", lines: [
-        "아버지가 남긴 빚 1억. 6장에서 황보숭과 노식은 이렇게 말한다.",
+        "아버지가 남긴 빚 1억. 7장에서 황보숭과 노식은 이렇게 말한다.",
         "\"빚 1억, 기록이 두 군데입니다.\""
       ] },
       { head: "아버지의 기록 ③ — 남화노선", lines: [
@@ -407,16 +407,16 @@ const EVIDENCE_STORY = {
       ] },
       { head: "아버지의 기록 ④ — 남겨진 단서", lines: [
         "수첩의 숫자를 창업 계약서와 맞춰 보면 금액이 서로 통하지 않는다.",
-        "다음 단서는 6장의 ‘아버지의 창업 계약서’."
+        "다음 단서는 7장의 ‘아버지의 창업 계약서’."
       ] },
     ],
   },
   2: {
-    kicker: "아버지의 유품 · 증거 2 · 6장 복원",
+    kicker: "아버지의 유품 · 증거 2 · 7장 복원",
     pages: [
-      { photo: true, head: "발견 — 6장 · 아버지의 빚 (s6-3)", lines: [
+      { photo: true, head: "발견 — 7장 · 아버지의 빚 (s7-3)", lines: [
         "황보숭이 건넨 찢어진 창업 계약서를 아버지의 인감 자료와 대조한다.",
-        "6장 첫 장면에서 황보숭이 말한다. \"찢어진 계약서부터 대조해 보시죠.\""
+        "7장 첫 장면에서 황보숭이 말한다. \"찢어진 계약서부터 대조해 보시죠.\""
       ] },
       { head: "아버지의 기록 ① — 찢어진 계약서", lines: [
         "아버지의 창업 계약서에는 사업상 배신의 단서가 남은 조항이 있다.",
@@ -432,14 +432,14 @@ const EVIDENCE_STORY = {
       ] },
       { head: "아버지의 기록 ④ — 남겨진 단서", lines: [
         "복원하면 수첩과 계약서의 금액을 나란히 비교할 수 있다.",
-        "남아 있는 다음 단서는 9장의 ‘아버지의 마지막 녹음기’."
+        "남아 있는 다음 단서는 10장의 ‘아버지의 마지막 녹음기’."
       ] },
     ],
   },
   3: {
-    kicker: "아버지의 유품 · 증거 3 · 9장 수리",
+    kicker: "아버지의 유품 · 증거 3 · 10장 수리",
     pages: [
-      { photo: true, head: "발견 — 9장 · 배신의 진실 (s9-1)", lines: [
+      { photo: true, head: "발견 — 10장 · 배신의 진실 (s10-1)", lines: [
         "황보숭이 금고 맨 안쪽에서 고장 난 녹음기와 SD 카드를 찾아 왔다. \"금고 맨 안쪽에서 나왔습니다.\"",
         "\"아버지 이름이 붙어 있군요.\" — 녹음기에는 아버지의 이름이 붙어 있었다."
       ] },
@@ -453,10 +453,10 @@ const EVIDENCE_STORY = {
       ] },
       { head: "아버지의 기록 ③ — 봉인", lines: [
         "죽음과 남화노선의 관계가 담긴 목소리.",
-        "그 목소리는 12장 이사회에서 처음 재생된다 — 그전에는 들을 수 없다."
+        "그 목소리는 13장 이사회에서 처음 재생된다 — 그전에는 들을 수 없다."
       ] },
       { head: "아버지의 기록 ④ — 이사회", lines: [
-        "지분 18.5%, 최대 주주로 맞이한 12장 이사회. 남화노선이 \"…서류는 어쩔 수 없었네.\"라고 말하자 주인공이 녹음기를 꺼낸다.",
+        "지분 18.5%, 최대 주주로 맞이한 13장 이사회. 남화노선이 \"…서류는 어쩔 수 없었네.\"라고 말하자 주인공이 녹음기를 꺼낸다.",
         "\"녹음기, 지금 들려드리죠.\" — 서하: \"…아버지? 그 목소리, 알아요.\""
       ] },
     ],
@@ -613,7 +613,7 @@ function showFamousDone(item, trigger) {
   windows.doneBaseValue.textContent = famousBonusText(item) || "능력치 보정 없음";
   windows.doneBondLabel.textContent = evidence ? "획득" : "인연 효과";
   windows.doneBondValue.textContent = evidence
-    ? (item.id === 3 ? "봉인 상태로 지급 · 12장 이사회에서 처음 재생" : "유품 보관함에 지급 · 내 프로필에서 장착")
+    ? (item.id === 3 ? "봉인 상태로 지급 · 13장 이사회에서 처음 재생" : "유품 보관함에 지급 · 내 프로필에서 장착")
     : famousBondEffect(item);
   windows.doneDesc.textContent = item.desc || "";
   windows.doneNote.textContent = evidence
@@ -1217,7 +1217,7 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
      (gardenHarvest lettuce/tomato/chili/cucumber/cabbage/strawberry) — 증거마다 다른 조합과 비용
      (items.js EVIDENCE_SPECS). 2026-12-22(#54530) 현민 님 요청으로 돈 + 시장 물건 + 작물 하나로 변경.
    · 성공하면 management.js 의 craftEvidenceItem 이 재료·비용을 빼고 unlockYupum 으로
-     유품 보관함에 1개를 넣는다. 녹음기(3번)는 봉인 상태(12장 이사회 장면에서 재생).
+     유품 보관함에 1개를 넣는다. 녹음기(3번)는 봉인 상태(13장 이사회 장면에서 재생).
    ========================================================= */
 function renderEvidencePanel(body, business, node, windows, context) {
   const items = typeof EVIDENCE_ITEMS !== "undefined" && Array.isArray(EVIDENCE_ITEMS) ? EVIDENCE_ITEMS : [];
@@ -1299,8 +1299,8 @@ function evidenceCard(item, business, node, windows, context) {
     card.append(doneLine);
     if (recorder) {
       card.append(node("p", recorder.sealed
-        ? "12장 이사회에서 남화노선이 책임을 부인한 직후 처음 재생됩니다. 그전에는 재생되지 않습니다."
-        : "12장 이사회에서 재생되었습니다.", "ev-note"));
+        ? "13장 이사회에서 남화노선이 책임을 부인한 직후 처음 재생됩니다. 그전에는 재생되지 않습니다."
+        : "13장 이사회에서 재생되었습니다.", "ev-note"));
     }
     if (item.goal) card.append(node("p", item.goal, "ev-goal"));
     /* 2026-12-25 현민 님 — 완성된 증거물 카드를 누르면:

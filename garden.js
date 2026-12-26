@@ -378,8 +378,8 @@ window.SGBGarden = (() => {
     player.append(feet, art2);
     world.append(player);
 
-    /* ---------- 5장 '반갑지 않은 손님' — 텃밭의 장량·장보 (2026-12-26 현민 님) ----------
-       s5-5 '텃밭의 형제들'이 진행 중(수락~퇴치)일 때만 텃밭에 나타난다. 각자 누르면 [퇴치].
+    /* ---------- 6장 '반갑지 않은 손님' — 텃밭의 장량·장보 (2026-12-26 현민 님) ----------
+       s6-5 '텃밭의 형제들'이 진행 중(수락~퇴치)일 때만 텃밭에 나타난다. 각자 누르면 [퇴치].
        남아 있는 사람 수만큼 모든 매장 매출 -10% · 텃밭 수확 -25% — management.js storyIntruderMultiplier ·
        storyHarvestMultiplier 가 SGBStoryIntruders 판정을 그대로 쓴다. */
     const intruderApi = window.SGBStoryIntruders;

@@ -672,10 +672,10 @@
     syncCh5LotIntruder(business);
   }
 
-  /* ── 5장 '반갑지 않은 손님' — 좌측 확장부지의 장량 (2026-12-26 현민 님) ─────────────
-     s5-4 '확장부지의 장량' 이 진행 중(수락~퇴치)일 때만 메인 화면 왼쪽 확장부지 앞에 장량이 서서
+  /* ── 6장 '반갑지 않은 손님' — 좌측 확장부지의 장량 (2026-12-26 현민 님) ─────────────
+     s6-4 '확장부지의 장량' 이 진행 중(수락~퇴치)일 때만 메인 화면 왼쪽 확장부지 앞에 장량이 서서
      매출을 깎는다(-25% — management.js lotIncomeAmount 의 storyIntruderMultiplier).
-     장량을 누르면 짧은 대면 대사 → [퇴치] → 사라지고 s5-4 조건이 완료된다. */
+     장량을 누르면 짧은 대면 대사 → [퇴치] → 사라지고 s6-4 조건이 완료된다. */
   var ch5LotIntruder = null;
   function syncCh5LotIntruder(business) {
     var api = window.SGBStoryIntruders;

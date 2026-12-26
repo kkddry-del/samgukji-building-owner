@@ -465,7 +465,7 @@
   function storyCharNote(name, note, business) {
     if (name !== "서하") return note;
     var chapter = Math.floor(Number(business && business.story && business.story.chapter) || 1);
-    if (chapter >= 9) return note;
+    if (chapter >= 10) return note;
     return "첫 매장 알바";
   }
 
@@ -1570,7 +1570,7 @@
       if (typeof window.SGBQuestRefresh === "function") window.SGBQuestRefresh();
       else { save(); try { if (typeof window.SGBSyncStoryHud === "function") window.SGBSyncStoryHud(); } catch (error) { /* 무시 */ } }
       var extra = "";
-      if (res.state && res.state.chapter === 12 && quest.id === "s12-5") extra = "스토리 완결!";
+      if (res.state && res.state.chapter === 13 && quest.id === "s13-5") extra = "스토리 완결!";
       else if (res.moved) extra = res.state.chapter + "장이 열렸습니다";
       if (res.moved > 0 && res.unclaimedSubs > 0) {
         extra += (extra ? " · " : "") + res.unclaimedChapter + "장 미션 " + res.unclaimedSubs

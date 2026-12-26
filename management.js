@@ -2132,7 +2132,7 @@ function gardenTeamNeed(business) {
 function jojoGardenQuestActive(business) {
   const story = business && business.story;
   if (!story || typeof story !== "object") return false;
-  if (Number(story.chapter) < 7) return false;
+  if (Number(story.chapter) < 8) return false;
   const helpers = story.helpers;
   return !(helpers && helpers.jojo && helpers.jojo.joined);
 }
@@ -3418,11 +3418,11 @@ function evidenceRecord(business) {
   return business.story.evidence;
 }
 
-/* 지금 스토리 장 번호 (기본 1장, 1~12). */
+/* 지금 스토리 장 번호 (기본 1장, 1~13). */
 function storyChapterOf(business) {
   const story = business && business.story;
   const chapter = Math.floor(Number(story && story.chapter) || 1);
-  return Math.min(12, Math.max(1, chapter));
+  return Math.min(13, Math.max(1, chapter));
 }
 
 function evidenceIsDone(business, id) {
@@ -9028,7 +9028,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
     const chapter = Math.floor(Number(getBusiness()?.story?.chapter) || 1);
     return {
       name: name,
-      job: chapter >= 9 ? (roleText(person.role) || "학생") : "첫 매장 알바",
+      job: chapter >= 10 ? (roleText(person.role) || "학생") : "첫 매장 알바",
       tag: "첫 알바 · 스토리 인물",
       stats: person.stats || {},
       bio: person.bio || "",
@@ -14807,7 +14807,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* 2026-12-18 — 녹음기는 봉인 상태로 지급되어 12장 이사회 장면 전에는 재생되지 않는다. */
     const recorder = evidenceRecorderState(business);
     if (recorder.acquired && recorder.sealed) {
-      note.textContent += " · 마지막 녹음기 봉인 중 (12장 이사회에서 처음 재생)";
+      note.textContent += " · 마지막 녹음기 봉인 중 (13장 이사회에서 처음 재생)";
     }
     section.append(note);
     return section;
@@ -14846,7 +14846,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* 3번 마지막 녹음기 — 봉인 중이면 표시를 남긴다(12장 이사회 전에는 재생되지 않는다). */
     if (slot.unlocked && item.id === 3 && evidenceRecorderState(getBusiness()).sealed) {
       btn.setAttribute("data-sealed", "1");
-      btn.title += "\n봉인 상태 — 12장 이사회에서 처음 재생됩니다";
+      btn.title += "\n봉인 상태 — 13장 이사회에서 처음 재생됩니다";
     }
     col.append(btn, node("span", slot.unlocked ? item.name : "미발견", "op-slot-cap"));
     return col;
@@ -17051,7 +17051,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       tabs.append(tab);
     }
     book.append(header,tabs,node("p",dailyTab ? "매일 한국 시간 00시에 초기화 · 미수령 보상도 사라집니다." :
-      "완료한 수업의 보상을 받으세요. 남화노선 합류는 12장 스토리 마지막 항목에서 이어집니다.", "nq-note"));
+      "완료한 수업의 보상을 받으세요. 남화노선 합류는 13장 스토리 마지막 항목에서 이어집니다.", "nq-note"));
     const all = dailyTab ? QUEST_DAILY : QUEST_MAIN;
     const readyCount = all.filter(t => questReady(q, t)).length;
     const claimAllBar = node("div", "", "nq-claim-all-bar");
@@ -17275,7 +17275,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       && business && business.story && Array.isArray(business.story.cleared)
       && business.story.cleared.indexOf("s1-1") >= 0 && business.story.storeAskDismissed !== true);
     /* 12장 이사회 문은 지분 18.5% 이상일 때만 열린다(15.5%에서는 열리지 않는다). */
-    const gate = state.chapter === 12 && typeof qs.boardGate === "function" ? qs.boardGate(business) : null;
+    const gate = state.chapter === 13 && typeof qs.boardGate === "function" ? qs.boardGate(business) : null;
     const gateBlocked = Boolean(gate && !gate.ok && !seen && !finished);
     const screen = gateBlocked ? "gate" : !seen && pres.scene ? "scene" : finished ? "done" : "progress";
     /* 스토리 장면 줄 — 문자열이거나 인물이 서는 줄 {who, text}(6장 텃밭의 조조) 둘 다 받는다. */
@@ -17302,7 +17302,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         return false;
       }
       let extra = "";
-      if (result.state && result.state.chapter === 12 && quest.id === "s12-5") extra = "스토리 완결!";
+      if (result.state && result.state.chapter === 13 && quest.id === "s13-5") extra = "스토리 완결!";
       else if (result.moved) extra = result.state.chapter + "장이 열렸습니다";
       if (result.moved > 0 && result.unclaimedSubs > 0) {
         extra += (extra ? " · " : "") + result.unclaimedChapter + "장 미션 " + result.unclaimedSubs
@@ -17542,7 +17542,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         let scenes = [], badge = "";
         if (kind === "outro") {
           const sc = devCopyScene(c11 && c11.outroScene, c11 && c11.title);
-          if (sc) { scenes = [sc]; badge = "11장 끝 · 고백, 그리고 이별 (미리보기)"; }
+          if (sc) { scenes = [sc]; badge = "12장 끝 · 고백, 그리고 이별 (미리보기)"; }
         } else {
           const end = c12 && c12.ending;
           if (end && Array.isArray(end.scenes)) scenes = end.scenes.map(sc => devCopyScene(sc, c12 && c12.title)).filter(Boolean);
@@ -17562,7 +17562,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         devBtn("main-next", "›", "다음 메인 퀘스트로 (테스트 · 조건 무시)", devNow.ch.n >= devChapters.length && devNow.done >= devNow.total),
         devBtn("chap-next", "장»", "다음 장 첫 메인으로 (테스트 · 조건 무시)", devNow.ch.n >= devChapters.length),
         devBtn("preview", "예고", devNow.ch.n === Math.max(1, devChapters.length - 1)
-          ? "11장 끝 서하 이별 미리보기 (저장 플래그 영향 없음)"
+          ? "12장 끝 서하 이별 미리보기 (저장 플래그 영향 없음)"
           : "시즌 2 예고편(2분) 미리보기 (저장 플래그 영향 없음)", false)
       );
       devBar.addEventListener("click", ev => {
@@ -17580,7 +17580,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         if (devKind === "preview") {
           const pKind = devPreviewKind();
           const opened = devPreview(pKind);
-          message = opened ? "미리보기 · " + (pKind === "outro" ? "11장 끝 서하 이별" : "시즌 2 예고편 (2분)") : "미리보기를 열 수 없습니다";
+          message = opened ? "미리보기 · " + (pKind === "outro" ? "12장 끝 서하 이별" : "시즌 2 예고편 (2분)") : "미리보기를 열 수 없습니다";
           onChange();
           if (dialog.open) render();
           return;
@@ -17601,7 +17601,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           if (beforePos.ch.n === lastCh && beforePos.done + 1 >= beforePos.total && afterPos.done >= afterPos.total) autoKind = "ending";
           else if (beforePos.ch.n === lastCh - 1 && beforePos.done + 1 >= beforePos.total && afterPos.ch.n === lastCh) autoKind = "outro";
           if (autoKind && devPreview(autoKind)) {
-            message = "테스트 이동 · " + devLabel() + " · " + (autoKind === "ending" ? "시즌 2 예고편 (2분)" : "11장 끝 서하 이별");
+            message = "테스트 이동 · " + devLabel() + " · " + (autoKind === "ending" ? "시즌 2 예고편 (2분)" : "12장 끝 서하 이별");
           }
         }
       });

@@ -1162,7 +1162,7 @@
         if (tierArt) probeTierArt(stage, tierArt);
       } else {
         stage.append(buildVacantOverlay(business, store));
-        /* 2026-12-26 — 5장 s5-3: 퀘스트가 진행 중이면 2층 점회가 비어 있어도 찾아온 장보가 서 있어 누를 수 있게 한다. */
+        /* 2026-12-26 — 6장 s6-3: 퀘스트가 진행 중이면 2층 점회가 비어 있어도 찾아온 장보가 서 있어 누를 수 있게 한다. */
         spawnFloorStoryIntruder(business);
       }
 
@@ -1582,8 +1582,8 @@
       cardsEl.prepend(bar);
     }
 
-    /* ---------- 5장 '반갑지 않은 손님' — 2층 매장의 악플러 장보 (2026-12-26) ----------
-       s5-3 '2층 매장의 악플러'가 진행 중(수락~퇴치)일 때만 2층 매장에 서서 말풍선을 띄운다.
+    /* ---------- 6장 '반갑지 않은 손님' — 2층 매장의 악플러 장보 (2026-12-26) ----------
+       s6-3 '2층 매장의 악플러'가 진행 중(수락~퇴치)일 때만 2층 매장에 서서 말풍선을 띄운다.
        장보를 누르면(또는 아래 경고줄의 [퇴치]) 짧은 대면 대사 → [퇴치] → 사라진다.
        매출 삭감(-25%)은 management.js storeSalesAmount 의 storyIntruderMultiplier 가 맡는다. */
     function storyIntruderOnFloor(business) {
