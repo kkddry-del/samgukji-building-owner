@@ -669,61 +669,6 @@
       if (people.updateLot) people.updateLot(i, def, SITES[i], business);
     }
     if (people.sync) people.sync(business);
-    syncCh5LotIntruder(business);
-  }
-
-  /* ── 6장 '반갑지 않은 손님' — 좌측 확장부지의 장량 (2026-12-26 현민 님) ─────────────
-     s6-4 '확장부지의 장량' 이 진행 중(수락~퇴치)일 때만 메인 화면 왼쪽 확장부지 앞에 장량이 서서
-     매출을 깎는다(-25% — management.js lotIncomeAmount 의 storyIntruderMultiplier).
-     장량을 누르면 짧은 대면 대사 → [퇴치] → 사라지고 s6-4 조건이 완료된다. */
-  var ch5LotIntruder = null;
-  function syncCh5LotIntruder(business) {
-    var api = window.SGBStoryIntruders;
-    var list = [];
-    if (api && typeof api.atLot === "function") {
-      try { list = api.atLot(business) || []; } catch (error) { list = []; }
-    }
-    var intr = list.length ? list[0] : null;
-    if (!intr) {
-      if (ch5LotIntruder) ch5LotIntruder.hidden = true;
-      return;
-    }
-    if (!ch5LotIntruder) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = "ch5LotIntruder";
-      btn.className = "ch5-intruder ch5-intruder--lot";
-      var img = document.createElement("img");
-      img.alt = "";
-      img.decoding = "async";
-      img.draggable = false;
-      var tag = document.createElement("span");
-      tag.className = "ch5-intruder-tag";
-      var loss = document.createElement("span");
-      loss.className = "ch5-intruder-loss";
-      btn.append(img, tag, loss);
-      btn.addEventListener("click", function (event) {
-        event.preventDefault();
-        event.stopPropagation();
-        var cur = ch5LotIntruder && ch5LotIntruder._intr;
-        var a = window.SGBStoryIntruders;
-        if (!cur || !a || typeof a.openBanish !== "function") return;
-        a.openBanish(business, cur.key, function () {
-          /* 퇴치 완료 — 메인 화면에서 장량을 거두고 부지 정산 금액도 원래대로 돌린다. */
-          if (window.SGBLotSites && typeof window.SGBLotSites.render === "function") window.SGBLotSites.render(business);
-        });
-      });
-      frame.append(btn);
-      ch5LotIntruder = btn;
-    }
-    ch5LotIntruder._intr = intr;
-    ch5LotIntruder.hidden = false;
-    var face = ch5LotIntruder.querySelector("img");
-    if (face) face.src = intr.sprite;
-    ch5LotIntruder.querySelector(".ch5-intruder-tag").textContent = intr.tag;
-    ch5LotIntruder.querySelector(".ch5-intruder-loss").textContent = intr.short;
-    ch5LotIntruder.setAttribute("aria-label", intr.who + " 내쫓기 · " + intr.note);
-    ch5LotIntruder.dataset.intruderKey = intr.key;
   }
 
   window.SGBLotSites = {
