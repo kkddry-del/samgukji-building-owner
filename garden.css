@@ -789,3 +789,10 @@ dialog.gd-storage::backdrop { background: #1b120a99; }
   background: linear-gradient(#ffe7b0, #e5bd74); color: #4a2a12; font-weight: 900;
   box-shadow: 0 2px 0 #6d4220;
 }
+
+/* 2026-12-26 현민 님 — 씨를 뿌릴 때마다 품종별 씨앗값(카드에 표시 · 현금이 모자란 카드는 흐리게) */
+.gd-seed .gd-seed-cost{font-size:9px;font-weight:800;color:#8a5a14;white-space:nowrap;}
+.gd-seed.is-short{opacity:.62;}
+.gd-seed.is-short .gd-seed-cost{color:#a8241b;}
+.gd-seed-cash{margin-top:4px;font-weight:800;color:#5a6b3c;}
+.gd-next-opt-cost{color:#8a5a14;font-weight:800;}

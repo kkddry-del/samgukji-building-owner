@@ -598,9 +598,10 @@ window.SGBGarden = (() => {
         ? "지금 자라는 작물: " + CROPS[curKey].name + " · 수확이 끝나면 이 밭에 심을 작물을 골라요"
         : "빈 밭이에요 · 이 밭에 다음으로 심을 작물을 골라요";
       const crewNow = api.readCrew();
-      nextFoot.textContent = crewNow.assigned.some(Boolean)
+      nextFoot.textContent = (crewNow.assigned.some(Boolean)
         ? "작물을 고르면 바로 저장돼요. 배치된 직원이 수확을 마치면 이 밭에 고른 작물을 이어 심어요."
-        : "작물을 고르면 바로 저장돼요. 수확 뒤 자동으로 이어 심으려면 텃밭 직원을 배치해 주세요.";
+        : "작물을 고르면 바로 저장돼요. 수확 뒤 자동으로 이어 심으려면 텃밭 직원을 배치해 주세요.")
+        + " 심을 때마다 씨앗값이 들어요.";
       nextGrid.replaceChildren();
       for (const key of ORDER) {
         const c = CROPS[key];
@@ -619,7 +620,8 @@ window.SGBGarden = (() => {
         const perHour = Math.round(c.units * 60 / c.min * 10) / 10;
         txt.append(nameRow,
           make("small", "gd-next-opt-info", c.min + "분 · 수확 " + c.units + "개"),
-          make("small", "gd-next-opt-info", "시간당 " + perHour + "개"));
+          make("small", "gd-next-opt-info", "시간당 " + perHour + "개"),
+          make("small", "gd-next-opt-info gd-next-opt-cost", "씨앗 " + won(seedCostOf(key))));
         const check = make("span", "gd-next-opt-check", "✓");
         check.setAttribute("aria-hidden", "true");
         opt.append(img, txt, check);
@@ -740,6 +742,9 @@ window.SGBGarden = (() => {
       });
     }
     const costInfo = typeof api.costs === "function" ? api.costs() : {buy: 0, deposit: 0, rent: 0};
+    /* 2026-12-26 현민 님 — 작물별 씨앗값(심을 때마다 현금에서 빠진다). 기준표는 management.js의 GARDEN_SEED_COST 하나. */
+    const seedCostOf = key => (typeof api.seedCost === "function" ? Math.max(0, Math.round(Number(api.seedCost(key)) || 0)) : 0);
+    const cashNow = () => (typeof api.readCash === "function" ? Math.max(0, Math.round(Number(api.readCash()) || 0)) : 0);
     function kindLabel(kind) {
       return kind === "rent" ? "임대" : "부지";
     }
@@ -1146,27 +1151,39 @@ window.SGBGarden = (() => {
       if (!plot) {
         cardBody.dataset.mode = "seed";
         cardBody.append(make("p", "gd-ask", "이 밭에 무엇을 심을까?"));
+        const cashHere = cashNow();
         const grid = make("div", "gd-seeds");
         for (const key of ORDER) {
           const c = CROPS[key];
+          const seedCost = seedCostOf(key);
           const b = make("button", "gd-seed");
           b.type = "button";
           b.dataset.crop = key;
+          b.classList.toggle("is-short", cashHere < seedCost);
           const img = make("img");
           img.src = cropSrc(key, 3); img.alt = "";
-          b.append(img, make("b", "", c.name), make("small", "", c.min + "분 · 채소 " + c.units));
+          b.append(img, make("b", "", c.name), make("small", "", c.min + "분 · 채소 " + c.units),
+            make("small", "gd-seed-cost", "씨앗 " + won(seedCost)));
+          b.setAttribute("aria-label", c.name + " 심기 · " + c.min + "분 · 채소 " + c.units + "개 · 씨앗 " + won(seedCost));
           b.addEventListener("click", () => {
             const r = api.plantPlot ? api.plantPlot(bed.n - 1, key) : null;
-            if (!r || !r.ok) { badge.textContent = "지금은 심을 수 없어"; return; }
+            if (!r || !r.ok) {
+              /* 2026-12-26 현민 님 — 씨앗값이 모자라면 심어지지 않고 그 자리에서 알린다. */
+              if (r && r.reason === "cash") badge.textContent = "씨앗값이 모자라요 — " + won(r.need) + " 더 필요해요";
+              else if (r && r.reason === "energy") badge.textContent = "에너지가 부족해요";
+              else badge.textContent = "지금은 심을 수 없어";
+              return;
+            }
             readPlots();
             refreshBeds();
-            badge.textContent = bed.n + "번 밭에 " + c.name + " 모종을 심었어";
+            badge.textContent = bed.n + "번 밭에 " + c.name + " 모종을 심었어 · 씨앗값 " + won(r.cost) + " 차감";
             renderCard(bed);
           });
           grid.append(b);
         }
         cardBody.append(grid);
         cardBody.append(make("p", "gd-note", "심고 " + CROPS[ORDER[0]].min + "~" + Math.max(...ORDER.map(k => CROPS[k].min)) + "분 뒤에 다 자라요. 수확하면 식자재 창고(채소·과일)에 쌓여요."));
+        cardBody.append(make("p", "gd-note gd-seed-cash", "보유 현금 " + won(cashHere) + " · 씨앗값은 심을 때마다 빠져요"));
         if (st.kind === "rent") cardBody.append(make("p", "gd-note gd-rent-note", "임대한 밭이에요 · 매달 임대료 " + won(costInfo.rent) + "이 정산에서 나가요"));
         return;
       }
@@ -1358,7 +1375,9 @@ window.SGBGarden = (() => {
         if (m.driver) { tractor.hidden = !assignedDriver; if (assignedDriver) placeTractor(tractorPark[0], tractorPark[1], true); }
         badge.textContent = m.crop + " " + m.units + "개를 거둬 나무통에 담았어 — 식자재 창고에 넣었어";
         readPlots();
-        if (m.repeat) badge.textContent = m.crop + " " + m.units + "개 수확 · " + m.nextCrop + " 심기 완료";
+        if (m.repeat) badge.textContent = m.crop + " " + m.units + "개 수확 · " + m.nextCrop + " 심기 완료"
+          + (m.seedCost ? " (씨앗값 " + won(m.seedCost) + " 차감)" : "");
+        else if (m.replantBlockedCash) badge.textContent = m.crop + " " + m.units + "개 수확 · 씨앗값이 모자라 " + m.nextCrop + " 이어 심기 못 했어요";
         else if (!beds[m.bed.n - 1].owned) badge.textContent = m.crop + " " + m.units + "개 수확";
         if (cardBed === m.bed) renderCard(m.bed);
         refreshBeds();
@@ -1426,6 +1445,7 @@ window.SGBGarden = (() => {
         const hasHelper = !fieldActor.hidden;
         const scene = {
           bed: bed, nextCrop: CROPS[result.nextCrop]?.name, repeat: result.repeat,
+          replantBlockedCash: Boolean(result.replantBlockedCash), seedCost: Math.max(0, Math.round(Number(result.seedCost) || 0)),
           units: result.units, crop: g.crop.name, cropKey: plot.crop,
           icon: cropSrc(plot.crop, 3), driver: hasDriver, helper: hasHelper,
           cut: false, loaded: false, dumped: false,
@@ -1603,14 +1623,21 @@ window.SGBGarden = (() => {
       note.textContent = "동네당 점장 2명(경운기·밭일) + 직원 2명(물주기·거름주기)을 둘 수 있어요. 점장 2명이면 자동 심기·수확이 켜지고, 직원이 있으면 최대 25% 빨라져요 (현재 "
         + speedText(sp) + " · 최대 ×1.25).";
       const enough = data.canAuto && beds.some(b => b.owned);
-      notice.hidden = enough;
-      const autoMissing = [0, 1].filter(idx => !assigned[idx]).length;
-      notice.textContent = enough ? "" : beds.some(b => b.owned) ? "자동 농사에 점장 " + autoMissing + "명이 더 필요해요." : places[region] + "에서 밭을 임대하거나 구매하세요.";
-      crew.classList.toggle("is-short", !enough);
-      if (enough && api.autoPlant()) {
+      /* 2026-12-26 현민 님 — 자동 심기도 씨앗값을 낸다. 돈이 모자라 멈춘 칸이 있으면 바로 알린다. */
+      let auto = null;
+      if (enough) auto = api.autoPlant ? api.autoPlant() : null;
+      if (auto && auto.planted) {
         readPlots();
         refreshBeds();
       }
+      const blocked = auto && auto.blockedCash ? auto.blockedCash : 0;
+      notice.hidden = enough && !blocked;
+      const autoMissing = [0, 1].filter(idx => !assigned[idx]).length;
+      notice.textContent = !enough
+        ? (beds.some(b => b.owned) ? "자동 농사에 점장 " + autoMissing + "명이 더 필요해요." : places[region] + "에서 밭을 임대하거나 구매하세요.")
+        : blocked ? "씨앗값이 모자라 자동 심기가 " + blocked + "칸 멈췄어요 — 현금 " + won(cashNow()) + " · 씨앗값은 심을 때마다 빠져요"
+        : "";
+      crew.classList.toggle("is-short", !enough || Boolean(blocked));
       if (cardBed && !mission) renderCard(cardBed);
       optionsBox.hidden = expanded < 0;
       optionsBox.replaceChildren();
@@ -1685,6 +1712,24 @@ window.SGBGarden = (() => {
       if (mission) return;
       const crewNow = api.readCrew();
       if (!crewNow.canAuto) return;
+      /* 2026-12-26 현민 님 — 자동 심기가 씨앗값이 모자라 멈춰 있으면 이 화면에서도 바로 알린다. */
+      let shortKey = "";
+      for (let i = 0; i < beds.length; i++) {
+        if (!beds[i].owned || plots[i]) continue;
+        const key = nextSeedOf(i);
+        const cost = seedCostOf(key);
+        if (cost > 0 && cashNow() < cost) { shortKey = key; break; }
+      }
+      if (shortKey) {
+        const text = "씨앗값이 모자라 자동 심기가 멈췄어요 — 현금 " + won(cashNow()) + " · 씨앗값은 심을 때마다 빠져요";
+        if (notice.hidden || notice.textContent !== text) {
+          notice.hidden = false;
+          notice.textContent = text;
+          crew.classList.add("is-short");
+        }
+      } else if (!notice.hidden && notice.textContent.indexOf("씨앗값이 모자라") === 0) {
+        refreshCrew();
+      }
       const ready = BEDS.find(bed => beds[bed.n - 1].owned && growthOf(plots[bed.n - 1], Date.now(), api.readSpeed())?.stage === 3);
       if (ready) startHarvest(ready, true);
     }, 1000);

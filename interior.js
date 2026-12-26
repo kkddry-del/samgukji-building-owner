@@ -3471,6 +3471,8 @@
           return btn;
         }
         const managementDetail = detailButton("management", "관리비");
+        /* 2026-12-26 현민 님 — 텃밭 관리비는 심을 때 이미 낸 돈이라 납부 버튼 없이 내역확인만 둔다. */
+        const gardenDetail = detailButton("garden", "텃밭 관리비");
         const taxDetail = detailButton("tax", "세금·공과금");
         const wageDetail = detailButton("wage", "월급");
         const adDetail = detailButton("ad", "광고료");
@@ -3486,6 +3488,7 @@
         const rowDefs = [
           {label: "매출", cls: "is-revenue"},
           {label: "관리비", kind: "management", pay: management, view: managementDetail},
+          {label: "텃밭 관리비", kind: "garden", view: gardenDetail},
           {label: "세금·공과금", kind: "tax", pay: tax, view: taxDetail},
           {label: "월급", kind: "wage", pay: pay, view: wageDetail},
           {label: "광고료", kind: "ad", pay: ad, view: adDetail},
@@ -3496,6 +3499,12 @@
           const value = node("b");
           row.append(node("span", "", def.label), value);
           if (def.pay) row.append(payPair(def.kind, def.pay, def.view));
+          else if (def.view) {
+            const box = node("div", "ss-btns");
+            box.dataset.kind = def.kind;
+            box.append(def.view);
+            row.append(box);
+          }
           ledger.append(row);
           return value;
         });
@@ -3503,7 +3512,7 @@
         function openDetail(kind, label, from) {
           if (detailCard) { detailCard.close(); detailCard = null; }
           const b = getBusiness();
-          const title = {management: "관리비 내역", tax: "세금·공과금 내역", wage: "월급 내역", ad: "광고료 내역"}[kind] || "내역";
+          const title = {management: "관리비 내역", garden: "텃밭 관리비 내역", tax: "세금·공과금 내역", wage: "월급 내역", ad: "광고료 내역"}[kind] || "내역";
           const sheet = node("dialog", "secretary-sales ss-detail");
           sheet.setAttribute("data-secretary-sales", "");
           sheet.setAttribute("aria-label", label + " " + title);
@@ -3548,6 +3557,22 @@
               ? (d.viaTax ? "세금·공과금을 한 번에 낼 때 관리비도 함께 낸 달입니다"
                 : "낸 뒤 현금 " + formatWon(d.cashBefore) + " → " + formatWon(d.cashAfter))
               : "납부 기한 " + monthDayLabel(d.due) + " · 건물 공용부 청소·경비를 층수로 나누어 잡은 금액"));
+          } else if (kind === "garden") {
+            /* 2026-12-26 현민 님 — 비서 정산창 「월간 지출 결재서」의 지출 내역에 텃밭 관리비 줄.
+               이번 달 텃밭에 씨를 뿌릴 때 낸 씨앗값 합계(심을 때 이미 낸 돈 — 다시 낼 금액은 없다). */
+            const d = gardenCostDetailOf(b);
+            sheet.append(node("p", "ds-sub", d.monthLabel + " · 이번 달 텃밭에 뿌린 씨앗값"));
+            if (d.rows.length) {
+              for (const row of d.rows) {
+                const note = row.unit ? "씨앗 " + formatWon(row.unit) + " × " + row.count + "번" : "그 밖의 씨앗값";
+                sheet.append(line(row.name, note, row.amount));
+              }
+            } else {
+              sheet.append(node("p", "ds-foot", "이번 달에 텃밭에 뿌린 씨앗이 없습니다."));
+            }
+            sheet.append(total("텃밭 관리비 합계", d.total));
+            sheet.append(foot("이번 달 텃밭에 뿌린 씨앗값 · 심을 때 이미 낸 돈이라 다시 낼 금액은 없습니다"
+              + (d.count ? " (총 " + d.count + "번 심음)" : "")));
           } else if (kind === "tax") {
             const d = taxDetailOf(b);
             sheet.append(node("p", "ds-sub", d.monthLabel + " · "
@@ -3676,10 +3701,10 @@
           if (autoStatus.textContent !== message) autoStatus.textContent = message;
           auto.textContent = enabled ? "자동 납부 취소" : "자동 납부";
           auto.setAttribute("aria-pressed", String(enabled));
-          [m.revenue, m.management, m.costOnly, m.salary, m.advertising, m.net].forEach((v, i) => {
+          [m.revenue, m.management, m.garden, m.costOnly, m.salary, m.advertising, m.net].forEach((v, i) => {
             fields[i].textContent = formatWon(v);
           });
-          fields[5].style.color = m.net < 0 ? "#a32d21" : "#127050";
+          fields[6].style.color = m.net < 0 ? "#a32d21" : "#127050";
           for (const [btn, amount, label, done] of [
             [management, m.managementDue, "납부", "완료"],
             [tax, m.tax, "납부", "완료"], [pay, m.pay, "지급", m.salary ? "완료" : "없음"],

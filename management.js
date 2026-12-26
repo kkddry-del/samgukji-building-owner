@@ -2021,6 +2021,107 @@ function startingGardenHarvest() {
   return out;
 }
 
+/* ── 텃밭 씨앗값 (현민 님 2026-12-26) ──────────────────────────────────────
+   "텃밭에서 재배할 때 있잖아. 그 재배 품종마다 가격이 좀 나가게 해줄래? 씨를 뿌릴 때마다."
+   · 씨를 뿌릴 때마다(직접 심기 plantPlot · 자동 이어 심기 autoPlant · 수확 뒤 이어 심기) 작물마다 이 값을 현금에서 뗀다.
+   · 재배 시간·수확량에 맞춰 차등 — 상추(6분·1개) 1,000원 … 딸기(24분·2개) 6,000원.
+     시장 '채소·과일' 1개 값 3,000원과 견주어 수확물 값(1~2개)보다 조금 낮게 잡았다.
+   · 낸 돈은 business.gardenCostLedger[월].seed 에 '텃밭 관리비'로 쌓인다(비서 월간 지출 결재서).
+   · 숫자를 바꾸려면 이 한 표만 고친다. */
+const GARDEN_CROP_ORDER = ["lettuce", "chili", "cucumber", "tomato", "cabbage", "strawberry"];
+const GARDEN_CROP_NAMES = {lettuce: "상추", chili: "고추", cucumber: "오이", tomato: "토마토", cabbage: "배추", strawberry: "딸기"};
+const GARDEN_SEED_COST = {lettuce: 1_000, chili: 1_500, cucumber: 2_000, tomato: 3_000, cabbage: 4_500, strawberry: 6_000};
+function gardenSeedCost(crop) {
+  const cost = Number(GARDEN_SEED_COST[crop]);
+  return Number.isFinite(cost) && cost > 0 ? cost : 0;
+}
+
+/* ── 텃밭 관리비 장부 — 이번 달에 심은 씨앗값 (현민 님 2026-12-26) ──────────────
+   비서 「월간 지출 결재서」의 '텃밭 관리비' 줄과 내역확인이 읽는다.
+   business.gardenCostLedger = { "YYYY-MM": { seed: 합계, count: 심은 횟수, byCrop: { key: {count, amount} } } }
+   · 씨앗값은 심을 때 이미 현금에서 빠져나간 돈이라 비서 창에서 다시 납부하지 않는다(내역확인만).
+   · 예전 저장본에 없으면 0으로 읽고, normalizeGardenCostLedger가 모양을 맞춘다. */
+function gardenCostLedgerOf(business) {
+  if (!business || typeof business !== "object") return {};
+  const raw = business.gardenCostLedger;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) business.gardenCostLedger = {};
+  return business.gardenCostLedger;
+}
+
+function recordGardenSeedCost(business, crop, amount) {
+  if (!business || !crop) return 0;
+  const fee = Math.max(0, Math.round(Number(amount) || 0));
+  if (!(fee > 0)) return 0;
+  const month = taxMonthKey();
+  const ledger = gardenCostLedgerOf(business);
+  const prev = ledger[month] && typeof ledger[month] === "object" && !Array.isArray(ledger[month]) ? ledger[month] : {};
+  const byCrop = prev.byCrop && typeof prev.byCrop === "object" && !Array.isArray(prev.byCrop) ? {...prev.byCrop} : {};
+  const old = byCrop[crop] && typeof byCrop[crop] === "object" ? byCrop[crop] : {};
+  byCrop[crop] = {
+    count: Math.max(0, Math.floor(Number(old.count) || 0)) + 1,
+    amount: Math.max(0, Math.round(Number(old.amount) || 0)) + fee,
+  };
+  ledger[month] = {
+    seed: Math.max(0, Math.round(Number(prev.seed) || 0)) + fee,
+    count: Math.max(0, Math.floor(Number(prev.count) || 0)) + 1,
+    byCrop,
+  };
+  return fee;
+}
+
+function gardenCostOf(business, month = taxMonthKey()) {
+  const raw = business && business.gardenCostLedger && typeof business.gardenCostLedger === "object"
+    ? business.gardenCostLedger[month] : null;
+  const entry = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : null;
+  const seed = entry ? Math.max(0, Math.round(Number(entry.seed) || 0)) : 0;
+  return {month, seed, count: entry ? Math.max(0, Math.floor(Number(entry.count) || 0)) : 0,
+    byCrop: entry && entry.byCrop && typeof entry.byCrop === "object" && !Array.isArray(entry.byCrop) ? entry.byCrop : {}};
+}
+
+/* 비서 창 「텃밭 관리비 내역확인」 — 작물별 씨앗값(개수·금액) + 합계. */
+function gardenCostDetailOf(business) {
+  const month = taxMonthKey();
+  const cost = gardenCostOf(business, month);
+  const rows = [];
+  for (const key of GARDEN_CROP_ORDER) {
+    const item = cost.byCrop[key] && typeof cost.byCrop[key] === "object" ? cost.byCrop[key] : null;
+    const count = item ? Math.max(0, Math.floor(Number(item.count) || 0)) : 0;
+    const amount = item ? Math.max(0, Math.round(Number(item.amount) || 0)) : 0;
+    if (!count && !amount) continue;
+    rows.push({key, name: GARDEN_CROP_NAMES[key] || key, count, amount, unit: gardenSeedCost(key)});
+  }
+  /* 작물 순서에 없는 옛 키가 섞여 있어도 합계와 어긋나지 않게 나머지를 한 줄로 더한다. */
+  const listed = rows.reduce((sum, row) => sum + row.amount, 0);
+  const rest = Math.max(0, cost.seed - listed);
+  if (rest) rows.push({key: "etc", name: "그 밖의 씨앗", count: 0, amount: rest, unit: 0});
+  return {month, monthLabel: taxMonthLabel(month), rows, count: cost.count, total: cost.seed};
+}
+
+/* 저장본 다듬기 — 텃밭 관리비 장부 모양을 맞춘다(두 번 불러도 같다). 예전 저장본은 빈 장부. */
+function normalizeGardenCostLedger(business) {
+  if (!business || typeof business !== "object") return business;
+  const raw = gardenCostLedgerOf(business);
+  const clean = {};
+  for (const [month, entry] of Object.entries(raw)) {
+    if (!/^\d{4}-\d{2}$/.test(month) || !entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    const byCrop = {};
+    const source = entry.byCrop && typeof entry.byCrop === "object" && !Array.isArray(entry.byCrop) ? entry.byCrop : {};
+    for (const [key, item] of Object.entries(source)) {
+      if (!item || typeof item !== "object") continue;
+      const count = Math.max(0, Math.floor(Number(item.count) || 0));
+      const amount = Math.max(0, Math.round(Number(item.amount) || 0));
+      if (!count && !amount) continue;
+      byCrop[key] = {count, amount};
+    }
+    const seed = Math.max(0, Math.round(Number(entry.seed) || 0));
+    const count = Math.max(0, Math.floor(Number(entry.count) || 0));
+    if (!seed && !count && !Object.keys(byCrop).length) continue;
+    clean[month] = {seed, count, byCrop};
+  }
+  business.gardenCostLedger = clean;
+  return business;
+}
+
 /* 남화노선의 경영 수업. 일일 기록은 한국 시간 자정에 교체한다. */
 const MANAGER_DRAW_PRICE = 2_000_000;
 const STAFF_DRAW_PRICE = 500_000;
@@ -2734,6 +2835,99 @@ const STAFF_LEVEL = {
 function staffExpNeed(level) {
   const lv = Math.max(1, Math.floor(Number(level) || 1));
   return STAFF_LEVEL.baseNeed + (lv - 1) * STAFF_LEVEL.stepNeed;
+}
+
+/* ── 작물·시장 식자재로 직원 레벨 올리기 (현민 님 2026-12-26) ────────────────
+   "텃밭 관리에서 나오는 작물들 … 캐릭터별로 레벨을 올릴 때 좀 쓰려고" ·
+   "시장에서 구매한 것도 레벨을 오를 수 있는데 레벨 [오르는] 건 작게 해줘."
+   · 상태창 레벨 옆 [작물로 레벨업] 버튼 → 가진 작물·식자재 중 하나를 골라 그 직원의 경험치를 올린다.
+     직급·등급·배치 여부(대기 포함)와 관계없이 모든 직원. 내 캐릭터(사장)는 대상이 아니다.
+   · cropExp   — 텃밭 작물 1개당 경험치. 재배 시간·수확량 순(상추 10 → 딸기 50).
+   · marketExp — 시장 식자재 1개당 경험치. 싼 것일수록 작게 1~6 — 5초 자동 경험치(5~6)보다 작은 조미료.
+   · 숫자를 바꾸려면 이 표 하나만 고친다. */
+const STAFF_LEVEL_FEED = {
+  cropOrder: ["lettuce", "chili", "cucumber", "tomato", "cabbage", "strawberry"],
+  cropExp: {lettuce: 10, chili: 15, cucumber: 20, tomato: 25, cabbage: 35, strawberry: 50},
+  marketOrder: ["hotbar", "matveg", "potato", "drink", "yeot", "veg", "goods", "dairy", "tteok", "dryfish", "meat"],
+  marketExp: {hotbar: 1, matveg: 1, potato: 2, drink: 2, yeot: 2, veg: 3, goods: 3, dairy: 4, tteok: 4, dryfish: 5, meat: 6},
+};
+
+/* 지금 직원에게 줄 수 있는 작물·식자재 — 가진 것만 골라 돌려준다. */
+function staffFeedStock(business) {
+  const harvest = business && business.gardenHarvest && typeof business.gardenHarvest === "object" ? business.gardenHarvest : {};
+  const pantry = business && business.pantry && typeof business.pantry === "object" ? business.pantry : {};
+  const crops = [];
+  for (const key of STAFF_LEVEL_FEED.cropOrder) {
+    const have = Math.max(0, Math.floor(Number(harvest[key]) || 0));
+    const exp = Number(STAFF_LEVEL_FEED.cropExp[key]) || 0;
+    if (!have || !(exp > 0)) continue;
+    crops.push({group: "crop", key, name: GARDEN_CROP_NAMES[key] || key, exp, have,
+      icon: "assets/garden/crop-" + key + "-s3.webp"});
+  }
+  const markets = [];
+  for (const key of STAFF_LEVEL_FEED.marketOrder) {
+    const have = Math.max(0, Math.floor(Number(pantry[key]) || 0));
+    const exp = Number(STAFF_LEVEL_FEED.marketExp[key]) || 0;
+    if (!have || !(exp > 0)) continue;
+    const def = (typeof INGREDIENTS !== "undefined" ? INGREDIENTS : []).find(entry => entry.key === key) || null;
+    markets.push({group: "market", key, name: def ? def.name : key, exp, have, unit: def ? def.unit : 0});
+  }
+  return {crops, markets};
+}
+
+function staffFeedItemName(group, key) {
+  if (group === "crop") return GARDEN_CROP_NAMES[key] || key;
+  const def = (typeof INGREDIENTS !== "undefined" ? INGREDIENTS : []).find(entry => entry.key === key) || null;
+  return def ? def.name : key;
+}
+
+/* 직원 한 사람에게 작물·식자재를 먹인다 — mode "one" 1개 · "all" 가진 것 전부(최고 레벨에서 멈춤).
+   · 작물(crop)은 gardenHarvest[key]와 pantry.veg를 함께 1씩 줄인다(수확이 두 칸에 함께 쌓이므로).
+   · 시장 식자재(market)는 pantry[key]만 1씩 줄인다 — veg도 pantry.veg만 줄인다(작물과 같은 칸을 쓰지만 harvest는 건드리지 않는다).
+   · 넘친 경험치는 다음 레벨로 이월하고 Lv.20까지 연속으로 오른다. 최고 레벨이면 남은 경험치 0. */
+function feedStaffLevel(business, name, group, key, mode = "one") {
+  if (!business || !name) return {ok: false, reason: "staff"};
+  const isCrop = group === "crop";
+  if (!isCrop && group !== "market") return {ok: false, reason: "item"};
+  const record = staffLevelRecord(business, name);
+  if (record.level >= STAFF_LEVEL.max) return {ok: false, reason: "max", level: record.level, fromLevel: record.level, toLevel: record.level};
+  const expEach = isCrop ? Number(STAFF_LEVEL_FEED.cropExp[key]) : Number(STAFF_LEVEL_FEED.marketExp[key]);
+  if (!(expEach > 0)) return {ok: false, reason: "item"};
+  const harvest = business.gardenHarvest && typeof business.gardenHarvest === "object" ? business.gardenHarvest : {};
+  const pantry = pantryOf(business);
+  const have = isCrop ? Math.max(0, Math.floor(Number(harvest[key]) || 0))
+    : Math.max(0, Math.floor(Number(pantry[key]) || 0));
+  if (!have) return {ok: false, reason: "stock", group, key, have: 0};
+  const wanted = mode === "all" ? have : 1;
+  const table = staffLevelsMap(business);
+  const rawCarry = Number(table[name] && table[name].carry);
+  const carry = record.level < STAFF_LEVEL.max && Number.isFinite(rawCarry)
+    ? Math.max(0, Math.min(0.999999, rawCarry)) : 0;
+  let level = record.level;
+  let expNow = record.exp;
+  let used = 0;
+  while (used < wanted && level < STAFF_LEVEL.max) {
+    if (isCrop) {
+      harvest[key] = Math.max(0, Math.floor(Number(harvest[key]) || 0) - 1);
+      pantry.veg = Math.max(0, Math.floor(Number(pantry.veg) || 0) - 1);
+    } else {
+      pantry[key] = Math.max(0, Math.floor(Number(pantry[key]) || 0) - 1);
+    }
+    used += 1;
+    expNow += expEach;
+    while (level < STAFF_LEVEL.max && expNow >= staffExpNeed(level)) {
+      expNow -= staffExpNeed(level);
+      level += 1;
+    }
+    if (level >= STAFF_LEVEL.max) { expNow = 0; break; }
+  }
+  if (!used) return {ok: false, reason: "stock", group, key, have: 0};
+  if (isCrop && !business.gardenHarvest) business.gardenHarvest = harvest;
+  table[name] = level < STAFF_LEVEL.max && carry > 0 ? {level, exp: expNow, carry} : {level, exp: expNow};
+  return {ok: true, group, key, name: staffFeedItemName(group, key), exp: expEach, used,
+    fromLevel: record.level, toLevel: level, levels: level - record.level,
+    expGained: used * expEach, expNow, need: staffExpNeed(level),
+    maxed: level >= STAFF_LEVEL.max};
 }
 
 function staffLevelsMap(business) {
@@ -4693,9 +4887,12 @@ function secretarySummary(business) {
   const tax = receipt ? 0 : Math.max(0, costs.total - management);
   const ad = monthlyModelDue(business, wages.month) + (business.adDueLedger?.[wages.month] || 0);
   const advertising = (Number(business.adFeeLedger?.[wages.month]) || 0) + ad;
+  /* 2026-12-26 — 텃밭 관리비: 이번 달 텃밭에 뿌린 씨앗값 합계. 심을 때 이미 낸 돈이라 납부할 금액(all)에는 넣지 않고,
+     지출로는 순이익에서 빼 준다(비서 창의 줄과 순이익이 맞도록). */
+  const garden = gardenCostOf(business, wages.month).seed;
   const bank = secretaryBank(business);
   return {bank, month: wages.month, revenue, cost, costOnly: Math.max(0, cost - management), management, managementDue,
-    salary, advertising, net: revenue - cost - salary - advertising,
+    garden, salary, advertising, net: revenue - cost - salary - advertising - garden,
     tax, pay: wages.total, ad, all: tax + managementDue + wages.total + ad + bank.due};
 }
 
@@ -5595,6 +5792,7 @@ function normalizeStaffModel(business) {
   normalizeRankGrades(business);
   normalizePlayer(business);
   normalizeTaxLedger(business);
+  normalizeGardenCostLedger(business);
   for (const [index, store] of business.floors.entries()) {
     const allowed = storeIsOpen(store) ? storeStaffOf(store) : 0;
     staffOnFloor(business, index + 1).slice(allowed).forEach(person => { person.floor = 0; });
@@ -6640,6 +6838,7 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
        이 close 이벤트가 늦게 와 방금 열린 은행 창의 panel-bank 클래스를 벗겨 버렸다.
        창이 다시 열려 있으면 정리하지 않는다(열 때 open()이 이미 상태를 맞춘다). */
     if (dialog.open) return;
+    closeStaffFeedDialog();
     dialog.querySelectorAll(".gd-nomgr-backdrop").forEach(el => el.remove());
     if (disposeGarden) { disposeGarden(); disposeGarden = null; }
     /* 2026-12-24 — '지난 이야기' 안 재생기 영상을 창을 닫을 때 멈춘다. */
@@ -16006,6 +16205,21 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     levelRow.append(gradeBadge);
     const lvBadge = node("span", "Lv." + info.record.level, "sst-lv");
     levelRow.append(lvBadge);
+    /* 2026-12-26 현민 님 — 레벨 바로 옆 [작물로 레벨업] 버튼. 직급·등급·배치 여부와 관계없이
+       모든 직원 상태창에 붙는다(대기 인력 포함). 내 캐릭터(사장) 상태창인 owner-profile에는 붙지 않는다.
+       최고 레벨이면 [최고 레벨]로 꺼 둔다. */
+    const feedBtn = node("button", info.record.level >= STAFF_LEVEL.max ? "최고 레벨" : "작물로 레벨업", "sst-lv-feed");
+    feedBtn.type = "button";
+    feedBtn.setAttribute("data-level-feed", info.name);
+    feedBtn.disabled = info.record.level >= STAFF_LEVEL.max;
+    feedBtn.setAttribute("aria-label", info.name + (info.record.level >= STAFF_LEVEL.max
+      ? " 최고 레벨" : " · 작물·식자재로 레벨 올리기"));
+    feedBtn.addEventListener("click", event => {
+      event.preventDefault();
+      if (feedBtn.disabled) return;
+      openStaffFeedDialog(info.name, feedBtn);
+    });
+    levelRow.append(feedBtn);
     const expNote = node("small", "", "sst-level-note");
     levelRow.append(expNote);
     idBox.append(levelRow);
@@ -16178,6 +16392,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         ? "최고 레벨 · EXP 최대"
         : "EXP " + record.exp + " / " + need + " · 다음 Lv." + (record.level + 1) + "까지 " + (need - record.exp);
       expNote.textContent = fresh.working ? "일하는 동안 저절로 오릅니다" : "배치 전에는 오르지 않습니다";
+      { const maxedNow = record.level >= STAFF_LEVEL.max;
+        const feedLabel = maxedNow ? "최고 레벨" : "작물로 레벨업";
+        if (feedBtn.textContent !== feedLabel) feedBtn.textContent = feedLabel;
+        if (feedBtn.disabled !== maxedNow) feedBtn.disabled = maxedNow; }
       /* 레벨이 오르면 능력치 막대·숫자도 함께 다시 그린다(레벨 보정이 붙으므로). */
       if (fresh.record.level !== drawnLevel) {
         drawnLevel = fresh.record.level;
@@ -16201,6 +16419,189 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     };
     paint(business);
     startStatusLive(paint);
+  }
+
+  /* ---------------------------------------------------------
+     작물·시장 식자재로 레벨 올리기 창 (현민 님 2026-12-26)
+     "레벨 옆에 … 버튼 하나를 만들어서. 버튼을 누르면 작물 중에 하나를 선택해 갖고 거기에 맞게 레벨을 올리게."
+     + "시장에서 구매한 것도 레벨을 오를 수 있는데 레벨 [오르는] 건 작게 해줘."
+     · 두 묶음 — 「텃밭 작물」(상추·고추·오이·토마토·배추·딸기 중 가진 것) /
+       「시장 식자재」(INGREDIENTS 11종 중 보유 > 0인 것).
+     · 한 줄을 누르면 그 작물·식자재 1개를 써서 경험치를 더하고, [전부 넣기]는 가진 만큼 넣어
+       연속으로 올린다(Lv.20에서 멈추고 남은 것은 소모하지 않는다).
+     · 레벨이 오르면 창 안 알림 줄에 "이름 Lv.N 달성!", 창을 닫으면 상태창 위 메시지에도 남는다.
+     --------------------------------------------------------- */
+  let staffFeedDialog = null;
+  function closeStaffFeedDialog() {
+    const cur = staffFeedDialog;
+    staffFeedDialog = null;
+    if (!cur) return;
+    try { if (cur.sheet.open) cur.sheet.close(); } catch (error) { /* 무시 */ }
+    if (cur.sheet.isConnected) cur.sheet.remove();
+  }
+  function staffFeedMessage(name, result) {
+    if (result.levels > 0) {
+      const text = result.fromLevel === result.toLevel
+        ? "Lv." + result.toLevel : "Lv." + result.fromLevel + " → Lv." + result.toLevel;
+      return name + " " + text + " 달성! (" + result.name + " " + result.used + "개 · +" + result.expGained + " EXP)"
+        + (result.maxed ? " · 최고 레벨 도달" : "");
+    }
+    return result.name + " " + result.used + "개 사용 · +" + result.expGained
+      + " EXP (EXP " + result.expNow + " / " + result.need + ")";
+  }
+  function openStaffFeedDialog(name, trigger) {
+    if (staffFeedDialog || !name) return;
+    if (!staffStatusInfo(getBusiness(), name)) return;
+    const sheet = document.createElement("dialog");
+    sheet.className = "sgf-dialog";
+    sheet.setAttribute("data-feed-dialog", name);
+    sheet.setAttribute("aria-label", name + " · 작물·식자재로 레벨 올리기");
+    const head = node("div", "", "sgf-head");
+    const titleWrap = node("div", "", "sgf-title-wrap");
+    const subText = node("span", "", "sgf-sub");
+    titleWrap.append(node("strong", "작물·식자재로 레벨 올리기", "sgf-title"), subText);
+    const dismissX = node("button", "×", "sgf-close");
+    dismissX.type = "button";
+    dismissX.setAttribute("aria-label", "레벨 올리기 창 닫기");
+    dismissX.addEventListener("click", () => sheet.close());
+    head.append(titleWrap, dismissX);
+    const lvRow = node("div", "", "sgf-lv");
+    const lvChip = node("b", "Lv.1", "sgf-lv-chip");
+    const lvBar = node("div", "", "sgf-bar");
+    const lvFill = node("i");
+    lvBar.append(lvFill);
+    const lvText = node("small", "", "sgf-lv-text");
+    lvRow.append(lvChip, lvBar, lvText);
+    const flash = node("p", "", "sgf-flash");
+    flash.setAttribute("role", "status");
+    flash.setAttribute("aria-live", "polite");
+    flash.hidden = true;
+    const groups = node("div", "", "sgf-groups");
+    const emptyNote = node("p", "가진 작물·식자재가 없어요 — 텃밭에서 수확하거나 시장에서 사 오세요", "sgf-empty");
+    emptyNote.hidden = true;
+    const note = node("p", "한 줄을 누르면 1개를 써서 그 경험치만큼 오릅니다 · [전부 넣기]는 가진 만큼 넣어 연속으로 올립니다 (최고 레벨 Lv." + STAFF_LEVEL.max + "에서 멈춤)", "sgf-note");
+    const closeBtn = node("button", "닫기", "sgf-close-btn");
+    closeBtn.type = "button";
+    closeBtn.addEventListener("click", () => sheet.close());
+    sheet.append(head, lvRow, flash, emptyNote, groups, note, closeBtn);
+
+    let leveledInSheet = false;
+
+    function refresh() {
+      const live = getBusiness();
+      const info = staffStatusInfo(live, name);
+      if (!info) { closeStaffFeedDialog(); return; }
+      const record = info.record;
+      const need = info.need || staffExpNeed(record.level);
+      const maxed = record.level >= STAFF_LEVEL.max;
+      subText.textContent = name + " · " + info.gradeTitle + (info.postTitle ? " · " + info.postTitle : "")
+        + (info.working ? "" : " · 대기 중");
+      lvChip.textContent = "Lv." + record.level;
+      const pct = maxed ? 100 : Math.min(100, (record.exp / need) * 100);
+      lvFill.style.width = pct.toFixed(1) + "%";
+      lvText.textContent = maxed ? "최고 레벨 · EXP 최대"
+        : "EXP " + record.exp + " / " + need + " · 다음 Lv." + (record.level + 1) + "까지 " + (need - record.exp);
+      groups.replaceChildren();
+      if (maxed) {
+        groups.hidden = true;
+        emptyNote.hidden = false;
+        emptyNote.textContent = "최고 레벨(Lv." + STAFF_LEVEL.max + ")이에요 — 더 올릴 수 없어요";
+        return;
+      }
+      const stock = staffFeedStock(live);
+      const addGroup = (title, list) => {
+        const sec = node("section", "", "sgf-group");
+        const heading = node("h4", "", "sgf-group-title");
+        heading.append(node("b", title), node("small", list.length + "종 보유"));
+        sec.append(heading);
+        const rows = node("div", "", "sgf-rows");
+        for (const entry of list) {
+          const row = node("div", "", "sgf-row");
+          row.dataset.feedRow = entry.group + ":" + entry.key;
+          const use = node("button", "", "sgf-use");
+          use.type = "button";
+          use.dataset.feedUse = entry.group + ":" + entry.key;
+          use.setAttribute("aria-label", entry.name + " 1개 사용 · +" + entry.exp + " EXP");
+          let icon;
+          if (entry.group === "crop") {
+            icon = document.createElement("img");
+            icon.className = "sgf-ico";
+            icon.alt = "";
+            icon.decoding = "async";
+            icon.src = entry.icon;
+          } else {
+            icon = node("span", "", "sgf-ico sgf-ico-market");
+            icon.dataset.item = entry.key;
+            icon.setAttribute("aria-hidden", "true");
+          }
+          use.append(icon, node("span", entry.name, "sgf-name"),
+            node("span", "× " + entry.have, "sgf-have"), node("span", "+" + entry.exp + " EXP", "sgf-exp"));
+          use.addEventListener("click", () => act(entry.group, entry.key, "one"));
+          const all = node("button", "전부 넣기", "sgf-all");
+          all.type = "button";
+          all.dataset.feedAll = entry.group + ":" + entry.key;
+          all.setAttribute("aria-label", entry.name + " " + entry.have + "개 전부 넣기");
+          all.addEventListener("click", () => act(entry.group, entry.key, "all"));
+          row.append(use, all);
+          rows.append(row);
+        }
+        sec.append(rows);
+        groups.append(sec);
+      };
+      const hasAny = stock.crops.length || stock.markets.length;
+      groups.hidden = !hasAny;
+      emptyNote.hidden = hasAny;
+      emptyNote.textContent = "가진 작물·식자재가 없어요 — 텃밭에서 수확하거나 시장에서 사 오세요";
+      if (hasAny) {
+        addGroup("텃밭 작물", stock.crops);
+        addGroup("시장 식자재", stock.markets);
+      }
+    }
+
+    function act(group, key, mode) {
+      const live = getBusiness();
+      const result = feedStaffLevel(live, name, group, key, mode);
+      if (!result.ok) {
+        flash.hidden = false;
+        flash.classList.remove("is-up");
+        flash.classList.add("is-warn");
+        if (result.reason === "max") flash.textContent = "최고 레벨(Lv." + STAFF_LEVEL.max + ")이에요 — 더 올릴 수 없어요";
+        else if (result.reason === "stock") flash.textContent = "가지고 있는 게 없어요";
+        else flash.textContent = "지금은 쓸 수 없어요";
+        refresh();
+        return;
+      }
+      const text = staffFeedMessage(name, result);
+      flash.hidden = false;
+      flash.classList.remove("is-warn");
+      flash.classList.toggle("is-up", result.levels > 0);
+      flash.textContent = text;
+      message = text;
+      if (result.levels > 0) leveledInSheet = true;
+      onChange();
+      if (panel === "staff-status" && dialog.open && typeof statusLiveTick === "function") {
+        try { statusLiveTick(live); } catch (error) { /* 다음 틱에 */ }
+      }
+      refresh();
+    }
+
+    sheet.addEventListener("click", event => {
+      event.stopPropagation();
+      if (event.target === sheet) sheet.close();
+    });
+    sheet.addEventListener("close", () => {
+      if (staffFeedDialog && staffFeedDialog.sheet === sheet) staffFeedDialog = null;
+      sheet.remove();
+      if (leveledInSheet && panel === "staff-status" && dialog.open) render();
+      const back = document.querySelector('[data-level-feed="' + name.replace(/"/g, "") + '"]');
+      if (back && back.isConnected) back.focus({preventScroll: true});
+      else if (trigger && trigger.isConnected) trigger.focus({preventScroll: true});
+    }, {once: true});
+    document.body.append(sheet);
+    staffFeedDialog = {sheet, name};
+    try { sheet.showModal(); } catch (error) { sheet.setAttribute("open", ""); }
+    refresh();
+    try { dismissX.focus({preventScroll: true}); } catch (error) { /* 무시 */ }
   }
 
   /* 상태창 열기 — 매장 안 클릭·명단·점장 카드가 모두 부른다. */
@@ -16662,11 +17063,18 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (!bedOfOwned(i)) return {ok: false, reason: "bed"};
       const list = readPlots();
       if (list[i]) return {ok: false, reason: "planted"};
+      /* 2026-12-26 현민 님 — 씨를 뿌릴 때마다 품종별 씨앗값을 현금에서 뗀다. 모자라면 아무것도 바꾸지 않는다(에너지도 빼기 전에 검사). */
+      const cost = gardenSeedCost(crop);
+      if (!(cost > 0)) return {ok: false, reason: "crop"};
+      const cash = Math.max(0, Math.round(Number(business.cash) || 0));
+      if (cash < cost) return {ok: false, reason: "cash", cost, cash, need: cost - cash};
       if(!window.SGBEnergy.payAction(business,"garden"))return {ok:false,reason:"energy"};
+      business.cash = cash - cost;
+      recordGardenSeedCost(business, crop, cost);
       list[i] = {crop: crop, plantedAt: Date.now()};
       business.gardenPlots = list;
       onChange();
-      return {ok: true};
+      return {ok: true, cost, cashAfter: business.cash};
     };
     /* 근처 땅의 밭칸 목록 — 텃밭 화면이 밭 타일을 그릴 때 쓴다(원래 4칸은 장면 안에 있다).
        아직 안 산·안 빈 땅은 타일로 그리지 않는다 — 내가 가진 땅만 보인다. */
@@ -16699,15 +17107,36 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     function autoPlant() {
       const {ready} = readCrew();
       const enabled = i => ready[Math.floor(i / GARDEN_BEDS_PER_TEAM)];
-      if (!ready.some(Boolean)) return false;
+      const result = {planted: 0, cost: 0, skipped: 0, blockedCash: 0, blockedKeys: []};
+      if (!ready.some(Boolean)) return result;
       const list = readPlots();
       const owned = gardenBedSlots(business);
-      const empty = list.some((plot, i) => enabled(i) && owned[i].owned && !plot);
-      if (!empty) return false;
       const now = Date.now();
-      business.gardenPlots = list.map((plot, i) => !enabled(i) ? plot : (owned[i].owned ? (plot || {crop:seedFor(i, "lettuce"), plantedAt:now}) : null));
-      onChange();
-      return true;
+      /* 2026-12-26 현민 님 — 자동으로 이어 심는 빈 밭도 씨를 뿌리는 것이므로 씨앗값을 받는다.
+         돈이 닿는 만큼만 심고, 모자라면 현금을 음수로 만들지 않고 그 칸을 비워 둔다(blockedCash). */
+      let cash = Math.max(0, Math.round(Number(business.cash) || 0));
+      let changed = false;
+      const next = list.map((plot, i) => {
+        if (!enabled(i)) return plot;
+        if (!owned[i].owned) return null;
+        if (plot) return plot;
+        const crop = seedFor(i, "lettuce");
+        const cost = gardenSeedCost(crop);
+        if (!(cost > 0)) return null;
+        if (cash < cost) { result.skipped += 1; result.blockedCash += 1; result.blockedKeys.push(crop); return null; }
+        cash -= cost;
+        result.planted += 1;
+        result.cost += cost;
+        recordGardenSeedCost(business, crop, cost);
+        changed = true;
+        return {crop, plantedAt: now};
+      });
+      if (changed) {
+        business.cash = cash;
+        business.gardenPlots = next;
+        onChange();
+      }
+      return result;
     }
     /* 작물 성장·수확 속도 — 2026-12-25 현민 님 "점장 2명만 있어서 자동심기 자동수확 가능하게 해줘
        직원 있으면 최대 25프로 빠르게 수확하게 해주고".
@@ -16733,7 +17162,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (!growth || growth.stage !== 3) return {ok:false};
       if (automatic && !crew.ready[team]) return {ok:false};
       if(!automatic && !window.SGBEnergy.payAction(business,"garden"))return {ok:false,reason:"energy"};
-      const repeat = (i < 4 ? crew.assigned.slice(0, 4) : crew.assigned.slice(4)).some(Boolean);
+      const wantRepeat = (i < 4 ? crew.assigned.slice(0, 4) : crew.assigned.slice(4)).some(Boolean);
       /* 2026-12-26 — 5장 s5-5 '텃밭의 형제들': 장량·장보가 텃밭에 남아 있는 동안만 수확이 준다(최소 1개). */
       const count = Math.max(1, Math.round(growth.crop.units * storyHarvestMultiplier(business)));
       const pantry = pantryOf(business);
@@ -16748,11 +17177,26 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       questSync(business,"harvest");
       noteStoryCheck(business, "harvest");
       const nextCrop = seedFor(i, plot.crop);
+      /* 2026-12-26 현민 님 — 수확 뒤 이어 심기도 씨를 다시 뿌리는 것이라 씨앗값을 받는다.
+         모자라면 이어 심지 않고 빈 밭으로 둔다(직접·자동 심기에서 다시 안내). */
+      let repeat = false, seedCost = 0, replantBlockedCash = false;
+      if (wantRepeat) {
+        const again = gardenSeedCost(nextCrop);
+        const cash = Math.max(0, Math.round(Number(business.cash) || 0));
+        if (again > 0 && cash >= again) {
+          business.cash = cash - again;
+          recordGardenSeedCost(business, nextCrop, again);
+          seedCost = again;
+          repeat = true;
+        } else if (again > 0) {
+          replantBlockedCash = true;
+        }
+      }
       list[i] = repeat ? {crop:nextCrop, plantedAt:now} : null;
       if (Array.isArray(business.gardenSeeds)) business.gardenSeeds[i] = null;
       business.gardenPlots = list;
       onChange();
-      return {ok: true, repeat, nextCrop, crop: plot.crop, units: count, stock: pantry.veg, unitsTotal: pantryUnits(business)};
+      return {ok: true, repeat, nextCrop, replantBlockedCash, seedCost, crop: plot.crop, units: count, stock: pantry.veg, unitsTotal: pantryUnits(business)};
     };
     /* 밭 한 칸 사기 — 매입(영구) 또는 임대(보증금 + 매달 임대료). 다음 빈 칸이 바로 생긴다. */
     const buyBed = (kind, target) => {
@@ -16792,6 +17236,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         };
       },
       readCash: () => Math.max(0, Math.round(Number(business.cash) || 0)),
+      /* 2026-12-26 — 작물별 씨앗값(텃밭 화면의 씨앗 카드·다음 작물 고르기·자동 심기 안내가 읽는다) */
+      seedCost: key => gardenSeedCost(key),
       setSeed(i, key) {
         const max = gardenBedSlots(business).length;
         if (!Number.isInteger(i) || i < 0 || i >= max || !window.SGBGarden.isCrop(key)) return;
@@ -19160,6 +19606,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     open: openStatus,
     info: function (name) { return staffStatusInfo(getBusiness(), name); },
     level: function (name) { return staffLevelRecord(getBusiness(), name); },
+    /* 점검용 — 작물·식자재 레벨 올리기(창의 버튼과 같은 함수를 쓴다). */
+    feedStock: function () { return staffFeedStock(getBusiness()); },
+    feed: function (name, group, key, mode) {
+      const result = feedStaffLevel(getBusiness(), name, group, key, mode || "one");
+      if (result.ok) { onChange(); if (panel === "staff-status" && dialog.open) render(); }
+      return result;
+    },
     /* 직급 구간에 앉힌 기본 능력치 — 매장 안 점장·부점장 이름줄도 이 숫자를 쓴다. */
     stats: function (name, rank) {
       const info = staffStatusInfo(getBusiness(), name);
