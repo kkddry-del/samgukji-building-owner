@@ -8009,7 +8009,6 @@ function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFa
       if (dlg.isConnected) dlg.remove();
       update(staffName + " 월급 " + formatWon(result.from) + " → " + formatWon(result.to)
         + " · 인상분 " + formatWon(result.cost) + " 지급 · 월급인상 " + result.raises + "회째");
-      render();
     });
     const no = node("button", "닫기", "ru-buy-no");
     no.type = "button";
@@ -16435,11 +16434,22 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (tone) dd.classList.add("is-" + tone);
       if (note) dd.append(node("small", note));
       rows.append(dd);
+      return dd;
     };
     row("컨디션", condition.label, condition.note, condition.tone);
-    row("월급", formatWon(salaryOf(business, info.name)),
+    const salaryRow = row("월급", formatWon(salaryOf(business, info.name)),
       "급여 ×" + String(rankUpSalaryMul(info.grade)).replace(/0+$/, "").replace(/\.$/, "")
       + " · 월급인상 " + rankUpRaisesOf(business, info.name) + "회", "");
+    if (info.employed) {
+      const details = node("span");
+      details.append(...salaryRow.childNodes);
+      const raiseBtn = node("button", "월급 인상", "sst-raise");
+      raiseBtn.type = "button";
+      raiseBtn.setAttribute("aria-label", info.name + " 월급 인상");
+      raiseBtn.addEventListener("click", () => openRankSalaryRaise(info.name));
+      salaryRow.classList.add("sst-salary");
+      salaryRow.append(details, raiseBtn);
+    }
     row("근무지", info.storeLabel || "미배치", info.working ? "일하는 중" : "배치 대기", info.working ? "good" : "normal");
     const salesBonus = info.working && info.store ? staffLevelSalesBonus(business, info.store) : 0;
     const bonusText = (1 + salesBonus).toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
@@ -16519,7 +16529,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       voiceRefs = {haterChip, names};
     }
 
-    root.append(node("p", "진급(등급)은 위 카드에서, 월급인상은 직원 관리에서 할 수 있습니다 · 레벨은 일하는 동안 저절로 오릅니다", "sst-foot-note"));
+    root.append(node("p", "진급은 위 카드에서 할 수 있습니다 · 레벨은 일하는 동안 저절로 오릅니다", "sst-foot-note"));
     root.append(node("p", "등급이 오르면 기본 능력치도 함께 올라갑니다 — " + RANK_TITLES.join(" → "), "sst-foot-note"));
     body.append(root);
 
