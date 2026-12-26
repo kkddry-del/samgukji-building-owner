@@ -324,6 +324,27 @@
 .int-steps{ display:flex; gap:5px; }
 .int-steps .int-btn{ font-size:15px; font-weight:900; min-width:34px; text-align:center; padding:0 0; }
 
+/* 매장 악플러와 장보를 따라가는 경고 표시. 말풍선은 표시 위에 둔다. */
+.ia:is(.hater, .is-story-intruder) {
+  --alert-size: clamp(17px, 9cqh, 34px);
+}
+.ia:is(.hater, .is-story-intruder)::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 102%;
+  width: var(--alert-size);
+  height: var(--alert-size);
+  transform: translateX(-50%);
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='%23f52219' stroke='%23fff8ed' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M10 6Q10 1 16 1T22 6L19.5 20H12.5Z'/%3E%3Ccircle cx='16' cy='26' r='4.5'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 1px 2px #57100dba);
+  pointer-events: none;
+}
+.ia:is(.hater, .is-story-intruder) > .ia-bubble {
+  bottom: calc(102% + var(--alert-size) + 1.8cqh);
+}
+
 /* ---------- 악플러 출현 경고줄 (2026-12-04) — 매장 카드 맨 위 ---------- */
 .int-hater{
   display:flex; align-items:center; gap:8px;
