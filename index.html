@@ -2507,12 +2507,12 @@ img,svg{display:block;}
 </style>
 <script src="scout-characters.js?v=scout-portrait-colors-1221"></script>
 <script src="energy.js?v=energy-1225"></script>
-<script src="management.js?v=salary-105e1385"></script>
-<script src="guide.js?v=wreath-1226"></script>
+<script src="management.js?v=cond-fd0447af"></script>
+<script src="guide.js?v=cond-0758a9a8"></script>
 <script src="story.js?v=helper-names-1220"></script>
 <!-- 메인 스토리 퀘스트 13장 · 메인 91 · 서브 39 · 서브서브 80 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
      (2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에" — 퀘스트 창의 스토리 탭은 없앴다) -->
-<script src="quest-story.js?v=expand25-1226"></script>
+<script src="quest-story.js?v=cond-650b066a"></script>
 <script src="interior.js?v=garden-cost-1226"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=construction-1215"></script>
@@ -5213,7 +5213,7 @@ img,svg{display:block;}
     /* 스토리 장면 뒤 [닫기] — 2026-12-19 현민 님: 스토리 창을 자동으로 열지 않고 창만 닫는다. */
     openStory: () => management.open("story"),
     /* 스토리 퀘스트 항목의 [수락] — 그 항목을 할 수 있는 화면(bld·estate·staff 등)을 연다 */
-    openPanel: (key) => management.open(key),
+    openPanel: (key, options) => management.open(key, options),
     /* 스토리 합류 — 첫 매장 개업 직후 서하(첫 알바)·노식(첫 점장)가 비용 없이 들어온다(2026-12-18) */
     joinStoryStaff: (name, role) => (window.SGBHire && typeof window.SGBHire.joinStoryStaff === "function"
       ? window.SGBHire.joinStoryStaff(name, role) : null),
