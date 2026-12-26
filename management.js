@@ -2825,12 +2825,30 @@ function storeSalesAmount(business, store) {
    · 채용만 하고 매장에 배치하지 않은 대기 인력은 경험치가 오르지 않는다(Lv.1 그대로).
    · 내 캐릭터(사장)는 레벨을 올리지 않는다 — 상태창도 Lv. 없이 자산·비용을 보여 준다. */
 const STAFF_LEVEL = {
-  max: 20,
+  max: 20,                             /* 예전 전역 상한 — 지금은 직급별 상한(staffMaxLevelForGrade)을 쓴다.
+                                          직급을 알 수 없을 때의 기본값으로만 남긴다. */
   baseNeed: 50,                        /* Lv.1 → Lv.2 에 필요한 경험치 */
   stepNeed: 25,                        /* 레벨마다 늘어나는 필요 경험치 */
   gain: {manager: 6, vice: 5, staff: 5}, /* 5초 정산 1회당 경험치 */
   catchupMax: 24,                      /* 탭이 백그라운드였을 때 몰아 주는 최대 회차 */
 };
+
+/* ── 직급별 최대 레벨 (현민 님 2026-12-26) ──────────────────────────────────
+   "진급별로 오르는 레벨이 다르게 해줘 알바는 10 사원은 20 대리는 30 과장은 40 사장은 그이후 무한대로"
+   · 1 알바 10 · 2 사원 20 · 3 대리 30 · 4 과장 40 · 5 사장(과 회장 6) 무한대(Infinity).
+   · 상한에 닿으면 그 사람은 더 오르지 않는다 — 자동 경험치도, 작물·식자재 먹이기도 멈추고
+     남은 것은 소모하지 않는다. 진급하면 상한이 올라가 이어서 오른다.
+   · 숫자를 바꾸려면 이 표 한 곳만 고친다. */
+const STAFF_LEVEL_MAX_BY_GRADE = {1: 10, 2: 20, 3: 30, 4: 40};
+function staffMaxLevelForGrade(grade) {
+  const value = Math.floor(Number(grade) || 1);
+  return Object.prototype.hasOwnProperty.call(STAFF_LEVEL_MAX_BY_GRADE, value)
+    ? STAFF_LEVEL_MAX_BY_GRADE[value] : Infinity;
+}
+function staffMaxLevel(business, name) {
+  if (!business || !name || typeof rankUpGradeOf !== "function") return STAFF_LEVEL.max;
+  return staffMaxLevelForGrade(rankUpGradeOf(business, name));
+}
 
 function staffExpNeed(level) {
   const lv = Math.max(1, Math.floor(Number(level) || 1));
@@ -2856,9 +2874,12 @@ const STAFF_LEVEL_FEED = {
 function staffFeedStock(business) {
   const harvest = business && business.gardenHarvest && typeof business.gardenHarvest === "object" ? business.gardenHarvest : {};
   const pantry = business && business.pantry && typeof business.pantry === "object" ? business.pantry : {};
+  const vegHave = Math.max(0, Math.floor(Number(pantry.veg) || 0));
   const crops = [];
   for (const key of STAFF_LEVEL_FEED.cropOrder) {
-    const have = Math.max(0, Math.floor(Number(harvest[key]) || 0));
+    /* 2026-12-26 — 작물 하나를 먹이면 pantry.veg(채소·과일)도 함께 1씩 준다.
+       그래서 실제로 먹일 수 있는 수는 작물 칸과 채소·과일 칸 중 적은 쪽이다(음수·유령 재고 방지). */
+    const have = Math.min(Math.max(0, Math.floor(Number(harvest[key]) || 0)), vegHave);
     const exp = Number(STAFF_LEVEL_FEED.cropExp[key]) || 0;
     if (!have || !(exp > 0)) continue;
     crops.push({group: "crop", key, name: GARDEN_CROP_NAMES[key] || key, exp, have,
@@ -2889,24 +2910,27 @@ function feedStaffLevel(business, name, group, key, mode = "one") {
   if (!business || !name) return {ok: false, reason: "staff"};
   const isCrop = group === "crop";
   if (!isCrop && group !== "market") return {ok: false, reason: "item"};
+  const maxLv = staffMaxLevel(business, name);   /* 직급별 상한 — 알바 10 · 사원 20 · 대리 30 · 과장 40 · 사장 ∞ */
   const record = staffLevelRecord(business, name);
-  if (record.level >= STAFF_LEVEL.max) return {ok: false, reason: "max", level: record.level, fromLevel: record.level, toLevel: record.level};
+  if (record.level >= maxLv) return {ok: false, reason: "max", level: record.level, fromLevel: record.level, toLevel: record.level, maxLv};
   const expEach = isCrop ? Number(STAFF_LEVEL_FEED.cropExp[key]) : Number(STAFF_LEVEL_FEED.marketExp[key]);
   if (!(expEach > 0)) return {ok: false, reason: "item"};
   const harvest = business.gardenHarvest && typeof business.gardenHarvest === "object" ? business.gardenHarvest : {};
   const pantry = pantryOf(business);
-  const have = isCrop ? Math.max(0, Math.floor(Number(harvest[key]) || 0))
+  /* 작물은 gardenHarvest[key]와 pantry.veg를 함께 1씩 준다 — 둘 중 적은 쪽이 실제 재고다. */
+  const have = isCrop
+    ? Math.min(Math.max(0, Math.floor(Number(harvest[key]) || 0)), Math.max(0, Math.floor(Number(pantry.veg) || 0)))
     : Math.max(0, Math.floor(Number(pantry[key]) || 0));
   if (!have) return {ok: false, reason: "stock", group, key, have: 0};
   const wanted = mode === "all" ? have : 1;
   const table = staffLevelsMap(business);
   const rawCarry = Number(table[name] && table[name].carry);
-  const carry = record.level < STAFF_LEVEL.max && Number.isFinite(rawCarry)
+  const carry = record.level < maxLv && Number.isFinite(rawCarry)
     ? Math.max(0, Math.min(0.999999, rawCarry)) : 0;
   let level = record.level;
   let expNow = record.exp;
   let used = 0;
-  while (used < wanted && level < STAFF_LEVEL.max) {
+  while (used < wanted && level < maxLv) {
     if (isCrop) {
       harvest[key] = Math.max(0, Math.floor(Number(harvest[key]) || 0) - 1);
       pantry.veg = Math.max(0, Math.floor(Number(pantry.veg) || 0) - 1);
@@ -2915,19 +2939,70 @@ function feedStaffLevel(business, name, group, key, mode = "one") {
     }
     used += 1;
     expNow += expEach;
-    while (level < STAFF_LEVEL.max && expNow >= staffExpNeed(level)) {
+    while (level < maxLv && expNow >= staffExpNeed(level)) {
       expNow -= staffExpNeed(level);
       level += 1;
     }
-    if (level >= STAFF_LEVEL.max) { expNow = 0; break; }
+    if (level >= maxLv) { expNow = 0; break; }
   }
   if (!used) return {ok: false, reason: "stock", group, key, have: 0};
   if (isCrop && !business.gardenHarvest) business.gardenHarvest = harvest;
-  table[name] = level < STAFF_LEVEL.max && carry > 0 ? {level, exp: expNow, carry} : {level, exp: expNow};
+  table[name] = level < maxLv && carry > 0 ? {level, exp: expNow, carry} : {level, exp: expNow};
   return {ok: true, group, key, name: staffFeedItemName(group, key), exp: expEach, used,
     fromLevel: record.level, toLevel: level, levels: level - record.level,
     expGained: used * expEach, expNow, need: staffExpNeed(level),
-    maxed: level >= STAFF_LEVEL.max};
+    maxed: level >= maxLv, maxLv};
+}
+
+/* 여러 작물·시장 식자재를 고른 수량만큼 차례로 먹인다 — 창의 [모두 먹기] (현민 님 2026-12-26).
+   items: [{group, key, qty}] — 적힌 순서대로 하나씩 feedStaffLevel("one")을 부른다.
+   한 개 먹일 때마다 실제 재고(작물은 gardenHarvest[key]와 pantry.veg 중 적은 쪽)를 다시 확인하므로
+   텃밭 작물과 시장 '채소·과일'을 함께 담아도 pantry.veg·gardenHarvest 어느 것도 0 아래로 내려가지 않는다.
+   Lv.20에 닿으면 그 자리에서 멈추고 남은 작물·식자재는 소모하지 않는다. */
+function feedStaffLevelBatch(business, name, items) {
+  if (!business || !name) return {ok: false, reason: "staff"};
+  const maxLv = staffMaxLevel(business, name);
+  const start = staffLevelRecord(business, name);
+  if (start.level >= maxLv) {
+    return {ok: false, reason: "max", level: start.level, fromLevel: start.level, toLevel: start.level,
+      fromExp: start.exp, used: 0, expGained: 0, kinds: 0, requested: 0, lines: [], stopped: "max",
+      levels: 0, maxed: true, maxLv};
+  }
+  const list = Array.isArray(items) ? items : [];
+  let used = 0, expGained = 0, kinds = 0, requested = 0, stopped = "";
+  const lines = [];
+  for (const raw of list) {
+    if (!raw || (raw.group !== "crop" && raw.group !== "market")) continue;
+    let left = Math.max(0, Math.floor(Number(raw.qty) || 0));
+    if (!left) continue;
+    requested += left;
+    let usedHere = 0, expHere = 0;
+    while (left > 0) {
+      if (staffLevelRecord(business, name).level >= maxLv) { stopped = "max"; break; }
+      const one = feedStaffLevel(business, name, raw.group, raw.key, "one");
+      if (!one.ok) {
+        if (one.reason === "max") stopped = "max";
+        else if (one.reason === "stock") stopped = "stock";
+        break;
+      }
+      usedHere += 1; expHere += one.exp; used += 1; expGained += one.exp; left -= 1;
+    }
+    if (usedHere > 0) {
+      kinds += 1;
+      lines.push({group: raw.group, key: raw.key, name: staffFeedItemName(raw.group, raw.key), used: usedHere, exp: expHere});
+    }
+    if (stopped === "max" || staffLevelRecord(business, name).level >= maxLv) break;
+  }
+  const end = staffLevelRecord(business, name);
+  if (!used) {
+    const maxed = end.level >= maxLv;
+    return {ok: false, reason: maxed ? "max" : "stock", level: end.level, fromLevel: start.level,
+      toLevel: end.level, fromExp: start.exp, used: 0, expGained: 0, kinds: 0, requested, lines: [],
+      stopped: stopped || (maxed ? "max" : "stock"), levels: 0, maxed, maxLv};
+  }
+  return {ok: true, used, expGained, kinds, requested, lines, stopped,
+    fromLevel: start.level, toLevel: end.level, fromExp: start.exp, levels: end.level - start.level,
+    expNow: end.exp, need: staffExpNeed(end.level), maxed: end.level >= maxLv, maxLv};
 }
 
 function staffLevelsMap(business) {
@@ -2938,15 +3013,18 @@ function staffLevelsMap(business) {
   return business.staffLevels;
 }
 
-/* 그 사람의 지금 레벨과 경험치 — 저장본이 없거나 범위를 벗어나도 1레벨로 읽는다. */
+/* 그 사람의 지금 레벨과 경험치 — 저장본이 없거나 범위를 벗어나도 1레벨로 읽는다.
+   2026-12-26 직급별 상한 — 저장본에 직급 상한보다 높은 레벨이 있어도 강제로 깎지 않는다(보이는 대로 둔다).
+   상한 이상이면 exp 는 0 으로 본다. 아주 큰 값만 9999 로 막아 둔다. */
 function staffLevelRecord(business, name) {
   if (!business || !name) return {level: 1, exp: 0};
   const raw = staffLevelsMap(business)[name];
-  const level = Math.max(1, Math.min(STAFF_LEVEL.max, Math.floor(Number(raw?.level) || 1)));
+  const level = Math.max(1, Math.min(9999, Math.floor(Number(raw?.level) || 1)));
+  const maxLv = staffMaxLevel(business, name);
   const need = staffExpNeed(level);
-  const exp = level >= STAFF_LEVEL.max ? 0
+  const exp = level >= maxLv ? 0
     : Math.max(0, Math.min(need - 1, Math.floor(Number(raw?.exp) || 0)));
-  return {level, exp};
+  return {level, exp, maxLv, maxed: level >= maxLv};
 }
 
 function staffLevelOf(business, name) {
@@ -3021,10 +3099,11 @@ function advanceStaffLevels(business, rounds = 1) {
   const growthBonus = Math.max(0, playerStatEffect(business, "staffGrowth"));
   for (const {name, rank} of staffWorkingRoster(business)) {
     const baseGain = (STAFF_LEVEL.gain[rank] || STAFF_LEVEL.gain.staff) * steps;
+    const maxLv = staffMaxLevel(business, name);   /* 직급별 상한 — 상한에 닿으면 자동 적립도 멈춘다 */
     const record = staffLevelRecord(business, name);
     let level = record.level;
     let exp = record.exp;
-    if (level >= STAFF_LEVEL.max) { table[name] = {level, exp: 0}; continue; }
+    if (level >= maxLv) { table[name] = {level, exp: 0}; continue; }
     let gain = baseGain;
     let carry = 0;
     if (growthBonus > 0) {
@@ -3035,13 +3114,13 @@ function advanceStaffLevels(business, rounds = 1) {
     }
     exp += gain;
     let up = 0;
-    while (level < STAFF_LEVEL.max && exp >= staffExpNeed(level)) {
+    while (level < maxLv && exp >= staffExpNeed(level)) {
       exp -= staffExpNeed(level);
       level += 1;
       up += 1;
     }
-    if (level >= STAFF_LEVEL.max) exp = 0;
-    table[name] = growthBonus > 0 && level < STAFF_LEVEL.max ? {level, exp, carry} : {level, exp};
+    if (level >= maxLv) exp = 0;
+    table[name] = growthBonus > 0 && level < maxLv ? {level, exp, carry} : {level, exp};
     if (up) result.leveled.push({name, level});
   }
   return result;
@@ -3056,12 +3135,15 @@ function normalizeStaffLevels(business) {
   const clean = {};
   for (const [name, record] of Object.entries(raw)) {
     if (!known.has(name) || !record || typeof record !== "object") continue;
-    const level = Math.max(1, Math.min(STAFF_LEVEL.max, Math.floor(Number(record.level) || 1)));
+    /* 2026-12-26 직급별 상한 — 10/20/30/40, 사장 이상은 무한대. 저장본에 상한보다 높은 레벨이 있어도
+       예전처럼 20으로 자르지 않고 그대로 보존한다. 상한 이상이면 exp 0. */
+    const level = Math.max(1, Math.min(9999, Math.floor(Number(record.level) || 1)));
     const need = staffExpNeed(level);
-    const exp = level >= STAFF_LEVEL.max ? 0
+    const maxLv = staffMaxLevel(business, name);
+    const exp = level >= maxLv ? 0
       : Math.max(0, Math.min(need - 1, Math.floor(Number(record.exp) || 0)));
     /* '직원 교육' 스탯으로 생긴 소수 경험치 몫 — 있을 때만 남긴다(예전 저장본 모양 그대로). */
-    const carry = level >= STAFF_LEVEL.max ? 0
+    const carry = level >= maxLv ? 0
       : Math.max(0, Math.min(0.999999, Number(record.carry) || 0));
     clean[name] = carry > 0 ? {level, exp, carry} : {level, exp};
   }
@@ -5488,9 +5570,12 @@ function rankUpRequirements(business, name, grade) {
   const cashJitter = (rankUpSeed(name, "cash-" + grade) * 2 - 1) * RANK_UP.jitter.cash;
   /* 레벨은 직급 배율을 곱하지 않는다 — 곱하면 점장은 Lv.16까지 올려야 해서 너무 멀어진다.
      직급 차이는 현금·재료 수량(rankScale)으로만 둔다. */
+  /* 레벨 요구치는 그 사람이 지금 직급(grade-1)의 상한 안에서 닿을 수 있어야 한다 (2026-12-26).
+     알바→사원 ≤ 10 · 사원→대리 ≤ 20 · 대리→과장 ≤ 30 · 과장→사장 ≤ 40.
+     지금 값은 5~7 · 10~12 · 14~16 · 17~19 라 모두 상한 아래다. */
   return {
     grade,
-    level: Math.max(2, Math.min(STAFF_LEVEL.max, step.level + levelJitter)),
+    level: Math.max(2, Math.min(staffMaxLevelForGrade(grade - 1), step.level + levelJitter)),
     raises: Math.max(1, step.raises + raiseJitter),
     cash: Math.max(0, Math.round((step.cash * scale * (1 + cashJitter)) / 10_000) * 10_000),
     items: rankUpItemRows(name, grade, step.kinds, step.qty, scale),
@@ -5788,8 +5873,9 @@ function normalizeStaffModel(business) {
   if (window.SGBAccessories) window.SGBAccessories.normalize(business);
   normalizeRivals(business);
   normalizePayroll(business);
-  normalizeStaffLevels(business);
+  /* 등급을 먼저 다듬고 레벨을 본다 — 레벨 상한(직급별, 2026-12-26)이 등급에 달려 있다. */
   normalizeRankGrades(business);
+  normalizeStaffLevels(business);
   normalizePlayer(business);
   normalizeTaxLedger(business);
   normalizeGardenCostLedger(business);
@@ -15764,6 +15850,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       ? (postStore.manager === name ? "점장" : "부점장")
       : rankUpLabel(rankUpGradeOf(business, name));
     const record = staffLevelRecord(business, name);
+    /* 2026-12-26 — 직급별 최대 레벨(알바 10·사원 20·대리 30·과장 40·사장 ∞). 상태창 버튼·게이지가 이 상한을 본다. */
+    const maxLv = staffMaxLevel(business, name);
     /* 능력치 구간을 정하는 자리 — 점장·부점장은 자리 그대로, 나머지는 알바/사원을 가른다.
        (등급이 오르면 RANK_UP.statAdd가 이 구간 위에 더해진다) */
     const gradeRank = rank === "manager" || rank === "vice" ? rank : (part ? "part" : "staff");
@@ -15776,6 +15864,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       store, floor, employed,
       working: Boolean(store), label, record,
       need: staffExpNeed(record.level),
+      maxLv, maxed: record.level >= maxLv,
       storeLabel: store ? storeLabelOf(business, store) : "",
       postLabel: postTitle || (store ? "근무" : "대기"),
     };
@@ -16205,37 +16294,47 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     levelRow.append(gradeBadge);
     const lvBadge = node("span", "Lv." + info.record.level, "sst-lv");
     levelRow.append(lvBadge);
-    /* 2026-12-26 현민 님 — 레벨 바로 옆 [작물로 레벨업] 버튼. 직급·등급·배치 여부와 관계없이
+    /* 2026-12-26 현민 님 — [작물로 레벨업] 버튼은 명패 하단 풀폭 줄(.sst-exp-row)에서
+       경험치 게이지 오른쪽에 둔다("명물 장착 아래 레벨 게이지 옆으로"). 직급·등급·배치 여부와 관계없이
        모든 직원 상태창에 붙는다(대기 인력 포함). 내 캐릭터(사장) 상태창인 owner-profile에는 붙지 않는다.
        최고 레벨이면 [최고 레벨]로 꺼 둔다. */
-    const feedBtn = node("button", info.record.level >= STAFF_LEVEL.max ? "최고 레벨" : "작물로 레벨업", "sst-lv-feed");
-    feedBtn.type = "button";
-    feedBtn.setAttribute("data-level-feed", info.name);
-    feedBtn.disabled = info.record.level >= STAFF_LEVEL.max;
-    feedBtn.setAttribute("aria-label", info.name + (info.record.level >= STAFF_LEVEL.max
-      ? " 최고 레벨" : " · 작물·식자재로 레벨 올리기"));
-    feedBtn.addEventListener("click", event => {
-      event.preventDefault();
-      if (feedBtn.disabled) return;
-      openStaffFeedDialog(info.name, feedBtn);
-    });
-    levelRow.append(feedBtn);
     const expNote = node("small", "", "sst-level-note");
     levelRow.append(expNote);
     idBox.append(levelRow);
-    const expBar = node("div", "", "sst-exp");
-    expBar.setAttribute("role", "progressbar");
-    expBar.setAttribute("aria-label", "경험치");
-    const expFill = node("i", "", "sst-exp-fill");
-    const expText = node("small", "", "sst-exp-text");
-    expBar.append(expFill);
-    idBox.append(expBar, expText);
     hero.append(idBox);
     /* 명패 오른쪽 명물 장착 칸 — 점장·부점장·직원·알바 모두 같은 칸을 쓴다 (현민 님 2026-12-15).
        테두리 색은 그 사람이 든 명물의 등급(전설·희귀·일반)을 따른다. */
     const staffRelic = relicItem(business, info.name);
     hero.append(relicSlotColumn(staffRelicView, business, info.name,
       staffRelic ? famousGradeClass(staffRelic.grade) : "normal"));
+    /* 명패 하단 풀폭 한 줄 — 왼쪽: 경험치 게이지 + EXP 안내 / 오른쪽: [작물로 레벨업] 버튼. */
+    const expBar = node("div", "", "sst-exp");
+    expBar.setAttribute("role", "progressbar");
+    expBar.setAttribute("aria-label", "경험치");
+    const expFill = node("i", "", "sst-exp-fill");
+    const expText = node("small", "", "sst-exp-text");
+    expBar.append(expFill);
+    /* 2026-12-26 직급별 상한 — 상한에 닿으면 알바·사원 등은 [진급 필요]로 꺼 둔다.
+       사장(그리고 회장)은 상한이 무한대(Infinity)라 절대 막히지 않고 늘 [작물로 레벨업]. */
+    const feedLabelOf = (rec, maxLv) => (Number.isFinite(maxLv) && rec.level >= maxLv) ? "진급 필요" : "작물로 레벨업";
+    const feedAriaOf = (freshInfo) => freshInfo.name + (freshInfo.maxed
+      ? " " + freshInfo.gradeTitle + " 최고 레벨(Lv." + freshInfo.maxLv + ") · 진급하면 더 올라가요"
+      : " · 작물·식자재로 레벨 올리기");
+    const feedBtn = node("button", feedLabelOf(info.record, info.maxLv), "sst-lv-feed");
+    feedBtn.type = "button";
+    feedBtn.setAttribute("data-level-feed", info.name);
+    feedBtn.disabled = info.maxed;
+    feedBtn.setAttribute("aria-label", feedAriaOf(info));
+    feedBtn.addEventListener("click", event => {
+      event.preventDefault();
+      if (feedBtn.disabled) return;
+      openStaffFeedDialog(info.name, feedBtn);
+    });
+    const expRow = node("div", "", "sst-exp-row");
+    const expBox = node("div", "", "sst-exp-box");
+    expBox.append(expBar, expText);
+    expRow.append(expBox, feedBtn);
+    hero.append(expRow);
     root.append(hero);
     if (photoNote) root.append(photoNote);
 
@@ -16385,17 +16484,18 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const record = fresh.record;
       const need = fresh.need;
       lvBadge.textContent = "Lv." + record.level;
-      const pct = record.level >= STAFF_LEVEL.max ? 100 : Math.min(100, (record.exp / need) * 100);
+      const pct = fresh.maxed ? 100 : Math.min(100, (record.exp / need) * 100);
       expFill.style.width = pct.toFixed(1) + "%";
       expBar.setAttribute("aria-valuenow", String(Math.round(pct)));
-      expText.textContent = record.level >= STAFF_LEVEL.max
-        ? "최고 레벨 · EXP 최대"
+      expText.textContent = fresh.maxed
+        ? fresh.gradeTitle + " 최고 레벨 (Lv." + fresh.maxLv + ") · 진급하면 더 올라가요"
         : "EXP " + record.exp + " / " + need + " · 다음 Lv." + (record.level + 1) + "까지 " + (need - record.exp);
       expNote.textContent = fresh.working ? "일하는 동안 저절로 오릅니다" : "배치 전에는 오르지 않습니다";
-      { const maxedNow = record.level >= STAFF_LEVEL.max;
-        const feedLabel = maxedNow ? "최고 레벨" : "작물로 레벨업";
+      { const feedLabel = feedLabelOf(record, fresh.maxLv);
         if (feedBtn.textContent !== feedLabel) feedBtn.textContent = feedLabel;
-        if (feedBtn.disabled !== maxedNow) feedBtn.disabled = maxedNow; }
+        if (feedBtn.disabled !== fresh.maxed) feedBtn.disabled = fresh.maxed;
+        const feedAria = feedAriaOf(fresh);
+        if (feedBtn.getAttribute("aria-label") !== feedAria) feedBtn.setAttribute("aria-label", feedAria); }
       /* 레벨이 오르면 능력치 막대·숫자도 함께 다시 그린다(레벨 보정이 붙으므로). */
       if (fresh.record.level !== drawnLevel) {
         drawnLevel = fresh.record.level;
@@ -16426,9 +16526,19 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
      "레벨 옆에 … 버튼 하나를 만들어서. 버튼을 누르면 작물 중에 하나를 선택해 갖고 거기에 맞게 레벨을 올리게."
      + "시장에서 구매한 것도 레벨을 오를 수 있는데 레벨 [오르는] 건 작게 해줘."
      · 두 묶음 — 「텃밭 작물」(상추·고추·오이·토마토·배추·딸기 중 가진 것) /
-       「시장 식자재」(INGREDIENTS 11종 중 보유 > 0인 것).
-     · 한 줄을 누르면 그 작물·식자재 1개를 써서 경험치를 더하고, [전부 넣기]는 가진 만큼 넣어
-       연속으로 올린다(Lv.20에서 멈추고 남은 것은 소모하지 않는다).
+       「시장 식자재」(INGREDIENTS 11종 중 보유 > 0인 것). 둘 다 한 줄에 3개씩(.sgf-grid).
+     · 2026-12-26(2차) 현민 님 — "작물 여러 개를 동시에 선택" · "한 줄에 세 개씩" ·
+       "위에 선택한 작물 초상화 모아 보여 주고 [모두 먹기]" · "그림 아래 경험치·우측 개수·수량 선택·[먹기]" ·
+       "전부 넣기 버튼은 빼고".
+       카드의 작물 그림을 누르면 트레이(.sgf-tray)에 작게 담기고(다중 선택), 트레이의 그림을 다시 누르면 빠진다.
+       [모두 먹기]는 고른 종류를 고른 수량만큼 차례로 먹인다(feedStaffLevelBatch).
+       [먹기]는 그 카드 한 종류만 카드 수량만큼 먹인다. Lv.20에 닿으면 그 자리에서 멈추고 남은 것은 쓰지 않는다.
+     · 2026-12-26(3차) 현민 님 — "레벨 게이지 차는 거 보이게, 위에 얼마나 오르는지 수치" ·
+       "레벨업 될 때 레벨 수치 주변에 반짝이는 임팩트".
+       게이지 위 줄(.sgf-lv-text)이 선택 중엔 +EXP 수치(?Lv.N → Lv.M), 먹인 직후엔 +EXP ↑ 상승 수치,
+       평소엔 EXP x / y 를 보여 주고, 막대(.sgf-bar)에는 예상 증가분 미리보기(.sgf-bar-preview)가 얹히며
+       실제 경험치(.sgf-bar-fill)는 transition 으로 부드럽게 찬다. 레벨업 때는 Lv 배지가 커지며 금색으로
+       번쩍이고 스파클(.sgf-spark)이 사방으로 퍼진다.
      · 레벨이 오르면 창 안 알림 줄에 "이름 Lv.N 달성!", 창을 닫으면 상태창 위 메시지에도 남는다.
      --------------------------------------------------------- */
   let staffFeedDialog = null;
@@ -16439,14 +16549,28 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     try { if (cur.sheet.open) cur.sheet.close(); } catch (error) { /* 무시 */ }
     if (cur.sheet.isConnected) cur.sheet.remove();
   }
+  function staffFeedCapText(result) {
+    return (result.capTitle || "") + (result.maxLv && Number.isFinite(result.maxLv) ? " 상한(Lv." + result.maxLv + ") 도달" : " 상한 도달");
+  }
   function staffFeedMessage(name, result) {
+    const line = result.lines && result.lines[0] ? result.lines[0] : {name: result.name || "", exp: result.exp || 0};
     if (result.levels > 0) {
       const text = result.fromLevel === result.toLevel
         ? "Lv." + result.toLevel : "Lv." + result.fromLevel + " → Lv." + result.toLevel;
-      return name + " " + text + " 달성! (" + result.name + " " + result.used + "개 · +" + result.expGained + " EXP)"
-        + (result.maxed ? " · 최고 레벨 도달" : "");
+      return name + " " + text + " 달성! (" + line.name + " " + result.used + "개 · +" + result.expGained + " EXP)"
+        + (result.maxed ? " · " + staffFeedCapText(result) : "");
     }
-    return result.name + " " + result.used + "개 사용 · +" + result.expGained
+    return line.name + " " + result.used + "개 사용 · +" + result.expGained
+      + " EXP (EXP " + result.expNow + " / " + result.need + ")";
+  }
+  function staffFeedBatchMessage(name, result) {
+    if (result.levels > 0) {
+      const text = result.fromLevel === result.toLevel
+        ? "Lv." + result.toLevel : "Lv." + result.fromLevel + " → Lv." + result.toLevel;
+      return name + " " + text + " 달성! (" + result.kinds + "종 · +" + result.expGained + " EXP)"
+        + (result.maxed ? " · " + staffFeedCapText(result) : "");
+    }
+    return result.kinds + "종 " + result.used + "개 사용 · +" + result.expGained
       + " EXP (EXP " + result.expNow + " / " + result.need + ")";
   }
   function openStaffFeedDialog(name, trigger) {
@@ -16465,123 +16589,405 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     dismissX.setAttribute("aria-label", "레벨 올리기 창 닫기");
     dismissX.addEventListener("click", () => sheet.close());
     head.append(titleWrap, dismissX);
-    const lvRow = node("div", "", "sgf-lv");
+
+    /* 레벨 게이지 — 바로 위 줄(.sgf-lv-text)에 수치, 아래 줄에 Lv 배지 + 막대.
+       막대 안에는 예상 증가분 미리보기(.sgf-bar-preview)와 현재 경험치(.sgf-bar-fill)가 겹쳐 찬다. */
+    const lvWrap = node("div", "", "sgf-lv");
+    const lvGain = node("small", "EXP 0 / 50", "sgf-lv-text");
+    lvGain.setAttribute("aria-live", "polite");
+    const lvLine = node("div", "", "sgf-lv-line");
+    const lvChipWrap = node("span", "", "sgf-lv-chip-wrap");
     const lvChip = node("b", "Lv.1", "sgf-lv-chip");
+    const sparkLayer = node("span", "", "sgf-spark-layer");
+    sparkLayer.setAttribute("aria-hidden", "true");
+    lvChipWrap.append(lvChip, sparkLayer);
+    const lvNext = node("b", "", "sgf-lv-next");
+    lvNext.hidden = true;
     const lvBar = node("div", "", "sgf-bar");
-    const lvFill = node("i");
-    lvBar.append(lvFill);
-    const lvText = node("small", "", "sgf-lv-text");
-    lvRow.append(lvChip, lvBar, lvText);
+    lvBar.setAttribute("role", "progressbar");
+    lvBar.setAttribute("aria-label", "경험치");
+    const lvPreview = node("i", "", "sgf-bar-preview");
+    const lvFill = node("i", "", "sgf-bar-fill");
+    lvBar.append(lvPreview, lvFill);
+    lvLine.append(lvChipWrap, lvNext, lvBar);
+    lvWrap.append(lvGain, lvLine);
+
     const flash = node("p", "", "sgf-flash");
     flash.setAttribute("role", "status");
     flash.setAttribute("aria-live", "polite");
     flash.hidden = true;
+
+    /* 선택한 작물 트레이 — 작물 목록 바로 위. 카드 그림을 누르면 여기에 작은 그림(+×수량)으로 모인다. */
+    const tray = node("section", "", "sgf-tray");
+    tray.setAttribute("aria-label", "선택한 작물");
+    const trayHead = node("div", "", "sgf-tray-head");
+    const trayTitle = node("b", "선택한 작물", "sgf-tray-title");
+    const trayCount = node("small", "", "sgf-tray-count");
+    const trayTotal = node("span", "", "sgf-tray-total");
+    trayHead.append(trayTitle, trayCount, trayTotal);
+    const trayBody = node("div", "", "sgf-tray-body");
+    const traySlots = node("div", "", "sgf-tray-slots");
+    const trayGo = node("button", "모두 먹기", "sgf-tray-go");
+    trayGo.type = "button";
+    trayGo.dataset.feedAllSelected = "1";
+    trayGo.addEventListener("click", () => actAll());
+    trayBody.append(traySlots, trayGo);
+    tray.append(trayHead, trayBody);
+
     const groups = node("div", "", "sgf-groups");
     const emptyNote = node("p", "가진 작물·식자재가 없어요 — 텃밭에서 수확하거나 시장에서 사 오세요", "sgf-empty");
     emptyNote.hidden = true;
-    const note = node("p", "한 줄을 누르면 1개를 써서 그 경험치만큼 오릅니다 · [전부 넣기]는 가진 만큼 넣어 연속으로 올립니다 (최고 레벨 Lv." + STAFF_LEVEL.max + "에서 멈춤)", "sgf-note");
+    const note = node("p", "작물 그림을 누르면 골라 담기고, [모두 먹기]로 한 번에 먹여요 · [-] [+] 수량 뒤 [먹기]는 그 종류만 · 직급 상한(알바 10·사원 20·대리 30·과장 40·사장 ∞)에서 멈춰요", "sgf-note");
     const closeBtn = node("button", "닫기", "sgf-close-btn");
     closeBtn.type = "button";
     closeBtn.addEventListener("click", () => sheet.close());
-    sheet.append(head, lvRow, flash, emptyNote, groups, note, closeBtn);
+    sheet.append(head, lvWrap, flash, tray, emptyNote, groups, note, closeBtn);
 
     let leveledInSheet = false;
+    const picked = new Map();    /* key "crop:lettuce" → 트레이에 담긴 수량 */
+    const order = [];            /* 담은 순서 */
+    const qtyPick = new Map();   /* key → 카드의 수량 선택 값(기본 1) */
+    const currentStock = new Map();
+    let lastGain = null;         /* 방금 먹여 오른 수치 — 다음 선택 전까지 게이지 위에 보인다 */
+    let sparkTimer = 0;
 
-    function refresh() {
+    function keyOf(entry) { return entry.group + ":" + entry.key; }
+    function targetOf(key) {
+      const at = String(key || "").indexOf(":");
+      return {group: key.slice(0, at), key: key.slice(at + 1)};
+    }
+    function capQty(value, have) {
+      const top = Math.max(1, Math.floor(Number(have) || 1));
+      return Math.max(1, Math.min(top, Math.floor(Number(value) || 1)));
+    }
+    function trayList() {
+      const out = [];
+      for (const key of order) {
+        const entry = currentStock.get(key);
+        if (!entry || !picked.has(key)) continue;
+        out.push({key, entry, qty: Math.max(1, Math.min(entry.have, picked.get(key) || 1))});
+      }
+      return out;
+    }
+    /* 지금 경험치에 gain 을 더하면 어느 레벨·경험치가 되는지 — 미리보기 막대·수치의 근거.
+       직급 상한(maxLv)에 닿으면 그 자리에서 멈춘다(사장 이상은 maxLv = Infinity 라 멈추지 않는다). */
+    function projectGain(level, exp, gain, maxLv) {
+      const cap = maxLv === undefined ? STAFF_LEVEL.max : maxLv;
+      let lv = level, rest = exp + Math.max(0, gain);
+      while (lv < cap && rest >= staffExpNeed(lv)) { rest -= staffExpNeed(lv); lv += 1; }
+      if (lv >= cap) { lv = cap; rest = 0; }
+      return {level: lv, exp: rest, need: staffExpNeed(lv), maxed: lv >= cap};
+    }
+    /* 레벨업 임팩트 — Lv 배지가 커지며 번쩍이고 스파클이 사방으로 퍼진다. 레벨업마다 다시 재생. */
+    function playLevelUpFx() {
+      lvChip.classList.remove("is-pop");
+      void lvChip.offsetWidth;
+      lvChip.classList.add("is-pop");
+      lvBar.classList.remove("is-levelup");
+      void lvBar.offsetWidth;
+      lvBar.classList.add("is-levelup");
+      sparkLayer.replaceChildren();
+      const glyphs = ["✦", "✧", "✨", "✦", "✧", "✨", "✦", "✧", "✦", "✧"];
+      for (let i = 0; i < glyphs.length; i += 1) {
+        const spark = node("i", glyphs[i], "sgf-spark");
+        const angle = (Math.PI * 2 * i) / glyphs.length + 0.3;
+        const dist = 18 + (i % 3) * 5;
+        spark.style.setProperty("--tx", (Math.cos(angle) * dist).toFixed(1) + "px");
+        spark.style.setProperty("--ty", (Math.sin(angle) * dist).toFixed(1) + "px");
+        spark.style.animationDelay = ((i % 4) * 45) + "ms";
+        sparkLayer.append(spark);
+      }
+      window.clearTimeout(sparkTimer);
+      sparkTimer = window.setTimeout(() => {
+        sparkLayer.replaceChildren();
+        lvChip.classList.remove("is-pop");
+      }, 1400);
+    }
+
+    function refresh(focusSel) {
       const live = getBusiness();
       const info = staffStatusInfo(live, name);
       if (!info) { closeStaffFeedDialog(); return; }
       const record = info.record;
       const need = info.need || staffExpNeed(record.level);
-      const maxed = record.level >= STAFF_LEVEL.max;
+      const maxLv = staffMaxLevel(live, name);
+      const capTitle = rankUpLabel(rankUpGradeOf(live, name));
+      const maxed = record.level >= maxLv;
       subText.textContent = name + " · " + info.gradeTitle + (info.postTitle ? " · " + info.postTitle : "")
         + (info.working ? "" : " · 대기 중");
       lvChip.textContent = "Lv." + record.level;
-      const pct = maxed ? 100 : Math.min(100, (record.exp / need) * 100);
-      lvFill.style.width = pct.toFixed(1) + "%";
-      lvText.textContent = maxed ? "최고 레벨 · EXP 최대"
-        : "EXP " + record.exp + " / " + need + " · 다음 Lv." + (record.level + 1) + "까지 " + (need - record.exp);
+      const stock = staffFeedStock(live);
+      currentStock.clear();
+      for (const entry of stock.crops) currentStock.set(keyOf(entry), entry);
+      for (const entry of stock.markets) currentStock.set(keyOf(entry), entry);
+      /* 목록에서 빠진 것(0개)은 트레이·수량 선택에서도 뺀다. 남은 수량이 줄면 그 이하로 맞춘다. */
+      for (const key of [...picked.keys()]) {
+        const entry = currentStock.get(key);
+        if (!entry) { picked.delete(key); const at = order.indexOf(key); if (at >= 0) order.splice(at, 1); }
+        else if (picked.get(key) > entry.have) picked.set(key, entry.have);
+      }
+      for (const key of [...qtyPick.keys()]) {
+        const entry = currentStock.get(key);
+        if (!entry) qtyPick.delete(key);
+        else qtyPick.set(key, capQty(qtyPick.get(key), entry.have));
+      }
+      /* 게이지 — 현재 경험치 막대(.sgf-bar-fill)와 선택한 만큼의 미리보기(.sgf-bar-preview) */
+      const fillPct = maxed ? 100 : Math.min(100, (record.exp / need) * 100);
+      lvFill.style.width = fillPct.toFixed(1) + "%";
+      lvBar.setAttribute("aria-valuemin", "0");
+      lvBar.setAttribute("aria-valuemax", String(maxed ? 100 : need));
+      lvBar.setAttribute("aria-valuenow", String(maxed ? need : record.exp));
+      const pickedNow = maxed ? [] : trayList();
+      const gNow = pickedNow.reduce((sum, item) => sum + item.entry.exp * item.qty, 0);
+      let previewPct = 0, nextText = "";
+      lvGain.classList.remove("is-preview", "is-up");
+      if (!maxed && gNow > 0) {
+        const proj = projectGain(record.level, record.exp, gNow, maxLv);
+        previewPct = proj.level > record.level ? 100 : Math.min(100, (proj.exp / proj.need) * 100);
+        if (proj.level > record.level) {
+          lvGain.textContent = "+" + gNow + " EXP (Lv." + record.level + " → Lv." + proj.level + (proj.maxed ? " · " + capTitle + " 상한" : "") + ")";
+          nextText = "→ Lv." + proj.level;
+        } else {
+          lvGain.textContent = "+" + gNow + " EXP (EXP " + record.exp + " → " + proj.exp + " / " + proj.need + ")";
+        }
+        lvGain.classList.add("is-preview");
+      } else if (lastGain) {
+        const arrow = lastGain.toLevel > lastGain.fromLevel
+          ? "Lv." + lastGain.fromLevel + " → Lv." + lastGain.toLevel
+          : "EXP " + lastGain.fromExp + " → " + lastGain.expAfter + " / " + lastGain.needAfter;
+        lvGain.textContent = "+" + lastGain.expGained + " EXP ↑ · " + arrow + (lastGain.maxed ? " · " + capTitle + " 상한 도달" : "");
+        lvGain.classList.add("is-up");
+      } else if (maxed) {
+        lvGain.textContent = capTitle + " 최고 레벨 (Lv." + maxLv + ") · 진급하면 더 올라가요";
+      } else {
+        lvGain.textContent = "EXP " + record.exp + " / " + need + " · 다음 Lv." + (record.level + 1) + "까지 " + (need - record.exp);
+      }
+      lvPreview.style.width = (maxed ? 0 : previewPct).toFixed(1) + "%";
+      lvNext.hidden = !nextText;
+      lvNext.textContent = nextText;
+
       groups.replaceChildren();
       if (maxed) {
+        picked.clear(); order.length = 0;
+        tray.hidden = true;
         groups.hidden = true;
         emptyNote.hidden = false;
-        emptyNote.textContent = "최고 레벨(Lv." + STAFF_LEVEL.max + ")이에요 — 더 올릴 수 없어요";
+        emptyNote.textContent = capTitle + " 최고 레벨(Lv." + maxLv + ")이에요 — 진급하면 더 올라가요";
+        if (focusSel) { try { dismissX.focus({preventScroll: true}); } catch (error) { /* 무시 */ } }
         return;
       }
-      const stock = staffFeedStock(live);
       const addGroup = (title, list) => {
         const sec = node("section", "", "sgf-group");
         const heading = node("h4", "", "sgf-group-title");
         heading.append(node("b", title), node("small", list.length + "종 보유"));
         sec.append(heading);
-        const rows = node("div", "", "sgf-rows");
+        const grid = node("div", "", "sgf-grid");
         for (const entry of list) {
-          const row = node("div", "", "sgf-row");
-          row.dataset.feedRow = entry.group + ":" + entry.key;
-          const use = node("button", "", "sgf-use");
-          use.type = "button";
-          use.dataset.feedUse = entry.group + ":" + entry.key;
-          use.setAttribute("aria-label", entry.name + " 1개 사용 · +" + entry.exp + " EXP");
+          const key = keyOf(entry);
+          const qty = capQty(qtyPick.has(key) ? qtyPick.get(key) : 1, entry.have);
+          qtyPick.set(key, qty);
+          const isPicked = picked.has(key);
+          const card = node("div", "", "sgf-card" + (isPicked ? " is-picked" : ""));
+          card.dataset.feedCard = key;
+          const pick = node("button", "", "sgf-pick");
+          pick.type = "button";
+          pick.dataset.feedPick = key;
+          pick.setAttribute("aria-pressed", isPicked ? "true" : "false");
+          pick.setAttribute("aria-label", entry.name + (isPicked ? " 선택 해제" : " 선택 담기") + " · 보유 " + entry.have + "개 · +" + entry.exp + " EXP");
           let icon;
           if (entry.group === "crop") {
             icon = document.createElement("img");
-            icon.className = "sgf-ico";
+            icon.className = "sgf-ico sgf-card-ico";
             icon.alt = "";
             icon.decoding = "async";
             icon.src = entry.icon;
           } else {
-            icon = node("span", "", "sgf-ico sgf-ico-market");
+            icon = node("span", "", "sgf-ico sgf-ico-market sgf-card-ico");
             icon.dataset.item = entry.key;
             icon.setAttribute("aria-hidden", "true");
           }
-          use.append(icon, node("span", entry.name, "sgf-name"),
-            node("span", "× " + entry.have, "sgf-have"), node("span", "+" + entry.exp + " EXP", "sgf-exp"));
-          use.addEventListener("click", () => act(entry.group, entry.key, "one"));
-          const all = node("button", "전부 넣기", "sgf-all");
-          all.type = "button";
-          all.dataset.feedAll = entry.group + ":" + entry.key;
-          all.setAttribute("aria-label", entry.name + " " + entry.have + "개 전부 넣기");
-          all.addEventListener("click", () => act(entry.group, entry.key, "all"));
-          row.append(use, all);
-          rows.append(row);
+          const have = node("span", "×" + entry.have, "sgf-have");
+          have.setAttribute("aria-label", "보유 " + entry.have + "개");
+          const check = node("span", "✓", "sgf-check");
+          check.setAttribute("aria-hidden", "true");
+          pick.append(icon, have, check);
+          pick.addEventListener("click", () => togglePick(key));
+          card.append(pick);
+          const meta = node("div", "", "sgf-card-meta");
+          meta.append(node("span", entry.name, "sgf-name"), node("span", "+" + entry.exp + " EXP", "sgf-exp"));
+          card.append(meta);
+          const foot = node("div", "", "sgf-card-foot");
+          const qtyBox = node("div", "", "sgf-qty");
+          const minus = node("button", "-", "sgf-minus");
+          minus.type = "button";
+          minus.dataset.feedMinus = key;
+          minus.disabled = qty <= 1;
+          minus.setAttribute("aria-label", entry.name + " 수량 줄이기");
+          minus.addEventListener("click", () => changeQty(key, -1));
+          const num = node("span", String(qty), "sgf-qty-num");
+          num.dataset.feedQty = key;
+          num.setAttribute("aria-label", "선택 수량 " + qty + "개");
+          const plus = node("button", "+", "sgf-plus");
+          plus.type = "button";
+          plus.dataset.feedPlus = key;
+          plus.disabled = qty >= entry.have;
+          plus.setAttribute("aria-label", entry.name + " 수량 늘리기");
+          plus.addEventListener("click", () => changeQty(key, 1));
+          qtyBox.append(minus, num, plus);
+          const eat = node("button", "먹기", "sgf-eat");
+          eat.type = "button";
+          eat.dataset.feedEat = key;
+          eat.dataset.feedUse = key;
+          eat.setAttribute("aria-label", entry.name + " " + qty + "개 먹기 · +" + (entry.exp * qty) + " EXP");
+          eat.addEventListener("click", () => eatCard(key));
+          foot.append(qtyBox, eat);
+          card.append(foot);
+          grid.append(card);
         }
-        sec.append(rows);
+        sec.append(grid);
         groups.append(sec);
       };
       const hasAny = stock.crops.length || stock.markets.length;
       groups.hidden = !hasAny;
       emptyNote.hidden = hasAny;
       emptyNote.textContent = "가진 작물·식자재가 없어요 — 텃밭에서 수확하거나 시장에서 사 오세요";
+      tray.hidden = !hasAny;
       if (hasAny) {
         addGroup("텃밭 작물", stock.crops);
         addGroup("시장 식자재", stock.markets);
       }
+      renderTray();
+      if (focusSel) {
+        const target = sheet.querySelector(focusSel);
+        if (target && !target.disabled) { try { target.focus({preventScroll: true}); } catch (error) { /* 무시 */ } }
+      }
     }
 
-    function act(group, key, mode) {
-      const live = getBusiness();
-      const result = feedStaffLevel(live, name, group, key, mode);
-      if (!result.ok) {
-        flash.hidden = false;
-        flash.classList.remove("is-up");
-        flash.classList.add("is-warn");
-        if (result.reason === "max") flash.textContent = "최고 레벨(Lv." + STAFF_LEVEL.max + ")이에요 — 더 올릴 수 없어요";
-        else if (result.reason === "stock") flash.textContent = "가지고 있는 게 없어요";
-        else flash.textContent = "지금은 쓸 수 없어요";
-        refresh();
+    function renderTray() {
+      traySlots.replaceChildren();
+      const list = trayList();
+      let total = 0, units = 0;
+      for (const item of list) { total += item.entry.exp * item.qty; units += item.qty; }
+      trayCount.textContent = list.length ? list.length + "종 · " + units + "개" : "아직 고른 것이 없어요";
+      trayTotal.textContent = "총 +" + total + " EXP";
+      trayTotal.classList.toggle("is-zero", !list.length);
+      trayGo.disabled = !list.length;
+      if (!list.length) {
+        traySlots.append(node("span", "아래 작물 그림을 눌러 담아 보세요", "sgf-tray-hint"));
         return;
       }
-      const text = staffFeedMessage(name, result);
+      for (const item of list) {
+        const chip = node("button", "", "sgf-chip");
+        chip.type = "button";
+        chip.dataset.trayKey = item.key;
+        chip.setAttribute("aria-pressed", "true");
+        chip.setAttribute("aria-label", item.entry.name + " " + item.qty + "개 담김 · 눌러서 빼기");
+        let icon;
+        if (item.entry.group === "crop") {
+          icon = document.createElement("img");
+          icon.className = "sgf-chip-ico";
+          icon.alt = "";
+          icon.decoding = "async";
+          icon.src = item.entry.icon;
+        } else {
+          icon = node("span", "", "sgf-chip-ico sgf-ico-market");
+          icon.dataset.item = item.entry.key;
+          icon.setAttribute("aria-hidden", "true");
+        }
+        chip.append(icon, node("span", "×" + item.qty, "sgf-chip-qty"));
+        chip.addEventListener("click", () => togglePick(item.key));
+        traySlots.append(chip);
+      }
+    }
+
+    /* 카드 그림 클릭 — 담기/빼기(다중 선택). 담을 때 카드의 수량 선택 값으로 담는다. */
+    function togglePick(key) {
+      const entry = currentStock.get(key);
+      if (!entry) return;
+      if (picked.has(key)) {
+        picked.delete(key);
+        const at = order.indexOf(key); if (at >= 0) order.splice(at, 1);
+      } else {
+        picked.set(key, capQty(qtyPick.get(key) || 1, entry.have));
+        order.push(key);
+      }
+      lastGain = null;
+      refresh();
+    }
+    /* 카드의 [-] [+] — 수량을 바꾼다. 이미 트레이에 담겨 있으면 트레이 수량과 예상 EXP·미리보기 막대도 바로 반영. */
+    function changeQty(key, delta) {
+      const entry = currentStock.get(key);
+      if (!entry) return;
+      const cur = capQty(qtyPick.get(key) || 1, entry.have);
+      const qty = capQty(cur + delta, entry.have);
+      if (qty === cur) return;
+      qtyPick.set(key, qty);
+      if (picked.has(key)) picked.set(key, qty);
+      lastGain = null;
+      refresh('[data-feed-' + (delta > 0 ? "plus" : "minus") + '="' + key + '"]');
+    }
+    function showResult(text, leveled) {
       flash.hidden = false;
       flash.classList.remove("is-warn");
-      flash.classList.toggle("is-up", result.levels > 0);
+      flash.classList.toggle("is-up", leveled);
       flash.textContent = text;
       message = text;
-      if (result.levels > 0) leveledInSheet = true;
+      if (leveled) { leveledInSheet = true; playLevelUpFx(); }
       onChange();
+      const live = getBusiness();
       if (panel === "staff-status" && dialog.open && typeof statusLiveTick === "function") {
         try { statusLiveTick(live); } catch (error) { /* 다음 틱에 */ }
       }
+    }
+    function showWarn(text) {
+      flash.hidden = false;
+      flash.classList.remove("is-up");
+      flash.classList.add("is-warn");
+      flash.textContent = text;
+    }
+    function rememberGain(result, live) {
+      result.capTitle = rankUpLabel(rankUpGradeOf(live, name));
+      lastGain = {used: result.used, expGained: result.expGained, fromLevel: result.fromLevel, toLevel: result.toLevel,
+        fromExp: result.fromExp, expAfter: result.expNow, needAfter: result.need, maxed: result.maxed};
+      return result;
+    }
+    /* 카드의 [먹기] — 그 종류만 카드 수량만큼 먹인다. */
+    function eatCard(key) {
+      const live = getBusiness();
+      const entry = currentStock.get(key);
+      if (!entry) return;
+      const want = capQty(qtyPick.get(key) || 1, entry.have);
+      const target = targetOf(key);
+      const result = feedStaffLevelBatch(live, name, [{group: target.group, key: target.key, qty: want}]);
+      if (!result.ok) {
+        showWarn(result.reason === "max"
+          ? rankUpLabel(rankUpGradeOf(live, name)) + " 최고 레벨(Lv." + staffMaxLevel(live, name) + ")이에요 — 진급하면 더 올라가요"
+          : "가지고 있는 게 없어요");
+        refresh();
+        return;
+      }
+      rememberGain(result, live);
+      showResult(staffFeedMessage(name, result), result.levels > 0);
+      refresh('[data-feed-eat="' + key + '"]');
+    }
+    /* [모두 먹기] — 트레이에 담긴 것들을 고른 수량만큼 차례로 먹인다(직급 상한이면 그 자리에서 멈춤). */
+    function actAll() {
+      const live = getBusiness();
+      const list = trayList();
+      if (!list.length) return;
+      const items = list.map(item => ({group: item.entry.group, key: item.entry.key, qty: item.qty}));
+      const result = feedStaffLevelBatch(live, name, items);
+      if (!result.ok) {
+        showWarn(result.reason === "max"
+          ? rankUpLabel(rankUpGradeOf(live, name)) + " 최고 레벨(Lv." + staffMaxLevel(live, name) + ")이에요 — 진급하면 더 올라가요"
+          : "가지고 있는 게 없어요");
+        picked.clear(); order.length = 0;
+        refresh();
+        return;
+      }
+      rememberGain(result, live);
+      picked.clear(); order.length = 0;
+      showResult(staffFeedBatchMessage(name, result), result.levels > 0);
       refresh();
     }
 
@@ -16590,6 +16996,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (event.target === sheet) sheet.close();
     });
     sheet.addEventListener("close", () => {
+      window.clearTimeout(sparkTimer);
       if (staffFeedDialog && staffFeedDialog.sheet === sheet) staffFeedDialog = null;
       sheet.remove();
       if (leveledInSheet && panel === "staff-status" && dialog.open) render();
@@ -19608,6 +20015,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     level: function (name) { return staffLevelRecord(getBusiness(), name); },
     /* 점검용 — 작물·식자재 레벨 올리기(창의 버튼과 같은 함수를 쓴다). */
     feedStock: function () { return staffFeedStock(getBusiness()); },
+    maxLevel: function (name) { return staffMaxLevel(getBusiness(), name); },
+    maxLevelForGrade: staffMaxLevelForGrade,
+    feedBatch: function (name, items) {
+      const result = feedStaffLevelBatch(getBusiness(), name, items);
+      if (result.ok) { onChange(); if (panel === "staff-status" && dialog.open) render(); }
+      return result;
+    },
     feed: function (name, group, key, mode) {
       const result = feedStaffLevel(getBusiness(), name, group, key, mode || "one");
       if (result.ok) { onChange(); if (panel === "staff-status" && dialog.open) render(); }
