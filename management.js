@@ -6687,7 +6687,7 @@ function staffHiringText(text) {
     .replace(/알바/g, "직원");
 }
 
-function createManagement({getBusiness, getBuildingName, onChange, renderOwnerFace, getPlayer, charSVG, setCharPart, getStyles, onGuide}) {
+function createManagement({openLot, getBusiness, getBuildingName, onChange, renderOwnerFace, getPlayer, charSVG, setCharPart, getStyles, onGuide}) {
   const options = {getPlayer: getPlayer || null, charSVG: charSVG || null, setCharPart: setCharPart || null};
   /* SD 액세서리(staff-accessories.js)가 지금 게임의 business 를 읽는 통로 — 화면의 SD·초상 레이어를 그 자리에서 다시 그린다(2026-12-19). */
   if (window.SGBAccessories && typeof getBusiness === "function") window.SGBAccessories.bind(getBusiness);
@@ -19252,8 +19252,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   }
 
   function open(key, options = {}) {
-    /* 2026-12-26 — 5장 s5-4 '확장부지의 장량' [수락]: 패널을 닫고 메인 화면으로 돌아간다
-       (장량은 메인 화면 왼쪽 확장부지에 서서 매출을 깎고 있다 — 그를 누르면 퇴치). */
+    if (key === "leftLot") {
+      if (dialog.open) dialog.close();
+      openLot(0);
+      return;
+    }
     if (key === "quest-payback") {
       if (dialog.open) dialog.close();
       window.SGBGuide.payback(options.questId);
