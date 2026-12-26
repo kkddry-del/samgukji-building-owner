@@ -351,13 +351,74 @@ function famousBonusText(item) {
 }
 
 function bondText(item, wearer) {
+  /* 출신 전용 명물(알바 전용 · 직원 전용)은 '인연' 대신 출신 특전 문구를 쓴다(2026-12-26). */
+  if (typeof famousOwnerTypeOf === "function" && famousOwnerTypeOf(item)) return famousSynergyLine(item, wearer);
   const effect = item.bond === "sales" ? "매출 +3%" :
     (item.bond === "chemistry" ? "케미" : STAT_LABELS[item.bond]) + " +3";
   return "인연 · " + item.owner + " 장착 시 " + effect + (wearer === item.owner ? " ✓ 적용 중" : "");
 }
 
+function bondActive(item, wearer) {
+  if (typeof famousOwnerTypeOf === "function" && famousOwnerTypeOf(item)) {
+    return typeof famousSynergyActive === "function" && famousSynergyActive(item, wearer);
+  }
+  return wearer === item.owner;
+}
+
 function bondLine(node, item, wearer) {
-  return node("small", bondText(item, wearer), "item-bond" + (wearer === item.owner ? " active" : ""));
+  return node("small", bondText(item, wearer), "item-bond" + (bondActive(item, wearer) ? " active" : ""));
+}
+
+/* ── 원래 출신 판정 (2026-12-26 현민 님) ─────────────────────────────────────
+   "직원 알바는 원래 직원 알바 출신이었던 사람이 차면 특수 효과 나오게 해줘"
+   · 알바 출신 = 아르바이트 풀(PART_TIME_CHARACTERS) + 서하(스토리 첫 알바). rankUpIsPartTimer 와 같은 기준.
+   · 직원 출신 = 일반 직원 후보 풀(길거리 일반인 SGBPed · NORMAL_CHARACTERS · PROMO_GIRLS · STUDENT_GIRLS · CITIZENS_EXTRA 중
+     eventGroup 이 "일반인" 인 사람). staffCandidates() 와 같은 기준이다.
+   · 장수 점장(CHARACTERS)은 어느 쪽도 아니라서 출신이 없다 — 특전이 발동하지 않는다.
+   · 진급해 대리·과장·사장이 되어도 이 판정은 바뀌지 않는다(등급표를 보지 않는다). */
+let __famousStaffPoolNames = null;
+function famousStaffPoolNames() {
+  if (__famousStaffPoolNames) return __famousStaffPoolNames;
+  const names = new Set();
+  const addList = list => {
+    if (!Array.isArray(list)) return;
+    for (const person of list) {
+      if (!person || !person.name) continue;
+      if (person.eventGroup && person.eventGroup !== "일반인") continue;
+      names.add(person.name);
+    }
+  };
+  try { addList(window.SGBPed && window.SGBPed.characters); } catch (e) {}
+  try { addList(typeof NORMAL_CHARACTERS !== "undefined" ? NORMAL_CHARACTERS : null); } catch (e) {}
+  try { addList(typeof PROMO_GIRLS !== "undefined" ? PROMO_GIRLS : (window.PROMO_GIRLS || null)); } catch (e) {}
+  try { addList(typeof STUDENT_GIRLS !== "undefined" ? STUDENT_GIRLS : (window.STUDENT_GIRLS || null)); } catch (e) {}
+  try { addList(window.CITIZENS_EXTRA || (typeof CITIZENS_EXTRA !== "undefined" ? CITIZENS_EXTRA : null)); } catch (e) {}
+  __famousStaffPoolNames = names;
+  return names;
+}
+function famousOriginOf(name) {
+  if (!name || typeof name !== "string") return "";
+  if (typeof rankUpIsPartTimer === "function" && rankUpIsPartTimer(name)) return "partTime";
+  if (famousStaffPoolNames().has(name)) return "staff";
+  return "";
+}
+
+/* 출신 전용 명물 카드에 붙는 배지 — "알바 전용/직원 전용" 배지 + 특전이 발동하면 반짝이는 특전 배지. */
+function appendFamousOwnerMarks(card, item, wearer) {
+  const type = typeof famousOwnerTypeOf === "function" ? famousOwnerTypeOf(item) : "";
+  if (!type || !card) return;
+  card.classList.add("has-owner-type", "otype-" + type);
+  const badge = document.createElement("em");
+  badge.className = "owner-type-badge is-" + type;
+  badge.textContent = FAMOUS_OWNER_TYPE_LABEL[type];
+  card.append(badge);
+  if (typeof famousSynergyActive === "function" && famousSynergyActive(item, wearer)) {
+    card.classList.add("is-synergy");
+    const syn = document.createElement("span");
+    syn.className = "synergy-badge is-" + type;
+    syn.textContent = FAMOUS_SYNERGY_LABEL[type] + " ✓ " + famousSynergyEffect(item);
+    card.append(syn);
+  }
 }
 
 function withFamousStats(stats, item, wearer) {
@@ -365,6 +426,11 @@ function withFamousStats(stats, item, wearer) {
   if (!item) return result;
   for (const [key, value] of Object.entries(item.stats)) result[key] = (result[key] || 0) + value;
   if (item.owner === wearer && item.bond !== "sales") result[item.bond] = (result[item.bond] || 0) + 3;
+  /* 출신이 맞는 명물은 특전(시너지)을 한 번 더 더한다. */
+  if (typeof famousSynergyActive === "function" && famousSynergyActive(item, wearer)) {
+    const syn = item.synergy || {};
+    if (syn.stat && syn.stat !== "sales") result[syn.stat] = (result[syn.stat] || 0) + (Number(syn.value) || 0);
+  }
   return result;
 }
 
@@ -12983,8 +13049,15 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     if (equipped) {
       title.append(node("b", equipped.name));
       title.append(node("em", equipped.grade, "item-grade g-" + famousGradeClass(equipped.grade)));
+      if (typeof famousOwnerTypeOf === "function" && famousOwnerTypeOf(equipped)) {
+        title.append(node("em", FAMOUS_OWNER_TYPE_LABEL[famousOwnerTypeOf(equipped)], "owner-type-badge is-" + famousOwnerTypeOf(equipped)));
+      }
       info.append(title);
       info.append(node("small", famousBonusText(equipped) + " · " + equipped.desc, "famous-sub"), bondLine(node, equipped, person.name));
+      if (typeof famousSynergyActive === "function" && famousSynergyActive(equipped, person.name)) {
+        card.classList.add("is-synergy");
+        info.append(node("span", FAMOUS_SYNERGY_LABEL[famousOwnerTypeOf(equipped)] + " ✓ " + famousSynergyEffect(equipped), "synergy-badge is-" + famousOwnerTypeOf(equipped)));
+      }
     } else {
       title.append(node("b", "명물 미장착"));
       info.append(title);
@@ -13071,6 +13144,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       image.decoding = "async";
       cell.append(image, node("span", item.name, "famous-cell-name"),
         node("em", item.grade, "item-grade g-" + famousGradeClass(item.grade)));
+      appendFamousOwnerMarks(cell, item, on ? person.name : "");
       cell.append(node("small", famousBonusText(item), "fim-bonus"), bondLine(node, item, on ? person.name : ""));
       if (!crafted.has(item.owner)) {
         cell.disabled = true;
@@ -14898,6 +14972,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     effect.append(node("b", "명물 효과"));
     effect.append(document.createTextNode(" · " + (famousBonusText(item) || "능력치 보정 없음")
       + " · " + bondText(item, name)));
+    if (typeof famousOwnerTypeOf === "function" && famousOwnerTypeOf(item)) {
+      effect.classList.add("has-owner-type", "otype-" + famousOwnerTypeOf(item));
+      if (famousSynergyActive(item, name)) {
+        effect.classList.add("is-synergy");
+        effect.append(node("span", FAMOUS_SYNERGY_LABEL[famousOwnerTypeOf(item)] + " ✓ " + famousSynergyEffect(item), "synergy-badge is-" + famousOwnerTypeOf(item)));
+      }
+    }
     return effect;
   }
 
@@ -14984,6 +15065,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         image.decoding = "async";
         cell.append(image, node("span", item.name, "famous-cell-name"),
           node("em", item.grade, "item-grade g-" + famousGradeClass(item.grade)));
+        appendFamousOwnerMarks(cell, item, on ? name : "");
         cell.append(node("small", famousBonusText(item) || "능력치 보정 없음", "fim-bonus"));
         cell.append(bondLine(node, item, on ? name : ""));
         if (wearer && !on) cell.append(node("small", wearer + " 장착 중", "op-relic-wearer"));

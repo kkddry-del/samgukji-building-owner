@@ -49,12 +49,17 @@ function famousEl(tag, className, text) {
 
 /* 인연 효과 한 줄 — "관우 장착 시 매출 +3%" (bondText의 "인연 · " 머리말 없이). */
 function famousBondEffect(item) {
+  /* 출신 전용 명물(알바 전용 · 직원 전용)은 인연 대신 출신 특전 문구(2026-12-26). */
+  if (typeof famousOwnerTypeOf === "function" && famousOwnerTypeOf(item)) return famousSynergyLine(item, "");
   const labels = typeof STAT_LABELS === "object" && STAT_LABELS ? STAT_LABELS : {};
   const effect = item.bond === "sales" ? "매출 +3%"
     : (item.bond === "chemistry" ? "케미" : (labels[item.bond] || item.bond)) + " +3";
   return item.owner + " 장착 시 " + effect;
 }
 
+/* 전신 그림(assets/full/{이름}.webp)이 아직 없는 신규 25명 — management.js 의 missingFullPortraits 와 같은 명단. */
+const FAMOUS_NO_FULL = new Set(["가후", "방덕", "등애", "종회", "곽회", "진군", "미축", "손건", "간옹", "관흥", "주창", "비의",
+  "장완", "동윤", "황권", "제갈근", "장굉", "고옹", "정봉", "안량", "문추", "고순", "장수", "한수", "기령"]);
 /* 전신 프로필 — assets/full/{이름}.webp 를 먼저 쓰고, 없으면 초상(assets/{이름}.webp)으로 넘어간다. */
 function famousSetFace(image, name) {
   if (!image || !name) return;
@@ -70,6 +75,8 @@ function famousSetFace(image, name) {
     image.dataset.fallback = "1";
     image.src = fallback;
   };
+  /* 전신 그림(assets/full)이 아직 없는 신규 25명(2026-12-26 리뉴얼)은 처음부터 초상으로 간다 — 404 요청 방지. */
+  if (typeof FAMOUS_NO_FULL !== "undefined" && FAMOUS_NO_FULL.has(name)) { image.dataset.fallback = "1"; image.src = fallback; return; }
   image.src = "assets/full/" + encodeURIComponent(name) + ".webp";
 }
 
@@ -655,6 +662,28 @@ function fillFamousDetail(windows, item, context) {
   windows.detailBaseValue.textContent = famousBonusText(item) || "능력치 보정 없음";
   windows.detailBondValue.textContent = famousBondEffect(item);
 
+  /* 출신 전용 명물(알바 전용 · 직원 전용) — 전용 점장 자리 대신 출신 특전 안내를 보여 준다. */
+  const ownerType = typeof famousOwnerTypeOf === "function" ? famousOwnerTypeOf(item) : "";
+  if (ownerType) {
+    windows.detailKicker.textContent = item.grade + " · " + FAMOUS_OWNER_TYPE_LABEL[ownerType];
+    windows.detailImage.src = famousItemImage(item);
+    windows.detailOwnerImg.onerror = null;
+    windows.detailOwnerImg.src = famousItemImage(item);
+    windows.detailOwnerImg.alt = item.name;
+    windows.detailOwnerName.textContent = FAMOUS_OWNER_TYPE_LABEL[ownerType] + " 명물";
+    windows.detailOwnerMeta.textContent = FAMOUS_ORIGIN_LABEL[ownerType] + "이 장착하면 특전이 발동합니다" + (wearer ? " · 지금 " + wearer + " 장착 중" : "");
+    windows.detailOwnerBadge.className = "fm-badge";
+    if (wearer && typeof famousSynergyActive === "function" && famousSynergyActive(item, wearer)) {
+      windows.detailOwnerBadge.classList.add("is-on");
+      windows.detailOwnerBadge.textContent = FAMOUS_SYNERGY_LABEL[ownerType] + " ✓ 발동 중";
+    } else {
+      windows.detailOwnerBadge.textContent = "미장착";
+    }
+    windows.roster.replaceChildren(famousEl("p", "fm-note", "장착은 누구나 할 수 있습니다. " + FAMOUS_ORIGIN_LABEL[ownerType] + "이 장착하면 "
+      + famousSynergyEffect(item) + " 특전이 한 번 더 붙습니다. 다른 출신에게는 기본 능력치 보정만 적용됩니다."));
+    return;
+  }
+
   famousSetFace(windows.detailOwnerImg, item.owner);
   windows.detailOwnerImg.alt = item.owner + " 프로필";
   windows.detailOwnerName.textContent = spot ? spot.name : item.owner;
@@ -1066,13 +1095,20 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
   };
   let addedStoryDiv = false;
   let addedManagerDiv = false;
+  let addedPartTimeDiv = false;
+  let addedStaffDiv = false;
   for (const item of panelItems) {
     if (item && item.story === "evidence") {
       if (!addedStoryDiv) { list.append(makeDivider("story", "스토리 명물")); addedStoryDiv = true; }
       list.append(evidenceRow(item));
       continue;
     }
-    if (!addedManagerDiv) { list.append(makeDivider("manager", "점장 명물")); addedManagerDiv = true; }
+    const ownerType = typeof famousOwnerTypeOf === "function" ? famousOwnerTypeOf(item) : "";
+    if (ownerType === "partTime") {
+      if (!addedPartTimeDiv) { list.append(makeDivider("partTime", "알바 전용 명물")); addedPartTimeDiv = true; }
+    } else if (ownerType === "staff") {
+      if (!addedStaffDiv) { list.append(makeDivider("staff", "직원 전용 명물")); addedStaffDiv = true; }
+    } else if (!addedManagerDiv) { list.append(makeDivider("manager", "점장 명물")); addedManagerDiv = true; }
     const wearer = famousWearerOf(business, item.owner);
     const row = node("li", "");
     const open = node("button", "", "famous-item-row");
@@ -1091,7 +1127,8 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
     const name = node("span", "", "fim-name");
     name.textContent = item.name;
     const meta = node("span", "", "fim-meta");
-    meta.textContent = item.owner + " · " + item.faction;
+    meta.textContent = ownerType ? (FAMOUS_OWNER_TYPE_LABEL[ownerType] + " 명물") : (item.owner + " · " + item.faction);
+    if (ownerType) name.append(node("em", FAMOUS_OWNER_TYPE_LABEL[ownerType], "owner-type-badge is-" + ownerType));
     const bonus = node("span", "", "fim-bonus");
     bonus.textContent = famousBonusText(item);
     info.append(name, meta, bonus, bondLine(node, item, wearer));

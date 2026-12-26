@@ -144,7 +144,193 @@ const FAMOUS_ITEMS = [
    bond: "diligence", stats: {"chemistry": 3}, desc: "웃으면서 불을 다루는 여왕의 그릴"},
   {owner: "한복", faction: "군웅", name: "한복의 중개 현수막", grade: "일반", motif: "팔방미인(八方美人)",
    bond: "sales", stats: {"chemistry": 3}, desc: "동네 어디에나 걸리는 붙임성"},
+  {owner: "가후", faction: "위", name: "가후의 독심술 타이머", grade: "희귀", motif: "귀모(鬼謀)와 독심",
+   bond: "skill", stats: {"skill": 3, "diligence": 2}, desc: "남의 속마음까지 재는 방탈출 카운트다운"},
+  {owner: "방덕", faction: "위", name: "방덕의 강철 헬멧", grade: "희귀", motif: "문 앞을 비우지 않는 의리",
+   bond: "diligence", stats: {"diligence": 3, "reputation": 2}, desc: "어떤 길목이든 뚫고 지켜내는 강철 헬멧"},
+  {owner: "등애", faction: "위", name: "등애의 암벽 드론", grade: "전설", motif: "험한 산을 밀어 평지로",
+   bond: "diligence", stats: {"diligence": 4, "skill": 3}, desc: "험한 땅도 재어서 밀어 버리는 산악 측량 드론"},
+  {owner: "종회", faction: "위", name: "종회의 황금 짐벌", grade: "희귀", motif: "큰 그림을 그리는 결재 대행",
+   bond: "sales", stats: {"skill": 4, "reputation": 2}, desc: "한 컷에 판을 뒤집는 황금 손맛 짐벌"},
+  {owner: "곽회", faction: "위", name: "곽회의 영하 20도 패드", grade: "일반", motif: "새벽 퀴사(葵謝) 수호",
+   bond: "diligence", stats: {"diligence": 3}, desc: "문을 안 열면 신선도는 끝까지 지켜지는 냉동 패드"},
+  {owner: "진군", faction: "위", name: "진군의 구품 매트릭스 보드", grade: "희귀", motif: "구품중정(九品中正) 제도",
+   bond: "reputation", stats: {"reputation": 3, "chemistry": 2}, desc: "사람을 아홉 칸으로 재는 인재 등급 보드"},
+  {owner: "미축", faction: "촉", name: "미축의 황금 시드 코인", grade: "전설", motif: "마씨 오상(馬氏五常)과 후원",
+   bond: "sales", stats: {"chemistry": 4, "reputation": 3}, desc: "한 번 던지면 창업 하나가 일어나는 시드 투자 동전"},
+  {owner: "손건", faction: "촉", name: "손건의 철통 계약 만년필", grade: "희귀", motif: "손권이 감탄한 외교의 붓",
+   bond: "chemistry", stats: {"chemistry": 3, "skill": 2}, desc: "한 줄만 넣으면 구멍이 막히는 철통 계약 펜"},
+  {owner: "간옹", faction: "촉", name: "간옹의 주사위 네온컵", grade: "일반", motif: "웃음으로 적을 친구로",
+   bond: "chemistry", stats: {"chemistry": 3}, desc: "한 번 흔들면 적도 손님도 웃게 되는 네온 주사위 컵"},
+  {owner: "관흥", faction: "촉", name: "관흥의 청룡 리셀 박스", grade: "희귀", motif: "아버지의 이름을 이은 청룡",
+   bond: "sales", stats: {"chemistry": 3, "skill": 2}, desc: "뚜껑을 열면 품절이 되는 한정판 리셀 박스"},
+  {owner: "주창", faction: "촉", name: "주창의 20kg 쇠구슬 케틀벨", grade: "일반", motif: "문단속 반장의 한 근심",
+   bond: "diligence", stats: {"diligence": 3}, desc: "들어 올리면 문단속까지 단단해지는 쇠구슬"},
+  {owner: "비의", faction: "촉", name: "비의의 밸런스 핸드밀", grade: "일반", motif: "양쪽을 함께 챙기는 균형",
+   bond: "chemistry", stats: {"chemistry": 3}, desc: "커피와 사람의 균형을 맞추는 수동 그라인더"},
+  {owner: "장완", faction: "촉", name: "장완의 만능 오피스 키", grade: "일반", motif: "뒷일을 묵묵히 챙기는 총무",
+   bond: "diligence", stats: {"diligence": 3}, desc: "안 열리는 문이 없는 공유오피스 마스터키"},
+  {owner: "동윤", faction: "촉", name: "동윤의 방화벽 USB", grade: "희귀", motif: "장부에 손대지 못하게 하는 감사",
+   bond: "skill", stats: {"skill": 3, "diligence": 2}, desc: "꽂으면 손대는 손이 다 걸리는 방화벽 USB"},
+  {owner: "황권", faction: "촉", name: "황권의 9회말 스탯 패드", grade: "희귀", motif: "뒤집으려던 보고서의 역전",
+   bond: "skill", stats: {"skill": 3, "chemistry": 2}, desc: "9회말 한 점 차를 뒤집는 데이터 패드"},
+  {owner: "제갈근", faction: "오", name: "제갈근의 글로벌 여권 케이스", grade: "일반", motif: "싸우지 않고 이기는 외교",
+   bond: "reputation", stats: {"reputation": 3}, desc: "어느 나라 팝업 문이든 열리는 여권 케이스"},
+  {owner: "장굉", faction: "오", name: "장굉의 황동 턴테이블 침", grade: "희귀", motif: "글로 판을 뒤집는 한 편의 글",
+   bond: "reputation", stats: {"reputation": 3, "chemistry": 2}, desc: "바늘을 내리면 사장님 이야기가 리듬을 타는 침"},
+  {owner: "고옹", faction: "오", name: "고옹의 청자 균형 물레", grade: "전설", motif: "청자(靑瓷)와 오랜 경륜",
+   bond: "reputation", stats: {"reputation": 4, "skill": 3}, desc: "손끝 한 번으로 그릇도 판도 반듯해지는 청자 물레"},
+  {owner: "정봉", faction: "오", name: "정봉의 설야 점화 플러그", grade: "희귀", motif: "노익장(老益壯)의 한 방",
+   bond: "diligence", stats: {"diligence": 3, "skill": 2}, desc: "한 번 튀면 잠든 엔진도 되살리는 설야 플러그"},
+  {owner: "안량", faction: "군웅", name: "안량의 불꽃 철판 스패츌러", grade: "희귀", motif: "하북 제일의 선봉",
+   bond: "sales", stats: {"skill": 3, "reputation": 2}, desc: "철판에 닿으면 불꽃이 먼저 치솟는 스패츌러"},
+  {owner: "문추", faction: "군웅", name: "문추의 철권 미트", grade: "희귀", motif: "하북 쌍웅의 호쾌한 주먹",
+   bond: "diligence", stats: {"diligence": 3, "chemistry": 2}, desc: "한 방 받아 내고도 웃음이 터지는 철권 미트"},
+  {owner: "고순", faction: "군웅", name: "고순의 함진영 신호탄", grade: "전설", motif: "함진영(陷陣營)의 일사불란",
+   bond: "skill", stats: {"skill": 4, "diligence": 3}, desc: "하나만 터지면 대열 전체가 칼같이 움직이는 신호탄"},
+  {owner: "장수", faction: "군웅", name: "장수의 황금 셰이커", grade: "희귀", motif: "허수와 기습의 심야 한 잔",
+   bond: "sales", stats: {"skill": 3, "chemistry": 2}, desc: "흔들면 손님도 계산서도 기분 좋게 취하는 셰이커"},
+  {owner: "한수", faction: "군웅", name: "한수의 서북 오크 탭핸들", grade: "일반", motif: "서북의 대장이 따르는 한 잔",
+   bond: "reputation", stats: {"reputation": 3}, desc: "따르기만 하면 서북 점주들이 고개를 끄덕이는 맥주 손잡이"},
+  {owner: "기령", faction: "군웅", name: "기령의 삼첨도 피자커터", grade: "희귀", motif: "삼첨도(三尖刀)를 닮은 세 갈래 칼",
+   bond: "skill", stats: {"skill": 3, "diligence": 2}, desc: "세 갈래 날이 피자를 한 번에 나누는 화덕용 커터"},
+  {owner: "엄안", faction: "촉", name: "엄안의 노익장 활시위 배지", grade: "희귀", motif: "노당익장(老當益壯)과 강주(江州)의 활",
+   bond: "diligence", stats: {"diligence": 3, "reputation": 2}, desc: "백발의 노장이 시위를 당기면 로비 전체가 숨을 죽이는 배지"},
+  {owner: "우금", faction: "위", name: "우금의 철칙 규정집", grade: "희귀", motif: "규정을 지키는 철벽(于禁의 엄정)",
+   bond: "diligence", stats: {"diligence": 3, "reputation": 2}, desc: "한 장도 접히지 않는 철칙 규정집"},
+  {owner: "악진", faction: "위", name: "악진의 선등 안전모", grade: "일반", motif: "선등(先登)의 용맹",
+   bond: "sales", stats: {"skill": 3}, desc: "누구보다 먼저 담을 넘는 선봉 안전모"},
+  {owner: "이전", faction: "위", name: "이전의 정밀 서가 카트", grade: "일반", motif: "도매 서점의 정확한 동선",
+   bond: "diligence", stats: {"diligence": 3}, desc: "한 권도 어긋나지 않는 서가 카트"},
+  {owner: "문빙", faction: "위", name: "문빙의 항만 크레인 훅", grade: "희귀", motif: "강 건너 항만을 지킨 20년",
+   bond: "diligence", stats: {"diligence": 3, "reputation": 2}, desc: "밤을 새워도 구역을 비우지 않는 크레인 훅"},
+  {owner: "조홍", faction: "위", name: "조홍의 자재 계산기", grade: "일반", motif: "자금줄의 계산",
+   bond: "sales", stats: {"chemistry": 3}, desc: "자재값을 깎아 내는 손계산기"},
+  {owner: "만총", faction: "위", name: "만총의 시세 감정 눈금자", grade: "희귀", motif: "면접 오면서 뽑아 온 시세표",
+   bond: "reputation", stats: {"skill": 3, "reputation": 2}, desc: "건물 값을 한눈에 읽는 감정 눈금자"},
+  {owner: "왕평", faction: "촉", name: "왕평의 화살표 상자", grade: "일반", motif: "오배송을 줄인 화살표",
+   bond: "diligence", stats: {"diligence": 3}, desc: "화살표만 따라가면 오배송이 없는 상자"},
+  {owner: "요화", faction: "촉", name: "요화의 막차 대리 핸들", grade: "일반", motif: "밤길을 지키는 막차",
+   bond: "chemistry", stats: {"chemistry": 3}, desc: "막차 놓친 손님을 집까지 데려다주는 핸들"},
+  {owner: "장익", faction: "촉", name: "장익의 한겨울 냉동 키", grade: "일반", motif: "변방의 냉기를 지킨 절개",
+   bond: "diligence", stats: {"diligence": 3}, desc: "온도를 한 치도 안 흔드는 냉동창고 열쇠"},
+  {owner: "이엄", faction: "촉", name: "이엄의 아스팔트 롤러", grade: "희귀", motif: "막힌 길을 뚫는 포장 공사",
+   bond: "skill", stats: {"skill": 3, "diligence": 2}, desc: "막힌 길도 밀어 뚫는 도로포장 롤러"},
+  {owner: "뇌동", faction: "촉", name: "뇌동의 산길 등불 텐트", grade: "일반", motif: "험한 산길의 길잡이",
+   bond: "chemistry", stats: {"chemistry": 3}, desc: "길 잃은 사람을 절대 두고 가지 않는 등불"},
+  {owner: "능통", faction: "오", name: "능통의 파도 구명튜브", grade: "희귀", motif: "물에 빠진 이를 건지는 활 솜씨",
+   bond: "skill", stats: {"skill": 3, "chemistry": 2}, desc: "물속에서 누구보다 빠른 구명튜브"},
+  {owner: "감택", faction: "오", name: "감택의 달변 계약 도장", grade: "희귀", motif: "말로 상대를 눕히는 달변",
+   bond: "chemistry", stats: {"chemistry": 3, "skill": 2}, desc: "한 마디로 계약 조건을 뒤집는 도장"},
+  {owner: "장흠", faction: "오", name: "장흠의 여분 나사함", grade: "일반", motif: "배 위의 여분 나사 하나",
+   bond: "diligence", stats: {"diligence": 3}, desc: "나사 하나까지 챙겨 두는 선원의 상자"},
+  {owner: "서성", faction: "오", name: "서성의 밤샘 셔터 잠금장치", grade: "일반", motif: "구역을 지키는 철벽",
+   bond: "diligence", stats: {"diligence": 3}, desc: "밤새 문을 지키는 방범 잠금장치"},
+  {owner: "손환", faction: "오", name: "손환의 체크인 골든 벨", grade: "일반", motif: "다음 체크인을 받아 두는 손",
+   bond: "chemistry", stats: {"chemistry": 3}, desc: "체크아웃 손님의 다음 예약을 받아 두는 벨"},
+  {owner: "반장", faction: "오", name: "반장의 경매 망치", grade: "희귀", motif: "빚쟁이 물건을 찾아내는 눈",
+   bond: "sales", stats: {"skill": 3, "chemistry": 2}, desc: "낙찰 소리 한 번에 판이 끝나는 경매 망치"},
+  {owner: "원소", faction: "군웅", name: "원소의 옥새 입점 도장", grade: "전설", motif: "사세삼공(四世三公)의 명문",
+   bond: "reputation", stats: {"reputation": 4, "chemistry": 3}, desc: "도장 하나로 백화점 한 층을 여는 명가의 인장"},
+  {owner: "공손찬", faction: "군웅", name: "공손찬의 백마 조제 캡슐", grade: "희귀", motif: "백마의(白馬義從)의 질주",
+   bond: "diligence", stats: {"diligence": 3, "chemistry": 2}, desc: "단골의 지난번 약까지 기억하는 조제 캡슐"},
+  {owner: "공융", faction: "군웅", name: "공융의 양보 서책", grade: "일반", motif: "큰 배를 양보한 어릴 적",
+   bond: "chemistry", stats: {"chemistry": 3}, desc: "입담으로 책을 팔아 넘기는 출판사의 서책"},
+  {owner: "유장", faction: "군웅", name: "유장의 동네 소식 지면", grade: "일반", motif: "익주(益州)의 풍요",
+   bond: "reputation", stats: {"reputation": 3}, desc: "동네 소식을 제일 빠르게 싣는 지면"},
+  {owner: "왕윤", faction: "군웅", name: "왕윤의 연환 광고 슬레이트", grade: "희귀", motif: "연환계(連環計)",
+   bond: "chemistry", stats: {"chemistry": 3, "reputation": 2}, desc: "두 회사를 한 줄로 엮는 광고 슬레이트"},
+  {owner: "이각", faction: "군웅", name: "이각의 급행 경호 완장", grade: "일반", motif: "난세의 몸값",
+   bond: "skill", stats: {"skill": 3}, desc: "급행 수당만 내면 바로 달려오는 완장"},
+  {owner: "곽사", faction: "군웅", name: "곽사의 자정 폐기 트롤리", grade: "일반", motif: "밤에만 움직이는 치움",
+   bond: "diligence", stats: {"diligence": 3}, desc: "마감 뒤 남는 것을 치워 버리는 카트"},
+  {owner: "채모", faction: "군웅", name: "채모의 순풍 돛 조종간", grade: "일반", motif: "바람을 읽는 항해",
+   bond: "skill", stats: {"skill": 3}, desc: "바람이 바뀌는 순간을 알아채는 조종간"},
+  {owner: "pt-01", faction: "", ownerType: "partTime", name: "반짝 앞치마", grade: "일반", motif: "첫 출근의 설렘", synergy: {stat: "chemistry", value: 2},
+   bond: "sales", stats: {"diligence": 3}, desc: "주머니마다 손님 응대 비법이 들어 있는 알바 앞치마"},
+  {owner: "pt-02", faction: "", ownerType: "partTime", name: "3분 진동 타이머", grade: "일반", motif: "타이밍의 달인", synergy: {stat: "diligence", value: 2},
+   bond: "diligence", stats: {"skill": 3}, desc: "딱 3분! 알바가 시간을 놓치지 않게 울려 주는 타이머"},
+  {owner: "pt-03", faction: "", ownerType: "partTime", name: "포스기 마스터 키캡", grade: "일반", motif: "계산 줄 세우지 않기", synergy: {stat: "skill", value: 2},
+   bond: "skill", stats: {"chemistry": 3}, desc: "손이 먼저 움직이는 포스기 계산 키캡"},
+  {owner: "pt-04", faction: "", ownerType: "partTime", name: "논슬립 서빙 트레이", grade: "일반", motif: "쏟지 않는 손놀림", synergy: {stat: "skill", value: 2},
+   bond: "skill", stats: {"diligence": 3}, desc: "한 손에 다섯 잔을 옮겨도 흔들리지 않는 트레이"},
+  {owner: "pt-05", faction: "", ownerType: "partTime", name: "울려라 진동벨", grade: "일반", motif: "호출 응답의 신속함", synergy: {stat: "chemistry", value: 2},
+   bond: "chemistry", stats: {"chemistry": 3}, desc: "눌리면 0.5초 만에 대답하게 만드는 진동벨"},
+  {owner: "pt-06", faction: "", ownerType: "partTime", name: "유니폼 스마일 모자", grade: "일반", motif: "웃는 얼굴의 첫인상", synergy: {stat: "reputation", value: 2},
+   bond: "sales", stats: {"reputation": 3}, desc: "쓰기만 하면 손님이 한 번 더 웃어 주는 유니폼 모자"},
+  {owner: "pt-07", faction: "", ownerType: "partTime", name: "삐빅 바코드 스캐너", grade: "희귀", motif: "정확한 재고의 눈", synergy: {stat: "diligence", value: 2},
+   bond: "diligence", stats: {"skill": 2, "diligence": 3}, desc: "수만 개 바코드를 한 번에 읽는 알바 최고의 무기"},
+  {owner: "pt-08", faction: "", ownerType: "partTime", name: "딩동 손님 응대 벨", grade: "희귀", motif: "문 열리는 소리까지 아는 귀", synergy: {stat: "chemistry", value: 2},
+   bond: "chemistry", stats: {"chemistry": 2, "reputation": 3}, desc: "문 앞 손님을 먼저 알아보게 되는 매장 초인종"},
+  {owner: "pt-09", faction: "", ownerType: "partTime", name: "한 장이면 끝 물티슈 디스펜서", grade: "희귀", motif: "늘 깨끗한 테이블", synergy: {stat: "chemistry", value: 2},
+   bond: "diligence", stats: {"diligence": 2, "chemistry": 3}, desc: "테이블 하나가 반짝반짝해지는 마법 물티슈"},
+  {owner: "pt-10", faction: "", ownerType: "partTime", name: "최저시급 영수증 부적", grade: "희귀", motif: "월급날의 염원", synergy: {stat: "reputation", value: 2},
+   bond: "sales", stats: {"reputation": 3, "chemistry": 2}, desc: "허리에 차면 시급이 한 단계 올라간다는 전설의 영수증"},
+  {owner: "st-01", faction: "", ownerType: "staff", name: "사원증 릴 클립", grade: "일반", motif: "첫 출근 사원증", synergy: {stat: "reputation", value: 2},
+   bond: "reputation", stats: {"reputation": 3}, desc: "찰칵하고 차면 사원의 긍지가 솟는 사원증 릴"},
+  {owner: "st-02", faction: "", ownerType: "staff", name: "반짝 명찰", grade: "일반", motif: "이름 석 자의 자부심", synergy: {stat: "chemistry", value: 2},
+   bond: "chemistry", stats: {"chemistry": 3}, desc: "빛나게 닦을수록 손님이 이름을 먼저 불러 주는 명찰"},
+  {owner: "st-03", faction: "", ownerType: "staff", name: "미체크 제로 업무 플래너", grade: "일반", motif: "할 일을 끝내는 성실함", synergy: {stat: "diligence", value: 2},
+   bond: "diligence", stats: {"diligence": 3}, desc: "오늘 할 일이 저절로 체크되는 업무 플래너"},
+  {owner: "st-04", faction: "", ownerType: "staff", name: "듀얼모니터 만능 스탠드", grade: "일반", motif: "업무 효율의 기본기", synergy: {stat: "skill", value: 2},
+   bond: "skill", stats: {"skill": 3}, desc: "화면 두 개가 한 몸처럼 펼쳐지는 모니터 스탠드"},
+  {owner: "st-05", faction: "", ownerType: "staff", name: "허리 구원 인체공학 방석", grade: "일반", motif: "장시간 근무의 버팀목", synergy: {stat: "diligence", value: 2},
+   bond: "diligence", stats: {"diligence": 3}, desc: "종일 앉아 있어도 허리가 편한 마법 방석"},
+  {owner: "st-06", faction: "", ownerType: "staff", name: "회의실 집중 레이저포인터", grade: "희귀", motif: "회의를 장악하는 한 점", synergy: {stat: "chemistry", value: 2},
+   bond: "skill", stats: {"skill": 2, "chemistry": 3}, desc: "빨간 점 하나로 회의실 시선을 모으는 포인터"},
+  {owner: "st-07", faction: "", ownerType: "staff", name: "야근 생존 텀블러", grade: "희귀", motif: "식지 않는 열정 한 모금", synergy: {stat: "diligence", value: 2},
+   bond: "diligence", stats: {"diligence": 3, "chemistry": 2}, desc: "새벽까지 김이 모락모락 나는 야근 필수 텀블러"},
+  {owner: "st-08", faction: "", ownerType: "staff", name: "법인카드 금고 홀더", grade: "희귀", motif: "새는 돈 없는 단단한 지갑", synergy: {stat: "reputation", value: 2},
+   bond: "reputation", stats: {"reputation": 3, "diligence": 2}, desc: "영수증까지 자동으로 정리되는 법인카드 홀더"},
+  {owner: "st-09", faction: "", ownerType: "staff", name: "작전 무전기 이어셋", grade: "희귀", motif: "팀과 맞추는 호흡", synergy: {stat: "chemistry", value: 2},
+   bond: "chemistry", stats: {"chemistry": 3, "skill": 2}, desc: "팀원 모두가 한 목소리로 들리는 무전 이어셋"},
+  {owner: "st-10", faction: "", ownerType: "staff", name: "승진 도장", grade: "희귀", motif: "한 층 위로 오르는 도장", synergy: {stat: "skill", value: 2},
+   bond: "reputation", stats: {"reputation": 3, "skill": 2}, desc: "종이에 찍으면 다음 달 직급이 오르는 전설의 도장"},
 ];
+
+/* ── 출신 전용 명물 (2026-12-26 현민 님) — 알바 전용 · 직원 전용 ──────────────
+   · ownerType: "partTime"(알바 전용) · "staff"(직원 전용). owner 는 사람 이름이 아니라 전용 번호(pt-01 …, st-01 …)이고
+     그림은 assets/items/{owner}.webp 다.
+   · 장착은 누구나 할 수 있다(막지 않는다). 다만 그 명물의 출신과 같은 '원래 출신'이 장착하면
+     synergy({stat, value}) 만큼 한 번 더 붙어 특전이 발동한다.
+     원래 출신 판정은 management.js의 famousOriginOf(name) — 알바 풀(PART_TIME_CHARACTERS·서하)이면 partTime,
+     직원 풀(일반인 후보)이면 staff. 진급해 대리·과장·사장이 되어도 바뀌지 않는다. */
+const FAMOUS_OWNER_TYPE_LABEL = {partTime: "알바 전용", staff: "직원 전용"};
+const FAMOUS_ORIGIN_LABEL = {partTime: "알바 출신", staff: "직원 출신"};
+const FAMOUS_SYNERGY_LABEL = {partTime: "알바 출신 특전", staff: "직원 출신 특전"};
+
+function famousOwnerTypeOf(item){
+  return item && item.ownerType && Object.prototype.hasOwnProperty.call(FAMOUS_OWNER_TYPE_LABEL, item.ownerType)
+    ? item.ownerType : "";
+}
+function famousOwnerTypeLabel(item){
+  const type = famousOwnerTypeOf(item);
+  return type ? FAMOUS_OWNER_TYPE_LABEL[type] : "";
+}
+/* 특전 효과 문구 — "케미 +2" 처럼. */
+function famousSynergyEffect(item){
+  const syn = item && item.synergy;
+  if (!syn || !syn.stat) return "";
+  const labels = (typeof STAT_LABELS !== "undefined" && STAT_LABELS) ? STAT_LABELS : {};
+  const value = Number(syn.value) || 0;
+  return syn.stat === "sales" ? "매출 +" + value + "%" : (labels[syn.stat] || syn.stat) + " +" + value;
+}
+/* 그 사람에게 특전이 발동하는지 — 출신이 같아야 한다. */
+function famousSynergyActive(item, wearer){
+  const type = famousOwnerTypeOf(item);
+  if (!type || !item.synergy) return false;
+  return typeof famousOriginOf === "function" && famousOriginOf(wearer) === type;
+}
+/* 카드·팝업에 쓰는 한 줄 — 발동 중이면 "알바 출신 특전 ✓ 발동 · 케미 +2",
+   다른 출신이면 "알바 출신 착용 시 특전 · 케미 +2" 안내만. */
+function famousSynergyLine(item, wearer){
+  const type = famousOwnerTypeOf(item);
+  const effect = famousSynergyEffect(item);
+  if (!type || !effect) return "";
+  return famousSynergyActive(item, wearer)
+    ? FAMOUS_SYNERGY_LABEL[type] + " ✓ 발동 · " + effect
+    : FAMOUS_ORIGIN_LABEL[type] + " 착용 시 특전 · " + effect;
+}
 
 /* 장수 이름 → 그 장수의 명물. 프로필에서 장착 아이템을 찾을 때 쓴다. */
 const FAMOUS_ITEM_BY_OWNER = {};
