@@ -1,49 +1,67 @@
 /* ==========================================================================
    5장 '반갑지 않은 손님' — 장보·장량 침입자 · 남화 본사 로비 표식 · 장면 영상 버튼 (2026-12-26)
    --------------------------------------------------------------------------
-   · 메인 화면 좌측 확장부지의 장량(#ch5LotIntruder · lots.js) — s5-4 진행 중에만 보인다
+   · 왼쪽 부지 장사 지역의 장량(lot-interior.js) — s6-4 진행 중에만 보인다
    · 텃밭의 장량·장보(.gd-intruder · garden.js) — s5-5 진행 중에만 보인다
    · 2층 매장의 장보는 interior.js 가 만드는 .ia.intruder (경고줄은 기존 .int-hater 모양 + .int-intruder)
    · 부동산 • 지도에서 남화 막걸리 본사 표식(.market-marker.is-story-target · 5-6) 깜빡임
    · 5장 시작 장면 카드의 [영상 보기] 버튼(.gd-story-film · guide.js)
    ========================================================================== */
 
-/* ── 메인 화면 — 좌측 확장부지의 장량 ─────────────────────────────────── */
-.ch5-intruder{
-  position:absolute; z-index:4; margin:0; padding:0; border:0; background:none; cursor:pointer;
-  display:flex; align-items:flex-end; justify-content:center;
-  -webkit-tap-highlight-color:transparent; touch-action:manipulation; font-family:inherit;
+/* 왼쪽 부지 외부 장면. 투명한 매장 입구(z-index 10)보다 앞에서 터치를 받는다. */
+.lot-int-stage .lot-angry {
+  position:absolute; z-index:11; left:50%; bottom:33%; width:18%; height:35%;
+  transform:translateX(-50%); padding:0; border:0; margin:0; background:none;
+  box-shadow:none; cursor:pointer; touch-action:manipulation; overflow:visible;
+  font-family:inherit; -webkit-tap-highlight-color:transparent;
 }
-.ch5-intruder[hidden]{ display:none; }
-.ch5-intruder img{
-  display:block; height:100%; width:auto; pointer-events:none;
-  -webkit-user-drag:none; user-select:none;
-  filter:drop-shadow(0 3px 2px rgba(30,14,4,.4));
+.lot-angry > * { pointer-events:none; }
+.lot-angry::before {
+  content:""; position:absolute; inset:93% 14% -3%; border-radius:50%;
+  background:radial-gradient(ellipse,#351105a6,transparent 70%);
 }
-/* 왼쪽 확장부지(부지 그림 203~397px · 밑면 588px) 앞 잔디에 서는 자리 — 그림(1670×941) 기준 % */
-.ch5-intruder--lot{ left:20.5%; bottom:30%; height:15%; }
-.ch5-intruder--lot::before{
-  content:""; position:absolute; left:50%; bottom:-1.4%; width:96%; height:8%; transform:translateX(-50%);
-  background:radial-gradient(50% 50% at 50% 50%, rgba(24,13,38,.45), rgba(24,13,38,0) 72%);
-  pointer-events:none;
+.lot-angry-turn,.lot-angry-turn img { display:block; width:100%; height:100%; }
+.lot-angry-turn img {
+  object-fit:contain; object-position:center bottom; transform-origin:50% 95%;
+  filter:drop-shadow(0 2px 2px #3b160997);
 }
-.ch5-intruder-tag{
-  position:absolute; left:50%; bottom:calc(100% + 1.2%); transform:translateX(-50%);
-  white-space:nowrap; padding:.12em .5em; border-radius:999px; border:1px solid #b03a23;
-  background:#ffe1d8; color:#7a2413; font-weight:800; font-size:clamp(8px, .8cqw, 13px); line-height:1.25;
-  box-shadow:0 1px 0 rgba(0,0,0,.12); pointer-events:none;
+.lot-angry-tag {
+  position:absolute; top:98%; left:50%; transform:translateX(-50%); white-space:nowrap;
+  padding:2px 6px; background:#92261e; color:#fff5d6; border:1px solid #ffd09b;
+  font-size:clamp(9px,2.6cqw,13px); line-height:1.25; font-weight:900; border-radius:12px;
 }
-.ch5-intruder-loss{
-  position:absolute; left:50%; bottom:-12%; transform:translateX(-50%);
-  white-space:nowrap; padding:.1em .45em; border-radius:999px; border:1px solid #8a1414;
-  background:#c62828; color:#fff; font-weight:900; font-size:clamp(7px, .74cqw, 12px); line-height:1.25;
-  pointer-events:none; box-shadow:0 1px 4px rgba(0,0,0,.35);
+.lot-angry-mood { position:absolute; bottom:98%; left:28%; width:44%; aspect-ratio:1; }
+.lot-angry-mood svg {
+  position:absolute; inset:0; width:100%; height:100%; opacity:0;
+  filter:drop-shadow(0 0 1px white) drop-shadow(0 1px 2px #391200ad);
 }
-@keyframes ch5IntruderBob{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-1.1%); } }
-@keyframes ch5IntruderPulse{ 0%,100%{ transform:translateX(-50%) scale(1); } 50%{ transform:translateX(-50%) scale(1.08); } }
-@media (prefers-reduced-motion:no-preference){
-  .ch5-intruder{ animation:ch5IntruderBob 1.9s ease-in-out infinite; }
-  .ch5-intruder-loss{ animation:ch5IntruderPulse 1.1s ease-in-out infinite; }
+.lot-angry-mood svg:last-child { opacity:1; }
+@keyframes lotPace {
+  0%,100% { left:50% } 14%,20% { left:67% } 47%,54% { left:33% }
+  74%,80% { left:58% } 91%,93% { left:44% }
+}
+@keyframes lotTurn {
+  0%,50%,92%,100% { transform:scaleX(1) }
+  17%,77% { transform:scaleX(-1) }
+}
+@keyframes lotStomp {
+  0%,100% { transform:rotate(-4deg) }
+  25%,75% { transform:translateY(-4%) rotate(1deg) }
+  50% { transform:rotate(4deg) }
+}
+@keyframes lotMood {
+  0%,33.333%,100% { opacity:0; transform:scale(.65) }
+  4% { opacity:1; transform:translateY(-8%) scale(1.18) }
+  9%,29% { opacity:1; transform:scale(1) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .lot-int-stage .lot-angry { animation:lotPace 7s ease-in-out infinite; }
+  .lot-angry-turn { animation:lotTurn 7s steps(1,end) infinite; }
+  .lot-angry-turn img { animation:lotStomp .39s linear infinite; }
+  .lot-angry-mood svg { animation:lotMood 3.6s linear infinite; }
+  .lot-angry-mood svg:nth-child(2) { animation-delay:-2.4s; }
+  .lot-angry-mood svg:nth-child(3) { animation-delay:-1.2s; }
+  .lot-angry:is(:active,:focus-visible), .lot-angry:disabled { animation-play-state:paused; }
 }
 
 /* ── 텃밭 — 장량·장보 ──────────────────────────────────────────────────── */
@@ -102,7 +120,7 @@
 @keyframes ch5TargetPulse{ 0%,100%{ opacity:.55; transform:scale(.94); } 50%{ opacity:1; transform:scale(1.06); } }
 @media (prefers-reduced-motion:reduce){
   .market-marker.is-story-target::after{ animation:none; opacity:.9; }
-  .ch5-intruder, .gd-intruder, .ch5-intruder-loss{ animation:none; }
+  .gd-intruder{ animation:none; }
 }
 .ch5-lobby-hint{ margin:6px 0 2px; font-weight:800; color:#8a2f1c; }
 .ch5-lobby-go{ display:block; width:100%; margin:6px 0 2px; min-height:40px; font-weight:900; }
