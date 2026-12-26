@@ -1624,7 +1624,7 @@
           id: "s7-5",
           title: "명물 두 가지 장착",
           go: "staff",
-          desc: "명물 아이템 두 가지를 서로 다른 점장·직원에게 장착한다.",
+          desc: "수락 후 명물 아이템 두 가지를 서로 다른 점장·직원에게 장착한다.",
           cond: {kind: "equipped", n: 2},
           cash: 500000,
           exp: 400
@@ -5485,6 +5485,13 @@
     return condOk(sub, business);
   }
 
+  function questDescription(quest, business, done) {
+    if (!quest || quest.id !== "s7-5") return quest ? quest.desc : "";
+    var need = quest.cond.n || 2;
+    var base = questBaseOf(business, quest.id);
+    var count = done ? need : Math.min(need, postCount(business, quest.id, equippedCount(business), base ? base.equipped : 0));
+    return quest.desc + " · 새로 장착한 인원 (" + count + "/" + need + ")";
+  }
   function conditionText(quest, business) {
     var list = condList(quest);
     var parts = [];
@@ -5991,7 +5998,7 @@
            판정(ready = 차례가 왔고 조건도 참)을 쓰도록 함께 넘긴다. */
         var qReady = !qCleared && !qLocked && ready(q, business);
         return {
-          id: q.id, title: q.title, desc: q.desc,
+          id: q.id, title: q.title, desc: questDescription(q, business, qCleared || qReady),
           /* 2026-12-25 현민 님 — 퀘스트마다 따로 적은 안내자 대사(없으면 빈 문자열) */
           line: q.line || "",
           special: q.special === true,
@@ -6772,7 +6779,7 @@
       qTitle.prepend(el("span", "스페셜", "special-pill"));
     }
     desc.append(qTitle);
-    if (!done) desc.append(el("p", "", quest.desc));
+    if (!done) desc.append(el("p", "", questDescription(quest, business, isReady)));
     /* 2026-12-22 (#54480) — 다중 조건이면 조건별 체크리스트로 보여 주고 기존 '조건 · …' 한 줄은 뺀다.
        잠긴 항목은 '이전 퀘스트 완료 후 진행' 안내를 남기고, 잠김 안내는 퀘스트 단위라 그대로 둔다. */
     var condItems = condItemsFor(quest, business);
