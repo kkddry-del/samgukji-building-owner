@@ -1718,15 +1718,13 @@
 
       var qhead = document.createElement("div");
       qhead.className = "gd-quest-head";
-      /* 2026-12-26 현민 님 — "퀘스트 이름도 계속 1장 · 아버지의 유산 이야 1장 뭐뭐 / 챕터이름(작은글씨)".
-         퀘스트 카드 머리를 두 줄로: 위(굵게) '{장}장 · {지금 할 퀘스트 이름}' · 아래(작은 글씨) '{챕터 이름}'.
-         1장~12장 공통 — 이 장에서 지금 차례인 첫 미완료 메인 퀘스트 이름을 쓴다(다 마쳤으면 '스토리 완료'). */
+      /* 장 제목 아래에 현재 화수와 퀘스트 이름을 표시한다. */
       var qtitle = document.createElement("b");
       qtitle.className = "gd-quest-name";
-      qtitle.textContent = pres.n + "장 · " + (leadQuest ? leadQuest.title : "스토리 완료");
+      qtitle.textContent = pres.n + "장 · " + pres.title;
       var qwho = document.createElement("small");
       qwho.className = "gd-quest-chapter";
-      qwho.textContent = pres.title || "";
+      qwho.textContent = leadQuest ? leadQuest.episodeTitle || leadQuest.title : "이번 장 완료";
       qhead.append(qtitle, qwho);
       if (pres.gate && pres.gate.ok === false) {
         var gateNote = document.createElement("p");
@@ -1765,7 +1763,7 @@
         row.setAttribute("data-quest-locked", q.locked ? "1" : "0");
         row.setAttribute("data-quest-ready", q.ready ? "1" : "0");
         var title = document.createElement("b");
-        title.textContent = q.title;
+        title.textContent = q.episodeTitle || q.title;
         /* 2026-12-24 현민 님 — 특별 퀘스트(조조의 합류)는 제목 파란색 + 작은 [스페셜] 배지. */
         if (q.special) {
           title.className = "is-special";
