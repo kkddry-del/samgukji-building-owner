@@ -6665,7 +6665,7 @@ const SHOP_SKUS = [
      구매 기록은 iap.purchases 의 "office_nameplate" 로 남고, interior.js buildOffice 가 그 값을 보고
      무대에 명패를 올린다(다이아 차감·소유 판정은 다른 다이아 상품과 같은 규칙). */
   {id: "office_nameplate", kind: "office", cat: "사무실 꾸미기", name: "사장 명패", price: 150,
-    image: "assets/accessories/office-nameplate.webp",
+    image: "assets/accessories/office-nameplate.webp?v=front-1227",
     desc: "사장실 책상 위에 놓이는 금테 사장 명패. 구매하면 사장실에서 주인공 앞 책상 위에 놓입니다."},
 ];
 /* 테스트 기간: [구매]를 누르면 결제 없이 바로 해제. 빌링을 붙이면 false 로. */
