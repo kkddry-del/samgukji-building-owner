@@ -1088,21 +1088,21 @@
           exp: 350
         },
         {
-          id: "s5-4",
-          title: "세금 정산서",
-          go: "owner-profile",
-          desc: "수락한 뒤 이번 달 세금을 정산하고, 직원·알바를 4명 더 늘린다.",
-          cond: {kind: "taxPaid", n: 1},
-          more: [{kind: "staffCount", n: 4}],
+          id: "s5-5",
+          title: "세금 관리비 각종 명세서... 머리아퍼",
+          go: "office",
+          desc: "수락 후 사무실에서 ‘비서 배치’ 또는 ‘교체’를 누르고 ‘새 비서 뽑기’로 한 명을 채용한다.",
+          cond: {kind: "check", key: "secretaryHire"},
           cash: 500000,
           exp: 350
         },
         {
-          id: "s5-5",
-          title: "세금 관리비 각종 명세서... 머리아퍼",
-          go: "staffHire",
-          desc: "직원 뽑기 캡슐을 한 번 더 돌려 새 직원을 맞이한다.",
-          cond: {kind: "chapterDraw", target: "staff", n: 1},
+          id: "s5-4",
+          title: "세금 정산서",
+          go: "office",
+          desc: "수락 후 사무실에서 비서를 눌러 이번 달 세금을 정산하고, 직원·알바를 4명 더 늘린다.",
+          cond: {kind: "taxPaid", n: 1},
+          more: [{kind: "staffCount", n: 4}],
           cash: 500000,
           exp: 350
         },
@@ -5655,7 +5655,8 @@
       }).join(" · ") + " · 현재 " + namhwaStake(business).toFixed(1) + "%"; break;
       case "debt": now = condOk(quest, business) ? "상환 완료" : "은행 대출 " + won(business && business.bank && business.bank.loan ? business.bank.loan.balance : DEBT) + " 남음"; break;
       case "returnMoney": now = story.moneyReturned ? "반환 완료" : "현금 " + won(quest.pay || SUPPORT) + " 필요"; break;
-      case "check": now = checkDone(business, cond.key) ? "확인 완료" : "화면에서 확인"; break;
+      case "check": if (cond.key === "secretaryHire") { now = checkDone(business, cond.key) ? "비서 채용 완료" : "새 비서 채용 필요"; break; }
+        now = checkDone(business, cond.key) ? "확인 완료" : "화면에서 확인"; break;
       case "interior": now = "최고 " + interiorMax(business) + "단계"; break;
       case "managerCount": now = "지금 " + managerCount(business) + "곳"; break;
       case "harvest": now = harvestDone(business) ? "수확 완료" : "아직 수확 전"; break;
@@ -7451,6 +7452,7 @@
     notebookFound: "낡은 수첩 발견하기"
   };
   function condCheckItemLabel(key) {
+    if (key === "secretaryHire") return "사무실에서 새 비서 1명 뽑기";
     if (key === "alley") return "동네 상권 지도 확인하기";
     if (key === "market") return "남화 막걸리 본사 확인하기";
     if (key === "catalog") return "캐릭터 도감 확인하기";
@@ -7571,7 +7573,7 @@
   function conditionRoute(cond, id) {
     switch (cond.kind) {
       case "draw": case "chapterDraw": return {panel: cond.target === "staff" ? "staffHire" : "hire"};
-      case "check": return {panel: cond.key === "wages" ? "owner-profile" : cond.key};
+      case "check": return {panel: cond.key === "secretaryHire" ? "office" : cond.key === "wages" ? "owner-profile" : cond.key};
       case "viceFloor": case "floorStaff": return {panel: "floor" + cond.floor};
       case "haveItems": return {panel: "ingredient", marketItem: cond.items?.[0]?.key};
       case "beat": return {panel: cond.key === "notebookFound" ? "myeongmul" : "floor2"};
@@ -7583,7 +7585,7 @@
   }
   var CONDITION_PANELS = {
     interview: "interview", crafted: "myeongmul", equipped: "myeongmul", evidence: "myeongmul",
-    yupum: "myeongmul", equip: "owner-profile", stat: "owner-profile", taxPaid: "owner-profile",
+    yupum: "myeongmul", equip: "owner-profile", stat: "owner-profile", taxPaid: "office",
     managers: "hire", managerCoin: "hire", hired: "hire", scout: "hire", vice: "floor1",
     raises: "staff", managerCount: "staff", assignedAll: "staff", staffCount: "staffHire",
     gardenAuto: "garden", gardenBeds: "garden", revenue: "revenue", stage: "event", model: "influencer",
