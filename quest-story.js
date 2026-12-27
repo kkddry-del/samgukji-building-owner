@@ -892,8 +892,8 @@
         {
           id: "s4-5",
           title: "확장 매장 점장 임명",
-          go: "staff",
-          desc: "직원 관리에서 옆 부지에 세운 작은 가게에 점장 한 명을 임명한다.",
+          go: "leftLot",
+          desc: "왼쪽 부지에 새로 지은 매장에서 점장 칸의 ‘배치’를 눌러 점장 한 명을 임명한다.",
           cond: {kind: "lotManager"},
           cash: 400000,
           exp: 250
@@ -7587,7 +7587,7 @@
     managers: "hire", managerCoin: "hire", hired: "hire", scout: "hire", vice: "floor1",
     raises: "staff", managerCount: "staff", assignedAll: "staff", staffCount: "staffHire",
     gardenAuto: "garden", gardenBeds: "garden", revenue: "revenue", stage: "event", model: "influencer",
-    floors: "bld", stores: "bld", shopKinds: "bld", interior: "bld", lotBuildings: "estate", lotManager: "staff",
+    floors: "bld", stores: "bld", shopKinds: "bld", interior: "bld", lotBuildings: "estate", lotManager: "leftLot",
     namhwaHwang: "main", debt: "bank", savings: "bank", stocks: "bank", stake: "bank", stakeSteps: "bank",
     board: "bank", stockKinds: "bank"
   };
