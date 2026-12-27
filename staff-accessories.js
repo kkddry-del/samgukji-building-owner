@@ -1,24 +1,39 @@
 "use strict";
 /* =========================================================================
-   점장·직원 SD 액세서리 — 펫(고양이·강아지) + 왼손 목줄 (2026-12-27 현민 님)
+   점장·직원 SD 액세서리 — 펫 6종 + 사원증 2종 + 커피·텀블러 6종 (2026-12-27 현민 님)
    -------------------------------------------------------------------------
    · 현민 님 지시: "악세사리는 팻 두종류 고양이 강아지 만들어 주소 캐릭터상 착용시
      왼손에 목줄 잡고 다닐수 있게 팻이랑 만들어줘 기존꺼는 잠가놔줘 착용시 너무 안어울려"
      "고양이 강아지 sd는 돌아다니다 보면 조금씩 움직이게 너무 가만히 있지 말고"
      → 2026-12-27 추가: "강아지 고양이 종류도 2종류씩 해줘 귀엽고 이쁜걸로" "캐피바라랑 라마도 추가 시켜줘"
+     → 2026-12-27 지시: "근데 목줄 그냥 없애는게 좋을거 같아" — SVG 목줄(붉은 끈·금색 고리 점·
+       곡선 계산)을 6종 모두 완전히 뺐다. 펫 그림만 캐릭터 옆에 서서 종별 애니메이션으로 움직인다.
    · 기존 3종(밀짚모자·둥근 안경·금 목걸이)은 개편으로 **강제 잠금(개편 준비 중)** —
      테스트 기간에도 착용할 수 없고, 예전 저장본에 남아 있는 값도 normalize·worn 에서
      버려서 화면에 절대 겹쳐 보이지 않는다(retired).
    · 새 액세서리는 펫 6종 — 고양이 2(치즈 cat · 랙돌 cat2) · 강아지 2(시바 dog · 포메 dog2)
      · 카피바라 capybara · 라마 llama — 한 사람에 한 마리만(pet 슬롯).
-       business.staffAccessories = { "이름": {pet: "" | "cat" | "cat2" | "dog" | "dog2" | "capybara" | "llama"} }
-       business.iap.purchases = ["acc_pet_cat" | "acc_pet_cat2" | ..., ...]  (상점 유료 콘텐츠와 같은 iap 저장칸)
+   · 2026-12-27 추가: 사원증 2종(badge 슬롯 — 한 사람에 한 개)
+       "둘 다 올려도 될 것 같아. 사원증 2종류로." "아이템은 알바 전용으로 하지만 전 캐릭터 다 달게 해 줘."
+       · 점장 사원증 manager_id · 일반 사원증 staff_id — '알바 전용' 콘셉트 표기지만
+         알바·직원·부점장·점장 등 **전 캐릭터가 제한 없이** 착용한다.
+       · SD 캐릭터 가슴 앞(목에서 내려온 사원증)에 펫과 함께 달 수 있다(서로 겹치지 않음).
+     · 2026-12-27 추가: 커피·텀블러 6종(drink 슬롯 — 한 사람에 한 잔 · 펫·사원증과 3종 동시 착용)
+       "컵모양 여러개로 커피점 특색 낼수 있는걸로 3개정도 뽑아서 올려줘"
+       "텀블러 종류로 2개만 해 주세요." "커피모양 좀더 현실적이게 바꿔주고 손위치로 딱 맞춰서 손 안보이게 해줘"
+       · hot_cup(따뜻한 아메리카노) · iced_americano(아이스 아메리카노) · matcha_latte(아이스 말차 라떼)
+         · ceramic_mug(라떼아트 머그컵) · tumbler_steel(스텐 보온 텀블러) · tumbler_glass(유리 라떼 텀블러)
+       · SD 손 좌표(HAND_ANCHORS = hand-anchors.json 의 frontAnchor)에 컵 중심을 맞춰 SD 위
+         (z-index 3)로 덮어 손이 보이지 않는다. 손이 안 보이는 7명(곽사·능통·엄안·원술·조홍·주유·화웅)은
+         앵커가 없어 착용 불가(no_hand) — 허공에 뜨지 않는다.
+       · 뚜껑 없는 머그컵(ceramic_mug)만 위로 옅은 김(.acc-steam)이 피어오른다.
+       business.staffAccessories = { "이름": {pet: "" | "cat" | ... | "llama", badge: "" | "manager_id" | "staff_id",
+                                           drink: "" | "hot_cup" | "iced_americano" | "matcha_latte" | "ceramic_mug" | "tumbler_steel" | "tumbler_glass"} }
+       business.iap.purchases = ["acc_pet_cat" | ... | "acc_badge_manager_id" | "acc_badge_staff_id" | "acc_drink_hot_cup" | ..., ...]  (상점 유료 콘텐츠와 같은 iap 저장칸)
    · SD 캐릭터 위에만 그린다(초상화 얼굴 위에는 띄우지 않는다).
-       · 펫 그림: assets/pets/{species}.webp — 캐릭터 발밑 오른편(왼손 쪽)
-       · SVG 곡선 목줄: 정면 기준 왼손(가로 72% · 세로 61%)에서 펫 목걸이 고리까지
-         아래로 처진 2차 베지어 곡선(Q) — 붉은 가죽 끈 + 얇은 하이라이트 + 금색 고리
-       · 위치는 CSS 비율(.acc-pet)로 잡고, 목줄 좌표는 레이어 실제 px 로 계산한다
-         (layerEl 뒤 layoutLeash · ResizeObserver · refreshAll 때 다시 계산).
+       · 펫 그림: assets/pets/{species}.webp — 캐릭터 발밑 오른편(오른쪽 옆)에 서서 움직인다
+       · 사원증 그림: assets/accessories/idcard-*.webp — 가슴 앞(목에서 내려온 사원증)
+       · 위치·크기는 모두 CSS 비율(.acc-pet · .acc-badge)로 잡는다 — 레이어 px 계산 없음.
    · 잠금
        ACCESSORY_LOCK = 1 (실제 잠금).
        테스트 기간에는 index.html 의 TEST_ALL_LOOKS_OPEN 과 management.js 의
@@ -53,31 +68,102 @@
   /* ── 새 펫 액세서리 6종 (고양이 2 · 강아지 2 · 카피바라 · 라마) ─────────
      key    : 저장 키 — 모두 "pet" 한 칸을 쓴다(한 사람에 한 마리만).
      species: 저장값 "" | "cat" | "cat2" | "dog" | "dog2" | "capybara" | "llama"
-     ring   : 펫 그림 안 목걸이 고리 중심(가로·세로 %) — 목줄 곡선의 끝점.
-     image  : 투명 배경으로 잘라 둔 3D 카툰 펫 그림(assets/pets, 높이 224px RGBA webp). */
+     image  : 투명 배경으로 잘라 둔 3D 카툰 펫 그림(assets/pets, 높이 224px RGBA webp).
+     (2026-12-27 — 목줄을 없애면서 목걸이 고리 좌표 ring 은 뺐다.) */
   const PET_SLOTS = [
     {key: "pet", item: "cat", species: "cat", label: "치즈 고양이", name: "치즈 고양이", shape: "pet",
-      image: "assets/pets/cat.webp", aspect: 199 / 224, ring: {x: 30.65, y: 61.83},
+      image: "assets/pets/cat.webp", aspect: 199 / 224,
       sku: "acc_pet_cat", price: 120},
     {key: "pet", item: "cat2", species: "cat2", label: "랙돌 고양이", name: "랙돌 고양이", shape: "pet",
-      image: "assets/pets/cat2.webp", aspect: 192 / 224, ring: {x: 27.08, y: 59.82},
+      image: "assets/pets/cat2.webp", aspect: 192 / 224,
       sku: "acc_pet_cat2", price: 120},
     {key: "pet", item: "dog", species: "dog", label: "시바견", name: "시바견", shape: "pet",
-      image: "assets/pets/dog.webp", aspect: 192 / 224, ring: {x: 64.84, y: 44.42},
+      image: "assets/pets/dog.webp", aspect: 192 / 224,
       sku: "acc_pet_dog", price: 120},
     {key: "pet", item: "dog2", species: "dog2", label: "포메라니안", name: "포메라니안", shape: "pet",
-      image: "assets/pets/dog2.webp", aspect: 209 / 224, ring: {x: 50.24, y: 58.48},
+      image: "assets/pets/dog2.webp", aspect: 209 / 224,
       sku: "acc_pet_dog2", price: 120},
     {key: "pet", item: "capybara", species: "capybara", label: "카피바라", name: "카피바라", shape: "pet",
-      image: "assets/pets/capybara.webp", aspect: 178 / 224, ring: {x: 69.94, y: 38.17},
+      image: "assets/pets/capybara.webp", aspect: 178 / 224,
       sku: "acc_pet_capybara", price: 120},
     {key: "pet", item: "llama", species: "llama", label: "라마", name: "라마", shape: "pet",
-      image: "assets/pets/llama.webp", aspect: 148 / 224, ring: {x: 25.68, y: 64.29},
+      image: "assets/pets/llama.webp", aspect: 148 / 224,
       sku: "acc_pet_llama", price: 120},
   ];
 
-  /* 목줄 시작점 — 정면을 보는 캐릭터의 왼손(화면 오른쪽) 위치 (레이어 가로·세로 비율) */
-  const LEASH_HAND = {x: 0.72, y: 0.61};
+  /* ── 사원증 악세사리 2종 (알바 전용 콘셉트 · 전 캐릭터 착용) ───────────
+     key   : 저장 키 — 모두 "badge" 한 칸(한 사람에 한 개).
+     item  : 저장값 "" | "manager_id" | "staff_id"
+     image : 흰 배경을 투명하게 잘라 둔 사원증 그림(assets/accessories, 높이 184px RGBA webp).
+     concept: '알바 전용' 콘셉트 표기 — 알바·직원·부점장·점장 누구나 제한 없이 착용한다. */
+  const BADGE_SLOTS = [
+    {key: "badge", item: "manager_id", badge: "manager_id", label: "점장 사원증", name: "점장 사원증", shape: "badge",
+      concept: "알바 전용", image: "assets/accessories/idcard-manager-blue.webp", aspect: 117 / 184,
+      sku: "acc_badge_manager_id", price: 120},
+    {key: "badge", item: "staff_id", badge: "staff_id", label: "일반 사원증", name: "일반 사원증", shape: "badge",
+      concept: "알바 전용", image: "assets/accessories/idcard-staff.webp", aspect: 119 / 184,
+      sku: "acc_badge_staff_id", price: 120},
+  ];
+
+  /* ── 커피·텀블러 악세사리 6종 (drink 슬롯 — 한 사람에 한 잔) — 2026-12-27 현민 님 ──────
+     key       : 저장 키 — 모두 "drink" 한 칸(같은 컵 다시 누르면 해제, 다른 컵 누르면 교체).
+     image     : 바깥 흰 배경 + 안쪽 구멍(머그 손잡이·스텐 뚜껑 고리)까지 뚫은 투명 webp
+                 (assets/accessories, 높이 200px RGBA).
+     aspect    : 가로/세로 (webp 실측).
+     heightPct : SD 그림 상자 높이에 대한 컵 높이 % (14~17%).
+     steam     : 뚜껑 없는 머그컵만 true — 컵 위로 옅은 김(.acc-steam)이 피어오른다. */
+  const DRINK_SLOTS = [
+    {key: "drink", item: "hot_cup", drink: "hot_cup", label: "따뜻한 아메리카노", name: "따뜻한 아메리카노", shape: "drink",
+      image: "assets/accessories/cup-hot-cup.webp", aspect: 135 / 200, heightPct: 15.5, steam: false,
+      sku: "acc_drink_hot_cup", price: 80,
+      desc: "뚜껑 덮인 따뜻한 아메리카노 종이컵(크라프트 슬리브). 손에 쥐고 SD 옆을 함께 다닙니다."},
+    {key: "drink", item: "iced_americano", drink: "iced_americano", label: "아이스 아메리카노", name: "아이스 아메리카노", shape: "drink",
+      image: "assets/accessories/cup-iced-americano.webp", aspect: 90 / 200, heightPct: 16, steam: false,
+      sku: "acc_drink_iced_americano", price: 80,
+      desc: "얼음과 빨대가 꽂힌 검은 뚜껑의 아이스 아메리카노 컵. 손 중심에 딱 맞춰 들려 있습니다."},
+    {key: "drink", item: "matcha_latte", drink: "matcha_latte", label: "아이스 말차 라떼", name: "아이스 말차 라떼", shape: "drink",
+      image: "assets/accessories/cup-matcha-latte.webp", aspect: 121 / 200, heightPct: 16, steam: false,
+      sku: "acc_drink_matcha_latte", price: 100,
+      desc: "투명 돔 뚜껑과 초록 말차가 선명한 아이스 말차 라떼. 카페 특색을 내는 한 잔입니다."},
+    {key: "drink", item: "ceramic_mug", drink: "ceramic_mug", label: "라떼아트 머그컵", name: "라떼아트 머그컵", shape: "drink",
+      image: "assets/accessories/cup-ceramic-mug.webp", aspect: 233 / 200, heightPct: 14.5, steam: true,
+      sku: "acc_drink_ceramic_mug", price: 100,
+      desc: "하트 라떼아트가 담긴 도자기 머그컵. 뚜껑이 없어 위로 김이 모락모락 피어오릅니다."},
+    {key: "drink", item: "tumbler_steel", drink: "tumbler_steel", label: "스텐 보온 텀블러", name: "스텐 보온 텀블러", shape: "drink",
+      image: "assets/accessories/cup-tumbler-steel.webp", aspect: 70 / 200, heightPct: 16.5, steam: false,
+      sku: "acc_drink_tumbler_steel", price: 120,
+      desc: "대나무 뚜껑과 고리 손잡이가 달린 스텐 보온 텀블러. 길쭉한 실루엣이 달라 멀리서도 구분됩니다."},
+    {key: "drink", item: "tumbler_glass", drink: "tumbler_glass", label: "유리 라떼 텀블러", name: "유리 라떼 텀블러", shape: "drink",
+      image: "assets/accessories/cup-tumbler-glass.webp", aspect: 92 / 200, heightPct: 15.5, steam: false,
+      sku: "acc_drink_tumbler_glass", price: 120,
+      desc: "코르크 받침이 달린 이중 유리 텀블러에 든 라떼. 빨대가 꽂힌 투명한 한 잔입니다."},
+  ];
+
+  /* ── SD 손 좌표 — hand-anchors.json (2026-12-27) characters[이름].frontAnchor 의 xPct·yPct 만 ──
+     SD 그림 상자 기준 백분율(0~100, 좌상단 원점). 손이 보이는 115명만 있고,
+     손이 안 보이는 7명(곽사·능통·엄안·원술·조홍·주유·화웅)은 없다 → 컵 착용 불가(no_hand). */
+  const HAND_ANCHORS = {
+    "가후":[16.5,79.0], "간옹":[35.4,70.5], "감녕":[24.7,70.6], "감택":[59.8,68.2], "강유":[75.1,75.6], "견희":[16.0,74.0],
+    "고순":[22.7,77.1], "고옹":[27.7,74.9], "공손찬":[34.8,66.2], "공융":[36.0,67.3], "곽가":[27.2,63.1], "곽회":[27.3,74.5],
+    "관우":[7.6,68.3], "관평":[21.5,74.6], "관흥":[70.4,76.8], "기령":[79.1,72.7], "남화노선":[87.4,72.9],
+    "남화노선_흑화":[85.2,72.5], "노숙":[88.3,69.9], "노식":[77.5,79.3], "뇌동":[23.0,69.8], "대교":[25.0,72.3],
+    "동윤":[70.5,85.0], "동탁":[89.0,71.4], "등애":[34.2,71.6], "마대":[17.6,70.1], "마등":[89.1,76.4], "마량":[32.4,70.6],
+    "마속":[79.7,67.6], "마초":[11.0,74.5], "만총":[34.4,76.2], "맹획":[18.1,74.7], "문빙":[72.2,73.1], "문추":[81.3,73.9],
+    "미축":[80.6,78.7], "반장":[75.5,70.0], "방덕":[12.0,78.5], "방통":[89.3,78.7], "법정":[25.3,79.7], "비의":[58.5,74.9],
+    "사마의":[31.5,63.0], "서성":[16.0,67.4], "서하":[19.0,53.0], "서황":[15.9,71.2], "소교":[38.7,69.6], "손건":[71.8,79.3],
+    "손견":[15.8,78.9], "손권":[32.5,71.5], "손책":[20.7,76.3], "손환":[48.6,69.4], "순욱":[76.5,69.1], "순유":[78.2,62.8],
+    "악진":[15.5,67.5], "안량":[30.9,79.3], "여몽":[78.4,77.6], "여포":[10.0,73.5], "왕윤":[28.4,67.4], "왕평":[18.6,73.9],
+    "요화":[70.2,74.6], "우금":[20.2,73.6], "원소":[62.0,46.0], "위연":[80.6,75.2], "유비":[26.0,75.5], "유장":[37.0,68.0],
+    "유표":[21.1,78.1], "육손":[56.0,49.0], "육항":[27.1,68.0], "이각":[30.0,52.0], "이엄":[16.2,71.8], "이전":[37.1,76.4],
+    "장각":[72.9,68.4], "장굉":[22.8,79.5], "장량":[30.8,67.5], "장로":[15.2,73.9], "장료":[76.5,78.5], "장보":[13.4,75.3],
+    "장비":[8.1,68.7], "장소":[82.5,78.3], "장수":[74.0,77.2], "장완":[88.0,79.0], "장익":[24.0,74.0], "장포":[11.1,71.4],
+    "장합":[72.6,74.2], "장흠":[75.4,68.3], "전위":[9.0,78.7], "정보":[77.6,77.8], "정봉":[32.2,69.4], "정욱":[22.4,77.7],
+    "제갈근":[26.2,78.6], "제갈량":[73.3,80.3], "조비":[25.4,77.9], "조운":[74.4,72.9], "조인":[91.5,72.0], "조조":[26.1,70.2],
+    "종회":[76.2,77.2], "주창":[15.5,77.6], "주태":[18.8,75.9], "진군":[25.3,80.1], "진궁":[29.9,74.0], "채모":[26.6,66.4],
+    "초선":[59.0,52.5], "축융부인":[74.5,73.8], "태사자":[87.4,69.0], "하후돈":[15.9,74.0], "하후연":[20.7,73.0],
+    "한당":[73.1,66.6], "한복":[77.8,75.3], "한수":[15.5,77.4], "허저":[10.0,75.0], "화타":[87.8,75.3], "황개":[90.0,72.3],
+    "황권":[38.3,71.1], "황보숭":[34.7,80.2], "황월영":[36.0,68.0], "황충":[16.9,77.2]
+  };
 
   /* 그림 위에 겹쳐 그리는 최소 크기(그림의 실제 표시 사각형의 짧은 변, px) — 초상·SD 모두.
      이보다 작은 썸네일(예: 배치 명단의 원형 hired-thumb 34px)은 모양이 뭉개져서 생략한다. */
@@ -94,9 +180,33 @@
     for (const pet of PET_SLOTS) if (pet.species === species) return pet;
     return null;
   }
+  /* "manager_id" | "staff_id" | "badge:manager_id" → 사원증 슬롯. 없으면 null */
+  function badgeOf(itemOrKey) {
+    const raw = String(itemOrKey == null ? "" : itemOrKey).trim().toLowerCase();
+    const item = raw.replace(/^badge\s*[:._-]\s*/, "");
+    for (const badge of BADGE_SLOTS) if (badge.item === item) return badge;
+    return null;
+  }
+  /* "hot_cup" | "drink:hot_cup" → 커피·텀블러 슬롯. 없으면 null */
+  function drinkOf(itemOrKey) {
+    const raw = String(itemOrKey == null ? "" : itemOrKey).trim().toLowerCase();
+    const item = raw.replace(/^drink\s*[:._-]\s*/, "");
+    for (const drink of DRINK_SLOTS) if (drink.item === item) return drink;
+    return null;
+  }
+  /* 이 캐릭터가 컵을 들 수 있는가 — 손 위치(앵커)가 있는 캐릭터만(손이 안 보이는 7명 제외). */
+  function canDrink(name) {
+    return Boolean(name) && Object.prototype.hasOwnProperty.call(HAND_ANCHORS, name);
+  }
+  function drinkAnchor(name) {
+    const a = HAND_ANCHORS[name];
+    return a ? {x: a[0], y: a[1]} : null;
+  }
   function slotOfSku(skuId) {
     for (const slot of ACCESSORY_SLOTS) if (slot.sku === skuId) return slot;
     for (const pet of PET_SLOTS) if (pet.sku === skuId) return pet;
+    for (const badge of BADGE_SLOTS) if (badge.sku === skuId) return badge;
+    for (const drink of DRINK_SLOTS) if (drink.sku === skuId) return drink;
     return null;
   }
 
@@ -144,25 +254,32 @@
     if (typeof slotOrSku === "string") {
       if (slotOrSku === ACCESSORY_BUNDLE.id || slotOrSku === "bundle") return bundleOwned;
       if (slotOrSku === "pet") return PET_SLOTS.some(pet => ids.includes(pet.sku));
+      if (slotOrSku === "badge") return BADGE_SLOTS.some(badge => ids.includes(badge.sku));
+      if (slotOrSku === "drink") return DRINK_SLOTS.some(drink => ids.includes(drink.sku));
+      const badge = badgeOf(slotOrSku);
+      if (badge) return ids.includes(badge.sku);
       const pet = petOf(slotOrSku);
       if (pet) return ids.includes(pet.sku);
+      const drink = drinkOf(slotOrSku);
+      if (drink) return ids.includes(drink.sku);
       const slot = slotOf(slotOrSku) || slotOfSku(slotOrSku);
       if (!slot) return false;
-      if (slot.species) return ids.includes(slot.sku);
+      if (slot.species || slot.badge || slot.drink) return ids.includes(slot.sku);
       return bundleOwned || ids.includes(slot.sku);
     }
     if (!slotOrSku) return false;
-    if (slotOrSku.species) return ids.includes(slotOrSku.sku);
+    if (slotOrSku.species || slotOrSku.badge || slotOrSku.drink) return ids.includes(slotOrSku.sku);
     return bundleOwned || ids.includes(slotOrSku.sku);
   }
 
   function emptySet() {
-    return {hat: "", glasses: "", necklace: "", pet: ""};
+    return {hat: "", glasses: "", necklace: "", pet: "", badge: "", drink: ""};
   }
 
   /* 저장본 다듬기 — 예전 저장본에는 staffAccessories 가 없다(빈 객체로 만든다).
      · 기존 3종(모자·안경·목걸이) 값은 개편으로 잠겼으니 **무조건 버린다**.
-     · 펫은 "cat" | "dog" 만, 지금 쓸 수 있는(테스트 기간이거나 소유한) 것만 남긴다.
+     · 펫은 "cat" | ... | "llama" · 사원증은 "manager_id" | "staff_id" 중
+       지금 쓸 수 있는(테스트 기간이거나 소유한) 것만 남긴다.
      · 다 빈 사람은 항목 자체를 지운다. 두 번 불러도 결과가 같다. */
   function normalize(business) {
     if (!business || typeof business !== "object") return business;
@@ -171,14 +288,21 @@
     const clean = {};
     for (const [name, raw] of Object.entries(saved)) {
       if (typeof name !== "string" || !name || !raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+      const entry = {};
       const pet = typeof raw.pet === "string" ? petOf(raw.pet) : null;
-      if (pet && isUnlocked(business, pet.species)) clean[name] = {pet: pet.species};
+      if (pet && isUnlocked(business, pet.species)) entry.pet = pet.species;
+      const badge = typeof raw.badge === "string" ? badgeOf(raw.badge) : null;
+      if (badge && isUnlocked(business, badge.item)) entry.badge = badge.item;
+      /* 커피·텀블러 — 손 위치가 있는 캐릭터만 저장값을 남긴다(손이 안 보이는 7명은 버린다). */
+      const drink = typeof raw.drink === "string" ? drinkOf(raw.drink) : null;
+      if (drink && canDrink(name) && isUnlocked(business, drink.item)) entry.drink = drink.item;
+      if (entry.pet || entry.badge || entry.drink) clean[name] = entry;
     }
     business.staffAccessories = clean;
     return business;
   }
 
-  /* 그 사람이 지금 낀 칸 목록 ([{...펫 슬롯}]). 없으면 []. 기존 3종은 절대 나오지 않는다. */
+  /* 그 사람이 지금 낀 칸 목록 ([{...펫 슬롯}, {...사원증 슬롯}]). 없으면 []. 기존 3종은 절대 나오지 않는다. */
   function worn(business, name) {
     if (!business || !name) return [];
     const map = business.staffAccessories;
@@ -187,25 +311,37 @@
     const list = [];
     const pet = typeof set.pet === "string" ? petOf(set.pet) : null;
     if (pet && isUnlocked(business, pet.species)) list.push(pet);
+    const badge = typeof set.badge === "string" ? badgeOf(set.badge) : null;
+    if (badge && isUnlocked(business, badge.item)) list.push(badge);
+    const drink = typeof set.drink === "string" ? drinkOf(set.drink) : null;
+    if (drink && canDrink(name) && isUnlocked(business, drink.item)) list.push(drink);
     return list;
   }
 
-  /* 그 사람 칸의 값 한 벌 ({hat, glasses, necklace, pet}) — 없으면 빈 칸.
+  /* 그 사람 칸의 값 한 벌 ({hat, glasses, necklace, pet, badge}) — 없으면 빈 칸.
      기존 3종 칸은 예전 코드 호환용으로 늘 빈 문자열이다. */
   function stateOf(business, name) {
     const set = emptySet();
     for (const slot of worn(business, name)) {
       if (slot.species) set.pet = slot.species;
+      else if (slot.badge) set.badge = slot.item;
+      else if (slot.drink) set.drink = slot.item;
       else set[slot.key] = slot.item;
     }
     return set;
   }
 
-  /* 잠금 여부 — 기존 3종은 늘 잠김. 펫은 테스트 기간(두 스위치 모두 true)이거나 소유하면 열림. */
+  /* 잠금 여부 — 기존 3종은 늘 잠김. 펫·사원증·컵은 테스트 기간(두 스위치 모두 true)이거나 소유하면 열림. */
   function isUnlocked(business, keyOrSpecies) {
     const pet = petOf(keyOrSpecies);
     if (pet) return testAllOpen() || owns(business, pet);
     if (keyOrSpecies === "pet") return testAllOpen() || owns(business, "pet");
+    const badge = badgeOf(keyOrSpecies);
+    if (badge) return testAllOpen() || owns(business, badge);
+    if (keyOrSpecies === "badge") return testAllOpen() || owns(business, "badge");
+    const drink = drinkOf(keyOrSpecies);
+    if (drink) return testAllOpen() || owns(business, drink);
+    if (keyOrSpecies === "drink") return testAllOpen() || owns(business, "drink");
     /* 기존 3종(hat·glasses·necklace)은 개편 준비 중 — 어떤 경우에도 열지 않는다. */
     return false;
   }
@@ -221,17 +357,68 @@
     if (!isUnlocked(business, pet.species)) return {ok: false, reason: "locked", slot: pet};
     normalize(business);
     const map = business.staffAccessories;
-    const current = stateOf(business, name).pet || "";
-    const next = current === pet.species ? "" : pet.species;
-    if (next) map[name] = {pet: next};
+    const current = stateOf(business, name);
+    const next = (current.pet || "") === pet.species ? "" : pet.species;
+    const entry = {};
+    if (next) entry.pet = next;
+    if (current.badge) entry.badge = current.badge;  /* 사원증은 그대로 유지 — 펫과 동시 착용 */
+    if (current.drink) entry.drink = current.drink;  /* 커피·텀블러도 그대로 — 3종 동시 착용 */
+    if (entry.pet || entry.badge || entry.drink) map[name] = entry;
     else delete map[name];
     return {ok: true, worn: next === pet.species, slot: pet, species: next, state: stateOf(business, name)};
   }
 
+  /* 사원증 한 종 착용 ↔ 해제 — 같은 사원증을 다시 누르면 해제, 다른 사원증을 누르면 교체.
+     펫(pet) 칸은 그대로 둔다 — 펫과 동시 착용. 잠긴 사원증은 reason:"locked" 로 아무것도 바꾸지 않는다. */
+  function toggleBadge(business, name, item) {
+    if (!business || typeof business !== "object" || !name) return {ok: false, reason: "name"};
+    const badge = badgeOf(item);
+    if (!badge) return {ok: false, reason: "slot"};
+    if (!isUnlocked(business, badge.item)) return {ok: false, reason: "locked", slot: badge};
+    normalize(business);
+    const map = business.staffAccessories;
+    const current = stateOf(business, name);
+    const next = (current.badge || "") === badge.item ? "" : badge.item;
+    const entry = {};
+    if (current.pet) entry.pet = current.pet;        /* 펫은 그대로 유지 — 펫과 동시 착용 */
+    if (next) entry.badge = next;
+    if (current.drink) entry.drink = current.drink;  /* 커피·텀블러도 그대로 — 사원증과 동시 착용 */
+    if (entry.pet || entry.badge || entry.drink) map[name] = entry;
+    else delete map[name];
+    return {ok: true, worn: next === badge.item, slot: badge, badge: next, state: stateOf(business, name)};
+  }
+
+  /* 커피·텀블러 한 잔 착용 ↔ 해제 — 같은 컵을 다시 누르면 해제, 다른 컵을 누르면 교체.
+     펫(pet)·사원증(badge) 칸은 그대로 둔다 — 3종 동시 착용.
+     · 손이 안 보이는 7명(앵커 없음) → reason:"no_hand" · 아무것도 바꾸지 않는다.
+     · 잠긴 컵 → reason:"locked" · 아무것도 바꾸지 않는다. */
+  function toggleDrink(business, name, item) {
+    if (!business || typeof business !== "object" || !name) return {ok: false, reason: "name"};
+    const drink = drinkOf(item);
+    if (!drink) return {ok: false, reason: "slot"};
+    if (!canDrink(name)) return {ok: false, reason: "no_hand", slot: drink};
+    if (!isUnlocked(business, drink.item)) return {ok: false, reason: "locked", slot: drink};
+    normalize(business);
+    const map = business.staffAccessories;
+    const current = stateOf(business, name);
+    const next = (current.drink || "") === drink.item ? "" : drink.item;
+    const entry = {};
+    if (current.pet) entry.pet = current.pet;
+    if (current.badge) entry.badge = current.badge;
+    if (next) entry.drink = next;
+    if (entry.pet || entry.badge || entry.drink) map[name] = entry;
+    else delete map[name];
+    return {ok: true, worn: next === drink.item, slot: drink, drink: next, state: stateOf(business, name)};
+  }
+
   /* 착용 ↔ 해제 — 기존 API.
      · 펫 species("cat"·"cat2"·"dog"·"dog2"·"capybara"·"llama") · "pet:<species>" → 펫 착용·해제(togglePet).
+     · 사원증 item("manager_id"·"staff_id") · "badge:<item>" → 사원증 착용·해제(toggleBadge).
+     · 커피·컵 item("hot_cup"·...·"tumbler_glass") · "drink:<item>" → 커피·텀블러 착용·해제(toggleDrink).
      · "hat" | "glasses" | "necklace" → 기존 3종(개편 준비 중) — reason:"retired", 변경 없음.
-     · "pet" → 지금 낀 펫을 벗기거나, 비어 있으면 첫 번째 펫을 함께 다니게 한다. */
+     · "pet" → 지금 낀 펫을 벗기거나, 비어 있으면 첫 번째 펫을 함께 다니게 한다.
+     · "badge" → 지금 낀 사원증을 벗기거나, 비어 있으면 첫 번째 사원증을 단다.
+     · "drink" → 지금 든 컵을 내려놓거나, 비어 있으면 첫 번째 컵을 든다. */
   function toggle(business, name, key) {
     if (!business || typeof business !== "object" || !name) return {ok: false, reason: "name"};
     const pet = petOf(key);
@@ -239,6 +426,18 @@
     if (key === "pet") {
       const current = stateOf(business, name).pet || "";
       return togglePet(business, name, current || PET_SLOTS[0].species);
+    }
+    const badge = badgeOf(key);
+    if (badge) return toggleBadge(business, name, badge.item);
+    if (key === "badge") {
+      const current = stateOf(business, name).badge || "";
+      return toggleBadge(business, name, current || BADGE_SLOTS[0].item);
+    }
+    const drink = drinkOf(key);
+    if (drink) return toggleDrink(business, name, drink.item);
+    if (key === "drink") {
+      const current = stateOf(business, name).drink || "";
+      return toggleDrink(business, name, current || DRINK_SLOTS[0].item);
     }
     const old = slotOf(key);
     if (old) return {ok: false, reason: "retired", slot: old};
@@ -254,19 +453,24 @@
     if (!business || typeof business !== "object") return {ok: false, reason: "business"};
     if (keyOrSkuId === ACCESSORY_BUNDLE.id || keyOrSkuId === "bundle") return {ok: false, reason: "retired"};
     const directPet = petOf(keyOrSkuId);
+    const directBadge = badgeOf(keyOrSkuId);
+    const directDrink = drinkOf(keyOrSkuId);
     const bySku = slotOfSku(keyOrSkuId);
     const pet = directPet || (bySku && bySku.species ? bySku : null);
-    if (!pet) {
+    const badge = directBadge || (bySku && bySku.badge ? bySku : null);
+    const drink = directDrink || (bySku && bySku.drink ? bySku : null);
+    const target = pet || badge || drink;
+    if (!target) {
       if (slotOf(keyOrSkuId)) return {ok: false, reason: "retired"};
       return {ok: false, reason: "slot"};
     }
     if (!shopFreeUnlock()) return {ok: false, reason: "payment"};
-    if (owns(business, pet)) return {ok: false, reason: "owned", slot: pet};
+    if (owns(business, target)) return {ok: false, reason: "owned", slot: target};
     const iap = ensureIap(business);
     const now = Date.now();
-    if (!iap.purchases.includes(pet.sku)) iap.purchases.push(pet.sku);
-    iap.boughtAt[pet.sku] = now;
-    return {ok: true, slot: pet, sku: pet.sku, price: pet.price};
+    if (!iap.purchases.includes(target.sku)) iap.purchases.push(target.sku);
+    iap.boughtAt[target.sku] = now;
+    return {ok: true, slot: target, sku: target.sku, price: target.price};
   }
 
   /* 상점 카드(SHOP_SKUS)에 이어 붙일 액세서리 SKU 목록.
@@ -290,7 +494,25 @@
         id: pet.sku, kind: "acc", cat: "SD 액세서리", name: pet.name + " 펫", price: pet.price,
         accKey: "pet", accSpecies: pet.species, accPet: pet.species, accShape: "pet",
         accBundle: false, petImage: pet.image,
-        desc: "SD 캐릭터 왼손에 목줄로 이어져 함께 다니는 " + pet.name + " 펫. 직원 상세 창의 SD 액세서리 칸에서 착용합니다.",
+        desc: "SD 캐릭터 옆에서 함께 다니는 " + pet.name + " 펫. 직원 상세 창의 SD 액세서리 칸에서 착용합니다.",
+      });
+    }
+    /* 사원증 2종 — '알바 전용' 콘셉트 표기지만 전 캐릭터 제한 없이 착용 */
+    for (const badge of BADGE_SLOTS) {
+      list.push({
+        id: badge.sku, kind: "acc", cat: "SD 액세서리", name: badge.name + " (알바 전용)", price: badge.price,
+        accKey: "badge", accBadge: badge.item, accShape: "badge",
+        accBundle: false, badgeImage: badge.image,
+        desc: "알바 전용 콘셉트의 " + badge.name + " — 알바·직원·부점장·점장 등 전 캐릭터가 SD 가슴 앞에 달 수 있습니다. 펫과 함께 착용됩니다.",
+      });
+    }
+    /* 커피·텀블러 6종 — SD 손에 쥐어 주는 컵(한 사람에 한 잔 · 펫·사원증과 3종 동시 착용) */
+    for (const drink of DRINK_SLOTS) {
+      list.push({
+        id: drink.sku, kind: "acc", cat: "SD 액세서리", name: drink.name, price: drink.price,
+        accKey: "drink", accDrink: drink.item, accShape: "drink",
+        accBundle: false, drinkImage: drink.image,
+        desc: drink.desc + " 직원 상세 창·주인공 옷장의 SD 액세서리 칸에서 착용합니다.",
       });
     }
     return list;
@@ -308,26 +530,31 @@
     return {cx: num(picked.cx, 50), cy: num(picked.cy, 46), fw: num(picked.fw, 50), hatY: num(picked.hatY, 8)};
   }
 
-  /* ── 펫 + 목줄 DOM ───────────────────────────────────────────────── */
-  const SVG_NS = "http://www.w3.org/2000/svg";
-  function svgEl(tag, attrs) {
-    const el = document.createElementNS(SVG_NS, tag);
-    if (attrs) for (const key in attrs) el.setAttribute(key, attrs[key]);
-    return el;
-  }
-  function buildPet(pet) {
-    /* 목줄 SVG — 레이어와 같은 사각형, 좌표(viewBox)는 layoutLeash 가 실제 px 로 잡는다 */
-    const svg = svgEl("svg", {class: "acc-leash", "aria-hidden": "true", focusable: "false", preserveAspectRatio: "none"});
-    const sway = svgEl("g", {class: "acc-leash-sway"});
-    const shadow = svgEl("path", {class: "acc-leash-shadow"});
-    const main = svgEl("path", {class: "acc-leash-main"});
-    const hi = svgEl("path", {class: "acc-leash-hi"});
-    const ring = svgEl("circle", {class: "acc-leash-ring", cx: "0", cy: "0", r: "0"});
-    const ringHi = svgEl("circle", {class: "acc-leash-ring-hi", cx: "0", cy: "0", r: "0"});
-    const grip = svgEl("circle", {class: "acc-leash-grip", cx: "0", cy: "0", r: "0"});
-    sway.append(shadow, main, hi, ring, ringHi, grip);
-    svg.append(sway);
+  /* ── 펫 · 사원증 DOM (목줄 없음 — 2026-12-27) ─────────────────────── */
+  /* ── 사원증 착용 위치 — SD 그림 비율 보정 (2026-12-27 현민 님 "가슴정도에 맞춰줘") ──
+     기본값은 CSS(.acc-badge: top 52% · height 23% — 머리가 큰 SD 캐릭터는 이 자리가
+     가슴 가운데다). 머리가 작고 몸이 늘씬한 SD 4종은 목·가슴 높이가 더 위라서
+     레이어에 --acc-badge-top / --acc-badge-height 를 따로 준다(가슴 가운데에 오게).
+     값은 SD 그림 상자 높이에 대한 % (top = 사원증 그림 윗끝 · height = 사원증 그림 높이). */
+  const BADGE_FIT = {
+    "서하": {top: 37, height: 17},
+    "초선": {top: 33, height: 16},
+    "공손찬": {top: 40, height: 17},
+    "원소": {top: 35, height: 16},
+  };
 
+  /* 사원증 그림 — SD 가슴 앞(목에서 내려온 사원증). 위치·크기는 CSS .acc-badge 가 %로 잡는다 */
+  function buildBadge(badge) {
+    const img = document.createElement("img");
+    img.className = "acc-badge is-" + badge.item;
+    img.src = badge.image;
+    img.alt = "";
+    img.draggable = false;
+    img.decoding = "async";
+    return img;
+  }
+  /* 펫 그림 — 캐릭터 옆에 서서 종별 애니메이션으로 움직인다(목줄·고리 없음). */
+  function buildPet(pet) {
     const wrap = document.createElement("span");
     wrap.className = "acc-pet is-" + pet.species;
     wrap.setAttribute("data-pet", pet.species);
@@ -338,107 +565,36 @@
     img.draggable = false;
     img.decoding = "async";
     wrap.append(img);
-    return {svg: svg, wrap: wrap, img: img};
+    return {wrap: wrap, img: img};
   }
-
-  /* ── 목줄 곡선 계산 — 레이어 실제 px 기준 ───────────────────────────
-     왼손(LEASH_HAND) → 펫 목걸이 고리(ring) 로 처진 2차 베지어(Q).
-     펫 상자(offsetLeft/Top/Width/Height)는 CSS .acc-pet 비율을 그대로 읽는다. */
-  function layoutLeash(layer) {
-    if (!layer || !layer.isConnected) return false;
-    const species = layer.getAttribute("data-acc-pet");
-    if (!species) return false;
-    const pet = petOf(species);
-    if (!pet) return false;
-    const svg = layer.querySelector(":scope > .acc-leash");
-    const petEl = layer.querySelector(":scope > .acc-pet");
-    if (!svg || !petEl) return false;
-    const W = layer.clientWidth, H = layer.clientHeight;
-    if (!W || !H) return false;
-    const pw = petEl.offsetWidth, ph = petEl.offsetHeight;
-    if (!pw || !ph) return false;  /* 펫 그림이 아직 안 불려 왔으면 load 뒤에 다시 */
-    const pl = petEl.offsetLeft, pt = petEl.offsetTop;
-    const ringX = pl + (pet.ring.x / 100) * pw;
-    const ringY = pt + (pet.ring.y / 100) * ph;
-    const handX = W * LEASH_HAND.x;
-    const handY = H * LEASH_HAND.y;
-    svg.setAttribute("viewBox", "0 0 " + W.toFixed(2) + " " + H.toFixed(2));
-    svg.setAttribute("width", W.toFixed(2));
-    svg.setAttribute("height", H.toFixed(2));
-
-    /* 아래로 자연스럽게 처진 곡선 — 손에서 고리 쪽으로 가며 한 번 늘어졌다가 올라간다 */
-    const dx = ringX - handX, dy = ringY - handY;
-    const cx = handX + dx * 0.44;
-    const cyRaw = handY + dy * 0.26 + Math.max(H * 0.115, Math.abs(dx) * 0.24);
-    const cy = Math.min(Math.max(cyRaw, handY), H * 0.992);
-    const d = "M " + handX.toFixed(2) + " " + handY.toFixed(2)
-      + " Q " + cx.toFixed(2) + " " + cy.toFixed(2)
-      + " " + ringX.toFixed(2) + " " + ringY.toFixed(2);
-    const sw = Math.max(1.15, H * 0.019);
-    const put = (sel, attrs) => {
-      const el = svg.querySelector(sel);
-      if (!el) return;
-      for (const key in attrs) el.setAttribute(key, attrs[key]);
-    };
-    put(".acc-leash-shadow", {d: d, "stroke-width": (sw * 1.75).toFixed(2)});
-    put(".acc-leash-main", {d: d, "stroke-width": sw.toFixed(2)});
-    put(".acc-leash-hi", {d: d, "stroke-width": Math.max(0.7, sw * 0.34).toFixed(2),
-      transform: "translate(0 " + (-sw * 0.36).toFixed(2) + ")"});
-    /* 금색 고리 점 — 펫 목걸이 고리(끝점)와 손에 쥔 자리 */
-    const r = sw * 1.35;
-    put(".acc-leash-ring", {cx: ringX.toFixed(2), cy: ringY.toFixed(2), r: r.toFixed(2),
-      "stroke-width": Math.max(0.6, sw * 0.34).toFixed(2)});
-    put(".acc-leash-ring-hi", {cx: (ringX - r * 0.28).toFixed(2), cy: (ringY - r * 0.28).toFixed(2),
-      r: (r * 0.34).toFixed(2)});
-    put(".acc-leash-grip", {cx: handX.toFixed(2), cy: handY.toFixed(2), r: (sw * 0.95).toFixed(2),
-      "stroke-width": Math.max(0.6, sw * 0.32).toFixed(2)});
-    const sway = svg.querySelector(".acc-leash-sway");
-    if (sway) sway.style.transformOrigin = handX.toFixed(2) + "px " + handY.toFixed(2) + "px";
-    layer.setAttribute("data-leash", "1");
-    layer.style.setProperty("--acc-leash-hand-x", handX.toFixed(2) + "px");
-    layer.style.setProperty("--acc-leash-hand-y", handY.toFixed(2) + "px");
-    return true;
-  }
-
-  let leashRO = null;
-  function ensureRO() {
-    if (leashRO || typeof ResizeObserver !== "function") return leashRO;
-    leashRO = new ResizeObserver(entries => {
-      for (const entry of entries) {
-        const target = entry.target;
-        if (target && target.classList && target.classList.contains("acc-pet")) {
-          const parent = target.parentElement;
-          if (parent) layoutLeash(parent);
-        } else {
-          layoutLeash(target);
-        }
-      }
-    });
-    return leashRO;
-  }
-  function watchLayer(layer) {
-    if (!layer || !layer.getAttribute("data-acc-pet")) return;
-    const run = () => layoutLeash(layer);
-    if (typeof requestAnimationFrame === "function") requestAnimationFrame(run);
-    if (typeof setTimeout === "function") setTimeout(run, 70);
-    if (typeof setTimeout === "function") setTimeout(run, 260);
-    const ro = ensureRO();
-    if (ro) {
-      ro.observe(layer);
-      const petEl = layer.querySelector(":scope > .acc-pet");
-      if (petEl) ro.observe(petEl);
-      const img = layer.querySelector(":scope > .acc-pet > img");
-      if (img && !img.__accLeashBound) {
-        img.__accLeashBound = true;
-        img.addEventListener("load", () => layoutLeash(layer));
-      }
+  /* 커피·텀블러 그림 — SD 손 중심(앵커 %)에 컵 중심을 맞춰(z-index 3) 손을 덮는다.
+     뚜껑 없는 머그컵만 위로 옅은 김(.acc-steam — 줄기 3개)을 붙인다. */
+  function buildDrink(drink, name) {
+    const wrap = document.createElement("span");
+    wrap.className = "acc-drink is-" + drink.item + (drink.steam ? " has-steam" : "");
+    wrap.setAttribute("data-acc-drink-item", drink.item);
+    wrap.setAttribute("aria-hidden", "true");
+    wrap.style.setProperty("--acc-drink-ar", drink.aspect.toFixed(3));
+    wrap.style.setProperty("--acc-drink-h", drink.heightPct + "%");
+    const anchor = drinkAnchor(name);
+    if (anchor) {
+      wrap.style.left = anchor.x + "%";
+      wrap.style.top = anchor.y + "%";
     }
-  }
-  function unwatchLayer(layer) {
-    if (!layer || !leashRO) return;
-    try { leashRO.unobserve(layer); } catch (e) { /* 무시 */ }
-    const petEl = layer.querySelector(":scope > .acc-pet");
-    if (petEl) { try { leashRO.unobserve(petEl); } catch (e) { /* 무시 */ } }
+    const img = document.createElement("img");
+    img.src = drink.image;
+    img.alt = "";
+    img.draggable = false;
+    img.decoding = "async";
+    wrap.append(img);
+    if (drink.steam) {
+      const steam = document.createElement("span");
+      steam.className = "acc-steam";
+      steam.setAttribute("aria-hidden", "true");
+      steam.append(document.createElement("i"), document.createElement("i"), document.createElement("i"));
+      wrap.append(steam);
+    }
+    return wrap;
   }
 
   /* ── 레이어 만들기 ──────────────────────────────────────────────────
@@ -447,30 +603,49 @@
      초상(opts.portrait)에는 펫을 그리지 않는다 — SD 캐릭터 위에만. */
   function layerEl(business, name, options) {
     const opts = options || {};
-    if (opts.portrait) return null;  /* 초상화 얼굴 위에는 펫·목줄을 띄우지 않는다 */
-    const items = worn(business, name).filter(slot => slot.species);
-    if (!items.length) return null;
+    if (opts.portrait) return null;  /* 초상화 얼굴 위에는 펫·목줄·사원증을 띄우지 않는다 */
+    const items = worn(business, name);
+    const pet = items.find(slot => slot.species) || null;
+    const badge = items.find(slot => slot.badge) || null;
+    const drink = items.find(slot => slot.drink) || null;
+    if (!pet && !badge && !drink) return null;
     const layer = document.createElement("span");
-    layer.className = "acc-layer acc-pet-layer"
+    layer.className = "acc-layer"
+      + (pet ? " acc-pet-layer" : "")
+      + (badge ? " acc-badge-layer" : "")
+      + (drink ? " acc-drink-layer" : "")
       + (opts.fit ? " acc-fit" : "")
       + (opts.imageBox ? " acc-image" : "");
     layer.setAttribute("aria-hidden", "true");
-    const pet = items[0];
-    layer.setAttribute("data-acc-pet", pet.species);
-    const parts = buildPet(pet);
-    layer.append(parts.svg, parts.wrap);
+    if (pet) {
+      layer.setAttribute("data-acc-pet", pet.species);
+      const parts = buildPet(pet);
+      layer.append(parts.wrap);
+    }
+    if (badge) {
+      layer.setAttribute("data-acc-badge", badge.item);
+      layer.append(buildBadge(badge));
+      const fit = BADGE_FIT[name];
+      if (fit) {
+        layer.style.setProperty("--acc-badge-top", fit.top + "%");
+        layer.style.setProperty("--acc-badge-height", fit.height + "%");
+      }
+    }
+    if (drink) {
+      layer.setAttribute("data-acc-drink", drink.item);
+      layer.append(buildDrink(drink, name));
+    }
     if (opts.imageBox) {
       /* 이미지 모드에서 자리·크기는 부르는 쪽이 px 로 준다 */
       layer.style.width = opts.width != null ? opts.width.toFixed(2) + "px" : "";
       layer.style.height = opts.height != null ? opts.height.toFixed(2) + "px" : "";
     }
-    watchLayer(layer);
     return layer;
   }
 
   function removeLayer(container) {
     const old = container.querySelector(":scope > .acc-layer");
-    if (old) { unwatchLayer(old); old.remove(); }
+    if (old) old.remove();
   }
 
   /* ── ① SD 그림 상자 위에 얹기 (매장 안·부지·텃밭·머리 위 카드·상태창 미리보기) ──
@@ -590,7 +765,6 @@
     }
     layer.style.width = W.toFixed(2) + "px";
     layer.style.height = H.toFixed(2) + "px";
-    watchLayer(layer);
     return layer;
   }
 
@@ -653,9 +827,11 @@
     LOCK: ACCESSORY_LOCK,
     SLOTS: ACCESSORY_SLOTS,
     PETS: PET_SLOTS,
+    BADGES: BADGE_SLOTS,
+    DRINKS: DRINK_SLOTS,
+    HAND_ANCHORS: HAND_ANCHORS,
     BUNDLE: ACCESSORY_BUNDLE,
     MIN_PORTRAIT_PX: MIN_PORTRAIT_PX,
-    LEASH_HAND: LEASH_HAND,
     normalize: normalize,
     stateOf: stateOf,
     worn: worn,
@@ -668,12 +844,17 @@
     canBuyFree: shopFreeUnlock,
     toggle: toggle,
     togglePet: togglePet,
+    toggleBadge: toggleBadge,
+    toggleDrink: toggleDrink,
     petOf: petOf,
+    badgeOf: badgeOf,
+    drinkOf: drinkOf,
+    canDrink: canDrink,
+    drinkAnchor: drinkAnchor,
     anchorOf: anchorOf,
     layerEl: layerEl,
     attach: attach,
     attachImage: attachImage,
-    layoutLeash: layoutLeash,
     refreshAll: refreshAll,
     bind: bind,
   };

@@ -9943,13 +9943,19 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
           art = node("div", "", "shop-product-art shop-acc-art"
             + (product.accBundle ? " is-bundle" : "")
             + (product.accSpecies ? " is-pet" : "")
+            + (product.accBadge ? " is-badge" : "")
+            + (product.accDrink ? " is-drink" : "")
             + (product.retired ? " is-retired" : ""));
           art.setAttribute("aria-hidden", "true");
           const box = node("span", "", "shop-acc-box");
-          if (product.accSpecies && product.petImage) {
+          /* 2026-12-27 커피·텀블러 6종 추가 — 카드 그림에 컵 webp 를 그대로 쓴다. */
+          const accPreviewSrc = (product.accSpecies && product.petImage)
+            ? product.petImage : ((product.accBadge && product.badgeImage) ? product.badgeImage
+              : ((product.accDrink && product.drinkImage) ? product.drinkImage : ""));
+          if (accPreviewSrc) {
             const petImg = document.createElement("img");
             petImg.className = "shop-acc-pet-img";
-            petImg.src = product.petImage;
+            petImg.src = accPreviewSrc;
             petImg.alt = "";
             petImg.decoding = "async";
             box.append(petImg);
@@ -16489,17 +16495,22 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   }
 
   /* ---------------------------------------------------------
-     SD 액세서리 — 펫 6종(고양이 2 · 강아지 2 · 카피바라 · 라마) + 왼손 목줄 (2026-12-27 현민 님 개편)
+     SD 액세서리 — 펫 6종(고양이 2 · 강아지 2 · 카피바라 · 라마) + 사원증 2종 (2026-12-27 현민 님 개편)
      · "악세사리는 팻 두종류 고양이 강아지 만들어 주소 캐릭터상 착용시 왼손에 목줄 잡고
        다닐수 있게 팻이랑 만들어줘 기존꺼는 잠가놔줘 착용시 너무 안어울려"
        + "강아지 고양이 종류도 2종류씩 해줘 귀엽고 이쁜걸로" "캐피바라랑 라마도 추가 시켜줘"
+       + "근데 목줄 그냥 없애는게 좋을거 같아" → 목줄은 6종 모두 뺐다(펫 그림만 서서 움직인다).
+       + "둘 다 올려도 될 것 같아. 사원증 2종류로." "아이템은 알바 전용으로 하지만 전 캐릭터 다 달게 해 줘."
+         → 사원증 2종(점장 사원증·일반 사원증)을 '알바 전용' 콘셉트 표기로 달되,
+           알바·직원·부점장·점장 등 전 캐릭터가 제한 없이 단다(가슴 앞 · 펫과 동시 착용).
      · 기존 3종(모자·안경·목걸이)은 개편 준비 중으로 강제 잠금 — 눌러도 착용되지 않고
        예전 저장본 값도 normalize·worn 에서 버려지므로 화면에 겹쳐 보이지 않는다.
      · 펫은 한 사람에 한 마리(pet 슬롯) — 같은 펫을 다시 누르면 해제, 다른 펫을 누르면 교체.
+     · 사원증은 한 사람에 한 개(badge 슬롯) — 같은 사원증을 다시 누르면 해제, 다른 걸 누르면 교체.
      · 유료 아이템(잠금)이며 테스트 기간에는 두 스위치(TEST_ALL_LOOKS_OPEN ·
        SHOP_TEST_FREE_UNLOCK)가 모두 true 일 때만 전부 열린다 — staff-accessories.js.
      · 착용하면 매장 안 SD·상태창 SD 미리보기·텃밭·부지 상점 등 SD 캐릭터 위에만
-       펫과 왼손→목걸이 곡선 목줄이 함께 그려진다(초상화 얼굴 위에는 안 그린다).
+       펫·사원증이 함께 그려진다(초상화 얼굴 위에는 안 그린다).
      --------------------------------------------------------- */
   /* 상태창 SD 미리보기에 넣을 그림 주소 — 장수는 SD(assets/sd/{이름}.webp),
      일반인·알바는 매장에서 서는 스프라이트를 그대로 쓴다. */
@@ -16558,6 +16569,27 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     row.append(side);
     section.append(row);
 
+    /* 2026-12-27 추가 — 사원증 2종(알바 전용 콘셉트 · 전 캐릭터 착용) — 펫 6종 아래 한 줄.
+       한 사람에 한 개: 같은 사원증을 다시 누르면 해제, 다른 사원증을 누르면 교체. */
+    const badgeBox = node("div", "", "sst-acc-badges");
+    const badgeHead = node("div", "", "sst-acc-badges-head");
+    badgeHead.append(node("b", "사원증 2종", "sst-acc-badges-title"),
+      node("span", "알바 전용", "sst-acc-concept"),
+      node("small", "전 캐릭터 착용", "sst-acc-badges-note"));
+    const badgeRow = node("div", "", "sst-acc-badge-row");
+    badgeBox.append(badgeHead, badgeRow);
+    section.append(badgeBox);
+
+    /* 2026-12-27 추가 — 커피·텀블러 6종(한 잔 · 손에 쥐고 다님) — 사원증 아래 3열×2줄.
+       손이 안 보이는 7명(곽사·능통·엄안·원술·조홍·주유·화웅)은 앵커가 없어 장착 불가로 안내한다. */
+    const drinkBox = node("div", "", "sst-acc-drinks");
+    const drinkHead = node("div", "", "sst-acc-drinks-head");
+    drinkHead.append(node("b", "커피·텀블러 6종", "sst-acc-drinks-title"),
+      node("small", acc.canDrink(info.name) ? "한 잔 · 손에 쥐고 다님" : "손이 가려져 컵을 들 수 없어요", "sst-acc-drinks-note"));
+    const drinkGrid = node("div", "", "sst-acc-drinks-grid");
+    drinkBox.append(drinkHead, drinkGrid);
+    section.append(drinkBox);
+
     /* 기존 3종(모자·안경·목걸이) — 개편 준비 중 · 누를 수 없는 잠긴 칩 */
     const retiredRow = node("div", "", "sst-acc-retired");
     retiredRow.setAttribute("role", "group");
@@ -16583,13 +16615,20 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
 
     const paintNotice = () => {
       const now = acc.worn(business, info.name);
-      if (now.length) {
-        const pet = now.find(slot => slot.species) || now[0];
-        notice.textContent = pet.label + " 펫 동행 중 — SD 캐릭터 왼손 목줄에 이어져 함께 다닙니다";
-      } else if (!acc.isUnlocked(business, "pet")) {
-        notice.textContent = "유료 액세서리입니다 · [구매] 후 칸을 누르면 펫이 함께 다닙니다";
+      const pet = now.find(slot => slot.species) || null;
+      const badge = now.find(slot => slot.badge) || null;
+      const drink = now.find(slot => slot.drink) || null;
+      const names = [pet && pet.label + " 펫 동행", badge && badge.label, drink && drink.label].filter(Boolean);
+      if (names.length) {
+        notice.textContent = names.join(" · ") + " 착용 중"
+          + (drink ? (drink.steam ? " — 머그컵 위로 김이 피어오릅니다" : " — 컵이 SD 손을 가립니다")
+            : " — 알바 전용 콘셉트, 전 캐릭터가 달 수 있습니다");
+      } else if (!acc.isUnlocked(business, "pet") && !acc.isUnlocked(business, "badge") && !acc.isUnlocked(business, "drink")) {
+        notice.textContent = "유료 액세서리입니다 · [구매] 후 칸을 누르면 펫·사원증·컵을 착용할 수 있습니다";
+      } else if (!acc.canDrink(info.name)) {
+        notice.textContent = "펫을 누르면 바로 동행합니다 · 사원증을 누르면 가슴에 달려요 (손이 안 보이는 캐릭터라 컵은 들 수 없습니다)";
       } else {
-        notice.textContent = "펫을 누르면 바로 동행합니다 · SD 캐릭터 왼손 목줄에 이어져 함께 다녀요";
+        notice.textContent = "펫·사원증·컵을 누르면 바로 착용합니다 · 펫 + 사원증 + 컵 3종 동시 착용";
       }
     };
 
@@ -16662,7 +16701,160 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       }
     }
 
+    function buildBadges() {
+      badgeRow.replaceChildren();
+      const wornBadge = acc.stateOf(business, info.name).badge || "";
+      for (const badge of acc.BADGES) {
+        const unlocked = acc.isUnlocked(business, badge.item);
+        const active = wornBadge === badge.item;
+        if (!unlocked) {
+          /* 잠긴 유료 칸 — [구매]로 연다 (펫과 같은 iap 저장칸) */
+          const box = node("div", "", "acc-badge-slot is-locked");
+          box.setAttribute("data-badge-slot", badge.item);
+          box.setAttribute("role", "group");
+          box.setAttribute("aria-label", badge.name + " · 잠김 · " + wonPrice(badge.price));
+          const thumb = node("span", "", "acc-badge-thumb");
+          const tImg = document.createElement("img");
+          tImg.src = badge.image;
+          tImg.alt = "";
+          tImg.decoding = "async";
+          thumb.append(tImg);
+          const textBox = node("span", "", "acc-badge-text");
+          textBox.append(node("b", badge.name, "acc-badge-label"),
+            node("small", "잠김 · " + wonPrice(badge.price), "acc-badge-state"));
+          box.append(thumb, textBox);
+          const buyBtn = node("button", "구매", "acc-slot-buy");
+          buyBtn.type = "button";
+          buyBtn.setAttribute("data-badge-buy", badge.item);
+          buyBtn.setAttribute("aria-label", badge.name + " 구매 · " + wonPrice(badge.price)
+            + (acc.canBuyFree() ? " · 테스트 기간에는 결제 없이 바로 해제" : ""));
+          buyBtn.addEventListener("click", () => {
+            const result = acc.buy(business, badge.item);
+            if (!result.ok) {
+              if (result.reason === "payment") update("결제 연동 준비 중입니다. 곧 구글 플레이 결제로 열립니다.");
+              else if (result.reason === "owned") { buildBadges(); paintNotice(); }
+              return;
+            }
+            update(badge.name + " 구매 완료 · 이제 칸을 눌러 가슴에 달 수 있어요");
+            buildBadges();
+            paintNotice();
+          });
+          box.append(buyBtn);
+          badgeRow.append(box);
+          continue;
+        }
+        const btn = node("button", "", "acc-badge-slot is-" + badge.item + (active ? " is-worn" : ""));
+        btn.type = "button";
+        btn.setAttribute("data-badge-slot", badge.item);
+        btn.setAttribute("data-badge-name", badge.name);
+        btn.setAttribute("aria-pressed", String(active));
+        btn.setAttribute("aria-label", info.name + " " + badge.name + " · 알바 전용 · "
+          + (active ? "착용 중 · 눌러서 해제" : "가슴에 달기"));
+        btn.title = badge.name + (active ? " · 착용 중 (누르면 해제)" : " · 알바 전용 · 전 캐릭터 착용 가능");
+        const thumb = node("span", "", "acc-badge-thumb");
+        const tImg = document.createElement("img");
+        tImg.src = badge.image;
+        tImg.alt = "";
+        tImg.decoding = "async";
+        thumb.append(tImg);
+        const textBox = node("span", "", "acc-badge-text");
+        const stateText = active ? "착용 중 · 알바 전용" : "알바 전용";
+        textBox.append(node("b", badge.label, "acc-badge-label"),
+          node("small", stateText, "acc-badge-state"));
+        btn.append(thumb, textBox, node("span", active ? "✓" : "", "acc-pet-slot-check"));
+        btn.addEventListener("click", () => {
+          const result = acc.toggleBadge(business, info.name, badge.item);
+          if (!result.ok) return;
+          acc.refreshAll();
+          buildBadges();
+          paintNotice();
+          onChange();
+        });
+        badgeRow.append(btn);
+      }
+    }
+
+    /* 커피·텀블러 6종 (2026-12-27) — 한 잔: 같은 컵을 다시 누르면 해제, 다른 컵을 누르면 교체.
+       · 손이 안 보이는 7명(곽사·능통·엄안·원술·조홍·주유·화웅)은 앵커가 없어 장착 불가(누를 수 없는 칸).
+       · 잠겨 있으면 [구매] (테스트 기간에는 결제 없이 해제) → 누르면 바로 손에 쥔 채로 착용. */
+    function buildDrinks() {
+      drinkGrid.replaceChildren();
+      const canHold = acc.canDrink(info.name);
+      const wornDrink = acc.stateOf(business, info.name).drink || "";
+      for (const drink of acc.DRINKS) {
+        const unlocked = acc.isUnlocked(business, drink.item);
+        const active = wornDrink === drink.item;
+        const thumb = node("span", "", "acc-drink-thumb");
+        const tImg = document.createElement("img");
+        tImg.src = drink.image;
+        tImg.alt = "";
+        tImg.decoding = "async";
+        thumb.append(tImg);
+        if (!canHold) {
+          const box = node("div", "", "acc-drink-slot is-nohand is-" + drink.item);
+          box.setAttribute("data-drink-slot", drink.item);
+          box.setAttribute("role", "group");
+          box.setAttribute("aria-label", drink.name + " · 손이 가려져 착용 불가");
+          box.title = drink.name + " — 이 캐릭터는 손이 안 보여서 컵을 들 수 없어요";
+          box.append(thumb, node("b", drink.label, "acc-drink-label"),
+            node("small", "손이 안 보여요", "acc-drink-state"));
+          drinkGrid.append(box);
+          continue;
+        }
+        if (!unlocked) {
+          const box = node("div", "", "acc-drink-slot is-locked is-" + drink.item);
+          box.setAttribute("data-drink-slot", drink.item);
+          box.setAttribute("role", "group");
+          box.setAttribute("aria-label", drink.name + " · 잠김 · " + wonPrice(drink.price));
+          box.append(thumb, node("b", drink.label, "acc-drink-label"),
+            node("small", "잠김 · " + wonPrice(drink.price), "acc-drink-state"));
+          const buyBtn = node("button", "구매", "acc-slot-buy");
+          buyBtn.type = "button";
+          buyBtn.setAttribute("data-drink-buy", drink.item);
+          buyBtn.setAttribute("aria-label", drink.name + " 구매 · " + wonPrice(drink.price)
+            + (acc.canBuyFree() ? " · 테스트 기간에는 결제 없이 바로 해제" : ""));
+          buyBtn.addEventListener("click", () => {
+            const result = acc.buy(business, drink.item);
+            if (!result.ok) {
+              if (result.reason === "payment") update("결제 연동 준비 중입니다. 곧 구글 플레이 결제로 열립니다.");
+              else if (result.reason === "owned") { buildDrinks(); paintNotice(); }
+              return;
+            }
+            update(drink.name + " 구매 완료 · 이제 칸을 눌러 손에 쥘 수 있어요");
+            buildDrinks();
+            paintNotice();
+          });
+          box.append(buyBtn);
+          drinkGrid.append(box);
+          continue;
+        }
+        const btn = node("button", "", "acc-drink-slot is-" + drink.item + (active ? " is-worn" : ""));
+        btn.type = "button";
+        btn.setAttribute("data-drink-slot", drink.item);
+        btn.setAttribute("data-drink-name", drink.label);
+        btn.setAttribute("aria-pressed", String(active));
+        btn.setAttribute("aria-label", info.name + " " + drink.name + " · "
+          + (active ? "들고 있음 · 눌러서 내려놓기" : "손에 쥐기"));
+        btn.title = drink.name + (active ? " · 들고 있음 (누르면 해제)" : " · 손에 쥐기")
+          + (drink.steam ? " · 뚜껑이 없어 김이 피어오릅니다" : "");
+        btn.append(thumb, node("b", drink.label, "acc-drink-label"),
+          node("small", active ? "들고 있음 · ✓" : (drink.steam ? "김 나는 머그" : "손에 쥐기"), "acc-drink-state"),
+          node("span", active ? "✓" : "", "acc-pet-slot-check"));
+        btn.addEventListener("click", () => {
+          const result = acc.toggleDrink(business, info.name, drink.item);
+          if (!result.ok) return;
+          acc.refreshAll();
+          buildDrinks();
+          paintNotice();
+          onChange();
+        });
+        drinkGrid.append(btn);
+      }
+    }
+
     buildPets();
+    buildBadges();
+    buildDrinks();
     paintNotice();
     return section;
   }
@@ -16761,8 +16953,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* 칸을 누르면 명패 아래로 펼치는 보유 명물 목록 */
     if (staffRelicView.open) root.append(relicSheet(staffRelicView, business, info.name));
 
-    /* SD 액세서리 3칸 — SD 미리보기 그림 옆에 모자·안경·목걸이 (2026-12-19).
-       프로필 초상과 같은 액세서리가 SD·초상 모두에 보인다. */
+    /* SD 액세서리 3칸 — SD 미리보기 그림 옆에 … 2026-12-27 펫 6종 + 사원증 2종 + 잠긴 기존 3종. */
     const accessorySection = staffAccessorySection(business, info);
     if (accessorySection) root.append(accessorySection);
 
@@ -17715,6 +17906,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     tabs.setAttribute("role", "group");
     tabs.setAttribute("aria-label", "종류별 전체 보기");
     let expanded = null;
+    let sdaccBody = null;   /* 'SD 액세서리' 모달 — 열려 있을 때만 찬다 */
     [...CLOSET_TABS, extra].forEach(tab => {
       const btn = node("button", tab.label, "closet-tab");
       btn.type = "button";
@@ -17723,6 +17915,15 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       btn.addEventListener("click", () => openCollection(tab));
       tabs.append(btn);
     });
+    /* 2026-12-27 현민 님 — 주인공도 펫·사원증을 달 수 있게: 'SD 액세서리' 탭(펫 6종 + 사원증 2종) */
+    {
+      const sdTab = node("button", "SD 액세서리", "closet-tab");
+      sdTab.type = "button";
+      sdTab.dataset.closetTab = "sdacc";
+      sdTab.setAttribute("aria-haspopup", "dialog");
+      sdTab.addEventListener("click", () => openSdAcc());
+      tabs.append(sdTab);
+    }
     const wearing = node("p", "", "closet-wearing");
     wearing.setAttribute("aria-live", "polite");
     head.append(tabs, wearing);
@@ -17836,6 +18037,201 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       modal.showModal();
     }
 
+    /* ── SD 액세서리(펫 6종 · 사원증 2종 · 커피·텀블러 6종) 모달 — 2026-12-27 현민 님 ────────────
+       "옷장에서 주인공도 펫은 사용 가능할 수 있게끔 해 줘" "주인공이 사원증도 같이 달 수 있게"
+       "컵모양 여러개로 커피점 특색 낼수 있는걸로 3개정도 뽑아서 올려줘" "텀블러 종류로 2개만 해 주세요."
+       · 직원 상태창(SD 액세서리 칸)과 같은 SGBAccessories 의 잠금·구매·해제를 그대로 쓴다.
+       · 잠긴 항목은 [구매](테스트 기간 무료 해제) → 산 뒤 누르면 착용/해제.
+       · 펫은 한 마리, 사원증은 한 개, 컵은 한 잔 — 같은 걸 다시 누르면 해제, 다른 걸 누르면 교체.
+       · 저장은 state.char.pet · state.char.badge · state.char.drink (options.setCharPart). */
+    function openSdAcc() {
+      const acc = window.SGBAccessories;
+      if (!acc || expanded) return;
+      const modal = node("dialog", "", "closet-collection sdacc-modal");
+      modal.setAttribute("aria-label", "SD 액세서리");
+      const bar = node("header", "", "collection-bar");
+      const close = node("button", "닫기", "collection-close");
+      close.type = "button";
+      close.addEventListener("click", () => modal.close());
+      bar.append(node("strong", "SD 액세서리"), node("small", "펫 6 · 사원증 2 · 커피 6"), close);
+      sdaccBody = node("div", "", "sdacc-body");
+      modal.append(bar, mirror, sdaccBody);
+      expanded = {grid: sdaccBody, key: "sdacc", custom: true};
+      paintSdAcc();
+      modal.addEventListener("cancel", event => event.stopPropagation());
+      modal.addEventListener("close", () => {
+        expanded = null; sdaccBody = null;
+        wrap.prepend(mirror);
+        modal.remove();
+        paint();
+      }, {once:true});
+      wrap.append(modal);
+      modal.showModal();
+    }
+
+    function sdAccBuy(kind, id, label) {
+      const acc = window.SGBAccessories;
+      if (!acc) return;
+      const result = acc.buy(getBusiness(), id);
+      if (!result.ok) return;
+      if (typeof onChange === "function") onChange();
+      paintSdAcc();
+    }
+
+    function sdAccPick(kind, id) {
+      /* kind: "pet" | "badge" | "drink" · id: 고른 값 또는 ""(해제) */
+      if (!options.setCharPart) return;
+      const changed = options.setCharPart(kind, id);
+      if (!changed) return;
+      paintSdAcc();
+      paint(true);
+    }
+
+    function paintSdAcc() {
+      const acc = window.SGBAccessories;
+      if (!acc || !sdaccBody) return;
+      const business = getBusiness();
+      const pet = owner.char.pet || "";
+      const badge = owner.char.badge || "";
+      const drink = owner.char.drink || "";
+      const wonPrice = price => "₩" + Number(price).toLocaleString("ko-KR");
+      const root = document.createDocumentFragment();
+
+      const petGroup = node("section", "", "sdacc-group");
+      petGroup.setAttribute("data-sdacc-group", "pet");
+      const petHead = node("div", "", "sdacc-head");
+      petHead.append(node("b", "함께 다니는 펫"), node("small", "한 마리 · 같은 걸 다시 누르면 해제"));
+      const petGrid = node("div", "", "sdacc-grid is-pet");
+      for (const slot of acc.PETS) {
+        const unlocked = acc.isUnlocked(business, slot.species);
+        const active = pet === slot.species;
+        const thumb = node("span", "", "acc-pet-thumb");
+        const tImg = document.createElement("img");
+        tImg.src = slot.image; tImg.alt = ""; tImg.decoding = "async";
+        thumb.append(tImg);
+        if (!unlocked) {
+          const box = node("div", "", "acc-pet-slot is-locked sdacc-pet");
+          box.setAttribute("data-sdacc-pet", slot.species);
+          box.append(thumb, node("b", slot.name, "acc-pet-slot-label"),
+            node("small", "잠김 · " + wonPrice(slot.price), "acc-pet-slot-state"));
+          const buyBtn = node("button", "구매", "acc-slot-buy");
+          buyBtn.type = "button";
+          buyBtn.setAttribute("data-sdacc-buy", "pet:" + slot.species);
+          buyBtn.addEventListener("click", event => { event.stopPropagation(); sdAccBuy("pet", slot.species, slot.name); });
+          box.append(buyBtn);
+          petGrid.append(box);
+          continue;
+        }
+        const btn = node("button", "", "acc-pet-slot sdacc-pet is-" + slot.species + (active ? " is-worn" : ""));
+        btn.type = "button";
+        btn.setAttribute("data-sdacc-pet", slot.species);
+        btn.setAttribute("aria-pressed", String(active));
+        btn.setAttribute("aria-label", slot.name + " 펫 · " + (active ? "동행 중 · 눌러서 해제" : "함께 다니기"));
+        btn.append(thumb, node("b", slot.name, "acc-pet-slot-label"),
+          node("small", active ? "동행 중 · ✓" : "함께 다니기", "acc-pet-slot-state"),
+          node("span", active ? "✓" : "", "acc-pet-slot-check"));
+        btn.addEventListener("click", () => sdAccPick("pet", active ? "" : slot.species));
+        petGrid.append(btn);
+      }
+      petGroup.append(petHead, petGrid);
+      root.append(petGroup);
+
+      const badgeGroup = node("section", "", "sdacc-group");
+      badgeGroup.setAttribute("data-sdacc-group", "badge");
+      const badgeHead = node("div", "", "sdacc-head");
+      badgeHead.append(node("b", "사원증 2종"), node("span", "알바 전용", "sst-acc-concept"),
+        node("small", "한 개 · 가슴에 달려요"));
+      const badgeGrid = node("div", "", "sdacc-grid is-badge");
+      for (const slot of acc.BADGES) {
+        const unlocked = acc.isUnlocked(business, slot.item);
+        const active = badge === slot.item;
+        const thumb = node("span", "", "acc-badge-thumb");
+        const tImg = document.createElement("img");
+        tImg.src = slot.image; tImg.alt = ""; tImg.decoding = "async";
+        thumb.append(tImg);
+        if (!unlocked) {
+          const box = node("div", "", "acc-badge-slot is-locked sdacc-badge");
+          box.setAttribute("data-sdacc-badge", slot.item);
+          const text = node("span", "", "acc-badge-text");
+          text.append(node("b", slot.name, "acc-badge-label"),
+            node("small", "잠김 · " + wonPrice(slot.price), "acc-badge-state"));
+          box.append(thumb, text);
+          const buyBtn = node("button", "구매", "acc-slot-buy");
+          buyBtn.type = "button";
+          buyBtn.setAttribute("data-sdacc-buy", "badge:" + slot.item);
+          buyBtn.addEventListener("click", event => { event.stopPropagation(); sdAccBuy("badge", slot.item, slot.name); });
+          box.append(buyBtn);
+          badgeGrid.append(box);
+          continue;
+        }
+        const btn = node("button", "", "acc-badge-slot sdacc-badge is-" + slot.item + (active ? " is-worn" : ""));
+        btn.type = "button";
+        btn.setAttribute("data-sdacc-badge", slot.item);
+        btn.setAttribute("aria-pressed", String(active));
+        btn.setAttribute("aria-label", slot.name + " · " + (active ? "착용 중 · 눌러서 해제" : "가슴에 달기"));
+        const text = node("span", "", "acc-badge-text");
+        text.append(node("b", slot.name, "acc-badge-label"),
+          node("small", active ? "착용 중 · 알바 전용" : "알바 전용", "acc-badge-state"));
+        btn.append(thumb, text, node("span", active ? "✓" : "", "acc-pet-slot-check"));
+        btn.addEventListener("click", () => sdAccPick("badge", active ? "" : slot.item));
+        badgeGrid.append(btn);
+      }
+      badgeGroup.append(badgeHead, badgeGrid);
+      root.append(badgeGroup);
+
+      /* 커피·텀블러 6종 (2026-12-27) — 한 잔: 주인공 SD 오른손에 컵을 쥐어 준다. 머그컵만 김. */
+      const drinkGroup = node("section", "", "sdacc-group");
+      drinkGroup.setAttribute("data-sdacc-group", "drink");
+      const drinkHead = node("div", "", "sdacc-head");
+      drinkHead.append(node("b", "커피·텀블러 6종"), node("small", "한 잔 · 손에 쥐고 다님"));
+      const drinkGrid = node("div", "", "sdacc-grid is-drink");
+      for (const slot of acc.DRINKS) {
+        const unlocked = acc.isUnlocked(business, slot.item);
+        const active = drink === slot.item;
+        const thumb = node("span", "", "acc-drink-thumb");
+        const tImg = document.createElement("img");
+        tImg.src = slot.image; tImg.alt = ""; tImg.decoding = "async";
+        thumb.append(tImg);
+        if (!unlocked) {
+          const box = node("div", "", "acc-drink-slot is-locked sdacc-drink is-" + slot.item);
+          box.setAttribute("data-sdacc-drink", slot.item);
+          box.append(thumb, node("b", slot.label, "acc-drink-label"),
+            node("small", "잠김 · " + wonPrice(slot.price), "acc-drink-state"));
+          const buyBtn = node("button", "구매", "acc-slot-buy");
+          buyBtn.type = "button";
+          buyBtn.setAttribute("data-sdacc-buy", "drink:" + slot.item);
+          buyBtn.addEventListener("click", event => { event.stopPropagation(); sdAccBuy("drink", slot.item, slot.label); });
+          box.append(buyBtn);
+          drinkGrid.append(box);
+          continue;
+        }
+        const btn = node("button", "", "acc-drink-slot sdacc-drink is-" + slot.item + (active ? " is-worn" : ""));
+        btn.type = "button";
+        btn.setAttribute("data-sdacc-drink", slot.item);
+        btn.setAttribute("aria-pressed", String(active));
+        btn.setAttribute("aria-label", slot.label + " · " + (active ? "들고 있음 · 눌러서 내려놓기" : "손에 쥐기"));
+        btn.append(thumb, node("b", slot.label, "acc-drink-label"),
+          node("small", active ? "들고 있음 · ✓" : (slot.steam ? "김 나는 머그" : "손에 쥐기"), "acc-drink-state"),
+          node("span", active ? "✓" : "", "acc-pet-slot-check"));
+        btn.addEventListener("click", () => sdAccPick("drink", active ? "" : slot.item));
+        drinkGrid.append(btn);
+      }
+      drinkGroup.append(drinkHead, drinkGrid);
+      root.append(drinkGroup);
+
+      const petSlot = acc.PETS.find(p => p.species === pet) || null;
+      const badgeSlot = acc.BADGES.find(b => b.item === badge) || null;
+      const drinkSlot = acc.DRINKS.find(d => d.item === drink) || null;
+      const wornParts = [petSlot && petSlot.name + " 펫 동행", badgeSlot && badgeSlot.name, drinkSlot && drinkSlot.label].filter(Boolean);
+      let noteText;
+      if (wornParts.length) noteText = wornParts.join(" · ") + " 착용 중"
+        + (drinkSlot ? (drinkSlot.steam ? " — 머그컵 위로 김이 피어오릅니다" : " — 컵이 SD 손을 가립니다") : " — 펫·사원증·컵은 함께 착용할 수 있어요");
+      else if (!acc.isUnlocked(business, "pet") && !acc.isUnlocked(business, "badge") && !acc.isUnlocked(business, "drink")) noteText = "잠긴 항목은 [구매] 후 누르면 바로 착용됩니다 (테스트 기간에는 결제 없이 열려요)";
+      else noteText = "펫을 누르면 캐릭터 옆에 함께 서고, 사원증은 가슴에, 컵은 손에 쥡니다 (3종 동시 착용 · 머그컵은 김)";
+      root.append(node("p", noteText, "sdacc-note"));
+      sdaccBody.replaceChildren(root);
+    }
+
     function cardOf(key, item) {
       const worn = (owner.char[key] || "none") === item.id;
       const card = node("button", "", "closet-card" + (worn ? " is-on" : ""));
@@ -17860,10 +18256,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const bottoms = catalog.bottom || [];
       gridTop.replaceChildren(...tops.map(item => cardOf("top", item)));
       gridBottom.replaceChildren(...bottoms.map(item => cardOf("bottom", item)));
-      if (expanded) {
+      if (expanded && !expanded.custom) {
         const {grid, key} = expanded;
         grid.replaceChildren(...catalog[key].map(item => cardOf(key, item)));
       }
+      if (expanded && expanded.custom) paintSdAcc();
       topCount.textContent = "상의  " + tops.length + "벌";
       bottomCount.textContent = "하의  " + bottoms.length + "벌";
       const names = CLOSET_TABS.map(entry => {
@@ -20563,16 +20960,21 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     },
   };
 
-  /* SD 액세서리 점검용 API (2026-12-27 펫 개편) — 상태창 버튼과 같은 함수(SGBAccessories)를 쓴다.
-     · state(이름) → {hat:"", glasses:"", necklace:"", pet:""|"cat"|"cat2"|"dog"|"dog2"|"capybara"|"llama"} · worn(이름) → 낀 칸 key 배열("pet" 등)
-     · pet(이름) → ""|"cat"|"cat2"|... · owns(key) → 샀는지(예: "cat2" · "acc_pet_cat2")
-     · toggle(이름, 펫 species) → 펫 착용·해제(같은 펫 다시 누르면 해제)
+  /* SD 액세서리 점검용 API (2026-12-27 펫 6종 + 사원증 2종 + 커피·텀블러 6종 · 목줄 제거) — 상태창 버튼과 같은 함수(SGBAccessories)를 쓴다.
+     · state(이름) → {hat:"", glasses:"", necklace:"", pet:""|"cat"|...|"llama", badge:""|"manager_id"|"staff_id", drink:""|"hot_cup"|...|"tumbler_glass"}
+     · worn(이름) → 낀 칸 key 배열("pet" · "badge" · "drink") · pet(이름) · badge(이름) · drink(이름)
+     · owns(key) → 샀는지(예: "cat2" · "acc_pet_cat2" · "manager_id" · "acc_drink_hot_cup")
+     · toggle(이름, 펫 species | 사원증 item | 컵 item) → 착용·해제(같은 걸 다시 누르면 해제)
+     · togglePet(이름, species) · toggleBadge(이름, item) · toggleDrink(이름, item) — 손이 안 보이는 7명은 reason:"no_hand"
      · toggle(이름, "hat"|"glasses"|"necklace") → 기존 3종은 개편 준비 중 reason:"retired"
-     · buy(펫 species | 펫 SKU) → [구매]와 같은 지급(테스트 기간 결제 없이) */
+     · buy(펫 species | 사원증 item | 컵 item | SKU) → [구매]와 같은 지급(테스트 기간 결제 없이) */
   window.SGBStaffAccessories = {
     state: function (name) { return window.SGBAccessories ? window.SGBAccessories.stateOf(getBusiness(), name) : {}; },
-    worn: function (name) { return window.SGBAccessories ? window.SGBAccessories.worn(getBusiness(), name).map(slot => slot.species ? "pet" : slot.key) : []; },
+    worn: function (name) { return window.SGBAccessories ? window.SGBAccessories.worn(getBusiness(), name).map(slot => slot.species ? "pet" : (slot.badge ? "badge" : slot.key)) : []; },
     pet: function (name) { return window.SGBAccessories ? (window.SGBAccessories.stateOf(getBusiness(), name).pet || "") : ""; },
+    badge: function (name) { return window.SGBAccessories ? (window.SGBAccessories.stateOf(getBusiness(), name).badge || "") : ""; },
+    drink: function (name) { return window.SGBAccessories ? (window.SGBAccessories.stateOf(getBusiness(), name).drink || "") : ""; },
+    canDrink: function (name) { return window.SGBAccessories ? window.SGBAccessories.canDrink(name) : false; },
     owns: function (key) { return window.SGBAccessories ? window.SGBAccessories.owns(getBusiness(), key) : false; },
     toggle: function (name, key) {
       const business = getBusiness();
@@ -20587,6 +20989,26 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     togglePet: function (name, species) {
       const business = getBusiness();
       const result = window.SGBAccessories ? window.SGBAccessories.togglePet(business, name, species) : {ok: false, reason: "missing"};
+      if (result.ok) {
+        window.SGBAccessories.refreshAll();
+        onChange();
+        if (panel === "staff-status" && dialog.open) render();
+      }
+      return result;
+    },
+    toggleBadge: function (name, item) {
+      const business = getBusiness();
+      const result = window.SGBAccessories ? window.SGBAccessories.toggleBadge(business, name, item) : {ok: false, reason: "missing"};
+      if (result.ok) {
+        window.SGBAccessories.refreshAll();
+        onChange();
+        if (panel === "staff-status" && dialog.open) render();
+      }
+      return result;
+    },
+    toggleDrink: function (name, item) {
+      const business = getBusiness();
+      const result = window.SGBAccessories ? window.SGBAccessories.toggleDrink(business, name, item) : {ok: false, reason: "missing"};
       if (result.ok) {
         window.SGBAccessories.refreshAll();
         onChange();

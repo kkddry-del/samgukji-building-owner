@@ -1191,8 +1191,8 @@ img,svg{display:block;}
 <!-- 캐릭터 승급(직급 5단계: 알바·사원·대리·과장·사장) 등급별 모습 — 2026-12-15 -->
 <link rel="stylesheet" href="rankup.css?v=all-1219">
 <link rel="stylesheet" href="shop-paid.css?v=energy-1225">
-<!-- 점장·직원 SD 액세서리(펫 6종 + 왼손 목줄, 기존 3종 잠금) — SD 겹쳐 그리기 · 상태창 칸 · 유료 잠금 — 2026-12-27 -->
-<link rel="stylesheet" href="staff-accessories.css?v=pet-acc-1227">
+<!-- 점장·직원 SD 액세서리(펫 6종 + 사원증 2종 + 커피·텀블러 6종, 기존 3종 잠금 · 머그컵 김) — SD 겹쳐 그리기 · 상태창 칸 · 유료 잠금 — 2026-12-27 -->
+<link rel="stylesheet" href="staff-accessories.css?v=cups-acc-1227">
 <style id="toon-login-style">
 #s-login .toon-login-logo{display:block;width:min(100%,370px);height:auto;margin:0 auto} @media(max-height:470px){#s-login .toon-login-logo{width:min(62%,196px)}}
 #app:has(#s-login.is-active)::before{opacity:.24}
@@ -1508,8 +1508,8 @@ img,svg{display:block;}
 @media(max-width:400px){#betaPanel .closet-collection .closet-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel-closet .closet-tabs .closet-tab{padding-inline:3px}}
 </style>
 <style>
-#betaPanel .closet-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-#betaPanel .closet-tabs .closet-tab{padding:4px;font-size:13px}
+#betaPanel .closet-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#betaPanel .closet-tabs .closet-tab{padding:4px 2px;font-size:11.5px;letter-spacing:-.03em;white-space:nowrap}
 #betaPanel .closet-tab::after{content:"  〉";margin:0}
 #betaPanel .closet-mirror{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(93px,1fr);gap:8px;padding:6px;margin:0;background:#f5f4f1;border:0}
 #betaPanel .closet-mirror::before,#betaPanel .cm-hint,#betaPanel .closet-collection .cm-side{display:none}
@@ -2479,7 +2479,7 @@ img,svg{display:block;}
 <script src="characters.js?v=reart25-1226"></script>
 <!-- 점장·직원 SD 액세서리 — 초상 앵커 표 · 저장·유료 잠금·SD 펫 겹치기 (garden.js·management.js보다 먼저) — 2026-12-27 -->
 <script src="staff-accessory-anchors.js?v=all-1219"></script>
-<script src="staff-accessories.js?v=pet-acc-1227"></script>
+<script src="staff-accessories.js?v=cups-acc-1227"></script>
 <script src="items.js?v=reart25-1226"></script>
 <script src="myeongmul.js?v=reart25-1226"></script>
 <script src="normal-characters.js?v=center-org-president-1220"></script>
@@ -2507,7 +2507,7 @@ img,svg{display:block;}
 </style>
 <script src="scout-characters.js?v=scout-portrait-colors-1221"></script>
 <script src="energy.js?v=energy-1225"></script>
-<script src="management.js?v=pet-acc-1227"></script>
+<script src="management.js?v=cups-acc-1227"></script>
 <script src="guide.js?v=cond-0758a9a8"></script>
 <script src="story.js?v=helper-names-1220"></script>
 <!-- 메인 스토리 퀘스트 13장 · 메인 91 · 서브 39 · 서브서브 80 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
@@ -2662,7 +2662,7 @@ img,svg{display:block;}
       : `<g transform="translate(${female?"227 505":"229 489"}) rotate(${female?6:-23})"><rect x="-17" y="-10" width="34" height="20" rx="5" fill="${band}" stroke="#574a39" stroke-width="2"/><path d="M-14-5H14" stroke="#fff9" stroke-width="3"/>${id==="gold"?"":'<circle r="14" fill="#152336" stroke="#ead196" stroke-width="4"/><path d="M-6-5L0 0L5-8" stroke="white" stroke-width="2" fill="none"/>'}</g>`;
     return '<svg aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" viewBox="0 0 640 960">'+art+'</svg>';
   }
-  function hero3dStack(cfg, gx, thumb){
+  function hero3dStack(cfg, gx, thumb, withAcc){
     var def = HERO3D[gx];
     if (!def) return null;
     if (!hero3dHas(def, "heads", cfg.face)) return null;
@@ -2696,7 +2696,7 @@ img,svg{display:block;}
     if (extra) imgs.push('<img data-hero3d-layer="extra" src="' + extra + '" alt="" draggable="false">');
     imgs.push('<img data-hero3d-layer="hair" src="' + hero3dFile(def, gx, "hair", cfg.hair, thumb) + '" alt="" draggable="false">');
     return '<div class="cc cc--' + gx + ' cc-hero3d" data-hero3d="1"><div class="cc-hero3d-fit">' +
-      imgs.join("") + extraLayer(cfg,gx) + '</div></div>';
+      imgs.join("") + extraLayer(cfg,gx) + (withAcc ? heroAccessoryLayer(cfg) : "") + '</div></div>';
   }
 
   /* 차림이 3D 기본 세트와 같은가 — 다르면 null */
@@ -2735,7 +2735,7 @@ img,svg{display:block;}
     if (opts.thumb) return null;
     var gx = genderOf(cfg);
     var thumb = !!opts.crop && opts.crop !== "hud" && opts.crop !== "bust";
-    var stack = hero3dStack(cfg, gx, thumb);
+    var stack = hero3dStack(cfg, gx, thumb, opts.frame === "full");
     if (stack){
       if (opts.frame === "full") return stack;
       return '<div class="cc-bust cc-hero3d" data-hero3d="1">' + cropWrap(opts.crop || "bust", stack, gx) + '</div>';
@@ -2747,12 +2747,12 @@ img,svg{display:block;}
       return '<div class="cc cc--' + gx + ' cc-hero3d" data-hero3d="1"><div class="cc-hero3d-fit">' +
         layers.map(function(src, i){
           return '<img class="cc-hero3d-l" data-hero3d-layer="' + names[i] + '" src="' + src + '" alt="" draggable="false">';
-        }).join("") + '</div></div>';
+        }).join("") + heroAccessoryLayer(cfg) + '</div></div>';
     }
     var full = hero3dSet(cfg, gx);
     if (!full) return null;
     return '<div class="cc cc--' + gx + ' cc-hero3d" data-hero3d="1"><img class="cc-l cc-hero3d-body" src="' +
-      full.body + '" alt="" draggable="false"></div>';
+      full.body + '" alt="" draggable="false">' + (heroAccessoryLayer(cfg).replace('class="acc-layer acc-hero"', 'class="acc-layer acc-hero acc-hero-stage"')) + '</div>';
   }
 
   /* 사무실 테이블 건너편 의자에 앉힌다 (2026-12-07 → 2026-12-08 옷별 9종 → 2026-12-15)
@@ -2857,6 +2857,7 @@ img,svg{display:block;}
     else s.push(partImg("beard", cfg.beard, thumb, tone, gx, cfg.face));
     s.push(partImg("hair", cfg.hair, thumb, tone, gx));
     s.push(extraLayer(cfg,gx));
+    if (opts.withAcc) s.push(heroAccessoryLayer(cfg));
     s.push('</div>');
     return s.join("");
   }
@@ -2879,8 +2880,55 @@ img,svg{display:block;}
     if (hero) return hero;
     if (opts.crop === "hud" || opts.crop === "bust") return '<div class="cc-bust">' + cropWrap(opts.crop, charStack(cfg, {}), gx) + '</div>';
     if (opts.crop) return cropWrap(opts.crop, charStack(cfg, {thumb: true}), gx);
-    if (opts.frame === "full") return charStack(cfg, {thumb: !!opts.thumb});
+    if (opts.frame === "full") return charStack(cfg, {thumb: !!opts.thumb, withAcc: true});
     return '<div class="cc-bust">' + cropWrap("bust", charStack(cfg, {}), gx) + '</div>';
+  }
+
+  /* 주인공 SD 액세서리(펫 6종 · 사원증 2종 · 커피·텀블러 6종) — 2026-12-27 현민 님
+     "옷장에서 주인공도 펫은 사용 가능할 수 있게끔 해 줘" "주인공이 사원증도 같이 달 수 있게"
+     "컵모양 여러개로 커피점 특색 낼수 있는걸로 3개정도 뽑아서 올려줘" "텀블러 종류로 2개만 해 주세요."
+     · staff-accessories.js 의 PET_SLOTS(species) · BADGE_SLOTS(item) · DRINK_SLOTS(item) 와 같은 id 를 쓴다.
+     · 저장: state.char.pet ("" | cat | cat2 | dog | dog2 | capybara | llama)
+             state.char.badge ("" | manager_id | staff_id)
+             state.char.drink ("" | hot_cup | iced_americano | matcha_latte | ceramic_mug | tumbler_steel | tumbler_glass)
+       — 모르는 값은 빈 값(해제).
+     · 컵은 주인공 오른손(화면 오른쪽 손)에 쥐어 준다 — 남(들어 올린 손) · 여(내린 손) 위치는 CSS .acc-hero > .acc-drink.
+       뚜껑 없는 머그컵(ceramic_mug)만 김이 피어오른다(.acc-steam). */
+  var SDACC_PETS = ["cat", "cat2", "dog", "dog2", "capybara", "llama"];
+  var SDACC_BADGES = ["manager_id", "staff_id"];
+  var SDACC_DRINKS = ["hot_cup", "iced_americano", "matcha_latte", "ceramic_mug", "tumbler_steel", "tumbler_glass"];
+  function normSdAccPet(v){ return SDACC_PETS.indexOf(v) >= 0 ? v : ""; }
+  function normSdAccBadge(v){ return SDACC_BADGES.indexOf(v) >= 0 ? v : ""; }
+  function normSdAccDrink(v){ return SDACC_DRINKS.indexOf(v) >= 0 ? v : ""; }
+  /* 전신 그림(.cc-hero3d-fit / .cc 640×960 무대) 위에 펫·사원증·컵 레이어를 얹는다.
+     SD 캐릭터의 .acc-layer 와 같은 구조·같은 애니메이션(staff-accessories.css)을 쓰고,
+     무대 비율만 .acc-hero 규칙이 바꾼다. 얼굴 크롭·썸네일에는 넣지 않는다. */
+  function heroAccessoryLayer(cfg){
+    if (!cfg) return "";
+    var pet = normSdAccPet(cfg.pet);
+    var badge = normSdAccBadge(cfg.badge);
+    var drink = normSdAccDrink(cfg.drink);
+    if (!pet && !badge && !drink) return "";
+    var acc = window.SGBAccessories;
+    var petSlot = null, badgeSlot = null, drinkSlot = null;
+    if (acc && acc.PETS) petSlot = acc.PETS.filter(function(p){ return p.species === pet; })[0] || null;
+    if (acc && acc.BADGES) badgeSlot = acc.BADGES.filter(function(b){ return b.item === badge; })[0] || null;
+    if (acc && acc.DRINKS) drinkSlot = acc.DRINKS.filter(function(d){ return d.item === drink; })[0] || null;
+    if (!petSlot && !badgeSlot && !drinkSlot) return "";
+    var html = '<span class="acc-layer acc-hero" aria-hidden="true"'
+      + (petSlot ? ' data-sga-pet="' + petSlot.species + '"' : "")
+      + (badgeSlot ? ' data-sga-badge="' + badgeSlot.item + '"' : "")
+      + (drinkSlot ? ' data-sga-drink="' + drinkSlot.item + '"' : "") + '>';
+    if (petSlot) html += '<span class="acc-pet is-' + petSlot.species + '"><img src="' + petSlot.image + '" alt="" draggable="false"></span>';
+    if (badgeSlot) html += '<img class="acc-badge is-' + badgeSlot.item + '" src="' + badgeSlot.image + '" alt="" draggable="false">';
+    if (drinkSlot) {
+      var ar = Number(drinkSlot.aspect) || 0.5;
+      html += '<span class="acc-drink is-' + drinkSlot.item + (drinkSlot.steam ? ' has-steam' : '') + '" data-acc-drink-item="' + drinkSlot.item
+        + '" style="--acc-drink-ar:' + ar.toFixed(3) + '"><img src="' + drinkSlot.image + '" alt="" draggable="false">'
+        + (drinkSlot.steam ? '<span class="acc-steam" aria-hidden="true"><i></i><i></i><i></i></span>' : "") + '</span>';
+    }
+    html += '</span>';
+    return html;
   }
 
   function normChar(cfg){
@@ -2891,6 +2939,9 @@ img,svg{display:block;}
       var ok = g.items.some(function(it){ return it.id === c[g.key]; });
       if (!ok) c[g.key] = DEFAULT_CHARACTER[gx][g.key];
     });
+    c.pet = normSdAccPet(c.pet);
+    c.badge = normSdAccBadge(c.badge);
+    c.drink = normSdAccDrink(c.drink);
     return c;
   }
 
@@ -2905,12 +2956,14 @@ img,svg{display:block;}
       gender:"m",
       hair:"pomade", face:"round", skin:"light", beard:"none", glasses:"none",
       top:"suit", bottom:"slacks", shoes:"derby",
-      outfit:"suit" /* 사무실 미니 캐릭터가 쓰는 예전 값 — top과 같이 맞춘다 */
+      outfit:"suit", /* 사무실 미니 캐릭터가 쓰는 예전 값 — top과 같이 맞춘다 */
+      pet:"", badge:"", drink:"" /* 주인공 SD 액세서리 — 펫 한 마리 · 사원증 한 개 · 컵 한 잔 (2026-12-27) */
     },
     f: {
       gender:"f",
       hair:"straight", face:"oval", skin:"light", make:"none",
-      top:"blazer", bottom:"mini", shoes:"pumps"
+      top:"blazer", bottom:"mini", shoes:"pumps",
+      pet:"", badge:"", drink:""
     }
   };
   var state = {
@@ -2977,6 +3030,10 @@ img,svg{display:block;}
       state.char = {...DEFAULT_CHARACTER[savedGender]};
       const groups = GROUPS_BY_GENDER[savedGender];
       state.char.accessory = wardrobeExtras.find(x => x.id === saved.char?.accessory)?.id || "none";
+      /* 주인공 SD 액세서리(펫·사원증·컵) — 저장값이 알 수 없는 값이면 해제("")로 둔다(2026-12-27). */
+      state.char.pet = normSdAccPet(saved.char && saved.char.pet);
+      state.char.badge = normSdAccBadge(saved.char && saved.char.badge);
+      state.char.drink = normSdAccDrink(saved.char && saved.char.drink);
       // 예전 저장본은 의상 한 벌(outfit)만 골랐다 — 상의로 옮겨 준다.
       const legacyOutfit = saved.char && saved.char.outfit;
       if (savedGender === "m" && legacyOutfit
@@ -5128,6 +5185,18 @@ img,svg{display:block;}
        여기서 바꾸고 저장하면 프로필 초상·상단 얼굴·메인·사무실 캐릭터가 한 번에 바뀐다.
        사무실은 이미 그려 둔 사장 그림이 있어 그 자리에서 다시 그려 준다. */
     setCharPart: (group, id) => {
+      /* 주인공 SD 액세서리(펫·사원증·컵) — 옷장 'SD 액세서리' 탭이 부른다(2026-12-27).
+         id 가 "" 이면 해제. 모르는 값은 false. */
+      if (group === "pet" || group === "badge" || group === "drink") {
+        const next = group === "pet" ? normSdAccPet(id || "") : (group === "badge" ? normSdAccBadge(id || "") : normSdAccDrink(id || ""));
+        if (String(id || "") !== "" && !next) return false;
+        if ((state.char[group] || "") === next) return false;
+        state.char[group] = next;
+        saveProfile();
+        renderMain();
+        if (interior && typeof interior.refreshPlayer === "function") interior.refreshPlayer();
+        return true;
+      }
       if (!["top","bottom","accessory","face","hair","beard","make"].includes(group)) return false;
       const target = group === "accessory" ? {items:wardrobeExtras} : curGroups(state.char).find(g => g.key === group);
       if (!target || !target.items.some(item => item.id === id)) return false;

@@ -1,13 +1,19 @@
 /* =========================================================================
-   점장·직원 SD 액세서리 — 펫(고양이·강아지) + 왼손 목줄 (2026-12-27 현민 님)
+   점장·직원 SD 액세서리 — 펫 6종 + 사원증 2종 (2026-12-27 현민 님)
    -------------------------------------------------------------------------
    · 새 그림을 그리지 않는다 — SD 스프라이트를 감싸는 상자(.ia-art · .le-flip ·
      상태창 SD 미리보기 · 머리 위 카드 .sgb-peek-sd 등) 위에 .acc-layer 를 얹고,
-     그 안에 펫 그림(.acc-pet)과 SVG 곡선 목줄(.acc-leash)을 그린다.
+     그 안에 펫 그림(.acc-pet)과 사원증 그림(.acc-badge)을 그린다.
+   · 2026-12-27 지시 "근데 목줄 그냥 없애는게 좋을거 같아" — SVG 목줄(붉은 끈·금색 고리 점)은
+     6종 모두 완전히 뺐다. 펫은 그림만 서서 종별 애니메이션으로 움직인다.
    · 크기·위치는 모두 % — 그림 상자 크기가 달라도 같은 비율로 따라간다.
-     · 펫: 캐릭터 발밑 오른쪽 옆(왼손 쪽) — 높이 44%, 왼쪽 74%, 바닥 1%
-     · 목줄: 왼손(가로 72% · 세로 61%) → 펫 목걸이 고리 — 좌표는 staff-accessories.js
-       layoutLeash 가 레이어 실제 px 로 잡는다(SVG viewBox = 레이어 px).
+     · 펫: 캐릭터 오른쪽 옆 — 높이 44%, 왼쪽 74%, 바닥 1%
+     · 사원증: 가슴 앞(목에서 내려온 사원증) — 가로 50% 가운데, top 52%, 높이 23%
+       (2026-12-27 현민 님 "점장 사원증 착용샷이 너무 위로 올라왔어 가슴정도에 맞춰줘" →
+        top 46%→52% · 높이 24%→23% 로 내렸다. 줄 끝이 목·깃 아래에 걸리고 카드가
+        가슴 가운데에 온다. 머리가 작고 몸이 늘씬한 SD(서하·초선·공손찬·원소)는
+        staff-accessories.js 의 BADGE_FIT 이 레이어에 --acc-badge-top / --acc-badge-height
+        를 따로 준다.)
    · 기존 3종(모자·안경·목걸이)은 2026-12-27 개편으로 잠김 — 모양 규칙은 상점의
      '판매 중지' 카드 미리보기에만 남아 있다.
    ========================================================================= */
@@ -18,7 +24,7 @@
 /* 프로필 초상 상자 — 초상 위 레이어의 기준 (2026-12-19 프로필 일치 추가) */
 .sst-photo-art, .profile-portrait, .st-face { position: relative; }
 
-/* 겹치는 레이어 — SD 그림과 정확히 같은 상자 (펫·목줄이 밖으로 나가도 잘리지 않게) */
+/* 겹치는 레이어 — SD 그림과 정확히 같은 상자 (펫·사원증이 밖으로 나가도 잘리지 않게) */
 .acc-layer {
   position: absolute; inset: 0; z-index: 2;
   display: block; pointer-events: none;
@@ -26,7 +32,8 @@
 }
 
 /* =========================================================================
-   펫(고양이·강아지) — 캐릭터 발밑 오른쪽(왼손 쪽)에 서서 살랑살랑 움직인다
+   펫 6종(고양이·강아지·카피바라·라마) — 캐릭터 오른쪽 옆에 서서 살랑살랑 움직인다
+   (2026-12-27 목줄 제거 — 그림만 남는다)
    ========================================================================= */
 .acc-layer > .acc-pet {
   position: absolute; left: 74%; bottom: 1%; height: 44%;
@@ -100,34 +107,105 @@
 }
 
 /* =========================================================================
-   SVG 곡선 목줄 — 왼손 → 펫 목걸이 고리 (붉은 가죽 끈 + 하이라이트 + 금색 고리)
+   사원증 2종 — SD 가슴 앞(목에서 내려온 사원증)
+   · 가로 50% 가운데 · top 52% · 높이 23% → 줄 끝이 목·깃 아래에 걸리고
+     카드가 가슴 가운데(58~76%)에 앉는다 (2026-12-27 가슴 높이 보정)
+   · 머리가 작고 몸이 늘씬한 SD 는 레이어에 --acc-badge-top · --acc-badge-height 를
+     따로 받아 그 값으로 그린다(staff-accessories.js BADGE_FIT)
+   · 펫(.acc-pet, 왼쪽 74%)과 같은 레이어에 함께 있어도 서로 겹치지 않는다
    ========================================================================= */
-.acc-layer > .acc-leash {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  display: block; overflow: visible; pointer-events: none; z-index: 2;
+.acc-layer > .acc-badge {
+  position: absolute; left: 50%; top: var(--acc-badge-top, 52%); height: var(--acc-badge-height, 23%);
+  display: block; width: auto; max-width: none;
+  margin: 0; padding: 0; border: 0; border-radius: 0; background: none;
+  object-fit: contain; pointer-events: none; z-index: 1;
+  transform: translateX(-50%) rotate(0deg);
+  transform-origin: 62% 4%;
+  filter: drop-shadow(0 1px 1.4px rgba(40, 24, 8, .32));
+  animation: acc-badge-sway 3.2s ease-in-out infinite;
+  -webkit-user-drag: none; user-select: none;
 }
-.acc-leash path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.acc-leash-shadow { stroke: #4e180e; opacity: .4; }
-.acc-leash-main { stroke: #b6382b; }
-.acc-leash-hi { stroke: #f6a58d; opacity: .72; }
-.acc-leash-ring { fill: #f4c757; stroke: #8b5a13; }
-.acc-leash-ring-hi { fill: #fff3bd; opacity: .95; }
-.acc-leash-grip { fill: #f4c757; stroke: #8b5a13; }
-.acc-leash-sway {
-  transform-box: view-box;
-  animation: acc-leash-sway 2.1s ease-in-out infinite;
-}
-@keyframes acc-leash-sway {
-  0%, 100% { transform: rotate(0deg); }
-  32% { transform: rotate(1.3deg); }
-  60% { transform: rotate(-.9deg); }
-  82% { transform: rotate(.7deg); }
+@keyframes acc-badge-sway {
+  0%, 100% { transform: translateX(-50%) rotate(-1.6deg); }
+  50% { transform: translateX(-50%) rotate(1.8deg); }
 }
 @media (prefers-reduced-motion: reduce) {
   .acc-layer > .acc-pet,
   .acc-layer > .acc-pet > img,
-  .acc-leash-sway { animation: none !important; }
+  .acc-layer > .acc-badge { animation: none !important; }
 }
+
+/* =========================================================================
+   커피·텀블러 6종 — SD 손 좌표(HAND_ANCHORS)에 컵 중심을 맞춰 SD·손 위에 덮는다 (2026-12-27)
+   "커피모양 좀더 현실적이게 바꿔주고 손위치로 딱 맞춰서 손 안보이게 해줘"
+   · left/top 은 staff-accessories.js buildDrink 가 손 앵커 %로 인라인 지정.
+   · 높이는 컵 종류별 14~17% (--acc-drink-h) · 가로세로 비율 --acc-drink-ar (webp 실측).
+   · z-index 3 → 펫(1)·사원증(1)보다 위라 손을 완전히 가린다.
+   · 뚜껑 없는 머그컵(.has-steam)만 위로 옅은 김(.acc-steam)이 피어오른다 (높이 10~14px @ SD 256).
+   ========================================================================= */
+.acc-layer > .acc-drink {
+  position: absolute; left: 50%; top: 50%;
+  display: block; height: var(--acc-drink-h, 15%);
+  aspect-ratio: var(--acc-drink-ar, .5);
+  transform: translate(-50%, -50%);
+  pointer-events: none; z-index: 3;
+  filter: drop-shadow(0 1.5px 1.5px rgba(40, 24, 8, .32));
+  -webkit-user-drag: none; user-select: none;
+}
+.acc-layer > .acc-drink > img {
+  display: block; width: 100%; height: 100%;
+  margin: 0; padding: 0; border: 0; border-radius: 0; background: none;
+  object-fit: contain; max-width: none;
+  -webkit-user-drag: none; user-select: none;
+}
+/* 김 — 머그컵 입구 위로 피어오르는 반투명 줄기 3개 (blur · 천천히 루프) */
+.acc-drink > .acc-steam {
+  position: absolute; left: 50%; bottom: 86%;
+  display: block; width: 64%; height: 34%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.acc-steam > i {
+  position: absolute; bottom: 0; display: block;
+  width: 30%; height: 100%; border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 100%, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .95) 36%, rgba(238, 242, 248, .72) 64%, rgba(196, 206, 220, .42) 82%, rgba(255, 255, 255, 0) 100%);
+  filter: blur(.7px) drop-shadow(0 0 1.5px rgba(90, 72, 50, .45));
+  opacity: 0;
+  animation: acc-steam-rise 3.2s ease-in-out infinite;
+}
+.acc-steam > i:nth-child(1) { left: 10%; animation-delay: 0s; }
+.acc-steam > i:nth-child(2) { left: 40%; height: 116%; animation-delay: -1.05s; }
+.acc-steam > i:nth-child(3) { left: 68%; height: 88%; animation-delay: -2.1s; }
+@keyframes acc-steam-rise {
+  0%   { transform: translate(0, 24%) scaleX(.72); opacity: 0; }
+  22%  { opacity: .78; }
+  50%  { transform: translate(-13%, -8%) scaleX(1.05); opacity: .62; }
+  78%  { transform: translate(11%, -34%) scaleX(1.22); opacity: .32; }
+  100% { transform: translate(-6%, -58%) scaleX(1.3); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .acc-steam > i { animation: none !important; transform: translate(-50%, -20%) scaleX(1.05); opacity: .34; }
+  .acc-steam > i:nth-child(1) { transform: translate(-120%, -22%); }
+  .acc-steam > i:nth-child(2) { transform: translate(-55%, -34%); }
+  .acc-steam > i:nth-child(3) { transform: translate(0%, -20%); }
+}
+
+/* =========================================================================
+   주인공 전신(3D 카툰 · 640×960 무대) 위 SD 액세서리 — 2026-12-27 현민 님
+   "옷장에서 주인공도 펫은 사용 가능할 수 있게끔 해 줘" "주인공이 사원증도 같이 달 수 있게"
+   · SD 캐릭터의 .acc-layer 와 같은 구조·같은 애니메이션을 그대로 쓴다.
+   · 무대가 SD 그림보다 길쭉해서 비율만 바꾼다:
+       펫 — 캐릭터 오른쪽 발 옆 · 높이 20% · 왼쪽 67% · 바닥 5%(신발 바닥과 같은 선)
+       사원증 — 목·깃 아래에서 가슴 가운데 · top 25% · 높이 15%
+   · 한 장 그림(.cc-hero3d-body)만 있는 차림은 무대 안쪽 상자(.acc-hero-stage)로 맞춘다.
+   ========================================================================= */
+.acc-layer.acc-hero { z-index: 3; }
+.acc-layer.acc-hero > .acc-pet { left: 67%; bottom: 5%; height: 20%; }
+.acc-layer.acc-hero > .acc-badge { top: 25%; height: 15%; }
+/* 주인공 컵 — 주인공 오른손(화면 오른쪽 손)에 쥐어 준다. 남: 가슴 앞에 올린 손(59%, 34.4%) · 여: 내린 오른손(62.8%, 54.4%) */
+.acc-layer.acc-hero > .acc-drink { left: 59%; top: 34.4%; height: 10%; }
+.cc--f .acc-layer.acc-hero > .acc-drink { left: 62.8%; top: 54.4%; height: 10%; }
+.acc-layer.acc-hero.acc-hero-stage { inset: 4.5% 4.15% 3.8% 4.15%; }
 /* 그림(<img>) 위 레이어 — 자리·크기는 JS 가 그림의 실제 표시 사각형에 맞춰 px 로 준다 */
 .acc-layer.acc-image { inset: auto; }
 /* 그림이 숨겨지면(사진↔SD 전환 등) 바로 뒤 레이어도 함께 숨는다 */
@@ -217,6 +295,12 @@ img[hidden] + .acc-layer { display: none !important; }
 }
 .shop-acc-art.is-pet { aspect-ratio: auto; }
 .shop-acc-art.is-pet .shop-acc-box { height: 82%; aspect-ratio: 1 / 1.1; }
+.shop-acc-art.is-badge { aspect-ratio: auto; }
+.shop-acc-art.is-badge .shop-acc-box { height: 90%; aspect-ratio: 3 / 4.4; }
+/* 커피·텀블러 6종 — 컵 webp 그대로 (머그는 가로로 넓고 텀블러는 길쭉) · 카드 그림 칸 높이는 다른 카드와 같게 */
+.shop-acc-art.is-drink { aspect-ratio: 1.5; position: relative; display: block; }
+.shop-acc-art.is-drink .shop-acc-box { position: absolute; inset: 12px 12px; display: block; width: auto; height: auto; aspect-ratio: auto; }
+.shop-acc-art.is-drink .shop-acc-pet-img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(40, 24, 8, .26)); }
 .shop-acc-pet-img {
   display: block; width: 100%; height: 100%; object-fit: contain;
   filter: drop-shadow(0 2px 2px rgba(40, 24, 8, .28));
@@ -234,7 +318,7 @@ img[hidden] + .acc-layer { display: none !important; }
 }
 
 /* =========================================================================
-   상태창(직원 상세 카드) 안 — SD 미리보기(펫·목줄 포함) 옆 펫 2칸 + 잠긴 기존 3종
+   상태창(직원 상세 카드) 안 — SD 미리보기(펫·사원증 포함) 옆 펫 6칸 + 사원증 2종 + 잠긴 기존 3종
    ========================================================================= */
 .sst-accessory .sst-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .sst-acc-free {
@@ -243,7 +327,7 @@ img[hidden] + .acc-layer { display: none !important; }
   color: #6b4a12; font-size: 9.5px; font-weight: 900; letter-spacing: .01em;
 }
 .sst-acc-body { display: flex; align-items: stretch; gap: 8px; }
-/* 미리보기 — SD 를 왼쪽에 두고 오른쪽 여백에 펫과 목줄이 들어간다.
+/* 미리보기 — SD 를 왼쪽에 두고 오른쪽 여백에 펫이 들어간다.
    (가로 폭은 가장 넓은 SD 비율 0.85 + 펫이 나가는 만큼을 담도록 134px) */
 .sst-acc-preview {
   flex: none; display: flex; align-items: flex-end; justify-content: flex-start;
@@ -366,6 +450,83 @@ img[hidden] + .acc-layer { display: none !important; }
 .acc-retired-chip .acc-retired-state { font-size: 8px; font-weight: 800; line-height: 1.2; color: #9b8b6f; white-space: nowrap; }
 .sst-acc-note { margin: 0; padding: 0 2px; color: var(--ink-soft, #6b5c44); font-size: 10.5px; font-weight: 700; line-height: 1.45; word-break: keep-all; }
 
+/* 사원증 2종 — 펫 6종 아래 한 줄 (알바 전용 콘셉트 · 전 캐릭터 착용) */
+.sst-acc-badges { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+.sst-acc-badges-head { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.sst-acc-badges-title { font-size: 10px; font-weight: 900; letter-spacing: .01em; color: var(--ink-soft, #6b5c44); line-height: 1.2; }
+.sst-acc-concept {
+  flex: none; padding: 1px 6px 2px; border-radius: 999px;
+  border: 1px solid rgba(83, 130, 214, .75); background: rgba(228, 240, 255, .95);
+  color: #1f4f9e; font-size: 8.5px; font-weight: 900; line-height: 1.25; letter-spacing: .01em;
+}
+.sst-acc-badges-note { font-size: 8.5px; font-weight: 800; color: var(--ink-mute, #8a7a5e); line-height: 1.2; }
+.sst-acc-badge-row { display: flex; gap: 5px; }
+.acc-badge-slot {
+  position: relative; flex: 1 1 0; min-width: 0;
+  display: flex; align-items: center; gap: 6px; text-align: left;
+  padding: 4px 7px 4px 5px; border: 1.5px dashed rgba(120, 140, 180, .72); border-radius: 11px;
+  background: linear-gradient(180deg, rgba(250, 252, 255, .96), rgba(228, 236, 249, .96));
+  color: var(--ink-2, #28456f); cursor: pointer; touch-action: manipulation;
+  transition: transform .12s ease, filter .12s ease; overflow: hidden;
+}
+.acc-badge-slot:hover { filter: brightness(1.04); }
+.acc-badge-slot:active { transform: scale(.96); }
+.acc-badge-slot:focus-visible { outline: 3px solid #ffe066; outline-offset: 2px; }
+.acc-badge-slot.is-worn {
+  border-style: solid; border-color: #4f80cc;
+  background: linear-gradient(180deg, #e7f1ff, #c9dffb);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7), 0 3px 8px -5px rgba(20, 40, 80, .55);
+}
+.acc-badge-slot.is-locked { border-style: dashed; border-color: rgba(150, 132, 100, .5); cursor: default; }
+.acc-badge-slot:disabled { opacity: .74; }
+.acc-badge-thumb { display: block; width: 24px; height: 36px; flex: none; }
+.acc-badge-thumb img {
+  display: block; width: 100%; height: 100%; object-fit: contain;
+  filter: drop-shadow(0 1px 1px rgba(40, 24, 8, .25));
+}
+.acc-badge-slot.is-worn .acc-badge-thumb img { animation: acc-pet-slot-hop 1.9s ease-in-out infinite; transform-origin: 64% 6%; }
+.acc-badge-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
+.acc-badge-label { display: block; font-size: 10px; font-weight: 900; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acc-badge-state { display: block; font-size: 8px; font-weight: 800; line-height: 1.2; color: var(--ink-mute, #7d7a6a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acc-badge-slot.is-worn .acc-badge-state { color: #24549e; }
+.acc-badge-slot .acc-pet-slot-check { top: 2px; right: 3px; }
+
+/* 커피·텀블러 6종 (상태창 · 주인공 옷장 공용 칸) — 사원증 2종 아래 3열×2줄 */
+.sst-acc-drinks { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+.sst-acc-drinks-head { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.sst-acc-drinks-title { font-size: 10px; font-weight: 900; letter-spacing: .01em; color: var(--ink-soft, #6b5c44); line-height: 1.2; }
+.sst-acc-drinks-note { font-size: 8.5px; font-weight: 800; color: var(--ink-mute, #8a7a5e); line-height: 1.2; }
+.sst-acc-drinks-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px 4px; }
+.acc-drink-slot {
+  position: relative; flex: none; min-width: 0; min-height: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  padding: 4px 2px 5px; border: 1.5px dashed rgba(183, 138, 60, .72); border-radius: 11px;
+  background: linear-gradient(180deg, rgba(255, 253, 247, .95), rgba(243, 229, 199, .95));
+  color: var(--ink-2, #6b4a12); cursor: pointer; touch-action: manipulation;
+  transition: transform .12s ease, filter .12s ease; overflow: hidden;
+}
+.acc-drink-slot:hover { filter: brightness(1.04); }
+.acc-drink-slot:active { transform: scale(.95); }
+.acc-drink-slot:focus-visible { outline: 3px solid #ffe066; outline-offset: 2px; }
+.acc-drink-slot.is-worn {
+  border-style: solid; border-color: #c9962f;
+  background: linear-gradient(180deg, #fff3cf, #f0d48d);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .65), 0 3px 8px -5px rgba(40, 25, 5, .6);
+}
+.acc-drink-slot.is-locked, .acc-drink-slot.is-nohand { border-style: dashed; border-color: rgba(150, 132, 100, .5); cursor: default; }
+.acc-drink-slot.is-nohand { opacity: .66; }
+.acc-drink-slot.is-nohand .acc-drink-thumb img { filter: grayscale(.55); }
+.acc-drink-thumb { display: block; width: 32px; height: 36px; flex: none; }
+.acc-drink-thumb img {
+  display: block; width: 100%; height: 100%; object-fit: contain;
+  filter: drop-shadow(0 1px 1px rgba(40, 24, 8, .25));
+}
+.acc-drink-slot.is-worn .acc-drink-thumb img { animation: acc-pet-slot-hop 1.9s ease-in-out infinite; transform-origin: 50% 90%; }
+.acc-drink-label { display: block; width: 100%; font-size: 9.5px; font-weight: 900; line-height: 1.15; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.02em; }
+.acc-drink-state { display: block; width: 100%; font-size: 8px; font-weight: 800; line-height: 1.15; color: var(--ink-mute, #8a7a5e); text-align: center; word-break: keep-all; }
+.acc-drink-slot.is-worn .acc-drink-state { color: #8a5a10; }
+.acc-drink-slot .acc-pet-slot-check { top: 2px; right: 3px; }
+
 @media (max-width: 480px) {
   .sst-acc-preview { width: 118px; height: 112px; padding: 5px 3px 2px 5px; }
   .sst-acc-body { gap: 6px; }
@@ -377,6 +538,14 @@ img[hidden] + .acc-layer { display: none !important; }
   .acc-pet-slot-label { font-size: clamp(7px, 2.05vw, 8.8px); letter-spacing: -.03em; }
   .acc-pet-slot-state { font-size: 7.5px; }
   .acc-pet-slot-check { width: 11px; height: 11px; font-size: 8px; line-height: 11px; top: 1px; right: 2px; }
+  .sst-acc-badges-title { font-size: 9px; }
+  .acc-badge-slot { gap: 4px; padding: 3px 5px 3px 4px; border-radius: 9px; }
+  .acc-badge-thumb { width: 21px; height: 32px; }
+  .acc-badge-label { font-size: 9.5px; }
+  .acc-badge-state { font-size: 7.5px; }
+  .acc-drink-thumb { width: 26px; height: 32px; }
+  .acc-drink-label { font-size: clamp(7px, 2.05vw, 8.8px); letter-spacing: -.03em; }
+  .acc-drink-state { font-size: 7.5px; }
   .acc-slot-art { width: 28px; height: 36px; }
   .acc-slot-label { font-size: 9.5px; }
   .acc-slot-state { font-size: 8px; }
@@ -386,5 +555,40 @@ img[hidden] + .acc-layer { display: none !important; }
   .acc-retired-chip .acc-retired-state { font-size: 7.5px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .acc-pet-slot.is-worn .acc-pet-thumb img { animation: none !important; }
+  .acc-pet-slot.is-worn .acc-pet-thumb img,
+  .acc-badge-slot.is-worn .acc-badge-thumb img { animation: none !important; }
+}
+
+/* =========================================================================
+   내 옷장 — 'SD 액세서리' 탭 모달 (주인공 펫 6종 + 사원증 2종) — 2026-12-27
+   · 직원 상태창의 .acc-pet-slot · .acc-badge-slot · .acc-slot-buy 를 그대로 쓴다.
+   ========================================================================= */
+#betaPanel .sdacc-body {
+  display: flex; flex-direction: column; gap: 10px;
+  min-height: 0; overflow-y: auto; padding: 2px 0 12px;
+}
+#betaPanel .sdacc-group { display: flex; flex-direction: column; gap: 6px; }
+#betaPanel .sdacc-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#betaPanel .sdacc-head b { font-size: 13px; font-weight: 900; color: #28456f; }
+#betaPanel .sdacc-head small { font-size: 10.5px; font-weight: 800; color: #8a7a5e; }
+#betaPanel .sdacc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+#betaPanel .sdacc-grid.is-badge { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#betaPanel .sdacc-grid.is-drink { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#betaPanel .sdacc-grid .sdacc-drink { width: 100%; padding: 8px 3px 8px; }
+#betaPanel .sdacc-grid .acc-drink-thumb { width: 46px; height: 50px; }
+#betaPanel .sdacc-grid .acc-drink-label { font-size: 11px; }
+#betaPanel .sdacc-grid .acc-drink-state { font-size: 9px; }
+#betaPanel .sdacc-grid .acc-pet-slot { width: 100%; padding: 8px 3px 8px; }
+#betaPanel .sdacc-grid .acc-pet-thumb { width: 50px; height: 50px; }
+#betaPanel .sdacc-grid .acc-pet-slot-label { font-size: 11px; }
+#betaPanel .sdacc-grid .acc-pet-slot-state { font-size: 9px; }
+#betaPanel .sdacc-grid .acc-badge-slot { width: 100%; padding: 6px 8px 6px 6px; }
+#betaPanel .sdacc-grid .acc-badge-thumb { width: 34px; height: 50px; }
+#betaPanel .sdacc-grid .acc-badge-label { font-size: 11px; }
+#betaPanel .sdacc-grid .acc-badge-state { font-size: 9px; }
+#betaPanel .sdacc-note { margin: 0; color: #6b5c44; font-size: 11px; font-weight: 700; line-height: 1.45; word-break: keep-all; }
+@media (max-width: 480px) {
+  #betaPanel .sdacc-grid .acc-pet-thumb { width: 44px; height: 44px; }
+  #betaPanel .sdacc-grid .acc-badge-thumb { width: 30px; height: 44px; }
+  #betaPanel .sdacc-grid .acc-drink-thumb { width: 40px; height: 44px; }
 }
