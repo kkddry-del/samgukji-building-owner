@@ -1099,7 +1099,7 @@
         },
         {
           id: "s5-5",
-          title: "직원 뽑기 두 번째 캡슐",
+          title: "세금 관리비 각종 명세서... 머리아퍼",
           go: "staffHire",
           desc: "직원 뽑기 캡슐을 한 번 더 돌려 새 직원을 맞이한다.",
           cond: {kind: "chapterDraw", target: "staff", n: 1},
