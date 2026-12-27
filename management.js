@@ -19998,15 +19998,14 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   }
 
   /* 2026-12-25 현민 님 — 정약용(부동산) 대사 뒤 텃밭 관리로 이어지는 흐름에서만 상단 '닫기' 버튼이
-     깜빡인다(평소 텃밭 관리를 열었을 때는 그대로). 부동산 대화(s2-2 estateMoran)를 본 뒤 s2-2 보상을
-     받기 전까지, 그리고 텃밭 재회(s2-3 jojoReunion)를 본 뒤 s2-3 보상을 받기 전까지 두 대사를 다
-     지나면 더는 깜빡이지 않는다. 버튼을 눌러 창을 닫으면 close 이벤트에서 바로 끈다. */
+     깜빡인다(평소 텃밭 관리를 열었을 때는 그대로). 텃밭 재회(s2-3 jojoReunion)를 본 뒤 s2-3 보상을
+     받기 전까지 깜빡이고, 보상을 받으면 더는 깜빡이지 않는다. 버튼을 눌러 창을 닫으면 close 이벤트에서
+     바로 끈다. 2026-12-27 현민 님 — s2-2(부동산 대화)는 텃밭을 안 가도 되므로 estateMoran 분기는 뺐다. */
   function gardenClosePulseWanted(business) {
     const story = business && business.story;
     if (!story || Number(story.chapter) !== 2) return false;
     const beats = story.beats && typeof story.beats === "object" ? story.beats : {};
     const cleared = Array.isArray(story.cleared) ? story.cleared : [];
-    if (beats.estateMoran === true && cleared.indexOf("s2-2") < 0) return true;
     if (beats.jojoReunion === true && cleared.indexOf("s2-3") < 0) return true;
     return false;
   }
@@ -20237,7 +20236,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const focusLot = lotFocus >= 0 ? body.querySelector(".lot-block.is-focus") : null;
     if (focusLot) focusLot.scrollIntoView({block: "center"});
     /* 2026-12-21 — 2장 1회 대화 장면(비트): 부동산(s2-2)·텃밭(s2-3)·명물 관리(s2-7) 화면을 열면
-       guide.js 가 그 화면의 대화를 1회 띄운다(부동산 대화를 닫으면 텃밭으로 이동). */
+       guide.js 가 그 화면의 대화를 1회 띄운다(부동산 대화는 닫으면 그 자리에서 s2-2 완료). */
     if (window.SGBGuide && window.SGBGuide.active && typeof window.SGBGuide.active.showBeatForPanel === "function") {
       try { window.SGBGuide.active.showBeatForPanel(key); } catch (error) { /* 다음에 다시 */ }
     }
