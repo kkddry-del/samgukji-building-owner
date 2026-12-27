@@ -51,15 +51,19 @@
       w.__sgbEnergyToast=w.setTimeout(()=>el.classList.remove('on'),3200);
     }
   }
-  function payAction(b, context) {
-    if (!b) return false;
+  function actionCost(b, context) {
     const story=w.SGBQuestStory;
     const active=story && story.autoTarget && story.autoTarget(b);
     if (active && started(b,active.id) && context && story.presentation) {
       const p=story.presentation(active.chapter,b);
       const q=p && p.quests && p.quests.find(x=>x.id===active.id);
-      if(q && (Array.isArray(context)?context.includes(q.go):q.go===context)) return true;
+      if(q && (Array.isArray(context)?context.includes(q.go):q.go===context)) return 0;
     }
+    return 1;
+  }
+  function payAction(b, context) {
+    if (!b) return false;
+    if (!actionCost(b,context)) return true;
     if (!spend(b,1)) { notice(); return false; }
     return true;
   }
@@ -77,5 +81,5 @@
       if(typeof save==="function") save();
     }
   }
-  w.SGBEnergy={MAX,STEP,state,spend,begin,started,exchange,notice,payAction,runAction};
+  w.SGBEnergy={MAX,STEP,state,spend,begin,started,exchange,notice,actionCost,payAction,runAction};
 })(typeof window !== 'undefined' ? window : globalThis);
