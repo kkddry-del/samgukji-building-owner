@@ -19298,7 +19298,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       li.setAttribute("data-remaining-locked", locked ? "1" : "0");
       li.setAttribute("data-remaining-ready", ready ? "1" : "0");
       li.setAttribute("data-remaining-id", quest.id || "");
-      const titleEl = node("b", quest.title, "sm-remaining-title" + (quest.special ? " is-special" : ""));
+      const titleEl = node("b", quest.episodeTitle || quest.title, "sm-remaining-title" + (quest.special ? " is-special" : ""));
       if (quest.special) titleEl.prepend(node("span", "스페셜", "special-pill"));
       li.append(titleEl, node("small", quest.desc, "sm-remaining-desc"));
       if (Array.isArray(quest.condItems) && quest.condItems.length > 1) li.append(storyCondChecklist(quest.condItems, !locked, quest.started && !locked && !ready));
@@ -19467,13 +19467,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     face.alt = guideName + " 프로필";
     face.decoding = "async";
     const copy = node("div", "", "sm-head-copy");
-    /* 2026-12-26 현민 님 — "퀘스트 이름도 계속 1장 · 아버지의 유산 이야 1장 뭐뭐 / 챕터이름(작은글씨)".
-       스토리 창 머리도 두 줄로: 위(굵게) '{장}장 · {지금 할 퀘스트 이름}' · 아래(작은 글씨) '{챕터 이름}'.
-       1장~12장 공통 — 이 장의 첫 미완료 메인 퀘스트 이름을 쓴다(다 마쳤으면 장 제목). */
+    /* 장 제목 아래에 현재 화수와 퀘스트 이름을 표시한다. */
     copy.append(
       node("small", "스토리 모드 · " + guideName, "sm-kicker"),
-      node("b", state.chapter + "장 · " + (nextUnfinished ? nextUnfinished.title : state.title), "sm-title"),
-      node("small", state.title, "sm-chapter"),
+      node("b", state.chapter + "장 · " + state.title, "sm-title"),
+      node("small", nextUnfinished ? nextUnfinished.episodeTitle || nextUnfinished.title : "이번 장 완료", "sm-chapter"),
       node("p", state.line, "sm-line")
     );
     head.append(face, copy);
