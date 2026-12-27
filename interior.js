@@ -4893,6 +4893,7 @@
           }
         }
       }
+      if (!cand.owned && window.SGBEnergy?.started(business, "s5-5")) noteStoryCheck(business, "secretaryHire");
       var vacated = vacateForSecretary(business, cand.name);
       var suffix = vacated ? " · " + vacated + " 자리는 비웠습니다" : "";
       applySecretary({name: cand.name, kind: cand.kind, sprite: cand.sprite || ""},
