@@ -2209,7 +2209,7 @@ const QUEST_MAIN = [
   ["team","함께 일할 직원","직원 채용에서 직원이나 알바를 한 명 데려오게. 대기 중에도 월급이 나가니 한 명이면 충분하네.","staffHire","cash",200000],
   ["work","일손이 필요한 곳","직원 관리에서 영업 중인 매장에 직원이나 알바 한 명을 배치하게. 이미 일하고 있다면 됐네.","staff","cash",300000],
   ["crop","텃밭에서 거둔 결실","텃밭에서 작물을 심고 다 자라면 한 번 수확하게. 일손 둘을 두면 수확도 맡길 수 있네.","garden","cash",500000],
-  ["craft","첫 명물 제작","명물 관리에서 작물 두 가지와 제작비를 확인하고 명물 하나를 만들어 보게.","myeongmul","cash",500000],
+  ["craft","첫 명물 제작","명물 관리에서 필요 재료 두 가지와 제작비를 확인하고 명물 하나를 만들어 보게.","myeongmul","cash",500000],
   ["wear","명물의 주인","만든 명물 하나를 장수에게 장착하게. 전용 장수라면 인연 효과까지 얻는다네.","myeongmul","manager",1],
   /* 2026-12-20 — 남화노선 합류는 스토리 메인 M50(12장 s12-5) 한 곳으로 옮겼다(결정 ②).
      경영 수업 마지막 보상은 현금 50만 원으로 바꿨다(mentor 보상 제거) — 그에 맞게 안내 문구도 다듬었다. */
@@ -6052,11 +6052,11 @@ function craftFamousItem(business, item) {
   const {cost, parts} = famousRecipe(item);
   const stock = business.gardenHarvest;
   const total = parts.reduce((sum,p) => sum+p.qty,0);
-  if (!(business.cash >= cost) || !(business.pantry?.veg >= total)
-    || parts.some(p => !(stock?.[p.key] >= p.qty))) return false;
+  if (!(business.cash >= cost) || parts.some(p => !(stock?.[p.key] >= p.qty))) return false;
   if(!window.SGBEnergy.payAction(business,"myeongmul"))return false;
   for (const p of parts) stock[p.key] -= p.qty;
-  business.pantry.veg -= total;
+  // 작물별 수량이 제작 기준이다. 공용 재고는 다른 용도로 먼저 소진될 수 있다.
+  if (business.pantry) business.pantry.veg = Math.max(0, (Number(business.pantry.veg) || 0) - total);
   business.cash -= cost;
   business.craftedFamous.push(item.owner);
   return true;
@@ -15099,7 +15099,6 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const recipe = famousRecipe(item);
     const parts = Array.isArray(recipe.parts) ? recipe.parts : [];
     const cost = Number(recipe.cost) || 0;
-    const cropTotal = parts.reduce((sum, part) => sum + (Number(part.qty) || 0), 0);
 
     const modal = node("div", "", "fm-modal op-craft-modal");
     modal.setAttribute("role", "dialog");
@@ -15137,20 +15136,24 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     effects.append(baseEffect, bondEffect);
     const desc = node("p", item.desc || "", "fm-desc");
 
-    /* 재료 — 텃밭 작물(보유/필요)과 창고 채소, 제작비 */
+    /* 명물 목록과 같은 필요 재료와 제작비 */
     const matsBox = node("div", "", "op-craft-mats");
+    matsBox.append(node("b", "필요 재료"));
     const matRows = [];
     for (const part of parts) {
       const row = node("div", "", "op-craft-mat");
       const have = node("span", "", "op-craft-have");
-      row.append(node("b", part.name || part.key), have);
+      const label = node("b", part.name || part.key);
+      const crop = document.createElement("img");
+      crop.src = "assets/garden/crop-" + part.key + "-s3.webp";
+      crop.alt = "";
+      crop.width = crop.height = 18;
+      crop.style.cssText = "object-fit:contain;vertical-align:middle;margin-right:4px";
+      label.prepend(crop);
+      row.append(label, have);
       matsBox.append(row);
       matRows.push({key: part.key, name: part.name || part.key, qty: Number(part.qty) || 0, have, row});
     }
-    const vegRow = node("div", "", "op-craft-mat");
-    const vegHave = node("span", "", "op-craft-have");
-    vegRow.append(node("b", "채소·과일 창고"), vegHave);
-    matsBox.append(vegRow);
     const cashRow = node("div", "", "op-craft-mat");
     const cashHave = node("span", "", "op-craft-have");
     cashRow.append(node("b", "제작비"), cashHave);
@@ -15180,7 +15183,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     function paint() {
       const live = getBusiness();
       const stock = live.gardenHarvest || {};
-      const veg = Math.max(0, Math.floor(Number(live.pantry && live.pantry.veg) || 0));
+      const energyCost = window.SGBEnergy.actionCost(live, "myeongmul");
       const cash = Number(live.cash) || 0;
       const energy = window.SGBEnergy && typeof window.SGBEnergy.state === "function"
         ? Number(window.SGBEnergy.state(live).value) || 0 : 1;
@@ -15191,19 +15194,16 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         row.row.classList.toggle("is-short", have < row.qty);
         if (have < row.qty && shortages.indexOf(row.name) < 0) shortages.push(row.name);
       }
-      vegHave.textContent = veg + "/" + cropTotal;
-      vegRow.classList.toggle("is-short", veg < cropTotal);
-      if (veg < cropTotal) shortages.push("채소·과일 창고");
       cashHave.textContent = "보유 " + formatWon(cash) + " / 필요 " + formatWon(cost);
       cashRow.classList.toggle("is-short", cash < cost);
       if (cash < cost) shortages.push("자금");
-      if (energy < 1) shortages.push("에너지");
+      if (energy < energyCost) shortages.push("에너지");
       make.disabled = shortages.length > 0;
       status.classList.toggle("is-ok", shortages.length === 0);
       status.classList.toggle("is-short", shortages.length > 0);
       status.textContent = shortages.length
         ? "부족: " + shortages.join(" · ")
-        : "재료 준비 완료 · 제작하면 보유 명물에 바로 등록됩니다 (에너지 1)";
+        : "재료 준비 완료 · 제작하면 보유 명물에 바로 등록됩니다" + (energyCost ? " (에너지 1)" : "");
       return shortages;
     }
     paint();
