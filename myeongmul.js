@@ -859,7 +859,7 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
   function refreshSummary() {
     const made = business.craftedFamous.length + (typeof evidenceDoneCount === "function" ? evidenceDoneCount(business) : 0);
     summary.textContent = "제작 완료 " + made + "종 / 전체 " + total + "종 (명물 " + FAMOUS_ITEMS.length + " · 스토리 증거 " + evidenceItems.length
-      + ") · 돈 + 시장 물건 + 텃밭 작물로 제작합니다. 시장 물건과 작물은 보유/필요 수량입니다.";
+      + ") · 필요 재료는 보유 수량/필요 수량으로 표시합니다.";
   }
   refreshSummary();
   body.append(summary);
@@ -936,7 +936,7 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
     }
     body.append(grid);
   } else {
-    body.append(node("p", "아직 장착한 명물이 없습니다. 텃밭 수확물과 제작비가 필요합니다.",
+    body.append(node("p", "아직 장착한 명물이 없습니다. 필요 재료와 제작비를 확인해 주세요.",
       "panel-status famous-empty"));
   }
 
@@ -1085,6 +1085,7 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
   };
 
   const refreshers = new Set();
+  const craftEnergy = window.SGBEnergy.actionCost(business, "myeongmul");
   const list = node("ul", "", "famous-list");
   const panelItems = typeof FAMOUS_PANEL_ITEMS !== "undefined" ? FAMOUS_PANEL_ITEMS : FAMOUS_ITEMS;
   const makeDivider = (kind, label) => {
@@ -1158,20 +1159,35 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
       const icon = node("span", "", "craft-hammer");
       icon.setAttribute("aria-hidden","true");
       craft.append(icon, node("span","제작"));
-      const lines = parts.map(() => node("span",""));
+      details.append(node("span", "필요 재료", "craft-label"));
+      const counts = parts.map(p => {
+        const line = node("span", "", "craft-part");
+        const crop = document.createElement("img");
+        crop.alt = "";
+        crop.width = crop.height = 18;
+        crop.loading = "lazy";
+        crop.src = "assets/garden/crop-" + p.key + "-s3.webp";
+        const count = node("span", "");
+        line.append(crop, count);
+        details.append(line);
+        return count;
+      });
       const price = node("b", cost/10000 + "만 원");
-      details.append(...lines,price);
+      details.append(price);
       const refresh = () => {
         const shortages = [];
         parts.forEach((p,i) => {
           const have = Number(business.gardenHarvest?.[p.key]) || 0;
-          lines[i].textContent = p.name + " " + have + "/" + p.qty;
-          lines[i].className = have < p.qty ? "short" : "";
+          counts[i].textContent = p.name + " " + have + "/" + p.qty;
+          counts[i].className = have < p.qty ? "short" : "";
           if (have < p.qty) shortages.push(p.name);
         });
         price.className = business.cash < cost ? "short" : "";
         if (business.cash < cost) shortages.push("자금");
-        state.textContent = shortages.length ? "재료·비용 확인" : "제작 가능";
+        const noEnergy = craftEnergy && window.SGBEnergy.state(business).value < craftEnergy;
+        state.textContent = shortages.length ? "재료·비용 확인" : noEnergy ? "에너지 부족" : "제작 가능";
+        open.setAttribute("aria-label", item.name + " · " + ownership.textContent + " · 필요 재료 "
+          + counts.map(count => count.textContent).join(", ") + " · " + price.textContent);
       };
       refreshers.add(refresh);
       refresh();
@@ -1180,7 +1196,10 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
       craft.addEventListener("click", () => {
         if (!onCraft(item)) {
           refresh();
-          state.textContent = business.cash < cost ? "자금 부족" : "수확물 부족";
+          if (business.cash < cost) state.textContent = "자금 부족";
+          else if (parts.some(p => !(business.gardenHarvest?.[p.key] >= p.qty))) state.textContent = "재료 부족";
+          else if (business.craftedFamous.includes(item.owner)) state.textContent = "제작 완료";
+          else state.textContent = "에너지 부족";
           return;
         }
         /* 제작 성공 — 줄을 먼저 원래 모습으로 되돌리고, 화려한 연출 뒤에 완성 창을 띄운다. */
@@ -1198,7 +1217,8 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
         windows.context = {...context, business};
         playFamousCraftFx(windows, item, () => showFamousDone(item, open));
       });
-      row.append(craft, details);
+      open.append(details);
+      row.append(craft);
     }
     list.append(row);
   }
