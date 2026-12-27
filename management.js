@@ -9238,10 +9238,16 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       const selected = storyFixed ? [storyFixed, ...pool.slice(0, randomCount)] : pool.slice(0, drawCount);
       const cost = paidCount * unitPrice;
       if (used) current.drawCoins[kind] -= used;
-      /* 2026-12-24 현민 님 — 점장 뽑기 코인을 진짜 썼으면 s2-1 '부점장 모집' 첫 줄 조건 완료. */
+      /* 2026-12-24 현민 님 — 점장 뽑기 코인을 진짜 썼으면 s2-1 '부점장 모집' 첫 줄 조건 완료.
+         2026-12-27 현민 님 — "점장 뽑기 수락 기준으로 완료돼게" · "수락 기준 이후로 퀘스트 카운트":
+         1장 등 다른 시점에 쓴 코인은 세지 않는다. 누적 사용 횟수(story.managerCoinUses)를 올리고,
+         s2-1 [수락] 기준선은 quest-story.js 의 recordQuestBase 가 수락 순간의 managerCoinUses 를 찍는다.
+         (예전 managerCoinUsed 플래그는 2장 s2-1 진행 중일 때만 호환용으로 남긴다) */
       if (used && managers) {
         if (!current.story || typeof current.story !== "object") current.story = {};
-        current.story.managerCoinUsed = true;
+        current.story.managerCoinUses = Math.max(0, Math.floor(Number(current.story.managerCoinUses) || 0)) + Math.max(1, Math.floor(Number(used) || 0));
+        var s21Started = !!(window.SGBEnergy && typeof window.SGBEnergy.started === "function" && window.SGBEnergy.started(current, "s2-1"));
+        if (Number(current.story.chapter) === 2 && s21Started) current.story.managerCoinUsed = true;
       }
       const payment = (used ? label + " 코인 " + used + "개" : "") + (used && cost ? " + " : "") + (cost ? formatWon(cost) : "");
       // 결제와 채용을 함께 저장하므로 연출 중에 닫아도 비용만 사라지지 않는다.

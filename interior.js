@@ -526,7 +526,10 @@
       var story = business.story;
       var cleared = Array.isArray(story.cleared) ? story.cleared : [];
       if (cleared.indexOf("s2-1") >= 0) return false;
-      if (story.managerCoinUsed !== true) return false;
+      /* 2026-12-27 — 점장 뽑기 코인 사용 판정은 quest-story.js 의 managerCoinUsed 하나만 쓴다
+         (s2-1 [수락] 뒤에 쓴 코인만 인정 · 예전 불리언 story.managerCoinUsed 직접 읽기 제거). */
+      var qs = window.SGBQuestStory;
+      if (!(qs && typeof qs.managerCoinUsed === "function" && qs.managerCoinUsed(business))) return false;
       var floors = Array.isArray(business.floors) ? business.floors : [];
       var employees = Array.isArray(business.employees) ? business.employees : [];
       for (var i = 0; i < floors.length; i += 1) {

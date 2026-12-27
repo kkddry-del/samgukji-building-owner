@@ -3790,6 +3790,10 @@
        [수락]한 순간의 누적값 스냅샷(story.questBases[id]) · 시장 품목별 구매 누계(story.buyCounts) ·
        완료 컷신 1회 열람 기록(story.questEndSeen). */
     if (!story.questBases || typeof story.questBases !== "object" || Array.isArray(story.questBases)) story.questBases = {};
+    /* 2026-12-27 — 점장 뽑기 코인 누적 사용 횟수(story.managerCoinUses). s2-1 '부점장 모집' 첫 줄은
+       [수락]한 순간의 기준선(questBases["s2-1"].managerCoinUses)보다 뒤에 늘어난 사용만 센다 —
+       1장 등 수락 전에 쓴 코인은 세지 않는다(예전 불리언 story.managerCoinUsed 는 더 이상 완료 판정에 쓰지 않는다). */
+    story.managerCoinUses = Math.max(0, Math.floor(Number(story.managerCoinUses) || 0));
     if (!story.buyCounts || typeof story.buyCounts !== "object" || Array.isArray(story.buyCounts)) story.buyCounts = {};
     if (!story.questEndSeen || typeof story.questEndSeen !== "object" || Array.isArray(story.questEndSeen)) story.questEndSeen = {};
     /* 예전 코드는 수락 전에도 조건이 차면 story.achieved 에 달성 래치를 찍었다 —
@@ -4574,10 +4578,21 @@
     return "";
   }
   /* 2026-12-24 현민 님 — s2-1 '부점장 모집' 첫 줄 조건: 점장 뽑기 코인을 사용했는가.
-     management.js 점장 뽑기에서 코인을 쓴 순간(used && managers) story.managerCoinUsed = true 로 남긴다. */
+     2026-12-27 현민 님 — "점장 뽑기 수락 기준으로 완료되게" · "수락 기준 이후로 퀘스트 카운트" —
+     다른 누적 조건(questBases)과 똑같이 [수락]한 순간의 사용 횟수(managerCoinUses)를 기준선으로 삼고,
+     그 뒤에 늘어난 사용 횟수만 센다. management.js 점장 뽑기에서 코인을 쓴 순간(used && managers)
+     story.managerCoinUses 를 올린다. */
+  function managerCoinUsesOf(business) {
+    var story = storyOf(business);
+    return Math.max(0, Math.floor(Number(story && story.managerCoinUses) || 0));
+  }
   function managerCoinUsed(business) {
     var story = storyOf(business);
-    return Boolean(story && story.managerCoinUsed === true);
+    if (!story) return false;
+    if (!questStarted("s2-1", business)) return false;
+    var base = questBaseOf(business, "s2-1");
+    var before = base ? Math.max(0, Math.floor(Number(base.managerCoinUses) || 0)) : 0;
+    return postCount(business, "s2-1", managerCoinUsesOf(business), before) >= 1;
   }
   /* 2026-12-25 현민 님 — 2장 s2-1 '부점장 모집'의 [수락] 동선은 조건 진행에 따라 달라진다.
      · ① 점장 뽑기 코인 사용하기 전      → 점장 뽑기 화면(hire) — 뽑기 기계가 보이게 열린다
@@ -4713,6 +4728,8 @@
       if (!quest) continue;
       if (story.cleared.indexOf(quest.id) >= 0) continue;
       if (!questUnlocked(quest, business)) continue;
+      /* 2026-12-27 현민 님 — 스토리 대화 비트도 [수락]한 퀘스트의 것만 띄운다(수락 전 선행 대화 방지). */
+      if (!questStarted(quest.id, business)) continue;
       /* 2026-12-25 — 한 비트를 pages(창) 여러 개로 보여 줄 수 있다. pages 가 없으면 lines 한 창. */
       var pages = Array.isArray(beat.pages) && beat.pages.length
         ? beat.pages.map(function (page) {
@@ -4825,6 +4842,13 @@
       if (Math.floor(Number(holdings[key] && holdings[key].shares) || 0) > 0) count += 1;
     }
     return count;
+  }
+  function bannerKeyOf(business) {
+    var banner = business && business.banner;
+    if (!banner || typeof banner !== "object") return "classic:violet";
+    var shape = typeof banner.shape === "string" && banner.shape ? banner.shape : "classic";
+    var color = typeof banner.color === "string" && banner.color ? banner.color : "violet";
+    return shape + ":" + color;
   }
   function bannerChanged(business) {
     var banner = business && business.banner;
@@ -4973,6 +4997,8 @@
       manager: chapterDrawCountOf(business, "manager"),
       staff: chapterDrawCountOf(business, "staff")
     };
+    /* 2026-12-27 — target "any"(점장·직원 합산) 기준선도 같이 남긴다. */
+    base.any = base.manager + base.staff;
     story.questDrawBase[questId] = base;
     return base;
   }
@@ -4986,7 +5012,8 @@
       return questStarted(questId, business) ? total : 0;
     }
     if (Number(base.chapter) !== Number(story.chapter)) return 0;
-    var before = Math.max(0, Math.floor(Number(base[target]) || 0));
+    var drawKey = target === "any" ? "any" : target;
+    var before = Math.max(0, Math.floor(Number(base[drawKey]) || 0));
     return Math.max(0, total - before);
   }
   function drawLabel(target) {
@@ -5128,6 +5155,9 @@
       crafted: craftedCount(business),
       equipped: equippedCount(business),
       event: Math.max(0, Math.floor(Number(story.chapterEvents && story.chapterEvents[chapterKey]) || 0)),
+      /* 2026-12-27 — 점장 뽑기 코인 사용 횟수 · 현수막 모양 기준선(수락 뒤 늘어난/바뀐 몫만 센다). */
+      managerCoinUses: Math.max(0, Math.floor(Number(story.managerCoinUses) || 0)),
+      banner: bannerKeyOf(business),
       buys: buys,
       employees: Array.isArray(business.employees) ? business.employees.length : 0,
       staff: staffTotal(business)
@@ -5271,6 +5301,12 @@
   function condOkOne(cond, business, questId) {
     cond = cond || {};
     var story = storyOf(business);
+    /* 2026-12-27 현민 님 — "전 퀘스트 다 수락 기준" — 메인 퀘스트의 조건은 재료/보유 조건(haveItems)을 빼고
+       [수락](energyState.started[id]) 전에는 어떤 case 도 true 가 되지 않는다. */
+    if (questId && isMainQuestId(questId) && !isMaterialCond(cond) && !questStarted(questId, business)) {
+      var gateRec = mainQuestRecord(questId);
+      if (!gateRec || !questIsMaterialOnly(gateRec.quest)) return false;
+    }
     switch (cond.kind) {
       case "stores": return openStores(business) >= (cond.n || 1);
       /* 2026-12-26 — 점장 모으기·직원 늘리기·월급 인상·뽑기·승급 같은 행동/횟수 조건은 [수락] 뒤에 늘어난 몫만 센다. */
@@ -5314,9 +5350,19 @@
       }
       case "model": return modelSigned(business);
       case "openingLoan": return openingLoanReceived(business);
-      case "nosikInterview": return story?.nosikCoinDraw === true
-        ? business.guide?.seen?.openManager === true
-        : !!(business?.employees?.includes("노식") || story?.earlyJoin?.wonsu);
+      /* 2026-12-27 — 노식 첫 점장 코인 뽑기가 [수락] 뒤에 있었는지도 같이 본다(수락 전에 미리 뽑았으면
+         수락 뒤 점장 뽑기 1회를 해야 완료). 예전 저장본(기준선 없음)은 예전처럼 뽑힌 사실만 본다. */
+      case "nosikInterview": {
+        var nosikRaw = story?.nosikCoinDraw === true
+          ? business.guide?.seen?.openManager === true
+          : !!(business?.employees?.includes("노식") || story?.earlyJoin?.wonsu);
+        if (!nosikRaw) return false;
+        var nb = questBaseOf(business, questId);
+        if (nb && nb.draws && typeof nb.draws === "object") {
+          return postCount(business, questId, drawCountOf(business, "manager"), nb.draws.manager || 0) >= 1;
+        }
+        return true;
+      }
       case "savings": return savingsBalance(business) >= (cond.n || 1);
       case "stage": return stageHeld(business);
       /* 노식·황보숭 같은 조력자를 채용(사서)으로 데려왔는가 — 2026-12-18 현민 님
@@ -5334,7 +5380,13 @@
       case "floors": return floorCount(business) >= (cond.n || 1);
       case "shopKinds": return shopKindsCount(business) >= (cond.n || 1);
       case "stockKinds": return stockKindsCount(business) >= (cond.n || 1);
-      case "banner": return bannerChanged(business);
+      case "banner": {
+        /* 2026-12-27 — [수락] 전에 이미 바꿔 둔 현수막은 세지 않는다(수락 뒤 다른 모양·색으로 바꿔야 완료). */
+        if (!bannerChanged(business)) return false;
+        var bannerBase = questBaseOf(business, questId);
+        if (bannerBase && typeof bannerBase.banner === "string" && bannerBase.banner) return bannerKeyOf(business) !== bannerBase.banner;
+        return true;
+      }
       case "raises": {
         if (questId && isMainQuestId(questId)) {
           if (!questStarted(questId, business)) return false;
@@ -5406,7 +5458,16 @@
          post: 지정한 이름이 그 자리에 배치됐는가(manager 점장 · part 알바).
          seohaDraw: 첫 직원 뽑기 확정으로 서하가 나왔는가. */
       case "post": return postAssigned(business, cond.name, cond.role);
-      case "seohaDraw": return seohaDrawn(business);
+      case "seohaDraw": {
+        /* 2026-12-27 — 서하 확정 직원 뽑기가 [수락] 뒤에 있었는지도 같이 본다(수락 전에 미리 뽑았으면
+           수락 뒤 직원 뽑기 1회를 해야 완료). 예전 저장본(기준선 없음)은 예전처럼 뽑힌 사실만 본다. */
+        if (!seohaDrawn(business)) return false;
+        var sb = questBaseOf(business, questId);
+        if (sb && sb.draws && typeof sb.draws === "object") {
+          return postCount(business, questId, drawCountOf(business, "staff"), sb.draws.staff || 0) >= 1;
+        }
+        return true;
+      }
       /* 2026-12-21 — 2장 7단계 새 흐름: 부점장 임명 · 1회 비트(대화·회식비) · 텃밭 자동화 팀 · 2층 조조+직원 */
       case "vice": return Boolean(viceManagerName(business));
       case "managerCoin": return managerCoinUsed(business);
@@ -5456,6 +5517,15 @@
        (수락한 뒤에 늘어난 몫만 센다 — 점장·직원 뽑기, 월급 인상, 승급, 시장 구매, 응대, 제작·장착 등) */
     if (result && result.ok && !result.already && q) {
       recordQuestBase(business, q);
+      /* 2026-12-27 현민 님 — "전 퀘스트 다 수락 기준": [수락] 전에 이미 찍혀 있던 이 퀘스트의 1회성 기록
+         (대화 비트 · 확인 플래그)은 비우고 [수락] 뒤에 다시 하도록 한다. */
+      var preConds = condList(q);
+      for (var preI = 0; preI < preConds.length; preI += 1) {
+        var preCond = preConds[preI];
+        if (!preCond) continue;
+        if (preCond.kind === "beat" && preCond.key && story.beats && story.beats[preCond.key] === true) delete story.beats[preCond.key];
+        if (preCond.kind === "check" && preCond.key && story.checks && story.checks[preCond.key] === true) delete story.checks[preCond.key];
+      }
     }
     /* 2026-12-26 현민 님 — chapterDraw 조건(직원·점장 뽑기 N회)이 있는 퀘스트는 [수락] 순간의
        뽑기 누계를 기준선으로 남긴다 — 수락한 뒤에 뽑은 횟수만 센다. */
@@ -5535,7 +5605,7 @@
       case "equipped": now = "수락 후 장착 " + postCount(business, qid, equippedCount(business), qb ? qb.equipped : 0) + "개"; break;
       case "model": now = modelSigned(business) ? "계약 완료" : "광고 모델 미계약"; break;
       case "openingLoan": now = openingLoanReceived(business) ? "대출금 1억 원 수령 완료" : "대출금 1억 원 수령 대기"; break;
-      case "nosikInterview": now = condOkOne(cond, business) ? "노식 면접 완료" :
+      case "nosikInterview": now = condOkOne(cond, business, qid) ? "노식 면접 완료" :
         (story?.nosikCoinDraw ? "노식 면접 보기" : "점장 코인으로 노식 뽑기"); break;
       case "savings": now = "예금 " + won(savingsBalance(business)); break;
       case "stage": now = stageHeld(business) ? "공연 개최 완료" : "아직 공연 전"; break;
@@ -7173,7 +7243,7 @@
       }
       case "model": return modelSigned(business) ? "1/1" : "0/1";
       case "openingLoan": return openingLoanReceived(business) ? "1억 원 수령 완료" : "1억 원 수령 대기";
-      case "nosikInterview": return condOkOne(cond, business) ? "면접 완료" : "노식 면접 대기";
+      case "nosikInterview": return condOkOne(cond, business, questId) ? "면접 완료" : "노식 면접 대기";
       case "savings": return won(savingsBalance(business)) + "/" + won(cond.n || 0);
       case "stage": return stageHeld(business) ? "1/1" : "0/1";
       case "stakeSteps": return (cond.steps || []).filter(function (s) { return storyOf(business).stakeRecord[String(s)]; }).length + "/" + (cond.steps || []).length;
@@ -7185,7 +7255,7 @@
       case "floors": return floorCount(business) + "/" + (cond.n || 1);
       case "shopKinds": return shopKindsCount(business) + "/" + (cond.n || 1);
       case "stockKinds": return stockKindsCount(business) + "/" + (cond.n || 1);
-      case "banner": return bannerChanged(business) ? "1/1" : "0/1";
+      case "banner": return condOkOne(cond, business, questId) ? "1/1" : "0/1";
       case "raises": {
         if (questId && isMainQuestId(questId)) {
           if (!questStarted(questId, business)) return "0/" + (cond.n || 1);
@@ -7260,7 +7330,7 @@
       case "secretary": return secretaryAssigned(business) ? "1/1" : "0/1";
       /* 2026-12-21 (story-1221c) — 1장 노식→서하 흐름 */
       case "post": return postAssigned(business, cond.name, cond.role) ? "1/1" : "0/1";
-      case "seohaDraw": return seohaDrawn(business) ? "1/1" : "0/1";
+      case "seohaDraw": return condOkOne(cond, business, questId) ? "1/1" : "0/1";
       /* 2026-12-21 — 2장 7단계 새 흐름 */
       case "vice": return viceManagerName(business) ? "1/1" : "0/1";
       case "managerCoin": return managerCoinUsed(business) ? "1/1" : "0/1";
@@ -7493,7 +7563,8 @@
     var accepted = !main || questStarted(questId, business);
     var done = Boolean(forceDone || condOkOne(cond, business, questId));
     /* 2026-12-26 — [수락] 전에는 행동형 조건에 ✓를 찍지 않는다(재료/보유 조건만 예외). */
-    if (main && !accepted && !forceDone && !isMaterialCond(cond)) done = false;
+    var preAccept = main && !accepted && !forceDone && !isMaterialCond(cond);
+    if (preAccept) done = false;
     var progress = "";
     if (!done) {
       if (cond.kind === "gardenAuto") {
@@ -7506,6 +7577,8 @@
         /* 0/1 · 1/1 은 체크 표시와 같은 뜻이라 진행 수를 따로 붙이지 않는다. */
         if (progress === "0/1" || progress === "1/1") progress = "";
       }
+      /* 2026-12-27 — [수락] 전 메인 퀘스트 줄에는 0이 아닌 진행 수를 보여 주지 않는다(미체크와 모순 방지). */
+      if (preAccept && progress && progress.charAt(0) !== "0") progress = "";
     }
     return { label: label, done: done, progress: progress };
   }
@@ -7521,16 +7594,25 @@
     }
     var list = condList(quest);
     var items = [];
+    /* 2026-12-27 — [수락] 전 메인 퀘스트의 조건 줄(gardenCrew · floor2Crew 포함)은 모두 미완료로 보여 준다. */
+    var preZero = isMainQuestId(id) && !forceDone && !questStarted(id, business);
+    var zeroPreItem = function (it) {
+      if (!it) return it;
+      var prog = it.progress ? String(it.progress).replace(/^[0-9.,]+/, "0") : "";
+      return Object.assign({}, it, { done: false, progress: prog });
+    };
     for (var i = 0; i < list.length; i += 1) {
       var cond = list[i];
       if (!cond) continue;
       if (cond.kind === "gardenCrew") {
         var gcItems = gardenCrewItems(cond, business, forceDone);
+        if (preZero) gcItems = gcItems.map(zeroPreItem);
         for (var g = 0; g < gcItems.length; g += 1) items.push(Object.assign(gcItems[g], {route: {panel: g === 3 ? s24StaffStep(business) || "garden" : "garden"}}));
         continue;
       }
       if (cond.kind === "floor2Crew") {
         var f2Items = floor2CrewItems(cond, business, forceDone);
+        if (preZero) f2Items = f2Items.map(zeroPreItem);
         for (var f = 0; f < f2Items.length; f += 1) items.push(Object.assign(f2Items[f], {route: f2Items[0].done ? {panel: "floor2"} : {panel: "bld", floor: 2}}));
         continue;
       }
@@ -7810,7 +7892,9 @@
     bindConditionText: bindConditionText,
     condItems: condItems,
     helperCondItems: helperCondItems,
-    condOkOne: function (cond, business) { return condOkOne(cond, business); },
+    condOkOne: function (cond, business, questId) { return condOkOne(cond, business, questId); },
+    /* 2026-12-27 — s2-1 '부점장 모집' 첫 줄 판정(점장 뽑기 코인 사용, [수락] 기준)을 interior.js 와 공유. */
+    managerCoinUsed: function (business) { return managerCoinUsed(business); },
     condOk: function (quest, business) { return condOk(quest, business); },
     /* 2026-12-26 — 5장 '반갑지 않은 손님' 공개 API */
     startScene: playQuestStartScene,
