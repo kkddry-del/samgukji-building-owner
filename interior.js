@@ -3583,6 +3583,7 @@
         add({
           name: person.name,
           job: person.job || "",
+          portrait: person.portraitImage || "",
           tag: person.tag || "일반인",
           sprite: person.sprite || "",
           image: person.sprite ? "assets/ambient/" + person.sprite : "",
@@ -3605,6 +3606,7 @@
             job: person.job || person.subCategory || "",
             tag: person.eventGroup || person.subCategory || "일반인",
             sprite: sd,
+            portrait: person.portraitImage || "",
             image: sd,
             lines: null
           });
@@ -4893,13 +4895,55 @@
           }
         }
       }
-      if (!cand.owned && window.SGBEnergy?.started(business, "s5-5")) noteStoryCheck(business, "secretaryHire");
+      // 순서 변경 후에도 저장용 ID는 s5-5로 유지한다. 첫 채용 성공 때만 인사한다.
+      var greet = !cand.owned && window.SGBEnergy?.started(business, "s5-5")
+        && !business.story?.cleared?.includes("s5-5") && noteStoryCheck(business, "secretaryHire");
       var vacated = vacateForSecretary(business, cand.name);
       var suffix = vacated ? " · " + vacated + " 자리는 비웠습니다" : "";
       applySecretary({name: cand.name, kind: cand.kind, sprite: cand.sprite || ""},
         cand.owned
           ? "비서 " + cand.name + " 배치 완료 · 사장실로 불렀습니다" + suffix
           : cand.name + " 채용 완료 · " + formatWon(cand.cost) + " · 비서로 앉혔습니다" + suffix);
+      if (greet) showSecretaryGreeting(cand);
+    }
+
+    function showSecretaryGreeting(cand) {
+      var name = cand.name;
+      var person = cand.kind === "general" ? characterOf(name) : normalPersonOf(name);
+      var photo = cand.kind === "general"
+        ? (person?.placeholder ? "" : portraitPath(name)) : person?.portrait;
+      var sprite = person?.sdImage || secretarySpritePath(cand);
+      var scene = window.SGBShowStoryScene({
+        badge: "5장 · 4화",
+        scenes: [{title: "새 비서의 첫인사", lines: [
+          "새로 임명된 비서 " + name + "입니다.",
+          "앞으로 사장님의 세금 정산과 일정 관리를 맡게 되었습니다."
+        ]}],
+        button: "계속"
+      });
+      if (!scene) return;
+      scene.classList.add("secretary-intro");
+      var lines = scene.querySelector(".sgb-scene-lines");
+      var speaker = node("span", "sgb-scene-face");
+      var image = document.createElement("img");
+      image.alt = name;
+      function showSprite() {
+        speaker.classList.add("is-sd");
+        image.onerror = function () { speaker.textContent = name.slice(0, 1); };
+        image.src = sprite;
+      }
+      speaker.append(image);
+      if (photo && photo !== sprite) {
+        image.onerror = showSprite;
+        image.src = photo;
+      } else showSprite();
+      lines.prepend(speaker, node("b", "sgb-scene-who", name + " · 비서"));
+      if (dialog.open) {
+        dialog.append(scene);
+        var button = scene.querySelector("button");
+        button.focus({preventScroll:true});
+        dialog.addEventListener("close", function () { scene.remove(); }, {once:true});
+      }
     }
 
     function applySecretary(sec, text) {
