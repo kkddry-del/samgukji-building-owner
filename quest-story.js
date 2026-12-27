@@ -52,6 +52,14 @@
   var NAMHWA_STAKE = 18.5;             /* 최종 목표 — 남화 막걸리 지분 18.5% (2026-12-20 현민 님 "18.5%로 하자") */
   var BOARD_STAKE = 18.5;              /* 이사회가 열리는 최소 지분 — 15.5%에서는 열리지 않는다 */
   var STAKE_EPS = 1e-9;                /* 지분 비교 오차 — 18,500주/10만 주처럼 나눠 떨어지지 않는 값이 부동소수점 반올림으로 게이트를 못 넘지 않게 */
+  /* 2026-12-27 현민 님 — chapterEvent 조건의 eventType 선택 인자(s4-1 '1+1 행사 열기')를
+     화면 문구에 쓰는 이름. management.js 의 PLAZA_EVENT_TYPES 와 같은 id 다. */
+  var CHAPTER_EVENT_TYPE_LABELS = { oneplusone: "1+1 행사", discount: "20% 특별 할인 행사", gift: "사은품 증정 행사" };
+  function chapterEventTypeLabel(type) {
+    var key = String(type || "");
+    if (!key) return "";
+    return Object.prototype.hasOwnProperty.call(CHAPTER_EVENT_TYPE_LABELS, key) ? CHAPTER_EVENT_TYPE_LABELS[key] : "";
+  }
 
   /* 2026-12-20 — 옛 9장 저장본 → 12장 마이그레이션 표.
      chapter: 옛 1~9 → 새 1·2·3·4·6·7·9·10·12 (새 5·8·11장이 사이에 들어갔다). */
@@ -816,13 +824,20 @@
       title: "가게 확장 이러다 부자 되겠어 ~",
       guide: "노식",
       from: "성장 ①",
-      line: "낡은 수첩을 찾는다.",
-      /* 2026-12-26 현민 님 — 4장 진입 '낡은 수첩' 장면은 2장 s2-7 '낡은 수첩 발견'과 그림·이야기가
-         겹쳐 없앤다(scene 데이터 삭제 · scenePaused). 4장 타이틀 카드 뒤 바로 4장 스토리 퀘스트 카드(s4-1)로
-         가고, s4-1 의 조건 chapterSeen(4) 는 4장을 시작(가이드 카드 열림 · guide.chapters['4'])하면 채워진다.
+      line: "낡은 수첩에 대해 이야기한다.",
+      /* 2026-12-27 현민 님 — 4장 진입 '낡은 수첩' 장면을 새 그림으로 넣는다(2장 s2-7 '낡은 수첩 발견'과 다른 장면).
+         노식이 수첩에 적힌 내용을 묻고, 주인공은 별 내용이 아니라며 대수롭지 않게 넘긴다.
+         2026-12-26 에 잠시 내려 두었던 장면(scenePaused)을 되살리고 s4-1 은 '1+1 행사 열기'로 바꿨다.
          4장 완료 모달(clearArt · clearLine)은 건물 밖에서 새 층이 공사로 올라가는 장면을 서하·노식·조조가
          바라보는 새 그림과 새 한 줄을 쓴다(2장 s2-7 의 '낡은 수첩' 장면은 그대로 둔다). */
-      scenePaused: true,
+      scene: {
+        title: "낡은 수첩",
+        art: "assets/story/ch4-nosik-notebook-1227.webp?v=ch4-nb-1227",
+        lines: [
+          {who: "노식", text: "수첩에 적힌 내용은 뭐였어? 중요한 거 같던데."},
+          {who: "주인공", text: "걱정해 줘서 고마워요. 신경 안 써도 돼요. 별 내용 아니에요."}
+        ]
+      },
       clearArt: "assets/story/ch4-clear-expansion-1226.webp?v=batch-1226-b",
       clearLine: "건물을 한 층 더 올릴 준비를 마쳤다.",
       clearReward: {
@@ -831,16 +846,18 @@
       /* 2026-12-24 현민 님 확정 — 4장(낡은 수첩) 새 흐름 7단계(id s4-1~s4-7 유지):
          1 낡은 수첩(4장 진입 장면) → 2 옆 부지 매입 → 3 작은 가게 세우기 → 4 3층 증축
          → 5 직원 뽑기 한 번 → 6 스탯 포인트 배분 → 7 첫 예금.
+         2026-12-27 현민 님 — s4-1 을 '낡은 수첩' 카드에서 '1+1 행사 열기'로 변경
+         (행사·이벤트에서 '1+1 행사 진행'을 [수락] 뒤에 한 번 연다 · 다른 행사 종류는 세지 않는다).
          단계마다 한 화면·한 행동·한 조건 — 옛 more 다중 조건은 없앴다.
          옛 조건 중 점장 뽑기(누적 2회·한 번), 누적 매출 100만, 텃밭 4칸, 증거 1(2장 s2-7 에서 이미 복원)은 뺐다.
          서브 b4-1~b4-3(3층 증축·명물 장착·증거 제작 화면)과 챕터 보상(점장 뽑기권 1장)은 그대로다. */
       quests: [
         {
           id: "s4-1",
-          title: "낡은 수첩",
-          go: "story",
-          desc: "서랍 안쪽에서 낡은 수첩 조각이 나온다. 노식과 함께 조각의 숫자를 맞춰 본다.",
-          cond: {kind: "chapterSeen", n: 4},
+          title: "1+1 행사 열기",
+          go: "event",
+          desc: "행사·이벤트 화면에서 '1+1 행사 진행'을 연다.",
+          cond: {kind: "chapterEvent", n: 1, eventType: "oneplusone"},
           cash: 400000,
           exp: 250
         },
@@ -848,7 +865,7 @@
           id: "s4-2",
           title: "옆 부지 매입",
           go: "estate",
-          desc: "부동산에서 건물 옆 부지를 한 칸 산다(300만 원).",
+          desc: "부동산에서 건물 옆 부지를 한 칸 산다(3,000만 원).",
           cond: {kind: "lots", n: 1},
           cash: 500000,
           exp: 300
@@ -3813,8 +3830,10 @@
       }
     })();
     /* 2026-12-22 — 장별 행사(광장 행사 설치) 횟수(이번 장에 들어온 뒤의 것만) — 3장 s3-5 '앞마당 행사'.
-       management.js 의 행사 설치 버튼이 note("event", business) 로 올린다. */
+       management.js 의 행사 설치 버튼이 note("event", business, 행사종류) 로 올린다. */
     if (!story.chapterEvents || typeof story.chapterEvents !== "object" || Array.isArray(story.chapterEvents)) story.chapterEvents = {};
+    /* 2026-12-27 — 행사 종류별 이번 장 카운터(chapterEventTypes[장][종류]) — chapterEvent 의 eventType 조건이 읽는다. */
+    if (!story.chapterEventTypes || typeof story.chapterEventTypes !== "object" || Array.isArray(story.chapterEventTypes)) story.chapterEventTypes = {};
     story.marketBuys = Math.max(0, Math.floor(Number(story.marketBuys) || 0));
     story.scouted = Math.max(0, Math.floor(Number(story.scouted) || 0));
     /* 2026-12-20 — 특별 장면 1회 열람 기록(2단계 UI): 11장 아웃트로 · 12장 오프닝 · 시즌 2 예고 엔딩. */
@@ -4658,6 +4677,7 @@
      · chapterSeen : n장 스토리 장면을 본 적 있는가(3장 s3-1 '장사 부진' — 3장 진입 장면).
      · modelName   : 이름이 cond.name 인 광고 모델과 계약했는가(s3-3 '하윤 고용').
      · chapterEvent: 이번 장에 들어온 뒤 행사(광장 행사 설치)를 연 횟수(s3-5 '앞마당 행사').
+       cond.eventType 이 있으면 그 종류의 행사만 센다(s4-1 '1+1 행사 열기' · 없으면 모든 종류).
      · viceFloor   : 그 층 부점장 자리(floors[floor-1].viceManager)에 사람이 앉았는가(s3-6).
      · floorStaff  : 그 층 알바·직원 수가 cond.n 명 이상인가(s3-7 '2층 직원 1명 더'). */
   function floorViceName(business, floorNo) {
@@ -4685,6 +4705,31 @@
     if (!story) return 0;
     var bucket = story.chapterEvents && story.chapterEvents[String(story.chapter)];
     return Math.max(0, Math.floor(Number(bucket) || 0));
+  }
+  /* 2026-12-27 — 이번 장에서 그 종류(예: oneplusone)의 행사를 연 횟수. */
+  function chapterEventTypeCountOf(business, type) {
+    var story = storyOf(business);
+    var key = String(type || "");
+    if (!story || !key) return 0;
+    var byChapter = story.chapterEventTypes && story.chapterEventTypes[String(story.chapter)];
+    var bucket = byChapter && typeof byChapter === "object" ? byChapter[key] : 0;
+    return Math.max(0, Math.floor(Number(bucket) || 0));
+  }
+  /* 이번 장 행사 종류별 기준선(questSnapshot.eventTypes)에서 한 종류의 값을 읽는다. */
+  function chapterEventTypeBaseOf(base, type) {
+    if (!base || !base.eventTypes || typeof base.eventTypes !== "object" || !type) return 0;
+    return Math.max(0, Math.floor(Number(base.eventTypes[type]) || 0));
+  }
+  /* chapterEvent 조건의 진행 수 — eventType 이 있으면 그 종류만, 없으면 모든 종류 합계. */
+  function chapterEventProgressOf(business, cond, questId) {
+    var base = questBaseOf(business, questId);
+    if (cond && cond.eventType) {
+      return postCount(business, questId, chapterEventTypeCountOf(business, cond.eventType), chapterEventTypeBaseOf(base, cond.eventType));
+    }
+    return postCount(business, questId, chapterEventCountOf(business), base ? base.event : 0);
+  }
+  function chapterEventCondText(cond) {
+    return cond && cond.eventType ? (chapterEventTypeLabel(cond.eventType) || "이번 장 행사") : "이번 장 행사";
   }
   function modelNamed(business, name) {
     var model = business && business.influencer;
@@ -5156,6 +5201,16 @@
       crafted: craftedCount(business),
       equipped: equippedCount(business),
       event: Math.max(0, Math.floor(Number(story.chapterEvents && story.chapterEvents[chapterKey]) || 0)),
+      eventTypes: (function () {
+        var out = {};
+        var raw = story.chapterEventTypes && story.chapterEventTypes[chapterKey];
+        if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+          for (var et in raw) {
+            if (Object.prototype.hasOwnProperty.call(raw, et)) out[et] = Math.max(0, Math.floor(Number(raw[et]) || 0));
+          }
+        }
+        return out;
+      })(),
       /* 2026-12-27 — 점장 뽑기 코인 사용 횟수 · 현수막 모양 기준선(수락 뒤 늘어난/바뀐 몫만 센다). */
       managerCoinUses: Math.max(0, Math.floor(Number(story.managerCoinUses) || 0)),
       banner: bannerKeyOf(business),
@@ -5478,10 +5533,7 @@
       /* 2026-12-22 — 3장 새 흐름 */
       case "chapterSeen": return sceneSeen(business, cond.n || 1);
       case "modelName": return modelNamed(business, cond.name || "");
-      case "chapterEvent": {
-        var eventBase = questBaseOf(business, questId);
-        return postCount(business, questId, chapterEventCountOf(business), eventBase ? eventBase.event : 0) >= (cond.n || 1);
-      }
+      case "chapterEvent": return chapterEventProgressOf(business, cond, questId) >= (cond.n || 1);
       case "viceFloor": return Boolean(floorViceName(business, cond.floor));
       case "floorStaff": return floorStaffCount(business, cond.floor) >= (cond.n || 1);
       /* 2026-12-26 — 5장 '반갑지 않은 손님': 장보·장량 퇴치(banish) · 남화 본사 1층 로비(namhwaLobby) · 1층 더 증축(expansion) */
@@ -5718,7 +5770,7 @@
         break;
       }
       /* 2026-12-22 — 3장 새 흐름 */
-      /* 2026-12-26 — 장면을 잠시 내린 장(4장 '낡은 수첩' scenePaused)은 보여 줄 장면이 없으니 '장면' 대신 '시작'으로 적는다. */
+      /* 2026-12-26 — 장면을 잠시 내린 장(2장 장각 '첫 개업' scenePaused)은 보여 줄 장면이 없으니 '장면' 대신 '시작'으로 적는다. */
       case "chapterSeen": {
         var csPaused = Boolean(chapterOf(cond.n || 1) && chapterOf(cond.n || 1).scenePaused);
         now = sceneSeen(business, cond.n || 1)
@@ -5731,7 +5783,7 @@
         now = modelNamed(business, cond.name || "") ? modelNow + " 계약 완료" : modelNow + " 미계약";
         break;
       }
-      case "chapterEvent": now = "수락 후 이번 장 행사 " + Math.min(postCount(business, qid, chapterEventCountOf(business), qb ? qb.event : 0), cond.n || 1) + "/" + (cond.n || 1) + "회"; break;
+      case "chapterEvent": now = "수락 후 " + chapterEventCondText(cond) + " " + Math.min(chapterEventProgressOf(business, cond, qid), cond.n || 1) + "/" + (cond.n || 1) + "회"; break;
       case "viceFloor": {
         var fvName = floorViceName(business, cond.floor);
         now = fvName ? (cond.floor || 1) + "층 부점장 " + fvName + " 배치 완료" : (cond.floor || 1) + "층 부점장 미배치";
@@ -7348,10 +7400,7 @@
       /* 2026-12-22 — 3장 새 흐름 */
       case "chapterSeen": return sceneSeen(business, cond.n || 1) ? "1/1" : "0/1";
       case "modelName": return modelNamed(business, cond.name || "") ? "1/1" : "0/1";
-      case "chapterEvent": {
-        var pevBase = questBaseOf(business, questId);
-        return Math.min(postCount(business, questId, chapterEventCountOf(business), pevBase ? pevBase.event : 0), cond.n || 1) + "/" + (cond.n || 1);
-      }
+      case "chapterEvent": return Math.min(chapterEventProgressOf(business, cond, questId), cond.n || 1) + "/" + (cond.n || 1);
       case "viceFloor": return floorViceName(business, cond.floor) ? "1/1" : "0/1";
       case "floorStaff": return Math.min(floorStaffCount(business, cond.floor), cond.n || 1) + "/" + (cond.n || 1);
       /* 2026-12-26 — 5장 '반갑지 않은 손님' */
@@ -7477,7 +7526,7 @@
       }
       case "chapterSeen": return (cond.n || 1) + (chapterOf(cond.n || 1) && chapterOf(cond.n || 1).scenePaused ? "장 시작하기" : "장 스토리 장면 보기");
       case "modelName": return (cond.name || "광고 모델") + " 계약하기";
-      case "chapterEvent": return "이번 장 행사 " + n + "회 열기";
+      case "chapterEvent": return chapterEventCondText(cond) + " " + n + "회 열기";
       case "viceFloor": return (cond.floor || 1) + "층 부점장 배치하기";
       case "floorStaff": return (cond.floor || 1) + "층 직원 " + n + "명 배치하기";
       /* 2026-12-26 — 5장 '반갑지 않은 손님' */
@@ -7689,11 +7738,18 @@
       return true;
     }
     if (kind === "scout") { story.scouted = Math.max(0, Math.floor(Number(story.scouted) || 0)) + 1; return true; }
-    /* 2026-12-22 — 행사(광장 행사 설치) 기록 훅 — 이번 장의 행사 횟수만 올린다(3장 s3-5). */
+    /* 2026-12-22 — 행사(광장 행사 설치) 기록 훅 — 이번 장의 행사 횟수만 올린다(3장 s3-5).
+       2026-12-27 — detail 로 행사 종류 id(oneplusone 등)를 받으면 종류별 횟수(chapterEventTypes)도 올린다(s4-1 '1+1 행사 열기'). */
     if (kind === "event") {
       if (!story.chapterEvents || typeof story.chapterEvents !== "object" || Array.isArray(story.chapterEvents)) story.chapterEvents = {};
       var eventKey = String(Math.max(1, Math.floor(Number(story.chapter) || 1)));
       story.chapterEvents[eventKey] = Math.max(0, Math.floor(Number(story.chapterEvents[eventKey]) || 0)) + 1;
+      if (typeof detail === "string" && detail) {
+        if (!story.chapterEventTypes || typeof story.chapterEventTypes !== "object" || Array.isArray(story.chapterEventTypes)) story.chapterEventTypes = {};
+        var typeBucket = story.chapterEventTypes[eventKey];
+        if (!typeBucket || typeof typeBucket !== "object" || Array.isArray(typeBucket)) typeBucket = story.chapterEventTypes[eventKey] = {};
+        typeBucket[detail] = Math.max(0, Math.floor(Number(typeBucket[detail]) || 0)) + 1;
+      }
       return true;
     }
     return false;

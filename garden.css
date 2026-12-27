@@ -843,3 +843,64 @@ dialog.gd-storage::backdrop { background: #1b120a99; }
   #betaPanel.panel-garden .panel-head .gd-auto.is-quest-pulse{ animation:none; outline:2.5px solid #b6842d; outline-offset:2px; }
   #betaPanel.panel-garden .gd-slot.is-quest-pulse .gd-choice{ animation:none; outline:2.5px solid #b6842d; outline-offset:2px; }
 }
+
+/* =========================================================================
+   2026-12-27 현민 님 — 텃밭 직원 '미배치' 칸과 배치할 후보 항목 색 구분
+   "텃밭 미배치 항목이 미배치할 항목이랑 색이 같아서 혼동돼는데 색상좀 바꿔줄래?"
+   · 따뜻한 크림·원목 톤은 그대로 두고, 같은 .gd-choice 라도 상태마다 색을 나눈다.
+   1) 배치된 슬롯(.gd-slot .gd-choice:not(.is-empty)) : 크림 + 실선 원목 테(기존)
+   2) 빈 슬롯(.gd-slot .gd-choice.is-empty)          : 웜그레이 + 점선 테 = "비어 있음"
+   3) 지금 고르는 중인 슬롯([aria-expanded="true"])   : 세이지 그린 테 + 연한 링
+   4) 선택 목록 트레이(.gd-options)                   : 살짝 꺼진 원목 배경으로 슬롯과 분리
+   5) 목록의 후보(.gd-options .is-candidate)          : 또렷한 세이지 그린 = "배치할 사람"
+   6) 목록의 미배치(.gd-options .is-clear)            : 차분한 웜 로즈 + 점선 = "해제/비우기"
+   ※ #betaPanel.panel-garden 아래에만 적용한다. display 는 건드리지 않는다(.gd-options[hidden] 유지). */
+#betaPanel.panel-garden .gd-slot .gd-choice:not(.is-empty){
+  background:#fffdf3; border:1.5px solid #c9b38c; color:#4a3a26;
+}
+#betaPanel.panel-garden .gd-slot .gd-choice.is-empty{
+  background:#efeae2; border:1.5px dashed #b3a492; color:#7c6e5c;
+}
+#betaPanel.panel-garden .gd-slot .gd-choice.is-empty .gd-avatar{
+  background:#e0d8cd; border:1px solid #c0b4a4; color:#7c6e5c;
+}
+#betaPanel.panel-garden .gd-slot .gd-choice.is-empty .gd-worker-name{ color:#7c6e5c; font-weight:700; }
+#betaPanel.panel-garden .gd-slot .gd-choice[aria-expanded="true"]{
+  border-color:#6d9452; box-shadow:0 0 0 2px rgba(109,148,82,.28);
+}
+#betaPanel.panel-garden .gd-slot .gd-choice.is-empty[aria-expanded="true"]{
+  background:#f3f7ec; border-color:#6d9452;
+}
+
+#betaPanel.panel-garden .gd-options{
+  margin-top:6px; padding:6px; gap:5px;
+  background:#ece4d4; border:1px solid #cab797; border-radius:12px;
+  color:#4a3a26;
+  /* 목록이 길어져도 한 번에 4개 안팎(미배치 + 후보 3명)은 스크롤 없이 보이게 높이를 넓힌다 */
+  max-height:240px;
+}
+#betaPanel.panel-garden .gd-options .gd-choice{
+  width:100%; padding:6px 8px; border-radius:10px; font-size:12px; text-align:left;
+}
+#betaPanel.panel-garden .gd-options .gd-choice .gd-avatar{
+  width:22px; height:22px; font-size:11px;
+}
+#betaPanel.panel-garden .gd-options .gd-choice.is-candidate{
+  background:#f1faea; border:1.5px solid #6e9954; color:#26421b;
+}
+#betaPanel.panel-garden .gd-options .gd-choice.is-candidate .gd-avatar{
+  background:#d6e9c8; border:1px solid #8bb072; color:#2c4e20;
+}
+#betaPanel.panel-garden .gd-options .gd-choice.is-clear{
+  background:#f8efec; border:1.5px dashed #c79a8c; color:#7d4739;
+}
+#betaPanel.panel-garden .gd-options .gd-choice.is-clear .gd-avatar{
+  background:#ebd7d0; border:1px solid #cfa598; color:#7d4739;
+}
+/* 지금 그 자리에 놓인 항목 — 왼쪽 띠 + 살짝 진한 테두리(과하지 않게) */
+#betaPanel.panel-garden .gd-options .gd-choice[aria-pressed="true"]{
+  box-shadow:inset 3px 0 0 #5f8a48, 0 0 0 1px #5f8a48; font-weight:900;
+}
+#betaPanel.panel-garden .gd-options .gd-choice.is-clear[aria-pressed="true"]{
+  box-shadow:inset 3px 0 0 #a56b5a, 0 0 0 1px #a56b5a;
+}

@@ -2831,8 +2831,9 @@
       var info = infoForName(pres.guide || GUIDE_NAME);
       setCharacter(info);
       var scenes = pres.scenePaused ? [] : chapterSceneList(pres);
-      /* 2026-12-26 현민 님 — 장면을 잠시 내린 장(2장 장각 '첫 개업' · 4장 '낡은 수첩')은 타이틀 카드 뒤
-         장면 없이 바로 그 장의 스토리 퀘스트 카드로 간다. */
+      /* 2026-12-26 현민 님 — 장면을 잠시 내린 장(2장 장각 '첫 개업')은 타이틀 카드 뒤
+         장면 없이 바로 그 장의 스토리 퀘스트 카드로 간다.
+         (2026-12-27 — 4장 '낡은 수첩'은 새 장면을 되살렸으므로 이제 scenePaused 가 아니다.) */
       if (!scenes.length) {
         storyNext = null;
         /* markChapter 뒤에 pres 를 다시 읽는다 — '이 장의 장면을 봤는가(chapterSeen)' 같은 조건(4장 s4-1 등)이

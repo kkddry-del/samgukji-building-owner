@@ -1691,6 +1691,9 @@ window.SGBGarden = (() => {
     const note = make("p", "gd-crew-note");
     let expanded = -1;
     function showFace(button, person) {
+      /* 2026-12-27 현민 님 — 미배치(빈) 칸과 배치된 칸이 같은 색이라 혼동된다는 요청으로
+         빈 상태 클래스를 붙여 색을 구분한다(배치 전/후 선택 목록의 is-clear·is-candidate 와 함께). */
+      button.classList.toggle("is-empty", !person);
       const avatar = make("span", "gd-avatar", person ? person.name[0] : "–");
       if (person?.image) {
         const img = make("img");
@@ -1797,6 +1800,8 @@ window.SGBGarden = (() => {
         for (const p of [null, ...choices.filter(x => x.kind === wantKind && !assigned.includes(x.name))]) {
           const option = make("button", "gd-choice");
           option.type = "button";
+          /* 2026-12-27 — 열린 목록에서 '미배치'(해제) 항목과 배치할 후보를 색으로 구분한다. */
+          option.classList.add(p === null ? "is-clear" : "is-candidate");
           showFace(option, p);
           if (p && data.other.includes(p.name)) option.append(make("small", "", places[1 - region] + "에서 이동"));
           option.setAttribute("aria-pressed", String((p?.name || "") === assigned[slot]));
