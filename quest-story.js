@@ -21,7 +21,7 @@
    · 2026-12-22 현민 님 확정 — 3장(건물의 부활) 새 흐름 7단계: 장사 부진 → 하윤 만남 → 하윤 고용
      → 직원 1명 더 뽑기 → 앞마당 행사 → 2층 부점장 배치 → 2층 직원 1명 더 (+ 3장 완료 영상 clearFilm).
    · 2026-12-24 현민 님 확정 — 4장(낡은 수첩) 새 흐름 7단계: 낡은 수첩(4장 진입 장면) → 옆 부지 매입
-     → 작은 가게 세우기 → 3층 증축 → 직원 뽑기 한 번 → 스탯 포인트 배분 → 첫 예금.
+     → 작은 가게 세우기 → 3층 증축 → 확장 매장 점장 임명 → 스탯 포인트 배분 → 첫 예금.
      단계마다 한 화면·한 행동·한 조건(more 없음). 4장 진입 장면의 장보 대사는 조조·노식·주인공 대사로 교체(그림도 노식·주인공·조조).
    · 저장: business.story 한 칸을 그대로 넓혀 쓴다(story.js 와 같은 객체).
      business.story = {
@@ -845,7 +845,7 @@
       },
       /* 2026-12-24 현민 님 확정 — 4장(낡은 수첩) 새 흐름 7단계(id s4-1~s4-7 유지):
          1 낡은 수첩(4장 진입 장면) → 2 옆 부지 매입 → 3 작은 가게 세우기 → 4 3층 증축
-         → 5 직원 뽑기 한 번 → 6 스탯 포인트 배분 → 7 첫 예금.
+         → 5 확장 매장 점장 임명 → 6 스탯 포인트 배분 → 7 첫 예금.
          2026-12-27 현민 님 — s4-1 을 '낡은 수첩' 카드에서 '1+1 행사 열기'로 변경
          (행사·이벤트에서 '1+1 행사 진행'을 [수락] 뒤에 한 번 연다 · 다른 행사 종류는 세지 않는다).
          단계마다 한 화면·한 행동·한 조건 — 옛 more 다중 조건은 없앴다.
@@ -891,10 +891,10 @@
         },
         {
           id: "s4-5",
-          title: "직원 뽑기 한 번",
-          go: "staffHire",
-          desc: "직원 뽑기 화면에서 직원 뽑기를 한 번 돌려 새 직원을 맞이한다.",
-          cond: {kind: "chapterDraw", target: "staff", n: 1},
+          title: "확장 매장 점장 임명",
+          go: "staff",
+          desc: "직원 관리에서 옆 부지에 세운 작은 가게에 점장 한 명을 임명한다.",
+          cond: {kind: "lotManager"},
           cash: 400000,
           exp: 250
         },
@@ -4845,6 +4845,12 @@
      interview·hater·stat·taxPaid·booking·board·finale 는 저장본을 읽기만 하고,
      draw·buy·scout 셋은 management.js 의 기록 훅이 story.draws / story.marketBuys /
      story.scouted 를 올린다(아래 note). */
+  function hasLotManager(business) {
+    var lots = Array.isArray(business && business.lots) ? business.lots : [];
+    return lots.some(function (lot) {
+      return lot && typeof lot.building === "string" && lot.building && typeof lot.manager === "string" && lot.manager.trim();
+    });
+  }
   function lotBuildingsCount(business) {
     var lots = Array.isArray(business && business.lots) ? business.lots : [];
     return lots.filter(function (lot) { return Boolean(lot && typeof lot.building === "string" && lot.building); }).length;
@@ -5431,6 +5437,7 @@
         return gardenState.bedsOk && gardenState.autoOn;
       }
       /* ── 신규 cond 18종 (2026-12-20 로직 2단계) ── */
+      case "lotManager": return hasLotManager(business);
       case "lotBuildings": return lotBuildingsCount(business) >= (cond.n || 1);
       case "gardenBeds": return gardenBedCount(business) >= (cond.n || 1);
       case "floors": return floorCount(business) >= (cond.n || 1);
@@ -5672,6 +5679,7 @@
         break;
       }
       /* ── 신규 cond 18종 (2026-12-20 로직 2단계) ── */
+      case "lotManager": now = hasLotManager(business) ? "확장 매장 점장 임명 완료" : "확장 매장 점장 미임명"; break;
       case "lotBuildings": now = "부지 건물 " + lotBuildingsCount(business) + "채"; break;
       case "gardenBeds": now = "텃밭 " + gardenBedCount(business) + "칸"; break;
       case "floors": now = "지금 " + floorCount(business) + "층"; break;
@@ -7303,6 +7311,7 @@
       case "yupum": return yupumUnlocked(business) + "/" + (cond.n || 1) + "개";
       case "equip": return [1, 2].filter(function (n) { return n <= (cond.n || 1) && yupumEquipped(business, n); }).length + "/" + (cond.n || 1);
       /* ── 신규 cond 18종 (2026-12-20 로직 2단계) ── */
+      case "lotManager": return hasLotManager(business) ? "1/1" : "0/1";
       case "lotBuildings": return lotBuildingsCount(business) + "/" + (cond.n || 1);
       case "gardenBeds": return gardenBedCount(business) + "/" + (cond.n || 1);
       case "floors": return floorCount(business) + "/" + (cond.n || 1);
@@ -7486,6 +7495,7 @@
       case "stage": return "광장 공연 열기";
       case "hired": return (cond.names || []).join("·") + " 영입하기";
       case "gardenAuto": return "텃밭 2칸 사고 자동 농사 켜기";
+      case "lotManager": return "확장 매장 점장 임명하기";
       case "lotBuildings": return "부지에 소형 건물 " + n + "채 짓기";
       case "gardenBeds": return "텃밭 " + n + "칸 확보하기";
       case "floors": return "건물 " + n + "층까지 증축하기";
@@ -7579,7 +7589,7 @@
     managers: "hire", managerCoin: "hire", hired: "hire", scout: "hire", vice: "floor1",
     raises: "staff", managerCount: "staff", assignedAll: "staff", staffCount: "staffHire",
     gardenAuto: "garden", gardenBeds: "garden", revenue: "revenue", stage: "event", model: "influencer",
-    floors: "bld", stores: "bld", shopKinds: "bld", interior: "bld", lotBuildings: "estate",
+    floors: "bld", stores: "bld", shopKinds: "bld", interior: "bld", lotBuildings: "estate", lotManager: "staff",
     namhwaHwang: "main", debt: "bank", savings: "bank", stocks: "bank", stake: "bank", stakeSteps: "bank",
     board: "bank", stockKinds: "bank"
   };
