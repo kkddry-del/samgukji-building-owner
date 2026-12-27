@@ -6659,6 +6659,14 @@ const SHOP_SKUS = [
      같은 iap 저장칸(business.iap.purchases)·같은 상점 카드(#sgb-"acc")를 쓴다. */
   ...(window.SGBAccessories && typeof window.SGBAccessories.shopSkus === "function"
     ? window.SGBAccessories.shopSkus() : []),
+  /* 사장실 꾸미기 — 사장 명패 (2026-12-27 현민 님 "사장 명패도 하나 만들었잖아"
+     "상점에서 구매할 수 있는 걸로" · "구매를 하면 사장실 주인공이 앉아 있잖아. 그 앉은 책상 옆에").
+     kind:"office" — 몸에 차는 액세서리가 아니라 사장실(office 무대) 책상 위에 놓이는 1회성 꾸미기.
+     구매 기록은 iap.purchases 의 "office_nameplate" 로 남고, interior.js buildOffice 가 그 값을 보고
+     무대에 명패를 올린다(다이아 차감·소유 판정은 다른 다이아 상품과 같은 규칙). */
+  {id: "office_nameplate", kind: "office", cat: "사무실 꾸미기", name: "사장 명패", price: 150,
+    image: "assets/accessories/office-nameplate.webp",
+    desc: "사장실 책상 위에 놓이는 금테 사장 명패. 구매하면 사장실에서 주인공 앞 책상 위에 놓입니다."},
 ];
 /* 테스트 기간: [구매]를 누르면 결제 없이 바로 해제. 빌링을 붙이면 false 로. */
 const SHOP_TEST_FREE_UNLOCK = true;
@@ -9823,10 +9831,15 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     if (sku.kind === "skin") iap.skins[sku.char] = sku.skin;
     applyCharSkinStyles(business);
     if (sku.kind === "look" && typeof window.SGBRefreshLooks === "function") window.SGBRefreshLooks();
+    /* 사장실 무대를 열어 둔 채 사장 명패를 샀으면 그 자리에서 다시 그린다 */
+    if (sku.kind === "office" && window.SGBInterior && typeof window.SGBInterior.refreshOffice === "function") {
+      window.SGBInterior.refreshOffice();
+    }
     let note;
     if (sku.kind === "look") note = sku.name + " 해제 완료 — 옷장과 꾸미기 화면에서 바로 쓸 수 있어요";
     else if (sku.kind === "skin") note = sku.name + " 해제 완료 — 스킨을 입혔어요";
     else if (sku.kind === "acc") note = sku.name + " 해제 완료 — 직원 상세 창의 액세서리 칸에서 착용할 수 있어요";
+    else if (sku.kind === "office") note = sku.name + " 설치 완료 — 사장실 책상 위에 놓였어요";
     else note = sku.name + " 해제 완료 — 점장 채용 화면에서 [합류]를 누르면 합류해요";
     update(note);
   }
@@ -9884,6 +9897,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       box.append(node("small", "옷장·꾸미기 화면에서 바로 쓸 수 있어요", "shop-test-note"));
     } else if (sku.kind === "acc") {
       box.append(node("small", "직원 상세 창의 액세서리 칸에서 착용할 수 있어요", "shop-test-note"));
+    } else if (sku.kind === "office") {
+      box.append(node("small", "사장실 책상 위에 놓여 있어요", "shop-test-note"));
     } else {
       box.append(node("small", "점장 채용 화면에서 [합류]를 누르면 합류해요", "shop-test-note"));
     }
@@ -9895,7 +9910,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     const business = getBusiness();
     iapBag(business);
     applyCharSkinStyles(business);
-    const categories = ["전체", "다이아 충전", "에너지 충전", "뽑기 코인", "꾸미기", "SD 액세서리", "장수 스킨", "SSR 캐릭터", "명물", "인테리어 소품"];
+    const categories = ["전체", "다이아 충전", "에너지 충전", "뽑기 코인", "꾸미기", "SD 액세서리", "사무실 꾸미기", "장수 스킨", "SSR 캐릭터", "명물", "인테리어 소품"];
     const products = [
       ...SHOP_SKUS.map(sku => ({...sku, category: sku.cat})),
       ...SHOP_SOON_PRODUCTS,
@@ -9905,8 +9920,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     hero.append(
       node("h3", "스페셜 컬렉션"),
       node("p", SHOP_TEST_FREE_UNLOCK
-        ? "다이아 충전 · 뽑기 코인 · 꾸미기 팩 · SD 액세서리 · 장수 스킨 · SSR 캐릭터. 테스트 기간의 다이아 충전은 실제 결제 없이 진행됩니다. 에너지·상품에는 표시된 다이아가 차감됩니다."
-        : "다이아 충전 · 뽑기 코인 · 꾸미기 팩 · SD 액세서리 · 장수 스킨 · SSR 캐릭터를 준비했습니다."),
+        ? "다이아 충전 · 뽑기 코인 · 꾸미기 팩 · SD 액세서리 · 사무실 꾸미기 · 장수 스킨 · SSR 캐릭터. 테스트 기간의 다이아 충전은 실제 결제 없이 진행됩니다. 에너지·상품에는 표시된 다이아가 차감됩니다."
+        : "다이아 충전 · 뽑기 코인 · 꾸미기 팩 · SD 액세서리 · 사무실 꾸미기 · 장수 스킨 · SSR 캐릭터를 준비했습니다."),
       node("p", "보유 다이아 " + diamondBalance(business) + " ◆ · 에너지 " + window.SGBEnergy.state(business).value + "/150", "shop-diamond-balance"),
     );
     const filters = node("div", "", "shop-filters");

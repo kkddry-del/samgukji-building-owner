@@ -1713,3 +1713,41 @@
 }
 .lot-int-stage .lot-bubble.out { opacity:0; }
 
+
+/* =========================================================================
+   2026-12-27 현민 님 — 사장실 사장 명패 · 매장 탭 이동 · 역할 말풍선
+   ========================================================================= */
+/* 사장 명패 — 사장실 책상 위. left/bottom/width/z-index 는 interior.js OFFICE_NAMEPLATE 가 잡는다. */
+.int-office-nameplate{
+  position:absolute; transform:translateX(-50%);
+  pointer-events:none; line-height:0;
+  filter:drop-shadow(0 .42cqh .42cqh rgba(18,10,3,.46));
+}
+.int-office-nameplate img{ display:block; width:100%; height:auto; -webkit-user-drag:none; user-select:none; }
+
+/* 매장 탭 이동 — 찍은 자리에 짧게 사라지는 링(0.55초) */
+.int-tap-mark{
+  position:absolute; width:6.4cqw; height:6.4cqw; max-width:44px; max-height:44px;
+  transform:translate(-50%, 50%) scale(.55);
+  border-radius:50%;
+  border:max(1.5px, .28cqw) solid rgba(255,236,170,.95);
+  background:radial-gradient(50% 50% at 50% 50%, rgba(255,238,190,.55), rgba(255,238,190,0) 72%);
+  box-shadow:0 0 0 1px rgba(86,54,14,.28), 0 .3cqh .7cqh rgba(30,18,4,.28);
+  opacity:.95; pointer-events:none;
+  animation:int-tap-ring .55s ease-out forwards;
+}
+@keyframes int-tap-ring{
+  0%{ opacity:.95; transform:translate(-50%, 50%) scale(.55); }
+  55%{ opacity:.85; }
+  100%{ opacity:0; transform:translate(-50%, 50%) scale(1.45); }
+}
+@media (prefers-reduced-motion: reduce){
+  .int-tap-mark{ animation:none; opacity:.85; }
+}
+
+/* 역할 말풍선(손님·점장·부점장) — 탭 영역을 넉넉하게(가장자리 ±8~10px) */
+.ia.role-talk{ cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.ia.role-talk::before{
+  content:""; position:absolute; inset:-8px -10px; border-radius:14px;
+}
+.ia.role-talk:focus-visible{ outline:max(1.5px,.24cqw) solid #ffe066; outline-offset:2px; border-radius:8px; }

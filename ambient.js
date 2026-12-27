@@ -1619,7 +1619,8 @@
        각자의 클릭이 처리한다 — 머리 위 카드를 겹쳐 띄우지 않는다 (2026-12-13).
        직원 관리 명단의 얼굴(.st-face)도 마찬가지 — 사진을 누르면 그 사람 프로필(상태창)이
        먼저 열리고, SD 캐릭터는 그 프로필 안에서 한 번 더 눌러야 나온다 (현민 님 2026-12-15). */
-    if (target.closest("[data-sgb-person], [data-sgb-owner], [data-secretary-sales], .st-face")) return;
+    if (target.closest("[data-sgb-person], [data-sgb-owner], [data-secretary-sales], .st-face, .role-talk")) return;
+    /* 매장 무대의 손님·점장·부점장(.role-talk)은 ambient 미리보기 대신 말풍선으로 응답한다 — interior.js(2026-12-27) */
 
     var info = null;
     var anchor = null;

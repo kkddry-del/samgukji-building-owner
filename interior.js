@@ -394,6 +394,13 @@
     secretarySpot: {x: 30, y: 85},
     secretaryZone: {x0: 22, y0: 79, x1: 84, y1: 92}
   };
+  /* 사장 명패 — 상점에서 산 'office_nameplate' 를 가진 계정만 사장실 책상 위에 놓는다(2026-12-27 현민 님).
+     "상점에서 구매할 수 있는 걸로" · "사장실 주인공이 앉아 있잖아. 그 앉은 책상 옆에"
+     "주인공 기준 정면 아래구나. 주인공 기준 앞에. 명패가 가 있지."
+     좌표는 무대 대비 % — 앉은 사장 자리(x 55, y 68)의 앞(아래)·살짝 왼쪽 책상 상판 위.
+     z 가 테이블 실루엣 레이어(tableBase 73 → 735)보다 높아야 테이블 앞판이 명패를 덜 가린다. */
+  var OFFICE_NAMEPLATE = {sku: "office_nameplate", image: "assets/accessories/office-nameplate.webp",
+    x: 49.5, y: 70.2, w: 11, z: 742};
   var OFFICE_LINES = [
     "오늘 매출 괜찮겠는데~",
     "새로 2층에 뭐 차릴까?",
@@ -1154,6 +1161,7 @@
       if (open) {
         applyInteriorStyle(store);
         decorateShop(artName, profile, !!tierArt);
+        bindFloorStageTap(stage);
         buildFloorActors(business, store, profile, popularity, bgArt);
         layoutCrewTags();
         spawnFloorHater(business);
@@ -1320,8 +1328,11 @@
     function addActor(kind, zone, options) {
       var figure = makeFigure(kind, options);
       figuresEl.append(figure.el);
-      /* 매장 안에서 그 사람을 누르면 레벨·상태창이 열린다 (2026-12-13) */
-      if (options && options.person) markPerson(figure.el, options.person);
+      /* 매장 안에서 그 사람을 누르면 레벨·상태창이 열린다 (2026-12-13)
+         2026-12-27 현민 님 — 손님·점장·부점장은 누르면 상태창 대신 그 역할에 맞는 말풍선으로 응답한다.
+         (직원·점장/부점장 카드 얼굴은 그대로 상태창을 연다.) */
+      var roleTalkKind = kind === "guest" || kind === "manager" || kind === "vice";
+      if (options && options.person && !roleTalkKind) markPerson(figure.el, options.person);
       var x = typeof options.x === "number" ? options.x : rand(zone.x0, zone.x1);
       var y = typeof options.y === "number" ? options.y : rand(zone.y0, zone.y1);
       var actor = {
@@ -1344,6 +1355,7 @@
         actor.crewTag = node("div", "crew-badge " + (options.part ? "part" : kind), options.tagLabel || options.label);
         figuresEl.append(actor.crewTag);
       }
+      if (roleTalkKind) attachRoleTalk(actor, options);
       placeActor(actor, true);
       actor.el.classList.add("idle");
       actors.push(actor);
@@ -2065,7 +2077,8 @@
     }
 
     function stepCounter(actor, now) {
-      actor.x = actor.homeX + Math.sin(now / 1900 + actor.seed) * actor.sway;
+      /* sway 가 없는 부점장(입구 순환형)도 reduced-motion 에서 이 길을 탄다 — undefined 면 NaN 이 된다 */
+      actor.x = actor.homeX + Math.sin(now / 1900 + actor.seed) * (actor.sway || 1);
       placeActor(actor);
       stepBubble(actor, now);
     }
@@ -3132,6 +3145,173 @@
       ]
     };
 
+    /* ---------- 2026-12-27 현민 님 — 손님·점장·부점장 탭 말풍선 ----------
+       "손님, 점장, 부점장 찍으면. 거기에 맞게 말풍선을 상호작용이 일어나게."
+       · 손님 — 쇼핑·구경·계산·사장님 인사 (VISIT_CHATS.guest + 그 손님·매장 대사)
+       · 점장 — 매출·보고·직원·영업 인사 (그 점장 대사 + REPORT_LINES.manager)
+       · 부점장 — 매장 챙기기·인사 (부점장 대사 + VICE_SAY)
+       누를 때마다 그 사람의 다음 대사로 순환한다(actor.talkIndex). */
+    function roleTalkPool(actor) {
+      var pool = [];
+      function add(list) {
+        (list || []).forEach(function (line) { if (line && pool.indexOf(line) < 0) pool.push(line); });
+      }
+      if (actor.kind === "guest") {
+        add(VISIT_CHATS.guest.map(function (pair) { return pair[1]; }));
+        add(["사장님, 안녕하세요!", "구경 좀 하고 갈게요~", "계산은 어디서 하나요?"]);
+        add((actor.lines || []).slice(0, 4));
+      } else if (actor.kind === "manager") {
+        add((actor.lines || []).slice(0, 4));
+        add((REPORT_LINES.manager || []).slice(0, 2).map(function (line) {
+          return line.replace("{n}", String(level || 1));
+        }));
+        add(["사장님, 오늘 영업 순조롭습니다!", "직원들 모두 열심히 일하고 있어요."]);
+      } else if (actor.kind === "vice") {
+        add((actor.lines || []).slice(0, 4));
+        add([VICE_SAY.door, VICE_SAY.manager, VICE_SAY.guest]);
+        add(["사장님, 매장 잘 챙기고 있습니다!", "손님 응대도 꼼꼼히 하고 있어요."]);
+      }
+      return pool;
+    }
+    function roleTalk(actor, now) {
+      if (!actor || !actor.el || actor.leaving) return "";
+      var pool = roleTalkPool(actor);
+      if (!pool.length) return "";
+      var index = actor.talkIndex || 0;
+      var line = pool[index % pool.length];
+      actor.talkIndex = (index + 1) % pool.length;
+      actor.lastLine = line;
+      showVisitLine(actor, line, now, 2400);
+      actor.bubble.setAttribute("data-role-talk-line", actor.kind);
+      return line;
+    }
+    function attachRoleTalk(actor, options) {
+      actor.el.classList.add("role-talk");
+      actor.el.setAttribute("data-role-talk", actor.kind);
+      actor.el.setAttribute("role", "button");
+      actor.el.setAttribute("tabindex", "0");
+      actor.el.setAttribute("aria-label", (options && options.person ? options.person + " · " : "")
+        + (actor.kind === "guest" ? "손님에게 말 걸기" : actor.kind === "manager" ? "점장에게 말 걸기" : "부점장에게 말 걸기"));
+      actor.talk = function () { return roleTalk(actor, performance.now()); };
+      actor.el.addEventListener("click", function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        actor.talk();
+      });
+      actor.el.addEventListener("keydown", function (event) {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        event.stopPropagation();
+        actor.talk();
+      });
+    }
+
+    /* ---------- 2026-12-27 현민 님 — 매장 바닥을 찍으면 그 자리로 이동 ----------
+       "주인공이 매장에 가면 처음에 부점장이랑 점장한테 가잖아. 그 이후에는 내가 찍은 땅으로
+        이동할 수 있게 해 줄래?" — 인사·보고가 끝나 tour-break 에 들어온 뒤부터만 받는다.
+       · pointerdown으로 누른 자리를 기억하고(스크롤·끌기와 구분), 짧은 탭(이동 12px 이내)이면 이동.
+       · 화면 좌표 → 무대 기준 %(x, y). 진열대·테이블·책상·카운터 안쪽이면 가장 가까운 통행 지점으로 보정.
+       · 기존 floorVisitRoute / visitPathClear 로 장애물을 피하는 경로를 그대로 쓴다. */
+    var FLOOR_FREE_PHASES = {"tour-break": 1, "patrol": 1, "approach": 1, "chat-question": 1,
+      "chat-answer": 1, "dined": 1, "tap-move": 1};
+    var STAGE_TAP_IGNORE = "button, a, input, select, textarea, label, [role='button'], [data-sgb-person], "
+      + ".is-tappable, .ia, .role-talk, .int-owner-hit, .int-owner-menu, .int-closet, .int-manager-slot, "
+      + ".int-slot-btn, .crew-badge, .int-desk, .is-story-intruder, [data-story-intruder]";
+    var stageTapDown = null;
+
+    function pointInClip(points, x, y) {
+      var inside = false;
+      for (var i = 0, j = points.length - 1; i < points.length; j = i++) {
+        var xi = points[i][0], yi = points[i][1], xj = points[j][0], yj = points[j][1];
+        if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+      }
+      return inside;
+    }
+    function floorTapBlocked(profile, x, y) {
+      if (x < 6 || x > 94 || y < 52 || y > 98.5) return true;
+      if (blockedAt(profile, x, y)) return true;
+      var racks = profile.racks || [];
+      for (var r = 0; r < racks.length; r += 1) {
+        if (Math.abs(x - racks[r].x) < racks[r].w / 2 + 2 && Math.abs(y - racks[r].y) < 4) return true;
+      }
+      var desks = profile.desks ? [profile.desks.manager, profile.desks.vice].concat(profile.desks.staff) : [];
+      for (var d = 0; d < desks.length; d += 1) {
+        if (Math.abs(x - desks[d].x) < 8 && Math.abs(y - desks[d].y) < 5) return true;
+      }
+      if (profile.counter && profile.counter.clip && pointInClip(profile.counter.clip, x, y)) return true;
+      return false;
+    }
+    /* 찍은 자리가 진열대·테이블·책상·카운터 안쪽이면 가장 가까운 통행 가능한 지점으로 보정 */
+    function floorTapTarget(profile, px, py) {
+      var x = clamp(px, 6, 94);
+      var y = clamp(py, 52, 98.5);
+      if (!floorTapBlocked(profile, x, y)) return {x: x, y: y};
+      var best = null, bestD = Infinity;
+      for (var step = 1; step <= 26; step += 1) {
+        var radius = step * 1.5;
+        for (var a = 0; a < 24; a += 1) {
+          var ang = a / 24 * Math.PI * 2;
+          var nx = x + Math.cos(ang) * radius / 1.5;
+          var ny = y + Math.sin(ang) * radius;
+          if (nx < 6 || nx > 94 || ny < 52 || ny > 98.5) continue;
+          if (floorTapBlocked(profile, nx, ny)) continue;
+          var dist = Math.hypot((nx - x) * 1.5, ny - y);
+          if (dist < bestD) { bestD = dist; best = {x: nx, y: ny}; }
+        }
+        if (best) break;
+      }
+      return best;
+    }
+    function showFloorTapMark(point) {
+      if (!figuresEl || !point) return;
+      var mark = node("span", "int-tap-mark");
+      mark.setAttribute("aria-hidden", "true");
+      mark.style.left = point.x.toFixed(2) + "%";
+      mark.style.bottom = (100 - point.y).toFixed(2) + "%";
+      mark.style.zIndex = String(Math.round(point.y * 10) + 1);
+      figuresEl.append(mark);
+      window.setTimeout(function () { if (mark.parentNode) mark.parentNode.removeChild(mark); }, 650);
+    }
+    function floorOwnerTapTo(px, py) {
+      if (mode !== "floor" || !floorOwner || floorOwner.leaving) return false;
+      if (!FLOOR_FREE_PHASES[floorOwner.phase]) return false;
+      var profile = currentProfile;
+      if (!profile) return false;
+      var point = floorTapTarget(profile, px, py);
+      if (!point) return false;
+      /* 자동 순회·대화 중이면 멈추고 새 목적지로 — 연달아 찍으면 마지막 지점으로 갈아탄다 */
+      floorOwner.companion = null;
+      showFloorTapMark(point);
+      var route = floorVisitRoute(floorOwner, point);
+      moveFloorOwner(floorOwner, point, "tap-move", route || [point]);
+      return true;
+    }
+    function bindFloorStageTap(stage) {
+      stage.addEventListener("pointerdown", function (event) {
+        stageTapDown = null;
+        if (event.button !== 0) return;                     /* 마우스 오른쪽·휠 클릭 무시(터치·펜은 0) */
+        if (mode !== "floor") return;
+        var target = event.target;
+        if (target && target.closest && target.closest(STAGE_TAP_IGNORE)) return;
+        stageTapDown = {id: event.pointerId, x: event.clientX, y: event.clientY, t: performance.now()};
+      });
+      stage.addEventListener("pointerup", function (event) {
+        var down = stageTapDown;
+        stageTapDown = null;
+        if (!down || down.id !== event.pointerId) return;
+        if (performance.now() - down.t > 900) return;        /* 길게 누르거나 끌다 놓은 것은 무시 */
+        if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > 12) return;
+        if (mode !== "floor" || !floorOwner || !stage.isConnected) return;
+        var box = stage.getBoundingClientRect();
+        var w = stage.clientWidth || box.width, h = stage.clientHeight || box.height;
+        if (!(w > 0 && h > 0)) return;
+        var px = (event.clientX - box.left - stage.clientLeft) / w * 100;
+        var py = (event.clientY - box.top - stage.clientTop) / h * 100;
+        if (floorOwnerTapTo(px, py)) event.stopPropagation();
+      });
+      stage.addEventListener("pointercancel", function () { stageTapDown = null; });
+    }
+
     function tourFloor(actor, now) {
       var people = actors.filter(function (other) {
         if (other.state !== "pause") return false;
@@ -3266,7 +3446,11 @@
           if (button) button.disabled = false;
           return;
         }
-        if (actor.phase === "entry" && greetActor) {
+        if (actor.phase === "tap-move") {
+          /* 찍은 자리에 도착 — 잠시 그 자리에 서 있다가 자동 순회로 복귀한다 */
+          actor.phase = "tour-break";
+          actor.nextVisitBeat = now + 3200;
+        } else if (actor.phase === "entry" && greetActor) {
           showVisitLine(greetActor, "어서 오세요, 사장님!", now, 1150);
           actor.phase = "greeting";
           actor.nextVisitBeat = now + 1150;
@@ -3925,6 +4109,30 @@
       return pool;
     }
 
+    function buildOfficeNameplate() {
+      var el = node("div", "int-office-nameplate");
+      el.setAttribute("aria-hidden", "true");
+      el.setAttribute("data-office-nameplate", OFFICE_NAMEPLATE.sku);
+      el.style.left = OFFICE_NAMEPLATE.x + "%";
+      el.style.bottom = (100 - OFFICE_NAMEPLATE.y) + "%";
+      el.style.width = OFFICE_NAMEPLATE.w + "%";
+      el.style.zIndex = String(OFFICE_NAMEPLATE.z);
+      var img = document.createElement("img");
+      img.src = OFFICE_NAMEPLATE.image;
+      img.alt = "";
+      img.draggable = false;
+      img.decoding = "async";
+      el.append(img);
+      return el;
+    }
+
+    /* 사장 명패를 샀는가 — 상점(management.js)의 iap.purchases 와 같은 저장칸을 본다. */
+    function ownsOfficeNameplate(business) {
+      if (typeof iapOwns === "function") return iapOwns(business, OFFICE_NAMEPLATE.sku);
+      var list = business && business.iap && Array.isArray(business.iap.purchases) ? business.iap.purchases : [];
+      return list.indexOf(OFFICE_NAMEPLATE.sku) >= 0;
+    }
+
     function buildOffice(business) {
       var stage = node("div", "int-stage office");
       stage.style.backgroundImage = "url('assets/interiors/" + OFFICE_ART + ".webp')";
@@ -3939,6 +4147,9 @@
       /* 테이블 실루엣 — 앉은 사람들 위에 겹쳐 하체를 가린다(테이블 너머로 보이게) */
       figures.append(buildClipLayer(OFFICE.tableClip, OFFICE_ART,
         Math.round(OFFICE.tableBase * 10) + 5));
+
+      /* 사장 명패 — 상점에서 산 계정만 사장 앞 책상 상판에 놓는다(2026-12-27) */
+      if (ownsOfficeNameplate(business)) figures.append(buildOfficeNameplate());
 
       /* 내 옷장 옷걸이 — (현민 님 2026-12-05) 창가 서류 캐비닛 옆에 세운
          세로 코트 스탠드. 누르면 내 옷장 패널이 열린다.
@@ -5088,7 +5299,24 @@
       openStaffPicker();
     }
 
-    var api = {open: open, close: close, reopen: reopen, refreshPlayer: refreshPlayer,
+    /* 사장 명패를 샀는데 사장실을 열어 둔 상태면 그 자리에서 무대를 다시 그린다(2026-12-27) */
+    function refreshOffice() {
+      if (dialog.open && mode === "office") build();
+    }
+
+    /* 매장 내방 중 사장(주인공)의 지금 자리·단계 — 탭 이동 확인용 읽기 전용 통로(2026-12-27) */
+    function floorOwnerInfo() {
+      if (!floorOwner) return null;
+      var route = floorOwner.visitRoute || [];
+      var dest = route.length ? route[route.length - 1] : {x: floorOwner.tx, y: floorOwner.ty};
+      return {x: floorOwner.x, y: floorOwner.y, tx: floorOwner.tx, ty: floorOwner.ty,
+        destX: dest.x, destY: dest.y,
+        phase: floorOwner.phase, state: floorOwner.state, leaving: !!floorOwner.leaving,
+        routeLength: route.length};
+    }
+
+    var api = {open: open, close: close, reopen: reopen, refreshPlayer: refreshPlayer, refreshOffice: refreshOffice,
+      floorOwnerInfo: floorOwnerInfo,
       openPostPicker: openPostPickerAt, openStaffPicker: openStaffPickerAt,
       isOpen: function () { return dialog.open; }};
     window.SGBInterior = api;

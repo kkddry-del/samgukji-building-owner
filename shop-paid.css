@@ -138,3 +138,10 @@
   color:#fff8bb;background:linear-gradient(140deg,#ffdf70,#dc9325);border-color:#914b0b;
   font:900 36px/1 system-ui;
 }
+
+/* ── 사무실 꾸미기(office) 상점 카드 — 가로로 긴 사장 명패 그림을 자르지 않고 통째로 보여 준다 (2026-12-27) ── */
+.shop-product.is-paid.kind-office .shop-product-art{
+  object-fit: contain; object-position: center;
+  padding: 12px 10px;
+  background: radial-gradient(ellipse at 50% 58%, #f7ead2 0%, #e3cfae 58%, #cbb58f 100%);
+}
