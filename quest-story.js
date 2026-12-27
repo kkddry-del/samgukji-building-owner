@@ -5,7 +5,7 @@
    기준 문서: /workspace/downloads/story-12ch-50-blueprint.md
      (12챕터 확장 기획안 + 부록 2026-12-20 최종 확정 — 챕터 클리어 점장 뽑기권 12장,
       메인 중간 직원 뽑기권 10장, 서브/서브서브 뽑기권 0장, M50 남화노선 합류 + 시즌 2 예고)
-   · 13장: 1 아버지의 유산 · 2 첫 개업 · 3 건물의 부활 · 4 가게 확장 이러다 부자 되겠어 ~ ·
+   · 13장: 1 아버지의 유산 · 2 첫 개업 · 3 건물의 부활 · 4 이러다 부자 되겠어 ·
           5 가게의 하루 · 6 반갑지 않은 손님 · 7 은행 대출 상환 · 8 깊어지는 의심 · 9 동네 잔치 ·
           10 배신의 진실 · 11 선전포고 · 12 최대주주 · 13 마지막 이사회
    · 메인 91개 — 장별 7개(13장 × 7) · 2026-12-21 현민 님 "퀘스트를 챕터당 7개로"
@@ -821,7 +821,7 @@
     },
     {
       n: 4,
-      title: "가게 확장 이러다 부자 되겠어 ~",
+      title: "이러다 부자 되겠어",
       guide: "노식",
       from: "성장 ①",
       line: "낡은 수첩에 대해 이야기한다.",
@@ -6120,7 +6120,7 @@
       ending: ending, endingSeen: Boolean(story && story.endingSeen),
       clearReward: ch.clearReward || null,
       gate: gate,
-      quests: ch.quests.map(function (q) {
+      quests: ch.quests.map(function (q, index) {
         var qCleared = story ? story.cleared.indexOf(q.id) >= 0 : false;
         /* 2026-12-21 (#51369) — 앞선 항목을 아직 깨지 않았으면 잠김(locked): 제목·설명은 보이고
            [이동]·[보상 받기] 는 비활성. */
@@ -6129,7 +6129,7 @@
            판정(ready = 차례가 왔고 조건도 참)을 쓰도록 함께 넘긴다. */
         var qReady = !qCleared && !qLocked && ready(q, business);
         return {
-          id: q.id, title: q.title, desc: questDescription(q, business, qCleared || qReady),
+          id: q.id, title: q.title, episodeTitle: (index + 1) + "화 · " + q.title, desc: questDescription(q, business, qCleared || qReady),
           /* 2026-12-25 현민 님 — 퀘스트마다 따로 적은 안내자 대사(없으면 빈 문자열) */
           line: q.line || "",
           special: q.special === true,
@@ -6768,9 +6768,7 @@
         ? (story.namhwaDark && !namhwaJoined(business) ? "assets/guide/남화노선_흑화_얼굴.webp" : "assets/guide/남화노선_얼굴.webp")
         : "assets/" + encodeURIComponent(headGuide) + ".webp";
       face.alt = headGuide;
-      /* 2026-12-26 현민 님 — "퀘스트 이름도 계속 1장 · 아버지의 유산 이야 1장 뭐뭐 / 챕터이름(작은글씨)".
-         스토리 창 머리도 위(굵게) '{장}장 · {지금 할 퀘스트 이름}', 아래(작은 글씨) '{챕터 이름}' 두 줄로 보여 준다.
-         2장~12장 공통 — 이 장의 첫 미완료 메인 퀘스트 이름을 쓴다(다 미쳤으면 장 제목). */
+      /* 장 제목 아래에 현재 화수와 퀘스트 이름을 표시한다. */
       var headChapter = chapterOf(state.chapter);
       var headQuest = null;
       for (var hq = 0; hq < (headChapter.quests || []).length; hq += 1) {
@@ -6778,8 +6776,8 @@
       }
       var copy = el("div");
       copy.append(
-        el("b", "", state.chapter + "장 · " + (headQuest ? headQuest.title : state.title)),
-        el("small", "nq-story-chapter", state.title),
+        el("b", "", state.chapter + "장 · " + state.title),
+        el("small", "nq-story-chapter", headQuest ? (hq + 1) + "화 · " + headQuest.title : "이번 장 완료"),
         el("p", "", state.line),
         el("small", "", "이번 장 " + state.inChapter + "/" + state.inChapterTotal
           + "  ·  전체 " + state.cleared + "/" + state.total + "  ·  " + state.from
@@ -6800,7 +6798,7 @@
     /* 지금 장 — 메인 항목 */
     var nowChapter = chapterOf(state.chapter);
     for (var j = 0; j < nowChapter.quests.length; j += 1) {
-      book.append(questRow(nowChapter.quests[j], business, api, story));
+      book.append(questRow(nowChapter.quests[j], business, api, story, j + 1));
     }
     /* 서브 미션 3개 — 건물 경영 · 직원 육성 · 기록과 자산
        2026-12-26 현민 님 — 서브 미션 제일 윗줄 오른쪽 끝에 작은 [서브 미션 모두받기] 버튼.
@@ -6895,7 +6893,7 @@
     return state;
   }
 
-  function questRow(quest, business, api, story) {
+  function questRow(quest, business, api, story, episode) {
     var done = story.cleared.indexOf(quest.id) >= 0;
     /* 2026-12-21 (#51369) — 순차 진행: 앞선 메인 항목을 아직 깨지 않았으면 잠김. */
     var locked = !done && !questUnlocked(quest, business);
@@ -6904,7 +6902,7 @@
     row.setAttribute("data-story-quest", quest.id);
     row.setAttribute("data-story-locked", locked ? "1" : "0");
     var desc = el("div");
-    var qTitle = el("b", "", quest.title);
+    var qTitle = el("b", "", episode + "화 · " + quest.title);
     if (quest.special === true) {
       qTitle.className = "is-special";
       qTitle.prepend(el("span", "스페셜", "special-pill"));
@@ -7795,7 +7793,7 @@
         var prog = subProgressText(q, business) || "";
         var current = !done && !qLocked;
         var needsStart = current && !questStarted(q.id, business);
-        items.push({ id: q.id, text: q.title + (needsStart ? " · 시작 ⚡5" : (!done && qLocked ? " · 잠김" : (!done && prog ? " " + prog : ""))),
+        items.push({ id: q.id, text: (i + 1) + "화 · " + q.title + (needsStart ? " · 시작 ⚡5" : (!done && qLocked ? " · 잠김" : (!done && prog ? " " + prog : ""))),
           ready: done || qReady, done: done, locked: qLocked, current: current, needsStart: needsStart,
           claimable: qReady, special: q.special === true });
       }
