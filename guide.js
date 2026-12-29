@@ -63,6 +63,16 @@
        비용 0으로 실제 합류시킨다. 단 **대기 상태**로 넣고 자동 배치하지 않는다
        (management.js SGBHire.ensureStoryJoin · place:false). 플레이어가 직원 관리에서 매장에
        배치해야 3장 s3-1·b3-2 가 충족된다. 3장 장면('건물의 부활')은 그대로 나온다.
+   -------------------------------------------------------------------------
+   ▶ 2026-12-29 현민 님 — "이장면 삭제해줘" (첨부: 스토리 · 노식 / '첫 점장 면접' 창)
+     · 노식 '첫 점장 면접'(STORY.openManager) 장면을 화면에 띄우지 않는다(삭제).
+     · 기록(STORY.openManager · archiveOnly)은 s1-2 '첫번째 점장' 완료 조건·진행 판정이 보는
+       guide.seen.openManager 플래그의 원본으로만 남기고, 제안·호출·'지난 영상' 목록에서는 뺐다
+       (quest-story.js pastFilms · films.html 노식 영상 카드 삭제).
+     · OFFER_ORDER·제안·다음 제안(nextAfterClose)에서 openManager 를 뺐다.
+     · 노식을 점장 코인으로 뽑으면(management.js → startNosikCoinFilm) 장면 대신
+       본 기록(guide.seen.openManager = true)만 남기고, 개업 뒤로 미뤄 둔 '첫 매장의 문'(open) 제안을
+       이어서 띄운다. s1-2 '첫번째 점장' 조건(nosikInterview)은 이 플래그를 그대로 본다.
    ========================================================================= */
 (function () {
   "use strict";
@@ -119,9 +129,9 @@
   }
 
   var POINTS = ["contract", "office", "open", "lot", "hire"];
-  /* 제안 순서 — 첫 매장 개업(open) 바로 뒤에 노식(첫 점장) 제안이 한 번 더 붙는다.
-     POINTS 는 초반 다섯 지점(완료 판정) 그대로 두고, 제안 정렬·재제안에만 이 순서를 쓴다. */
-  var OFFER_ORDER = ["contract", "office", "open", "openManager", "lot", "hire"];
+  /* 제안 순서 — POINTS 는 초반 다섯 지점(완료 판정) 그대로 두고, 제안 정렬·재제안에만 이 순서를 쓴다.
+     2026-12-29 현민 님 — 노식 '첫 점장 면접' 장면 삭제: openManager 는 제안 순서에서 뺐다(화면에 띄우지 않는다). */
+  var OFFER_ORDER = ["contract", "office", "open", "lot", "hire"];
 
   /* ---------- 스토리 장면 — 지점마다 차례로 서는 인물 (2026-12-18) ----------
      char : 그 장면에 서는 스토리 인물 (STORY_CHARS 키)
@@ -169,10 +179,10 @@
         { who: "장각", text: "아버지가 보시던 자리입니다. 곧 주인이 바뀌겠지만요." },
       ],
     },
-    /* 첫 매장 개업 — 2026-12-19 개편(현민 님): 오픈 장면 → 채용공고 장면 → (이어서) 노식 첫 점장 지원.
+    /* 첫 매장 개업 — 2026-12-19 개편(현민 님): 오픈 장면 → 채용공고 장면.
        "오픈 장면 -> 채용공고 하는장면 -> 노식 등장하는 장면 노식 채용 후 점장 자리 앉히고 서하 등장하는장면"
-       · 이 항목은 '오픈 + 구인 공고' 장면까지 — scenes 를 [계속]으로 하나씩 넘기면 노식의
-         LINES.open 뒤에 openManager(노식) 제안이 이어진다(nextAfterClose).
+       · 이 항목은 '오픈 + 구인 공고' 장면까지이며, scenes 를 [계속]으로 하나씩 넘기면 노식의
+         LINES.open 이 이어진다. 2026-12-29 — 그 뒤에 이어지던 openManager(첫 점장 면접) 장면은 삭제.
        · 2026-12-19 — 무료 합류·자동 배치는 없다(2장 점장 채용·배치에서 플레이어가 모신다).
        · 2026-12-20 — 이 장면의 화자도 남화노선에서 노식으로 바꿨다(남화노선 등장 3회 제한). */
     open: {
@@ -199,22 +209,21 @@
         },
       ],
     },
-    /* 첫 매장 개업 직후 — 채용공고 다음에 노식이 첫 점장 자리에 지원한다 (2026-12-19).
-       2026-12-19 — 자동 합류·점장 자리 배치는 없다(2장 점장 채용에서 플레이어가 모신다). afterStory: 장면 뒤 대사 없이 닫는다. */
+    /* 2026-12-29 현민 님 — "이장면 삭제해줘": 노식 '첫 점장 면접' 장면은 화면에 띄우지 않는다(삭제).
+       이 기록(openManager)은 s1-2 '첫번째 점장' 완료 조건·nosikOpenStoryReady 가 보는
+       guide.seen.openManager 플래그의 원본으로만 남긴다 — offer·art·afterStory 는 거뒀고
+       제안·호출·지난 영상(pastFilms · films.html) 경로도 모두 뺐다.
+       (offered·scheduled 되지 않으므로 openOffer·renderStory 로 들어오는 길이 없다.) */
     openManager: {
       char: "노식", title: "첫 점장 면접",
-      /* 2026-12-26 현민 님 — 1장 장면 정지 그림은 웹툰 그림체(nosik-apply-1226.webp)로.
-         실사 영상(nosik-call.mp4)과 지난 영상 항목의 포스터(nosik-call.webp)는 그대로 둔다(pastFilms 에서 명시). */
-      art: "assets/story/nosik-apply-1226.webp?v=ch5lobby-1226",
-      offer: "사장님, 인터넷에 올리신 구인 공고 보고 연락드립니다.",
+      archiveOnly: true,
       lines: [
         {who:"노식", text:"인터넷으로 구인 공고 보고 연락드립니다."},
         "이력서를 읽고 노식에게 다시 전화를 걸었다.",
         {who:"노식", text:"네, 제 이력서 잘 보셨나요? 경력이 많습니다."},
         {who:"주인공", text:"지금 바로 면접 보러 오시죠."},
         "잠시 후 노식이 매장으로 들어왔다."
-      ],
-      afterStory: "close"
+      ]
     },
     openSeoha: {
       char: "서하", title: "첫 알바 지원",
@@ -574,9 +583,10 @@
   }
 
   /* 2026-12-21 (#51452·#51465) — 첫 매장 개업 직후에 노식의 '첫 매장을 여셨군요' 제안과
-     '가게 문을 열다' 장면이 먼저 뜨지 않게, 점장 뽑기·면접 뒤로 미룬다.
+     '가게 문을 열다' 장면이 먼저 뜨지 않게, 점장 뽑기 뒤로 미룬다.
      · 점장 코인으로 노식을 뽑았거나(nosikCoinDraw), 이미 노식이 내 직원/점장이면 통과.
-     · 코인으로 뽑은 경우에는 면접 영상(STORY.openManager)이 끝나 openManager 를 본 뒤에만 연다.
+     · 코인으로 뽑은 경우에는 openManager 를 본 뒤(2026-12-29 — 면접 장면은 삭제, 노식을 뽑은 직후
+       startNosikCoinFilm 이 seen.openManager 를 남긴다)에만 연다.
      · 매장(개업한 층)이 있어야 '가게 문을 열다' 장면을 연다. */
   function nosikOpenStoryReady(business) {
     if (!business) return false;
@@ -660,7 +670,7 @@
     var afterManagerTimer = 0; /* 노식 점장 배치 뒤 '쉬는 장면 → 서하'를 열기 위해 기다리는 타이머 */
     var afterManagerBlockedAt = 0; /* 다른 창·팝업이 떠 있던 마지막 시각 — 닫힌 뒤 500ms 여유를 잰다 */
     var pendingJoin = null;    /* 창이 닫힐 때 합류할 인물 { name, role:"part"|"manager" } — 서하·노식 (2026-12-18) */
-    var nextAfterClose = null; /* 창이 닫힌 뒤 이어서 띄울 제안 { kind:"point", key:"openManager" } */
+    var nextAfterClose = null; /* 창이 닫힌 뒤 이어서 띄울 제안 { kind:"point", key } (노식 뽑기 뒤 'open' · 2026-12-29 openManager 삭제) */
     /* 2026-12-29 현민 님 — 1장 시작 화면을 다 본 뒤 이어 띄울 스토리 키(지금은 "contract" 하나).
        '아버지의 인연' 대사보다 1장 시작 화면('아버지의 유산')을 먼저 보여 주기 위해 endStory 의
        chapter 갈래가 이 값을 받아 대사 두 창을 이어 띄운다. */
@@ -1012,7 +1022,7 @@
         } else if (finishedMini) {
           finishedMini();
         }
-        /* 첫 매장 개업 — 오픈 장면이 끝났으면 같은 자리에서 노식(첫 점장) 제안을 이어서 띄운다. */
+        /* 창이 닫힌 뒤 이어서 띄울 제안(nextAfterClose)이 있으면 잠깐 뒤 같은 자리에서 띄운다. */
         var next = nextAfterClose;
         nextAfterClose = null;
         if (next && window.setTimeout) {
@@ -2215,8 +2225,7 @@
       var offer = pending;
       pending = null;
       if (offer.kind === "point") {
-        /* 첫 면접은 제안을 누를 때가 아니라 마지막 장면을 끝냈을 때 본 것으로 기록한다. */
-        if (offer.key !== "openManager") mark(offer.key);
+        mark(offer.key);
         var st = STORY[offer.key];
         if (!st) { close(); return; }
         /* 이 스토리로 합류하는 인물 — join 이 있는 항목만 창이 닫힐 때 비용 0으로 들어온다.
@@ -2224,11 +2233,6 @@
         if (st.join) pendingJoin = { name: st.join.name, role: st.join.role };
         /* chapter 가 적힌 항목만 그 장을 본 것으로 표시한다(3장 건너뛰기 방지로 지금은 없음). */
         if (st.chapter) markChapter(st.chapter);
-        /* 첫 매장 개업(open) 다음에는 노식(첫 점장) 제안을 이어서 띄운다.
-           (이미 면접까지 본 뒤에는 다시 띄우지 않는다 — 2026-12-21 #51452.) */
-        if (offer.key === "open" && !guideStateOf(business).seen.openManager) {
-          nextAfterClose = { kind: "point", key: "openManager" };
-        }
         /* 첫 계약은 남화노선의 독백을 마친 후 '아버지의 인연'으로 끝낸다. */
         if (offer.key === "contract" && beginGuideLines(offer.key, null, st)) return;
         storyNext = st.afterStory === "close" ? { kind: "close", point: offer.key } : { kind: "guide", key: offer.key };
@@ -2277,10 +2281,6 @@
         deferred[pending.key] = {
           kind: "point", key: pending.key, char: st ? st.char : GUIDE_NAME, at: Date.now(),
         };
-        /* 서하를 미뤄도 노식(첫 점장) 제안은 이어서 뜬다. */
-        if (pending.key === "open" && !state.seen.openManager) {
-          nextAfterClose = { kind: "point", key: "openManager" };
-        }
       } else if (pending.kind === "chapter") {
         var pres = chapterPresentation(pending.chapter, business);
         deferred["ch:" + pending.chapter] = {
@@ -2303,8 +2303,9 @@
       refreshChip();
     }
 
-    /* 2026-12-21 (#51452·#51465) — 노식 면접이 끝난 뒤 창이 닫히면, 개업 직후 막아 둔
-       '첫 매장' 스토리 제안(첫 매장을 여셨군요 → 가게 문을 열다 · 구인 공고)을 이어서 띄운다. */
+    /* 2026-12-21 (#51452·#51465) — 노식을 점장 코인으로 뽑은 뒤, 개업 직후 막아 둔
+       '첫 매장' 스토리 제안(첫 매장의 문 → 가게 문을 열다 · 구인 공고)을 이어서 띄운다.
+       2026-12-29 — 면접 장면 삭제 뒤에는 startNosikCoinFilm 이 이 함수로 'open' 제안을 잇는다. */
     function queueOpenAfterNosik() {
       var business = getBusiness();
       if (!business || isDarkNow()) return false;
@@ -2332,11 +2333,7 @@
         /* 스토리 장면이 끝나면 그 지점의 길잡이 대사로 이어진다. */
         beginGuideLines(next.key, null);
       } else if (next.kind === "close") {
-        /* 첫 면접을 마치면 본 상태를 남기고, 닫힐 때 노식을 점장 후보로 합류시킨다. */
-        if (next.point === "openManager") mark(next.point);
         if (next.point === "openSeoha" && !openSeohaSeen()) mark(next.point);
-        /* 2026-12-21 (#51452·#51465) — 노식 면접을 마치면 개업 뒤로 미뤄 둔 '첫 매장' 스토리 제안을 이어서 연다. */
-        if (next.point === "openManager") queueOpenAfterNosik();
         close();
       } else if (next.kind === "miniClose") {
         /* 미니 스토리 — 닫히면 close 이벤트가 보상 지급(onClosed)을 이어 부른다. */
@@ -2646,19 +2643,25 @@
       return result;
     }
 
-    /* 닫힌 창 뒤에 이어서 띄우는 제안 — 아직 안 본 제안(seen)만, 다른 창이 떠 있으면 잠깐 기다린다. */
+    /* 2026-12-29 현민 님 — "이장면 삭제해줘": 노식 '첫 점장 면접' 장면은 띄우지 않는다.
+       입구(management.js 점장 코인 뽑기 직후 · index.html go("main"))는 그대로 불리므로
+       장면 대신 본 기록(seen.openManager = true)만 남기고, 개업 뒤로 미뤄 둔 '첫 매장의 문'(open)
+       제안을 이어서 띄운다(queueOpenAfterNosik → nextAfterClose → scheduleNextOffer).
+       · seen.openManager 는 s1-2 '첫번째 점장'(nosikInterview) 완료 조건과 nosikOpenStoryReady 가 본다.
+       · 이미 본 기록이 있으면 아무 일도 하지 않는다(같은 제안이 두 번 뜨지 않게). */
     function startNosikCoinFilm() {
       var business = getBusiness();
-      if (!business || business.story?.nosikCoinDraw !== true || guideStateOf(business).seen.openManager || isDialogShowing()) return false;
-      var st = STORY.openManager;
-      build();
-      pending = null;
-      miniDone = null;
-      storyNext = { kind: "close", point: "openManager" };
-      var info = infoForName(st.char);
-      setCharacter(info);
-      playStory(storyScenesOf(st), info);
-      openDialog();
+      if (!business || business.story?.nosikCoinDraw !== true) return false;
+      if (guideStateOf(business).seen.openManager) return false;
+      mark("openManager");
+      if (!queueOpenAfterNosik()) return true;
+      var showNext = function () {
+        var next = nextAfterClose;
+        nextAfterClose = null;
+        if (next) scheduleNextOffer(next, 0);
+      };
+      if (window.setTimeout) window.setTimeout(showNext, 260);
+      else showNext();
       return true;
     }
 
@@ -2669,9 +2672,6 @@
       if (isDarkNow()) return false;
       var state = guideStateOf(business);
       if (state.seen[next.key]) return false;
-      if (next.key === "openManager" && business.story?.nosikCoinDraw === true) return startNosikCoinFilm();
-      if (next.key === "openManager" && (Number(business.story?.chapter) || 1) === 1 &&
-          !business.employees?.includes("노식") && !business.story?.cleared?.includes("s1-2")) return false;
       if (isDialogShowing()) {
         if ((tries || 0) < 8 && window.setTimeout) {
           window.setTimeout(function () { scheduleNextOffer(next, (tries || 0) + 1); }, 350);
@@ -2698,7 +2698,7 @@
       if (isDialogShowing()) return false;
       if (state.seen[key]) return false;
       /* 2026-12-21 (#51452·#51465) — 첫 매장 개업 직후에는 노식의 '첫 매장을 여셨군요' 제안과
-         '가게 문을 열다' 장면을 띄우지 않는다. 노식(점장) 뽑기·면접 뒤로 미룬다. */
+         '가게 문을 열다' 장면을 띄우지 않는다. 노식(점장) 뽑기 뒤로 미룬다. */
       if (key === "open" && !isDarkNow() && !nosikOpenStoryReady(business)) return false;
 
       /* 첫 채용과 첫 점장 뽑기가 겹치면 같은 대화에서 작별 인사 전에 안내한다.
@@ -2709,8 +2709,7 @@
         /* 2026-12-24 현민 님 — 첫 점장 뽑기(부점장) 뒤 노식 장면은 1페이지(본문+도움말)만. */
         return firstHire ? show("hire") : show(key);
       }
-      /* 노식(openManager)는 첫 매장 개업에 딸린 제안이라 다섯 지점 완료(done)와 따로 본다. */
-      if (state.done && key !== "openManager") return false;
+      if (state.done) return false;
 
       /* 흑화 뒤에는 스토리 장면을 절대 붙이지 않는다 — 예전처럼 흑화 대사만. */
       if (isDarkNow()) {
@@ -3163,9 +3162,10 @@
         for (var i = 0; i < ids.length; i += 1) {
           var item = state.deferred[ids[i]];
           if (!item) continue;
+          /* 2026-12-29 — 지점은 지금 제안 순서(OFFER_ORDER)에 있는 것만 이어보기로 본다(삭제된 openManager 등 제외). */
           var alive = item.kind === "chapter"
             ? !state.chapters[String(item.chapter)]
-            : !state.seen[item.key || ids[i]];
+            : (OFFER_ORDER.indexOf(item.key || ids[i]) >= 0 && !state.seen[item.key || ids[i]]);
           if (alive) { showChip = true; who = item.char || GUIDE_NAME; break; }
         }
       }

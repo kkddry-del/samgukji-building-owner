@@ -280,7 +280,7 @@
           id: "s1-2",
           title: "첫번째 점장",
           go: "hire",
-          desc: "대출금 수령 보상으로 받은 점장 코인을 써서 노식을 뽑고 점장 면접 장면을 본다.",
+          desc: "대출금 수령 보상으로 받은 점장 코인을 써서 노식을 뽑는다.", /* 2026-12-29 — '첫 점장 면접' 장면 삭제에 맞춰 문구 정리 */
           cond: {kind: "nosikInterview"},
           cash: 200000,
           exp: 200
@@ -5713,8 +5713,9 @@
       case "equipped": now = "수락 후 장착 " + postCount(business, qid, equippedCount(business), qb ? qb.equipped : 0) + "개"; break;
       case "model": now = modelSigned(business) ? "계약 완료" : "광고 모델 미계약"; break;
       case "openingLoan": now = openingLoanReceived(business) ? "대출금 1억 원 수령 완료" : "대출금 1억 원 수령 대기"; break;
-      case "nosikInterview": now = condOkOne(cond, business, qid) ? "노식 면접 완료" :
-        (story?.nosikCoinDraw ? "노식 면접 보기" : "점장 코인으로 노식 뽑기"); break;
+      /* 2026-12-29 — '첫 점장 면접' 장면 삭제: 면접 장면 대신 노식 뽑기로 문구를 통일한다. */
+      case "nosikInterview": now = condOkOne(cond, business, qid) ? "노식 뽑기 완료" :
+        (story?.nosikCoinDraw ? "점장 뽑기 한 번 더" : "점장 코인으로 노식 뽑기"); break;
       case "savings": now = "예금 " + won(savingsBalance(business)); break;
       case "stage": now = stageHeld(business) ? "공연 개최 완료" : "아직 공연 전"; break;
       case "hired": now = (cond.names || []).map(function (name) {
@@ -6617,18 +6618,8 @@
         encoded: true,
       });
     }
-    /* 1장 노식 점장 등장(첫 점장 면접) — 장면을 봤거나 s1-2 클리어·노식 합류·2장 이후. */
-    if (seen.openManager === true || cleared.indexOf("s1-2") >= 0 || chapter > 1
-      || employees.indexOf("노식") >= 0 || story.nosikCoinDraw === true) {
-      /* 2026-12-26 현민 님 — 1장 장면 그림(guides.openManager.art)은 웹툰으로 바뀌었지만
-         지난 영상의 노식 항목은 실사 영상·실사 포스터 그대로다(명시). */
-      add(guides.openManager, {
-        id: "nosik-call",
-        label: "노식 점장 등장 · 첫 점장 면접 (1장)",
-        poster: "assets/story/films/nosik-call.webp",
-        src: "assets/story/films/nosik-call.mp4",
-      });
-    }
+    /* 2026-12-29 현민 님 — 노식 '첫 점장 면접' 장면 삭제에 맞춰 '지난 이야기 → 지난 영상'의
+       노식(openManager · nosik-call) 영상 카드도 뺐다(진행 조건은 guide.seen.openManager 그대로). */
     /* 1장 서하 알바 등장(첫 알바 지원) — 장면을 봤거나 s1-9·s1-10 클리어·서하 합류·2장 이후. */
     if (seen.openSeoha === true || cleared.indexOf("s1-9") >= 0 || cleared.indexOf("s1-10") >= 0
       || staff.some(function (person) { return person && person.name === "서하"; }) || chapter > 1) {
@@ -7354,7 +7345,7 @@
       }
       case "model": return modelSigned(business) ? "1/1" : "0/1";
       case "openingLoan": return openingLoanReceived(business) ? "1억 원 수령 완료" : "1억 원 수령 대기";
-      case "nosikInterview": return condOkOne(cond, business, questId) ? "면접 완료" : "노식 면접 대기";
+      case "nosikInterview": return condOkOne(cond, business, questId) ? "노식 뽑기 완료" : "노식 뽑기 대기";
       case "savings": return won(savingsBalance(business)) + "/" + won(cond.n || 0);
       case "stage": return stageHeld(business) ? "1/1" : "0/1";
       case "stakeSteps": return (cond.steps || []).filter(function (s) { return storyOf(business).stakeRecord[String(s)]; }).length + "/" + (cond.steps || []).length;
@@ -7541,7 +7532,7 @@
       case "equipped": return "명물 " + n + "개 장착하기";
       case "model": return "광고 모델 계약하기";
       case "openingLoan": return "은행 대출금 1억 원 받기";
-      case "nosikInterview": return "노식 면접 보기";
+      case "nosikInterview": return "점장 코인으로 노식 뽑기";
       case "savings": return "예금 " + won(cond.n || 0) + " 만들기";
       case "stage": return "광장 공연 열기";
       case "hired": return (cond.names || []).join("·") + " 영입하기";

@@ -3429,3 +3429,24 @@ dialog.sgb-chapter-intro.is-out { animation: sgbChapterIntroOut .3s ease-in both
 .op-slot-stack.is-multi { gap: 5px; }
 .op-slot-stack .op-slot { margin: 0; }
 .op-relic-effects { display: flex; flex-direction: column; gap: 4px; }
+
+
+/* =========================================================
+   2026-12-29 — 여포 상세 프로필 사진 3종 순환
+   1/3 정장 B안 전신 → 2/3 실사 페라리 → 3/3 SD 상반신.
+   사진 틀(profile-portrait)을 누르거나 [프로필 사진 보기] 버튼을 누르면 다음 사진.
+   순번·이름 배지는 2026-12-30 현민 님 "좌상단 배지가 머리를 안 가리도록" —
+   사진(틀·SSR 금테) 밖, 사진 바로 아래 캡션 줄에 둔다. 세 사진 모두 얼굴·머리·구두를
+   전혀 가리지 않으며, 사진 우하단 명물 2칸 슬롯·금테 위치도 그대로다.
+   ========================================================= */
+.profile-portrait.yeopo-photo-cycle { cursor: pointer; }
+.profile-portrait.yeopo-photo-cycle:focus-visible { outline: 2px solid #a16c28; outline-offset: 2px; }
+.profile-portrait.yeopo-photo-cycle img { cursor: pointer; }
+.profile-left .profile-cycle-badge {
+  display: block; width: fit-content; max-width: 100%; height: 18px;
+  margin: -2px auto 0; padding: 2px 8px; border-radius: 999px;
+  box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: rgba(32, 22, 12, .86); border: 1px solid rgba(224, 185, 113, .8);
+  color: #ffe7ae; font: 800 10px/12px var(--font-sans, sans-serif); letter-spacing: -.01em;
+  text-align: center; box-shadow: 0 1px 4px rgba(20, 10, 0, .3); pointer-events: none;
+}

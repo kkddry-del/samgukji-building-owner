@@ -6671,7 +6671,10 @@ const CHAR_SKINS = [
     price: 290, filter: "saturate(1.5) hue-rotate(-42deg) contrast(1.08) brightness(1.02)"},
   {id: "skin_lvbu_mussang", char: "여포", name: "여포 · 무쌍 에디션",
     desc: "흑철과 먹빛의 무쌍. 어두운 갑빛으로 한층 날카롭게.",
-    price: 290, filter: "saturate(.42) contrast(1.3) brightness(.84)"},
+    price: 290, filter: "saturate(.42) contrast(1.3) brightness(.84)",
+    /* 상세 프로필 1/3 전신(assets/full/여포.webp)은 src에 "여포.webp"가 들어가 기본 선택자에 걸린다(2026-12-29).
+       예전 1/3 반신(여포-detail.webp)도 남겨 둔 파일이라 같이 물들게 둔다. */
+    extraImages: ["여포-detail.webp"]},
   {id: "skin_choseon_mudae", char: "초선", name: "초선 · 무대 에디션",
     desc: "무대 조명 아래 분홍빛으로 물든 초선. 한층 화사하게.",
     price: 290, filter: "saturate(1.35) hue-rotate(-20deg) brightness(1.06) contrast(1.03)"},
@@ -6830,7 +6833,10 @@ function applyCharSkinStyles(business) {
       if (skin.filter) rules.push(nameVariants + " { filter: " + skin.filter + " !important; }");
       continue;
     }
-    const sel = 'img[src*="' + enc + '.webp"], img[src*="' + skin.char + '.webp"]';
+    let sel = 'img[src*="' + enc + '.webp"], img[src*="' + skin.char + '.webp"]';
+    if (Array.isArray(skin.extraImages)) {
+      for (const file of skin.extraImages) sel += ', img[src*="' + file + '"], img[src*="' + encodeURIComponent(file) + '"]';
+    }
     if (skin.filter) rules.push(sel + " { filter: " + skin.filter + " !important; }");
   }
   let el = document.getElementById("sgb-char-skin-style");
@@ -9282,7 +9288,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
         cards.removeAttribute("aria-hidden");
         close.disabled = false;
         if (interviewNext) {
-          close.textContent = "노식 면접 보기";
+          close.textContent = "확인";
           storyRevealTimer = window.setTimeout(dismissResult, reduced ? 1100 : FLIP_MS + 1050);
         }
         close.focus({preventScroll:true});
@@ -13183,11 +13189,64 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   const newManager25 = ["가후", "방덕", "등애", "종회", "곽회", "진군", "미축", "손건", "간옹", "관흥", "주창", "비의", "장완", "동윤", "황권", "제갈근", "장굉", "고옹", "정봉", "안량", "문추", "고순", "장수", "한수", "기령"];
   const missingFullPortraits = new Set(newManager25);
   const newSdProfiles = new Set(["우금", "악진", "이전", "문빙", "조홍", "만총", "엄안", "왕평", "요화", "장익", "이엄", "뇌동", "능통", "감택", "장흠", "서성", "손환", "반장", "공융", "유장", "왕윤", "이각", "곽사", "채모", "장보", "장량", ...newManager25]);
+  /* 여포 상세 프로필 사진 3종 순환 — 2026-12-29 현민 님
+     "여포는 sd 상세프로필 실사영상 페라리 앞에 있는사진 이렇게 세개로 해줘 눌렀을때 바뀌게"
+     · 상세 프로필을 열면 1/3 정장 B안 전신(assets/full/여포.webp) → 2/3 실사 페라리 → 3/3 SD 상반신 순서.
+     · 2026-12-29 현민 님 "프로필 사진 (1/3)거는 전신으로 가야지" — 1/3을 반신(여포-detail.webp)에서 전신으로 교체.
+     · 사진이나 [프로필 사진 보기] 버튼을 누를 때마다 1 → 2 → 3 → 1 로 바뀐다.
+     · 카드·썸네일의 기본 초상은 assets/여포.webp(SD 상반신) 그대로다. */
+  const YEOPO_PROFILE_PHOTOS = [
+    {src: "assets/full/여포.webp", label: "정장 전신", long: "정장 B안 전신 프로필", pos: "center 50%"},
+    {src: "assets/story/story-12-season2-yeopo.webp?v=story-1220g", label: "실사 페라리", long: "실사 페라리 사진", pos: "65% 50%"},
+    {src: "assets/여포.webp", label: "SD 상반신", long: "SD 상반신", pos: "center 20%"},
+  ];
+  let yeopoProfilePhoto = 0;
+  function paintYeopoProfilePhoto(root) {
+    const scope = root && typeof root.querySelectorAll === "function" ? root : document;
+    const total = YEOPO_PROFILE_PHOTOS.length;
+    const index = ((yeopoProfilePhoto % total) + total) % total;
+    const photo = YEOPO_PROFILE_PHOTOS[index];
+    scope.querySelectorAll("[data-yeopo-photo-cycle]").forEach(frame => {
+      const image = frame.querySelector("img");
+      if (image) {
+        if (image.getAttribute("src") !== photo.src) image.src = photo.src;
+        image.alt = "여포 " + photo.long;
+        image.style.objectPosition = photo.pos;
+        image.dataset.yeopoPhotoIndex = String(index + 1);
+      }
+      frame.setAttribute("aria-label", "여포 프로필 사진 " + (index + 1) + "/" + total + " " + photo.long + " — 누르면 다음 사진");
+    });
+    /* 순번·이름 배지는 사진 밖(사진 바로 아래 캡션 줄)에 따로 있다 — 사진·머리를 가리지 않는다. */
+    scope.querySelectorAll(".profile-cycle-badge").forEach(badge => {
+      badge.textContent = (index + 1) + "/" + total + " · " + photo.label;
+    });
+    scope.querySelectorAll("[data-yeopo-photo-btn]").forEach(button => {
+      button.textContent = "프로필 사진 보기 (" + (index + 1) + "/" + total + ")";
+      button.setAttribute("aria-label", "여포 프로필 사진 바꾸기 — " + (index + 1) + "/" + total + " " + photo.long + ", 누르면 다음 사진");
+    });
+  }
+  function advanceYeopoProfilePhoto(root) {
+    yeopoProfilePhoto = (yeopoProfilePhoto + 1) % YEOPO_PROFILE_PHOTOS.length;
+    paintYeopoProfilePhoto(root);
+  }
   function appendTrailerPhotoButton(left, person) {
+    /* 여포 — [프로필 사진 보기] 버튼이 큰 사진 창 대신 상세 프로필 사진을 3종 순환으로 넘긴다. */
+    if (person.name === "여포") {
+      const button = node("button", "", "profile-trailer-photo");
+      button.type = "button";
+      button.setAttribute("data-yeopo-photo-btn", "");
+      button.style.cssText = "display:block;width:100%;min-height:38px;margin:6px auto;padding:6px 2px;font-size:clamp(11px,3vw,14px);font-weight:800;border:1px solid #a16c28;border-radius:9px;background:linear-gradient(#ffe9a9,#dfaa55);color:#39220b;cursor:pointer;word-break:keep-all";
+      button.addEventListener("click", event => {
+        event.stopPropagation();
+        advanceYeopoProfilePhoto(left);
+      });
+      left.append(button);
+      paintYeopoProfilePhoto(left);
+      return;
+    }
     const src = {
       "초선": "assets/story/story-12-choseon-arrive.webp?v=4034bac",
-      "동탁": "assets/story/story-12-season2-dongtak.webp?v=6b6ef40",
-      "여포": "assets/story/story-12-season2-yeopo.webp?v=story-1220g"
+      "동탁": "assets/story/story-12-season2-dongtak.webp?v=6b6ef40"
     }[person.name];
     if (!src) return;
     const button = node("button", "프로필 사진 보기", "profile-trailer-photo");
@@ -13231,14 +13290,31 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const fallback = "assets/" + encoded + ".webp";
     image.alt = person.name + " 프로필";
     image.decoding = "async";
-    image.addEventListener("error", () => {
-      if (image.dataset.fallback === "1") return;
-      image.dataset.fallback = "1";
-      missingFullPortraits.add(person.name);
-      image.src = fallback;
-    });
-    image.src = person.portraitImage || (missingFullPortraits.has(person.name) ? fallback : "assets/full/" + encoded + ".webp");
-    frame.append(image);
+    if (person.name === "여포") {
+      /* 여포 상세 프로필 — 1) 정장 B안 → 2) 실사 페라리 → 3) SD 상반신, 사진을 눌러도 다음 사진. */
+      frame.classList.add("yeopo-photo-cycle");
+      frame.setAttribute("data-yeopo-photo-cycle", "");
+      /* ambient.js 미리보기 카드가 초상 <img> 클릭을 가로채지 않게 — 이 틀은 누르면 다음 사진. */
+      frame.setAttribute("data-sgb-person", person.name);
+      frame.setAttribute("role", "button");
+      frame.setAttribute("tabindex", "0");
+      frame.addEventListener("click", () => advanceYeopoProfilePhoto(frame.closest(".profile-left") || document));
+      frame.addEventListener("keydown", event => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        advanceYeopoProfilePhoto(frame.closest(".profile-left") || document);
+      });
+      frame.append(image);
+    } else {
+      image.addEventListener("error", () => {
+        if (image.dataset.fallback === "1") return;
+        image.dataset.fallback = "1";
+        missingFullPortraits.add(person.name);
+        image.src = fallback;
+      });
+      image.src = person.portraitImage || (missingFullPortraits.has(person.name) ? fallback : "assets/full/" + encoded + ".webp");
+      frame.append(image);
+    }
     /* 프로필 창 초상에도 SD 와 같은 액세서리 (2026-12-19) — 도감 상세(opts.noAccessory)는 제외 */
     if (withAccessory && window.SGBAccessories && person.name) window.SGBAccessories.attachImage(image, person.name);
     if (newSdProfiles.has(person.name)) {
@@ -13725,6 +13801,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     photo.append(fullPortrait(person), famousSlots(person, equippedItems));
       if (person.rarity === "SSR") photo.classList.add("ssr-gold");
     left.append(photo);
+    /* 여포 순번·이름 배지 — 사진 바로 아래 캡션 줄(2026-12-30 현민 님 "좌상단 배지가 머리를 안 가리도록"). */
+    if (person.name === "여포") left.append(node("span", "", "profile-cycle-badge"));
     appendTrailerPhotoButton(left, person);
     if (showRank) {
       const nameRow = node("div", "", "profile-name-row");
@@ -13805,6 +13883,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     profileName = person.name;
     profileReturnFocus = trigger || null;
     profileFocus = "";
+    yeopoProfilePhoto = 0;
     famousSheetOpen = false;
     famousSheetSlot = 0;
     famousGrade = "전체";
@@ -13823,6 +13902,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const grid = node("div", "", "profile-body");
       const left = node("div", "", "profile-left");
       left.append(fullPortrait(person, {noAccessory: true}));
+      if (person.name === "여포") left.append(node("span", "", "profile-cycle-badge"));
       appendTrailerPhotoButton(left, person);
       const right = node("div", "", "profile-right");
       right.append(node("h3", person.name + " · " + person.faction, "profile-detail-title"));
@@ -13864,7 +13944,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (person.rarity === "SSR") card.classList.add("ssr-gold");
       card.type = "button";
       card.append(portrait(person), node("b", person.name), node("small", person.faction));
-      card.addEventListener("click", () => { characterName = person.name; render(); });
+      card.addEventListener("click", () => { characterName = person.name; yeopoProfilePhoto = 0; render(); });
       grid.append(card);
     }
     body.append(grid);
