@@ -904,3 +904,23 @@ dialog.gd-storage::backdrop { background: #1b120a99; }
 #betaPanel.panel-garden .gd-options .gd-choice.is-clear[aria-pressed="true"]{
   box-shadow:inset 3px 0 0 #a56b5a, 0 0 0 1px #a56b5a;
 }
+
+/* =========================================================================
+   2026-12-29 (qpulse-1229) — 텃밭 퀘스트(s2-4 앞 단계 · s7-4 · s8-1) 깜빡임
+   · 빈 터 [+] (밭 임대·매입) · 칸 사기 창의 [매입]/[임대] · 직접 [씨 뿌리기] · 빈 밭 칸
+   · 점장·직원 배치 칸과 [직원 자동 배치] 는 기존 .is-quest-pulse 규칙을 그대로 쓴다.
+   · transform 을 쓰지 않아 레이아웃 시프트 0. 모션 줄이기면 outline만. */
+#betaPanel.panel-garden .gd-plus.is-qpulse { animation: sgbQuestTargetPulse 1.05s ease-in-out infinite; }
+#betaPanel.panel-garden .gd-buy-opt.is-qpulse { animation: sgbQuestTargetPulse 1.05s ease-in-out infinite; }
+#betaPanel.panel-garden .gd-solo-btn.is-qpulse { animation: sgbQuestTargetPulse 1.05s ease-in-out infinite; }
+@keyframes sgbGardenBedPulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.4) drop-shadow(0 0 7px rgba(255,210,122,.9)); }
+}
+#betaPanel.panel-garden .gd-bed.is-qpulse { animation: sgbGardenBedPulse 1.05s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  #betaPanel.panel-garden .gd-plus.is-qpulse,
+  #betaPanel.panel-garden .gd-buy-opt.is-qpulse,
+  #betaPanel.panel-garden .gd-solo-btn.is-qpulse,
+  #betaPanel.panel-garden .gd-bed.is-qpulse { animation: none !important; outline: 2.5px solid #b6842d; outline-offset: 2px; }
+}

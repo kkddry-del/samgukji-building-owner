@@ -1879,7 +1879,15 @@
                 if (q.id === "s1-3" && updatedBusiness.story) updatedBusiness.story.storeAskDismissed = true;
                 save();
                 if (dialog.open) dialog.close();
-                opts.openPanel(active.go);
+                /* 2026-12-29 — [수락] 경로도 section 옵션(은행 예금/투자/대출·프로필 스탯/유품 등)을 넘겨
+                   해당 카드로 스크롤하고, s9-2 는 행사 섭외(event 모드)로 보낸다. */
+                var startRoute = {panel: active.go, options: null};
+                try {
+                  if (window.SGBQuestStory && typeof window.SGBQuestStory.questAcceptRoute === "function") {
+                    startRoute = window.SGBQuestStory.questAcceptRoute(q.id, updatedBusiness) || startRoute;
+                  }
+                } catch (error) { /* 라우트 실패 시 기존 go 그대로 */ }
+                opts.openPanel(startRoute.panel || active.go, startRoute.options || undefined);
                 return;
               }
               save();
@@ -1927,6 +1935,8 @@
           }
           /* 2026-12-24 현민 님 — 진행 가능한 [수락] 버튼은 모두 깜빡여 시선을 끈다([완료]는 is-claim). */
           if (!q.locked && !isPayback) goBtn.classList.add("is-accept-pulse");
+          /* 2026-12-29 — [반환](s11-1)도 원래 색을 유지한 옅은 금빛 펄스로 깜빡인다. */
+          if (!q.locked && isPayback) goBtn.classList.add("is-payback-pulse");
           if (isPayback) goBtn.setAttribute("data-pay", q.id);
           goBtn.setAttribute("aria-label", q.locked ? q.title + " 잠김" : (isPayback ? q.title + " 직접 하기" : q.title + " 수락"));
           if (q.locked) goBtn.disabled = true;
@@ -1946,7 +1956,14 @@
             }
             /* 닫기 연출을 기다리지 않고 바로 닫은 뒤 그 화면을 연다. */
             if (dialog.open) dialog.close();
-            opts.openPanel(key);
+            /* 2026-12-29 — [수락] 경로에 section 옵션을 넘기고 s9-2 는 행사 섭외로 보낸다. */
+            var goRoute = {panel: key, options: null};
+            try {
+              if (window.SGBQuestStory && typeof window.SGBQuestStory.questAcceptRoute === "function") {
+                goRoute = window.SGBQuestStory.questAcceptRoute(q.id, getBusiness()) || goRoute;
+              }
+            } catch (error) { /* 라우트 실패 시 기존 go 그대로 */ }
+            opts.openPanel(goRoute.panel || key, goRoute.options || undefined);
           });
           row.append(goBtn);
         }
@@ -1996,6 +2013,8 @@
       paybackBox.hidden = false;
       payBtn.textContent = info.label;
       payBtn.disabled = !info.canPay;
+      /* 2026-12-29 — [2억 반환] 확인 버튼도 옅은 금빛 펄스로 깜빡인다(현금 부족으로 잠겼을 땐 끔). */
+      payBtn.classList.toggle("is-payback-pulse", Boolean(info.canPay));
       payNoteEl.textContent = info.canPay ? info.note : info.note + " — 현금이 모자랍니다";
       openDialog();
       if (payBtn && !payBtn.disabled) payBtn.focus({ preventScroll: true });
@@ -2894,7 +2913,7 @@
        management.js open() 이 화면을 열 때 showBeatForPanel(key) 를 부른다.
        quest-story.js pendingBeatFor(key, business) 가 돌려준 1회 대화(부동산 · 텃밭 · 명물 관리)를
        guide 대화창(gd-story)으로 띄우고, 닫히면 story.beats[key]=true 로 남긴 뒤(redirect 면 화면 전환). */
-    function playBeat(payload) {
+    function playBeat(payload, after) {
       var business = getBusiness();
       if (!business || !payload) return false;
       var info = infoForName(payload.who || "");
@@ -2914,8 +2933,24 @@
         else { save(); }
         if (payload.redirect && typeof opts.openPanel === "function") {
           try { opts.openPanel(payload.redirect); } catch (error) { /* 무시 */ }
+        } else if (typeof after === "function") {
+          /* 2026-12-29 — 대화가 끝난 뒤에만 패널을 연다(대화 도중 뒤에 패널이 깔려 보이지 않게). */
+          try { after(); } catch (error) { /* 무시 */ }
         }
       });
+    }
+    /* 2026-12-29 — management.open() 이 대기 중인 1회 대화 비트를 패널보다 먼저 띄우고,
+       대화가 끝나면 after() 로 그 패널을 연다. */
+    function playBeatForPanel(panelKey, after, preset) {
+      var business = getBusiness();
+      if (!business) return false;
+      var payload = preset || null;
+      if (!payload) {
+        if (!panelKey || !window.SGBQuestStory || typeof window.SGBQuestStory.pendingBeatFor !== "function") return false;
+        try { payload = window.SGBQuestStory.pendingBeatFor(panelKey, business); } catch (error) { payload = null; }
+      }
+      if (!payload) return false;
+      return playBeat(payload, after);
     }
     var beatTimer = 0;
     var beatQueued = "";
@@ -3341,6 +3376,7 @@
       showPendingScene: function (delay) { return schedulePendingScene(delay); },
       /* 2장 1회 대화 비트 — management.js open() 이 화면을 열 때 부른다. */
       showBeatForPanel: showBeatForPanel,
+      playBeatForPanel: playBeatForPanel,
       openPayback: openPayback,
       reofferPending: reofferPending,
       resetStoryTest: resetStoryTest,

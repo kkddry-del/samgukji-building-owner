@@ -7033,8 +7033,11 @@
           window.setTimeout(function () { window.SGBGuide.chapterFromStory(13); }, 200);
           return;
         }
-        var dest = questGo(quest, business);
-        if (api && typeof api.open === "function" && dest) api.open(dest);
+        /* 2026-12-29 (qpulse-1229) — [수락]/[바로가기] 경로도 section 옵션을 넘기고
+           s9-2 는 행사 섭외(influencer event 모드)로 보낸다. */
+        var route = questAcceptRoute(quest.id, business);
+        var dest = route.panel || questGo(quest, business);
+        if (api && typeof api.open === "function" && dest) api.open(dest, route.options || undefined);
         return;
       }
       var result = claim(quest, business);
@@ -7810,8 +7813,113 @@
     return false;
   }
 
+  /* =========================================================================
+     2026-12-29 (qpulse-1229) — 퀘스트 진행 중 깜빡임(pulse) 공통 API
+     [수락] 뒤 지금 차례인 메인 퀘스트(started · 미완료 · 잠김 아님 · [완료] 대기 아님)가
+     있을 때만 그 퀘스트 id 로 pulseActive(…) 가 참이다. 각 화면(management·interior·garden·
+     lot-interior·myeongmul·invest·market)은 이 판정만 읽어 다음에 누를 버튼·카드에
+     .is-qpulse(또는 기존 is-open-pulse·is-quest-pulse)를 켠다 — 미수락/완료/다른 퀘스트
+     차례에서는 꺼진다.
+     ========================================================================= */
+  function activeProgressQuest(business) {
+    var story = storyOf(business);
+    if (!story) return null;
+    var t = null;
+    try { t = autoTarget(business); } catch (error) { t = null; }
+    if (!t || !t.id) return null;
+    var rec = mainQuestRecord(t.id);
+    if (!rec || !rec.quest) return null;
+    if (Array.isArray(story.cleared) && story.cleared.indexOf(rec.quest.id) >= 0) return null;
+    if (!questUnlocked(rec.quest, business)) return null;
+    if (!questStarted(rec.quest.id, business)) return null;
+    if (ready(rec.quest, business)) return null;
+    return rec.quest;
+  }
+  function pulseActive(business, id) {
+    if (!business || !id) return false;
+    var q = activeProgressQuest(business);
+    return Boolean(q && q.id === id);
+  }
+  function pulseActiveAny(business, ids) {
+    if (!business || !Array.isArray(ids) || !ids.length) return false;
+    var q = activeProgressQuest(business);
+    return Boolean(q && ids.indexOf(q.id) >= 0);
+  }
+  /* 지금 진행 중인 퀘스트의 이동 화면(questGo) — 뽑기 기계·해당 패널 판정에 쓴다. */
+  function activeGoPanel(business) {
+    var q = activeProgressQuest(business);
+    if (!q) return "";
+    try { return questGo(q, business) || ""; } catch (error) { return q.go || ""; }
+  }
+  /* [수락]·[시작] 직후 여는 패널의 section 옵션 — 은행 예금/투자/대출·프로필 스탯/유품·
+     명물 증거/제작·건물 현수막/증축/인테리어·부지·광장 행사 등 해당 카드로 자동 스크롤. */
+  var ACCEPT_SECTION = {
+    "s1-4": "banner", "s4-4": "expansion", "s6-7": "expansion",
+    "s5-7": "interior",
+    "s4-7": "savings", "s5-6": "savings", "s8-4": "savings", "s9-7": "savings",
+    "s10-6": "savings", "s12-7": "savings", "s13-7": "savings",
+    "s7-1": "debt",
+    "s11-2": "stocks", "s11-3": "stocks", "s11-5": "stocks",
+    "s12-1": "stocks", "s12-2": "stocks", "s12-4": "stocks", "s13-1": "stocks", "s13-4": "stocks",
+    "s4-6": "stat", "s10-2": "yupum",
+    "s2-7": "evidence", "s7-3": "evidence", "s10-1": "evidence",
+    "s7-6": "crafted", "s9-5": "crafted", "s9-6": "crafted", "s10-7": "crafted", "s13-6": "crafted",
+    "s12-3": "scout",
+    "s4-2": "lots", "s4-3": "lots",
+    "s4-1": "oneplusone", "s3-5": "event", "s9-1": "event",
+    "s3-3": "influencer", "s8-2": "influencer", "s5-3": "interview"
+  };
+  var ACCEPT_FLOOR = { "s1-3": 1, "s2-5": 2, "s9-3": 3, "s12-6": 4, "s13-2": 5 };
+  /* [수락]·[시작] 경로가 여는 {panel, options} — 9장 s9-2 는 행사 섭외(influencer event 모드)로 보낸다. */
+  function questAcceptRoute(questOrId, business) {
+    var q = null;
+    if (typeof questOrId === "string") {
+      var rec = mainQuestRecord(questOrId);
+      q = rec && rec.quest;
+    } else if (questOrId && questOrId.id) {
+      var rec2 = mainQuestRecord(questOrId.id);
+      q = rec2 ? rec2.quest : questOrId;
+    }
+    if (!q) return {panel: "", options: null};
+    var panel = "";
+    try { panel = questGo(q, business) || ""; } catch (error) { panel = q.go || ""; }
+    var options = null;
+    if (q.id === "s9-2") { panel = "influencer"; options = {mode: "event"}; }
+    if (ACCEPT_FLOOR[q.id]) options = Object.assign({}, options || {}, {floor: ACCEPT_FLOOR[q.id]});
+    else if (ACCEPT_SECTION[q.id]) options = Object.assign({}, options || {}, {section: ACCEPT_SECTION[q.id]});
+    if ((q.id === "s5-1" || q.id === "s6-1") && business) {
+      var keys = neededItemKeys(business);
+      if (keys.length) options = Object.assign({}, options || {}, {marketItem: keys[0]});
+    }
+    return {panel: panel, options: options};
+  }
+  /* 진행 중인 재료 퀘스트(s5-1·s6-1)에서 아직 모자란 시장 품목 key 목록 — 시장 장보기 목록·[구매] 펄스용. */
+  function neededItemKeys(business) {
+    var q = activeProgressQuest(business);
+    if (!q) return [];
+    var list = condList(q);
+    var out = [];
+    for (var i = 0; i < list.length; i += 1) {
+      var c = list[i];
+      if (!c || c.kind !== "haveItems" || !Array.isArray(c.items)) continue;
+      if (condOkOne(c, business, q.id)) continue;
+      for (var j = 0; j < c.items.length; j += 1) {
+        var it = c.items[j];
+        if (it && it.key && out.indexOf(it.key) < 0) out.push(it.key);
+      }
+    }
+    return out;
+  }
+
   window.SGBQuestStory = {
     CHAPTERS: CHAPTERS,
+    pulseActive: pulseActive,
+    pulseActiveAny: pulseActiveAny,
+    activeProgressQuest: activeProgressQuest,
+    activeGoPanel: activeGoPanel,
+    questAcceptRoute: questAcceptRoute,
+    neededItemKeys: neededItemKeys,
+    gardenCrewProgress: gardenCrewProgress,
     HELPERS: HELPERS,
     allSubsubs: allSubsubs,
     BOARD_STAKE: BOARD_STAKE,

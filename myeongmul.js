@@ -18,6 +18,22 @@ function famousPanelShowTab(tab) {
   famousPanelTab = tab === "evidence" ? "evidence" : "famous";
 }
 
+/* 2026-12-29 (qpulse-1229) — 진행 중인 명물·증거(유품) 퀘스트 판정.
+   증거 1·2·3 → s2-7·s7-3·s10-1 / 명물 제작 → s7-6·s9-5·s9-6·s10-7·s13-6 */
+const EVIDENCE_QUEST_BY_ID = {1: "s2-7", 2: "s7-3", 3: "s10-1"};
+const EVIDENCE_QUEST_IDS = ["s2-7", "s7-3", "s10-1"];
+const CRAFTED_QUEST_IDS = ["s7-6", "s9-5", "s9-6", "s10-7", "s13-6"];
+function famousQuestPulse(business, ids) {
+  try {
+    const qs = window.SGBQuestStory;
+    return Boolean(qs && typeof qs.pulseActiveAny === "function" && qs.pulseActiveAny(business, ids));
+  } catch (error) { return false; }
+}
+function evidenceQuestPulse(business, itemId) {
+  const id = EVIDENCE_QUEST_BY_ID[Number(itemId) || 0];
+  return id ? famousQuestPulse(business, [id]) : false;
+}
+
 /* =========================================================
    명물 창 세 개 (2026-12-14 현민 님)
    ① [제작]을 누르면 화면 가운데에서 금빛 광선·불꽃·별이 터지는 연출이 약 1초 돈다.
@@ -852,6 +868,9 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
   /* 창 세 개 — 이 패널이 쓰는 것을 한 번 만들고 계속 재사용한다. */
   const windows = famousWindows(body);
   const context = {business, openProfile, ownerSpot, setOwnerEquip, equipStaff, refreshPanel};
+  /* 2026-12-29 (qpulse-1229) — 진행 중인 명물 제작 퀘스트: 제작 가능한 [제작] 버튼 펄스. */
+  const craftedPulse = famousQuestPulse(business, CRAFTED_QUEST_IDS);
+  const evidenceTabPulse = famousQuestPulse(business, EVIDENCE_QUEST_IDS);
 
   /* ---------- 요약 ---------- */
   const summary = node("p", "", "panel-status famous-summary");
@@ -884,6 +903,8 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
     tab.setAttribute("aria-selected", String(famousPanelTab === key));
     tab.setAttribute("aria-pressed", String(famousPanelTab === key));
     tab.append(node("span", label, "famous-tab-label"));
+    /* 2026-12-29 (qpulse-1229) — 증거 퀘스트 진행 중인데 명물 탭을 보고 있으면 '증거 제작' 탭 펄스. */
+    if (key === "evidence" && famousPanelTab !== "evidence" && evidenceTabPulse) tab.classList.add("is-qpulse");
     if (key === "evidence" && evidenceReady && famousPanelTab !== "evidence") {
       const dot = node("i", "", "famous-tab-dot");
       dot.setAttribute("aria-hidden", "true");
@@ -1059,6 +1080,8 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
       craft.setAttribute("data-evidence-action", String(item.id));
       craft.setAttribute("aria-label", item.name + " " + item.action);
       craft.textContent = item.action;
+      /* 2026-12-29 (qpulse-1229) — 이 증거가 진행 중인 퀘스트(증거 1·2·3)면 [복원/수리] 펄스. */
+      if (evidenceQuestPulse(business, item.id)) craft.classList.add("is-qpulse");
       craft.addEventListener("click", event => {
         event.stopPropagation();
         const result = typeof onEvidenceCraft === "function" ? onEvidenceCraft(item) : {ok: false};
@@ -1186,6 +1209,8 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
         if (business.cash < cost) shortages.push("자금");
         const noEnergy = craftEnergy && window.SGBEnergy.state(business).value < craftEnergy;
         state.textContent = shortages.length ? "재료·비용 확인" : noEnergy ? "에너지 부족" : "제작 가능";
+        /* 2026-12-29 (qpulse-1229) — 지금 만들 수 있는 명물의 [제작] 버튼만 펄스. */
+        if (craftedPulse) craft.classList.toggle("is-qpulse", !shortages.length && !noEnergy);
         open.setAttribute("aria-label", item.name + " · " + ownership.textContent + " · 필요 재료 "
           + counts.map(count => count.textContent).join(", ") + " · " + price.textContent);
       };
@@ -1485,6 +1510,8 @@ function evidenceCard(item, business, node, windows, context) {
   craft.setAttribute("data-evidence-action", String(item.id));
   craft.setAttribute("aria-label", item.name + " " + item.action);
   craft.textContent = item.action;
+  /* 2026-12-29 (qpulse-1229) — 이 증거가 진행 중인 퀘스트면 [복원/수리] 펄스. */
+  if (evidenceQuestPulse(business, item.id)) craft.classList.add("is-qpulse");
   repaint();
   craft.addEventListener("click", () => {
     const result = typeof context.onEvidenceCraft === "function" ? context.onEvidenceCraft(item) : {ok: false};

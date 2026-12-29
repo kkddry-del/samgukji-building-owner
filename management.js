@@ -7012,6 +7012,16 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
   const title = document.getElementById("panelTitle");
   const body = document.getElementById("panelBody");
   const head = title.parentElement;
+  /* 2026-12-29 (qpulse-1229) — [수락] 뒤 지금 진행 중인 메인 퀘스트일 때만 깜빡임(pulse)을 켜는 판정.
+     quest-story.js 의 pulseActive / pulseActiveAny 를 그대로 읽는다. */
+  const qpulse = id => {
+    try { return Boolean(window.SGBQuestStory && typeof window.SGBQuestStory.pulseActive === "function"
+      && window.SGBQuestStory.pulseActive(getBusiness(), id)); } catch (error) { return false; }
+  };
+  const qpulseAny = ids => {
+    try { return Boolean(window.SGBQuestStory && typeof window.SGBQuestStory.pulseActiveAny === "function"
+      && window.SGBQuestStory.pulseActiveAny(getBusiness(), ids)); } catch (error) { return false; }
+  };
   const staffHireRoster = node("div", "", "staff-hire-roster");
   staffHireRoster.hidden = true;
   head.append(staffHireRoster);
@@ -7649,6 +7659,10 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
      붙이고 [채용] 대신 [스카우트 제의] 버튼을 그린다. 세력마다 4명씩인 것을 위에 적는다. */
   function scoutGroup(people, business) {
     const head = node("button", "", "scout-toggle");
+    /* 2026-12-29 (qpulse-1229) — 12장 s12-3 '스카우트 제의' 진행 중: 접혀 있으면 토글, 펼치면
+       스카우트 제의 버튼(hireCard)을 깜빡인다. */
+    const scoutPulse = qpulse("s12-3");
+    if (scoutPulse && !scoutOpen) head.classList.add("is-qpulse");
     head.type = "button";
     head.setAttribute("data-scout-toggle", "");
     head.setAttribute("aria-expanded", scoutOpen ? "true" : "false");
@@ -7666,6 +7680,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       head.setAttribute("aria-expanded", scoutOpen ? "true" : "false");
       state.textContent = scoutOpen ? "접기" : "보기";
       wrap.hidden = !scoutOpen;
+      /* 2026-12-29 (qpulse-1229) — 접혔을 때만 토글이 깜빡인다(펼치면 안의 제의 버튼이 깜빡임). */
+      head.classList.toggle("is-qpulse", scoutPulse && !scoutOpen);
     });
 
     wrap.append(node("p", "지금은 경쟁 건물에서 일합니다. 제의를 받아들이면 내 점장 후보가 되고, "
@@ -7748,6 +7764,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       if (locked) mini.setAttribute("data-story-locked", "1");
       mini.setAttribute("aria-label", person.name + " 스카우트 제의 · " + [employer, post].filter(Boolean).join(" ")
         + " · " + (locked ? "스토리 퀘스트 잠김" : formatWon(scoutFee(person))));
+      /* 2026-12-29 (qpulse-1229) — 12장 s12-3 '스카우트 제의' 진행 중: 제의 보내기 버튼 깜빡임. */
+      if (!locked && qpulse("s12-3")) mini.classList.add("is-qpulse");
       if (!locked) mini.addEventListener("click", () => openScoutOffer(person, mini));
     } else {
       mini = node("button", "채용 · " + formatWon(recruitmentCost(person, "manager")), "hire-mini");
@@ -7987,6 +8005,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     const raise = node("button", "월급인상", "st-btn");
     raise.type = "button";
     raise.disabled = !plan.affordable;
+    /* 2026-12-29 (qpulse-1229) — 5·6장 s5-2/s6-2 '첫 월급 인상' · 8장 s8-6 '월급 인상 네 번' 진행 중: [월급인상] 펄스. */
+    if (!raise.disabled && qpulseAny(["s5-2", "s6-2", "s8-6"])) raise.classList.add("is-qpulse");
     raise.setAttribute("aria-label", entry.name + " 월급인상 · " + formatWon(plan.from) + "에서 "
       + formatWon(plan.to) + "로 · 인상분 " + formatWon(plan.cost) + (plan.affordable ? "" : " · 현금 부족"));
     raise.title = "인상분 " + formatWon(plan.cost) + "원을 지급합니다";
@@ -8589,6 +8609,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
         : "점장 배치를 해제했습니다.");
     });
     managerSelect.classList.add("post-select");
+    /* 2026-12-29 (qpulse-1229) — 10장 s10-3 · 11장 s11-7 (점장 배치 수) 진행 중: 빈 매장의 점장 드롭다운 펄스. */
+    if (!store.manager && qpulseAny(["s10-3", "s11-7"])) managerSelect.classList.add("is-qpulse");
     const managerPair = node("div", "", "post-pair");
     managerPair.append(node("span", "점장", "post-caption"), managerSelect);
     head.append(managerPair);
@@ -8603,6 +8625,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     });
     if (viceSelect) {
       viceSelect.classList.add("post-select", "vice-select");
+      /* 2026-12-29 (qpulse-1229) — 3장 s3-6 '2층 부점장 배치' 진행 중: 1·2층 빈 부점장 드롭다운 펄스. */
+      if (!viceManagerOf(store) && (level === 1 || level === 2) && qpulse("s3-6")) viceSelect.classList.add("is-qpulse");
       const vicePair = node("div", "", "post-pair");
       vicePair.append(node("span", "부점장", "post-caption"), viceSelect);
       head.append(vicePair);
@@ -8666,6 +8690,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
         step.type = "button";
         step.setAttribute("aria-label", label + " 배치 " + title + (add ? " 늘리기" : " 줄이기"));
         step.disabled = add ? !free || (!next && !anonymous) : !count;
+        /* 2026-12-29 (qpulse-1229) — 3장 s3-7 '2층 직원 1명 더' 진행 중: 2층 직원 + 버튼 펄스. */
+        if (add && !part && level === 2 && count < 2 && qpulse("s3-7")) step.classList.add("is-qpulse");
         step.addEventListener("click", () => {
           const person = add ? next : (part && extra > 0 ? null : assigned.at(-1));
           if (person) {
@@ -9173,15 +9199,16 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     const drawFace = managers ? portrait : staffFace;
     const box = node("section", "", "staff-draw" + (managers ? " is-manager" : ""));
     box.dataset.drawKind = kind;
-    /* 2026-12-26 현민 님 — 2장 s2-4 '조조의 합류' 마지막 조건(일하는 직원 1명 이상 두기)만 남고
-       배치할 대기 직원이 없으면 [수락] 이 직원 뽑기 화면으로 오므로, 뽑기 버튼을 깜빡여 시선을 끈다. */
-    if (!managers) {
-      try {
-        const s24Step = window.SGBQuestStory && typeof window.SGBQuestStory.s24StaffStep === "function"
-          ? window.SGBQuestStory.s24StaffStep(business) : "";
-        box.classList.toggle("is-quest-pulse", s24Step === "staffHire");
-      } catch (error) { /* 안내용 표시라 실패해도 뽑기 화면은 그대로 연다 */ }
-    }
+    /* 2026-12-29 (qpulse-1229) — 지금 진행 중인 퀘스트가 이 뽑기 화면(점장 hire · 직원 staffHire)을
+       가리키면, 뽑기 코인이 있어 [코인 뽑기](is-coin-pulse)로 뽑을 때 말고(보유 코인 0) [현금 뽑기]·뽑기
+       기계도 깜빡인다. s2-4 마지막 단계(직원 뽑기로 이동) 판정도 activeGoPanel 이 같은 결과를 준다. */
+    try {
+      const wantPanel = managers ? "hire" : "staffHire";
+      const routePulse = Boolean(window.SGBQuestStory && typeof window.SGBQuestStory.activeGoPanel === "function"
+        && window.SGBQuestStory.activeGoPanel(business) === wantPanel);
+      const heldCoins = questCoins(business, kind);
+      box.classList.toggle("is-quest-pulse", routePulse && heldCoins < 1);
+    } catch (error) { /* 안내용 표시라 실패해도 뽑기 화면은 그대로 연다 */ }
     const intro = node("div", "", "staff-draw-intro");
     const lead = node("div", "", "staff-draw-copy");
     lead.append(node("strong", label + " 뽑기"), node("p", managers
@@ -10361,11 +10388,14 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     var cat = bannerCatalog();
     var cur = bannerStyle(business);
     var wrap = node("div", "", "bn-picker");
+    /* 2026-12-29 (qpulse-1229) — 1장 s1-4 '현수막 달기' 진행 중: 지금 것과 다른 모양·색 선택 버튼을 깜빡인다. */
+    var bannerPulse = qpulse("s1-4");
 
     var grid = node("div", "", "bn-grid");
     cat.shapes.forEach(function (shape) {
       var on = shape.id === cur.shape;
       var opt = node("button", "", "bn-opt" + (on ? " is-on" : ""));
+      if (bannerPulse && !on) opt.classList.add("is-qpulse");
       opt.type = "button";
       opt.setAttribute("aria-pressed", String(on));
       opt.setAttribute("aria-label", "현수막 모양 " + shape.name + (on ? " (고름)" : ""));
@@ -10380,6 +10410,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     cat.colors.forEach(function (color) {
       var on = color.id === cur.color;
       var sw = node("button", "", "bn-swatch" + (on ? " is-on" : ""));
+      if (bannerPulse && !on) sw.classList.add("is-qpulse");
       sw.type = "button";
       sw.setAttribute("data-color", color.id);
       sw.setAttribute("aria-pressed", String(on));
@@ -10486,6 +10517,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       action.classList.add("is-building");
       action.dataset.buildFloor = String(buildingLevel);
     }
+    /* 2026-12-29 (qpulse-1229) — 4장 s4-4 '3층 증축' · 6장 s6-7 '남화노선을 넘어서' 진행 중: [1개 층 증축] 깜빡임. */
+    if (!full && !buildingFloor && qpulseAny(["s4-4", "s6-7"])) action.classList.add("is-qpulse");
     block.append(action);
     return block;
   }
@@ -10691,14 +10724,10 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     /* 2026-12-24 현민 님 — 1장 '1호점의 불'(s1-3)을 받은 뒤 1층 미분양 [개업] 버튼만 깜빡여 시선을 끈다.
        2층 버튼은 깜빡이지 않고, 1층을 개업하면 버튼 자체가 사라져 깜빡임이 멈춘다. */
     action.setAttribute("data-floor-open", String(level));
-    const storeQuestPending = (() => {
-      const st = business.story || {};
-      const cleared = Array.isArray(st.cleared) ? st.cleared : [];
-      const anyOpen = (Array.isArray(business.floors) ? business.floors : []).some(f => f && f.shop && !f.building);
-      return (Number(st.chapter) || 1) === 1 && cleared.indexOf("s1-1") >= 0
-        && cleared.indexOf("s1-3") < 0 && !anyOpen;
-    })();
-    if (level === 1 && storeQuestPending) action.classList.add("is-open-pulse");
+    /* 2026-12-29 (qpulse-1229) — [개업] 깜빡임을 1장 s1-3 하드코딩에서 현재 진행 중인 메인 퀘스트의
+       해당 층(1장 s1-3·2장 s2-5·9장 s9-3·12장 s12-6·13장 s13-2)으로 일반화. 미수락/완료 층은 켜지 않는다. */
+    const floorOpenQuest = {1: "s1-3", 2: "s2-5", 3: "s9-3", 4: "s12-6", 5: "s13-2"}[level];
+    if (floorOpenQuest && qpulse(floorOpenQuest)) action.classList.add("is-open-pulse");
     wrap.append(action);
     refresh(select.value);
     return wrap;
@@ -10746,6 +10775,12 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
         + (floorNow.manager ? " (이 층 " + formatWon(storeSalesAmount(getBusiness(), floorNow)) + "/" + salesIntervalText() + ")" : ""));
     }, business.cash < next.cost);
     up.classList.add("bld-interior-up");
+    /* 2026-12-29 (qpulse-1229) — 5장 s5-7 '프리미엄 인테리어' 진행 중: 3단계로 올릴 [인테리어 업그레이드] 버튼 펄스.
+       (2단계 매장이 있으면 그 층만, 없으면 1단계 매장 중 한 층만 깜빡여 여러 버튼이 난립하지 않게) */
+    if (qpulse("s5-7")) {
+      const anyTwo = (Array.isArray(business.floors) ? business.floors : []).some(f => f && f.shop && !f.building && interiorLevelOf(f) === 2);
+      if ((anyTwo && current === 2) || (!anyTwo && current === 1)) up.classList.add("is-qpulse");
+    }
     wrap.append(up);
     return wrap;
   }
@@ -12065,6 +12100,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       expand.classList.add("is-building");
       expand.dataset.buildFloor = String(estateBuildingLevel);
     }
+    /* 2026-12-29 (qpulse-1229) — 4장 s4-4·6장 s6-7 증축 퀘스트: 부동산의 [내 상가 증축] 도 펄스. */
+    if (!estateFull && !estateBuilding && qpulseAny(["s4-4", "s6-7"])) expand.classList.add("is-qpulse");
     row("내 상가 증축", business.floors.length + "층 / " + ECONOMY.maxFloors + "층"
       + (estateFull ? "" : " · " + formatWon(estateNextCost))
       + (estateBuilding ? " · " + floorBuildLabel(estateBuilding) : ""), expand);
@@ -12112,7 +12149,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     head.append(text);
 
     if (!lot) {
-      head.append(button("토지 매입 · " + formatWon(ECONOMY.lotCost), () => {
+      const lotBuyBtn = button("토지 매입 · " + formatWon(ECONOMY.lotCost), () => {
         if (business.lots[index]) return;
         buy(ECONOMY.lotCost, () => {
           business.lots[index] = {building: "", shop: "", manager: "", staffAssigned: 0};
@@ -12121,7 +12158,10 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
         }, LOT_NAMES[index] + " 토지 매입 완료 · 이제 소형 건물을 올릴 수 있습니다");
         /* 첫 부지 매입이면 초반 가이드가 한마디 하고 사라진다 — 매입 실패(현금 부족)면 그대로. */
         if (business.lots[index]) guide("lot");
-      }));
+      });
+      /* 2026-12-29 (qpulse-1229) — 4장 s4-2 '옆 부지 매입' 진행 중: [토지 매입] 펄스. */
+      if (qpulse("s4-2")) lotBuyBtn.classList.add("is-qpulse");
+      head.append(lotBuyBtn);
       block.append(head);
       return block;
     }
@@ -12181,8 +12221,11 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       info.append(node("small", "정산 +" + formatWon(def.income) + "/회 · " + def.trait));
       top.append(icon, info);
       card.append(top);
-      card.append(button((replacing ? "교체" : "건설") + " · " + formatWon(def.cost),
-        () => buildLot(business, index, def, replacing), business.cash < def.cost));
+      const buildBtn = button((replacing ? "교체" : "건설") + " · " + formatWon(def.cost),
+        () => buildLot(business, index, def, replacing), business.cash < def.cost);
+      /* 2026-12-29 (qpulse-1229) — 4장 s4-3 '작은 가게 세우기' 진행 중: 작은 가게 6종 [건설] 카드 펄스. */
+      if (!replacing && qpulse("s4-3")) { buildBtn.classList.add("is-qpulse"); card.classList.add("is-quest-card"); }
+      card.append(buildBtn);
       grid.append(card);
     }
     return grid;
@@ -13698,6 +13741,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     if (active) plazaSelectedType = activeType.id;
     const durationMs = Number(activeType.durationMs) || PLAZA_DURATION_MS;
     const wrap = node("div", "", "evp" + (active ? " is-running" : ""));
+    /* 2026-12-29 (qpulse-1229) — 진행 중인 행사 퀘스트: 3장 s3-5·9장 s9-1 은 [행사 시작],
+       4장 s4-1 은 1+1 카드(+선택됐을 때 [1+1 행사 시작])를 깜빡인다. */
+    const eventAnyPulse = qpulseAny(["s3-5", "s9-1"]);
+    const eventOnePulse = qpulse("s4-1");
 
     /* 1) 머리 — 지금 우리 건물·매장 분위기와 행사 안내 */
     const hero = node("div", "", "evp-hero");
@@ -13785,6 +13832,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const card = node("button", "", "evp-card evp-card--" + type.id
         + (selected ? " is-selected" : "") + (isActive ? " is-active" : "")
         + (active && !isActive ? " is-locked" : ""));
+      if (eventOnePulse && type.id === "oneplusone" && !active) card.classList.add("is-qpulse");
       card.type = "button";
       card.setAttribute("data-event-card", type.id);
       card.setAttribute("role", "radio");
@@ -13843,6 +13891,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       });
       startBtn.classList.add("evp-cta", "evp-cta-start");
       startBtn.setAttribute("data-event-start", chosen.id);
+      if (eventAnyPulse || (eventOnePulse && chosen.id === "oneplusone")) startBtn.classList.add("is-qpulse");
       foot.append(startBtn);
       const expected = plazaEventBaseSales(business, chosen.durationMs);
       foot.append(node("p", "무료 · 60초 진행 · 지금 매장 기준 60초 예상 매출 "
@@ -13871,8 +13920,16 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     if (window.SGBMarket) {
       const holder = node("div", "", "mkt-holder");
       body.append(holder);
+      /* 2026-12-29 (qpulse-1229) — 5장 s5-1·6장 s6-1 재료 퀘스트: 아직 모자란 시장 품목 줄·[구매] 버튼 펄스. */
+      let questItems = [];
+      try {
+        if (window.SGBQuestStory && typeof window.SGBQuestStory.neededItemKeys === "function") {
+          questItems = window.SGBQuestStory.neededItemKeys(business) || [];
+        }
+      } catch (error) { questItems = []; }
       window.SGBMarket.mount(holder, {
         business: business,
+        questItems: questItems,
         items: INGREDIENTS,
         formatWon: formatWon,
         shortWon: shortWon,
@@ -14302,6 +14359,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   /* 순위 있는 후보 줄 — 맨 왼쪽 순위, 그 옆에 초상·이름·오늘 시청자수·조건, 맨 오른쪽 섭외·광고 문의 버튼. */
   function influencerRankRow(person, actions) {
     const item = node("div", "", "panel-row influencer-rank-row");
+    item.dataset.influencerName = person.name;
+    /* 2026-12-29 (qpulse-1229) — 3장 s3-3 '하윤 고용': 하윤 줄 강조(버튼은 candidateActions 가 펄스). */
+    if (person.name === "하윤" && qpulse("s3-3")) item.classList.add("is-quest-row");
     item.append(rankBadge(person.rank));
     const text = node("div", "", "influencer-person");
     /* 작은 초상을 누르면 큰 초상 프로필 — 2026-12-26 현민 님 "프로필 사진 눌렀을 때 큰 화면". */
@@ -14430,7 +14490,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   /* 섭외·광고 문의 두 버튼을 한 칸에 세로로 쌓는다. 현금이 모자라면 그 버튼만 비활성. */
   function candidateActions(person, influencer, affordable) {
     const wrap = node("div", "", "influencer-actions");
-    wrap.append(button(influencer ? "활동 중" : affordable ? "섭외" : "현금 부족", () => {
+    const signBtn = button(influencer ? "활동 중" : affordable ? "섭외" : "현금 부족", () => {
       if (activeInfluencer(getBusiness())) return;
       let completed = false;
       buy(person.cost, () => {
@@ -14445,7 +14505,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         completed = true;
       }, person.name + " 섭외 완료 · 매출 +" + Math.round(person.bonus * 100) + "% · 게임 100일(실제 100시간)");
       if (completed) showModelContractLive(person, getBusiness().influencer);
-    }, Boolean(influencer) || !affordable));
+    }, Boolean(influencer) || !affordable);
+    /* 2026-12-29 (qpulse-1229) — 3장 s3-3 '하윤 고용' 은 하윤, 8장 s8-2 '광고 모델 계약' 은 모든 후보의
+       [섭외] 버튼을 깜빡인다(계약 중이거나 현금 부족으로 잠긴 버튼은 제외). */
+    if (!influencer && affordable && (qpulse("s8-2") || (person.name === "하윤" && qpulse("s3-3")))) {
+      signBtn.classList.add("is-qpulse");
+    }
+    wrap.append(signBtn);
     const adLabel = influencer?.name === person.name ? "계약 중" : "광고 문의";
     const ad = button(bookingWord(adLabel, "행사 문의"), () => {
       adTarget = person;
@@ -14652,6 +14718,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         dialog.close();
         window.SGBInterior.open("office");
       });
+      /* 2026-12-29 (qpulse-1229) — 5장 s5-3 '전화가 울리면' 진행 중: [이 기자와 인터뷰] 펄스. */
+      if (qpulse("s5-3")) pick.classList.add("is-qpulse");
       personRow(reporter, [reporter.job], pick);
     }
   }
@@ -14779,6 +14847,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const invited = Boolean(influencer);
     const invite = button(invited ? "공연 중" : affordable ? "초청" : "현금 부족", () => inviteArtist(person), invited || !affordable);
     invite.classList.add("ebk-btn");
+    /* 2026-12-29 (qpulse-1229) — 9장 s9-2 '무대 위의 가수' 진행 중: 라인업 [초청] 버튼 펄스. */
+    if (!invited && affordable && qpulse("s9-2")) invite.classList.add("is-qpulse");
     actions.append(invite);
     const ask = button("행사 문의", () => {
       adTarget = person;
@@ -15229,6 +15299,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const btn = node("button", "", "op-slot-btn" + (item ? " is-filled g-" + grade : ""));
     btn.type = "button";
     btn.setAttribute("data-action", view.action);
+    /* 2026-12-29 (qpulse-1229) — 7장 s7-5 '명물 두 가지 장착' 진행 중: 직원 상태창의 빈 명물 장착 칸 펄스. */
+    if (view === staffRelicView) {
+      btn.classList.add("staff-relic-slot");
+      if (!item && qpulse("s7-5")) btn.classList.add("is-qpulse");
+    }
     btn.setAttribute("aria-expanded", String(view.open));
     if (item) {
       const image = document.createElement("img");
@@ -15891,6 +15966,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const pickBtn = node("button", "스탯 고르기 · " + info.unallocated + "포인트", "op-pstats-btn is-pick");
       pickBtn.type = "button";
       pickBtn.setAttribute("data-stats-pick", "");
+      /* 2026-12-29 (qpulse-1229) — 4장 s4-6 '스탯 포인트 배분' 진행 중: [스탯 고르기] 버튼 펄스. */
+      if (qpulse("s4-6")) pickBtn.classList.add("is-qpulse");
       pickBtn.addEventListener("click", () => openStatsDialog("profile"));
       actions.append(pickBtn);
     }
@@ -16029,6 +16106,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       + (slot.unlocked ? "" : " is-locked"));
     btn.type = "button";
     btn.setAttribute("data-action", "yupum-slot-" + item.id);
+    /* 2026-12-29 (qpulse-1229) — 10장 s10-2 '아버지의 유품 세 점' 진행 중: 유품 3칸 펄스. */
+    if (qpulse("s10-2")) btn.classList.add("is-qpulse");
     if (!slot.unlocked) {
       btn.disabled = true;
       btn.append(node("span", "?", "op-slot-plus"));
@@ -18879,6 +18958,19 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         return window.SGBQuestStory && typeof window.SGBQuestStory.s24StaffStep === "function"
           ? window.SGBQuestStory.s24StaffStep(business) : "";
       },
+      /* 2026-12-29 (qpulse-1229) — 텃밭 퀘스트 깜빡임 판정(garden.js 가 읽는다). */
+      questPulse(id) {
+        try { return Boolean(window.SGBQuestStory && typeof window.SGBQuestStory.pulseActive === "function"
+          && window.SGBQuestStory.pulseActive(business, id)); } catch (error) { return false; }
+      },
+      gardenCrewProgress(cond) {
+        try { return window.SGBQuestStory && typeof window.SGBQuestStory.gardenCrewProgress === "function"
+          ? window.SGBQuestStory.gardenCrewProgress(business, cond) : null; } catch (error) { return null; }
+      },
+      gardenJojoState() {
+        try { return window.SGBQuestStory && typeof window.SGBQuestStory.gardenJojoState === "function"
+          ? window.SGBQuestStory.gardenJojoState(business) : null; } catch (error) { return null; }
+      },
       setSlot(i, name, transfer = false) {
         if (!(i >= 0 && i < GARDEN_TEAM_SIZE * 2)) return;
         const {choices, assigned} = readCrew();
@@ -18997,6 +19089,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
        은행원 하은서 가이드를 세우고, [대출금 받기] 버튼을 깜빡이게 해 시선을 모은다.
        대출금을 받으면(openingLoanClaimed === true) 가이드·깜빡임 모두 사라진다. */
     const openingLoanPending = bank.openingLoanClaimed === false;
+    /* 2026-12-29 (qpulse-1229) — 진행 중인 은행 퀘스트: 예금 [맡기기] · 대출 [갚기]/[전액 상환] 펄스. */
+    const savingsPulse = qpulseAny(["s4-7", "s5-6", "s8-4", "s9-7", "s10-6", "s12-7", "s13-7"]);
+    const debtPulse = qpulse("s7-1");
     if (openingLoanPending) {
       const guide = node("div", "", "bank-guide");
       guide.setAttribute("data-bank-guide", "opening-loan");
@@ -19170,15 +19265,16 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       savings > 0 ? bankLeftText(bankLeftMs(business, "savings")) : "—",
       savings > 0 ? "+" + bankWon(Math.round(savings * BANK.savingsRate)) : "—",
       sEarned);
-    action(savingsCard, "deposit", "맡길 금액",
-      button("맡기기", () => {
-        const result = bankDeposit(getBusiness(), bankDraft.deposit);
-        message = result.ok
-          ? "예금 " + bankWon(result.amount) + " 맡김 · 잔액 " + bankWon(result.balance)
-            + " · 보유 현금 " + bankWon(result.cash)
-          : bankReasonText(result, "savings");
-        refreshOpenPanel();
-      }),
+    const depositBtn = button("맡기기", () => {
+      const result = bankDeposit(getBusiness(), bankDraft.deposit);
+      message = result.ok
+        ? "예금 " + bankWon(result.amount) + " 맡김 · 잔액 " + bankWon(result.balance)
+          + " · 보유 현금 " + bankWon(result.cash)
+        : bankReasonText(result, "savings");
+      refreshOpenPanel();
+    });
+    if (savingsPulse) depositBtn.classList.add("is-qpulse");
+    action(savingsCard, "deposit", "맡길 금액", depositBtn,
       [
         /* 2026-12-25 현민 님 — "은행 1000만 왼쪽에 100만 10만도 만들어줘": 빠른 금액 버튼을 10만·100만·1,000만·1억·전액 으로 */
         chip("10만", () => { bankDraft.deposit = 100_000; render(); }),
@@ -19258,28 +19354,30 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         chip("1,000만", () => { bankDraft.borrow = 10_000_000; render(); }, available < 10_000_000),
         chip("한도까지", () => { bankDraft.borrow = Math.max(0, available); render(); }, available <= 0),
       ]);
-    action(loanCard, "repay", "갚을 금액",
-      button("갚기", () => {
-        const result = bankRepay(getBusiness(), bankDraft.repay);
-        message = result.ok
-          ? "대출 " + bankWon(result.amount) + " 상환 · 남은 잔액 " + bankWon(result.balance)
-            + " · 보유 현금 " + bankWon(result.cash)
-          : bankReasonText(result, "loan");
-        refreshOpenPanel();
-        /* 2026-12-19 — 인자 없이 questSync() 를 부르면 b.quests 에서 TypeError 가 났다(QA §1-2).
-           항상 getBusiness() 를 넘긴다. */
-        if (result.ok) questSync(getBusiness());
-      }),
-      [
-        chip("전액 상환", () => {
-          let result; window.SGBEnergy.runAction(getBusiness(),"bank",()=>{result=bankRepayAll(getBusiness());},onChange); if(!result)return;
-          message = result.ok
-            ? "대출 전액 상환 · " + bankWon(result.amount) + " · 보유 현금 " + bankWon(result.cash)
-            : bankReasonText(result, "loan");
-          refreshOpenPanel();
-          if (result.ok) questSync(getBusiness());
-        }, loan <= 0),
-      ]);
+    const repayBtn = button("갚기", () => {
+      const result = bankRepay(getBusiness(), bankDraft.repay);
+      message = result.ok
+        ? "대출 " + bankWon(result.amount) + " 상환 · 남은 잔액 " + bankWon(result.balance)
+          + " · 보유 현금 " + bankWon(result.cash)
+        : bankReasonText(result, "loan");
+      refreshOpenPanel();
+      /* 2026-12-19 — 인자 없이 questSync() 를 부르면 b.quests 에서 TypeError 가 났다(QA §1-2).
+         항상 getBusiness() 를 넘긴다. */
+      if (result.ok) questSync(getBusiness());
+    });
+    if (debtPulse && loan > 0) repayBtn.classList.add("is-qpulse");
+    const repayAllChip = chip("전액 상환", () => {
+      let result; window.SGBEnergy.runAction(getBusiness(),"bank",()=>{result=bankRepayAll(getBusiness());},onChange); if(!result)return;
+      message = result.ok
+        ? "대출 전액 상환 · " + bankWon(result.amount) + " · 보유 현금 " + bankWon(result.cash)
+        : bankReasonText(result, "loan");
+      refreshOpenPanel();
+      if (result.ok) questSync(getBusiness());
+    }, loan <= 0);
+    if (debtPulse && loan > 0) repayAllChip.classList.add("is-qpulse");
+    action(loanCard, "repay", "갚을 금액", repayBtn, [repayAllChip]);
+    if (savingsPulse) savingsCard.classList.add("is-quest-card");
+    if (debtPulse && loan > 0) loanCard.classList.add("is-quest-card");
     body.append(savingsCard, loanCard);
 
     /* ── 정산 기록 — 하루가 찼던 순간의 이자만 남긴다 ─────────────── */
@@ -19564,6 +19662,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         /* 2026-12-24 현민 님 — 진행 가능한 [수락] 버튼은 모두 깜빡여 시선을 끈다(1호점의 불·새로 온 직원 등).
            [완료](is-claim)도 같은 펄스. 반환 버튼은 별도 색이라 제외한다. */
         if (!isPayback) goBtn.classList.add("is-accept-pulse");
+        /* 2026-12-29 — [반환](s11-1)도 원래 색을 유지한 옅은 금빛 펄스로 깜빡인다. */
+        if (isPayback) goBtn.classList.add("is-payback-pulse");
         goBtn.addEventListener("click", () => {
           dialog.close();
           /* 1호점의 불 [수락]을 누르면 남화노선 가이드를 거둔다(다음에 열었을 때 다시 뜨지 않게). */
@@ -19576,7 +19676,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
             window.setTimeout(() => { window.SGBGuide.payback(quest.id); }, 220);
             return;
           }
-          open(quest.go);
+          /* 2026-12-29 — [수락] 경로에도 section 옵션을 넘기고 s9-2 는 행사 섭외로 보낸다. */
+          const acceptRoute = window.SGBQuestStory && typeof window.SGBQuestStory.questAcceptRoute === "function"
+            ? window.SGBQuestStory.questAcceptRoute(quest.id, getBusiness()) : null;
+          open((acceptRoute && acceptRoute.panel) || quest.go, (acceptRoute && acceptRoute.options) || undefined);
         });
         li.append(goBtn);
       }
@@ -19679,7 +19782,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           if (quest.id === "s1-3" && business.story) business.story.storeAskDismissed = true;
           onChange();
           dialog.close();
-          open(next.go);
+          /* 2026-12-29 — [시작] 경로에도 section 옵션을 넘기고 s9-2 는 행사 섭외로 보낸다. */
+          const startRoute = qs && typeof qs.questAcceptRoute === "function" ? qs.questAcceptRoute(quest.id, business) : null;
+          open((startRoute && startRoute.panel) || next.go, (startRoute && startRoute.options) || undefined);
           return;
         }
         refreshStoryPanel();
@@ -20411,6 +20516,24 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       return;
     }
     if (!renderers[key]) return;
+    /* 2026-12-29 현민 님 제보 — "부동산 퀘스트 수락하고 말하는동안 뒤에 예전 부동산 화면이 나와".
+       2장 1회 대화 비트(s2-2 부동산 estateMoran · s2-3 텃밭 jojoReunion · s2-7 명물 관리 notebookFound)가
+       대기 중인 화면은 패널을 먼저 열지 않고 대화 장면을 메인 화면 위에 먼저 띄운다.
+       대화가 끝난 뒤에만(콜백) 그 패널을 연다. */
+    if (!options._afterBeat && !(dialog && dialog.open && panel === key) && window.SGBQuestStory
+        && typeof window.SGBQuestStory.pendingBeatFor === "function"
+        && window.SGBGuide && window.SGBGuide.active
+        && typeof window.SGBGuide.active.playBeatForPanel === "function") {
+      let pendingBeat = null;
+      try { pendingBeat = window.SGBQuestStory.pendingBeatFor(key, getBusiness()); } catch (error) { pendingBeat = null; }
+      if (pendingBeat) {
+        const contOptions = Object.assign({}, options, {_afterBeat: true});
+        if (window.SGBGuide.active.playBeatForPanel(key, function () { open(key, contOptions); }, pendingBeat)) {
+          if (dialog && dialog.open) dialog.close();
+          return;
+        }
+      }
+    }
     normalizeStaffModel(getBusiness());
     stopOwnerLive();
     stopRevenueLive();
@@ -20515,6 +20638,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     adTarget = null;
     adResult = null;
     eventBooking = eventMode;
+    /* 2026-12-29 — 4장 s4-1 '1+1 행사 열기' [수락] → 광장 행사 패널에서 1+1 카드를 골라 둔다. */
+    if (key === "event" && options && options.section === "oneplusone") plazaSelectedType = "oneplusone";
 
     /* 2026-12-19 → 2026-12-22 — 예전에는 3장 이상이고 서하·노식이 없는 저장본을 직원 관리에서
        자동 합류시켰다. 이제 ensureStoryJoin 은 자동 합류를 하지 않고 이미 명단에 있는 사람의
@@ -20537,7 +20662,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       crafted: ".famous-craft", taxPaid: ".op-tax-btn", equip: ".op-yupum", stat: ".op-pstats",
       savings: ".bank-card--savings", debt: ".bank-card--loan", interior: ".bld-interior",
       stocks: ".bank-card--invest", stockKinds: ".bank-card--invest", stake: ".bank-card--invest",
-      stakeSteps: ".bank-card--invest", board: ".bank-card--invest", scout: ".scout-toggle"
+      stakeSteps: ".bank-card--invest", board: ".bank-card--invest", scout: ".scout-toggle",
+      /* 2026-12-29 (qpulse-1229) — [수락] 뒤 바로 보여 줄 카드 */
+      banner: ".bn-picker", expansion: ".bld-extend", yupum: ".op-yupum", lots: ".lot-block"
     }[section];
     if (targetSelector || options.marketItem) {
       window.requestAnimationFrame(() => {
@@ -20554,6 +20681,17 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     else if (key === "hire" || key === "staffHire") {
       window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => { if (dialog.open && panel === key) scrollToDrawMachine(); });
+      });
+    }
+    /* 2026-12-29 (qpulse-1229) — 섹션을 지정하지 않은 [수락] 화면(직원 관리 배치·인플루언서·
+       행사·명물 증거 탭·인터뷰 등)은 지금 깜빡이는(.is-qpulse) 버튼이 바로 보이게 그 카드로 스크롤한다. */
+    else {
+      window.requestAnimationFrame(() => {
+        if (!dialog.open || panel !== key) return;
+        const pulseEl = body.querySelector(".is-qpulse");
+        if (!pulseEl) return;
+        const scrollEl = pulseEl.closest(".bld-floor-card, .bank-card, .ev-card, .st-row, .store-row, .panel-row, .evidence-row-wrap, .famous-item-row") || pulseEl;
+        scrollEl.scrollIntoView({block: "center"});
       });
     }
     /* 매출 관리는 패널이 열린 뒤의 폭을 재야 그래프가 정확히 들어간다 — 한 번 더 그린다. */
@@ -21057,7 +21195,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   };
 
   /* 퀘스트 완료 팝업의 [이동] — 그 항목을 할 수 있는 화면을 연다(2026-12-18). */
-  window.SGBOpenPanel = function (key) { if (key) open(key); };
+  window.SGBOpenPanel = function (key, options) { if (key) open(key, options || undefined); };
 
   /* 자동 완료 팝업(SGBCheckAutoQuest, 파일 바깥의 전역 함수)이 [보상 받기]를 처리한 뒤
      저장·메인 화면·스토리 HUD 를 맞추고 열려 있던 패널을 닫는 통로.

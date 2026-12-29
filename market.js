@@ -491,6 +491,9 @@
     var lastHud = 0, nearX, nearY;
 
     var currentShop = null;
+    /* 2026-12-29 (qpulse-1229) — 5장 s5-1·6장 s6-1 재료 퀘스트: 아직 모자란 품목(questItems)의
+       장보기 목록 줄과 매대의 [구매] 버튼만 깜빡인다(일일 특가 mkt3d-deal-pulse 와 다른 클래스). */
+    var questItems = Array.isArray(ctx.questItems) ? ctx.questItems.slice() : [];
     var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     /* ── 좌판 만들기 ───────────────────────────────────────── */
@@ -1171,6 +1174,7 @@
         var row = make("button", "mkt-list-row");
         row.type = "button";
         row.dataset.item = item.key;
+        if (questItems.indexOf(item.key) >= 0) row.classList.add("is-qpulse");
         var ico = make("span", "mkt-list-ico");
         ico.setAttribute("aria-hidden", "true");
         var txt = make("span", "mkt-list-tx");
@@ -1198,6 +1202,7 @@
         var item = r.item;
         var sellers = spots.filter(function (sp) { return sp.shop.item === item.key; });
         if (!sellers.length) { r.el.hidden = true; return; }
+        r.el.classList.toggle("is-qpulse", questItems.indexOf(item.key) >= 0);
         r.el.hidden = false;
         var deal = null;
         sellers.forEach(function (sp) { var d = dealOf(sp.shop); if (d) deal = d; });
@@ -2587,6 +2592,7 @@
       buyBtn.classList.toggle("is-deal", !!deal);
       buyBtn.classList.toggle("is-haggle", !!haggled);
       buyBtn.classList.toggle("is-poor", poor);
+      buyBtn.classList.toggle("is-qpulse", !poor && questItems.indexOf(item.key) >= 0);
       buyBtn.disabled = poor;
       buyBtn.setAttribute("aria-label", soldOut
         ? item.name + " 오늘 품절"

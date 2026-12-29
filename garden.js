@@ -838,6 +838,36 @@ window.SGBGarden = (() => {
       const crewNow = api.readCrew();
       return !crewNow.canAuto;
     }
+    /* 2026-12-29 (qpulse-1229) — 진행 중인 텃밭 퀘스트(s2-4 앞 단계 · s7-4 · s8-1)의
+       다음 행동(밭 매입·임대 / 작물 심기 / 점장·직원 배치) 하나에만 깜빡임을 켠다. */
+    function gardenPulseState() {
+      const out = {buyPulse: false, buyKind: "", growPulse: false, managerPulse: false, staffPulse: false};
+      const pq = id => (typeof api.questPulse === "function" && api.questPulse(id));
+      const s24 = pq("s2-4"), s74 = pq("s7-4"), s81 = pq("s8-1");
+      if (!s24 && !s74 && !s81) return out;
+      if (s24) {
+        const gc = typeof api.gardenCrewProgress === "function"
+          ? api.gardenCrewProgress({grow: 2, rent: 2, managers: 2, staff: 1}) : null;
+        if (gc) {
+          if (gc.rent < gc.needRent) { out.buyPulse = true; out.buyKind = "rent"; }
+          else if (!gc.autoOn) out.managerPulse = true;
+          else if (gc.grown < gc.needGrow) out.growPulse = true;
+          else if (!gc.staffOk) out.staffPulse = true;
+        }
+      }
+      if (s74) {
+        const ownedNow = beds.filter(b => b.owned).length;
+        if (ownedNow < 6) { out.buyPulse = true; if (!out.buyKind) out.buyKind = "any"; }
+      }
+      if (s81) {
+        const gj = typeof api.gardenJojoState === "function" ? api.gardenJojoState() : null;
+        if (gj) {
+          if (gj.remaining > 0) { out.buyPulse = true; out.buyKind = "buy"; }
+          else if (!gj.autoOn) out.managerPulse = true;
+        }
+      }
+      return out;
+    }
     function paintSolo(i) {
       const btn = soloBtns[i];
       if (!btn) return;
@@ -852,6 +882,9 @@ window.SGBGarden = (() => {
       }
       btn.hidden = !mode;
       btn.dataset.mode = mode;
+      /* 2026-12-29 (qpulse-1229) — s2-4 작물 2곳 심기 단계: 직접 [씨 뿌리기] 버튼 펄스. */
+      if (mode === "plant") btn.classList.toggle("is-qpulse", gardenPulseState().growPulse);
+      else btn.classList.remove("is-qpulse");
       if (mode === "plant") {
         btn.textContent = "씨 뿌리기";
         btn.setAttribute("aria-label", places[region] + " " + (i + 1) + "번 밭 직접 씨 뿌리기");
@@ -904,6 +937,7 @@ window.SGBGarden = (() => {
     function refreshCells() {
       const owned = beds.filter(b => b.owned).length;
       const rent = beds.filter(b => b.owned && b.kind === "rent").length;
+      const gp = gardenPulseState();
       barCount.textContent = owned + "/" + MAX_BEDS + "칸"
         + (rent ? " · 임대 " + rent + "칸 매달 " + won(rent * costInfo.rent)
                 : " · 한 칸 " + won(costInfo.buy) + "부터");
@@ -914,6 +948,10 @@ window.SGBGarden = (() => {
         c.art.hidden = !st.owned;
         c.btn.hidden = !st.owned;
         c.plus.hidden = st.owned || beds.slice(0, i).some(b => !b.owned);
+        /* 2026-12-29 (qpulse-1229) — s2-4 밭 임대 · s7-4 텃밭 6칸 · s8-1 텃밭 추가 매입: 빈 터 [+] 펄스. */
+        c.plus.classList.toggle("is-qpulse", !c.plus.hidden && gp.buyPulse);
+        /* s2-4 작물 심기 단계: 빈 밭 칸 펄스 */
+        c.btn.classList.toggle("is-qpulse", Boolean(st.owned && gp.growPulse && !plots[i]));
         c.lot.hidden = st.owned || beds.slice(0, i).some(b => !b.owned);
         c.tag.hidden = !st.owned;
         c.tag.textContent = kindLabel(st.kind) + " " + bed.n;
@@ -1179,6 +1217,10 @@ window.SGBGarden = (() => {
       buyCard.classList.toggle("is-short", short);
       buyBuy.classList.toggle("is-short", cash < costs.buy);
       buyRent.classList.toggle("is-short", cash < costs.deposit);
+      /* 2026-12-29 (qpulse-1229) — 진행 중인 텃밭 퀘스트가 보는 방법(임대/매입)만 펄스. */
+      const gp = gardenPulseState();
+      buyBuy.classList.toggle("is-qpulse", gp.buyPulse && (gp.buyKind === "any" || gp.buyKind === "buy"));
+      buyRent.classList.toggle("is-qpulse", gp.buyPulse && (gp.buyKind === "any" || gp.buyKind === "rent"));
     }
     function closeBuy() {
       buy.hidden = true;
@@ -1752,10 +1794,15 @@ window.SGBGarden = (() => {
          깜빡인다. 직원을 배치해 조건이 끝나면(또는 다른 화면이면) 바로 꺼진다. */
       const s24Step = (autoBtn && typeof api.s24StaffStep === "function") ? api.s24StaffStep() : "";
       const freeStaffNow = choices.filter(x => x.kind === "staff" && !assigned.includes(x.name)).length;
-      const staffPulse = Boolean(autoBtn) && s24Step === "garden" && data.canAuto && freeStaffNow > 0;
-      if (autoBtn) autoBtn.classList.toggle("is-quest-pulse", staffPulse);
+      const gp = gardenPulseState();
+      const staffPulse = Boolean(autoBtn) && (s24Step === "garden" || gp.staffPulse) && data.canAuto && freeStaffNow > 0;
+      const freeManagerNow = choices.filter(x => x.kind === "manager" && !assigned.includes(x.name)).length;
+      const managerPulse = Boolean(autoBtn) && gp.managerPulse && !data.canAuto && freeManagerNow > 0;
+      if (autoBtn) autoBtn.classList.toggle("is-quest-pulse", staffPulse || managerPulse);
       let emptyStaffSlot = -1;
       if (staffPulse) for (let i = 2; i < 4; i++) if (!assigned[i]) { emptyStaffSlot = i; break; }
+      let emptyManagerSlot = -1;
+      if (managerPulse) for (let i = 0; i < 2; i++) if (!assigned[i]) { emptyManagerSlot = i; break; }
       /* 2026-12-25 — 점장 2명이면 기본(×1), 직원 1명 ×1.125(+12.5%) · 직원 2명 ×1.25(+25%). */
       const speedText = v => "×" + String(Math.round(Number(v) * 1000) / 1000);
       count.textContent = staff + "/4명 · " + speedText(sp);
@@ -1817,7 +1864,8 @@ window.SGBGarden = (() => {
       selects.forEach((sel, i) => {
         const person = choices.find(x => x.name === assigned[i]);
         showFace(sel, person);
-        if (sel.parentElement) sel.parentElement.classList.toggle("is-quest-pulse", staffPulse && i === emptyStaffSlot);
+        if (sel.parentElement) sel.parentElement.classList.toggle("is-quest-pulse",
+          (staffPulse && i === emptyStaffSlot) || (managerPulse && i === emptyManagerSlot));
         sel.append(make("span", "", expanded === i ? "▴" : "▾"));
         sel.setAttribute("aria-expanded", String(expanded === i));
         sel.setAttribute("aria-label", (i % 2 ? "밭일" : "경운기") + " 직원 선택 · " + (person?.name || "미배치"));

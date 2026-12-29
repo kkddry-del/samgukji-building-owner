@@ -564,6 +564,14 @@
     }
     /* 2026-12-25 현민 님 — 2장 s2-6 '2층 점장 자리에 조조 앉히기'가 지금 차례(미완료)인가.
        점장 선택 목록에서 조조 줄을 깜빡여 찾기 쉽게 한다. */
+    /* 2026-12-29 (qpulse-1229) — 진행 중인 메인 퀘스트 판정(수락·미완료·잠김 아님·[완료] 대기 아님).
+       interior.js 의 모든 퀘스트 깜빡임은 이 하나만 읽는다. */
+    function questPulse(id) {
+      try {
+        return Boolean(window.SGBQuestStory && typeof window.SGBQuestStory.pulseActive === "function"
+          && window.SGBQuestStory.pulseActive(getBusiness(), id));
+      } catch (e) { return false; }
+    }
     function jojoManagerQuestActive(business) {
       if (!business || !business.story || Number(business.story.chapter) !== 2) return false;
       var cleared = Array.isArray(business.story.cleared) ? business.story.cleared : [];
@@ -572,7 +580,27 @@
       if (window.SGBQuestStory && typeof window.SGBQuestStory.autoTarget === "function") {
         try { target = window.SGBQuestStory.autoTarget(business); } catch (e) { target = null; }
       }
-      return Boolean(target && target.id === "s2-6" && target.unlocked);
+      if (!Boolean(target && target.id === "s2-6" && target.unlocked)) return false;
+      var started = false;
+      if (window.SGBEnergy && typeof window.SGBEnergy.started === "function") {
+        try { started = window.SGBEnergy.started(business, "s2-6"); } catch (e) { started = false; }
+      }
+      return started;
+    }
+    /* 점장 자리 선택 목록에서 깜빡일 이름 — 1장 s1-8 은 '노식', 2장 s2-6 은 '조조'. */
+    function managerHintName(business, levelNo, store) {
+      if (!store) return "";
+      if (levelNo === 1 && store.manager !== "노식" && questPulse("s1-8")) return "노식";
+      if (levelNo === 2 && store.manager !== "조조" && jojoManagerQuestActive(business)) return "조조";
+      return "";
+    }
+    /* 2장 s2-6 — 2층에 일하는 직원 1명 이상 조건이 아직 안 찼는가. */
+    function floor2StaffPending(business, store) {
+      if (!store || store.building) return false;
+      var assigned = Math.max(0, Math.floor(Number(store.staffAssigned) || 0));
+      var named = Array.isArray(business.namedStaff) ? business.namedStaff : [];
+      var on2 = named.filter(function (person) { return person && Number(person.floor) === 2; }).length;
+      return Math.max(assigned, on2) < 1;
     }
     /* 2026-12-29 현민 님 — 1장 s1-10 '서하를 알바 자리에 앉히기'가 [수락]되어 진행 중(미완료)이고
        서하가 아직 어느 매장에도(1층 알바 자리에) 배치되지 않았는가.
@@ -1774,6 +1802,8 @@
       var kick = node("button", "int-btn int-btn-hater int-btn-intruder", "퇴치");
       kick.type = "button";
       kick.setAttribute("aria-label", intr.who + " 퇴치");
+      /* 2026-12-29 (qpulse-1229) — 6장 s6-3 '2층 매장의 악플러' 진행 중: [퇴치] 버튼 펄스. */
+      if (questPulse("s6-3")) kick.classList.add("is-qpulse");
       kick.addEventListener("click", function () { banFloorStoryIntruder(intr); });
       bar.append(kick);
       cardsEl.prepend(bar);
@@ -2543,6 +2573,15 @@
         ? (isVice ? "부점장 배치" : "점장 배치") : "채용");
       var postButton = node("button", "int-btn", label);
       postButton.type = "button";
+      /* 2026-12-29 (qpulse-1229) — 1장 s1-8 [점장 배치] · 2장 s2-6 [점장 배치]/[변경] 진행 중이면 펄스. */
+      var hintManager = !isVice ? managerHintName(business, level, store) : "";
+      if (hintManager) {
+        postButton.classList.add("is-qpulse");
+        postButton.setAttribute("data-quest-manager-hint", hintManager);
+        window.requestAnimationFrame(function () {
+          if (postButton.isConnected) postButton.scrollIntoView({ block: "center" });
+        });
+      }
       postButton.addEventListener("click", function () {
         if (!business.employees.length) { goStaffPanel("hire", level); return; }
         openPostPicker(role);
@@ -2558,8 +2597,10 @@
       var store = business.floors[level - 1];
       if (!store || !store.shop) return;
       var isVice = role === "vice";
-      /* 2026-12-25 현민 님 — s2-6 '2층 점장 자리에 조조 앉히기' 진행 중이고 아직 앉히지 않았으면 조조 줄을 깜빡인다. */
-      var jojoHint = !isVice && level === 2 && store.manager !== "조조" && jojoManagerQuestActive(business);
+      /* 2026-12-25 현민 님 — s2-6 '2층 점장 자리에 조조 앉히기' 진행 중이고 아직 앉히지 않았으면 조조 줄을 깜빡인다.
+         2026-12-29 — 같은 방식으로 1장 s1-8 '노식을 점장 자리에 앉히기' 는 노식 줄을 깜빡인다. */
+      var hintManager = !isVice ? managerHintName(business, level, store) : "";
+      var jojoHint = Boolean(hintManager);
       pickerEl = node("div", "int-picker");
       var sheet = node("div", "int-picker-sheet");
       sheet.append(node("b", "int-picker-title", level + "층 " + (isVice ? "부점장" : "점장") + " 선택"));
@@ -2579,7 +2620,7 @@
         row.type = "button";
         /* 2026-12-25 현민 님 — 점장·부점장 선택 목록에서 조조 줄을 깜빡여 찾기 쉽게 한다.
            s2-6 '점장 자리에 조조 앉히기'가 지금 차례(미완료)이고 아직 앉히지 않았을 때만. */
-        var rowHint = jojoHint && name === "조조";
+        var rowHint = jojoHint && name === hintManager;
         if (rowHint) row.classList.add("is-jojo-hint");
         var thumb = node("span", "pick-face");
         var src = portraitPath(name);
@@ -2701,6 +2742,13 @@
       open.type = "button";
       /* 2026-12-29 현민 님 — 1장 s1-10 '서하를 알바 자리에 앉히기' 진행 중: 1층 매장의 [직원 배치]가 깜빡인다. */
       if (level === 1 && seohaPartQuestActive(business)) open.classList.add("is-seoha-hint");
+      /* 2026-12-29 (qpulse-1229) — 2장 s2-6 진행 중 2층에 직원이 1명도 없으면 [직원 배치]도 깜빡인다. */
+      if (level === 2 && questPulse("s2-6") && floor2StaffPending(business, store)) {
+        open.classList.add("is-qpulse");
+        window.requestAnimationFrame(function () {
+          if (open.isConnected) open.scrollIntoView({ block: "center" });
+        });
+      }
       open.addEventListener("click", openStaffPicker);
       header.append(node("b", "", "배치된 직원"), open);
       roster.append(header);
@@ -3795,6 +3843,8 @@
         }
         const management = action("management", "납부");
         const tax = action("tax", "납부");
+        /* 2026-12-29 (qpulse-1229) — 5장 s5-4 '세금 정산서' 진행 중: 결재서의 세금 [납부] 버튼 펄스. */
+        if (questPulse("s5-4")) tax.classList.add("is-qpulse");
         const pay = action("pay", "지급");
         const ad = action("ad", "납부");
         const all = action("all", "한 번에 납부");
@@ -4714,6 +4764,15 @@
       var pick = node("button", "int-btn" + (sec ? "" : " primary"), sec ? "교체" : "비서 배치");
       pick.type = "button";
       pick.setAttribute("data-secretary-open", "");
+      /* 2026-12-29 (qpulse-1229) — 5장 s5-5 '세금·관리비 명세서 머리아퍼' 진행 중: 사무실 [비서 배치] 펄스. */
+      if (!sec && questPulse("s5-5")) {
+        pick.classList.add("is-qpulse");
+        window.requestAnimationFrame(function () {
+          if (pick.isConnected) pick.scrollIntoView({ block: "center" });
+        });
+      }
+      /* 5장 s5-4 '세금 정산서' — 비서 카드(결재서 열기)도 옅은 금빛 테두리로 표시. */
+      if (sec && questPulse("s5-4")) card.classList.add("is-quest-card");
       pick.addEventListener("click", openSecretaryPicker);
       if (sec) {
         bindSecretarySales(face, sec);

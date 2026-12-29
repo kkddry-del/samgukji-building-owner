@@ -961,3 +961,12 @@
   box-shadow: 0 0 8px rgba(255,205,90,.55);
 }
 #guideDialog.is-special-ssr .gd-id .gd-note{ color: #7a4b12; font-weight: 800; }
+
+/* 2026-12-29 (qpulse-1229) — 11장 s11-1 '2억 반환': 카드 [반환] · 확인창 [2억 반환] 버튼
+   원래 색은 그대로 두고 옅은 금빛 펄스만(transform 없음 → 클릭 영역 그대로). */
+#guideDialog .gd-quest-row .gd-quest-go.is-payback-pulse,
+#guideDialog .gd-payback-btn.is-payback-pulse { animation: sgbPaybackPulse 1.05s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  #guideDialog .gd-quest-row .gd-quest-go.is-payback-pulse,
+  #guideDialog .gd-payback-btn.is-payback-pulse { animation: none; outline: 2px solid #b6842d; outline-offset: 2px; }
+}

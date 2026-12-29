@@ -50,6 +50,17 @@
      단계는 10 → 13 → 15.5 → 18.5%(최종). */
   var GOAL = {id: "namhwa", stakePct: 18.5, visible: false};
 
+  /* 2026-12-29 (qpulse-1229) — 진행 중인 투자 퀘스트일 때만 [매수] 버튼·투자 카드를 깜빡인다.
+     지분 퀘스트(s11-3·s12-1·s12-4·s13-1)는 남화 막걸리 종목 줄도 깜빡이고 그 종목을 열어 둔다. */
+  var INVEST_QUEST_IDS = ["s11-2", "s11-3", "s11-5", "s12-1", "s12-2", "s12-4", "s13-1", "s13-4"];
+  var STAKE_QUEST_IDS = ["s11-3", "s12-1", "s12-4", "s13-1"];
+  function questPulseActive(business, ids) {
+    try {
+      var qs = window.SGBQuestStory;
+      return Boolean(qs && typeof qs.pulseActiveAny === "function" && qs.pulseActiveAny(business, ids));
+    } catch (error) { return false; }
+  }
+
   /* ── 값 다듬기 ─────────────────────────────────────────── */
   function won(amount) {
     var value = Math.round(Number(amount) || 0);
@@ -389,8 +400,11 @@
       return;
     }
     if (!stockOf(selectedId)) selectedId = STOCKS[0].id;
+    var investPulse = questPulseActive(business, INVEST_QUEST_IDS);
+    var stakePulse = questPulseActive(business, STAKE_QUEST_IDS);
+    if (stakePulse) selectedId = GOAL.id;
 
-    var card = el("section", "bank-card bank-card--invest");
+    var card = el("section", "bank-card bank-card--invest" + (investPulse ? " is-quest-card" : ""));
 
     /* 제목 */
     var head = el("header", "bank-card-head");
@@ -431,7 +445,9 @@
       item.type = "button";
       item.setAttribute("aria-pressed", String(row.id === selectedId));
       item.setAttribute("aria-label", row.name + " 선택");
+      item.dataset.invStock = row.id;
       if (row.id === selectedId) item.classList.add("is-on");
+      if (stakePulse && row.id === GOAL.id) item.classList.add("is-qpulse");
 
       var nameBox = el("span", "inv-name");
       nameBox.append(el("b", "", row.name), el("small", "", row.tag));
@@ -569,6 +585,8 @@
         var foot = el("div", "inv-trade-foot");
         var action = el("button", "beta-action " + (isBuy ? "inv-buy" : "inv-sell"), isBuy ? "매수" : "매도");
         action.type = "button";
+        /* 2026-12-29 (qpulse-1229) — 진행 중인 투자 퀘스트: [매수] 버튼과 매수 칸 카드 펄스. */
+        if (isBuy && investPulse) { action.classList.add("is-qpulse"); box.classList.add("is-quest-card"); }
         action.addEventListener("click", function () {
           var count = Math.max(0, Math.floor(Number(input.value) || 0));
           var result = isBuy ? buy(ctx.getBusiness(), row.id, count) : sell(ctx.getBusiness(), row.id, count);

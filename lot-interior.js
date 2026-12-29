@@ -161,6 +161,14 @@
     var openEstate = config.openEstate || function () {};
     var openStaffPanel = config.openStaffPanel || null;
 
+    /* 2026-12-29 (qpulse-1229) — 진행 중인 메인 퀘스트 판정(부지 내부 퀘스트 깜빡임용). */
+    function questPulse(id) {
+      try {
+        return Boolean(window.SGBQuestStory && typeof window.SGBQuestStory.pulseActive === "function"
+          && window.SGBQuestStory.pulseActive(getBusiness(), id));
+      } catch (error) { return false; }
+    }
+
     var dialog = node("dialog", "int-dialog lot-int");
     dialog.setAttribute("aria-label", "부지 소형 건물");
     var panel = node("div", "int-panel");
@@ -312,6 +320,13 @@
       pickButton.setAttribute("data-lot-staff-pick", kind);
       pickButton.setAttribute("aria-expanded", String(pickFor === kind));
       pickButton.setAttribute("aria-label", role + (person ? " 변경" : " 배치") + " — 후보 열기");
+      /* 2026-12-29 (qpulse-1229) — 4장 s4-5 '확장 매장 점장 임명' 진행 중: 부지 점장이 비어 있으면 [배치] 펄스. */
+      if (kind === "manager" && !person && questPulse("s4-5")) {
+        pickButton.classList.add("is-qpulse");
+        window.requestAnimationFrame(function () {
+          if (pickButton.isConnected) pickButton.scrollIntoView({ block: "nearest" });
+        });
+      }
       pickButton.addEventListener("click", function () {
         pickFor = pickFor === kind ? "" : kind;
         build();

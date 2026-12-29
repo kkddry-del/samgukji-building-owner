@@ -3368,3 +3368,40 @@ dialog.sgb-chapter-intro.is-out { animation: sgbChapterIntroOut .3s ease-in both
 @media (prefers-reduced-motion: reduce) {
   .sgb-quest-pop-fx { display: none; }
 }
+
+/* =========================================================================
+   2026-12-29 (qpulse-1229) — 퀘스트 진행 중 "다음에 누를 버튼·카드" 공통 금빛 펄스
+   · [수락] 뒤 지금 차례인 메인 퀘스트(started · 미완료 · [완료] 대기 아님)일 때만
+     quest-story.js 의 pulseActive / pulseActiveAny 판정으로 붙는다.
+   · transform 을 쓰지 않는다 — 위치·크기·클릭 영역을 바꾸지 않고(레이아웃 시프트 0)
+     box-shadow 링과 밝기만 1.05초 주기로 깜빡인다.
+   · prefers-reduced-motion: reduce 에서는 깜빡임 대신 금색 테두리(outline)만.
+   ========================================================================= */
+@keyframes sgbQuestTargetPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255,224,138,0), 0 0 0 0 rgba(255,196,80,0); filter: brightness(1); }
+  50% { box-shadow: 0 0 0 4px rgba(255,224,138,.62), 0 0 15px 3px rgba(255,196,80,.88); filter: brightness(1.08); }
+}
+.is-qpulse,
+#betaPanel .is-qpulse,
+#guideDialog .is-qpulse,
+.int-dialog .is-qpulse { animation: sgbQuestTargetPulse 1.05s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .is-qpulse,
+  #betaPanel .is-qpulse,
+  #guideDialog .is-qpulse,
+  .int-dialog .is-qpulse { animation: none; outline: 2.5px solid #b6842d; outline-offset: 2px; }
+}
+/* 진행 중인 퀘스트의 대상 카드 — 옅은 금빛 테두리(정지, 레이아웃에 영향 없는 outline) */
+.is-quest-card { outline: 2px solid rgba(214,150,48,.72); outline-offset: 2px; }
+/* 진행 중인 퀘스트의 대상 줄(인플루언서 후보 등) — 옅은 금빛 배경·테두리 */
+.is-quest-row { outline: 2px solid rgba(214,150,48,.72); outline-offset: -2px; }
+
+/* 9·11장 [반환] — 버튼 원래 색은 그대로 두고 옅은 금빛 펄스만(transform 없음) */
+@keyframes sgbPaybackPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255,224,138,0); }
+  50% { box-shadow: 0 0 0 4px rgba(255,224,138,.55), 0 0 13px 2px rgba(255,196,80,.8); }
+}
+.sm-remaining-go.is-payback-pulse { animation: sgbPaybackPulse 1.05s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .sm-remaining-go.is-payback-pulse { animation: none; outline: 2px solid #b6842d; outline-offset: 2px; }
+}
