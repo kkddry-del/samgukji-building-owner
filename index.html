@@ -1600,6 +1600,22 @@ img,svg{display:block;}
 #s-contract #startBtn:active {transform:translateY(2px);box-shadow:0 1px #963f2c}
 #s-contract #backToCreate {position:absolute; bottom:4%;left:50%;transform:translateX(-50%);min-height:44px;width:auto;padding:0 4cqw;border-radius:30px;background:#fff6e5ed;color:#503624;border:1px solid #98623c55;font-size:clamp(12px,3.3cqw,18px)}
 </style>
+<style>
+/* 매대 중앙 지붕은 booth.webp 위에서 33/440 지점. 표지판 기둥 끝을 맞춘다. */
+#s-main #eventSign{
+  --stall-width:9.35cqw;
+  left:calc(25.4% + var(--stall-width) / 2);
+  top:auto;
+  bottom:calc(19.74% + var(--stall-width) * .925 + 1cqh);
+}
+#eventBooth .eb-hsay{left:19%;--tail:82%}
+#eventBooth .eb-hsay::after{left:var(--tail)}
+@container (max-height:300px){
+  #s-main #eventSign{--stall-width:9.95cqw}
+  #eventBooth .eb-hsay{left:min(18%, calc(23% - 31px))}
+  #eventBooth .eb-say2{bottom:31.6%}
+}
+</style>
 </head>
 <body>
 <!-- 세력 엠블럼 그라데이션 — 점장 채용 카드의 작은 세력 마크가 참조한다.
