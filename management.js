@@ -5972,9 +5972,29 @@ function migrateRenamedHelpers(business) {
   return true;
 }
 
+function migrateBankClerkName(business) {
+  if (business.bankClerkNameUpdated) return;
+  const seen = new WeakSet();
+  function rename(obj) {
+    if (!obj || typeof obj !== "object" || obj === business.player || seen.has(obj)) return;
+    seen.add(obj);
+    for (const key of Object.keys(obj)) {
+      if (obj[key] === "하은서") obj[key] = "하태후";
+      else rename(obj[key]);
+      if (key === "하은서" && !Object.prototype.hasOwnProperty.call(obj, "하태후")) {
+        obj["하태후"] = obj[key];
+        delete obj[key];
+      }
+    }
+  }
+  rename(business);
+  business.bankClerkNameUpdated = true;
+}
+
 function normalizeStaffModel(business) {
   if (!business || typeof business !== "object") return business;
   migrateRenamedHelpers(business);
+  migrateBankClerkName(business);
   /* 다이아 잔액 — 없던 저장본(구세이브)은 0 으로 맞춘다. */
   business.diamonds = Math.max(0, Math.floor(Number(business.diamonds) || 0));
   if (window.SGBEnergy) window.SGBEnergy.state(business);
