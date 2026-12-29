@@ -19274,7 +19274,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     bankShown = [savings, loan, limit].join("|");
 
     /* 2026-12-24 현민 님 — 1장 첫 퀘스트(빚 3억의 시작) [수락]으로 열린 은행 화면 왼쪽 위에
-       은행원 하은서 가이드를 세우고, [대출금 받기] 버튼을 깜빡이게 해 시선을 모은다.
+       은행원 하태후 가이드를 세우고, [대출금 받기] 버튼을 깜빡이게 해 시선을 모은다.
        대출금을 받으면(openingLoanClaimed === true) 가이드·깜빡임 모두 사라진다. */
     const openingLoanPending = bank.openingLoanClaimed === false;
     /* 2026-12-29 (qpulse-1229) — 진행 중인 은행 퀘스트: 예금 [맡기기] · 대출 [갚기]/[전액 상환] 펄스. */
@@ -19287,11 +19287,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const guideImg = document.createElement("img");
       guideImg.className = "bank-guide-face";
       guideImg.src = "assets/guide/" + encodeURIComponent("하은서") + ".webp";
-      guideImg.alt = "은행원 하은서";
+      guideImg.alt = "은행원 하태후";
       guideImg.decoding = "async";
       guideImg.addEventListener("error", () => { guideImg.style.display = "none"; });
       const bubble = node("div", "", "bank-guide-bubble");
-      bubble.append(node("b", "하은서 · 성남중앙은행", "bank-guide-name"),
+      bubble.append(node("b", "하태후 · 성남중앙은행", "bank-guide-name"),
         node("p", "고객님, 신청하신 대출금 여기 있습니다.", "bank-guide-say"));
       guide.append(guideImg, bubble);
       body.append(guide);
@@ -23047,7 +23047,7 @@ function SGBShowStoryScene(opts) {
 }
 window.SGBShowStoryScene = SGBShowStoryScene;
 
-/* 2026-12-18 현민 님 — 새 게임을 시작하면 은행 직원(하은서)이 나와서
+/* 2026-12-18 현민 님 — 새 게임을 시작하면 은행 직원(하태후)이 나와서
    "신청하신 1억이 나왔습니다" 하고 알린다. 게임 시작한 번만 띄운다. */
 function SGBShowBankStartNotice(business, onClose, options) {
   if (!business) return null;
@@ -23068,7 +23068,7 @@ function SGBShowBankStartNotice(business, onClose, options) {
   figure.className = "sgb-bank-start-figure";
   const photo = document.createElement("img");
   photo.src = "assets/guide/" + encodeURIComponent("하은서") + ".webp";
-  photo.alt = "하은서 은행원";
+  photo.alt = "하태후 은행원";
   photo.decoding = "async";
   figure.append(photo);
   const body = document.createElement("div");
@@ -23078,11 +23078,11 @@ function SGBShowBankStartNotice(business, onClose, options) {
   badge.textContent = "성남중앙은행 · 대출 담당";
   const name = document.createElement("b");
   name.className = "sgb-bank-start-name";
-  name.textContent = "하은서";
+  name.textContent = "하태후";
   const line = document.createElement("p");
   line.className = "sgb-bank-start-line";
   const noticeAmount = (options && options.noticeAmount) || "1억 원";
-  line.textContent = "안녕하세요. 지난번에 연락드렸던 성남중앙은행 하은서입니다. 건물 담보로 신청하신 대출 " + noticeAmount + "이 승인되어 연락드렸습니다. 저희 은행을 이용해 주셔서 감사합니다.";
+  line.textContent = "안녕하세요. 지난번에 연락드렸던 성남중앙은행 하태후입니다. 건물 담보로 신청하신 대출 " + noticeAmount + "이 승인되어 연락드렸습니다. 저희 은행을 이용해 주셔서 감사합니다.";
   const extra = document.createElement("p");
   extra.className = "sgb-bank-start-extra";
   extra.textContent = "금리는 하루 0.8% 복리입니다. 은행 화면에서 언제든 상환하실 수 있습니다.";
@@ -23232,7 +23232,7 @@ function SGBShowBankStartNotice(business, onClose, options) {
       }
       film.muted = true;
       film.playsInline = true;
-      film.setAttribute("aria-label", "하은서의 대출 승인 안내 영상");
+      film.setAttribute("aria-label", "하태후의 대출 승인 안내 영상");
       if (options && typeof options.onFilmPlayed === "function") {
         film.addEventListener("playing", options.onFilmPlayed, {once:true});
       }
