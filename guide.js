@@ -134,11 +134,29 @@
       char: "남화노선",
       title: "아버지의 인연",
       offer: "자네가 이 건물 주인인가? …\n(거참, 죽은 지 애비를 쏙 빼닮았구만…)",
-      lines: [
-        { who: "주인공", text: "어르신, 이 돈은 받을 수 없습니다. 찾아오신 것만으로도 감사드릴 따름입니다." },
-        { who: "남화노선", text: "자네 아버지께 빚이 있어. 그걸 갚으려는 게야. 부조라고 생각하고 여기 넣어 두겠네." },
-        { who: "주인공", text: "어르신… (방문객 이름을 읽는다.)" },
-        { who: "남화노선", text: "그래, 필요한 거 있으면 언제든 찾아오게. (명함을 건넨다.)" },
+      /* 2026-12-29 현민 님 — "이장면만 대사창 색이 다른데 전 대사창이랑 이미지랑 색 맞춰주고
+         대사 창 두개로 나눠줘": 네 줄을 한 창에 넣지 않고 2줄씩 두 창([다음] → [계속])으로 나눈다.
+         wreath: true 인 장면은 guide.js renderStory 가 is-wreath 를 켜고, guide.css 가
+         앞 대사창(.gd-card · 한지 베이지)과 같은 색 · 테두리 · 버튼으로 그린다. */
+      scenes: [
+        {
+          title: "아버지의 인연",
+          wreath: true,
+          button: "다음",
+          lines: [
+            { who: "주인공", text: "어르신, 이 돈은 받을 수 없습니다. 찾아오신 것만으로도 감사드릴 따름입니다." },
+            { who: "남화노선", text: "자네 아버지께 빚이 있어. 그걸 갚으려는 게야. 부조라고 생각하고 여기 넣어 두겠네." },
+          ],
+        },
+        {
+          title: "아버지의 인연",
+          wreath: true,
+          button: "계속",
+          lines: [
+            { who: "주인공", text: "어르신… (방문객 이름을 읽는다.)" },
+            { who: "남화노선", text: "그래, 필요한 거 있으면 언제든 찾아오게. (명함을 건넨다.)" },
+          ],
+        },
       ],
     },
     office: {
@@ -643,6 +661,10 @@
     var afterManagerBlockedAt = 0; /* 다른 창·팝업이 떠 있던 마지막 시각 — 닫힌 뒤 500ms 여유를 잰다 */
     var pendingJoin = null;    /* 창이 닫힐 때 합류할 인물 { name, role:"part"|"manager" } — 서하·노식 (2026-12-18) */
     var nextAfterClose = null; /* 창이 닫힌 뒤 이어서 띄울 제안 { kind:"point", key:"openManager" } */
+    /* 2026-12-29 현민 님 — 1장 시작 화면을 다 본 뒤 이어 띄울 스토리 키(지금은 "contract" 하나).
+       '아버지의 인연' 대사보다 1장 시작 화면('아버지의 유산')을 먼저 보여 주기 위해 endStory 의
+       chapter 갈래가 이 값을 받아 대사 두 창을 이어 띄운다. */
+    var afterChapterStory = "";
     var phase = null;          /* null | "offer" | "story" | "guide" | "quest" */
     var closeTimer = 0;        /* close() 가 예약한 지연 닫기 — 새 대사창이 열리면 취소한다 */
     var currentCharInfo = null;
@@ -975,6 +997,7 @@
         pending = null;
         storyNext = null;
         storyScenes = null;
+        afterChapterStory = "";
         phase = null;
         dialog.classList.remove("is-on");
         dialog.classList.remove("is-story");
@@ -1173,9 +1196,19 @@
           /* 2026-12-21 — '아버지의 인연' 이 끝나면 전화 장면으로 이어진다(아직 안 봤을 때만).
              2026-12-24 현민 님 — '남화노선에게 전화' 장면과 1장 '스토리 제안' 화면을 뺐다.
              '아버지의 인연' 장면이 끝나면 바로 1장 장면('아버지의 유산')으로 잇는다. */
+          /* 2026-12-29 현민 님 — "시작 화면 나오고 대사 나오는걸로 / 1장 시작 / 후에":
+             '아버지의 인연' 대사(두 창)를 바로 띄우지 않고, 1장 시작 화면(제 1장 타이틀 카드 →
+             '아버지의 유산' 장면)을 먼저 띄운다. 그 장면 [계속] 뒤에 endStory 의 chapter 갈래가
+             afterChapterStory = "contract" 를 받아 '아버지의 인연' 두 창을 이어 띄우고,
+             그다음 '아버님 부조금 2억' 안내 → 1장 스토리 퀘스트 카드로 간다(대사 중복 없음). */
           var businessAfter = getBusiness();
           var chapter1Seen = businessAfter ? Boolean(guideStateOf(businessAfter).chapters["1"]) : false;
-          storyNext = (st === STORY.contract && !chapter1Seen) ? { kind: "chapterStart", chapter: 1 } : { kind: "close" };
+          if (st === STORY.contract && !chapter1Seen) {
+            afterChapterStory = "contract";
+            if (startChapterScene(1)) return;
+            afterChapterStory = "";
+          }
+          storyNext = { kind: "close" };
           playStory(storyScenesOf(st), infoForName(st.char));
           return;
         }
@@ -1284,10 +1317,12 @@
     function renderStory(scene, info) {
       clearFilm();
       hidePhoneScene();
-      setFuneralScene(scene === STORY.contract || scene.funeralTurn === true);
       /* 2026-12-26 현민 님 — '아버지의 인연' 스토리 카드: 위쪽 그림을 남화노선 스탠딩 대신 근조화환 단독 누끼로.
-         대화 속 남화노선 이름·작은 얼굴 아이콘·대사는 그대로다. */
-      var wreathOn = scene === STORY.contract;
+         대화 속 남화노선 이름·작은 얼굴 아이콘·대사는 그대로다.
+         2026-12-29 — 그 장면을 2줄씩 두 창으로 나눈(scenes) 뒤에도 두 창 모두 화환 · 밝은 대사창 톤을 쓴다
+         (wreath: true 표시). */
+      var wreathOn = Boolean(scene && (scene === STORY.contract || scene.wreath === true));
+      setFuneralScene(wreathOn || scene.funeralTurn === true);
       if (wreathFigure) wreathFigure.hidden = !wreathOn;
       if (dialog) dialog.classList.toggle("is-wreath", wreathOn);
       if (scene.funeralTurn) paintFuneralSpeaker(scene.lines[0]);
@@ -2294,6 +2329,15 @@
         var business = getBusiness();
         var pres = chapterPresentation(next.chapter, business);
         if (!pres) { close(); return; }
+        /* 2026-12-29 현민 님 — 1장 시작 화면('아버지의 유산') [계속] 뒤에 남화노선 방문·부조금 대사
+           ('아버지의 인연' 두 창)를 이어 띄운다. 그 두 창이 끝나면 storyNext {kind:"chapter"} 로
+           다시 이 갈래로 돌아와 '아버님 부조금 2억' 안내 → 1장 스토리 퀘스트 카드로 이어진다. */
+        if (next.chapter === 1 && afterChapterStory === "contract") {
+          afterChapterStory = "";
+          storyNext = { kind: "chapter", chapter: 1 };
+          if (playStory(storyScenesOf(STORY.contract), infoForName(STORY.contract.char))) return;
+          storyNext = null;
+        }
         var showChapterCard = function () {
           var now = getBusiness();
           var cardPres = chapterPresentation(next.chapter, now) || pres;

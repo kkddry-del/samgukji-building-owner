@@ -209,8 +209,12 @@
       title: "아버지의 유산",
       guide: "남화노선",
       from: "프롤로그",
-      line: "시작 풍경뒤에 가려진 시야",
-      scene: { title: "아버지의 유산", lines: ["시작 풍경뒤에 가려진 시야"] },
+      /* 2026-12-29 현민 님 — "1장 시작화면 아버지의 유산 첫대사를 아까 수정 해달라고 했던 남화노선 방문
+         부조금 대사로 배꿔줘 / 시작 화면 나오고 대사 나오는걸로": 보이지 않던 '시작 풍경뒤에 가려진 시야'
+         대신, 바로 뒤에 이어지는 '아버지의 인연'(남화노선 방문·부조금 두 창, guide.js STORY.contract)로
+         들어가는 한 줄 내레이션을 둔다. 부조금 네 줄은 그 두 창에서 한 번만 나온다(같은 말 두 번 금지). */
+      line: "아버지의 빈소, 낯선 어른의 조문",
+      scene: { title: "아버지의 유산", lines: ["아버지의 빈소에 낯선 어른 한 분이 찾아왔다."] },
       /* 2026-12-21 — 현민 님 "1장 퀘스트 완료이후 나오는 대사가 이해가 안돼 다시 바꿀게 일단 완료후
          남화노선 주인공 노식 세명 나오는 동영상 나오게 해줘":
          '아버지의 유산' 42초 장 완료 영상(legacy.mp4)을 2장 완료(#51553)에서 1장 완료로 되돌렸다.
@@ -226,6 +230,21 @@
           {who:"남화노선", text:"힘을 내게. 자네가 아버님의 뜻을 이어받아 이 건물을 훌륭히 일궈 나가리라 믿네."},
           {who:"노식", text:"사장님! 앞으로 잘 부탁드립니다! 매출 걱정은 저한테 맡기시고요. 제가 이 동네에서 제일 잘나가는 건물로 만들어 드리겠습니다! 하하하!"},
           {who:"주인공", text:"두 분 모두 감사합니다. 부족하지만 아버지께 부끄럽지 않도록 최선을 다하겠습니다."}
+        ]
+      },
+      /* 2026-12-27 현민 님 — 1장 완료 모달('다음 장으로')과 '제 2장 · 첫 개업' 타이틀 카드 사이에
+         남화노선이 노식 점장에게 경영을 넘기고 물러나는 인수인계 장면 1회.
+         문구는 현민 님이 직접 지정한 세 줄 그대로(임의 수정 금지).
+         그림은 손수 만든 assets/story/ch1-handoff-nosik-1227.webp(남화노선·주인공·노식)을 그대로 쓴다.
+         흐름: 1장 완료 모달 → 이 장면(playOutroScene → SGBShowStoryScene) → finish → offerAfterClaim(1)
+         → guide.offerChapter(2) → '제 2장 · 첫 개업' 타이틀 카드 → 2장 스토리 퀘스트 카드. */
+      outroScene: {
+        title: "인수인계",
+        art: "assets/story/ch1-handoff-nosik-1227.webp?v=ch1-handoff-1227",
+        lines: [
+          {who: "남화노선", text: "기본적인 것은 모두 가르쳤으니 이젠 경험이 많은 노식 점장과 경영을 의논해 보게"},
+          {who: "남화노선", text: "언제든 어려운 일 있으면 어려워 말고 연락줘"},
+          {who: "주인공", text: "네 감사합니다 어르신"}
         ]
       },
       clearReward: {
@@ -1324,7 +1343,7 @@
           id: "s6-2",
           title: "첫 월급 인상",
           go: "staff",
-          desc: "수락한 뒤 직원 한 사람의 월급을 올리고(월급인상 1회), 장수 점장을 2명 더 뽑는다.",
+          desc: "수락한 뒤 직원 한 사람의 월급을 올리고(월급 인상 1회), 장수 점장을 2명 더 뽑는다.",
           cond: {kind: "raises", n: 1},
           more: [{kind: "managers", n: 2}],
           cash: 400000,
@@ -1351,6 +1370,8 @@
           startScene: {
             title: "악플러 장보",
             badge: "6장 · 2층 매장",
+            /* 2026-12-28 현민 님 — 대화(장각·장보·장각) 위에 장보 상체만 띄운다(투명 컷 · 남화노선 가이드처럼). */
+            bust: ["assets/story/ch6-jangbo-bust-1228.webp?v=ch6-bust-1228"],
             lines: [
               {who: "장각", text: "장보, 저 가게 리뷰 좀 험하게 달아 주게."},
               {who: "장보", text: "맡겨만 주십시오. 별점 테러 한 번이면 손님 발길 끊어 놓죠."},
@@ -1369,9 +1390,11 @@
           startScene: {
             title: "확장부지의 장량",
             badge: "6장 · 확장부지",
+            /* 2026-12-28 현민 님 — 대화(장각·장량) 위에 장량 상체(허리 위 · 한 손 가슴) 1명. */
+            bust: ["assets/story/ch6-jangryang-bust-1228.webp?v=ch6-bust-1228"],
             lines: [
-              {who: "장각", text: "장량, 저쪽 부지에 가서 사장 행세 좀 하고 오게."},
-              {who: "장량", text: "장부부터 다시 짜 드리죠. 계산은 제가 확실히 합니다."}
+              {who: "장각", text: "장량, 이 땅에 소금이라도 뿌려봐."},
+              {who: "장량", text: "네, 이 땅 내가 못 쓰게 만들겠습니다."}
             ]
           }
         },
@@ -1386,6 +1409,11 @@
           startScene: {
             title: "텃밭의 형제들",
             badge: "6장 · 텃밭",
+            /* 2026-12-28 현민 님 — 텃밭에 들어갈 때는 장보·장량 둘 다 나란히 상체로 띄운다. */
+            bust: [
+              "assets/story/ch6-jangbo-bust-1228.webp?v=ch6-bust-1228",
+              "assets/story/ch6-jangryang-bust-1228.webp?v=ch6-bust-1228"
+            ],
             lines: [
               {who: "장보", text: "사장님, 밭에 돌멩이가 가득하네요. 별점 1점 감이에요."},
               {who: "장량", text: "수확도 반으로 줄여 드리죠. 계산은 제가 합니다."},
@@ -1474,7 +1502,7 @@
               lines: [
                 {who: "노식", text: "등급은 다섯 단계일세. 알바에서 사장까지."},
                 {who: "주인공", text: "올리려면 뭐가 필요하죠?"},
-                {who: "노식", text: "레벨, 월급인상, 현금, 그리고 시장 재료."},
+                {who: "노식", text: "레벨, 월급 인상, 현금, 그리고 시장 재료."},
                 {who: "노식", text: "네 가지가 다 차야 승급 버튼이 보이네."}
               ]
             },
@@ -3619,7 +3647,13 @@
       try {
         window.SGBShowStoryScene({
           badge: scene.badge || "스토리 퀘스트",
-          scenes: [{ title: scene.title || "", lines: scene.lines }],
+          /* 2026-12-28 현민 님 — startScene.bust(상체 컷 목록)가 있으면 그대로 넘긴다.
+             장면 모달(SGBShowStoryScene)이 배경·테두리 없이 대사 위에 얹는다. */
+          scenes: [{
+            title: scene.title || "",
+            lines: scene.lines,
+            bust: Array.isArray(scene.bust) ? scene.bust.slice() : []
+          }],
           button: "계속",
           onClose: finish
         });
@@ -3964,7 +3998,7 @@
     };
   }
   /* ── 특별 장면 1회 연출 (2026-12-20 UI 2단계) ─────────────────────────────
-     11장 끝 서하 고백·이별(outroScene) · 12장 끝 초선 등장 ·
+     1장 끝 인수인계(outroScene) · 11장 끝 서하 고백·이별(outroScene) · 12장 끝 초선 등장 ·
      12장 끝 시즌 2 예고(ending — 초선 → 동탁 → 여포 3컷 + 배지 SEASON 1 END · 시즌 2 예고).
      그림·대사는 CHAPTERS 데이터를 그대로 쓰고, 그리기는 management.js 의
      SGBShowStoryScene(장면 모달)이 맡는다. 본 적은 story.openingSeen/outroSeen/endingSeen 에 남긴다. */
@@ -4128,7 +4162,8 @@
      2026-12-20 — 11장 완료 뒤에는 서하 아웃트로(1회), 12장 완료(final)는 합류 팝업 직후
      시즌 2 예고가 완결 화면을 겸한다.
      2026-12-21 — 1장 완료: '아버지의 유산' 영상(legacy.mp4) → '2장 · 첫 개업' 전환 타이틀 카드 → 2장 시작.
-       (2장은 sceneAt="s2-6" 이라 시작할 때 장각 장면을 틀지 않고, s2-6 보상 수령 뒤에 1회 보여 준다.) */
+       (2장은 sceneAt="s2-6" 이라 시작할 때 장각 장면을 틀지 않고, s2-6 보상 수령 뒤에 1회 보여 준다.)
+     2026-12-27 — 1장 완료 모달 뒤 '인수인계' 장면(outroScene, 남화노선 → 노식 점장, 1회) → '제 2장 · 첫 개업' 타이틀 카드. */
   function showChapterClear(business, notice, onDone) {
     if (!notice || !notice.show) {
       offerAfterClaim(business, 1);
@@ -4143,6 +4178,11 @@
       if (typeof onDone === "function") onDone();
     };
     var afterClear = function () {
+      /* 2026-12-27 현민 님 — 1장 완료 모달 '다음 장으로' 뒤, '제 2장 · 첫 개업' 타이틀 카드 전에
+         남화노선 → 노식 점장 인수인계 장면(CHAPTERS[0].outroScene)을 1회 띄운다.
+         장면이 닫힌 뒤(onClose → finish)에 offerAfterClaim → offerChapter(2) → 타이틀 카드로 이어져
+         '1장 완료 → 인수인계 → 2장 타이틀' 순서가 보장된다. */
+      if (notice.n === 1 && playOutroScene(business, 1, finish)) return;
       if (notice.n === 12 && playOutroScene(business, 12, finish)) return;
       finish();
     };
@@ -5567,6 +5607,10 @@
     if(!story) return {ok:false,reason:"none"};
     var q=chapterOf(story.chapter).quests.find(function(x){return x.id===id;});
     if(!q || story.cleared.indexOf(id)>=0 || !questUnlocked(q,business)) return {ok:false,reason:"locked"};
+    /* [TEMPORARY] DEV_STORY_NAV — [수락] 직전(아직 미수락·미완료) '행동 전' 스냅샷 저장. 제거 시 이 4줄도 삭제. */
+    if (window.SGBDevStorySnap && typeof window.SGBDevStorySnap.beforeAccept === "function") {
+      try { window.SGBDevStorySnap.beforeAccept(business, id); } catch (error) { /* 스냅샷 실패가 수락을 막지 않게 */ }
+    }
     var result = window.SGBEnergy.begin(business,id);
     /* 2026-12-26 현민 님 — 5장 s5-7 '남화노선을 넘어서': [수락] 순간의 완공 층수를 기준점으로 남긴다(그 뒤 +1층 증축). */
     if (result && result.ok && id === "s6-7" && !result.already) {
@@ -6136,7 +6180,8 @@
           special: q.special === true,
           /* 2026-12-26 — [수락]으로 퀘스트를 시작할 때 한 번 보여 줄 시작 장면(5장) 과 이미 본 기록 */
           startScene: q.startScene && Array.isArray(q.startScene.lines) && q.startScene.lines.length
-            ? { title: q.startScene.title || q.title, badge: q.startScene.badge || "", lines: q.startScene.lines.slice() }
+            ? { title: q.startScene.title || q.title, badge: q.startScene.badge || "", lines: q.startScene.lines.slice(),
+                bust: Array.isArray(q.startScene.bust) ? q.startScene.bust.slice() : [] }
             : null,
           startSceneSeen: Boolean(story && story.startScenes && story.startScenes[q.id] === true),
           /* 2026-12-20 — 이미 완료한 항목은 현재 보유량(예: 지분 0%)과 무관하게 '달성 완료'로 보여 준다. */

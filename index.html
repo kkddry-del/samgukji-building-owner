@@ -228,6 +228,8 @@ img,svg{display:block;}
 .signing-field {margin:0;min-width:0;padding:4px}
 .signing-field figcaption {display:grid;gap:4px;overflow-wrap:anywhere;font-size:14px}
 .signing-field figcaption small {font-size:11px;color:#806441;letter-spacing:.2em}
+/* 2026-12-29 현민 님 — 매수인 이름을 비운 자리: 매도인 이름 줄과 높이를 맞춰 두 서명란이 같은 높이에 오게 한다. */
+.signing-field figcaption b:empty::before {content:"\00a0"}
 .signing-area {position:relative}
 .signing-area svg {display:block;width:100%;overflow:visible}
 .signing-line {stroke:#ad9879;stroke-width:1}
@@ -1164,9 +1166,9 @@ img,svg{display:block;}
 <link rel="stylesheet" href="influencer-phone.css?v=1">
 <link rel="stylesheet" href="model-live.css?v=1225">
 <link rel="stylesheet" href="event-booking.css?v=batch-1223">
-<link rel="stylesheet" href="profile-plus.css?v=s22-estate-talk-1227">
+<link rel="stylesheet" href="profile-plus.css?v=devsnap-1229">
 <link rel="stylesheet" href="staff-status.css?v=pet-acc-1227">
-<link rel="stylesheet" href="guide.css?v=wreath-1226">
+<link rel="stylesheet" href="guide.css?v=wreath-card-1229">
 <link rel="stylesheet" href="story-ch5.css?v=visit-0ffd5c36">
 <link rel="stylesheet" href="revenue-stock.css?v=1">
 <link rel="stylesheet" href="famous-chest.css?v=reart25-1226">
@@ -1778,7 +1780,7 @@ img,svg{display:block;}
         <h2 id="signingTitle">부동산 매매계약서</h2>
         <div class="signing-pair">
           <figure class="signing-field">
-            <figcaption><small>매도인</small><b>김만수</b></figcaption>
+            <figcaption><small>매도인</small><b>봉서(封諝)</b></figcaption>
             <div class="signing-area"><svg viewBox="0 0 164 78" aria-hidden="true">
               <path class="signing-line" d="M6 67H158"/>
               <path class="signing-stroke" d="M34 10 C32.8 13 30.2 20.7 27 28 C23.8 35.3 16.2 51.3 15 54 C13.8 56.7 17.2 48 20 44 C22.8 40 27.7 34.3 32 30 C36.3 25.7 41.7 20.5 46 18 C50.3 15.5 55.3 14.7 58 15 C60.7 15.3 62.7 18.2 62 20 C61.3 21.8 57.7 23.7 54 26 C50.3 28.3 44 31 40 34 C36 37 32 40.8 30 44 C28 47.2 27 51.2 28 53 C29 54.8 33 55.8 36 55 C39 54.2 43 51.2 46 48 C49 44.8 51.7 40 54 36 C56.3 32 58 27 60 24 C62 21 64.3 18.3 66 18 C67.7 17.7 70.3 19.7 70 22 C69.7 24.3 66 28.3 64 32 C62 35.7 58.7 40.7 58 44 C57.3 47.3 58.3 51 60 52 C61.7 53 65.3 52 68 50 C70.7 48 73.3 43.7 76 40 C78.7 36.3 81.7 31.3 84 28 C86.3 24.7 88.3 20.7 90 20 C91.7 19.3 94.3 21.3 94 24 C93.7 26.7 90 32.3 88 36 C86 39.7 82.7 43.3 82 46 C81.3 48.7 82.3 51.3 84 52 C85.7 52.7 89.3 52 92 50 C94.7 48 97.3 43.7 100 40 C102.7 36.3 105.7 31.3 108 28 C110.3 24.7 112.3 20.7 114 20 C115.7 19.3 118.3 21.3 118 24 C117.7 26.7 114 32.3 112 36 C110 39.7 106.7 43.3 106 46 C105.3 48.7 106.3 51.3 108 52 C109.7 52.7 113.3 52 116 50 C118.7 48 121.3 43.7 124 40 C126.7 36.3 129.7 31.3 132 28 C134.3 24.7 136.3 20.7 138 20 C139.7 19.3 142.3 21.3 142 24 C141.7 26.7 138 32.3 136 36 C134 39.7 130.3 43.3 130 46 C129.7 48.7 131.7 51.7 134 52 C136.3 52.3 141 50.3 144 48 C147 45.7 150 41 152 38 C154 35 156 30 156 30 C156 30 154.7 34.3 152 38 C150 41 148 44.5 145.7 48 C134.3 56 127 59.3 118 62 C109 64.7 97 67 86 68 C75 69 62 68.7 52 68 C42 67.3 31.3 65.8 26 64 C20.7 62.2 19.7 58 20 57 C20.3 56 26.7 57.8 28 58"/>
@@ -1788,6 +1790,8 @@ img,svg{display:block;}
               </svg><canvas class="signing-pen" width="368" height="320" aria-hidden="true"></canvas></div>
           </figure>
           <figure class="signing-field">
+            <!-- 2026-12-29 현민 님 — "매도인을 봉서로 한자까지 올리고 매수인 이름은 빼줘":
+                 매수인은 서명하는 본인이라 이름 석자는 비우고 라벨·서명란만 둔다. -->
             <figcaption><small>매수인</small><b id="signingBuyer"></b></figcaption>
             <div class="signing-area"><svg viewBox="0 0 164 78" aria-hidden="true">
               <path class="signing-line" d="M6 67H158"/>
@@ -2510,12 +2514,12 @@ img,svg{display:block;}
 </style>
 <script src="scout-characters.js?v=scout-portrait-colors-1221"></script>
 <script src="energy.js?v=craft-materials-1227"></script>
-<script src="management.js?v=craft-materials-1227"></script>
-<script src="guide.js?v=episode-45-1227"></script>
+<script src="management.js?v=devsnap-1229"></script>
+<script src="guide.js?v=ch1start-1229"></script>
 <script src="story.js?v=helper-names-1220"></script>
 <!-- 메인 스토리 퀘스트 13장 · 메인 91 · 서브 39 · 서브서브 80 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
      (2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에" — 퀘스트 창의 스토리 탭은 없앴다) -->
-<script src="quest-story.js?v=secretary-54-1227"></script>
+<script src="quest-story.js?v=ch1start-1229"></script>
 <script src="interior.js?v=secretary-intro-1227"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=construction-1215"></script>
@@ -5060,7 +5064,6 @@ img,svg{display:block;}
       return {strokes: field._ink, total: field._total, pen: field.querySelector(".signing-pen"), dots};
     });
     buttons.forEach(button => { button.disabled = true; });
-    $("signingBuyer").textContent = "이하준";
     status.textContent = "계약서 서명 중";
     scene.querySelector(".signing-paper").classList.remove("done");
     scene.classList.add("on");
@@ -5821,6 +5824,9 @@ img,svg{display:block;}
     setStorage(SAVE_KEY, null);
     setStorage(AUTO_LOGIN_KEY, null);
     setStorage("sgb_handshake_done", null);
+    /* [TEMPORARY] DEV_STORY_NAV — 새 게임 초기화 시 퀘스트 '행동 전' 스냅샷도 함께 정리 (제거 시 이 두 줄 삭제) */
+    setStorage("sgb_story_snapshots_v1", null);
+    if (window.SGBDevStorySnap && typeof window.SGBDevStorySnap.clear === "function") window.SGBDevStorySnap.clear();
     $("inpName").value = "";
     $("inpBld").value = "";
     $("keepLogin").checked = true;

@@ -2261,6 +2261,11 @@ function questSync(b, event = "", day = questDay()) {
   if (storyBadge) storyBadge.hidden = !storyReady;
   if (typeof window.SGBSyncStoryHud === "function") window.SGBSyncStoryHud();
   if (typeof window.SGBCheckAutoQuest === "function") window.SGBCheckAutoQuest(b);
+  /* [TEMPORARY] DEV_STORY_NAV — 새 퀘스트에 진입한 직후(아직 수락 전) '행동 전' 스냅샷을 찍는다.
+     (위 스냅샷 저장소 블록과 함께 제거) 스냅샷 실패가 게임 저장을 막지 않게 try 로 감싼다. */
+  if (window.SGBDevStorySnap && typeof window.SGBDevStorySnap.tick === "function") {
+    try { window.SGBDevStorySnap.tick(b); } catch (error) { /* 무시 */ }
+  }
   return q;
 }
 function questReady(q, task) {
@@ -6766,6 +6771,235 @@ function staffHiringText(text) {
     .replace(/알바([는가를와로야])/g, (_, particle) => "직원" + particles[particle])
     .replace(/알바/g, "직원");
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   [TEMPORARY] DEV_STORY_NAV — 스토리 테스트 이동용 '퀘스트 행동 전' 스냅샷 저장소 (시작)
+   ───────────────────────────────────────────────────────────────────
+   2026-12-29 현민 님 — "뒤로가게 하면 아예 전 시간대로 돌릴수 있어?" · "퀘스트 행동 허기 전"
+   · 퀘스트를 [수락]하기 전(미수락·미완료)의 business 전체를 퀘스트 ID 별로 별도 localStorage
+     키(sgb_story_snapshots_v1)에 깊은 복사로 저장한다.
+     (business = 돈·층·직원·텃밭·명물·가이드(business.guide)·story·energyState(수락 기록) 등 전부)
+   · sgb_beta_profile 안에 넣지 않는다 — business 를 이전 시점으로 덮어써도 스냅샷은 남는다.
+   · 스냅샷은 '지금 이 퀘스트가 차례이고, 아직 수락·완료하지 않았을 때'만 찍는다(isPreAction).
+     이미 유효한 스냅샷이 있으면 덮어쓰지 않는다 — 완료된 상태가 '행동 전' 스냅샷을 망가뜨리지 않게.
+   · 함께 쓰는 곳(제거 시 전부 삭제):
+       1) 이 블록(전역 SGBDevStorySnap · DEV_STORY_NAV 스위치)
+       2) questSync 끝의 SGBDevStorySnap.tick 호출 (새 퀘스트 진입 직후 저장)
+       3) renderStory 안 [TEMPORARY] 스토리 테스트 이동 버튼 블록 (‹/«장 복원 · ›/장» 이동)
+       4) quest-story.js startQuest 맨 앞의 beforeAccept 호출 ([수락] 직전 저장)
+       5) index.html resetAll 의 sgb_story_snapshots_v1 삭제
+   ═══════════════════════════════════════════════════════════════════ */
+const DEV_STORY_NAV = true;
+const DEV_SNAP_KEY = "sgb_story_snapshots_v1";
+const DEV_SNAP_MAX = 91;
+const DEV_SNAP_BUDGET = 1500000;   /* 스냅샷 키 직렬화 길이 상한(게임 저장 공간을 남겨 둔다) */
+let devSnapMem = null;
+let devSnapMemOwner = "";
+
+function devSnapChapters() {
+  const qs = window.SGBQuestStory;
+  return qs && Array.isArray(qs.CHAPTERS) ? qs.CHAPTERS : [];
+}
+function devSnapChapterOf(n) {
+  const list = devSnapChapters();
+  return list.find(c => c.n === n) || list[list.length - 1] || null;
+}
+function devSnapPlace(id) {
+  if (!id) return null;
+  const list = devSnapChapters();
+  for (let ci = 0; ci < list.length; ci += 1) {
+    const quests = list[ci].quests || [];
+    for (let qi = 0; qi < quests.length; qi += 1) if (quests[qi].id === id) return {ch: list[ci], ci, qi, quest: quests[qi]};
+  }
+  return null;
+}
+function devSnapAllIds() {
+  const out = [];
+  devSnapChapters().forEach(c => (c.quests || []).forEach(q => out.push(q.id)));
+  return out;
+}
+/* 지금 차례인 메인 퀘스트(그 장에서 아직 안 깬 첫 항목). 장을 다 깼으면 null. */
+function devSnapCurrent(b) {
+  const st = b && b.story;
+  const list = devSnapChapters();
+  if (!st || !list.length) return null;
+  const ch = devSnapChapterOf(Math.max(1, Math.min(list.length, Math.floor(Number(st.chapter) || 1))));
+  if (!ch) return null;
+  const cleared = Array.isArray(st.cleared) ? st.cleared : [];
+  for (let i = 0; i < (ch.quests || []).length; i += 1) {
+    if (cleared.indexOf(ch.quests[i].id) < 0) return {ch, qi: i, quest: ch.quests[i]};
+  }
+  return null;
+}
+function devSnapOwner(b) { return String((b && b.story && b.story.startedAt) || ""); }
+function devSnapBlank(owner) { return {v: 1, owner: owner || "", snaps: {}, future: null}; }
+function devSnapLoad(b) {
+  const owner = devSnapOwner(b);
+  if (devSnapMem && devSnapMemOwner === owner) return devSnapMem;
+  let parsed = null;
+  try { parsed = JSON.parse(window.localStorage.getItem(DEV_SNAP_KEY) || "null"); } catch (error) { parsed = null; }
+  if (!parsed || typeof parsed !== "object" || parsed.v !== 1 || !parsed.snaps || typeof parsed.snaps !== "object" || Array.isArray(parsed.snaps)) parsed = devSnapBlank(owner);
+  /* 다른 게임(새 게임 초기화·저장본 교체)의 스냅샷은 쓰지 않는다. */
+  if (String(parsed.owner || "") !== owner) parsed = devSnapBlank(owner);
+  if (!parsed.future || typeof parsed.future !== "object" || !parsed.future.id || !parsed.future.data) parsed.future = null;
+  devSnapMem = parsed;
+  devSnapMemOwner = owner;
+  return devSnapMem;
+}
+function devSnapClone(value) { return JSON.parse(JSON.stringify(value)); }
+/* 스냅샷 속에서 그 퀘스트가 '지금 차례'(그 장의 앞 항목은 완료, 자신은 미완료)인가. */
+function devSnapIsCurrent(bizOrSnap, id) {
+  const b = bizOrSnap && bizOrSnap.data ? bizOrSnap.data : bizOrSnap;
+  const place = devSnapPlace(id);
+  if (!b || !b.story || !place) return false;
+  const st = b.story;
+  if (Math.floor(Number(st.chapter) || 1) !== place.ch.n) return false;
+  const cleared = Array.isArray(st.cleared) ? st.cleared : [];
+  if (cleared.indexOf(id) >= 0) return false;
+  for (let i = 0; i < place.qi; i += 1) if (cleared.indexOf(place.ch.quests[i].id) < 0) return false;
+  return true;
+}
+/* '행동 전' = 차례이면서 아직 [수락](energyState.started)도 [완료](cleared)도 전. */
+function devSnapIsPreAction(bizOrSnap, id) {
+  if (!devSnapIsCurrent(bizOrSnap, id)) return false;
+  const b = bizOrSnap && bizOrSnap.data ? bizOrSnap.data : bizOrSnap;
+  const started = b.energyState && b.energyState.started;
+  if (started && started[id] === true) return false;
+  return true;
+}
+function devSnapTrim(keepId) {
+  const store = devSnapMem;
+  if (!store) return;
+  const keys = Object.keys(store.snaps);
+  if (keys.length > DEV_SNAP_MAX) {
+    keys.sort((a, b) => (Number(store.snaps[a].at) || 0) - (Number(store.snaps[b].at) || 0));
+    for (let i = 0; i < keys.length && Object.keys(store.snaps).length > DEV_SNAP_MAX; i += 1) {
+      if (keys[i] !== keepId) delete store.snaps[keys[i]];
+    }
+  }
+  let total = JSON.stringify(store).length;
+  if (total > DEV_SNAP_BUDGET) {
+    const order = Object.keys(store.snaps).filter(k => k !== keepId)
+      .sort((a, b) => (Number(store.snaps[a].at) || 0) - (Number(store.snaps[b].at) || 0));
+    while (total > DEV_SNAP_BUDGET && order.length) {
+      delete store.snaps[order.shift()];
+      total = JSON.stringify(store).length;
+    }
+    if (total > DEV_SNAP_BUDGET && store.future) store.future = null;
+  }
+}
+function devSnapIsQuotaError(error) {
+  if (!error) return false;
+  return error.name === "QuotaExceededError" || error.name === "NS_ERROR_DOM_QUOTA_REACHED" || error.code === 22 || error.code === 1014;
+}
+/* 스냅샷 키 저장 — 용량 초과면 오래된 스냅샷부터 버리며 다시 시도한다. 게임 저장(SAVE_KEY)은 건드리지 않는다. */
+function devSnapPersist(keepId) {
+  const store = devSnapMem;
+  if (!store) return false;
+  try { devSnapTrim(keepId); } catch (error) { /* 정리 실패는 무시 */ }
+  for (let attempt = 0; attempt < 300; attempt += 1) {
+    try {
+      window.localStorage.setItem(DEV_SNAP_KEY, JSON.stringify(store));
+      return true;
+    } catch (error) {
+      if (!devSnapIsQuotaError(error)) return false;
+      /* 용량 초과 — 오래된 스냅샷부터 한 번에 여러 개(남은 것의 1/4, 최소 1개) 버리고 다시 시도.
+         keepId(지금 복원할 스냅샷)는 마지막까지 지킨다. 그래도 안 되면 future → keepId 순으로 비운다. */
+      const others = Object.keys(store.snaps).filter(k => k !== keepId)
+        .sort((a, b) => (Number(store.snaps[a].at) || 0) - (Number(store.snaps[b].at) || 0));
+      if (others.length) {
+        const dropN = Math.max(1, Math.floor(others.length / 4));
+        for (let i = 0; i < dropN && i < others.length; i += 1) delete store.snaps[others[i]];
+        continue;
+      }
+      if (keepId && store.snaps[keepId] && store.future) { store.future = null; continue; }
+      if (keepId && store.snaps[keepId]) { delete store.snaps[keepId]; continue; }
+      if (store.future) { store.future = null; continue; }
+      return false;
+    }
+  }
+  return false;
+}
+/* 지금 이 퀘스트가 '행동 전'일 때만 저장한다. 이미 유효한 스냅샷이 있으면 덮어쓰지 않는다. */
+function devSnapCapture(business, questId, why) {
+  if (!business || !business.story || !questId) return false;
+  try { if (window.SGBQuestStory && typeof window.SGBQuestStory.state === "function") window.SGBQuestStory.state(business); } catch (error) { /* 아래 검사가 거른다 */ }
+  if (!devSnapIsPreAction(business, questId)) return false;
+  const store = devSnapLoad(business);
+  const old = store.snaps[questId];
+  if (old && devSnapIsPreAction(old, questId)) return false;
+  store.snaps[questId] = {at: Date.now(), id: questId, ch: devSnapPlace(questId).ch.n, why: why || "", data: devSnapClone(business)};
+  return devSnapPersist(questId);
+}
+/* 매 저장(questSync)마다 — 지금 차례인 퀘스트의 '행동 전' 스냅샷이 아직 없으면 찍는다. */
+function devSnapTick(business) {
+  if (!business || !business.story) return false;
+  const cur = devSnapCurrent(business);
+  if (!cur) return false;
+  return devSnapCapture(business, cur.quest.id, "enter");
+}
+/* [수락] 버튼 → startQuest 직전 — 아직 미수락·미완료인 지금 상태를 '행동 전' 스냅샷으로 남긴다. */
+function devSnapBeforeAccept(business, questId) {
+  return devSnapCapture(business, questId, "accept");
+}
+function devSnapGet(id) {
+  if (!devSnapMem || !id) return null;
+  const snap = devSnapMem.snaps[id];
+  return snap && devSnapIsPreAction(snap, id) ? snap : null;
+}
+function devSnapHas(id) { return Boolean(devSnapGet(id)); }
+/* 뒤로 가기 직전 상태(진행 중·수락됨 포함) — '다시 앞으로' 용도로 별도 보관. 행동 전 스냅샷과 섞이지 않는다. */
+function devSnapPutFuture(id, business) {
+  if (!id || !business || !business.story) return false;
+  const store = devSnapLoad(business);
+  store.future = {id: id, at: Date.now(), data: devSnapClone(business)};
+  return true;
+}
+/* '다시 앞으로' — 대상 퀘스트 ID 와 맞을 때만 꺼내 쓴다(한 번 쓰면 비움). */
+function devSnapTakeFuture(id) {
+  if (!devSnapMem || !devSnapMem.future || !id) return null;
+  const fut = devSnapMem.future;
+  if (fut.id !== id) return null;
+  devSnapMem.future = null;
+  if (!fut.data || !fut.data.story || !devSnapIsCurrent(fut.data, id)) return null;
+  return fut.data;
+}
+/* business 를 통째로(깊은 복사본으로) 제자리에서 갈아끼운다 — getBusiness() 참조·클로저는 그대로 살아 있다. */
+function devSnapRestoreInto(business, data) {
+  if (!business || !data || typeof data !== "object" || !data.story) return false;
+  const copy = devSnapClone(data);
+  Object.keys(business).forEach(key => { delete business[key]; });
+  Object.keys(copy).forEach(key => { business[key] = copy[key]; });
+  return true;
+}
+function devSnapClear() {
+  try { window.localStorage.removeItem(DEV_SNAP_KEY); } catch (error) { /* 무시 */ }
+  devSnapMem = null;
+  devSnapMemOwner = "";
+}
+if (DEV_STORY_NAV) {
+  window.SGBDevStorySnap = {
+    KEY: DEV_SNAP_KEY,
+    tick: devSnapTick,
+    beforeAccept: devSnapBeforeAccept,
+    capture: devSnapCapture,
+    load: devSnapLoad,
+    get: devSnapGet,
+    has: devSnapHas,
+    isPreAction: devSnapIsPreAction,
+    isCurrent: devSnapIsCurrent,
+    current: devSnapCurrent,
+    place: devSnapPlace,
+    allIds: devSnapAllIds,
+    putFuture: devSnapPutFuture,
+    takeFuture: devSnapTakeFuture,
+    restoreInto: devSnapRestoreInto,
+    persist: devSnapPersist,
+    clear: devSnapClear,
+    clone: devSnapClone,
+  };
+}
+/* [TEMPORARY] DEV_STORY_NAV — 스냅샷 저장소 (끝) */
 
 function createManagement({openLot, getBusiness, getBuildingName, onChange, renderOwnerFace, getPlayer, charSVG, setCharPart, getStyles, onGuide}) {
   const options = {getPlayer: getPlayer || null, charSVG: charSVG || null, setCharPart: setCharPart || null};
@@ -19504,23 +19738,33 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* ═══════════════════════════════════════════════════════════════════
        [TEMPORARY] 스토리 테스트 이동 버튼 — 제거 시 이 블록 전체 삭제 (시작)
        ───────────────────────────────────────────────────────────────────
-       사용자 요청(2026-12-20 통화): "스토리를 앞으로 갈 수도 있게 하고 뒤로 갈
-       수도 있게 해 줘" — 테스트할 때만 잠깐 쓰고 없앨 도구다.
-       · 켜고 끄기: 아래 DEV_STORY_NAV 하나(기본 true). false 로 바꾸면 버튼도 동작도
-         완전히 꺼진다(마크업·이벤트·함수 모두 이 if 안에서만 돈다).
-       · 지울 때: 이 주석 사이(시작~끝)만 통째로 삭제하면 된다. (CSS .sm-devnav* 는
-         profile-plus.css 의 같은 [TEMPORARY] 표시 블록)
+       사용자 요청(2026-12-20 통화): "스토리를 앞으로 갈 수도 있게 하고 뒤로 갈 수도 있게 해 줘"
+       → 2026-12-29 현민 님: "뒤로가게 하면 아예 전 시간대로 돌릴수 있어?" · "퀘스트 행동 허기 전"
+       · 켜고 끄기: 전역 DEV_STORY_NAV 하나(기본 true — management.js 위쪽 스냅샷 저장소 블록).
+         false 로 바꾸면 버튼도 스냅샷 저장·복원도 완전히 꺼진다.
+       · 지울 때: 이 주석 사이(시작~끝)와 위쪽 [TEMPORARY] DEV_STORY_NAV 스냅샷 저장소 블록,
+         questSync 끝의 tick 호출, quest-story.js startQuest 의 beforeAccept 호출,
+         index.html resetAll 의 sgb_story_snapshots_v1 삭제를 함께 지운다.
+         (CSS .sm-devnav* 는 profile-plus.css 의 같은 [TEMPORARY] 표시 블록)
        · 이동 단위: 장 단위(«장 이전 장 첫 메인 / 장» 다음 장 첫 메인)와
-         메인 하나 단위(‹ 이전 메인 / › 다음 메인). 조건(지분 18.5% 게이트·수치)은
-         전부 무시하고 강제로 옮긴다.
-       · 뒤로 가면 그 장 이후의 진행만 되돌린다: story.cleared 의 그 장 이후 메인 제거,
-         chapterRewards·clearSeen·openingSeen·outroSeen·endingSeen 되돌림.
-         이미 받은 현금·뽑기권(drawCoins)·서브/서브서브 기록은 건드리지 않고,
-         chapterPaid(영구 지급 기록)가 남아 같은 장 뽑기권이 다시 지급되지 않는다. */
-    const DEV_STORY_NAV = true;
-    if (DEV_STORY_NAV && window.SGBQuestStory && Array.isArray(window.SGBQuestStory.CHAPTERS) && business && business.story) {
+         메인 하나 단위(‹ 이전 메인 / › 다음 메인). 조건(지분 게이트·수치)은 무시하고 옮긴다.
+       · 뒤로(‹ / «장): 대상 퀘스트의 '행동 전' 스냅샷(그 퀘스트를 수락하기 전 business 전체)이 있으면
+         돈·층·건물·직원·텃밭·명물·가이드·스토리·수락 기록(energyState.started)을 그 시간대로
+         깊은 복사 복원한다 → "시간대 복원 · 2장 1/7 (행동 전)". 복원 직후 그 퀘스트는 미수락·미완료라
+         [수락]부터 다시 테스트할 수 있다.
+         스냅샷이 없는 옛 퀘스트는 위치만 되돌리되 그 퀘스트와 이후 항목의 cleared·achieved·
+         energyState.started·questBases·questDrawBase·startScenes·questEndSeen·ch6.expansionBase 를
+         지워 '수락 대기' 상태로 되돌린다 → "테스트 이동 · 2장 1/7 (이전 스냅샷 없음)".
+         (이 경우 돈·건물 같은 다른 게임 상태는 지금 그대로 — 스냅샷이 없어 되돌릴 수 없다.)
+       · 앞으로(› / 장»): 뒤로 가기 직전 상태를 future 로 따로 보관해 두었다가, 그 퀘스트로 다시
+         앞으로 올 때 복원한다 → "시간대 복원 · 2장 2/7 (뒤로 가기 직전)". future 가 없으면 지나온
+         항목을 완료로 맞춰 두고 대상 퀘스트는 '수락 대기'로 옮긴다(보상 지급 없음).
+       · 이미 받은 현금·뽑기권(drawCoins)·chapterPaid(영구 지급 기록)는 스냅샷 복원이 아닌 한 건드리지 않는다. */
+    if (DEV_STORY_NAV && window.SGBQuestStory && Array.isArray(window.SGBQuestStory.CHAPTERS) && business && business.story && window.SGBDevStorySnap) {
       const devChapters = window.SGBQuestStory.CHAPTERS;
-      const devStory = business.story;
+      let devStory = business.story;
+      const devSnap = window.SGBDevStorySnap;
+      devSnap.load(business);
       const devChapterOf = n => devChapters.find(c => c.n === n) || devChapters[devChapters.length - 1];
       const devList = () => Array.isArray(devStory.cleared) ? devStory.cleared : (devStory.cleared = []);
       const devDoneCount = ch => ch.quests.filter(q => devList().indexOf(q.id) >= 0).length;
@@ -19531,20 +19775,12 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         return {ch, total, done, pos: Math.min(total, done + 1)};
       };
       const devLabel = () => { const p = devPos(); return p.ch.n + "장 " + p.pos + "/" + p.total; };
-      const devDropIds = (fromChapter, fromInclusive) => {
-        const drop = {};
-        devChapters.forEach(ch => {
-          if (fromInclusive ? ch.n >= fromChapter : ch.n > fromChapter) ch.quests.forEach(q => { drop[q.id] = true; });
-        });
-        devStory.cleared = devList().filter(id => !drop[id]);
-      };
       const devEnsureMap = (key) => {
         if (!devStory[key] || typeof devStory[key] !== "object" || Array.isArray(devStory[key])) devStory[key] = {};
         return devStory[key];
       };
-      /* 뒤로 이동: 그 장 이후 진행 되돌리기 — 보상금·뽑기권은 안 빼앗고 chapterPaid 가 중복 지급을 막는다. */
-      const devRollbackFrom = (fromChapter) => {
-        devDropIds(fromChapter, true);
+      /* 장 단위 표시(완료 화면·장면·보상 수령 기록) 되돌리기 — fromChapter 이후. */
+      const devResetChapterFlags = (fromChapter) => {
         const rewards = devEnsureMap("chapterRewards"), seen = devEnsureMap("clearSeen");
         const openings = devEnsureMap("openingSeen"), outros = devEnsureMap("outroSeen");
         const sceneShown = devEnsureMap("sceneShown");
@@ -19562,53 +19798,119 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         }
         devStory.endingSeen = false;
       };
-      const devMove = (kind) => {
+      /* 퀘스트 단위 진행·수락 기록 지우기 — targetId 와 그 이후의 모든 메인 항목.
+         story.cleared 뿐 아니라 [수락] 게이트(energyState.started)와 수락 순간 찍히는 기준선
+         (questBases·questDrawBase·startScenes·questEndSeen·ch6.expansionBase)까지 지워야
+         '완료된 상태'로 돌아가지 않고 [수락] 대기에서 다시 테스트할 수 있다. */
+      const devPurgeQuestStates = (targetId) => {
+        const ids = devSnap.allIds();
+        const from = ids.indexOf(targetId);
+        if (from < 0) return;
+        const drop = {};
+        ids.slice(from).forEach(id => { drop[id] = true; });
+        devStory.cleared = devList().filter(id => !drop[id]);
+        const achieved = devEnsureMap("achieved");
+        const bases = devEnsureMap("questBases");
+        const drawBases = devEnsureMap("questDrawBase");
+        const startScenes = devEnsureMap("startScenes");
+        const endSeen = devEnsureMap("questEndSeen");
+        Object.keys(drop).forEach(id => {
+          delete achieved[id];
+          delete bases[id];
+          delete drawBases[id];
+          delete startScenes[id];
+          delete endSeen[id];
+        });
+        const started = business && business.energyState && business.energyState.started;
+        if (started && typeof started === "object") Object.keys(drop).forEach(id => { delete started[id]; });
+        if (drop["s6-7"] && devStory.ch6 && typeof devStory.ch6 === "object") delete devStory.ch6.expansionBase;
+      };
+      /* 뒤로(스냅샷 없음) — targetId 가 차례가 되도록 그 이후를 지운다.
+         완료 화면·장면 기록은 대상 장이 바뀌거나 그 장 첫 항목으로 돌아갈 때만 되돌린다. */
+      const devFallbackBack = (targetId) => {
+        const place = devSnap.place(targetId);
+        if (!place) return false;
+        const beforeChapter = Math.floor(Number(devStory.chapter) || 1);
+        devPurgeQuestStates(targetId);
+        devStory.chapter = place.ch.n;
+        devResetChapterFlags(place.qi === 0 || place.ch.n !== beforeChapter ? place.ch.n : place.ch.n + 1);
+        return true;
+      };
+      /* 앞으로(스냅샷·future 없음) — targetId 앞선 항목은 모두 완료로, targetId 이후는 '수락 대기'로. */
+      const devFallbackForward = (targetId) => {
+        const place = devSnap.place(targetId);
+        if (!place) return false;
+        const ids = devSnap.allIds();
+        const idx = ids.indexOf(targetId);
+        const before = ids.slice(0, idx);
+        const kept = devList().filter(id => before.indexOf(id) >= 0);
+        before.forEach(id => { if (kept.indexOf(id) < 0) kept.push(id); });
+        devStory.cleared = kept;
+        devPurgeQuestStates(targetId);
+        devStory.chapter = place.ch.n;
+        if (place.qi === 0) devResetChapterFlags(place.ch.n);
+        return true;
+      };
+      /* ‹ / «장 이동 대상 퀘스트 ID */
+      const devBackTarget = (kind) => {
         const p = devPos();
         const cur = p.ch.n;
-        if (kind === "chap-prev") {
-          if (cur <= 1) return false;
-          devRollbackFrom(cur - 1);
-          devStory.chapter = cur - 1;
-          return true;
-        }
-        if (kind === "chap-next") {
-          if (cur >= devChapters.length) return false;
-          /* 앞으로 장 이동: 지나온 장은 완료로 맞춰 두고(보상 지급 없음), 새 장은 첫 메인부터. */
-          devChapters.forEach(ch => {
-            if (ch.n < cur) ch.quests.forEach(q => { if (devList().indexOf(q.id) < 0) devList().push(q.id); });
-          });
-          devStory.chapter = cur + 1;
-          devDropIds(cur + 1, true);
-          delete devEnsureMap("chapterRewards")[String(cur + 1)];
-          delete devEnsureMap("clearSeen")[String(cur + 1)];
-          delete devEnsureMap("sceneShown")[String(cur + 1)];
-          return true;
-        }
-        if (kind === "main-next") {
-          if (p.done < p.total) {
-            const nextQ = p.ch.quests[p.done];
-            if (devList().indexOf(nextQ.id) < 0) devList().push(nextQ.id);
-            if (p.done + 1 >= p.total && cur < devChapters.length) devStory.chapter = cur + 1;
-            return true;
-          }
-          if (cur < devChapters.length) {
-            devStory.chapter = cur + 1;
-            devDropIds(cur + 1, true);
-            return true;
-          }
-          return false;
-        }
+        if (kind === "chap-prev") return cur > 1 ? devChapterOf(cur - 1).quests[0].id : "";
         if (kind === "main-prev") {
           const clearedIn = p.ch.quests.filter(q => devList().indexOf(q.id) >= 0);
-          if (clearedIn.length) {
-            const lastId = clearedIn[clearedIn.length - 1].id;
-            devStory.cleared = devList().filter(id => id !== lastId);
-            return true;
+          if (clearedIn.length) return clearedIn[clearedIn.length - 1].id;
+          if (cur > 1) {
+            const prev = devChapterOf(cur - 1).quests;
+            return prev.length ? prev[prev.length - 1].id : "";
           }
-          if (cur > 1) { devStory.chapter = cur - 1; return true; }
-          return false;
+          return "";
         }
-        return false;
+        return "";
+      };
+      /* › / 장» 이동 대상 퀘스트 ID */
+      const devFwdTarget = (kind) => {
+        const p = devPos();
+        const cur = p.ch.n;
+        if (kind === "chap-next") return cur < devChapters.length ? devChapterOf(cur + 1).quests[0].id : "";
+        if (kind === "main-next") {
+          if (p.done < p.total) {
+            if (p.done + 1 < p.total) return p.ch.quests[p.done + 1].id;
+            return cur < devChapters.length ? devChapterOf(cur + 1).quests[0].id : "";
+          }
+          return cur < devChapters.length ? devChapterOf(cur + 1).quests[0].id : "";
+        }
+        return "";
+      };
+      /* ‹ / «장 — 대상 퀘스트의 '행동 전' 스냅샷이 있으면 그 시간대로 복원, 없으면 수락 대기로 되돌린다. */
+      const devBackTo = (targetId) => {
+        const cur = devSnap.current(business);
+        const snap = devSnap.get(targetId);
+        if (snap) {
+          if (cur && cur.quest.id !== targetId) devSnap.putFuture(cur.quest.id, business);
+          if (!devSnap.restoreInto(business, snap.data)) return {ok: false, restored: false};
+          devStory = business.story;
+          devSnap.persist(targetId);
+          return {ok: true, restored: true};
+        }
+        if (cur && cur.quest.id !== targetId) devSnap.putFuture(cur.quest.id, business);
+        if (!devFallbackBack(targetId)) return {ok: false, restored: false};
+        /* 되돌린 '수락 대기' 상태를 이 퀘스트의 행동 전 스냅샷으로 남겨 둔다 — 다음 복원은 시간대까지 그대로. */
+        devSnap.capture(business, targetId, "rollback");
+        devSnap.persist(targetId);
+        return {ok: true, restored: false};
+      };
+      /* › / 장» — 뒤로 가기 직전(future) 상태가 있으면 복원, 없으면 강제로 앞으로 옮긴다. */
+      const devFwdTo = (targetId) => {
+        const fut = devSnap.takeFuture(targetId);
+        if (fut) {
+          if (!devSnap.restoreInto(business, fut)) return {ok: false, future: false};
+          devStory = business.story;
+          devSnap.persist();
+          return {ok: true, future: true};
+        }
+        if (!devFallbackForward(targetId)) return {ok: false, future: false};
+        devSnap.persist(targetId);
+        return {ok: true, future: false};
       };
       const devNow = devPos();
       const devBar = node("div", "", "sm-devnav");
@@ -19616,13 +19918,14 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       devBar.setAttribute("role", "group");
       devBar.setAttribute("aria-label", "테스트용 스토리 이동 · 조건 무시하고 강제 이동");
       devBar.append(node("span", "🧪 테스트 이동", "sm-devnav-tag"));
-      const devBtn = (kind, text, title, disabled) => {
+      const devBtn = (kind, text, title, disabled, hasSnap) => {
         const b = node("button", "", "sm-devnav-btn");
         b.type = "button";
         b.textContent = text;
         b.title = title;
         b.setAttribute("aria-label", title);
         b.setAttribute("data-story-dev", kind);
+        b.setAttribute("data-snap", hasSnap ? "1" : "0");
         b.disabled = Boolean(disabled);
         return b;
       };
@@ -19655,12 +19958,18 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         return true;
       };
       const devPreviewKind = () => (devNow.ch.n === Math.max(1, devChapters.length - 1) ? "outro" : "ending");
+      /* 뒤로 가기 버튼에는 그 대상 퀘스트의 '행동 전' 스냅샷 보유 여부를 title 에 적어 준다. */
+      const devBackTip = id => id ? (devSnap.has(id) ? " · 행동 전 스냅샷 복원" : " · 이전 스냅샷 없음") : "";
+      const devPrevChapId = devBackTarget("chap-prev");
+      const devPrevMainId = devBackTarget("main-prev");
+      const devNextMainId = devFwdTarget("main-next");
+      const devNextChapId = devFwdTarget("chap-next");
       devBar.append(
-        devBtn("chap-prev", "«장", "이전 장 첫 메인으로 (테스트 · 조건 무시)", devNow.ch.n <= 1),
-        devBtn("main-prev", "‹", "이전 메인 퀘스트로 (테스트 · 조건 무시)", devNow.ch.n <= 1 && devNow.done === 0),
+        devBtn("chap-prev", "«장", "이전 장 첫 메인으로 (테스트 · 조건 무시)" + devBackTip(devPrevChapId), !devPrevChapId, Boolean(devPrevChapId && devSnap.has(devPrevChapId))),
+        devBtn("main-prev", "‹", "이전 메인 퀘스트로 (테스트 · 조건 무시)" + devBackTip(devPrevMainId), !devPrevMainId, Boolean(devPrevMainId && devSnap.has(devPrevMainId))),
         devPosEl,
-        devBtn("main-next", "›", "다음 메인 퀘스트로 (테스트 · 조건 무시)", devNow.ch.n >= devChapters.length && devNow.done >= devNow.total),
-        devBtn("chap-next", "장»", "다음 장 첫 메인으로 (테스트 · 조건 무시)", devNow.ch.n >= devChapters.length),
+        devBtn("main-next", "›", "다음 메인 퀘스트로 (테스트 · 조건 무시)", !devNextMainId),
+        devBtn("chap-next", "장»", "다음 장 첫 메인으로 (테스트 · 조건 무시)", !devNextChapId),
         devBtn("preview", "예고", devNow.ch.n === Math.max(1, devChapters.length - 1)
           ? "12장 끝 서하 이별 미리보기 (저장 플래그 영향 없음)"
           : "시즌 2 예고편(2분) 미리보기 (저장 플래그 영향 없음)", false)
@@ -19685,8 +19994,36 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           if (dialog.open) render();
           return;
         }
-        const moved = devMove(devKind);
-        message = (moved ? "테스트 이동 · " : "이동할 곳 없음 · ") + devLabel();
+        let moved = false;
+        let messageAfter = "";
+        if (devKind === "chap-prev" || devKind === "main-prev") {
+          const targetId = devBackTarget(devKind);
+          let restored = false;
+          if (targetId) {
+            const res = devBackTo(targetId);
+            moved = Boolean(res && res.ok);
+            restored = Boolean(res && res.restored);
+          }
+          const afterLabel = devLabel();
+          messageAfter = moved
+            ? (restored ? "시간대 복원 · " + afterLabel + " (행동 전)" : "테스트 이동 · " + afterLabel + " (이전 스냅샷 없음)")
+            : "이동할 곳 없음 · " + afterLabel;
+        } else {
+          const targetId = devFwdTarget(devKind);
+          let restoredFuture = false;
+          if (targetId) {
+            const res = devFwdTo(targetId);
+            moved = Boolean(res && res.ok);
+            restoredFuture = Boolean(res && res.future);
+          }
+          const afterLabel = devLabel();
+          messageAfter = moved
+            ? (restoredFuture ? "시간대 복원 · " + afterLabel + " (뒤로 가기 직전)" : "테스트 이동 · " + afterLabel)
+            : "이동할 곳 없음 · " + afterLabel;
+        }
+        message = messageAfter;
+        /* 복원한 스토리(남화 해금·흑화 등)를 story.js 잠금·모습에 다시 반영한다. */
+        if (window.SGBStory && typeof window.SGBStory.restore === "function") { try { window.SGBStory.restore(); } catch (error) { /* 무시 */ } }
         onChange();
         /* 테스트 이동 때문에 자동 완료 팝업이 새로 뜨지 않게 예약된 타이머를 끈다. */
         if (typeof autoQuestTimer !== "undefined" && autoQuestTimer) { window.clearTimeout(autoQuestTimer); autoQuestTimer = 0; }
@@ -22196,6 +22533,13 @@ function SGBShowStoryScene(opts) {
   const heading = document.createElement("h3");
   heading.className = "sgb-clear-pop-title";
   pop.append(heading);
+  /* 2026-12-28 현민 님 — 장면에 상체(버스트) 컷(bust: [그림 경로…])이 있으면
+     배경·테두리 없이 투명 PNG 컷을 대화 목록(대사) 위에 띄운다(남화노선 가이드처럼).
+     art(16:9 그림 틀)와는 별개 — art 가 있는 장면은 예전 그대로다. */
+  const bustsBox = document.createElement("div");
+  bustsBox.className = "sgb-scene-busts";
+  bustsBox.hidden = true;
+  pop.append(bustsBox);
   const linesBox = document.createElement("div");
   linesBox.className = "sgb-scene-lines";
   const live = /^SEASON 1 END/.test(opts.badge || "");
@@ -22263,6 +22607,25 @@ function SGBShowStoryScene(opts) {
       img.removeAttribute("src");
     }
     heading.textContent = sc.title || "";
+    /* 2026-12-28 현민 님 — 상체 컷(bust): 투명 PNG 를 대사 위에 날로 띄운다(배경·테두리 없음).
+       두 명이면 나란히(약간 겹치게) — .sgb-scene-busts.is-two. */
+    const busts = Array.isArray(sc.bust) ? sc.bust.filter(src => typeof src === "string" && src) : [];
+    bustsBox.replaceChildren();
+    bustsBox.classList.toggle("is-two", busts.length > 1);
+    for (const src of busts) {
+      const bustImg = document.createElement("img");
+      bustImg.className = "sgb-scene-bust";
+      bustImg.src = src;
+      bustImg.alt = (sc.title || "장면") + " 상체 컷";
+      bustImg.decoding = "async";
+      bustImg.addEventListener("error", function () {
+        this.remove();
+        if (!bustsBox.querySelector("img")) { bustsBox.hidden = true; pop.classList.remove("has-bust"); }
+      });
+      bustsBox.append(bustImg);
+    }
+    bustsBox.hidden = busts.length === 0;
+    pop.classList.toggle("has-bust", busts.length > 0);
     linesBox.replaceChildren();
     const rows = [];
     for (const raw of sc.lines) {
