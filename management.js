@@ -22460,18 +22460,145 @@ function SGBBuildSsrFireworks() {
   return fx;
 }
 
+/* ── 2026-12-30 (b2-1230) — 퀘스트 완료 축하 카드(B-2안) 손맛 · 보상 타일 도우미 ──
+   · 일반 퀘스트 완료(isQuestWin = !opts.tone)에만 '짧은 팡파레' WebAudio + 가벼운 진동을 넣는다.
+   · 구매·수익·손실(tone: buy/profit/loss) 팝업은 예전 그대로 — 소리·모양 변경 없음. */
+let sgbWinAudioCtx = null;
+function SGBQuestWinSound() {
+  try {
+    if (window.SGBAudio && typeof window.SGBAudio.prefs === "function") {
+      const pref = window.SGBAudio.prefs();
+      if (pref && pref.muted) return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!sgbWinAudioCtx) sgbWinAudioCtx = new AC();
+    const ctx = sgbWinAudioCtx;
+    if (ctx.state === "suspended") { try { ctx.resume(); } catch (e) {} }
+    const t0 = ctx.currentTime + 0.01;
+    /* 짧은 팡파레 — C5·E5·G5·C6 아르페지오 (삼각파 + 부드러운 감쇠) */
+    [[523.25, 0], [659.25, 0.09], [783.99, 0.18], [1046.5, 0.29]].forEach(function (pair) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(pair[0], t0 + pair[1]);
+      const g0 = t0 + pair[1];
+      gain.gain.setValueAtTime(0.0001, g0);
+      gain.gain.exponentialRampToValueAtTime(0.26, g0 + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, g0 + (pair[1] > 0.25 ? 0.42 : 0.22));
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(g0);
+      osc.stop(g0 + (pair[1] > 0.25 ? 0.45 : 0.25));
+    });
+  } catch (e) { /* 소리는 장식 — 실패해도 넘어간다 */ }
+}
+function SGBQuestWinVibrate(pattern) {
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(pattern);
+  } catch (e) { /* 미지원·차단은 무시 */ }
+}
+function SGBBuildQuestWinHalo() {
+  const halo = document.createElement("div");
+  halo.className = "b2q-halo";
+  halo.setAttribute("aria-hidden", "true");
+  return halo;
+}
+function SGBBuildQuestWinDecor() {
+  const decor = document.createElement("div");
+  decor.className = "b2q-decor";
+  decor.setAttribute("aria-hidden", "true");
+  ["tl", "tr", "bl", "br"].forEach(function (k) {
+    const corner = document.createElement("span");
+    corner.className = "b2q-corner " + k;
+    decor.append(corner);
+  });
+  const star = '<svg viewBox="0 0 24 24"><path d="M12 1.5l2 6.3 6.3 2-6.3 2-2 6.3-2-6.3-6.3-2 6.3-2z" fill="currentColor"/></svg>';
+  ["k1", "k2", "k3", "k4", "k5"].forEach(function (k) {
+    const spark = document.createElement("span");
+    spark.className = "b2q-spark " + k;
+    spark.innerHTML = star;
+    decor.append(spark);
+  });
+  return decor;
+}
+/* 완료 문구에서 아이템 카드로 따로 못 보여 주는 현금·경험치·뽑기권을 찾아 타일로 만든다.
+   이미 아이템 카드가 있는 보상은 건너뛰고, 알아보지 못한 특수 보상은 unparsed 로 돌려 문구 그대로 보여 준다. */
+function SGBQuestWinParseText(text, rewardItems) {
+  const parts = String(text || "").split(" · ").map(function (s) { return s.trim(); }).filter(Boolean);
+  const tiles = [];
+  const unparsed = [];
+  const items = Array.isArray(rewardItems) ? rewardItems : [];
+  const hasTicket = function (name) { return items.some(function (it) { return it && it.type === "ticket" && String(it.name || "").indexOf(name) === 0; }); };
+  parts.forEach(function (part) {
+    let m = part.match(/^현금\s+(.+)$/);
+    if (m) { tiles.push({ kind: "cash", name: "현금", value: m[1] }); return; }
+    m = part.match(/^경험치\s*(.+)$/);
+    if (m) { tiles.push({ kind: "exp", name: "경험치", value: m[1] }); return; }
+    m = part.match(/^(점장|직원)\s*뽑기권\s*(\d+)\s*장$/);
+    if (m) {
+      const nm = m[1] + " 뽑기권";
+      if (!hasTicket(nm)) tiles.push({ kind: "ticket", name: nm, value: "×" + m[2] });
+      return;
+    }
+    /* 인물 카드·유품 카드로 이미 보여 주는 이름이 문구에 들어 있으면 중복으로 넣지 않는다. */
+    if (items.some(function (it) { return it && it.name && part.indexOf(it.name) >= 0; })) return;
+    if (items.some(function (it) { return it && it.type === "character"; }) && /(합류|해금)/.test(part)) return;
+    unparsed.push(part);
+  });
+  return { tiles: tiles, unparsed: unparsed };
+}
+function SGBBuildQuestWinTile(spec) {
+  const card = document.createElement("div");
+  card.className = "sgb-reward-item is-" + spec.kind;
+  card.setAttribute("data-b2-tile", spec.kind);
+  const art = document.createElement("div");
+  art.className = "sgb-reward-item-art";
+  if (spec.kind === "ticket") {
+    const icon = document.createElement("span");
+    icon.className = "sgb-reward-ticket " + (/^직원/.test(spec.name) ? "is-staff" : "is-manager");
+    icon.setAttribute("aria-hidden", "true");
+    art.append(icon);
+  } else {
+    const ic = document.createElement("span");
+    ic.className = "b2q-tile-ic";
+    ic.setAttribute("aria-hidden", "true");
+    ic.innerHTML = spec.kind === "cash"
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="6" width="19" height="12" rx="2.6"/><circle cx="12" cy="12" r="2.7"/><path d="M12 10.2v3.6M10.7 11h2.6M10.7 12.6h2.6" stroke-width="1.3" stroke-linecap="round"/></svg>'
+      : '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6.1L12 16.9 6.6 19.7l1.2-6.1L3.3 9.4l6.1-.8z" fill="currentColor"/></svg>';
+    art.append(ic);
+  }
+  const copy = document.createElement("div");
+  copy.className = "sgb-reward-item-copy";
+  const nameRow = document.createElement("div");
+  nameRow.className = "sgb-reward-item-name-row";
+  const nameEl = document.createElement("b");
+  nameEl.className = "sgb-reward-item-name";
+  nameEl.textContent = spec.name;
+  const valEl = document.createElement("span");
+  valEl.className = "sgb-reward-item-count";
+  valEl.textContent = spec.value || "";
+  nameRow.append(nameEl, valEl);
+  copy.append(nameRow);
+  card.append(art, copy);
+  return card;
+}
+
 function SGBShowQuestPopup(opts) {
   opts = opts || {};
   const prev = document.getElementById("sgbQuestPopupBackdrop");
   if (prev) prev.remove();
+  /* 2026-12-30 (b2-1230) — 일반 퀘스트 완료(!opts.tone)만 B-2 축하 카드. 구매/수익/손실(tone)은 예전 모양 그대로. */
+  const isQuestWin = !opts.tone;
   const backdrop = document.createElement("div");
   backdrop.id = "sgbQuestPopupBackdrop";
-  backdrop.className = "sgb-quest-pop-backdrop";
+  backdrop.className = "sgb-quest-pop-backdrop" + (isQuestWin ? " is-quest-win" : "");
   backdrop.setAttribute("role", "dialog");
   backdrop.setAttribute("aria-modal", "true");
   backdrop.setAttribute("aria-label", "퀘스트 완료");
+  if (isQuestWin) backdrop.append(SGBBuildQuestWinHalo());
   const pop = document.createElement("div");
-  pop.className = "sgb-quest-pop" + (opts.tone ? " is-" + opts.tone : "");
+  pop.className = "sgb-quest-pop" + (opts.tone ? " is-" + opts.tone : "") + (isQuestWin ? " is-quest-win" : "");
+  if (isQuestWin) pop.append(SGBBuildQuestWinDecor());
   if (opts.badge) {
     const badge = document.createElement("span");
     badge.className = "sgb-quest-pop-badge";
@@ -22499,6 +22626,14 @@ function SGBShowQuestPopup(opts) {
      "조조 같은 경우엔 조조 카드가 보여지게"
      rewardItems 가 없으면 기존 완료 팝업 모양을 그대로 둔다. */
   const rewardItems = Array.isArray(opts.rewardItems) ? opts.rewardItems.filter(Boolean) : [];
+  /* 2026-12-30 (b2-1230) — 보상 타일: 아이템 카드(rewardItems) + 문구에서 찾은 현금·경험치·뽑기권 카드.
+     찾은 타일이 없으면 예전 '받은 보상' 문구 상자로 안전하게 보여 준다. */
+  const b2Parsed = isQuestWin ? SGBQuestWinParseText(opts.rewards, rewardItems) : null;
+  const b2ExtraTiles = b2Parsed ? b2Parsed.tiles : [];
+  const b2TileCount = rewardItems.length + b2ExtraTiles.length;
+  const useB2Tiles = Boolean(isQuestWin && b2TileCount > 0);
+  const b2Unparsed = b2Parsed ? b2Parsed.unparsed : [];
+  if (useB2Tiles) pop.classList.add("has-b2-tiles");
   /* 2026-12-26 현민 님 — "퀘스트 완료해서 조조 나올때 밑에 폭죽 터트리는 장면도 같이 넣어줄래".
      SSR 캐릭터 합류 팝업(조조의 합류)이면 카드 하단·좌우에서 금색·파란색(SSR)·주황색 폭죽·컨페티가
      위로 퍼졌다 사라진다. 글자·카드 얼굴·이름·버튼을 가리지 않도록 배경쪽 레이어(z-index:-1)에 깔고
@@ -22507,9 +22642,9 @@ function SGBShowQuestPopup(opts) {
     pop.classList.add("has-ssr-fx");
     pop.append(SGBBuildSsrFireworks());
   }
-  if (rewardItems.length) {
+  if (rewardItems.length || (useB2Tiles && b2ExtraTiles.length)) {
     const showcase = document.createElement("div");
-    showcase.className = "sgb-quest-pop-items" + (rewardItems.length > 1 ? " is-multi" : "");
+    showcase.className = "sgb-quest-pop-items" + (b2TileCount > 1 ? " is-multi" : "");
     showcase.setAttribute("data-reward-items", String(rewardItems.length));
     rewardItems.forEach(item => {
       const type = item.type === "character" ? "character" : item.type === "ticket" ? "ticket" : "item";
@@ -22575,15 +22710,19 @@ function SGBShowQuestPopup(opts) {
       card.append(art, copy);
       showcase.append(card);
     });
+    if (useB2Tiles) {
+      b2ExtraTiles.forEach(function (spec) { showcase.append(SGBBuildQuestWinTile(spec)); });
+      showcase.classList.add("b2q-tiles");
+    }
     pop.append(showcase);
   }
-  if (opts.rewards) {
+  if (opts.rewards && !(useB2Tiles && b2Unparsed.length === 0)) {
     const box = document.createElement("div");
     box.className = "sgb-quest-pop-rewards" + (opts.tone ? " is-" + opts.tone : "");
     const cap = document.createElement("small");
-    cap.textContent = opts.rewardLabel || "받은 보상";
+    cap.textContent = useB2Tiles ? "함께 받은 보상" : (opts.rewardLabel || "받은 보상");
     const val = document.createElement("strong");
-    val.textContent = opts.rewards;
+    val.textContent = useB2Tiles ? b2Unparsed.join(" · ") : opts.rewards;
     box.append(cap, val);
     pop.append(box);
   }
@@ -22596,7 +22735,8 @@ function SGBShowQuestPopup(opts) {
   const ok = document.createElement("button");
   ok.type = "button";
   ok.className = "sgb-quest-pop-btn";
-  ok.textContent = opts.button || "확인";
+  /* 2026-12-30 (b2-1230) — 퀘스트 완료 카드는 [✓ 보상 받기](✓ 는 CSS). 호출자가 버튼 글씨를 정했으면 그대로 둔다. */
+  ok.textContent = opts.button || (isQuestWin ? "보상 받기" : "확인");
   const close = () => { backdrop.remove(); if (typeof opts.onClose === "function") opts.onClose(); };
   const dismiss = () => {
     backdrop.remove();
@@ -22636,6 +22776,11 @@ function SGBShowQuestPopup(opts) {
   const openDialogs = document.querySelectorAll("dialog[open]");
   const host = openDialogs.length ? openDialogs[openDialogs.length - 1] : document.body;
   host.append(backdrop);
+  /* 2026-12-30 (b2-1230) — 퀘스트 완료 카드 손맛: 짧은 팡파레 + 가벼운 진동([18,40,24]). */
+  if (isQuestWin) {
+    SGBQuestWinSound();
+    SGBQuestWinVibrate([18, 40, 24]);
+  }
   try { ok.focus({ preventScroll: true }); } catch (err) {}
   return backdrop;
 }

@@ -970,3 +970,330 @@
   #guideDialog .gd-quest-row .gd-quest-go.is-payback-pulse,
   #guideDialog .gd-payback-btn.is-payback-pulse { animation: none; outline: 2px solid #b6842d; outline-offset: 2px; }
 }
+
+/* =========================================================================
+   2026-12-30 (b2-1230) — 퀘스트·대화 창 B-2안
+   -------------------------------------------------------------------------
+   ① 퀘스트 수락 '임무서' — 딥 네이비 두루마리 / 크림 한지 / 청회색 2px 외곽선
+      #guideDialog.is-quest-accept 일 때만: 화면 가운데 · 은은한 배경 dim · 인물 숨김
+   ② 인물 대화 '말풍선' — 세이지·틸 그린 / 웜화이트 / 세이지 2px 외곽선
+      #guideDialog.is-dialogue 일 때만: 하단 고정 · 배경 dim 없음 · 아래에서 슥 올라옴
+   · 완료 축하 카드는 profile-plus.css 의 .sgb-quest-pop.is-quest-win
+   · 다른 제안(offer)·스토리 장면(story)·반환(payback) 카드는 모드 클래스가 없어 예전 그대로다.
+   ========================================================================= */
+
+/* ---------- ① 퀘스트 수락 — 화면 가운데 · 은은한 배경 dim ---------- */
+#guideDialog.is-quest-accept::backdrop {
+  background: rgba(12, 8, 4, .52);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+#guideDialog.is-quest-accept .gd-scene {
+  justify-content: center;
+  padding: 24px 20px;
+}
+#guideDialog.is-quest-accept .gd-tag,
+#guideDialog.is-quest-accept .gd-characters,
+#guideDialog.is-quest-accept .gd-head,
+#guideDialog.is-quest-accept .gd-line,
+#guideDialog.is-quest-accept .gd-dialogue-action,
+#guideDialog.is-quest-accept .gd-top-action,
+#guideDialog.is-quest-accept .gd-choice,
+#guideDialog.is-quest-accept .gd-payback { display: none !important; }
+
+#guideDialog.is-quest-accept .gd-card {
+  position: relative;
+  width: 350px;
+  max-width: 100%;
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border-radius: 14px;
+  border: 2px solid #2F4E6C;
+  background:
+    repeating-linear-gradient(0deg, rgba(120,90,40,.04) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(120,90,40,.03) 0 1px, transparent 1px 5px),
+    linear-gradient(180deg, #FCF7EA 0%, #F6EBD4 45%, #ECDBB6 100%);
+  box-shadow:
+    0 0 0 4px rgba(220,233,245,.35),
+    0 0 0 5.5px rgba(47,78,108,.45),
+    0 20px 40px -12px rgba(0,0,0,.78);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* 두루마리 헤더 '임무서' — 딥 네이비 */
+#guideDialog.is-quest-accept .gd-quest { margin: 0; display: block; }
+#guideDialog.is-quest-accept .gd-quest-head {
+  position: relative;
+  display: block;
+  padding: 12px 14px 12px;
+  border-radius: 12px 12px 0 0;
+  background:
+    radial-gradient(120% 130% at 50% 0%, rgba(255,255,255,.12) 0%, rgba(255,255,255,0) 58%),
+    linear-gradient(180deg, #152737 0%, #24435F 52%, #3B6186 100%);
+  border-bottom: 1px solid #10202E;
+  box-shadow: inset 0 -1px 0 rgba(232,200,119,.35);
+}
+#guideDialog.is-quest-accept .gd-mission-scroll {
+  position: relative;
+  margin: 0 6px 10px;
+  height: 34px;
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: linear-gradient(180deg,#5A82A6 0%,#3D6285 55%,#27455F 100%);
+  border: 1px solid #0E1F2D; color: #FFE8AD;
+  box-shadow: inset 0 1px 0 rgba(232,200,119,.4), 0 3px 0 #0E1F2D, 0 8px 14px -6px rgba(0,0,0,.55);
+  font: 800 13px/1 var(--font-serif); letter-spacing: .22em;
+}
+#guideDialog.is-quest-accept .gd-mission-scroll::before,
+#guideDialog.is-quest-accept .gd-mission-scroll::after {
+  content: ""; position: absolute; top: -4px; width: 13px; height: 42px; border-radius: 7px;
+  background: linear-gradient(90deg,#6990B3,#3D6285 58%,#223E56); border: 1px solid #0C1C29;
+  box-shadow: 0 2px 4px rgba(0,0,0,.45);
+}
+#guideDialog.is-quest-accept .gd-mission-scroll::before { left: -9px; }
+#guideDialog.is-quest-accept .gd-mission-scroll::after { right: -9px; }
+#guideDialog.is-quest-accept .gd-mission-scroll svg { width: 14px; height: 14px; color: #F4CF7A; }
+#guideDialog.is-quest-accept .gd-mission-ep { display: flex; align-items: center; gap: 7px; min-width: 0; }
+#guideDialog.is-quest-accept .gd-mission-epchip {
+  flex: none; padding: 2px 8px 3px; border-radius: 999px;
+  background: rgba(255,232,173,.15); border: 1px solid rgba(255,232,173,.5);
+  color: #FFE8AD; font: 900 10.5px/1.2 var(--font-sans); letter-spacing: .04em;
+}
+#guideDialog.is-quest-accept .gd-quest-name {
+  font: 800 11.5px/1.3 var(--font-sans); color: #C9DCEC; letter-spacing: .02em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* '2화 · 1호점의 불' 전문 — 화면에는 제목만 보이고 이 요소는 테스트·스크린리더용으로만 남긴다. */
+#guideDialog.is-quest-accept .gd-quest-chapter,
+#guideDialog .gd-mission-sr {
+  position: absolute !important; width: 1px !important; height: 1px !important;
+  margin: -1px !important; padding: 0 !important; overflow: hidden !important;
+  clip: rect(0 0 0 0) !important; white-space: nowrap !important; border: 0 !important;
+}
+#guideDialog.is-quest-accept .gd-corner-close {
+  position: absolute; top: 50px; right: 12px; z-index: 6;
+  min-width: 30px; min-height: 24px; padding: 3px 8px;
+  border: 1px solid rgba(201,220,236,.42); border-radius: 999px;
+  background: rgba(16,32,46,.5); color: #D6E4F1;
+  font: 800 10.5px/1.2 var(--font-sans); letter-spacing: .02em;
+  box-shadow: none;
+}
+#guideDialog.is-quest-accept .gd-gate-note { margin: 8px 0 0; color: #FFD9A0; font-size: 11px; font-weight: 700; }
+
+/* 본문 — 제목(+수락 도장) · 목표 칸 · 보상 미리보기 칸 · 버튼 줄 */
+#guideDialog.is-quest-accept .gd-quest-row {
+  position: relative; margin: 12px 13px 14px; padding: 0;
+  border: 0; border-radius: 0; background: transparent;
+}
+#guideDialog.is-quest-accept .gd-quest-row:has(.gd-quest-go) b,
+#guideDialog.is-quest-accept .gd-quest-row:has(.gd-quest-go) p,
+#guideDialog.is-quest-accept .gd-quest-row:has(.gd-quest-go) small { padding-right: 0; }
+#guideDialog.is-quest-accept .gd-mission-top { position: relative; min-height: 54px; padding-right: 76px; }
+#guideDialog.is-quest-accept .gd-mission-title {
+  display: block; margin: 0; padding-top: 4px;
+  font: 700 23px/1.22 var(--font-serif); color: #1E3449; letter-spacing: -.01em; word-break: keep-all;
+}
+#guideDialog.is-quest-accept .gd-mission-title.is-special { color: #1d4ed8; }
+#guideDialog.is-quest-accept .gd-mission-seal {
+  position: absolute; right: -2px; top: 0; z-index: 5;
+  width: 64px; height: 64px; border-radius: 50%;
+  display: grid; place-items: center; transform: rotate(-13deg);
+  border: 3px solid #B3261E; color: #B3261E; opacity: .92;
+  box-shadow: inset 0 0 0 2px rgba(253,248,236,.92), inset 0 0 0 4px #B3261E;
+  background: radial-gradient(circle at 35% 30%, rgba(179,38,30,.10), rgba(179,38,30,.02) 70%);
+  pointer-events: none;
+}
+#guideDialog.is-quest-accept .gd-mission-seal b {
+  font: 900 15px/0.95 var(--font-serif); letter-spacing: .02em; text-align: center; color: #B3261E;
+}
+#guideDialog.is-quest-accept .gd-mission-seal i {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: repeating-linear-gradient(45deg, rgba(179,38,30,.10) 0 2px, transparent 2px 5px);
+}
+@keyframes gdMissionStamp {
+  0% { transform: rotate(-13deg) scale(1.5); opacity: 0; }
+  55% { transform: rotate(-13deg) scale(.94); opacity: 1; }
+  100% { transform: rotate(-13deg) scale(1); opacity: .92; }
+}
+#guideDialog.is-quest-accept .gd-mission-seal.is-stamping { animation: gdMissionStamp .28s cubic-bezier(.2,.8,.3,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  #guideDialog.is-quest-accept .gd-mission-seal.is-stamping { animation: none; }
+}
+
+#guideDialog.is-quest-accept .gd-mission-sec {
+  position: relative; margin-top: 10px; padding: 9px 11px 10px; border-radius: 10px;
+  border: 1px solid rgba(47,78,108,.36); background: rgba(255,253,247,.84);
+}
+#guideDialog.is-quest-accept .gd-mission-lbl {
+  display: inline-block; padding: 2px 8px 3px; border-radius: 6px;
+  background: #B3261E; color: #FFF3E6; font: 900 10.5px/1.2 var(--font-sans); letter-spacing: .08em;
+}
+#guideDialog.is-quest-accept .gd-mission-lbl.is-navy {
+  background: #2B4A68; color: #F3E7CD; border: 1px solid rgba(47,78,108,.6);
+}
+#guideDialog.is-quest-accept .gd-mission-goal {
+  margin: 7px 0 2px; padding: 0; font: 800 14px/1.45 var(--font-sans); color: #1E3449; word-break: keep-all;
+}
+#guideDialog.is-quest-accept .gd-mission-cond {
+  display: flex; align-items: center; gap: 6px; margin-top: 5px;
+  font: 800 11.5px/1.3 var(--font-sans); color: #3E5C7A;
+}
+#guideDialog.is-quest-accept .gd-mission-box {
+  flex: none; width: 12px; height: 12px; border-radius: 3px; border: 1.5px solid #6C8CA8; background: #FBFDFF;
+}
+#guideDialog.is-quest-accept .gd-mission-condtxt { min-width: 0; word-break: keep-all; }
+#guideDialog.is-quest-accept .gd-mission-bar {
+  flex: 1; min-width: 40px; height: 6px; border-radius: 999px; background: rgba(47,78,108,.18); overflow: hidden;
+}
+#guideDialog.is-quest-accept .gd-mission-bar i {
+  display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg,#7FAED6,#2F5E8A);
+}
+#guideDialog.is-quest-accept .gd-quest-cond {
+  margin: 7px 0 0; border: 1px dashed rgba(47,78,108,.35); background: rgba(255,255,255,.6);
+}
+#guideDialog.is-quest-accept .gd-quest-empty { margin: 14px 15px 4px; font-size: 12.5px; font-weight: 700; color: #3E5C7A; }
+
+#guideDialog.is-quest-accept .gd-mission-rw { display: flex; gap: 7px; margin-top: 8px; flex-wrap: wrap; }
+#guideDialog.is-quest-accept .gd-mission-rwitem {
+  flex: 1 1 calc(50% - 4px); min-width: 0; display: flex; align-items: center; gap: 6px;
+  padding: 6px 8px; border-radius: 8px; background: #FFFDF8; border: 1px solid rgba(47,78,108,.28);
+}
+#guideDialog.is-quest-accept .gd-mission-rwic {
+  flex: none; width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center;
+  background: linear-gradient(180deg,#ffe9a3,#e8b64a); color: #5a3a08; border: 1px solid #b6862c;
+}
+#guideDialog.is-quest-accept .gd-mission-rwic svg { width: 14px; height: 14px; }
+#guideDialog.is-quest-accept .gd-mission-rwtxt { min-width: 0; display: block; }
+#guideDialog.is-quest-accept .gd-mission-rwtxt b {
+  display: block; font: 900 11.5px/1.2 var(--font-sans); color: #1E3449; word-break: keep-all;
+}
+#guideDialog.is-quest-accept .gd-mission-rwtxt small {
+  display: block; font: 800 9.5px/1.2 var(--font-sans); color: #5E7F9C; margin-top: 1px;
+}
+
+/* 버튼 줄 — [나중에] 왼쪽 · [수락·시작·완료] 오른쪽 (DOM 순서는 주 버튼이 먼저) */
+#guideDialog.is-quest-accept .gd-mission-btns {
+  display: flex; flex-direction: row-reverse; gap: 8px; margin-top: 12px; align-items: stretch;
+}
+#guideDialog.is-quest-accept .gd-mission-btns .gd-mission-later {
+  flex: 1 1 0; min-height: 44px; padding: 0 10px; border-radius: 11px;
+  border: 1.5px solid #2F4E6C; background: #F4F8FC; color: #26445F;
+  font: 800 14px/1 var(--font-sans);
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 0 rgba(47,78,108,.5); cursor: pointer; touch-action: manipulation;
+}
+#guideDialog.is-quest-accept .gd-mission-btns .gd-mission-later:active { transform: translateY(1px); }
+#guideDialog.is-quest-accept .gd-quest-row .gd-quest-go {
+  position: static; flex: 1.45 1 0; width: auto; min-height: 44px; margin: 0; padding: 0 12px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  border-radius: 11px; border: 1px solid #8a5d12;
+  background: linear-gradient(180deg,#ffe08a 0%,#f2b844 58%,#d99228 100%);
+  color: #2f2007; font: 900 15px/1 var(--font-sans);
+  box-shadow: 0 2px 0 #8a5d12, 0 6px 14px -6px rgba(70,44,8,.6);
+  white-space: nowrap;
+}
+#guideDialog.is-quest-accept .gd-quest-row .gd-quest-go.is-claim {
+  position: static; width: auto; flex: 1.45 1 0; min-height: 44px; margin: 0; padding: 0 12px;
+  border-radius: 11px; font-size: 15px;
+}
+#guideDialog.is-quest-accept .gd-quest-row .gd-quest-go:focus-visible { outline: none; }
+#guideDialog.is-quest-accept .gd-quest-row .gd-quest-go.is-locked,
+#guideDialog.is-quest-accept .gd-quest-row .gd-quest-go:disabled {
+  border-color: rgba(150,130,95,.45); background: rgba(232,222,200,.9); color: #8f8068; box-shadow: none; cursor: default;
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  #guideDialog.is-quest-accept .gd-scene { padding: 10px 16px; }
+  #guideDialog.is-quest-accept .gd-card { max-height: calc(100dvh - 20px); }
+  #guideDialog.is-quest-accept .gd-quest-row p.gd-mission-goal { display: block; }
+}
+
+/* ---------- ② 인물 대화 — 하단 고정 말풍선 (세이지·틸 그린 / 웜화이트) ---------- */
+/* 인물 대화만 화면 맨 아래에 고정한다 — 위쪽 배경·인물이 훤히 보이고, 배경 dim 없음. */
+#guideDialog.is-dialogue .gd-scene {
+  justify-content: flex-end;
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+}
+#guideDialog.is-dialogue .gd-card {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  border-radius: 20px;
+  border: 2px solid #4F7E6C;
+  background: linear-gradient(180deg, #FDFBF3 0%, #FAF5EA 55%, #F3EEE0 100%);
+  box-shadow:
+    0 0 0 1px rgba(236,246,240,.7) inset,
+    0 0 0 4px rgba(79,126,108,.22),
+    0 16px 32px -14px rgba(10,6,0,.72),
+    0 4px 10px -6px rgba(0,0,0,.4);
+  overflow: visible;
+  max-height: none;
+}
+#guideDialog.is-dialogue .gd-card::before {
+  content: ""; position: absolute; top: -9px; left: 44px; width: 16px; height: 16px;
+  transform: rotate(45deg); z-index: 2;
+  background: linear-gradient(180deg,#284C43,#2E554C);
+  border-left: 2px solid #4F7E6C; border-top: 2px solid #4F7E6C; border-top-left-radius: 4px;
+}
+#guideDialog.is-dialogue .gd-head {
+  display: flex; align-items: center; gap: 9px;
+  min-height: 0; padding: 10px 14px 9px;
+  border-radius: 17px 17px 0 0;
+  background: linear-gradient(180deg,#284C43 0%,#3B675A 50%,#528676 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18);
+}
+#guideDialog.is-dialogue .gd-photo.sst-photo {
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 1.5px solid #E8C877; background: #f2e4c4; overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0,0,0,.35);
+}
+#guideDialog.is-dialogue .gd-photo.sst-photo.is-sd { width: 40px; height: 40px; }
+#guideDialog.is-dialogue .gd-photo.sst-photo .sst-photo-art > img { object-position: 50% 12%; }
+#guideDialog.is-dialogue .gd-photo.sst-photo > img.sst-photo-sd { padding: 0; object-position: 50% 100%; }
+#guideDialog.is-dialogue .gd-photo.sst-photo .sst-photo-tap { border-radius: 50%; }
+#guideDialog.is-dialogue .gd-photo.sst-photo .sst-photo-badge { display: none; }
+#guideDialog.is-dialogue .gd-id { gap: 1px; }
+#guideDialog.is-dialogue .gd-name { font: 700 17px/1.2 var(--font-serif); color: #FFF6E2; }
+#guideDialog.is-dialogue .gd-id .gd-note { font-size: 10.5px; font-weight: 700; color: #C7DDD3; margin: 2px 0 0; }
+#guideDialog.is-dialogue .gd-line {
+  margin: 0; padding: 12px 15px 6px; min-height: 0;
+  background: transparent; color: #221b15;
+  font-size: 15.5px; font-weight: 700; line-height: 1.62; letter-spacing: -.01em;
+  box-shadow: inset 0 1px 0 rgba(79,126,108,.22);
+}
+#guideDialog.is-dialogue .gd-line .gd-line-help { background: rgba(255,250,235,.86); color: #9a2f2f; border-left: 3px solid #9a2f2f; }
+#guideDialog.is-dialogue .gd-foot { margin: 0; padding: 4px 15px 12px; align-items: center; justify-content: space-between; }
+#guideDialog.is-dialogue .gd-step {
+  display: inline-flex; align-items: center; gap: 5px; color: #7E9189; font: 800 11px/1 var(--font-sans);
+}
+#guideDialog .gd-dot { display: none; }
+#guideDialog.is-dialogue .gd-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #D6E0DB; }
+#guideDialog.is-dialogue .gd-dot.on { background: #4F7E6C; }
+#guideDialog.is-dialogue .gd-next {
+  min-height: 0; padding: 6px 4px 6px 8px; border: 0; background: transparent; box-shadow: none;
+  color: #3A6659; font: 800 13px/1 var(--font-sans);
+  display: inline-flex; align-items: center; gap: 2px;
+}
+#guideDialog.is-dialogue .gd-next::after { content: "›"; font-size: 15px; line-height: 1; }
+#guideDialog.is-dialogue .gd-next:active { transform: translateY(1px); box-shadow: none; }
+#guideDialog.is-dialogue .gd-next:focus-visible { outline: none; }
+
+/* 아래에서 위로 슥 — 조용한 등장 (효과음·진동 없음, 모션 줄이기 존중) */
+@keyframes gdBubbleIn {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+#guideDialog.is-dialogue.is-on .gd-card { animation: gdBubbleIn .34s cubic-bezier(.22,.9,.3,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  #guideDialog.is-dialogue.is-on .gd-card { animation: none; }
+  #guideDialog.is-on .gd-card { animation: none; }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  #guideDialog.is-dialogue .gd-scene { justify-content: center; align-items: flex-end; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  #guideDialog.is-dialogue .gd-head { padding: 7px 12px 6px; }
+  #guideDialog.is-dialogue .gd-line { padding: 8px 12px 4px; font-size: 13px; line-height: 1.5; }
+  #guideDialog.is-dialogue .gd-foot { padding: 3px 12px 8px; }
+}
+
