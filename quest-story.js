@@ -278,7 +278,7 @@
         },
         {
           id: "s1-2",
-          title: "새로 온 직원",
+          title: "첫번째 점장",
           go: "hire",
           desc: "대출금 수령 보상으로 받은 점장 코인을 써서 노식을 뽑고 점장 면접 장면을 본다.",
           cond: {kind: "nosikInterview"},

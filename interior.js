@@ -574,6 +574,36 @@
       }
       return Boolean(target && target.id === "s2-6" && target.unlocked);
     }
+    /* 2026-12-29 현민 님 — 1장 s1-10 '서하를 알바 자리에 앉히기'가 [수락]되어 진행 중(미완료)이고
+       서하가 아직 어느 매장에도(1층 알바 자리에) 배치되지 않았는가.
+       이 상태의 1층 매장에서만 [직원 배치] 버튼과 직원 선택 목록의 서하 줄이 깜빡인다.
+       (2장 s2-6 조조 깜빡임 jojoManagerQuestActive 와 같은 방식 · 서하가 배치되면 바로 멈춘다.) */
+    function seohaPartQuestActive(business) {
+      if (!business || !business.story || Number(business.story.chapter) !== 1) return false;
+      var cleared = Array.isArray(business.story.cleared) ? business.story.cleared : [];
+      if (cleared.indexOf("s1-10") >= 0) return false;
+      var target = null;
+      if (window.SGBQuestStory && typeof window.SGBQuestStory.autoTarget === "function") {
+        try { target = window.SGBQuestStory.autoTarget(business); } catch (e) { target = null; }
+      }
+      if (!target || target.id !== "s1-10" || !target.unlocked) return false;
+      var started = false;
+      if (window.SGBEnergy && typeof window.SGBEnergy.started === "function") {
+        try { started = window.SGBEnergy.started(business, "s1-10"); } catch (e) { started = false; }
+      }
+      if (!started) return false;
+      /* 서하가 매장(층 또는 부지)에 배치되면 알바 자리 조건 달성 — 깜빡임을 멈춘다.
+         (quest-story.js postAssigned role "part" 와 같은 규칙) */
+      var named = Array.isArray(business.namedStaff) ? business.namedStaff : [];
+      for (var i = 0; i < named.length; i += 1) {
+        var person = named[i];
+        if (!person || person.name !== "서하") continue;
+        var lotAssigned = person.lot !== undefined && person.lot !== null && person.lot !== ""
+          && Number(person.lot) >= 0;
+        if (Number(person.floor) > 0 || lotAssigned) return false;
+      }
+      return true;
+    }
     /* 2026-12-25 현민 님 — 이름 있는 인물이 SSR 캐릭터(제골량·주유·여포·조조)인가. */
     function isSsrCharacter(name) {
       for (var i = 0; i < CHARACTERS.length; i += 1) {
@@ -2411,13 +2441,32 @@
       return "";
     }
 
+    /* 2026-12-29 현민 님 — 배치 선택 팝업에서 근무 중인 층수·매장은 이름 아래가 아니라
+       행 오른쪽(.pick-where)에 따로 보여 준다. 예: "1층 점장 · 편의점", "2층 부점장 · 카페". */
     function postWhere(business, name) {
       if (!name) return "";
-      var storePost = storePostOf(business, name);
-      if (storePost) return storePost;
+      for (var i = 0; i < business.floors.length; i += 1) {
+        var floor = business.floors[i];
+        var post = floor.manager === name ? "점장" : (viceManagerOf(floor) === name ? "부점장" : "");
+        if (post) return (i + 1) + "층 " + post + (floor.shop ? " · " + floor.shop : "");
+      }
       var secretary = readSecretary(business);
       if (secretary && secretary.name === name) return "사무실 비서";
       return "";
+    }
+
+    function floorShopOf(business, floorNo) {
+      var n = Number(floorNo) || 0;
+      var store = n && business && business.floors ? business.floors[n - 1] : null;
+      return store && store.shop ? String(store.shop) : "";
+    }
+
+    /* 직원(일반인) 근무지 — "2층 · 카페", 미배치면 빈 문자열. */
+    function staffWhere(business, floorNo) {
+      var n = Number(floorNo) || 0;
+      if (!n) return "";
+      var shop = floorShopOf(business, n);
+      return n + "층" + (shop ? " · " + shop : "");
     }
 
     function appendPostCard(business, store, role) {
@@ -2548,9 +2597,10 @@
         var nameEl = node("b", "", name);
         if (isSsrCharacter(name)) nameEl.classList.add("is-ssr");
         labelBox.append(nameEl);
+        /* 2026-12-29 현민 님 — 근무 중인 층수·매장은 이름 아래가 아니라 행 오른쪽에 표시. */
         var where = postWhere(business, name);
-        labelBox.append(node("small", "", where ? where + " 근무 중" : "대기 중"));
-        row.append(thumb, labelBox);
+        row.append(thumb, labelBox,
+          node("span", "pick-where" + (where ? "" : " is-idle"), where || "대기 중"));
         row.addEventListener("click", function () { applyPost(store, role, name); });
         list.append(row);
       });
@@ -2649,6 +2699,8 @@
       var header = node("div", "int-staff-roster-head");
       var open = node("button", "int-btn primary", "직원 배치");
       open.type = "button";
+      /* 2026-12-29 현민 님 — 1장 s1-10 '서하를 알바 자리에 앉히기' 진행 중: 1층 매장의 [직원 배치]가 깜빡인다. */
+      if (level === 1 && seohaPartQuestActive(business)) open.classList.add("is-seoha-hint");
       open.addEventListener("click", openStaffPicker);
       header.append(node("b", "", "배치된 직원"), open);
       roster.append(header);
@@ -2689,6 +2741,7 @@
       closePostPicker();
       var business = getBusiness();
       var floor = level;
+      var seohaHint = seohaPartQuestActive(business);
       var people = namedStaffList(business).filter(function (person) {
         return person?.name && person.name !== business.secretary?.name;
       });
@@ -2699,16 +2752,21 @@
       people.forEach(function (person, index) {
         var previous = Number(person.floor) || 0;
         var here = previous === floor;
-        var label = here ? "배치 해제" : (previous ? previous + "층에서 이동" : "대기 중 · 배치");
         var item = node("button", "int-picker-row" + (here ? " current" : ""));
         item.type = "button";
+        /* 2026-12-29 현민 님 — s1-10 진행 중 서하 줄도 조조 줄처럼 깜빡여 찾기 쉽게 한다. */
+        if (seohaHint && person.name === "서하") item.classList.add("is-seoha-hint");
         var face = node("span", "pick-face");
         face.append(staffThumbnail(person, citizenSprite(floor + index)));
         var text = node("span", "pick-label");
         var staffNameEl = node("b", "", person.name);
         if (isSsrCharacter(person.name)) staffNameEl.classList.add("is-ssr");
-        text.append(staffNameEl, node("small", "", label));
-        item.append(face, text);
+        text.append(staffNameEl);
+        /* 2026-12-29 현민 님 — 근무지(층수·매장)와 동작 안내를 이름 아래가 아니라 행 오른쪽에. */
+        var whereBox = node("span", "pick-where stack" + (previous ? "" : " is-idle"));
+        whereBox.append(node("b", "", previous ? staffWhere(business, previous) : "대기 중"));
+        whereBox.append(node("small", "", here ? "배치 해제" : (previous ? "이 층으로 이동" : "배치")));
+        item.append(face, text, whereBox);
         item.addEventListener("click", function () {
           var release = Number(person.floor) === floor;
           let ok=false; window.SGBEnergy.runAction(business,["staff","floor"+floor],()=>{ok=moveNamedStaff(business,person,release?0:floor);},onChange); if(!ok)return;
@@ -2731,7 +2789,15 @@
         if (event.target === pickerEl) closePostPicker();
       });
       panel.append(pickerEl);
-      window.requestAnimationFrame(function () { if (pickerEl) pickerEl.classList.add("show"); });
+      window.requestAnimationFrame(function () {
+        if (!pickerEl) return;
+        pickerEl.classList.add("show");
+        /* 2026-12-29 현민 님 — 깜빡이는 서하 줄이 목록 아래에 묻혀 있으면 바로 보이게 스크롤한다. */
+        if (seohaHint) {
+          var hintRow = pickerEl.querySelector(".int-picker-row.is-seoha-hint");
+          if (hintRow) hintRow.scrollIntoView({ block: "center" });
+        }
+      });
     }
 
     /* ---------- 카드(점장·직원·매출) ---------- */
@@ -4692,7 +4758,7 @@
         var normal = normalPersonOf(person.sprite) || normalPersonOf(person.name) || {};
         list.push({
           name: person.name, kind: "normal", sprite: person.sprite || "", owned: true,
-          where: floor ? floor + "층 근무 중" : "대기 중",
+          where: staffWhere(business, floor) || "대기 중",
           desc: [normal.job, normal.tag].filter(Boolean).join(" · ") || "일반인",
           image: normal.image || "",
           current: !!sec && sec.name === person.name
@@ -4752,11 +4818,13 @@
       var secNameEl = node("b", "", cand.name);
       if (isSsrCharacter(cand.name)) secNameEl.classList.add("is-ssr");
       labelBox.append(secNameEl);
-      labelBox.append(node("small", "", cand.owned
-        ? (cand.current ? "비서로 배치 중" : cand.desc + " · " + cand.where)
-        : cand.desc));
+      labelBox.append(node("small", "", cand.owned && cand.current ? "비서로 배치 중" : cand.desc));
       row.append(thumb, labelBox);
-      if (!cand.owned) {
+      if (cand.owned) {
+        /* 2026-12-29 현민 님 — 보유 인재의 근무지도 이름 아래가 아니라 행 오른쪽에 표시. */
+        var whereText = cand.where || "대기 중";
+        row.append(node("span", "pick-where" + (whereText === "대기 중" ? " is-idle" : ""), whereText));
+      } else {
         row.append(node("span", "pick-cost" + (affordable ? "" : " deny"),
           affordable ? "채용 · " + costLabel(cand.cost) : "현금 부족"));
       }

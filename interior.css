@@ -613,6 +613,18 @@
 .pick-label{ display:flex; flex-direction:column; min-width:0; flex:1; }
 .pick-label b{ font-size:13px; }
 .pick-label small{ color:var(--ink-soft); font-size:11px; font-weight:700; }
+/* 2026-12-29 현민 님 — 배치 선택 팝업에서 근무지(층수·매장)는 이름 아래가 아니라 행 오른쪽에.
+   왼쪽(얼굴·이름)과 수직 중앙 정렬, 390px에서 긴 매장명도 겹치지 않게 max-width·말줄임. */
+.pick-where{
+  margin-left:auto; flex:none; min-width:0; max-width:62%;
+  text-align:right; white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis;
+  color:#6b5844; font-size:11px; font-weight:800; line-height:1.25;
+}
+.pick-where.is-idle{ color:var(--ink-soft); font-weight:700; }
+.pick-where.stack{ display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:1px; }
+.pick-where b{ color:#6b5844; font-size:11.5px; font-weight:800; }
+.pick-where small{ color:var(--ink-soft); font-size:10px; font-weight:700; }
 .int-picker-cancel{
   margin-top:2px; min-height:34px; border-radius:9px;
   border:1px solid var(--line); background:#f1e3c4; color:var(--ink);
@@ -1546,8 +1558,18 @@
   0%,100%{ box-shadow:0 0 0 0 rgba(255,214,120,0); border-color:#e2c06a; background:#fff8e0; }
   50%{ box-shadow:0 0 0 3px rgba(255,224,138,.75), 0 0 14px 2px rgba(255,190,60,.8); border-color:#c98a1d; background:#fff1c4; }
 }
-.int-picker-row.is-jojo-hint{ animation:intJojoHintPulse 1.05s ease-in-out infinite; }
-.int-picker-row.is-jojo-hint .pick-label b{ font-weight:900; }
+.int-picker-row.is-jojo-hint,
+.int-picker-row.is-seoha-hint{ animation:intJojoHintPulse 1.05s ease-in-out infinite; }
+.int-picker-row.is-jojo-hint .pick-label b,
+.int-picker-row.is-seoha-hint .pick-label b{ font-weight:900; }
+
+/* ①-3 2026-12-29 현민 님 — 1장 s1-10 '서하를 알바 자리에 앉히기' 진행 중
+   1층 매장 [직원 배치] 버튼 깜빡임 (조조 줄 깜빡임과 같은 1.05s 금빛 펄스, 버튼 금색 배경 유지) */
+@keyframes intSeohaHintPulse{
+  0%,100%{ transform:scale(1); box-shadow:0 0 0 0 rgba(255,224,138,0), inset 0 1px 0 rgba(255,255,255,.45); }
+  50%{ transform:scale(1.06); box-shadow:0 0 0 5px rgba(255,224,138,.65), 0 0 16px 3px rgba(255,190,60,.85), inset 0 1px 0 rgba(255,255,255,.45); }
+}
+.int-staff-roster-head .int-btn.is-seoha-hint{ animation:intSeohaHintPulse 1.05s ease-in-out infinite; }
 
 /* ② 2층 매장 [영업점 내방] 버튼 깜빡임 */
 @keyframes intVisitPulse{
@@ -1663,7 +1685,9 @@
 }
 
 @media (prefers-reduced-motion: reduce){
-  .int-picker-row.is-jojo-hint{ animation:none; outline:2.5px solid #b6842d; outline-offset:1px; }
+  .int-picker-row.is-jojo-hint,
+  .int-picker-row.is-seoha-hint{ animation:none; outline:2.5px solid #b6842d; outline-offset:1px; }
+  .int-staff-roster-head .int-btn.is-seoha-hint{ animation:none; outline:2.5px solid #b6842d; outline-offset:2px; }
   .int-floor-actions .int-btn.is-visit-pulse{ animation:none; outline:2.5px solid #b6842d; outline-offset:2px; }
   .int-head .int-close.int-auto.is-auto-pulse{ animation:none; outline:2.5px solid #b6842d; outline-offset:2px; }
   .oa.is-dining-guide::before{ animation:none; opacity:.9; }
