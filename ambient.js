@@ -1223,7 +1223,7 @@
       imageFallback: thumb,
       badges: badges,
       name: person.name,
-      job: String(person.role || "").replace(/^예전\s+/, "전 ") || "직업 미정",
+      job: String(person.role || "").replace(/^예전\s+/, "전 ").replace(/\s*·\s*예전\s+/g, " · 전 ") || "직업 미정",
       bio: person.bio || "",
       stats: person.stats || null,
       action: { type: "character", name: person.name }

@@ -278,16 +278,25 @@ function statBandText(rank) {
 }
 
 /* 직업 표기 — 데이터에는 "예전 ○○"로 들어 있지만 화면에서는 한 글자만 "전 ○○"로 쓴다.
-   (예: "예전 경호업체 사장" → "전 경호업체 사장") */
+   (예: "예전 경호업체 사장" → "전 경호업체 사장")
+   2026-12-29 — 시즌 2 직함을 앞에 두고 예전 직업을 뒤에 남긴 "설향그룹 사장 · 예전 종합격투기 선수" 같은
+   문구도 중간의 "예전"만 "전"으로 바꿔 준다(→ "설향그룹 사장 · 전 종합격투기 선수"). */
 function roleText(role) {
-  return String(role || "").replace(/^예전\s+/, "전 ");
+  return String(role || "").replace(/^예전\s+/, "전 ").replace(/\s*·\s*예전\s+/g, " · 전 ");
 }
 
-/* "전"만 따로 떼어 두는 버전 — 채용 카드에서 이 한 글자만 명조체로 다르게 쓴다. */
+/* "전"만 따로 떼어 두는 버전 — 채용 카드에서 이 한 글자만 명조체로 다르게 쓴다.
+   앞에 직함이 있으면 former " · 전", rest "○○" 로 갈라 "· 전"만 따로 쓴다. */
 function roleParts(role) {
-  const match = String(role || "").match(/^예전\s+(.*)$/);
+  const text = String(role || "");
+  const split = text.split(/\s*·\s*예전\s+/);
+  if (split.length > 1) {
+    const former = " · 전";
+    return {former: former, rest: split.slice(1).join(" · 예전 "), before: split[0]};
+  }
+  const match = text.match(/^예전\s+(.*)$/);
   if (match) return {former: "전", rest: match[1]};
-  return {former: "", rest: String(role || "")};
+  return {former: "", rest: text};
 }
 
 /* 세력 엠블럼 — 글자 대신 그림만 남깁니다. 점장 채용 카드의 이름·설명 아래 작게 들어가고,
@@ -328,12 +337,23 @@ function factionMarkSVG(faction) {
     + '</svg>';
 }
 
-/* 명물 아이템(보물) — 장수마다 하나씩, 데이터는 items.js의 FAMOUS_ITEMS에 있다.
-   business.famousItems = { "장수이름": "명물 주인 이름" } 한 칸씩만 두고,
-   기본 보정과 일치하는 주인의 인연을 장착 중에만 계산한다. */
-function famousEquipped(business, owner) {
-  const itemOwner = business?.famousItems?.[owner];
-  return famousItemOf(itemOwner);
+/* 명물 아이템(보물) — 데이터는 items.js의 FAMOUS_ITEMS에 있다.
+   business.famousItems = { "장수이름": ["명물 id", ...] } 칸 배열이다(2026-12-29).
+   · SSR 캐릭터(조조·제갈량·주유·여포) 또는 사장 등급(rankUpGradeOf >= 5)은 2칸, 그 외 등급은 1칸(famousSlotLimit).
+   · 한 명물(id)은 한 사람만 쓴다. 기본 보정과 일치하는 주인의 인연을 장착 중에만 계산한다.
+   · 예전 저장본의 문자열 한 칸({ 이름: "id" })은 normalizeFamousItems 가 배열로 옮긴다. */
+function famousEquippedIds(business, name) {
+  const raw = business?.famousItems?.[name];
+  const list = Array.isArray(raw) ? raw : (typeof raw === "string" ? [raw] : []);
+  return list.filter(id => typeof id === "string" && id);
+}
+function famousEquippedItems(business, name) {
+  return famousEquippedIds(business, name).map(famousItemOf).filter(Boolean)
+    .slice(0, famousSlotLimit(name, business));
+}
+/* 첫 번째 칸의 명물(예전 한 칸 시절 호출부 호환). 여러 칸은 famousEquippedItems 를 쓴다. */
+function famousEquipped(business, name) {
+  return famousEquippedItems(business, name)[0] || null;
 }
 
 function famousGradeClass(grade) {
@@ -422,15 +442,19 @@ function appendFamousOwnerMarks(card, item, wearer) {
   }
 }
 
-function withFamousStats(stats, item, wearer) {
+/* 명물 스탯 합산 — item 하나 또는 칸 배열(SSR 2칸)을 받는다. */
+function withFamousStats(stats, items, wearer) {
   const result = {...stats};
-  if (!item) return result;
-  for (const [key, value] of Object.entries(item.stats)) result[key] = (result[key] || 0) + value;
-  if (item.owner === wearer && item.bond !== "sales") result[item.bond] = (result[item.bond] || 0) + 3;
-  /* 출신이 맞는 명물은 특전(시너지)을 한 번 더 더한다. */
-  if (typeof famousSynergyActive === "function" && famousSynergyActive(item, wearer)) {
-    const syn = item.synergy || {};
-    if (syn.stat && syn.stat !== "sales") result[syn.stat] = (result[syn.stat] || 0) + (Number(syn.value) || 0);
+  const list = (Array.isArray(items) ? items : [items]).filter(Boolean);
+  if (!list.length) return result;
+  for (const item of list) {
+    for (const [key, value] of Object.entries(item.stats || {})) result[key] = (result[key] || 0) + value;
+    if (item.owner === wearer && item.bond && item.bond !== "sales") result[item.bond] = (result[item.bond] || 0) + 3;
+    /* 출신이 맞는 명물은 특전(시너지)을 한 번 더 더한다. */
+    if (typeof famousSynergyActive === "function" && famousSynergyActive(item, wearer)) {
+      const syn = item.synergy || {};
+      if (syn.stat && syn.stat !== "sales") result[syn.stat] = (result[syn.stat] || 0) + (Number(syn.value) || 0);
+    }
   }
   return result;
 }
@@ -438,8 +462,10 @@ function withFamousStats(stats, item, wearer) {
 function bondSalesMultiplier(business, store) {
   let count = 0;
   for (const name of new Set([store.manager, viceManagerOf(store)])) {
-    const item = name && famousEquipped(business, name);
-    if (item && item.owner === name && item.bond === "sales") count++;
+    if (!name) continue;
+    for (const item of famousEquippedItems(business, name)) {
+      if (item.owner === name && item.bond === "sales") count++;
+    }
   }
   return 1 + count * 0.03;
 }
@@ -6053,7 +6079,7 @@ function famousRecipe(item) {
 }
 
 function craftFamousItem(business, item) {
-  if (!FAMOUS_ITEMS.includes(item) || business.craftedFamous.includes(item.owner)) return false;
+  if (!FAMOUS_ITEMS.includes(item) || business.craftedFamous.includes(item.id)) return false;
   const {cost, parts} = famousRecipe(item);
   const stock = business.gardenHarvest;
   const total = parts.reduce((sum,p) => sum+p.qty,0);
@@ -6063,7 +6089,7 @@ function craftFamousItem(business, item) {
   // 작물별 수량이 제작 기준이다. 공용 재고는 다른 용도로 먼저 소진될 수 있다.
   if (business.pantry) business.pantry.veg = Math.max(0, (Number(business.pantry.veg) || 0) - total);
   business.cash -= cost;
-  business.craftedFamous.push(item.owner);
+  business.craftedFamous.push(item.id);
   return true;
 }
 
@@ -6087,7 +6113,7 @@ function famousOwnerSpot(business, item) {
     faction: (person && person.faction) || item.faction || "",
     role: roleText(person && person.role),
     post,
-    equipped: Boolean(business.famousItems && business.famousItems[name] === item.owner),
+    equipped: famousEquippedIds(business, name).includes(item.id),
     hired,
   };
 }
@@ -6104,37 +6130,68 @@ function canWearFamous(business, name) {
   return Boolean(business.employees?.includes(name)) || famousStaffEligible(business, name);
 }
 
-/* 한 사람에 한 명물. 대기 중인 장수, 승급한 직원과 알바도 선택할 수 있다. */
+/* 명물 장착 — 한 명물(id)은 한 사람만 쓴다. 칸은 famousSlotLimit(SSR·사장 등급 2칸, 그 외 1칸).
+   빈 칸이 있으면 거기에 넣고, 칸이 다 찼으면 마지막 칸을 바꾼다. 대기 중인 장수, 승급한 직원과 알바도 선택할 수 있다. */
 function setFamousOwnerEquip(business, item, on, name = item?.owner) {
-  if (!business || !item || !name) return false;
+  if (!business || !item || !name || !item.id) return false;
   normalizeFamousItems(business);
-  if (!business.craftedFamous.includes(item.owner)) return false;
+  if (!business.craftedFamous.includes(item.id)) return false;
+  const list = famousEquippedIds(business, name).slice();
+  const at = list.indexOf(item.id);
   if (!on) {
-    if (business.famousItems[name] !== item.owner) return false;
+    if (at < 0) return false;
     if(!window.SGBEnergy.payAction(business,"myeongmul"))return false;
-    delete business.famousItems[name];
+    list.splice(at, 1);
+    if (list.length) business.famousItems[name] = list; else delete business.famousItems[name];
     return true;
   }
-  if (!canWearFamous(business, name)||business.famousItems[name]===item.owner) return false;
+  if (!canWearFamous(business, name) || at >= 0) return false;
   if(!window.SGBEnergy.payAction(business,"myeongmul"))return false;
-  for (const [who, whose] of Object.entries(business.famousItems)) {
-    if (whose === item.owner) delete business.famousItems[who];
+  /* 다른 사람이 들고 있던 명물이면 그 자리에서 넘겨받는다. */
+  for (const [who, ids] of Object.entries(business.famousItems)) {
+    if (!Array.isArray(ids)) continue;
+    const i = ids.indexOf(item.id);
+    if (i >= 0) {
+      ids.splice(i, 1);
+      if (!ids.length) delete business.famousItems[who];
+    }
   }
-  business.famousItems[name] = item.owner;
+  const target = famousEquippedIds(business, name).slice();
+  const limit = famousSlotLimit(name, business);
+  if (target.length >= limit) target[limit - 1] = item.id; else target.push(item.id);
+  business.famousItems[name] = target.slice(0, limit);
   return true;
 }
 
+/* 명물 장착 상태 다듬기 — 예전 저장본의 문자열 한 칸은 배열 한 칸으로 옮기고,
+   모르는 장수·명물 id 는 버린다. 사라진 항목(적토 러닝머신="여포")은 LEGACY_FAMOUS_IDS 로 잇는다.
+   칸 수(famousSlotLimit)를 넘는 값은 잘라내고, 한 명물이 두 사람에게 겹치면 먼저 쓴 사람만 남긴다. 두 번 불러도 같다. */
 function normalizeFamousItems(business) {
   if (!business || typeof business !== "object") return business;
   const saved = business.famousItems && typeof business.famousItems === "object" && !Array.isArray(business.famousItems)
     ? business.famousItems : {};
   const clean = {};
-  for (const [owner, itemOwner] of Object.entries(saved)) {
-    if (typeof owner === "string" && owner && famousItemOf(itemOwner)) clean[owner] = itemOwner;
+  const seen = new Set();
+  for (const [name, raw] of Object.entries(saved)) {
+    if (typeof name !== "string" || !name) continue;
+    const limit = famousSlotLimit(name, business);
+    const ids = Array.isArray(raw) ? raw : (typeof raw === "string" ? [raw] : []);
+    const out = [];
+    for (const value of ids) {
+      if (typeof value !== "string" || !value) continue;
+      const mapped = (typeof LEGACY_FAMOUS_IDS !== "undefined" && LEGACY_FAMOUS_IDS[value]) || value;
+      const item = famousItemOf(mapped);
+      if (!item || seen.has(item.id) || out.includes(item.id)) continue;
+      out.push(item.id);
+      seen.add(item.id);
+      if (out.length >= limit) break;
+    }
+    if (out.length) clean[name] = out;
   }
   business.famousItems = clean;
   const crafted = Array.isArray(business.craftedFamous) ? business.craftedFamous : [];
-  business.craftedFamous = [...new Set([...crafted, ...Object.values(clean)].filter(owner => famousItemOf(owner)))];
+  const mappedCrafted = crafted.map(value => (typeof value === "string" && typeof LEGACY_FAMOUS_IDS !== "undefined" && LEGACY_FAMOUS_IDS[value]) || value);
+  business.craftedFamous = [...new Set([...mappedCrafted, ...Object.values(clean).flat()].filter(id => famousItemOf(id)))];
   return business;
 }
 
@@ -6598,6 +6655,14 @@ const CHAR_SKINS = [
   {id: "skin_choseon_mudae", char: "초선", name: "초선 · 무대 에디션",
     desc: "무대 조명 아래 분홍빛으로 물든 초선. 한층 화사하게.",
     price: 290, filter: "saturate(1.35) hue-rotate(-20deg) brightness(1.06) contrast(1.03)"},
+  /* 2026-12-29 — 그림 교체형 스킨(첫 번째). filter 대신 image(초상)·fullImage(전신)·sdImage(SD) 파일로 바꿔 입힌다.
+     적용 중이면 applyCharSkinStyles 가 그 사람 이름이 든 <img> 에 content:url(...) 규칙을 건다. */
+  {id: "skin_dongtak_suit", char: "동탁", name: "동탁 · 수트 에디션",
+    desc: "자줏빛 화려함 대신 차콜 수트로 갈아입은 설향 타워의 이사. 와인 한 잔은 그대로다.",
+    price: 290, filter: "",
+    image: "assets/skins/동탁-suit-B.webp",
+    fullImage: "assets/skins/동탁-suit-B-full.webp",
+    sdImage: "assets/skins/동탁-suit-B-sd.webp"},
 ];
 /* ③-0 다이아 충전(원 결제 · 반복 구매) — 2026-12-19 현민 님 "다이아를 현금으로 살 수 있게".
       가격(원)·지급 다이아·보너스는 이 표(DIAMOND_PACKS) 한 곳에서 바꾼다. */
@@ -6665,7 +6730,7 @@ const SHOP_SKUS = [
     chars: ["제갈량", "주유", "여포"], price: 1190, image: portraitPath("여포"),
     desc: "제갈량·주유·여포 세 명을 소유합니다. (개별 합계 1,470다이아)"},
   ...CHAR_SKINS.map(skin => ({id: skin.id, kind: "skin", cat: "장수 스킨", name: skin.name,
-    char: skin.char, skin: skin.id, price: skin.price, image: portraitPath(skin.char), desc: skin.desc})),
+    char: skin.char, skin: skin.id, price: skin.price, image: skin.image || portraitPath(skin.char), desc: skin.desc})),
   /* SD 액세서리 3종 + 3종 세트 — 표는 staff-accessories.js ACCESSORY_SLOTS 한 곳 (2026-12-19 유료화).
      같은 iap 저장칸(business.iap.purchases)·같은 상점 카드(#sgb-"acc")를 쓴다. */
   ...(window.SGBAccessories && typeof window.SGBAccessories.shopSkus === "function"
@@ -6728,8 +6793,25 @@ function applyCharSkinStyles(business) {
     const active = charSkinOf(business, skin.char);
     if (!active || active.id !== skin.id) continue;
     const enc = encodeURIComponent(skin.char);
+    if (skin.image) {
+      /* 그림 교체형 스킨 — 초상·전신·SD 각각의 파일로 바꿔 입힌다. */
+      const nameVariants = 'img[src*="/' + enc + '.webp"], img[src*="/' + skin.char + '.webp"]';
+      const portraitSel = 'img[src$="/' + enc + '.webp"]:not([src*="/full/"]):not([src*="/sd/"]):not([src*="/items/"]):not([src*="/skins/"]), '
+        + 'img[src$="/' + skin.char + '.webp"]:not([src*="/full/"]):not([src*="/sd/"]):not([src*="/items/"]):not([src*="/skins/"])';
+      rules.push(portraitSel + " { content: url(\"" + skin.image + "\") !important; }");
+      if (skin.fullImage) {
+        rules.push('img[src*="/full/' + enc + '.webp"], img[src*="/full/' + skin.char + '.webp"]'
+          + " { content: url(\"" + skin.fullImage + "\") !important; }");
+      }
+      if (skin.sdImage) {
+        rules.push('img[src*="/sd/' + enc + '.webp"], img[src*="/sd/' + skin.char + '.webp"]'
+          + " { content: url(\"" + skin.sdImage + "\") !important; }");
+      }
+      if (skin.filter) rules.push(nameVariants + " { filter: " + skin.filter + " !important; }");
+      continue;
+    }
     const sel = 'img[src*="' + enc + '.webp"], img[src*="' + skin.char + '.webp"]';
-    rules.push(sel + " { filter: " + skin.filter + " !important; }");
+    if (skin.filter) rules.push(sel + " { filter: " + skin.filter + " !important; }");
   }
   let el = document.getElementById("sgb-char-skin-style");
   if (!el) {
@@ -7122,6 +7204,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
   const selectedFloorShops = new Map();
   let buildingFocusFloor = 0;      // 다른 화면에서 건물 관리로 넘어올 때 강조할 층
   let famousSheetOpen = false; // 명물 아이템 목록이 펼쳐졌는지
+  let famousSheetSlot = 0;     // 프로필의 몇 번째 명물 칸을 고르는 중인지 (0 · 1 — 1은 2칸 SSR·사장 등급만)
   let famousGrade = "전체";
   let famousNotice = "";
   let lotFocus = 0;            // 부동산 패널을 특정 부지로 열 때 (0 = 왼쪽, 1 = 오른쪽)
@@ -7340,6 +7423,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     profileName = "";
     profileFocus = "";
     famousSheetOpen = false;
+    famousSheetSlot = 0;
     famousNotice = "";
     if (profileReturnFocus && document.contains(profileReturnFocus)) {
       profileReturnFocus.focus();
@@ -7812,16 +7896,18 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     if (markHTML) sub.innerHTML = markHTML;
     const role = roleParts(person.role);
     const roleLabel = node("span", "", "hire-role");
+    if (role.before) roleLabel.append(document.createTextNode(role.before));
     if (role.former) roleLabel.append(node("b", role.former, "role-former"));
-    if (role.rest) roleLabel.append(document.createTextNode((role.former ? " " : "") + role.rest));
+    if (role.rest) roleLabel.append(document.createTextNode((role.former || role.before ? " " : "") + role.rest));
     sub.append(roleLabel);
     meta.append(sub);
     meta.addEventListener("click", () => openProfile(person.name, meta));
 
-    const equipped = famousEquipped(getBusiness(), person.name);
-    if (equipped) {
+    /* 카드에는 장착한 명물 썸네일을 칸마다 하나씩(SSR·사장 등급은 2칸이면 2개) 붙인다. */
+    const equippedItems = famousEquippedItems(getBusiness(), person.name);
+    if (equippedItems.length) {
       const foot = node("div", "", "hire-foot");
-      foot.append(meta, hireItemBadge(person, equipped));
+      foot.append(meta, ...equippedItems.map(item => hireItemBadge(person, item)));
       card.append(top, foot);
     } else {
       card.append(top, meta);
@@ -9971,6 +10057,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     profileReturnFocus = trigger || null;
     profileFocus = "";
     famousSheetOpen = false;
+    famousSheetSlot = 0;
     famousNotice = "";
     renderSimpleProfile(candidate);
     profileModal.hidden = false;
@@ -10262,7 +10349,10 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
           if (product.artPos) art.style.objectPosition = product.artPos;
           if (product.kind === "skin") {
             const def = CHAR_SKINS.find(skin => skin.id === product.skin);
-            if (def) art.style.filter = def.filter;
+            if (def) {
+              if (def.image) art.src = def.image;
+              if (def.filter) art.style.filter = def.filter;
+            }
           }
         }
         const info = node("div", "", "shop-product-info");
@@ -13332,12 +13422,24 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     return true;
   }
 
-  function famousSlot(person, equipped) {
+  /* 사진 오른쪽 아래 명물 슬롯 — 1칸(비SSR·과장 이하)이면 지금처럼 하나, 2칸(SSR·사장 등급)이면 나란히 둘.
+     famousSlotLimit 이 1이면 두 번째 칸은 아예 그리지 않는다. */
+  function famousSlots(person, items) {
+    const limit = famousSlotLimit(person.name, getBusiness());
+    const wrap = node("div", "", "profile-item-slots" + (limit > 1 ? " is-multi" : ""));
+    for (let i = 0; i < limit; i += 1) wrap.append(famousSlot(person, items[i] || null, i, limit));
+    return wrap;
+  }
+
+  function famousSlot(person, equipped, slotIndex = 0, slotLimit = 1) {
+    const open = famousSheetOpen && famousSheetSlot === slotIndex;
     const slot = node("button", equipped ? "" : "+",
       "profile-item-slot" + (equipped ? " is-equipped g-" + famousGradeClass(equipped.grade) : ""));
     slot.type = "button";
     slot.setAttribute("data-action", "famous-slot");
-    slot.setAttribute("aria-expanded", String(famousSheetOpen));
+    slot.setAttribute("data-slot", String(slotIndex));
+    slot.setAttribute("aria-expanded", String(open));
+    const slotLabel = slotLimit > 1 ? " " + (slotIndex + 1) + "번째 칸" : "";
     if (equipped) {
       const image = document.createElement("img");
       image.src = famousItemImage(equipped);
@@ -13345,15 +13447,17 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       image.loading = "lazy";
       image.decoding = "async";
       slot.append(image);
-      slot.setAttribute("aria-label", equipped.name + " · " + equipped.grade + " · 눌러서 명물 바꾸기");
-      slot.title = equipped.name + " · " + equipped.grade;
+      slot.setAttribute("aria-label", equipped.name + slotLabel + " · " + equipped.grade + " · 눌러서 명물 바꾸기");
+      slot.title = (slotLimit > 1 ? (slotIndex + 1) + "번째 칸 · " : "") + equipped.name + " · " + equipped.grade;
     } else {
-      slot.setAttribute("aria-label", person.name + "에게 명물 아이템 장착");
-      slot.title = "명물 아이템 장착";
+      slot.setAttribute("aria-label", person.name + "에게 명물 아이템 장착" + slotLabel);
+      slot.title = slotLimit > 1 ? "명물 아이템 장착 · " + (slotIndex + 1) + "번째 칸" : "명물 아이템 장착";
     }
     slot.addEventListener("click", () => {
       if (blockUnpromotedProfile(person.name)) return;
-      famousSheetOpen = !famousSheetOpen;
+      const same = famousSheetOpen && famousSheetSlot === slotIndex;
+      famousSheetSlot = slotIndex;
+      famousSheetOpen = !same;
       famousNotice = "";
       profileFocus = famousSheetOpen ? ".famous-cell" : '[data-action="famous-slot"]';
       renderProfile();
@@ -13361,11 +13465,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     return slot;
   }
 
-  /* 프로필 아래 한 줄 — 지금 장착한 명물(아이콘 · 이름 · 등급 · 오르는 능력치). 눌러서 바꾼다. */
-  function famousCard(person, equipped) {
-    const card = node("button", "", "profile-famous" + (equipped ? " has-item" : ""));
+  /* 프로필 아래 한 줄 — 지금 장착한 명물(아이콘 · 이름 · 등급 · 오르는 능력치). 눌러서 바꾼다.
+     2칸(SSR·사장 등급)이면 칸마다 한 줄씩 두 줄이 그려진다. */
+  function famousCard(person, equipped, slotIndex = 0, slotLimit = 1) {
+    const card = node("button", "", "profile-famous" + (equipped ? " has-item" : "") + (slotLimit > 1 ? " is-multi" : ""));
     card.type = "button";
     card.setAttribute("data-action", "famous-card");
+    card.setAttribute("data-slot", String(slotIndex));
     const thumb = node("span", "", "famous-thumb" + (equipped ? " g-" + famousGradeClass(equipped.grade) : ""));
     if (equipped) {
       const image = document.createElement("img");
@@ -13380,6 +13486,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
 
     const info = node("span", "", "famous-info");
     const title = node("span", "", "famous-title");
+    if (slotLimit > 1) title.append(node("em", (slotIndex + 1) + "번째 칸", "famous-slot-tag"));
     if (equipped) {
       title.append(node("b", equipped.name));
       title.append(node("em", equipped.grade, "item-grade g-" + famousGradeClass(equipped.grade)));
@@ -13395,14 +13502,18 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     } else {
       title.append(node("b", "명물 미장착"));
       info.append(title);
-      info.append(node("small", "사진 오른쪽 아래 + 를 눌러 명물을 골라 주세요.", "famous-sub"));
+      info.append(node("small", slotLimit > 1
+        ? "눌러서 " + (slotIndex + 1) + "번째 칸에 장착할 명물을 골라 주세요."
+        : "사진 오른쪽 아래 + 를 눌러 명물을 골라 주세요.", "famous-sub"));
     }
     card.append(thumb, info, node("span", equipped ? "바꾸기" : "고르기", "famous-more"));
+    const slotLabel = slotLimit > 1 ? " " + (slotIndex + 1) + "번째 칸" : "";
     card.setAttribute("aria-label", equipped
-      ? "명물 " + equipped.name + " · " + equipped.grade + " · " + famousBonusText(equipped) + " · " + bondText(equipped, person.name) + " · 눌러서 바꾸기"
-      : person.name + "에게 명물 아이템 장착 · 목록 열기");
+      ? "명물 " + slotLabel + equipped.name + " · " + equipped.grade + " · " + famousBonusText(equipped) + " · " + bondText(equipped, person.name) + " · 눌러서 바꾸기"
+      : person.name + "에게 명물 아이템 장착" + slotLabel + " · 목록 열기");
     card.addEventListener("click", () => {
       if (blockUnpromotedProfile(person.name)) return;
+      famousSheetSlot = slotIndex;
       famousSheetOpen = true;
       famousNotice = "";
       profileFocus = ".famous-cell";
@@ -13412,8 +13523,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   }
 
   /* 명물 아이템 목록 — 프로필 팝업 안에서 아래로 펼쳐지는 시트(모달 위 모달을 만들지 않는다).
-     등급 필터 · 장착 해제 · 66개 썸네일 격자. 장수 한 명에게 한 개만 장착된다. */
-  function famousSheet(person, equipped) {
+     등급 필터 · 장착 해제 · 썸네일 격자. 한 명물은 한 사람만 쓰고, SSR·사장 등급은 2칸까지 장착된다. */
+  function famousSheet(person, items, slotIndex = 0) {
+    const list0 = Array.isArray(items) ? items : (items ? [items] : []);
+    const limit = famousSlotLimit(person.name, getBusiness());
+    const equipped = list0[slotIndex] || null;
     const sheet = node("div", "", "famous-sheet");
     sheet.setAttribute("role", "group");
     sheet.setAttribute("aria-label", "명물 아이템 목록");
@@ -13421,11 +13535,14 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const head = node("div", "", "famous-sheet-head");
     const title = node("span", "", "famous-sheet-title");
     title.append(node("b", "명물 아이템"));
-    title.append(node("small", FAMOUS_ITEMS.length + "개 · " + person.name + "에게 장착할 하나를 고르세요"));
+    title.append(node("small", FAMOUS_ITEMS.length + "개 · " + (limit > 1
+      ? person.name + " · 2칸 중 " + (slotIndex + 1) + "번째 칸에 장착할 명물을 고르세요"
+      : person.name + "에게 장착할 하나를 고르세요")));
     const close = node("button", "닫기", "famous-sheet-close");
     close.type = "button";
     close.addEventListener("click", () => {
       famousSheetOpen = false;
+      famousSheetSlot = 0;
       profileFocus = '[data-action="famous-slot"]';
       renderProfile();
     });
@@ -13435,7 +13552,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const filters = node("div", "", "famous-filters");
     filters.setAttribute("role", "group");
     filters.setAttribute("aria-label", "명물 등급");
-    /* 명물 장착 시트는 일반 명물 66종만 보여 준다 — 스토리 등급(증거)은 주인공 유품 칸에서 장착한다. */
+    /* 명물 장착 시트는 일반 명물만 보여 준다 — 스토리 등급(증거)은 주인공 유품 칸에서 장착한다. */
     for (const grade of ["전체", ...FAMOUS_GRADES.filter(value => value !== "스토리")]) {
       const chip = node("button", grade, "famous-filter");
       chip.type = "button";
@@ -13453,23 +13570,27 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     if (equipped) {
       const off = node("button", "", "famous-unequip");
       off.type = "button";
-      off.setAttribute("aria-label", equipped.name + " 장착 해제");
+      off.setAttribute("data-slot", String(slotIndex));
+      off.setAttribute("aria-label", equipped.name + (limit > 1 ? " " + (slotIndex + 1) + "번째 칸" : "") + " 장착 해제");
       off.append(node("b", "장착 해제"));
-      off.append(node("small", equipped.name + " · " + equipped.grade));
-      off.addEventListener("click", () => unequipFamous(person));
+      off.append(node("small", (limit > 1 ? (slotIndex + 1) + "번째 칸 · " : "") + equipped.name + " · " + equipped.grade));
+      off.addEventListener("click", () => unequipFamous(person, slotIndex));
       sheet.append(off);
     }
 
     const grid = node("div", "", "famous-grid");
-    const crafted = new Set(normalizeFamousItems(getBusiness()).craftedFamous);
+    const business = getBusiness();
+    const crafted = new Set(normalizeFamousItems(business).craftedFamous);
     const list = FAMOUS_ITEMS.filter(item => famousGrade === "전체" || item.grade === famousGrade);
     for (const item of list) {
-      const on = Boolean(equipped && equipped.owner === item.owner);
+      const on = Boolean(equipped && equipped.id === item.id);
+      const wornBy = typeof famousWearerOf === "function" ? famousWearerOf(business, item.id) : "";
       const cell = node("button", "", "famous-cell" + (on ? " on" : ""));
       cell.type = "button";
-      cell.setAttribute("data-item", item.owner);
+      cell.setAttribute("data-item", item.id);
+      cell.setAttribute("data-owner", item.owner);
       cell.setAttribute("aria-pressed", String(on));
-      cell.setAttribute("aria-label", item.name + " · " + item.grade + " · " + famousBonusText(item) + " · " + bondText(item, on ? person.name : "") + (on ? " · 장착 중" : ""));
+      cell.setAttribute("aria-label", item.name + " · " + item.grade + " · " + famousBonusText(item) + " · " + bondText(item, on ? person.name : "") + (on ? " · 장착 중" : wornBy ? " · " + wornBy + " 장착 중" : ""));
       cell.title = item.name + " · " + item.grade;
       const image = document.createElement("img");
       image.src = famousItemImage(item);
@@ -13480,12 +13601,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         node("em", item.grade, "item-grade g-" + famousGradeClass(item.grade)));
       appendFamousOwnerMarks(cell, item, on ? person.name : "");
       cell.append(node("small", famousBonusText(item), "fim-bonus"), bondLine(node, item, on ? person.name : ""));
-      if (!crafted.has(item.owner)) {
+      if (wornBy && !on) cell.append(node("small", wornBy + " 장착 중", "op-relic-wearer"));
+      if (!crafted.has(item.id)) {
         cell.disabled = true;
         image.style.filter = "grayscale(1)";
         cell.append(node("small", "명물 관리에서 제작"));
         cell.setAttribute("aria-label", item.name + " · 제작 필요");
-      } else cell.addEventListener("click", () => equipFamous(person, item));
+      } else cell.addEventListener("click", () => equipFamous(person, item, slotIndex));
       grid.append(cell);
     }
     sheet.append(grid);
@@ -13493,20 +13615,22 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     return sheet;
   }
 
-  /* 장착 — 장수 한 명에게 한 개만. 다른 아이템을 고르면 기존 것은 그대로 교체된다.
-     FAMOUS_OWNER_ONLY(items.js)를 켜면 그 명물의 원래 주인에게만 붙는다. */
-  function equipFamous(person, item) {
+  /* 장착 — 한 명물은 한 사람만. 고른 칸에 넣고, 그 칸에 다른 명물이 있었으면 교체된다.
+     다른 사람이 들고 있던 명물이면 그 자리에서 넘겨받는다. FAMOUS_OWNER_ONLY(items.js)를 켜면 원래 주인에게만 붙는다. */
+  function equipFamous(person, item, slotIndex = 0) {
     if (blockUnpromotedProfile(person.name)) return;
     const business = getBusiness();
     normalizeFamousItems(business);
-    if (!business.craftedFamous.includes(item.owner)) return;
+    if (!business.craftedFamous.includes(item.id)) return;
     if (typeof FAMOUS_OWNER_ONLY !== "undefined" && FAMOUS_OWNER_ONLY && item.owner !== person.name) {
       famousNotice = item.name + " 은(는) " + item.owner + " 님의 명물입니다.";
       renderProfile();
       return;
     }
-    const before = famousEquipped(business, person.name);
-    if (before && before.owner === item.owner) {
+    const limit = famousSlotLimit(person.name, business);
+    if (slotIndex < 0 || slotIndex >= limit) slotIndex = 0;
+    const ids = famousEquippedIds(business, person.name).slice();
+    if (ids[slotIndex] === item.id || ids.includes(item.id)) {
       famousNotice = "이미 " + item.name + " 을(를) 장착하고 있습니다.";
       renderProfile();
       return;
@@ -13515,13 +13639,18 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* 명물은 하나뿐 — 건물주(내 프로필)나 다른 사람이 들고 있었으면 그 자리에서 넘겨받는다. */
     let takenFrom = "";
     for (const [who, whose] of Object.entries(business.famousItems)) {
-      if (whose === item.owner && who !== person.name) {
-        delete business.famousItems[who];
+      if (!Array.isArray(whose) || who === person.name) continue;
+      const at = whose.indexOf(item.id);
+      if (at >= 0) {
+        whose.splice(at, 1);
+        if (!whose.length) delete business.famousItems[who];
         if (!takenFrom) takenFrom = who;
       }
     }
-    business.famousItems[person.name] = item.owner;
+    if (slotIndex < ids.length) ids[slotIndex] = item.id; else ids.push(item.id);
+    business.famousItems[person.name] = ids.filter(Boolean).slice(0, limit);
     famousSheetOpen = false;
+    famousSheetSlot = 0;
     famousNotice = item.name + " 장착 · " + famousBonusText(item) + (takenFrom ? " · " + takenFrom + "에게서 옮겨 옴" : "");
     message = person.name + " — " + item.name + " 장착";
     profileFocus = '[data-action="famous-slot"]';
@@ -13530,12 +13659,16 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     renderProfile();
   }
 
-  function unequipFamous(person) {
+  function unequipFamous(person, slotIndex = 0) {
     const business = getBusiness();
     normalizeFamousItems(business);
-    if(!business.famousItems[person.name] || !window.SGBEnergy.payAction(business,["myeongmul","staff","owner-profile"]))return;
-    delete business.famousItems[person.name];
+    const ids = famousEquippedIds(business, person.name).slice();
+    if (slotIndex < 0 || slotIndex >= ids.length) return;
+    if(!window.SGBEnergy.payAction(business,["myeongmul","staff","owner-profile"]))return;
+    ids.splice(slotIndex, 1);
+    if (ids.length) business.famousItems[person.name] = ids; else delete business.famousItems[person.name];
     famousSheetOpen = false;
+    famousSheetSlot = 0;
     famousNotice = person.name + " 명물을 장착 해제했습니다.";
     message = person.name + " 명물 장착 해제";
     profileFocus = '[data-action="famous-slot"]';
@@ -13548,7 +13681,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const person = personOf(profileName);
     if (!person || !person.name) { closeProfile(); return; }
     const business = getBusiness();
-    const equipped = famousEquipped(business, person.name);
+    const equippedItems = famousEquippedItems(business, person.name);
+    const famousLimit = famousSlotLimit(person.name, business);
     const lockedScout = isNamhwaScoutLocked(person.name);
     const rivalSpot = lockedScout
       ? {rival: {name: "남화 막걸리"}, post: NAMHWA_SCOUT_ROLES[person.name]}
@@ -13568,7 +13702,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const left = node("div", "", "profile-left");
     const photo = node("div", "", "profile-photo rank-photo " + gradeClass);
     photo.setAttribute("data-rank", String(grade));
-    photo.append(fullPortrait(person), famousSlot(person, equipped));
+    photo.append(fullPortrait(person), famousSlots(person, equippedItems));
       if (person.rarity === "SSR") photo.classList.add("ssr-gold");
     left.append(photo);
     appendTrailerPhotoButton(left, person);
@@ -13617,9 +13751,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
 
     const right = node("div", "", "profile-right");
     right.append(node("p", person.bio || "프로필 준비 중입니다.", "profile-bio"));
-    right.append(statBars(person, equipped ? withFamousStats({}, equipped, person.name) : null));
-    if (equipped) {
-      right.append(node("p", "명물 보정 포함 · " + famousBonusText(equipped), "profile-bonus-note"));
+    right.append(statBars(person, equippedItems.length ? withFamousStats({}, equippedItems, person.name) : null));
+    if (equippedItems.length) {
+      right.append(node("p", "명물 보정 포함 · " + equippedItems.map(item => famousBonusText(item)).filter(Boolean).join(" · "), "profile-bonus-note"));
     }
 
     if (person.pitch) {
@@ -13629,13 +13763,15 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     }
     grid.append(left, right);
     profileContent.append(grid);
-    profileContent.append(famousCard(person, equipped));
+    for (let i = 0; i < famousLimit; i += 1) {
+      profileContent.append(famousCard(person, equippedItems[i] || null, i, famousLimit));
+    }
     if (famousNotice) {
       const notice = node("p", famousNotice, "famous-notice");
       notice.setAttribute("role", "status");
       profileContent.append(notice);
     }
-    if (famousSheetOpen) profileContent.append(famousSheet(person, equipped));
+    if (famousSheetOpen) profileContent.append(famousSheet(person, equippedItems, famousSheetSlot));
 
     // 다시 그린 뒤 키보드 초점을 잃지 않게 — 요청한 요소가 있으면 거기로, 없으면 닫기 버튼으로.
     const target = profileFocus ? profileContent.querySelector(profileFocus) : null;
@@ -13650,6 +13786,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     profileReturnFocus = trigger || null;
     profileFocus = "";
     famousSheetOpen = false;
+    famousSheetSlot = 0;
     famousGrade = "전체";
     famousNotice = "";
     renderProfile();
@@ -15270,15 +15407,18 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
        프로필의 「보유 명물」 목록에도 그 이름이 그대로 뜬다.
      · 명물은 하나뿐 — 다른 사람이 들고 있던 것을 고르면 그 사람에게서 옮겨 온다.
      --------------------------------------------------------- */
-  const staffRelicView = {open: false, grade: "전체", notice: "", focus: "",
+  const staffRelicView = {open: false, slot: 0, grade: "전체", notice: "", focus: "",
     action: "staff-relic-slot", id: "staffRelicSheet", label: "명물 장착"};
 
-  /* 그 사람이 지금 장착한 명물 — 없으면 null. */
+  /* 그 사람이 지금 장착한 명물들 — 칸 배열(1~2칸). 없으면 빈 배열. */
+  function relicItems(business, name) {
+    if (!business || !name) return [];
+    return famousEquippedItems(business, name);
+  }
+
+  /* 그 사람의 첫 번째 칸 명물 — 없으면 null. */
   function relicItem(business, name) {
-    if (!business || !name) return null;
-    const map = business.famousItems;
-    if (!map || typeof map !== "object") return null;
-    return famousItemOf(map[name]) || null;
+    return relicItems(business, name)[0] || null;
   }
 
   // 장착 창을 여는 순간과 실제로 선택하는 순간 모두 현재 등급을 확인한다.
@@ -15291,62 +15431,83 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     return true;
   }
 
+  /* 명패 오른쪽 명물 장착 칸들 — 1칸(비SSR·과장 이하)이면 지금처럼 하나, 2칸(SSR·사장 등급)이면 나란히 둘.
+     famousSlotLimit 이 1이면 두 번째 칸은 그리지 않는다. */
+  function relicSlotStack(view, business, name) {
+    const limit = famousSlotLimit(name, business);
+    const items = relicItems(business, name);
+    const stack = node("div", "", "op-slot-stack" + (limit > 1 ? " is-multi" : ""));
+    for (let i = 0; i < limit; i += 1) {
+      stack.append(relicSlotColumn(view, business, name, items[i] || null, i, limit));
+    }
+    return stack;
+  }
+
   /* 명패 오른쪽 칸 — 미장착이면 +, 장착 중이면 그 명물 그림에 등급 테두리. */
-  function relicSlotColumn(view, business, name, gradeClass) {
-    const item = relicItem(business, name);
-    const grade = gradeClass || "normal";
+  function relicSlotColumn(view, business, name, item, slotIndex = 0, slotLimit = 1) {
+    const grade = item ? famousGradeClass(item.grade) : "normal";
+    const open = Boolean(view.open) && (view.slot || 0) === slotIndex;
     const col = node("div", "", "op-slot" + (item ? " is-filled" : ""));
     const btn = node("button", "", "op-slot-btn" + (item ? " is-filled g-" + grade : ""));
     btn.type = "button";
     btn.setAttribute("data-action", view.action);
+    btn.setAttribute("data-slot", String(slotIndex));
     /* 2026-12-29 (qpulse-1229) — 7장 s7-5 '명물 두 가지 장착' 진행 중: 직원 상태창의 빈 명물 장착 칸 펄스. */
     if (view === staffRelicView) {
       btn.classList.add("staff-relic-slot");
       if (!item && qpulse("s7-5")) btn.classList.add("is-qpulse");
     }
-    btn.setAttribute("aria-expanded", String(view.open));
+    btn.setAttribute("aria-expanded", String(open));
+    const slotLabel = slotLimit > 1 ? " " + (slotIndex + 1) + "번째 칸" : "";
     if (item) {
       const image = document.createElement("img");
       image.src = famousItemImage(item);
       image.alt = "";
       image.decoding = "async";
       btn.append(image);
-      btn.setAttribute("aria-label", item.name + " · " + item.grade + " · "
+      btn.setAttribute("aria-label", item.name + slotLabel + " · " + item.grade + " · "
         + (famousBonusText(item) || "능력치 보정 없음") + " · 눌러서 명물 바꾸기");
-      btn.title = item.name + " · " + item.grade + "\n" + (famousBonusText(item) || "능력치 보정 없음")
+      btn.title = (slotLimit > 1 ? (slotIndex + 1) + "번째 칸 · " : "") + item.name + " · " + item.grade + "\n" + (famousBonusText(item) || "능력치 보정 없음")
         + "\n" + bondText(item, name);
     } else {
       btn.append(node("span", "+", "op-slot-plus"));
-      btn.setAttribute("aria-label", name + " 님의 명물 장착 칸 · 보유 명물 목록 열기");
-      btn.title = "명물 장착";
+      btn.setAttribute("aria-label", name + " 님의 명물 장착 칸" + slotLabel + " · 보유 명물 목록 열기");
+      btn.title = slotLimit > 1 ? "명물 장착 · " + (slotIndex + 1) + "번째 칸" : "명물 장착";
     }
     btn.addEventListener("click", () => {
       if (blockStaffRelic(view, name)) return;
-      view.open = !view.open;
+      const same = view.open && (view.slot || 0) === slotIndex;
+      view.slot = slotIndex;
+      view.open = !same;
       view.notice = "";
       view.focus = view.open ? ".op-relic-sheet .famous-cell" : '[data-action="' + view.action + '"]';
       refreshOpenPanel();
     });
-    col.append(btn, node("span", item ? item.name : "명물 장착", "op-slot-cap"));
+    const cap = slotLimit > 1 ? (slotIndex + 1) + "번째 · " + (item ? item.name : "명물 장착") : (item ? item.name : "명물 장착");
+    col.append(btn, node("span", cap, "op-slot-cap"));
     return col;
   }
 
-  /* 장착한 명물의 효과 한 줄 — 명패 바로 아래, 장착 중일 때만. */
+  /* 장착한 명물의 효과 — 명패 바로 아래, 장착 중일 때만. 2칸이면 한 줄씩. */
   function relicEffectLine(business, name) {
-    const item = relicItem(business, name);
-    if (!item) return null;
-    const effect = node("p", "", "op-relic-effect");
-    effect.append(node("b", "명물 효과"));
-    effect.append(document.createTextNode(" · " + (famousBonusText(item) || "능력치 보정 없음")
-      + " · " + bondText(item, name)));
-    if (typeof famousOwnerTypeOf === "function" && famousOwnerTypeOf(item)) {
-      effect.classList.add("has-owner-type", "otype-" + famousOwnerTypeOf(item));
-      if (famousSynergyActive(item, name)) {
-        effect.classList.add("is-synergy");
-        effect.append(node("span", FAMOUS_SYNERGY_LABEL[famousOwnerTypeOf(item)] + " ✓ " + famousSynergyEffect(item), "synergy-badge is-" + famousOwnerTypeOf(item)));
+    const items = relicItems(business, name);
+    if (!items.length) return null;
+    const wrap = node("div", "", "op-relic-effects");
+    for (const item of items) {
+      const effect = node("p", "", "op-relic-effect");
+      effect.append(node("b", "명물 효과"));
+      effect.append(document.createTextNode(" · " + (famousBonusText(item) || "능력치 보정 없음")
+        + " · " + bondText(item, name)));
+      if (typeof famousOwnerTypeOf === "function" && famousOwnerTypeOf(item)) {
+        effect.classList.add("has-owner-type", "otype-" + famousOwnerTypeOf(item));
+        if (famousSynergyActive(item, name)) {
+          effect.classList.add("is-synergy");
+          effect.append(node("span", FAMOUS_SYNERGY_LABEL[famousOwnerTypeOf(item)] + " ✓ " + famousSynergyEffect(item), "synergy-badge is-" + famousOwnerTypeOf(item)));
+        }
       }
+      wrap.append(effect);
     }
-    return effect;
+    return items.length === 1 ? wrap.firstElementChild : wrap;
   }
 
   /* ── 전용 명물 · 바로 제작 칸 (2026-12-27 현민 님) ──────────────────────
@@ -15357,9 +15518,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
      · 아직 안 만든 전용 명물이 있을 때만 명물 장착 그리드 맨 끝에 '+ 바로 제작' 칸 하나를 붙인다.
      · 칸을 누르면 140종 목록을 뒤지지 않고 바로 그 명물의 재료·제작비 확인 창이 뜬다.
        실제 제작은 명물 관리의 [제작]과 똑같이 craftFamousItem() 하나만 쓴다(중복 차감 없음). */
-  function dedicatedRelicOf(name) {
-    if (!name || typeof FAMOUS_ITEMS === "undefined" || !Array.isArray(FAMOUS_ITEMS)) return null;
-    return FAMOUS_ITEMS.find(item => item && item.owner === name && item.grade !== "스토리" && !item.story) || null;
+  function dedicatedRelicsOf(name) {
+    if (!name || typeof FAMOUS_ITEMS === "undefined" || !Array.isArray(FAMOUS_ITEMS)) return [];
+    return FAMOUS_ITEMS.filter(item => item && item.owner === name && item.grade !== "스토리" && !item.story);
   }
 
   let relicCraftConfirm = null;
@@ -15379,6 +15540,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     cell.type = "button";
     cell.setAttribute("data-action", "staff-relic-craft-slot");
     cell.setAttribute("data-craft-owner", item.owner);
+    cell.setAttribute("data-craft-item", item.id);
     const bonus = famousBonusText(item) || "능력치 보정 없음";
     const bond = bondText(item, "");
     cell.setAttribute("aria-label", item.name + " · " + item.grade + " · " + name + " 전용 제작"
@@ -15414,6 +15576,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     modal.setAttribute("aria-modal", "true");
     modal.setAttribute("aria-labelledby", "opCraftTitle");
     modal.setAttribute("data-craft-owner", item.owner);
+    modal.setAttribute("data-craft-item", item.id);
     const backdrop = node("div", "", "fm-backdrop");
     const sheet = node("div", "", "fm-sheet op-craft-sheet");
     sheet.tabIndex = -1;
@@ -15475,7 +15638,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     cancel.type = "button";
     const make = node("button", "제작", "beta-action fm-primary op-craft-make");
     make.type = "button";
-    make.setAttribute("data-craft-action", item.owner);
+    make.setAttribute("data-craft-action", item.id);
     make.setAttribute("aria-label", item.name + " 제작");
     actions.append(cancel, make);
 
@@ -15530,7 +15693,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       onChange();
       view.notice = item.name + " 제작 완료";
       view.open = true;
-      view.focus = '.op-relic-sheet .famous-cell[data-owner="' + item.owner + '"]';
+      view.focus = '.op-relic-sheet .famous-cell[data-item="' + item.id + '"]';
       const windows = famousWindows(body);
       windows.trigger = null;
       windows.context = {
@@ -15584,15 +15747,18 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
 
   /* 보유 명물 목록 — 내가 만든 것만. 고르면 바로 장착(다른 사람 것이면 옮겨 온다). */
   function relicSheet(view, business, name) {
-    const current = relicItem(business, name);
+    const slotIndex = Math.max(0, Math.floor(Number(view.slot) || 0));
+    const currentList = relicItems(business, name);
+    const current = currentList[slotIndex] || null;
+    const slotLimit = famousSlotLimit(name, business);
     const owned = [...new Set(Array.isArray(business.craftedFamous) ? business.craftedFamous : [])]
       .map(famousItemOf).filter(Boolean);
-    /* 그 사람 이름으로 된 전용 명물 — 미보유일 때만 그리드 맨 끝에 바로 제작 칸을 붙인다. */
-    const dedicated = dedicatedRelicOf(name);
-    const dedicatedOwned = Boolean(dedicated && owned.some(entry => entry.owner === dedicated.owner));
-    const dedicatedPending = Boolean(dedicated && !dedicatedOwned);
-    const showDedicatedCraft = Boolean(dedicatedPending
-      && (view.grade === "전체" || view.grade === dedicated.grade));
+    /* 그 사람 이름으로 된 전용 명물 — 아직 안 만든 것만 그리드 맨 끝에 바로 제작 칸으로 붙인다(여포처럼 둘이면 두 칸). */
+    const dedicatedPendingList = dedicatedRelicsOf(name)
+      .filter(item => !owned.some(entry => entry.id === item.id));
+    const dedicated = dedicatedPendingList[0] || null;
+    const dedicatedPending = dedicatedPendingList.length > 0;
+    const showDedicatedCraft = dedicatedPendingList.some(item => view.grade === "전체" || view.grade === item.grade);
     const sheet = node("section", "", "famous-sheet op-relic-sheet");
     sheet.id = view.id;
     sheet.setAttribute("aria-label", view.label);
@@ -15601,12 +15767,15 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const title = node("span", "", "famous-sheet-title");
     title.append(node("b", "명물 장착"));
     title.append(node("small", owned.length
-      ? owned.length + "종 보유 · " + name + " 님에게 장착할 하나를 고르세요"
+      ? owned.length + "종 보유 · " + (slotLimit > 1
+        ? name + " 님 · 2칸 중 " + (slotIndex + 1) + "번째 칸에 장착할 명물을 고르세요"
+        : name + " 님에게 장착할 하나를 고르세요")
       : "아직 만든 명물이 없습니다"));
     const close = node("button", "닫기", "famous-sheet-close");
     close.type = "button";
     close.addEventListener("click", () => {
       view.open = false;
+      view.slot = 0;
       view.focus = '[data-action="' + view.action + '"]';
       refreshOpenPanel();
     });
@@ -15643,10 +15812,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     if (current) {
       const off = node("button", "", "famous-unequip");
       off.type = "button";
-      off.setAttribute("aria-label", current.name + " 장착 해제");
+      off.setAttribute("aria-label", current.name + (slotLimit > 1 ? " " + (slotIndex + 1) + "번째 칸" : "") + " 장착 해제");
       off.append(node("b", "장착 해제"));
-      off.append(node("small", current.name + " · " + current.grade));
-      off.addEventListener("click", () => unequipRelic(view, name));
+      off.append(node("small", (slotLimit > 1 ? (slotIndex + 1) + "번째 칸 · " : "") + current.name + " · " + current.grade));
+      off.addEventListener("click", () => unequipRelic(view, name, slotIndex));
       sheet.append(off);
     }
 
@@ -15654,11 +15823,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     if (list.length || showDedicatedCraft) {
       const grid = node("div", "", "famous-grid");
       for (const item of list) {
-        const on = Boolean(current && current.owner === item.owner);
-        const wearer = on ? name : famousWearerOf(business, item.owner);
+        const on = Boolean(current && current.id === item.id);
+        const wornSomewhere = currentList.some(entry => entry.id === item.id);
+        const wearer = on || wornSomewhere ? name : famousWearerOf(business, item.id);
         const cell = node("button", "", "famous-cell" + (on ? " on" : ""));
         cell.type = "button";
         cell.setAttribute("data-owner", item.owner);
+        cell.setAttribute("data-item", item.id);
         cell.setAttribute("aria-pressed", String(on));
         cell.setAttribute("aria-label", item.name + " · " + item.grade + " · "
           + (famousBonusText(item) || "능력치 보정 없음") + " · " + bondText(item, on ? name : "")
@@ -15674,12 +15845,18 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         appendFamousOwnerMarks(cell, item, on ? name : "");
         cell.append(node("small", famousBonusText(item) || "능력치 보정 없음", "fim-bonus"));
         cell.append(bondLine(node, item, on ? name : ""));
-        if (wearer && !on) cell.append(node("small", wearer + " 장착 중", "op-relic-wearer"));
-        cell.addEventListener("click", () => equipRelic(view, name, item));
+        if (wearer && !wornSomewhere) cell.append(node("small", wearer + " 장착 중", "op-relic-wearer"));
+        cell.addEventListener("click", () => equipRelic(view, name, item, slotIndex));
         grid.append(cell);
       }
-      /* 맨 끝 — 아직 안 만든 전용 명물의 '+ 바로 제작' 칸 */
-      if (showDedicatedCraft) grid.append(dedicatedCraftCell(view, business, name, dedicated));
+      /* 맨 끝 — 아직 안 만든 전용 명물의 '+ 바로 제작' 칸 (여포처럼 둘이면 둘 다). */
+      if (showDedicatedCraft) {
+        for (const pending of dedicatedPendingList) {
+          if (view.grade === "전체" || view.grade === pending.grade) {
+            grid.append(dedicatedCraftCell(view, business, name, pending));
+          }
+        }
+      }
       sheet.append(grid);
     } else {
       sheet.append(node("p", (owned.length || dedicatedPending) ? "이 등급의 명물이 없습니다."
@@ -15691,22 +15868,26 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         sheet.append(go);
       }
     }
-    /* 보유한 명물이 있을 때만 — 하나뿐이라 옮겨 온다는 안내 */
+    /* 보유한 명물이 있을 때만 — 명물 하나는 한 사람만 쓰고, SSR·사장 등급은 2칸이라는 안내 */
     if (owned.length) {
-      sheet.append(node("p", "명물은 하나뿐입니다. 다른 사람이 들고 있던 명물을 고르면 이쪽으로 옮겨 옵니다.",
+      sheet.append(node("p", "명물은 하나뿐입니다. 다른 사람이 들고 있던 명물을 고르면 이쪽으로 옮겨 옵니다."
+        + " SSR 캐릭터와 사장 등급은 명물을 두 칸까지 장착할 수 있습니다.",
         "famous-sheet-note"));
     }
     return sheet;
   }
 
-  /* 장착 — 명물 하나는 한 사람만. 다른 사람이 들고 있었으면 그 자리에서 넘겨받는다. */
-  function equipRelic(view, name, item) {
+  /* 장착 — 명물 하나는 한 사람만. 다른 사람이 들고 있었으면 그 자리에서 넘겨받는다.
+     칸(SSR·사장 등급 2칸)에 빈 자리가 있으면 거기에, 다 찼으면 고른 칸을 바꾼다. */
+  function equipRelic(view, name, item, slotIndex = 0) {
     if (blockStaffRelic(view, name)) return;
     const live = getBusiness();
     normalizeFamousItems(live);
-    if (!item || !live.craftedFamous.includes(item.owner)) return;
-    const current = relicItem(live, name);
-    if (current && current.owner === item.owner) {
+    if (!item || !live.craftedFamous.includes(item.id)) return;
+    const limit = famousSlotLimit(name, live);
+    if (slotIndex < 0 || slotIndex >= limit) slotIndex = 0;
+    const ids = famousEquippedIds(live, name).slice();
+    if (ids.includes(item.id)) {
       view.notice = "이미 " + item.name + " 을(를) 장착하고 있습니다.";
       view.focus = ".op-relic-sheet .famous-cell.on";
       refreshOpenPanel();
@@ -15714,24 +15895,33 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     }
     let from = "";
     for (const [who, whose] of Object.entries(live.famousItems)) {
-      if (whose === item.owner && who !== name) {
-        delete live.famousItems[who];
+      if (!Array.isArray(whose) || who === name) continue;
+      const at = whose.indexOf(item.id);
+      if (at >= 0) {
+        whose.splice(at, 1);
+        if (!whose.length) delete live.famousItems[who];
         if (!from) from = who;
       }
     }
-    live.famousItems[name] = item.owner;
+    if (slotIndex < ids.length) ids[slotIndex] = item.id; else ids.push(item.id);
+    live.famousItems[name] = ids.filter(Boolean).slice(0, limit);
     view.open = false;
+    view.slot = 0;
     view.notice = item.name + " 장착" + (from ? " · " + from + "에게서 옮겨 옴" : "");
     view.focus = '[data-action="' + view.action + '"]';
     refreshOpenPanel();
   }
 
-  function unequipRelic(view, name) {
+  function unequipRelic(view, name, slotIndex = 0) {
     const live = getBusiness();
     normalizeFamousItems(live);
-    const was = relicItem(live, name);
-    delete live.famousItems[name];
+    const ids = famousEquippedIds(live, name).slice();
+    const was = ids[slotIndex] ? famousItemOf(ids[slotIndex]) : null;
+    if (!was) return;
+    ids.splice(slotIndex, 1);
+    if (ids.length) live.famousItems[name] = ids; else delete live.famousItems[name];
     view.open = false;
+    view.slot = 0;
     view.notice = (was ? was.name + " " : "") + "장착을 해제했습니다.";
     view.focus = '[data-action="' + view.action + '"]';
     refreshOpenPanel();
@@ -16382,7 +16572,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     left.append(staffCard);
 
     const equippedItems = famousEquippedList(business);
-    const owned = [...new Set([...(business.craftedFamous || []), ...equippedItems.map(e => e.item.owner)])]
+    const owned = [...new Set([...(business.craftedFamous || []), ...equippedItems.map(e => e.item.id)])]
       .map(famousItemOf).filter(Boolean);
     const relics = node("section", "", "op-sec");
     const relicTitle = node("h4", "", "op-sec-title");
@@ -16398,7 +16588,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         image.alt = "";
         image.loading = "lazy";
         thumb.append(image);
-        const wearers = equippedItems.filter(e => e.item.owner === item.owner).map(e => e.character);
+        const wearers = [...new Set(equippedItems.filter(e => e.item.id === item.id).map(e => e.character))];
         card.append(thumb, node("b", item.name), node("small", wearers.length ? wearers.join(" · ") + " 장착" : "미장착"));
         strip.append(card);
       }
@@ -17249,9 +17439,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     hero.append(idBox);
     /* 명패 오른쪽 명물 장착 칸 — 점장·부점장·직원·알바 모두 같은 칸을 쓴다 (현민 님 2026-12-15).
        테두리 색은 그 사람이 든 명물의 등급(전설·희귀·일반)을 따른다. */
-    const staffRelic = relicItem(business, info.name);
-    hero.append(relicSlotColumn(staffRelicView, business, info.name,
-      staffRelic ? famousGradeClass(staffRelic.grade) : "normal"));
+    hero.append(relicSlotStack(staffRelicView, business, info.name));
     /* 명패 하단 풀폭 한 줄 — 왼쪽: 경험치 게이지 + EXP 안내 / 오른쪽: [작물로 레벨업] 버튼. */
     const expBar = node("div", "", "sst-exp");
     expBar.setAttribute("role", "progressbar");
@@ -17308,13 +17496,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* 직급 구간에 앉힌 기본 능력치 + 레벨 보정 — 레벨이 오르면 막대도 같이 다시 그린다. */
     const baseStats = gradeStatsOf(info.name, info.gradeRank, info.person, info.grade);
     const drawStats = level => {
-      const bonus = withFamousStats(staffLevelStatBonus(level), famousEquipped(business, info.name), info.name);
+      const equippedItems = famousEquippedItems(business, info.name);
+      const bonus = withFamousStats(staffLevelStatBonus(level), equippedItems, info.name);
       const headRow = node("div", "", "sst-card-head");
       headRow.append(node("b", "능력치"));
       headRow.append(node("small", statBandText(info.gradeRank) + " · 레벨 +" + (staffLevelStatBonus(level).diligence || 0)));
       statsCard.replaceChildren(headRow, statBars({stats: baseStats}, bonus));
-      const item = famousEquipped(business, info.name);
-      if (item) statsCard.append(bondLine(node, item, info.name));
+      for (const item of equippedItems) statsCard.append(bondLine(node, item, info.name));
     };
     let drawnLevel = info.record.level;
     drawStats(drawnLevel);
@@ -20616,13 +20804,14 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     profileReturnFocus = null;
     profileFocus = "";
     famousSheetOpen = false;
+    famousSheetSlot = 0;
     famousGrade = "전체";
     famousNotice = "";
     statsResetConfirm = false;
     statsDialogLast = "";
     /* 명물 관리를 새로 열면 [명물] 탭부터 — 증거 제작 탭은 안에서 고른다(2026-12-18). */
     if (key === "myeongmul" && typeof famousPanelShowTab === "function") famousPanelShowTab(options.section === "evidence" ? "evidence" : "famous");
-    Object.assign(staffRelicView, {open: false, grade: "전체", notice: "", focus: ""});
+    Object.assign(staffRelicView, {open: false, slot: 0, grade: "전체", notice: "", focus: ""});
     staffAction = {name: "", kind: ""};
     /* 부지 그림에서 열면 그 부지를 강조한다 — 그냥 부동산 버튼으로 열면 강조 없음(-1). */
     /* 2026-12-11 부지가 한 칸뿐이라 1 이상은 받지 않는다(예전 오른쪽 부지 버튼·호출 대비). */
@@ -21551,7 +21740,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const info = staffStatusInfo(getBusiness(), name);
       const person = info?.person || null;
       return withFamousStats(gradeStatsOf(name, rank || info?.gradeRank || "staff", person,
-        rankUpGradeOf(getBusiness(), name)), famousEquipped(getBusiness(), name), name);
+        rankUpGradeOf(getBusiness(), name)), famousEquippedItems(getBusiness(), name), name);
     },
     band: statBandText,
     working: function () { return staffWorkingRoster(getBusiness()); },

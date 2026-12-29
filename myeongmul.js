@@ -369,11 +369,14 @@ function hideFamousWindows() {
 /* 초점을 패널로 돌려놓는다 — 다시 그려져 원래 요소가 사라졌으면 같은 명물 줄로. */
 function famousReturnFocus(windows) {
   const context = windows.context || {};
+  const itemKey = windows.trigger && windows.trigger.getAttribute("data-item");
   const owner = windows.trigger && windows.trigger.getAttribute("data-owner");
   const target = windows.trigger && document.contains(windows.trigger) ? windows.trigger
-    : owner ? document.querySelector('.famous-item-row[data-owner="' + owner + '"]')
-      || document.querySelector('.famous-owned-card[data-owner="' + owner + '"]')
-      : null;
+    : itemKey ? document.querySelector('.famous-item-row[data-item="' + itemKey + '"]')
+      || document.querySelector('.famous-owned-card[data-item="' + itemKey + '"]')
+      : owner ? document.querySelector('.famous-item-row[data-owner="' + owner + '"]')
+        || document.querySelector('.famous-owned-card[data-owner="' + owner + '"]')
+        : null;
   windows.trigger = null;
   if (target) target.focus({preventScroll: true});
 }
@@ -666,7 +669,7 @@ function closeFamousDone(restoreFocus = true) {
 function fillFamousDetail(windows, item, context) {
   const business = context.business;
   const spot = typeof context.ownerSpot === "function" ? context.ownerSpot(item) : null;
-  const wearer = business ? famousWearerOf(business, item.owner) : "";
+  const wearer = business ? famousWearerOf(business, item.id) : "";
   const equipped = Boolean(spot ? spot.equipped : wearer === item.owner);
 
   windows.detailImage.src = famousItemImage(item);
@@ -728,21 +731,23 @@ function fillFamousRoster(windows, item, context, wearer) {
   const names = [...new Set([...(business.employees || []), ...staff.keys()])];
   const others = names.filter(name => name !== item.owner);
   const owned = names.includes(item.owner);
-  const ownerItem = famousEquipped(business, item.owner);
+  const ownerItems = typeof famousEquippedItems === "function" ? famousEquippedItems(business, item.owner) : [];
+  const ownerLimit = typeof famousSlotLimit === "function" ? famousSlotLimit(item.owner, business) : 1;
   const ownerWearing = wearer === item.owner;
+  const ownerFull = ownerItems.length >= ownerLimit;
   const direct = famousEl("button", "beta-action " + (ownerWearing ? "fm-release" : "fm-primary"),
-    !owned ? "미보유" : ownerWearing ? "해제" : ownerItem ? "바로 교체" : "바로 장착");
+    !owned ? "미보유" : ownerWearing ? "해제" : ownerFull ? "바로 교체" : "바로 장착");
   direct.type = "button";
   direct.disabled = !owned;
   direct.setAttribute("aria-label", item.owner + " · " + item.name + " " + direct.textContent);
   direct.addEventListener("click", () => change(item.owner, !ownerWearing));
   windows.detailActions.replaceChildren(direct, windows.detailProfileBtn);
-  if (owned && ownerItem && !ownerWearing) {
-    windows.detailOwnerBadge.textContent = ownerItem.name + " 장착 중";
+  if (owned && ownerItems.length && !ownerWearing) {
+    windows.detailOwnerBadge.textContent = ownerItems.map(entry => entry.name).join(" · ") + " 장착 중";
   }
   roster.replaceChildren(famousEl("h3", "fm-section-title", "장착 대상 · 총 " + names.length + "명"));
   const status = famousEl("p", "fm-note", wearer ? wearer + " 장착 중 · 다른 사람을 선택하면 명물이 이동합니다." :
-    owned && !others.length ? "위 전용 장수의 버튼을 눌러 장착하세요." : names.length ? "한 사람당 명물 한 개를 장착할 수 있습니다." : "장착할 수 있는 사람이 없습니다.");
+    owned && !others.length ? "위 전용 장수의 버튼을 눌러 장착하세요." : names.length ? "한 사람당 명물 한 개, SSR 장수와 사장 등급은 두 개까지 장착할 수 있습니다." : "장착할 수 있는 사람이 없습니다.");
   status.setAttribute("role", "status");
   roster.append(status);
   const list = famousEl("div", "fm-roster-list");
@@ -772,7 +777,9 @@ function fillFamousRoster(windows, item, context, wearer) {
     roster.append(off);
   }
   for (const name of others) {
-    const current = famousEquipped(business, name);
+    const currentItems = typeof famousEquippedItems === "function" ? famousEquippedItems(business, name) : [];
+    const current = currentItems[0] || null;
+    const limit = typeof famousSlotLimit === "function" ? famousSlotLimit(name, business) : 1;
     const wearing = name === wearer;
     const row = famousEl("div", "fm-owner");
     const face = famousEl("div", "fm-owner-face");
@@ -794,9 +801,9 @@ function fillFamousRoster(windows, item, context, wearer) {
     const info = famousEl("div", "fm-owner-text");
     if (member) info.append(famousEl("small", "fm-owner-meta", member.label));
     info.append(famousEl("b", "fm-owner-name", name),
-      famousEl("small", "fm-owner-meta", current ? current.name + " 장착 중" : "미장착"));
+      famousEl("small", "fm-owner-meta", currentItems.length ? currentItems.map(entry => entry.name).join(" · ") + " 장착 중" : "미장착"));
     const actions = famousEl("div", "fm-actions");
-    const label = wearing ? "해제" : current ? "교체" : "장착";
+    const label = wearing ? "해제" : currentItems.length >= limit ? "교체" : "장착";
     const button = famousEl("button", "beta-action " + (wearing ? "fm-release" : "fm-primary"), label);
     button.type = "button";
     button.setAttribute("aria-label", name + " · " + item.name + " " + label);
@@ -826,25 +833,28 @@ function closeFamousDetail(restoreFocus = true) {
   if (restoreFocus) famousReturnFocus(windows);
 }
 
-/* 장착 상태 → [{ character, item }] — 장수 이름 순서는 저장된 순서대로. */
+/* 장착 상태 → [{ character, item, slot }] — 장수 이름 순서는 저장된 순서대로, 같은 사람의 칸은 slot 순서대로. */
 function famousEquippedList(business) {
   const map = business && typeof business.famousItems === "object" && business.famousItems
     ? business.famousItems : {};
   const list = [];
-  for (const [character, owner] of Object.entries(map)) {
-    const item = famousItemOf(owner);
-    if (item) list.push({character, item});
+  for (const [character, raw] of Object.entries(map)) {
+    const ids = Array.isArray(raw) ? raw : (typeof raw === "string" ? [raw] : []);
+    ids.forEach((id, slot) => {
+      const item = famousItemOf(id);
+      if (item) list.push({character, item, slot});
+    });
   }
   return list;
 }
 
-/* 명물 주인 이름 → 그 명물을 지금 장착한 장수 이름 (없으면 "") */
-function famousWearerOf(business, owner) {
+/* 명물 id → 그 명물을 지금 장착한 장수 이름 (없으면 "") */
+function famousWearerOf(business, itemId) {
   const map = business && typeof business.famousItems === "object" && business.famousItems
     ? business.famousItems : {};
-  if (map[owner] === owner) return owner;
-  for (const [character, itemOwner] of Object.entries(map)) {
-    if (itemOwner === owner) return character;
+  for (const [character, raw] of Object.entries(map)) {
+    const ids = Array.isArray(raw) ? raw : (typeof raw === "string" ? [raw] : []);
+    if (ids.includes(itemId)) return character;
   }
   return "";
 }
@@ -928,10 +938,11 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
   body.append(node("h3", "장착 중인 명물 " + equipped.length + "종", "panel-section-title"));
   if (equipped.length) {
     const grid = node("div", "", "famous-owned-grid");
-    for (const {character, item} of equipped) {
+    for (const {character, item, slot} of equipped) {
       const card = node("button", "", "famous-owned-card");
       card.type = "button";
       card.setAttribute("data-owner", item.owner);
+      card.setAttribute("data-item", item.id);
       card.setAttribute("aria-label", item.name + " · " + item.grade + " · " + character + " 장착 · 명물 상세 보기");
       card.title = item.name + " · " + item.grade;
       const image = document.createElement("img");
@@ -944,7 +955,7 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
       const title = node("span", "", "fim-name");
       title.textContent = item.name;
       const meta = node("span", "", "fim-meta");
-      meta.textContent = character + " 장착";
+      meta.textContent = character + " 장착" + (famousSlotLimit(character, business) > 1 ? " · " + (slot + 1) + "번째 칸" : "");
       const bonus = node("span", "", "fim-bonus");
       bonus.textContent = famousBonusText(item);
       info.append(title, meta, bonus, bondLine(node, item, character));
@@ -1004,6 +1015,7 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
       + (lock.locked ? " is-locked" : lock.done ? " is-done" : " is-ready"));
     open.type = "button";
     open.setAttribute("data-owner", item.owner);
+    open.setAttribute("data-item", item.owner);
     open.setAttribute("data-grade", item.grade);
     open.setAttribute("data-evidence", String(item.id));
     open.setAttribute("data-evidence-state", lock.done ? "done" : lock.locked ? "locked" : "open");
@@ -1133,11 +1145,12 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
     } else if (ownerType === "staff") {
       if (!addedStaffDiv) { list.append(makeDivider("staff", "직원 전용 명물")); addedStaffDiv = true; }
     } else if (!addedManagerDiv) { list.append(makeDivider("manager", "점장 명물")); addedManagerDiv = true; }
-    const wearer = famousWearerOf(business, item.owner);
+    const wearer = famousWearerOf(business, item.id);
     const row = node("li", "");
     const open = node("button", "", "famous-item-row");
     open.type = "button";
     open.setAttribute("data-owner", item.owner);
+    open.setAttribute("data-item", item.id);
     open.setAttribute("data-grade", item.grade);
     open.setAttribute("data-search", [item.name, item.owner, item.faction, item.desc].join(" ").toLowerCase());
     open.setAttribute("aria-label", item.name + " · " + item.grade + " · " + item.owner + "(" + item.faction + ") · "
@@ -1165,7 +1178,7 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
     open.append(image, info, side);
     open.addEventListener("click", () => showFamousDetail(item, business, open, context));
     row.append(open);
-    if (recipeFor && onCraft && !business.craftedFamous.includes(item.owner)) {
+    if (recipeFor && onCraft && !business.craftedFamous.includes(item.id)) {
       const readyLabel = open.getAttribute("aria-label");
       open.disabled = true;
       const owned = business.employees?.includes(item.owner) === true;
@@ -1223,7 +1236,7 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
           refresh();
           if (business.cash < cost) state.textContent = "자금 부족";
           else if (parts.some(p => !(business.gardenHarvest?.[p.key] >= p.qty))) state.textContent = "재료 부족";
-          else if (business.craftedFamous.includes(item.owner)) state.textContent = "제작 완료";
+          else if (business.craftedFamous.includes(item.id)) state.textContent = "제작 완료";
           else state.textContent = "에너지 부족";
           return;
         }
@@ -1258,8 +1271,8 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
     for (const row of list.children) {
       if (row.classList.contains("famous-section-divider")) { dividers.push(row); continue; }
       const open = row.firstElementChild;
-      const owner = open.getAttribute("data-owner");
-      const item = typeof famousPanelItemOf === "function" ? famousPanelItemOf(owner) : famousItemOf(owner);
+      const key = open.getAttribute("data-item") || open.getAttribute("data-owner");
+      const item = typeof famousPanelItemOf === "function" ? famousPanelItemOf(key) : famousItemOf(key);
       const ok = item && famousItemMatches(item, famousPanelGrade, famousPanelQuery);
       row.hidden = !ok;
       if (ok) {

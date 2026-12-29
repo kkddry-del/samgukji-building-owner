@@ -459,7 +459,7 @@
     for (var i = 0; i < CHARACTERS.length; i += 1) {
       if (CHARACTERS[i].name === store.manager) { person = CHARACTERS[i]; break; }
     }
-    var stats = withFamousStats(person?.stats, famousEquipped(business, store.manager), store.manager);
+    var stats = withFamousStats(person?.stats, famousEquippedItems(business, store.manager), store.manager);
     var staff = Math.max(0, Number(store.staffAssigned) || 0);
     var value = 28 + Math.min(3, staff) * 6;
     if (store.manager) {
@@ -467,8 +467,11 @@
         + (Number(stats.reputation) || 0) * 0.14
         + (Number(stats.chemistry) || 0) * 0.07
         + (Number(stats.skill) || 0) * 0.05;
-      var item = famousEquipped(business, store.manager);
-      if (item) value += item.grade === "전설" ? 10 : item.grade === "희귀" ? 7 : 4;
+      var managerItems = famousEquippedItems(business, store.manager);
+      for (var mi = 0; mi < managerItems.length; mi += 1) {
+        var item = managerItems[mi];
+        value += item.grade === "전설" ? 10 : item.grade === "희귀" ? 7 : 4;
+      }
     } else {
       value -= 8;
     }
@@ -479,7 +482,7 @@
       for (var v = 0; v < CHARACTERS.length; v += 1) {
         if (CHARACTERS[v].name === vice) { vicePerson = CHARACTERS[v]; break; }
       }
-      var viceStats = withFamousStats(vicePerson?.stats, famousEquipped(business, vice), vice);
+      var viceStats = withFamousStats(vicePerson?.stats, famousEquippedItems(business, vice), vice);
       value += 8 + (Number(viceStats.reputation) || 0) * 0.06 + (Number(viceStats.chemistry) || 0) * 0.04;
     }
     if (activeInfluencer(business)) value += 22 * (influencerMultiplier(business) - 1);
@@ -2556,14 +2559,14 @@
           stats = gradeStatsOf(name, isVice ? "vice" : "manager", person,
             typeof rankUpGradeOf === "function" ? rankUpGradeOf(business, name) : 1);
         }
-        var item = famousEquipped(business, name);
-        stats = withFamousStats(stats, item, name);
+        var items = famousEquippedItems(business, name);
+        stats = withFamousStats(stats, items, name);
         textBox.append(node("small", "", "Lv." + staffLevelOf(business, name)
           + " · 평판 " + (stats.reputation || "-")
           + " · 케미 " + (stats.chemistry || "-")
           + " · 기술 " + (stats.skill || "-")
           + (isVice ? " · 매출 +15%" : "")
-          + (item ? " · 명물 " + item.name : "")));
+          + (items.length ? " · 명물 " + items.map(function (entry) { return entry.name; }).join(", ") : "")));
       } else {
         textBox.append(node("small", "", business.employees.length
           ? (isVice ? "부점장을 두면 인기 +8 · 매출 +15%" : "대기 중인 후보 " + business.employees.length + "명")

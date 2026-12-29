@@ -14,6 +14,8 @@ const FAMOUS_OWNER_ONLY = false;
 const FAMOUS_ITEMS = [
   {owner: "조조", faction: "위", name: "조조의 청홍 로스터", grade: "전설", motif: "청홍검(靑釭劍)",
    bond: "sales", stats: {"chemistry": 4, "reputation": 3}, desc: "한 잔에 매장 하나를 키우는 화력"},
+  {id: "조조-옥새스탬퍼", owner: "조조", faction: "위", name: "조조의 천하 옥새 스탬퍼", grade: "전설", motif: "挾天子以令諸侯 — 천하를 찍는 옥새", art: "조조-옥새스탬퍼",
+   bond: "chemistry", stats: {"reputation": 4, "diligence": 3}, desc: "한 번 찍으면 천하가 단골이 되는 손누름 스탬퍼"},
   {owner: "전위", faction: "위", name: "전위의 방검 조끼", grade: "희귀", motif: "쌍철극(雙鐵戟)",
    bond: "diligence", stats: {"skill": 3, "chemistry": 2}, desc: "몸으로 막고 등은 늘 내주는 사장"},
   {owner: "하후돈", faction: "위", name: "하후돈의 외눈 진단기", grade: "전설", motif: "창(槍)과 독안(獨眼)",
@@ -28,8 +30,8 @@ const FAMOUS_ITEMS = [
    bond: "sales", stats: {"diligence": 3, "skill": 2}, desc: "미루던 한 방을 오늘 꺼내 준다"},
   {owner: "사마의", faction: "위", name: "사마의의 10년 지적도", grade: "전설", motif: "응시낭고(鷹視狼顧)",
    bond: "reputation", stats: {"diligence": 3, "skill": 4}, desc: "10년 뒤 지도가 먼저 웃는다"},
-  {owner: "장료", faction: "위", name: "장료의 새벽 배송 쿨러", grade: "전설", motif: "위명(威名)과 창",
-   bond: "sales", stats: {"skill": 3, "reputation": 4}, desc: "새벽 문 앞에 약속을 세워 둔다"},
+  {owner: "장료", faction: "위", name: "장료의 면접 평점표", grade: "전설", motif: "인재를 보는 눈", art: "장료-면접평점표",
+   bond: "reputation", stats: {"reputation": 4, "skill": 3}, desc: "한 줄 채점으로 사람을 꿰뚫는 인사과장의 평점표"},
   {owner: "장합", faction: "위", name: "장합의 레이저 레벨기", grade: "일반", motif: "임기응변(巧變)",
    bond: "chemistry", stats: {"skill": 3}, desc: "현장이 흔들려도 수평은 잡는다"},
   {owner: "서황", faction: "위", name: "서황의 규율 팔레트", grade: "일반", motif: "세류영(細柳營)의 규율",
@@ -54,6 +56,8 @@ const FAMOUS_ITEMS = [
    bond: "sales", stats: {"chemistry": 3, "reputation": 4}, desc: "시장이 저울 눈금을 믿게 된다"},
   {owner: "제갈량", faction: "촉", name: "제갈량의 백우선 리모컨", grade: "전설", motif: "백우선(白羽扇)",
    bond: "sales", stats: {"skill": 3, "chemistry": 4}, desc: "부채 한 번에 회의가 정리된다"},
+  {id: "제갈량-목우유마", owner: "제갈량", faction: "촉", name: "제갈량의 목우유마 배송 로봇", grade: "전설", motif: "목우유마(木牛流馬)", art: "제갈량-목우유마",
+   bond: "diligence", stats: {"diligence": 4, "reputation": 3}, desc: "군량을 나르던 목우유마를 닮은 밤샘 자동 배송 로봇"},
   {owner: "황월영", faction: "촉", name: "황월영의 목인 청진기", grade: "희귀", motif: "목인(木人) 전승",
    bond: "sales", stats: {"skill": 3, "chemistry": 2}, desc: "환자 말을 끝까지 듣는 청진기"},
   {owner: "조운", faction: "촉", name: "조운의 용담 방탄 가방", grade: "희귀", motif: "용담창(龍膽槍)과 아두 구출",
@@ -84,6 +88,8 @@ const FAMOUS_ITEMS = [
    bond: "sales", stats: {"diligence": 4, "skill": 3}, desc: "의견을 다 듣고서 화면을 켠다"},
   {owner: "주유", faction: "오", name: "주유의 조율 금고", grade: "전설", motif: "적벽 화공과 곡조(曲有誤)",
    bond: "chemistry", stats: {"skill": 4, "reputation": 3}, desc: "음이 어긋나면 금고도 조율한다"},
+  {id: "주유-소화기", owner: "주유", faction: "오", name: "주유의 적벽 소화기", grade: "전설", motif: "적벽 화공(赤壁火攻)의 반전 소화기", art: "주유-소화기",
+   bond: "reputation", stats: {"chemistry": 4, "skill": 3}, desc: "불을 지피는 자, 불을 끄는 자 — 화재에 진심인 주유의 소화기"},
   {owner: "육손", faction: "오", name: "육손의 발화점 히트맵", grade: "전설", motif: "이릉(夷陵) 화공",
    bond: "diligence", stats: {"skill": 3, "chemistry": 4}, desc: "불이 붙을 자리를 미리 칠한다"},
   {owner: "대교", faction: "오", name: "대교의 피부 진단 루페", grade: "일반", motif: "강동의 미남",
@@ -114,8 +120,10 @@ const FAMOUS_ITEMS = [
    bond: "skill", stats: {"chemistry": 3}, desc: "물에도 뛰어들 준비된 검은띠"},
   {owner: "육항", faction: "오", name: "육항의 새벽 오븐 장갑", grade: "일반", motif: "명장의 후계",
    bond: "diligence", stats: {"skill": 3}, desc: "새벽 네 시 오븐을 여는 장인의 손"},
-  {owner: "여포", faction: "군웅", name: "여포의 적토 러닝머신", grade: "전설", motif: "방천화극(方天畫戟)과 적토마",
-   bond: "chemistry", stats: {"diligence": 4, "skill": 3}, desc: "링 밖에서도 달려 주는 적토마"},
+  {id: "여포-적토마", owner: "여포", faction: "군웅", name: "여포의 적토마 에디션", grade: "전설", motif: "적토마(赤兔馬) — 빨간 페라리", art: "여포-적토마",
+   bond: "chemistry", stats: {"diligence": 4, "skill": 3}, desc: "한 번 시동을 걸면 링 밖까지 단숨에 달려 주는 빨간 슈퍼카"},
+  {id: "여포-방천화극", owner: "여포", faction: "군웅", name: "여포의 방천화극 에디션", grade: "전설", motif: "방천화극(方天畫戟) — 낫 날 골프 드라이버", art: "여포-방천화극",
+   bond: "reputation", stats: {"skill": 4, "chemistry": 3}, desc: "한 번 휘두르면 코스 전체가 뒤집히는 초장타 드라이버"},
   {owner: "원술", faction: "군웅", name: "원술의 물려받은 금고 열쇠", grade: "일반", motif: "옥새 자칭(玉璽)",
    bond: "chemistry", stats: {"diligence": 3}, desc: "물려받은 금고를 직접 여는 날"},
   {owner: "초선", faction: "군웅", name: "초선의 폐월 요가매트", grade: "전설", motif: "폐월수화(閉月羞花)",
@@ -332,18 +340,51 @@ function famousSynergyLine(item, wearer){
     : FAMOUS_ORIGIN_LABEL[type] + " 착용 시 특전 · " + effect;
 }
 
-/* 장수 이름 → 그 장수의 명물. 프로필에서 장착 아이템을 찾을 때 쓴다. */
+/* 명물 id — 대부분 owner(장수 이름)와 같고(예: "조조"), 한 장수에 명물이 여럿이면(SSR 2칸) '여포-적토마' 처럼 항목별 id를 쓴다.
+   저장본의 business.famousItems · business.craftedFamous 값도 이 id다. 한 명물은 한 사람만 쓴다.
+   (2026-12-29 — SSR 4명(조조·제갈량·주유·여포)에게 전용 명물을 2개씩 두면서 id와 owner를 나눴다.) */
+for (const item of FAMOUS_ITEMS) if (!item.id) item.id = item.owner;
+const FAMOUS_ITEM_BY_ID = {};
 const FAMOUS_ITEM_BY_OWNER = {};
-for (const item of FAMOUS_ITEMS) FAMOUS_ITEM_BY_OWNER[item.owner] = item;
+for (const item of FAMOUS_ITEMS) {
+  FAMOUS_ITEM_BY_ID[item.id] = item;
+  (FAMOUS_ITEM_BY_OWNER[item.owner] = FAMOUS_ITEM_BY_OWNER[item.owner] || []).push(item);
+}
 
-function famousItemOf(owner){
-  return (typeof owner === "string" && FAMOUS_ITEM_BY_OWNER[owner]) || null;
+/* 예전 저장본의 명물 id 가 없어진 항목을 가리킬 때 이어 주는 표 — 적토 러닝머신은 적토마 에디션으로 잇는다.
+   (장료의 새벽 배송 쿨러는 id 가 owner 그대로 "장료"라 면접 평점표로 저절로 이어진다.) */
+const LEGACY_FAMOUS_IDS = {"여포": "여포-적토마"};
+
+/* 명물 id → 명물. 없으면 null. */
+function famousItemOf(id){
+  if (typeof id !== "string" || !id) return null;
+  return FAMOUS_ITEM_BY_ID[id] || null;
+}
+
+/* 장수 이름(owner) → 그 장수의 명물들. 한 명물뿐인 장수는 길이 1, SSR 4명은 길이 2다. */
+function famousItemsOfOwner(owner){
+  return (typeof owner === "string" && FAMOUS_ITEM_BY_OWNER[owner]) ? FAMOUS_ITEM_BY_OWNER[owner].slice() : [];
+}
+
+/* 명물 슬롯 수 — rarity 가 "SSR" 인 캐릭터(조조·제갈량·주유·여포)와
+   사장 등급(rankUpGradeOf >= 5, 회장 6 포함)으로 승급한 캐릭터만 2칸, 그 외는 1칸.
+   (2026-12-29 현민 님 "다른 캐릭터도 사장 등급까지 등급업하면 SSR로 바뀌어서. 하나씩 더 생기게") */
+function famousSlotLimit(name, business){
+  if (typeof CHARACTERS !== "undefined" && Array.isArray(CHARACTERS)) {
+    const person = CHARACTERS.find(entry => entry && entry.name === name);
+    if (person && person.rarity === "SSR") return 2;
+  }
+  if (business && typeof rankUpGradeOf === "function") {
+    try { if (rankUpGradeOf(business, name) >= 5) return 2; } catch (error) { /* 등급을 못 읽으면 1칸으로 둔다 */ }
+  }
+  return 1;
 }
 
 function famousItemImage(item){
   /* 스토리 등급 증거(아버지의 유품)는 유품 그림(assets/items/yupum/yupum-N.svg)을 쓴다. */
   if (item && item.story === "evidence") return yupumItemImage(item);
-  return "assets/items/" + encodeURIComponent(item.owner) + ".webp";
+  /* 항목 그림(art)이 있으면 그 파일, 없으면 지금처럼 장수 이름(owner) 파일. */
+  return "assets/items/" + encodeURIComponent(item.art || item.owner) + ".webp";
 }
 
 /* ── 아버지의 유품 3종 — 영물 등급의 스토리 아이템 (현민 님 2026-12-16) ───────────

@@ -1670,7 +1670,7 @@
           id: "s7-5",
           title: "명물 두 가지 장착",
           go: "staff",
-          desc: "수락 후 명물 아이템 두 가지를 서로 다른 점장·직원에게 장착한다.",
+          desc: "수락 후 명물 아이템 두 가지를 장착한다. 서로 다른 점장·직원에게 하나씩, 또는 SSR·사장 등급 장수 한 명에게 두 개를 장착해도 된다.",
           cond: {kind: "equipped", n: 2},
           cash: 500000,
           exp: 400
@@ -4403,13 +4403,16 @@
   function craftedCount(business) {
     return Array.isArray(business && business.craftedFamous) ? business.craftedFamous.length : 0;
   }
+  /* 장착한 명물 수 — 칸 배열(2026-12-29 SSR·사장 등급 2칸)이라 한 사람의 칸을 모두 센다. */
   function equippedCount(business) {
     var items = business && business.famousItems;
     if (!items || typeof items !== "object") return 0;
     var n = 0;
     for (var key in items) {
       if (!Object.prototype.hasOwnProperty.call(items, key)) continue;
-      if (items[key]) n += 1;
+      var value = items[key];
+      if (Array.isArray(value)) n += value.filter(Boolean).length;
+      else if (value) n += 1;
     }
     return n;
   }

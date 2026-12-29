@@ -3405,3 +3405,27 @@ dialog.sgb-chapter-intro.is-out { animation: sgbChapterIntroOut .3s ease-in both
 @media (prefers-reduced-motion: reduce) {
   .sm-remaining-go.is-payback-pulse { animation: none; outline: 2px solid #b6842d; outline-offset: 2px; }
 }
+
+/* =========================================================
+   2026-12-29 — 명물 2칸(SSR 캐릭터 조조·제갈량·주유·여포 · 사장 등급 승급)
+   사진 우하단 슬롯을 감싸는 틀: 1칸이면 지금처럼 하나, 2칸이면 나란히 둘.
+   ========================================================= */
+.profile-item-slots {
+  position: absolute; right: 5px; bottom: 5px; z-index: 2;
+  display: flex; align-items: center; gap: 5px;
+}
+.profile-item-slots .profile-item-slot { position: static; right: auto; bottom: auto; }
+.profile-item-slots.is-multi .profile-item-slot { width: 26px; height: 26px; font-size: 16px; }
+.profile-famous + .profile-famous { margin-top: 6px; }
+.profile-famous.is-multi { margin-top: 8px; min-height: 50px; padding: 7px 10px; }
+.famous-slot-tag {
+  flex: none; display: inline-block; padding: 1px 6px 2px; border-radius: 999px;
+  background: #3a2c1d; color: #ffe9b8; font-size: 9px; font-weight: 800; font-style: normal;
+  letter-spacing: .02em; line-height: 1.35;
+}
+
+/* 직원 상태창 명패 오른쪽 명물 칸 1~2개 */
+.op-slot-stack { display: flex; align-items: center; gap: 6px; align-self: center; }
+.op-slot-stack.is-multi { gap: 5px; }
+.op-slot-stack .op-slot { margin: 0; }
+.op-relic-effects { display: flex; flex-direction: column; gap: 4px; }
