@@ -10,22 +10,34 @@
      크기 2.9cqw(390px에서 약 10px). 증축(4·5층) 때 벽에 파묻히는 옥상 자리는 뺐다.
    · 2026-12-29 3차 (현민 님 "디자인 좀더 현실적으로 안될까? 색상이 너무 만화 같아"):
      반실사 3D 깃털 스프라이트 webp 8장(4색 × 앉음/비행) · 짹짹 효과음 3종 · 비행 날개 팔닥임.
+   · 2026-12-29 5차 (현민 님 "강 건너간 새는 확줄여줘 눈으로 잘 안보일 정도로" ·
+     "1장~2장 2마리 3장~5장 5마리 6장부터 7마리로 해줘"):
+     - 강 건너 6곳(L-far 3곳 · R-far 3곳)의 깊이 배율 s를 0.80~0.84 → 0.38~0.43으로 확 줄였다
+       (390px 기준 그림 길이 약 3.8~4.4px — 눈으로 겨우 보일 만큼 작은 원근감).
+       누름 영역(.bird-hit)은 역수 배율(--hit-inv, 하한 0.30) 덕분에 작아져도 그대로 30px.
+     - 장(business.story.chapter)별 마릿수: 1~2장 2마리 · 3~5장 5마리 · 6장부터 7마리.
+       보여 줄 순서 DISPLAY_ORDER = [0 초록 L-cherry-hi, 4 분홍 R-tree-mid, 1 분홍 L-edge-a,
+       2 빨강 L-tree-hi, 5 빨강 R-cherry-1, 3 파랑 L-far-a, 6 초록 R-mid-lt] —
+       2마리는 왼쪽 초록·오른쪽 분홍으로 색·구역이 퍼지게, 5·7마리는 그 위에 한 마리씩 더한다.
+       장이 바뀌거나 세이브가 바뀌면(퀘스트 완료 · DEV_STORY_NAV 테스트 이동) 새로고침 없이도
+       frame()이 0.6초마다 localStorage(sgb_beta_profile).business.story.chapter를 읽어
+       syncBirdCount()로 표시/숨김을 갱신한다(숨긴 새는 display:none · 비행 중이면 착지시켜 숨긴다).
    · 2026-12-29 4차 (현민 님 "새들 너무 같은 나무만 날아다녀 동선좀 다양하게 해줘
      건물 나무 말고 옆에 다른 나무 들에도 앉게") — 앉는 자리·비행 동선 대폭 확장:
      - PERCHES 10곳(건물 양옆 나무 3그루) → 26곳 / 8구역(zone):
-         L-far    왼쪽 먼 강변(강 건너 공원나무·수풀)      3곳  깊이 0.80~0.82
+         L-far    왼쪽 먼 강변(강 건너 공원나무·수풀)      3곳  깊이 0.38~0.40
          L-edge   왼쪽 가장자리 벚꽃나무(버튼 열과 간판 사이) 2곳  깊이 1.06~1.08 (가장 앞)
          L-cherry 왼쪽 벚꽃나무                              6곳  깊이 0.98~1.04
          L-tree   왼쪽 초록나무(이벤트 버튼 위)              4곳  깊이 0.94~1.00
          R-tree   오른쪽 초록나무                            4곳  깊이 0.94~1.00
          R-mid    오른쪽 가운데 초록나무(노래 이벤트·간판 뒤) 2곳  깊이 0.90~0.92
          R-cherry 오른쪽 벚꽃나무(버튼 열 왼쪽 가장자리)     2곳  깊이 0.96~0.98
-         R-far    오른쪽 먼 강변(강 건너 강변나무)          3곳  깊이 0.80~0.84
+         R-far    오른쪽 먼 강변(강 건너 강변나무)          3곳  깊이 0.40~0.43
        좌표는 배경 그림(assets/main-3d-toon-clean.webp, 1670×941)의 실제 잎(초록·분홍) 색 마스크로
        다시 재고, 상단 동전 바(y<15%)·좌우 버튼 열·이벤트/부지 간판·노래 이벤트 무대·하단 메뉴
        굵은 누름 영역(.hs·버튼)과 겹치지 않는 자리만 골랐다. 자리마다 `jr`(흔들림 비율)로
        좁은 자리(오른쪽 벚꽃·간판 옆)는 앉을 때 흔들림을 줄여 버튼·간판을 침범하지 않는다.
-     · 자리마다 `s`(깊이 배율: 먼 강변 0.80~0.84 · 앞쪽 가장자리 벚꽃 1.06~1.08) —
+     · 자리마다 `s`(깊이 배율: 먼 강변 0.38~0.43 · 앞쪽 가장자리 벚꽃 1.06~1.08) —
        비행 중에도 출발 나무 → 도착 나무 깊이로 서서히 커지거나 작아진다. 깊이와 무관하게
        누름 영역(.bird-hit)은 늘 390px에서 약 30px(요소의 --hit-inv 역수 배율).
      - 비행 동선: 2차 베지어(70% 같은 쪽 짧은 이동) → 3차 베지어 + 비행 스타일
@@ -81,9 +93,9 @@
      --------------------------------------------------------------- */
   var PERCHES = [
     /* ---- L-far: 강 건너 왼쪽 공원나무·수풀 (먼 강변, y 30~34) ---- */
-    { id: "L-far-a",       x: 18.9,  y: 30.4, zone: "L-far",    tree: "강 건너 왼쪽 공원나무",       s: 0.80, jr: 0.50 },
-    { id: "L-far-b",       x: 21.5,  y: 30.2, zone: "L-far",    tree: "강 건너 왼쪽 공원나무 둘째",  s: 0.82, jr: 0.50 },
-    { id: "L-far-c",       x: 24.8,  y: 32.0, zone: "L-far",    tree: "강 건너 왼쪽 수풀",           s: 0.82, jr: 0.50 },
+    { id: "L-far-a",       x: 18.9,  y: 30.4, zone: "L-far",    tree: "강 건너 왼쪽 공원나무",       s: 0.38, jr: 0.50 },
+    { id: "L-far-b",       x: 21.5,  y: 30.2, zone: "L-far",    tree: "강 건너 왼쪽 공원나무 둘째",  s: 0.40, jr: 0.50 },
+    { id: "L-far-c",       x: 24.8,  y: 32.0, zone: "L-far",    tree: "강 건너 왼쪽 수풀",           s: 0.40, jr: 0.50 },
     /* ---- L-edge: 왼쪽 가장자리 벚꽃나무 (버튼 열 x<8.1 과 간판 x>13 사이, 가장 앞) ---- */
     { id: "L-edge-a",      x: 9.95,  y: 59.7, zone: "L-edge",   tree: "왼쪽 가장자리 벚꽃나무 위",   s: 1.06, jr: 0.25 },
     { id: "L-edge-b",      x: 10.05, y: 62.3, zone: "L-edge",   tree: "왼쪽 가장자리 벚꽃나무 아래", s: 1.08, jr: 0.20 },
@@ -111,9 +123,9 @@
     { id: "R-cherry-1",    x: 86.0,  y: 47.5, zone: "R-cherry", tree: "오른쪽 벚꽃나무 위",          s: 0.96, jr: 0.10 },
     { id: "R-cherry-2",    x: 86.0,  y: 49.0, zone: "R-cherry", tree: "오른쪽 벚꽃나무 아래",        s: 0.98, jr: 0.10 },
     /* ---- R-far: 강 건너 오른쪽 강변나무 (먼 강변, y 32~34) ---- */
-    { id: "R-far-a",       x: 72.7,  y: 32.3, zone: "R-far",    tree: "강 건너 오른쪽 강변나무 첫째", s: 0.82, jr: 0.50 },
-    { id: "R-far-b",       x: 82.7,  y: 33.3, zone: "R-far",    tree: "강 건너 오른쪽 강변나무 둘째", s: 0.84, jr: 0.50 },
-    { id: "R-far-c",       x: 85.7,  y: 33.3, zone: "R-far",    tree: "강 건너 오른쪽 강변나무 셋째", s: 0.80, jr: 0.45 }
+    { id: "R-far-a",       x: 72.7,  y: 32.3, zone: "R-far",    tree: "강 건너 오른쪽 강변나무 첫째", s: 0.41, jr: 0.50 },
+    { id: "R-far-b",       x: 82.7,  y: 33.3, zone: "R-far",    tree: "강 건너 오른쪽 강변나무 둘째", s: 0.43, jr: 0.50 },
+    { id: "R-far-c",       x: 85.7,  y: 33.3, zone: "R-far",    tree: "강 건너 오른쪽 강변나무 셋째", s: 0.40, jr: 0.45 }
   ];
   var PIDX = {};
   PERCHES.forEach(function (p, i) { PIDX[p.id] = i; });
@@ -143,6 +155,19 @@
     { color: "red",   perchId: "R-cherry-1",  scale: 0.95, speed: 1.15, rest: 0.82, arc: 0.95, crossBias: 1.15, bob: 0.90 },
     { color: "green", perchId: "R-mid-lt",    scale: 0.96, speed: 1.00, rest: 1.12, arc: 0.90, crossBias: 0.95, bob: 1.00 }
   ];
+
+  /* 장별 마릿수 — 1~2장 2마리 · 3~5장 5마리 · 6장부터 7마리 (2026-12-29 현민 님
+     "1장~2장 2마리 3장~5장 5마리 6장부터 7마리로 해줘").
+     BIRD_DEFS 순서대로 앞에서 자르면 왼쪽에만 몰리므로, 보여 줄 순서를 따로 둔다:
+       2마리 = 0 초록 L-cherry-hi(왼쪽 벚꽃) + 4 분홍 R-tree-mid(오른쪽 초록나무) — 색·구역이 퍼지게
+       5마리 = + 1 분홍 L-edge-a · 2 빨강 L-tree-hi · 5 빨강 R-cherry-1
+       7마리 = + 3 파랑 L-far-a(강 건너) · 6 초록 R-mid-lt */
+  var DISPLAY_ORDER = [0, 4, 1, 2, 5, 3, 6];
+  function quotaForChapter(ch) {
+    if (ch >= 6) return 7;
+    if (ch >= 3) return 5;
+    return 2;
+  }
 
   /* 앉을 때 수관 안에서 조금씩 자리를 벗어나 있는 오프셋(%) — 자리마다 jr 비율을 곱한다 */
   var PERCH_JITTER = { x: 0.9, y: 0.6 };
@@ -217,6 +242,51 @@
   var lastTakeoffAt = -99999;
   var lastT = 0;
   var wasRunning = false;
+  var shownCount = -1;                /* 지금 보이는 새 마릿수 (2·5·7) */
+  var currentChapter = 1;             /* 마지막으로 읽은 스토리 장 */
+  var lastChapterAt = -99999;         /* 마지막으로 장을 확인한 프레임 시각(performance.now) */
+  var CHAPTER_POLL_MS = 600;          /* 장 변경을 새로고침 없이 따라가려고 0.6초마다 확인 */
+
+  /* 지금 스토리 장 — 세이브(localStorage sgb_beta_profile)의 business.story.chapter.
+     없거나 읽지 못하면 1장(2마리)으로 본다. */
+  function readChapter() {
+    try {
+      var save = JSON.parse(window.localStorage.getItem("sgb_beta_profile") || "null");
+      var ch = Math.floor(Number(save && save.business && save.business.story && save.business.story.chapter) || 1);
+      return ch >= 1 ? ch : 1;
+    } catch (e) { return 1; }
+  }
+
+  /* 보이는 새 표시 — 켜면 다시 날 시간을 새로 잡고, 끄면 비행 중인 새는 먼저 내려앉힌 뒤 숨긴다 */
+  function applyShown(n, now) {
+    shownCount = n;
+    var set = {};
+    for (var k = 0; k < n && k < DISPLAY_ORDER.length; k++) set[DISPLAY_ORDER[k]] = true;
+    for (var i = 0; i < birds.length; i++) {
+      var b = birds[i];
+      var on = !!set[i];
+      if (on === !!b.shown) continue;
+      b.shown = on;
+      if (on) {
+        b.el.style.display = "";
+        if (now != null) scheduleNext(b, now, true);
+        applyBox(b);
+      } else {
+        if (b.state === "fly") finishFlight(b, now);
+        el_landClear(b);
+        b.el.style.display = "none";
+      }
+    }
+  }
+
+  /* 현재 장을 읽어 보이는 마릿수를 맞춘다 — 장이 바뀌었을 때만 표시/숨김을 바꿔 끊김을 막는다 */
+  function syncBirdCount(now, force) {
+    lastChapterAt = now;
+    currentChapter = readChapter();
+    var n = quotaForChapter(currentChapter);
+    if (n !== shownCount || force) applyShown(n, now);
+    return n;
+  }
 
   BIRD_DEFS.forEach(function (def, i) {
     var homeIdx = PIDX[def.perchId];
@@ -241,6 +311,7 @@
     /* 앉은 자세 까딱임 — 새마다 주기를 조금씩 다르게 */
     el.style.setProperty("--idle-dur", rand(3.8, 5.6).toFixed(2) + "s");
     el.style.setProperty("--idle-delay", (-rand(0, 4)).toFixed(2) + "s");
+    el.style.display = "none";       /* 처음엔 숨김 — 장에 맞는 마릿수만 init 의 syncBirdCount 가 보여 준다 */
     birdsLayer.appendChild(el);
 
     var p = PERCHES[homeIdx];
@@ -262,7 +333,8 @@
       bounces: 2, bobAmp: 0.8,
       prevZone: null, lastPerchIdx: null,
       chirpTimer: 0, landTimer: 0,
-      lastSfx: null
+      lastSfx: null,
+      shown: false
     };
     /* 처음엔 오른쪽(또는 왼쪽)을 번갈아 보고 있게 */
     b.face = i % 2 ? -1 : 1;
@@ -286,6 +358,8 @@
     if (!clientX && !clientY) return null;          /* 키보드·프로그램 클릭은 자기 새 그대로 */
     var best = null, bestD = Infinity;
     for (var i = 0; i < birds.length; i++) {
+      var b = birds[i];
+      if (!b.shown) continue;
       var r = birds[i].el.getBoundingClientRect();
       var dx = clientX - (r.left + r.width / 2), dy = clientY - (r.top + r.height / 2);
       var d = dx * dx + dy * dy;
@@ -303,8 +377,9 @@
   }
 
   function applyBox(b) {
-    /* 누름 영역은 깊이(먼 새는 작게)와 무관하게 390px에서 늘 30px 안팎이 되게 역수 배율을 넘긴다 */
-    var inv = 1 / Math.max(0.5, b.scale * b.depth);
+    /* 누름 영역은 깊이(먼 새는 작게)와 무관하게 390px에서 늘 30px 안팎이 되게 역수 배율을 넘긴다.
+       하한 0.30 — 강 건너 새(0.38~0.43 × scale 0.95~1.0 ≈ 0.36~0.43)까지도 30px를 그대로 지킨다 */
+    var inv = 1 / Math.max(0.30, b.scale * b.depth);
     b.el.style.setProperty("--hit-inv", inv.toFixed(3));
     b.el.style.transform =
       "translate3d(" + (b.x * size.w / 100).toFixed(2) + "px," + (b.y * size.h / 100).toFixed(2) + "px,0) " +
@@ -322,7 +397,7 @@
 
   function flyingCount() {
     var n = 0;
-    for (var i = 0; i < birds.length; i++) if (birds[i].state === "fly") n++;
+    for (var i = 0; i < birds.length; i++) if (birds[i].shown && birds[i].state === "fly") n++;
     return n;
   }
 
@@ -331,7 +406,7 @@
     var cnt = {}, taken = {};
     for (var j = 0; j < birds.length; j++) {
       var o = birds[j];
-      if (o === b) continue;
+      if (o === b || !o.shown) continue;
       var zi = (o.state === "fly") ? o.flyTo : o.perchIdx;
       if (zi == null || zi < 0) continue;
       var z = PERCHES[zi].zone;
@@ -613,6 +688,7 @@
     }
     for (var i = 0; i < birds.length; i++) {
       var b = birds[i];
+      if (!b.shown) continue;
       if (b.state === "perch") {
         if (autoFly && now >= b.nextFlyAt) {
           if (flyingCount() >= MAX_FLYING || now - lastTakeoffAt < MIN_TAKEOFF_GAP) {
@@ -661,18 +737,21 @@
     if (!wasRunning) {
       wasRunning = true;
       dt = 0;
-      for (var i = 0; i < birds.length; i++) scheduleNext(birds[i], now, true);
+      /* 메인 화면으로 돌아오면 장도 다시 읽고, 보이는 새들의 다음 비행을 새로 잡는다 */
+      syncBirdCount(now, false);
+      for (var j = 0; j < birds.length; j++) if (birds[j].shown) scheduleNext(birds[j], now, true);
     }
+    if (now - lastChapterAt >= CHAPTER_POLL_MS) syncBirdCount(now, false);
     if (dt <= 0) return;
     tick(now);
   }
 
-  /* 처음 배치 — 메인 화면이 아니어도 자리는 잡아 둔다 */
+  /* 처음 배치 — 메인 화면이 아니어도 자리는 잡아 둔다 (장에 맞는 마릿수만 보이게) */
   (function init() {
     var now = performance.now();
+    syncBirdCount(now, true);
     for (var i = 0; i < birds.length; i++) {
-      scheduleNext(birds[i], now, true);
-      applyBox(birds[i]);
+      if (birds[i].shown) applyBox(birds[i]);
     }
   })();
   requestAnimationFrame(frame);
@@ -694,6 +773,7 @@
         depth: +b.depth.toFixed(3), zone: PERCHES[zi].zone, perchId: PERCHES[zi].id, style: b.style,
         prevZone: b.prevZone,
         sfx: b.lastSfx,
+        shown: !!b.shown,
         rect: { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }
       };
     });
@@ -701,6 +781,11 @@
 
   window.SGBBirds = {
     list: list,
+    /* 지금 스토리 장과 장별로 정해진 마릿수 — 검증·디버그용 */
+    chapter: function () { return currentChapter; },
+    quota: function () { return shownCount; },
+    /* 지금 바로 장을 다시 읽어 마릿수를 맞춘다(보통은 frame 이 0.6초마다 한다) */
+    sync: function () { var n = syncBirdCount(performance.now(), false); return { chapter: currentChapter, quota: n }; },
     perches: function () {
       return PERCHES.map(function (p) { return { id: p.id, x: p.x, y: p.y, zone: p.zone, tree: p.tree, s: p.s, jr: p.jr }; });
     },
