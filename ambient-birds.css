@@ -17,10 +17,12 @@
        펄스(.bird-fly → bird-wingbeat) + 몸의 유선형 잔물결(.bird-inner → bird-fly-bob).
    · #ambientLayer 안에 .sgb-birds 판을 하나 만들어 그 위에 .sgb-bird 를 %(그림 기준)로 둔다.
      레이어 전체는 pointer-events:none 이고 새 요소(.sgb-bird)만 pointer-events:auto.
-   · 크기는 cqw(그림 폭 기준 %) — 2026-12-29 현민 님 "더 작게"로 4.5cqw → 2.9cqw.
-     390px 화면에서 새 그림 길이 약 10.3px (옥상 환기구·수풀에 견줘 작고 귀여운 나무 새).
+   · 크기는 cqw(그림 폭 기준 %) — 2026-12-29 현민 님 "더 작게"로 4.5cqw → 2.9cqw,
+     "새로만든 새 7마리 크기좀 더 줄여줄수 있어?"로 2.9cqw → 2.1cqw (약 28% 축소).
+     390px 화면에서 새 그림 길이 약 6.4~7.8px (앞쪽 나무 새 — 옥상 환기구·수풀에 견줘
+     작고 귀여운 나무 새). 강 건너 먼 6곳은 JS 깊이 배율 s 0.46~0.50 로 보정해 약 3.2~3.7px.
    · 누름 영역(.bird-hit)은 새 몸보다 넓은 투명 원(7.8cqw ≈ 390px에서 30px) — 크기가
-     줄어도 손가락 터치는 그대로 편하게.
+     줄어도 손가락 터치는 그대로 편하게(JS --hit-inv 역수 배율로 화면 기준 30px 유지).
    ========================================================================= */
 .sgb-birds{
   position:absolute; inset:0; overflow:visible;
@@ -29,7 +31,7 @@
 
 .sgb-bird{
   position:absolute; left:0; top:0;
-  width:2.9cqw; height:auto; margin:0; padding:0; border:0; background:none;
+  width:2.1cqw; height:auto; margin:0; padding:0; border:0; background:none;
   pointer-events:auto; cursor:pointer;
   -webkit-tap-highlight-color:transparent;
   -webkit-user-select:none; user-select:none;
