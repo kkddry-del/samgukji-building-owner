@@ -1,0 +1,128 @@
+/* =========================================================================
+   메인 화면 밤하늘 — 실제 달(월령 반영)·은은한 달빛·잔잔한 별 (ambient-moon.js)
+   -------------------------------------------------------------------------
+   2026-12-29 현민 님 통화: "근데 배경이랑 어울리게 실제 모습 같아야돼",
+   "은은하게 빛나게", "너무 크지 않게", "이쁘게".
+   · 밤(#s-main.is-night — 서울 18시~06시)일 때만 보인다. 낮에는 display:none,
+     opacity:0 — 낮 화면은 한 픽셀도 바뀌지 않는다.
+   · 달 — 실제 보름달 사진풍 에셋 assets/ambient/moon-full.webp(512² RGBA, 검은
+     테두리 없음)를 <canvas> 에 얹고, 실제 삭일(2026-12-09 00:52 UTC)과 삭망월
+     29.53058867일로 계산한 오늘의 월령(0~1)만큼만 조명 경계선(terminator)을
+     그려 초승달·상현달·보름달·하현달·그믐달을 만든다. 어두운 면은 지구조
+     (earthshine)로 아주 옅게 남는다. (그리는 일은 ambient-moon.js)
+   · 자리·크기 — 390px 기준 지름 20px(5.13cqw). 상단 자원 바(y<19)와 세력 배지
+     (y>47), 오른쪽 메뉴(x>341), 5층 증축 옥상(x<262) 사이의 빈 하늘
+     x 313px · y 32px(80.26% · 14.56%). 26px 둘레가 모두 비어 있다.
+   · 빛 — 달 뒤 아이보리-실버 라디얼 헤일로(달 지름의 3.2배), opacity .24~.34를
+     8.2초에 아주 천천히 숨 쉰다(screen). 흰색 번쩍임·네온 없음.
+   · 별 — 달 주변과 상단 하늘 여백에 1.1~2.0px 별 14개. 3.4~5.8초 엇박자로
+     은은하게 반짝인다. 모두 같은 하늘 빈 자리(증축 0~5층 모두에서 UI·옥상을
+     피하는 곳)에만 둔다.
+   · 달 원반 — 2026-12-29 다듬기: opacity .78 · blur(.45px) · contrast(.82) ·
+     saturate(.72)로 대기 속에 은은하게. (normal 합성 — 밤하늘보다 어두워지지 않음)
+   · 전부 pointer-events:none — 버튼·새·말풍선 클릭을 막지 않는다.
+   · 기존 밤하늘 SVG(.night-city)의 납작한 원형 달(.moon-halo · #nightMoon
+     원)은 숨긴다. 그 SVG의 옅은 고정 별들은 그대로 둔다.
+   ========================================================================= */
+
+.sgb-moon-sky{
+  position:absolute; inset:0; overflow:visible;
+  display:none; opacity:0;
+  pointer-events:none;
+  -webkit-user-select:none; user-select:none;
+  z-index:1;
+}
+#s-main.is-night .sgb-moon-sky{
+  display:block; opacity:1;
+  animation:sgb-moon-sky-in 1.2s ease-out both;
+}
+@keyframes sgb-moon-sky-in{ from{opacity:0;} to{opacity:1;} }
+
+/* ---------- 달 ---------- */
+.sgb-moon{
+  position:absolute;
+  left:var(--mx, 80.26%); top:var(--my, 14.56%);
+  width:var(--md, 5.13cqw); height:var(--md, 5.13cqw);
+  transform:translate(-50%, -50%);
+  pointer-events:none;
+}
+
+/* 아이보리-실버 헤일로 — 달 지름의 3.2배. 아주 천천히 숨 쉰다 */
+.sgb-moon-halo{
+  position:absolute; left:50%; top:50%;
+  width:320%; height:320%;
+  margin:0; padding:0; border:0;
+  transform:translate(-50%, -50%);
+  border-radius:50%;
+  pointer-events:none;
+  background:radial-gradient(closest-side,
+    rgba(255,248,226,1)    0%,
+    rgba(255,246,220,1)   31%,
+    rgba(255,242,212,.72) 43%,
+    rgba(250,240,216,.42) 58%,
+    rgba(232,235,255,.18) 76%,
+    rgba(206,220,255,0)  100%);
+  mix-blend-mode:screen;
+  opacity:.3;
+  animation:sgb-moon-halo-breathe 8.2s ease-in-out infinite;
+}
+@keyframes sgb-moon-halo-breathe{
+  0%, 100%{ opacity:.24; }
+  46%     { opacity:.34; }
+  72%     { opacity:.28; }
+}
+
+/* 달 원반 — JS 캔버스가 월령대로 조명 부분만 그린다(투명 배경).
+   2026-12-29 현민 님 "좀만더 흐릿하게 보여줄수 없을까? 살짝만 너무 그래픽 달처럼
+   보여서" — 390px에서 지름 20px 달이 스티커처럼 또렷하지 않도록, 미세한 대기
+   흐림(blur 0.45px)과 낮춘 대비·채도(contrast .82 · saturate .72), 그리고
+   opacity .78로 밤하늘 남색이 살짝 비쳐 스며들게 한다. 달빛 헤일로·별·위치·
+   크기는 그대로. */
+.sgb-moon-disc{
+  position:absolute; inset:0;
+  width:100%; height:100%;
+  display:block; margin:0; padding:0; border:0;
+  pointer-events:none;
+  opacity:.78;
+  filter:blur(0.45px) contrast(0.82) saturate(0.72);
+  -webkit-filter:blur(0.45px) contrast(0.82) saturate(0.72);
+}
+
+/* ---------- 잔잔한 별 ---------- */
+.sgb-star{
+  position:absolute;
+  left:var(--sx, 50%); top:var(--sy, 20%);
+  width:var(--ss, .35cqw); height:var(--ss, .35cqw);
+  margin:0; padding:0; border:0;
+  border-radius:50%;
+  transform:translate(-50%, -50%);
+  pointer-events:none;
+  background:radial-gradient(closest-side,
+    rgba(255,252,240,1)    0%,
+    rgba(248,248,255,.94) 46%,
+    rgba(216,229,255,.34) 74%,
+    rgba(204,220,255,0)  100%);
+  opacity:var(--sbase, .45);
+  animation:sgb-star-twinkle var(--sdur, 4.4s) ease-in-out var(--sdelay, 0s) infinite;
+  will-change:opacity;
+}
+@keyframes sgb-star-twinkle{
+  0%, 100%{ opacity:var(--smin, .2); transform:translate(-50%, -50%) scale(.90); }
+  42%     { opacity:var(--smax, .8); transform:translate(-50%, -50%) scale(1.08); }
+  70%     { opacity:var(--smin, .2); transform:translate(-50%, -50%) scale(.96); }
+}
+
+/* 기존 밤하늘 SVG의 납작한 원형 달은 숨긴다(새 달로 대체) */
+#s-main.is-night .night-city .moon-halo,
+#s-main.is-night .night-city-art circle[mask="url(#nightMoon)"]{ display:none; }
+
+/* 움직임 줄이기 — 숨쉬기·반짝임을 멈추고 차분한 한 장면만 */
+@media (prefers-reduced-motion: reduce){
+  #s-main.is-night .sgb-moon-sky{ animation:none; opacity:1; }
+  .sgb-moon-halo{ animation:none; opacity:.3; }
+  .sgb-star{
+    animation:none;
+    opacity:var(--sbase, .45);
+    transform:translate(-50%, -50%);
+  }
+}
