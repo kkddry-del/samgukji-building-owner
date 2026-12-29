@@ -1,6 +1,6 @@
 "use strict";
 
-// 아르바이트 전용 캐릭터 — 초상화 + SD 세트 (학생 20명과 은행 직원 하은서).
+// 아르바이트 전용 캐릭터 — 초상화 + SD 세트 (학생 20명과 은행 직원 하태후).
 // 16~21세 학생 아르바이트생만 모은 전용 풀입니다. 남 10명 · 여 10명, 가장 어린 16세가 2명.
 // 기존 일반인 풀(normal-characters.js · promo-girls.js · student-girls.js · sd-citizens-extra.js)과
 // 이름·직업이 겹치지 않게 따로 두었고, 그 풀에는 섞지 않습니다.
@@ -392,8 +392,8 @@ const PART_TIME_CHARACTERS = [
   },
   {
     "id": "ha-eunseo",
-    "name": "하은서",
-    "nameEn": "Ha Eunseo",
+    "name": "하태후",
+    "nameEn": "Ha Taehu",
     "nationality": "한국",
     "gender": "여",
     "age": 29,
