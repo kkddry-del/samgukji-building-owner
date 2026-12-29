@@ -6609,10 +6609,10 @@
       || chapter > 1 || cleared.length > 0) {
       add({
         title: "은행 대출 승인 전화", art: "assets/guide/하은서.webp",
-        lines: [{who: "하은서", text: "안녕하세요. 지난번에 연락드렸던 성남중앙은행 하은서입니다. 건물 담보로 신청하신 대출 1억 원이 승인되어 연락드렸습니다. 저희 은행을 이용해 주셔서 감사합니다."}]
+        lines: [{who: "하태후", text: "안녕하세요. 지난번에 연락드렸던 성남중앙은행 하태후입니다. 건물 담보로 신청하신 대출 1억 원이 승인되어 연락드렸습니다. 저희 은행을 이용해 주셔서 감사합니다."}]
       }, {
         id: "bank-call",
-        label: "은행 직원 통화 · 하은서 대출 승인 전화",
+        label: "은행 직원 통화 · 하태후 대출 승인 전화",
         src: "assets/story/films/bank-approval-call-ending.mp4.b64",
         encoded: true,
       });
