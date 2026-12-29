@@ -6,41 +6,56 @@
       있을까요? 나무에 앉아 있다가. 가끔씩 나무 사이로 날아다니는."
      "누르면 짹짹거리는." / "색깔별로. 초록색, 분홍색, 빨간색, 파란색."
      → "좀 주위 풍경이랑 어울려 주게 하고. 현실감 있게 만들어 주고. 어색하면 안 돼."
-   · 배경 그림(assets/main-3d-toon-clean.webp, 1670×941)의 실제 나무 수관 자리를
-     그림 기준 %(x 가로, y 세로)로 재서 앉는 자리(PERCHES — 10곳)를 정했다.
-     왼쪽 분홍 벚꽃나무(4) · 왼쪽 초록나무(2) · 오른쪽 초록나무(4) — 이 셋뿐이다.
    · 2026-12-29 2차 (현민 님 "더 작게" · "건물에 앉아 있으면 건물 올라가면 어디 앉아있어?"):
-     - 크기: .sgb-bird 폭 4.5cqw → 2.9cqw (390px에서 그림 길이 약 9.7px). 누름 영역은 7.8cqw(약 30px) 유지.
-     - 앉는 자리(PERCHES): 증축(4·5층, --ext-lift 최대 26.46%)으로 건물이 올라가면 옥상 수풀
-       자리는 벽에 파묻히므로 **옥상·건물 자리를 전부 뺐다**. 양옆 실제 나무 수관 셋(왼쪽 벚꽃나무 ·
-       왼쪽 초록나무 · 오른쪽 초록나무)만 쓰고, 왼쪽 초록나무 자리는 이벤트 버튼(x 26.1~34.0,
-       y 50.0~55.4%) 왼쪽·위 잎 안쪽으로 옮겼다. 수관 좌표는 배경 그림 1670×941에서 잎(초록·분홍)
-       마스크를 다시 재서 잡았다.
-     - 비행: 건너편 나무로 갈 때는 frame[data-ext]를 읽어 옥상 판(.ef-roofcap 꼭대기 =
-       32.8% - 8.82%×ext)보다 FLY_CLEARANCE(4.6%) 만큼 더 위로 호를 올린다
-       (ext=0 이면 28.2%, ext=3 이면 1.7% 언저리 — 5층이면 지붕이 화면 맨 위에 온다).
-       같은 쪽 나무·가지 사이는 낮은 호(23% 안 자리 위주, 70%) 로 훌쩍 옮겨 다닌다.
-       기울기는 진행 방향(베지어 접선)을 따라 오르며 들리고 내려앉으며 숙인다.
-       비행 자세(bird-fly)는 발을 숨기고(opacity:0), 몸을 살짝 눕힌 유선형(scale 1.06,.87),
-       꼬리를 펴고 두 날개를 엇박으로 팔닥인다.
-   · 앉는 자리는 모두 y 43~52% (수관 높이) — 도로·보도·간판·HUD 버튼이 없는 곳.
+     크기 2.9cqw(390px에서 약 10px). 증축(4·5층) 때 벽에 파묻히는 옥상 자리는 뺐다.
    · 2026-12-29 3차 (현민 님 "디자인 좀더 현실적으로 안될까? 색상이 너무 만화 같아"):
-     - 인라인 SVG(형광빛 연두·쨍한 분홍·원색 빨강·쨍한 파랑 + 검은 테두리)를 버리고,
-       실제 명금류(참새·핀치 크기)처럼 보이는 반실사 3D 깃털 스프라이트로 바꿨다.
-       assets/ambient/bird-{green|pink|red|blue}-{perch|fly}.webp (256×256, 투명 알파).
-       색은 차분한 자연색 — 올리브 그린 · 더스티 로즈 · 벽돌빛 로빈 레드 · 슬레이트 블루.
-       검은 만화 테두리 없음, 부드러운 깃털 결·자연광 명암, 다크 비드 눈.
-     - 스프라이트는 <img> 가 아니라 <span> 의 CSS background-image 로 띄운다
-       (ambient.js 의 카드 띄우기 onUp: IMG · .amb.ped 에 100% 걸리지 않는다).
-     - 날갯짓은 fly 스프라이트 자체의 미세 scaleY 펄스(CSS .bird-fly · 0.095s)와
-       몸의 유선형 bob(.bird-inner)으로 만든다. 발은 fly 스프라이트에 아예 없다(접힘).
+     반실사 3D 깃털 스프라이트 webp 8장(4색 × 앉음/비행) · 짹짹 효과음 3종 · 비행 날개 팔닥임.
+   · 2026-12-29 4차 (현민 님 "새들 너무 같은 나무만 날아다녀 동선좀 다양하게 해줘
+     건물 나무 말고 옆에 다른 나무 들에도 앉게") — 앉는 자리·비행 동선 대폭 확장:
+     - PERCHES 10곳(건물 양옆 나무 3그루) → 26곳 / 8구역(zone):
+         L-far    왼쪽 먼 강변(강 건너 공원나무·수풀)      3곳  깊이 0.80~0.82
+         L-edge   왼쪽 가장자리 벚꽃나무(버튼 열과 간판 사이) 2곳  깊이 1.06~1.08 (가장 앞)
+         L-cherry 왼쪽 벚꽃나무                              6곳  깊이 0.98~1.04
+         L-tree   왼쪽 초록나무(이벤트 버튼 위)              4곳  깊이 0.94~1.00
+         R-tree   오른쪽 초록나무                            4곳  깊이 0.94~1.00
+         R-mid    오른쪽 가운데 초록나무(노래 이벤트·간판 뒤) 2곳  깊이 0.90~0.92
+         R-cherry 오른쪽 벚꽃나무(버튼 열 왼쪽 가장자리)     2곳  깊이 0.96~0.98
+         R-far    오른쪽 먼 강변(강 건너 강변나무)          3곳  깊이 0.80~0.84
+       좌표는 배경 그림(assets/main-3d-toon-clean.webp, 1670×941)의 실제 잎(초록·분홍) 색 마스크로
+       다시 재고, 상단 동전 바(y<15%)·좌우 버튼 열·이벤트/부지 간판·노래 이벤트 무대·하단 메뉴
+       굵은 누름 영역(.hs·버튼)과 겹치지 않는 자리만 골랐다. 자리마다 `jr`(흔들림 비율)로
+       좁은 자리(오른쪽 벚꽃·간판 옆)는 앉을 때 흔들림을 줄여 버튼·간판을 침범하지 않는다.
+     · 자리마다 `s`(깊이 배율: 먼 강변 0.80~0.84 · 앞쪽 가장자리 벚꽃 1.06~1.08) —
+       비행 중에도 출발 나무 → 도착 나무 깊이로 서서히 커지거나 작아진다. 깊이와 무관하게
+       누름 영역(.bird-hit)은 늘 390px에서 약 30px(요소의 --hit-inv 역수 배율).
+     - 비행 동선: 2차 베지어(70% 같은 쪽 짧은 이동) → 3차 베지어 + 비행 스타일
+         hop   (같은 쪽 이웃 나무로 낮은 아치)
+         swoop (같은 쪽: 잠깐 내려갔다가 솟구치는 S자)
+         loop  (같은 쪽: 화면 바깥으로 날아갔다 다시 들어와 다른 나무에 앉기 —
+                가장자리 너머로 사라졌다 다른 높이로 돌아오며 몸을 뒤집는다)
+         arc   (횡단 아치 — 건물 가운데 밴드 x 40~56%를 옥상 위로)
+         soar  (횡단: 꼭 더 높이 솟는 아치 — 여분 높이 1.6~4%×arc)
+       횡단은 3차 베지어 제어 높이를 닫힌 식으로 풀어(Y=min (ceiling-q³sy-t³ty)/3tq)
+       밴드 안 모든 점이 ceiling 위에 오게 한다 — ext0 ≈ 28.2%, ext3 ≈ 1.8%.
+       새마다 speed(빠르기)·rest(쉬는 시간)·arc(호 높이)·crossBias(횡단 성향)·bob(잔물결) 성격이
+       다르다. 기울기는 3차 베지어 접선을 따라 들리고 숙이며, loop 에서 방향을 되돌릴 때 몸도
+       뒤집어 진행 방향(face)을 바꾼다.
+     - 목표 선택: 구역 정원(ZONES[z].cap — 큰 나무 L-cherry·R-tree 만 2마리, 나머지 1마리)을
+       지켜 빈 구역·다른 구역을 우선한다. 직전에 있던 구역(prevZone)과 직전 자리(lastPerchIdx)는
+       피하고(되돌아가기 금지), 횡단(L↔R)에 3.4배·같은 쪽 다른 나무 1.75배·먼 강변 1.25배·
+       앞↔뒤 깊이 차 0.07 이상 1.3배·이미 새가 있는 나무는 0.5배 가중치.
+       같은 나무 안 자리 옮김은 다른 구역이 다 찼을 때만 0.16배로 아주 드물게(직전 구역으로 되돌아가기보다 우선).
+     - 처음 7마리도 7개 서로 다른 구역에 한 마리씩 앉아 있고(오른쪽 먼 강변 R-far 만 비어
+       시작해 첫 비행의 목표가 된다), 비행이 끝나면 빈 구역을 채우며 자리가 옮겨 간다.
+   · 앉는 자리는 모두 y 30~62% — 도로·보도·HUD 버튼이 없는 수관 높이(먼 강변 30~34% · 가장자리 벚꽃 60~62%).
    · .sgb-bird 만 pointer-events:auto, 누름 영역(.bird-hit)은 7.8cqw(390px에서 약 30px).
      누르면 window.SGBAudio.sfx("sfx-bird-1~3", {gain:1.4}) 중 하나를 랜덤 재생 + 폴짝.
-   · 상태머신: perch(앉음, 8~25초 랜덤 대기) → fly(곡선 포물선 호 + 잔물결 바운딩,
-     팔닥임은 CSS) → 다른 수관에 내려앉음. 한 번에 최대 2마리만 난다.
+   · 상태머신: perch(앉음, 새마다 다른 6~30초 대기) → fly(3차 베지어 곡선 비행 + 잔물결) →
+     다른 구역 수관에 내려앉음. 한 번에 최대 2마리만 난다.
    · prefers-reduced-motion:reduce → 날아다니지 않고 앉아만 있으며 누르면 소리는 난다.
    · 메인 화면(#s-main.is-active)이 아니거나 document.hidden 이면 업데이트를 멈춘다.
-   · 테스트 훅: window.SGBBirds = { list(), fly(i, target), perchAll(), chirp(i), auto(on), perches(), roofTop(), freeze(on) }
+   · 테스트 훅: window.SGBBirds = { list(), fly(i, target), perchAll(), chirp(i), auto(on),
+     perches(), zones(), roofTop(), freeze(on), style(name), pickNext(i), simulate(n) }
    ========================================================================= */
 (function () {
   "use strict";
@@ -61,46 +76,83 @@
   function spriteURL(color, pose) { return "url(\"" + SPRITE_BASE + color + "-" + pose + ".webp\")"; }
 
   /* ---------------------------------------------------------------
-     1. 앉는 자리 — 배경 그림(1670×941)에서 잰 수관 %좌표
-        (390 세로 화면에서 좌우 버튼 열 x<11% · x>87.5% 을 피해, 보이는 수관만)
+     1. 앉는 자리 — 배경 그림(1670×941)에서 잰 수관 %좌표 (26곳 · 8구역)
+        x: 그림 가로 % · y: 그림 세로 % · s: 깊이 배율(먼 곳 <1< 가까운 곳) · jr: 흔들림 비율
      --------------------------------------------------------------- */
   var PERCHES = [
-    /* 왼쪽 분홍 벚꽃나무 (수관 x 12~21, y 42~53) */
-    { id: "L-cherry-hi",  x: 15.6, y: 44.9, tree: "왼쪽 벚꽃나무 위" },
-    { id: "L-cherry-lo",  x: 14.0, y: 51.0, tree: "왼쪽 벚꽃나무 아래" },
-    { id: "L-cherry-rt",  x: 18.4, y: 48.3, tree: "왼쪽 벚꽃나무 오른쪽" },
-    { id: "L-cherry-lt",  x: 13.6, y: 47.2, tree: "왼쪽 벚꽃나무 왼쪽" },
-    /* 왼쪽 초록나무 (수관 x 24~31, y 44.5~53) — 이벤트 버튼(x 26.1~34.0, y 50.0~55.4)
-       왼쪽·위 잎 안쪽. 버튼 바로 위에 걸터앉아 보이던 자리(27.5, 47.8)를 옮겼다. */
-    { id: "L-tree-hi",    x: 26.4, y: 45.9, tree: "왼쪽 초록나무 위" },
-    { id: "L-tree-lt",    x: 24.2, y: 46.9, tree: "왼쪽 초록나무 왼쪽" },
-    /* 오른쪽 초록나무 (수관 x 71~76.5, y 42.5~52) — 등잔(x 74.3~, y 49.8~)과 건물 벽(x~70.2)을 피해 */
-    { id: "R-tree-1",     x: 71.8, y: 46.0, tree: "오른쪽 초록나무 왼쪽" },
-    { id: "R-tree-top",   x: 73.4, y: 43.8, tree: "오른쪽 초록나무 위" },
-    { id: "R-tree-mid",   x: 75.2, y: 46.5, tree: "오른쪽 초록나무 가운데" },
-    { id: "R-tree-lo",    x: 72.4, y: 49.5, tree: "오른쪽 초록나무 아래" }
+    /* ---- L-far: 강 건너 왼쪽 공원나무·수풀 (먼 강변, y 30~34) ---- */
+    { id: "L-far-a",       x: 18.9,  y: 30.4, zone: "L-far",    tree: "강 건너 왼쪽 공원나무",       s: 0.80, jr: 0.50 },
+    { id: "L-far-b",       x: 21.5,  y: 30.2, zone: "L-far",    tree: "강 건너 왼쪽 공원나무 둘째",  s: 0.82, jr: 0.50 },
+    { id: "L-far-c",       x: 24.8,  y: 32.0, zone: "L-far",    tree: "강 건너 왼쪽 수풀",           s: 0.82, jr: 0.50 },
+    /* ---- L-edge: 왼쪽 가장자리 벚꽃나무 (버튼 열 x<8.1 과 간판 x>13 사이, 가장 앞) ---- */
+    { id: "L-edge-a",      x: 9.95,  y: 59.7, zone: "L-edge",   tree: "왼쪽 가장자리 벚꽃나무 위",   s: 1.06, jr: 0.25 },
+    { id: "L-edge-b",      x: 10.05, y: 62.3, zone: "L-edge",   tree: "왼쪽 가장자리 벚꽃나무 아래", s: 1.08, jr: 0.20 },
+    /* ---- L-cherry: 왼쪽 벚꽃나무 (수관 x 12~21, y 42~53) ---- */
+    { id: "L-cherry-hi",   x: 15.6,  y: 44.9, zone: "L-cherry", tree: "왼쪽 벚꽃나무 위",            s: 1.00, jr: 0.70 },
+    { id: "L-cherry-lo",   x: 14.0,  y: 50.7, zone: "L-cherry", tree: "왼쪽 벚꽃나무 아래",          s: 1.04, jr: 0.15 },
+    { id: "L-cherry-rt",   x: 18.4,  y: 48.3, zone: "L-cherry", tree: "왼쪽 벚꽃나무 오른쪽",        s: 1.00, jr: 0.60 },
+    { id: "L-cherry-lt",   x: 13.6,  y: 47.2, zone: "L-cherry", tree: "왼쪽 벚꽃나무 왼쪽",          s: 1.02, jr: 0.60 },
+    { id: "L-cherry-top",  x: 17.0,  y: 43.3, zone: "L-cherry", tree: "왼쪽 벚꽃나무 꼭대기",        s: 0.98, jr: 0.50 },
+    { id: "L-cherry-mid",  x: 17.2,  y: 50.5, zone: "L-cherry", tree: "왼쪽 벚꽃나무 가운데 아래",   s: 1.03, jr: 0.20 },
+    /* ---- L-tree: 왼쪽 초록나무 (수관 x 24~30.3, y 43~50 — 이벤트 버튼 y 50~55.4 위로만) ---- */
+    { id: "L-tree-hi",     x: 26.4,  y: 45.9, zone: "L-tree",   tree: "왼쪽 초록나무 위",            s: 1.00, jr: 0.60 },
+    { id: "L-tree-lt",     x: 24.2,  y: 46.9, zone: "L-tree",   tree: "왼쪽 초록나무 왼쪽",          s: 0.98, jr: 0.50 },
+    { id: "L-tree-rt-top", x: 28.45, y: 44.9, zone: "L-tree",   tree: "왼쪽 초록나무 오른쪽 위",     s: 0.94, jr: 0.30 },
+    { id: "L-tree-rt-lo",  x: 28.3,  y: 47.1, zone: "L-tree",   tree: "왼쪽 초록나무 오른쪽 아래",   s: 0.96, jr: 0.20 },
+    /* ---- R-tree: 오른쪽 초록나무 (수관 x 70.4~77, y 42~52, 등잔·건물 벽을 피해) ---- */
+    { id: "R-tree-1",      x: 71.8,  y: 46.0, zone: "R-tree",   tree: "오른쪽 초록나무 왼쪽",        s: 0.96, jr: 0.50 },
+    { id: "R-tree-top",    x: 73.4,  y: 43.8, zone: "R-tree",   tree: "오른쪽 초록나무 위",          s: 0.94, jr: 0.60 },
+    { id: "R-tree-mid",    x: 75.2,  y: 46.5, zone: "R-tree",   tree: "오른쪽 초록나무 가운데",      s: 1.00, jr: 0.60 },
+    { id: "R-tree-lo",     x: 72.3,  y: 48.9, zone: "R-tree",   tree: "오른쪽 초록나무 아래",        s: 0.98, jr: 0.30 },
+    /* ---- R-mid: 오른쪽 가운데 초록나무 (등잔 오른쪽 ~ 벚꽃 왼쪽, 노래 이벤트 무대 y 51.8 위로) ---- */
+    { id: "R-mid-lt",      x: 78.8,  y: 48.9, zone: "R-mid",    tree: "오른쪽 가운데 초록나무 왼쪽", s: 0.92, jr: 0.30 },
+    { id: "R-mid-rt",      x: 84.7,  y: 48.8, zone: "R-mid",    tree: "오른쪽 가운데 초록나무 오른쪽", s: 0.90, jr: 0.25 },
+    /* ---- R-cherry: 오른쪽 벚꽃나무 (오른쪽 버튼 열 x>87.6 왼쪽 가장자리만) ---- */
+    { id: "R-cherry-1",    x: 86.0,  y: 47.5, zone: "R-cherry", tree: "오른쪽 벚꽃나무 위",          s: 0.96, jr: 0.10 },
+    { id: "R-cherry-2",    x: 86.0,  y: 49.0, zone: "R-cherry", tree: "오른쪽 벚꽃나무 아래",        s: 0.98, jr: 0.10 },
+    /* ---- R-far: 강 건너 오른쪽 강변나무 (먼 강변, y 32~34) ---- */
+    { id: "R-far-a",       x: 72.7,  y: 32.3, zone: "R-far",    tree: "강 건너 오른쪽 강변나무 첫째", s: 0.82, jr: 0.50 },
+    { id: "R-far-b",       x: 82.7,  y: 33.3, zone: "R-far",    tree: "강 건너 오른쪽 강변나무 둘째", s: 0.84, jr: 0.50 },
+    { id: "R-far-c",       x: 85.7,  y: 33.3, zone: "R-far",    tree: "강 건너 오른쪽 강변나무 셋째", s: 0.80, jr: 0.45 }
   ];
+  var PIDX = {};
+  PERCHES.forEach(function (p, i) { PIDX[p.id] = i; });
 
-  /* 처음 앉아 있는 새 7마리 — 초록 2 · 분홍 2 · 빨강 2 · 파랑 1
-     (증축해도 안 가려지는 양옆 나무에만: 벚꽃나무에 초록·빨강, 왼쪽 초록나무에 파랑·분홍,
-      오른쪽 초록나무에 빨강·분홍·초록) */
+  /* 구역(나무 묶음) 성격 — side: L/R(왼쪽/오른쪽) · far: 먼 강변 · cap: 한 구역에 동시에 앉는 최대 마리 수 */
+  var ZONES = {
+    "L-far":    { ko: "왼쪽 먼 강변",          side: "L", far: true,  cap: 1 },
+    "L-edge":   { ko: "왼쪽 가장자리 벚꽃나무", side: "L", far: false, cap: 1 },
+    "L-cherry": { ko: "왼쪽 벚꽃나무",          side: "L", far: false, cap: 2 },
+    "L-tree":   { ko: "왼쪽 초록나무",          side: "L", far: false, cap: 1 },
+    "R-tree":   { ko: "오른쪽 초록나무",        side: "R", far: false, cap: 2 },
+    "R-mid":    { ko: "오른쪽 가운데 초록나무", side: "R", far: false, cap: 1 },
+    "R-cherry": { ko: "오른쪽 벚꽃나무",        side: "R", far: false, cap: 1 },
+    "R-far":    { ko: "오른쪽 먼 강변",         side: "R", far: true,  cap: 1 }
+  };
+  var ZONE_IDS = Object.keys(ZONES);
+
+  /* 처음 앉아 있는 새 7마리 — 초록 2 · 분홍 2 · 빨강 2 · 파랑 1, 7개 서로 다른 구역에 한 마리씩
+     (오른쪽 먼 강변 R-far 만 비어 시작한다)
+     성격: speed 빠르기 배율 · rest 쉬는 시간 배율 · arc 호 높이 배율 · crossBias 횡단 성향 · bob 잔물결 */
   var BIRD_DEFS = [
-    { color: "green", perch: 0, scale: 1.00 },
-    { color: "red",   perch: 1, scale: 0.97 },
-    { color: "blue",  perch: 4, scale: 1.00 },
-    { color: "pink",  perch: 5, scale: 0.96 },
-    { color: "red",   perch: 7, scale: 0.95 },
-    { color: "pink",  perch: 8, scale: 1.00 },
-    { color: "green", perch: 9, scale: 0.96 }
+    { color: "green", perchId: "L-cherry-hi", scale: 1.00, speed: 1.00, rest: 1.00, arc: 1.00, crossBias: 1.05, bob: 1.00 },
+    { color: "pink",  perchId: "L-edge-a",    scale: 0.97, speed: 0.92, rest: 1.18, arc: 1.25, crossBias: 0.90, bob: 1.15 },
+    { color: "red",   perchId: "L-tree-hi",   scale: 0.98, speed: 1.10, rest: 0.85, arc: 0.85, crossBias: 1.20, bob: 1.05 },
+    { color: "blue",  perchId: "L-far-a",     scale: 0.96, speed: 1.05, rest: 1.05, arc: 1.10, crossBias: 1.00, bob: 0.95 },
+    { color: "pink",  perchId: "R-tree-mid",  scale: 1.00, speed: 0.96, rest: 1.10, arc: 1.15, crossBias: 1.00, bob: 1.10 },
+    { color: "red",   perchId: "R-cherry-1",  scale: 0.95, speed: 1.15, rest: 0.82, arc: 0.95, crossBias: 1.15, bob: 0.90 },
+    { color: "green", perchId: "R-mid-lt",    scale: 0.96, speed: 1.00, rest: 1.12, arc: 0.90, crossBias: 0.95, bob: 1.00 }
   ];
 
-  /* 앉을 때 수관 안에서 조금씩 자리를 벗어나 있는 오프셋(%) — 같은 나무의 새끼들 */
+  /* 앉을 때 수관 안에서 조금씩 자리를 벗어나 있는 오프셋(%) — 자리마다 jr 비율을 곱한다 */
   var PERCH_JITTER = { x: 0.9, y: 0.6 };
 
   /* 비행 범위 — 수관 높이 언저리. 건물을 건너갈 때만 옥상 위로 호가 올라가므로
-     위 한계는 옥상 판 꼭대기(아래 건물 상수)에 맞춰 정해진다. */
-  var FLY_Y_MIN = 0.6, FLY_Y_MAX = 56.5;
-  var FLY_X_MIN = 3.5, FLY_X_MAX = 96.5;
+     위 한계는 옥상 판 꼭대기(아래 건물 상수)에 맞춰 정해진다.
+     loop(화면 밖 한 바퀴)만 좌우로 화면 밖(-13% ~ 113%)까지 나갔다 들어온다. */
+  var FLY_Y_MIN = 0.4, FLY_Y_MAX = 64.5;
+  var FLY_X_MIN = 3.0, FLY_X_MAX = 97.0;
+  var LOOP_X_MIN = -13.0, LOOP_X_MAX = 113.0;
 
   /* 건물(증축 층 + 옥상 판) 자리 — extension.css 의 --ext-lift 와 tower.js 의 값.
      · frame[data-ext = 0|1|2|3] → 옥상 판(.ef-roofcap) 꼭대기 y = 32.8% - 8.82% × ext
@@ -112,7 +164,7 @@
   var ROOF_TOP_BASE = 32.8, ROOF_LIFT = 8.82;
   var FLY_CLEARANCE = 4.6;
 
-  var FLY_INTERVAL = [8000, 25000];   /* 앉아서 쉬는 시간(ms) */
+  var FLY_INTERVAL = [8000, 25000];   /* 앉아서 쉬는 시간(ms) — 새마다 rest 배율 */
   var FLY_SPEED = 25;                 /* %/초 — 참새처럼 빠르게 */
   var MAX_FLYING = 2;                 /* 한 번에 최대 두 마리 */
   var MIN_TAKEOFF_GAP = 1700;         /* 연달아 출발하지 않게(ms) */
@@ -167,6 +219,8 @@
   var wasRunning = false;
 
   BIRD_DEFS.forEach(function (def, i) {
+    var homeIdx = PIDX[def.perchId];
+    if (homeIdx == null) homeIdx = 0;
     var el = document.createElement("div");
     el.className = "sgb-bird";
     el.setAttribute("data-bird", String(i));
@@ -189,21 +243,24 @@
     el.style.setProperty("--idle-delay", (-rand(0, 4)).toFixed(2) + "s");
     birdsLayer.appendChild(el);
 
-    var p = PERCHES[def.perch];
+    var p = PERCHES[homeIdx];
     var b = {
       i: i, color: def.color, el: el,
       scale: def.scale,
-      perchIdx: def.perch,
-      homeIdx: def.perch,
-      x: p.x + rand(-PERCH_JITTER.x, PERCH_JITTER.x),
-      y: p.y + rand(-PERCH_JITTER.y, PERCH_JITTER.y),
+      speed: def.speed, rest: def.rest, arc: def.arc, crossBias: def.crossBias, bob: def.bob,
+      perchIdx: homeIdx,
+      homeIdx: homeIdx,
+      x: p.x, y: p.y, depth: p.s,
       anchorX: p.x, anchorY: p.y,
       state: "perch",
       face: 1, rot: 0, bump: 1,
       nextFlyAt: 0,
       flyT0: 0, flyDur: 0, flyTo: -1,
-      fromX: 0, fromY: 0, ctrlX: 0, ctrlY: 0, toX: 0, toY: 0,
+      style: "arc",
+      fromX: 0, fromY: 0, c1x: 0, c1y: 0, c2x: 0, c2y: 0, toX: 0, toY: 0,
+      depthFrom: p.s, depthTo: p.s,
       bounces: 2, bobAmp: 0.8,
+      prevZone: null, lastPerchIdx: null,
       chirpTimer: 0, landTimer: 0,
       lastSfx: null
     };
@@ -246,10 +303,13 @@
   }
 
   function applyBox(b) {
+    /* 누름 영역은 깊이(먼 새는 작게)와 무관하게 390px에서 늘 30px 안팎이 되게 역수 배율을 넘긴다 */
+    var inv = 1 / Math.max(0.5, b.scale * b.depth);
+    b.el.style.setProperty("--hit-inv", inv.toFixed(3));
     b.el.style.transform =
       "translate3d(" + (b.x * size.w / 100).toFixed(2) + "px," + (b.y * size.h / 100).toFixed(2) + "px,0) " +
       "translate(-50%,-50%) rotate(" + b.rot.toFixed(2) + "deg) " +
-      "scale(" + (b.face * b.scale * b.bump).toFixed(3) + "," + (b.scale * b.bump).toFixed(3) + ")";
+      "scale(" + (b.face * b.scale * b.depth * b.bump).toFixed(3) + "," + (b.scale * b.depth * b.bump).toFixed(3) + ")";
   }
   function paintAll() { for (var i = 0; i < birds.length; i++) applyBox(birds[i]); }
 
@@ -257,7 +317,7 @@
      4. 동작 — 앉기 / 날아가기 / 짹짹
      --------------------------------------------------------------- */
   function scheduleNext(b, now, first) {
-    b.nextFlyAt = now + (first ? rand(2500, 9500) : rand(FLY_INTERVAL[0], FLY_INTERVAL[1]));
+    b.nextFlyAt = now + (first ? rand(2200, 9000) : rand(FLY_INTERVAL[0], FLY_INTERVAL[1]) * (b.rest || 1));
   }
 
   function flyingCount() {
@@ -266,32 +326,73 @@
     return n;
   }
 
+  /* 다른 새들이 지금 차지한 구역별 마리 수와 예약한 자리 — b 자신은 빼고 센다 */
+  function occupancy(b) {
+    var cnt = {}, taken = {};
+    for (var j = 0; j < birds.length; j++) {
+      var o = birds[j];
+      if (o === b) continue;
+      var zi = (o.state === "fly") ? o.flyTo : o.perchIdx;
+      if (zi == null || zi < 0) continue;
+      var z = PERCHES[zi].zone;
+      cnt[z] = (cnt[z] || 0) + 1;
+      if (o.state === "fly") taken[o.flyTo] = true; else taken[o.perchIdx] = true;
+    }
+    return { cnt: cnt, taken: taken };
+  }
+
+  /* 다음에 앉을 자리 고르기 — 구역(나무) 단위 가중치
+       1차: 다른 구역(현재 구역·직전 구역(prevZone)·직전 자리(lastPerchIdx) 제외)
+       2차: 다른 구역이 다 찾을 때만 현재 나무 안 다른 가지(아주 드물게 0.16배)
+       3차: 그래도 없을 때만 직전 구역 허용 */
   function pickTarget(b, fromIdx) {
     var from = PERCHES[fromIdx];
-    var cands = [];
-    for (var i = 0; i < PERCHES.length; i++) {
-      if (i === fromIdx) continue;
-      var p = PERCHES[i];
-      var d = Math.hypot(p.x - from.x, p.y - from.y);
-      if (d < 1.8) continue;                 /* 사실상 같은 자리는 제외 */
-      /* 다른 새가 앉아 있는 자리는 비켜 간다 */
-      var taken = false;
-      for (var j = 0; j < birds.length; j++) {
-        var o = birds[j];
-        if (o !== b && o.state === "perch" && o.perchIdx === i) { taken = true; break; }
+    var fromZ = ZONES[from.zone];
+    var occ = occupancy(b);
+    var cnt = occ.cnt, taken = occ.taken;
+    var opts = [], pass, z, Z, i, p, list, sSum, k;
+
+    for (pass = 0; pass < 3; pass++) {
+      opts = [];
+      for (k = 0; k < ZONE_IDS.length; k++) {
+        z = ZONE_IDS[k]; Z = ZONES[z];
+        if ((cnt[z] || 0) >= Z.cap) continue;                 /* 구역 정원(최대 2마리, 보통 1마리) */
+        var sameZone = (z === from.zone);
+        if (sameZone && pass < 1) continue;                   /* 같은 나무 안 이동은 2차부터 */
+        if (z === b.prevZone && pass < 2) continue;           /* 직전에 있던 나무로 되돌아가기는 3차에서만 */
+        list = []; sSum = 0;
+        for (i = 0; i < PERCHES.length; i++) {
+          p = PERCHES[i];
+          if (p.zone !== z) continue;
+          if (i === fromIdx || taken[i]) continue;
+          if (pass < 2 && i === b.lastPerchIdx) continue;    /* 직전 자리 회피 */
+          list.push(i); sSum += p.s;
+        }
+        if (!list.length) continue;
+        var w;
+        if (sameZone) w = 0.16;
+        else if (Z.side !== fromZ.side) w = 3.4 * b.crossBias; /* 왼쪽↔오른쪽 횡단 */
+        else w = 1.75;                                         /* 같은 쪽 다른 나무 */
+        if (Z.far) w *= 1.25;                                  /* 먼 강변 */
+        if (fromZ.far && !sameZone) w *= 1.10;
+        var avgS = sSum / list.length;
+        if (Math.abs(avgS - from.s) >= 0.07) w *= 1.30;        /* 앞↔뒤 원근 이동 */
+        if ((cnt[z] || 0) > 0) w *= 0.50;                      /* 빈 구역 가중치 — 이미 새가 있는 나무는 덜 */
+        opts.push({ z: z, w: w, perches: list });
       }
-      if (taken) continue;
-      cands.push({ i: i, d: d });
+      if (opts.length) break;
     }
-    if (!cands.length) return (fromIdx + 1) % PERCHES.length;
-    /* 70%는 같은 쪽 나무 자리(22% 안 — 가지 사이를 짧게 훌쩍),
-       나머지는 화면 건너편 나무로(건물 위를 높게 넘어간다) */
-    var near = cands.filter(function (c) { return c.d < 22; });
-    if (near.length && Math.random() < 0.7) return near[Math.floor(Math.random() * near.length)].i;
-    var far = cands.filter(function (c) { return c.d >= 22; }).sort(function (a, c) { return a.d - c.d; });
-    if (far.length) return far[Math.floor(Math.random() * Math.min(far.length, 2))].i;
-    cands.sort(function (a, c) { return a.d - c.d; });
-    return cands[0].i;
+    if (!opts.length) {
+      var rest = [];
+      for (i = 0; i < PERCHES.length; i++) if (i !== fromIdx && !taken[i]) rest.push(i);
+      if (!rest.length) return (fromIdx + 1) % PERCHES.length;
+      return rest[Math.floor(Math.random() * rest.length)];
+    }
+    var tot = 0;
+    for (k = 0; k < opts.length; k++) tot += opts[k].w;
+    var r = Math.random() * tot, pick = opts[opts.length - 1];
+    for (k = 0; k < opts.length; k++) { r -= opts[k].w; if (r <= 0) { pick = opts[k]; break; } }
+    return pick.perches[Math.floor(Math.random() * pick.perches.length)];
   }
 
   /* 현재 증축 수(frame[data-ext])로 옥상 판 꼭대기 y(%)를 구한다 — ext 0 → 32.8, 3 → 6.4 */
@@ -302,51 +403,125 @@
     return ROOF_TOP_BASE - ROOF_LIFT * ext;
   }
 
-  /* 베지어 호가 건물 가로 범위(x 30.6~71.0%)를 지나는 구간의 가장 높은 지점(가장 작은 y%).
-     건물 범위를 아예 안 지나면 null. */
-  function curveMinYInBuilding(sx, sy, cx, cy, tx, ty) {
-    var minY = Infinity, hit = false;
-    for (var s = 0; s <= 60; s++) {
-      var t = s / 60, q = 1 - t;
-      var x = q * q * sx + 2 * q * t * cx + t * t * tx;
-      if (x < BUILD_X0 || x > BUILD_X1) continue;
-      hit = true;
-      var y = q * q * sy + 2 * q * t * cy + t * t * ty;
-      if (y < minY) minY = y;
+  /* 3차 베지어에서 x(t)가 건물 가운데 밴드(x 40~56%) 안에 있는 t 들을 훑는다.
+     - solveBothY: c1y=c2y=Y 로 두고 밴드 안 모든 점이 ceiling 이상(위, y≤ceiling)이 되게 하는 가장 큰 Y
+     - bandMaxY  : 주어진 제어점들로 밴드 안 가장 낮은(가장 큰 y) 지점
+     ext0 이면 ceiling ≈ 28.2%(옥상 32.8 - 4.6), ext3 이면 ≈ 1.8%(옥상 6.4 - 4.6). */
+  var CLEAR_BAND_X0 = 40.0, CLEAR_BAND_X1 = 56.0;
+  function solveBothY(sx, sy, c1x, c2x, tx, ty, ceiling) {
+    var best = Infinity;
+    for (var s = 1; s < 200; s++) {
+      var t = s / 200, q = 1 - t;
+      var x = q * q * q * sx + 3 * q * q * t * c1x + 3 * q * t * t * c2x + t * t * t * tx;
+      if (x < CLEAR_BAND_X0 || x > CLEAR_BAND_X1) continue;
+      var w = 3 * t * q;
+      if (w < 0.02) continue;
+      var Y = (ceiling - q * q * q * sy - t * t * t * ty) / w;
+      if (Y < best) best = Y;
     }
-    return hit ? minY : null;
+    return best === Infinity ? null : best;
+  }
+  function bandMaxY(sx, sy, c1x, c1y, c2x, c2y, tx, ty) {
+    var mx = -Infinity;
+    for (var s = 1; s < 200; s++) {
+      var t = s / 200, q = 1 - t;
+      var x = q * q * q * sx + 3 * q * q * t * c1x + 3 * q * t * t * c2x + t * t * t * tx;
+      if (x < CLEAR_BAND_X0 || x > CLEAR_BAND_X1) continue;
+      var y = q * q * q * sy + 3 * q * q * t * c1y + 3 * q * t * t * c2y + t * t * t * ty;
+      if (y > mx) mx = y;
+    }
+    return mx;
+  }
+
+  /* 비행 스타일 고르기 — 같은 쪽이면 loop(화면 밖 한 바퀴) 30% · swoop 25% · hop 45%,
+     건너편이면 arc(아치) 70% · soar(꼭 더 높이 솟는 아치) 30%.
+     검증용으로 강제 스타일(forcedStyle)을 둘 수 있다 */
+  var forcedStyle = null;
+  function pickStyle(from, to, dist, sameSide) {
+    if (forcedStyle) return (forcedStyle === "loop" && !sameSide) ? "arc" : forcedStyle;
+    var r = Math.random();
+    if (sameSide) {
+      if (r < 0.30) return "loop";
+      if (r < 0.55) return "swoop";
+      return "hop";
+    }
+    return r < 0.70 ? "arc" : "soar";
   }
 
   function startFlight(b, targetIdx, now, durMs) {
-    var to = PERCHES[targetIdx];
-    var tx = to.x + rand(-PERCH_JITTER.x, PERCH_JITTER.x);
-    var ty = to.y + rand(-PERCH_JITTER.y, PERCH_JITTER.y);
+    var from = PERCHES[b.perchIdx], to = PERCHES[targetIdx];
+    var jx = PERCH_JITTER.x * (to.jr == null ? 1 : to.jr), jy = PERCH_JITTER.y * (to.jr == null ? 1 : to.jr);
+    var tx = to.x + rand(-jx, jx);
+    var ty = to.y + rand(-jy, jy);
     var sx = b.x, sy = b.y;
     var dx = tx - sx, dy = ty - sy;
     var dist = Math.hypot(dx, dy);
-    /* 곡선 호 — 중간점 위로 솟았다가 내려앉는다.
-       짧은 가지 옮김은 작은 호, 먼 길은 크게 솟는 호(건물을 넘을 때는 아래에서 더 올린다) */
-    var arc = clamp(1.2 + dist * 0.16, 1.2, 9.5);
-    var mx = (sx + tx) / 2 + dx * 0.08;
-    var cy = (sy + ty) / 2 - arc;
-    /* 건물을 건너갈 때 — 증축으로 올라간 옥상 판 꼭대기보다 FLY_CLEARANCE 만큼 위로 호를 올린다 */
-    var roofTop = roofTopNow();
-    var minY = curveMinYInBuilding(sx, sy, mx, cy, tx, ty);
-    if (minY !== null) {
-      for (var it = 0; it < 120 && minY > roofTop - FLY_CLEARANCE; it++) {
-        cy -= 1.2;
-        minY = curveMinYInBuilding(sx, sy, mx, cy, tx, ty);
+    var sameSide = (from.x < 50) === (tx < 50);
+    var style = pickStyle(from, to, dist, sameSide);
+    var c1x, c1y, c2x, c2y, lift, roofTop, ceiling, Y, skew, extra;
+
+    if (sameSide) {
+      if (style === "loop") {
+        /* 화면 바깥 한 바퀴 — 가까운 가장자리 너머로 사라졌다가 다른 높이로 돌아와 내려앉는다 */
+        var leftSide = from.x < 50;
+        var edge = leftSide ? -(16 + rand(0, 6)) : (116 + rand(0, 6));
+        var inner = edge + (leftSide ? rand(2, 7) : -rand(2, 7));
+        c1x = edge;  c1y = sy - rand(1.2, 4.4);
+        c2x = inner; c2y = ty - rand(2.0, 6.0);
+      } else if (style === "swoop") {
+        /* 잠깐 내려갔다가 솟구치는 S자 (같은 쪽 짧은 이동) */
+        lift = clamp(1.6 + dist * 0.14, 2.0, 8.0) * b.arc * rand(0.85, 1.25);
+        c1x = sx + dx * 0.30;           c1y = sy + rand(0.7, 2.2);
+        c2x = tx - dx * 0.34;           c2y = ty - lift;
+      } else {
+        /* hop / arc — 같은 쪽 다른 나무로 낮은 아치. 곡률·좌우 휘어짐·높이가 매번 다르다 */
+        lift = clamp(1.0 + dist * 0.16, 1.3, 8.5) * b.arc * rand(0.82, 1.32);
+        skew = dx * rand(-0.28, 0.28) + rand(-1.2, 1.2);
+        c1x = sx + dx * 0.32 + skew;    c1y = sy - lift * rand(0.75, 1.0);
+        c2x = tx - dx * 0.32 + skew;    c2y = ty - lift * rand(0.85, 1.05);
+      }
+    } else {
+      /* 건너편(왼쪽↔오른쪽) — arc / soar. 3차 베지어를 건물 가운데 밴드(x 40~56%)에서
+         내내 ceiling(옥상 꼭대기 - 여유 4.6% - soar 여분) 위로 올리도록 제어점 높이를
+         닫힌 식으로 정한다(Y = (ceiling - q³·sy - t³·ty) / 3tq 의 최솟값). 증축 5층이면
+         ceiling ≈ 1.8% 로 자동으로 더 높이 솟는다. */
+      extra = (style === "soar") ? rand(1.6, 4.0) * b.arc : 0;
+      roofTop = roofTopNow();
+      ceiling = roofTop - FLY_CLEARANCE - extra;
+      skew = dx * rand(-0.24, 0.24) + rand(-1.1, 1.1);
+      c1x = sx + dx * 0.30 + skew;
+      c2x = tx - dx * 0.30 + skew;
+      Y = solveBothY(sx, sy, c1x, c2x, tx, ty, ceiling);
+      if (Y === null) Y = (sy + ty) / 2 - 6;
+      c1y = Y - rand(0, 1.2);
+      c2y = Y + rand(-0.6, 1.0);
+      /* 좌우 휘어짐·비대칭 뒤에도 밴드 조건을 다시 확인해 모자라면 둘 다 올린다 */
+      for (var it2 = 0; it2 < 60 && bandMaxY(sx, sy, c1x, c1y, c2x, c2y, tx, ty) > ceiling + 0.01; it2++) {
+        c1y -= 0.5; c2y -= 0.5;
       }
     }
+
+    /* 비행 시간 — 직선거리 / 새 빠르기 + 스타일별 보정 */
+    var speed = FLY_SPEED * b.speed * rand(0.90, 1.12);
+    var dur = clamp(dist / speed + 0.32, 0.55, 2.8);
+    if (style === "loop") dur *= rand(1.25, 1.50);          /* 화면 밖 왕복은 조금 길게 */
+    else if (style === "soar") dur *= rand(1.05, 1.22);
+    else if (style === "swoop") dur *= rand(0.95, 1.15);
+    else dur *= rand(0.92, 1.12);
+
     b.fromX = sx; b.fromY = sy;
-    b.ctrlX = mx; b.ctrlY = cy;
+    b.c1x = c1x; b.c1y = c1y; b.c2x = c2x; b.c2y = c2y;
     b.toX = tx; b.toY = ty;
     b.flyTo = targetIdx;
     b.flyT0 = now;
-    b.flyDur = durMs || Math.round(clamp(dist / FLY_SPEED + 0.3, 0.55, 2.7) * 1000);
-    b.bounces = Math.max(2, Math.round(b.flyDur / 1000 * 2.6));
-    b.bobAmp = clamp(0.5 + dist * 0.006, 0.5, 0.75);
-    b.face = dx >= 0 ? 1 : -1;
+    b.flyDur = durMs || Math.round(dur * 1000);
+    b.style = style;
+    b.depthFrom = from.s; b.depthTo = to.s;
+    b.bounces = Math.max(2, Math.round(b.flyDur / 1000 * 2.6 * rand(0.85, 1.2)));
+    b.bobAmp = clamp(0.45 + dist * 0.006, 0.45, 0.85) * b.bob * rand(0.85, 1.15);
+    b.prevZone = from.zone;
+    b.lastPerchIdx = b.perchIdx;
+    b.face = (c1x - sx) >= 0 ? 1 : -1;
     b.rot = 0; b.bump = 1;
     setState(b, "fly");
     el_landClear(b);
@@ -365,6 +540,7 @@
     b.perchIdx = b.flyTo;
     b.anchorX = p.x; b.anchorY = p.y;
     b.x = b.toX; b.y = b.toY;
+    b.depth = p.s; b.depthFrom = p.s; b.depthTo = p.s;
     b.rot = 0; b.bump = 1;
     setState(b, "perch");
     applyBox(b);
@@ -389,6 +565,9 @@
       b.perchIdx = b.homeIdx;
       b.anchorX = p.x; b.anchorY = p.y;
       b.x = p.x; b.y = p.y;
+      b.depth = p.s; b.depthFrom = p.s; b.depthTo = p.s;
+      b.prevZone = null; b.lastPerchIdx = null;
+      b.style = "arc";
       b.face = i % 2 ? -1 : 1;
       b.rot = 0; b.bump = 1;
       scheduleNext(b, now, true);
@@ -444,24 +623,30 @@
         }
         continue;
       }
-      /* fly */
+      /* fly — 3차 베지어 곡선 */
       var p = (now - b.flyT0) / b.flyDur;
       if (p >= 1) { finishFlight(b, now); continue; }
       var e = smooth(p);
       var q = 1 - e;
-      var x = q * q * b.fromX + 2 * q * e * b.ctrlX + e * e * b.toX;
-      var y = q * q * b.fromY + 2 * q * e * b.ctrlY + e * e * b.toY;
+      var x = q * q * q * b.fromX + 3 * q * q * e * b.c1x + 3 * q * e * e * b.c2x + e * e * e * b.toX;
+      var y = q * q * q * b.fromY + 3 * q * q * e * b.c1y + 3 * q * e * e * b.c2y + e * e * e * b.toY;
       /* 참새의 잔물결 같은 작은 오르내림 — 출발·착지에선 사라진다 */
       var edge = Math.min(1, Math.sin(Math.PI * p) * 2.4);
       y += Math.sin(p * Math.PI * 2 * b.bounces) * b.bobAmp * edge;
-      /* 중간에 살짝 가까워지는 느낌(원근) */
+      /* 중간에 살짝 가까워지는 느낌(원근) + 출발/도착 나무 깊이로 크기 보간 */
       var bump = 1 + 0.07 * Math.sin(Math.PI * p);
-      /* 진행 방향 기울기 — 베지어 접선(오르면 들리고 내려오면 숙인다) */
-      var tanX = 2 * (1 - p) * (b.ctrlX - b.fromX) + 2 * p * (b.toX - b.ctrlX);
-      var tanY = 2 * (1 - p) * (b.ctrlY - b.fromY) + 2 * p * (b.toY - b.ctrlY);
+      b.depth = lerp(b.depthFrom, b.depthTo, e);
+      /* 진행 방향 기울기 — 3차 베지어 접선(오르면 들리고 내려오면 숙인다) */
+      var tanX = 3 * q * q * (b.c1x - b.fromX) + 6 * q * e * (b.c2x - b.c1x) + 3 * e * e * (b.toX - b.c2x);
+      var tanY = 3 * q * q * (b.c1y - b.fromY) + 6 * q * e * (b.c2y - b.c1y) + 3 * e * e * (b.toY - b.c2y);
       var ang = Math.atan2(tanY, Math.max(1e-3, Math.abs(tanX))) * 180 / Math.PI;
-      b.x = clamp(x, FLY_X_MIN, FLY_X_MAX);
+      if (b.style === "loop") {
+        b.x = clamp(x, LOOP_X_MIN, LOOP_X_MAX);
+      } else {
+        b.x = clamp(x, FLY_X_MIN, FLY_X_MAX);
+      }
       b.y = clamp(y, FLY_Y_MIN, FLY_Y_MAX);
+      if (Math.abs(tanX) > 1e-4) b.face = tanX >= 0 ? 1 : -1;   /* loop 에서 되돌아설 때 몸도 뒤집는다 */
       b.bump = bump;
       b.rot = clamp(ang * 0.5, -24, 24) * b.face;
       applyBox(b);
@@ -501,10 +686,13 @@
   function list() {
     return birds.map(function (b) {
       var r = b.el.getBoundingClientRect();
+      var zi = b.state === "fly" ? b.flyTo : b.perchIdx;
       return {
         i: b.i, color: b.color, state: b.state,
         x: +b.x.toFixed(2), y: +b.y.toFixed(2), rot: +b.rot.toFixed(2),
         perch: b.perchIdx, target: b.flyTo, face: b.face, scale: b.scale,
+        depth: +b.depth.toFixed(3), zone: PERCHES[zi].zone, perchId: PERCHES[zi].id, style: b.style,
+        prevZone: b.prevZone,
         sfx: b.lastSfx,
         rect: { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }
       };
@@ -513,7 +701,15 @@
 
   window.SGBBirds = {
     list: list,
-    perches: function () { return PERCHES.map(function (p) { return { id: p.id, x: p.x, y: p.y }; }); },
+    perches: function () {
+      return PERCHES.map(function (p) { return { id: p.id, x: p.x, y: p.y, zone: p.zone, tree: p.tree, s: p.s, jr: p.jr }; });
+    },
+    zones: function () {
+      return ZONE_IDS.map(function (z) {
+        var n = 0; PERCHES.forEach(function (p) { if (p.zone === z) n++; });
+        return { id: z, ko: ZONES[z].ko, side: ZONES[z].side, far: ZONES[z].far, cap: ZONES[z].cap, perches: n };
+      });
+    },
     /* 현재 증축 수로 본 옥상 판 꼭대기 y(%) — 검증·디버그용 */
     roofTop: function () { return roofTopNow(); },
     /* i번 새를 targetIdx 수관으로 즉시 날려 보낸다(없으면 알아서 고른 곳) */
@@ -531,6 +727,52 @@
     /* 자동 비행 켜기/끄기 */
     auto: function (on) { autoFly = !!on; return autoFly; },
     /* 검증용 — on이면 그 자리에서 멈춘다. 비행 중 자세를 그대로 찍을 때 쓴다 */
-    freeze: function (on) { frozen = !!on; return frozen; }
+    freeze: function (on) { frozen = !!on; return frozen; },
+    /* 검증용 — 비행 스타일 강제("arc"|"hop"|"swoop"|"loop"|null). loop 는 같은 쪽 비행에만 적용 */
+    style: function (s) { forcedStyle = s || null; return forcedStyle; },
+    /* i번 새가 지금 pickTarget 으로 고를 다음 자리 인덱스(상태는 바꾸지 않는다) */
+    pickNext: function (i) { var b = birds[i]; return b ? pickTarget(b, b.perchIdx) : -1; },
+    /* 목표 선택 시뮬레이션 — 실제 pickTarget·occupancy 를 그대로 써서 n번 옮겨 본 통계.
+       끝나면 새들의 상태를 원래대로 되돌린다. */
+    simulate: function (n) {
+      n = n || 200;
+      var save = birds.map(function (b) {
+        return { perchIdx: b.perchIdx, state: b.state, flyTo: b.flyTo, prevZone: b.prevZone, lastPerchIdx: b.lastPerchIdx };
+      });
+      birds.forEach(function (b) {
+        b.state = "perch"; b.perchIdx = b.homeIdx; b.flyTo = -1; b.prevZone = null; b.lastPerchIdx = null;
+      });
+      var out = {
+        steps: n, sameZone: 0, sameSide: 0, cross: 0, far: 0, persp: 0, loopStyle: 0, swoopStyle: 0,
+        arcStyle: 0, prevZoneRepeat: 0, samePerch: 0, maxPerZone: 0, zoneHits: {}, perchHits: {}
+      };
+      for (var s = 0; s < n; s++) {
+        var k = Math.floor(Math.random() * birds.length);
+        var b = birds[k], f = b.perchIdx;
+        var t = pickTarget(b, f);
+        var fz = PERCHES[f].zone, tz = PERCHES[t].zone;
+        var from_ = PERCHES[f], to_ = PERCHES[t];
+        if (tz === fz) out.sameZone++;
+        else if (ZONES[fz].side === ZONES[tz].side) out.sameSide++; else out.cross++;
+        if (ZONES[tz].far) out.far++;
+        if (Math.abs(to_.s - from_.s) >= 0.07) out.persp++;
+        if (tz === b.prevZone) out.prevZoneRepeat++;
+        if (t === f || t === b.lastPerchIdx) out.samePerch++;
+        var stl = pickStyle(from_, to_, Math.hypot(to_.x - from_.x, to_.y - from_.y), (from_.x < 50) === (to_.x < 50));
+        if (stl === "loop") out.loopStyle++; else if (stl === "swoop") out.swoopStyle++; else out.arcStyle++;
+        out.zoneHits[tz] = (out.zoneHits[tz] || 0) + 1;
+        out.perchHits[to_.id] = (out.perchHits[to_.id] || 0) + 1;
+        b.prevZone = fz; b.lastPerchIdx = f; b.perchIdx = t;
+        /* 지금 구역별 마리 수(정원 확인용) */
+        var zc = {};
+        birds.forEach(function (o) { var z = PERCHES[o.perchIdx].zone; zc[z] = (zc[z] || 0) + 1; });
+        for (var z in zc) if (zc[z] > out.maxPerZone) out.maxPerZone = zc[z];
+      }
+      birds.forEach(function (b, i) {
+        var s2 = save[i];
+        b.perchIdx = s2.perchIdx; b.state = s2.state; b.flyTo = s2.flyTo; b.prevZone = s2.prevZone; b.lastPerchIdx = s2.lastPerchIdx;
+      });
+      return out;
+    }
   };
 })();
