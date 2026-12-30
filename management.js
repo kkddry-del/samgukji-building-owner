@@ -271,6 +271,61 @@ function gradeStatsOf(name, rank, person, grade) {
   return out;
 }
 
+/* ── 캐릭터 카드 등급(SSR · S · A · B · C · D · E) (2026-12-30 현민 님) ──────────
+   "SSR 아래로 S, A, B, C, D" + "E" 여섯 단계. 등급은 characters.js 네 항목 스탯
+   (성실성·기술·직원과의 케미·평판) 합 하나로 정한다 — 경계표는 아래 한 곳뿐이다.
+   · SSR — rarity가 "SSR"인 조조·제갈량·주유·여포 4명 고정(기존 금테 ssr-gold 그대로).
+   · S~D — 4항목 합: S 350 이상 · A 318~349 · B 285~317 · C 250~284 · D 249 이하.
+     (characters.js 고정 스탯 117명: S 9 · A 31 · B 18 · C 23 · D 36)
+   · E — 스탯이 없는 알바(계급 1) 전용. 알바가 사원~점장으로 승급하면
+     civilianStats() 가 계산한 4항목 합을 같은 S~D 경계에 넣어 등급이 다시 정해진다.
+   · 연출 전용 남화노선(흑화)(rarity "특별")은 등급 대상에서 뺀다(빈 문자열).
+   · 도감·프로필은 characters.js 고정 스탯(cardGradeOf), 직원 카드는 그 직원의
+     현재 계산 스탯(staffCardGradeOf)으로 매긴다. */
+const CARD_GRADE_BOUNDS = Object.freeze([
+  {grade: "S", min: 350},
+  {grade: "A", min: 318},
+  {grade: "B", min: 285},
+  {grade: "C", min: 250},
+]);
+const CARD_GRADE_FLOOR = "D";          /* 249 이하 — E는 알바 전용이라 여기 붙지 않는다 */
+const CARD_GRADE_SSR = "SSR";
+const CARD_GRADE_PART = "E";           /* 알바(계급 1) 고정 */
+const CARD_GRADE_EXEMPT_RARITIES = new Set(["특별"]);
+const CARD_GRADE_CLASSES = Object.freeze({SSR: "cg-ssr", S: "cg-s", A: "cg-a", B: "cg-b", C: "cg-c", D: "cg-d", E: "cg-e"});
+
+/* 네 항목 스탯 합 — 숫자가 아닌 값은 0으로 본다. */
+function cardGradeSum(stats) {
+  if (!stats) return 0;
+  let sum = 0;
+  for (const [key] of STAT_ROWS) {
+    const value = Number(stats[key]);
+    if (Number.isFinite(value)) sum += value;
+  }
+  return sum;
+}
+/* 합 → 등급(S~D). 경계는 CARD_GRADE_BOUNDS 한 곳만 본다. */
+function cardGradeFromSum(sum) {
+  const total = Number(sum) || 0;
+  for (const step of CARD_GRADE_BOUNDS) if (total >= step.min) return step.grade;
+  return CARD_GRADE_FLOOR;
+}
+function cardGradeFromStats(stats) {
+  return cardGradeFromSum(cardGradeSum(stats));
+}
+/* 도감 카드·도감 상세·장수 프로필 — characters.js 고정 스탯 기준. */
+function cardGradeOf(person) {
+  if (!person) return "";
+  if (person.rarity === CARD_GRADE_SSR) return CARD_GRADE_SSR;
+  if (CARD_GRADE_EXEMPT_RARITIES.has(person.rarity)) return "";
+  if (!person.stats) return "";
+  return cardGradeFromStats(person.stats);
+}
+/* 등급 글자 → CSS 클래스(cg-ssr ~ cg-e). 모르는 값이면 빈 문자열. */
+function cardGradeClass(grade) {
+  return CARD_GRADE_CLASSES[grade] || "";
+}
+
 /* "점장 기본 65~85" — 상태창 머리말에 쓴다. */
 function statBandText(rank) {
   const band = STAT_BANDS[rank] || STAT_BANDS.staff;
@@ -7578,9 +7633,13 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       const thumb = node("button", "", "hired-thumb");
       thumb.type = "button";
       thumb.setAttribute(nameAttribute, person.name);
+      /* 카드 등급 — 직원 썸네일은 그 직원의 현재 스탯(알바는 E), SSR은 기존 금테 그대로. */
+      const cardGrade = staffCardGradeOf(getBusiness(), person.name);
       if (person.rarity === "SSR") thumb.classList.add("ssr-gold");
+      else if (cardGrade) thumb.classList.add("has-card-grade", cardGradeClass(cardGrade));
+      if (cardGrade) thumb.setAttribute("data-card-grade", cardGrade);
       thumb.setAttribute("aria-label", person.name + " 프로필 보기");
-      thumb.title = person.name;
+      thumb.title = person.name + (cardGrade ? " · 카드 " + cardGrade : "");
       thumb.append(getPortrait(person));
       thumb.addEventListener("click", () => showProfile(person, thumb));
       row.append(thumb);
@@ -8043,6 +8102,13 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     const face = node("button", "", className);
     face.type = "button";
     face.setAttribute("aria-label", entry.name + " 프로필 보기");
+    /* 카드 등급 빛 테두리 — 직원 얼굴은 그 직원의 현재 스탯(알바는 E)으로 매긴다.
+       계급 테두리(border·box-shadow)와는 다른 축(outline 고리 + drop-shadow 빛)이라 겹치지 않는다. */
+    const cardGrade = staffCardGradeOf(getBusiness(), entry.name);
+    if (cardGrade) {
+      face.classList.add("has-card-grade", cardGradeClass(cardGrade));
+      face.setAttribute("data-card-grade", cardGrade);
+    }
     face.append(entry.character
       ? portrait(entry.person)
       : staffFace({name: entry.name, image: entry.image}));
@@ -8068,6 +8134,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     if (staffAction.name === entry.name && staffAction.kind) row.classList.add("is-open");
 
     const face = rosterFace(entry);
+    row.setAttribute("data-card-grade", face.getAttribute("data-card-grade") || "");
     const upPlan = rankUpPlan(business, entry.name);
     const grade = upPlan ? upPlan.grade : 1;
     face.classList.add(rankUpClass(grade));
@@ -10103,7 +10170,10 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     const grid = node("div", "", "profile-body");
     const left = node("div", "", "profile-left");
     const photo = node("div", "", "profile-photo");
-    const frame = node("div", "", "profile-portrait staff-portrait" + (candidate.profileImage ? " staff-portrait--artwork" : ""));
+    const cardGrade = staffCardGradeOf(business, candidate.name);
+    const frame = node("div", "", "profile-portrait staff-portrait" + (candidate.profileImage ? " staff-portrait--artwork" : "")
+      + (cardGrade && cardGrade !== CARD_GRADE_SSR ? " has-card-grade " + cardGradeClass(cardGrade) : ""));
+    if (cardGrade) frame.setAttribute("data-card-grade", cardGrade);
     if (candidate.profileImage || candidate.image) {
       const image = document.createElement("img");
       image.src = candidate.profileImage || candidate.image;
@@ -10112,7 +10182,11 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     }
     photo.append(frame);
     left.append(photo);
-    left.append(node("b", candidate.name, "profile-name"));
+    const simpleNameRow = node("div", "", "profile-name-row");
+    simpleNameRow.append(node("b", candidate.name, "profile-name"));
+    const simpleCardBadge = cardGradeBadge(cardGrade);
+    if (simpleCardBadge) simpleNameRow.append(simpleCardBadge);
+    left.append(simpleNameRow);
     left.append(node("small", staffHiringText([candidate.age ? candidate.age + "세" : "", candidate.tag, candidate.job].filter(Boolean).join(" · ")), "profile-meta"));
     if (employedElsewhere && candidate.sprite) {
       const sd = node("figure", "", "profile-scout-sd");
@@ -13788,6 +13862,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* 진급 등급 색 — 프로필 테두리·이름 옆 등급 배지를 직원 목록과 같은 규칙으로 물들인다. */
     const grade = rankUpGradeOf(business, person.name);
     const gradeClass = rankUpClass(grade);
+    /* 카드 등급 — 장수 프로필은 characters.js 고정 스탯 합(cardGradeOf)으로 매긴다. */
+    const cardGrade = cardGradeOf(person);
     const hiredNow = business.employees.includes(person.name) || hiredStaffNames(business).has(person.name);
     const rivalIsStaff = Boolean(rivalSpot && rivalSpot.post === RIVAL_WORKER_POST);
     const showRank = hiredNow || ownedSsrCharacter(business, person.name)
@@ -13798,20 +13874,22 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const left = node("div", "", "profile-left");
     const photo = node("div", "", "profile-photo rank-photo " + gradeClass);
     photo.setAttribute("data-rank", String(grade));
-    photo.append(fullPortrait(person), famousSlots(person, equippedItems));
-      if (person.rarity === "SSR") photo.classList.add("ssr-gold");
+    const profilePortrait = fullPortrait(person);
+    /* 카드 등급 빛 테두리 — SSR은 기존 ssr-gold 금테 그대로, S~E는 사진 바깥 고리+빛 */
+    if (cardGrade && cardGrade !== CARD_GRADE_SSR) profilePortrait.classList.add("has-card-grade", cardGradeClass(cardGrade));
+    photo.setAttribute("data-card-grade", cardGrade);
+    photo.append(profilePortrait, famousSlots(person, equippedItems));
+    if (person.rarity === "SSR") photo.classList.add("ssr-gold");
     left.append(photo);
     /* 여포 순번·이름 배지 — 사진 바로 아래 캡션 줄(2026-12-30 현민 님 "좌상단 배지가 머리를 안 가리도록"). */
     if (person.name === "여포") left.append(node("span", "", "profile-cycle-badge"));
     appendTrailerPhotoButton(left, person);
-    if (showRank) {
-      const nameRow = node("div", "", "profile-name-row");
-      nameRow.append(node("b", person.name, "profile-name"),
-        node("span", rankUpLabel(grade), "profile-rank-chip " + gradeClass));
-      left.append(nameRow);
-    } else {
-      left.append(node("b", person.name, "profile-name"));
-    }
+    const profileNameRow = node("div", "", "profile-name-row");
+    profileNameRow.append(node("b", person.name, "profile-name"));
+    if (showRank) profileNameRow.append(node("span", rankUpLabel(grade), "profile-rank-chip " + gradeClass));
+    const profileCardBadge = cardGradeBadge(cardGrade);
+    if (profileCardBadge) profileNameRow.append(profileCardBadge);
+    left.append(profileNameRow);
     left.append(node("small", [person.name === "남화노선" ? "" : person.rarity, person.faction, roleText(person.role), rival ? rival.name + " " + rivalSpot.post : ""]
       .filter(Boolean).join(" · "), "profile-meta"));
 
@@ -13901,11 +13979,20 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const detail = node("div", "", "catalog-detail");
       const grid = node("div", "", "profile-body");
       const left = node("div", "", "profile-left");
-      left.append(fullPortrait(person, {noAccessory: true}));
+      /* 카드 등급 — 도감 상세는 characters.js 고정 스탯 합으로 매긴다. */
+      const detailGrade = cardGradeOf(person);
+      const detailPortrait = fullPortrait(person, {noAccessory: true});
+      if (detailGrade) detailPortrait.classList.add("has-card-grade", cardGradeClass(detailGrade));
+      left.append(detailPortrait);
       if (person.name === "여포") left.append(node("span", "", "profile-cycle-badge"));
       appendTrailerPhotoButton(left, person);
       const right = node("div", "", "profile-right");
-      right.append(node("h3", person.name + " · " + person.faction, "profile-detail-title"));
+      const titleRow = node("div", "", "profile-detail-title-row");
+      titleRow.setAttribute("data-card-grade", detailGrade);
+      titleRow.append(node("h3", person.name + " · " + person.faction, "profile-detail-title"));
+      const detailBadge = cardGradeBadge(detailGrade);
+      if (detailBadge) titleRow.append(detailBadge);
+      right.append(titleRow);
       right.append(node("small", roleText(person.role) || "직업 미정", "profile-meta"));
       /* 경쟁 건물에서 일하는 사람은 도감에서도 그 건물과 자리(건물주·점장)를 알려 준다. */
       const spot = rivalPostOf(getBusiness(), person.name);
@@ -13941,7 +14028,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (isStoryFigureOnlyCharacter(person.name)) continue;
       if (isRecruitBlocked(person.name) && !getBusiness().employees.includes(person.name)) continue;
       const card = node("button", "", "catalog-card");
+      const cardGrade = cardGradeOf(person);
       if (person.rarity === "SSR") card.classList.add("ssr-gold");
+      else if (cardGrade) card.classList.add("has-card-grade", cardGradeClass(cardGrade));
+      if (cardGrade) {
+        card.setAttribute("data-card-grade", cardGrade);
+        card.title = person.name + " · 카드 등급 " + cardGrade;
+      }
       card.type = "button";
       card.append(portrait(person), node("b", person.name), node("small", person.faction));
       card.addEventListener("click", () => { characterName = person.name; yeopoProfilePhoto = 0; render(); });
@@ -17504,6 +17597,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* 승급 등급을 창 전체에 표시한다 — 명패 테두리·오라·이름 옆 배지가 이 클래스를 본다 */
     root.classList.add(rankUpClass(info.grade));
     root.setAttribute("data-rank-grade", String(info.grade));
+    /* 카드 등급 — 직원 상태창은 그 직원의 현재 스탯(알바는 E 고정)으로 매긴다. */
+    const cardGrade = staffCardGradeOf(business, info.name);
+    if (cardGrade) root.setAttribute("data-card-grade", cardGrade);
 
     /* ---------- 1. 명패 — 얼굴 · 이름 · 자리 · 레벨 ---------- */
     const hero = node("div", "", "sst-hero");
@@ -17513,6 +17609,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const portraitBox = statusPortrait(info, photoNote);
     portraitBox.classList.add(rankUpClass(info.grade));
     portraitBox.setAttribute("data-rank-grade", String(info.grade));
+    /* 카드 등급 빛 테두리 — 명패 계급 테두리(box-shadow) 바깥을 outline 고리+빛으로 둘러 구분한다. */
+    if (cardGrade) {
+      portraitBox.classList.add("has-card-grade", cardGradeClass(cardGrade));
+      portraitBox.setAttribute("data-card-grade", cardGrade);
+    }
     hero.append(portraitBox);
 
     const idBox = node("div", "", "sst-id");
@@ -17527,6 +17628,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     gradeBadge.title = "직급 " + rankUpLabel(info.grade) + " · " + RANK_TITLES[0] + "~" + topGradeTitle
       + " (" + topGradeTitle + "이 맥시멈)";
     levelRow.append(gradeBadge);
+    /* 카드 등급 글자(SSR/S/A/B/C/D/E) — 계급 배지(알바·사원·…) 옆에 나란히 둔다. */
+    const cardBadge = cardGradeBadge(cardGrade);
+    if (cardBadge) levelRow.append(cardBadge);
     const lvBadge = node("span", "Lv." + info.record.level, "sst-lv");
     levelRow.append(lvBadge);
     /* 2026-12-26 현민 님 — [작물로 레벨업] 버튼은 명패 하단 풀폭 줄(.sst-exp-row)에서
@@ -21025,6 +21129,35 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   /* 일반인 후보의 능력치 — 직급 구간(알바 22~38 · 직원 38~55) 안에 앉힌다.
      같은 사람이면 언제 불러도 같은 숫자가 나오고, 도감 능력치가 있는 사람은
      그 값을 개성으로 써서 구간 안에서 조금씩 다르게 앉힌다. */
+  /* 직원 카드 등급 — 그 직원의 지금 계산 스탯으로 매긴다.
+     · SSR(조조·제갈량·주유·여포)은 고정 / 연출 전용(특별)은 없음
+     · 계급 1(알바)은 스탯이 없으므로 E 고정
+     · 사원 이상은 civilianStats() 의 4항목 합을 S~D 경계에 넣는다.
+       직책 점장·부점장은 그 구간(65~85 · 52~70), 나머지는 사원 구간(38~55) + 진급 보정. */
+  function staffCardGradeOf(business, name) {
+    if (!business || !name) return "";
+    const hero = (typeof CHARACTERS !== "undefined" ? CHARACTERS : []).find(entry => entry && entry.name === name) || null;
+    if (hero && hero.rarity === CARD_GRADE_SSR) return CARD_GRADE_SSR;
+    if (hero && CARD_GRADE_EXEMPT_RARITIES.has(hero.rarity)) return "";
+    const grade = rankUpGradeOf(business, name);
+    if (grade <= 1) return CARD_GRADE_PART;
+    const rank = rankOf(business, name);
+    const bandRank = rank === "manager" || rank === "vice" ? rank : "staff";
+    const stats = civilianStats(hero || {name: name}, bandRank);
+    return cardGradeFromStats(stats);
+  }
+
+  /* 등급 글자 배지 — 프로필 이름 옆·도감 상세 제목 옆·상태창 명패에 붙인다. */
+  function cardGradeBadge(grade, extraClass) {
+    if (!grade) return null;
+    const badge = node("span", "", "card-grade-badge " + cardGradeClass(grade) + (extraClass ? " " + extraClass : ""));
+    badge.setAttribute("data-card-grade-badge", grade);
+    badge.setAttribute("aria-label", "카드 등급 " + grade);
+    badge.title = "카드 등급 " + grade;
+    badge.append(node("small", "카드"), document.createTextNode(grade));
+    return badge;
+  }
+
   function civilianStats(person, rank = "staff") {
     if (!person?.name) return {};
     return gradeStatsOf(person.name, rank, person, rankUpGradeOf(getBusiness(), person.name));
@@ -21842,6 +21975,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       return withFamousStats(gradeStatsOf(name, rank || info?.gradeRank || "staff", person,
         rankUpGradeOf(getBusiness(), name)), famousEquippedItems(getBusiness(), name), name);
     },
+    /* 점검용 — 카드 등급 경계표와 계산 결과 (도감·직원 카드·프로필이 같은 표를 본다). */
+    cardGrade: function (name) { return name ? staffCardGradeOf(getBusiness(), name) : ""; },
     band: statBandText,
     working: function () { return staffWorkingRoster(getBusiness()); },
     advance: function (rounds) {
@@ -21862,6 +21997,19 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       onChange();
       if (panel === "owner-profile" && dialog.open) render();
       return result;
+    },
+  };
+
+  /* 카드 등급 점검용 통로 — 경계표 한 곳(CARD_GRADE_BOUNDS)과 계산 결과. */
+  window.SGBCardGrade = {
+    bounds: CARD_GRADE_BOUNDS.map(step => ({grade: step.grade, min: step.min})),
+    floor: CARD_GRADE_FLOOR,
+    sum: cardGradeSum,
+    fromStats: cardGradeFromStats,
+    of: cardGradeOf,
+    ofStaff: function (name) { return staffCardGradeOf(getBusiness(), name); },
+    ofList: function () {
+      return (typeof CHARACTERS !== "undefined" ? CHARACTERS : []).map(person => ({name: person.name, grade: cardGradeOf(person)}));
     },
   };
 
