@@ -2611,7 +2611,7 @@ img,svg{display:block;}
      · hero-m/f.webp       옛 한 장 그림 — 앉은 상체 기본 컷·예전 저장본 호환용
      · hero-m/f-seat.webp  사무실 테이블 건너편 앉은 상체
      --------------------------------------------------------- */
-  var HERO3D_V = "?v=fem1230a";
+  var HERO3D_V = "?v=fem1230c";
   var HERO3D = {
     m: {
       dir: "assets/create/hero3d/m/",
@@ -2649,6 +2649,11 @@ img,svg{display:block;}
 
   function hero3dHas(def, list, id){
     return !!def && Array.isArray(def[list]) && def[list].indexOf(id) >= 0;
+  }
+
+  /* 여자 메이크업 파일 이름 — oval 은 make_f_{mk}, 나머지 얼굴형은 make_f_{mk}_{face} (fem1230c) */
+  function faceMakeId(mk, face){
+    return (face && face !== "oval") ? mk + "_" + face : mk;
   }
 
   /* 파츠 파일 이름 — 상의·하의는 옷장 이름 그대로, 나머지는 성별이 붙는다.
@@ -2689,7 +2694,9 @@ img,svg{display:block;}
       var mk = cfg.make || "none";
       if (mk !== "none"){
         if (!hero3dHas(def, "makes", mk)) return null;
-        extra = hero3dFile(def, gx, "make", mk, thumb);
+        /* 메이크업은 얼굴형마다 입 위치가 달라(아기형이 가장 높고 긴형이 가장 낮다) 그 얼굴형의
+           입 미소 곡선에 맞춰 만든 판을 쓴다 — 기본 얼굴형(oval)만 make_f_{mk}.webp (fem1230c) */
+        extra = hero3dFile(def, gx, "make", faceMakeId(mk, cfg.face), thumb);
       }
     } else {
       var bd = cfg.beard || "none";
@@ -3411,11 +3418,12 @@ img,svg{display:block;}
               return;
             }
             if (layer === "extra"){
-              if (group !== "make" && group !== "beard") return;
+              if (gx === "f" ? (group !== "make" && group !== "face") : (group !== "beard")) return;
               var xkind = gx === "f" ? "make" : "beard";
               var xid = gx === "f" ? (cfg.make || "none") : (cfg.beard || "none");
               if (xid === "none"){ img.style.display = "none"; img.removeAttribute("src"); return; }
               img.style.display = "";
+              if (gx === "f") xid = faceMakeId(xid, cfg.face);
               img.setAttribute("src", hero3dFile(def, gx, xkind, xid, true));
               return;
             }
