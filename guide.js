@@ -260,7 +260,7 @@
       scenes: [
         {
           title: "가게 문을 열다",
-          art: "assets/story/open-grand-opening.webp?v=fix-1220",
+          art: "assets/story/open-grand-opening.webp?v=wreath-1230",
           lines: [
             "새 간판에 불이 들어오고, 첫 매장의 문이 활짝 열렸다.",
             "아버지의 건물에 내 가게가 처음으로 자리를 잡았다. 꽃바구니가 문 옆에 서 있다.",
