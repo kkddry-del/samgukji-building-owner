@@ -817,3 +817,217 @@
 /* 도감 상세 제목 줄 — 이름 옆에 등급 배지를 나란히 (닫기 버튼 자리는 비워 둔다) */
 .profile-detail-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-right: 22px; }
 .profile-detail-title-row .profile-detail-title { padding-right: 0; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   연봉 재계약서 — 직원 관리 [월급인상] 팝업 (2026-12-31 현민 님, raise-1231)
+   "월급인상 누르면 월급인상건에 관한 팝업창 하나만 만들어줘 마치 회사 재계약 서류 같이"
+   · 크림 종이 바탕 + 사내 문서 머리(이중 줄) + 최초 시작/현재/인상 후 월급 비교
+     + 변경 내용 + 갑·을 서명 도장 + [취소]·[재계약 확정].
+   · [재계약 확정]을 누르면 .is-done 이 붙어 「체결 완료」 도장이 잠깐 찍힌 뒤 닫힌다.
+   ═══════════════════════════════════════════════════════════════════ */
+.sr-dialog {
+  width: min(354px, calc(100vw - 22px)); max-width: none;
+  max-height: calc(100dvh - 24px); margin: auto; padding: 0;
+  border: 0; border-radius: 14px; background: transparent; overflow: visible;
+  color: #3d2f1c; box-shadow: 0 22px 54px rgba(22, 14, 4, .5);
+}
+.sr-dialog::backdrop { background: rgba(24, 18, 8, .58); }
+.sr-sheet {
+  position: relative; box-sizing: border-box; max-height: calc(100dvh - 24px);
+  overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  padding: 14px 15px 13px; border-radius: 14px;
+  border: 1px solid #c9b17e;
+  background:
+    repeating-linear-gradient(0deg, rgba(160, 110, 45, .055) 0 1px, transparent 1px 22px),
+    linear-gradient(180deg, #fffdf5, #f7efdc 70%, #f2e6cc);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .6), inset 0 0 0 4px rgba(183, 148, 87, .3);
+}
+
+/* ---------- 머리 ---------- */
+.sr-head { text-align: center; padding-bottom: 9px; border-bottom: 3px double #b08b4b; }
+.sr-topline {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  margin-bottom: 7px; font: 800 8.5px/1.3 var(--font-sans, system-ui);
+  letter-spacing: .08em; color: #9a835d;
+}
+.sr-docno { letter-spacing: .02em; color: #8a7248; }
+.sr-title {
+  margin: 0; font: 900 21px/1.15 var(--font-serif, serif);
+  letter-spacing: .16em; color: #3a2a14;
+}
+.sr-sub {
+  margin: 4px 0 0; font: 800 9.5px/1.3 var(--font-sans, system-ui);
+  letter-spacing: .24em; color: #8d7a58;
+}
+
+/* ---------- 당사자 ---------- */
+.sr-party {
+  display: flex; align-items: center; gap: 9px;
+  padding: 9px 0 9px; border-bottom: 1px dashed #cbb68b;
+}
+.sr-face {
+  flex: none; width: 46px; height: 46px; border-radius: 9px; overflow: hidden;
+  border: 1.5px solid #c6a565; background: #f2e4c8; display: grid; place-items: center;
+}
+.sr-face img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; }
+.sr-face .catalog-placeholder { width: 100%; height: 100%; display: grid; place-items: center; font: 800 15px/1 var(--font-serif); }
+.sr-who { min-width: 0; flex: 1 1 auto; display: grid; gap: 2px; }
+.sr-name-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.sr-name { font: 900 15px/1.2 var(--font-serif, serif); color: #2f2211; letter-spacing: -.01em; }
+.sr-round {
+  flex: none; padding: 1px 6px 2px; border-radius: 6px; border: 1px solid #c9a96a;
+  background: #fff7e2; color: #7c5a22; font: 900 8.5px/1.3 var(--font-sans, system-ui); white-space: nowrap;
+}
+.sr-chips { display: flex; flex-wrap: wrap; gap: 3px; }
+.sr-chip {
+  font-style: normal; padding: 0 5px 1px; border-radius: 999px;
+  border: 1px solid rgba(183, 138, 60, .55); background: #f1e2c4; color: #7d5a1e;
+  font: 900 8.5px/1.4 var(--font-sans, system-ui); white-space: nowrap;
+}
+.sr-chip.is-post { border-color: rgba(179, 38, 30, .4); background: #f8e2d8; color: #8f1a12; }
+.sr-chip.is-grade.is-rank3, .sr-chip.is-grade.is-rank4 { border-color: rgba(120, 96, 60, .45); background: #ece3cd; color: #5f5136; }
+.sr-chip.is-grade.is-rank5, .sr-chip.is-grade.is-rank6 { border-color: #b8862c; background: linear-gradient(#ffeaa6, #e9bd48); color: #5a3d04; }
+.sr-role {
+  font: 700 9px/1.35 var(--font-sans, system-ui); color: #7d6b50;
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+
+/* ---------- 급여 조건 ---------- */
+.sr-pay { display: grid; gap: 5px; padding: 9px 0 2px; }
+.sr-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline; column-gap: 8px; row-gap: 1px;
+}
+.sr-k {
+  font: 900 10px/1.3 var(--font-sans, system-ui); color: #8a7248;
+  letter-spacing: -.01em; white-space: nowrap;
+}
+.sr-v {
+  font: 900 13.5px/1.3 var(--font-sans, system-ui); color: #3a2a14;
+  font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap;
+}
+.sr-note {
+  grid-column: 2; font: 700 8.5px/1.35 var(--font-sans, system-ui); color: #9a855f;
+  text-align: right; word-break: keep-all; overflow-wrap: anywhere;
+}
+.sr-row-next {
+  margin-top: 3px; padding: 7px 9px 7px 10px; border-radius: 10px;
+  border: 1px solid #c39a4f; background: linear-gradient(180deg, #fff5d6, #f8e3ac);
+  box-shadow: inset 0 1px 0 #ffffffcc, 0 1px 0 #d4b06a;
+  align-items: center;
+}
+.sr-row-next .sr-k { font-size: 10.5px; color: #7a4d0a; }
+.sr-row-next .sr-v { font-size: 17px; color: #5a3406; }
+.sr-next-side { display: flex; align-items: baseline; justify-content: flex-end; flex-wrap: wrap; gap: 3px 6px; min-width: 0; }
+.sr-gain { display: inline-flex; align-items: baseline; gap: 3px; flex: none; }
+.sr-gain i {
+  font-style: normal; padding: 1px 5px 2px; border-radius: 999px; white-space: nowrap;
+  font: 900 9px/1.35 var(--font-sans, system-ui); font-variant-numeric: tabular-nums;
+}
+.sr-gain-won { background: rgba(179, 64, 46, .12); border: 1px solid rgba(179, 64, 46, .34); color: #8f2c18; }
+.sr-gain-pct { background: rgba(63, 100, 37, .12); border: 1px solid rgba(63, 100, 37, .34); color: #38591f; }
+
+/* ---------- 변경 내용 ---------- */
+.sr-change { margin-top: 9px; padding-top: 8px; border-top: 1px dashed #cbb68b; }
+.sr-h3 {
+  margin: 0 0 4px; font: 900 11px/1.2 var(--font-serif, serif);
+  letter-spacing: .1em; color: #6f5530;
+}
+.sr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.sr-list li {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 7px;
+  align-items: baseline; padding: 4px 0; border-bottom: 1px dotted #ded0b1;
+}
+.sr-list li:last-child { border-bottom: 0; }
+.sr-list .sr-d { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 1px 6px; min-width: 0; }
+.sr-list b {
+  font: 900 10.5px/1.35 var(--font-sans, system-ui); color: #3a2a14;
+  font-variant-numeric: tabular-nums; word-break: keep-all; overflow-wrap: anywhere;
+}
+.sr-list .sr-e {
+  font-style: normal; font-weight: 800; font-size: 9px; line-height: 1.35; color: #8b6a3d;
+  text-align: right; font-variant-numeric: tabular-nums; word-break: keep-all;
+}
+
+/* ---------- 서명·도장 ---------- */
+.sr-sign { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7px; margin-top: 9px; }
+.sr-sign-col {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; row-gap: 1px;
+  align-items: center; padding: 6px 7px 7px 8px;
+  border: 1px solid #d8c49b; border-radius: 9px; background: rgba(255, 252, 242, .78);
+}
+.sr-sign-cap { grid-column: 1; font: 900 8px/1.3 var(--font-sans, system-ui); letter-spacing: .06em; color: #9a835d; }
+.sr-sign-name { grid-column: 1; font: 900 11px/1.25 var(--font-serif, serif); color: #3a2a14; word-break: keep-all; }
+.sr-seal {
+  grid-column: 2; grid-row: 1 / span 2; justify-self: end;
+  display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
+  border: 2px solid rgba(179, 64, 46, .82); border-radius: 50%;
+  color: rgba(179, 64, 46, .92); background: rgba(255, 247, 235, .6);
+  font: 900 9px/1.05 var(--font-serif, serif); letter-spacing: -.02em; text-align: center;
+  transform: rotate(-9deg); box-sizing: border-box;
+}
+.sr-seal.is-person { transform: rotate(7deg); font-size: 10px; }
+.sr-seal.is-person.is-long { font-size: 7.5px; letter-spacing: -.04em; }
+
+.sr-footnote {
+  margin: 8px 0 0; text-align: center; font: 700 8.5px/1.4 var(--font-sans, system-ui);
+  color: #8e7b5c; word-break: keep-all;
+}
+.sr-warn {
+  margin: 7px 0 0; padding: 5px 8px; border-radius: 8px; border: 1px solid #e0a886;
+  background: #ffe7d8; color: #8c3a1c; font: 800 10px/1.35 var(--font-sans, system-ui);
+  word-break: keep-all;
+}
+.sr-warn[hidden] { display: none; }
+
+/* ---------- 버튼 ---------- */
+.sr-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 7px; margin-top: 10px; }
+.sr-btn {
+  min-height: 41px; padding: 0 10px; border-radius: 10px; cursor: pointer;
+  border: 1px solid #cbbf9f; background: #fbf4e4; color: #5a4a34;
+  font: 900 12px/1.15 var(--font-sans, system-ui); white-space: nowrap;
+  touch-action: manipulation;
+}
+.sr-btn:hover:not(:disabled) { filter: brightness(1.03); }
+.sr-btn:active:not(:disabled) { transform: translateY(1px); }
+.sr-btn:focus-visible { outline: 2px solid #b8862c; outline-offset: 2px; }
+.sr-btn.sr-ok {
+  border-color: #a57c32; color: #503008;
+  background: linear-gradient(180deg, #ffe9ad, #ffc95c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), 0 2px 0 #c08a2a;
+}
+.sr-btn.sr-ok:disabled, .sr-btn.sr-cancel:disabled {
+  border-color: #b7ab97; color: #8b8172;
+  background: linear-gradient(180deg, #f1ede4, #e2dbcd);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7); cursor: not-allowed;
+}
+
+/* ---------- 체결 완료 도장 ---------- */
+.sr-done {
+  position: fixed; inset: 0; display: grid; place-items: center;
+  pointer-events: none; opacity: 0; z-index: 2;
+}
+.sr-dialog.is-done .sr-done { opacity: 1; }
+.sr-done-mark {
+  display: grid; place-items: center; width: 132px; height: 132px; box-sizing: border-box;
+  border: 5px double rgba(179, 64, 46, .86); border-radius: 50%;
+  color: rgba(179, 64, 46, .92); background: rgba(255, 250, 238, .62);
+  font: 900 26px/1.08 var(--font-serif, serif); letter-spacing: .12em; text-align: center;
+  box-shadow: 0 0 0 3px rgba(179, 64, 46, .14);
+  animation: srStamp .22s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+@keyframes srStamp {
+  from { transform: rotate(-14deg) scale(1.7); opacity: .15; }
+  to { transform: rotate(-14deg) scale(1); opacity: 1; }
+}
+.sr-dialog.is-done .sr-actions, .sr-dialog.is-done .sr-warn { opacity: .4; pointer-events: none; }
+
+/* 현금이 모자라 계약서를 열었을 때의 [월급인상] 버튼 — 잠그지 않고 이유는 계약서 안에서 보여 준다 */
+.st-btn.is-short { border-color: rgba(179, 38, 30, .45); color: #8f1a12; background: #fbe9e2; }
+
+@media (max-width: 340px) {
+  .sr-sheet { padding: 12px 11px 11px; }
+  .sr-title { font-size: 19px; letter-spacing: .1em; }
+  .sr-list li { grid-template-columns: 58px minmax(0, 1fr); column-gap: 5px; }
+  .sr-sign { gap: 5px; }
+}

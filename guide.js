@@ -475,8 +475,9 @@
       "손이 많이 가네요 이제 시작 이니까요 직원이 한명더 있으면 더 빨리 할수 있을거 같습니다.",
     ],
     lot: [
-      "부지 하나 얻는 건 판을 넓히는 일이죠. 옆 건물 눈치도 보시면서 사시죠.",
-      "작게 세우고 크게 굴리십시오. 저도 그렇게 시작했습니다.",
+      /* 2026-12-31 현민 님 — 부동산 화면 위 '첫걸음 길잡이' 노식 대사 2줄을 사용자 원문 그대로 바꿨다. */
+      "우리가게 규모도 점점 커져 가네요",
+      "사장님 여긴 교통도 사람도 적당해서 이정도 규모로 손실없이 운영하기에 적당할 거 같습니다.",
     ],
     managerDraw: [
       "사람을 너무 많이 거느리면 그만큼 소비도 따릅니다.",
@@ -1914,7 +1915,7 @@
         if (!questList[lq].cleared) { leadQuest = questList[lq]; break; }
       }
       /* 2026-12-25 현민 님 — 이 차례의 퀘스트에 따로 적은 안내자 대사가 있으면 장 부제(pres.line) 대신 보여 준다.
-         (3장 s3-4 '직원 1명 더 뽑기' — 서하: "사장님, 손님이 갑자기 늘어서 힘들어요. 직원 한 명만 더 뽑아 주세요.")
+         (3장 s3-4 — 2026-12-31 '광고 모델 문의'로 바뀌며 서하 대사도 "사장님, 하윤 님 광고 문의도 한번 해 보면 어때요? …")
          나머지 퀘스트·장 카드에는 장 부제('매출에 불이 켜진다.') 그대로. */
       lineEl.textContent = (leadQuest && leadQuest.line) || pres.line || "";
       var ssrQuest = Boolean(leadQuest && leadQuest.id === "s2-4");
@@ -3598,6 +3599,10 @@
       /* 뽑기 레버가 돌기 시작해 결과 무대(draw-reveal)가 열리기 전 440ms 구간도 기다린다. */
       var drawing = document.querySelector("#betaPanel .staff-draw-machine.is-drawing, #betaPanel .staff-draw.is-lever");
       if (drawing && typeof drawing.getClientRects === "function" && drawing.getClientRects().length) return true;
+      /* 2026-12-31 — 3장 s3-4 '광고 모델 문의': [광고 협찬] 결과 화면(광고 대박 등 .influencer-verdict)을
+         보는 동안에는 완료 카드를 띄우지 않고, [확인]으로 결과를 닫은 뒤에 카드를 연다. */
+      var adResult = document.querySelector("#betaPanel .influencer-verdict");
+      if (adResult && typeof adResult.getClientRects === "function" && adResult.getClientRects().length) return true;
       return false;
     }
 

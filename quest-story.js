@@ -9,7 +9,7 @@
           5 가게의 하루 · 6 반갑지 않은 손님 · 7 은행 대출 상환 · 8 깊어지는 의심 · 9 동네 잔치 ·
           10 배신의 진실 · 11 선전포고 · 12 최대주주 · 13 마지막 이사회
    · 메인 91개 — 장별 7개(13장 × 7) · 2026-12-21 현민 님 "퀘스트를 챕터당 7개로"
-     · 장마다 챕터 클리어 보상: 점장 뽑기권 1장(clearReward) → 13장
+     · 장마다 챕터 클리어 보상: 점장 뽑기권 1장(clearReward) → 13장 (2026-12-31 — 3장은 예외: 포메라니안 펫 하나만)
      · 메인 중간 직원 뽑기권 — s2-3·s4-3·s3-7·s5-2·s6-2·s7-3·s9-4·s11-1·s12-1·s13-1·s13-3
      · M50(s13-5) = 경험치 1,500 + 남화노선 합류(join) + 시즌 1 엔딩/시즌 2 예고(ending)
    · 서브 39개(장당 3) — 라벨 [건물 경영 · 직원 육성 · 기록과 자산]
@@ -19,7 +19,10 @@
    · 남화노선 전면 등장 3회 — 1장(장면·contract) · 7장(장면 story-5 한 마디) ·
      11장(반환·흑화) + 13장 M50 합류 결말 블록(story-9 장면·takeover)
    · 2026-12-22 현민 님 확정 — 3장(건물의 부활) 새 흐름 7단계: 장사 부진 → 하윤 만남 → 하윤 고용
-     → 직원 1명 더 뽑기 → 앞마당 행사 → 2층 부점장 배치 → 2층 직원 1명 더 (+ 3장 완료 영상 clearFilm).
+     → 광고 모델 문의 → 앞마당 행사 → 2층 부점장 배치 → 2층 직원 1명 더 (+ 3장 완료 영상 clearFilm).
+     · 2026-12-31 현민 님 — 하윤 만남(s3-2) 완료 조건 '하윤 프로필 보기'(섭외 화면만 열면 미완료),
+       기존 '직원 1명 더 뽑기'(s3-4) → '광고 모델 문의'(광고 문의 → 광고 협찬 1회)로 변경,
+       3장 완료 챕터 보상 → 포메라니안 펫(dog2) 단독.
    · 2026-12-24 현민 님 확정 — 4장(낡은 수첩) 새 흐름 7단계: 낡은 수첩(4장 진입 장면) → 옆 부지 매입
      → 작은 가게 세우기 → 3층 증축 → 확장 매장 점장 임명 → 스탯 포인트 배분 → 첫 예금.
      단계마다 한 화면·한 행동·한 조건(more 없음). 4장 진입 장면의 장보 대사는 조조·노식·주인공 대사로 교체(그림도 노식·주인공·조조).
@@ -664,15 +667,18 @@
           {who: "???", text: "어차피 얼마 못 갈 거야."}
         ]
       },
+      /* 2026-12-31 현민 님 "3장 퀘스트 보상늘 포메리안으로 하자" · "어 포메리안만 보상우로" · "나머진 다 빼고"
+         — 3장 완료 챕터 보상은 점장 뽑기권 1장 대신 '포메라니안 펫(dog2)' 하나만 준다. */
       clearReward: {
-        coin: {kind: "manager", n: 1}
+        pet: "dog2"
       },
       /* 2026-12-22 현민 님 확정 — 3장(건물의 부활) 새 흐름 7단계(id s3-1~s3-7 유지):
-         1 장사 부진(3장 진입 장면) → 2 하윤 만남(광고모델 섭외 화면) → 3 하윤 고용(광고 모델 계약)
-         → 4 직원 1명 더 뽑기(이번 장 직원 뽑기 1회) → 5 앞마당 행사(행사·이벤트 → 광장 행사 설치)
-         → 6 2층 부점장 배치(1층 부점장 외 2층 부점장) → 7 2층 직원 1명 더(2층 직원 +2명, 이번 장 직원 뽑기 2회).
+         1 장사 부진(3장 진입 장면) → 2 하윤 만남(광고모델 섭외 창에서 하윤 프로필 보기 · 2026-12-31 변경)
+         → 3 하윤 고용(광고 모델 계약) → 4 광고 모델 문의(광고 문의 → 광고 협찬 1회 · 2026-12-31 기존 '직원 1명 더 뽑기'에서 변경)
+         → 5 앞마당 행사(행사·이벤트 → 광장 행사 설치) → 6 2층 부점장 배치(1층 부점장 외 2층 부점장)
+         → 7 2층 직원 1명 더(2층 직원 +2명, 이번 장 직원 뽑기 1회).
          기존 3장 흐름(두 번째 불 · 셋이 된 가게 · 텃밭 수확 · 첫 명물 · 상점 · 광고모델 · 인터뷰)은 폐기.
-         서브 b3-1~b3-3 과 챕터 보상(점장 뽑기권 1장)은 그대로 둔다. */
+         서브 b3-1~b3-3 은 그대로 둔다. */
       quests: [
         {
           id: "s3-1",
@@ -688,7 +694,11 @@
           title: "하윤 만남",
           go: "influencer",
           desc: "광고모델 섭외 화면에서 매장 리뷰 블로거 하윤을 살펴보고 연락한다.",
-          cond: {kind: "beat", key: "hayunMeet", label: "광고모델 섭외 화면 열기", doneText: "하윤 섭외 화면 확인"},
+          /* 2026-12-31 현민 님 — "이거 퀘스트 완료 조건을 하윤 프로필 보기로 해줘"
+             + "광고모델 섭외 창에 들어가서 하윤 프로필 살펴보기": 완료 조건을 1회 대화 비트(hayunMeet)에서
+             '광고모델 섭외 창에서 하윤 프로필(큰 초상) 열기'로 바꿨다. 섭외 화면만 열면 아직 [완료]가 아니다.
+             (1회 대화 hayunMeet 는 섭외 화면에 들어갈 때 그대로 1번 재생된다.) */
+          cond: {kind: "profileView", name: "하윤", label: "광고모델 섭외 창에 들어가서 하윤 프로필 살펴보기", doneText: "하윤 프로필 확인"},
           cash: 300000,
           exp: 250
         },
@@ -717,12 +727,17 @@
         },
         {
           id: "s3-4",
-          title: "직원 1명 더 뽑기",
-          go: "staffHire",
-          desc: "광고 효과로 손님이 늘어 일손이 부족하다. 직원 뽑기를 1회 돌려 직원을 한 명 더 뽑는다.",
-          /* 2026-12-25 현민 님 — 이 퀘스트 제안/스토리 창에서 장 부제 대신 서하가 하는 대사. */
-          line: "사장님, 손님이 갑자기 늘어서 힘들어요. 직원 한 명만 더 뽑아 주세요.",
-          cond: {kind: "chapterDraw", target: "staff", n: 1},
+          title: "광고 모델 문의",
+          go: "influencer",
+          desc: "광고모델 섭외 화면에서 광고 모델에게 광고 문의를 넣고 광고 협찬을 진행한다.",
+          /* 2026-12-31 현민 님 — 기존 '직원 1명 더 뽑기'(직원 뽑기 1회)를 '광고 모델 문의'로 바꿨다.
+             "이건 광고 모델 문의로 바꿔줘 광고모델 섭외 들어가서 광고문의 -> 광고 협찬을 한다로 복잡하니까
+              수락하면 바로 광고 협찬 화면 버튼 깜빡이게"
+             → [수락]하면 광고모델 섭외 화면에서 하윤의 '광고 문의'를 바로 열고 [광고 협찬] 버튼을 깜빡인다
+             (questAcceptRoute → {panel: "influencer", options: {adInquiry: "하윤"}}).
+             완료 조건은 [수락] 뒤에 실제로 광고 협찬(runAdCampaign, 행사 섭외 제외)을 1회 한 것. */
+          line: "사장님, 하윤 님 광고 문의도 한번 해 보면 어때요? 협찬 한 번이면 매출이 금방 오른대요!",
+          cond: {kind: "adCampaign", n: 1, label: "광고 협찬하기", doneText: "광고 협찬 완료"},
           cash: 400000,
           exp: 300
         },
@@ -1067,10 +1082,10 @@
               },
               {
                 title: "동네 시장 · 서하의 한마디",
-                art: "assets/story/ch5-market-cut2-1226.webp?v=questbase-1226",
+                art: "assets/story/ch5-market-cut2-1226.webp?v=ch5scene-1231",
                 lines: [
                   {who: "서하", text: "말조심해요!"},
-                  {who: "주인공", text: "어디서 헛소리 하고 다니지말고 꺼져"}
+                  {who: "주인공", text: "서하야 그냥 가자"}
                 ]
               },
               {
@@ -3812,6 +3827,12 @@
     Object.keys(BEATS).forEach(function (beatKey) {
       if (story.beats[beatKey] === true && story.beatDone[beatKey] !== true) delete story.beats[beatKey];
     });
+    /* 2026-12-31 — 프로필 열람 기록(story.profileViews[이름]) · 광고 협찬 횟수(story.adCampaigns).
+       · 하윤 만남(s3-2): 광고모델 섭외 창에서 하윤 프로필(큰 초상)을 열면 profileViews["하윤"]=true.
+       · 광고 모델 문의(s3-4): [수락] 뒤 광고 협찬(runAdCampaign, 행사 섭외 제외) 1회마다 adCampaigns +1. */
+    if (!story.profileViews || typeof story.profileViews !== "object" || Array.isArray(story.profileViews)) story.profileViews = {};
+    story.adCampaigns = Math.max(0, Math.floor(Number(story.adCampaigns) || 0));
+    if (!story.chapterPets || typeof story.chapterPets !== "object" || Array.isArray(story.chapterPets)) story.chapterPets = {};
     /* 2026-12-26 — 6장 '반갑지 않은 손님': 장보·장량 퇴치 기록(banished) · 6장 진행 기록(ch6: lobbySeen · expansionBase)
        · [수락] 뒤 한 번 보여 준 시작 장면 기록(startScenes). */
     if (!story.banished || typeof story.banished !== "object" || Array.isArray(story.banished)) story.banished = {};
@@ -3824,6 +3845,12 @@
     if (!story.achieved || typeof story.achieved !== "object" || Array.isArray(story.achieved)) story.achieved = {};
     story.cleared.forEach(function (id) { story.achieved[id] = true; });
     story.subs.forEach(function (id) { story.achieved[id] = true; });
+    /* 2026-12-31 — s3-2 '하윤 만남' 완료 조건이 '섭외 화면 열기(대화 비트)'에서 '하윤 프로필 보기'로 바뀌었다.
+       아직 보상받지 않은(cleared 에 없는) s3-2 에 예전 조건으로 찍힌 달성 래치가 남아 있으면 지운다 —
+       이제 하윤 프로필을 열어야 [완료]가 된다. (프로필을 이미 열었으면 달성 래치도 그대로 유효) */
+    if (story.cleared.indexOf("s3-2") < 0 && story.profileViews["하윤"] !== true && story.achieved["s3-2"] === true) {
+      delete story.achieved["s3-2"];
+    }
     if (!story.stakeRecord || typeof story.stakeRecord !== "object" || Array.isArray(story.stakeRecord)) story.stakeRecord = {};
     if (!story.helpers || typeof story.helpers !== "object" || Array.isArray(story.helpers)) story.helpers = {};
     if (!story.checks || typeof story.checks !== "object" || Array.isArray(story.checks)) story.checks = {};
@@ -3837,6 +3864,16 @@
     Object.keys(story.chapterRewards).forEach(function (rewardKey) {
       if (story.chapterRewards[rewardKey] === true) story.chapterPaid[rewardKey] = true;
     });
+    /* 2026-12-31 — 3장 완료 보상이 '점장 뽑기권 1장'에서 '포메라니안 펫'으로 바뀌었다.
+       예전 규칙으로 이미 3장을 마쳐 보상을 받은 저장본에도 포메라니안을 한 번 지급한다(한 번만: chapterPets.dog2). */
+    if (story.chapterPaid["3"] === true || story.chapterRewards["3"] === true) {
+      if (story.chapterPets.dog2 !== true) {
+        story.chapterPets.dog2 = true;
+        try {
+          if (window.SGBAccessories && typeof window.SGBAccessories.grant === "function") window.SGBAccessories.grant(business, "dog2");
+        } catch (error) { /* 다음 저장에서 다시 */ }
+      }
+    }
     /* 2026-12-20 — 신규 cond 기록 카운터(로직 2단계에서 draw·buy·scout 훅이 올린다). */
     if (!story.draws || typeof story.draws !== "object" || Array.isArray(story.draws)) story.draws = {};
     story.draws.manager = Math.max(0, Math.floor(Number(story.draws.manager) || 0));
@@ -4286,7 +4323,7 @@
       }
     }
     /* 2026-12-25 현민 님 — s3-3 '하윤 고용' [완료] 뒤(보상 팝업이 닫히면) 하윤이 보내는 인스타그램 DM 장면을 1회 띄운다.
-       동영상이 아니라 정적 UI 팝업 — [답장하기 · 계속]을 누르면 onDone → 다음 퀘스트('직원 1명 더 뽑기') 카드로 이어진다. */
+       동영상이 아니라 정적 UI 팝업 — [답장하기 · 계속]을 누르면 onDone → 다음 퀘스트('광고 모델 문의' · 2026-12-31 변경 전 '직원 1명 더 뽑기') 카드로 이어진다. */
     if (id === "s3-3" && filmFirst && typeof window.SGBShowInstaDM === "function") {
       var dmShown = false;
       try {
@@ -4790,6 +4827,33 @@
     if (!model || typeof model !== "object") return false;
     return !name || model.name === name;
   }
+  /* 2026-12-31 — 3장 s3-2 '하윤 만남' 완료 판정: 광고모델 섭외 창에서 그 사람의 프로필(큰 초상)을 열었는가.
+     management.js openInfluencerPortrait 가 SGBQuestStory.note("profileView", business, 이름) 으로 기록한다. */
+  function profileViewed(business, name) {
+    var story = storyOf(business);
+    return Boolean(story && story.profileViews && name && story.profileViews[String(name)] === true);
+  }
+  /* 2026-12-31 — 3장 s3-4 '광고 모델 문의' 완료 판정: [수락] 뒤에 실제로 광고 협찬(1회 협찬 · 행사 섭외 제외)을 한 횟수.
+     management.js runAdCampaign 이 SGBQuestStory.note("adCampaign", business, 이름) 으로 올린다. */
+  function adCampaignCountOf(business) {
+    var story = storyOf(business);
+    return Math.max(0, Math.floor(Number(story && story.adCampaigns) || 0));
+  }
+  function adCampaignDone(business, questId, cond) {
+    var need = Math.max(1, Math.floor(Number(cond && cond.n) || 1));
+    var now = adCampaignCountOf(business);
+    if (questId && isMainQuestId(questId)) {
+      if (!questStarted(questId, business)) return false;
+      var base = questBaseOf(business, questId);
+      if (base) {
+        /* 2026-12-31 이전에 s3-4 를 수락해 기준선에 ad 가 없으면 지금 누계를 기준선으로 삼아 새 협찬만 센다. */
+        if (typeof base.ad !== "number") base.ad = now;
+        return Math.max(0, now - Math.max(0, Math.floor(Number(base.ad) || 0))) >= need;
+      }
+      return now >= need;
+    }
+    return now >= need;
+  }
   /* 2026-12-30 — 1회 대화 비트는 대화를 끝까지 마쳐 story.beats 와 story.beatDone 이 함께 true 일 때만
      완료로 본다(예전 버그로 beats 만 찍힌 기록은 완료가 아니다 — storyOf 가 걸러 준다). */
   function beatSeen(business, key) {
@@ -5022,15 +5086,18 @@
   function callLogOf(business) {
     return Array.isArray(business && business.callLog) ? business.callLog : [];
   }
-  /* 기자·인플루언서·악플러 전화를 사장이 직접 응대한 수 — 비서 자동 응대는 세지 않는다.
-     저장된 interviewCount(기자·인플루언서)와 callLog 의 직접 응대 기록 중 큰 값. */
+  /* 기자·인플루언서·악플러 전화를 사장이 직접 응대한 수 — 비서 자동 응대와 '인터뷰 거절'은 세지 않는다.
+     저장된 interviewCount(기자·인플루언서 완료 횟수) · callLog 의 직접 응대 기록 ·
+     index.html 이 직접 응대 때마다 올리는 누계(callAnsweredCount) 중 큰 값.
+     callAnsweredCount 는 callLog 가 8건에서 밀려도, 저장된 인터뷰 횟수가 커도(악플러 응대 포함) 줄지 않는다. */
   function interviewCountOf(business) {
     var stored = Math.max(0, Math.floor(Number(business && business.interviewCount) || 0));
+    var answered = Math.max(0, Math.floor(Number(business && business.callAnsweredCount) || 0));
     var fromLog = callLogOf(business).filter(function (entry) {
       return entry && (entry.kind === "press" || entry.kind === "influencer" || entry.kind === "hater")
-        && entry.state === "done" && !entry.autoAnswered;
+        && entry.state === "done" && !entry.autoAnswered && !entry.rejected;
     }).length;
-    return Math.max(stored, fromLog);
+    return Math.max(stored, fromLog, answered);
   }
   function haterDoneCount(business) {
     return callLogOf(business).filter(function (entry) {
@@ -5253,6 +5320,8 @@
       at: Math.floor(Number(story.chapter) || 1),
       draws: { manager: drawCountOf(business, "manager"), staff: drawCountOf(business, "staff") },
       chapterDraws: { manager: Math.max(0, Math.floor(Number(bucket.manager) || 0)), staff: Math.max(0, Math.floor(Number(bucket.staff) || 0)) },
+      /* 2026-12-31 — 광고 협찬 누계(s3-4 '광고 모델 문의': 수락 뒤 늘어난 횟수만 센다). */
+      ad: adCampaignCountOf(business),
       marketBuys: marketBuysOf(business),
       scout: scoutedOf(business),
       raises: maxRaises(business),
@@ -5593,6 +5662,9 @@
       case "vice": return Boolean(viceManagerName(business));
       case "managerCoin": return managerCoinUsed(business);
       case "beat": return beatSeen(business, cond.key);
+      /* 2026-12-31 — 3장 s3-2 '하윤 만남'(프로필 보기) · s3-4 '광고 모델 문의'(광고 협찬) */
+      case "profileView": return profileViewed(business, cond.name || "");
+      case "adCampaign": return adCampaignDone(business, questId, cond);
       case "gardenCrew": return gardenCrewProgress(business, cond).ok;
       case "floor2Crew": return floor2CrewState(business, cond).ok;
       /* 2026-12-22 — 3장 새 흐름 */
@@ -5648,6 +5720,8 @@
         if (preCond.kind === "beat" && preCond.key && story.beats && story.beats[preCond.key] === true) delete story.beats[preCond.key];
         if (preCond.kind === "beat" && preCond.key && story.beatDone && story.beatDone[preCond.key] === true) delete story.beatDone[preCond.key];
         if (preCond.kind === "check" && preCond.key && story.checks && story.checks[preCond.key] === true) delete story.checks[preCond.key];
+        /* 2026-12-31 — 프로필 보기 조건(s3-2 '하윤 만남')도 [수락] 뒤에 다시 열었을 때 인정한다. */
+        if (preCond.kind === "profileView" && preCond.name && story.profileViews && story.profileViews[preCond.name] === true) delete story.profileViews[preCond.name];
       }
     }
     /* 2026-12-26 현민 님 — chapterDraw 조건(직원·점장 뽑기 N회)이 있는 퀘스트는 [수락] 순간의
@@ -5827,6 +5901,10 @@
       }
       case "managerCoin": now = managerCoinUsed(business) ? "점장 뽑기 코인 사용 완료" : "점장 뽑기 코인 사용 전"; break;
       case "beat": now = beatSeen(business, cond.key) ? (cond.doneText || "확인 완료") : (cond.label || "장면 보기"); break;
+      /* 2026-12-31 — 3장 s3-2 '하윤 만남': 목표 문구는 cond.label(광고모델 섭외 창에 들어가서 하윤 프로필 살펴보기). */
+      case "profileView": now = profileViewed(business, cond.name || "") ? (cond.doneText || "프로필 확인 완료") : (cond.label || "프로필 보기"); break;
+      /* 2026-12-31 — 3장 s3-4 '광고 모델 문의': 완료 전 '광고 협찬하기', 완료 뒤 '광고 협찬 완료'. */
+      case "adCampaign": now = adCampaignDone(business, qid, cond) ? (cond.doneText || "광고 협찬 완료") : (cond.label || "광고 협찬하기"); break;
       case "gardenCrew": {
         var gcNow = gardenCrewProgress(business, cond);
         now = "작물 " + gcNow.grown + "/" + gcNow.needGrow + "곳 · 임대 " + gcNow.rent + "/" + gcNow.needRent
@@ -5893,11 +5971,12 @@
     return value.toLocaleString("ko-KR") + "원";
   }
 
-  /* 챕터 클리어 보상 — 1~12장 각 장 완료 시 점장 뽑기권 1장(총 12장). 2026-12-20 최종 확정. */
+  /* 챕터 클리어 보상 — 1~12장 각 장 완료 시 점장 뽑기권 1장(총 12장). 2026-12-20 최종 확정.
+     2026-12-31 현민 님 — 3장만 예외: 포메라니안 펫(dog2) 하나만 준다(점장 뽑기권 없음 · 나머지 장은 그대로). */
   function grantChapterClearReward(business, n, rewardItems) {
     var story = storyOf(business);
     var ch = chapterOf(n);
-    if (!story || !ch || !ch.clearReward || !ch.clearReward.coin) return "";
+    if (!story || !ch || !ch.clearReward || (!ch.clearReward.coin && !ch.clearReward.pet)) return "";
     var rewardKey = String(n);
     /* 이미 한 번 지급한 장은 다시 주지 않는다 — chapterPaid(영구) 또는 chapterRewards 가 true 면 중복 지급 0.
        (테스트 이동으로 뒤로 갔다가 다시 완료해도 뽑기권이 두 번 나오지 않는다.) */
@@ -5908,12 +5987,42 @@
     }
     story.chapterRewards[rewardKey] = true;
     story.chapterPaid[rewardKey] = true;
+    /* 3장 완료 보상 — 포메라니안 펫 한 마리(다른 보상 없음). SD 액세서리 소유(iap.purchases)로 넣어
+       잠금이 풀리고, 완료 카드에 포메라니안 그림·이름이 보이게 rewardItems 에 펫 카드를 넣는다. */
+    if (ch.clearReward.pet) {
+      var petInfo = chapterPetRewardInfo(ch.clearReward.pet);
+      if (!petInfo) return "";
+      try {
+        if (window.SGBAccessories && typeof window.SGBAccessories.grant === "function") {
+          window.SGBAccessories.grant(business, petInfo.species);
+        }
+      } catch (error) { /* 소유 기록은 아래 story.chapterPets 로도 남긴다 */ }
+      if (!story.chapterPets || typeof story.chapterPets !== "object" || Array.isArray(story.chapterPets)) story.chapterPets = {};
+      story.chapterPets[petInfo.species] = true;
+      if (rewardItems) rewardItems.push({
+        type: "item", img: petInfo.image, name: petInfo.name,
+        badge: ch.n + "장 완료 보상", note: "함께 다니는 펫 · SD 액세서리"
+      });
+      return ch.n + "장 완료 · " + petInfo.name + " 펫";
+    }
     var coin = ch.clearReward.coin;
     var key = coin.kind === "manager" ? "manager" : "staff";
     business.drawCoins = business.drawCoins || {};
     business.drawCoins[key] = Math.max(0, Math.floor(Number(business.drawCoins[key]) || 0)) + (coin.n || 1);
     if (rewardItems) rewardItems.push(rewardTicketItem(key, coin.n || 1, ch.n + "장 완료 보상"));
     return ch.n + "장 완료 · " + (key === "manager" ? "점장" : "직원") + " 뽑기권 " + (coin.n || 1) + "장";
+  }
+  /* 2026-12-31 — 챕터 완료 보상 펫 정보(staff-accessories.js PET_SLOTS 의 이름·그림). */
+  function chapterPetRewardInfo(species) {
+    var acc = window.SGBAccessories;
+    var slot = null;
+    if (acc && Array.isArray(acc.PETS)) {
+      for (var i = 0; i < acc.PETS.length; i += 1) {
+        if (acc.PETS[i] && acc.PETS[i].species === species) { slot = acc.PETS[i]; break; }
+      }
+    }
+    if (!slot) return null;
+    return { species: slot.species, name: slot.name || slot.label || "포메라니안", image: slot.image || ("assets/pets/" + species + ".webp") };
   }
 
   function rewardText(quest) {
@@ -7454,6 +7563,8 @@
       case "vice": return viceManagerName(business) ? "1/1" : "0/1";
       case "managerCoin": return managerCoinUsed(business) ? "1/1" : "0/1";
       case "beat": return beatSeen(business, cond.key) ? "1/1" : "0/1";
+      case "profileView": return profileViewed(business, cond.name || "") ? "1/1" : "0/1";
+      case "adCampaign": return adCampaignDone(business, questId, cond) ? "1/1" : "0/1";
       case "gardenCrew": {
         var gcProg = gardenCrewProgress(business, cond);
         return "작물 " + gcProg.grown + "/" + gcProg.needGrow + " · 임대 " + gcProg.rent + "/" + gcProg.needRent
@@ -7592,6 +7703,9 @@
           : String(cond.label || "장면 보기").replace(/\s*전$/, "") + "하기";
         return beat;
       }
+      /* 2026-12-31 — 3장 s3-2 '하윤 만남' · s3-4 '광고 모델 문의' */
+      case "profileView": return cond.label || "프로필 보기";
+      case "adCampaign": return cond.label || "광고 협찬하기";
       case "chapterSeen": return (cond.n || 1) + (chapterOf(cond.n || 1) && chapterOf(cond.n || 1).scenePaused ? "장 시작하기" : "장 스토리 장면 보기");
       case "modelName": return (cond.name || "광고 모델") + " 계약하기";
       case "chapterEvent": return chapterEventCondText(cond) + " " + n + "회 열기";
@@ -7635,6 +7749,9 @@
       case "viceFloor": case "floorStaff": return {panel: "floor" + cond.floor};
       case "haveItems": return {panel: "ingredient", marketItem: cond.items?.[0]?.key};
       case "beat": return {panel: cond.key === "notebookFound" ? "myeongmul" : "floor2"};
+      /* 2026-12-31 — 3장 s3-2 '하윤 만남' · s3-4 '광고 모델 문의' */
+      case "profileView": return {panel: "influencer"};
+      case "adCampaign": return {panel: "influencer", adInquiry: "하윤"};
       case "returnMoney": return {panel: "quest-payback", questId: id};
       case "booking": return {panel: "influencer", mode: "event"};
     }
@@ -7806,6 +7923,18 @@
       return true;
     }
     if (kind === "scout") { story.scouted = Math.max(0, Math.floor(Number(story.scouted) || 0)) + 1; return true; }
+    /* 2026-12-31 — 프로필 열람(하윤 만남 s3-2) · 광고 협찬 1회(광고 모델 문의 s3-4). */
+    if (kind === "profileView") {
+      var who = String(detail == null ? "" : detail).trim();
+      if (!who) return false;
+      if (story.profileViews[who] === true) return false;
+      story.profileViews[who] = true;
+      return true;
+    }
+    if (kind === "adCampaign") {
+      story.adCampaigns = Math.max(0, Math.floor(Number(story.adCampaigns) || 0)) + 1;
+      return true;
+    }
     /* 2026-12-22 — 행사(광장 행사 설치) 기록 훅 — 이번 장의 행사 횟수만 올린다(3장 s3-5).
        2026-12-27 — detail 로 행사 종류 id(oneplusone 등)를 받으면 종류별 횟수(chapterEventTypes)도 올린다(s4-1 '1+1 행사 열기'). */
     if (kind === "event") {
@@ -7901,6 +8030,8 @@
       var keys = neededItemKeys(business);
       if (keys.length) options = Object.assign({}, options || {}, {marketItem: keys[0]});
     }
+    /* 2026-12-31 — 3장 s3-4 '광고 모델 문의': [수락]하면 광고모델 섭외 화면에서 하윤의 '광고 문의'(→ [광고 협찬])를 바로 연다. */
+    if (q.id === "s3-4") options = Object.assign({}, options || {}, {adInquiry: "하윤"});
     return {panel: panel, options: options};
   }
   /* 진행 중인 재료 퀘스트(s5-1·s6-1)에서 아직 모자란 시장 품목 key 목록 — 시장 장보기 목록·[구매] 펄스용. */

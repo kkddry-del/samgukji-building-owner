@@ -2096,6 +2096,28 @@ img.le-grass{
 .bld-extend-text b{display:block;font-family:var(--font-serif);font-size:14px;line-height:1.25;}
 .bld-extend-text small{display:block;margin-top:2px;color:var(--ink-soft);font-size:11.5px;line-height:1.4;word-break:keep-all;}
 .bld-extend .beta-action{grid-column:2;grid-row:2;width:100%;font-weight:700;}
+/* 2026-12-31 현민 님 — 층별 증축 조건(3·4·5층) 체크리스트.
+   증축 카드 3행(전체 폭)에 들어가고, 부동산의 '내 상가 증축' 줄 밑에서도 같은 모양을 쓴다. */
+.bld-req{
+  grid-column:1 / -1;grid-row:3;display:flex;flex-direction:column;gap:3px;
+  padding:6px 8px 7px;border:1px solid var(--line);border-radius:9px;
+  background:rgba(255,253,247,.78);
+}
+.bld-req.is-compact{margin:-2px 0 10px;}
+.bld-req-title{display:block;font-size:10.5px;font-weight:800;letter-spacing:.01em;color:#7a5a17;line-height:1.3;}
+.bld-req.is-ok .bld-req-title{color:#2f6b3e;}
+.bld-req-list{display:flex;flex-direction:column;gap:2px;}
+.bld-req-item{display:flex;align-items:center;gap:6px;font-size:11px;line-height:1.45;color:var(--ink-soft);}
+.bld-req-mark{
+  flex:none;width:14px;height:14px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  font:800 9.5px/1 var(--font-sans);font-style:normal;
+  border:1px solid #cdb98c;color:#9a8257;background:#fffaf0;
+}
+.bld-req-label{flex:1 1 auto;min-width:0;word-break:keep-all;}
+.bld-req-count{flex:none;font-weight:800;font-variant-numeric:tabular-nums;color:#8a6a2c;}
+.bld-req-item.is-done{color:var(--ink);}
+.bld-req-item.is-done .bld-req-mark{background:#3f7f4e;border-color:#2f6b3e;color:#fff;}
+.bld-req-item.is-done .bld-req-count{color:#2f6b3e;}
 .bld-pips{display:flex;gap:3px;align-items:center;justify-self:end;flex:none;padding-top:4px;}
 .bld-pips i{
   display:block;width:9px;height:9px;border-radius:3px;

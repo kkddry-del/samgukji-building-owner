@@ -82,7 +82,9 @@
       sku: "acc_pet_dog", price: 120},
     {key: "pet", item: "dog2", species: "dog2", label: "포메라니안", name: "포메라니안", shape: "pet",
       image: "assets/pets/dog2.webp", aspect: 209 / 224,
-      sku: "acc_pet_dog2", price: 120},
+      sku: "acc_pet_dog2", price: 120,
+      /* 2026-12-31 현민 님 — 3장 완료 보상 전용 펫. 판매하지 않고 3장 완료 보상(포메라니안)으로만 해금된다. */
+      rewardOnly: true, rewardLabel: "3장 완료 보상"},
     {key: "pet", item: "capybara", species: "capybara", label: "카피바라", name: "카피바라", shape: "pet",
       image: "assets/pets/capybara.webp", aspect: 178 / 224,
       sku: "acc_pet_capybara", price: 120},
@@ -285,6 +287,11 @@
     if (!business || typeof business !== "object") return business;
     const saved = business.staffAccessories && typeof business.staffAccessories === "object"
       && !Array.isArray(business.staffAccessories) ? business.staffAccessories : {};
+    /* 2026-12-31 — 보상 전용 펫(포메라니안)을 이미 끼고 있던 예전 저장본은 소유로 옮긴다
+       (잠금에 걸려 normalize 가 지우거나 착용이 사라지지 않게). */
+    for (const [name, raw] of Object.entries(saved)) {
+      if (raw && typeof raw === "object" && typeof raw.pet === "string" && raw.pet) adoptWornRewardPet(business, raw.pet);
+    }
     const clean = {};
     for (const [name, raw] of Object.entries(saved)) {
       if (typeof name !== "string" || !name || !raw || typeof raw !== "object" || Array.isArray(raw)) continue;
@@ -334,7 +341,11 @@
   /* 잠금 여부 — 기존 3종은 늘 잠김. 펫·사원증·컵은 테스트 기간(두 스위치 모두 true)이거나 소유하면 열림. */
   function isUnlocked(business, keyOrSpecies) {
     const pet = petOf(keyOrSpecies);
-    if (pet) return testAllOpen() || owns(business, pet);
+    if (pet) {
+      /* 2026-12-31 — 3장 완료 보상 펫(포메라니안)은 보상으로 소유해야 열린다(테스트 기간 전체 개방과 무관). */
+      if (pet.rewardOnly) return owns(business, pet);
+      return testAllOpen() || owns(business, pet);
+    }
     if (keyOrSpecies === "pet") return testAllOpen() || owns(business, "pet");
     const badge = badgeOf(keyOrSpecies);
     if (badge) return testAllOpen() || owns(business, badge);
@@ -464,6 +475,8 @@
       if (slotOf(keyOrSkuId)) return {ok: false, reason: "retired"};
       return {ok: false, reason: "slot"};
     }
+    /* 2026-12-31 — 3장 완료 보상 펫(포메라니안)은 판매하지 않는다. */
+    if (target.rewardOnly) return {ok: false, reason: "reward", slot: target};
     if (!shopFreeUnlock()) return {ok: false, reason: "payment"};
     if (owns(business, target)) return {ok: false, reason: "owned", slot: target};
     const iap = ensureIap(business);
@@ -471,6 +484,37 @@
     if (!iap.purchases.includes(target.sku)) iap.purchases.push(target.sku);
     iap.boughtAt[target.sku] = now;
     return {ok: true, slot: target, sku: target.sku, price: target.price};
+  }
+
+  /* 보상 지급 — 퀘스트·챕터 보상 등으로 액세서리 소유를 바로 넣는다(결제·테스트 스위치와 무관).
+     2026-12-31 — 3장 완료 보상 포메라니안(dog2) 지급에 쓴다. 이미 소유면 already:true. */
+  function grant(business, keyOrSkuId) {
+    if (!business || typeof business !== "object") return {ok: false, reason: "business"};
+    /* 펫·사원증·컵 슬롯 객체(PETS·BADGES·DRINKS 의 한 항목)도 받는다. */
+    if (keyOrSkuId && typeof keyOrSkuId === "object" && keyOrSkuId.sku) keyOrSkuId = keyOrSkuId.sku;
+    const directPet = petOf(keyOrSkuId);
+    const directBadge = badgeOf(keyOrSkuId);
+    const directDrink = drinkOf(keyOrSkuId);
+    const bySku = slotOfSku(keyOrSkuId);
+    const pet = directPet || (bySku && bySku.species ? bySku : null);
+    const badge = directBadge || (bySku && bySku.badge ? bySku : null);
+    const drink = directDrink || (bySku && bySku.drink ? bySku : null);
+    const target = pet || badge || drink;
+    if (!target) return {ok: false, reason: "slot"};
+    if (owns(business, target)) return {ok: true, already: true, slot: target, sku: target.sku};
+    const iap = ensureIap(business);
+    if (!iap.purchases.includes(target.sku)) iap.purchases.push(target.sku);
+    iap.boughtAt[target.sku] = Date.now();
+    return {ok: true, already: false, slot: target, sku: target.sku};
+  }
+  /* 2026-12-31 — 보상 전용 펫(포메라니안)을 이미 끼고 있던 예전 저장본은 소유로 옮긴다
+     (보상 전용으로 잠그면 예전에 끼던 사람이나 주인공의 착용이 사라질 수 있어서). */
+  function adoptWornRewardPet(business, species) {
+    const pet = petOf(species);
+    if (!pet || !pet.rewardOnly || !business) return false;
+    if (owns(business, pet)) return false;
+    const done = grant(business, pet.sku);
+    return Boolean(done && done.ok);
   }
 
   /* 상점 카드(SHOP_SKUS)에 이어 붙일 액세서리 SKU 목록.
@@ -490,6 +534,8 @@
       desc: "개편 전 3종 세트 — 판매 중지. 새 펫 액세서리 6종은 따로 판매합니다.",
     });
     for (const pet of PET_SLOTS) {
+      /* 2026-12-31 — 3장 완료 보상 전용 펫(포메라니안)은 상점에서 팔지 않는다. */
+      if (pet.rewardOnly) continue;
       list.push({
         id: pet.sku, kind: "acc", cat: "SD 액세서리", name: pet.name + " 펫", price: pet.price,
         accKey: "pet", accSpecies: pet.species, accPet: pet.species, accShape: "pet",
@@ -837,6 +883,8 @@
     worn: worn,
     owns: owns,
     buy: buy,
+    grant: grant,
+    adoptWornRewardPet: adoptWornRewardPet,
     shopSkus: shopSkus,
     isLocked: isLocked,
     isUnlocked: isUnlocked,

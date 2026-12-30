@@ -2730,9 +2730,120 @@ function buildSecondsText() {
   return Math.max(1, Math.round(ms / 1000)) + "초";
 }
 
-/* 증축 — 공사 중 상태의 미분양 층을 하나 붙인다(건물 관리·부동산이 같은 규칙을 쓴다). */
+/* ── 층별 증축 조건 (2026-12-31 현민 님) ────────────────────────────────
+   "건물 관리에서 건물 증축 조건을 층마다 하나씩 만들려는데
+    3층은 과장급 직원을 1명 보유
+    4층은 과장급 직원 2명 보유 알바생 직원으로 승급
+    5층은 과장급 직원 3명 보유 사장급 직원 1명 보유"
+   · '보유'는 매장 배치 여부와 상관없이 지금 고용 중인 이름 있는 직원 전부다 —
+     점장 후보 business.employees + 이름 있는 직원·알바 business.namedStaff(이름만 센다).
+     이름 없는 알바 숫자(business.staffCount)에는 등급이 없어 세지 않는다.
+   · 등급은 rankUpGradeOf(business, 이름) 하나만 본다(알바 1 · 사원 2 · 대리 3 · 과장 4 · 사장 5 · 회장 6).
+     '과장급 이상' = 4등급 이상(과장·사장·남화노선 회장 포함), '사장급 이상' = 5등급 이상(사장·회장).
+     과장 2명 + 사장 1명이면 과장급 이상 3명 + 사장급 이상 1명으로 누적해 센다.
+   · '알바생 → 직원 승급' = 알바 출신(rankUpIsPartTimer — 아르바이트 풀 20명 + 서하)이
+     [진급]으로 사원(2등급) 이상이 된 것. 실제 승급은 business.albaPromoted[이름] = 오른 등급 으로
+     남겨(퇴사해도 남는 업적 기록) 한 번이라도 이룬 사람을 센다.
+     기록이 없는 기존 저장본은 지금 보유한 알바 출신 직원의 현재 등급이 사원(2) 이상이면 인정한다
+     (점장 자리로 대리(3)가 된 경우도 사원 이상으로 본다).
+   · 이미 3층 이상으로 증축된 저장본의 층수는 그대로 둔다 — 조건은 '다음에 올릴 층'에만 본다. */
+const FLOOR_EXPAND_REQS = {
+  3: [{key: "manager", label: "과장급 이상 직원", unit: "명", need: 1}],
+  4: [{key: "manager", label: "과장급 이상 직원", unit: "명", need: 2},
+      {key: "albaPromoted", label: "알바생 → 직원 승급", unit: "명", need: 1}],
+  5: [{key: "manager", label: "과장급 이상 직원", unit: "명", need: 3},
+      {key: "boss", label: "사장급 이상 직원", unit: "명", need: 1}],
+};
+const FLOOR_GRADE_MANAGER = 4;
+const FLOOR_GRADE_BOSS = 5;
+
+/* 알바 출신 → 사원 이상 승급 기록 — rankUpPromote 가 [진급] 때마다 부른다. */
+function rankUpRecordAlbaPromotion(business, name, nextGrade) {
+  if (!business || !name) return;
+  if (typeof rankUpIsPartTimer !== "function" || !rankUpIsPartTimer(name)) return;
+  const grade = Math.floor(Number(nextGrade) || 0);
+  if (grade < 2) return;
+  const table = business.albaPromoted && typeof business.albaPromoted === "object" && !Array.isArray(business.albaPromoted)
+    ? business.albaPromoted : (business.albaPromoted = {});
+  table[name] = Math.max(Math.floor(Number(table[name]) || 0), grade);
+}
+
+/* 보유한 이름 있는 직원 목록 — 점장 후보(employees) + 이름 있는 직원·알바(namedStaff), 이름 중복 없이. */
+function floorExpandStaffNames(business) {
+  const names = [];
+  const seen = new Set();
+  const add = name => {
+    if (typeof name === "string" && name && !seen.has(name)) { seen.add(name); names.push(name); }
+  };
+  if (!business) return names;
+  for (const name of (Array.isArray(business.employees) ? business.employees : [])) add(name);
+  if (Array.isArray(business.namedStaff)) {
+    for (const person of business.namedStaff) add(person && person.name);
+  }
+  return names;
+}
+
+/* 알바 출신으로 사원 이상이 된 사람 이름 — 승급 기록 + (기존 저장본 호환) 현재 보유 등급. */
+function albaPromotedNames(business) {
+  const names = new Set();
+  const table = business && business.albaPromoted && typeof business.albaPromoted === "object"
+    && !Array.isArray(business.albaPromoted) ? business.albaPromoted : null;
+  if (table) {
+    for (const [name, value] of Object.entries(table)) {
+      if (Math.floor(Number(value) || 0) >= 2) names.add(name);
+    }
+  }
+  for (const name of floorExpandStaffNames(business)) {
+    if (typeof rankUpIsPartTimer === "function" && rankUpIsPartTimer(name)
+      && typeof rankUpGradeOf === "function" && rankUpGradeOf(business, name) >= 2) {
+      names.add(name);
+    }
+  }
+  return names;
+}
+
+function floorExpandCounts(business) {
+  let manager = 0;
+  let boss = 0;
+  for (const name of floorExpandStaffNames(business)) {
+    const grade = typeof rankUpGradeOf === "function" ? rankUpGradeOf(business, name) : 1;
+    if (grade >= FLOOR_GRADE_MANAGER) manager += 1;
+    if (grade >= FLOOR_GRADE_BOSS) boss += 1;
+  }
+  return {manager: manager, boss: boss, albaPromoted: albaPromotedNames(business).size};
+}
+
+/* 다음에 올릴 층의 조건 판정 — 그리기와 실제 증축 핸들러가 같은 함수를 쓴다(이중 검사). */
+function floorExpandPlan(business) {
+  const floors = business && Array.isArray(business.floors) ? business.floors.length : 0;
+  const max = Math.max(0, Number(ECONOMY.maxFloors) || 0);
+  if (max && floors >= max) return {floor: floors, target: 0, rows: [], ok: true, full: true};
+  const target = floors + 1;
+  const counts = floorExpandCounts(business);
+  const rows = (FLOOR_EXPAND_REQS[target] || []).map(def => {
+    const have = Math.max(0, Math.floor(Number(counts[def.key]) || 0));
+    return {key: def.key, label: def.label, unit: def.unit || "명", have: have, need: def.need, ok: have >= def.need};
+  });
+  return {floor: floors, target: target, rows: rows, ok: rows.every(row => row.ok), full: false};
+}
+
+/* 체크리스트 글자 — "과장급 이상 직원 1/2명" (need 를 넘는 보유는 need 로 잘라 보여 준다). */
+function floorReqCountText(row) {
+  return Math.min(row.have, row.need) + "/" + row.need + (row.unit || "명");
+}
+
+/* 모자란 조건 한 줄 — 버튼 풍선말·안내 문구용. 다 채웠으면 빈 문자열. */
+function floorExpandMissingText(plan) {
+  if (!plan || plan.ok) return "";
+  return plan.rows.filter(row => !row.ok)
+    .map(row => row.label + " " + floorReqCountText(row) + " (" + row.need + "명 필요)").join(" · ");
+}
+
+/* 증축 — 공사 중 상태의 미분양 층을 하나 붙인다(건물 관리·부동산이 같은 규칙을 쓴다).
+   조건은 여기서도 한 번 더 본다 — 화면 버튼을 거치지 않는 호출이라도 우회 증축을 막는다. */
 function expandFloor(business) {
   if (!business || !Array.isArray(business.floors)) return null;
+  if (!floorExpandPlan(business).ok) return null;
   const floor = {shop: "", manager: "", viceManager: "", staffAssigned: 0, interiorLevel: 1};
   floor.status = "building";
   floor.buildStartAt = Date.now();
@@ -5834,6 +5945,8 @@ function rankUpPromote(business, name) {
   }
   const promotedBefore = Math.floor(Number(business.rankPromoted[name]) || 0);
   business.rankPromoted[name] = Math.max(promotedBefore, plan.next);
+  /* 2026-12-31 — 알바 출신이 [진급]으로 사원 이상이 되면 4층 증축 조건(알바생 → 직원 승급)용 기록을 남긴다. */
+  rankUpRecordAlbaPromotion(business, name, plan.next);
   return {ok: true, plan, from: plan.grade, to: plan.next, cash: plan.req.cash,
     items: plan.req.items, salaryBefore: plan.salaryNow, salaryAfter: plan.salaryNext};
 }
@@ -8183,20 +8296,17 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     const plan = salaryRaisePlan(business, entry.name);
     const raise = node("button", "월급인상", "st-btn");
     raise.type = "button";
-    raise.disabled = !plan.affordable;
+    /* 2026-12-31 (raise-1231) — 누르면 곧바로 인상하지 않고 「연봉 재계약서」 팝업을 먼저 연다.
+       현금이 모자라도 팝업을 열어 계약서 안에서 부족한 금액과 잠긴 [재계약 확정]을 보여 준다. */
+    if (!plan.affordable) raise.classList.add("is-short");
     /* 2026-12-29 (qpulse-1229) — 5·6장 s5-2/s6-2 '첫 월급 인상' · 8장 s8-6 '월급 인상 네 번' 진행 중: [월급인상] 펄스. */
-    if (!raise.disabled && qpulseAny(["s5-2", "s6-2", "s8-6"])) raise.classList.add("is-qpulse");
+    if (plan.affordable && qpulseAny(["s5-2", "s6-2", "s8-6"])) raise.classList.add("is-qpulse");
     raise.setAttribute("aria-label", entry.name + " 월급인상 · " + formatWon(plan.from) + "에서 "
       + formatWon(plan.to) + "로 · 인상분 " + formatWon(plan.cost) + (plan.affordable ? "" : " · 현금 부족"));
-    raise.title = "인상분 " + formatWon(plan.cost) + "원을 지급합니다";
-    raise.addEventListener("click", () => {
-      const result = raiseSalary(business, entry.name);
-      staffAction = {name: "", kind: ""};
-      if (!result.ok) { update("현금이 부족합니다 · 인상분 " + formatWon(result.cost) + "원 필요"); return; }
-      update(entry.name + " 월급 " + formatWon(result.from) + " → " + formatWon(result.to)
-        + " · 인상분 " + formatWon(result.cost) + " 지급"
-        + (result.capped ? " · 사기 최대" : " · 사기 +" + Math.round(result.moraleAfter * 100) + "%"));
-    });
+    raise.title = plan.affordable
+      ? "인상분 " + formatWon(plan.cost) + "을 지급합니다"
+      : "현금이 " + formatWon(plan.cost - (Number(business.cash) || 0)) + " 모자랍니다";
+    raise.addEventListener("click", () => openSalaryContract(entry.name));
 
     /* [진급] — 누르면 이 카드 안에 「지금 등급 → 다음 등급」과 진급 조건이 펼쳐진다(2026-12-17 현민 님).
        "직책변경 버튼 점장 부점장 직원 선택이 아니고 진급 레벨업 나오는 걸로 보면 어떨까?
@@ -8483,54 +8593,229 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     dlg.showModal();
   }
 
-  /* 월급인상 창 — 진급 조건의 「월급인상 누적」이 모자랄 때 그 줄 [월급인상]이 부른다(2026-12-18).
-     카드 아래 [월급인상] 버튼과 같은 raiseSalary 를 부르므로 인상 폭(10%)·비용·사기·누적 횟수가
-     모두 한 곳에서 계산된다. 인상한 뒤에는 진급 화면을 다시 그려 그 줄 숫자가 올라간다. */
-  function openRankSalaryRaise(staffName) {
+  /* ── 연봉 재계약서 — 직원 관리 [월급인상]·진급 화면의 [월급인상]·상태창 [월급 인상]이 함께 쓰는 팝업 ──
+     2026-12-31 현민 님(#68579): "직원관리에서 월급을 인상하면 얼마가 인상됐는지 첫 시작금액은 얼마인지
+     모르겠어 오른건지도 모르겠고 월급인상 누르면 월급인상건에 관한 팝업창 하나만 만들어줘 마치 회사 재계약 서류 같이"
+     · [월급인상]을 누르면 곧바로 인상하지 않고 이 계약서를 먼저 띄운다. [재계약 확정]을 눌러야
+       raiseSalary 가 실제로 현금을 빼고 월급·사기를 올린다. 취소·바깥 배경·ESC 로 닫으면 아무 값도 안 바뀐다.
+     · 최초 시작 월급 = salaryOfUnranked 의 기본값(salaryBase) × 지금 등급 배율.
+       현재 월급·인상 후 월급·인상분 한 달치·사기·누적 횟수는 salaryRaisePlan·raiseSalary 와 같은 식을 쓴다. */
+  function openSalaryContract(staffName) {
+    if (!staffName) return;
+    /* 같은 팝업이 두 장 뜨지 않게 — 이전에 남은 계약서가 있으면 걷어 낸다. */
+    document.querySelectorAll(".sr-dialog").forEach(el => el.remove());
     const business = getBusiness();
+    normalizePayroll(business);
     const plan = salaryRaisePlan(business, staffName);
-    const req = rankUpPlan(business, staffName);
-    const dlg = node("dialog", "", "ru-buy-dialog");
-    dlg.setAttribute("aria-label", staffName + " 월급인상");
-    const head = node("div", "", "ru-buy-head");
-    head.append(node("b", "월급인상", "ru-buy-title"), node("span", staffName, "ru-buy-who"));
-    const nameLine = node("p", "", "ru-buy-line");
-    nameLine.append(node("strong", formatWon(plan.from) + " → " + formatWon(plan.to), "ru-buy-name"),
-      node("span", req ? "월급인상 누적 " + req.raises + " / " + req.req.raises + "회" : "10% 인상", "ru-buy-sub"));
-    const totalLine = node("p", "", "ru-buy-total");
-    totalLine.append(node("span", "인상분 한 달치"), node("b", formatWon(plan.cost), "ru-buy-cost"));
-    const cashLine = node("p", "", "ru-buy-cash");
-    cashLine.textContent = "보유 현금 " + formatWon(business.cash)
-      + (plan.capped ? " · 사기 최대" : " · 사기 +" + Math.round(plan.moraleAfter * 100) + "%");
-    const warn = node("p", "", "ru-buy-warn");
+    const entry = staffRoster(business).find(row => row.name === staffName) || null;
+    const grade = rankUpGradeOf(business, staffName);
+    const gradeTitle = rankUpLabel(grade);
+    const mul = rankUpSalaryMul(grade);
+    const mulText = String(mul).replace(/0+$/, "").replace(/\.$/, "");
+    const postRank = rankOf(business, staffName);
+    const isCharacter = Boolean(Array.isArray(business.employees) && business.employees.includes(staffName));
+    /* salaryOfUnranked 의 기본값과 같은 식 — 직책(점장·부점장·직원)의 기본 월급. */
+    const startBase = postRank === "staff" && isCharacter
+      ? salaryBase("manager", staffName) : salaryBase(postRank, staffName);
+    const startRaw = Math.max(0, Number(startBase) || 0);
+    const fromRaw = salaryOfUnranked(business, staffName);
+    const start = Math.round(startRaw * mul);
+    const raisesBefore = rankUpRaisesOf(business, staffName);
+    const raisesAfter = raisesBefore + 1;
+    const gain = plan.to - plan.from;
+    const gainPct = plan.from > 0 ? (gain / plan.from) * 100 : 0;
+    const cumGain = plan.from - start;
+    const cumPct = startRaw > 0 ? (fromRaw / startRaw - 1) * 100 : 0;
+    const cashBefore = Math.max(0, Number(business.cash) || 0);
+    const up = rankUpPlan(business, staffName);
+    const postTitle = entry ? (RANK_POST_TITLES[entry.rank] || "") : (RANK_POST_TITLES[postRank] || "");
+    const postWord = postTitle || (entry && entry.waiting ? "대기" : (entry && entry.partTime ? "알바" : "직원"));
+    const hasPostMorale = postRank === "manager" || postRank === "vice";
+    const roleLine = ["Lv." + staffLevelOf(business, staffName), entry && entry.job, entry && entry.post]
+      .filter(Boolean).join(" · ");
+    const signedWon = value => (value < 0 ? "−" : "+") + formatWon(Math.abs(value));
+    const pctText = value => (value < 0 ? "−" : "+") + Math.abs(value).toFixed(1) + "%";
+    const moralePct = value => Math.round(value * 100);
+    const moraleWord = value => value > 0 ? "+" + moralePct(value) + "%" : "보통";
+
+    const dlg = node("dialog", "", "sr-dialog");
+    dlg.setAttribute("aria-label", staffName + " 연봉 재계약서");
+    dlg.setAttribute("data-salary-contract", staffName);
+    const sheet = node("div", "", "sr-sheet");
+    dlg.append(sheet);
+
+    /* ---------- 머리 — 사내 문서 머리 ---------- */
+    const head = node("header", "", "sr-head");
+    const topline = node("div", "", "sr-topline");
+    topline.append(node("span", "인사팀 · 사내 문서"), node("span", "제 " + raisesAfter + "호", "sr-docno"));
+    head.append(topline, node("h2", "연봉 재계약서", "sr-title"), node("p", "근로·급여 변경 합의서", "sr-sub"));
+    sheet.append(head);
+
+    /* ---------- 당사자 — 작은 초상화 + 이름·직책·등급·소속·레벨 ---------- */
+    const party = node("section", "", "sr-party");
+    const face = node("div", "", "sr-face " + rankUpClass(grade));
+    if (entry && entry.character && entry.person) face.append(portrait(entry.person));
+    else if (entry && entry.image) face.append(staffFace({name: entry.name, image: entry.image}));
+    else face.append(node("span", staffName.slice(0, 1), "catalog-placeholder"));
+    const faceImg = face.querySelector("img");
+    if (faceImg && window.SGBAccessories) window.SGBAccessories.attachImage(faceImg, staffName);
+    const who = node("div", "", "sr-who");
+    const nameRow = node("div", "", "sr-name-row");
+    nameRow.append(node("b", staffName, "sr-name"), node("span", "재계약 " + raisesAfter + "회차", "sr-round"));
+    const chips = node("span", "", "sr-chips");
+    /* 직책 칩 — 직책(점장·부점장)이 있으면 함께, 없으면 등급 이름과 겹치지 않을 때만(알바·알바 방지) */
+    if (postTitle || postWord !== gradeTitle) chips.append(node("i", postWord, "sr-chip is-post"));
+    chips.append(node("i", gradeTitle, "sr-chip is-grade " + rankUpClass(grade)));
+    who.append(nameRow, chips, node("small", roleLine, "sr-role"));
+    party.append(face, who);
+    sheet.append(party);
+
+    /* ---------- 급여 조건 — 최초 시작 · 현재 · 인상 후 ---------- */
+    const pay = node("section", "", "sr-pay");
+    const startRow = node("div", "", "sr-row sr-row-start");
+    const startV = node("b", formatWon(start), "sr-v");
+    startV.setAttribute("data-sr-start", "");
+    startRow.append(node("span", "최초 시작 월급", "sr-k"), startV,
+      node("small", "입사 기준 · 기본 월급 " + formatWon(startRaw) + " × " + gradeTitle + " ×" + mulText, "sr-note"));
+    const nowRow = node("div", "", "sr-row sr-row-now");
+    const nowV = node("b", formatWon(plan.from), "sr-v");
+    nowV.setAttribute("data-sr-now", "");
+    const nowNote = node("small", raisesBefore > 0
+      ? "월급인상 " + raisesBefore + "회 누적 · 입사 기준 대비 " + signedWon(cumGain) + " (" + pctText(cumPct) + ")"
+      : ("월급인상 누적 없음 · 입사 기준" + (cumGain > 0 ? "보다 " + formatWon(cumGain) + " 높음" : "과 같음")), "sr-note");
+    nowRow.append(node("span", "현재 월급", "sr-k"), nowV, nowNote);
+    const nextRow = node("div", "", "sr-row sr-row-next");
+    const nextSide = node("span", "", "sr-next-side");
+    const nextV = node("b", formatWon(plan.to), "sr-v");
+    nextV.setAttribute("data-sr-next", "");
+    const gainBox = node("span", "", "sr-gain");
+    const gainChip = node("i", "+" + formatWon(gain), "sr-gain-won");
+    gainChip.setAttribute("data-sr-gain", "");
+    const pctChip = node("i", pctText(gainPct), "sr-gain-pct");
+    pctChip.setAttribute("data-sr-pct", "");
+    gainBox.append(gainChip, pctChip);
+    nextSide.append(nextV, gainBox);
+    nextRow.append(node("span", "인상 후 월급", "sr-k"), nextSide);
+    pay.append(startRow, nowRow, nextRow);
+    sheet.append(pay);
+
+    /* ---------- 변경 내용 — 코드에 실제로 있는 효과만 ---------- */
+    const change = node("section", "", "sr-change");
+    change.append(node("h3", "변경 내용", "sr-h3"));
+    const list = node("ul", "", "sr-list");
+    const addLine = (key, value, extra, dataKey) => {
+      const li = node("li", "");
+      if (dataKey) li.setAttribute("data-sr-change", dataKey);
+      const d = node("span", "", "sr-d");
+      d.append(node("b", value), node("em", extra, "sr-e"));
+      li.append(node("span", key, "sr-k"), d);
+      list.append(li);
+      return li;
+    };
+    addLine("월급", formatWon(plan.from) + " → " + formatWon(plan.to), signedWon(gain) + " (" + pctText(gainPct) + ")", "salary");
+    if (plan.capped) {
+      addLine("사기", moraleWord(plan.moraleBefore) + " 유지", "이미 최대(+20%) · 더 오르지 않음", "morale");
+    } else {
+      const moraleDelta = Math.max(0, moralePct(plan.moraleAfter) - moralePct(plan.moraleBefore));
+      addLine("사기", moraleWord(plan.moraleBefore) + " → +" + moralePct(plan.moraleAfter) + "%",
+        "+" + moraleDelta + "%p · 최대 +20%" + (hasPostMorale ? " · 맡은 매장 매출 반영" : ""), "morale");
+    }
+    if (plan.affordable) {
+      addLine("인상분 한 달치", "−" + formatWon(plan.cost),
+        "현금 " + formatWon(cashBefore) + " → " + formatWon(cashBefore - plan.cost), "cost");
+    } else {
+      addLine("인상분 한 달치", "−" + formatWon(plan.cost),
+        "현금 " + formatWon(cashBefore) + " · " + formatWon(plan.cost - cashBefore) + " 부족", "cost");
+    }
+    const raiseNote = up && up.req
+      ? "다음 진급 조건 " + Math.min(raisesAfter, up.req.raises) + " / " + up.req.raises + "회"
+      : (up && up.maxed ? "최고 등급 · 누적 기록" : "진급 조건에 반영");
+    addLine("월급인상 누적", raisesBefore + "회 → " + raisesAfter + "회", raiseNote, "raises");
+    change.append(list);
+    sheet.append(change);
+
+    /* ---------- 서명·도장 ---------- */
+    const sign = node("section", "", "sr-sign");
+    const colA = node("div", "", "sr-sign-col");
+    colA.append(node("small", "갑 (회사)", "sr-sign-cap"), node("b", getBuildingName() + " · 사장", "sr-sign-name"),
+      node("span", "사장인", "sr-seal"));
+    const colB = node("div", "", "sr-sign-col is-person");
+    const sealB = node("span", staffName, "sr-seal is-person" + (staffName.length > 3 ? " is-long" : ""));
+    colB.append(node("small", "을 (직원)", "sr-sign-cap"), node("b", staffName, "sr-sign-name"), sealB);
+    sign.append(colA, colB);
+    sign.querySelectorAll(".sr-seal").forEach(el => el.setAttribute("aria-hidden", "true"));
+    sheet.append(sign);
+
+    sheet.append(node("p", "체결과 함께 인상분 한 달치가 현금에서 지급되고, 월급과 사기가 바로 오릅니다.", "sr-footnote"));
+
+    const warn = node("p", "", "sr-warn");
+    warn.setAttribute("role", "alert");
     warn.hidden = true;
     if (!plan.affordable) {
       warn.hidden = false;
-      warn.textContent = "현금이 " + formatWon(plan.cost - business.cash) + " 모자랍니다.";
+      warn.textContent = "현금이 " + formatWon(plan.cost - cashBefore) + " 모자랍니다 — 인상분 한 달치 "
+        + formatWon(plan.cost) + "이 필요합니다 (보유 현금 " + formatWon(cashBefore) + ").";
     }
-    const yes = node("button", "인상", "ru-buy-yes");
-    yes.type = "button";
-    yes.disabled = !plan.affordable;
-    yes.addEventListener("click", () => {
+    sheet.append(warn);
+
+    const actions = node("div", "", "sr-actions");
+    const cancel = node("button", "취소", "sr-btn sr-cancel");
+    cancel.type = "button";
+    cancel.setAttribute("data-salary-cancel", "");
+    const ok = node("button", "재계약 확정", "sr-btn sr-ok");
+    ok.type = "button";
+    ok.setAttribute("data-salary-confirm", "");
+    ok.disabled = !plan.affordable;
+    if (ok.disabled) ok.setAttribute("aria-label", staffName + " 재계약 확정 · 현금 부족");
+    actions.append(cancel, ok);
+    sheet.append(actions);
+
+    /* 체결 도장 — [재계약 확정]을 누르면 잠깐 찍혔다가 팝업이 닫히고 카드가 갱신된다. */
+    const done = node("div", "", "sr-done");
+    done.setAttribute("aria-hidden", "true");
+    const doneMark = node("span", "", "sr-done-mark");
+    doneMark.append(document.createTextNode("체결"), document.createElement("br"), document.createTextNode("완료"));
+    done.append(doneMark);
+    sheet.append(done);
+
+    let finished = false;
+    const closeModal = () => { if (dlg.open) dlg.close(); };
+    dlg.addEventListener("close", () => { if (dlg.isConnected) dlg.remove(); });
+    /* 바깥 어두운 배경을 누르면 닫는다 — 계약 내용(sheet 안쪽)을 누른 것은 그대로 둔다. */
+    dlg.addEventListener("click", event => { if (event.target === dlg) closeModal(); });
+    cancel.addEventListener("click", closeModal);
+    ok.addEventListener("click", () => {
+      if (finished) return;
       const result = raiseSalary(getBusiness(), staffName);
       if (!result.ok) {
         warn.hidden = false;
-        warn.textContent = "현금이 부족합니다 — " + formatWon(result.cost) + " 필요";
+        warn.textContent = "현금이 부족합니다 — 인상분 " + formatWon(result.cost) + "이 필요합니다 (보유 현금 "
+          + formatWon(getBusiness().cash) + ").";
+        ok.disabled = true;
         return;
       }
-      dlg.close();
-      if (dlg.isConnected) dlg.remove();
-      update(staffName + " 월급 " + formatWon(result.from) + " → " + formatWon(result.to)
-        + " · 인상분 " + formatWon(result.cost) + " 지급 · 월급인상 " + result.raises + "회째");
+      finished = true;
+      ok.disabled = true;
+      cancel.disabled = true;
+      dlg.classList.add("is-done");
+      const msg = staffName + " 연봉 재계약 체결 · 월급 " + formatWon(result.from) + " → " + formatWon(result.to)
+        + " (" + signedWon(result.to - result.from) + ")"
+        + " · 인상분 " + formatWon(result.cost) + " 지급"
+        + (result.capped ? " · 사기 최대"
+          : " · 사기 " + moraleWord(result.moraleBefore) + " → +" + moralePct(result.moraleAfter) + "%")
+        + " · 월급인상 " + result.raises + "회째";
+      window.setTimeout(() => { closeModal(); update(msg); }, 760);
     });
-    const no = node("button", "닫기", "ru-buy-no");
-    no.type = "button";
-    no.addEventListener("click", () => { dlg.close(); if (dlg.isConnected) dlg.remove(); });
-    const acts = node("div", "", "ru-buy-actions");
-    acts.append(no, yes);
-    dlg.append(head, nameLine, totalLine, cashLine, warn, acts);
+
     document.body.append(dlg);
     dlg.showModal();
+  }
+
+  /* 월급인상 창 — 진급 조건의 「월급인상 누적」 줄과 상태창의 [월급 인상]이 부른다(2026-12-18).
+     2026-12-31 (raise-1231) — 카드 아래 [월급인상]과 같은 「연봉 재계약서」 팝업 하나로 합쳤다.
+     인상 폭(10%)·비용·사기·누적 횟수는 모두 salaryRaisePlan·raiseSalary 한 곳에서 계산된다. */
+  function openRankSalaryRaise(staffName) {
+    openSalaryContract(staffName);
   }
 
   /* 매장 목록 — 층 매장과 부지 매장을 같은 모양({store, label})으로 모은다.
@@ -10664,6 +10949,31 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     return bodyEl;
   }
 
+  /* 층별 증축 조건 체크리스트 — 건물 관리 '층 증축' 카드와 부동산 '내 상가 증축' 줄이 같이 쓴다
+     (2026-12-31 현민 님). 다음에 올릴 층의 조건을 ✓/○ 와 0/1명으로 한 줄씩 보여 준다. */
+  function floorReqBox(plan, compact) {
+    if (!plan || plan.full || !plan.rows || !plan.rows.length) return null;
+    const box = node("div", "", "bld-req" + (plan.ok ? " is-ok" : "") + (compact ? " is-compact" : ""));
+    box.setAttribute("data-floor-req", String(plan.target));
+    box.setAttribute("data-req-state", plan.ok ? "ok" : "locked");
+    box.append(node("small", plan.target + "층 증축 조건", "bld-req-title"));
+    const list = node("div", "", "bld-req-list");
+    list.setAttribute("role", "list");
+    plan.rows.forEach(row => {
+      const item = node("div", "", "bld-req-item" + (row.ok ? " is-done" : ""));
+      item.setAttribute("role", "listitem");
+      item.setAttribute("data-req", row.key);
+      item.setAttribute("data-req-ok", row.ok ? "1" : "0");
+      item.setAttribute("aria-label", row.label + " " + floorReqCountText(row) + (row.ok ? " 충족" : " 미충족"));
+      const mark = node("i", row.ok ? "✓" : "○", "bld-req-mark");
+      mark.setAttribute("aria-hidden", "true");
+      item.append(mark, node("span", row.label, "bld-req-label"), node("b", floorReqCountText(row), "bld-req-count"));
+      list.append(item);
+    });
+    box.append(list);
+    return box;
+  }
+
   /* 증축 줄 — 지금 몇 층인지 점으로 보여 주고 [1개 층 증축]을 둔다.
      증축비를 내면 층이 공사 중(building)으로 붙어 ECONOMY.buildMs 뒤 미분양 층이 된다.
      그동안 버튼은 "공사 중 · N초"로 잠기고, 한 층이 끝나야 다음 층을 올릴 수 있다. */
@@ -10692,6 +11002,11 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     info.append(text, pips);
     block.append(info);
 
+    /* 2026-12-31 — 다음 층 증축 조건(3·4·5층) 체크리스트. 최고 층이면 붙이지 않는다. */
+    const plan = floorExpandPlan(business);
+    const reqBox = floorReqBox(plan, false);
+    if (reqBox) block.append(reqBox);
+
     const action = button(full ? "최고 " + max + "층"
       : buildingFloor ? floorBuildLabel(buildingFloor)
       : "1개 층 증축 · " + formatWon(nextCost), () => {
@@ -10699,16 +11014,28 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       if (now.floors.length >= ECONOMY.maxFloors) return;
       /* 공사 중인 층이 있으면 다음 층은 그 층이 끝난 뒤에 — 한 층씩 올린다. */
       if (now.floors.some(floorIsBuilding)) return;
+      /* 이중 검사 — 클릭 순간의 저장본으로 층별 증축 조건을 다시 보고, 모자라면 돈을 내기 전에 안내만 한다. */
+      const livePlan = floorExpandPlan(now);
+      if (!livePlan.ok) {
+        update(livePlan.target + "층 증축 조건이 아직 안 찼어요 · " + floorExpandMissingText(livePlan));
+        return;
+      }
       buy(expansionCostFor(now.floors.length), () => {
-        expandFloor(now);
+        /* expandFloor 도 한 번 더 검사한다 — 막혀서 층이 안 붙었으면 낸 돈을 그대로 돌려준다. */
+        if (!expandFloor(now)) now.cash += expansionCostFor(now.floors.length);
       }, (now.floors.length + 1) + "층 증축 공사 시작 · " + buildSecondsText() + " 뒤 완공됩니다");
-    }, full || Boolean(buildingFloor) || business.cash < nextCost);
+    }, full || Boolean(buildingFloor) || !plan.ok || business.cash < nextCost);
+    if (!full && !plan.ok && !buildingFloor) {
+      action.dataset.floorReqLock = "1";
+      action.title = "증축 조건을 먼저 채워 주세요 — " + floorExpandMissingText(plan);
+    }
     if (buildingFloor) {
       action.classList.add("is-building");
       action.dataset.buildFloor = String(buildingLevel);
     }
-    /* 2026-12-29 (qpulse-1229) — 4장 s4-4 '3층 증축' · 6장 s6-7 '남화노선을 넘어서' 진행 중: [1개 층 증축] 깜빡임. */
-    if (!full && !buildingFloor && qpulseAny(["s4-4", "s6-7"])) action.classList.add("is-qpulse");
+    /* 2026-12-29 (qpulse-1229) — 4장 s4-4 '3층 증축' · 6장 s6-7 '남화노선을 넘어서' 진행 중: [1개 층 증축] 깜빡임.
+       (2026-12-31) 조건을 못 채운 잠긴 버튼은 깜빡이지 않는다. */
+    if (!full && !buildingFloor && plan.ok && qpulseAny(["s4-4", "s6-7"])) action.classList.add("is-qpulse");
     block.append(action);
     return block;
   }
@@ -12278,23 +12605,39 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     const estateBuildingLevel = estateBuilding ? business.floors.indexOf(estateBuilding) + 1 : 0;
     const estateFull = business.floors.length >= ECONOMY.maxFloors;
     const estateNextCost = estateFull ? 0 : expansionCostFor(business.floors.length);
+    /* 2026-12-31 — 부동산의 [내 상가 증축] 도 건물 관리와 같은 층별 증축 조건을 본다. */
+    const estatePlan = floorExpandPlan(business);
     const expand = button(estateBuilding ? floorBuildLabel(estateBuilding)
       : estateFull ? "최고 " + ECONOMY.maxFloors + "층" : "1개 층 증축 · " + formatWon(estateNextCost), () => {
       if (business.floors.length >= ECONOMY.maxFloors) return;
       if (business.floors.some(floorIsBuilding)) return;
-      buy(expansionCostFor(business.floors.length), () => { expandFloor(business); },
+      const livePlan = floorExpandPlan(business);
+      if (!livePlan.ok) {
+        update(livePlan.target + "층 증축 조건이 아직 안 찼어요 · " + floorExpandMissingText(livePlan));
+        return;
+      }
+      buy(expansionCostFor(business.floors.length), () => {
+        if (!expandFloor(business)) business.cash += expansionCostFor(business.floors.length);
+      },
         (business.floors.length + 1) + "층 증축 공사 시작 · " + buildSecondsText() + " 뒤 완공 · 건물 관리에서 업종을 고르세요");
-    }, estateFull || Boolean(estateBuilding)
+    }, estateFull || Boolean(estateBuilding) || !estatePlan.ok
       || business.cash < estateNextCost);
+    if (!estateFull && !estatePlan.ok && !estateBuilding) {
+      expand.dataset.floorReqLock = "1";
+      expand.title = "증축 조건을 먼저 채워 주세요 — " + floorExpandMissingText(estatePlan);
+    }
     if (estateBuilding) {
       expand.classList.add("is-building");
       expand.dataset.buildFloor = String(estateBuildingLevel);
     }
-    /* 2026-12-29 (qpulse-1229) — 4장 s4-4·6장 s6-7 증축 퀘스트: 부동산의 [내 상가 증축] 도 펄스. */
-    if (!estateFull && !estateBuilding && qpulseAny(["s4-4", "s6-7"])) expand.classList.add("is-qpulse");
+    /* 2026-12-29 (qpulse-1229) — 4장 s4-4·6장 s6-7 증축 퀘스트: 부동산의 [내 상가 증축] 도 펄스.
+       (2026-12-31) 조건을 못 채운 잠긴 버튼은 깜빡이지 않는다. */
+    if (!estateFull && !estateBuilding && estatePlan.ok && qpulseAny(["s4-4", "s6-7"])) expand.classList.add("is-qpulse");
     row("내 상가 증축", business.floors.length + "층 / " + ECONOMY.maxFloors + "층"
       + (estateFull ? "" : " · " + formatWon(estateNextCost))
       + (estateBuilding ? " · " + floorBuildLabel(estateBuilding) : ""), expand);
+    const estateReqBox = floorReqBox(estatePlan, true);
+    if (estateReqBox) body.append(estateReqBox);
 
     gardenLandSection(business);
   }
@@ -14518,6 +14861,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     sheet.append(close);
     document.body.append(sheet);
     sheet.showModal();
+    /* 2026-12-31 — 3장 s3-2 '하윤 만남' 완료 조건: 광고모델 섭외 창에서 그 사람의 프로필(큰 초상)을 열면 기록.
+       (섭외 화면만 여는 것으로는 완료되지 않고, 하윤 프로필을 열었을 때만 [완료]가 된다.) */
+    try {
+      if (window.SGBQuestStory && typeof window.SGBQuestStory.note === "function") {
+        if (window.SGBQuestStory.note("profileView", getBusiness(), name)) onChange();
+      }
+    } catch (error) { /* 기록 실패는 다음에 다시 */ }
   }
 
   /* 초상 + 이름/설명 행 — 채용 목록과 인플루언서 목록이 같은 모양을 쓴다.
@@ -14690,8 +15040,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   function influencerRankRow(person, actions) {
     const item = node("div", "", "panel-row influencer-rank-row");
     item.dataset.influencerName = person.name;
-    /* 2026-12-29 (qpulse-1229) — 3장 s3-3 '하윤 고용': 하윤 줄 강조(버튼은 candidateActions 가 펄스). */
-    if (person.name === "하윤" && qpulse("s3-3")) item.classList.add("is-quest-row");
+    /* 2026-12-29 (qpulse-1229) — 3장 s3-3 '하윤 고용': 하윤 줄 강조(버튼은 candidateActions 가 펄스).
+       2026-12-31 — 3장 s3-2 '하윤 만남' 진행 중에도 하윤 줄과 초상(프로필 열기) 버튼을 깜빡인다. */
+    if (person.name === "하윤" && (qpulse("s3-3") || qpulse("s3-2"))) item.classList.add("is-quest-row");
     item.append(rankBadge(person.rank));
     const text = node("div", "", "influencer-person");
     /* 작은 초상을 누르면 큰 초상 프로필 — 2026-12-26 현민 님 "프로필 사진 눌렀을 때 큰 화면". */
@@ -14704,6 +15055,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       event.stopPropagation();
       openInfluencerPortrait(person, {trigger: avatarButton});
     });
+    /* 2026-12-31 — 3장 s3-2 '하윤 만남' 진행 중: 하윤 프로필(큰 초상) 버튼 펄스. */
+    if (person.name === "하윤" && qpulse("s3-2")) avatarButton.classList.add("is-qpulse");
     text.append(avatarButton);
     const info = node("div", "", "influencer-info");
     info.append(node("strong", person.name));
@@ -14851,6 +15204,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       render();
     });
     ad.classList.add("is-ad");
+    /* 2026-12-31 — 3장 s3-4 '광고 모델 문의' 진행 중: 목록의 [광고 문의] 버튼도 펄스(계약 중인 모델은 제외). */
+    if (!eventBooking && qpulse("s3-4") && influencer?.name !== person.name) ad.classList.add("is-qpulse");
     wrap.append(ad);
     return wrap;
   }
@@ -14964,7 +15319,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     }
     const actions = node("div", "", "influencer-ad-actions");
     const go = bookingWord("광고 협찬", "행사 협찬");
-    actions.append(button(affordable ? go + " · " + formatWon(rate) : "현금 부족 · " + formatWon(rate), () => runAdCampaign(target, rate), !affordable));
+    const campaignBtn = button(affordable ? go + " · " + formatWon(rate) : "현금 부족 · " + formatWon(rate), () => runAdCampaign(target, rate), !affordable);
+    /* 2026-12-31 — 3장 s3-4 '광고 모델 문의' 진행 중: [광고 협찬] 버튼 펄스. */
+    if (!eventBooking && affordable && qpulse("s3-4")) campaignBtn.classList.add("is-qpulse");
+    actions.append(campaignBtn);
     actions.append(button("← 돌아가기", () => { adTarget = null; influencerView = ""; render(); }));
     body.append(actions);
     body.append(node("p", "보유 현금 " + formatWon(business.cash), "panel-status"));
@@ -14982,7 +15340,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const result = eventBooking ? {...picked, durationMs: PLAZA_DURATION_MS} : picked;
     const before = adMultiplier(business, eventBooking);
     business.cash -= rate;
-    if (!eventBooking) recordAdvertisingFee(business, rate, "1회 협찬 · " + target.name, "campaign");
+    if (!eventBooking) {
+      recordAdvertisingFee(business, rate, "1회 협찬 · " + target.name, "campaign");
+      /* 2026-12-31 — 3장 s3-4 '광고 모델 문의' 기록 훅: [수락] 뒤 실제 광고 협찬 1회마다 +1 (행사 섭외는 세지 않는다). */
+      if (window.SGBQuestStory && typeof window.SGBQuestStory.note === "function") {
+        try { window.SGBQuestStory.note("adCampaign", business, target.name); } catch (error) { /* 기록 실패는 무시 */ }
+      }
+    }
     const after = clampAdMultiplier(result.multiplier);
     business[eventBooking ? "stageCampaign" : "adCampaign"] = {
       name: target.name,
@@ -15029,6 +15393,27 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         dialog.close();
         window.SGBInterior.open("office");
       }));
+      return;
+    }
+    /* 2026-12-31 — 새 전화는 business.callLog 에 쌓인다. 예전 pressCall 한 건만 보면
+       안내 데스크에 기자 인터뷰가 대기 중이어도 '새 인터뷰 요청이 없습니다'로 잘못 보였다. */
+    const log = Array.isArray(business.callLog) ? business.callLog : [];
+    const waiting = log.filter(entry => entry && entry.state !== "done"
+      && (entry.kind === "press" || entry.kind === "influencer"));
+    if (waiting.length) {
+      body.append(node("p", "안내 데스크에 대기 중인 인터뷰 요청 " + waiting.length + "건이 있습니다.", "panel-status"));
+      for (const entry of waiting) {
+        const row = node("div", "", "panel-row");
+        row.append(node("b", "", entry.name),
+          node("small", "", entry.kind === "influencer" ? "인플루언서 섭외" : "기자 인터뷰"));
+        const pick = button("안내 데스크에서 응대", () => {
+          dialog.close();
+          if (window.SGBCallDesk && typeof window.SGBCallDesk.open === "function") window.SGBCallDesk.open();
+        });
+        if (qpulse("s5-3")) pick.classList.add("is-qpulse");
+        row.append(pick);
+        body.append(row);
+      }
       return;
     }
     if (business.pressCall !== "pending") {
@@ -15213,11 +15598,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   }
 
   function renderInfluencer(business) {
+    /* 2026-12-31 — [수락]으로 '광고 문의'(influencerView "ad") 화면을 목록을 거치지 않고 바로 열 때도
+       인플루언서 패널 스타일(.influencer-ad-profile 등)이 먼저 들어가야 한다 — 위 세 줄보다 먼저 보장. */
+    ensureInfluencerStyles();
     if (influencerView === "question") { renderInterviewQuestion(business); return; }
     if (influencerView === "result") { renderInterviewResult(); return; }
     if (influencerView === "ad") { renderAdInquiry(business); return; }
     if (influencerView === "adResult") { renderAdResult(); return; }
-    ensureInfluencerStyles();
     /* 무대에서 연 「행사 섭외」는 인플루언서 창과 다른 초청 라인업 화면을 쓴다(2026-12-10). */
     if (eventBooking) { renderEventBooking(business); return; }
 
@@ -17363,11 +17750,14 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         const unlocked = acc.isUnlocked(business, pet.species);
         const active = wornPet === pet.species;
         if (!unlocked) {
-          /* 잠긴 유료 칸 — [구매]로 연다 (기존 액세서리와 같은 iap 저장칸) */
-          const box = node("div", "", "acc-pet-slot is-locked");
+          /* 잠긴 유료 칸 — [구매]로 연다 (기존 액세서리와 같은 iap 저장칸)
+             2026-12-31 — 3장 완료 보상 펫(포메라니안)은 판매하지 않고 3장 완료 보상으로만 해금된다. */
+          const rewardOnly = Boolean(pet.rewardOnly);
+          const lockState = rewardOnly ? "잠김 · " + (pet.rewardLabel || "3장 완료 보상") : "잠김 · " + wonPrice(pet.price);
+          const box = node("div", "", "acc-pet-slot is-locked" + (rewardOnly ? " is-reward-lock" : ""));
           box.setAttribute("data-pet-slot", pet.species);
           box.setAttribute("role", "group");
-          box.setAttribute("aria-label", pet.name + " 펫 · 잠김 · " + wonPrice(pet.price));
+          box.setAttribute("aria-label", pet.name + " 펫 · " + lockState);
           const thumb = node("span", "", "acc-pet-thumb");
           const tImg = document.createElement("img");
           tImg.src = pet.image;
@@ -17375,24 +17765,26 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           tImg.decoding = "async";
           thumb.append(tImg);
           box.append(thumb, node("b", pet.name, "acc-pet-slot-label"),
-            node("small", "잠김 · " + wonPrice(pet.price), "acc-pet-slot-state"));
-          const buyBtn = node("button", "구매", "acc-slot-buy");
-          buyBtn.type = "button";
-          buyBtn.setAttribute("data-pet-buy", pet.species);
-          buyBtn.setAttribute("aria-label", pet.name + " 펫 구매 · " + wonPrice(pet.price)
-            + (acc.canBuyFree() ? " · 테스트 기간에는 결제 없이 바로 해제" : ""));
-          buyBtn.addEventListener("click", () => {
-            const result = acc.buy(business, pet.species);
-            if (!result.ok) {
-              if (result.reason === "payment") update("결제 연동 준비 중입니다. 곧 구글 플레이 결제로 열립니다.");
-              else if (result.reason === "owned") { buildPets(); paintNotice(); }
-              return;
-            }
-            update(pet.name + " 펫 구매 완료 · 이제 칸을 눌러 함께 다닐 수 있어요");
-            buildPets();
-            paintNotice();
-          });
-          box.append(buyBtn);
+            node("small", lockState, "acc-pet-slot-state"));
+          if (!rewardOnly) {
+            const buyBtn = node("button", "구매", "acc-slot-buy");
+            buyBtn.type = "button";
+            buyBtn.setAttribute("data-pet-buy", pet.species);
+            buyBtn.setAttribute("aria-label", pet.name + " 펫 구매 · " + wonPrice(pet.price)
+              + (acc.canBuyFree() ? " · 테스트 기간에는 결제 없이 바로 해제" : ""));
+            buyBtn.addEventListener("click", () => {
+              const result = acc.buy(business, pet.species);
+              if (!result.ok) {
+                if (result.reason === "payment") update("결제 연동 준비 중입니다. 곧 구글 플레이 결제로 열립니다.");
+                else if (result.reason === "owned") { buildPets(); paintNotice(); }
+                return;
+              }
+              update(pet.name + " 펫 구매 완료 · 이제 칸을 눌러 함께 다닐 수 있어요");
+              buildPets();
+              paintNotice();
+            });
+            box.append(buyBtn);
+          }
           petsBox.append(box);
           continue;
         }
@@ -18843,15 +19235,20 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         tImg.src = slot.image; tImg.alt = ""; tImg.decoding = "async";
         thumb.append(tImg);
         if (!unlocked) {
-          const box = node("div", "", "acc-pet-slot is-locked sdacc-pet");
+          /* 2026-12-31 — 3장 완료 보상 펫(포메라니안)은 판매하지 않고 3장 완료 보상으로만 해금된다. */
+          const rewardOnly = Boolean(slot.rewardOnly);
+          const lockState = rewardOnly ? "잠김 · " + (slot.rewardLabel || "3장 완료 보상") : "잠김 · " + wonPrice(slot.price);
+          const box = node("div", "", "acc-pet-slot is-locked sdacc-pet" + (rewardOnly ? " is-reward-lock" : ""));
           box.setAttribute("data-sdacc-pet", slot.species);
           box.append(thumb, node("b", slot.name, "acc-pet-slot-label"),
-            node("small", "잠김 · " + wonPrice(slot.price), "acc-pet-slot-state"));
-          const buyBtn = node("button", "구매", "acc-slot-buy");
-          buyBtn.type = "button";
-          buyBtn.setAttribute("data-sdacc-buy", "pet:" + slot.species);
-          buyBtn.addEventListener("click", event => { event.stopPropagation(); sdAccBuy("pet", slot.species, slot.name); });
-          box.append(buyBtn);
+            node("small", lockState, "acc-pet-slot-state"));
+          if (!rewardOnly) {
+            const buyBtn = node("button", "구매", "acc-slot-buy");
+            buyBtn.type = "button";
+            buyBtn.setAttribute("data-sdacc-buy", "pet:" + slot.species);
+            buyBtn.addEventListener("click", event => { event.stopPropagation(); sdAccBuy("pet", slot.species, slot.name); });
+            box.append(buyBtn);
+          }
           petGrid.append(box);
           continue;
         }
@@ -20872,6 +21269,16 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   }
 
   function open(key, options = {}) {
+    /* 2026-12-31 — '전화가 울리면'(s5-3)·'악플러 내쫓기'(b5-2·b6-2) 등 전화 응대 퀘스트의 'interview' 화면은
+       예전 pressCall 한 건짜리 '인터뷰 전화' 팝업 대신, 대기 전화(callLog)를 실제로 보여 주는 안내 데스크를 연다.
+       (안내 데스크에 기자 인터뷰가 대기 중인데 팝업은 '새 인터뷰 요청이 없습니다'라고 나오던 모순 수정) */
+    if (key === "interview") {
+      if (dialog && dialog.open) dialog.close();
+      if (window.SGBCallDesk && typeof window.SGBCallDesk.open === "function") {
+        window.SGBCallDesk.open();
+        return;
+      }
+    }
     if (key === "leftLot") {
       if (dialog.open) dialog.close();
       openLot(0);
@@ -21031,6 +21438,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     adTarget = null;
     adResult = null;
     eventBooking = eventMode;
+    /* 2026-12-31 — 3장 s3-4 '광고 모델 문의' [수락]: 광고모델 섭외 화면에서 그 사람의 '광고 문의'(→ [광고 협찬])를
+       바로 연다. options.adInquiry = 이름(하윤). 명단에 없으면 평소처럼 목록 화면. */
+    if (key === "influencer" && !eventMode && options && options.adInquiry) {
+      const wanted = String(options.adInquiry);
+      const adPerson = influencerRanking().find(entry => entry && entry.name === wanted);
+      if (adPerson) { adTarget = adPerson; adResult = null; influencerView = "ad"; }
+    }
     /* 2026-12-29 — 4장 s4-1 '1+1 행사 열기' [수락] → 광장 행사 패널에서 1+1 카드를 골라 둔다. */
     if (key === "event" && options && options.section === "oneplusone") plazaSelectedType = "oneplusone";
 
