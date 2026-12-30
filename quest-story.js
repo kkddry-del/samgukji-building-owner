@@ -3801,6 +3801,17 @@
     if (!story.sceneShown || typeof story.sceneShown !== "object" || Array.isArray(story.sceneShown)) story.sceneShown = {};
     /* 2026-12-21 — 2장 1회 대화 장면(비트) 열람 기록 — estateMoran · jojoReunion · notebookFound · diningTreat. */
     if (!story.beats || typeof story.beats !== "object" || Array.isArray(story.beats)) story.beats = {};
+    /* 2026-12-30 — 1회 대화 비트를 '대화를 끝까지 마친' 기록(story.beatDone).
+       예전에는 대화 창이 어떤 식으로든 닫히면(취소·뒤로가기 포함) story.beats 만 true 로 찍혀,
+       대화를 보지 않아도 [완료]가 뜨고 부동산 패널이 먼저 열릴 수 있었다.
+       이제 noteBeat 가 story.beats 와 beatDone 을 함께 찍고, beatSeen 은 둘 다 있을 때만 완료로 본다.
+       회식비 지급(diningTreat)처럼 대화 없이 기록하는 비트는 예전 기록도 그대로 인정한다.
+       예전 버그로 beatDone 없이 beats 만 찍힌 1회 대화 비트는 지워, 다음에 그 대화를 다시 보여 준다. */
+    if (!story.beatDone || typeof story.beatDone !== "object" || Array.isArray(story.beatDone)) story.beatDone = {};
+    if (story.beats.diningTreat === true) story.beatDone.diningTreat = true;
+    Object.keys(BEATS).forEach(function (beatKey) {
+      if (story.beats[beatKey] === true && story.beatDone[beatKey] !== true) delete story.beats[beatKey];
+    });
     /* 2026-12-26 — 6장 '반갑지 않은 손님': 장보·장량 퇴치 기록(banished) · 6장 진행 기록(ch6: lobbySeen · expansionBase)
        · [수락] 뒤 한 번 보여 준 시작 장면 기록(startScenes). */
     if (!story.banished || typeof story.banished !== "object" || Array.isArray(story.banished)) story.banished = {};
@@ -4779,9 +4790,12 @@
     if (!model || typeof model !== "object") return false;
     return !name || model.name === name;
   }
+  /* 2026-12-30 — 1회 대화 비트는 대화를 끝까지 마쳐 story.beats 와 story.beatDone 이 함께 true 일 때만
+     완료로 본다(예전 버그로 beats 만 찍힌 기록은 완료가 아니다 — storyOf 가 걸러 준다). */
   function beatSeen(business, key) {
     var story = storyOf(business);
-    return Boolean(story && story.beats && key && story.beats[key] === true);
+    return Boolean(story && story.beats && story.beatDone && key
+      && story.beats[key] === true && story.beatDone[key] === true);
   }
   function noteBeat(key, businessArg) {
     var business = businessArg || null;
@@ -4793,8 +4807,9 @@
     }
     var story = storyOf(business);
     if (!story || !key) return false;
-    if (story.beats[key] === true) return false;
+    if (story.beats[key] === true && story.beatDone[key] === true) return false;
     story.beats[key] = true;
+    story.beatDone[key] = true;
     return true;
   }
   /* 지금 열린 화면(panelKey)에서 1회 보여 줘야 할 비트가 있으면 돌려준다 — 없으면 null.
@@ -4809,7 +4824,7 @@
     for (var i = 0; i < keys.length; i += 1) {
       var beat = BEATS[keys[i]];
       if (!beat || beat.trigger !== panelKey || beat.chapter !== chapter.n) continue;
-      if (story.beats[beat.key] === true) continue;
+      if (story.beats[beat.key] === true && story.beatDone[beat.key] === true) continue;
       var quest = null;
       for (var j = 0; j < chapter.quests.length; j += 1) {
         if (chapter.quests[j].id === beat.quest) { quest = chapter.quests[j]; break; }
@@ -5631,6 +5646,7 @@
         var preCond = preConds[preI];
         if (!preCond) continue;
         if (preCond.kind === "beat" && preCond.key && story.beats && story.beats[preCond.key] === true) delete story.beats[preCond.key];
+        if (preCond.kind === "beat" && preCond.key && story.beatDone && story.beatDone[preCond.key] === true) delete story.beatDone[preCond.key];
         if (preCond.kind === "check" && preCond.key && story.checks && story.checks[preCond.key] === true) delete story.checks[preCond.key];
       }
     }

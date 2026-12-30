@@ -739,6 +739,11 @@
     var pending = null;        /* { kind:"point", key, line } | { kind:"chapter", chapter, line } — 선택 대기 */
     var storyNext = null;      /* 스토리 장면이 끝난 뒤 갈 곳 { kind:"guide", key } | { kind:"chapter", chapter } | { kind:"close" } | { kind:"miniClose" } */
     var miniDone = null;       /* 미니 스토리 대화창이 진짜로 닫혔을 때 부를 함수(보상 지급·목록 갱신) */
+    /* 2026-12-30 — 미니 스토리 대화를 '끝까지 마쳤다'는 표시. 마지막 창의 버튼([다음] 마지막 줄 · [닫기])을
+       눌러 끝까지 진행했을 때만 켜지고, 대화 도중 취소(Esc·뒤로가기) 등으로 닫히면 켜지지 않는다.
+       취소로 닫혔을 때는 miniDone(비트 기록·다음 화면 열기)을 부르지 않는다 — 2장 부동산 대화를 보지
+       않았는데 [완료]가 뜨고 부동산 패널이 먼저 열리던 버그의 원인. */
+    var miniArmed = false;
     var storyScenes = null;    /* 장면이 여럿인 스토리 { list, index, info } — [계속]마다 한 장씩 천천히 */
     var afterManagerTimer = 0; /* 노식 점장 배치 뒤 '쉬는 장면 → 서하'를 열기 위해 기다리는 타이머 */
     var afterManagerBlockedAt = 0; /* 다른 창·팝업이 떠 있던 마지막 시각 — 닫힌 뒤 500ms 여유를 잰다 */
@@ -1092,8 +1097,10 @@
         /* 스토리로 합류(서하·노식) — 창이 닫힐 때 비용 0으로 들어간다. */
         flushJoin();
         refreshChip();
-        /* 미니 스토리 대화창 — 닫힌 뒤에 보상 지급(readSubsub)과 목록 갱신을 이어서 부른다. */
-        var finishedMini = miniDone;
+        /* 미니 스토리 대화창 — 닫힌 뒤에 보상 지급(readSubsub)과 목록 갱신을 이어서 부른다.
+           2026-12-30 — 끝까지 마친(miniArmed) 경우에만 부른다. 중간에 취소로 닫으면 기록하지 않는다. */
+        var finishedMini = miniArmed ? miniDone : null;
+        miniArmed = false;
         miniDone = null;
         if (finishedMini && window.setTimeout) {
           window.setTimeout(function () { finishedMini(); }, 0);
@@ -1316,6 +1323,8 @@
           playStory(storyScenesOf(st), infoForName(st.char));
           return;
         }
+        /* 2026-12-30 — 마지막 줄까지 [다음]으로 넘겨 끝냈을 때만 miniDone(예: 한 줄 대사 뒤 카드 열기)을 부른다. */
+        miniArmed = true;
         close();
         return;
       }
@@ -1672,6 +1681,7 @@
       build();
       pending = null;
       storyNext = { kind: "miniClose" };
+      miniArmed = false;
       miniDone = typeof onClosed === "function" ? onClosed : null;
       var info = infoForName(payload.who || "");
       setCharacter(info);
@@ -1837,6 +1847,7 @@
       build();
       var ok = beginGuideLines("openHands", null, null);
       if (!ok) return false;
+      miniArmed = false;
       miniDone = typeof next === "function" ? next : null;
       if (dialog && !dialog.open) openDialog();
       return true;
@@ -2653,7 +2664,9 @@
         if (next.point === "openSeoha" && !openSeohaSeen()) mark(next.point);
         close();
       } else if (next.kind === "miniClose") {
-        /* 미니 스토리 — 닫히면 close 이벤트가 보상 지급(onClosed)을 이어 부른다. */
+        /* 미니 스토리 — 마지막 창의 버튼([닫기]·[다음])으로 끝까지 마쳤으니 close 이벤트가
+           보상 지급(onClosed)을 이어 부른다. (2026-12-30 — 여기서만 miniArmed 를 켠다.) */
+        miniArmed = true;
         close();
       } else if (next.kind === "chapterStart") {
         /* 2026-12-24 — '남화노선에게 전화' · 1장 '스토리 제안' 을 거치지 않고 바로 1장 장면으로. */
@@ -3707,6 +3720,7 @@
         build();
         var ok = beginGuideLines(key, null, null);
         if (!ok) return false;
+        miniArmed = false;
         miniDone = typeof onClosed === "function" ? onClosed : null;
         if (dialog && !dialog.open) openDialog();
         return true;
