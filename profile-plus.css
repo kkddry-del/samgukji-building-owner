@@ -3452,155 +3452,168 @@ dialog.sgb-chapter-intro.is-out { animation: sgbChapterIntroOut .3s ease-in both
 }
 
 /* =========================================================================
-   2026-12-30 (b2-1230) — ② 퀘스트 완료 축하 카드 (B-2안: 샴페인 골드 / 아이보리 골드)
+   2026-12-30 (c2-1230) — ② 퀘스트 완료 축하 카드 (C-2안: 샴페인-화이트 · 골드 광채)
    -------------------------------------------------------------------------
    · 일반 퀘스트 완료 팝업(.sgb-quest-pop.is-quest-win)에만 적용한다.
      구매·수익·손실(tone: buy/profit/loss) 팝업은 is-quest-win 이 붙지 않아 예전 모양 그대로다.
-   · 리본 '★ 퀘스트 완료 ★' · 네 모서리 장식 · 반짝임 5개 · 후광은 장식 레이어(b2q-decor/b2q-halo).
-   · 보상은 아이템 카드(.sgb-reward-item) + 문구에서 찾은 현금·경험치·뽑기권 타일을 한 줄 카드로.
+   · 옛 장식(각진 리본 '★ 퀘스트 완료 ★' · 모서리 · 반짝임 5개)을 걷어 내고,
+     미니멀 '✓ 완료' 배지(c2q-done-badge) · 위쪽 골드 광채(c2q-sheen) · 은은한 후광(c2q-halo) ·
+     부드러운 반짝임 3개(c2q-decor) · 둥근 보상 카드 · 골드 [✓ 보상 받기] 버튼.
+   · 보상은 아이템 카드(.sgb-reward-item) + 문구에서 찾은 현금·경험치·뽑기권 타일.
      알아보지 못한 특수 보상은 예전 '받은 보상' 문구 상자로 안전하게 내려간다.
    ========================================================================= */
 .sgb-quest-pop-backdrop.is-quest-win {
   background:
-    radial-gradient(circle at 50% 46%, rgba(255,206,96,.22) 0%, rgba(255,196,80,.08) 30%, rgba(15,10,5,0) 58%),
-    rgba(15,10,5,.58);
+    radial-gradient(circle at 50% 47%, rgba(255,216,136,.22) 0%, rgba(255,208,120,.07) 40%, rgba(15,12,8,0) 64%),
+    rgba(10, 12, 16, .58);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
-.b2q-halo {
-  position: absolute; left: 50%; top: 46%; width: 460px; height: 460px;
+.c2q-halo {
+  position: absolute; left: 50%; top: 47%; width: 500px; height: 500px;
   transform: translate(-50%, -50%); pointer-events: none;
-  background: radial-gradient(circle, rgba(255,208,100,.55) 0%, rgba(255,196,80,.20) 42%, rgba(255,196,80,0) 68%);
+  background: radial-gradient(circle, rgba(255,216,136,.55) 0%, rgba(255,208,120,.20) 44%, rgba(255,208,120,0) 70%);
 }
+.c2q-decor { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.c2q-spark { position: absolute; color: #FFE7A8; filter: drop-shadow(0 0 6px rgba(255,215,130,.95)); }
+.c2q-spark svg { display: block; width: 100%; height: 100%; }
+.c2q-spark.k1 { width: 20px; height: 20px; top: 196px; right: 64px; }
+.c2q-spark.k2 { width: 12px; height: 12px; top: 226px; left: 70px; }
+.c2q-spark.k3 { width: 14px; height: 14px; bottom: 240px; left: 56px; opacity: .85; }
+@keyframes c2qWinIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes c2qTwinkle { 0%, 100% { opacity: .55; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.12); } }
+@media (prefers-reduced-motion: no-preference) {
+  .c2q-spark { animation: c2qTwinkle 1.8s ease-in-out infinite; }
+  .c2q-spark.k2 { animation-delay: .45s; }
+  .c2q-spark.k3 { animation-delay: .9s; }
+}
+@media (prefers-reduced-motion: reduce) { .c2q-spark { animation: none; } }
+
 .sgb-quest-pop.is-quest-win {
-  width: min(340px, 92vw);
-  padding: 30px 16px 16px;
-  border-radius: 18px;
-  border: 2px solid #F5D276;
-  background: linear-gradient(180deg, #DFA238 0%, #ECBB54 8%, #F6D684 20%, #FDE9B8 34%, #FFF7E2 54%, #FFF4D4 78%, #FBECC4 100%);
-  color: #2b1e10;
-  box-shadow:
-    0 0 0 1px #FFF6D2 inset,
-    0 0 0 4.5px rgba(255,225,145,.42),
-    0 0 48px rgba(255,205,90,.68),
-    0 18px 40px rgba(0,0,0,.45);
-  animation: b2qWinIn .28s cubic-bezier(.2,.9,.3,1) both;
+  width: min(344px, 92vw);
+  padding: 22px 20px 20px;
+  border-radius: 24px;
+  border: 1px solid rgba(230, 190, 120, .5);
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFDF7 42%, #FFF5E3 100%);
+  color: #2B2114;
+  box-shadow: 0 34px 64px -24px rgba(0,0,0,.55), 0 0 72px rgba(255,214,130,.55);
+  animation: c2qWinIn .28s cubic-bezier(.2,.9,.3,1) both;
 }
-.sgb-quest-pop.is-quest-win::before {
-  content: "★ 퀘스트 완료 ★";
-  position: absolute; top: -17px; left: 50%; transform: translateX(-50%);
-  display: inline-flex; align-items: center; justify-content: center;
-  padding: 7px 18px 8px; border-radius: 999px; white-space: nowrap; z-index: 5;
-  background: linear-gradient(180deg, #BB7B1D 0%, #9C6211 60%, #7C4B0A 100%);
-  border: 1px solid #5A3707; color: #FFF0BE;
-  font: 900 14px/1.1 system-ui,-apple-system,sans-serif; letter-spacing: .02em;
-  box-shadow: inset 0 1px 0 rgba(255,220,140,.35), 0 2px 0 #5A3707, 0 6px 14px -4px rgba(60,35,5,.55);
+@media (prefers-reduced-motion: reduce) { .sgb-quest-pop.is-quest-win { animation: none; } }
+/* 위쪽 골드 광채 — 카드 윗면 가운데에서 은은하게 번진다. */
+.c2q-sheen {
+  position: absolute; top: -70px; left: 50%; width: 320px; height: 190px;
+  transform: translateX(-50%); pointer-events: none;
+  background: radial-gradient(ellipse at 50% 40%, rgba(255,224,150,.62) 0%, rgba(255,224,150,0) 70%);
 }
+/* 미니멀 '✓ 완료' 배지 */
+.c2q-done-badge {
+  position: relative; display: inline-flex; align-items: center; gap: 4px;
+  padding: 5px 12px 6px; border-radius: 999px;
+  background: #FBEDCC; color: #9A6A16;
+  font: 800 12px/1.2 system-ui,-apple-system,sans-serif; letter-spacing: .03em;
+}
+.c2q-done-badge svg { display: block; width: 12px; height: 12px; }
 .sgb-quest-pop.is-quest-win .sgb-quest-pop-badge { display: none; }
 .sgb-quest-pop.is-quest-win h3 {
-  margin: 10px 0 2px; font-size: 19px; font-weight: 900; color: #3A2407;
-  letter-spacing: -.01em; text-shadow: 0 1px 0 rgba(255,240,200,.55);
+  position: relative;
+  margin: 12px 0 0; font-size: 20.5px; font-weight: 800; color: #2B2114;
+  letter-spacing: -.02em; text-shadow: none;
 }
 .sgb-quest-pop.is-quest-win .sgb-quest-pop-title {
-  margin: 0 0 4px; font-size: 15px; font-weight: 700; color: #6B4514;
+  position: relative;
+  margin: 4px 0 0; font-size: 13px; font-weight: 600; color: #917A52;
 }
 .sgb-quest-pop.is-quest-win .sgb-quest-pop-title-actions .sgb-quest-pop-btn {
-  background: linear-gradient(180deg,#ffe08a 0%,#f2b844 58%,#d99228 100%);
-  border: 1px solid #8a5d12; color: #2f2007; box-shadow: 0 2px 0 #8a5d12;
-}
-.b2q-decor { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
-.b2q-corner { position: absolute; width: 18px; height: 18px; border: 2.5px solid #8F6514; }
-.b2q-corner.tl { top: 7px; left: 7px; border-right: 0; border-bottom: 0; border-top-left-radius: 6px; }
-.b2q-corner.tr { top: 7px; right: 7px; border-left: 0; border-bottom: 0; border-top-right-radius: 6px; }
-.b2q-corner.bl { bottom: 7px; left: 7px; border-right: 0; border-top: 0; border-bottom-left-radius: 6px; }
-.b2q-corner.br { bottom: 7px; right: 7px; border-left: 0; border-top: 0; border-bottom-right-radius: 6px; }
-.b2q-spark { position: absolute; color: #FFE08A; filter: drop-shadow(0 0 6px rgba(255,220,120,.95)); }
-.b2q-spark svg { display: block; width: 100%; height: 100%; }
-.b2q-spark.k1 { width: 26px; height: 26px; top: -12px; right: 6px; }
-.b2q-spark.k2 { width: 16px; height: 16px; top: -2px; left: 2px; }
-.b2q-spark.k3 { width: 14px; height: 14px; bottom: 74px; left: -10px; }
-.b2q-spark.k4 { width: 20px; height: 20px; bottom: -12px; right: 10px; }
-.b2q-spark.k5 { width: 12px; height: 12px; top: 58px; right: -14px; }
-@keyframes b2qWinIn { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
-@keyframes b2qSparkle {
-  0%, 100% { opacity: .55; transform: scale(.85) rotate(0deg); }
-  50% { opacity: 1; transform: scale(1.12) rotate(12deg); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .b2q-spark { animation: b2qSparkle 1.6s ease-in-out infinite; }
-  .b2q-spark.k2 { animation-delay: .3s; }
-  .b2q-spark.k3 { animation-delay: .6s; }
-  .b2q-spark.k4 { animation-delay: .9s; }
-  .b2q-spark.k5 { animation-delay: 1.2s; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sgb-quest-pop.is-quest-win { animation: none; }
-  .b2q-spark { animation: none; }
+  width: auto; min-width: 0; height: 38px; margin: 0; padding: 0 12px;
+  background: linear-gradient(180deg, #EFC572, #D69F3E);
+  border: 0; color: #fff; box-shadow: 0 8px 16px -6px rgba(200,145,45,.75);
 }
 
-/* 보상 타일 한 줄 — 기존 아이템 카드(.sgb-reward-item)와 현금·경험치 타일을 같은 모양으로 */
-.sgb-quest-pop.is-quest-win.has-b2-tiles .sgb-quest-pop-items {
+/* 보상 카드 한 줄 — 둥근 흰 타일 (아이템 카드 · 현금 · 경험치 · 뽑기권) */
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-quest-pop-items {
+  position: relative;
   display: flex; justify-content: center; align-items: stretch; gap: 8px; flex-wrap: nowrap;
-  margin: 12px 0 12px; padding: 0; border: 0; border-radius: 0; background: transparent;
+  margin: 18px 0 0; padding: 0; border: 0; border-radius: 0;
+  background: transparent; box-shadow: none;
 }
-.sgb-quest-pop.is-quest-win.has-b2-tiles .sgb-reward-item {
-  flex: 1 1 0; min-width: 0; max-width: none; padding: 9px 4px 8px; gap: 5px;
-  border-radius: 14px; border: 1.5px solid #D9B56D;
-  background: radial-gradient(circle at 50% 20%, #FFFEFA 0%, #FCF2DB 80%, #F6E4B8 100%);
-  box-shadow: 0 4px 10px -6px rgba(120,84,20,.4);
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-quest-pop-items:not(.is-multi) .sgb-reward-item { flex: 0 1 148px; }
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item {
+  flex: 1 1 0; min-width: 0; max-width: none; padding: 12px 4px 11px; gap: 5px;
+  border-radius: 18px; border: 0;
+  background: #FFFFFF;
+  box-shadow: 0 8px 18px -10px rgba(150,105,30,.42), 0 0 0 1px rgba(230,196,130,.28);
   display: flex; flex-direction: column; align-items: center;
 }
-.sgb-quest-pop.is-quest-win.has-b2-tiles .sgb-reward-item-art {
-  width: 64px; height: 64px; border-radius: 12px;
-  background: #fffdf7; border: 1px solid #e2c68a;
-  box-shadow: inset 0 0 0 2px rgba(255,255,255,.75);
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item-art {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: #FFF7E6; border: 0; box-shadow: none;
 }
-.sgb-quest-pop.is-quest-win.has-b2-tiles .sgb-reward-item.is-character .sgb-reward-item-art { width: 92px; height: 92px; }
-.sgb-quest-pop.is-quest-win.has-b2-tiles .sgb-reward-item.is-ssr .sgb-reward-item-art {
-  width: 112px; height: 112px;
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item.is-character .sgb-reward-item-art {
+  width: 72px; height: 72px; border-radius: 18px; background: #FFF7E6;
+}
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item.is-ssr .sgb-reward-item-art {
+  width: 84px; height: 84px; border-radius: 18px;
   border: 2px solid #b9882c;
   background: linear-gradient(135deg,#fff8de,#dfb96d 29%,#fff3ca 55%,#f7dda0 78%,#c79b4e);
   box-shadow: 0 0 0 2px rgba(255,248,205,.85) inset, 0 0 0 3px #be9048 inset, 0 0 16px 2px rgba(255,201,84,.75), 0 5px 14px rgba(90,60,15,.22);
   animation: sgbRewardSsrGlow 1.8s ease-in-out infinite;
 }
-.sgb-quest-pop.is-quest-win.has-b2-tiles .sgb-reward-item-art img { width: 100%; height: 100%; }
-.sgb-quest-pop.is-quest-win.has-b2-tiles .sgb-reward-item.is-item .sgb-reward-item-art img { padding: 4px; }
-.sgb-quest-pop.is-quest-win.has-b2-tiles .sgb-reward-ticket.is-manager,
-.sgb-quest-pop.is-quest-win.has-b2-tiles .sgb-reward-ticket.is-staff { width: 56px; height: 56px; font-size: 0; border: 0; border-radius: 0; box-shadow: none; }
-.sgb-quest-pop.is-quest-win.has-b2-tiles .sgb-reward-item-copy { gap: 2px; }
-.sgb-quest-pop.is-quest-win.has-b2-tiles .sgb-reward-item-name-row { flex-direction: column; align-items: center; gap: 1px; }
-.sgb-quest-pop.is-quest-win.has-b2-tiles .sgb-reward-item-name { font-size: 12px; font-weight: 900; color: #3a250f; line-height: 1.15; }
-.sgb-quest-pop.is-quest-win.has-b2-tiles .sgb-reward-item-count { font-size: 10.5px; font-weight: 800; color: #8a5a17; }
-.sgb-quest-pop.is-quest-win.has-b2-tiles .sgb-reward-item-note { display: none; }
-.sgb-quest-pop.is-quest-win.has-b2-tiles .sgb-reward-item-badge { font-size: 9px; padding: 1px 6px; }
-.sgb-quest-pop.is-quest-win.has-b2-tiles .sgb-reward-item.is-ssr .sgb-reward-item-name { color: #1d63dc; }
-.b2q-tile-ic { display: grid; place-items: center; width: 34px; height: 34px; color: #b47b1a; }
-.b2q-tile-ic svg { width: 34px; height: 34px; }
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item-art img { width: 100%; height: 100%; }
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item.is-item .sgb-reward-item-art img { padding: 4px; }
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-ticket.is-manager,
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-ticket.is-staff { width: 48px; height: 48px; font-size: 0; border: 0; border-radius: 0; box-shadow: none; }
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item-copy { gap: 2px; }
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item-name-row { flex-direction: column; align-items: center; gap: 1px; }
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item-name { font-size: 11.5px; font-weight: 800; color: #31261A; line-height: 1.2; }
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item-count { font-size: 11px; font-weight: 800; color: #A07C3C; }
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item-note { display: none; }
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item-badge { font-size: 9px; padding: 1px 6px; }
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item.is-ssr .sgb-reward-item-name { color: #1d63dc; }
+.c2q-tile-ic { display: grid; place-items: center; width: 26px; height: 26px; color: #B47B1A; }
+.c2q-tile-ic svg { width: 26px; height: 26px; }
 
-/* 보상 상자·버튼 — 퀘스트 완료 카드의 금빛에 맞춘다 (폴백 문구 포함) */
+/* 파싱하지 못한 보상은 예전 '받은 보상' 상자로 안전하게 (샴페인 톤) */
 .sgb-quest-pop.is-quest-win .sgb-quest-pop-rewards {
-  margin: 0 0 10px; padding: 10px 12px; border-radius: 10px;
-  background: rgba(255,253,247,.75); border: 1px solid #D9B56D;
+  position: relative;
+  margin: 14px 0 0; padding: 10px 12px; border-radius: 14px;
+  background: #FFFFFF; border: 0;
+  box-shadow: 0 8px 18px -10px rgba(150,105,30,.42), 0 0 0 1px rgba(230,196,130,.28);
 }
-.sgb-quest-pop.is-quest-win .sgb-quest-pop-rewards small { color: #8a5a17; }
-.sgb-quest-pop.is-quest-win .sgb-quest-pop-rewards strong { color: #3A2407; }
-.sgb-quest-pop.is-quest-win .sgb-quest-pop-extra { color: #7a4b12; }
+.sgb-quest-pop.is-quest-win .sgb-quest-pop-rewards small { color: #917A52; }
+.sgb-quest-pop.is-quest-win .sgb-quest-pop-rewards strong { color: #2B2114; }
+.sgb-quest-pop.is-quest-win .sgb-quest-pop-extra { position: relative; margin: 10px 0 0; color: #917A52; }
+
+/* [✓ 보상 받기] — 매끈한 골드 그라데이션
+   2026-12-30 (c2-1230b) — 버튼이 너무 크다는 요청으로 높이 50→41px · 라운드 16→12px · 폰트·여백 비례 축소 */
 .sgb-quest-pop.is-quest-win .sgb-quest-pop-btn {
-  width: 100%; height: 46px; border-radius: 12px; border: 1px solid #8a5d12;
-  display: flex; align-items: center; justify-content: center; gap: 6px;
-  background: linear-gradient(180deg,#ffe08a 0%,#f2b844 58%,#d99228 100%);
-  color: #2f2007; font: 900 15.5px/1 system-ui,-apple-system,sans-serif;
-  box-shadow: 0 2px 0 #8a5d12, 0 0 22px rgba(255,205,90,.55);
+  position: relative;
+  width: 100%; height: 41px; margin-top: 14px; border-radius: 12px; border: 0;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  background: linear-gradient(180deg, #EFC572, #D69F3E);
+  color: #fff; font: 800 14.5px/1 system-ui,-apple-system,sans-serif;
+  box-shadow: 0 10px 20px -8px rgba(200,145,45,.72), inset 0 1px 0 rgba(255,255,255,.4);
 }
-.sgb-quest-pop.is-quest-win .sgb-quest-pop-btn::before { content: "✓"; font-size: 15px; font-weight: 900; line-height: 1; }
-.sgb-quest-pop.is-quest-win .sgb-quest-pop-btn:focus-visible { outline: none; box-shadow: 0 2px 0 #8a5d12, 0 0 0 3px rgba(255,240,180,.55), 0 0 22px rgba(255,205,90,.55); }
+.sgb-quest-pop.is-quest-win .sgb-quest-pop-btn::before { content: "✓"; font-size: 13px; font-weight: 800; line-height: 1; }
+.sgb-quest-pop.is-quest-win .sgb-quest-pop-btn:active { transform: translateY(1px); }
+/* 팝업이 열릴 때 [보상 받기] 에 포커스가 잡히므로 테두리는 두지 않는다(B-2 와 같다). */
+.sgb-quest-pop.is-quest-win .sgb-quest-pop-btn:focus-visible { outline: none; }
 .sgb-quest-pop.is-quest-win .sgb-quest-pop-go {
-  border-color: #a5761f; background: linear-gradient(180deg,#fdf3dc,#f0deb6); color: #5b3d17;
+  height: 41px; margin-top: 14px; border-radius: 12px; border: 0;
+  background: #EEF2F6; color: #516377; box-shadow: none;
+  font: 800 13.5px/1 system-ui,-apple-system,sans-serif;
 }
+.sgb-quest-pop.is-quest-win .sgb-quest-pop-actions { align-items: stretch; }
+.sgb-quest-pop.is-quest-win .sgb-quest-pop-actions .sgb-quest-pop-btn,
+.sgb-quest-pop.is-quest-win .sgb-quest-pop-actions .sgb-quest-pop-go { flex: 1 1 0; margin-top: 14px; }
 @media (orientation: landscape) and (max-height: 560px) {
-  .sgb-quest-pop.is-quest-win { padding: 22px 12px 10px; }
-  .sgb-quest-pop.is-quest-win h3 { margin: 4px 0 0; font-size: 16px; }
-  .sgb-quest-pop.is-quest-win.has-b2-tiles .sgb-quest-pop-items { margin: 8px 0; }
-  .sgb-quest-pop.is-quest-win.has-b2-tiles .sgb-reward-item-art { width: 48px; height: 48px; }
-  .sgb-quest-pop.is-quest-win.has-b2-tiles .sgb-reward-ticket.is-manager,
-  .sgb-quest-pop.is-quest-win.has-b2-tiles .sgb-reward-ticket.is-staff { width: 42px; height: 42px; }
-  .sgb-quest-pop.is-quest-win .sgb-quest-pop-btn { height: 38px; }
+  .sgb-quest-pop.is-quest-win { padding: 16px 14px 12px; }
+  .sgb-quest-pop.is-quest-win h3 { margin-top: 6px; font-size: 17px; }
+  .sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-quest-pop-items { margin-top: 10px; }
+  .sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item-art { width: 44px; height: 44px; }
+  .sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-ticket.is-manager,
+  .sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-ticket.is-staff { width: 38px; height: 38px; }
+  .sgb-quest-pop.is-quest-win .sgb-quest-pop-btn,
+  .sgb-quest-pop.is-quest-win .sgb-quest-pop-go { height: 38px; margin-top: 10px; }
+  .c2q-spark { display: none; }
 }

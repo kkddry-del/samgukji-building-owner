@@ -96,6 +96,8 @@
     lot: "노식",
     managerDraw: "노식",
     hire: "노식",
+    /* 2026-12-30 (c2-1230) — LINES.open 의 2번째 줄을 5화(s1-9) 수락 카드 직전으로 옮긴 한 줄. */
+    openHands: "노식",
     /* 2026-12-21 (story-1221c) — 1장 노식→서하 흐름의 완료 뒤 한 마디.
        LINES 에만 있고 POINTS·OFFER_ORDER 밖이라 지점 seen·제안과는 무관하다. */
     nosikAlbaAsk: "노식",
@@ -128,12 +130,13 @@
     return text + (hasBatchim ? "이" : "가");
   }
 
-  /* ── 2026-12-30 (b2-1230) — 퀘스트 수락 임무서의 '탁!' 도장 소리 · 짧은 진동 ──
-     · WebAudio 로 짧은 '쿵' + 노이즈 '탁' 을 직접 합성한다(음원 파일 없음).
+  /* ── 2026-12-30 (c2-1230) — 퀘스트 수락 카드의 부드러운 '톡' 소리 · 짧은 진동 ──
+     · 원래 B-2 '탁!' 도장 소리(WebAudio 로 짧은 '쿵' + 노이즈 '탁' 합성, 음원 파일 없음)를
+       C-2 모던 소프트 카드에 맞춰 그대로 유지한다 — 시각적 도장 찍힘은 없앤다.
      · 소리가 꺼져 있거나(SGBAudio muted) 브라우저가 막으면 조용히 넘어간다 — 오류 없음.
      · navigator.vibrate 는 지원 기기(Android Chrome 등)에서만, 실패해도 무시한다. */
-  var b2StampCtx = null;
-  function b2StampSound() {
+  var c2TapCtx = null;
+  function c2TapSound() {
     try {
       if (window.SGBAudio && typeof window.SGBAudio.prefs === "function") {
         var pref = window.SGBAudio.prefs();
@@ -141,8 +144,8 @@
       }
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
-      if (!b2StampCtx) b2StampCtx = new AC();
-      var ctx = b2StampCtx;
+      if (!c2TapCtx) c2TapCtx = new AC();
+      var ctx = c2TapCtx;
       if (ctx.state === "suspended") { try { ctx.resume(); } catch (e) {} }
       var t = ctx.currentTime + 0.005;
       /* 낮은 '쿵' — 사인파 190→62Hz */
@@ -169,14 +172,14 @@
       src.stop(t + 0.06);
     } catch (e) { /* 소리는 장식 — 실패해도 넘어간다 */ }
   }
-  function b2Vibrate(pattern) {
+  function c2Vibrate(pattern) {
     try {
       if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(pattern);
     } catch (e) { /* 진동 미지원·차단은 무시 */ }
   }
   /* 보상 문구를 타일로 나눈다 — "현금 30만원 · 경험치 200" → [{kind:'cash',name:'현금',value:'30만원'}, …].
      알아보지 못한 특수 보상(합류·해금·장면 등)은 kind:'other' 로 남겨 이름 그대로 보여 준다. */
-  function b2RewardParts(text) {
+  function c2RewardParts(text) {
     var raw = String(text || "").split(" · ");
     var out = [];
     for (var i = 0; i < raw.length; i += 1) {
@@ -462,8 +465,13 @@
       "사장실은 넓을 필요 없습니다. 여기서 내리는 결정이 크면 되는 거죠.",
       "빈 층부터 채우시죠. 빈 자리는 금방 소문이 나는 법입니다.",
     ],
+    /* 2026-12-30 (c2-1230 · 현민 님 "2/2만 5화 수락 카드 전으로, 1/2은 두고") — 원래 이 자리의 두 줄 중
+       1번째 줄만 남긴다(1/1 · 숫자 표시 없음). 2번째 줄은 LINES.openHands 로 옮겨
+       1장 5화 s1-9 '일잘하는 직원 뽑기 너무 어려워' 수락 카드 직전에 한 줄로 띄운다. */
     open: [
       "사장님 앞으로 잘부탁드립니다.",
+    ],
+    openHands: [
       "손이 많이 가네요 이제 시작 이니까요 직원이 한명더 있으면 더 빨리 할수 있을거 같습니다.",
     ],
     lot: [
@@ -1065,6 +1073,10 @@
         close();
       });
       dialog.addEventListener("close", function () {
+        /* 2026-12-30 (c2-1230) — close 이벤트는 늦게(비동기로) 온다. 그 사이에 대사창을 다시 열어
+           새 대화(예: 부동산 사장남 스토리 비트)를 띄웠다면, 이제 온 낡은 close 이벤트로 새 대화의
+           current·miniDone 을 건드리지 않는다. */
+        if (dialog.open) return;
         clearFilm();
         setFuneralScene(false);
         hidePhoneScene();
@@ -1259,19 +1271,23 @@
       } else {
         lineEl.textContent = line || "";
       }
-      /* 2026-12-30 (b2-1230) — 말풍선 아래 진행 표시: 점(활성 세이지) + 'n / 전체'.
-         점은 글자 없는 <i> 라서 .gd-step 의 textContent 는 예전처럼 '1 / 4' 그대로다. */
+      /* 2026-12-30 (c2-1230) — 말풍선 아래 진행 표시: 점(활성 세이지) + 'n / 전체'.
+         점은 글자 없는 <i> 라서 .gd-step 의 textContent 는 예전처럼 '1 / 4' 그대로다.
+         2026-12-30 (현민 님 "숫자는 빼주고") — 대사가 한 줄뿐이면(분리된 1/1 포함) 숫자·도트를
+         감추고 비워 둔다(하단에는 [다음 ›] 만). 2줄 이상일 때만 '1 / 4' 와 도트를 보여 준다. */
       stepEl.replaceChildren();
       var lineTotal = current.lines.length;
-      if (lineTotal > 1 && lineTotal <= 12) {
-        for (var dpi = 0; dpi < lineTotal; dpi += 1) {
-          var dpiDot = document.createElement("i");
-          dpiDot.className = "gd-dot" + (dpi === current.index ? " on" : "");
-          dpiDot.setAttribute("aria-hidden", "true");
-          stepEl.append(dpiDot);
+      if (lineTotal > 1) {
+        if (lineTotal <= 12) {
+          for (var dpi = 0; dpi < lineTotal; dpi += 1) {
+            var dpiDot = document.createElement("i");
+            dpiDot.className = "gd-dot" + (dpi === current.index ? " on" : "");
+            dpiDot.setAttribute("aria-hidden", "true");
+            stepEl.append(dpiDot);
+          }
         }
+        stepEl.append(document.createTextNode((current.index + 1) + " / " + lineTotal));
       }
-      stepEl.append(document.createTextNode((current.index + 1) + " / " + lineTotal));
       /* 2026-12-21 현민 님 — 대사 창 마지막 줄 버튼도 '알겠습니다' 대신 '다음'으로 통일. */
       nextBtn.textContent = "다음";
     }
@@ -1305,6 +1321,23 @@
       }
       current.index += 1;
       paintLine();
+    }
+
+    /* 2026-12-30 (c2-1230 · 부동산 퀘스트 버그) — [수락/시작] 뒤 대사창을 닫고 바로 다음 화면을 열면,
+       방금 close() 가 예약한 <dialog> close 이벤트가 늦게 도착해 새로 연 스토리 비트의 miniDone
+       (닫힘 콜백)을 잘못 불렀다 — 그 콜백이 비트를 닫고 패널을 이어 열어 패널이 비트를 덮었다.
+       그래서 close 이벤트가 끝난 뒤에 다음 화면(패널·비트)을 연다. */
+    function closeThenRun(run) {
+      if (typeof run !== "function") return;
+      if (!dialog || !dialog.open) { run(); return; }
+      var fired = false;
+      var once = function () {
+        if (fired) return;
+        fired = true;
+        if (window.setTimeout) window.setTimeout(run, 0); else run();
+      };
+      dialog.addEventListener("close", once, { once: true });
+      dialog.close();
     }
 
     function close() {
@@ -1794,7 +1827,49 @@
       return true;
     }
 
+    /* 2026-12-30 (c2-1230 · 현민 님 "2/2만 5화 수락 카드 전으로") — 1장 5화 s1-9 '일잘하는 직원 뽑기
+       너무 어려워' 수락 카드가 열리기 직전에 노식 한 줄(LINES.openHands)을 먼저 보여 준다.
+       · 원래 '첫걸음 길잡이' LINES.open 의 2번째 줄이던 말이다(1/2 짝은 open 에 그대로).
+       · 한 번만(guide.seen.openHands). 말풍선을 닫으면(다음) 그때 수락 카드를 그려 연다. */
+    function showOpenHandsLine(next) {
+      var business = getBusiness();
+      if (!business || !LINES.openHands || !POINT_SPEAKER.openHands) return false;
+      build();
+      var ok = beginGuideLines("openHands", null, null);
+      if (!ok) return false;
+      miniDone = typeof next === "function" ? next : null;
+      if (dialog && !dialog.open) openDialog();
+      return true;
+    }
+
     function renderQuest(pres, info, review) {
+      /* 1장 5화(s1-9) 수락 카드 직전 — 노식 한 줄을 먼저 띄우고, 닫히면 이 카드를 이어서 그린다.
+         (말풍선이 이미 떠 있는 오퍼·장면 화면에서는 띄우지 않는다 — 모드가 quest 일 때만.) */
+      var preQuests = Array.isArray(pres && pres.quests) ? pres.quests : [];
+      var preNext = null;
+      for (var pqi = 0; pqi < preQuests.length; pqi += 1) {
+        if (!preQuests[pqi].cleared) { preNext = preQuests[pqi]; break; }
+      }
+      if (preNext && preNext.id === "s1-9") {
+        var preBiz = getBusiness();
+        var preSeen = preBiz ? guideStateOf(preBiz).seen : null;
+        if (preSeen && !preSeen.openHands && !isDarkNow()) {
+          mark("openHands");
+          var afterHands = function () {
+            var nowBiz = getBusiness();
+            if (!nowBiz) return;
+            var againPres = chapterPresentation(pres.n, nowBiz) || pres;
+            var againInfo = infoForName(againPres.guide || GUIDE_NAME);
+            build();
+            pending = null;
+            storyNext = null;
+            setCharacter(againInfo);
+            renderQuest(againPres, againInfo, review);
+            openDialog();
+          };
+          if (showOpenHandsLine(afterHands)) return;
+        }
+      }
       placeDialogueAction(info);
       hidePhoneScene();
       setFuneralScene(false);
@@ -1803,7 +1878,7 @@
       if (paybackBox) paybackBox.hidden = true;
       current = { mode: "quest", chapter: pres.n, review: Boolean(review) };
       dialog.classList.remove("is-story", "is-dialogue");
-      /* 2026-12-30 (b2-1230) — 퀘스트 수락 임무서 모드: 가운데 정렬 · 은은한 배경 dim · 딥 네이비/크림 한지. */
+      /* 2026-12-30 (c2-1230) — 퀘스트 수락 카드 모드(C-2 모던 소프트 UI): 가운데 정렬 · 블루 dim · 화이트 카드. */
       dialog.classList.add("is-quest-accept");
       tagEl.textContent = "스토리 퀘스트";
       storyEl.hidden = true;
@@ -1847,30 +1922,44 @@
       var epCut = epFull.indexOf(" · ");
       if (epCut > 0) epLabel = epFull.slice(0, epCut);
 
+      /* 2026-12-30 (c2-1230) — C-2 모던 소프트 헤더: 작은 둥근 얼굴(28px) + '퀘스트' 알약 + 오른쪽 장 표시.
+         화수 칩('2화')과 전문 장 이름(.gd-quest-chapter)은 테스트·스크린리더용으로만 남긴다. */
       var qhead = document.createElement("div");
       qhead.className = "gd-quest-head";
-      /* 2026-12-30 (b2-1230) — 두루마리 헤더 '임무서' */
-      var scrollEl = document.createElement("div");
-      scrollEl.className = "gd-mission-scroll";
-      scrollEl.setAttribute("aria-hidden", "true");
-      scrollEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v3H7zM6 7h12v12H6zM9 11h6M9 14h6"/></svg><span>임무서</span>';
       var epRow = document.createElement("div");
       epRow.className = "gd-mission-ep";
-      if (epLabel) {
-        var epChip = document.createElement("span");
-        epChip.className = "gd-mission-epchip";
-        epChip.textContent = epLabel;
-        epRow.append(epChip);
+      var avEl = document.createElement("span");
+      avEl.className = "gd-mission-av";
+      avEl.setAttribute("aria-hidden", "true");
+      var avInfo = info || currentCharInfo || {};
+      if (avInfo.photo) {
+        var avImg = document.createElement("img");
+        avImg.src = avInfo.photo;
+        avImg.alt = "";
+        avImg.decoding = "async";
+        avEl.append(avImg);
+      } else {
+        avEl.textContent = avInfo.initial || String(avInfo.name || "").slice(0, 1) || "퀘";
       }
-      /* 장 제목 아래에 현재 화수와 퀘스트 이름을 표시한다. (테스트가 읽는 클래스·글자는 그대로) */
+      var qPill = document.createElement("span");
+      qPill.className = "gd-mission-pill";
+      qPill.textContent = "퀘스트";
+      /* 헤더 오른쪽 — 현재 장 이름('1장 · 아버지의 유산'). (테스트가 읽는 클래스·글자는 그대로) */
       var qtitle = document.createElement("b");
       qtitle.className = "gd-quest-name";
       qtitle.textContent = pres.n + "장 · " + pres.title;
       var qwho = document.createElement("small");
       qwho.className = "gd-quest-chapter";
       qwho.textContent = epFull;
-      epRow.append(qtitle, qwho);
-      qhead.append(scrollEl, epRow);
+      epRow.append(avEl, qPill, qtitle);
+      qhead.append(epRow);
+      if (epLabel) {
+        var epChip = document.createElement("span");
+        epChip.className = "gd-mission-epchip";
+        epChip.textContent = epLabel;
+        qhead.append(epChip);
+      }
+      qhead.append(qwho);
       if (pres.gate && pres.gate.ok === false) {
         var gateNote = document.createElement("p");
         gateNote.className = "gd-gate-note";
@@ -1916,8 +2005,8 @@
         row.setAttribute("data-quest-id", q.id || "");
         row.setAttribute("data-quest-locked", q.locked ? "1" : "0");
         row.setAttribute("data-quest-ready", q.ready ? "1" : "0");
-        /* 2026-12-30 (b2-1230) — B-2 '임무서' 본문: 제목(+수락 도장) · 목표 칸 · 보상 미리보기 칸 · 버튼 줄. */
-        var sealEl = null;
+        /* 2026-12-30 (c2-1230) — C-2 모던 소프트 카드 본문: 제목 · 설명 · 목표 진행 한 줄 · 보상 타일 · 버튼 줄.
+           (B-2 의 두루마리·붉은 '수락' 도장은 걷어 냈다 — 클릭 손맛은 소리·진동만 남긴다.) */
         var actionBtn = null;
         var qFull = q.episodeTitle || q.title;
         var qTitleText = qFull;
@@ -1942,22 +2031,11 @@
           title.prepend(spPill);
         }
         topRow.append(title);
-        if (willStart || willGoAccept) {
-          sealEl = document.createElement("span");
-          sealEl.className = "gd-mission-seal";
-          sealEl.setAttribute("aria-hidden", "true");
-          sealEl.innerHTML = "<i></i><b>수<br>락</b>";
-          topRow.append(sealEl);
-        }
         row.append(topRow);
 
-        /* 목표 칸 — 설명 + 조건 진행 막대 (+ 다중 조건 체크리스트) */
+        /* 목표 — 설명(맨 위) → '목표 · 진행 표시' 한 줄 → 진행 막대 → (다중 조건 체크리스트) */
         var goalSec = document.createElement("div");
         goalSec.className = "gd-mission-sec gd-mission-goal-sec";
-        var goalLbl = document.createElement("span");
-        goalLbl.className = "gd-mission-lbl";
-        goalLbl.textContent = "목표";
-        goalSec.append(goalLbl);
         if (q.desc) {
           var desc = document.createElement("p");
           desc.className = "gd-mission-goal";
@@ -1969,23 +2047,32 @@
         var condDisplay = condText.replace(/^조건\s*·\s*/, "");
         var condRow = document.createElement("div");
         condRow.className = "gd-mission-cond";
+        var goalLbl = document.createElement("span");
+        goalLbl.className = "gd-mission-lbl";
+        goalLbl.textContent = "목표";
         var condBox = document.createElement("span");
         condBox.className = "gd-mission-box";
         condBox.setAttribute("aria-hidden", "true");
-        condRow.append(condBox);
+        condRow.append(goalLbl, condBox);
         if (condDisplay) {
           var condTxt = document.createElement("span");
           condTxt.className = "gd-mission-condtxt" + (condItems && !q.locked ? " gd-mission-sr" : "");
           condTxt.textContent = condDisplay;
           condRow.append(condTxt);
         }
+        var doneCnt = 0;
+        if (condItems) {
+          condItems.forEach(function (it) { if (it.done) doneCnt += 1; });
+          /* 다중 조건이면 오른쪽에 '완료 n / m' 을 보여 준다. */
+          var progCount = document.createElement("b");
+          progCount.className = "gd-mission-prog";
+          progCount.textContent = doneCnt + " / " + condItems.length;
+          condRow.append(progCount);
+        }
         var pct = 0;
         if (q.cleared || q.ready) pct = 100;
-        else if (condItems) {
-          var doneCnt = 0;
-          condItems.forEach(function (it) { if (it.done) doneCnt += 1; });
-          pct = Math.round(doneCnt / condItems.length * 100);
-        } else {
+        else if (condItems) pct = Math.round(doneCnt / condItems.length * 100);
+        else {
           var ratio = condText.match(/(\d+)\s*\/\s*(\d+)/);
           if (ratio && Number(ratio[2]) > 0) pct = Math.max(0, Math.min(100, Math.round(Number(ratio[1]) / Number(ratio[2]) * 100)));
         }
@@ -1994,8 +2081,7 @@
         var barFill = document.createElement("i");
         barFill.style.width = pct + "%";
         barEl.append(barFill);
-        condRow.append(barEl);
-        goalSec.append(condRow);
+        goalSec.append(condRow, barEl);
         if (condItems) {
           var condListEl = document.createElement("ul");
           condListEl.className = "nq-cond-list gd-quest-cond";
@@ -2033,12 +2119,12 @@
         row.append(goalSec);
 
         /* 보상 미리보기 칸 — q.reward 문구를 현금·경험치·뽑기권 타일로 나눠 보여 준다. */
-        var rewardParts = b2RewardParts(q.reward);
+        var rewardParts = c2RewardParts(q.reward);
         if (rewardParts.length) {
           var rwSec = document.createElement("div");
           rwSec.className = "gd-mission-sec gd-mission-rw-sec";
           var rwLbl = document.createElement("span");
-          rwLbl.className = "gd-mission-lbl is-navy";
+          rwLbl.className = "gd-mission-lbl is-navy gd-mission-sr";
           rwLbl.textContent = "보상 미리보기";
           var rwRow = document.createElement("div");
           rwRow.className = "gd-mission-rw";
@@ -2057,11 +2143,12 @@
             ic.innerHTML = rwIcons[part.kind] || rwIcons.other;
             var txt = document.createElement("span");
             txt.className = "gd-mission-rwtxt";
-            var nm = document.createElement("b");
-            nm.textContent = part.kind === "other" ? part.name : (part.name + (part.value ? " " + part.value : ""));
-            var sub = document.createElement("small");
-            sub.textContent = "완료 보상";
-            txt.append(nm, sub);
+            /* C-2 타일 — 작은 이름(현금) 위, 굵은 값(30만원) 아래. */
+            var nm = document.createElement("small");
+            nm.textContent = part.kind === "other" ? "보상" : part.name;
+            var val = document.createElement("b");
+            val.textContent = part.kind === "other" ? part.name : (part.value || "");
+            txt.append(nm, val);
             item.append(ic, txt);
             rwRow.append(item);
           });
@@ -2087,10 +2174,9 @@
               if (result.reason === "energy") { window.SGBEnergy.notice(); startBtn.textContent="에너지 5개 필요"; }
               return;
             }
-            /* 2026-12-30 (b2-1230) — 수락 도장 손맛: '탁!' 소리 + 짧은 진동([15]) + 도장 찍힘 애니메이션. */
-            if (sealEl) { sealEl.classList.remove("is-stamping"); void sealEl.offsetWidth; sealEl.classList.add("is-stamping"); }
-            b2StampSound();
-            b2Vibrate([15]);
+            /* 2026-12-30 (c2-1230) — 부드러운 '톡' 소리 + 짧은 진동([15]). 시각적 도장 찍힘은 없앴다. */
+            c2TapSound();
+            c2Vibrate([15]);
             var afterStart = function () {
               var updatedBusiness = getBusiness();
               var updated = chapterPresentation(pres.n, updatedBusiness);
@@ -2101,7 +2187,6 @@
                 && typeof opts.openPanel === "function") {
                 if (q.id === "s1-3" && updatedBusiness.story) updatedBusiness.story.storeAskDismissed = true;
                 save();
-                if (dialog.open) dialog.close();
                 /* 2026-12-29 — [수락] 경로도 section 옵션(은행 예금/투자/대출·프로필 스탯/유품 등)을 넘겨
                    해당 카드로 스크롤하고, s9-2 는 행사 섭외(event 모드)로 보낸다. */
                 var startRoute = {panel: active.go, options: null};
@@ -2110,7 +2195,8 @@
                     startRoute = window.SGBQuestStory.questAcceptRoute(q.id, updatedBusiness) || startRoute;
                   }
                 } catch (error) { /* 라우트 실패 시 기존 go 그대로 */ }
-                opts.openPanel(startRoute.panel || active.go, startRoute.options || undefined);
+                /* 2026-12-30 (c2-1230) — 대사창이 완전히 닫힌 뒤에 연다(첫 화면이 스토리 비트면 비트가 온전히 뜨게). */
+                closeThenRun(function () { opts.openPanel(startRoute.panel || active.go, startRoute.options || undefined); });
                 return;
               }
               save();
@@ -2171,18 +2257,15 @@
             if (payId) { openPayback(payId); return; }
             var key = this.getAttribute("data-go");
             if (!key || typeof opts.openPanel !== "function") return;
-            /* 2026-12-30 (b2-1230) — 수락 도장 손맛: '탁!' 소리 + 짧은 진동([15]) + 도장 찍힘 애니메이션. */
-            if (sealEl) { sealEl.classList.remove("is-stamping"); void sealEl.offsetWidth; sealEl.classList.add("is-stamping"); }
-            b2StampSound();
-            b2Vibrate([15]);
+            /* 2026-12-30 (c2-1230) — 부드러운 '톡' 소리 + 짧은 진동([15]). 시각적 도장 찍힘은 없앴다. */
+            c2TapSound();
+            c2Vibrate([15]);
             /* 1호점의 불 [수락] → 남화노선 가이드·[수락] 깜빡임을 거둔다. */
             if (storeAskActive) {
               var askNow = getBusiness();
               if (askNow && askNow.story) askNow.story.storeAskDismissed = true;
               try { save(); } catch (error) { /* 저장 실패는 다음 저장에서 */ }
             }
-            /* 닫기 연출을 기다리지 않고 바로 닫은 뒤 그 화면을 연다. */
-            if (dialog.open) dialog.close();
             /* 2026-12-29 — [수락] 경로에 section 옵션을 넘기고 s9-2 는 행사 섭외로 보낸다. */
             var goRoute = {panel: key, options: null};
             try {
@@ -2190,7 +2273,8 @@
                 goRoute = window.SGBQuestStory.questAcceptRoute(q.id, getBusiness()) || goRoute;
               }
             } catch (error) { /* 라우트 실패 시 기존 go 그대로 */ }
-            opts.openPanel(goRoute.panel || key, goRoute.options || undefined);
+            /* 2026-12-30 (c2-1230) — 대사창이 완전히 닫힌 뒤에 연다(첫 화면이 스토리 비트면 비트가 온전히 뜨게). */
+            closeThenRun(function () { opts.openPanel(goRoute.panel || key, goRoute.options || undefined); });
           });
           actionBtn = goBtn;
         }
@@ -2320,7 +2404,7 @@
       miniDone = null;
       if (paybackBox) paybackBox.hidden = true;
       dialog.classList.remove("is-story", "is-quest-accept");
-      /* 2026-12-30 (b2-1230) — 인물 대화 모드: B-2 말풍선(세이지·틸 그린 / 웜화이트). */
+      /* 2026-12-30 (c2-1230) — 인물 대화 모드: C-2 세이지 글래스 말풍선(하단 고정 · 화이트 78~90% + 블러). */
       dialog.classList.add("is-dialogue");
       tagEl.textContent = (current && LINE_TAGS[current.key]) || "첫걸음 길잡이";
       storyEl.hidden = true;
