@@ -2519,12 +2519,12 @@ img,svg{display:block;}
 </style>
 <script src="scout-characters.js?v=scout-portrait-colors-1221"></script>
 <script src="energy.js?v=craft-materials-1227"></script>
-<script src="management.js?v=batch-1231"></script>
+<script src="management.js?v=modern-1231"></script>
 <script src="guide.js?v=batch-1231"></script>
 <script src="story.js?v=helper-names-1220"></script>
 <!-- 메인 스토리 퀘스트 13장 · 메인 91 · 서브 39 · 서브서브 80 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
      (2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에" — 퀘스트 창의 스토리 탭은 없앴다) -->
-<script src="quest-story.js?v=batch-1231"></script>
+<script src="quest-story.js?v=modern-1231"></script>
 <script src="interior.js?v=famous-1229"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=construction-1215"></script>
@@ -5582,6 +5582,8 @@ img,svg{display:block;}
     }
     /* 매대·풍선인형·노래 무대 연출도 같은 상태를 따라간다. */
     syncEventBooth(business);
+    /* 2026-12-31 — 진행 중인 퀘스트(5장 s5-7 '모던 인테리어')가 가리키는 메인 버튼(건물 관리) 깜빡임. */
+    syncQuestNavPulse();
 
     // 상단 HUD 배지 — 직원·점장 수는 상태가 바뀔 때마다 renderMain에서 다시 센다.
     updateStaffBadge(business);
@@ -5696,7 +5698,22 @@ img,svg{display:block;}
     leftMenuToggle.title = collapsed ? "왼쪽 메뉴 열기" : "왼쪽 메뉴 접기";
     syncStoryHud();
   }
+  /* 2026-12-31 현민 님 — 5장 s5-7 '모던 인테리어' [수락] 뒤 메인 화면의 [건물 관리] 버튼도 깜빡인다.
+     (건물 관리 패널 안의 [인테리어 업그레이드] 버튼은 management.js interiorRow 가 같은 판정으로 깜빡인다.)
+     quest-story.js 의 pulseActive(s5-7) 하나만 읽는다 — 미수락·완료·모던 이상 매장이 이미 있을 때는 꺼진다. */
+  function syncQuestNavPulse(){
+    var btn = document.querySelector("#s-main .hs.pill-bld");
+    if(!btn) return;
+    var on = false;
+    try {
+      on = Boolean(state && state.business && window.SGBQuestStory
+        && typeof window.SGBQuestStory.pulseActive === "function"
+        && window.SGBQuestStory.pulseActive(state.business, "s5-7"));
+    } catch (error) { on = false; }
+    btn.classList.toggle("is-qpulse", on);
+  }
   function syncStoryHud(){
+    syncQuestNavPulse();
     var hud = $("storyCollapsedHud");
     if(!hud) return;
     var tog = $("storyHudToggle");

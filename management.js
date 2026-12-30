@@ -11292,11 +11292,13 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
         + (floorNow.manager ? " (이 층 " + formatWon(storeSalesAmount(getBusiness(), floorNow)) + "/" + salesIntervalText() + ")" : ""));
     }, business.cash < next.cost);
     up.classList.add("bld-interior-up");
-    /* 2026-12-29 (qpulse-1229) — 5장 s5-7 '프리미엄 인테리어' 진행 중: 3단계로 올릴 [인테리어 업그레이드] 버튼 펄스.
-       (2단계 매장이 있으면 그 층만, 없으면 1단계 매장 중 한 층만 깜빡여 여러 버튼이 난립하지 않게) */
-    if (qpulse("s5-7")) {
-      const anyTwo = (Array.isArray(business.floors) ? business.floors : []).some(f => f && f.shop && !f.building && interiorLevelOf(f) === 2);
-      if ((anyTwo && current === 2) || (!anyTwo && current === 1)) up.classList.add("is-qpulse");
+    /* 2026-12-31 현민 님 — 5장 s5-7 '모던 인테리어' 진행 중: 2단계(모던)로 올릴 [인테리어 업그레이드] 버튼 펄스.
+       (1단계 매장 중 가장 아래 층 한 곳만 깜빡여 여러 버튼이 난립하지 않게. 2단계 이상 매장이 이미 있으면
+        퀘스트가 완료 상태라 qpulse("s5-7") 자체가 꺼진다.) */
+    if (qpulse("s5-7") && current < 2) {
+      const firstBasic = (Array.isArray(business.floors) ? business.floors : [])
+        .find(f => storeIsOpen(f) && interiorLevelOf(f) === 1);
+      if (firstBasic === floor) up.classList.add("is-qpulse");
     }
     wrap.append(up);
     return wrap;
