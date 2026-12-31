@@ -7799,7 +7799,7 @@
     return false;
   }
   var BEAT_ITEM_LABELS = {
-    diningTreat: "직원들에게 회식비 지급하기",
+    diningTreat: "매장 내에 직접 내방한 이후, 직원들에게 회식비 지급",
     notebookFound: "낡은 수첩 발견하기"
   };
   function condCheckItemLabel(key) {
