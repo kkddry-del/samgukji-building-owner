@@ -911,15 +911,44 @@
   text-align: right; word-break: keep-all; overflow-wrap: anywhere;
 }
 .sr-row-next {
-  margin-top: 3px; padding: 7px 9px 7px 10px; border-radius: 10px;
+  margin-top: 3px; padding: 6px 9px 6px 8px; border-radius: 10px;
   border: 1px solid #c39a4f; background: linear-gradient(180deg, #fff5d6, #f8e3ac);
   box-shadow: inset 0 1px 0 #ffffffcc, 0 1px 0 #d4b06a;
+  grid-template-columns: auto minmax(0, 1fr); column-gap: 6px; row-gap: 2px;
   align-items: center;
 }
-.sr-row-next .sr-k { font-size: 10.5px; color: #7a4d0a; }
-.sr-row-next .sr-v { font-size: 17px; color: #5a3406; }
-.sr-next-side { display: flex; align-items: baseline; justify-content: flex-end; flex-wrap: wrap; gap: 3px 6px; min-width: 0; }
-.sr-gain { display: inline-flex; align-items: baseline; gap: 3px; flex: none; }
+/* 2026-12-31 (raise-step-1231) — 인상 후 월급 좌측 [-] [+N회] [+] 스테퍼 · 라벨은 더 작게 */
+.sr-step { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+.sr-step-btn {
+  position: relative; width: 32px; height: 32px; padding: 0; border-radius: 9px; cursor: pointer;
+  display: grid; place-items: center;
+  border: 1px solid #b98a37; color: #5a3406;
+  background: linear-gradient(180deg, #fff8e3, #f3d78f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 1.5px 0 #c79a44;
+  font: 900 19px/1 var(--font-sans, system-ui);
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.sr-step-btn::after { content: ""; position: absolute; inset: -4px; }
+.sr-step-btn:hover:not(:disabled) { filter: brightness(1.04); }
+.sr-step-btn:active:not(:disabled) { transform: translateY(1px); }
+.sr-step-btn:focus-visible { outline: 2px solid #b8862c; outline-offset: 2px; }
+.sr-step-btn:disabled {
+  border-color: #c9bda3; color: #a79c88;
+  background: linear-gradient(180deg, #f3efe5, #e3ddcf);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7); cursor: not-allowed;
+}
+.sr-step-count {
+  min-width: 34px; text-align: center; white-space: nowrap;
+  font: 900 10.5px/1.2 var(--font-sans, system-ui); color: #7a4d0a;
+  font-variant-numeric: tabular-nums;
+}
+.sr-step-count.is-multi { color: #8f2c18; }
+/* 라벨은 오른쪽 숫자 바로 왼쪽 — "인상 후 월급 : 2,019,600원" 한 줄 · 글씨는 한 단계 더 작게(8.5px) */
+.sr-row-next .sr-k.sr-next-k { font-size: 8.5px; font-weight: 800; color: #8a6220; letter-spacing: -.01em; line-height: 1.2; }
+.sr-row-next .sr-v { font-size: 16px; line-height: 1.15; color: #5a3406; }
+.sr-next-side { display: grid; justify-items: end; gap: 2px; min-width: 0; }
+.sr-next-line { display: flex; align-items: baseline; justify-content: flex-end; gap: 3px; min-width: 0; white-space: nowrap; }
+.sr-gain { display: inline-flex; align-items: center; justify-content: flex-end; gap: 3px; flex: none; }
 .sr-gain i {
   font-style: normal; padding: 1px 5px 2px; border-radius: 999px; white-space: nowrap;
   font: 900 9px/1.35 var(--font-sans, system-ui); font-variant-numeric: tabular-nums;
@@ -1020,7 +1049,7 @@
   from { transform: rotate(-14deg) scale(1.7); opacity: .15; }
   to { transform: rotate(-14deg) scale(1); opacity: 1; }
 }
-.sr-dialog.is-done .sr-actions, .sr-dialog.is-done .sr-warn { opacity: .4; pointer-events: none; }
+.sr-dialog.is-done .sr-actions, .sr-dialog.is-done .sr-warn, .sr-dialog.is-done .sr-step { opacity: .4; pointer-events: none; }
 
 /* 현금이 모자라 계약서를 열었을 때의 [월급인상] 버튼 — 잠그지 않고 이유는 계약서 안에서 보여 준다 */
 .st-btn.is-short { border-color: rgba(179, 38, 30, .45); color: #8f1a12; background: #fbe9e2; }
@@ -1030,4 +1059,8 @@
   .sr-title { font-size: 19px; letter-spacing: .1em; }
   .sr-list li { grid-template-columns: 58px minmax(0, 1fr); column-gap: 5px; }
   .sr-sign { gap: 5px; }
+  .sr-step-btn { width: 30px; height: 30px; }
+  .sr-step-count { min-width: 30px; font-size: 9.5px; }
+  .sr-row-next .sr-k.sr-next-k { font-size: 8px; }
+  .sr-row-next .sr-v { font-size: 15px; }
 }

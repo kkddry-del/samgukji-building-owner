@@ -5479,6 +5479,48 @@ function raiseSalary(business, name) {
   return {ok: true, ...plan, raises};
 }
 
+/* 한 번에 여러 회(N회) 월급인상 — 2026-12-31 현민 님: "한번에 여러번 수정 가능하게 해줘
+   인상후 월급 좌측에 + - 만들어서 인상후 월급 글씨 작게 만들어주고 누를때 인상 횟수 인상율 나오게 해주고"
+   · 1회 계산(salaryRaisePlan)을 그대로 N번 반복해 미리 본다 — 급여가 오를수록 다음 인상분(10%)도
+     커지고, 사기 +2%p는 +20%에서 멈추며, 현금은 회차마다 인상분 한 달치씩 빠진다.
+   · 미리보기 숫자(월급·증가액·비용·사기)는 현금과 상관없이 N회치를 그대로 계산해 보여 주고(현금이
+     1회에도 모자란 때도 기존처럼 인상 후 월급을 보여 준다), affordable = 현금으로 N회 모두 가능한지,
+     done = 실제로 감당 가능한 횟수, cashAfter = 감당 가능한 회차까지 낸 뒤 현금, nextCost = 그다음 1회 비용. */
+const PAYROLL_RAISE_MAX_COUNT = 20;
+function salaryRaisePlanN(business, name, count) {
+  const want = Math.max(1, Math.floor(Number(count) || 1));
+  const mul = rankUpSalaryMul(rankUpGradeOf(business, name));
+  const fromRaw = salaryOfUnranked(business, name);
+  const from = Math.round(fromRaw * mul);
+  const moraleBefore = moraleOf(business, name);
+  const raisesBefore = rankUpRaisesOf(business, name);
+  const cashBefore = Math.max(0, Number(business?.cash) || 0);
+  let raw = fromRaw, cash = cashBefore, morale = moraleBefore, paid = 0, cost = 0, nextCost = 0;
+  for (let i = 0; i < want; i += 1) {
+    const stepRaw = Math.max(PAYROLL_RAISE_UNIT,
+      Math.ceil((raw * PAYROLL_RAISE_STEP) / PAYROLL_RAISE_UNIT) * PAYROLL_RAISE_UNIT);
+    const stepCost = Math.round(stepRaw * mul);
+    cost += stepCost;
+    if (paid === i) {
+      if (cash >= stepCost) { cash -= stepCost; paid = i + 1; }
+      else if (!nextCost) nextCost = stepCost;
+    }
+    raw += stepRaw;
+    morale = Math.min(PAYROLL_BONUS_MAX, Math.round((morale + PAYROLL_BONUS_STEP) * 1000) / 1000);
+  }
+  const to = Math.round(raw * mul);
+  return {want, done: paid, affordable: paid === want,
+    from, to, fromRaw, rawTo: raw, cost, cashBefore, cashAfter: cash,
+    moraleBefore, moraleAfter: morale, capped: morale <= moraleBefore,
+    raisesBefore, raisesAfter: raisesBefore + want, nextCost,
+    gain: to - from, gainPct: from > 0 ? ((to - from) / from) * 100 : 0};
+}
+
+/* 지금 현금으로 감당할 수 있는 최대 연속 인상 횟수 — 상한 PAYROLL_RAISE_MAX_COUNT회. */
+function salaryRaiseMaxCount(business, name) {
+  return salaryRaisePlanN(business, name, PAYROLL_RAISE_MAX_COUNT).done;
+}
+
 /* 퇴사 — 매장 배치·명단·월급 기록에서 함께 뺀다. 매장 알바 수와 인원 수를 맞춘다. */
 function isStoryStaffDismissLocked(name) { return name === "서하"; }
 function dismissStaff(business, name) {
@@ -8297,7 +8339,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     const raise = node("button", "월급인상", "st-btn");
     raise.type = "button";
     /* 2026-12-31 (raise-1231) — 누르면 곧바로 인상하지 않고 「연봉 재계약서」 팝업을 먼저 연다.
-       현금이 모자라도 팝업을 열어 계약서 안에서 부족한 금액과 잠긴 [재계약 확정]을 보여 준다. */
+       현금이 모자라도 팝업을 열어 계약서 안에서 부족한 금액과 잠긴 [월급인상 확정]을 보여 준다. */
     if (!plan.affordable) raise.classList.add("is-short");
     /* 2026-12-29 (qpulse-1229) — 5·6장 s5-2/s6-2 '첫 월급 인상' · 8장 s8-6 '월급 인상 네 번' 진행 중: [월급인상] 펄스. */
     if (plan.affordable && qpulseAny(["s5-2", "s6-2", "s8-6"])) raise.classList.add("is-qpulse");
@@ -8596,7 +8638,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
   /* ── 연봉 재계약서 — 직원 관리 [월급인상]·진급 화면의 [월급인상]·상태창 [월급 인상]이 함께 쓰는 팝업 ──
      2026-12-31 현민 님(#68579): "직원관리에서 월급을 인상하면 얼마가 인상됐는지 첫 시작금액은 얼마인지
      모르겠어 오른건지도 모르겠고 월급인상 누르면 월급인상건에 관한 팝업창 하나만 만들어줘 마치 회사 재계약 서류 같이"
-     · [월급인상]을 누르면 곧바로 인상하지 않고 이 계약서를 먼저 띄운다. [재계약 확정]을 눌러야
+     · [월급인상]을 누르면 곧바로 인상하지 않고 이 계약서를 먼저 띄운다. [월급인상 확정]을 눌러야
        raiseSalary 가 실제로 현금을 빼고 월급·사기를 올린다. 취소·바깥 배경·ESC 로 닫으면 아무 값도 안 바뀐다.
      · 최초 시작 월급 = salaryOfUnranked 의 기본값(salaryBase) × 지금 등급 배율.
        현재 월급·인상 후 월급·인상분 한 달치·사기·누적 횟수는 salaryRaisePlan·raiseSalary 와 같은 식을 쓴다. */
@@ -8607,6 +8649,11 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     const business = getBusiness();
     normalizePayroll(business);
     const plan = salaryRaisePlan(business, staffName);
+    /* 2026-12-31 (raise-step-1231) — 한 번에 여러 회 인상할 수 있는 스테퍼.
+       count 는 1~maxCount(지금 현금으로 감당 가능한 횟수, 상한 20회). maxCount 가 0 이면
+       기존처럼 [월급인상 확정] 비활성 + 경고만 보여 준다. */
+    const maxCount = Math.max(0, salaryRaiseMaxCount(business, staffName));
+    let count = 1;
     const entry = staffRoster(business).find(row => row.name === staffName) || null;
     const grade = rankUpGradeOf(business, staffName);
     const gradeTitle = rankUpLabel(grade);
@@ -8621,9 +8668,6 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     const fromRaw = salaryOfUnranked(business, staffName);
     const start = Math.round(startRaw * mul);
     const raisesBefore = rankUpRaisesOf(business, staffName);
-    const raisesAfter = raisesBefore + 1;
-    const gain = plan.to - plan.from;
-    const gainPct = plan.from > 0 ? (gain / plan.from) * 100 : 0;
     const cumGain = plan.from - start;
     const cumPct = startRaw > 0 ? (fromRaw / startRaw - 1) * 100 : 0;
     const cashBefore = Math.max(0, Number(business.cash) || 0);
@@ -8647,7 +8691,9 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     /* ---------- 머리 — 사내 문서 머리 ---------- */
     const head = node("header", "", "sr-head");
     const topline = node("div", "", "sr-topline");
-    topline.append(node("span", "인사팀 · 사내 문서"), node("span", "제 " + raisesAfter + "호", "sr-docno"));
+    const docno = node("span", "제 " + (raisesBefore + 1) + "호", "sr-docno");
+    docno.setAttribute("data-sr-docno", "");
+    topline.append(node("span", "인사팀 · 사내 문서"), docno);
     head.append(topline, node("h2", "연봉 재계약서", "sr-title"), node("p", "근로·급여 변경 합의서", "sr-sub"));
     sheet.append(head);
 
@@ -8661,7 +8707,9 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     if (faceImg && window.SGBAccessories) window.SGBAccessories.attachImage(faceImg, staffName);
     const who = node("div", "", "sr-who");
     const nameRow = node("div", "", "sr-name-row");
-    nameRow.append(node("b", staffName, "sr-name"), node("span", "재계약 " + raisesAfter + "회차", "sr-round"));
+    const roundBadge = node("span", "재계약 " + (raisesBefore + 1) + "회차", "sr-round");
+    roundBadge.setAttribute("data-sr-round", "");
+    nameRow.append(node("b", staffName, "sr-name"), roundBadge);
     const chips = node("span", "", "sr-chips");
     /* 직책 칩 — 직책(점장·부점장)이 있으면 함께, 없으면 등급 이름과 겹치지 않을 때만(알바·알바 방지) */
     if (postTitle || postWord !== gradeTitle) chips.append(node("i", postWord, "sr-chip is-post"));
@@ -8684,18 +8732,34 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       ? "월급인상 " + raisesBefore + "회 누적 · 입사 기준 대비 " + signedWon(cumGain) + " (" + pctText(cumPct) + ")"
       : ("월급인상 누적 없음 · 입사 기준" + (cumGain > 0 ? "보다 " + formatWon(cumGain) + " 높음" : "과 같음")), "sr-note");
     nowRow.append(node("span", "현재 월급", "sr-k"), nowV, nowNote);
+
     const nextRow = node("div", "", "sr-row sr-row-next");
-    const nextSide = node("span", "", "sr-next-side");
+    /* 좌측 스테퍼 [−][+N회][+] — 누를 때마다 횟수·인상률·월급·사기·현금·누적을 함께 다시 그린다. */
+    const stepBox = node("div", "", "sr-step");
+    const dec = node("button", "−", "sr-step-btn sr-step-dec");
+    dec.type = "button";
+    dec.setAttribute("data-sr-dec", "");
+    const stepCount = node("b", "+1회", "sr-step-count");
+    stepCount.setAttribute("data-sr-count", "");
+    const inc = node("button", "+", "sr-step-btn sr-step-inc");
+    inc.type = "button";
+    inc.setAttribute("data-sr-inc", "");
+    stepBox.append(dec, stepCount, inc);
+    /* 2026-12-31 (raise-step-1231) — "인상 후 월급 : 2,019,600원" 한 덩어리로 오른쪽 숫자 바로 왼쪽에 붙인다. */
+    const nextLabel = node("span", "인상 후 월급 :", "sr-k sr-next-k");
+    const nextSide = node("div", "", "sr-next-side");
+    const nextLine = node("span", "", "sr-next-line");
     const nextV = node("b", formatWon(plan.to), "sr-v");
     nextV.setAttribute("data-sr-next", "");
     const gainBox = node("span", "", "sr-gain");
-    const gainChip = node("i", "+" + formatWon(gain), "sr-gain-won");
+    const gainChip = node("i", "+" + formatWon(plan.to - plan.from), "sr-gain-won");
     gainChip.setAttribute("data-sr-gain", "");
-    const pctChip = node("i", pctText(gainPct), "sr-gain-pct");
+    const pctChip = node("i", pctText(plan.to > plan.from ? ((plan.to - plan.from) / plan.from) * 100 : 0), "sr-gain-pct");
     pctChip.setAttribute("data-sr-pct", "");
     gainBox.append(gainChip, pctChip);
-    nextSide.append(nextV, gainBox);
-    nextRow.append(node("span", "인상 후 월급", "sr-k"), nextSide);
+    nextLine.append(nextLabel, nextV);
+    nextSide.append(nextLine, gainBox);
+    nextRow.append(stepBox, nextSide);
     pay.append(startRow, nowRow, nextRow);
     sheet.append(pay);
 
@@ -8707,30 +8771,18 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       const li = node("li", "");
       if (dataKey) li.setAttribute("data-sr-change", dataKey);
       const d = node("span", "", "sr-d");
-      d.append(node("b", value), node("em", extra, "sr-e"));
+      const b = node("b", value);
+      const em = node("em", extra, "sr-e");
+      d.append(b, em);
       li.append(node("span", key, "sr-k"), d);
       list.append(li);
-      return li;
+      return {li, b, em};
     };
-    addLine("월급", formatWon(plan.from) + " → " + formatWon(plan.to), signedWon(gain) + " (" + pctText(gainPct) + ")", "salary");
-    if (plan.capped) {
-      addLine("사기", moraleWord(plan.moraleBefore) + " 유지", "이미 최대(+20%) · 더 오르지 않음", "morale");
-    } else {
-      const moraleDelta = Math.max(0, moralePct(plan.moraleAfter) - moralePct(plan.moraleBefore));
-      addLine("사기", moraleWord(plan.moraleBefore) + " → +" + moralePct(plan.moraleAfter) + "%",
-        "+" + moraleDelta + "%p · 최대 +20%" + (hasPostMorale ? " · 맡은 매장 매출 반영" : ""), "morale");
-    }
-    if (plan.affordable) {
-      addLine("인상분 한 달치", "−" + formatWon(plan.cost),
-        "현금 " + formatWon(cashBefore) + " → " + formatWon(cashBefore - plan.cost), "cost");
-    } else {
-      addLine("인상분 한 달치", "−" + formatWon(plan.cost),
-        "현금 " + formatWon(cashBefore) + " · " + formatWon(plan.cost - cashBefore) + " 부족", "cost");
-    }
-    const raiseNote = up && up.req
-      ? "다음 진급 조건 " + Math.min(raisesAfter, up.req.raises) + " / " + up.req.raises + "회"
-      : (up && up.maxed ? "최고 등급 · 누적 기록" : "진급 조건에 반영");
-    addLine("월급인상 누적", raisesBefore + "회 → " + raisesAfter + "회", raiseNote, "raises");
+    const lineSalary = addLine("월급", formatWon(plan.from) + " → " + formatWon(plan.to),
+      signedWon(plan.to - plan.from) + " (" + pctText(plan.to > plan.from ? ((plan.to - plan.from) / plan.from) * 100 : 0) + ")", "salary");
+    const lineMorale = addLine("사기", "", "", "morale");
+    const lineCost = addLine("인상분 한 달치", "", "", "cost");
+    const lineRaises = addLine("월급인상 누적", raisesBefore + "회 → " + (raisesBefore + 1) + "회", "", "raises");
     change.append(list);
     sheet.append(change);
 
@@ -8751,26 +8803,19 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     const warn = node("p", "", "sr-warn");
     warn.setAttribute("role", "alert");
     warn.hidden = true;
-    if (!plan.affordable) {
-      warn.hidden = false;
-      warn.textContent = "현금이 " + formatWon(plan.cost - cashBefore) + " 모자랍니다 — 인상분 한 달치 "
-        + formatWon(plan.cost) + "이 필요합니다 (보유 현금 " + formatWon(cashBefore) + ").";
-    }
     sheet.append(warn);
 
     const actions = node("div", "", "sr-actions");
     const cancel = node("button", "취소", "sr-btn sr-cancel");
     cancel.type = "button";
     cancel.setAttribute("data-salary-cancel", "");
-    const ok = node("button", "재계약 확정", "sr-btn sr-ok");
+    const ok = node("button", "월급인상 확정", "sr-btn sr-ok");
     ok.type = "button";
     ok.setAttribute("data-salary-confirm", "");
-    ok.disabled = !plan.affordable;
-    if (ok.disabled) ok.setAttribute("aria-label", staffName + " 재계약 확정 · 현금 부족");
     actions.append(cancel, ok);
     sheet.append(actions);
 
-    /* 체결 도장 — [재계약 확정]을 누르면 잠깐 찍혔다가 팝업이 닫히고 카드가 갱신된다. */
+    /* 체결 도장 — [월급인상 확정]을 누르면 잠깐 찍혔다가 팝업이 닫히고 카드가 갱신된다. */
     const done = node("div", "", "sr-done");
     done.setAttribute("aria-hidden", "true");
     const doneMark = node("span", "", "sr-done-mark");
@@ -8779,34 +8824,106 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     sheet.append(done);
 
     let finished = false;
+    /* render — 지금 선택한 count 회를 N회 미리보기(salaryRaisePlanN)로 계산해 화면 전체를 다시 쓴다.
+       1회일 때는 기존 단일 인상(salaryRaisePlan·raiseSalary 1회)과 숫자가 똑같다. */
+    const render = () => {
+      const p = salaryRaisePlanN(business, staffName, count);
+      const gain = p.gain;
+      const gainPct = p.gainPct;
+      const moraleDelta = Math.max(0, moralePct(p.moraleAfter) - moralePct(p.moraleBefore));
+      dlg.setAttribute("data-sr-count", String(count));
+      dlg.setAttribute("data-sr-max", String(maxCount));
+      stepCount.textContent = "+" + count + "회";
+      stepCount.classList.toggle("is-multi", count > 1);
+      dec.disabled = finished || count <= 1;
+      inc.disabled = finished || count >= maxCount;
+      dec.setAttribute("aria-label", count <= 1 ? "최소 1회 · 더 줄일 수 없음"
+        : "인상 횟수 1회 줄이기 (" + count + " → " + (count - 1) + "회)");
+      inc.setAttribute("aria-label", count >= maxCount
+        ? (maxCount < 1 ? "현금 부족 · 인상할 수 없음" : "최대 " + maxCount + "회 · 더 늘릴 수 없음")
+        : "인상 횟수 1회 늘리기 (" + count + " → " + (count + 1) + "회)");
+      docno.textContent = "제 " + p.raisesAfter + "호";
+      roundBadge.textContent = count > 1
+        ? "재계약 " + (raisesBefore + 1) + "~" + p.raisesAfter + "회차"
+        : "재계약 " + p.raisesAfter + "회차";
+      nextV.textContent = formatWon(p.to);
+      gainChip.textContent = "+" + formatWon(gain);
+      pctChip.textContent = pctText(gainPct);
+      lineSalary.b.textContent = formatWon(p.from) + " → " + formatWon(p.to);
+      lineSalary.em.textContent = signedWon(gain) + " (" + pctText(gainPct) + ")";
+      if (p.capped) {
+        lineMorale.b.textContent = moraleWord(p.moraleBefore) + " 유지";
+        lineMorale.em.textContent = "이미 최대(+20%) · 더 오르지 않음";
+      } else {
+        lineMorale.b.textContent = moraleWord(p.moraleBefore) + " → +" + moralePct(p.moraleAfter) + "%";
+        lineMorale.em.textContent = "+" + moraleDelta + "%p · 최대 +20%" + (hasPostMorale ? " · 맡은 매장 매출 반영" : "");
+      }
+      lineCost.b.textContent = "−" + formatWon(p.cost);
+      lineCost.em.textContent = p.affordable
+        ? "현금 " + formatWon(p.cashBefore) + " → " + formatWon(p.cashAfter)
+        : "현금 " + formatWon(p.cashBefore) + " · " + formatWon(p.nextCost - p.cashAfter) + " 부족";
+      const raiseNote = up && up.req
+        ? "다음 진급 조건 " + Math.min(p.raisesAfter, up.req.raises) + " / " + up.req.raises + "회"
+        : (up && up.maxed ? "최고 등급 · 누적 기록" : "진급 조건에 반영");
+      lineRaises.b.textContent = p.raisesBefore + "회 → " + p.raisesAfter + "회";
+      lineRaises.em.textContent = raiseNote;
+      if (maxCount < 1) {
+        const one = salaryRaisePlanN(business, staffName, 1);
+        warn.hidden = false;
+        warn.textContent = "현금이 " + formatWon(one.nextCost - one.cashAfter) + " 모자랍니다 — 인상분 한 달치 "
+          + formatWon(one.nextCost) + "이 필요합니다 (보유 현금 " + formatWon(one.cashBefore) + ").";
+      } else {
+        warn.hidden = true;
+        warn.textContent = "";
+      }
+      ok.disabled = finished || maxCount < 1;
+      if (ok.disabled) ok.setAttribute("aria-label", staffName + " 월급인상 확정 · 현금 부족");
+      else ok.removeAttribute("aria-label");
+    };
+
     const closeModal = () => { if (dlg.open) dlg.close(); };
     dlg.addEventListener("close", () => { if (dlg.isConnected) dlg.remove(); });
     /* 바깥 어두운 배경을 누르면 닫는다 — 계약 내용(sheet 안쪽)을 누른 것은 그대로 둔다. */
     dlg.addEventListener("click", event => { if (event.target === dlg) closeModal(); });
     cancel.addEventListener("click", closeModal);
+    dec.addEventListener("click", () => { if (finished || count <= 1) return; count -= 1; render(); });
+    inc.addEventListener("click", () => { if (finished || count >= maxCount) return; count += 1; render(); });
     ok.addEventListener("click", () => {
-      if (finished) return;
-      const result = raiseSalary(getBusiness(), staffName);
-      if (!result.ok) {
+      if (finished || maxCount < 1) return;
+      /* 선택한 count 회만큼 한 번에 — 기존 raiseSalary 를 회차마다 그대로 불러 적용한다. */
+      let totalCost = 0, first = null, last = null;
+      for (let i = 0; i < count; i += 1) {
+        const result = raiseSalary(getBusiness(), staffName);
+        if (!result.ok) break;
+        if (!first) first = result;
+        last = result;
+        totalCost += result.cost;
+      }
+      if (!last) {
+        const r = salaryRaisePlan(getBusiness(), staffName);
         warn.hidden = false;
-        warn.textContent = "현금이 부족합니다 — 인상분 " + formatWon(result.cost) + "이 필요합니다 (보유 현금 "
+        warn.textContent = "현금이 부족합니다 — 인상분 " + formatWon(r.cost) + "이 필요합니다 (보유 현금 "
           + formatWon(getBusiness().cash) + ").";
         ok.disabled = true;
         return;
       }
       finished = true;
+      dec.disabled = true;
+      inc.disabled = true;
       ok.disabled = true;
       cancel.disabled = true;
       dlg.classList.add("is-done");
-      const msg = staffName + " 연봉 재계약 체결 · 월급 " + formatWon(result.from) + " → " + formatWon(result.to)
-        + " (" + signedWon(result.to - result.from) + ")"
-        + " · 인상분 " + formatWon(result.cost) + " 지급"
-        + (result.capped ? " · 사기 최대"
-          : " · 사기 " + moraleWord(result.moraleBefore) + " → +" + moralePct(result.moraleAfter) + "%")
-        + " · 월급인상 " + result.raises + "회째";
+      const raised = last.raises - first.raises + 1;
+      const msg = staffName + " 연봉 재계약 체결 · 월급 " + formatWon(first.from) + " → " + formatWon(last.to)
+        + " (" + signedWon(last.to - first.from) + ")"
+        + " · " + raised + "회 인상 · 인상분 " + formatWon(totalCost) + " 지급"
+        + (last.moraleAfter <= first.moraleBefore ? " · 사기 최대"
+          : " · 사기 " + moraleWord(first.moraleBefore) + " → +" + moralePct(last.moraleAfter) + "%")
+        + " · 월급인상 " + last.raises + "회째";
       window.setTimeout(() => { closeModal(); update(msg); }, 760);
     });
 
+    render();
     document.body.append(dlg);
     dlg.showModal();
   }
