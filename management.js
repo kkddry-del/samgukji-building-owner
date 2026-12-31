@@ -4,11 +4,15 @@ const ECONOMY = {
   /* 시작 현금 — 현민 님 2026-12-01: "시작금액 좀 올려줄래? 지금 이 금액으로 뭐 할 수 있는지
      아무것도 없어" → 5천만 원으로는 증축·업종 변경·인테리어까지 붙이면 금방 바닥나고,
      이어 "5억으로 해줘, 5억"으로 확정해 5억 원으로 올렸다.
-     2026-12-18 밤 현민 님이 다시 "시작금은 그대로" — 시작 현금은 5억 원 그대로 둔다. */
-  cash: 500_000_000,
-  /* 시작 대출금 — 2026-12-18 밤 현민 님 "대출금이 1억이 있는 상태로 시작하자".
-     새 게임은 은행에 1억 빚이 잡힌 채로 시작한다(이자·상한은 BANK가 굴린다). */
-  startLoan: 100_000_000,
+     2026-12-18 밤 현민 님이 다시 "시작금은 그대로" — 시작 현금은 5억 원 그대로 둔다.
+     2026-12-31 현민 님 (#69877) — 테스트용: "퀘스트보유금 5천에 1억 더해서 1억5천으로 테스트 금액 시작".
+     시작 현금 1억 5,000만 원 = 보유 현금 1억 2,000만 원(1억 5,000만 − 승인 대출금 3,000만) + 대출금 수령 3,000만 → 합 1억 5,000만 원.
+     ※ 테스트용 임시값 — 정식 반영 때 500_000_000으로 되돌릴 것. */
+  cash: 150_000_000,
+  /* 시작 대출금 — 2026-12-31 현민 님 (#69938) "초기 대출금 3,000만".
+     이전(2026-12-18)에는 1억이었으나 3,000만 원으로 내린다.
+     새 게임은 은행에 3,000만 빚이 잡힌 채로 시작한다(이자·상한은 BANK가 굴린다). */
+  startLoan: 30_000_000,
   buildingValue: 320_000_000,
   hireCost: 500_000,
   scoutMultiplier: 1.5,
@@ -71,7 +75,8 @@ const ECONOMY = {
      돈이 저절로 빠져나가는 일이 없게 하려고 자동 갱신은 두지 않았다.
    · 저장본 business.nearbyLand = {owned: [땅 id], leased: {땅 id: 만료 시각}}
      — 예전 저장본엔 이 칸이 없으므로 언제나 빈 값으로 읽는다(깨지지 않는다).
-   · 값: 부지 매입 300만·증축 400만, 점장 월급 60만·관리비 9만, 채소 1개 3,000원이 기준이다.
+   · 값: 부지 매입 300만·증축 400만, 점장 월급 60만·관리비 9만, 채소 1개 15,000원이 기준이다
+     (2026-12-31 식자재 구입 단가 ×5 — 원래 3,000원).
      임대료는 매매가의 10분의 1로 두어 "열 달이면 값"이 되고 암산도 쉽다. */
 const NEARBY_LANDS = [
   {id: "sangdaewon", name: "상대원 텃밭", kind: "텃밭", where: "상대원동 · 걸어서 10분", plots: 1,
@@ -2179,7 +2184,7 @@ function startingGardenHarvest() {
    "텃밭에서 재배할 때 있잖아. 그 재배 품종마다 가격이 좀 나가게 해줄래? 씨를 뿌릴 때마다."
    · 씨를 뿌릴 때마다(직접 심기 plantPlot · 자동 이어 심기 autoPlant · 수확 뒤 이어 심기) 작물마다 이 값을 현금에서 뗀다.
    · 재배 시간·수확량에 맞춰 차등 — 상추(6분·1개) 1,000원 … 딸기(24분·2개) 6,000원.
-     시장 '채소·과일' 1개 값 3,000원과 견주어 수확물 값(1~2개)보다 조금 낮게 잡았다.
+     시장 '채소·과일' 1개 값 15,000원(2026-12-31 ×5 전에는 3,000원)과 견주어 수확물 값(1~2개)보다 조금 낮게 잡았다.
    · 낸 돈은 business.gardenCostLedger[월].seed 에 '텃밭 관리비'로 쌓인다(비서 월간 지출 결재서).
    · 숫자를 바꾸려면 이 한 표만 고친다. */
 const GARDEN_CROP_ORDER = ["lettuce", "chili", "cucumber", "tomato", "cabbage", "strawberry"];
@@ -2396,7 +2401,7 @@ function newBusiness() {
        기본 0, 충전(원 결제)으로만 늘고 상점 [구매]에서 차감된다. */
     diamonds: 0,
     energyState: {value:150, at:Date.now(), started:{}},
-    /* 새 게임은 은행 대출 1억이 잡힌 채로 시작한다(2026-12-18 현민 님 "대출금이 1억이 있는 상태로 시작").
+    /* 새 게임은 은행 대출 3,000만 원이 잡힌 채로 시작한다(2026-12-31 현민 님 "초기 대출금 3,000만").
        금액은 ECONOMY.startLoan 한 곳에서만 정한다. */
     bank: {
       openingLoanClaimed: false,
@@ -5569,19 +5574,23 @@ function dismissStaff(business, name) {
 /* ── 시장 식자재 11종 — 가격·이름의 기준 (원래 식자재 구입 패널 안에 있던 것을
    2026-12-15 승급 재료 계산도 같은 표를 쓰도록 바깥으로 옮겼다. 값은 그대로) ──── */
 const INGREDIENTS = [
-  {key: "veg", name: "채소·과일", unit: 3000, note: "신선 야채·과일 상자"},
-  {key: "meat", name: "정육·수산", unit: 6000, note: "고기·생선 냉장 박스"},
-  {key: "dairy", name: "유제품·소스", unit: 4000, note: "우유·치즈·소스류"},
-  {key: "drink", name: "음료·포장재", unit: 2000, note: "음료·컵·포장 용기"},
+  /* 2026-12-31 현민 님 — "식자재 구입의 구입목록들 가격을 ×5 해도 될거 같은데 지금 너무싸"
+     → 구입 단가(unit)를 전 품목 똑같이 ×5로 올렸다(원래 값의 정확히 5배).
+     시장 표시·특가 행사·흥정·승급 재료 구입 창·증거 제작 시장 단가가 모두 이 표 하나에서
+     파생되므로 여기만 고치면 원가 기준으로 함께 ×5가 된다. 판매·보상 등 다른 경제 수치는 그대로. */
+  {key: "veg", name: "채소·과일", unit: 15000, note: "신선 야채·과일 상자"},
+  {key: "meat", name: "정육·수산", unit: 30000, note: "고기·생선 냉장 박스"},
+  {key: "dairy", name: "유제품·소스", unit: 20000, note: "우유·치즈·소스류"},
+  {key: "drink", name: "음료·포장재", unit: 10000, note: "음료·컵·포장 용기"},
   /* 2026-12-13 현민 님 — 시장 바닥 외곽 노점에서 파는 것들도 같은 장부에 담는다.
      가격은 노점답게 낮게, 사 오면 같은 식자재 재고로 쌓인다(pantry). */
-  {key: "hotbar", name: "어묵·붕어빵", unit: 1200, note: "어묵 꼬치·붕어빵"},
-  {key: "yeot", name: "엿·강정", unit: 2000, note: "늘인 엿·강정"},
-  {key: "tteok", name: "떡·만두", unit: 4500, note: "떡·찐만두"},
-  {key: "dryfish", name: "건어물·갈치", unit: 5500, note: "마른 갈치·오징어"},
-  {key: "goods", name: "그릇·생활용품", unit: 3500, note: "그릇·수건·잡화"},
-  {key: "matveg", name: "바닥 야채", unit: 1500, note: "돗자리에서 고른 야채"},
-  {key: "potato", name: "고구마·감자", unit: 1800, note: "고구마·감자 한 봉지"},
+  {key: "hotbar", name: "어묵·붕어빵", unit: 6000, note: "어묵 꼬치·붕어빵"},
+  {key: "yeot", name: "엿·강정", unit: 10000, note: "늘인 엿·강정"},
+  {key: "tteok", name: "떡·만두", unit: 22500, note: "떡·찐만두"},
+  {key: "dryfish", name: "건어물·갈치", unit: 27500, note: "마른 갈치·오징어"},
+  {key: "goods", name: "그릇·생활용품", unit: 17500, note: "그릇·수건·잡화"},
+  {key: "matveg", name: "바닥 야채", unit: 7500, note: "돗자리에서 고른 야채"},
+  {key: "potato", name: "고구마·감자", unit: 9000, note: "고구마·감자 한 봉지"},
 ];
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -7484,6 +7493,10 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
   /* 직원 관리에서 어느 사람의 어떤 버튼([퇴사]·[진급])을 열어 두었는지.
      패널을 다시 그려도 확인 줄·직급 선택이 그대로 남도록 여기에 둔다. */
   let staffAction = {name: "", kind: ""};
+  /* 2026-12-31 — 건물 관리 층 증축 조건 줄을 눌러 직원 관리로 넘어올 때 깜빡일 [진급] 버튼의 주인.
+     {name, kind: "manager"|"boss"|"albaPromoted"} — 빈 값(null)이면 깜빡임 없음.
+     [진급] 클릭 · 직원 관리 창 닫기 · 다른 조건/창으로 이동하면 비운다. */
+  let staffRankupPulse = null;
   let drawCarry = null; // 채용 후 목록을 갱신하면서 열린 캡슐 결과는 유지한다.
   let scoutName = "";            // 스카우트 제의 확인 창을 연 인물
   let scoutKind = "manager";
@@ -7608,6 +7621,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
        이 close 이벤트가 늦게 와 방금 열린 은행 창의 panel-bank 클래스를 벗겨 버렸다.
        창이 다시 열려 있으면 정리하지 않는다(열 때 open()이 이미 상태를 맞춘다). */
     if (dialog.open) return;
+    /* 2026-12-31 — 직원 관리 창을 닫으면 층 증축 조건에서 켜 둔 [진급] 깜빡임도 함께 끈다. */
+    staffRankupPulse = null;
     closeStaffFeedDialog();
     dialog.querySelectorAll(".gd-nomgr-backdrop").forEach(el => el.remove());
     if (disposeGarden) { disposeGarden(); disposeGarden = null; }
@@ -8367,10 +8382,18 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       ? rankUpLabel(upPlan.next) + rankUpParticle(rankUpLabel(upPlan.next), "으로", "로") + " 진급할 수 있습니다"
       : "진급 조건을 봅니다";
     rankup.addEventListener("click", () => {
+      /* 2026-12-31 — 건물 관리 층 증축 조건에서 켜 둔 깜빡임은 [진급]을 누르는 순간 끈다. */
+      if (staffRankupPulse && staffRankupPulse.name === entry.name) staffRankupPulse = null;
       const open_ = staffAction.name === entry.name && staffAction.kind === "rankup";
       staffAction = {name: open_ ? "" : entry.name, kind: open_ ? "" : "rankup"};
       render();
     });
+    /* 2026-12-31 — 층 증축 조건에서 보내 준 카드의 [진급] 버튼을 금빛으로 깜빡인다(is-qpulse). */
+    if (staffRankupPulse && staffRankupPulse.name === entry.name) {
+      rankup.classList.add("is-qpulse");
+      rankup.setAttribute("data-rankup-pulse", "1");
+      row.classList.add("is-rankup-pulse");
+    }
 
     actions.append(fire, raise, rankup);
     main.append(actions);
@@ -8560,6 +8583,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
         + plan.items.map(item => item.name + " " + item.qty + "개").join(", ")
         : " · " + missing.join(" · ")));
     go.addEventListener("click", () => {
+      if (staffRankupPulse && staffRankupPulse.name === entry.name) staffRankupPulse = null;
       const result = rankUpPromote(getBusiness(), entry.name);
       if (!result.ok) {
         if(result.reason==="energy"){update("에너지가 부족합니다");return;}
@@ -11070,8 +11094,60 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     return bodyEl;
   }
 
+  /* ── 층 증축 조건 클릭 → 직원 관리의 [진급] 대상 고르기 (2026-12-31 현민 님) ──────
+     "이화면 퀘스트 조건 누르면 이동하는거 과장급 이상 직원 누르면 … 직원관리내 한명 선택해서
+      진급버튼 깜빡이게 해주고 알바생도 누르면 직원관리내 알바생 진급버튼 깜빡이게 해줘"
+     · 직원 관리 명단(staffRoster)과 같은 목록을 보고, 등급은 rankUpGradeOf 한 곳만 본다.
+     · '과장급 이상 직원' → 아직 과장(4) 미만인 직원(알바 제외) 중 1명.
+         1순위 근무 중(배치됨) · 높은 등급 우선(대리 → 사원 …)
+         2순위 대기 중 · 높은 등급 우선
+         3순위 그래도 없으면 근무 중인 직원(등급 무관)
+     · '사장급 이상 직원' → 같은 방식으로 아직 사장(5) 미만인 직원 1명.
+     · '알바생 → 직원 승급' → 아직 사원(2) 미만인 알바생 중 근무 중 1명, 없으면 대기 중 1명. */
+  function floorReqJumpTarget(business, key) {
+    if (!business || typeof staffRoster !== "function") return "";
+    const roster = staffRoster(business);
+    if (!roster.length) return "";
+    const isPart = entry => (typeof rankUpIsPartTimer === "function" && rankUpIsPartTimer(entry.name))
+      || (typeof isPartTimeWorker === "function" && isPartTimeWorker(entry.name));
+    const gradeOf = entry => {
+      const grade = typeof rankUpGradeOf === "function" ? Number(rankUpGradeOf(business, entry.name)) : 1;
+      return Number.isFinite(grade) && grade >= 1 ? Math.floor(grade) : 1;
+    };
+    /* 같은 등급이면 명단 순서(점장 → 부점장 → 직원, 근무 중 우선)를 그대로 지킨다. */
+    const pick = list => {
+      if (!list.length) return "";
+      const order = new Map(list.map((entry, index) => [entry, index]));
+      return list.slice().sort((a, b) => gradeOf(b) - gradeOf(a) || order.get(a) - order.get(b))[0].name;
+    };
+    const working = list => list.filter(entry => !entry.waiting);
+    const waiting = list => list.filter(entry => entry.waiting);
+    if (key === "albaPromoted") {
+      const alba = roster.filter(entry => isPart(entry));
+      const albaBelow = alba.filter(entry => gradeOf(entry) < 2);
+      const belowTarget = pick(working(albaBelow)) || pick(waiting(albaBelow));
+      if (belowTarget) return belowTarget;
+      /* 이미 사원 이상이 된 알바생뿐이라면 — 근무 중인 알바생, 없으면 대기 중 알바생. */
+      return pick(working(alba)) || pick(waiting(alba));
+    }
+    const threshold = key === "boss" ? FLOOR_GRADE_BOSS : FLOOR_GRADE_MANAGER;
+    const staff = roster.filter(entry => !isPart(entry));
+    const below = staff.filter(entry => gradeOf(entry) < threshold);
+    const target = pick(working(below)) || pick(waiting(below)) || pick(working(staff));
+    if (target) return target;
+    /* 과장급 직원만 남았다면 — 대기 중 포함 직원, 그래도 없으면 알바생 포함. */
+    return pick(staff) || pick(roster);
+  }
+
+  /* 조건 줄 클릭 — 직원 관리를 열고 대상 카드의 [진급] 버튼을 금빛으로 깜빡이게 한다. */
+  function jumpToStaffForFloorReq(key) {
+    const name = floorReqJumpTarget(getBusiness(), key);
+    open("staff", name ? {rankupPulse: {name: name, kind: key}} : {});
+  }
+
   /* 층별 증축 조건 체크리스트 — 건물 관리 '층 증축' 카드와 부동산 '내 상가 증축' 줄이 같이 쓴다
-     (2026-12-31 현민 님). 다음에 올릴 층의 조건을 ✓/○ 와 0/1명으로 한 줄씩 보여 준다. */
+     (2026-12-31 현민 님). 다음에 올릴 층의 조건을 ✓/○ 와 0/1명으로 한 줄씩 보여 준다.
+     미충족 줄은 눌러서(버튼) 직원 관리의 대상 [진급] 버튼으로 데려간다 — 충족한 줄은 글자만. */
   function floorReqBox(plan, compact) {
     if (!plan || plan.full || !plan.rows || !plan.rows.length) return null;
     const box = node("div", "", "bld-req" + (plan.ok ? " is-ok" : "") + (compact ? " is-compact" : ""));
@@ -11081,15 +11157,29 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     const list = node("div", "", "bld-req-list");
     list.setAttribute("role", "list");
     plan.rows.forEach(row => {
-      const item = node("div", "", "bld-req-item" + (row.ok ? " is-done" : ""));
-      item.setAttribute("role", "listitem");
+      const canJump = !row.ok;
+      const slot = node("div", "", "bld-req-slot");
+      slot.setAttribute("role", "listitem");
+      const item = canJump ? node("button", "", "bld-req-item is-jump")
+        : node("div", "", "bld-req-item is-done");
+      if (canJump) {
+        item.type = "button";
+        item.addEventListener("click", () => jumpToStaffForFloorReq(row.key));
+      }
       item.setAttribute("data-req", row.key);
       item.setAttribute("data-req-ok", row.ok ? "1" : "0");
-      item.setAttribute("aria-label", row.label + " " + floorReqCountText(row) + (row.ok ? " 충족" : " 미충족"));
+      item.setAttribute("aria-label", row.label + " " + floorReqCountText(row) + (row.ok ? " 충족" : " 미충족")
+        + (canJump ? " · 누르면 직원 관리에서 진급할 사람을 보여 줍니다" : ""));
       const mark = node("i", row.ok ? "✓" : "○", "bld-req-mark");
       mark.setAttribute("aria-hidden", "true");
       item.append(mark, node("span", row.label, "bld-req-label"), node("b", floorReqCountText(row), "bld-req-count"));
-      list.append(item);
+      if (canJump) {
+        const go = node("i", "›", "bld-req-go");
+        go.setAttribute("aria-hidden", "true");
+        item.append(go);
+      }
+      slot.append(item);
+      list.append(slot);
     });
     box.append(list);
     return box;
@@ -19997,7 +20087,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const available = room >= BANK.loanMin ? room : 0;
     bankShown = [savings, loan, limit].join("|");
 
-    /* 2026-12-24 현민 님 — 1장 첫 퀘스트(빚 3억의 시작) [수락]으로 열린 은행 화면 왼쪽 위에
+    /* 2026-12-24 현민 님 — 1장 첫 퀘스트(빚 5,000만 원의 시작) [수락]으로 열린 은행 화면 왼쪽 위에
        은행원 하태후 가이드를 세우고, [대출금 받기] 버튼을 깜빡이게 해 시선을 모은다.
        대출금을 받으면(openingLoanClaimed === true) 가이드·깜빡임 모두 사라진다. */
     const openingLoanPending = bank.openingLoanClaimed === false;
@@ -20047,7 +20137,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const head = node("header", "", "bank-card-head");
       head.append(node("b", "승인 금액", "bank-card-title"));
       openingLoan.append(head);
-      /* 은행원 말투 한 줄 — 받을 금액·1억원 줄 바로 위에 (2026-12-21 현민 님) */
+      /* 은행원 말투 한 줄 — 받을 금액 줄 바로 위에 (2026-12-21 현민 님) */
       openingLoan.append(node("p", "신청하신 대출금입니다.", "bank-loan-teller"));
       const approved = node("p", "", "bank-balance");
       approved.append(node("span", "받을 금액", "bank-balance-label"), node("b", bankWon(ECONOMY.startLoan), "bank-balance-value"));
@@ -20509,7 +20599,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
      2026-12-21 (#51477) — 조건을 채우고 차례가 온 항목(quest.ready)은 메인 HUD 의 '(완료)' 와
      같은 판정으로 '완료 · 보상 받기' 버튼을 달아, 누르면 그 자리에서 바로 수령·다음 항목이 열린다.
      2026-12-22 현민 님 — 가이드 카드와 같은 말로: 아직 안 한 항목은 [수락](누르면 그 화면이 열린다),
-     조건을 채운 항목은 [완료](누를 때만 보상). 8장 1억 반환은 [반환] 그대로. */
+     조건을 채운 항목은 [완료](누를 때만 보상). 11장 2,000만 원 반환은 [반환] 그대로. */
   /* 2026-12-22 (#54480) — 남은 항목 안의 다중 조건 체크리스트(완료 줄은 ✓ + 취소선).
      2026-12-26 현민 님 — 지금 진행 중인(잠기지 않은) 퀘스트 카드의 미완료 조건 줄에만
      is-cond-pulse 를 붙여 그 줄만 은은하게 깜빡인다(완료 줄 · 잠긴 카드는 그대로). */
@@ -20564,7 +20654,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         });
         li.append(claimBtn);
       } else if (quest.go) {
-        /* 8장 1억 반환 — 은행 화면이 아니라 남화노선이 서서 직접 받는다(2026-12-18 현민 님). */
+        /* 11장 2,000만 원 반환 — 은행 화면이 아니라 남화노선이 서서 직접 받는다(2026-12-18 현민 님). */
         const isPayback = quest.pay > 0 && quest.kind === "returnMoney";
         const goBtn = node("button", "", "sm-remaining-go");
         goBtn.type = "button";
@@ -20611,7 +20701,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const finished = state.chapter >= (qs.CHAPTERS ? qs.CHAPTERS.length : 12)
       && state.inChapter >= state.inChapterTotal && state.cleared >= state.total;
     const remaining = (pres.quests || []).filter(quest => !quest.cleared);
-    /* 2026-12-24 현민 님 — '빚 3억의 시작' 완료 뒤 1장 '1호점의 불'을 받을 차례(첫 미완료)가 되면
+    /* 2026-12-24 현민 님 — '빚 5,000만 원의 시작' 완료 뒤 1장 '1호점의 불'을 받을 차례(첫 미완료)가 되면
        스토리 창에 남화노선 가이드를 띄우고 [수락] 버튼을 깜빡인다. [수락]을 누르면 사라진다. */
     const nextUnfinished = remaining[0] || null;
     const storeAskReady = Boolean(nextUnfinished && nextUnfinished.id === "s1-3" && !nextUnfinished.ready
@@ -20729,7 +20819,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     head.append(face, copy);
     wrap.append(head);
 
-    /* 2026-12-24 현민 님 — '빚 3억의 시작' 완료 뒤 남화노선 가이드 한 마디(은행원 좌측 가이드와 같은 톤의
+    /* 2026-12-24 현민 님 — '빚 5,000만 원의 시작' 완료 뒤 남화노선 가이드 한 마디(은행원 좌측 가이드와 같은 톤의
        좌측 인물 + 말풍선). [수락]을 누르거나 1호점의 불을 이미 깼으면 사라진다. */
     if (storeAskReady) {
       const guide = node("div", "", "sm-guide");
@@ -21548,6 +21638,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     if (key === "myeongmul" && typeof famousPanelShowTab === "function") famousPanelShowTab(options.section === "evidence" ? "evidence" : "famous");
     Object.assign(staffRelicView, {open: false, slot: 0, grade: "전체", notice: "", focus: ""});
     staffAction = {name: "", kind: ""};
+    /* 2026-12-31 — 층 증축 조건에서 넘어온 [진급] 깜빡임 대상. 다른 창을 열거나 다른 조건을 누르면
+       이 값이 바뀌거나 비워져 이전 깜빡임이 남지 않는다. */
+    staffRankupPulse = options && options.rankupPulse && options.rankupPulse.name
+      ? {name: String(options.rankupPulse.name), kind: String(options.rankupPulse.kind || "")} : null;
     /* 부지 그림에서 열면 그 부지를 강조한다 — 그냥 부동산 버튼으로 열면 강조 없음(-1). */
     /* 2026-12-11 부지가 한 칸뿐이라 1 이상은 받지 않는다(예전 오른쪽 부지 버튼·호출 대비). */
     lotFocus = options && options.lot !== undefined && Number.isFinite(Number(options.lot))
@@ -21616,13 +21710,25 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     }
     /* 2026-12-29 (qpulse-1229) — 섹션을 지정하지 않은 [수락] 화면(직원 관리 배치·인플루언서·
        행사·명물 증거 탭·인터뷰 등)은 지금 깜빡이는(.is-qpulse) 버튼이 바로 보이게 그 카드로 스크롤한다. */
-    else {
+    else if (!(key === "staff" && staffRankupPulse)) {
       window.requestAnimationFrame(() => {
         if (!dialog.open || panel !== key) return;
         const pulseEl = body.querySelector(".is-qpulse");
         if (!pulseEl) return;
         const scrollEl = pulseEl.closest(".bld-floor-card, .bank-card, .ev-card, .st-row, .store-row, .panel-row, .evidence-row-wrap, .famous-item-row") || pulseEl;
         scrollEl.scrollIntoView({block: "center"});
+      });
+    }
+    /* 2026-12-31 — 층 증축 조건에서 넘어온 [진급] 깜빡임: 그 카드를 화면 가운데로 부드럽게 데려온다. */
+    if (key === "staff" && staffRankupPulse) {
+      window.requestAnimationFrame(() => {
+        if (!dialog.open || panel !== "staff" || !staffRankupPulse) return;
+        const pulseRow = body.querySelector(".st-row.is-rankup-pulse");
+        if (pulseRow) pulseRow.scrollIntoView({behavior: "smooth", block: "center"});
+        else {
+          const pulseBtn = body.querySelector('.st-btn[data-rankup-pulse="1"]');
+          if (pulseBtn) pulseBtn.scrollIntoView({behavior: "smooth", block: "center"});
+        }
       });
     }
     /* 매출 관리는 패널이 열린 뒤의 폭을 재야 그래프가 정확히 들어간다 — 한 번 더 그린다. */
@@ -22786,8 +22892,8 @@ const BANK = {
   depositMin: 1,              /* 한 번에 맡기는 최소 금액 — 1원 */
   withdrawMin: 1,             /* 한 번에 찾는 최소 금액 — 1원 */
   loanMin: 1_000_000,         /* 한 번에 빌리는 최소 금액 — 100만 원 */
-  loanLimitRatio: 0.5,        /* 대출 한도 = 건물 가치의 50% */
-  loanLimitMin: 50_000_000,   /* 한도 하한 — 5,000만 원 */
+  loanLimitRatio: 0.1,        /* 대출 한도 = 건물 가치의 10% */
+  loanLimitMin: 30_000_000,   /* 한도 하한 — 3,000만 원 */
   loanLimitMax: 500_000_000,  /* 한도 상한 — 5억 원 */
   maxDaysPerSettle: 24,       /* 한 번에 굴리는 게임 일수 상한(저장본이 어긋났을 때의 안전장치) */
   keepLogs: 6,                /* 화면에 남기는 정산 기록 수 */
@@ -22880,7 +22986,7 @@ function settleBankDays(business, clock = null) {
   return out;
 }
 
-/* 대출 한도 — 건물 가치의 절반(최소 5,000만 · 최대 5억). */
+/* 대출 한도 — 건물 가치의 10%(최소 3,000만 · 최대 5억). */
 function bankLimit(business) {
   if (!business || !Array.isArray(business.lots)) return BANK.loanLimitMin;
   let worth = 0;
@@ -23074,10 +23180,12 @@ function bankRepayAll(business) {
   return bankRepay(business, 0, true);
 }
 
-/* 금액 표기 — 화면·알림이 같이 쓴다("1억 2,000만원"). */
+/* 금액 표기 — 화면·알림이 같이 쓴다("1.5억원" · "3,000만원" · "500원").
+   2026-12-31 현민 님 (#69938) — 대출 3,000만 원처럼 1억 아래도 "30,000,000원"이 아니라
+   "3,000만원"으로 읽히게 1만 원 이상은 짧은 표기(shortWon)를 쓴다. */
 function bankWon(amount) {
   const value = Math.max(0, Math.round(Number(amount) || 0));
-  if (value >= 100_000_000) return shortWon(value) + "원";
+  if (value >= 10_000) return bankWonShort(value);
   return formatWon(value);
 }
 
@@ -24010,7 +24118,8 @@ function SGBShowStoryScene(opts) {
 window.SGBShowStoryScene = SGBShowStoryScene;
 
 /* 2026-12-18 현민 님 — 새 게임을 시작하면 은행 직원(하태후)이 나와서
-   "신청하신 1억이 나왔습니다" 하고 알린다. 게임 시작한 번만 띄운다. */
+   "신청하신 대출이 승인됐습니다" 하고 알린다. 게임 시작한 번만 띄운다.
+   2026-12-31 현민 님 (#69938) — 대출금 1억 → 3,000만 원. 기본 문구도 "3,000만 원". */
 function SGBShowBankStartNotice(business, onClose, options) {
   if (!business) return null;
   const previous = document.getElementById("sgbBankStartBackdrop");
@@ -24043,7 +24152,7 @@ function SGBShowBankStartNotice(business, onClose, options) {
   name.textContent = "하태후";
   const line = document.createElement("p");
   line.className = "sgb-bank-start-line";
-  const noticeAmount = (options && options.noticeAmount) || "1억 원";
+  const noticeAmount = (options && options.noticeAmount) || "3,000만 원";
   line.textContent = "안녕하세요. 지난번에 연락드렸던 성남중앙은행 하태후입니다. 건물 담보로 신청하신 대출 " + noticeAmount + "이 승인되어 연락드렸습니다. 저희 은행을 이용해 주셔서 감사합니다.";
   const extra = document.createElement("p");
   extra.className = "sgb-bank-start-extra";

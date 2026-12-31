@@ -2118,6 +2118,25 @@ img.le-grass{
 .bld-req-item.is-done{color:var(--ink);}
 .bld-req-item.is-done .bld-req-mark{background:#3f7f4e;border-color:#2f6b3e;color:#fff;}
 .bld-req-item.is-done .bld-req-count{color:#2f6b3e;}
+/* 2026-12-31 현민 님 — 미충족 조건 줄은 누르면 직원 관리의 [진급] 버튼으로 데려간다.
+   줄마다 버튼(커서·호버·누름·초점 테두리)으로 만들어 손가락으로 눌러도 자연스럽게 보이게 한다. */
+.bld-req-slot{display:flex;min-width:0;}
+.bld-req-item.is-jump{
+  flex:1 1 auto;width:100%;min-width:0;min-height:27px;margin:0;padding:3px 5px 3px 4px;
+  border:1px solid #e3cd9c;border-radius:8px;
+  background:linear-gradient(180deg,#fff8e6,#fbeecb);color:#5f4a1f;
+  font:inherit;font-size:11px;line-height:1.4;text-align:left;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  box-shadow:0 1px 0 rgba(196,163,100,.35);
+  transition:background .14s ease,border-color .14s ease,transform .08s ease,box-shadow .14s ease;
+}
+.bld-req-item.is-jump .bld-req-mark{background:#fff;border-color:#c9a55f;color:#a37a28;}
+.bld-req-item.is-jump .bld-req-label{font-weight:700;color:#5a4318;}
+.bld-req-item.is-jump .bld-req-count{color:#9b6c16;}
+.bld-req-item.is-jump .bld-req-go{flex:none;font-style:normal;font-size:14px;line-height:1;font-weight:800;color:#b0863a;}
+.bld-req-item.is-jump:hover{background:linear-gradient(180deg,#fff2cc,#f7e2ac);border-color:#d3ad62;}
+.bld-req-item.is-jump:active{transform:translateY(1px);background:#f5dc9f;box-shadow:none;}
+.bld-req-item.is-jump:focus-visible{outline:2px solid #b6842d;outline-offset:2px;}
 .bld-pips{display:flex;gap:3px;align-items:center;justify-self:end;flex:none;padding-top:4px;}
 .bld-pips i{
   display:block;width:9px;height:9px;border-radius:3px;

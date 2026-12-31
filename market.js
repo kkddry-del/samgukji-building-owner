@@ -192,7 +192,8 @@
     /* ── 오늘의 특가 행사 ────────────────────────────────────
        날짜(YYYYMMDD) 하나로 정해지는 좌판 한두 곳. 같은 날 시장을 다시 열어도 같은
        좌판이 행사 좌판이고, 날이 바뀌면 다른 곳으로 돌아간다. 값은 INGREDIENTS 의
-       unit 을 깎아 쓸 뿐이고(10원 단위), 실제 구매는 기존 ctx.buy 한 곳을 그대로
+       unit 을 깎아 쓸 뿐이고(2026-12-31 단가 ×5 뒤에는 50원 단위로 반올림 — 원래 10원
+       단위 반올림 할인가의 정확히 5배가 되게), 실제 구매는 기존 ctx.buy 한 곳을 그대로
        지난다 — 현금 차감·재고·보너스 계산은 예전과 같다. */
     var DEAL_CFG = DATA.deal || null;
 
@@ -319,7 +320,7 @@
       var item = null;
       for (var i = 0; i < items.length; i += 1) if (items[i].key === d.shop.item) item = items[i];
       d.item = item;
-      d.unit = item ? Math.max(10, Math.round(item.unit * (100 - d.rate) / 100 / 10) * 10) : 0;
+      d.unit = item ? Math.max(50, Math.round(item.unit * (100 - d.rate) / 100 / 50) * 50) : 0;
     });
     /* 품목을 못 찾은 행사는 그리지 않는다(값이 0원이 되면 안 되니) */
     DEALS = DEALS.filter(function (d) { return d.item; });

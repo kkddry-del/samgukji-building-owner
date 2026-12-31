@@ -42,8 +42,8 @@
    ▶ 2026-12-20 현민 님 — 남화노선 등장은 딱 3번으로
      "남화노선 가이드캐릭 너무 자주 등장해 초반에 인사하고 돈줄때 한번 중반에 한번
       주인공대립때 흑화할때 한번 이렇게만 나오게 수정해줘 긴장감이 풀려 너무 자주 등장해서"
-     · 남화노선이 서는 곳은 ① 첫 계약서 서명(초반 인사) + 1장 '아버지의 유산'(지원금 2억)
-       ② 5장 '아버지의 빚'의 한 마디(중반) ③ 8장 2억 반환·흑화 + 9장 이사회 결말뿐이다.
+     · 남화노선이 서는 곳은 ① 첫 계약서 서명(초반 인사) + 1장 '아버지의 유산'(지원금 2,000만 원)
+       ② 7장 '은행 대출 상환'의 한 마디(중반) ③ 11장 2,000만 원 반환·흑화 + 12장 이사회 결말뿐이다.
      · 첫걸음 길잡이 대사(LINES)는 contract(첫 계약서 서명)만 남화노선이 말하고,
        나머지 지점(office·open·lot·hire·managerDraw)과 작별 인사(CLOSING)는 1장 조력자
        노식이 맡는다(POINT_SPEAKER). 첫 매장 개업(open) 장면도 노식이 건넨다.
@@ -515,8 +515,8 @@
      흑화 전에는 화면·대사·도감 어디에도 안 나온다.
      story.js 가 setDark(true) 를 부르면 show(key) 가 이 대사를 고른다.
      2026-12-20 — 남화노선 등장 3회 제한으로 지점 흑화 대사(contract·office·open·lot·
-     managerDraw·hire)는 거뒀다. 남화노선 흑화 대사는 8장 2억 반환(returnMoney)과
-     9장 이사회(takeover)에만 남는다. 지점에 다시 닿아도 길잡이(노식)가 나온다. */
+     managerDraw·hire)는 거뒀다. 남화노선 흑화 대사는 11장 2,000만 원 반환(returnMoney)과
+     12장 이사회(takeover)에만 남는다. 지점에 다시 닿아도 길잡이(노식)가 나온다. */
   var DARK_LINES = {
     /* 반전 장면 — 아버지의 유품 세 가지를 다 모은 뒤 */
     reversal: [
@@ -524,7 +524,7 @@
       "……어디까지 알아낸 건가?",
       "그래. 자네도 결국 아버지를 닮았군. 그렇다면 어디 한번 해보게.",
     ],
-    /* 1억 원을 돌려주는 장면 — 채무 상환이 아니라 관계 단절 */
+    /* 2,000만 원을 돌려주는 장면 — 채무 상환이 아니라 관계 단절 */
     returnMoney: [
       "갑자기 이게 무슨 짓인가? 갚지 않아도 된다고 했을 텐데.",
       "이 돈이 어떤 마음으로 주신 돈인지 이제 알겠습니다.",
@@ -1029,7 +1029,7 @@
       questCornerClose.addEventListener("click", function (event) { event.stopPropagation(); finishQuest(); });
       cardEl.append(questCornerClose);
 
-      /* 돈을 내는 항목(8장 1억 반환) — 인물이 서서 직접 받는 자리(2026-12-18 현민 님). */
+      /* 돈을 내는 항목(11장 2,000만 원 반환) — 인물이 서서 직접 받는 자리(2026-12-18 현민 님). */
       paybackBox = document.createElement("div");
       paybackBox.className = "gd-payback";
       paybackBox.hidden = true;
@@ -1217,7 +1217,7 @@
     }
 
     function openDialog() {
-      /* close() 가 예약한 180ms 지연 닫기를 취소한다 — 그 사이 새 대사창(예: 8장 2억 반환 뒤
+      /* close() 가 예약한 180ms 지연 닫기를 취소한다 — 그 사이 새 대사창(예: 11장 2,000만 원 반환 뒤
          흑화 대사)이 열리면 예약된 닫기 타이머가 방금 연 창까지 닫아 버리기 때문이다. */
       if (closeTimer) { window.clearTimeout(closeTimer); closeTimer = 0; }
       if (!dialog.open) dialog.showModal();
@@ -1314,7 +1314,7 @@
              '아버지의 인연' 대사(두 창)를 바로 띄우지 않고, 1장 시작 화면(제 1장 타이틀 카드 →
              '아버지의 유산' 장면)을 먼저 띄운다. 그 장면 [계속] 뒤에 endStory 의 chapter 갈래가
              afterChapterStory = "contract" 를 받아 '아버지의 인연' 두 창을 이어 띄우고,
-             그다음 '아버님 부조금 2억' 안내 → 1장 스토리 퀘스트 카드로 간다(대사 중복 없음). */
+             그다음 '아버님 부조금 2,000만 원' 안내 → 1장 스토리 퀘스트 카드로 간다(대사 중복 없음). */
           var businessAfter = getBusiness();
           var chapter1Seen = businessAfter ? Boolean(guideStateOf(businessAfter).chapters["1"]) : false;
           if (st === STORY.contract && !chapter1Seen) {
@@ -2258,11 +2258,11 @@
           var goBtn = document.createElement("button");
           goBtn.type = "button";
           goBtn.className = "gd-quest-go" + (q.locked ? " is-locked" : "");
-          /* 8장 1억 반환 — [수락] 대신 [반환]. 은행 화면으로 넘어가지 않고 이 자리에서 남화노선이 받는다. */
+          /* 11장 2,000만 원 반환 — [수락] 대신 [반환]. 은행 화면으로 넘어가지 않고 이 자리에서 남화노선이 받는다. */
           var isPayback = q.pay > 0 && q.kind === "returnMoney";
           goBtn.textContent = q.locked ? "잠김" : (isPayback ? "반환" : "수락");
           goBtn.setAttribute("data-go", q.go);
-          /* 2026-12-24 현민 님 — '빚 3억의 시작' 완료 뒤 1장 '1호점의 불' [수락] 버튼을 깜빡여 시선을 끈다.
+          /* 2026-12-24 현민 님 — '빚 5,000만 원의 시작' 완료 뒤 1장 '1호점의 불' [수락] 버튼을 깜빡여 시선을 끈다.
              [수락]을 누르면 남화노선 가이드와 함께 거둔다(storeAskDismissed). */
           var storeAskActive = false;
           if (q.id === "s1-3") {
@@ -2331,7 +2331,7 @@
 
     /* ── 돈을 내는 스토리 항목 — 인물이 서서 직접 받는다 (2026-12-18) ────────
        현민 님: "이동을 누르면은 아마 노선이 떠서 직접 반환할 수 있게 좀 해 봐."
-       · 8장 1억 반환은 은행 화면이 아니라 남화노선이 이 자리에 서서 [1억 반환]을 받는다.
+       · 11장 2,000만 원 반환은 은행 화면이 아니라 남화노선이 이 자리에 서서 [2,000만 원 반환]을 받는다.
        · 누르면 quest-story.js 의 claim 이 그 자리에서 처리하고, 보상 팝업과 흑화 대사가 이어진다. */
     function moneyText(amount) {
       var value = Math.max(0, Math.round(Number(amount) || 0));
@@ -2370,7 +2370,7 @@
       paybackBox.hidden = false;
       payBtn.textContent = info.label;
       payBtn.disabled = !info.canPay;
-      /* 2026-12-29 — [2억 반환] 확인 버튼도 옅은 금빛 펄스로 깜빡인다(현금 부족으로 잠겼을 땐 끔). */
+      /* 2026-12-29 — [2,000만 원 반환] 확인 버튼도 옅은 금빛 펄스로 깜빡인다(현금 부족으로 잠겼을 땐 끔). */
       payBtn.classList.toggle("is-payback-pulse", Boolean(info.canPay));
       payNoteEl.textContent = info.canPay ? info.note : info.note + " — 현금이 모자랍니다";
       openDialog();
@@ -2408,7 +2408,7 @@
           rewards: result.told || "보상 지급 완료",
           rewardItems: result.rewardItems || [],
           extra: extra,
-          /* 2026-12-20 — 8장 마지막 메인(2억 반환)처럼 환불·상원 창에서 받는 항목도
+          /* 2026-12-20 — 11장 마지막 메인(2,000만 원 반환)처럼 환불·상원 창에서 받는 항목도
              보상 팝업을 닫으면 그 장의 완료 화면(장면 그림 모달)을 이어서 띄운다.
              (보통 메인 항목은 quest-story.js 의 팝업 onClose 가 띄우지만,
               돈을 내는 항목은 이 반환 창이 직접 claim 하므로 여기서 잇는다.) */
@@ -2698,7 +2698,7 @@
         if (!pres) { close(); return; }
         /* 2026-12-29 현민 님 — 1장 시작 화면('아버지의 유산') [계속] 뒤에 남화노선 방문·부조금 대사
            ('아버지의 인연' 두 창)를 이어 띄운다. 그 두 창이 끝나면 storyNext {kind:"chapter"} 로
-           다시 이 갈래로 돌아와 '아버님 부조금 2억' 안내 → 1장 스토리 퀘스트 카드로 이어진다. */
+           다시 이 갈래로 돌아와 '아버님 부조금 2,000만 원' 안내 → 1장 스토리 퀘스트 카드로 이어진다. */
         if (next.chapter === 1 && afterChapterStory === "contract") {
           afterChapterStory = "";
           storyNext = { kind: "chapter", chapter: 1 };
@@ -2710,7 +2710,7 @@
           var cardPres = chapterPresentation(next.chapter, now) || pres;
           renderQuest(cardPres, infoForName(cardPres.guide || GUIDE_NAME));
         };
-        /* 2026-12-25 현민 님 — 1장 '아버지의 유산' 장면([계속]) 직후, 남화노선의 아버님 부조금 2억
+        /* 2026-12-25 현민 님 — 1장 '아버지의 유산' 장면([계속]) 직후, 남화노선의 아버님 부조금 2,000만 원
            안내 창을 1회 띄운 뒤 [확인]을 누르면 1장 스토리 퀘스트 카드로 이어진다.
            시작 현금에 이미 들어 있는 돈이라 현금은 건드리지 않는다(이중 지급 없음). */
         if (next.chapter === 1 && showNamhwaSupportNotice(business, showChapterCard)) return;
@@ -3122,9 +3122,9 @@
        [계속]을 누르면 storyNext {kind:"chapter"} 로 1장 스토리 퀘스트 카드가 이어진다.
        ('남화노선에게 전화' 장면 뒤 offerChapter(1) · 스토리 창 [이동] · 미뤄 둔 1장 제안이 같은 길) */
     /* 2026-12-25 현민 님 — 1장 '아버지의 유산' 장면 뒤 안내 창:
-       "남화노선으로 부터 아버님 부주금 으로 2억을 받았습니다" — 2억을 언제 받았는지 분명하지
-       않아서. 2억은 시작 현금(5억 − 은행 대출 1억)에 이미 포함된 기존 경제 그대로이고
-       (10장 '2억 반환'에서 돌려준다), 여기서는 현금을 더하지 않고 안내 창만 1회 띄운다.
+       "남화노선으로부터 아버님 부조금으로 2,000만 원을 받았습니다" — 금액을 불분명하게 두지 않게
+       2026-12-31 현민 님 (#69938)이 2억 → 2,000만 원으로 확정했다. 지원금은 시작 현금에 이미 포함된
+       기존 경제 그대로이고(11장 '2,000만 원 반환'에서 돌려준다), 여기서는 현금을 더하지 않고 안내 창만 1회 띄운다.
        본 기록은 business.story.namhwaSupportNotice = true 로 남겨 다시 보지 않는다. */
     function showNamhwaSupportNotice(business, after) {
       if (!business) return false;
@@ -3136,10 +3136,10 @@
       save();
       window.SGBShowChapterClear({
         badge: "남화노선",
-        title: "아버님 부조금 2억",
-        line: "남화노선으로부터 아버님 부조금으로 2억을 받았습니다.",
-        /* 2026-12-26 현민 님 — 제목·본문의 '2억' 금색 강조, 확인 버튼은 콤팩트 가운데 정렬. */
-        highlight: "2억",
+        title: "아버님 부조금 2,000만 원",
+        line: "남화노선으로부터 아버님 부조금으로 2,000만 원을 받았습니다.",
+        /* 2026-12-26 현민 님 — 제목·본문의 금액 금색 강조, 확인 버튼은 콤팩트 가운데 정렬. */
+        highlight: "2,000만 원",
         compactButton: true,
         button: "확인",
         onClose: function () { if (typeof after === "function") after(); },
@@ -3807,7 +3807,7 @@
       return window.SGBGuide.active && typeof window.SGBGuide.active.showMiniStory === "function"
         ? window.SGBGuide.active.showMiniStory(payload, onClosed) : false;
     },
-    /* 돈을 내는 스토리 항목(8장 1억 반환) — 인물이 서서 직접 받는 창을 연다(2026-12-18). */
+    /* 돈을 내는 스토리 항목(11장 2,000만 원 반환) — 인물이 서서 직접 받는 창을 연다(2026-12-18). */
     payback: function (id) {
       return window.SGBGuide.active && typeof window.SGBGuide.active.openPayback === "function"
         ? window.SGBGuide.active.openPayback(id) : false;
