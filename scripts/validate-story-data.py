@@ -14,8 +14,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-EXPECTED_MAIN_COUNTS = [7] * 13                                   # 2026-12-26: 13장 × 7 = 91
-EXPECTED_MAIN_TOTAL = 91
+EXPECTED_MAIN_COUNTS = [8] + [7] * 12                              # 2027-01-01: 1장 8개(프롤로그 s1-0 + 7) + 12장 × 7 = 92
+EXPECTED_MAIN_TOTAL = 92
 EXPECTED_SUB_PER_CHAPTER = 3
 EXPECTED_SUB_TOTAL = 39
 # 2026-12-21 (#51640) — 서브서브: 1~4장 서브당 1 · 5~7장 서브당 2 · 8~12장 서브당 3 = 75
@@ -261,7 +261,7 @@ def main():
     main_counts = [len(c.get("quests", [])) for c in chapters]
     check(main_counts == EXPECTED_MAIN_COUNTS, "장별 메인 수 %r != %r" % (main_counts, EXPECTED_MAIN_COUNTS))
     total_main = sum(main_counts)
-    check(total_main == EXPECTED_MAIN_TOTAL, "메인 총합 %d != 91" % total_main)
+    check(total_main == EXPECTED_MAIN_TOTAL, "메인 총합 %d != %d" % (total_main, EXPECTED_MAIN_TOTAL))
 
     # ids 유일성
     all_ids = []
@@ -308,7 +308,7 @@ def main():
             #   → 직원 뽑기로 서하 → 서하 알바 배치 → 현수막 달기), 12장은 마지막(finale) s12-5 를
             #   맨 끝에 둔다(s12-6·s12-7 은 그 앞).
             expected_ids = {
-                1: ["s1-1", "s1-3", "s1-2", "s1-8", "s1-9", "s1-10", "s1-4"],
+                1: ["s1-0", "s1-1", "s1-3", "s1-2", "s1-8", "s1-9", "s1-10", "s1-4"],
                 13: ["s13-1", "s13-2", "s13-3", "s13-4", "s13-6", "s13-7", "s13-5"],
             }.get(n, ["s%d-%d" % (n, k + 1) for k in range(EXPECTED_MAIN_COUNTS[n - 1])])
             check(i < len(expected_ids) and qid == expected_ids[i], "%d장 메인 id 순서 오류: %s" % (n, qid))
@@ -359,7 +359,7 @@ def main():
     dups = sorted({x for x in all_ids if all_ids.count(x) > 1})
     check(not dups, "중복 id: %r" % dups)
     check(len(all_ids) == len(set(all_ids)), "전체 id 중복")
-    check(len(main_quests) == 91, "메인 %d개" % len(main_quests))
+    check(len(main_quests) == 92, "메인 %d개" % len(main_quests))
     check(len(subs) == 39, "서브 %d개" % len(subs))
     check(len(subsubs) == EXPECTED_SUBSUB_TOTAL, "서브서브 %d개 (기대 %d)" % (len(subsubs), EXPECTED_SUBSUB_TOTAL))
     for n in range(1, 14):

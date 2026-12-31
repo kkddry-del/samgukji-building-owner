@@ -1,5 +1,5 @@
 /* =========================================================================
-   메인 스토리 퀘스트 — 13장 · 메인 91 · 서브 39 · 서브서브(미니 스토리) 80 (2026-12-26)
+   메인 스토리 퀘스트 — 13장 · 메인 92 · 서브 39 · 서브서브(미니 스토리) 80 (2027-01-01 · 1장 프롤로그 s1-0 추가)
    13장 재편: 5장 가게의 하루 복원 · 6장 반갑지 않은 손님 · 7~13장 순연 (ch13-1226)
    -------------------------------------------------------------------------
    기준 문서: /workspace/downloads/story-12ch-50-blueprint.md
@@ -8,7 +8,9 @@
    · 13장: 1 아버지의 유산 · 2 첫 개업 · 3 건물의 부활 · 4 이러다 부자 되겠어 ·
           5 가게의 하루 · 6 반갑지 않은 손님 · 7 은행 대출 상환 · 8 깊어지는 의심 · 9 동네 잔치 ·
           10 배신의 진실 · 11 선전포고 · 12 최대주주 · 13 마지막 이사회
-   · 메인 91개 — 장별 7개(13장 × 7) · 2026-12-21 현민 님 "퀘스트를 챕터당 7개로"
+   · 메인 92개 — 1장 8개(맨 앞 프롤로그 s1-0 + 7개) · 나머지 12장 각 7개 · 2026-12-21 현민 님 "퀘스트를 챕터당 7개로"
+     · 2027-01-01 — 1장 맨 앞에 프롤로그(s1-0 '아버지의 빈소, 낯선 어른의 조문')를 더했다. [▶ 스토리 시작]을 누르면
+       남화노선 첫 만남(계약 장면)이 시작되고, 화수 라벨은 s1-0='프롤로그', s1-1='1화'부터 그대로다.
      · 장마다 챕터 클리어 보상: 점장 뽑기권 1장(clearReward) → 13장 (2026-12-31 — 3장은 예외: 포메라니안 펫 하나만)
      · 메인 중간 직원 뽑기권 — s2-3·s4-3·s3-7·s5-2·s6-2·s7-3·s9-4·s11-1·s12-1·s13-1·s13-3
      · M50(s13-5) = 경험치 1,500 + 남화노선 합류(join) + 시즌 1 엔딩/시즌 2 예고(ending)
@@ -254,9 +256,22 @@
         coin: {kind: "manager", n: 1}
       },
       quests: [
+        /* 2027-01-01 — 1장 프롤로그(s1-0). 새 게임 시작 가이드(하진 버튼 투어)를 마치고 스토리 창에서
+           [▶ 스토리 시작]을 누르면 이 항목이 시작되고 남화노선 첫 만남(계약 장면)이 이어진다.
+           조건 chapterSeen(1)은 그 장면에서 1장을 본 것으로 표시되면 참이 된다. 보상·에너지 소모 없음. */
+        {
+          id: "s1-0",
+          prologue: true,
+          ep: "프롤로그",
+          title: "아버지의 빈소, 낯선 어른의 조문",
+          go: "story",
+          desc: "스토리 시작을 누르면 남화노선과의 첫 만남이 시작된다.",
+          cond: {kind: "chapterSeen", n: 1},
+          reward: {}
+        },
         {
           id: "s1-1",
-          title: "빚 5,000만 원의 시작",
+          title: "3,000만 원, 빚에서 빛으로",
           go: "bank",
           desc: "은행에서 대출 승인받은 돈 3,000만 원을 찾는다.",
           cond: {kind: "openingLoan"},
@@ -3821,6 +3836,16 @@
     story.chapter = Math.min(NEVER, Math.max(1, chapter));
     if (!Array.isArray(story.cleared)) story.cleared = [];
     story.cleared = story.cleared.filter(function (id) { return typeof id === "string" && id; });
+    /* 2027-01-01 — 1장 맨 앞 프롤로그(s1-0) 추가에 따른 기존 저장본 멱등 마이그레이션.
+       이미 1장을 지나왔거나(2장 이상 · s1-* 완료) 남화노선 첫 계약 장면을 본 저장본은 s1-0 을 완료로 친다
+       — 예전 저장본이 1장 8항목 중 맨 앞 s1-0 에서 막히지 않게.
+       새 게임은 [▶ 스토리 시작] → 남화노선 첫 만남(seen.contract)을 보면 이 장면과 함께 s1-0 완료가 되어
+       기존처럼 1장 '1화 · 빚 5,000만 원의 시작' 카드로 이어진다. (장면을 보기 전에는 미완료 그대로) */
+    if (story.cleared.indexOf("s1-0") < 0) {
+      var guideSeenContract = Boolean(business && business.guide && business.guide.seen && business.guide.seen.contract === true);
+      var clearedS1 = story.cleared.some(function (id) { return /^s1-/.test(id); });
+      if (story.chapter > 1 || clearedS1 || guideSeenContract) story.cleared.unshift("s1-0");
+    }
     if (!Array.isArray(story.subs)) story.subs = [];
     story.subs = story.subs.filter(function (id) { return typeof id === "string" && id; });
     if (!Array.isArray(story.subsubsRead)) story.subsubsRead = [];
@@ -5713,6 +5738,15 @@
   }
 
   /* 지금 장의 항목이고, 아직 보상받지 않았고, 조건이 찼는가. */
+  /* 2027-01-01 — 프롤로그(s1-0)는 에너지 소모 없이(0⚡) 시작한다. SGBEnergy.begin 은 5를 쓰므로
+     started 표시만 남긴다. */
+  function beginPrologueQuest(business, id) {
+    var e = window.SGBEnergy && typeof window.SGBEnergy.state === "function" ? window.SGBEnergy.state(business) : null;
+    if (!e || !id) return {ok:false, reason:"none"};
+    if (e.started[id] === true) return {ok:true, already:true};
+    e.started[id] = true;
+    return {ok:true};
+  }
   function startQuest(id,business) {
     var story=storyOf(business);
     if(!story) return {ok:false,reason:"none"};
@@ -5722,7 +5756,7 @@
     if (window.SGBDevStorySnap && typeof window.SGBDevStorySnap.beforeAccept === "function") {
       try { window.SGBDevStorySnap.beforeAccept(business, id); } catch (error) { /* 스냅샷 실패가 수락을 막지 않게 */ }
     }
-    var result = window.SGBEnergy.begin(business,id);
+    var result = q.prologue === true ? beginPrologueQuest(business, id) : window.SGBEnergy.begin(business,id);
     /* 2026-12-26 현민 님 — 5장 s5-7 '장각을 넘어서': [수락] 순간의 완공 층수를 기준점으로 남긴다(그 뒤 +1층 증축). */
     if (result && result.ok && id === "s6-7" && !result.already) {
       ch6Record(business).expansionBase = completedFloorCount(business);
@@ -6046,6 +6080,23 @@
     return { species: slot.species, name: slot.name || slot.label || "포메라니안", image: slot.image || ("assets/pets/" + species + ".webp") };
   }
 
+  /* 2027-01-01 — 화수 라벨. 1장 프롤로그(s1-0)는 '프롤로그', 나머지는 프롤로그를 빼고 1화부터 센다
+     (s1-1 이 '2화'로 밀리지 않게). */
+  function episodePrefix(list, index) {
+    var q = list && list[index] ? list[index] : null;
+    if (q && q.prologue === true) return "프롤로그";
+    var n = 0;
+    for (var i = 0; i <= index; i += 1) {
+      if (list && list[i] && list[i].prologue !== true) n += 1;
+    }
+    return n + "화";
+  }
+  function episodeTitleOf(list, index) {
+    var q = list && list[index] ? list[index] : null;
+    if (!q) return "";
+    return episodePrefix(list, index) + " · " + q.title;
+  }
+
   function rewardText(quest) {
     var parts = [];
     if (quest.cash) parts.push("현금 " + won(quest.cash));
@@ -6324,7 +6375,8 @@
            판정(ready = 차례가 왔고 조건도 참)을 쓰도록 함께 넘긴다. */
         var qReady = !qCleared && !qLocked && ready(q, business);
         return {
-          id: q.id, title: q.title, episodeTitle: (index + 1) + "화 · " + q.title, desc: questDescription(q, business, qCleared || qReady),
+          id: q.id, title: q.title, episodeTitle: episodeTitleOf(ch.quests, index), desc: questDescription(q, business, qCleared || qReady),
+          prologue: q.prologue === true,
           /* 2026-12-25 현민 님 — 퀘스트마다 따로 적은 안내자 대사(없으면 빈 문자열) */
           line: q.line || "",
           special: q.special === true,
@@ -6963,7 +7015,7 @@
       var copy = el("div");
       copy.append(
         el("b", "", state.chapter + "장 · " + state.title),
-        el("small", "nq-story-chapter", headQuest ? (hq + 1) + "화 · " + headQuest.title : "이번 장 완료"),
+        el("small", "nq-story-chapter", headQuest ? episodeTitleOf(headChapter.quests, hq) : "이번 장 완료"),
         el("p", "", state.line),
         el("small", "", "이번 장 " + state.inChapter + "/" + state.inChapterTotal
           + "  ·  전체 " + state.cleared + "/" + state.total + "  ·  " + state.from
@@ -6984,7 +7036,7 @@
     /* 지금 장 — 메인 항목 */
     var nowChapter = chapterOf(state.chapter);
     for (var j = 0; j < nowChapter.quests.length; j += 1) {
-      book.append(questRow(nowChapter.quests[j], business, api, story, j + 1));
+      book.append(questRow(nowChapter.quests[j], business, api, story, episodePrefix(nowChapter.quests, j)));
     }
     /* 서브 미션 3개 — 건물 경영 · 직원 육성 · 기록과 자산
        2026-12-26 현민 님 — 서브 미션 제일 윗줄 오른쪽 끝에 작은 [서브 미션 모두받기] 버튼.
@@ -7080,6 +7132,7 @@
   }
 
   function questRow(quest, business, api, story, episode) {
+    /* episode — '프롤로그' 또는 'N화' (episodePrefix). 아래에서 episode + " · " + 제목으로 쓴다. */
     var done = story.cleared.indexOf(quest.id) >= 0;
     /* 2026-12-21 (#51369) — 순차 진행: 앞선 메인 항목을 아직 깨지 않았으면 잠김. */
     var locked = !done && !questUnlocked(quest, business);
@@ -7088,7 +7141,7 @@
     row.setAttribute("data-story-quest", quest.id);
     row.setAttribute("data-story-locked", locked ? "1" : "0");
     var desc = el("div");
-    var qTitle = el("b", "", episode + "화 · " + quest.title);
+    var qTitle = el("b", "", episode + " · " + quest.title);
     if (quest.special === true) {
       qTitle.className = "is-special";
       qTitle.prepend(el("span", "스페셜", "special-pill"));
@@ -7112,12 +7165,14 @@
     row.append(desc);
 
     var started = done || questStarted(quest.id,business);
-    var action = el("button", "", done ? "완료" : locked ? "잠김" : !started ? "시작 · ⚡5" : isReady ? "보상 받기"
+    var prologueStart = quest.prologue === true && !started;
+    var action = el("button", "", done ? "완료" : locked ? "잠김" : prologueStart ? "▶ 스토리 시작" : !started ? "시작 · ⚡5" : isReady ? "보상 받기"
       : quest.pay > 0
         ? won(quest.pay) + (quest.cond && quest.cond.kind === "returnMoney" ? " 반환" : " 상환")
         : "바로가기");
     action.type = "button";
     action.setAttribute("data-story-action", quest.id);
+    if (prologueStart && !locked) action.classList.add("is-story-start");
     if (done || locked) action.disabled = true;
     if (started && !done && quest.pay > 0 && !isReady && (Number(business.cash) || 0) < quest.pay) {
       action.disabled = true;
@@ -7145,6 +7200,14 @@
         var begin=startQuest(quest.id,business);
         if(!begin.ok) { if(api && api.notice) api.notice("에너지가 부족합니다 · 5개 필요"); return; }
         if(typeof window.SGBQuestSave==="function") window.SGBQuestSave();
+        /* 2027-01-01 — 프롤로그 [▶ 스토리 시작]: 스토리 창을 닫고 남화노선 첫 만남(계약 장면)을 연다. */
+        if (quest.prologue === true) {
+          if (api && typeof api.close === "function") api.close();
+          window.setTimeout(function () {
+            if (window.SGBGuide && window.SGBGuide.active && typeof window.SGBGuide.active.startPrologue === "function") window.SGBGuide.active.startPrologue();
+          }, 260);
+          return;
+        }
         if(api && api.refresh) api.refresh();
         return;
       }
@@ -8110,7 +8173,7 @@
         var prog = subProgressText(q, business) || "";
         var current = !done && !qLocked;
         var needsStart = current && !questStarted(q.id, business);
-        items.push({ id: q.id, text: (i + 1) + "화 · " + q.title + (needsStart ? " · 시작 ⚡5" : (!done && qLocked ? " · 잠김" : (!done && prog ? " " + prog : ""))),
+        items.push({ id: q.id, text: episodeTitleOf(ch.quests, i) + (needsStart ? (q.prologue === true ? " · 스토리 시작" : " · 시작 ⚡5") : (!done && qLocked ? " · 잠김" : (!done && prog ? " " + prog : ""))),
           ready: done || qReady, done: done, locked: qLocked, current: current, needsStart: needsStart,
           claimable: qReady, special: q.special === true });
       }

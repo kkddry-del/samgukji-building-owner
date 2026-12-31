@@ -7118,7 +7118,7 @@ function staffHiringText(text) {
    ═══════════════════════════════════════════════════════════════════ */
 const DEV_STORY_NAV = true;
 const DEV_SNAP_KEY = "sgb_story_snapshots_v1";
-const DEV_SNAP_MAX = 91;
+const DEV_SNAP_MAX = 92;
 const DEV_SNAP_BUDGET = 1500000;   /* 스냅샷 키 직렬화 길이 상한(게임 저장 공간을 남겨 둔다) */
 let devSnapMem = null;
 let devSnapMemOwner = "";
@@ -11411,8 +11411,13 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     let action = null;
     const refresh = shop => {
       const info = shopInfoOf(shop);
-      note.textContent = (info.trait ? info.trait + " · " : "") + "개업비 " + formatWon(info.cost)
-        + " · 정산 " + formatWon(info.income) + "/회" + (lockedShop ? " · 1층은 " + lockedShop + " 고정" : "");
+      /* 2027-01-01 현민 님 — 1층 고정 안내("1층은 시작은 편의점 고정")는 빨간 글씨로 따로 강조한다. */
+      note.replaceChildren(document.createTextNode((info.trait ? info.trait + " · " : "") + "개업비 "
+        + formatWon(info.cost) + " · 정산 " + formatWon(info.income) + "/회"));
+      if (lockedShop) {
+        note.append(document.createTextNode(" · "));
+        note.append(node("span", "1층은 시작은 " + lockedShop + " 고정", "bld-fixed-note"));
+      }
       if (action) {
         action.textContent = "개업 · " + formatWon(info.cost);
         action.disabled = getBusiness().cash < info.cost;
@@ -11432,7 +11437,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       select.setAttribute("data-floor-shop-locked", "1");
       select.setAttribute("aria-label", level + "층 업종 · " + lockedShop + " 고정");
     }
-    const label = node("label", "업종", "bld-field-label");
+    const label = node("label", "업종을 선택하세요.", "bld-field-label");
     label.append(select);
     wrap.append(label);
     wrap.append(note);
@@ -11452,6 +11457,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     /* 2026-12-24 현민 님 — 1장 '1호점의 불'(s1-3)을 받은 뒤 1층 미분양 [개업] 버튼만 깜빡여 시선을 끈다.
        2층 버튼은 깜빡이지 않고, 1층을 개업하면 버튼 자체가 사라져 깜빡임이 멈춘다. */
     action.setAttribute("data-floor-open", String(level));
+    action.classList.add("bld-open-btn");
     /* 2026-12-29 (qpulse-1229) — [개업] 깜빡임을 1장 s1-3 하드코딩에서 현재 진행 중인 메인 퀘스트의
        해당 층(1장 s1-3·2장 s2-5·9장 s9-3·12장 s12-6·13장 s13-2)으로 일반화. 미수락/완료 층은 켜지 않는다. */
     const floorOpenQuest = {1: "s1-3", 2: "s2-5", 3: "s9-3", 4: "s12-6", 5: "s13-2"}[level];
@@ -20639,7 +20645,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (locked) {
         li.append(node("small", "잠김 · 이전 퀘스트 완료 후 진행", "sm-remaining-lock"));
       } else if (!quest.started) {
-        const startBtn = node("button","시작 · ⚡5","sm-remaining-go is-accept-pulse");
+        /* 2027-01-01 — 1장 프롤로그(s1-0)는 에너지 없이 [▶ 스토리 시작] (에메랄드·민트 특별 버튼). */
+        const prologueQuest = quest.prologue === true;
+        const startBtn = node("button", prologueQuest ? "▶ 스토리 시작" : "시작 · ⚡5",
+          "sm-remaining-go " + (prologueQuest ? "is-story-start" : "is-accept-pulse"));
         startBtn.type="button"; startBtn.setAttribute("data-quest-start",quest.id);
         startBtn.addEventListener("click",()=>actions.start(quest));
         li.append(startBtn);
@@ -20701,6 +20710,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const finished = state.chapter >= (qs.CHAPTERS ? qs.CHAPTERS.length : 12)
       && state.inChapter >= state.inChapterTotal && state.cleared >= state.total;
     const remaining = (pres.quests || []).filter(quest => !quest.cleared);
+    /* 2027-01-01 — 1장 맨 앞 프롤로그(s1-0). 남화노선 첫 계약 장면(guide.seen.contract)을 아직 안 봤고
+       1장 장면도 안 봤으면, 장면 카드 대신 진행 목록(맨 위 프롤로그 + [▶ 스토리 시작])을 먼저 보여 준다. */
+    const guideSeenContract = Boolean(business && business.guide && business.guide.seen && business.guide.seen.contract === true);
+    const prologuePending = state.chapter === 1 && !seen && !guideSeenContract;
     /* 2026-12-24 현민 님 — '빚 5,000만 원의 시작' 완료 뒤 1장 '1호점의 불'을 받을 차례(첫 미완료)가 되면
        스토리 창에 남화노선 가이드를 띄우고 [수락] 버튼을 깜빡인다. [수락]을 누르면 사라진다. */
     const nextUnfinished = remaining[0] || null;
@@ -20710,7 +20723,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* 12장 이사회 문은 지분 18.5% 이상일 때만 열린다(15.5%에서는 열리지 않는다). */
     const gate = state.chapter === 13 && typeof qs.boardGate === "function" ? qs.boardGate(business) : null;
     const gateBlocked = Boolean(gate && !gate.ok && !seen && !finished);
-    const screen = gateBlocked ? "gate" : !seen && pres.scene ? "scene" : finished ? "done" : "progress";
+    const screen = gateBlocked ? "gate" : (!seen && pres.scene && !prologuePending) ? "scene" : finished ? "done" : "progress";
     /* 스토리 장면 줄 — 문자열이거나 인물이 서는 줄 {who, text}(6장 텃밭의 조조) 둘 다 받는다.
        2026-12-31 — 대사 속 {owner} 는 fillStoryOwnerToken 으로 건물주 이름을 채운다. */
     const sceneLineText = line => (line && typeof line === "object"
@@ -20778,6 +20791,20 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const remainingActions = { claim: claimFromRemaining, storeAsk: storeAskReady, start: quest => {
       const result=qs.startQuest(quest.id,business);
       if(!result.ok) { message=result.reason==="energy"?"에너지가 부족합니다 · 5개 필요":"퀘스트 조건을 확인해 주세요."; render(); return; }
+      /* 2027-01-01 — 1장 프롤로그 [▶ 스토리 시작]: 스토리 창을 닫고 남화노선 첫 만남(계약 장면)을 연다. */
+      if (quest.prologue) {
+        message = "스토리 시작";
+        onChange();
+        dialog.close();
+        window.setTimeout(() => {
+          if (window.SGBGuide && window.SGBGuide.active && typeof window.SGBGuide.active.startPrologue === "function") {
+            window.SGBGuide.active.startPrologue();
+          } else if (window.SGBGuide && typeof window.SGBGuide.trigger === "function") {
+            window.SGBGuide.trigger("contract");
+          }
+        }, 260);
+        return;
+      }
       const afterStart = () => {
         const next = qs.presentation(state.chapter, business).quests.find(item => item.id === quest.id);
         message="퀘스트 시작 · 에너지 5개 사용";

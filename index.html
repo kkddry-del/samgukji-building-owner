@@ -1162,13 +1162,13 @@ img,svg{display:block;}
 }
 
 </style>
-<link rel="stylesheet" href="beta.css?v=bundle-0101">
+<link rel="stylesheet" href="beta.css?v=pack4-0101">
 <link rel="stylesheet" href="influencer-phone.css?v=1">
 <link rel="stylesheet" href="model-live.css?v=1225">
 <link rel="stylesheet" href="event-booking.css?v=batch-1223">
-<link rel="stylesheet" href="profile-plus.css?v=bundle-0101">
+<link rel="stylesheet" href="profile-plus.css?v=pack4-0101">
 <link rel="stylesheet" href="staff-status.css?v=pet-acc-1227">
-<link rel="stylesheet" href="guide.css?v=bundle-0101">
+<link rel="stylesheet" href="guide.css?v=pack4-0101">
 <link rel="stylesheet" href="story-ch5.css?v=visit-0ffd5c36">
 <link rel="stylesheet" href="revenue-stock.css?v=1">
 <link rel="stylesheet" href="famous-chest.css?v=hdr-1230">
@@ -2496,7 +2496,7 @@ img,svg{display:block;}
 <script src="student-girls.js"></script>
 <script src="staff-characters.js"></script>
 <script src="sd-citizens-extra.js"></script>
-<script src="part-time-characters.js?v=bank-ha-1229"></script>
+<script src="part-time-characters.js?v=pack4-0101"></script>
 <script src="blogger-character.js"></script>
 <script src="singer-characters.js?v=center-org-president-1220"></script>
 <script src="bad-creators.js"></script>
@@ -2516,12 +2516,12 @@ img,svg{display:block;}
 </style>
 <script src="scout-characters.js?v=scout-portrait-colors-1221"></script>
 <script src="energy.js?v=craft-materials-1227"></script>
-<script src="management.js?v=bundle-0101"></script>
-<script src="guide.js?v=bundle-0101"></script>
+<script src="management.js?v=pack4-0101"></script>
+<script src="guide.js?v=pack4-0101"></script>
 <script src="story.js?v=bundle-0101"></script>
-<!-- 메인 스토리 퀘스트 13장 · 메인 91 · 서브 39 · 서브서브 80 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
+<!-- 메인 스토리 퀘스트 13장 · 메인 92 · 서브 39 · 서브서브 80 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
      (2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에" — 퀘스트 창의 스토리 탭은 없앴다) -->
-<script src="quest-story.js?v=bundle-0101"></script>
+<script src="quest-story.js?v=pack4-0101"></script>
 <script src="interior.js?v=famous-1229"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=construction-1215"></script>
@@ -5210,11 +5210,16 @@ img,svg{display:block;}
           const progress = state.business.guide ||= {};
           const seen = progress.seen ||= {};
           if (seen.bankIntro !== true) { seen.bankIntro = true; saveProfile(); }
-          if (guide) guide.trigger("contract");
+          /* 2027-01-01 — 새 게임 첫 진입: 남화노선 첫 만남 대신 하진의 시작 버튼 가이드 투어(5컷)를 연다.
+             남화노선 첫 만남은 스토리 창의 [▶ 스토리 시작]을 누를 때(startPrologue → trigger("contract")) 나온다. */
+          if (guide && typeof guide.startButtonTour === "function") guide.startButtonTour();
         }, {
           noticeAmount: "3,000만 원"
         });
-      } else if (freshGame && guide) guide.trigger("contract");
+      } else if (freshGame && guide) {
+        if (typeof guide.startButtonTour === "function") guide.startButtonTour();
+        else guide.trigger("contract");
+      }
     }
     if (state.onboardingDone) complete();
     else playSigning(complete);
@@ -5344,6 +5349,9 @@ img,svg{display:block;}
     /* 스토리 합류 — 첫 매장 개업 직후 서하(첫 알바)·노식(첫 점장)가 비용 없이 들어온다(2026-12-18) */
     joinStoryStaff: (name, role) => (window.SGBHire && typeof window.SGBHire.joinStoryStaff === "function"
       ? window.SGBHire.joinStoryStaff(name, role) : null),
+    /* 2027-01-01 — 하진 시작 버튼 투어(5컷): 진행 중 좌우 메뉴 자동 접힘을 멈추고 펴 두며, 끝나면 다시 켠다. */
+    pauseSideMenus: () => { clearTimeout(rightMenuTimer); clearTimeout(leftMenuTimer); setRightMenuCollapsed(false); setLeftMenuCollapsed(false); },
+    resumeSideMenus: () => { armSideMenusAutoHide(); },
   }) : null;
 
   /* 2026-12-19 — 첫 매장 개업 스토리 확장(노식 먼저 → 노식 채용 코인 +1 → 점장 배치 → 쉬는 장면 → 서하).

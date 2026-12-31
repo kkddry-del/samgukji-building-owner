@@ -1090,9 +1090,14 @@
 #guideDialog.is-quest-accept .gd-quest-row.ready,
 #guideDialog.is-quest-accept .gd-quest-row.locked { background: transparent; border-color: transparent; }
 #guideDialog.is-quest-accept .gd-mission-top { position: relative; display: block; min-height: 0; padding: 0; }
+/* 2027-01-01 (#70243 현민 님) — 27px/800 제목이 342px 카드 가로폭에 꽉 차 '빛' 획이 뭉쳐 보이던 것:
+   크기를 줄이고(21px · 400px 이하 20px) 굵기 700 · 자간 -.02em · 줄높이 1.32 로 획 사이를 띄운다. */
 #guideDialog.is-quest-accept .gd-mission-title {
   display: block; margin: 15px 0 0; padding: 0;
-  font: 800 27px/1.12 var(--font-sans); color: #17212D; letter-spacing: -.03em; word-break: keep-all;
+  font: 700 21px/1.32 var(--font-sans); color: #17212D; letter-spacing: -.02em; word-break: keep-all;
+}
+@media (max-width: 400px) {
+  #guideDialog.is-quest-accept .gd-mission-title { font-size: 20px; }
 }
 #guideDialog.is-quest-accept .gd-mission-title.is-special { color: #1d4ed8; }
 #guideDialog.is-quest-accept .gd-mission-title .special-pill {
@@ -1370,4 +1375,78 @@
   #guideDialog.is-story-tall .gd-story-line { font-size: 13.5px; line-height: 1.55; }
   #guideDialog.is-story-tall .gd-story-line.has-who { padding: 4px 7px; }
   #guideDialog.is-story-tall .gd-story-next { margin-top: 7px; margin-bottom: 2px; min-height: 42px; }
+}
+
+/* =========================================================================
+   2027-01-01 — 하진 시작 버튼 가이드 투어 (새 게임 첫 진입 5컷)
+   -------------------------------------------------------------------------
+   · #guideDialog.is-tour: 게임 화면 위를 살짝만 덮어(백드롭 투명도 낮춤) 강조 버튼이 그대로 보이게,
+     대사 카드는 아래에 콤팩트하게 앉히고 하진(전신)도 조금 작게 세운다.
+   · .is-tour-glow: 지금 말하는 버튼(1개, 5컷은 점장·직원 채용 2개)에 금빛·시안 펄스 테두리.
+   ========================================================================= */
+#guideDialog.is-tour .gd-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(4, 10, 22, .14) 0%, rgba(4, 10, 22, .08) 48%, rgba(4, 10, 22, .34) 100%);
+  pointer-events: none;
+}
+/* 세로 화면 — 게임 화면 띠(가운데)가 가리지 않게 카드를 맨 아래에 앉히고, 하진은 오른쪽 빈 하늘에 작게 세운다.
+   (좌측 스토리·퀘스트 · 가운데 1층 미분양 · 하단 점장·직원 채용 버튼이 모두 위로 드러난다) */
+@media (orientation: portrait) {
+  #guideDialog.is-tour .gd-scene {
+    justify-content: flex-end;
+    padding-left: 10px;
+    padding-right: 10px;
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+  #guideDialog.is-tour .gd-figure {
+    position: absolute;
+    right: 2px;
+    bottom: 212px;
+    width: min(28%, 112px);
+    max-height: 30vh;
+    margin: 0;
+  }
+  #guideDialog.is-tour .gd-figure img { max-height: 30vh; }
+}
+#guideDialog.is-tour .gd-card { position: relative; z-index: 3; padding: 8px 11px 9px; }
+#guideDialog.is-tour .gd-head { min-height: 0; gap: 9px; }
+#guideDialog.is-tour .gd-photo.sst-photo { width: 56px; height: 70px; }
+#guideDialog.is-tour .gd-name { font-size: 16px; }
+#guideDialog.is-tour .gd-id .gd-note { font-size: 10.5px; }
+#guideDialog.is-tour .gd-line { margin: 5px 2px 0; min-height: 0; font-size: 13.5px; line-height: 1.56; }
+#guideDialog.is-tour .gd-line .gd-tour-em {
+  color: #0a5f4d; font-weight: 900;
+  background: linear-gradient(180deg, rgba(52, 211, 153, .06), rgba(52, 211, 153, .30));
+  border-radius: 4px; padding: 0 1px;
+}
+#guideDialog.is-tour .gd-foot { margin-top: 6px; }
+#guideDialog.is-tour .gd-next { min-height: 36px; padding: 0 16px; }
+/* 가로 화면 — 430px 상자 안에서 카드는 왼쪽 위에, 하진은 오른쪽 아래에 (강조 버튼은 가운데·아래 왼쪽) */
+@media (orientation: landscape) and (max-height: 560px) {
+  #guideDialog.is-tour .gd-scene { flex-direction: row; justify-content: flex-start; align-items: flex-start; padding: 8px 10px; }
+  #guideDialog.is-tour .gd-figure { position: absolute; right: 8px; bottom: 8px; width: min(22%, 96px); max-height: 56vh; margin: 0; }
+  #guideDialog.is-tour .gd-figure img { max-height: 56vh; }
+  #guideDialog.is-tour .gd-card { width: 292px; max-width: 292px; flex: 0 0 292px; padding: 6px 10px 7px; margin: 0; }
+  #guideDialog.is-tour .gd-head { min-height: 0; }
+  #guideDialog.is-tour .gd-photo.sst-photo { width: 44px; height: 54px; }
+  #guideDialog.is-tour .gd-line { font-size: 12.5px; }
+}
+
+@keyframes gdTourGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 224, 138, 0), 0 0 0 0 rgba(90, 220, 255, 0); filter: brightness(1); transform: scale(1); }
+  50% { box-shadow: 0 0 0 5px rgba(255, 226, 140, .96), 0 0 22px 9px rgba(90, 214, 255, .9), 0 0 46px 16px rgba(255, 204, 92, .6); filter: brightness(1.22); transform: scale(1.22); }
+}
+.is-tour-glow {
+  animation: gdTourGlow 1.15s ease-in-out infinite !important;
+  outline: 2.5px solid rgba(255, 240, 186, .98) !important;
+  outline-offset: 2px;
+  z-index: 6;
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-tour-glow {
+    animation: none !important;
+    box-shadow: 0 0 0 4px rgba(255, 226, 140, .9), 0 0 16px 4px rgba(90, 214, 255, .8) !important;
+  }
 }

@@ -2256,8 +2256,12 @@ img.le-grass{
   margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;
   background:linear-gradient(180deg,rgba(255,252,244,.94),rgba(247,236,214,.88));
 }
+/* 2027-01-01 현민 님 — 미분양 카드를 살짝만 무거운 톤으로: 크림빛 대신 차분한 돌색·슬레이트
+   그라데이션과 조금 더 깊은 점선 테두리로 [개업] 버튼과 무게감을 맞춘다. */
 .bld-floor-card.is-vacant{
-  border-style:dashed;background:rgba(244,233,210,.55);
+  border-style:dashed;border-color:#b3a78f;
+  background:linear-gradient(180deg,rgba(249,247,241,.96),rgba(231,227,217,.92));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 2px 0 rgba(25,57,87,.07);
 }
 .bld-floor-head{display:flex;align-items:center;gap:9px;}
 .bld-floor-lv{
@@ -2266,8 +2270,10 @@ img.le-grass{
   font-family:var(--font-serif);font-size:13px;font-weight:800;letter-spacing:-.02em;
 }
 .bld-floor-card.is-vacant .bld-floor-lv{
-  background:#fffaf0;color:var(--ink-soft);border:1.5px dashed var(--line);
+  background:linear-gradient(180deg,#f4f6f7,#e0e6e9);color:#3c4c59;border:1.5px dashed #a6b4be;
 }
+.bld-floor-card.is-vacant .bld-floor-title b{color:#2e3c48;}
+.bld-floor-card.is-vacant .bld-floor-title small{color:#5d6a75;}
 .bld-floor-title{flex:1 1 auto;min-width:0;}
 .bld-floor-title b{
   display:block;font-family:var(--font-serif);font-size:14.5px;line-height:1.25;
@@ -2330,22 +2336,53 @@ img.le-grass{
 }
 
 .bld-floor-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
-.bld-field-label{flex:1 1 130px;min-width:0;display:block;}
-.bld-field-label select{width:100%;max-width:none;}
+.bld-field-label{
+  flex:1 1 130px;min-width:0;display:block;
+  font-size:12px;font-weight:800;color:#33424f;letter-spacing:-.01em;
+}
+.bld-field-label select{width:100%;max-width:none;margin-top:4px;font-weight:700;}
 .bld-floor-row .beta-action{flex:0 0 auto;white-space:nowrap;}
 .bld-floor-row .beta-action.is-same{opacity:.5;}
+/* 2027-01-01 현민 님 — "개업 버튼은 좀 줄이고 디자인은 지금보다 살짝만 무거운 톤으로".
+   가로 100% 통짜 베이지 버튼 대신 내용만큼의 컴팩트한 버튼(높이 36px)을 오른쪽에 두고,
+   건물 관리 헤더와 같은 딥 슬레이트 네이비 그라데이션 + 골드 테두리 + 크림 글씨로 무게를 준다. */
+.bld-floor-row .bld-open-btn{
+  flex:0 0 auto;margin-left:auto;min-height:36px;padding:7px 16px;
+  border:1px solid #c9a35f;border-radius:10px;
+  background:linear-gradient(180deg,#3d4d5f 0%,#2a3744 54%,#1c2630 100%);
+  color:#f8e9c6;font-weight:800;font-size:13px;letter-spacing:-.01em;white-space:nowrap;
+  box-shadow:inset 0 1px 0 rgba(255,238,196,.22),0 2px 0 #131b24,0 5px 11px -5px rgba(10,16,22,.55);
+  transition:background .14s ease,transform .08s ease,box-shadow .14s ease,border-color .14s ease,color .14s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.bld-floor-row .bld-open-btn:hover{
+  border-color:#e2bf7c;color:#fff4d6;
+  background:linear-gradient(180deg,#485a6e 0%,#303f4e 54%,#212d39 100%);
+}
+.bld-floor-row .bld-open-btn:active{
+  transform:translateY(1px);
+  background:linear-gradient(180deg,#1b2530 0%,#27343f 100%);
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.5);
+}
+.bld-floor-row .bld-open-btn:disabled{
+  opacity:.55;cursor:default;transform:none;
+  filter:saturate(.65) brightness(.96);
+  box-shadow:inset 0 1px 0 rgba(255,238,196,.12),0 1px 0 #131b24;
+}
+/* 1층 고정 안내 — "1층은 시작은 편의점 고정"만 차분한 빨강으로 강조 */
+.bld-floor-row .bld-fixed-note{color:#c0392b;font-weight:800;}
 /* 2026-12-24 현민 님 — 1장 '1호점의 불'을 받은 뒤 1층 미분양 [개업] 버튼만 깜빡여 시선을 끈다 */
 @keyframes sgbOpenBtnPulse{
-  0%,100%{ transform:scale(1); box-shadow:0 0 0 0 rgba(255,224,138,0), 0 0 0 rgba(255,200,90,0); }
-  50%{ transform:scale(1.06); box-shadow:0 0 0 5px rgba(255,224,138,.55), 0 0 16px 3px rgba(255,196,80,.9); }
+  0%,100%{ transform:scale(1); box-shadow:inset 0 1px 0 rgba(255,238,196,.22),0 2px 0 #131b24,0 0 0 0 rgba(255,224,138,0),0 0 0 rgba(255,200,90,0); }
+  50%{ transform:scale(1.06); box-shadow:inset 0 1px 0 rgba(255,238,196,.28),0 2px 0 #131b24,0 0 0 5px rgba(255,224,138,.55),0 0 16px 3px rgba(255,196,80,.9); }
 }
 .bld-floor-row .beta-action.is-open-pulse{ animation:sgbOpenBtnPulse 1.05s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce){
-  .bld-floor-row .beta-action.is-open-pulse{ animation:none; outline:2px solid #b6842d; outline-offset:2px; }
+  .bld-floor-row .beta-action.is-open-pulse{ animation:none; outline:2px solid #e2bf7c; outline-offset:2px; }
 }
 /* 업종을 고르면 그 업종의 성격 한 줄 — 업종 줄 아래에 폭을 다 쓰고 작게 */
 .bld-floor-row .bld-shop-trait{
-  flex:1 1 100%;color:var(--ink-soft);font-size:11px;line-height:1.35;
+  flex:1 1 100%;color:#5d6a75;font-size:11px;line-height:1.35;
   word-break:keep-all;overflow-wrap:anywhere;
 }
 
@@ -2379,7 +2416,8 @@ img.le-grass{
   .bld-floor-title small{font-size:11px;}
   .bld-floor-view{min-height:30px;padding:3px 8px;font-size:11.5px;}
   .bld-field-label{flex:1 1 100%;}
-  .bld-floor-row .beta-action{flex:1 1 100%;}
+  /* 2027-01-01 — 좁은 화면에서도 [개업]은 통짜가 아닌 컴팩트 버튼 · 오른쪽 정렬 유지 */
+  .bld-floor-row .bld-open-btn{flex:0 0 auto;margin-left:auto;padding:7px 14px;}
   .bld-step{padding:4px 2px;font-size:10px;}
   .bld-step b{font-size:10.5px;}
 }

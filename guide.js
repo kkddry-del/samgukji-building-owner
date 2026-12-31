@@ -365,6 +365,14 @@
       figure: FIGURE_SRC, photo: FACE_SRC, sd: SD_SRC, framed: false, initial: "남",
       offer: "이야기가 하나 있네. 잠깐 듣게.",
     },
+    /* 2027-01-01 — 새 게임 시작 버튼 가이드 투어(5컷)를 안내하는 하진. characters.js 에는 넣지 않는다
+       (뽑기·채용·도감에 섞이지 않게 STORY_CHARS 에만 둔다 — 가이드 전용). */
+    "하진": {
+      name: "하진", note: "건물 안내 · 첫걸음 도우미",
+      figure: "assets/guide/하진.webp", photo: "assets/guide/하진_얼굴.webp", sd: "assets/guide/하진_얼굴.webp",
+      framed: false, initial: "하",
+      offer: "",
+    },
     "장각": {
       name: "장각", note: "남화 막걸리 사장",
       figure: "assets/full/장각.webp", photo: "assets/장각.webp", sd: "assets/sd/장각.webp",
@@ -736,7 +744,10 @@
     var chipEl = null;
     var chipWhoEl = null;
 
-    var current = null;        /* { mode:"guide", key, lines, index } · { mode:"offer"|"story"|"quest" } */
+    var current = null;        /* { mode:"guide", key, lines, index } · { mode:"offer"|"story"|"quest"|"tour" } */
+    /* 2027-01-01 — 하진 시작 버튼 가이드 투어(5컷) 상태 */
+    var tour = null;           /* { index } — 투어 중일 때만 */
+    var tourGlowEls = [];      /* 지금 컷에서 is-tour-glow 를 켠 대상 버튼들 */
     var pending = null;        /* { kind:"point", key, line } | { kind:"chapter", chapter, line } — 선택 대기 */
     var storyNext = null;      /* 스토리 장면이 끝난 뒤 갈 곳 { kind:"guide", key } | { kind:"chapter", chapter } | { kind:"close" } | { kind:"miniClose" } */
     var miniDone = null;       /* 미니 스토리 대화창이 진짜로 닫혔을 때 부를 함수(보상 지급·목록 갱신) */
@@ -1054,6 +1065,7 @@
       nextBtn.addEventListener("click", function (event) {
         event.stopPropagation();
         if (current && current.mode === "quest") { finishQuest(); return; }
+        if (current && current.mode === "tour") { advanceTour(); return; }
         advance();
       });
       footEl.append(stepEl, nextBtn);
@@ -1072,6 +1084,7 @@
         if (event.target.closest("button")) return;
         if (!current) return;
         if (current.mode === "story") { endStory(); return; }
+        if (current.mode === "tour") { advanceTour(); return; }
         if (current.mode === "guide") advance();
       });
       dialog.addEventListener("cancel", function (event) {
@@ -1095,6 +1108,13 @@
         dialog.classList.remove("is-on");
         dialog.classList.remove("is-story");
         dialog.classList.remove("is-dialogue", "is-quest-accept");
+        /* 2027-01-01 — 버튼 투어가 어떤 식으로든 닫히면(확인·Esc) 강조와 투어 모드를 거두고 메뉴 자동 접힘을 다시 켠다. */
+        if (tour || dialog.classList.contains("is-tour")) {
+          clearTourGlow();
+          tour = null;
+          dialog.classList.remove("is-tour");
+          resumeTourMenus();
+        }
         /* 스토리로 합류(서하·노식) — 창이 닫힐 때 비용 0으로 들어간다. */
         flushJoin();
         refreshChip();
@@ -1394,7 +1414,7 @@
       miniDone = null;
       if (paybackBox) paybackBox.hidden = true;
       current = { mode: "offer" };
-      dialog.classList.remove("is-story", "is-special-ssr", "is-dialogue", "is-quest-accept");
+      dialog.classList.remove("is-story", "is-special-ssr", "is-dialogue", "is-quest-accept", "is-tour");
       setCharacter(info);
       tagEl.textContent = "스토리 제안";
       storyEl.hidden = true;
@@ -1909,7 +1929,7 @@
       miniDone = null;
       if (paybackBox) paybackBox.hidden = true;
       current = { mode: "quest", chapter: pres.n, review: Boolean(review) };
-      dialog.classList.remove("is-story", "is-dialogue");
+      dialog.classList.remove("is-story", "is-dialogue", "is-tour");
       /* 2026-12-30 (c2-1230) — 퀘스트 수락 카드 모드(C-2 모던 소프트 UI): 가운데 정렬 · 블루 dim · 화이트 카드. */
       dialog.classList.add("is-quest-accept");
       tagEl.textContent = "스토리 퀘스트";
@@ -2197,7 +2217,10 @@
            버튼 이름을 [이동]에서 [수락]으로 바꾼다(동작은 그대로 그 화면을 연다). */
         if (!q.cleared && !q.locked && !q.started) {
           var startBtn=document.createElement("button");
-          startBtn.type="button"; startBtn.className="gd-quest-go is-accept-pulse"; startBtn.textContent="시작 · ⚡5";
+          /* 2027-01-01 — 1장 프롤로그(s1-0)는 에너지 없이 [▶ 스토리 시작] — 에메랄드·민트 특별 버튼. */
+          var prologueQuest = q.prologue === true;
+          startBtn.type="button"; startBtn.className="gd-quest-go " + (prologueQuest ? "is-story-start" : "is-accept-pulse");
+          startBtn.textContent = prologueQuest ? "▶ 스토리 시작" : "시작 · ⚡5";
           startBtn.setAttribute("data-quest-start",q.id);
           startBtn.addEventListener("click",function(event){
             event.preventDefault(); event.stopPropagation();
@@ -2209,6 +2232,12 @@
             /* 2026-12-30 (c2-1230) — 부드러운 '톡' 소리 + 짧은 진동([15]). 시각적 도장 찍힘은 없앴다. */
             c2TapSound();
             c2Vibrate([15]);
+            /* 2027-01-01 — 프롤로그 [▶ 스토리 시작]: 이 창을 닫고 남화노선 첫 만남(계약 장면)을 연다. */
+            if (prologueQuest) {
+              save();
+              closeThenRun(function () { startPrologue(); });
+              return;
+            }
             var afterStart = function () {
               var updatedBusiness = getBusiness();
               var updated = chapterPresentation(pres.n, updatedBusiness);
@@ -2435,7 +2464,7 @@
       setCornerClose(false);
       miniDone = null;
       if (paybackBox) paybackBox.hidden = true;
-      dialog.classList.remove("is-story", "is-quest-accept");
+      dialog.classList.remove("is-story", "is-quest-accept", "is-tour");
       /* 2026-12-30 (c2-1230) — 인물 대화 모드: C-2 세이지 글래스 말풍선(하단 고정 · 화이트 78~90% + 블러). */
       dialog.classList.add("is-dialogue");
       tagEl.textContent = (current && LINE_TAGS[current.key]) || "첫걸음 길잡이";
@@ -3072,6 +3101,155 @@
       return openOffer({ kind: "point", key: key });
     }
 
+    /* ---------- 2027-01-01 — 하진 시작 버튼 가이드 투어 (새 게임 첫 진입 5컷) ----------
+       새 게임 complete() 뒤 하태후 은행 안내 [확인]을 누르면 시작한다(business.guide.seen.startTour 로 1회).
+       좌우 메뉴 자동 접힘을 멈추고 펼쳐 둔 채, 다섯 버튼을 차례로 is-tour-glow 로 강조한다.
+       마지막 컷 [확인]으로 끝나며 — 여기서는 남화노선 첫 만남을 절대 띄우지 않는다(스토리 창의 [▶ 스토리 시작] 몫). */
+    var TOUR_CUTS = [
+      { sel: [".hs.side-story[data-nav=\"story\"]"],
+        text: "왼쪽 **스토리** 버튼이에요. 1장 이야기와 스토리 퀘스트가 여기 있고, **스토리 시작**을 누르면 이야기가 시작돼요." },
+      { sel: [".hs.side-quest[data-nav=\"quest\"]"],
+        text: "그 아래 **퀘스트** 버튼에서는 경영 수업(메인 퀘스트)과 일일 퀘스트를 챙길 수 있어요." },
+      { sel: [".hs.side-story[data-nav=\"story\"]"],
+        text: "스토리 창 안 **'이번 장 항목'**을 펼치면 서브 퀘스트 3가지도 따로 확인할 수 있어요." },
+      { sel: ["#s-main .hs.floor1[data-interior=\"1\"]"],
+        text: "가운데 **1층 미분양**을 누르면 매장 안이 열려요. 첫 가게는 편의점으로 개업하면 돼요." },
+      { sel: [".nav-btn.nav-hire-mgr[data-nav=\"hire\"]", ".nav-btn.nav-staffhire[data-nav=\"staffHire\"]"],
+        text: "아래 **점장 채용 · 직원 채용**에서 점장과 알바를 뽑아 매장에 배치하면 준비 끝이에요. 편하게 둘러보세요." },
+    ];
+
+    function clearTourGlow() {
+      for (var gi = 0; gi < tourGlowEls.length; gi += 1) {
+        if (tourGlowEls[gi] && tourGlowEls[gi].classList) tourGlowEls[gi].classList.remove("is-tour-glow");
+      }
+      tourGlowEls = [];
+    }
+
+    function resumeTourMenus() {
+      if (typeof opts.resumeSideMenus === "function") {
+        try { opts.resumeSideMenus(); } catch (error) { /* 메뉴 자동 접힘 재가동 실패는 무시 */ }
+      }
+    }
+
+    /* **강조** 표시를 <strong> 으로 바꾼다 — 나머지는 글자 그대로. */
+    function renderTourLine(el, text) {
+      el.replaceChildren();
+      var parts = String(text || "").split(/(\*\*[^*]+\*\*)/g);
+      for (var pi = 0; pi < parts.length; pi += 1) {
+        var part = parts[pi];
+        if (!part) continue;
+        if (part.length > 4 && part.slice(0, 2) === "**" && part.slice(-2) === "**") {
+          var strong = document.createElement("strong");
+          strong.className = "gd-tour-em";
+          strong.textContent = part.slice(2, -2);
+          el.append(strong);
+        } else {
+          el.append(document.createTextNode(part));
+        }
+      }
+    }
+
+    function applyTourCut() {
+      if (!tour) return;
+      var cut = TOUR_CUTS[tour.index];
+      if (!cut) return;
+      clearTourGlow();
+      var sels = cut.sel || [];
+      for (var si = 0; si < sels.length; si += 1) {
+        var target = null;
+        try { target = document.querySelector(sels[si]); } catch (error) { target = null; }
+        if (target) {
+          target.classList.add("is-tour-glow");
+          tourGlowEls.push(target);
+        }
+      }
+      renderTourCard();
+    }
+
+    function renderTourCard() {
+      if (!tour) return;
+      var cut = TOUR_CUTS[tour.index];
+      if (!cut) return;
+      build();
+      hidePhoneScene();
+      setFuneralScene(false);
+      phase = "tour";
+      questTopClose.hidden = true;
+      setCornerClose(false);
+      miniDone = null;
+      if (paybackBox) paybackBox.hidden = true;
+      current = { mode: "tour", index: tour.index };
+      dialog.classList.remove("is-story", "is-special-ssr", "is-dialogue", "is-quest-accept");
+      dialog.classList.add("is-tour");
+      setCharacter(infoForName("하진"));
+      tagEl.textContent = "첫걸음 길잡이";
+      storyEl.hidden = true;
+      cardEl.hidden = false;
+      choiceBox.hidden = true;
+      questBox.hidden = true;
+      footEl.hidden = false;
+      lineEl.hidden = false;
+      renderTourLine(lineEl, cut.text);
+      stepEl.replaceChildren();
+      var total = TOUR_CUTS.length;
+      for (var di = 0; di < total; di += 1) {
+        var dot = document.createElement("i");
+        dot.className = "gd-dot" + (di === tour.index ? " on" : "");
+        dot.setAttribute("aria-hidden", "true");
+        stepEl.append(dot);
+      }
+      stepEl.append(document.createTextNode((tour.index + 1) + " / " + total));
+      nextBtn.textContent = tour.index >= total - 1 ? "확인" : "다음";
+      openDialog();
+      if (nextBtn) nextBtn.focus({ preventScroll: true });
+    }
+
+    function advanceTour() {
+      if (!tour) return;
+      if (tour.index >= TOUR_CUTS.length - 1) { finishButtonTour(); return; }
+      tour.index += 1;
+      applyTourCut();
+    }
+
+    function finishButtonTour() {
+      clearTourGlow();
+      tour = null;
+      if (dialog && dialog.open) {
+        dialog.classList.remove("is-tour");
+        close();
+      } else {
+        resumeTourMenus();
+      }
+    }
+
+    function startButtonTour() {
+      var business = getBusiness();
+      if (!business) return false;
+      var state = guideStateOf(business);
+      if (state.seen.startTour) return false;
+      if (isDialogShowing()) return false;
+      /* 자동 접힘을 멈추고 좌우 메뉴를 펼쳐 둔다 — 다섯 컷의 강조 버튼이 화면에 그대로 보이게. */
+      if (typeof opts.pauseSideMenus === "function") {
+        try { opts.pauseSideMenus(); } catch (error) { /* 메뉴 일시 정지는 실패해도 투어는 진행 */ }
+      }
+      mark("startTour");
+      build();
+      tour = { index: 0 };
+      applyTourCut();
+      return true;
+    }
+
+    /* [▶ 스토리 시작] — 1장 프롤로그 뒤 남화노선 첫 만남(계약 장면)을 연다.
+       기존 trigger("contract") 경로 그대로: 제안 → 대사 → 1장 타이틀 → '아버지의 유산' →
+       '아버지의 인연' → '아버님 부조금 2,000만 원' → 1장 스토리 퀘스트 카드. */
+    function startPrologue() {
+      var business = getBusiness();
+      if (!business) return false;
+      var state = guideStateOf(business);
+      if (state.seen.contract) return false;
+      return trigger("contract");
+    }
+
     /* 스토리 퀘스트 장이 넘어갔을 때 — 그 장의 인물이 서서 스토리 장면 → 스토리 퀘스트를 준다.
        이미 그 장의 인물을 봤거나(state.chapters) 대화창이 떠 있으면 아무것도 하지 않는다.
        2026-12-18 저녁: 흑화 뒤에도 8·9장 장면은 보여 준다(위 openOffer 처럼 chapter 제안은 허용). */
@@ -3103,7 +3281,14 @@
       }
       /* 2026-12-24 현민 님 — 1장 남화노선 '스토리 제안'("이야기가 하나 있네. 잠깐 듣게.") 화면을
          빼고, 바로 1장 장면('아버지의 유산')을 띄운다. 다음 단계는 1장 스토리 퀘스트 카드. */
-      if (num === 1) return startChapterScene(num);
+      if (num === 1) {
+        /* 2027-01-01 — 1장 우회 가드: 남화노선 첫 계약 장면을 아직 안 봤고 프롤로그(s1-0)도 끝나지 않았으면
+           장면으로 직행하지 않고 남화노선 첫 만남 제안(자네가 이 건물 주인인가?…)으로 보낸다. */
+        var storyNow = business.story && typeof business.story === "object" ? business.story : {};
+        var clearedNow = Array.isArray(storyNow.cleared) ? storyNow.cleared : [];
+        if (!state.seen.contract && clearedNow.indexOf("s1-0") < 0) return openOffer({ kind: "point", key: "contract" });
+        return startChapterScene(num);
+      }
       /* 2026-12-26 현민 님 — 2장은 '스토리 제안' 화면 없이 바로 '제 2장 · 첫 개업' 타이틀 카드를 먼저 띄우고
          2장 스토리 퀘스트 카드로 이어진다 (장각 '첫 개업' 장면은 scenePaused 로 잠시 내려 둔 상태). */
       if (num === 2) return startChapterScene(num);
@@ -3723,6 +3908,8 @@
       storyChars: STORY_CHARS,
       phoneScene: PHONE_SCENE,
       offerChapter: offerChapter,
+      startButtonTour: startButtonTour,
+      startPrologue: startPrologue,
       startChapter: startChapter,
       reviewChapter: reviewChapter,
       chapterFromStory: chapterFromStory,
@@ -3797,6 +3984,13 @@
     active: null,
     offerChapter: function (n) {
       return window.SGBGuide.active ? window.SGBGuide.active.offerChapter(n) : false;
+    },
+    /* 2027-01-01 — 새 게임 시작 버튼 투어(하진 5컷) · [▶ 스토리 시작] 프롤로그 입구 */
+    startButtonTour: function () {
+      return window.SGBGuide.active ? window.SGBGuide.active.startButtonTour() : false;
+    },
+    startPrologue: function () {
+      return window.SGBGuide.active ? window.SGBGuide.active.startPrologue() : false;
     },
     /* 스토리 창의 [이동] — 그 장의 인물을 메인 화면에 세운다(2026-12-18). */
     chapterFromStory: function (n) {

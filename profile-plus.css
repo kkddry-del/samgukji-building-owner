@@ -3617,3 +3617,41 @@ dialog.sgb-chapter-intro.is-out { animation: sgbChapterIntroOut .3s ease-in both
   .sgb-quest-pop.is-quest-win .sgb-quest-pop-go { height: 38px; margin-top: 10px; }
   .c2q-spark { display: none; }
 }
+
+/* =========================================================================
+   2027-01-01 — 1장 프롤로그 [▶ 스토리 시작] 버튼
+   쓰는 곳: 스토리 창 남은 항목(.sm-remaining-go) · 이번 장 항목(.nq-row button) · 가이드 카드(.gd-quest-go)
+   출발·시작 느낌의 에메랄드→민트 그라데이션 + 은은한 글로우·호흡 애니메이션 (기존 금색 [수락]과 확 다르게).
+   ========================================================================= */
+@keyframes sgbStoryStartBreath {
+  0%, 100% { box-shadow: 0 2px 0 #0b6b56, 0 0 0 0 rgba(52, 211, 153, 0), 0 0 10px 1px rgba(45, 212, 191, .35); transform: scale(1); }
+  50% { box-shadow: 0 2px 0 #0b6b56, 0 0 0 5px rgba(94, 234, 212, .42), 0 0 18px 5px rgba(45, 212, 191, .78); transform: scale(1.05); }
+}
+.sm-remaining-go.is-story-start,
+.sm-remaining-go.is-story-start.is-story-start,
+#guideDialog .gd-quest-row .gd-quest-go.is-story-start,
+#guideDialog.is-quest-accept .gd-quest-row .gd-quest-go.is-story-start,
+#betaPanel .nq-row button.is-story-start,
+#betaPanel .nq-row button.is-story-start.is-story-start {
+  color: #063c33;
+  border: 1px solid #0f8f78;
+  background: linear-gradient(180deg, #a7f3d0 0%, #34d399 46%, #0ea88b 100%);
+  font-weight: 900;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .45);
+  animation: sgbStoryStartBreath 1.5s ease-in-out infinite;
+}
+#betaPanel .nq-row button.is-story-start { min-width: 92px; padding: 7px 9px; }
+.sm-remaining-row:has(.sm-remaining-go.is-story-start) { padding-right: 120px; }
+#guideDialog .gd-quest-row:has(.gd-quest-go.is-story-start) b { padding-right: 110px; }
+#guideDialog .gd-quest-row:has(.gd-quest-go.is-story-start) p,
+#guideDialog .gd-quest-row:has(.gd-quest-go.is-story-start) small { padding-right: 112px; }
+@media (prefers-reduced-motion: reduce) {
+  .sm-remaining-go.is-story-start,
+  #guideDialog .gd-quest-row .gd-quest-go.is-story-start,
+  #guideDialog.is-quest-accept .gd-quest-row .gd-quest-go.is-story-start,
+  #betaPanel .nq-row button.is-story-start {
+    animation: none;
+    box-shadow: 0 2px 0 #0b6b56, 0 0 12px 2px rgba(45, 212, 191, .55);
+  }
+}
