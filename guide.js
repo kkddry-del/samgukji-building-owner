@@ -246,14 +246,44 @@
         },
       ],
     },
+    /* 2027-01-01 현민 님 — 옥상 '건물주 사무실' 첫 진입 장면 '낯선 방문객'을 세 페이지로 다시 짰다.
+       제안 화자는 장각 그대로, 1페이지는 조조·주인공(문을 두드리는 상황), 2페이지는 장각·주인공(인사와 방문),
+       3페이지는 장각이 떠나고 조조가 의심하는 장면. 페이지마다 큰 인물 그림·배지는 그 페이지의 char 를 따르고,
+       줄 얼굴 아이콘은 줄의 who 를 따른다(장각·조조·주인공 각자의 그림). */
     office: {
       char: "장각",
       title: "낯선 방문객",
-      offer: "아버지가 아끼시던 건물입니다. 언제까지 그 자리에 계실 수 있을지, 두고 보죠.",
-      lines: [
-        { who: "장각", text: "여기 먼지는 아버지 때부터 그대로군요." },
-        { who: "주인공", text: "옛 서랍이 아직 그대로네요." },
-        { who: "장각", text: "아버지가 보시던 자리입니다. 곧 주인이 바뀌겠지만요." },
+      offer: "안녕하세요. 아버님 직장 동료 장각입니다. 잠시 인사드리러 찾아왔습니다.",
+      scenes: [
+        {
+          char: "조조",
+          title: "낯선 방문객",
+          button: "다음",
+          lines: [
+            { who: "조조", text: "누가 찾아오셨는데?" },
+            { who: "주인공", text: "이 시간에 누가 찾아왔지?" },
+          ],
+        },
+        {
+          char: "장각",
+          title: "낯선 방문객",
+          button: "다음",
+          lines: [
+            { who: "장각", text: "안녕하세요. 아버님 직장 동료 장각이라고 합니다." },
+            { who: "주인공", text: "안녕하세요. (공손하게 인사한다)" },
+            { who: "장각", text: "아버님 옛 사무실이죠? 잠시 둘러봐도 될까요?" },
+            { who: "주인공", text: "지금은 정리가 안 돼 있어서요." },
+          ],
+        },
+        {
+          char: "조조",
+          title: "낯선 방문객",
+          button: "계속",
+          lines: [
+            { who: "장각", text: "아, 죄송해요. 제가 무례를 범했네요. 다음에 다시 찾아오겠습니다. (장각이 떠난다)" },
+            { who: "조조", text: "저 사람 남화그룹 사장 아니야? 사람이 겸손하긴 한데 뭔가 찝찝한데. 뭐 찾으러 온 거 아니야?" },
+          ],
+        },
       ],
     },
     /* 첫 매장 개업 — 2026-12-19 개편(현민 님): 오픈 장면 → 채용공고 장면.
@@ -524,10 +554,12 @@
   };
 
   /* 마지막 지점에서만 덧붙는 작별 인사 — 초반 구간이 여기서 끝난다.
-     2026-12-20 — 마지막 지점의 길잡이(노식)가 말한다. */
+     2026-12-20 — 마지막 지점의 길잡이(노식)가 말한다.
+     2027-01-01 현민 님 — 마지막 컷("돈이 급해도, 이 건물에 건 이름은 팔지 마십시오. …그럼, 잘해 보십시오.")이
+     노식이 떠나는 것처럼 들린다며 그 컷 자체를 뺐다. 그래서 작별 인사는 이 한 줄뿐이고,
+     마지막 지점 대사는 3컷(1/3~3/3)으로 끝난다. */
   var CLOSING = [
     "제가 드릴 말씀은 여기까지입니다. 이제는 사장님 몫이죠.",
-    "돈이 급해도, 이 건물에 건 이름은 팔지 마십시오. …그럼, 잘해 보십시오.",
   ];
 
   /* ---------- 흑화 대사 — 반전 뒤에만 쓰는 말 ----------
@@ -826,6 +858,13 @@
         if (figure.dataset.fallback === "1") return;
         figure.dataset.fallback = "1";
         if (currentCharInfo && !currentCharInfo.isGuide) showFigureFallback(currentCharInfo);
+      });
+      /* 2027-01-01 — 인물 그림(.gd-figure img)이 장면 그림보다 늦게 로드되면 그만큼 카드가 아래로 밀려
+         is-story-tall 판정이 늦어질 수 있다(3장 '건물의 부활' 1페이지 간헐 6px 넘침).
+         인물 그림 로드 뒤에도 카드 맞춤을 한 번 더 돈다. */
+      figure.addEventListener("load", function () {
+        if (figure.dataset.fallback === "1") return;
+        scheduleStoryFit();
       });
       figureFallback = document.createElement("div");
       figureFallback.className = "gd-figure-fallback";
@@ -1510,6 +1549,13 @@
     function renderStory(scene, info) {
       clearFilm();
       hidePhoneScene();
+      /* 2027-01-01 — 장면(페이지)마다 큰 인물이 바뀌는 장(STORY.office '낯선 방문객' — 조조 → 장각 → 조조)은
+         scene.char 로 그 페이지의 인물을 따로 지정한다. 없으면 기존처럼 info(장 전체 안내자)를 그대로 쓴다. */
+      var sceneInfo = info;
+      if (scene && scene.char) {
+        sceneInfo = infoForName(scene.char);
+        if (!currentCharInfo || currentCharInfo.name !== sceneInfo.name) setCharacter(sceneInfo);
+      }
       /* 2026-12-26 현민 님 — '아버지의 인연' 스토리 카드: 위쪽 그림을 남화노선 스탠딩 대신 근조화환 단독 누끼로.
          대화 속 남화노선 이름·작은 얼굴 아이콘·대사는 그대로다.
          2026-12-29 — 그 장면을 2줄씩 두 창으로 나눈(scenes) 뒤에도 두 창 모두 화환 · 밝은 대사창 톤을 쓴다
@@ -1529,7 +1575,7 @@
       dialog.classList.remove("is-special-ssr", "is-dialogue", "is-quest-accept");
       tagEl.textContent = scene.badge || "스토리 장면";
       var sceneSpeaker = scene.funeralTurn && scene.lines[0] && scene.lines[0].who;
-      storyKickerEl.textContent = "스토리 · " + (sceneSpeaker || scene.kicker || (info ? info.name : GUIDE_NAME));
+      storyKickerEl.textContent = "스토리 · " + (sceneSpeaker || scene.kicker || (sceneInfo ? sceneInfo.name : GUIDE_NAME));
       storyTitleEl.textContent = scene.title || "";
       /* 2026-12-19 — 장면 그림: 경로가 있는 장만 제목 위에 16:9 로 띄우고, 없으면 숨긴다. */
       if (storyArtWrap && storyArtEl) {
