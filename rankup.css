@@ -347,6 +347,19 @@
    · 버튼: 42px 높이 · 11px 둥글기 — 큰 알약 대신 게임 UI다운 단정한 막대.
    · 넓은 화면(가로 844)은 왼쪽에 보상·버튼, 오른쪽에 조건 목록을 놓는 두 칸 배치로 높이를 줄인다. */
 .st-row.is-open { flex-wrap: wrap; }
+/* 2027-01-01 — [진급]을 연 직원 한 명만 목록 맨 위에 세우는 자리.
+   그리드 밖이라 한 줄을 다 쓰고, 그 카드 **바로 아래**에 진급 패널(.st-rankupbox)이 붙는다.
+   나머지 직원은 그 아래 .st-roster 그리드에 원래 순서대로 남는다. */
+.st-roster-focus { display: block; margin: 2px 0 9px; }
+.st-roster-focus .st-row.is-open {
+  grid-column: auto;
+  border-color: rgba(183, 138, 60, .75);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .8), 0 2px 7px -4px rgba(110, 80, 25, .45);
+}
+.st-roster-focus .st-row.is-open .st-rankupbox { margin-top: 0; }
+/* 카드(얼굴+이름줄)는 한 줄에 나란히 — 글자가 길어도 얼굴 옆이 아니라 얼굴 아래로 떨어지지 않게.
+   (is-open 은 flex-wrap: wrap 이라 flex-basis: auto 인 .st-main 이 긴 문구에서 다음 줄로 넘어갔다) */
+.st-roster-focus .st-row.is-open .st-main { flex: 1 1 0; }
 .st-rankupbox {
   flex: 1 0 100%;
   display: grid; grid-template-columns: minmax(0, 1fr);

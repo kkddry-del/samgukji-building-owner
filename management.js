@@ -7611,6 +7611,9 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
      {name, kind: "manager"|"boss"|"albaPromoted"} — 빈 값(null)이면 깜빡임 없음.
      [진급] 클릭 · 직원 관리 창 닫기 · 다른 조건/창으로 이동하면 비운다. */
   let staffRankupPulse = null;
+  /* 2027-01-01 — [진급]을 열거나 닫은 뒤 선택한 카드를 헤더 바로 아래로 데려올 대상.
+     {name, open} — 한 번 그린 뒤 비운다. 열 때는 맨 위 진급 카드, 닫을 때는 원래 목록의 그 카드. */
+  let staffRankupScroll = null;
   let drawCarry = null; // 채용 후 목록을 갱신하면서 열린 캡슐 결과는 유지한다.
   let scoutName = "";            // 스카우트 제의 확인 창을 연 인물
   let scoutKind = "manager";
@@ -8510,6 +8513,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       if (staffRankupPulse && staffRankupPulse.name === entry.name) staffRankupPulse = null;
       const open_ = staffAction.name === entry.name && staffAction.kind === "rankup";
       staffAction = {name: open_ ? "" : entry.name, kind: open_ ? "" : "rankup"};
+      staffRankupScroll = {name: entry.name, open: !open_};
       render();
     });
     /* 2026-12-31 — 층 증축 조건에서 보내 준 카드의 [진급] 버튼을 금빛으로 깜빡인다(is-qpulse). */
@@ -8527,13 +8531,15 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     }
 
     row.append(face, main);
-    /* 진급 화면은 얼굴·이름 **위**에 펼친다(2026-12-18 현민 님: "진급 버튼 누르면 … 캐릭터
-       아래쪽으로 뜨게 돼 있는데, 이거를 위쪽으로 좀 바꿔줄 수 있을까" · "점장, 부점장 이렇게
-       써 있는데, 위로"). 예적엔 카드 아래에 붙였고, 이제 사다리(알바·사원·대리·과장·부점장·점장)가
-       얼굴 위에 온다. 카드 전체 폭을 쓰는 규칙(.st-rankupbox flex:1 0 100%)은 그대로라
-       한 불에 넓게 쓸이고, 좁은 화면에서도 조건이 한 줄씩 떨어진다. */
+    /* 2027-01-01 — 진급 화면은 카드 **아래**에 붙인다. 예전에는 얼굴 위에 올렸는데, 그러면 그리드
+       앞줄 카드 밑에 다른 사람의 진급 조건이 먼저 보여 "내가 고른 캐릭터가 아니다"로 읽혔다
+       (현민 님 "캐릭터에서 진급버튼을 누르면 이렇게 내가 선택한 캐릭의 앞에 캐릭이 위에 보여").
+       이제 진급을 연 직원은 맨 위 한 줄에 혼자 놓고(renderStaff 의 .st-roster-focus), 그 카드 바로
+       아래에 이 패널이 이어지며 나머지 직원은 그 아래 그리드에 원래 순서대로 남는다.
+       카드 전체 폭을 쓰는 규칙(.st-rankupbox flex:1 0 100%)은 그대로라 좁은 화면에서도 조건이
+       한 줄씩 떨어진다. */
     if (staffAction.name === entry.name && staffAction.kind === "rankup") {
-      row.insertBefore(staffRankupPanel(entry), row.firstChild);
+      row.append(staffRankupPanel(entry));
     }
     return row;
   }
@@ -8608,7 +8614,11 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     const close = node("button", "닫기", "ru-btn");
     close.type = "button";
     close.setAttribute("data-rankup-close", entry.name);
-    close.addEventListener("click", () => { staffAction = {name: "", kind: ""}; render(); });
+    close.addEventListener("click", () => {
+      staffAction = {name: "", kind: ""};
+      staffRankupScroll = {name: entry.name, open: false};
+      render();
+    });
     /* 캡션은 옅은 회색 한 줄 — 직책은 아래 「매장 배치」에서 바꾼다는 것만 조용히 알린다. */
     const note = node("p", "직책(점장·부점장)은 아래 「매장 배치」에서 바꿉니다.", "st-rankup-note");
 
@@ -9157,14 +9167,27 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       body.append(empty);
     } else {
       body.append(node("p", "점장 채용·직원 채용에서 뽑은 이름 있는 직원입니다. 얼굴을 누르면 레벨·상태창이 열리고, 한 사람씩 해고·월급인상·진급을 할 수 있습니다. 이름 없이 숫자로 모집한 알바는 아래 「일반 직원(알바)」에서 봅니다.", "panel-section-note"));
+      /* 2027-01-01 — [진급]을 연 직원은 목록 맨 위에 한 명만 따로 세운다(바로 아래에 진급 패널).
+         앞줄에 있던 다른 직원이 위에 남아 엉뚱한 사람의 진급 조건처럼 보이지 않게, 나머지 직원은
+         진급 패널 아래 그리드에 원래 순서 그대로 둔다(현민 님 "나머지 캐릭들은 아래로"). */
+      const focused = staffAction.kind === "rankup"
+        ? roster.find(entry => entry.name === staffAction.name) || null
+        : null;
+      if (focused) {
+        const focusWrap = node("div", "", "st-roster-focus");
+        focusWrap.setAttribute("data-rankup-focus", focused.name);
+        focusWrap.append(staffRosterRow(focused, business));
+        body.append(focusWrap);
+      }
       for (const [title, group] of [
         ["점장 · 부점장", roster.filter(entry => entry.character)],
         ["직원 · 알바", roster.filter(entry => !entry.character)],
       ]) {
-        if (!group.length) continue;
-        body.append(node("h3", title + " " + group.length + "명", "panel-section-title"));
+        const rest = focused ? group.filter(entry => entry.name !== focused.name) : group;
+        if (!rest.length) continue;
+        body.append(node("h3", title + " " + rest.length + "명", "panel-section-title"));
         const list = node("div", "", "st-roster");
-        for (const entry of group) list.append(staffRosterRow(entry, business));
+        for (const entry of rest) list.append(staffRosterRow(entry, business));
         body.append(list);
       }
       const payTotal = roster.reduce((sum, entry) => sum + salaryOf(business, entry.name), 0);
@@ -21601,6 +21624,15 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* 행사 진행 중에만 헤더 오른쪽의 작은 [행사 종료] 버튼 — renderEvent 가 다시 켠다. */
     eventHeadEnd.hidden = true;
     renderers[panel](getBusiness());
+    /* 2027-01-01 — [진급]을 열거나 닫은 직후 선택한 카드의 맨 윗줄이 sticky 헤더 바로 아래에 오게 맞춘다. */
+    if (panel === "staff" && staffRankupScroll) {
+      const want = staffRankupScroll;
+      staffRankupScroll = null;
+      window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+        if (!dialog.open || panel !== "staff") return;
+        scrollStaffRankupFocus(want.name, want.open);
+      }));
+    }
     /* 증축 카드 미니어처의 앞 상태 — 건물 관리가 아닌 창을 그리면 비워 둔다(다음에 열 때 옛 상태로 애니메이션이 튀지 않게) */
     if (panel !== "bld") bldMiniPrev = null;
     /* 공사 중인 층이 있으면 그동안 카운트다운 시계를 돌린다. */
@@ -21644,6 +21676,34 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (typeof dialog.scrollTo === "function") dialog.scrollTo({top: target, behavior: reduce ? "auto" : "smooth"});
     else dialog.scrollTop = target;
+  }
+
+  /* 2027-01-01 — [진급] 카드 스크롤: 열었을 때는 맨 위 .st-roster-focus 의 카드,
+     닫았을 때는 그 직원이 돌아온 원래 목록의 섹션 제목을 sticky 헤더(panel-head) 바로 아래에 맞춘다.
+     계산 방식은 scrollToDrawMachine 과 같다 — 헤더 높이와 스크롤 위치를 실제로 재서 맞춘다. */
+  function scrollStaffRankupFocus(name, open) {
+    let anchor = null;
+    if (open) {
+      const wrap = [...body.querySelectorAll(".st-roster-focus")]
+        .find(el => el.getAttribute("data-rankup-focus") === name);
+      anchor = wrap ? wrap.querySelector(".st-row") : null;
+    } else {
+      /* 닫은 뒤에는 원래 그리드의 그 직원이 있는 목록 맨 위(섹션 제목)를 보여 준다 —
+         전체 목록이 원래 순서로 돌아온 화면이 한눈에 들어오게. */
+      const row = [...body.querySelectorAll(".st-roster .st-row")]
+        .find(el => el.getAttribute("data-staff") === name) || null;
+      const list = row ? row.closest(".st-roster") : null;
+      const heading = list ? list.previousElementSibling : null;
+      anchor = heading && heading.classList.contains("panel-section-title") ? heading : row;
+    }
+    if (!anchor) return;
+    const frame = dialog.getBoundingClientRect();
+    const head = dialog.querySelector(".panel-head");
+    const anchorTop = anchor.getBoundingClientRect().top - frame.top + dialog.scrollTop;
+    const headBottom = head ? Math.max(0, head.getBoundingClientRect().bottom - frame.top) : 0;
+    const max = Math.max(0, dialog.scrollHeight - dialog.clientHeight);
+    const target = Math.max(0, Math.min(anchorTop - headBottom - 8, max));
+    dialog.scrollTop = target;
   }
 
   function open(key, options = {}) {
@@ -21806,6 +21866,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     if (key === "myeongmul" && typeof famousPanelShowTab === "function") famousPanelShowTab(options.section === "evidence" ? "evidence" : "famous");
     Object.assign(staffRelicView, {open: false, slot: 0, grade: "전체", notice: "", focus: ""});
     staffAction = {name: "", kind: ""};
+    staffRankupScroll = null;
     /* 2026-12-31 — 층 증축 조건에서 넘어온 [진급] 깜빡임 대상. 다른 창을 열거나 다른 조건을 누르면
        이 값이 바뀌거나 비워져 이전 깜빡임이 남지 않는다. */
     staffRankupPulse = options && options.rankupPulse && options.rankupPulse.name
