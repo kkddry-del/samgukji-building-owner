@@ -196,6 +196,15 @@
     return out;
   }
 
+  /* 2027-01-01 — 보상 미리보기 아이콘은 management.js 의 공용 인라인 SVG(SGBRewardIconSvg)를 그대로 쓴다.
+     완료 팝업 타일과 같은 그림이다. · cash: 에메랄드 지폐 다발 + 금색 띠지 · ticket: 하늘·파랑 티켓 + 사람 실루엣
+     (예전에는 ticket 이 exp 와 같은 별을 써서 헷갈렸다 — 현민 님 #70647.)
+     SGBRewardIconSvg 가 없을 때를 대비해 최소 그림만 안에 둔다. */
+  function rewardIconSvg(kind, uid) {
+    if (typeof window.SGBRewardIconSvg === "function") return window.SGBRewardIconSvg(kind, uid);
+    if (kind === "exp") return '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6.1L12 16.9 6.6 19.7l1.2-6.1L3.3 9.4l6.1-.8z" fill="currentColor"/></svg>';
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2.5" stroke-linecap="round"/></svg>';
+  }
   var POINTS = ["contract", "office", "open", "lot", "hire"];
   /* 제안 순서 — POINTS 는 초반 다섯 지점(완료 판정) 그대로 두고, 제안 정렬·재제안에만 이 순서를 쓴다.
      2026-12-29 현민 님 — 노식 '첫 점장 면접' 장면 삭제: openManager 는 제안 순서에서 뺐다(화면에 띄우지 않는다). */
@@ -2186,10 +2195,10 @@
           var rwRow = document.createElement("div");
           rwRow.className = "gd-mission-rw";
           var rwIcons = {
-            cash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/></svg>',
-            exp: '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6.1L12 16.9 6.6 19.7l1.2-6.1L3.3 9.4l6.1-.8z" fill="currentColor"/></svg>',
-            ticket: '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6.1L12 16.9 6.6 19.7l1.2-6.1L3.3 9.4l6.1-.8z" fill="currentColor"/></svg>',
-            other: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2.5" stroke-linecap="round"/></svg>'
+            cash: rewardIconSvg("cash", "gd"),
+            exp: rewardIconSvg("exp", "gd"),
+            ticket: rewardIconSvg("ticket", "gd"),
+            other: rewardIconSvg("other", "gd")
           };
           rewardParts.slice(0, 4).forEach(function (part) {
             var item = document.createElement("div");

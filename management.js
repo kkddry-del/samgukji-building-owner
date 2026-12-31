@@ -23380,6 +23380,50 @@ function SGBQuestWinParseText(text, rewardItems) {
   });
   return { tiles: tiles, unparsed: unparsed };
 }
+/* 2027-01-01 현민 님 — 퀘스트 보상 타일 아이콘(인라인 SVG) 한 벌.
+   퀘스트 수락 모달(guide.js 보상 미리보기 .gd-mission-rwic)과 완료 팝업 타일(.c2q-tile-ic)이 같은 그림을 쓴다.
+   · cash   : 에메랄드빛 지폐 두 장(뒷장은 살짝 비스듬히) + 가운데 금색 띠지.
+              예전 갈색 선화 지폐가 돈처럼 안 보인다는 요청(2027-01-01 06:54)으로 교체.
+   · exp    : 황금 별(모양 그대로, currentColor).
+   · ticket : 하늘·파랑 뽑기권 티켓 + 사람 실루엣 — 하단 [직원 채용] 버튼 계열 색.
+              예전에는 경험치와 같은 별을 써서 헷갈렸다(현민 님 #70647: "직원뽑기권 아이콘이 경험치랑 같아서 헷깔려").
+   · other  : 시계(알아보지 못한 보상).
+   uid 는 svg 안 그라데이션·clipPath id 가 문서 안에서 겹치지 않게 붙이는 접두어다. */
+function SGBRewardIconSvg(kind, uid) {
+  const p = String(uid || "sgbri");
+  if (kind === "cash") {
+    return '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+      + '<defs>'
+      + '<linearGradient id="' + p + '-c-bk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1FA873"/><stop offset="1" stop-color="#0A6B49"/></linearGradient>'
+      + '<linearGradient id="' + p + '-c-fr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5AE4A0"/><stop offset=".5" stop-color="#22BE79"/><stop offset="1" stop-color="#0E9860"/></linearGradient>'
+      + '<linearGradient id="' + p + '-c-gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1A6"/><stop offset=".5" stop-color="#FFD24A"/><stop offset="1" stop-color="#EFA51F"/></linearGradient>'
+      + '<clipPath id="' + p + '-c-cl"><rect x="2.2" y="6.6" width="19.6" height="13.2" rx="3.2"/></clipPath>'
+      + '</defs>'
+      + '<rect x="3.3" y="3.3" width="18" height="12.4" rx="3" fill="url(#' + p + '-c-bk)" transform="rotate(-8 12 9.5)"/>'
+      + '<rect x="2.2" y="6.6" width="19.6" height="13.2" rx="3.2" fill="url(#' + p + '-c-fr)"/>'
+      + '<rect x="3.7" y="8.1" width="16.6" height="10.2" rx="1.9" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".75"/>'
+      + '<g clip-path="url(#' + p + '-c-cl)">'
+      + '<rect x="9.7" y="6.6" width="4.6" height="13.2" fill="url(#' + p + '-c-gd)"/>'
+      + '<rect x="9.7" y="6.6" width="1.2" height="13.2" fill="#fff" opacity=".35"/>'
+      + '<rect x="12.9" y="6.6" width="1.4" height="13.2" fill="#7A4A00" opacity=".10"/>'
+      + '</g>'
+      + '</svg>';
+  }
+  if (kind === "ticket") {
+    return '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+      + '<defs><linearGradient id="' + p + '-t-bd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#57DAF3"/><stop offset=".5" stop-color="#1A86CF"/><stop offset="1" stop-color="#0A4A86"/></linearGradient></defs>'
+      + '<path d="M5.7 5.3H18.3A3.4 3.4 0 0 1 21.7 8.7V9.55A2.45 2.45 0 0 0 21.7 14.45V15.3A3.4 3.4 0 0 1 18.3 18.7H5.7A3.4 3.4 0 0 1 2.3 15.3V14.45A2.45 2.45 0 0 0 2.3 9.55V8.7A3.4 3.4 0 0 1 5.7 5.3Z" fill="url(#' + p + '-t-bd)"/>'
+      + '<circle cx="12" cy="10.35" r="2.05" fill="#fff"/>'
+      + '<path d="M8.3 16.75c0-2.6 1.55-4.1 3.6-4.1s3.6 1.5 3.6 4.1z" fill="#fff"/>'
+      + '</svg>';
+  }
+  if (kind === "other") {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2.5" stroke-linecap="round"/></svg>';
+  }
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6.1L12 16.9 6.6 19.7l1.2-6.1L3.3 9.4l6.1-.8z" fill="currentColor"/></svg>';
+}
+window.SGBRewardIconSvg = SGBRewardIconSvg;
+
 function SGBBuildQuestWinTile(spec) {
   const card = document.createElement("div");
   card.className = "sgb-reward-item is-" + spec.kind;
@@ -23395,9 +23439,7 @@ function SGBBuildQuestWinTile(spec) {
     const ic = document.createElement("span");
     ic.className = "c2q-tile-ic";
     ic.setAttribute("aria-hidden", "true");
-    ic.innerHTML = spec.kind === "cash"
-      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="6" width="19" height="12" rx="2.6"/><circle cx="12" cy="12" r="2.7"/><path d="M12 10.2v3.6M10.7 11h2.6M10.7 12.6h2.6" stroke-width="1.3" stroke-linecap="round"/></svg>'
-      : '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6.1L12 16.9 6.6 19.7l1.2-6.1L3.3 9.4l6.1-.8z" fill="currentColor"/></svg>';
+    ic.innerHTML = SGBRewardIconSvg(spec.kind, "qpop");
     art.append(ic);
   }
   const copy = document.createElement("div");

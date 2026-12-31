@@ -315,37 +315,45 @@
   box-shadow: none; cursor: default;
 }
 
-/* ---------- 스토리 장면 — 반투명 내레이션 카드 ---------- */
+/* ---------- 스토리 장면 — 반투명 내레이션 카드 ----------
+   2027-01-01 현민 님 (#70668 "여기 대화창 좀만더 밝게… 톤만 좀 더 밝은 느낌으로") —
+   짙은 다크브라운/블랙(rgba(44,30,13,.88) → rgba(25,16,7,.9))을 따뜻한 미디엄 웜브라운
+   (rgba(94,70,44,.94) → rgba(63,46,28,.95))으로 한 단계 올리고, 골드 테두리·고급스러운 무드·
+   레이아웃·글자 크기·패딩은 그대로 둔다. 내부 대사 칸(.has-who)은 패널보다 살짝 밝은
+   반투명 톤 + 선명한 골드 테두리, 크림 글씨 대비는 WCAG AA 이상(실측 4.6:1~11:1).
+   is-wreath("아버지의 인연")의 한지 베이지 밝은 창은 그대로다. */
 #guideDialog .gd-story { position: relative; z-index: 3; width: 100%; }
 #guideDialog .gd-story-card {
   width: 100%; padding: 13px 14px 12px; border-radius: 16px;
-  border: 1.5px solid rgba(240, 207, 132, .85);
-  background: linear-gradient(180deg, rgba(44, 30, 13, .88), rgba(25, 16, 7, .9));
-  color: #fbf0d6;
-  box-shadow: 0 0 0 1px rgba(255, 240, 200, .18) inset, 0 18px 36px -14px rgba(0, 0, 0, .85);
+  border: 1.5px solid rgba(247, 219, 152, .92);
+  background: linear-gradient(180deg, rgba(94, 70, 44, .94), rgba(63, 46, 28, .95));
+  color: #fff5df;
+  box-shadow: 0 0 0 1px rgba(255, 243, 208, .26) inset, 0 18px 36px -14px rgba(0, 0, 0, .78);
   -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
   max-height: calc(100dvh - 28px); overflow-y: auto; overscroll-behavior: contain;
   animation: gd-card-in .3s cubic-bezier(.22, .9, .3, 1) both;
 }
 #guideDialog .gd-story-kicker {
   display: inline-block; padding: 3px 9px; border-radius: 999px;
-  border: 1px solid rgba(232, 200, 119, .6); background: rgba(232, 200, 119, .14);
-  color: #ffe7a8; font: 800 10px/1.2 var(--font-sans); letter-spacing: .1em;
+  border: 1px solid rgba(247, 219, 152, .72); background: rgba(255, 231, 168, .2);
+  color: #fff2cc; font: 800 10px/1.2 var(--font-sans); letter-spacing: .1em;
 }
 #guideDialog .gd-story-title {
   margin: 8px 0 0; font: 700 20px/1.25 var(--font-serif);
-  color: #ffe7a8; letter-spacing: -.01em; word-break: keep-all;
+  color: #ffedbe; letter-spacing: -.01em; word-break: keep-all;
 }
 #guideDialog .gd-story-lines { margin-top: 8px; display: grid; gap: 7px; }
 #guideDialog .gd-story-line {
   margin: 0; font-size: 14.5px; line-height: 1.68; font-weight: 600;
-  color: #f8eed8; word-break: keep-all; letter-spacing: -.005em;
+  color: #fff8ec; word-break: keep-all; letter-spacing: -.005em;
 }
 /* 2026-12-19 — 인물이 줄에 서는 스토리 장면(6장 필의 동창 조조). 줄 앞에 얼굴 사진과 이름을 붙인다. */
 #guideDialog .gd-story-line.has-who {
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px;
   padding: 6px 8px; border-radius: 10px;
-  background: rgba(24, 16, 8, .34); border: 1px solid rgba(246, 217, 141, .28);
+  background: linear-gradient(180deg, rgba(255, 241, 212, .16), rgba(255, 234, 196, .09));
+  border: 1px solid rgba(248, 222, 160, .5);
+  box-shadow: 0 1px 0 rgba(255, 250, 235, .14) inset;
 }
 #guideDialog .gd-story-face {
   flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; overflow: hidden;
@@ -354,18 +362,37 @@
   background: linear-gradient(180deg, #f4d58c, #d5a24a); border: 1px solid rgba(246, 217, 141, .85);
 }
 #guideDialog .gd-story-face img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
-#guideDialog .gd-story-who { color: #f6d98d; font-weight: 800; font-size: 13px; letter-spacing: -.01em; }
+#guideDialog .gd-story-who { color: #ffeab8; font-weight: 800; font-size: 13px; letter-spacing: -.01em; }
 #guideDialog .gd-story-text { flex: 1 1 100%; }
 /* 2026-12-19 — 장면 그림(16:9 webp): 제목 위에 띄우고 모바일 세로 화면에서도 넘치지 않게 높이를 묶는다. */
 #guideDialog .gd-story-art {
   width: 100%; aspect-ratio: 16 / 9; max-height: 30vh;
   margin: 0 0 9px; border-radius: 10px; overflow: hidden;
-  border: 1px solid rgba(246, 217, 141, .5); background: #1a1208;
+  border: 1px solid rgba(247, 219, 152, .58); background: #2a1e12;
 }
 #guideDialog .gd-story-art[hidden] { display: none; }
 #guideDialog .gd-story-art img {
   display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%;
 }
+/* 2027-01-01 현민 님 (#70750 "그림 배경이랑 창배경의 톤이 너무 달라") — 장면 그림(16:9)이 얹히는
+   스토리 창(2장 '텃밭에서의 만남' 등)은 그림의 밝은 낮 톤과 어울리게 공통 창보다 한 단계 더 밝고
+   따뜻한 웜브라운으로 올린다(같은 .gd-story-card · 골드 테두리 · 레이아웃 그대로, 글씨 대비 AA 이상).
+   is-wreath(한지 베이지) 창은 뒤에 나오는 규칙이 그대로 덮어쓴다. */
+#guideDialog .gd-story-card:has(.gd-story-art:not([hidden])) {
+  border-color: rgba(250, 226, 166, .94);
+  background: linear-gradient(180deg, rgba(108, 82, 53, .95), rgba(76, 57, 36, .96));
+  box-shadow: 0 0 0 1px rgba(255, 243, 208, .28) inset, 0 18px 36px -14px rgba(0, 0, 0, .72);
+}
+#guideDialog .gd-story-card:has(.gd-story-art:not([hidden])) .gd-story-kicker {
+  border-color: rgba(250, 226, 166, .78); background: rgba(255, 232, 172, .22); color: #fff4d2;
+}
+#guideDialog .gd-story-card:has(.gd-story-art:not([hidden])) .gd-story-title { color: #ffeec2; }
+#guideDialog .gd-story-card:has(.gd-story-art:not([hidden])) .gd-story-line { color: #fffaf0; }
+#guideDialog .gd-story-card:has(.gd-story-art:not([hidden])) .gd-story-line.has-who {
+  background: linear-gradient(180deg, rgba(255, 241, 212, .12), rgba(255, 234, 196, .07));
+  border-color: rgba(250, 226, 166, .55);
+}
+#guideDialog .gd-story-card:has(.gd-story-art:not([hidden])) .gd-story-who { color: #fff2cc; }
 @media (orientation: landscape) and (max-height: 560px) {
   #guideDialog .gd-story-art { max-height: 24vh; margin-bottom: 6px; }
 }
@@ -764,8 +791,8 @@
 #guideDialog .gd-phone-card { padding: 12px 13px 11px; }
 #guideDialog .gd-phone-direction {
   margin: 8px 0 0; padding: 6px 9px; border-radius: 10px;
-  border: 1px dashed rgba(246, 217, 141, .42); background: rgba(24, 16, 8, .34);
-  color: #f3dfb6; font-size: 12px; font-weight: 800; line-height: 1.4;
+  border: 1px dashed rgba(248, 222, 160, .5); background: rgba(255, 241, 212, .10);
+  color: #fbeac8; font-size: 12px; font-weight: 800; line-height: 1.4;
   letter-spacing: -.01em; word-break: keep-all; text-align: center;
 }
 #guideDialog .gd-phone-direction::before { content: "▶ "; font-size: 8px; color: #d8b165; }
@@ -773,12 +800,12 @@
 #guideDialog .gd-phone-line {
   display: flex; flex-direction: column; gap: 4px;
   padding: 6px 9px 7px; border-radius: 10px;
-  border: 1px solid rgba(246, 217, 141, .3); background: rgba(24, 16, 8, .34);
+  border: 1px solid rgba(248, 222, 160, .42); background: rgba(255, 241, 212, .10);
 }
 #guideDialog .gd-phone-line.is-voice {
-  border-color: rgba(246, 217, 141, .55);
-  background: rgba(38, 26, 12, .6);
-  box-shadow: 0 0 0 1px rgba(255, 233, 170, .12) inset;
+  border-color: rgba(250, 226, 168, .64);
+  background: rgba(255, 231, 180, .18);
+  box-shadow: 0 0 0 1px rgba(255, 236, 190, .16) inset;
 }
 #guideDialog .gd-phone-line-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 #guideDialog .gd-phone-line-head .gd-story-face { width: 22px; height: 22px; font-size: 11px; }
@@ -786,17 +813,17 @@
 #guideDialog .gd-phone-voice-badge {
   display: inline-flex; align-items: center; gap: 4px;
   padding: 2px 8px 2px 6px; border-radius: 999px;
-  border: 1px solid rgba(246, 217, 141, .8);
-  background: linear-gradient(180deg, rgba(246, 217, 141, .26), rgba(168, 123, 44, .22));
-  color: #ffe7a8; font: 800 11px/1.3 var(--font-sans); letter-spacing: -.01em; white-space: nowrap;
+  border: 1px solid rgba(250, 226, 168, .85);
+  background: linear-gradient(180deg, rgba(255, 231, 168, .3), rgba(180, 134, 50, .24));
+  color: #fff0c6; font: 800 11px/1.3 var(--font-sans); letter-spacing: -.01em; white-space: nowrap;
 }
 #guideDialog .gd-phone-ico { width: 12px; height: 12px; fill: currentColor; flex: 0 0 auto; }
 #guideDialog .gd-phone-voice-note {
   display: inline-flex; align-items: center; gap: 4px;
-  font: 800 10px/1.2 var(--font-sans); color: #e2c88b; letter-spacing: .01em;
+  font: 800 10px/1.2 var(--font-sans); color: #f9efd7; letter-spacing: .01em;
 }
 #guideDialog .gd-phone-wave { display: inline-flex; align-items: center; gap: 2px; height: 9px; }
-#guideDialog .gd-phone-wave i { display: block; width: 2px; border-radius: 1px; background: #e8c57c; animation: gd-phone-wave 1s ease-in-out infinite; }
+#guideDialog .gd-phone-wave i { display: block; width: 2px; border-radius: 1px; background: #f4d999; animation: gd-phone-wave 1s ease-in-out infinite; }
 #guideDialog .gd-phone-wave i:nth-child(1) { height: 4px; animation-delay: 0s; }
 #guideDialog .gd-phone-wave i:nth-child(2) { height: 8px; animation-delay: .15s; }
 #guideDialog .gd-phone-wave i:nth-child(3) { height: 5px; animation-delay: .3s; }
@@ -804,7 +831,7 @@
 @keyframes gd-phone-wave { 0%, 100% { transform: scaleY(.55); } 50% { transform: scaleY(1); } }
 #guideDialog .gd-phone-say {
   margin: 0; font-size: 14px; line-height: 1.55; font-weight: 600;
-  color: #f8eed8; word-break: keep-all; letter-spacing: -.005em;
+  color: #fff6e4; word-break: keep-all; letter-spacing: -.005em;
 }
 
 /* 전화 장면에서만 서는 주인공 한 명 — 남화노선 그림·명패는 숨긴다. */
@@ -1182,7 +1209,8 @@
   display: grid; place-items: center; border: 0;
   background: #fff; color: #B47B1A; box-shadow: 0 2px 5px rgba(30,45,64,.09);
 }
-#guideDialog.is-quest-accept .gd-mission-rwic svg { width: 16px; height: 16px; }
+/* 2027-01-01 — 보상 아이콘을 16→20px 로 키운다(칩 30px 그대로). 컬러 지폐·티켓 그림이 작은 크기에서도 또렷하게 보이도록. */
+#guideDialog.is-quest-accept .gd-mission-rwic svg { width: 20px; height: 20px; }
 #guideDialog.is-quest-accept .gd-mission-rwtxt { min-width: 0; display: block; }
 #guideDialog.is-quest-accept .gd-mission-rwtxt small {
   display: block; margin: 0; font: 600 10px/1.15 var(--font-sans); color: #8B9BAD;
