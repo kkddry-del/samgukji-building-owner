@@ -1355,3 +1355,19 @@
   #guideDialog.is-dialogue .gd-line { padding: 8px 12px 0; font-size: 13px; line-height: 1.5; }
   #guideDialog.is-dialogue .gd-foot { padding: 8px 12px 10px; }
 }
+
+/* =========================================================================
+   2026-12-31 — 세로 화면에서 대사가 길어 스토리 카드가 화면 아래로 넘치는 장면만 압축
+   (6장 '반갑지 않은 손님' — 두 줄짜리 대사 3개 + 내레이션으로 카드가 844px 화면 밖까지 내려가 [계속] 단추가 잘리던 것).
+   guide.js fitStoryCard 가 카드 아랫변이 화면을 넘을 때만 #guideDialog.is-story-tall 을 붙인다.
+   인물 그림·장면 그림·화자 얼굴은 그대로 두고 카드 여백·줄 간격·글자만 조금 줄인다.
+   ========================================================================= */
+@media (orientation: portrait) {
+  #guideDialog.is-story-tall .gd-story-card { padding: 10px 13px 10px; }
+  #guideDialog.is-story-tall .gd-story-art { margin-bottom: 6px; }
+  #guideDialog.is-story-tall .gd-story-title { margin-top: 5px; font-size: 18px; }
+  #guideDialog.is-story-tall .gd-story-lines { margin-top: 5px; gap: 5px; }
+  #guideDialog.is-story-tall .gd-story-line { font-size: 13.5px; line-height: 1.55; }
+  #guideDialog.is-story-tall .gd-story-line.has-who { padding: 4px 7px; }
+  #guideDialog.is-story-tall .gd-story-next { margin-top: 7px; margin-bottom: 2px; min-height: 42px; }
+}

@@ -20500,9 +20500,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const gate = state.chapter === 13 && typeof qs.boardGate === "function" ? qs.boardGate(business) : null;
     const gateBlocked = Boolean(gate && !gate.ok && !seen && !finished);
     const screen = gateBlocked ? "gate" : !seen && pres.scene ? "scene" : finished ? "done" : "progress";
-    /* 스토리 장면 줄 — 문자열이거나 인물이 서는 줄 {who, text}(6장 텃밭의 조조) 둘 다 받는다. */
+    /* 스토리 장면 줄 — 문자열이거나 인물이 서는 줄 {who, text}(6장 텃밭의 조조) 둘 다 받는다.
+       2026-12-31 — 대사 속 {owner} 는 fillStoryOwnerToken 으로 건물주 이름을 채운다. */
     const sceneLineText = line => (line && typeof line === "object"
-      ? ((line.who ? line.who + " — " : "") + (line.text || "")) : (line || ""));
+      ? ((line.who ? line.who + " — " : "") + fillStoryOwnerToken(line.text || "")) : fillStoryOwnerToken(line || ""));
 
     /* 2026-12-21 (#51477) → 2026-12-22 — 스토리 창 남은 항목의 [완료]. 접힌 목록(questRow)과 같은
        SGBQuestStory.claim 을 쓰고, 수령한 뒤에는 이 창을 같은 스크롤 자리에서 다시 그린다. */
@@ -23643,6 +23644,22 @@ function SGBShowChapterTitle(opts) {
 }
 window.SGBShowChapterTitle = SGBShowChapterTitle;
 
+/* 2026-12-31 — 스토리 장면 대사의 {owner} 를 건물주 이름으로 바꾼다(guide.js fillOwnerTokens 와 같은 규칙).
+   6장 '반갑지 않은 손님' 장각 대사가 {owner} 를 쓰므로 스토리 패널의 장면 미리보기·지난 이야기·
+   특별 장면 모달(SGBShowStoryScene) 줄에서도 같은 치환을 해 둔다. 이름이 비어 있으면 "주인공". */
+function fillStoryOwnerToken(text) {
+  let name = "";
+  try {
+    const saved = JSON.parse(window.localStorage.getItem("sgb_beta_profile") || "null");
+    if (saved && typeof saved.charName === "string") name = saved.charName.trim();
+  } catch (error) { name = ""; }
+  if (!name) {
+    const hud = document.getElementById("profileName");
+    if (hud) name = String(hud.textContent || "").replace(/\s*\(건물주\)\s*$/, "").trim();
+  }
+  return String(text == null ? "" : text).replace(/\{owner\}/g, name || "주인공");
+}
+
 /* 2026-12-20 UI 2단계 — 특별 스토리 장면 모달(11장 아웃트로 · 12장 초선 오프닝 · 시즌 2 예고 엔딩).
    장 완료 모달(.sgb-clear-pop)과 같은 금빛 모양을 쓰되, {who, text} 대사를 줄마다 얼굴·화자 이름과 함께
    보여 주고 장면이 여럿이면 [다음]으로 한 컷씩 넘긴다(초선 → 동탁 → 여포 시차 3컷).
@@ -23809,7 +23826,7 @@ function SGBShowStoryScene(opts) {
       }
       const text = document.createElement("span");
       text.className = "sgb-scene-text";
-      text.textContent = entry.text || "";
+      text.textContent = fillStoryOwnerToken(entry.text || "");
       row.append(text);
       if (live && who) {
         const name = row.querySelector("b");

@@ -1129,6 +1129,8 @@
 
       document.body.append(dialog);
       applyDark();
+      /* 2026-12-31 — 창 크기가 바뀌면(회전 등) 스토리 카드 넘침을 다시 잰다. */
+      if (window.addEventListener) window.addEventListener("resize", function () { scheduleStoryFit(); });
       return dialog;
     }
 
@@ -1445,6 +1447,23 @@
       return;
     }
 
+    /* 2026-12-31 — 세로 화면에서 대사가 길어 스토리 카드가 화면 아래로 넘치면(6장 '반갑지 않은 손님' — 2줄 대사 3줄 + 내레이션)
+       .is-story-tall 을 붙인다. guide.css 가 그 장면만 카드 여백·줄 간격을 조금 압축해 [계속] 버튼까지 한 화면에 보이게 한다.
+       넘치지 않는 스토리 장면은 예전 모양 그대로다. */
+    function fitStoryCard() {
+      if (!dialog) return;
+      dialog.classList.remove("is-story-tall");
+      if (!dialog.open || !dialog.classList.contains("is-story")) return;
+      var card = dialog.querySelector(".gd-story-card");
+      if (!card) return;
+      var r = card.getBoundingClientRect();
+      if (r.height > 0 && r.bottom > window.innerHeight - 4) dialog.classList.add("is-story-tall");
+    }
+    function scheduleStoryFit() {
+      if (typeof window.requestAnimationFrame === "function") window.requestAnimationFrame(fitStoryCard);
+      else window.setTimeout(fitStoryCard, 0);
+    }
+
     function renderStory(scene, info) {
       clearFilm();
       hidePhoneScene();
@@ -1547,6 +1566,7 @@
       if (storyGoBtn) storyGoBtn.textContent = scene.button || "계속";
       cardEl.hidden = true;
       if (storyGoBtn) storyGoBtn.focus({ preventScroll: true });
+      scheduleStoryFit();
     }
 
     /* ── 남화노선 전화 장면 (2026-12-21) ───────────────────────────────────
