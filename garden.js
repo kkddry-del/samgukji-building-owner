@@ -1244,7 +1244,10 @@ window.SGBGarden = (() => {
       const cell = cells[n - 1].cell;
       cell.classList.add("is-new");
       setTimeout(() => cell.classList.remove("is-new"), 900);
-      cell.scrollIntoView({block: "center", behavior: reduced ? "auto" : "smooth"});
+      /* 2027-01-01 현민 님 — 예전에는 cell.scrollIntoView 가 1024×864 장면 상자(.gd-world)의
+         숨은 스크롤까지 움직여 배경을 위로 밀어 올렸고, 그 아래 초록색 빈 띠가 드러났다.
+         장면 상자가 아닌 바깥 패널만 움직이게 viewport 기준으로 스크롤한다. */
+      viewport.scrollIntoView({block: "center", behavior: reduced ? "auto" : "smooth"});
       if (cardBed === bedByN(n)) renderCard(bedByN(n));
     }
     buyBuy.addEventListener("click", () => roundBuy("buy"));

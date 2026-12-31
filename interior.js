@@ -762,6 +762,10 @@
       namedStaffList(business).forEach(function (p) {
         if (p && (Number(p.floor) || (typeof p.lot === "number" && p.lot >= 0))) used.add(p.name);
       });
+      /* 텃밭에서 일하는 점장·직원은 가게 자동 배치에서 뺀다(2027-01-01 현민 님). */
+      if (typeof gardenWorkersOf === "function") {
+        gardenWorkersOf(business).forEach(function (name) { if (name) used.add(name); });
+      }
       var count = 0;
       ["manager", "vice"].forEach(function (role) {
         if (postOf(store, role)) return;
@@ -770,7 +774,8 @@
         store[role === "vice" ? "viceManager" : "manager"] = name;
         used.add(name); count++;
       });
-      waitingNamedStaff(business).forEach(function (p) {
+      var staffPool = typeof availableNamedStaff === "function" ? availableNamedStaff(business) : waitingNamedStaff(business);
+      staffPool.forEach(function (p) {
         if (storeStaffOf(store) >= 3 || used.has(p.name)) return;
         if (moveNamedStaff(business, p, level)) { used.add(p.name); count++; }
       });
@@ -2515,6 +2520,9 @@
       }
       var secretary = readSecretary(business);
       if (secretary && secretary.name === name) return "사무실 비서";
+      /* 2027-01-01 현민 님 — 텃밭 근무 중인 점장은 '대기 중'이 아니라 근무지(성남 텃밭 · 점장1)로. */
+      var garden = typeof gardenAssignmentOf === "function" ? gardenAssignmentOf(business, name) : null;
+      if (garden) return garden.post;
       return "";
     }
 
@@ -2711,6 +2719,7 @@
     function applyPost(store, role, name) {
       var business = getBusiness();
       var isVice = role === "vice";
+      var releasedGarden = null;
       if ((isVice?viceManagerOf(store):store.manager)===name)return;
       if(!window.SGBEnergy.payAction(business,["staff","floor"+level]))return;
       if (name) {
@@ -2727,6 +2736,11 @@
         });
         if (isVice && store.manager === name) store.manager = "";
         if (!isVice && viceManagerOf(store) === name) store.viceManager = "";
+        /* 텃밭에서 일하던 사람을 이 자리에 앉히면 텃밭 슬롯을 비운다 — 이중 배치 방지(2027-01-01). */
+        if (typeof gardenAssignmentOf === "function" && typeof clearGardenSlot === "function") {
+          var gardenNow = gardenAssignmentOf(business, name);
+          if (gardenNow && clearGardenSlot(business, name)) releasedGarden = gardenNow;
+        }
       }
       if (isVice) store.viceManager = name;
       else store.manager = name;
@@ -2755,6 +2769,7 @@
           + (gradeUp && gradeUp.changed && typeof rankUpLabel === "function"
             ? " · 등급은 " + rankUpLabel(gradeUp.grade) + "부터입니다" : "")
           + (releasedSecretary ? " · 사무실 비서 자리는 비웠습니다" : "")
+          + (releasedGarden ? " · " + releasedGarden.post + " 자리는 비었습니다" : "")
         : (isVice ? "부점장 자리를 비웠습니다." : "점장 자리를 비웠습니다.")};
       onChange();
       build();
@@ -2833,6 +2848,7 @@
       people.forEach(function (person, index) {
         var previous = Number(person.floor) || 0;
         var here = previous === floor;
+        var garden = (!previous && typeof gardenAssignmentOf === "function") ? gardenAssignmentOf(business, person.name) : null;
         var item = node("button", "int-picker-row" + (here ? " current" : ""));
         item.type = "button";
         /* 2026-12-29 현민 님 — s1-10 진행 중 서하 줄도 조조 줄처럼 깜빡여 찾기 쉽게 한다. */
@@ -2843,10 +2859,12 @@
         var staffNameEl = node("b", "", person.name);
         if (isSsrCharacter(person.name)) staffNameEl.classList.add("is-ssr");
         text.append(staffNameEl);
-        /* 2026-12-29 현민 님 — 근무지(층수·매장)와 동작 안내를 이름 아래가 아니라 행 오른쪽에. */
-        var whereBox = node("span", "pick-where stack" + (previous ? "" : " is-idle"));
-        whereBox.append(node("b", "", previous ? staffWhere(business, previous) : "대기 중"));
-        whereBox.append(node("small", "", here ? "배치 해제" : (previous ? "이 층으로 이동" : "배치")));
+        /* 2026-12-29 현민 님 — 근무지(층수·매장)와 동작 안내를 이름 아래가 아니라 행 오른쪽에.
+           2027-01-01 — 텃밭에서 일하는 직원은 '성남 텃밭 · 직원1'처럼 근무지를 보여 준다. */
+        var whereText = previous ? staffWhere(business, previous) : (garden ? garden.post : "대기 중");
+        var whereBox = node("span", "pick-where stack" + (whereText === "대기 중" ? " is-idle" : ""));
+        whereBox.append(node("b", "", whereText));
+        whereBox.append(node("small", "", here ? "배치 해제" : ((previous || garden) ? "이 층으로 이동" : "배치")));
         item.append(face, text, whereBox);
         item.addEventListener("click", function () {
           var release = Number(person.floor) === floor;
@@ -4852,9 +4870,10 @@
         if (!person || !person.name) return;
         var floor = Number(person.floor) || 0;
         var normal = normalPersonOf(person.sprite) || normalPersonOf(person.name) || {};
+        var garden = (!floor && typeof gardenAssignmentOf === "function") ? gardenAssignmentOf(business, person.name) : null;
         list.push({
           name: person.name, kind: "normal", sprite: person.sprite || "", owned: true,
-          where: staffWhere(business, floor) || "대기 중",
+          where: staffWhere(business, floor) || (garden ? garden.post : "") || "대기 중",
           desc: [normal.job, normal.tag].filter(Boolean).join(" · ") || "일반인",
           image: normal.image || "",
           current: !!sec && sec.name === person.name

@@ -3619,6 +3619,120 @@ dialog.sgb-chapter-intro.is-out { animation: sgbChapterIntroOut .3s ease-in both
 }
 
 /* =========================================================================
+   2027-01-01 현민 님(#71014) — 3장 완료 보상 '포메라니안' hero 타일 + 황금빛 후광
+   "포메리안 그림 가운데에 넣고 주위가 빛나게 해줘"
+   · .has-hero-tile 이 붙은 완료 팝업에서만: hero 카드(.sgb-reward-item.is-hero)가
+     윗줄 정중앙에 한 줄을 다 차지하며 크게 놓이고, 현금·경험치 타일은 아랫줄에 나란히.
+   · hero 카드가 없는 일반 완료 팝업은 이 규칙들의 영향을 받지 않는다(기존 레이아웃 그대로).
+   · 카드(:before·:after) = 은은한 황금빛 방사형 후광 + 천천히 도는 빛살,
+     원형 액자(.sgb-reward-item-art) = 숨 쉬는 골드 링, .c2q-hero-spark = 반짝이 별 5개.
+   ========================================================================= */
+.sgb-quest-pop.is-quest-win.has-c2-tiles.has-hero-tile .sgb-quest-pop-items {
+  flex-wrap: wrap; row-gap: 10px;
+}
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item.is-hero {
+  position: relative; order: -1; flex: 0 0 100%; width: 100%;
+  padding: 16px 12px 14px; gap: 9px; border-radius: 22px; overflow: hidden;
+  background: linear-gradient(180deg, #FFFEF9 0%, #FFF8E8 52%, #FFEECF 100%);
+  box-shadow: 0 0 0 1px rgba(233,190,112,.55) inset, 0 12px 26px -14px rgba(166,114,28,.6), 0 0 26px 2px rgba(255,208,110,.4);
+  animation: c2qHeroCardGlow 2.8s ease-in-out infinite;
+}
+/* 부드러운 황금빛 방사형 후광 — 강아지 원 뒤에서 숨 쉬듯 번졌다 가라앉는다. */
+.sgb-reward-item.is-hero::before {
+  content: ""; position: absolute; left: 50%; top: 80px; width: 280px; height: 280px;
+  transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; z-index: 0;
+  background: radial-gradient(circle, rgba(255,228,150,.95) 0%, rgba(255,210,110,.55) 30%, rgba(255,198,88,.18) 52%, rgba(255,196,80,0) 70%);
+  animation: c2qHeroHalo 2.8s ease-in-out infinite;
+}
+/* 은은한 방사형 광선 — 아주 천천히 돌며 빛살이 고급스럽게 번진다. */
+.sgb-reward-item.is-hero::after {
+  content: ""; position: absolute; left: 50%; top: 80px; width: 236px; height: 236px;
+  transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; z-index: 0;
+  background: repeating-conic-gradient(from 0deg, rgba(255,214,120,.55) 0deg 7deg, rgba(255,214,120,0) 7deg 22.5deg);
+  -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,.85) 0%, rgba(0,0,0,.5) 34%, rgba(0,0,0,0) 68%);
+  mask-image: radial-gradient(circle, rgba(0,0,0,.85) 0%, rgba(0,0,0,.5) 34%, rgba(0,0,0,0) 68%);
+  opacity: .75; animation: c2qHeroRays 22s linear infinite;
+}
+/* 강아지 원형 액자 — 크게(128px) · 선명하게 · 골드 링이 숨 쉬며 빛난다. */
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item.is-hero .sgb-reward-item-art {
+  position: relative; z-index: 1; width: 128px; height: 128px; border-radius: 50%; overflow: visible;
+  background: radial-gradient(circle at 50% 40%, #FFFFFF 0%, #FFF9EC 58%, #FFEFD0 100%);
+  box-shadow: 0 0 0 2px rgba(255,255,255,.95) inset, 0 0 0 3px rgba(226,175,84,.9) inset,
+    0 0 0 1px rgba(255,240,200,.7), 0 0 20px 4px rgba(255,206,104,.65), 0 10px 20px -10px rgba(150,100,30,.55);
+  animation: c2qHeroDogBreath 2.8s ease-in-out infinite;
+}
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item.is-hero .sgb-reward-item-art img {
+  position: relative; z-index: 1; width: 100%; height: 100%; padding: 6px 5px 2px;
+  object-fit: contain; filter: drop-shadow(0 4px 5px rgba(150,100,30,.22));
+}
+/* 배지 '3장 완료 보상' 과 이름 '포메라니안' — 가운데 정렬 그대로, hero 크기로 */
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item.is-hero .sgb-reward-item-copy { position: relative; z-index: 1; gap: 5px; }
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item.is-hero .sgb-reward-item-badge {
+  font-size: 11px; font-weight: 900; letter-spacing: .02em; padding: 4px 12px 5px; color: #4B2E07;
+  background: linear-gradient(180deg, #FFE9A8 0%, #F7CF6E 48%, #E7AC3E 100%);
+  box-shadow: 0 0 0 1px rgba(255,246,214,.8) inset, 0 4px 10px -4px rgba(176,118,26,.65);
+}
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item.is-hero .sgb-reward-item-name {
+  font-size: 18px; font-weight: 900; color: #35230C; letter-spacing: -.01em; line-height: 1.2;
+  text-shadow: 0 1px 0 rgba(255,255,255,.85);
+}
+.sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item.is-hero .sgb-reward-item-name-row { gap: 0; }
+/* 반짝이 별 5개 — 원 바깥 좌우에 흩어져 각자 다른 박자로 숨 쉰다. */
+.c2q-hero-sparks { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.c2q-hero-spark {
+  position: absolute; display: block; color: #FFD86B; font-style: normal;
+  filter: drop-shadow(0 0 6px rgba(255,206,96,.95));
+  animation: c2qHeroSpark 2.4s ease-in-out infinite;
+}
+.c2q-hero-spark svg { display: block; width: 100%; height: 100%; }
+.c2q-hero-spark.s1 { left: 13%; top: 52px; width: 18px; height: 18px; }
+.c2q-hero-spark.s2 { left: 23%; top: 24px; width: 11px; height: 11px; animation-delay: .5s; }
+.c2q-hero-spark.s3 { right: 15%; top: 40px; width: 15px; height: 15px; animation-delay: 1.05s; }
+.c2q-hero-spark.s4 { right: 22%; top: 104px; width: 10px; height: 10px; animation-delay: 1.5s; }
+.c2q-hero-spark.s5 { left: 20%; top: 116px; width: 12px; height: 12px; animation-delay: .85s; }
+@keyframes c2qHeroCardGlow {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(233,190,112,.55) inset, 0 12px 26px -14px rgba(166,114,28,.6), 0 0 22px 1px rgba(255,208,110,.34); }
+  50% { box-shadow: 0 0 0 1px rgba(240,198,120,.75) inset, 0 12px 26px -14px rgba(166,114,28,.6), 0 0 34px 6px rgba(255,205,100,.58); }
+}
+@keyframes c2qHeroHalo {
+  0%, 100% { transform: translate(-50%, -50%) scale(.9); opacity: .72; }
+  50% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+}
+@keyframes c2qHeroRays {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+@keyframes c2qHeroDogBreath {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(255,255,255,.95) inset, 0 0 0 3px rgba(226,175,84,.9) inset, 0 0 0 1px rgba(255,240,200,.7), 0 0 16px 2px rgba(255,206,104,.55), 0 10px 20px -10px rgba(150,100,30,.55); }
+  50% { box-shadow: 0 0 0 2px rgba(255,255,255,1) inset, 0 0 0 3px rgba(236,186,94,1) inset, 0 0 0 1px rgba(255,240,200,.85), 0 0 28px 7px rgba(255,204,96,.82), 0 10px 20px -10px rgba(150,100,30,.55); }
+}
+@keyframes c2qHeroSpark {
+  0%, 100% { opacity: .28; transform: scale(.68) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.1) rotate(14deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sgb-reward-item.is-hero, .sgb-reward-item.is-hero::before, .sgb-reward-item.is-hero::after,
+  .sgb-reward-item.is-hero .sgb-reward-item-art, .c2q-hero-spark { animation: none; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  /* 가로로 낮은 화면에서는 세로가 모자라므로 hero 타일을 가로형(그림 왼쪽·라벨 오른쪽)으로 접어
+     현금·경험치 타일과 한 줄에 나란히 앉힌다(팝업 전체 높이가 기존과 같다). */
+  .sgb-quest-pop.is-quest-win.has-c2-tiles.has-hero-tile .sgb-quest-pop-items { flex-wrap: nowrap; row-gap: 0; gap: 6px; }
+  .sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item.is-hero {
+    order: 0; flex: 1.9 1 0; padding: 6px 4px; border-radius: 14px; gap: 4px;
+    flex-direction: row; justify-content: center;
+  }
+  .sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item.is-hero .sgb-reward-item-art { width: 60px; height: 60px; }
+  .sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item.is-hero .sgb-reward-item-art img { padding: 4px 2px 1px; }
+  .sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item.is-hero .sgb-reward-item-copy { align-items: center; gap: 1px; }
+  .sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item.is-hero .sgb-reward-item-badge { font-size: 8.5px; padding: 1px 5px 2px; }
+  .sgb-quest-pop.is-quest-win.has-c2-tiles .sgb-reward-item.is-hero .sgb-reward-item-name { font-size: 11.5px; }
+  .sgb-reward-item.is-hero::before, .sgb-reward-item.is-hero::after { left: 34px; top: 50%; width: 104px; height: 104px; }
+  .sgb-reward-item.is-hero::after { width: 92px; height: 92px; }
+  .c2q-hero-sparks { display: none; }
+}
+
+/* =========================================================================
    2027-01-01 — 1장 프롤로그 [▶ 스토리 시작] 버튼
    쓰는 곳: 스토리 창 남은 항목(.sm-remaining-go) · 이번 장 항목(.nq-row button) · 가이드 카드(.gd-quest-go)
    출발·시작 느낌의 에메랄드→민트 그라데이션 + 은은한 글로우·호흡 애니메이션 (기존 금색 [수락]과 확 다르게).

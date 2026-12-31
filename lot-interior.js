@@ -357,7 +357,7 @@
         ? [{name: "", label: "미배치", image: "", note: "점장 자리를 비웁니다"}]
           .concat(state.managerCandidates.map(function (person) {
             return {name: person.name, label: person.name, image: person.image,
-              note: "Lv." + person.level + (person.here ? " · 지금 이 자리" : "")};
+              note: "Lv." + person.level + (person.here ? " · 지금 이 자리" : (person.garden ? " · " + person.garden : ""))};
           }))
         : [{name: "", label: "미배치", image: "", note: "직원 자리를 비웁니다"}]
           .concat(state.staffCandidates.map(function (person) {

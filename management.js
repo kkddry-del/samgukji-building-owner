@@ -2536,6 +2536,48 @@ function gardenTeamNeed(business) {
   return gardenBedSlots(business).slice(GARDEN_BEDS_PER_TEAM).some(b => b.owned) ? 2 : 1;
 }
 
+/* ── 텃밭 근무지 판정 (2027-01-01 현민 님) ─────────────────────────────
+   텃밭(성남·분당) 4칸 = 점장1(경운기)·점장2(밭일)·직원1(물주기)·직원2(거름주기).
+   비즈니스.gardenWorkers[0..7]에 앉은 사람은 가게(층·부지)의 자동 배치 대상에서 빼고,
+   가게 선택 목록에서는 '대기 중'이 아니라 '성남 텃밭 · 점장1'처럼 근무지를 보여 준다.
+   (텃밭에 일하는 점장·직원이 가게 자동 배치로 넘어와 이중 배치되던 버그 수정) */
+const GARDEN_REGION_NAMES = ["성남", "분당"];
+const GARDEN_SLOT_ROLES = ["점장1", "점장2", "직원1", "직원2"];
+function gardenWorkersOf(business) {
+  const raw = business && Array.isArray(business.gardenWorkers) ? business.gardenWorkers : [];
+  const out = [];
+  for (let i = 0; i < GARDEN_TEAM_SIZE * 2; i += 1) {
+    out.push(typeof raw[i] === "string" ? raw[i].trim() : "");
+  }
+  return out;
+}
+function gardenAssignmentOf(business, name) {
+  if (!business || !name) return null;
+  const slots = gardenWorkersOf(business);
+  const at = slots.indexOf(name);
+  if (at < 0) return null;
+  const region = Math.floor(at / GARDEN_TEAM_SIZE);
+  const local = at % GARDEN_TEAM_SIZE;
+  const regionName = GARDEN_REGION_NAMES[region] || "";
+  const role = GARDEN_SLOT_ROLES[local] || "";
+  return {
+    region: region, local: local, slot: at, role: role,
+    kind: local < 2 ? "manager" : "staff",
+    regionName: regionName, label: regionName + " 텃밭",
+    post: regionName + " 텃밭 · " + role,
+  };
+}
+/* 가게로 옮긴 사람의 텃밭 자리를 비운다 — 한 사람이 두 곳에서 일하지 않게. */
+function clearGardenSlot(business, name) {
+  if (!business || !name || !Array.isArray(business.gardenWorkers)) return false;
+  let changed = false;
+  const raw = business.gardenWorkers;
+  for (let i = 0; i < Math.min(raw.length, GARDEN_TEAM_SIZE * 2); i += 1) {
+    if (raw[i] === name) { raw[i] = ""; changed = true; }
+  }
+  return changed;
+}
+
 /* ── 조조 조력자 퀘스트(6장)의 텃밭 조건 (2026-12-19) ──────────────────
    · 조건: ① 텃밭 2칸 추가 매입(기본 1,000만 칸·임대는 세지 않는다) ② 대기 점장 2명 배치로 자동 농사 ON.
    · 조조는 6장에서 등장하고, 아직 합류하지 않은 동안에만 이 퀘스트의 칸값(칸당 3,000만 원)을 쓴다.
@@ -2982,6 +3024,11 @@ function waitingNamedStaff(business) {
     && lotOfPerson(person) < 0 && person.name !== business.secretary?.name);
 }
 
+/* 가게(층·부지)에 넣을 수 있는 이름 있는 직원 — 텃밭에서 일하는 사람은 뺀다. */
+function availableNamedStaff(business) {
+  return waitingNamedStaff(business).filter(person => person?.name && !gardenAssignmentOf(business, person.name));
+}
+
 function moveNamedStaff(business, person, level) {
   const previous = Number(person.floor) || 0;
   const previousLot = lotOfPerson(person);
@@ -3000,6 +3047,8 @@ function moveNamedStaff(business, person, level) {
   }
   if (source) source.staffAssigned = Math.max(0, storeStaffOf(source) - 1);
   if (target) target.staffAssigned = storeStaffOf(target) + 1;
+  /* 가게에 앉히면 텃밭 자리는 비운다 — 한 사람이 두 곳에서 일하지 않게(2027-01-01). */
+  if (level) clearGardenSlot(business, person.name);
   person.floor = level;
   return true;
 }
@@ -3029,6 +3078,8 @@ function moveNamedStaffToLot(business, person, index) {
   person.floor = 0;
   person.lot = index;
   lot.staffAssigned = Math.min(LOT_STAFF_SLOTS, storeStaffOf(lot) + 1);
+  /* 부지 상점에 붙이면 텃밭 자리는 비운다(2027-01-01). */
+  clearGardenSlot(business, person.name);
   return true;
 }
 
@@ -3052,16 +3103,19 @@ function removeLotStaff(business, lot, index) {
 function addLotStaff(business, lot, index) {
   if (!business || !lot) return false;
   if (storeStaffOf(lot) >= LOT_STAFF_SLOTS) return false;
-  const waiting = waitingNamedStaff(business)[0] || null;
+  const waiting = availableNamedStaff(business)[0] || null;
   if (waiting) return moveNamedStaffToLot(business, waiting, index);
-  if (staffTotals(business).waiting <= 0) return false;
+  if (staffTotals(business).waiting <= waitingNamedStaff(business).length) return false;
   lot.staffAssigned = Math.min(LOT_STAFF_SLOTS, storeStaffOf(lot) + 1);
   return true;
 }
 
 function availableStaffFor(business, store) {
   const waiting = staffTotals(business).waiting;
-  return business.floors.includes(store) ? waiting : Math.max(0, waiting - waitingNamedStaff(business).length);
+  const named = waitingNamedStaff(business);
+  const namedFree = named.filter(person => !gardenAssignmentOf(business, person.name)).length;
+  const anonymous = Math.max(0, waiting - named.length);
+  return business.floors.includes(store) ? namedFree + anonymous : anonymous;
 }
 
 function adjustStoreStaff(business, store, change) {
@@ -3070,8 +3124,8 @@ function adjustStoreStaff(business, store, change) {
   if (change > 0) {
     if (count >= officeStaffLimit(store)) return false;
     if (!availableStaffFor(business, store)) return false;
-    const waiting = waitingNamedStaff(business);
-    if (level && waiting.length >= staffTotals(business).waiting) return moveNamedStaff(business, waiting[0], level);
+    const freeNamed = availableNamedStaff(business);
+    if (level && freeNamed.length) return moveNamedStaff(business, freeNamed[0], level);
   } else {
     if (!count) return false;
     const named = level ? staffOnFloor(business, level) : [];
@@ -8293,12 +8347,17 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     for (const name of (Array.isArray(business.employees) ? business.employees : [])) {
       const person = personOf(name);
       const post = postOf(name);
+      const rawGarden = post ? null : gardenAssignmentOf(business, name);
+      const garden = rawGarden && rawGarden.kind === "manager" ? rawGarden : null;
       entries.push({
         name, character: true, person,
         job: roleText(person.role) || "직업 미정",
         rank: post ? post.rank : "staff",
-        post: post ? post.post : "대기 중",
-        waiting: !post,
+        post: post ? post.post : garden ? garden.post : "대기 중",
+        garden: garden,
+        /* 텃밭에서 일하는 사람도 텃밭 후보 풀(readCrew)에는 남아야 기존 배치가 유효하다 */
+        gardenEligible: !post,
+        waiting: !post && !garden,
       });
     }
     for (const person of namedStaffList(business)) {
@@ -8311,6 +8370,9 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       const floor = Number(person.floor) || 0;
       const lotIndex = lotOfPerson(person);
       const secretary = business.secretary?.name === person.name;
+      const elsewhere = Boolean(post) || secretary || Boolean(floor) || lotIndex >= 0;
+      const rawGarden = elsewhere ? null : gardenAssignmentOf(business, person.name);
+      const garden = rawGarden && rawGarden.kind === "staff" ? rawGarden : null;
       entries.push({
         name: person.name, character: false, person: candidate, sprite, image,
         job: candidate?.job || candidate?.tag || "일반인",
@@ -8318,8 +8380,10 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
         partTime: isPartTimeWorker(person.name),
         post: post ? post.post : secretary ? "사무실 비서"
           : lotIndex >= 0 ? (LOT_NAMES[lotIndex] || "부지") + " 상점 근무"
-            : floor ? floor + "층 매장 근무" : "대기 중",
-        waiting: !post && !secretary && !floor && lotIndex < 0,
+            : floor ? floor + "층 매장 근무" : garden ? garden.post : "대기 중",
+        garden: garden,
+        gardenEligible: !elsewhere,
+        waiting: !elsewhere && !garden,
       });
     }
     entries.sort((a, b) => (RANK_ORDER[a.rank] - RANK_ORDER[b.rank])
@@ -9266,7 +9330,9 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       if (name) {
         const before = stores.find(other => other.store !== store && other.store.manager === name);
         if (before) vacated = " · " + before.label + " 점장 자리는 비었습니다";
+        const gardenBefore = gardenAssignmentOf(business, name);
         clearOtherPost(name, store);
+        if (clearGardenSlot(business, name)) vacated += " · " + gardenBefore.post + " 자리는 비었습니다";
         if (name === viceManagerOf(store)) store.viceManager = "";
       }
       store.manager = name;
@@ -9285,12 +9351,15 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     head.append(managerPair);
 
     const viceSelect = isLot ? null : postPicker("부점장", viceManagerOf(store) || "", name => {
+      let vacated = "";
       if (name) {
+        const gardenBefore = gardenAssignmentOf(business, name);
         clearOtherPost(name, store);
+        if (clearGardenSlot(business, name)) vacated += " · " + gardenBefore.post + " 자리는 비었습니다";
         if (name === store.manager) store.manager = "";
       }
       store.viceManager = name;
-      update(name ? name + " 부점장 배치 완료 · 이 층 인기와 매출이 올랐습니다" : "부점장 배치를 해제했습니다.");
+      update(name ? name + " 부점장 배치 완료 · 이 층 인기와 매출이 올랐습니다" + vacated : "부점장 배치를 해제했습니다.");
     });
     if (viceSelect) {
       viceSelect.classList.add("post-select", "vice-select");
@@ -9348,7 +9417,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       const assigned = workers.filter(match);
       const count = assigned.length + (part ? Math.max(0, extra) : 0);
       const waiting = waitingNamedStaff(business);
-      const next = level && waiting.find(match);
+      const next = level && availableNamedStaff(business).find(match);
       const free = staffTotals(business).waiting;
       const anonymous = part && free > waiting.length;
       const row = node("div", "", "staff-assign");
@@ -17614,6 +17683,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const lotStore = lotIndex >= 0 && Array.isArray(business.lots) ? business.lots[lotIndex] || null : null;
     const store = postStore || (floorStore && storeIsOpen(floorStore) ? floorStore
       : (lotStore && lotBuildingDef(lotStore) ? lotStore : null));
+    /* 텃밭에서 일하는 점장·직원은 가게가 아니라 텃밭 근무지로 보여 준다(2027-01-01). */
+    const garden = store ? null : (postStore ? null : gardenAssignmentOf(business, name));
     const employed = (Array.isArray(business.employees) && business.employees.includes(name))
       || Boolean(named);
     if (!employed && !postStore) return null;
@@ -17632,12 +17703,12 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     return {
       name, person, candidate, part, rank, gradeRank, grade,
       gradeTitle: rankUpLabel(grade), postTitle,
-      store, floor, employed,
-      working: Boolean(store), label, record,
+      store, floor, employed, garden,
+      working: Boolean(store || garden), label, record,
       need: staffExpNeed(record.level),
       maxLv, maxed: record.level >= maxLv,
-      storeLabel: store ? storeLabelOf(business, store) : "",
-      postLabel: postTitle || (store ? "근무" : "대기"),
+      storeLabel: store ? storeLabelOf(business, store) : (garden ? garden.post : ""),
+      postLabel: postTitle || (store || garden ? "근무" : "대기"),
     };
   }
 
@@ -19751,7 +19822,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const waiting = () => {
       const names = new Set();
       return staffRoster(business).filter(entry => {
-        if (!entry.waiting || entry.name === business.secretary?.name || names.has(entry.name)) return false;
+        /* 텃밭 후보 풀 = 가게·사무소·부지에 앉지 않은 사람(텃밭에 이미 앉은 사람 포함 —
+           기존 배치의 유효성 검사와 이름·얼굴 표시에 필요하다). 후보 목록에서는 assigned로 뺀다. */
+        if (!entry.gardenEligible || entry.name === business.secretary?.name || names.has(entry.name)) return false;
         names.add(entry.name);
         return true;
       }).map(entry => ({name: entry.name, kind: entry.character ? "manager" : "staff",
@@ -22254,7 +22327,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const waiting = new Set();
     const waitingStaff = new Set();
     for (const entry of staffRoster(business)) {
-      if (!entry || !entry.waiting || entry.name === secretaryName) continue;
+      if (!entry || !entry.gardenEligible || entry.name === secretaryName) continue;
       waiting.add(entry.name);
       /* 장수(character)가 아닌 대기 직원만 직원 자리(2·3 / 6·7번)에 앉을 수 있다 — gardenActions.readCrew 와 같은 규칙. */
       if (!entry.character) waitingStaff.add(entry.name);
@@ -22785,7 +22858,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const count = storeStaffOf(lot);
     const manager = lot.manager || "";
     const named = onLot[0] || null;
-    const waiting = waitingNamedStaff(business);
+    const waitingAll = waitingNamedStaff(business);
+    const waiting = availableNamedStaff(business);
     return {
       built: true, index: at, name: def.name, trait: def.trait, slots: LOT_STAFF_SLOTS,
       manager: manager
@@ -22800,6 +22874,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       baseIncome: def.income,
       managerCandidates: (Array.isArray(business.employees) ? business.employees : []).map(name => ({
         name, level: staffLevelOf(business, name), image: lotFaceImage(name), here: manager === name,
+        garden: (() => { const g = gardenAssignmentOf(business, name); return g ? g.post : ""; })(),
       })),
       staffCandidates: [
         ...onLot.slice(0, 1).map(person => ({
@@ -22809,7 +22884,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         ...waiting.map(person => ({
           name: person.name, level: staffLevelOf(business, person.name), image: lotFaceImage(person.name), anonymous: false,
         })),
-        ...(staffTotals(business).waiting > waiting.length
+        ...(staffTotals(business).waiting > waitingAll.length
           ? [{name: "", level: 0, image: "", anonymous: true}] : []),
       ],
     };
@@ -22829,6 +22904,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         if (store.manager === name) store.manager = "";
         if (viceManagerOf(store) === name) store.viceManager = "";
       }
+      /* 부지 상점 점장으로 앉히면 텃밭 자리는 비운다(2027-01-01). */
+      clearGardenSlot(business, name);
     }
     lot.manager = name || "";
     if (name === "노식") notifyWonsuPlaced(business, name);
@@ -22899,6 +22976,12 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     for (const person of namedStaffList(business)) {
       if (person?.name && (Number(person.floor) || lotOfPerson(person) >= 0)) used.add(person.name);
     }
+    /* 텃밭에서 일하는 점장·직원은 가게 자동 배치에서 뺀다(2027-01-01). */
+    for (const name of gardenWorkersOf(business)) {
+      if (name) used.add(name);
+    }
+    const waitingNamedAll = waitingNamedStaff(business);
+    const waitingNamedFree = availableNamedStaff(business);
 
     let manager = "";
     if (!lot.manager) {
@@ -22920,12 +23003,12 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     let staff = "";
     let alba = false;
     if (storeStaffOf(lot) < LOT_STAFF_SLOTS) {
-      const waiting = waitingNamedStaff(business)
+      const waiting = waitingNamedFree
         .filter(person => person && !used.has(person.name))
         .sort((a, b) => staffLevelOf(business, b.name) - staffLevelOf(business, a.name));
       if (waiting.length && moveNamedStaffToLot(business, waiting[0], at)) {
         staff = waiting[0].name;
-      } else if (staffTotals(business).waiting > 0) {
+      } else if (staffTotals(business).waiting > waitingNamedAll.length) {
         lot.staffAssigned = Math.min(LOT_STAFF_SLOTS, storeStaffOf(lot) + 1);
         alba = true;
       }
@@ -23419,6 +23502,21 @@ function SGBBuildQuestWinDoneBadge() {
   badge.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>완료';
   return badge;
 }
+/* 2027-01-01 현민 님(#71014) — hero 보상 타일(3장 완료 보상 포메라니안) 주위에 은은하게 숨 쉬는 반짝이 별 5개.
+   위치·크기·박자는 CSS(.c2q-hero-spark.s1~s5, profile-plus.css)에서 잡고, 여기서는 모양만 만든다. */
+function SGBBuildHeroTileSparks() {
+  const wrap = document.createElement("span");
+  wrap.className = "c2q-hero-sparks";
+  wrap.setAttribute("aria-hidden", "true");
+  const star = '<svg viewBox="0 0 24 24"><path d="M12 1.4c.7 5.4 2.5 7.8 8.8 10.1-6.3 2.3-8.1 4.7-8.8 10.1-.7-5.4-2.5-7.8-8.8-10.1 6.3-2.3 8.1-4.7 8.8-10.1z" fill="currentColor"/></svg>';
+  ["s1", "s2", "s3", "s4", "s5"].forEach(function (k) {
+    const spark = document.createElement("i");
+    spark.className = "c2q-hero-spark " + k;
+    spark.innerHTML = star;
+    wrap.append(spark);
+  });
+  return wrap;
+}
 /* 완료 문구에서 아이템 카드로 따로 못 보여 주는 현금·경험치·뽑기권을 찾아 타일로 만든다.
    이미 아이템 카드가 있는 보상은 건너뛰고, 알아보지 못한 특수 보상은 unparsed 로 돌려 문구 그대로 보여 준다. */
 function SGBQuestWinParseText(text, rewardItems) {
@@ -23580,6 +23678,11 @@ function SGBShowQuestPopup(opts) {
   const useC2Tiles = Boolean(isQuestWin && c2TileCount > 0);
   const c2Unparsed = c2Parsed ? c2Parsed.unparsed : [];
   if (useC2Tiles) pop.classList.add("has-c2-tiles");
+  /* 2027-01-01 현민 님(#71014) — 3장 완료 보상 '포메라니안'처럼 hero 표시가 붙은 보상 카드는
+     윗줄 정중앙에 크게 단독 배치(hero tile)하고 주위를 황금빛 후광·반짝이로 감싼다.
+     hero 카드가 없으면 has-hero-tile 이 붙지 않아 예전 타일 레이아웃 그대로다. */
+  const hasHeroTile = Boolean(isQuestWin && rewardItems.some(item => item && item.hero === true));
+  if (hasHeroTile) pop.classList.add("has-hero-tile");
   /* 2026-12-26 현민 님 — "퀘스트 완료해서 조조 나올때 밑에 폭죽 터트리는 장면도 같이 넣어줄래".
      SSR 캐릭터 합류 팝업(조조의 합류)이면 카드 하단·좌우에서 금색·파란색(SSR)·주황색 폭죽·컨페티가
      위로 퍼졌다 사라진다. 글자·카드 얼굴·이름·버튼을 가리지 않도록 배경쪽 레이어(z-index:-1)에 깔고
@@ -23596,9 +23699,11 @@ function SGBShowQuestPopup(opts) {
       const type = item.type === "character" ? "character" : item.type === "ticket" ? "ticket" : "item";
       /* 2026-12-25 현민 님 — 조조 합류처럼 SSR 캐릭터 카드는 금밋 SSR 카드(.is-ssr)로 보여 준다. */
       const ssrItem = type === "character" && item.rarity === "SSR";
+      const heroItem = item.hero === true;
       const card = document.createElement("div");
-      card.className = "sgb-reward-item is-" + type + (ssrItem ? " is-ssr" : "");
+      card.className = "sgb-reward-item is-" + type + (ssrItem ? " is-ssr" : "") + (heroItem ? " is-hero" : "");
       if (ssrItem) card.setAttribute("data-ssr", "1");
+      if (heroItem) card.setAttribute("data-hero", "1");
       const art = document.createElement("div");
       art.className = "sgb-reward-item-art";
       if (item.img) {
@@ -23654,6 +23759,7 @@ function SGBShowQuestPopup(opts) {
         copy.append(noteEl);
       }
       card.append(art, copy);
+      if (heroItem) card.append(SGBBuildHeroTileSparks());
       showcase.append(card);
     });
     if (useC2Tiles) {

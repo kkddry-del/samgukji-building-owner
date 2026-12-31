@@ -6154,9 +6154,13 @@
       } catch (error) { /* 소유 기록은 아래 story.chapterPets 로도 남긴다 */ }
       if (!story.chapterPets || typeof story.chapterPets !== "object" || Array.isArray(story.chapterPets)) story.chapterPets = {};
       story.chapterPets[petInfo.species] = true;
+      /* 2027-01-01 현민 님(#71014) "포메리안 그림 가운데에 넣고 주위가 빛나게 해줘"
+         — hero: true 를 붙이면 완료 팝업(management.js SGBShowQuestPopup)이 이 카드를
+         윗줄 정중앙에 크게 단독 배치하고 황금빛 후광·반짝이를 입힌다(다른 보상 타일은 아랫줄). */
       if (rewardItems) rewardItems.push({
         type: "item", img: petInfo.image, name: petInfo.name,
-        badge: ch.n + "장 완료 보상", note: "함께 다니는 펫 · SD 액세서리"
+        badge: ch.n + "장 완료 보상", note: "함께 다니는 펫 · SD 액세서리",
+        hero: true
       });
       return ch.n + "장 완료 · " + petInfo.name + " 펫";
     }
