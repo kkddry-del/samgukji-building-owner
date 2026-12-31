@@ -381,7 +381,8 @@ def main():
         if kind == "check":
             check(bool(cond.get("key")), "%s: check cond 에 key 없음" % owner)
         if kind == "evidence":
-            check(cond.get("id") in (1, 2, 3), "%s: evidence id 오류" % owner)
+            # 2027-01-01 (ch7-13-ev4-0101) — 증거 4 「회계장부」 추가(12장 s12-7).
+            check(cond.get("id") in (1, 2, 3, 4), "%s: evidence id 오류" % owner)
         if kind == "stakeSteps":
             check(cond.get("steps") == [13, 15.5], "%s: stakeSteps steps 오류" % owner)
         if kind == "hired":
@@ -484,10 +485,14 @@ def main():
     for rel in expected_assets:
         check(os.path.exists(os.path.join(ROOT, rel)), "그림 파일 없음: %s" % rel)
     # 장면 매핑 (기존 재활용)
+    # 2027-01-01 (ch7-13-ev4-0101) — 7~13장 새 시나리오 개편 초안으로 7·8·9·10·12장 장면 그림을 바꿨다.
+    #   7 흥행의 시작 → new-shop-day · 8 아버지의 이름으로 → story-5-fathers-debt(진입 장면 재개)
+    #   9 서하 → open-seoha-knock · 10 말 없는 대화 → new-namhwa-hq · 12 증거 확보 → story-7-betrayal-truth
+    #   (11장 story-8-declaration · 13장 story-9-board-meeting 은 그대로)
     expected_scene_art = {
         1: "story-1-fathers-legacy", 2: "story-2-first-opening", 3: "story-3-revival", 4: "story-4-old-notebook",
-        5: "new-shop-day", 6: "janggak-opening-1226", 7: "story-5-fathers-debt", 8: "story-6-jojo-garden",
-        9: "new-neighborhood-festival", 10: "story-7-betrayal-truth", 11: "story-8-declaration", 12: "new-namhwa-hq",
+        5: "new-shop-day", 6: "janggak-opening-1226", 7: "new-shop-day", 8: "story-5-fathers-debt",
+        9: "open-seoha-knock", 10: "new-namhwa-hq", 11: "story-8-declaration", 12: "story-7-betrayal-truth",
         13: "story-9-board-meeting",
     }
     for ch in chapters:
@@ -544,9 +549,10 @@ def main():
     check("case \"vice\"" in src and "case \"beat\"" in src and "case \"gardenCrew\"" in src and "case \"floor2Crew\"" in src,
           "quest-story.js: 새 cond 판정 case 가 없다")
 
-    # items.js EVIDENCE_SPECS.chapter = 2·7·10 (2026-12-26 13장 재편 — 옛 2·6·9장 → 2·7·10장)
+    # items.js EVIDENCE_SPECS.chapter = 2·7·10·12 (2026-12-26 13장 재편 — 옛 2·6·9장 → 2·7·10장 ·
+    #   2027-01-01 증거 4 회계장부 = 12장)
     items_src = open(os.path.join(ROOT, "items.js"), encoding="utf-8").read()
-    for eid, want in ((1, 2), (2, 7), (3, 10)):
+    for eid, want in ((1, 2), (2, 7), (3, 10), (4, 12)):
         m = re.search(r"\b%d:\s*\{\s*chapter:\s*(\d+)" % eid, items_src)
         check(bool(m) and int(m.group(1)) == want, "items.js EVIDENCE_SPECS[%d].chapter != %d" % (eid, want))
 

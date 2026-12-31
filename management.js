@@ -17079,7 +17079,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* 2026-12-18 — 녹음기는 봉인 상태로 지급되어 12장 이사회 장면 전에는 재생되지 않는다. */
     const recorder = evidenceRecorderState(business);
     if (recorder.acquired && recorder.sealed) {
-      note.textContent += " · 마지막 녹음기 봉인 중 (13장 이사회에서 처음 재생)";
+      note.textContent += " · 마지막 녹음기 봉인 중 (13장 주주총회에서 처음 재생)";
     }
     section.append(note);
     return section;
@@ -17120,7 +17120,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     /* 3번 마지막 녹음기 — 봉인 중이면 표시를 남긴다(12장 이사회 전에는 재생되지 않는다). */
     if (slot.unlocked && item.id === 3 && evidenceRecorderState(getBusiness()).sealed) {
       btn.setAttribute("data-sealed", "1");
-      btn.title += "\n봉인 상태 — 13장 이사회에서 처음 재생됩니다";
+      btn.title += "\n봉인 상태 — 13장 주주총회에서 처음 재생됩니다";
     }
     col.append(btn, node("span", slot.unlocked ? item.name : "미발견", "op-slot-cap"));
     return col;
@@ -21080,7 +21080,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         let scenes = [], badge = "";
         if (kind === "outro") {
           const sc = devCopyScene(c11 && c11.outroScene, c11 && c11.title);
-          if (sc) { scenes = [sc]; badge = "12장 끝 · 고백, 그리고 이별 (미리보기)"; }
+          if (sc) { scenes = [sc]; badge = "12장 끝 · 사직서 (미리보기)"; }
         } else {
           const end = c12 && c12.ending;
           if (end && Array.isArray(end.scenes)) scenes = end.scenes.map(sc => devCopyScene(sc, c12 && c12.title)).filter(Boolean);
@@ -21106,7 +21106,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         devBtn("main-next", "›", "다음 메인 퀘스트로 (테스트 · 조건 무시)", !devNextMainId),
         devBtn("chap-next", "장»", "다음 장 첫 메인으로 (테스트 · 조건 무시)", !devNextChapId),
         devBtn("preview", "예고", devNow.ch.n === Math.max(1, devChapters.length - 1)
-          ? "12장 끝 서하 이별 미리보기 (저장 플래그 영향 없음)"
+          ? "12장 끝 사직서 미리보기 (저장 플래그 영향 없음)"
           : "시즌 2 예고편(2분) 미리보기 (저장 플래그 영향 없음)", false)
       );
       devBar.addEventListener("click", ev => {
@@ -21124,7 +21124,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         if (devKind === "preview") {
           const pKind = devPreviewKind();
           const opened = devPreview(pKind);
-          message = opened ? "미리보기 · " + (pKind === "outro" ? "12장 끝 서하 이별" : "시즌 2 예고편 (2분)") : "미리보기를 열 수 없습니다";
+          message = opened ? "미리보기 · " + (pKind === "outro" ? "12장 끝 사직서" : "시즌 2 예고편 (2분)") : "미리보기를 열 수 없습니다";
           onChange();
           if (dialog.open) render();
           return;
@@ -21173,7 +21173,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           if (beforePos.ch.n === lastCh && beforePos.done + 1 >= beforePos.total && afterPos.done >= afterPos.total) autoKind = "ending";
           else if (beforePos.ch.n === lastCh - 1 && beforePos.done + 1 >= beforePos.total && afterPos.ch.n === lastCh) autoKind = "outro";
           if (autoKind && devPreview(autoKind)) {
-            message = "테스트 이동 · " + devLabel() + " · " + (autoKind === "ending" ? "시즌 2 예고편 (2분)" : "12장 끝 서하 이별");
+            message = "테스트 이동 · " + devLabel() + " · " + (autoKind === "ending" ? "시즌 2 예고편 (2분)" : "12장 끝 사직서");
           }
         }
       });

@@ -1655,19 +1655,24 @@
     },
     {
       n: 7,
-      title: "은행 대출 상환",
+      /* 2027-01-01 현민 님 — 7~13장 새 시나리오 개편 초안(ch7-13-ev4-0101).
+         7장 「흥행의 시작」: 장사가 잘되며 흥행 → 빚(3,000만 원) 상환 → 다른 회사 주식 10주 → 매장 업그레이드.
+         기존 퀘스트 id·조건·보상은 그대로 두고 제목·설명만 새 흐름에 맞췄다.
+         (s7-7 만 옛 '점장 뽑기 1회' → '남화 막걸리 주식 10주' cond {kind:"stocks", n:10} 으로 바꿨다.) */
+      title: "흥행의 시작",
       guide: "황보숭",
       from: "성장 ③",
-      line: "내가 은행에서 빌린 3,000만 원을 갚는다.",
+      line: "장사가 터졌다. 빚을 갚고, 주식을 담고, 매장을 올린다.",
+      offer: "사장님, 오늘 계산대 앞에 줄이 섰습니다. 이제 빚부터 정리하시죠.",
       scene: {
-        title: "은행 대출 상환",
-        art: "assets/story/story-5-fathers-debt.webp?v=story-1220g",
+        title: "흥행의 시작",
+        art: "assets/story/new-shop-day.webp?v=ch7-13-ev4-0101",
         lines: [
-          {who: "황보숭", text: "찢어진 계약서부터 대조해 보시죠."},
-          {who: "노식", text: "은행 대출 3,000만 원이 두 군데에 기록돼 있습니다."},
-          {who: "남화노선", text: "그 돈은 굳이 자네가 갚지 않아도 됐을 텐데."},
-          {who: "주인공", text: "제가 직접 은행에서 빌린 돈인데요. 무슨 말씀이세요?"},
-          {who: "남화노선", text: "…아니, 내가 말을 잘못했네."}
+          {who: "황보숭", text: "사장님, 계산대 앞에 줄이 섰습니다."},
+          {who: "노식", text: "흥행입니다. 이제 남은 건 빚을 갚는 일이죠."},
+          {who: "주인공", text: "은행 대출 3,000만 원, 흥행으로 번 돈으로 갚겠습니다."},
+          {who: "황보숭", text: "남는 돈으로 다른 회사 주식도 조금 담아 두십시오."},
+          {who: "노식", text: "매장도 한 단계 올릴 때가 됐군요."}
         ]
       },
       clearReward: {
@@ -1678,16 +1683,16 @@
           id: "s7-1",
           title: "3,000만 원 상환",
           go: "bank",
-          desc: "내가 은행에서 대출받은 3,000만 원을 전액 상환한다.",
+          desc: "흥행으로 번 돈으로 은행에서 대출받은 3,000만 원을 전액 상환한다.",
           cond: {kind: "debt"},
           exp: 400,
           pay: 30000000
         },
         {
           id: "s7-2",
-          title: "황보숭 찾기",
+          title: "황보숭의 합류",
           go: "main",
-          desc: "메인 화면에서 남화그룹을 열고 황보숭의 초상화를 누른다. 명물도 한 사람에게 장착한다.",
+          desc: "메인 화면에서 남화그룹을 열고 황보숭의 초상화를 누른다. 아버지의 옛 직원이다. 명물도 한 사람에게 장착한다.",
           cond: {kind: "namhwaHwang"},
           more: [{kind: "equipped", n: 1}],
           cash: 500000,
@@ -1698,7 +1703,7 @@
           id: "s7-3",
           title: "창업 계약서",
           go: "myeongmul",
-          desc: "증거 2(창업 계약서)를 복원하고, 매장 인테리어를 3단계까지 올린다.",
+          desc: "증거 2(창업 계약서)를 복원하고, 매장 인테리어를 3단계까지 올린다. 흥행한 매장을 한 단계 올린다.",
           cond: {kind: "evidence", id: 2},
           more: [{kind: "interior", n: 3}],
           exp: 500
@@ -1710,7 +1715,7 @@
              걷어 냈다. 남는 행동은 텃밭 6칸이다(조건 수치·보상 그대로). */
           title: "텃밭 6칸",
           go: "garden",
-          desc: "텃밭을 6칸까지 확보한다.",
+          desc: "흥행으로 재료가 모자란다. 텃밭을 6칸까지 확보한다.",
           cond: {kind: "gardenBeds", n: 6},
           cash: 500000,
           exp: 400
@@ -1735,10 +1740,12 @@
         },
         {
           id: "s7-7",
-          title: "점장 뽑기 한 번 더",
-          go: "hire",
-          desc: "점장 뽑기를 한 번 더 돌려 새 점장 후보를 맞이한다.",
-          cond: {kind: "chapterDraw", target: "manager", n: 1},
+          /* 2027-01-01 새 시나리오 — 흥행으로 번 돈을 다른 회사(남화 막걸리) 주식 10주로 돌린다.
+             cond 를 chapterDraw → stocks(남화 막걸리 보유 주수) n:10 으로 바꿨다(수락 라우팅 ACCEPT_SECTION 도 bank·stocks). 보상은 그대로. */
+          title: "은행 투자 주식 10주",
+          go: "bank",
+          desc: "은행 투자에서 남화 막걸리 주식을 10주 산다. 흥행으로 번 돈을 주식으로 돌린다.",
+          cond: {kind: "stocks", n: 10},
           cash: 500000,
           exp: 400
         }
@@ -1868,24 +1875,39 @@
     },
     {
       n: 8,
-      title: "깊어지는 의심",
+      /* 2027-01-01 새 시나리오 — 8장 「아버지의 이름으로」.
+         제목의 '아버지'는 하진(주인공의 아버지)이자 장각(서하의 아버지)을 뜻하는 중의적 제목이다.
+         황보숭이 복원한 창업 계약서(증거 2)를 들고 찾아와 하진의 이야기를 꺼내고, 주인공이 남화노선에게 반감을 품는다.
+         장각과 남화노선이 주동자였다는 말에 서하가 깜짝 놀란다.
+         (2026-12-24 에 뺐던 진입 장면을 새 이야기 그림 story-5-fathers-debt.webp 로 다시 세운다 —
+          황보숭이 찢어진 계약서를 들고 서고, 노식이 곁에서 짚어 주는 그림이다.) */
+      title: "아버지의 이름으로",
       guide: "조조",
       from: "중반 ①",
-      line: "어긋난 숫자, 동창 조조.",
-      /* 2026-12-24 현민 님 — 8장 진입 장면 「깊어지는 의심」은 2장 s2-3 '텃밭에서의 만남'
-         (BEATS.jojoReunion 비트)과 같은 그림(story-6-jojo-garden.webp)·같은 조조 재회 대사이고,
-         마지막 줄 '혹시, 일할 생각 없냐?'는 2장 s2-4 '조조의 합류'(이미 합류 완료)를 다시 하는
-         옛 흐름이라 스토리 중복으로 보고 뺐다. 장은 line 한 줄로 시작한다
-         (scene 이 없으면 chapterPresentation 이 ch.line 한 줄짜리 장면으로 연다). */
+      line: "복원한 계약서에 적힌 이름, 아버지 하진 — 그리고 서하의 아버지.",
+      offer: "사장님, 황보숭 씨가 계약서를 들고 찾아왔습니다.",
+      scene: {
+        title: "아버지의 이름으로",
+        art: "assets/story/story-5-fathers-debt.webp?v=ch7-13-ev4-0101",
+        lines: [
+          {who: "황보숭", text: "사장님, 복원한 창업 계약서입니다. 서명란을 보십시오."},
+          {who: "황보숭", text: "하진(何進). 사장님 아버지의 이름입니다."},
+          {who: "주인공", text: "아버지가 세운 회사를 남화노선이 가져갔다고요?"},
+          {who: "황보숭", text: "당시 장부를 손댄 건 남화노선 회장과, 장각 사장이었습니다."},
+          {who: "서하", text: "…장각이요? 아버지가…? 잠깐만요, 그게 무슨 소리예요."},
+          {who: "주인공", text: "서하 씨… 장각 사장이 서하 씨 아버지였군요."},
+          {who: "주인공", text: "남화노선. 아버지의 이름으로, 가만두지 않겠습니다."}
+        ]
+      },
       clearReward: {
         coin: {kind: "manager", n: 1}
       },
       quests: [
         {
           id: "s8-1",
-          title: "텃밭의 동창",
+          title: "아버지의 밭",
           go: "garden",
-          desc: "텃밭 2칸을 더 사고(칸당 3,000만) 대기 점장 2명으로 자동 농사를 켠다. 수락한 뒤 장수 점장을 2명 더 뽑는다.",
+          desc: "아버지가 남긴 텃밭 2칸을 더 사고(칸당 3,000만) 대기 점장 2명으로 자동 농사를 켠다. 수락한 뒤 장수 점장을 2명 더 뽑는다.",
           cond: {kind: "gardenAuto"},
           more: [{kind: "managers", n: 2}],
           cash: 500000,
@@ -1900,7 +1922,7 @@
              다시 첫 계약처럼 보여 주지 않는다. 행동·조건(광고 모델·텃밭 7칸)은 그대로다. */
           title: "광고 모델 계약",
           go: "influencer",
-          desc: "인플루언서·연예인과 광고 계약을 맺고, 텃밭을 7칸까지 확보한다.",
+          desc: "남화 막걸리에 맞설 얼굴을 구한다 — 인플루언서·연예인과 광고 계약을 맺고, 텃밭을 7칸까지 확보한다.",
           cond: {kind: "model"},
           more: [{kind: "gardenBeds", n: 7}],
           cash: 500000,
@@ -2049,12 +2071,12 @@
             {
               id: "b8-3a",
               kind: "intro",
-              title: "유품 보관함 3칸",
+              title: "유품 보관함 4칸",
               who: "조조",
               cash: 50000,
               exp: 40,
               lines: [
-                {who: "조조", text: "유품 보관함은 세 칸이에요."},
+                {who: "조조", text: "유품 보관함은 네 칸이에요."},
                 {who: "주인공", text: "효과도 있나?"},
                 {who: "조조", text: "수첩은 +5%, 창업 계약서는 +10% 경험치."},
                 {who: "조조", text: "차례로 열리게 되어 있어요."}
@@ -2080,18 +2102,24 @@
     },
     {
       n: 9,
-      title: "동네 잔치",
+      /* 2027-01-01 새 시나리오 — 9장 「서하」.
+         서하의 옛 과거(장각과의 관계·어머니 이야기)가 드러나고, 이야기 끝에 서하가 장각을 찾아간다.
+         그림은 1장 오프닝용으로만 있던 open-seoha-knock.webp 를 서하 단독 컷으로 옮겨 쓴다. */
+      title: "서하",
       guide: "서하",
       from: "중반 ②",
-      line: "동네 잔치, 불 밝힌 골목.",
+      line: "서하가 처음으로 자기 이야기를 꺼낸다. 어머니, 그리고 장각.",
       scene: {
-        title: "동네 잔치",
-        art: "assets/story/new-neighborhood-festival.webp?v=story-1220g",
+        title: "서하",
+        art: "assets/story/open-seoha-knock.webp?v=ch7-13-ev4-0101",
         lines: [
-          {who: "서하", text: "사장님, 골목에 불이 다 켜졌어요!"},
-          {who: "주인공", text: "오늘은 동네 잔치 날이었죠."},
-          {who: "서하", text: "매대랑 무대까지, 다 준비됐어요."},
-          {who: "주인공", text: "손님이 오게, 한 판 제대로 벌입시다."}
+          {who: "서하", text: "사장님, 저… 사실 장각 씨가 제 아버지예요."},
+          {who: "서하", text: "어머니 성을 따라 '서하'가 됐어요. 아버지 얼굴은 남화 막걸리 사진에서만 봤죠."},
+          {who: "주인공", text: "그렇구나… 그런데 왜 여태 말을 안 했어요?"},
+          {who: "서하", text: "어머니가 돌아가시기 전까지, 아버지는 우리 곁에 거의 없었어요."},
+          {who: "서하", text: "회사를 아버지가 만든 게 아니라 빼앗은 거라니… 제가 가 봐야 할 것 같아요."},
+          {who: "주인공", text: "서하 씨."},
+          {who: "서하", text: "다녀올게요, 사장님. 아버지한테 직접 물어볼게요."}
         ]
       },
       clearReward: {
@@ -2100,9 +2128,9 @@
       quests: [
         {
           id: "s9-1",
-          title: "풍선과 매대",
+          title: "서하 없는 첫 행사",
           go: "event",
-          desc: "광장 행사(60초)를 열고, 매장 업종을 3가지 이상 운영한다.",
+          desc: "서하가 장각을 찾아간 뒤에도 장사는 돌아간다. 광장 행사(60초)를 열고, 매장 업종을 3가지 이상 운영한다.",
           cond: {kind: "stage"},
           more: [{kind: "shopKinds", n: 3}],
           cash: 500000,
@@ -2112,7 +2140,7 @@
           id: "s9-2",
           title: "무대 위의 가수",
           go: "event",
-          desc: "행사 섭외로 가수를 초청하고, 텃밭을 8칸 모두 확보한다.",
+          desc: "약속했던 가수를 부른다 — 행사 섭외로 가수를 초청하고, 텃밭을 8칸 모두 확보한다.",
           cond: {kind: "booking"},
           more: [{kind: "gardenBeds", n: 8}],
           cash: 600000,
@@ -2332,18 +2360,27 @@
     },
     {
       n: 10,
-      title: "배신의 진실",
+      /* 2027-01-01 새 시나리오 — 10장 「말 없는 대화」.
+         서하가 장각을 만나 대화하는 장면을 대사 없이 표정·지문만으로 보여 준다
+         (실제로는 회장을 몰아낼 임시 주주총회를 열어 달라고 설득하는 중).
+         같은 시기 황보숭이 노식·조조를 남화그룹에 데리고 간다.
+         그림 new-namhwa-hq.webp = 밤의 남화 본사 회장실(창 너머 도시 불빛). */
+      title: "말 없는 대화",
       guide: "황보숭",
-      from: "반전",
-      line: "금고 속 녹음기, 봉인한다.",
+      from: "반전 ①",
+      line: "회장실의 말 없는 대화. 그리고 남화 본사로 들어서는 노식과 조조.",
+      offer: "사장님, 서하 양이 회장실에 들어갔습니다.",
       scene: {
-        title: "배신의 진실",
-        art: "assets/story/story-7-betrayal-truth.webp?v=story-1220g",
+        title: "말 없는 대화",
+        art: "assets/story/new-namhwa-hq.webp?v=ch7-13-ev4-0101",
         lines: [
-          {who: "황보숭", text: "금고 맨 안쪽에서 나왔습니다."},
-          {who: "주인공", text: "아버지 이름이 붙어 있군요."},
-          {who: "황보숭", text: "부품을 넣어야 소리가 나옵니다."},
-          {who: "주인공", text: "SD 카드는 봉인해 둡시다."}
+          {who: "", text: "남화 본사 회장실. 서하가 아버지 장각 맞은편에 앉았다. 한참 동안 아무도 입을 열지 않는다."},
+          {who: "", text: "장각이 서하의 얼굴을 오래 들여다보다, 조용히 찻잔을 내려놓는다."},
+          {who: "", text: "서하가 서류 한 장을 밀어 놓는다. 윗줄에 '임시 주주총회 소집 청구'라는 글자가 보인다."},
+          {who: "", text: "장각의 눈썹이 굳는다. 서하의 두 손이 무릎 위에서 떨린다. 그러나 눈을 피하지 않는다."},
+          {who: "", text: "한참 뒤, 장각은 아무 말 없이 펜을 집어 서명한다. 대화는 단 한 마디도 오가지 않았다."},
+          {who: "", text: "그날 저녁. 황보숭이 노식과 조조를 데리고 남화 본사 유리문을 밀고 들어선다."},
+          {who: "조조", text: "지분은 우리가 모읍니다. 회장 자리가 비는 날이 멀지 않았어요."}
         ]
       },
       clearReward: {
@@ -2354,7 +2391,7 @@
           id: "s10-1",
           title: "마지막 녹음기",
           go: "myeongmul",
-          desc: "증거 3(고장 난 녹음기)을 수리하고, 스탯 10포인트를 배분하며, 예금 2,000만 원을 만든다.",
+          desc: "황보숭이 금고에서 찾은 증거 3(고장 난 녹음기)을 수리하고, 스탯 10포인트를 배분하며, 예금 2,000만 원을 만든다.",
           cond: {kind: "evidence", id: 3},
           more: [{kind: "stat", n: 10}, {kind: "savings", n: 20000000}],
           exp: 600,
@@ -2569,18 +2606,27 @@
     },
     {
       n: 11,
-      title: "선전포고",
+      /* 2027-01-01 새 시나리오 — 11장 「과거」.
+         하진·남화노선·장각의 옛 이야기를 에피소드(①~⑤)로 전개하고, 이 장부터 남화노선이 흑화 이미지·톤으로 바뀐다.
+         흑화 전환은 기존 훅 그대로 — s11-1 의 dark:true → SGBStory.setNamhwaDark(true) →
+         guide.js·management.js·characters.js 가 남화노선_흑화 / 남화노선_흑화_얼굴 에셋으로 바꾼다.
+         그림 story-8-declaration.webp = 남화노선 회장실 책상 앞에 선 주인공과 문가의 장각. */
+      title: "과거",
       guide: "조조",
-      from: "후반 ①",
-      line: "2,000만 원을 돌려주고 선전포고.",
+      from: "반전 ②",
+      line: "하진·남화노선·장각. 스무 해 전, 그 셋의 이야기.",
+      offer: "사장님, 아버지가 만든 회사가 어떻게 넘어갔는지 — 처음부터 들어 보시겠습니까.",
       scene: {
-        title: "선전포고",
-        art: "assets/story/story-8-declaration.webp?v=story-1220g",
+        title: "과거",
+        art: "assets/story/story-8-declaration.webp?v=ch7-13-ev4-0101",
         lines: [
-          {who: "주인공", text: "지원금 2,000만 원, 돌려드립니다."},
-          {who: "남화노선", text: "…아버지를 닮았군. 해 보게."},
-          {who: "조조", text: "은행에서 지분을 사 두죠."},
-          {who: "주인공", text: "돈은 거짓말을 못 하니까요."}
+          {who: "", text: "① 창업 — 스무 해 전. 하진이 작은 막걸리 양조장을 열었다. 옆자리에서 돕던 동업자가 남화노선이었다."},
+          {who: "", text: "② 동업 — 하진은 회사를 키웠고, 남화노선은 장부를 맡았다. 장각은 하진이 데려온 젊은 사원이었다."},
+          {who: "", text: "③ 서명 — 하진이 병상에 누운 사이, 창업 계약서의 서명과 지분이 조용히 바뀌었다."},
+          {who: "", text: "④ 남화노선 — '회사는 내가 지켰다.' 그는 그렇게 말하며 회장 자리에 앉았다."},
+          {who: "", text: "⑤ 장각 — 하진의 장례식 날, 장각은 아무 말도 하지 않고 고개를 숙였다."},
+          {who: "주인공", text: "…이제야 알았습니다. 아버지가 왜 그렇게 돌아가셨는지."},
+          {who: "조조", text: "지원금 2,000만 원부터 돌려주죠. 그 돈은 우리 편이 아니에요."}
         ]
       },
       clearReward: {
@@ -2591,7 +2637,7 @@
           id: "s11-1",
           title: "2,000만 원 반환",
           go: "bank",
-          desc: "지원금 2,000만 원을 반납한다(현금 2,000만 원 필요). 영업 업종 4가지와 점장 뽑기 누적 5회도 채워야 한다.",
+          desc: "남화노선이 준 지원금 2,000만 원을 돌려주고 선을 긋는다(현금 2,000만 원 필요). 영업 업종 4가지와 점장 뽑기 누적 5회도 채워야 한다.",
           cond: {kind: "returnMoney"},
           more: [{kind: "shopKinds", n: 4}, {kind: "draw", target: "manager", n: 5}],
           exp: 800,
@@ -2599,11 +2645,11 @@
           say: "returnMoney",
           dark: true,
           goal: true,
-          memo: "반환 뒤 은행 투자 칸의 '남화 막걸리 18.5%' 목표 문구가 열린다. 흑화 전환 = 11장(선전포고)"
+          memo: "반환 뒤 은행 투자 칸의 '남화 막걸리 18.5%' 목표 문구가 열린다. 흑화 전환 = 11장(과거)"
         },
         {
           id: "s11-2",
-          title: "첫 주식 매입",
+          title: "남화 막걸리 주식",
           go: "bank",
           desc: "남화 막걸리 주식을 사고, 두 종목 이상 보유하며, 월급을 누적 2회 인상한다.",
           cond: {kind: "stocks", n: 1},
@@ -2819,28 +2865,37 @@
     },
     {
       n: 12,
-      title: "최대주주",
+      /* 2027-01-01 새 시나리오 — 12장 「증거 확보」.
+         앞선 장에서 모은 지분(13% → 15.5%)을 밀어붙이며, 조조가 녹음기(증거 3)를 맡고
+         노식이 장각과 함께 회계장부(증거 4)를 확보한다(빠른 전개). 마지막 항목 s12-7 이 증거 4 확보(cond evidence 4).
+         후반부 — 장 끝 outroScene 「사직서」: 서하가 아버지에 대한 미안함으로 사직서를 남기고 떠난다.
+         그림 story-7-betrayal-truth.webp = 자료실 책상 위의 녹음기와 SD 카드. */
+      title: "증거 확보",
       guide: "조조",
-      from: "후반 ②",
-      line: "지분 15.5%, 남화 본사에 선다.",
+      from: "후반 ①",
+      line: "녹음기와 회계장부 — 그리고 책상 위에 놓인 사직서.",
+      offer: "사장님, 이제 증거를 모읍니다. 녹음기와 장부, 둘 다 필요해요.",
       scene: {
-        title: "최대주주",
-        art: "assets/story/new-namhwa-hq.webp?v=story-1220g",
+        title: "증거 확보",
+        art: "assets/story/story-7-betrayal-truth.webp?v=ch7-13-ev4-0101",
         lines: [
-          {who: "조조", text: "여기가 남화 막걸리 본사예요."},
-          {who: "주인공", text: "양조장도, 회장실도 한눈에 보이네."},
-          {who: "조조", text: "지분 15.5%면 이제 남이 아니죠."},
-          {who: "주인공", text: "판을 뒤집을 준비는 됐습니다."}
+          {who: "조조", text: "녹음기는 제가 챙겼습니다. 주주총회에서 트는 순간, 되돌릴 수 없어요."},
+          {who: "노식", text: "장각 사장과 함께 회계 장부를 확보했습니다. 20년 치 숫자가 전부 남아 있습니다."},
+          {who: "주인공", text: "증거 1, 2, 3에 이 장부까지 — 네 개가 다 모였군요."},
+          {who: "조조", text: "빠르게 갑시다. 장부는 증거 제작 탭에서 완성해야 해요."},
+          {who: "노식", text: "그리고 사장님… 아침부터 서하 양의 모습이 보이지 않습니다."},
+          {who: "주인공", text: "…서하 씨?"}
         ]
       },
       outroScene: {
-        title: "고백, 그리고 이별",
-        art: "assets/story/story-11-seoha-confession.webp?v=story-1220g",
+        title: "사직서",
+        art: "assets/story/story-11-seoha-confession.webp?v=ch7-13-ev4-0101",
         lines: [
-          {who: "주인공", text: "서하야. 내가… 좋아합니다."},
-          {who: "서하", text: "…사장님."},
-          {who: "주인공", text: "대답을 듣고 싶어요."},
-          {who: "서하", text: "…미안해요. 저는 갈게요."}
+          {who: "", text: "다음 날 아침. 사장님 책상 위에 흰 봉투 하나가 놓여 있었다."},
+          {who: "", text: "'사장님께. 아버지의 잘못 앞에 제가 있을 수 없어서요. 그동안 감사했습니다. — 서하'"},
+          {who: "주인공", text: "…서하 씨."},
+          {who: "", text: "창밖 골목 끝. 서하의 뒷모습이 골목 너머로 사라진다."},
+          {who: "주인공", text: "주주총회가 끝나면, 반드시 다시 만나러 가겠습니다."}
         ]
       },
       clearReward: {
@@ -2909,10 +2964,12 @@
         },
         {
           id: "s12-7",
-          title: "은행 예금 4,000만 원",
-          go: "bank",
-          desc: "은행에 예금을 4,000만 원까지 모아 둔다.",
-          cond: {kind: "savings", n: 40000000},
+          /* 2027-01-01 새 시나리오 — 12장의 마지막 항목을 증거 4 「회계장부」 확보로 바꿨다.
+             (옛 '은행 예금 4,000만 원' savings 40M → evidence id 4. 보상은 그대로.) */
+          title: "회계장부 확보",
+          go: "myeongmul",
+          desc: "증거 4(회계장부)를 확보한다. 노식이 장각과 함께 찾아낸 장부를 명물 관리의 증거 제작 탭에서 완성한다.",
+          cond: {kind: "evidence", id: 4},
           cash: 1000000,
           exp: 750
         }
@@ -3040,8 +3097,8 @@
               cash: 100000,
               exp: 50,
               lines: [
-                {who: "조조", text: "명물 도감은 69종이에요."},
-                {who: "주인공", text: "66종에 증거 3종까지?"},
+                {who: "조조", text: "명물 도감은 70종이에요."},
+                {who: "주인공", text: "66종에 증거 4종까지?"},
                 {who: "조조", text: "네, 등급별로 빛깔이 다르죠."},
                 {who: "조조", text: "다섯 개쯤 모으면 도감이 차요."}
               ]
@@ -3078,19 +3135,46 @@
     },
     {
       n: 13,
-      title: "마지막 이사회",
+      /* 2027-01-01 새 시나리오 — 13장 「주주총회」.
+         증거 1·2·3·4 총출동. 장각·노식·조조·주인공이 남화노선을 압박하고,
+         남화노선은 회장직을 사임한 뒤 경찰서로 향한다(장 끝 outroScene).
+         이어 장각이 임시 회장으로 과거의 잘못을 인정하고 물러나며, 한나라의 영제(劉宏)가 새 회장으로 취임한다
+         → 시즌 2 예고 엔딩(ending — 초선 → 동탁 → 여포). */
+      title: "주주총회",
       guide: "황보숭",
       from: "최종",
-      line: "지분 18.5%, 이사회.",
+      line: "증거 1·2·3·4 총출동 — 남화노선 회장을 끌어내린다.",
+      offer: "사장님, 오늘 주주총회입니다. 네 개의 증거를 다 챙기셨습니까?",
       scene: {
-        title: "마지막 이사회",
-        art: "assets/story/story-9-board-meeting.webp?v=story-1220g",
+        title: "주주총회",
+        art: "assets/story/story-9-board-meeting.webp?v=ch7-13-ev4-0101",
         playRecorder: true,
         lines: [
-          {who: "황보숭", text: "지분 18.5%, 최대 주주입니다."},
+          {who: "황보숭", text: "지분 18.5%, 최대 주주입니다. 주주총회를 시작하죠."},
+          {who: "주인공", text: "증거 1, 낡은 수첩. 증거 2, 창업 계약서. 증거 3, 녹음기."},
+          {who: "주인공", text: "그리고 증거 4 — 아버지의 회계장부입니다."},
+          {who: "장각", text: "…회장님, 장부는 제가 직접 넘겼습니다."},
+          {who: "조조", text: "숫자는 거짓말을 못 합니다. 20년 치 장부가 전부 어긋나 있어요."},
+          {who: "노식", text: "회장님, 이제 말씀하십시오."},
           {who: "남화노선", text: "…서류는 어쩔 수 없었네."},
           {who: "주인공", text: "녹음기, 지금 들려드리죠."},
           {who: "서하", text: "…아버지? 그 목소리, 알아요."}
+        ]
+      },
+      /* 13장 끝 outroScene — playEnding 이 시즌 2 예고편·엔딩 컷보다 먼저 이 장면을 1회 띄운다.
+         (남화노선 사임·경찰서행 → 장각 임시 회장 → 잘못 인정하고 물러남 → 새 회장 영제 취임) */
+      outroScene: {
+        title: "회장의 마지막 날",
+        art: "",
+        lines: [
+          {who: "", text: "증거 1·2·3·4가 차례로 받아들여졌다. 남화노선은 회장직 사임서에 서명하고, 경찰서로 향했다."},
+          {who: "남화노선", text: "…20년을 지켰네. 결국 서류가 이기더군."},
+          {who: "장각", text: "회장님, 장부는 제가 넘겼습니다. …이 자리는 제가 잠시 맡겠습니다."},
+          {who: "", text: "임시 회장이 된 장각은 주주들 앞에서 스무 해 전 하진에게 저지른 잘못을 모두 인정했다."},
+          {who: "장각", text: "…하진 사장님, 죄송합니다. 이 자리, 오래 앉지 않겠습니다."},
+          {who: "", text: "그는 열흘 만에 물러났다. 그리고 새 회장 자리에는 한나라의 영제(劉宏)가 앉았다."},
+          {who: "영제", text: "남화 막걸리 새 회장, 영제입니다. 회사는 이제 숫자로 말할 것입니다."},
+          {who: "주인공", text: "아버지. 이제 돌아왔습니다."}
         ]
       },
       ending: {
@@ -3164,14 +3248,14 @@
         },
         {
           id: "s13-4",
-          title: "이사회 소집",
+          title: "주주총회 소집",
           go: "bank",
-          desc: "지분 18.5% 이상으로 이사회 장면을 열고, 수락한 뒤 장수 점장을 2명 더 뽑으며 예금 5,000만 원을 갖춘다.",
+          desc: "지분 18.5% 이상으로 주주총회 장면을 열고, 수락한 뒤 장수 점장을 2명 더 뽑으며 예금 5,000만 원을 갖춘다.",
           cond: {kind: "board"},
           more: [{kind: "managers", n: 2}, {kind: "savings", n: 50000000}],
           cash: 500000,
           exp: 700,
-          memo: "이사회 개최 조건 = 지분 18.5% 이상 + 13장 장면 열람(15.5%에서는 열리지 않는다)"
+          memo: "주주총회(이사회) 개최 조건 = 지분 18.5% 이상 + 13장 장면 열람(15.5%에서는 열리지 않는다)"
         },
         {
           id: "s13-6",
@@ -3193,9 +3277,12 @@
         },
         {
           id: "s13-5",
-          title: "마지막 이사회 · 남화노선",
+          /* 2027-01-01 새 시나리오 — 증거 1·2·3·4 총출동. 남화노선은 회장직을 사임하고 경찰서로 향한다.
+             보상 구조(경험치 1,500 + join 남화노선)는 기존 그대로 재사용한다 — 회장직을 내려놓은 남화노선이
+             마지막에 내 가게의 점장으로 합류하는 것으로 잇는다(2026-12-20 확정 M50 보상). */
+          title: "주주총회 · 남화노선",
           go: "story",
-          desc: "녹음기를 공개해 회장을 해임하고, 아버지와의 약속을 지켜 온 남화노선이 내 가게의 점장으로 합류한다.",
+          desc: "증거 1·2·3·4로 남화노선을 압박해 회장직에서 물러나게 한다. 회장직을 내려놓은 남화노선은 내 가게의 점장으로 합류한다.",
           cond: {kind: "finale"},
           exp: 1500,
           join: "남화노선"
@@ -4243,10 +4330,20 @@
     if (story.endingSeen || !chapterAllCleared(business, NEVER)) return false;
     var scenes = ch.ending.scenes.map(function (sc) { return scenePayloadOf(sc, ch.title); }).filter(Boolean);
     if (!scenes.length) return false;
-    showSeasonTwoTrailer(after, function () {
-      if (!showSpecialScene(scenes, {badge: ch.ending.badge, button: "확인", onClose: after})
-          && typeof after === "function") after();
-    });
+    var showTeaser = function () {
+      showSeasonTwoTrailer(after, function () {
+        if (!showSpecialScene(scenes, {badge: ch.ending.badge, button: "확인", onClose: after})
+            && typeof after === "function") after();
+      });
+    };
+    /* 2027-01-01 새 시나리오 — 13장 끝 outroScene(남화노선 사임·경찰서행 → 장각 임시 회장 → 새 회장 영제 취임)을
+       시즌 2 예고편·엔딩 컷보다 먼저 1회 보여 준다. outroScene 이 없으면 예전처럼 바로 예고편으로 간다. */
+    if (ch.outroScene && playOutroScene(business, NEVER, showTeaser)) {
+      story.endingSeen = true;
+      persistStory();
+      return true;
+    }
+    showTeaser();
     story.endingSeen = true;
     persistStory();
     return true;
@@ -5839,7 +5936,8 @@
       case "revenue": now = "누적 " + won(Number(business.revenue) || 0); break;
       case "lots": now = "지금 " + lotsOwned(business) + "칸"; break;
       case "yupum": now = "발견 " + yupumUnlocked(business) + "개"; break;
-      case "equip": now = "장착 " + [1, 2].filter(function (n) { return yupumEquipped(business, n); }).length + "/" + (cond.n || 1); break;
+      /* 2027-01-01 — 유품 착용칸 4칸(증거 4 추가)에 맞춰 1~4번 칸을 센다. */
+      case "equip": now = "장착 " + [1, 2, 3, 4].filter(function (n) { return yupumEquipped(business, n); }).length + "/" + (cond.n || 1); break;
       case "stocks": now = "남화 막걸리 " + namhwaShares(business).toLocaleString("ko-KR") + "주"; break;
       case "stake": now = "지분 " + namhwaStake(business).toFixed(1) + "%"; break;
       case "stakeSteps": now = (cond.steps || []).map(function (step) {
@@ -7543,7 +7641,7 @@
       case "managerCount": return managerCount(business) + "/" + (cond.n || 1);
       case "harvest": return harvestDone(business) ? "1/1" : "0/1";
       case "evidence": return cond.id ? (evidenceDone(business, cond.id) ? "1/1" : "0/1")
-        : evidenceDoneCount(business) + "/3";
+        : evidenceDoneCount(business) + "/4";
       case "crafted": {
         var pcBase = questBaseOf(business, questId);
         return postCount(business, questId, craftedCount(business), pcBase ? pcBase.crafted : 0) + "/" + (cond.n || 1);
@@ -7559,7 +7657,7 @@
       case "stage": return stageHeld(business) ? "1/1" : "0/1";
       case "stakeSteps": return (cond.steps || []).filter(function (s) { return storyOf(business).stakeRecord[String(s)]; }).length + "/" + (cond.steps || []).length;
       case "yupum": return yupumUnlocked(business) + "/" + (cond.n || 1) + "개";
-      case "equip": return [1, 2].filter(function (n) { return n <= (cond.n || 1) && yupumEquipped(business, n); }).length + "/" + (cond.n || 1);
+      case "equip": return [1, 2, 3, 4].filter(function (n) { return n <= (cond.n || 1) && yupumEquipped(business, n); }).length + "/" + (cond.n || 1);
       /* ── 신규 cond 18종 (2026-12-20 로직 2단계) ── */
       case "lotManager": return hasLotManager(business) ? "1/1" : "0/1";
       case "lotBuildings": return lotBuildingsCount(business) + "/" + (cond.n || 1);
@@ -7738,6 +7836,7 @@
         if (cond.id === 1) return "낡은 수첩(증거 1) 복원하기";
         if (cond.id === 2) return "창업 계약서(증거 2) 복원하기";
         if (cond.id === 3) return "고장 난 녹음기(증거 3) 수리하기";
+        if (cond.id === 4) return "회계장부(증거 4) 확보하기";
         return "증거 " + n + "개 완성하기";
       case "crafted": return "명물 " + n + "개 제작하기";
       case "equipped": return "명물 " + n + "개 장착하기";
@@ -8082,10 +8181,10 @@
     "s4-7": "savings", "s5-6": "savings", "s8-4": "savings", "s9-7": "savings",
     "s10-6": "savings", "s12-7": "savings", "s13-7": "savings",
     "s7-1": "debt",
-    "s11-2": "stocks", "s11-3": "stocks", "s11-5": "stocks",
+    "s7-7": "stocks", "s11-2": "stocks", "s11-3": "stocks", "s11-5": "stocks",
     "s12-1": "stocks", "s12-2": "stocks", "s12-4": "stocks", "s13-1": "stocks", "s13-4": "stocks",
     "s4-6": "stat", "s10-2": "yupum",
-    "s2-7": "evidence", "s7-3": "evidence", "s10-1": "evidence",
+    "s2-7": "evidence", "s7-3": "evidence", "s10-1": "evidence", "s12-7": "evidence",
     "s7-6": "crafted", "s9-5": "crafted", "s9-6": "crafted", "s10-7": "crafted", "s13-6": "crafted",
     "s12-3": "scout",
     "s4-2": "lots", "s4-3": "lots",

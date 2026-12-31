@@ -413,6 +413,15 @@ const YUPUM_ITEMS = [
    stats: {"reputation": 2, "chemistry": 1}, expBonus: 15,
    found: "앞선 단서를 조사한 뒤 획득",
    desc: "죽음과 남화노선의 관계가 담긴 목소리"},
+  /* 2027-01-01 현민 님 — 7~13장 새 시나리오 개편의 증거 4 「회계장부」.
+     노식이 장각과 함께 남화 본사에서 찾아낸 20년 치 장부. 12장 s12-7에서 확보한다.
+     그림: assets/items/yupum/yupum-4.svg (512×512 RGBA PNG 원본 → WebP).
+     주인공 유품 보관함이 3칸 → 4칸이 된다(YUPUM_ITEMS 길이를 그대로 따라간다). */
+  {id: 4, story: "yupum", owner: "yupum-4", faction: "", name: "아버지의 회계장부",
+   grade: "스토리", motif: "20년 치 숫자", bond: "diligence",
+   stats: {"diligence": 2, "skill": 1}, expBonus: 20,
+   found: "노식과 장각이 남화 본사에서 확보",
+   desc: "남화노선이 아버지의 회사를 빼앗은 숫자가 적힌 장부"},
 ];
 
 const YUPUM_BY_ID = {};
@@ -439,7 +448,8 @@ function yupumItemImage(item){
      story:"evidence" 플래그와 장(챕터)·단서·동작(복원/수리)·재료를 얹는다.
    · FAMOUS_ITEMS·FAMOUS_ITEM_BY_OWNER·famousItemOf() 는 건드리지 않으므로
      66종의 순서·번호·뽑기 확률·일반 명물 제작은 하나도 바뀌지 않는다.
-   · chapter: 이 증거 제작이 열리는 장 번호 — 2장 낡은 수첩 · 7장 창업 계약서 · 10장 마지막 녹음기
+   · chapter: 이 증거 제작이 열리는 장 번호 — 2장 낡은 수첩 · 7장 창업 계약서 · 10장 마지막 녹음기 ·
+     12장 회계장부 (2027-01-01 7~13장 새 시나리오 개편에서 증거 4 추가)
      (2026-12-21 2장 7단계 새 흐름: 낡은 수첩은 2장 7번에서 조조가 발견 → 복원 → 유품 장착까지 한다).
    · 2026-12-22 현민 님(#54530) "증거물 제작할때도 돈이랑 + 시장 물건 + 작물 하나 이렇게 해서
      제작하게 만들어줘 제작이 너무 쉬운거 같아" → 증거 3종 모두
@@ -457,7 +467,7 @@ const EVIDENCE_SPECS = {
     parts: [{key: "lettuce", name: "상추", qty: 3}],
   },
   2: {
-    chapter: 7, chapterTitle: "아버지의 빚", action: "복원", verb: "복원",
+    chapter: 7, chapterTitle: "흥행의 시작", action: "복원", verb: "복원",
     clue: "황보숭이 건넨 찢어진 창업 계약서를 아버지의 인감 자료와 대조한다.",
     goal: "복원하면 수첩과 계약서의 금액을 비교할 수 있다.",
     cost: 100000,
@@ -465,13 +475,21 @@ const EVIDENCE_SPECS = {
     parts: [{key: "tomato", name: "토마토", qty: 4}],
   },
   3: {
-    chapter: 10, chapterTitle: "배신의 진실", action: "수리", verb: "수리",
+    chapter: 10, chapterTitle: "말 없는 대화", action: "수리", verb: "수리",
     clue: "황보숭이 금고에서 찾은 고장 난 녹음기와 SD 카드. 부품을 넣어 수리한다.",
-    goal: "봉인 상태로 획득한다 — 13장 이사회에서 처음 재생한다.",
+    goal: "봉인 상태로 획득한다 — 13장 주주총회에서 처음 재생한다.",
     cost: 200000,
     market: {key: "goods", qty: 6},          /* 시장 — 그릇·생활용품 (드라이버·배터리·테이프) */
     parts: [{key: "chili", name: "고추", qty: 5}],
     sealed: true,
+  },
+  4: {
+    chapter: 12, chapterTitle: "증거 확보", action: "확보", verb: "확보",
+    clue: "노식이 장각과 함께 남화 본사 자료실에서 찾아낸 회계장부. 20년 치 숫자가 그대로 남아 있다.",
+    goal: "확보하면 아버지의 지분이 어떻게 넘어갔는지 숫자로 드러난다 — 13장 주주총회에서 공개한다.",
+    cost: 300000,
+    market: {key: "goods", qty: 9},          /* 시장 — 그릇·생활용품 (보존 상자·제본 도구) */
+    parts: [{key: "strawberry", name: "딸기", qty: 6}],
   },
 };
 
@@ -501,7 +519,7 @@ function evidenceItemByOwner(owner){
   return (typeof owner === "string" && EVIDENCE_BY_OWNER[owner]) || null;
 }
 
-/* 명물 관리 목록에 그리는 모든 항목 — 스토리 증거 3 + 일반 명물 66 = 69종.
+/* 명물 관리 목록에 그리는 모든 항목 — 스토리 증거 4 + 일반 명물 66 = 70종.
    2026-12-18 현민 님 추가 요청(#43746): "영물관리 에 전설 옆에 스토리 하나 넣고 제일 윗줄에
    스토리 명물 3개 제작할수 있게 넣는거" — 목록 제일 윗줄에 스토리 등급 증거 3종이 먼저 선다. */
 const FAMOUS_PANEL_ITEMS = EVIDENCE_ITEMS.concat(FAMOUS_ITEMS);
