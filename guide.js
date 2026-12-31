@@ -745,9 +745,10 @@
     var chipWhoEl = null;
 
     var current = null;        /* { mode:"guide", key, lines, index } · { mode:"offer"|"story"|"quest"|"tour" } */
-    /* 2027-01-01 — 하진 시작 버튼 가이드 투어(5컷) 상태 */
+    /* 2027-01-01 — 하진 시작 버튼 가이드 투어(7컷) 상태 */
     var tour = null;           /* { index } — 투어 중일 때만 */
     var tourGlowEls = [];      /* 지금 컷에서 is-tour-glow 를 켠 대상 버튼들 */
+    var tourEndedByFinish = false; /* 마지막 컷 [확인]으로 끝났을 때만 투어 뒤 안내(onTourFinish)를 부른다 */
     var pending = null;        /* { kind:"point", key, line } | { kind:"chapter", chapter, line } — 선택 대기 */
     var storyNext = null;      /* 스토리 장면이 끝난 뒤 갈 곳 { kind:"guide", key } | { kind:"chapter", chapter } | { kind:"close" } | { kind:"miniClose" } */
     var miniDone = null;       /* 미니 스토리 대화창이 진짜로 닫혔을 때 부를 함수(보상 지급·목록 갱신) */
@@ -1114,6 +1115,10 @@
           tour = null;
           dialog.classList.remove("is-tour");
           resumeTourMenus();
+          if (tourEndedByFinish) {
+            tourEndedByFinish = false;
+            notifyTourFinish();
+          }
         }
         /* 스토리로 합류(서하·노식) — 창이 닫힐 때 비용 0으로 들어간다. */
         flushJoin();
@@ -3101,21 +3106,35 @@
       return openOffer({ kind: "point", key: key });
     }
 
-    /* ---------- 2027-01-01 — 하진 시작 버튼 가이드 투어 (새 게임 첫 진입 5컷) ----------
+    /* ---------- 2027-01-01 — 하진 시작 버튼 가이드 투어 (새 게임 첫 진입 7컷) ----------
        새 게임 complete() 뒤 하태후 은행 안내 [확인]을 누르면 시작한다(business.guide.seen.startTour 로 1회).
-       좌우 메뉴 자동 접힘을 멈추고 펼쳐 둔 채, 다섯 버튼을 차례로 is-tour-glow 로 강조한다.
-       마지막 컷 [확인]으로 끝나며 — 여기서는 남화노선 첫 만남을 절대 띄우지 않는다(스토리 창의 [▶ 스토리 시작] 몫). */
+       좌우 메뉴 자동 접힘을 멈추고 펼쳐 둔 채, 안내 대상 버튼을 차례로 is-tour-glow 로 강조한다.
+       1/7 인사 · 2/7 스토리 · 3/7 메인 퀘스트 · 4/7 서브 퀘스트 · 5/7 1층 미분양 · 6/7 직원 뽑기 · 7/7 마무리 인사.
+       마지막 컷 [확인]으로 끝나며 — 여기서는 남화노선 첫 만남을 절대 띄우지 않는다(스토리 창의 [▶ 스토리 시작] 몫).
+       text 안의 \n 은 줄바꿈, red 는 별도 줄(빨간 강조)로 그린다. */
     var TOUR_CUTS = [
+      /* 1 / 7 — 첫 인사 (강조 버튼 없음) */
+      { sel: [],
+        text: "안녕하세요, 초보 건물주분. 건물주가 되신 것을 축하해요.\n저는 이 건물의 전 건물주인 하진이라고 합니다." },
+      /* 2 / 7 — 왼쪽 맨 위 스토리 버튼 */
       { sel: [".hs.side-story[data-nav=\"story\"]"],
-        text: "왼쪽 **스토리** 버튼이에요. 1장 이야기와 스토리 퀘스트가 여기 있고, **스토리 시작**을 누르면 이야기가 시작돼요." },
+        text: "왼쪽 제일 위의 버튼은 스토리 퀘스트를 진행할 수 있는 스토리 퀘스트 버튼이에요.\n게임의 처음부터 끝까지 많은 보상이 있을 테니 무엇을 해야 될지 모를 때는 스토리부터 진행하는 걸 추천드립니다." },
+      /* 3 / 7 — 메인 퀘스트 */
       { sel: [".hs.side-quest[data-nav=\"quest\"]"],
         text: "그 아래 **퀘스트** 버튼에서는 경영 수업(메인 퀘스트)과 일일 퀘스트를 챙길 수 있어요." },
+      /* 4 / 7 — 서브 퀘스트 */
       { sel: [".hs.side-story[data-nav=\"story\"]"],
         text: "스토리 창 안 **'이번 장 항목'**을 펼치면 서브 퀘스트 3가지도 따로 확인할 수 있어요." },
+      /* 5 / 7 — 가운데 1층 미분양 (마지막 줄 빨간 강조) */
       { sel: ["#s-main .hs.floor1[data-interior=\"1\"]"],
-        text: "가운데 **1층 미분양**을 누르면 매장 안이 열려요. 첫 가게는 편의점으로 개업하면 돼요." },
+        text: "이곳이 건물주분의 매출을 책임질 건물의 매장을 들일 수 있는 층 버튼입니다.\n직접 누르셔도 되고 우측에 건물관리로 들어가셔도 되니 이용하실 때 참고하세요.",
+        red: "첫 개업인 1층은 관리가 편한 편의점으로 고정되어 있어요. 이 점 참고해 주세요." },
+      /* 6 / 7 — 점장·직원 뽑기 */
       { sel: [".nav-btn.nav-hire-mgr[data-nav=\"hire\"]", ".nav-btn.nav-staffhire[data-nav=\"staffHire\"]"],
         text: "아래 **점장 채용 · 직원 채용**에서 점장과 알바를 뽑아 매장에 배치하면 준비 끝이에요. 편하게 둘러보세요." },
+      /* 7 / 7 — 마무리 인사 (강조 버튼 없음) */
+      { sel: [],
+        text: "건물주가 되신 걸 다시 한번 축하드립니다. 이번 생에선 삼국지의 장수들과 건물주로서 살아보는 꿈같은 경험을 즐겨 보세요." },
     ];
 
     function clearTourGlow() {
@@ -3131,20 +3150,24 @@
       }
     }
 
-    /* **강조** 표시를 <strong> 으로 바꾼다 — 나머지는 글자 그대로. */
+    /* **강조** 표시를 <strong> 으로 바꾼다 — 나머지는 글자 그대로. \n 은 <br> 줄바꿈. */
     function renderTourLine(el, text) {
       el.replaceChildren();
-      var parts = String(text || "").split(/(\*\*[^*]+\*\*)/g);
-      for (var pi = 0; pi < parts.length; pi += 1) {
-        var part = parts[pi];
-        if (!part) continue;
-        if (part.length > 4 && part.slice(0, 2) === "**" && part.slice(-2) === "**") {
-          var strong = document.createElement("strong");
-          strong.className = "gd-tour-em";
-          strong.textContent = part.slice(2, -2);
-          el.append(strong);
-        } else {
-          el.append(document.createTextNode(part));
+      var lines = String(text || "").split("\n");
+      for (var li = 0; li < lines.length; li += 1) {
+        if (li > 0) el.append(document.createElement("br"));
+        var parts = lines[li].split(/(\*\*[^*]+\*\*)/g);
+        for (var pi = 0; pi < parts.length; pi += 1) {
+          var part = parts[pi];
+          if (!part) continue;
+          if (part.length > 4 && part.slice(0, 2) === "**" && part.slice(-2) === "**") {
+            var strong = document.createElement("strong");
+            strong.className = "gd-tour-em";
+            strong.textContent = part.slice(2, -2);
+            el.append(strong);
+          } else {
+            el.append(document.createTextNode(part));
+          }
         }
       }
     }
@@ -3190,6 +3213,13 @@
       footEl.hidden = false;
       lineEl.hidden = false;
       renderTourLine(lineEl, cut.text);
+      if (cut.red) {
+        lineEl.append(document.createElement("br"));
+        var redLine = document.createElement("span");
+        redLine.className = "gd-tour-red";
+        redLine.textContent = cut.red;
+        lineEl.append(redLine);
+      }
       stepEl.replaceChildren();
       var total = TOUR_CUTS.length;
       for (var di = 0; di < total; di += 1) {
@@ -3211,14 +3241,26 @@
       applyTourCut();
     }
 
+    function notifyTourFinish() {
+      if (typeof opts.onTourFinish === "function") {
+        try { opts.onTourFinish(); } catch (error) { /* 투어 뒤 스토리 안내 실패는 무시 */ }
+      }
+    }
+
     function finishButtonTour() {
       clearTourGlow();
       tour = null;
+      tourEndedByFinish = true;
       if (dialog && dialog.open) {
-        dialog.classList.remove("is-tour");
+        /* is-tour 는 close 이벤트가 정리한다 — 그때 메뉴 자동 접힘을 다시 켜고 onTourFinish 를 부른다. */
         close();
       } else {
+        dialog.classList.remove("is-tour");
         resumeTourMenus();
+        if (tourEndedByFinish) {
+          tourEndedByFinish = false;
+          notifyTourFinish();
+        }
       }
     }
 

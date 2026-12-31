@@ -1378,11 +1378,12 @@
 }
 
 /* =========================================================================
-   2027-01-01 — 하진 시작 버튼 가이드 투어 (새 게임 첫 진입 5컷)
+   2027-01-01 — 하진 시작 버튼 가이드 투어 (새 게임 첫 진입 7컷)
    -------------------------------------------------------------------------
    · #guideDialog.is-tour: 게임 화면 위를 살짝만 덮어(백드롭 투명도 낮춤) 강조 버튼이 그대로 보이게,
      대사 카드는 아래에 콤팩트하게 앉히고 하진(전신)도 조금 작게 세운다.
-   · .is-tour-glow: 지금 말하는 버튼(1개, 5컷은 점장·직원 채용 2개)에 금빛·시안 펄스 테두리.
+   · .is-tour-glow: 지금 말하는 버튼(1개, 6/7컷은 점장·직원 채용 2개)에 금빛·시안 펄스 테두리.
+   · .gd-tour-red: 5/7컷 마지막 줄(첫 개업 1층 편의점 고정) 빨간 강조 — beta.css `.bld-fixed-note` 와 같은 #c0392b.
    ========================================================================= */
 #guideDialog.is-tour .gd-scene::before {
   content: "";
@@ -1421,6 +1422,9 @@
   background: linear-gradient(180deg, rgba(52, 211, 153, .06), rgba(52, 211, 153, .30));
   border-radius: 4px; padding: 0 1px;
 }
+#guideDialog.is-tour .gd-line .gd-tour-red {
+  color: #c0392b; font-weight: 800;
+}
 #guideDialog.is-tour .gd-foot { margin-top: 6px; }
 #guideDialog.is-tour .gd-next { min-height: 36px; padding: 0 16px; }
 /* 가로 화면 — 430px 상자 안에서 카드는 왼쪽 위에, 하진은 오른쪽 아래에 (강조 버튼은 가운데·아래 왼쪽) */
@@ -1449,4 +1453,51 @@
     animation: none !important;
     box-shadow: 0 0 0 4px rgba(255, 226, 140, .9), 0 0 16px 4px rgba(90, 214, 255, .8) !important;
   }
+}
+
+/* =========================================================================
+   2027-01-01 — 하진 시작 투어(7컷) 뒤 스토리 퀘스트 안내
+   -------------------------------------------------------------------------
+   · 왼쪽 스토리 버튼(#s-main .hs.side-story.is-qpulse): 기존 is-qpulse 금빛 깜빡임을 재사용.
+   · .sgb-story-hint: 버튼 오른쪽 옆에 뜨는 말풍선 "스토리 퀘스트를 진행해 주세요".
+     pointer-events:none 이라 클릭을 가로막지 않고, 스토리 버튼을 누르거나 s1-0 을 시작하면 사라진다.
+     위치(left·top)는 index.html 의 positionStoryQuestHint() 가 버튼 옆에 맞춰 계산한다.
+   ========================================================================= */
+.sgb-story-hint {
+  position: fixed;
+  z-index: 9;
+  display: flex; align-items: center;
+  transform: translateY(-50%);
+  max-width: 216px;
+  padding: 7px 11px 8px;
+  border-radius: 11px;
+  border: 1.5px solid #ffcf6e;
+  background: linear-gradient(180deg, #fffdf3 0%, #ffeec4 100%);
+  color: #4a2a06;
+  font: 800 12px/1.35 system-ui, -apple-system, "Noto Sans KR", sans-serif;
+  letter-spacing: -.02em;
+  word-break: keep-all;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .42), inset 0 0 0 1px rgba(255, 255, 255, .72);
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .22s ease, visibility .22s ease;
+}
+.sgb-story-hint::before {
+  content: ""; position: absolute; left: -6.5px; top: 50%;
+  width: 10px; height: 10px;
+  transform: translateY(-50%) rotate(45deg);
+  background: #fff9e6;
+  border-left: 1.5px solid #ffcf6e; border-bottom: 1.5px solid #ffcf6e;
+  border-radius: 1px;
+}
+.sgb-story-hint.is-on {
+  opacity: 1; visibility: visible;
+  animation: sgbStoryHintNudge 1.5s ease-in-out infinite;
+}
+/* 말풍선이 버튼 쪽(왼쪽)을 향해 살짝 기울어지는 느낌 — 위치 계산값(translateY)은 유지 */
+@keyframes sgbStoryHintNudge {
+  0%, 100% { transform: translateY(-50%) translateX(0); }
+  50% { transform: translateY(-50%) translateX(3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sgb-story-hint.is-on { animation: none; }
 }
