@@ -11841,7 +11841,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
         fix.type = "button";
         fix.addEventListener("click", () => {
           if (item.where === "floor") open("bld", {floor: item.floor});
-          else open("estate", {lot: item.lotIndex});
+          else open("market", {lot: item.lotIndex});
         });
         head.append(fix);
       }
@@ -11976,8 +11976,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
      --------------------------------------------------------- */
   /* ── 근처 텃밭·논밭 (2026-12-15 현민 님) ─────────────────────────────
      "부동산 버튼에서 근처 텃밭·논밭 임대나 구매가 가능하게 해줄래? 땅을."
-     · 부동산(estate) 창과 부동산·지도(market) 창 아래에 같은 목록을 붙인다 —
-       하단 「부동산」 버튼은 지도 창을, 오른쪽 「동네 상권」은 부동산 창을 열기 때문이다.
+     · 2027-01-01 (fix-estate-0101) 부동산 화면이 새 「부동산 • 지도」(market) 하나로 통일돼
+       (예전 estate 패널은 market 으로 보냄) 이 목록은 market 창 아래에만 붙는다.
      · [임대하기]·[사기]를 누르면 그 자리에 계약서 카드가 펼쳐지고,
        [계약하기]를 한 번 더 눌러야 현금이 나간다(실수로 눌러 사지 않게).
      · 사면 그 땅의 밭칸이 텃밭에 영구히 붙고, 빌리면 한 달 동안 붙는다. */
@@ -12813,7 +12813,10 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     setActive("own");
   }
 
-  function renderEstate(business) {
+  /* 2027-01-01 (fix-estate-0101) — 예전 구버전 「부동산」(estate) 패널의 부지·증축 칸을
+     새 「부동산 • 지도」(market) 패널 아래에 그대로 붙인다. 이제 부동산 화면은 market 하나뿐이다
+     (s2-2 다산 부동산 대화 뒤에도 market 이 열리고, 부지 매입·소형 건물·증축도 이 화면에서 한다). */
+  function estateLotSection(business) {
     const built = business.lots.filter(lot => lot && lot.shop).length;
     body.append(node("p", "보유 현금 " + formatWon(business.cash) + " · 토지 매입 " + formatWon(ECONOMY.lotCost)
       + " · 소형 건물은 무인으로도 돌아가고, 점장 1명·직원 1명을 두면 정산이 더 오릅니다", "panel-status"));
@@ -12860,8 +12863,6 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       + (estateBuilding ? " · " + floorBuildLabel(estateBuilding) : ""), expand);
     const estateReqBox = floorReqBox(estatePlan, true);
     if (estateReqBox) body.append(estateReqBox);
-
-    gardenLandSection(business);
   }
 
   /* 부지 철거·교체 — 그 부지에 배치된 점장·직원을 먼저 내리고 빈 땅으로 되돌린다.
@@ -13760,6 +13761,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       });
       if (focusBuilding) openBuilding(focusBuilding);
     }
+
+    /* 부지 매입·소형 건물·증축 — 예전 「부동산」(estate) 패널 내용을 새 부동산 화면 아래에 붙인다. */
+    estateLotSection(business);
 
     gardenLandSection(business);
 
@@ -21369,7 +21373,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     quest: renderQuests, story: renderStory,
     shop: renderShop,
     staff: renderStaff, hire: renderHiring, staffHire: renderStaffHire, bld: renderBuilding,
-    interview: renderPressCall, revenue: renderRevenue, estate: renderEstate,
+    interview: renderPressCall, revenue: renderRevenue, estate: renderMarket,
     market: renderMarket, event: renderEvent, catalog: renderCatalog, influencer: renderInfluencer,
     alley: renderAlley,
     myeongmul: renderMyeongmul, "owner-profile": renderOwnerProfile, ingredient: renderIngredient, garden: renderGarden,
@@ -21513,6 +21517,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   }
 
   function open(key, options = {}) {
+    /* 2027-01-01 (fix-estate-0101) — 부동산 화면은 새 「부동산 • 지도」(market) 하나로 통일한다.
+       구버전 「부동산」(estate) 패널을 여는 호출(퀘스트 이동·부지 그림·매출 관리·부지 내부 등)이
+       남아 있어도 모두 market 으로 보낸다. lot·section 옵션은 그대로 넘어가 해당 부지 칸으로 스크롤한다. */
+    if (key === "estate") key = "market";
     /* 2026-12-31 — '전화가 울리면'(s5-3)·'악플러 내쫓기'(b5-2·b6-2) 등 전화 응대 퀘스트의 'interview' 화면은
        예전 pressCall 한 건짜리 '인터뷰 전화' 팝업 대신, 대기 전화(callLog)를 실제로 보여 주는 안내 데스크를 연다.
        (안내 데스크에 기자 인터뷰가 대기 중인데 팝업은 '새 인터뷰 요청이 없습니다'라고 나오던 모순 수정) */

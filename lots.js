@@ -193,7 +193,7 @@
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "lot-site";
-    btn.setAttribute("data-nav", "estate");
+    btn.setAttribute("data-nav", "market");
     btn.setAttribute("data-lot", String(i));
     btn.style.left = (bx.x0 / FRAME_W * 100) + "%";
     btn.style.top = (bx.y0 / FRAME_H * 100) + "%";

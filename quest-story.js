@@ -114,7 +114,7 @@
      diningTreat 는 대화 없이 story.beats 의 기록만 남기는 조건(6번 회식비 지급 — payStoreBonus 훅). */
   var BEATS = {
     estateMoran: {
-      key: "estateMoran", chapter: 2, quest: "s2-2", trigger: "estate",
+      key: "estateMoran", chapter: 2, quest: "s2-2", trigger: "market",
       badge: "스토리 · 부동산", title: "정약용 (부동산 직원)", who: "부동산 직원",
       /* 2026-12-25 현민 님 — 대사를 다산 부동산(정약용) 대사로 바꾸고 두 창으로 나눴다.
          1번 창 [다음]: 직원 인사 → 주인공 인사 → 정약용이 이름을 알아본다(정체를 밝히기 전 두 줄은 '부동산 직원').
@@ -481,7 +481,7 @@
         {
           id: "s2-2",
           title: "부동산",
-          go: "estate",
+          go: "market",
           desc: "부동산에서 부동산 사장님과 대화를 나눈다.",
           cond: {kind: "beat", key: "estateMoran", label: "부동산 사장님과 대화 전", doneText: "부동산 사장님과 대화 완료"},
           cash: 300000,
@@ -913,7 +913,7 @@
         {
           id: "s4-2",
           title: "옆 부지 매입",
-          go: "estate",
+          go: "market",
           desc: "부동산에서 건물 옆 부지를 한 칸 산다(3,000만 원).",
           cond: {kind: "lots", n: 1},
           cash: 500000,
@@ -922,7 +922,7 @@
         {
           id: "s4-3",
           title: "작은 가게 세우기",
-          go: "estate",
+          go: "market",
           desc: "산 부지에 소형 건물 하나를 세워 작은 가게를 연다.",
           cond: {kind: "lotBuildings", n: 1},
           cash: 500000,
@@ -2203,7 +2203,7 @@
           id: "b9-1",
           lane: "건물 경영",
           title: "부지 소형 건물",
-          go: "estate",
+          go: "market",
           desc: "산 부지에 소형 건물 하나를 세우고, 스탯 포인트를 5개 이상 배분한다.",
           cond: {kind: "lotBuildings", n: 1},
           more: [{kind: "stat", n: 5}],
@@ -7947,7 +7947,7 @@
     managers: "hire", managerCoin: "hire", hired: "hire", scout: "hire", vice: "floor1",
     raises: "staff", managerCount: "staff", assignedAll: "staff", staffCount: "staffHire",
     gardenAuto: "garden", gardenBeds: "garden", revenue: "revenue", stage: "event", model: "influencer",
-    floors: "bld", stores: "bld", shopKinds: "bld", interior: "bld", lotBuildings: "estate", lotManager: "leftLot",
+    floors: "bld", stores: "bld", shopKinds: "bld", interior: "bld", lotBuildings: "market", lotManager: "leftLot",
     namhwaHwang: "main", debt: "bank", savings: "bank", stocks: "bank", stake: "bank", stakeSteps: "bank",
     board: "bank", stockKinds: "bank"
   };
