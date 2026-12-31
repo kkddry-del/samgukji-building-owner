@@ -2516,37 +2516,69 @@ img.le-grass{
   background: #faf5ec;
 }
 .panel-shop .panel-head { background: #faf5ec; }
+/* =========================================================
+   상점 — 2027-01-01 슬림 개편
+   · 상단 배너: 6줄 설명 → 1줄 안내 + 컴팩트 보유 배지
+   · 분류: 11개 → 5개 큰 탭(한 줄 균등) + 얇은 미니 필터 칩
+   · 상품: 2열 → 4열 슬림 카드(아이콘·이름·가격·구매만)
+   ========================================================= */
 .shop-hero {
-  display: grid;
-  align-content: end;
-  min-height: clamp(108px, 23vw, 158px);
-  margin-top: 12px;
-  padding: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-height: 0;
+  margin-top: 8px;
+  padding: 8px 10px 9px;
   border: 1px solid #ac8c58;
-  border-radius: 13px;
+  border-radius: 12px;
   color: #fff8e8;
-  background: linear-gradient(90deg, #271b36 4%, #271b36ed 47%, #271b3666),
+  background: linear-gradient(90deg, #271b36 2%, #271b36f2 50%, #271b3670),
     url(assets/interiors/cafe-t3.webp) center 44% / cover no-repeat #271b36;
 }
-.shop-hero h3 { margin: 0; color: #ffe2a4; font-size: clamp(21px, 4.4vw, 29px); }
-.shop-hero p { max-width: 29ch; margin: 6px 0 0; font-size: 13px; line-height: 1.4; word-break: keep-all; }
-.shop-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.shop-hero h3 { flex: 0 0 auto; margin: 0; color: #ffe2a4; font-size: 15px; line-height: 1.25; letter-spacing: -0.01em; }
+.shop-hero .shop-diamond-balance { flex: 0 0 auto; margin: 0 0 0 auto; }
+.shop-hero .shop-hero-note { flex: 1 1 100%; margin: 0; color: #f3e7d2; font-size: 10.5px; line-height: 1.35; word-break: keep-all; }
+.shop-filters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin: 8px 0 0; }
 .shop-filters .beta-action {
-  flex: 1 0 auto;
+  flex: initial;
+  width: 100%;
+  min-width: 0;
   min-height: 38px;
+  padding: 4px 2px;
   border-color: #d6c5af;
-  border-radius: 999px;
+  border-radius: 11px;
   background: #fffaf3;
   color: #43324f;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
 }
-.shop-filters .beta-action[aria-pressed="true"] { border-color: #4d345f; background: #4d345f; color: #fff; }
+.shop-filters .beta-action[aria-pressed="true"] { border-color: #4d345f; background: #4d345f; color: #fff; box-shadow: 0 2px 4px rgba(52, 30, 70, .22); }
+.shop-subfilters { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0; }
+.shop-subfilters[hidden] { display: none; }
+.shop-sub-btn {
+  min-height: 26px;
+  padding: 2px 8px;
+  border: 1px solid #d8c9b4;
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #5b4a66;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.shop-sub-btn[aria-pressed="true"] { border-color: #4d345f; background: #4d345f; color: #fff; }
 .shop-products {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(125px, 100%), 1fr));
-  gap: 10px;
-  margin: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -2556,34 +2588,63 @@ img.le-grass{
   min-width: 0;
   overflow: hidden;
   border: 1px solid #dccbb2;
-  border-radius: 12px;
+  border-radius: 10px;
   background: #fffdf8;
 }
+.shop-card-main {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.shop-card-main:active { opacity: .9; }
+.shop-card-main:focus-visible { outline: 2px solid #4d345f; outline-offset: -2px; }
 .shop-product-art {
   display: block;
   width: 100%;
-  aspect-ratio: 1.5;
+  aspect-ratio: 1 / 1;
   object-fit: cover;
-  object-position: center 28%;
+  object-position: center 24%;
   background: radial-gradient(ellipse at center, #f3e5cf, #d6c9bb);
 }
-.shop-product-art[src*="/props/"] { object-fit: contain; object-position: center; padding: 9px; }
-.shop-product-info { display: flex; flex: 1; flex-direction: column; gap: 5px; padding: 10px; }
-.shop-product-category { color: #6a4e7a; font-size: 11px; font-weight: 800; }
-.shop-product-info h4 { margin: 0; font-size: 14px; line-height: 1.32; word-break: keep-all; }
-.shop-product-info p { margin: 0 0 5px; color: #66586a; font-size: 12px; line-height: 1.4; word-break: keep-all; }
+.shop-product-art[src*="/props/"] { object-fit: contain; object-position: center; padding: 6px; }
+.shop-product-info { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; padding: 5px 4px 4px; }
+.shop-product-info h4 {
+  display: -webkit-box;
+  min-height: 2.4em;
+  margin: 0;
+  overflow: hidden;
+  color: #281d35;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 .shop-product-status {
-  margin-top: auto;
-  padding: 6px 4px;
+  display: block;
+  margin: 0 4px 5px;
+  padding: 4px 2px;
   border-radius: 7px;
   background: #f0e9f4;
   color: #5a4268;
   text-align: center;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
+  line-height: 1.15;
 }
 @media (min-width: 590px) {
-  .shop-products { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .shop-products { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 }
 
 /* 메인 원화와 같은 좌표계를 사용해 버튼과 메뉴의 위치를 유지한다. */

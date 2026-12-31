@@ -10900,169 +10900,291 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       update(sku.name + " 스킨을 입혔어요 — 그림이 바뀝니다");
     }
   }
-  function shopPaidBlock(business, sku) {
+  /* 2027-01-01 상점 슬림 개편 — 4열 카드 가격은 짧게("◆ 120" · "₩1,200").
+     긴 "◆ 120 다이아" 표기는 상세 팝업(shopPriceText)에서 보여 준다. */
+  function shopCardPriceText(sku) {
+    const price = Number(sku && sku.price) || 0;
+    if (sku && sku.kind === "diamond") return "₩" + price.toLocaleString("ko-KR");
+    return "◆ " + price.toLocaleString("ko-KR");
+  }
+  /* compact = 4열 카드(아이콘·이름·가격·[구매]만) · detail = 상품 상세 팝업(안내·설명 포함) */
+  function shopPaidBlock(business, sku, compact = false, detail = false) {
     const box = node("div", "", "shop-paid");
     if (sku.retired) {
       /* 개편으로 잠긴 기존 액세서리·3종 세트 — 판매 중지 안내만 */
-      box.append(node("span", "판매 중지 · 개편 준비 중", "shop-owned shop-retired-note"));
+      box.append(node("span", compact ? "판매 중지" : "판매 중지 · 개편 준비 중", "shop-owned shop-retired-note"));
       return box;
     }
-    box.append(node("span", shopPriceText(sku), "shop-price"));
+    box.append(node("span", compact ? shopCardPriceText(sku) : shopPriceText(sku), "shop-price"));
     if (!shopOwns(business, sku)) {
       const buy = button("구매", () => shopBuy(sku));
       buy.classList.add("shop-buy");
       buy.type = "button";
-      buy.setAttribute("data-shop-buy", sku.id);
+      buy.setAttribute(detail ? "data-shop-detail-buy" : "data-shop-buy", sku.id);
       buy.setAttribute("aria-label", sku.name + " 구매 · " + shopPriceText(sku)
         + (sku.kind === "diamond"
           ? (SHOP_TEST_FREE_UNLOCK ? " · 테스트 기간에는 결제 없이 바로 충전" : " · 원 결제")
           : " · 보유 다이아 " + diamondBalance(business) + " · 다이아로 결제"));
       box.append(buy);
-      if (sku.kind === "diamond") box.append(node("small", SHOP_TEST_FREE_UNLOCK ? "테스트 — 결제 없이 바로 충전돼요" : "원(₩) 결제", "shop-test-note"));
-      else if (sku.kind === "energy") box.append(node("small", "최대 150개 · 반복 구매 가능", "shop-test-note"));
-      else if (sku.kind === "coin") box.append(node("small", "구매하면 바로 코인이 쌓여요 · 몇 번이든 다시 살 수 있어요", "shop-test-note"));
-      else if (SHOP_TEST_FREE_UNLOCK) box.append(node("small", "테스트 — 결제 없이 바로 열려요", "shop-test-note"));
+      if (!compact) {
+        if (sku.kind === "diamond") box.append(node("small", SHOP_TEST_FREE_UNLOCK ? "테스트 — 결제 없이 바로 충전돼요" : "원(₩) 결제", "shop-test-note"));
+        else if (sku.kind === "energy") box.append(node("small", "최대 150개 · 반복 구매 가능", "shop-test-note"));
+        else if (sku.kind === "coin") box.append(node("small", "구매하면 바로 코인이 쌓여요 · 몇 번이든 다시 살 수 있어요", "shop-test-note"));
+        else if (SHOP_TEST_FREE_UNLOCK) box.append(node("small", "테스트 — 결제 없이 바로 열려요", "shop-test-note"));
+      }
       return box;
     }
     box.append(node("span", "보유 중", "shop-owned"));
     if (sku.kind === "skin") {
       const active = charSkinOf(business, sku.char);
       const on = Boolean(active && active.id === sku.skin);
-      const toggle = button(on ? "스킨 벗기기" : "이 스킨 입히기", () => shopToggleSkin(sku));
+      const toggle = button(compact ? (on ? "벗기기" : "입히기") : (on ? "스킨 벗기기" : "이 스킨 입히기"), () => shopToggleSkin(sku));
       toggle.classList.add("shop-skin-toggle");
       if (on) toggle.classList.add("is-on");
       toggle.type = "button";
-      toggle.setAttribute("data-shop-skin", sku.id);
+      toggle.setAttribute(detail ? "data-shop-detail-skin" : "data-shop-skin", sku.id);
       toggle.setAttribute("aria-pressed", String(on));
+      toggle.setAttribute("aria-label", sku.name + (on ? " 스킨 벗기기" : " 스킨 입히기"));
       box.append(toggle);
-    } else if (sku.kind === "look") {
-      box.append(node("small", "옷장·꾸미기 화면에서 바로 쓸 수 있어요", "shop-test-note"));
-    } else if (sku.kind === "acc") {
-      box.append(node("small", "직원 상세 창의 액세서리 칸에서 착용할 수 있어요", "shop-test-note"));
-    } else if (sku.kind === "office") {
-      box.append(node("small", "사장실 책상 위에 놓여 있어요", "shop-test-note"));
-    } else {
-      box.append(node("small", "점장 채용 화면에서 [합류]를 누르면 합류해요", "shop-test-note"));
+    } else if (!compact) {
+      if (sku.kind === "look") box.append(node("small", "옷장·꾸미기 화면에서 바로 쓸 수 있어요", "shop-test-note"));
+      else if (sku.kind === "acc") box.append(node("small", "직원 상세 창의 액세서리 칸에서 착용할 수 있어요", "shop-test-note"));
+      else if (sku.kind === "office") box.append(node("small", "사장실 책상 위에 놓여 있어요", "shop-test-note"));
+      else box.append(node("small", "점장 채용 화면에서 [합류]를 누르면 합류해요", "shop-test-note"));
     }
     return box;
   }
 
-  let shopCategory = "전체";
+  /* 5개 큰 탭 — 기존 11개 분류를 묶는다.
+     cats: [상품 category, 미니 필터 칩 이름] · null 이면 전체 상품 · 1개뿐이면 미니 필터 없음. */
+  const SHOP_TABS = [
+    {id: "전체", cats: null},
+    {id: "재화", cats: [["다이아 충전", "다이아"], ["에너지 충전", "에너지"], ["뽑기 코인", "뽑기 코인"]]},
+    {id: "캐릭터", cats: [["SSR 캐릭터", "SSR 캐릭터"], ["장수 스킨", "장수 스킨"]]},
+    {id: "꾸미기", cats: [["꾸미기", "꾸미기"], ["SD 액세서리", "SD 액세서리"], ["사무실 꾸미기", "사무실"], ["인테리어 소품", "인테리어"]]},
+    {id: "명물", cats: [["명물", "명물"]]},
+  ];
+  let shopCategory = "전체";      /* 지금 고른 큰 탭 */
+  let shopSubCategory = "전체";   /* 그 탭 안의 미니 필터 (없으면 "전체") */
+  /* 밖(상단 HUD 다이아·에너지 버튼)에서 예전 분류 이름으로 열어도 알맞은 탭·미니 필터로 연다. */
+  function shopPickTab(category) {
+    const raw = typeof category === "string" ? category : "";
+    if (SHOP_TABS.some(tab => tab.id === raw)) return {tab: raw, sub: "전체"};
+    for (const tab of SHOP_TABS) {
+      if ((tab.cats || []).some(cat => cat[0] === raw)) return {tab: tab.id, sub: raw};
+    }
+    return {tab: "전체", sub: "전체"};
+  }
   function renderShop() {
     const business = getBusiness();
     iapBag(business);
     applyCharSkinStyles(business);
-    const categories = ["전체", "다이아 충전", "에너지 충전", "뽑기 코인", "꾸미기", "SD 액세서리", "사무실 꾸미기", "장수 스킨", "SSR 캐릭터", "명물", "인테리어 소품"];
+    /* 상세 팝업이 떠 있던 채로 다시 그리면 닫는다(구매 후 render() 등). */
+    dialog.querySelectorAll(":scope > .shop-detail-layer").forEach(layer => layer.remove());
+    dialog.classList.remove("has-shop-detail");
+    if (!SHOP_TABS.some(tab => tab.id === shopCategory)) { shopCategory = "전체"; shopSubCategory = "전체"; }
+    let activeTab = SHOP_TABS.find(tab => tab.id === shopCategory) || SHOP_TABS[0];
+    if (!activeTab.cats || activeTab.cats.length <= 1) shopSubCategory = "전체";
+    else if (shopSubCategory !== "전체" && !activeTab.cats.some(cat => cat[0] === shopSubCategory)) shopSubCategory = "전체";
+
     const products = [
       ...SHOP_SKUS.map(sku => ({...sku, category: sku.cat})),
       ...SHOP_SOON_PRODUCTS,
     ];
 
+    /* 상단 배너 — 2027-01-01 슬림 개편: 6줄 설명 → 1줄 안내, 상태 배지는 오른쪽 컴팩트 알약 */
     const hero = node("div", "", "shop-hero");
     hero.append(
       node("h3", "스페셜 컬렉션"),
-      node("p", SHOP_TEST_FREE_UNLOCK
-        ? "다이아 충전 · 뽑기 코인 · 꾸미기 팩 · SD 액세서리 · 사무실 꾸미기 · 장수 스킨 · SSR 캐릭터. 테스트 기간의 다이아 충전은 실제 결제 없이 진행됩니다. 에너지·상품에는 표시된 다이아가 차감됩니다."
-        : "다이아 충전 · 뽑기 코인 · 꾸미기 팩 · SD 액세서리 · 사무실 꾸미기 · 장수 스킨 · SSR 캐릭터를 준비했습니다."),
       node("p", "보유 다이아 " + diamondBalance(business) + " ◆ · 에너지 " + window.SGBEnergy.state(business).value + "/150", "shop-diamond-balance"),
+      node("p", SHOP_TEST_FREE_UNLOCK
+        ? "테스트 기간 — 다이아 충전은 결제 없이, 상품은 다이아 차감"
+        : "다이아로 꾸미기·캐릭터·명물을 열 수 있어요", "shop-hero-note"),
     );
     const filters = node("div", "", "shop-filters");
     filters.setAttribute("role", "group");
     filters.setAttribute("aria-label", "상품 분류");
+    const subFilters = node("div", "", "shop-subfilters");
+    subFilters.setAttribute("role", "group");
+    subFilters.setAttribute("aria-label", "세부 분류");
     const grid = node("ul", "", "shop-products");
     grid.setAttribute("aria-label", "상품 목록");
 
-    function showProducts(category) {
-      const visible = category === categories[0] ? products : products.filter(product => product.category === category);
-      grid.replaceChildren(...visible.map(product => {
-        const card = node("li", "", "shop-product" + (product.kind ? " is-paid kind-" + product.kind : ""));
-        card.setAttribute("data-shop-sku", product.kind ? product.id : "");
-        let skinGrade = 0;
-        if (product.kind === "skin") {
-          /* 상점 스킨 카드에도 진급 등급 색을 같은 규칙으로 입힌다 — 그 장수의 지금 등급. */
-          skinGrade = rankUpGradeOf(business, product.char);
-          card.classList.add("rank-card", rankUpClass(skinGrade));
-          card.setAttribute("data-rank", String(skinGrade));
-          card.setAttribute("data-rank-title", rankUpLabel(skinGrade));
-        }
-        let art;
-        if (product.kind === "diamond" || product.kind === "coin" || product.kind === "energy") {
-          /* 다이아 충전 · 뽑기 코인 카드 — 새 그림 없이 CSS 로 그리는 동전·다이아 모양(shop-paid.css) */
-          art = node("div", "", "shop-product-art shop-coin-art" + (product.kind === "diamond" ? " is-diamond" : product.kind==="energy" ? " is-energy" : " is-coin is-" + product.coinKind));
-          art.setAttribute("aria-hidden", "true");
-          art.append(node("span", product.kind === "diamond" ? "◆" : product.kind==="energy" ? "⚡" : "●", "shop-coin-glyph"));
-          if (product.kind === "coin" && product.coins > 1) art.append(node("b", "×" + product.coins, "shop-coin-count"));
-          if (product.kind === "diamond" && product.bonus) art.append(node("b", "+" + product.bonus, "shop-coin-bonus"));
-        } else if (product.kind === "acc") {
-          /* SD 액세서리 카드 — 2026-12-27 개편:
-             · 펫(고양이·강아지) = assets/pets 그림 그대로
-             · 기존 3종·세트 = 판매 중지(retired) — 흐린 모양 + 자물쇠 */
-          art = node("div", "", "shop-product-art shop-acc-art"
-            + (product.accBundle ? " is-bundle" : "")
-            + (product.accSpecies ? " is-pet" : "")
-            + (product.accBadge ? " is-badge" : "")
-            + (product.accDrink ? " is-drink" : "")
-            + (product.retired ? " is-retired" : ""));
-          art.setAttribute("aria-hidden", "true");
-          const box = node("span", "", "shop-acc-box");
-          /* 2026-12-27 커피·텀블러 6종 추가 — 카드 그림에 컵 webp 를 그대로 쓴다. */
-          const accPreviewSrc = (product.accSpecies && product.petImage)
-            ? product.petImage : ((product.accBadge && product.badgeImage) ? product.badgeImage
-              : ((product.accDrink && product.drinkImage) ? product.drinkImage : ""));
-          if (accPreviewSrc) {
-            const petImg = document.createElement("img");
-            petImg.className = "shop-acc-pet-img";
-            petImg.src = accPreviewSrc;
-            petImg.alt = "";
-            petImg.decoding = "async";
-            box.append(petImg);
-          } else {
-            const shapes = product.accBundle
-              ? (window.SGBAccessories ? window.SGBAccessories.SLOTS.map(slot => slot.shape) : [])
-              : [product.accShape];
-            for (const shape of shapes) box.append(node("i", "", "acc acc-" + shape));
-            if (product.retired) box.append(node("span", "🔒", "shop-acc-lock"));
-          }
-          art.append(box);
+    function productArtNode(product) {
+      let art;
+      if (product.kind === "diamond" || product.kind === "coin" || product.kind === "energy") {
+        /* 다이아 충전 · 뽑기 코인 카드 — 새 그림 없이 CSS 로 그리는 동전·다이아 모양(shop-paid.css) */
+        art = node("div", "", "shop-product-art shop-coin-art" + (product.kind === "diamond" ? " is-diamond" : product.kind==="energy" ? " is-energy" : " is-coin is-" + product.coinKind));
+        art.setAttribute("aria-hidden", "true");
+        art.append(node("span", product.kind === "diamond" ? "◆" : product.kind==="energy" ? "⚡" : "●", "shop-coin-glyph"));
+        if (product.kind === "coin" && product.coins > 1) art.append(node("b", "×" + product.coins, "shop-coin-count"));
+        if (product.kind === "diamond" && product.bonus) art.append(node("b", "+" + product.bonus, "shop-coin-bonus"));
+      } else if (product.kind === "acc") {
+        /* SD 액세서리 카드 — 2026-12-27 개편:
+           · 펫(고양이·강아지) = assets/pets 그림 그대로
+           · 기존 3종·세트 = 판매 중지(retired) — 흐린 모양 + 자물쇠 */
+        art = node("div", "", "shop-product-art shop-acc-art"
+          + (product.accBundle ? " is-bundle" : "")
+          + (product.accSpecies ? " is-pet" : "")
+          + (product.accBadge ? " is-badge" : "")
+          + (product.accDrink ? " is-drink" : "")
+          + (product.retired ? " is-retired" : ""));
+        art.setAttribute("aria-hidden", "true");
+        const box = node("span", "", "shop-acc-box");
+        /* 2026-12-27 커피·텀블러 6종 추가 — 카드 그림에 컵 webp 를 그대로 쓴다. */
+        const accPreviewSrc = (product.accSpecies && product.petImage)
+          ? product.petImage : ((product.accBadge && product.badgeImage) ? product.badgeImage
+            : ((product.accDrink && product.drinkImage) ? product.drinkImage : ""));
+        if (accPreviewSrc) {
+          const petImg = document.createElement("img");
+          petImg.className = "shop-acc-pet-img";
+          petImg.src = accPreviewSrc;
+          petImg.alt = "";
+          petImg.decoding = "async";
+          box.append(petImg);
         } else {
-          art = node("img", "", "shop-product-art");
-          art.src = product.image;
-          art.alt = "";
-          if (product.artPos) art.style.objectPosition = product.artPos;
-          if (product.kind === "skin") {
-            const def = CHAR_SKINS.find(skin => skin.id === product.skin);
-            if (def) {
-              if (def.image) art.src = def.image;
-              if (def.filter) art.style.filter = def.filter;
-            }
+          const shapes = product.accBundle
+            ? (window.SGBAccessories ? window.SGBAccessories.SLOTS.map(slot => slot.shape) : [])
+            : [product.accShape];
+          for (const shape of shapes) box.append(node("i", "", "acc acc-" + shape));
+          if (product.retired) box.append(node("span", "🔒", "shop-acc-lock"));
+        }
+        art.append(box);
+      } else {
+        art = node("img", "", "shop-product-art");
+        art.src = product.image;
+        art.alt = "";
+        if (product.artPos) art.style.objectPosition = product.artPos;
+        if (product.kind === "skin") {
+          const def = CHAR_SKINS.find(skin => skin.id === product.skin);
+          if (def) {
+            if (def.image) art.src = def.image;
+            if (def.filter) art.style.filter = def.filter;
           }
         }
-        const info = node("div", "", "shop-product-info");
-        info.append(
-          node("span", product.category, "shop-product-category"),
-          node("h4", product.name),
-          node("p", product.description || product.desc || ""),
-        );
-        if (skinGrade) {
-          info.append(node("span", product.char + " · " + rankUpLabel(skinGrade), "shop-rank-chip " + rankUpClass(skinGrade)));
-        }
-        if (!product.kind) info.append(node("span", "출시 예정", "shop-product-status"));
-        else info.append(shopPaidBlock(business, product));
-        card.append(art, info);
-        return card;
-      }));
+      }
+      return art;
     }
 
-    for (const category of categories) {
-      const filter = button(category, () => {
-        for (const other of filters.children) other.setAttribute("aria-pressed", String(other === filter));
-        shopCategory=category; showProducts(category);
+    /* 카드 한 장 — 4열 슬림 카드: 그림 + (탭하면 상세) 이름 + 가격·[구매]/보유 상태.
+       분류명·긴 설명·테스트 안내는 카드에서 빼고 상세 팝업에 둔다. */
+    function buildCard(product) {
+      const card = node("li", "", "shop-product" + (product.kind ? " is-paid kind-" + product.kind : ""));
+      card.setAttribute("data-shop-sku", product.kind ? product.id : "");
+      card.setAttribute("data-shop-cat", product.category || "");
+      let skinGrade = 0;
+      if (product.kind === "skin") {
+        /* 상점 스킨 카드에도 진급 등급 색을 같은 규칙으로 입힌다 — 그 장수의 지금 등급. */
+        skinGrade = rankUpGradeOf(business, product.char);
+        card.classList.add("rank-card", rankUpClass(skinGrade));
+        card.setAttribute("data-rank", String(skinGrade));
+        card.setAttribute("data-rank-title", rankUpLabel(skinGrade));
+      }
+      const main = node("button", "", "shop-card-main");
+      main.type = "button";
+      main.setAttribute("data-shop-open", product.kind ? product.id : (product.name || ""));
+      main.setAttribute("aria-label", (product.name || "상품") + " 상세 보기");
+      const info = node("div", "", "shop-product-info");
+      info.append(node("h4", product.name));
+      if (skinGrade) info.append(node("span", product.char + " · " + rankUpLabel(skinGrade), "shop-rank-chip " + rankUpClass(skinGrade)));
+      main.append(productArtNode(product), info);
+      main.addEventListener("click", () => openShopDetail(product, main));
+      card.append(main);
+      if (!product.kind) card.append(node("span", "출시 예정", "shop-product-status"));
+      else card.append(shopPaidBlock(business, product, true));
+      return card;
+    }
+
+    function closeShopDetail() {
+      dialog.querySelectorAll(":scope > .shop-detail-layer").forEach(layer => layer.remove());
+      dialog.classList.remove("has-shop-detail");
+    }
+    /* 상품 상세 팝업 — 카드를 누르면 열린다. 이름·분류·설명·테스트 안내와 큰 [구매] 버튼을
+       보여 주고, 구매·스킨 착용은 카드와 똑같은 shopBuy · shopToggleSkin 을 그대로 쓴다. */
+    function openShopDetail(product, trigger) {
+      closeShopDetail();
+      const liveBusiness = getBusiness();
+      const layer = node("div", "", "shop-detail-layer");
+      layer.setAttribute("role", "dialog");
+      layer.setAttribute("aria-modal", "true");
+      layer.setAttribute("aria-label", (product.name || "상품") + " 상세");
+      const card = node("div", "", "shop-detail-card");
+      const closeBtn = node("button", "✕", "shop-detail-close");
+      closeBtn.type = "button";
+      closeBtn.setAttribute("aria-label", "상품 상세 닫기");
+      const artWrap = node("div", "", "shop-detail-art kind-" + (product.kind || "soon"));
+      artWrap.append(productArtNode(product));
+      card.append(closeBtn, artWrap,
+        node("span", product.category, "shop-detail-cat"),
+        node("h3", product.name, "shop-detail-name"),
+        node("p", product.description || product.desc || "", "shop-detail-desc"));
+      if (product.kind === "skin") {
+        const grade = rankUpGradeOf(liveBusiness, product.char);
+        card.append(node("span", product.char + " · " + rankUpLabel(grade), "shop-rank-chip shop-detail-rank " + rankUpClass(grade)));
+      }
+      if (!product.kind) card.append(node("span", "출시 예정", "shop-product-status shop-detail-status"));
+      else card.append(shopPaidBlock(liveBusiness, product, false, true));
+      layer.append(card);
+      dialog.append(layer);
+      dialog.classList.add("has-shop-detail");
+      const close = () => {
+        closeShopDetail();
+        if (trigger && document.body.contains(trigger)) trigger.focus({preventScroll: true});
+      };
+      closeBtn.addEventListener("click", close);
+      layer.addEventListener("click", event => { if (event.target === layer) close(); });
+      layer.addEventListener("keydown", event => {
+        if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); }
       });
-      filter.setAttribute("aria-pressed", String(category === shopCategory));
+      closeBtn.focus({preventScroll: true});
+    }
+
+    function visibleProducts() {
+      if (shopCategory === "전체") return products;
+      const cats = activeTab.cats || [];
+      if (shopSubCategory !== "전체") return products.filter(product => product.category === shopSubCategory);
+      return products.filter(product => cats.some(cat => cat[0] === product.category));
+    }
+    function paintGrid() {
+      const visible = visibleProducts();
+      grid.replaceChildren(...visible.map(buildCard));
+      grid.setAttribute("data-shop-count", String(visible.length));
+    }
+    function paintSubFilters() {
+      const cats = activeTab.cats || [];
+      subFilters.replaceChildren();
+      if (cats.length <= 1) { subFilters.hidden = true; return; }
+      subFilters.hidden = false;
+      const entries = [{value: "전체", label: "전체"}].concat(cats.map(cat => ({value: cat[0], label: cat[1] || cat[0]})));
+      for (const entry of entries) {
+        const chip = node("button", entry.label, "shop-sub-btn");
+        chip.type = "button";
+        chip.setAttribute("data-shop-sub", entry.value);
+        chip.setAttribute("aria-label", "세부 분류 " + entry.label);
+        chip.setAttribute("aria-pressed", String(shopSubCategory === entry.value));
+        chip.addEventListener("click", () => { shopSubCategory = entry.value; paintSubFilters(); paintGrid(); });
+        subFilters.append(chip);
+      }
+    }
+
+    const tabButtons = [];
+    for (const tab of SHOP_TABS) {
+      const filter = button(tab.id, () => {
+        shopCategory = tab.id;
+        shopSubCategory = "전체";
+        activeTab = tab;
+        for (const other of tabButtons) other.setAttribute("aria-pressed", String(other === filter));
+        paintSubFilters();
+        paintGrid();
+      });
+      filter.setAttribute("data-shop-tab", tab.id);
+      filter.setAttribute("aria-pressed", String(tab.id === shopCategory));
+      tabButtons.push(filter);
       filters.append(filter);
     }
-    showProducts(shopCategory);
-    body.append(hero, filters, grid);
+    paintSubFilters();
+    paintGrid();
+    body.append(hero, filters, subFilters, grid);
   }
 
   /* ---------------------------------------------------------
@@ -21781,7 +21903,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     stopStatusLive();
     stopBankLive();
     panel = key;
-    if(key==="shop") shopCategory=options.category||"전체";
+    if(key==="shop"){ const pickedTab=shopPickTab(options.category); shopCategory=pickedTab.tab; shopSubCategory=pickedTab.sub; }
     /* 27개 서브 미션의 '확인' 항목 — 그 화면을 열면 확인한 것으로 기록한다.
        2026-12-19 — 매출 관리(revenue) · 점장 채용(hire) · 명물 관리(myeongmul)를 더했다
        (2장 b2-1·b2-2, 4장 b4-3 이 2·4장 진행 순서에서 실제로 열 수 있는 화면). */
