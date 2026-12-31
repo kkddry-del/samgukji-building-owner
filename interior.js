@@ -394,6 +394,32 @@
     secretarySpot: {x: 30, y: 85},
     secretaryZone: {x0: 22, y0: 79, x1: 84, y1: 92}
   };
+  /* 옥상 사무실 단계별 배경 (2027-01-01 현민 님) — 1 옥탑방 · 2 사무실 · 3 사장실.
+     단계 이름·비용·효과는 management.js의 OFFICE_LEVELS, 저장은 business.officeLevel 하나다.
+     배경 그림마다 중앙 원탁 테이블의 자리가 조금씩 달라서, 앉은 사람의 하체를 가리는
+     테이블 실루엣(tableClip)도 그림마다 따로 둔다. 3단계 사장실은 예전부터 쓰던
+     owner-office.webp 그대로라 OFFICE.tableClip·tableBase도 그대로다. */
+  var OFFICE_TIER = {
+    1: { art: "owner-office-t1",
+      tableClip: [[37.5,63],[39.5,59.5],[44,57.3],[52,56.4],[60,57.2],[65.5,59.5],[68,63],[67.3,67.5],[63,70.6],[56,72.2],[47,72],[41,70.5],[38,67.5]],
+      tableBase: 72 },
+    2: { art: "owner-office-t2",
+      tableClip: [[37.5,62.5],[40,58.5],[45,56.6],[52,56],[60,56.6],[65.5,58.6],[68.4,62.5],[67.6,67.2],[63,70.7],[55,72.5],[46,72.2],[40,70.3],[37.5,66.8]],
+      tableBase: 73 },
+    3: { art: OFFICE_ART, tableClip: OFFICE.tableClip, tableBase: OFFICE.tableBase }
+  };
+  /* 지금 저장본의 옥상 사무실 단계 정의 — management.js(officeLevelOf·officeStage)가 기준 */
+  function officeStageNow(business) {
+    var level = typeof officeLevelOf === "function" ? officeLevelOf(business) : 1;
+    if (typeof officeStage === "function") return officeStage(level);
+    return {level: level, name: "옥탑방", art: "owner-office-t1", cost: 0, interviewBonus: 0,
+      tagline: "햇살 드는 아늑한 옥상 옥탑방 사무실", effect: "기본 제공 · 추가 효과 없음"};
+  }
+  function officeTierArtOf(business) {
+    var level = officeStageNow(business).level;
+    return OFFICE_TIER[level] || OFFICE_TIER[1];
+  }
+
   /* 사장 명패 — 상점에서 산 'office_nameplate' 를 가진 계정만 사장실 책상 위에 놓는다(2026-12-27 현민 님).
      "상점에서 구매할 수 있는 걸로" · "사장실 주인공이 앉아 있잖아. 그 앉은 책상 옆에"
      "주인공 기준 정면 아래구나. 주인공 기준 앞에. 명패가 가 있지."
@@ -825,6 +851,8 @@
     var SECRETARY_EDGE = 6;             /* 매장 왼쪽 벽·화면 밖으로 나가지 않게 */
     var floorManager = null;
     var lastVisitor = "";
+    /* 방금 옥상 사무실을 올렸는가 — 새 배경이 살짝 떠오르는 연출용(한 번 쓰고 끈다) */
+    var justUpgraded = false;
     var pickerEl = null;
     var secretaryMore = {owned: 5, normal: 6, general: 6};  // 비서 피커에서 처음 보여 줄 후보 수
     /* 층 이동 엘리베이터 (2026-12-15) */
@@ -910,13 +938,14 @@
       var buildingName = config.getBuildingName ? config.getBuildingName() : "내 건물";
       if (mode === "office") {
         var player = getPlayer();
-        var bossName = (player.charName || "사장") + " 사장실";
+        var officeNow = officeStageNow(business);
+        var bossName = (player.charName || "사장") + " " + officeNow.name;
         var secretary = readSecretary(business);
         lvBadge.textContent = "사장";
-        titleText.textContent = buildingName + " · 건물주 사무실";
+        titleText.textContent = buildingName + " · 옥상 · " + officeNow.name;
         subText.textContent = bossName + (secretary ? " · 비서 " + secretary.name : "")
-          + " · 창밖으로 도시가 보이는 내 사무실";
-        dialog.setAttribute("aria-label", buildingName + " 건물주 사무실");
+          + " · " + officeNow.tagline;
+        dialog.setAttribute("aria-label", buildingName + " 옥상 " + officeNow.name);
         return;
       }
       var shopName = store && store.shop ? store.shop : "미분양";
@@ -962,9 +991,10 @@
       return keys;
     }
 
-    /* 버튼 아래 짧은 라벨 — 업종 이니셜, 비었으면 흐리게 「공실」, 공사 중이면「공사중」 */
+    /* 버튼 아래 짧은 라벨 — 업종 이니셜, 비었으면 흐리게 「공실」, 공사 중이면「공사중」
+       2027-01-01 — 옥상은 지금 옥상 사무실 단계 이름(옥탑방 · 사무실 · 사장실)을 적는다. */
     function floorBadge(business, key) {
-      if (key === "office") return "사장실";
+      if (key === "office") return officeStageNow(business).name;
       var store = business.floors[key - 1];
       if (!store || !store.shop) return store && store.status === "building" ? "공사중" : "공실";
       return SHOP_BADGE[store.shop] || String(store.shop).slice(0, 3);
@@ -4265,8 +4295,12 @@
     }
 
     function buildOffice(business) {
+      var officeArt = officeTierArtOf(business);
+      var officeNow = officeStageNow(business);
       var stage = node("div", "int-stage office");
-      stage.style.backgroundImage = "url('assets/interiors/" + OFFICE_ART + ".webp')";
+      stage.dataset.officeLevel = String(officeNow.level);
+      if (justUpgraded) { stage.classList.add("is-new-tier"); justUpgraded = false; }
+      stage.style.backgroundImage = "url('assets/interiors/" + officeArt.art + ".webp')";
       /* 비율(3:2)은 interior.css가 잡는다 — 인라인으로 박으면 엘리베이터 기둥과 같이 쓰는
          그리드에서 행 높이가 0으로 잡혀 상태 카드가 그림 위로 올라온다(2026-12-15). */
       var figures = node("div", "int-figures");
@@ -4276,8 +4310,8 @@
       figuresEl = figures;
 
       /* 테이블 실루엣 — 앉은 사람들 위에 겹쳐 하체를 가린다(테이블 너머로 보이게) */
-      figures.append(buildClipLayer(OFFICE.tableClip, OFFICE_ART,
-        Math.round(OFFICE.tableBase * 10) + 5));
+      figures.append(buildClipLayer(officeArt.tableClip, officeArt.art,
+        Math.round(officeArt.tableBase * 10) + 5));
 
       /* 사장 명패 — 상점에서 산 계정만 사장 앞 책상 상판에 놓는다(2026-12-27) */
       if (ownsOfficeNameplate(business)) figures.append(buildOfficeNameplate());
@@ -5085,9 +5119,67 @@
       build();
     }
 
+    /* 옥상 사무실 단계 배지 + 업그레이드 버튼 (2027-01-01 현민 님) — 무대 바로 아래 카드 영역 맨 위.
+       1 옥탑방 → 2 사무실 → 3 사장실. 누르면 현금을 내고 그 자리에서 배경·제목이 바뀐다.
+       비용·효과는 management.js OFFICE_LEVELS가 기준이다. */
+    function buildOfficeTierBar(business) {
+      var level = typeof officeLevelOf === "function" ? officeLevelOf(business) : 1;
+      var stages = typeof OFFICE_LEVELS !== "undefined" ? OFFICE_LEVELS : [];
+      var now = officeStageNow(business);
+      var next = stages[level];                 // 다음 단계(지금이 사장실이면 undefined)
+      var wrap = node("div", "int-rooftop");
+      wrap.setAttribute("data-office-level", String(level));
+      var head = node("div", "int-rooftop-head");
+      head.append(node("span", "int-rooftop-cap", "옥상 사무실 단계"));
+      var steps = node("ol", "int-rooftop-steps");
+      steps.setAttribute("aria-label", "옥상 사무실 단계 · 지금 " + now.name);
+      stages.forEach(function (stage) {
+        var item = node("li", "int-rooftop-step" + (stage.level === level ? " is-now" : stage.level < level ? " is-done" : ""), stage.name);
+        if (stage.level === level) item.setAttribute("aria-current", "step");
+        steps.append(item);
+      });
+      head.append(steps);
+      wrap.append(head);
+
+      if (!next) {
+        wrap.append(node("div", "int-rooftop-max", "최고 단계 · 사장실"));
+        return wrap;
+      }
+      var up = node("button", "int-rooftop-up");
+      up.type = "button";
+      up.setAttribute("aria-label", "옥상 사무실 " + next.name + "로 업그레이드 · " + formatWon(next.cost) + " · 효과 " + next.effect);
+      up.append(node("b", "", next.name + "로 업그레이드 · " + formatWon(next.cost)));
+      up.append(node("small", "", "효과 · " + next.effect));
+      var cashNow = Number(business.cash) || 0;
+      var short = cashNow < next.cost;
+      if (short) {
+        up.disabled = true;
+        wrap.append(up);
+        wrap.append(node("small", "int-rooftop-short", "현금 부족 · 보유 " + formatWon(cashNow) + " / 필요 " + formatWon(next.cost)));
+        return wrap;
+      }
+      up.addEventListener("click", function () {
+        var result = upgradeOfficeLevel(getBusiness());
+        if (result === "cash") {
+          status = {text: "현금이 부족해요 · " + next.name + " 업그레이드 " + formatWon(next.cost), bad: true};
+          var st = body.querySelector(".int-status");
+          if (st) st.textContent = status.text;
+          return;
+        }
+        if (result !== "upgraded") return;
+        justUpgraded = true;
+        status = {text: "옥상 사무실 업그레이드 완료 · " + now.name + " → " + next.name + " · -" + formatWon(next.cost), bad: false};
+        onChange();
+        build();
+      });
+      wrap.append(up);
+      return wrap;
+    }
+
     function renderOfficeCards(business) {
       if (!cardsEl) return;
       cardsEl.replaceChildren();
+      cardsEl.append(buildOfficeTierBar(business));
       var summary = staffTotals(business);
       var stores = storeList(business);
       var managed = stores.filter(function (store) { return store.manager; }).length;
@@ -5161,7 +5253,7 @@
       cardsEl.append(moneyCard);
 
       var foot = node("div", "int-foot");
-      foot.append(node("div", "int-foot-line", "옥상 너머 도시가 한눈에 — 오늘도 건물주 파이팅!"));
+      foot.append(node("div", "int-foot-line", officeStageNow(business).foot || "옥상 너머 도시가 한눈에 — 오늘도 건물주 파이팅!"));
       var bldButton = node("button", "int-btn", "건물 관리");
       bldButton.type = "button";
       bldButton.addEventListener("click", function () {

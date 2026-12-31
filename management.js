@@ -69,6 +69,59 @@ const ECONOMY = {
   ],
 };
 
+/* ── 옥상 사무실 3단계 (2027-01-01 현민 님) ────────────────────────────────
+   현민 님: "건물주 옥상 사무실도 업그레이드가 가능하게 하자 처음에 밝은 옥탑방처럼
+   했다가 나중에 사장실 처럼 바꾸게" → "그냥 옥탑방 - 사무실 - 사장실 로 해줘".
+   저장본 business.officeLevel 하나로 관리한다(기본 1 옥탑방 → 2 사무실 → 3 사장실).
+   · art  assets/interiors/{art}.webp — 단계마다 배경 그림(interior.js가 읽는다)
+   · cost 그 단계로 올릴 때 내는 값(1단계 옥탑방은 기본 제공 · 0)
+   · interviewBonus  기자·인플루언서 '직접' 인터뷰 응대 결과(%p)에 더해지는 보정
+   비용: 증축비(3층 3,000만·4층 4,000만·5층 5,000만)와 인테리어 세트(150만·300만) 사이의
+   성장 단계로, 사무실 1,500만 원(3층 증축비의 절반) · 사장실 5,000만 원(5층 증축비와 같은 최상급).
+   두 번 불러도 같은 값이 되도록 읽기(officeLevelOf)와 다듬기(normalizeStaffModel)를 나눠 둔다. */
+const OFFICE_LEVELS = [
+  {level: 1, key: "oktapbang", name: "옥탑방", art: "owner-office-t1", cost: 0, interviewBonus: 0,
+    tagline: "햇살 드는 아늑한 옥상 옥탑방 사무실", effect: "기본 제공 · 추가 효과 없음",
+    foot: "햇살 가득한 옥탑방에서 — 오늘도 건물주 파이팅!"},
+  {level: 2, key: "office", name: "사무실", art: "owner-office-t2", cost: 15_000_000, interviewBonus: 2,
+    tagline: "깔끔한 모던 대표 사무실", effect: "인터뷰 응대 결과 +2%p",
+    foot: "정돈된 대표 사무실에서 — 오늘도 건물주 파이팅!"},
+  {level: 3, key: "ceo", name: "사장실", art: "owner-office", cost: 50_000_000, interviewBonus: 4,
+    tagline: "창밖으로 도시가 보이는 내 사무실", effect: "인터뷰 응대 결과 +4%p",
+    foot: "옥상 너머 도시가 한눈에 — 오늘도 건물주 파이팅!"},
+];
+
+/* 옥상 사무실 단계 — 저장본에 없거나 이상한 값이면 1(옥탑방)로 읽는다. */
+function officeLevelOf(business) {
+  const value = Number(business && business.officeLevel);
+  if (!Number.isFinite(value)) return 1;
+  return Math.min(OFFICE_LEVELS.length, Math.max(1, Math.floor(value)));
+}
+
+/* 단계 번호(1~3)에 맞는 정의. 범위 밖이면 옥탑방. */
+function officeStage(level) {
+  const n = Math.floor(Number(level) || 1);
+  return OFFICE_LEVELS[Math.min(OFFICE_LEVELS.length, Math.max(1, n)) - 1];
+}
+
+/* 옥상 사무실 한 단계 올리기 — 현금이 모자라면 "cash", 이미 사장실이면 "max",
+   올렸으면 "upgraded". 인테리어 세트 업그레이드(upgradeFloorInterior)와 같은 규칙이다. */
+function upgradeOfficeLevel(business) {
+  if (!business || typeof business !== "object") return "unavailable";
+  const current = officeLevelOf(business);
+  if (current >= OFFICE_LEVELS.length) return "max";
+  const next = OFFICE_LEVELS[current];
+  if ((Number(business.cash) || 0) < next.cost) return "cash";
+  business.cash -= next.cost;
+  business.officeLevel = next.level;
+  return "upgraded";
+}
+
+/* 직접 인터뷰 응대(기자·인플루언서) 결과에 더해지는 %p 보정 — 옥탑방 0 · 사무실 +2 · 사장실 +4. */
+function officeInterviewBonus(business) {
+  return officeStage(officeLevelOf(business)).interviewBonus || 0;
+}
+
 /* ── 근처 텃밭·논밭 — 부동산에서 임대하거나 사는 땅 (2026-12-15 현민 님) ─────────
    현민 님 통화: "그리고 부동산 버튼에서. 근처 텃밭. 논밭. 임대나 구매가 가능하게 해줄래? 땅을."
    · 부동산 창과 부동산·지도 창 **아래에 같은 목록**이 붙는다(두 버튼이 모두 부동산을 연다).
@@ -2415,6 +2468,8 @@ function newBusiness() {
     employees: [],
     staffCount: 0,
     floors: START_FLOOR_SHOPS.map(shop => ({shop, manager: "", viceManager: "", staffAssigned: 0})),
+    /* 옥상 사무실은 옥탑방(1단계)에서 시작한다 — 옥탑방 → 사무실 → 사장실 (2027-01-01). */
+    officeLevel: 1,
     lots: [null],
     /* 새 게임은 텃밭 두 칸(부지 1·부지 2)을 갖고 시작한다(현민 님 2026-12-16).
        나머지 여섯 칸은 텃밭에서 매입하거나 임대해 하나씩 늘린다. */
@@ -6248,6 +6303,8 @@ function normalizeStaffModel(business) {
   }
   sanitizePosts(business);
   normalizeFloorInteriors(business);
+  /* 옥상 사무실 단계(1 옥탑방 · 2 사무실 · 3 사장실) — 예전 저장본에는 없으므로 1로 맞춘다. */
+  business.officeLevel = officeLevelOf(business);
   /* 기존 저장 데이터가 업그레이드 전 한도를 넘겼으면 초과 직원은 대기로 이동. */
   for (const floor of business.floors || []) {
     if (floor) floor.staffAssigned = Math.min(storeStaffOf(floor), officeStaffLimit(floor));
