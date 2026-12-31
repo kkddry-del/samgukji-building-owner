@@ -917,18 +917,29 @@
   grid-template-columns: auto minmax(0, 1fr); column-gap: 6px; row-gap: 2px;
   align-items: center;
 }
-/* 2026-12-31 (raise-step-1231) — 인상 후 월급 좌측 [-] [+N회] [+] 스테퍼 · 라벨은 더 작게 */
-.sr-step { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+/* 2026-12-31 (raise-step-1231b) — 2단 스테퍼: 윗줄 횟수 · 아랫줄 [− 월급삭감] [＋ 월급인상] 을 배너 좌측에.
+   버튼은 기존 32×32 정사각보다 낮고 아담한 44×26 미니 알약 — 기호·글자를 가운데 정렬로 두 줄에 넣는다. */
+.sr-step {
+  display: grid; grid-template-columns: auto auto; justify-items: center; align-items: center;
+  column-gap: 14px; row-gap: 1px; flex: none; justify-self: start;
+}
 .sr-step-btn {
-  position: relative; width: 32px; height: 32px; padding: 0; border-radius: 9px; cursor: pointer;
-  display: grid; place-items: center;
+  position: relative; box-sizing: border-box; width: 44px; height: 26px; padding: 0 3px;
+  border-radius: 999px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center;
   border: 1px solid #b98a37; color: #5a3406;
   background: linear-gradient(180deg, #fff8e3, #f3d78f);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 1.5px 0 #c79a44;
-  font: 900 19px/1 var(--font-sans, system-ui);
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-.sr-step-btn::after { content: ""; position: absolute; inset: -4px; }
+.sr-step-dec { grid-column: 1; grid-row: 2; }
+.sr-step-inc { grid-column: 2; grid-row: 2; }
+.sr-step-sym { display: block; font: 900 13px/1 var(--font-sans, system-ui); pointer-events: none; }
+.sr-step-label {
+  display: block; white-space: nowrap; pointer-events: none;
+  font: 800 8px/1.05 var(--font-sans, system-ui); letter-spacing: -.02em;
+}
+.sr-step-btn::after { content: ""; position: absolute; inset: -4px; border-radius: 12px; }
 .sr-step-btn:hover:not(:disabled) { filter: brightness(1.04); }
 .sr-step-btn:active:not(:disabled) { transform: translateY(1px); }
 .sr-step-btn:focus-visible { outline: 2px solid #b8862c; outline-offset: 2px; }
@@ -938,8 +949,8 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7); cursor: not-allowed;
 }
 .sr-step-count {
-  min-width: 34px; text-align: center; white-space: nowrap;
-  font: 900 10.5px/1.2 var(--font-sans, system-ui); color: #7a4d0a;
+  grid-column: 1 / -1; grid-row: 1; min-width: 0; text-align: center; white-space: nowrap;
+  font: 900 10px/1.05 var(--font-sans, system-ui); color: #7a4d0a;
   font-variant-numeric: tabular-nums;
 }
 .sr-step-count.is-multi { color: #8f2c18; }
@@ -1059,8 +1070,11 @@
   .sr-title { font-size: 19px; letter-spacing: .1em; }
   .sr-list li { grid-template-columns: 58px minmax(0, 1fr); column-gap: 5px; }
   .sr-sign { gap: 5px; }
-  .sr-step-btn { width: 30px; height: 30px; }
-  .sr-step-count { min-width: 30px; font-size: 9.5px; }
+  .sr-step { column-gap: 10px; }
+  .sr-step-btn { width: 42px; height: 25px; }
+  .sr-step-sym { font-size: 12px; }
+  .sr-step-label { font-size: 7.5px; }
+  .sr-step-count { font-size: 9.5px; }
   .sr-row-next .sr-k.sr-next-k { font-size: 8px; }
   .sr-row-next .sr-v { font-size: 15px; }
 }

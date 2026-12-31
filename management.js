@@ -8734,16 +8734,20 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     nowRow.append(node("span", "현재 월급", "sr-k"), nowV, nowNote);
 
     const nextRow = node("div", "", "sr-row sr-row-next");
-    /* 좌측 스테퍼 [−][+N회][+] — 누를 때마다 횟수·인상률·월급·사기·현금·누적을 함께 다시 그린다. */
+    /* 좌측 2단 스테퍼(횟수 · [− 월급삭감] [＋ 월급인상]) — 누를 때마다 횟수·인상률·월급·사기·현금·누적을 함께 다시 그린다. */
     const stepBox = node("div", "", "sr-step");
-    const dec = node("button", "−", "sr-step-btn sr-step-dec");
+    /* 2026-12-31 (raise-step-1231b) — 2단 스테퍼: 윗줄 횟수(+N회) · 아랫줄 [− 월급삭감] [＋ 월급인상].
+       기호와 글자는 버튼 안 가로·세로 가운데 정렬, 횟수는 두 버튼 묶음의 정중앙. 동작은 1~20회 횟수 조절 그대로. */
+    const dec = node("button", "", "sr-step-btn sr-step-dec");
     dec.type = "button";
     dec.setAttribute("data-sr-dec", "");
+    dec.append(node("span", "−", "sr-step-sym"), node("span", "월급삭감", "sr-step-label"));
     const stepCount = node("b", "+1회", "sr-step-count");
     stepCount.setAttribute("data-sr-count", "");
-    const inc = node("button", "+", "sr-step-btn sr-step-inc");
+    const inc = node("button", "", "sr-step-btn sr-step-inc");
     inc.type = "button";
     inc.setAttribute("data-sr-inc", "");
+    inc.append(node("span", "+", "sr-step-sym"), node("span", "월급인상", "sr-step-label"));
     stepBox.append(dec, stepCount, inc);
     /* 2026-12-31 (raise-step-1231) — "인상 후 월급 : 2,019,600원" 한 덩어리로 오른쪽 숫자 바로 왼쪽에 붙인다. */
     const nextLabel = node("span", "인상 후 월급 :", "sr-k sr-next-k");
@@ -8837,11 +8841,11 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       stepCount.classList.toggle("is-multi", count > 1);
       dec.disabled = finished || count <= 1;
       inc.disabled = finished || count >= maxCount;
-      dec.setAttribute("aria-label", count <= 1 ? "최소 1회 · 더 줄일 수 없음"
-        : "인상 횟수 1회 줄이기 (" + count + " → " + (count - 1) + "회)");
+      dec.setAttribute("aria-label", count <= 1 ? "월급삭감 · 최소 1회 · 더 줄일 수 없음"
+        : "월급삭감 · 인상 횟수 1회 줄이기 (" + count + " → " + (count - 1) + "회)");
       inc.setAttribute("aria-label", count >= maxCount
-        ? (maxCount < 1 ? "현금 부족 · 인상할 수 없음" : "최대 " + maxCount + "회 · 더 늘릴 수 없음")
-        : "인상 횟수 1회 늘리기 (" + count + " → " + (count + 1) + "회)");
+        ? (maxCount < 1 ? "월급인상 · 현금 부족 · 인상할 수 없음" : "월급인상 · 최대 " + maxCount + "회 · 더 늘릴 수 없음")
+        : "월급인상 · 인상 횟수 1회 늘리기 (" + count + " → " + (count + 1) + "회)");
       docno.textContent = "제 " + p.raisesAfter + "호";
       roundBadge.textContent = count > 1
         ? "재계약 " + (raisesBefore + 1) + "~" + p.raisesAfter + "회차"
