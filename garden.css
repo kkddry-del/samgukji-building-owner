@@ -65,14 +65,27 @@
 .gd-lot[hidden]{display:none;}
 .gd-lot-txt{display:none;}
 
-/* 칸 이름표 — 밭 왼쪽 위 나무 팻말 */
-.gd-bed-tag{position:absolute;z-index:3;transform:translate(0,-92%);
-  padding:1px 6px;border-radius:5px;white-space:nowrap;line-height:1.55;
-  font-size:clamp(8px,1.5vw,11px);font-weight:900;
-  background:linear-gradient(#f6e3b4,#e2bd7c);color:#4a3312;
-  border:1px solid #a97c3c;box-shadow:0 2px 0 #7d562266;}
+/* 칸 이름 푯말 한 줄 — 상태 배지가 푯말 왼쪽에 나란히 붙는다: [상태][푯말]
+   푯말 상자의 오른쪽 끝을 garden.js가 각 밭의 '위쪽 우측' 기준선에 맞춰 넣는다. */
+.gd-sign{position:absolute;z-index:3;display:inline-flex;justify-content:flex-end;pointer-events:none;}
+
+/* 칸 이름 푯말 — 밭 위쪽 우측에 꽂힌 작은 나무 팻말 (2027-01-01 현민 님 2차)
+   "밭 위쪽 우측으로 자리 옮겨 주고 크기는 더 작게 1/2로 줄여줘 그리고 나무느낌 더 나는 현실감 있는 디자인으로"
+   — CSS 그라데이션 대신 실제 나무결·베벨·못·말뚝이 그려진 그림(assets/garden/signpost-own.webp)을 통째로 깐다.
+   글자는 그림의 보드(위쪽 80.2%) 안에 가운데로 얹는다(아래 19.8%는 흙에 꽂히는 짧은 말뚝 자리).
+   상자 비율 3.5em × 2.283em = 그림 비율 256:167(1.533) 그대로. */
+.gd-bed-tag{position:relative;z-index:1;box-sizing:border-box;
+  display:inline-flex;align-items:center;justify-content:center;
+  width:3.5em;height:2.283em;padding:0 0 .445em;white-space:nowrap;line-height:1;
+  font-size:clamp(6.6px,1.8vw,10px);font-weight:900;letter-spacing:-.03em;
+  color:#3a2009;text-shadow:0 1px 0 #ffe2ac80,0 -1px 0 #24130366;
+  background:url("assets/garden/signpost-own.webp") center/100% 100% no-repeat;
+  filter:drop-shadow(0 1px 1px #1a100a99);}
 .gd-bed-tag[hidden]{display:none;}
-.gd-bed-tag[data-kind="rent"]{background:linear-gradient(#dfeeff,#b6d3ef);color:#153f63;border-color:#7fa2c4;box-shadow:0 2px 0 #4d6c8a66;}
+/* 임대 땅 — 차분한 청회색(웨더드 워시) 나무 푯말 + 선명한 남색 글씨 */
+.gd-bed-tag[data-kind="rent"]{color:#082138;text-shadow:0 1px 0 #e6f3ff8c,0 -1px 0 #07162466;
+  background-image:url("assets/garden/signpost-rent.webp");}
+.gd-world[data-sky="night"] .gd-bed-tag{filter:brightness(.86) saturate(.88) drop-shadow(0 1px 1px #0a0805aa);}
 
 /* 밭(흙) 클릭 자리 — 그림 위에 그대로 얹는다 */
 .gd-bed{position:absolute;z-index:2;margin:0;padding:0;border:0;background:transparent;cursor:pointer;}
@@ -103,14 +116,27 @@
 .gd-plant.is-ready{animation:gd-sway 3.4s ease-in-out infinite;}
 @keyframes gd-sway{0%,100%{rotate:-1.6deg}50%{rotate:1.6deg}}
 
-.gd-chip{position:absolute;z-index:3;transform:translate(-50%,-50%);pointer-events:none;
+.gd-chip{position:absolute;z-index:1;top:40%;left:auto;right:calc(100% + 4px);transform:translateY(-50%);
+  box-sizing:border-box;pointer-events:none;
   padding:1px 6px;border-radius:99px;border:1px solid #cfa96c;background:#ffedbdf2;color:#4a3524;
-  font-size:clamp(7px,1.5vw,10px);font-weight:850;white-space:nowrap;box-shadow:0 2px 0 #5c432a55;}
+  font-size:clamp(6.5px,1.6vw,10px);font-weight:850;line-height:1.2;white-space:nowrap;box-shadow:0 2px 0 #5c432a55;}
+/* 아랫줄 푯말 옆 배지는 밭 위 '다음 작물' 버튼·경운기와 닿지 않게 보드 아래쪽(말뚝 위)에 붙인다 */
+.gd-sign.is-bottom-row .gd-chip{top:67.4%;}
 .gd-chip[hidden]{display:none;}
 .gd-chip.is-mission,.gd-chip.is-focus{display:none;}
 .gd-chip.is-ready{background:#ffe27c;border-color:#c98f22;color:#5a3c05;
   animation:gd-chip-pulse 1.6s ease-in-out infinite;}
-@keyframes gd-chip-pulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.07)}}
+@keyframes gd-chip-pulse{0%,100%{transform:translateY(-50%) scale(1)}50%{transform:translateY(-50%) scale(1.07)}}
+/* 아주 좁은 화면(380px 이하) — 푯말·배지를 한 단계 작게 해서 밭 위 버튼·작물과 닿지 않게 */
+@media (max-width:380px){
+  .gd-bed-tag{font-size:6.6px;}
+  .gd-chip{font-size:6.1px;padding:1px 5px;}
+  .gd-sign.is-bottom-row .gd-chip{top:66.5%;}
+}
+@media (max-width:329px){
+  .gd-bed-tag{font-size:6.2px;}
+  .gd-chip{font-size:5.8px;padding:1px 4px;}
+}
 
 /* ---------- 걷는 주인공·밭일꾼·직원·비서 ---------- */
 .gd-actor{position:absolute;z-index:6;aspect-ratio:2 / 3;transform:translate(-50%,-99%);pointer-events:none;}

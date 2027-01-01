@@ -83,11 +83,25 @@ window.SGBGarden = (() => {
       spot: [p.cx + (col === 0 ? w * 0.52 + 46 * p.s : -w * 0.52 - 46 * p.s), lane - 8],
       home: [left + w * 0.16, bottom + 6 * p.s],
       hand: [left + w * (col === 0 ? 0.09 : 0.91), bottom + 6 * p.s],
-      chip: [left + w * 0.78, top - 9 * p.s],
-      tag: [left + 8 * p.s, top + 4 * p.s],
       plus: [p.cx, top + h * 0.5],
+      tagR: SIGN_R[n - 1],
+      tagY: SIGN_Y[row % ROWS],
     };
   }
+  /* 밭 이름 푯말 자리 — 2027-01-01 현민 님 2차
+     "지금 밭위에 있는 느낌이야 밭 위쪽 우측으로 자리 옮겨 주고 크기는 더 작게 1/2로 줄여줘"
+     · 각 밭의 흙 윗변 오른쪽 끝에 꽂는다 — 푯말 상자의 '오른쪽 끝 x(SIGN_R)'와 '위쪽 y(SIGN_Y)'를 맞춘다.
+       보드 아래 끝은 흙 윗변에 맞고, 말뚝은 그 선을 넘어 흙 속으로 내려간다.
+     · SIGN_R(무대 1024 기준): 밭 1·2·3·4의 흙 윗변 오른쪽 끝. 1번 450, 2번 845, 3번 412, 4번 880.
+       밭 그림은 기울어져 있어 윗변이 아래보다 바깥으로 벌어지는데, 그 기울인 그림의 끝(1번 478·2번 849·
+       3번 439·4번 885)을 재었다. 모서리에서 왼쪽 열은 28px·27px, 오른쪽 열은 4px·5px 안쪽 —
+       3번은 가운데 통로를 걷는 주인공·비서·직원을 가리지 않게, 2·4번은 오른쪽 작물 줄과 말뚝이 닿지 않게 조금 당겼다.
+       두 밭 모두 같은 열 안에서 같은 안쪽 거리라, 앞줄 푯말이 뒷줄보다 왼쪽 열은 38px 왼쪽, 오른쪽 열은 35px
+       오른쪽으로 — 두 열 모두 밭 원근만큼 바깥으로 벌어져 일관된다.
+     · SIGN_Y: 윗줄 350, 아랫줄 564 — 줄마다 같은 y라 좌우 푯말의 수평 정렬이 맞는다.
+     · 상태 배지는 푯말 왼쪽에 나란히 붙는다(.gd-chip). */
+  const SIGN_R = [450, 845, 412, 880];
+  const SIGN_Y = [350, 564];
   const BEDS = Array.from({length: MAX_BEDS}, (_, i) => bedAt(i + 1));
   const bedByN = n => BEDS[n - 1];
 
@@ -304,9 +318,12 @@ window.SGBGarden = (() => {
         ((x - qx0) / (Math.max(...xs) - qx0) * 100).toFixed(1) + "% " +
         ((y - qy0) / (Math.max(...ys) - qy0) * 100).toFixed(1) + "%").join(",") + ")";
 
+      /* 푯말 + 상태 배지 — 푯말 상자의 오른쪽 끝(tagR)을 각 밭의 위쪽 우측 기준선에 맞춘다.
+         배지는 CSS로 푯말 왼쪽에 나란히 붙는다 */
+      const sign = make("span", "gd-sign" + (bed.row === 1 ? " is-bottom-row" : ""));
+      sign.style.right = ((bed.left + bed.w) - bed.tagR) / bed.w * 100 + "%";
+      sign.style.top = (bed.tagY - bed.top) / bed.h * 100 + "%";
       const tag = make("span", "gd-bed-tag");
-      tag.style.left = (bed.tag[0] - bed.left) / bed.w * 100 + "%";
-      tag.style.top = (bed.tag[1] - bed.top) / bed.h * 100 + "%";
       const plus = make("button", "gd-plus");
       plus.type = "button";
       plus.hidden = true;
@@ -316,8 +333,7 @@ window.SGBGarden = (() => {
       const plants = make("div", "gd-plants");
       plants.setAttribute("aria-hidden", "true");
       const chip = make("span", "gd-chip");
-      chip.style.left = (bed.chip[0] - bed.left) / bed.w * 100 + "%";
-      chip.style.top = (bed.chip[1] - bed.top) / bed.h * 100 + "%";
+      sign.append(tag, chip);
       /* 밭 아래쪽 가장자리의 '다음 작물' 배지 — 누르면 이 밭의 다음 작물 고르기 팝업이 뜬다 */
       const nextBtn = make("button", "gd-next");
       nextBtn.type = "button";
@@ -334,9 +350,9 @@ window.SGBGarden = (() => {
       soloBtn.dataset.soloBed = String(bed.n);
       soloBtn.style.left = (bed.plus[0] - bed.left) / bed.w * 100 + "%";
       soloBtn.style.top = (bed.plus[1] - bed.top) / bed.h * 100 + "%";
-      cell.append(art, lot, plants, btn, tag, plus, chip, nextBtn, soloBtn);
+      cell.append(art, lot, plants, btn, sign, plus, nextBtn, soloBtn);
       world.append(cell);
-      cells.push({cell, art, lot, tag, plus, btn, plants, chip, next: nextBtn, solo: soloBtn, bed});
+      cells.push({cell, art, lot, sign, tag, plus, btn, plants, chip, next: nextBtn, solo: soloBtn, bed});
       plantBoxes.push(plants);
       chips.push(chip);
       tags.push(tag);
