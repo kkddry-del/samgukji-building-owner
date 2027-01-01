@@ -1539,6 +1539,73 @@
 }
 .mkt-crops-sell:active { transform: translateY(1px); box-shadow: 0 .5px 0 #4f8a3b; }
 .mkt-crops-sell:disabled { opacity: .5; cursor: default; box-shadow: none; transform: none; }
+/* 2027-01-02 현민 님 — [전부 팔기] + 확인 줄 (보유 텃밭 작물 6종 전량 판매) */
+.mkt-crops-sellall {
+  display: block; width: 100%; margin-top: 4px; min-height: 26px; padding: 4px 9px; border-radius: 8px;
+  border: 1.5px solid #b06a1e; background: linear-gradient(180deg, #ffe6a8, #f2c25c);
+  color: #4a2c08; font: 900 10.5px/1.15 var(--font-sans); cursor: pointer;
+  box-shadow: 0 1.5px 0 #a87b2c; touch-action: manipulation;
+}
+.mkt-crops-sellall[hidden] { display: none; }
+.mkt-crops-sellall:active { transform: translateY(1px); box-shadow: 0 .5px 0 #a87b2c; }
+.mkt-crops-sellall:disabled { opacity: .45; cursor: default; box-shadow: none; transform: none; }
+.mkt-crops-confirm {
+  display: flex; align-items: center; gap: 4px; margin-top: 4px; padding: 4px 5px;
+  border-radius: 8px; border: 1.5px solid #b06a1e; background: #fff4d6;
+}
+.mkt-crops-confirm[hidden] { display: none; }
+.mkt-crops-confirm-text { flex: 1 1 auto; min-width: 0; font: 800 9px/1.25 var(--font-sans); color: #5a3b12; word-break: keep-all; font-variant-numeric: tabular-nums; }
+.mkt-crops-confirm-cancel {
+  flex: none; padding: 3px 6px; border-radius: 7px; border: 1px solid #c9a55f; background: #fffdf4;
+  color: #6b4a24; font: 800 9px/1.2 var(--font-sans); cursor: pointer; touch-action: manipulation;
+}
+.mkt-crops-confirm-ok {
+  flex: none; padding: 3px 7px; border-radius: 7px; border: 1.5px solid #1f6b3a;
+  background: linear-gradient(180deg, #c8f0a8, #8fd06a); color: #173d10;
+  font: 900 9px/1.2 var(--font-sans); cursor: pointer; touch-action: manipulation;
+}
+.mkt-crops-confirm-cancel:active, .mkt-crops-confirm-ok:active { transform: translateY(1px); }
+
+/* ── 시장에서 산 식자재 되팔기 (2027-01-02 현민 님) ─────────────────────────
+   식자재 좌판 장부에서 그 품목을 산 만큼 매입가의 70%에 되판다.
+   머리줄(되팔기 · 가진 것 N개) → 수량 스테퍼·[전체]·[판매] → 받을 금액 · 매입가의 70%. */
+.mkt-resell {
+  margin: 0 0 4px; padding: 4px 6px 5px;
+  border-radius: 10px; border: 1.5px solid #c9a55f;
+  background: linear-gradient(180deg, #fff8e6, #f6e7c4);
+}
+.mkt-resell[hidden] { display: none; }
+.mkt-resell.is-empty { opacity: .72; }
+.mkt-resell-head { display: flex; align-items: center; gap: 6px; }
+.mkt-resell-title { flex: none; font: 900 10px/1.2 var(--font-sans); color: #6b4a24; letter-spacing: -.01em; }
+.mkt-resell-held { flex: 1 1 auto; min-width: 0; font: 800 9.5px/1.2 var(--font-sans); color: #8a6a3a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mkt-resell-pick { display: flex; align-items: center; gap: 3px; margin-top: 4px; }
+.mkt-resell-step {
+  width: 22px; height: 22px; padding: 0; flex: none;
+  display: grid; place-items: center; border-radius: 7px;
+  border: 1.5px solid #b78a3c; background: linear-gradient(180deg, #fff5dd, #efd9a5);
+  color: #5a3b12; font: 900 13px/1 var(--font-sans); cursor: pointer; box-shadow: 0 1.5px 0 #b78a3c;
+  touch-action: manipulation;
+}
+.mkt-resell-step:active { transform: translateY(1px); box-shadow: 0 .5px 0 #b78a3c; }
+.mkt-resell-step:disabled { opacity: .4; cursor: default; box-shadow: none; transform: none; }
+.mkt-resell-qty { min-width: 24px; text-align: center; font: 900 11px/1 var(--font-sans); color: #5a3b12; font-variant-numeric: tabular-nums; }
+.mkt-resell-all {
+  padding: 2px 5px; border-radius: 999px; border: 1px solid #b78a3c;
+  background: #fff5dd; color: #5a3b12; font: 800 8.5px/1.2 var(--font-sans); cursor: pointer;
+  touch-action: manipulation;
+}
+.mkt-resell-all:disabled { opacity: .4; cursor: default; }
+.mkt-resell-sell {
+  flex: none; margin-left: auto; min-height: 26px; padding: 4px 12px; border-radius: 8px;
+  border: 1.5px solid #b06a1e; background: linear-gradient(180deg, #ffe6a8, #f2c25c);
+  color: #4a2c08; font: 900 11px/1.1 var(--font-sans); cursor: pointer;
+  box-shadow: 0 1.5px 0 #a87b2c; touch-action: manipulation;
+}
+.mkt-resell-sell:active { transform: translateY(1px); box-shadow: 0 .5px 0 #a87b2c; }
+.mkt-resell-sell:disabled { opacity: .45; cursor: default; box-shadow: none; transform: none; }
+.mkt-resell-amount { margin: 3px 0 0; font: 800 9.5px/1.3 var(--font-sans); color: #7a4b12; word-break: keep-all; font-variant-numeric: tabular-nums; }
+.mkt-resell.is-empty .mkt-resell-amount { color: #8a6a3a; }
 .mkt-talk {
   flex: none;
   margin: 0;

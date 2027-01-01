@@ -1095,11 +1095,68 @@
     cropPick.appendChild(cropAll);
     cropPick.appendChild(cropAmount);
     cropPick.appendChild(cropSell);
+    /* 2027-01-02 현민 님 — "전부 한 번에 팔 수 있는 버튼도 넣어 줘." · "어. 그렇지."
+       보유한 텃밭 작물 6종을 한 번에 파는 [전부 팔기]. 누르면 받을 총금액을 보여 주고
+       확인([네, 전부 팔기]) 뒤 전량 판매한다. 채소·과일 좌판에서만 보이고 작물 전담 좌판에서는 숨긴다. */
+    var cropSellAll = make("button", "mkt-crops-sellall", "전부 팔기");
+    cropSellAll.type = "button";
+    var cropConfirm = make("div", "mkt-crops-confirm");
+    cropConfirm.hidden = true;
+    cropConfirm.setAttribute("role", "group");
+    cropConfirm.setAttribute("aria-label", "작물 전부 팔기 확인");
+    var cropConfirmText = make("span", "mkt-crops-confirm-text", "");
+    var cropConfirmCancel = make("button", "mkt-crops-confirm-cancel", "취소");
+    cropConfirmCancel.type = "button";
+    var cropConfirmOk = make("button", "mkt-crops-confirm-ok", "네, 전부 팔기");
+    cropConfirmOk.type = "button";
+    cropConfirm.appendChild(cropConfirmText);
+    cropConfirm.appendChild(cropConfirmCancel);
+    cropConfirm.appendChild(cropConfirmOk);
     cropPanel.appendChild(cropHead);
     cropPanel.appendChild(cropChips);
     cropPanel.appendChild(cropEmpty);
     cropPanel.appendChild(cropPick);
+    cropPanel.appendChild(cropSellAll);
+    cropPanel.appendChild(cropConfirm);
+
+    /* ── 시장에서 산 식자재 되팔기 (2027-01-02 현민 님) ──────────────────────
+       "이 산 가격에 손해는 봐야겠지. 60%로 팔 수 있게." → "70%? 판매 때는 70%로 하자."
+       식자재 좌판(shop.item === key)마다 그 품목을 산 만큼을 매입가의 70%에 되판다.
+       받을 금액 = 되팔기 단가(표 매입가의 70%) × 수량 — 근거 문구를 함께 보여 준다. */
+    var resellPanel = make("div", "mkt-resell");
+    resellPanel.hidden = true;
+    resellPanel.setAttribute("role", "group");
+    resellPanel.setAttribute("aria-label", "산 식자재 되팔기");
+    var resellHead = make("div", "mkt-resell-head");
+    var resellTitle = make("span", "mkt-resell-title", "되팔기");
+    var resellHeld = make("b", "mkt-resell-held", "가진 것 0개");
+    resellHead.appendChild(resellTitle);
+    resellHead.appendChild(resellHeld);
+    var resellPick = make("div", "mkt-resell-pick");
+    var resellMinus = make("button", "mkt-resell-step mkt-resell-minus", "\u2212");
+    resellMinus.type = "button";
+    resellMinus.setAttribute("aria-label", "되팔 수량 1개 빼기");
+    var resellQtyEl = make("b", "mkt-resell-qty", "1개");
+    resellQtyEl.setAttribute("aria-live", "polite");
+    var resellPlus = make("button", "mkt-resell-step mkt-resell-plus", "+");
+    resellPlus.type = "button";
+    resellPlus.setAttribute("aria-label", "되팔 수량 1개 더하기");
+    var resellAll = make("button", "mkt-resell-all", "전체");
+    resellAll.type = "button";
+    var resellSell = make("button", "mkt-resell-sell", "판매");
+    resellSell.type = "button";
+    resellPick.appendChild(resellMinus);
+    resellPick.appendChild(resellQtyEl);
+    resellPick.appendChild(resellPlus);
+    resellPick.appendChild(resellAll);
+    resellPick.appendChild(resellSell);
+    var resellAmount = make("p", "mkt-resell-amount", "받을 금액 0원 · 매입가의 70%");
+    resellAmount.setAttribute("aria-live", "polite");
+    resellPanel.appendChild(resellHead);
+    resellPanel.appendChild(resellPick);
+    resellPanel.appendChild(resellAmount);
     buyRow.appendChild(cropPanel);
+    buyRow.appendChild(resellPanel);
     buyRow.appendChild(itemBox);
     /* 누적 가산 버튼 — 누를 때마다 qty 가 +1 / +10 / +50 (구매 안 됨, 오늘 매대 재고까지) */
     var packRow = make("div", "mkt-packs");
@@ -2597,6 +2654,7 @@
         itemBox.hidden = true;
         packRow.hidden = true;
         buyBtn.hidden = true;
+        resellPanel.hidden = true;
         footStock.textContent = "내 보유 총 " + unitsNow() + "개 · 보너스 +" + bonusNow().toFixed(1) + "%";
         footCash.textContent = "현금 " + ctx.formatWon(business.cash);
         refreshCropPanel();
@@ -2606,7 +2664,7 @@
       packRow.hidden = false;
       buyBtn.hidden = false;
       var item = itemOf(currentShop);
-      if (!item) { refreshCropPanel(); return; }
+      if (!item) { resellPanel.hidden = true; refreshCropPanel(); return; }
       var deal = dealOf(currentShop);
       var haggled = haggledOf(currentShop);
       var baseUnit = deal ? deal.unit : item.unit;
@@ -2672,8 +2730,89 @@
         : item.name + " " + selectedQty + "개 구매 · " + ctx.formatWon(chosenCost));
       footStock.textContent = "내 보유 총 " + unitsNow() + "개 · 보너스 +" + bonusNow().toFixed(1) + "%";
       footCash.textContent = "현금 " + ctx.formatWon(business.cash);
+      refreshResellPanel();
       refreshCropPanel();
     }
+
+    /* ── 시장에서 산 식자재 되팔기 (2027-01-02 현민 님) ─────────────────────
+       · 품목 좌판(shop.item === key)에서만 보인다 — 작물 전담 좌판(crop)에서는 숨긴다.
+       · 보유 몫과 단가는 관리 화면(ctx.marketHeld · ctx.marketSellUnit)이 표에서 계산해 준다.
+         '채소·과일'은 텃밭 수확분(gardenHarvest)을 뺀 '시장에서 산 몫'만 보여 주고 판다. */
+    var resellQtySel = 1;
+    function resellItemNow() {
+      if (!currentShop || currentShop.crop) return null;
+      return itemOf(currentShop);
+    }
+    function resellHeldOf(key) {
+      return Math.max(0, Math.floor(Number(ctx.marketHeld ? ctx.marketHeld(key) : 0) || 0));
+    }
+    function resellUnitOf(key) {
+      return Math.max(0, Math.round(Number(ctx.marketSellUnit ? ctx.marketSellUnit(key) : 0) || 0));
+    }
+    function refreshResellPanel() {
+      var item = resellItemNow();
+      if (!item || !ctx.sellMarket) { resellPanel.hidden = true; return; }
+      var held = resellHeldOf(item.key);
+      resellPanel.hidden = false;
+      resellPanel.classList.toggle("is-empty", held <= 0);
+      resellHeld.textContent = (item.key === "veg" ? "시장에서 산 것 " : "가진 것 ") + held.toLocaleString("ko-KR") + "개";
+      resellQtySel = held > 0 ? Math.max(1, Math.min(held, Math.floor(Number(resellQtySel) || 1))) : 0;
+      var unit = resellUnitOf(item.key);
+      var amount = unit * resellQtySel;
+      resellQtyEl.textContent = resellQtySel.toLocaleString("ko-KR") + "개";
+      resellMinus.disabled = resellQtySel <= 1;
+      resellPlus.disabled = held <= 0 || resellQtySel >= held;
+      resellAll.disabled = held <= 0 || resellQtySel >= held;
+      resellAmount.textContent = "받을 금액 " + ctx.formatWon(amount) + " · 매입가의 70%";
+      resellSell.disabled = !(held > 0 && resellQtySel > 0 && unit > 0);
+      resellSell.setAttribute("aria-label", held > 0
+        ? item.name + " " + resellQtySel + "개 되팔기 · " + ctx.formatWon(amount) + " · 매입가의 70%"
+        : item.name + " 되팔 수 있는 것이 없음");
+    }
+    resellMinus.addEventListener("click", function () {
+      if (!currentShop) return;
+      resellQtySel = Math.max(1, resellQtySel - 1);
+      refreshResellPanel();
+    });
+    resellPlus.addEventListener("click", function () {
+      var item = resellItemNow();
+      if (!item) return;
+      var held = resellHeldOf(item.key);
+      if (held <= 0) return;
+      resellQtySel = Math.min(held, resellQtySel + 1);
+      refreshResellPanel();
+    });
+    resellAll.addEventListener("click", function () {
+      var item = resellItemNow();
+      if (!item) return;
+      var held = resellHeldOf(item.key);
+      if (held <= 0) return;
+      resellQtySel = held;
+      refreshResellPanel();
+    });
+    resellSell.addEventListener("click", function () {
+      if (!currentShop || !ctx.sellMarket) return;
+      var item = resellItemNow();
+      if (!item) return;
+      var held = resellHeldOf(item.key);
+      var qty = Math.min(Math.max(1, resellQtySel), held);
+      if (!qty) return;
+      var res = ctx.sellMarket(item.key, qty);
+      if (!res || !res.ok) {
+        sheetNote.classList.add("is-warn");
+        sheetNote.textContent = res && res.reason === "stock" ? "되팔 수 있는 수량이 모자라요." : "지금은 되팔 수 없어요.";
+        refreshSheetNumbers();
+        return;
+      }
+      sheetNote.classList.remove("is-warn");
+      sheetNote.textContent = item.name + " " + qty.toLocaleString("ko-KR") + "개 되팔기 · +"
+        + ctx.formatWon(res.total) + " · 매입가의 70%";
+      playerEl.classList.add("is-happy");
+      setTimeout(function () { playerEl.classList.remove("is-happy"); }, 520);
+      resellQtySel = 1;
+      refreshSheetNumbers();
+      refreshHud();
+    });
 
     /* ── 내 보유 작물 패널 (2027-01-01 현민 님) ─────────────────────────────
        · 작물 목록은 SGBGarden.crops(관리 화면이 ctx.crops 로 넘긴다) — 키·이름·다 자란 그림.
@@ -2684,6 +2823,7 @@
       || (window.SGBGarden && window.SGBGarden.crops) || [];
     var selectedCrop = "";
     var cropQtySel = 1;
+    var cropConfirmOpen = false;
     function cropDef(key) {
       for (var i = 0; i < CROP_LIST.length; i += 1) if (CROP_LIST[i].key === key) return CROP_LIST[i];
       return null;
@@ -2695,13 +2835,27 @@
     function cropUnitOf(key) {
       return Math.max(0, Math.round(Number(ctx.cropSellUnit ? ctx.cropSellUnit(key) : 0) || 0));
     }
+    /* 보유한 텃밭 작물 6종 전부를 팔 때의 합계 — [전부 팔기] 버튼·확인 줄이 읽는다. */
+    function cropAllSummary() {
+      var units = 0, total = 0, kinds = 0;
+      for (var i = 0; i < CROP_LIST.length; i += 1) {
+        var c = CROP_LIST[i];
+        var n = cropHeld(c.key);
+        if (n <= 0) continue;
+        var u = cropUnitOf(c.key);
+        kinds += 1;
+        units += n;
+        total += u * n;
+      }
+      return {kinds: kinds, units: units, total: total};
+    }
     function refreshCropPanel() {
       var shop = currentShop;
       var own = shop && shop.crop ? shop.crop : "";
       var regular = !!shop && !own && shop.item === "veg";
-      if (!own && !regular) { cropPanel.hidden = true; return; }
+      if (!own && !regular) { cropPanel.hidden = true; cropConfirmOpen = false; return; }
       var list = own ? CROP_LIST.filter(function (c) { return c.key === own; }) : CROP_LIST;
-      if (!list.length) { cropPanel.hidden = true; return; }
+      if (!list.length) { cropPanel.hidden = true; cropConfirmOpen = false; return; }
       cropPanel.hidden = false;
       cropPanel.classList.toggle("is-own", !!own);
       var total = 0;
@@ -2719,6 +2873,25 @@
       var none = total <= 0;
       cropChips.hidden = none;
       cropEmpty.hidden = !none;
+      /* 2027-01-02 — 6종 전부 팔기: 채소·과일 좌판에서만, 팔 작물이 없으면 비활성. */
+      if (own) cropConfirmOpen = false;
+      if (total <= 0) cropConfirmOpen = false;
+      var allSum = regular ? cropAllSummary() : {kinds: 0, units: 0, total: 0};
+      cropSellAll.hidden = !!own;
+      cropSellAll.disabled = allSum.units <= 0 || !ctx.sellAllCrops;
+      cropSellAll.textContent = allSum.units > 0
+        ? "전부 팔기 · " + allSum.kinds + "종 " + allSum.units.toLocaleString("ko-KR") + "개"
+        : "전부 팔기";
+      cropSellAll.setAttribute("aria-label", allSum.units > 0
+        ? "보유 작물 " + allSum.kinds + "종 " + allSum.units + "개 전부 팔기 · " + ctx.formatWon(allSum.total)
+        : "전부 팔기 · 팔 작물 없음");
+      cropConfirm.hidden = !(cropConfirmOpen && regular && allSum.units > 0);
+      if (!cropConfirm.hidden) {
+        cropConfirmText.textContent = "작물 " + allSum.kinds + "종 " + allSum.units.toLocaleString("ko-KR")
+          + "개 · 받을 총금액 " + ctx.formatWon(allSum.total);
+        cropConfirmOk.setAttribute("aria-label", "작물 " + allSum.kinds + "종 " + allSum.units + "개 전부 판매 · "
+          + ctx.formatWon(allSum.total) + " 받기");
+      }
       cropChips.replaceChildren();
       if (!none) {
         list.forEach(function (c) {
@@ -2803,6 +2976,38 @@
       refreshSheetNumbers();
       refreshHud();
     });
+    cropSellAll.addEventListener("click", function () {
+      if (!currentShop) return;
+      var sum = cropAllSummary();
+      if (sum.units <= 0) return;
+      cropConfirmOpen = true;
+      refreshCropPanel();
+    });
+    cropConfirmCancel.addEventListener("click", function () {
+      cropConfirmOpen = false;
+      refreshCropPanel();
+    });
+    cropConfirmOk.addEventListener("click", function () {
+      if (!currentShop || !ctx.sellAllCrops) return;
+      var sum = cropAllSummary();
+      if (sum.units <= 0) { cropConfirmOpen = false; refreshSheetNumbers(); return; }
+      var res = ctx.sellAllCrops();
+      cropConfirmOpen = false;
+      if (!res || !res.ok) {
+        sheetNote.classList.add("is-warn");
+        sheetNote.textContent = res && res.reason === "stock" ? "팔 수 있는 작물이 없어요." : "지금은 판매할 수 없어요.";
+        refreshSheetNumbers();
+        return;
+      }
+      sheetNote.classList.remove("is-warn");
+      sheetNote.textContent = "작물 " + res.kinds + "종 " + res.units.toLocaleString("ko-KR") + "개 전부 판매 · +"
+        + ctx.formatWon(res.total);
+      playerEl.classList.add("is-happy");
+      setTimeout(function () { playerEl.classList.remove("is-happy"); }, 520);
+      cropQtySel = 1;
+      refreshSheetNumbers();
+      refreshHud();
+    });
 
 
     /* ── 말풍선 ───────────────────────────────────────────── */
@@ -2872,6 +3077,9 @@
     function openSheet(shop) {
       var swapping = Boolean(currentShop && currentShop.id !== shop.id && !sheet.hidden);
       currentShop = shop;
+      /* 매대를 바꿔 열면 되팔기 수량·전부 팔기 확인은 처음부터 다시 */
+      resellQtySel = 1;
+      cropConfirmOpen = false;
       refreshSheetNumbers();
       var line = pick(shop.merchant.lines.greet);
       sheetLine.textContent = "\u201c" + line + "\u201d";
@@ -2890,6 +3098,8 @@
     function closeSheet() {
       if (!currentShop) return;
       currentShop = null;
+      cropConfirmOpen = false;
+      resellQtySel = 1;
       sheet.classList.remove("is-open");
       stage.classList.remove("has-sheet");
       sheetNote.textContent = "";

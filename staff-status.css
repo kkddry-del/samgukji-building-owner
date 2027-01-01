@@ -641,6 +641,41 @@
 .sgf-tray-go:focus-visible { outline: 2px solid #1c6f68; outline-offset: 2px; }
 .sgf-tray-go:disabled { opacity: .48; cursor: default; box-shadow: none; background: #efe8d8; border-color: #cdbf9e; color: #8a7a5a; }
 
+/* ---------- 2027-01-02 현민 님 — 시장 식자재 숫자 입력 한 번에 먹기 (.sgf-bulk-*) ----------
+   "식자재에서 구매한 작물이 많을 때 한 번에 먹일 수 있게끔 버튼도 만들어 줄래?" + "숫자, 숫자 입력하게."
+   라벨·숫자 입력(type=number)·[N개 한 번에 먹기] 버튼 한 줄, 그 아래 예상 EXP·소모 미리보기. */
+.sgf-bulk {
+  margin-top: 9px; padding: 8px 9px 9px;
+  border: 1px solid rgba(201, 165, 95, .75); border-radius: 12px;
+  background: linear-gradient(180deg, #fffaf0, #f7ead0);
+}
+.sgf-bulk[hidden] { display: none; }
+.sgf-bulk-head { display: flex; align-items: baseline; gap: 6px; }
+.sgf-bulk-title { font: 700 12px/1.3 var(--font-serif); color: #6b4a12; }
+.sgf-bulk-row { display: flex; align-items: center; gap: 5px; margin-top: 5px; }
+.sgf-bulk-label { flex: none; color: var(--ink-soft); font-size: 10px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.sgf-bulk-input {
+  flex: 1 1 auto; min-width: 0; width: 100%; height: 32px; box-sizing: border-box;
+  padding: 2px 8px; border-radius: 8px; border: 1.5px solid #c9a55f; background: #fffdf7;
+  color: var(--ink); font: inherit; font-size: 13px; font-weight: 800; line-height: 1.2;
+  text-align: right; font-variant-numeric: tabular-nums;
+}
+.sgf-bulk-input:focus-visible { outline: 2px solid #1c6f68; outline-offset: 1px; }
+.sgf-bulk-go {
+  flex: none; min-height: 32px; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid #6fa8a0; background: linear-gradient(180deg, #eaf5f2, #cfe8e2);
+  color: #1d5c53; font: inherit; font-size: 11px; font-weight: 900; line-height: 1.1;
+  white-space: nowrap; cursor: pointer; box-shadow: 0 1.5px 0 #a8cfc8; touch-action: manipulation;
+}
+.sgf-bulk-go:active { transform: translateY(1px); box-shadow: none; }
+.sgf-bulk-go:focus-visible { outline: 2px solid #1c6f68; outline-offset: 2px; }
+.sgf-bulk-go:disabled { opacity: .48; cursor: default; box-shadow: none; background: #efe8d8; border-color: #cdbf9e; color: #8a7a5a; }
+.sgf-bulk-line {
+  margin: 5px 0 0; color: #3c5a3f; font-size: 10px; font-weight: 800; line-height: 1.35;
+  word-break: keep-all; font-variant-numeric: tabular-nums;
+}
+.sgf-bulk-line.is-warn { color: #a8241b; }
+
 /* ---------- 아래쪽 작물·식자재 — 한 줄에 3개씩 (.sgf-grid) ---------- */
 .sgf-groups { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
 .sgf-groups[hidden] { display: none; }
@@ -729,6 +764,9 @@
   .sgf-minus, .sgf-plus { width: 20px; height: 26px; font-size: 13px; }
   .sgf-eat { min-width: 30px; padding: 0 4px; font-size: 10px; }
   .sgf-tray-go { padding: 5px 10px 6px; font-size: 11.5px; }
+  .sgf-bulk { padding: 7px 8px 8px; }
+  .sgf-bulk-label { font-size: 9.5px; }
+  .sgf-bulk-go { padding: 4px 8px; font-size: 10.5px; }
 }
 
 .sst-rows dd.sst-salary {

@@ -2256,12 +2256,20 @@ function gardenSeedCost(crop) {
   const cost = Number(GARDEN_SEED_COST[crop]);
   return Number.isFinite(cost) && cost > 0 ? cost : 0;
 }
-/* ── 텃밭 작물 판매 단가 (2027-01-01 현민 님) ──────────────────────────────
-   "시장에 내 재배 작물 6종을 각각 판매하는 전담 상인/좌판 6명 추가" · "판매 단가는 인하된 씨앗 가격보다
-   확실히 이득이 나도록" — 수확물 1개를 이 값에 산다(씨앗값의 약 2.2~2.5배).
-   시장에서 파는 '채소·과일' 1개 15,000원보다는 훨씬 낮아 되팔이 차익은 없다.
+/* ── 텃밭 작물 판매 단가 (2027-01-02 현민 님 확정) ──────────────────────────
+   2027-01-01 현민 님 — "시장에 내 재배 작물 6종을 각각 판매하는 전담 상인/좌판 6명 추가".
+   2027-01-02 현민 님 — "내 텃밭에서 나온 거는 되팔 때 90%까지 받을 수 있게 해 주네." ·
+   "작물마다 조금씩 달라." · "시장가를 따라야지." → 확인 질문에 "아, 그래. 맞아. 그렇게."
+   · 기준 = 시장 '채소·과일' 1개 값 15,000원(INGREDIENTS 의 veg unit). 빨리 자라는 작물은 낮게,
+     오래 걸리는 딸기는 최고 90%. 재배 시간·수확량(garden.js CROPS: 상추 6분·1개, 고추 9분·1개,
+     오이 12분·1개, 토마토 15분·2개, 배추 18분·2개, 딸기 24분·2개) 순으로 비율을 달리했다.
+       상추 40% → 6,000 · 고추 50% → 7,500 · 오이 60% → 9,000 ·
+       토마토 65% → 9,800 · 배추 75% → 11,300 · 딸기 90% → 13,500
+   · 씨앗값(2027-01-01 1/5 인하: 200·300·400·600·900·1,200)보다 훨씬 큰 값이라 모든 작물이
+     씨앗값 대비 크게 이득이다(상추 30배 … 딸기 11.25배) — 씨앗값 인하 취지와 어긋나지 않는다.
+   · 시장 '채소·과일' 1개 15,000원보다는 낮아 시장 채소를 사서 되파는 차익은 없다.
    숫자를 바꾸려면 이 한 표만 고친다. */
-const GARDEN_CROP_SELL = {lettuce: 500, chili: 700, cucumber: 900, tomato: 1_400, cabbage: 2_000, strawberry: 2_800};
+const GARDEN_CROP_SELL = {lettuce: 6_000, chili: 7_500, cucumber: 9_000, tomato: 9_800, cabbage: 11_300, strawberry: 13_500};
 function gardenCropSellUnit(crop) {
   const unit = Number(GARDEN_CROP_SELL[crop]);
   return Number.isFinite(unit) && unit > 0 ? unit : 0;
@@ -3305,13 +3313,16 @@ function staffExpNeed(level) {
    · 상태창 레벨 옆 [작물로 레벨업] 버튼 → 가진 작물·식자재 중 하나를 골라 그 직원의 경험치를 올린다.
      직급·등급·배치 여부(대기 포함)와 관계없이 모든 직원. 내 캐릭터(사장)는 대상이 아니다.
    · cropExp   — 텃밭 작물 1개당 경험치. 재배 시간·수확량 순(상추 10 → 딸기 50).
-   · marketExp — 시장 식자재 1개당 경험치. 싼 것일수록 작게 1~6 — 5초 자동 경험치(5~6)보다 작은 조미료.
+   · marketExp — 시장 식자재 1개당 경험치. 싼 것일수록 작게 2~7.
+     2027-01-02 현민 님 — 시장 식자재 경험치 소폭 인상: "지금 시장에서 구매한 것들 있잖아.
+     그 물건들이 경험치로 먹이를 주면 경험치 오르는 양이 너무 낮거든. 소폭씩 조금만 더 올려 줄래?"
+     → 전 품목 한 단계씩 +1 (1~6 → 2~7). 순서·비율 관계(싼 것일수록 작게)는 그대로, cropExp(10~50)는 그대로.
    · 숫자를 바꾸려면 이 표 하나만 고친다. */
 const STAFF_LEVEL_FEED = {
   cropOrder: ["lettuce", "chili", "cucumber", "tomato", "cabbage", "strawberry"],
   cropExp: {lettuce: 10, chili: 15, cucumber: 20, tomato: 25, cabbage: 35, strawberry: 50},
   marketOrder: ["hotbar", "matveg", "potato", "drink", "yeot", "veg", "goods", "dairy", "tteok", "dryfish", "meat"],
-  marketExp: {hotbar: 1, matveg: 1, potato: 2, drink: 2, yeot: 2, veg: 3, goods: 3, dairy: 4, tteok: 4, dryfish: 5, meat: 6},
+  marketExp: {hotbar: 2, matveg: 2, potato: 3, drink: 3, yeot: 3, veg: 4, goods: 4, dairy: 5, tteok: 5, dryfish: 6, meat: 7},
 };
 
 /* 지금 직원에게 줄 수 있는 작물·식자재 — 가진 것만 골라 돌려준다. */
@@ -5761,6 +5772,45 @@ const INGREDIENTS = [
   {key: "matveg", name: "바닥 야채", unit: 7500, note: "돗자리에서 고른 야채"},
   {key: "potato", name: "고구마·감자", unit: 9000, note: "고구마·감자 한 봉지"},
 ];
+
+/* ── 시장 식자재 되팔기 (2027-01-02 현민 님) ────────────────────────────────
+   2027-01-02 현민 님: "이 산 가격에 손해는 봐야겠지. 60%로 팔 수 있게." →
+   곧바로 "70%? 판매 때는 70%로 하자." → 최종 70%.
+   · 시장에서 산 식자재(INGREDIENTS 11종 · business.pantry)를 그 품목 좌판에서 되판다.
+   · 되팔기 단가 = 그 품목이 시장에서 사들일 때 내는 표준 매입 단가(INGREDIENTS.unit)의 70%.
+     표를 그대로 읽어 계산한다(숫자를 따로 박아 두지 않는다). 원 단위 반올림은 Math.round.
+     특가·흥정으로 싸게 산 것은 따로 기억하지 않는다 — 기준은 언제나 표준 매입가다.
+   · '채소·과일'(veg)은 pantry.veg 한 칸을 텃밭 수확분(gardenHarvest 합계)과 함께 쓴다.
+     그래서 시장에서 산 몫 = max(0, pantry.veg − gardenHarvest 합계)로 경계를 나눈다.
+     되팔기는 이 몫만 팔고 텃밭 수확분(gardenHarvest)은 건드리지 않는다(작물 판매 경로와 분리). */
+const MARKET_RESALE_RATE = 0.7;
+function marketIngredientUnit(key) {
+  const list = typeof INGREDIENTS !== "undefined" && Array.isArray(INGREDIENTS) ? INGREDIENTS : [];
+  const item = list.find(entry => entry && entry.key === key) || null;
+  const unit = item ? Number(item.unit) : 0;
+  return Number.isFinite(unit) && unit > 0 ? unit : 0;
+}
+function marketResaleUnit(key) {
+  const unit = marketIngredientUnit(key);
+  return unit > 0 ? Math.round(unit * MARKET_RESALE_RATE) : 0;
+}
+function gardenHarvestTotal(business) {
+  const harvest = business && business.gardenHarvest && typeof business.gardenHarvest === "object" ? business.gardenHarvest : null;
+  if (!harvest) return 0;
+  let total = 0;
+  for (const key of Object.keys(harvest)) {
+    const n = Math.floor(Number(harvest[key]) || 0);
+    if (n > 0) total += n;
+  }
+  return total;
+}
+/* 시장에서 산 것으로 볼 수 있는 보유 수량 — veg 만 텃밭 수확분을 떼어 낸다. */
+function marketHeldOf(business, key) {
+  const pantry = business && business.pantry && typeof business.pantry === "object" ? business.pantry : {};
+  const have = Math.max(0, Math.floor(Number(pantry[key]) || 0));
+  if (key !== "veg") return have;
+  return Math.max(0, have - gardenHarvestTotal(business));
+}
 
 /* ═══════════════════════════════════════════════════════════════════════════
    캐릭터 승급 · 직급 5단계 — 2026-12-15 현민 님
@@ -16302,6 +16352,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         crops: () => (window.SGBGarden && Array.isArray(window.SGBGarden.crops) ? window.SGBGarden.crops : []),
         cropSellUnit: key => gardenCropSellUnit(key),
         sellCrop: sellGardenCrop,
+        /* 2027-01-02 — 텃밭 작물 전부 한 번에 팔기 버튼(veg 좌판의 mkt-crops 패널). */
+        sellAllCrops: sellAllGardenCrops,
+        /* 2027-01-02 — 시장에서 산 식자재 되팔기(매입가의 70%). 품목 좌판마다 부른다. */
+        marketResaleRate: MARKET_RESALE_RATE,
+        marketHeld: key => marketHeldOf(business, key),
+        marketSellUnit: key => marketResaleUnit(key),
+        sellMarket: sellMarketIngredient,
         /* 2026-12-25 현민 님 — 시장 흥정 성공처럼 산 것 없이 바뀌는 기록(오늘의 재고·흥정)도 바로 저장한다 */
         save: () => { try { onChange(); } catch (error) { /* 다음 저장에서 */ } },
         isOpen: () => dialog.open && panel === "ingredient",
@@ -16371,6 +16428,58 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     onChange();
     return {ok: true, crop: crop, qty: n, unit: unit, total: total, cash: business.cash,
       left: have - n, stock: pantry.veg, units: pantryUnits(business)};
+  }
+
+  /* 텃밭 작물 전부 한 번에 팔기 (2027-01-02 현민 님 — "전부 한 번에 팔 수 있는 버튼도 넣어 줘").
+     · 보유한 텃밭 작물 6종(GARDEN_CROP_ORDER)을 작물별 단가(GARDEN_CROP_SELL) 그대로 전량 판다.
+     · gardenHarvest 를 비우고, 수확 때 함께 쌓인 만큼(총 개수) pantry.veg 에서 빼되 시장에서 산 몫은 건드리지 않는다
+       (pantry.veg − gardenHarvest 합계가 시장에서 산 몫이라 두 경로가 섞이지 않는다).
+     · 현금은 합계만큼 늘고 onChange 로 저장·HUD 갱신. */
+  function sellAllGardenCrops() {
+    const business = getBusiness();
+    if (!business) return {ok: false, reason: "crop"};
+    const harvest = business.gardenHarvest && typeof business.gardenHarvest === "object" ? business.gardenHarvest : {};
+    const lines = [];
+    let units = 0, total = 0;
+    for (const crop of GARDEN_CROP_ORDER) {
+      const have = Math.max(0, Math.floor(Number(harvest[crop]) || 0));
+      const unit = gardenCropSellUnit(crop);
+      if (!have || !unit) continue;
+      const amount = unit * have;
+      lines.push({crop: crop, qty: have, unit: unit, amount: amount});
+      units += have;
+      total += amount;
+    }
+    if (!units) return {ok: false, reason: "stock"};
+    for (const line of lines) delete harvest[line.crop];
+    business.gardenHarvest = harvest;
+    const pantry = pantryOf(business);
+    pantry.veg = Math.max(0, (Number(pantry.veg) || 0) - units);
+    business.cash = Math.round(Number(business.cash) || 0) + total;
+    onChange();
+    return {ok: true, units: units, kinds: lines.length, total: total, lines: lines, cash: business.cash,
+      stock: pantry.veg, unitsTotal: pantryUnits(business)};
+  }
+
+  /* 시장 식자재 되팔기 (2027-01-02 현민 님) — 시장 품목 좌판(shop.item === key)이 부릅니다.
+     · 단가 = INGREDIENTS.unit 의 70%(Math.round) — 표를 그대로 읽는다.
+     · 보유 몫은 marketHeldOf — '채소·과일'(veg)만 텃밭 수확분(gardenHarvest)을 떼어 낸 몫만 판다.
+     · 현금은 총액만큼 늘고 pantry[key] 가 줄며 onChange 로 저장·HUD 갱신. */
+  function sellMarketIngredient(key, qty) {
+    const business = getBusiness();
+    const unit = marketResaleUnit(key);
+    if (!business || !unit) return {ok: false, reason: "item"};
+    const n = Math.max(0, Math.floor(Number(qty) || 0));
+    if (!n) return {ok: false, reason: "qty"};
+    const have = marketHeldOf(business, key);
+    if (n > have) return {ok: false, reason: "stock", have: have};
+    const total = unit * n;
+    const pantry = pantryOf(business);
+    pantry[key] = Math.max(0, Math.floor(Number(pantry[key]) || 0) - n);
+    business.cash = Math.round(Number(business.cash) || 0) + total;
+    onChange();
+    return {ok: true, key: key, qty: n, unit: unit, rate: MARKET_RESALE_RATE, total: total, cash: business.cash,
+      left: have - n, stock: pantry[key], units: pantryUnits(business)};
   }
 
   /* 예전 목록용 구매 — 같은 buyIngredient를 쓴다. */
@@ -20117,14 +20226,42 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     trayBody.append(traySlots, trayGo);
     tray.append(trayHead, trayVeg, trayBody);
 
+    /* 2027-01-02 현민 님 — "식자재에서 구매한 작물이 많을 때 한 번에 먹일 수 있게끔 버튼도 만들어 줄래?"
+       이어 "숫자, 숫자 입력하게." → 시장 식자재를 숫자로 입력한 개수만큼 한 번에 먹이는 칸.
+       시장 식자재부터 STAFF_LEVEL_FEED.marketOrder 순으로 차례로 먹인다(feedStaffLevelBatch).
+       기본값은 지금 직급 상한 안에서 먹일 수 있는 만큼(보유 전량을 미리보기와 같은 함수로 계산). */
+    const bulk = node("section", "", "sgf-bulk");
+    bulk.setAttribute("aria-label", "숫자 입력 한 번에 먹기");
+    const bulkHead = node("div", "", "sgf-bulk-head");
+    bulkHead.append(node("b", "한 번에 먹기", "sgf-bulk-title"));
+    const bulkRow = node("div", "", "sgf-bulk-row");
+    const bulkLabel = node("label", "한 번에 먹을 개수", "sgf-bulk-label");
+    bulkLabel.setAttribute("for", "sgf-bulk-input");
+    const bulkInput = node("input", "", "sgf-bulk-input");
+    bulkInput.id = "sgf-bulk-input";
+    bulkInput.type = "number";
+    bulkInput.inputMode = "numeric";
+    bulkInput.min = "1";
+    bulkInput.step = "1";
+    bulkInput.setAttribute("aria-label", "한 번에 먹을 개수");
+    const bulkGo = node("button", "한 번에 먹기", "sgf-bulk-go");
+    bulkGo.type = "button";
+    bulkGo.dataset.feedBulkGo = "1";
+    bulkGo.addEventListener("click", () => actBulk());
+    bulkInput.addEventListener("input", () => { bulkTouched = true; updateBulk(); });
+    const bulkLine = node("p", "", "sgf-bulk-line");
+    bulkLine.setAttribute("aria-live", "polite");
+    bulkRow.append(bulkLabel, bulkInput, bulkGo);
+    bulk.append(bulkHead, bulkRow, bulkLine);
+
     const groups = node("div", "", "sgf-groups");
     const emptyNote = node("p", "가진 작물·식자재가 없어요 — 텃밭에서 수확하거나 시장에서 사 오세요", "sgf-empty");
     emptyNote.hidden = true;
-    const note = node("p", "작물 그림을 누르면 골라 담기고, [모두 먹기]로 한 번에 먹여요 · [-] [+] 수량 뒤 [먹기]는 그 종류만 · 직급 상한(알바 10·사원 20·대리 30·과장 40·사장 ∞)에서 멈춰요 · 텃밭 작물과 시장 '채소·과일'은 공용 채소·과일 재고를 함께 써요", "sgf-note");
+    const note = node("p", "작물 그림을 누르면 골라 담기고, [모두 먹기]로 한 번에 먹여요 · [-] [+] 수량 뒤 [먹기]는 그 종류만 · 위 [한 번에 먹기]는 숫자로 입력한 개수만큼 시장 식자재부터 차례로 먹여요 · 직급 상한(알바 10·사원 20·대리 30·과장 40·사장 ∞)에서 멈춰요 · 텃밭 작물과 시장 '채소·과일'은 공용 채소·과일 재고를 함께 써요", "sgf-note");
     const closeBtn = node("button", "닫기", "sgf-close-btn");
     closeBtn.type = "button";
     closeBtn.addEventListener("click", () => sheet.close());
-    sheet.append(head, lvWrap, flash, tray, emptyNote, groups, note, closeBtn);
+    sheet.append(head, lvWrap, flash, tray, bulk, emptyNote, groups, note, closeBtn);
 
     let leveledInSheet = false;
     const picked = new Map();    /* key "crop:lettuce" → 트레이에 담긴 수량 */
@@ -20133,6 +20270,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const currentStock = new Map();
     let lastGain = null;         /* 방금 먹여 오른 수치 — 다음 선택 전까지 게이지 위에 보인다 */
     let expectedExp = 0;         /* 트레이에 담긴 것을 실제로 먹일 때 오르는 EXP (previewStaffFeedBatch) */
+    let bulkTouched = false;     /* 숫자 입력칸을 사용자가 고쳤는지 — 안 고쳤으면 보유 전량(상한 내)으로 다시 채운다 */
     let sparkTimer = 0;
     /* 2027-01-01 현민 님 — "레벨업 작물 사용할때 나오는 문구 잠깐 나왔다가 반짝하는 효과 넣어주고 사라지게 …
        계속 있으니까 레벨업할때 현재 레벨이랑 사용전 레벨이 같이 있어서 헷깔려"
@@ -20225,6 +20363,83 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     }
     function trayItems() {
       return trayList().map(item => ({group: item.entry.group, key: item.entry.key, qty: item.qty}));
+    }
+
+    /* ── 2027-01-02 현민 님 — 시장 식자재 숫자 입력 한 번에 먹기 ─────────────────
+       · 입력칸(type=number · inputmode=numeric)에 적은 개수만큼 시장 식자재만 골라
+         STAFF_LEVEL_FEED.marketOrder 순(싼 것부터)으로 차례로 먹인다.
+       · 예상 EXP·실제 소모는 기존 미리보기(previewStaffFeedBatch)와 같은 함수로 계산한다.
+       · 직급 상한·재고·공용 pantry.veg 한도에서 멈추는 기존 batch 규칙 그대로,
+         남는 수량은 다음 품목으로 넘어가고 상한에 닿으면 즉시 멈춘다. */
+    function bulkInputQty() {
+      const raw = String(bulkInput.value == null ? "" : bulkInput.value).trim();
+      if (!raw) return 0;
+      const n = Math.floor(Number(raw));
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    }
+    function bulkMarketItems(limit) {
+      const out = [];
+      let left = Math.max(0, Math.floor(Number(limit) || 0));
+      for (const key of STAFF_LEVEL_FEED.marketOrder) {
+        if (left <= 0) break;
+        const entry = currentStock.get("market:" + key);
+        if (!entry || entry.group !== "market") continue;
+        const have = Math.max(0, Math.floor(Number(entry.have) || 0));
+        if (!have) continue;
+        const take = Math.min(have, left);
+        out.push({group: "market", key: key, qty: take});
+        left -= take;
+      }
+      return out;
+    }
+    function bulkMaxFeedable(live) {
+      const all = [];
+      for (const key of STAFF_LEVEL_FEED.marketOrder) {
+        const entry = currentStock.get("market:" + key);
+        if (!entry || entry.group !== "market") continue;
+        const have = Math.max(0, Math.floor(Number(entry.have) || 0));
+        if (have > 0) all.push({group: "market", key: key, qty: have});
+      }
+      if (!all.length) return {used: 0, expGained: 0, kinds: 0, lines: [], maxed: false};
+      const run = previewStaffFeedBatch(live, name, all);
+      return run || {used: 0, expGained: 0, kinds: 0, lines: [], maxed: false};
+    }
+    function updateBulk() {
+      const live = getBusiness();
+      const maxInfo = bulkMaxFeedable(live);
+      const defaultQty = maxInfo && maxInfo.ok ? maxInfo.used : 0;
+      if (!bulkTouched) bulkInput.value = defaultQty > 0 ? String(defaultQty) : "";
+      const qty = bulkInputQty();
+      const list = qty > 0 ? bulkMarketItems(qty) : [];
+      const run = list.length ? previewStaffFeedBatch(live, name, list) : null;
+      const used = run && run.ok ? run.used : 0;
+      const gain = run && run.ok ? run.expGained : 0;
+      bulkGo.disabled = !(qty > 0 && used > 0);
+      bulkGo.textContent = qty > 0 ? qty.toLocaleString("ko-KR") + "개 한 번에 먹기" : "한 번에 먹기";
+      bulkGo.setAttribute("aria-label", qty > 0
+        ? qty + "개 한 번에 먹기" + (used > 0 ? " · +" + gain + " EXP" : "")
+        : "한 번에 먹기 · 개수를 입력하세요");
+      bulkLine.classList.remove("is-warn");
+      if (!bulkMarketItems(1).length) {
+        bulkLine.textContent = "먹일 수 있는 시장 식자재가 없어요";
+        bulkLine.classList.add("is-warn");
+        return;
+      }
+      if (qty <= 0) {
+        bulkLine.textContent = "1 이상의 개수를 입력해 주세요";
+        bulkLine.classList.add("is-warn");
+        return;
+      }
+      if (!run || !run.ok) {
+        bulkLine.textContent = "지금은 먹일 수 없어요" + (run && run.reason === "max" ? " · 직급 상한에 닿았어요" : "");
+        bulkLine.classList.add("is-warn");
+        return;
+      }
+      const parts = (run.lines || []).map(line => line.name + " " + line.used + "개").join(" · ");
+      let text = "예상 +" + gain + " EXP · 소모 " + used + "개" + (parts ? " — " + parts : "");
+      if (run.maxed) text += " · " + rankUpLabel(rankUpGradeOf(live, name)) + " 상한에서 멈춰요";
+      else if (used < qty) text += " · 입력 " + qty + "개 중 " + used + "개만";
+      bulkLine.textContent = text;
     }
     /* 지금 경험치에 gain 을 더하면 어느 레벨·경험치가 되는지 — 미리보기 막대·수치의 근거.
        직급 상한(maxLv)에 닿으면 그 자리에서 멈춘다(사장 이상은 maxLv = Infinity 라 멈추지 않는다). */
@@ -20329,6 +20544,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (maxed) {
         picked.clear(); order.length = 0; expectedExp = 0;
         tray.hidden = true;
+        bulk.hidden = true;
         groups.hidden = true;
         emptyNote.hidden = false;
         emptyNote.textContent = capTitle + " 최고 레벨(Lv." + maxLv + ")이에요 — 진급하면 더 올라가요";
@@ -20422,6 +20638,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         addGroup("시장 식자재", stock.markets);
       }
       renderTray();
+      /* 2027-01-02 — 숫자 입력 한 번에 먹기: 시장 식자재가 있을 때만 보인다. */
+      bulk.hidden = !stock.markets.length;
+      if (!bulk.hidden) updateBulk();
       if (focusSel) {
         const target = sheet.querySelector(focusSel);
         if (target && !target.disabled) { try { target.focus({preventScroll: true}); } catch (error) { /* 무시 */ } }
@@ -20618,6 +20837,27 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       }
       rememberGain(result, live);
       picked.clear(); order.length = 0;
+      showResult(staffFeedBatchMessage(name, result), result.levels > 0);
+      refresh();
+    }
+    /* [N개 한 번에 먹기] — 입력한 개수만큼 시장 식자재부터 차례로 먹인다.
+       직급 상한·재고·공용 pantry.veg 한도에서 멈추는 기존 batch 규칙 그대로. */
+    function actBulk() {
+      const live = getBusiness();
+      const qty = bulkInputQty();
+      if (qty <= 0) { showWarn("1 이상의 개수를 입력해 주세요"); return; }
+      const items = bulkMarketItems(qty);
+      if (!items.length) { showWarn("먹일 수 있는 시장 식자재가 없어요"); return; }
+      const result = feedStaffLevelBatch(live, name, items);
+      if (!result.ok) {
+        showWarn(result.reason === "max"
+          ? rankUpLabel(rankUpGradeOf(live, name)) + " 최고 레벨(Lv." + staffMaxLevel(live, name) + ")이에요 — 진급하면 더 올라가요"
+          : "먹일 수 있는 시장 식자재가 없어요");
+        refresh();
+        return;
+      }
+      rememberGain(result, live);
+      bulkTouched = false;
       showResult(staffFeedBatchMessage(name, result), result.levels > 0);
       refresh();
     }
