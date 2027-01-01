@@ -462,6 +462,15 @@
         var staffHead = node("div", "lot-staff-head");
         staffHead.append(node("b", "", "매장 인력"));
         staffHead.append(node("small", "", "점장 1명 · 직원 " + state.slots + "명까지 · 부점장 없음"));
+        if (lotIndex === 0 && config.openStaffDraw) {
+          var draw = node("button", "int-assignment-draw lot-staff-draw", "직원 새로 뽑기");
+          draw.type = "button";
+          draw.addEventListener("click", function () {
+            dialog.close();
+            config.openStaffDraw();
+          });
+          staffHead.append(draw);
+        }
         staffBlock.append(staffHead);
         var staffRow = node("div", "lot-staff-row");
         staffRow.append(staffCard("점장", manager, "manager", state));

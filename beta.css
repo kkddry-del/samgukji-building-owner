@@ -1896,7 +1896,13 @@ img.ls-grass{
    좁은 화면(390)에서는 두 칸이 나란히, 카드 안에서는 버튼이 아래 한 줄로 내려간다. */
 .lot-staff-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:6px;}
 .lot-staff-block{display:flex;flex-direction:column;gap:5px;margin-bottom:7px;}
-.lot-staff-head{display:flex;align-items:baseline;gap:7px;}
+.lot-staff-head{display:flex;align-items:center;gap:7px;}
+.lot-staff-head b{flex:none;}
+.lot-staff-head small{word-break:keep-all;}
+.lot-staff-head .lot-staff-draw{
+  margin-left:auto;min-height:24px;padding:0 7px;border-radius:6px;
+  font-size:10.5px;white-space:nowrap;
+}
 .lot-staff-head b{font-size:12.5px;font-weight:900;color:#3a2a1e;}
 .lot-staff-head small{font-size:10.5px;font-weight:700;color:var(--ink-soft);}
 /* 가로 화면은 무대 위·사람 줄·카드가 겹치지 않게 한 줄씩 — 사람 줄은 두 칸을 다 쓴다. */
