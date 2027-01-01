@@ -2632,6 +2632,17 @@ function formatWon(amount) {
   return new Intl.NumberFormat("ko-KR").format(amount) + "원";
 }
 
+/* 골드 충전 금액을 '1,000만' · '3,300만' · '1억 2,000만' 꼴로 줄여 쓴다 — 상점 골드 카드 배지(+300만). */
+function goldAmountLabel(amount) {
+  const value = Math.max(0, Math.round(Number(amount) || 0));
+  const eok = Math.floor(value / 100_000_000);
+  const man = Math.round((value % 100_000_000) / 10_000);
+  const parts = [];
+  if (eok) parts.push(eok.toLocaleString("ko-KR") + "억");
+  if (man) parts.push(man.toLocaleString("ko-KR") + "만");
+  return parts.length ? parts.join(" ") : value.toLocaleString("ko-KR");
+}
+
 /* 예전 저장본에는 influencer 필드가 없으므로 전부 undefined 가드를 둔다. */
 function activeInfluencer(business, stage = false) {
   const influencer = stage ? business?.stageArtist : business?.influencer;
@@ -7030,6 +7041,17 @@ const DIAMOND_PACKS = [
   {id: "dia_1000", kind: "diamond", cat: "다이아 충전", name: "다이아 1,000개", price: 9900,
     diamonds: 1200, bonus: 200, desc: "보너스 +200개 포함 — 1,200 다이아 충전."},
 ];
+/* ③-0b 골드 충전(다이아 결제 · 소모성이라 살 때마다 보유 현금에 더해지고 반복 구매) — 2027-01-01 현민 님 (#72007).
+      다이아로 골드(보유 현금)를 충전한다. price = 다이아 가격, gold = 지급 총액(보너스 포함), bonus = 그 안의 보너스분.
+      금액·보너스는 이 표(GOLD_PACKS) 한 곳에서 바꾼다. */
+const GOLD_PACKS = [
+  {id: "gold_10m", kind: "gold", cat: "골드 충전", name: "골드 1,000만", price: 100,
+    gold: 10_000_000, bonus: 0, desc: "다이아 100개로 골드 1,000만 원을 충전합니다."},
+  {id: "gold_33m", kind: "gold", cat: "골드 충전", name: "골드 3,300만", price: 300,
+    gold: 33_000_000, bonus: 3_000_000, desc: "보너스 +300만 원 포함 — 골드 3,300만 원 충전."},
+  {id: "gold_120m", kind: "gold", cat: "골드 충전", name: "골드 1억 2,000만", price: 1000,
+    gold: 120_000_000, bonus: 20_000_000, desc: "보너스 +2,000만 원 포함 — 골드 1억 2,000만 원 충전."},
+];
 /* ③-1 뽑기 코인(다이아 결제 · 소모성이라 살 때마다 쌓이고 반복 구매) — 가격은 다이아.
       점장 1명 뽑기 = 코인 1개(현금 대신). */
 const SHOP_COIN_SKUS = [
@@ -7047,12 +7069,13 @@ const SHOP_COIN_SKUS = [
     desc: "직원 뽑기 코인 5개를 한 번에. 직원 5명 뽑기에 쓸 수 있어요."},
 ];
 /* ③ 상점 상품(SKU) — 상점 카드·[구매]·소유 판정이 모두 이 표 하나를 읽는다.
-      kind: look(꾸미기 팩) · ssr(캐릭터 소유) · skin(장수 스킨) · acc(SD 액세서리) · coin(뽑기 코인) · diamond(다이아 충전).
+      kind: look(꾸미기 팩) · ssr(캐릭터 소유) · skin(장수 스킨) · acc(SD 액세서리) · coin(뽑기 코인) · diamond(다이아 충전) · gold(골드 충전).
       price: diamond 를 뺀 상품은 다이아(10원 = 1다이아 환산, 예: 1,200원 → 120다이아),
-             kind:"diamond" 충전 상품만 원(₩). */
+             kind:"diamond" 충전 상품만 원(₩). kind:"gold" 는 다이아 가격에 gold 원을 지급한다. */
 const SHOP_SSR_SKU_BY_CHAR = {"제갈량": "ssr_zhuge", "주유": "ssr_zhouyu", "여포": "ssr_lvbu"};
 const SHOP_SKUS = [
   ...DIAMOND_PACKS,
+  ...GOLD_PACKS,
   ...[10,50,100].map(n=>({id:"energy_"+n,kind:"energy",cat:"에너지 충전",name:"에너지 "+n+"개",price:n/10,energy:n,desc:"다이아 "+n/10+"개로 에너지를 충전합니다. 최대 150개."})),
   ...SHOP_COIN_SKUS,
   {id: "look_outfit", kind: "look", cat: "꾸미기", name: "의상 팩", price: 290,
@@ -7189,6 +7212,7 @@ window.SGBPaid = {
   diamondPacks: DIAMOND_PACKS,
   coinSkus: SHOP_COIN_SKUS,
   skus: SHOP_SKUS,
+  goldPacks: GOLD_PACKS,
 };
 
 function portraitPath(name) {
@@ -10818,9 +10842,9 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     return "◆ " + price.toLocaleString("ko-KR") + " 다이아";
   }
   /* 상품을 이미 가졌는가 — SSR 3인 세트는 세 명을 다 가지면 보유로 본다.
-     소모성(뽑기 코인·다이아 충전)은 아무리 사도 계속 [구매]가 남는다(보유 판정 false). */
+     소모성(뽑기 코인·다이아 충전·골드 충전)은 아무리 사도 계속 [구매]가 남는다(보유 판정 false). */
   function shopOwns(business, sku) {
-    if (sku.kind === "coin" || sku.kind === "diamond" || sku.kind === "energy") return false;
+    if (sku.kind === "coin" || sku.kind === "diamond" || sku.kind === "energy" || sku.kind === "gold") return false;
     if (sku.kind === "ssr" && Array.isArray(sku.chars)) return sku.chars.every(name => ownedSsrCharacter(business, name));
     if (sku.kind === "acc" && Array.isArray(sku.accIds)) return sku.accIds.every(id => iapOwns(business, id));
     return iapOwns(business, sku.id);
@@ -10829,10 +10853,13 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
      · 다이아 충전(kind:"diamond") = 원(₩) 결제 — 테스트 기간(SHOP_TEST_FREE_UNLOCK)에는 결제 없이 바로 지급.
      · 나머지 상품 = 다이아 결제 — 잔액이 모자라면 "다이아가 부족합니다" 안내만 하고 지급하지 않는다.
      · 뽑기 코인(소모성)은 살 때마다 business.drawCoins[coinKind] 에 쌓이고 반복 구매할 수 있다.
+     · 골드 충전(kind:"gold") = 다이아 결제 — 다이아를 빼고 보유 현금(business.cash)에 sku.gold 원을 더한다(반복 구매).
+       qty(기본 1, 1~99 정수)를 주면 그 수량만큼 한 번에 사고, 차감·지급 모두 합계로 한다.
      (구글 플레이 빌링을 붙일 때는 충전 지급 자리만 결제 승인 뒤로 옮긴다.) */
-  function shopBuy(sku) {
+  function shopBuy(sku, qty = 1) {
     const business = getBusiness();
     const iap = iapBag(business);
+    const count = Math.max(1, Math.min(GOLD_QTY_MAX, Math.floor(Number(qty) || 1)));
     if (sku.retired) {
       update(sku.name + " — 개편 준비 중이라 지금은 판매하지 않습니다");
       return;
@@ -10850,6 +10877,29 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       const result=window.SGBEnergy.exchange(business,sku.energy,sku.price);
       if(!result.ok) { update(result.reason==="cap"?"최대 에너지 150개를 넘길 수 없습니다.": "다이아가 부족합니다."); return; }
       update(sku.name+" 충전 · "+result.value+"/150"); return;
+    }
+    if (sku.kind === "gold") {
+      /* 골드 충전 — 다이아를 내고 보유 현금(business.cash)을 sku.gold × count 만큼 더한다.
+         소모성(shopOwns 가 늘 false)이라 살 때마다 쌓이고 몇 번이든 다시 살 수 있다.
+         다중 구매(2027-01-01 현민 님 "여러개 구매 가능하게") — 총액 = price × count, 지급 = gold × count. */
+      const totalPrice = sku.price * count;
+      const totalGold = sku.gold * count;
+      const balance = diamondBalance(business);
+      if (balance < totalPrice) {
+        update("다이아가 부족합니다 · " + (totalPrice - balance) + " 다이아 모자라요");
+        return;
+      }
+      business.diamonds = balance - totalPrice;
+      business.cash = Math.max(0, Math.floor(Number(business.cash) || 0)) + totalGold;
+      const now = Date.now();
+      if (!iap.purchases.includes(sku.id)) iap.purchases.push(sku.id);
+      iap.boughtAt[sku.id] = now;
+      /* 한 번 사고 나면 수량 선택은 1개로 되돌린다 */
+      shopQty[sku.id] = 1;
+      update(count > 1
+        ? "골드 " + goldAmountLabel(sku.gold) + " ×" + count + "개 충전 (+" + goldAmountLabel(totalGold) + " 원) — 보유 현금 " + formatWon(business.cash)
+        : sku.name + " 충전 — 보유 현금 " + formatWon(business.cash));
+      return;
     }
     if (sku.kind !== "coin" && shopOwns(business, sku)) return;
     const balance = diamondBalance(business);
@@ -10907,6 +10957,157 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     if (sku && sku.kind === "diamond") return "₩" + price.toLocaleString("ko-KR");
     return "◆ " + price.toLocaleString("ko-KR");
   }
+  /* ── 골드 충전 다중 구매 UI (2027-01-01 현민 님 "여러개 구매 가능하게 해줘 얼마나 여러개 구매인지도 한눈에 보이게") ──
+     · 수량은 SKU 별로 shopQty[sku.id] 에 둔다(1~99). 카드·상세 팝업이 같은 값을 보고,
+       바뀔 때마다 paintGoldQty(sku.id) 가 화면에 있는 카드와 상세 팝업을 함께 다시 칠한다.
+     · 카드(compact): 미니 [− 1 +] 스테퍼 + 2개 이상이면 그림 위 ×N 배지 · 총액 · "N개 구매".
+     · 상세(detail): 큰 [− N +] 스테퍼 + ×1·×3·×5·×10 칩 + 실시간 합계 상자 + "◆ 합계 · N개 구매". */
+  const shopQty = {};                 /* sku.id → 고른 수량(1~99) */
+  const GOLD_QTY_PRESETS = [1, 3, 5, 10];
+  const GOLD_ART = {gold_10m: "assets/shop/gold-10m.webp", gold_33m: "assets/shop/gold-33m.webp", gold_120m: "assets/shop/gold-120m.webp"};
+  function goldQtyGet(sku) {
+    return Math.max(1, Math.min(GOLD_QTY_MAX, Math.floor(Number(shopQty[sku.id]) || 1)));
+  }
+  function goldQtySet(sku, qty) {
+    shopQty[sku.id] = Math.max(1, Math.min(GOLD_QTY_MAX, Math.floor(Number(qty) || 1)));
+    paintGoldQty(sku.id);
+  }
+  function goldQtyStepNode(sku, mode) {
+    const wrap = node("div", "", "shop-qty shop-qty--" + mode);
+    const dec = node("button", "−", "shop-qty-btn shop-qty-dec");
+    dec.type = "button";
+    dec.setAttribute("data-gold-dec", sku.id);
+    dec.setAttribute("aria-label", sku.name + " 수량 줄이기");
+    dec.addEventListener("click", () => { const cur = goldQtyGet(sku); if (cur > 1) goldQtySet(sku, cur - 1); });
+    const num = node("b", "1", "shop-qty-num");
+    num.setAttribute("data-gold-num", sku.id);
+    num.setAttribute("aria-live", "polite");
+    num.setAttribute("aria-label", sku.name + " 선택 수량");
+    const inc = node("button", "+", "shop-qty-btn shop-qty-inc");
+    inc.type = "button";
+    inc.setAttribute("data-gold-inc", sku.id);
+    inc.setAttribute("aria-label", sku.name + " 수량 늘리기");
+    inc.addEventListener("click", () => { const cur = goldQtyGet(sku); if (cur < GOLD_QTY_MAX) goldQtySet(sku, cur + 1); });
+    wrap.append(dec, num, inc);
+    return wrap;
+  }
+  function goldPaidBlock(business, sku, compact, detail) {
+    const box = node("div", "", "shop-paid shop-paid-gold " + (compact ? "is-card" : "is-detail"));
+    box.setAttribute("data-gold-paid", sku.id);
+    const buy = node("button", "구매", "shop-buy shop-gold-buy");
+    buy.type = "button";
+    buy.setAttribute(compact ? "data-shop-buy" : "data-shop-detail-buy", sku.id);
+    buy.addEventListener("click", () => shopBuy(sku, goldQtyGet(sku)));
+    if (compact) {
+      box.append(goldQtyStepNode(sku, "card"), node("span", shopCardPriceText(sku), "shop-price shop-gold-price"), buy,
+        node("small", "", "shop-gold-note"));
+      return box;
+    }
+    /* 상세 팝업 — 스테퍼 + 빠른 선택 칩 / 실시간 합계 상자 / 구매 버튼 / 안내 */
+    const controls = node("div", "", "shop-qty-row");
+    controls.append(goldQtyStepNode(sku, "detail"));
+    const chips = node("div", "", "shop-qty-chips");
+    chips.setAttribute("role", "group");
+    chips.setAttribute("aria-label", "빠른 수량 선택");
+    for (const n of GOLD_QTY_PRESETS) {
+      const chip = node("button", "×" + n, "shop-qty-chip");
+      chip.type = "button";
+      chip.setAttribute("data-gold-chip", String(n));
+      chip.setAttribute("aria-pressed", "false");
+      chip.setAttribute("aria-label", sku.name + " " + n + "개 선택");
+      chip.addEventListener("click", () => goldQtySet(sku, n));
+      chips.append(chip);
+    }
+    controls.append(chips);
+    const sum = node("div", "", "shop-gold-sum");
+    sum.setAttribute("role", "status");
+    sum.setAttribute("aria-live", "polite");
+    sum.append(node("strong", "", "shop-gold-sum-title"), node("span", "", "shop-gold-sum-main"),
+      node("small", "", "shop-gold-sum-bonus"), node("small", "", "shop-gold-sum-avail"));
+    box.append(controls, sum, buy,
+      node("small", "보유 현금에 바로 더해져요 · 몇 번이든 다시 살 수 있어요", "shop-test-note"));
+    return box;
+  }
+  /* 골드 카드·상세의 수량 UI 를 지금 수량·보유 다이아에 맞춰 다시 칠한다. */
+  function paintGoldQty(skuId) {
+    const sku = GOLD_PACKS.find(p => p.id === skuId);
+    if (!sku) return;
+    const business = getBusiness();
+    const q = goldQtyGet(sku);
+    const balance = diamondBalance(business);
+    const totalPrice = sku.price * q;
+    const totalGold = sku.gold * q;
+    const totalBonus = (Number(sku.bonus) || 0) * q;
+    const short = Math.max(0, totalPrice - balance);
+    const maxQty = Math.min(GOLD_QTY_MAX, Math.floor(balance / sku.price));
+    dialog.querySelectorAll('[data-gold-badge="' + skuId + '"]').forEach(badge => {
+      badge.textContent = "×" + q;
+      badge.hidden = q < 2;
+    });
+    dialog.querySelectorAll('[data-gold-paid="' + skuId + '"]').forEach(paid => {
+      const num = paid.querySelector(".shop-qty-num");
+      const dec = paid.querySelector(".shop-qty-dec");
+      const inc = paid.querySelector(".shop-qty-inc");
+      if (num) num.textContent = String(q);
+      if (dec) dec.disabled = q <= 1;
+      if (inc) inc.disabled = q >= GOLD_QTY_MAX;
+      const buy = paid.querySelector(".shop-buy");
+      if (paid.classList.contains("is-card")) {
+        const price = paid.querySelector(".shop-price");
+        if (price) {
+          price.textContent = "◆ " + totalPrice.toLocaleString("ko-KR");
+          price.classList.toggle("is-total", q > 1);
+          price.classList.toggle("is-short", short > 0);
+        }
+        if (buy) {
+          buy.textContent = q > 1 ? q + "개 구매" : "구매";
+          buy.classList.toggle("is-short", short > 0);
+          buy.setAttribute("aria-label", sku.name + (q > 1 ? " " + q + "개" : "") + " 구매 · ◆ " + totalPrice.toLocaleString("ko-KR")
+            + (short > 0 ? " · " + short + " 다이아 모자라요" : " · 보유 다이아 " + balance));
+        }
+        const note = paid.querySelector(".shop-gold-note");
+        if (note) {
+          note.hidden = q < 2 && short === 0;
+          note.classList.toggle("is-short", short > 0);
+          note.textContent = short > 0 ? short.toLocaleString("ko-KR") + "◆ 모자라요" : (q > 1 ? "+" + goldAmountLabel(totalGold) + " 원" : "");
+        }
+        return;
+      }
+      /* 상세 팝업 */
+      paid.querySelectorAll("[data-gold-chip]").forEach(chip => {
+        chip.setAttribute("aria-pressed", String(Number(chip.getAttribute("data-gold-chip")) === q));
+      });
+      const sum = paid.querySelector(".shop-gold-sum");
+      const title = paid.querySelector(".shop-gold-sum-title");
+      const main = paid.querySelector(".shop-gold-sum-main");
+      const bonusEl = paid.querySelector(".shop-gold-sum-bonus");
+      const avail = paid.querySelector(".shop-gold-sum-avail");
+      if (title) title.textContent = "×" + q + "개 구매";
+      if (main) main.textContent = "총 " + totalPrice.toLocaleString("ko-KR") + "◆ 차감 · +" + goldAmountLabel(totalGold) + " 원 지급";
+      if (bonusEl) {
+        bonusEl.hidden = totalBonus <= 0;
+        bonusEl.textContent = totalBonus > 0 ? "보너스 +" + goldAmountLabel(totalBonus) + " 원 포함" : "";
+      }
+      if (avail) {
+        avail.textContent = short > 0
+          ? short.toLocaleString("ko-KR") + "◆ 모자라요 · 최대 " + maxQty + "개 구매 가능"
+          : "보유 " + balance.toLocaleString("ko-KR") + "◆ · 최대 " + (maxQty >= GOLD_QTY_MAX ? GOLD_QTY_MAX : maxQty) + "개 구매 가능";
+      }
+      if (sum) {
+        sum.classList.toggle("is-short", short > 0);
+        sum.classList.toggle("is-multi", q > 1);
+      }
+      if (buy) {
+        buy.textContent = "◆ " + totalPrice.toLocaleString("ko-KR") + " · " + q + "개 구매";
+        buy.classList.toggle("is-short", short > 0);
+        buy.setAttribute("aria-label", sku.name + (q > 1 ? " " + q + "개" : "") + " 구매 · ◆ " + totalPrice.toLocaleString("ko-KR") + " 차감 · +" + goldAmountLabel(totalGold) + " 원 지급"
+          + (short > 0 ? " · " + short + " 다이아 모자라요" : ""));
+      }
+    });
+  }
+  function paintAllGoldQty() {
+    GOLD_PACKS.forEach(pack => paintGoldQty(pack.id));
+  }
   /* compact = 4열 카드(아이콘·이름·가격·[구매]만) · detail = 상품 상세 팝업(안내·설명 포함) */
   function shopPaidBlock(business, sku, compact = false, detail = false) {
     const box = node("div", "", "shop-paid");
@@ -10915,6 +11116,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       box.append(node("span", compact ? "판매 중지" : "판매 중지 · 개편 준비 중", "shop-owned shop-retired-note"));
       return box;
     }
+    if (sku.kind === "gold") return goldPaidBlock(business, sku, compact, detail);
     box.append(node("span", compact ? shopCardPriceText(sku) : shopPriceText(sku), "shop-price"));
     if (!shopOwns(business, sku)) {
       const buy = button("구매", () => shopBuy(sku));
@@ -10930,6 +11132,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
         if (sku.kind === "diamond") box.append(node("small", SHOP_TEST_FREE_UNLOCK ? "테스트 — 결제 없이 바로 충전돼요" : "원(₩) 결제", "shop-test-note"));
         else if (sku.kind === "energy") box.append(node("small", "최대 150개 · 반복 구매 가능", "shop-test-note"));
         else if (sku.kind === "coin") box.append(node("small", "구매하면 바로 코인이 쌓여요 · 몇 번이든 다시 살 수 있어요", "shop-test-note"));
+        else if (sku.kind === "gold") box.append(node("small", "보유 현금에 바로 더해져요 · 몇 번이든 다시 살 수 있어요", "shop-test-note"));
         else if (SHOP_TEST_FREE_UNLOCK) box.append(node("small", "테스트 — 결제 없이 바로 열려요", "shop-test-note"));
       }
       return box;
@@ -10959,13 +11162,15 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
      cats: [상품 category, 미니 필터 칩 이름] · null 이면 전체 상품 · 1개뿐이면 미니 필터 없음. */
   const SHOP_TABS = [
     {id: "전체", cats: null},
-    {id: "재화", cats: [["다이아 충전", "다이아"], ["에너지 충전", "에너지"], ["뽑기 코인", "뽑기 코인"]]},
+    {id: "재화", cats: [["다이아 충전", "다이아"], ["골드 충전", "골드"], ["에너지 충전", "에너지"], ["뽑기 코인", "뽑기 코인"]]},
     {id: "캐릭터", cats: [["SSR 캐릭터", "SSR 캐릭터"], ["장수 스킨", "장수 스킨"]]},
     {id: "꾸미기", cats: [["꾸미기", "꾸미기"], ["SD 액세서리", "SD 액세서리"], ["사무실 꾸미기", "사무실"], ["인테리어 소품", "인테리어"]]},
     {id: "명물", cats: [["명물", "명물"]]},
   ];
   let shopCategory = "전체";      /* 지금 고른 큰 탭 */
   let shopSubCategory = "전체";   /* 그 탭 안의 미니 필터 (없으면 "전체") */
+  /* 골드 충전 수량 상한 — shopBuy 의 qty 클램프와 카드·상세 스테퍼가 함께 쓴다. */
+  const GOLD_QTY_MAX = 99;
   /* 밖(상단 HUD 다이아·에너지 버튼)에서 예전 분류 이름으로 열어도 알맞은 탭·미니 필터로 연다. */
   function shopPickTab(category) {
     const raw = typeof category === "string" ? category : "";
@@ -11012,11 +11217,28 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
 
     function productArtNode(product) {
       let art;
-      if (product.kind === "diamond" || product.kind === "coin" || product.kind === "energy") {
-        /* 다이아 충전 · 뽑기 코인 카드 — 새 그림 없이 CSS 로 그리는 동전·다이아 모양(shop-paid.css) */
-        art = node("div", "", "shop-product-art shop-coin-art" + (product.kind === "diamond" ? " is-diamond" : product.kind==="energy" ? " is-energy" : " is-coin is-" + product.coinKind));
+      if (product.kind === "gold") {
+        /* 골드 충전 — 2027-01-01 현민 님 "골드 그림좀 조금만 현실감 있게": 단색 CSS 동전(₩) 대신
+           입체 금화 일러스트(assets/shop/gold-*.webp)를 쓴다. 금액이 클수록 쌓인 규모가 커진다
+           (1,000만 = 금화 더미 · 3,300만 = 금화 자루+스택 · 1억 2,000만 = 골드바+금화 산). */
+        art = node("div", "", "shop-product-art shop-coin-art is-gold");
         art.setAttribute("aria-hidden", "true");
-        art.append(node("span", product.kind === "diamond" ? "◆" : product.kind==="energy" ? "⚡" : "●", "shop-coin-glyph"));
+        const goldImg = node("img", "", "shop-gold-img");
+        goldImg.src = GOLD_ART[product.id] || GOLD_ART.gold_10m;
+        goldImg.alt = "";
+        goldImg.decoding = "async";
+        goldImg.draggable = false;
+        art.append(goldImg);
+        if (product.bonus) art.append(node("b", "+" + goldAmountLabel(product.bonus), "shop-coin-bonus"));
+        const qtyBadge = node("b", "×1", "shop-gold-qty");
+        qtyBadge.setAttribute("data-gold-badge", product.id);
+        qtyBadge.hidden = true;
+        art.append(qtyBadge);
+      } else if (product.kind === "diamond" || product.kind === "coin" || product.kind === "energy") {
+        /* 다이아 충전 · 뽑기 코인 · 에너지 카드 — 새 그림 없이 CSS 로 그리는 동전·다이아 모양(shop-paid.css) */
+        art = node("div", "", "shop-product-art shop-coin-art" + (product.kind === "diamond" ? " is-diamond" : product.kind === "energy" ? " is-energy" : " is-coin is-" + product.coinKind));
+        art.setAttribute("aria-hidden", "true");
+        art.append(node("span", product.kind === "diamond" ? "◆" : product.kind === "energy" ? "⚡" : "●", "shop-coin-glyph"));
         if (product.kind === "coin" && product.coins > 1) art.append(node("b", "×" + product.coins, "shop-coin-count"));
         if (product.kind === "diamond" && product.bonus) art.append(node("b", "+" + product.bonus, "shop-coin-bonus"));
       } else if (product.kind === "acc") {
@@ -11127,6 +11349,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       layer.append(card);
       dialog.append(layer);
       dialog.classList.add("has-shop-detail");
+      if (product.kind === "gold") paintGoldQty(product.id);
       const close = () => {
         closeShopDetail();
         if (trigger && document.body.contains(trigger)) trigger.focus({preventScroll: true});
@@ -11149,6 +11372,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       const visible = visibleProducts();
       grid.replaceChildren(...visible.map(buildCard));
       grid.setAttribute("data-shop-count", String(visible.length));
+      paintAllGoldQty();
     }
     function paintSubFilters() {
       const cats = activeTab.cats || [];
@@ -11185,6 +11409,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     paintSubFilters();
     paintGrid();
     body.append(hero, filters, subFilters, grid);
+    /* 그리드를 패널에 붙인 뒤에 칠해야 카드의 골드 수량 UI 를 찾을 수 있다 */
+    paintAllGoldQty();
   }
 
   /* ---------------------------------------------------------
