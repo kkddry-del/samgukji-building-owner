@@ -1899,7 +1899,9 @@ img.ls-grass{
 .lot-staff-head{display:flex;align-items:center;gap:7px;}
 .lot-staff-head b{flex:none;}
 .lot-staff-head small{word-break:keep-all;}
+.lot-staff-head .lot-staff-draw option{color:#302419;background:white;}
 .lot-staff-head .lot-staff-draw{
+  color-scheme:dark;cursor:pointer;
   margin-left:auto;min-height:24px;padding:0 7px;border-radius:6px;
   font-size:10.5px;white-space:nowrap;
 }

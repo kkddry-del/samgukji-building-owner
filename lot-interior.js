@@ -463,11 +463,21 @@
         staffHead.append(node("b", "", "매장 인력"));
         staffHead.append(node("small", "", "점장 1명 · 직원 " + state.slots + "명까지 · 부점장 없음"));
         if (lotIndex === 0 && config.openStaffDraw) {
-          var draw = node("button", "int-assignment-draw lot-staff-draw", "직원 새로 뽑기");
-          draw.type = "button";
-          draw.addEventListener("click", function () {
+          var draw = node("select", "int-assignment-draw lot-staff-draw");
+          draw.setAttribute("aria-label", "직원 또는 점장 새로 뽑기");
+          var prompt = node("option", "", "새로 뽑기");
+          prompt.value = "";
+          prompt.hidden = prompt.disabled = prompt.selected = true;
+          var worker = node("option", "", "직원 새로 뽑기");
+          worker.value = "staffHire";
+          var managerOption = node("option", "", "점장 새로 뽑기");
+          managerOption.value = "hire";
+          draw.append(prompt, worker, managerOption);
+          draw.addEventListener("change", function () {
+            var key = draw.value;
+            if (key !== "staffHire" && key !== "hire") return;
             dialog.close();
-            config.openStaffDraw();
+            config.openStaffDraw(key);
           });
           staffHead.append(draw);
         }
