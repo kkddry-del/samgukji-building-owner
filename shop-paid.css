@@ -510,12 +510,30 @@
   font: 800 9.5px/1.2 var(--font-sans, system-ui); color: #2c2036; white-space: nowrap;
 }
 
+/* ── 상점 맨 위 탭 — 밝은 하늘 톤 (2027-01-02 08:33) ──
+     · 비활성: 기존 크림(#fffaf3) 유지 + 연하늘 테두리·짙은 남색 글씨로 힌트
+     · 활성: 짙은 보라(#4d345f) 대신 연하늘~하늘 그라데이션 + 짙은 남색 글씨
+       (대비 #0c3a5c on #8fd2f5 = 7.16, AA 통과)
+     · 상점 패널(.panel-shop) 안에서만 — 다른 화면의 .beta-action 은 건드리지 않는다. */
+.panel-shop .shop-filters .beta-action {
+  border-color: #bfd9ec;
+  background: #fffaf3;
+  color: #234a68;
+}
+.panel-shop .shop-filters .beta-action[aria-pressed="true"] {
+  border-color: #5fb0dd;
+  background: linear-gradient(180deg, #eaf8ff 0%, #bfe6fb 56%, #8fd2f5 100%);
+  color: #0c3a5c;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 2px 5px rgba(45, 130, 185, .3);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .55);
+}
+
 /* ── 주인공 옷장 — [남자]/[여자] 성별 토글 ── */
 .shop-genderbar { display: flex; align-items: center; gap: 5px; margin: 7px 0 0; }
 .shop-genderbar[hidden] { display: none; }
 .shop-gender-label {
   flex: none; padding: 0 2px 0 2px;
-  font: 900 10px/1 var(--font-sans, system-ui); color: #6a4e7a; letter-spacing: .04em;
+  font: 900 10px/1 var(--font-sans, system-ui); color: #4f6478; letter-spacing: .04em;
 }
 .shop-gender-btn {
   flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -531,6 +549,83 @@
   box-shadow: 0 2px 4px rgba(52, 30, 70, .22);
 }
 .shop-gender-btn[aria-pressed="true"] b { opacity: .92; }
+/* 2027-01-02 08:33 — 성별 토글 색 구분: 남자 = 밝은 파랑, 여자 = 밝은 분홍.
+   · 비활성: 밝은 화이트/크림 + 각각 파란/분홍 테두리 힌트
+   · 활성: 남자 연하늘~파랑 그라데이션 + 짙은 파랑 글씨(#0b3a72, 최저 대비 4.94)
+           여자 연분홍~분홍 그라데이션 + 짙은 자주 글씨(#6d0f3a, 최저 대비 6.11) */
+.panel-shop .shop-genderbar .shop-gender-btn[data-shop-gender="m"] {
+  border-color: #b7d4f2;
+  background: linear-gradient(180deg, #ffffff 0%, #fffdf8 100%);
+  color: #2f4c6e;
+}
+.panel-shop .shop-genderbar .shop-gender-btn[data-shop-gender="f"] {
+  border-color: #f0c2d5;
+  background: linear-gradient(180deg, #ffffff 0%, #fffaf8 100%);
+  color: #7a3552;
+}
+.panel-shop .shop-genderbar .shop-gender-btn[data-shop-gender="m"][aria-pressed="true"] {
+  border-color: #3f8bdb;
+  background: linear-gradient(180deg, #e3f2ff 0%, #a8d4ff 56%, #6fb0f5 100%);
+  color: #0b3a72;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 2px 5px rgba(35, 110, 200, .3);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .5);
+}
+.panel-shop .shop-genderbar .shop-gender-btn[data-shop-gender="f"][aria-pressed="true"] {
+  border-color: #e0709f;
+  background: linear-gradient(180deg, #fff0f6 0%, #ffc9dd 56%, #ff9dc4 100%);
+  color: #6d0f3a;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 2px 5px rgba(215, 70, 130, .28);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .5);
+}
+.panel-shop .shop-genderbar .shop-gender-btn[data-shop-gender="m"][aria-pressed="true"] b,
+.panel-shop .shop-genderbar .shop-gender-btn[data-shop-gender="f"][aria-pressed="true"] b { opacity: .88; }
+
+/* ── 주인공 옷장 세부 분류 칩 — 5칸×2줄 균등 그리드 · 밝은 크림·골드 톤 (2027-01-02 08:08) ──
+     · 1행 `전체 · 헤어 · 상의 · 하의 · 신발` / 2행 `얼굴·피부 · 수염|메이크업 · 액세서리 · 사무실 · 인테리어`
+     · 비활성: 밝은 화이트·아이보리 칸 + 연한 베이지 테두리 + 짙은 갈색 글씨
+     · 활성: 짙은 보라 대신 화사한 웜 골드 그라데이션(상점 [구매] 버튼과 같은 결) + 짙은 갈색 글씨
+     · beta.css `.shop-subfilters:has(...)` 규칙보다 우선하도록
+       `.panel-shop .shop-subfilters.is-look-tab:not([hidden])` 로 지시한다. */
+.panel-shop .shop-subfilters.is-look-tab:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 7px;
+}
+.panel-shop .shop-subfilters.is-look-tab:not([hidden]) .shop-sub-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 28px;
+  padding: 3px 2px;
+  border: 1px solid #e8d9bf;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ffffff 0%, #fffaf0 100%);
+  color: #5b4630;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  text-align: center;
+  box-shadow: 0 1px 0 rgba(160, 130, 80, .12), 0 1px 0 rgba(255, 255, 255, .7) inset;
+}
+.panel-shop .shop-subfilters.is-look-tab:not([hidden]) .shop-sub-btn[aria-pressed="true"] {
+  border-color: #cf9a35;
+  background: linear-gradient(180deg, #fff3c9 0%, #ffdd88 56%, #f6c55c 100%);
+  color: #4a2c04;
+  font-weight: 900;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .78) inset, 0 2px 5px rgba(170, 115, 25, .28);
+}
+/* 360px급 좁은 화면 — 5칸을 유지하면서 글씨가 잘리지 않게 살짝 줄인다 */
+@media (max-width: 374px) {
+  .panel-shop .shop-subfilters.is-look-tab:not([hidden]) { gap: 3px; }
+  .panel-shop .shop-subfilters.is-look-tab:not([hidden]) .shop-sub-btn {
+    padding: 3px 1px;
+    font-size: 10px;
+    letter-spacing: -0.04em;
+  }
+}
 
 /* ── 개별 외형 단품 — 캐릭터 생성 화면과 같은 3D 부품 크롭 썸네일 ── */
 .shop-product-art.shop-look-art {

@@ -11846,16 +11846,22 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
      · `꾸미기` → `주인공 옷장` — 내 옷장과 이름을 이어, 시작 화면에서 잠겼던 주인공 유료 외형을
        이 탭에서 전부 산다.
      · 2027-01-01 (#73614·#73626·#73638·#73656) — 옷장 탭을 카테고리 서브 칩으로 다시 세웠다.
-       `전체 · 헤어 · 상의 · 하의 · 얼굴·피부 · 수염·메이크업 · 신발 · SD 액세서리 · 사무실 · 인테리어`
        + 성별 토글(남자/여자)로 외형 단품을 줄 세고, `겉모습 올인원`은 둘 다에 공통으로 위에 고정한다.
+     · 2027-01-02 08:08 — 세부 칩을 5칸×2줄 균등 그리드로 반듯하게 다시 세웠다(shop-paid.css `.is-look-tab`).
+       1행(옷 기본): `전체 · 헤어 · 상의 · 하의 · 신발`
+       2행(꾸미기·공간): `얼굴·피부 · 수염/메이크업 · 액세서리 · 사무실 · 인테리어`
+       (`수염·메이크업` 칩은 성별 토글에 따라 남자는 `수염`, 여자는 `메이크업`으로 이름이 바뀐다 — 값은 그대로)
      cats: [상품 category, 미니 필터 칩 이름] · null 이면 전체 상품 · 1개뿐이면 미니 필터 없음. */
   const SHOP_TABS = [
     {id: "전체", cats: null},
     {id: "재화", cats: [["다이아 충전", "다이아"], ["골드 충전", "골드"], ["에너지 충전", "에너지"], ["뽑기 코인", "뽑기 코인"]]},
     {id: "캐릭터·명물", cats: [["SSR 캐릭터", "SSR 캐릭터"], ["캐릭터 스킨", "캐릭터 스킨"], ["성별 변경 스킨", "성별 변경 스킨"], ["명물", "명물"]]},
-    {id: "주인공 옷장", lookTab: true, cats: [["헤어", "헤어"], ["상의", "상의"], ["하의", "하의"], ["얼굴·피부", "얼굴·피부"],
-      ["수염·메이크업", "수염·메이크업"], ["신발", "신발"], ["SD 액세서리", "SD 액세서리"], ["사무실 꾸미기", "사무실"], ["인테리어 소품", "인테리어"]]},
+    {id: "주인공 옷장", lookTab: true, cats: [["헤어", "헤어"], ["상의", "상의"], ["하의", "하의"], ["신발", "신발"],
+      ["얼굴·피부", "얼굴·피부"], ["수염·메이크업", "수염"], ["SD 액세서리", "액세서리"], ["사무실 꾸미기", "사무실"], ["인테리어 소품", "인테리어"]]},
   ];
+  /* 주인공 옷장 세부 칩 중 성별 토글에 따라 이름이 바뀌는 항목 — 남자는 `수염`, 여자는 `메이크업`.
+     칩 값(data-shop-sub)은 상품 분류(`수염·메이크업`) 그대로라 필터는 성별과 관계없이 같다. */
+  const SHOP_LOOK_GENDER_LABELS = {"수염·메이크업": {m: "수염", f: "메이크업"}};
   let shopCategory = "전체";      /* 지금 고른 큰 탭 */
   let shopSubCategory = "전체";   /* 그 탭 안의 미니 필터 (없으면 "전체") */
   let shopLookGender = "";        /* 주인공 옷장 성별 토글 — "m" | "f" (처음엔 플레이어 성별로 맞춘다) */
@@ -12191,6 +12197,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
           if (shopLookGender === entry[0]) return;
           shopLookGender = entry[0];
           paintGenderBar();
+          paintSubFilters();   /* 수염 ↔ 메이크업 칩 이름도 성별을 따라간다 */
           paintGrid();
         });
         genderBar.append(btn);
@@ -12199,9 +12206,16 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     function paintSubFilters() {
       const cats = activeTab.cats || [];
       subFilters.replaceChildren();
+      /* 주인공 옷장 세부 칩만 5칸×2줄 균등 그리드(shop-paid.css .is-look-tab)로 깐다. */
+      subFilters.classList.toggle("is-look-tab", Boolean(activeTab.lookTab));
       if (cats.length <= 1) { subFilters.hidden = true; return; }
       subFilters.hidden = false;
-      const entries = [{value: "전체", label: "전체"}].concat(cats.map(cat => ({value: cat[0], label: cat[1] || cat[0]})));
+      const entries = [{value: "전체", label: "전체"}].concat(cats.map(cat => {
+        let label = cat[1] || cat[0];
+        const gendered = activeTab.lookTab ? SHOP_LOOK_GENDER_LABELS[cat[0]] : null;
+        if (gendered) label = gendered[shopLookGender === "f" ? "f" : "m"];
+        return {value: cat[0], label};
+      }));
       for (const entry of entries) {
         const chip = node("button", entry.label, "shop-sub-btn");
         chip.type = "button";
