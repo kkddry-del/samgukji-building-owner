@@ -2526,7 +2526,7 @@ img.le-grass{
 /* =========================================================
    상점 — 2027-01-01 슬림 개편
    · 상단 배너: 6줄 설명 → 1줄 안내 + 컴팩트 보유 배지
-   · 분류: 11개 → 5개 큰 탭(한 줄 균등) + 얇은 미니 필터 칩
+   · 분류: 11개 → 4개 큰 탭(한 줄 균등) + 얇은 미니 필터 칩 — 2027-01-01 4탭 개편(전체·재화·캐릭터·명물·주인공 옷장)
    · 상품: 2열 → 4열 슬림 카드(아이콘·이름·가격·구매만)
    ========================================================= */
 .shop-hero {
@@ -2546,23 +2546,30 @@ img.le-grass{
 .shop-hero h3 { flex: 0 0 auto; margin: 0; color: #ffe2a4; font-size: 15px; line-height: 1.25; letter-spacing: -0.01em; }
 .shop-hero .shop-diamond-balance { flex: 0 0 auto; margin: 0 0 0 auto; }
 .shop-hero .shop-hero-note { flex: 1 1 100%; margin: 0; color: #f3e7d2; font-size: 10.5px; line-height: 1.35; word-break: keep-all; }
-.shop-filters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin: 8px 0 0; }
+.shop-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin: 8px 0 0; }
 .shop-filters .beta-action {
   flex: initial;
   width: 100%;
   min-width: 0;
   min-height: 38px;
-  padding: 4px 2px;
+  padding: 4px 1px;
   border-color: #d6c5af;
   border-radius: 11px;
   background: #fffaf3;
   color: #43324f;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1.1;
+  letter-spacing: -0.02em;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
 }
 .shop-filters .beta-action[aria-pressed="true"] { border-color: #4d345f; background: #4d345f; color: #fff; box-shadow: 0 2px 4px rgba(52, 30, 70, .22); }
+/* 360px급 좁은 화면 — 4탭(특히 '캐릭터·명물'·'주인공 옷장')이 한 줄에 여유 있게 앉도록 살짝 줄인다 */
+@media (max-width: 374px) {
+  .shop-filters .beta-action { font-size: 11.5px; letter-spacing: -0.035em; }
+}
 .shop-subfilters { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0; }
 .shop-subfilters[hidden] { display: none; }
 .shop-sub-btn {

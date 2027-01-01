@@ -7112,6 +7112,24 @@ const SHOP_COIN_SKUS = [
       price: diamond 를 뺀 상품은 다이아(10원 = 1다이아 환산, 예: 1,200원 → 120다이아),
              kind:"diamond" 충전 상품만 원(₩). kind:"gold" 는 다이아 가격에 gold 원을 지급한다. */
 const SHOP_SSR_SKU_BY_CHAR = {"제갈량": "ssr_zhuge", "주유": "ssr_zhouyu", "여포": "ssr_lvbu"};
+/* ③-1b 전 아이돌 '10상시' 10인 세트 (2027-01-01 현민 님 #73092 · #73104
+      "상점에 캐릭터 명물에서 10상시(전아이돌) 캐릭터 10묶음 판매하게 해줘" → ◆990).
+      · 10명 목록·그림은 part-time-characters.js 의 직업이 '전 10상시 …' 인 아르바이트생을 그대로 쓴다(새 그림 없음).
+      · 사면 이름마다 iap.purchases 에 part_sangsi_<번호> 가 남는다 — ownedSangsiMember 로 소유를 보고,
+        직원 채용 화면 아르바이트생 구역에서 채용비 없이 [합류]할 수 있다(이미 채용됐으면 중복으로 넣지 않는다). */
+function shopTenSangsiNames() {
+  const pool = typeof PART_TIME_CHARACTERS !== "undefined" && Array.isArray(PART_TIME_CHARACTERS) ? PART_TIME_CHARACTERS
+    : (typeof window !== "undefined" && Array.isArray(window.PART_TIME_CHARACTERS) ? window.PART_TIME_CHARACTERS : []);
+  return pool.filter(person => person && person.name && typeof person.job === "string" && person.job.indexOf("전 10상시") === 0)
+    .map(person => person.name);
+}
+const SHOP_SANGSI_NAMES = shopTenSangsiNames();
+const SHOP_SANGSI_SKU_BY_NAME = {};
+SHOP_SANGSI_NAMES.forEach((name, index) => { SHOP_SANGSI_SKU_BY_NAME[name] = "part_sangsi_" + (index + 1); });
+function ownedSangsiMember(business, name) {
+  const skuId = SHOP_SANGSI_SKU_BY_NAME[name];
+  return Boolean(skuId && iapOwns(business, skuId));
+}
 const SHOP_SKUS = [
   ...DIAMOND_PACKS,
   ...GOLD_PACKS,
@@ -7147,7 +7165,10 @@ const SHOP_SKUS = [
   {id: "ssr_bundle_3", kind: "ssr", cat: "SSR 캐릭터", name: "SSR 3인 세트",
     chars: ["제갈량", "주유", "여포"], price: 1190, image: portraitPath("여포"),
     desc: "제갈량·주유·여포 세 명을 소유합니다. (개별 합계 1,470다이아)"},
-  ...CHAR_SKINS.map(skin => ({id: skin.id, kind: "skin", cat: "장수 스킨", name: skin.name,
+  {id: "ssr_sangsi_10", kind: "part", cat: "SSR 캐릭터", name: "10상시 10인 세트",
+    chars: SHOP_SANGSI_NAMES, price: 990, image: "assets/part-time/장양.webp",
+    desc: "전 아이돌 그룹 '10상시' 10명(장양·조충·하운·곽승·손장·필람·율숭·단규·고망·장공)을 한 번에 소유합니다. 직원 채용 화면의 아르바이트생 구역에서 [합류]를 누르면 채용비 없이 합류합니다."},
+  ...CHAR_SKINS.map(skin => ({id: skin.id, kind: "skin", cat: "캐릭터 스킨", name: skin.name,
     char: skin.char, skin: skin.id, price: skin.price, image: skin.image || portraitPath(skin.char), desc: skin.desc})),
   /* SD 액세서리 3종 + 3종 세트 — 표는 staff-accessories.js ACCESSORY_SLOTS 한 곳 (2026-12-19 유료화).
      같은 iap 저장칸(business.iap.purchases)·같은 상점 카드(#sgb-"acc")를 쓴다. */
@@ -7252,6 +7273,8 @@ window.SGBPaid = {
   coinSkus: SHOP_COIN_SKUS,
   skus: SHOP_SKUS,
   goldPacks: GOLD_PACKS,
+  sangsiNames: SHOP_SANGSI_NAMES,
+  ownedPart: ownedSangsiMember,
 };
 
 function portraitPath(name) {
@@ -9645,6 +9668,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       if (!pool.has(person.name)) pool.set(person.name, {...partTimeCandidate(person), drawRole: "아르바이트생"});
     }
     return [...pool.values()].filter(candidate => !hired.has(candidate.name)
+      && !ownedSangsiMember(business, candidate.name)
       && !isRecruitBlocked(candidate.name) && !rivalEmployeeSpot(business, candidate.name));
   }
 
@@ -10687,14 +10711,17 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
 
   /* 아르바이트생 구역 — 제목·안내 한 줄·카드 20장. 채용 경로는 일반 직원과 같다(hireNamedStaff). */
   function renderPartTimeHire(panelBody, business) {
-    const people = partTimePool().filter(person => !rivalEmployeeSpot(business, person.name));
+    /* 10상시 세트로 소유한 사람은 경쟁 매장에서 일하고 있어도 목록에 보여 준다 — [합류]로 데려온다. */
+    const people = partTimePool().filter(person => !rivalEmployeeSpot(business, person.name) || ownedSangsiMember(business, person.name));
     if (!people.length) return;
     const cost = ECONOMY.staffHireCost;
     const hired = hiredStaffNames(business);
     const left = people.filter(person => !hired.has(person.name)).length;
+    const ownedCount = people.filter(person => !hired.has(person.name) && ownedSangsiMember(business, person.name)).length;
     panelBody.append(node("h3", "아르바이트생", "panel-section-title"));
     panelBody.append(node("p", "아르바이트생 " + people.length + "명입니다. 채용비 20만~30만 원" + " · 보유 현금 " + formatWon(business.cash)
-      + (left ? " · 남은 후보 " + left + "명" : " · 모두 채용했습니다"), "panel-section-note"));
+      + (left ? " · 남은 후보 " + left + "명" : " · 모두 채용했습니다")
+      + (ownedCount ? " · 10상시 세트 소유 " + ownedCount + "명은 [합류]로 채용비 없이 합류" : ""), "panel-section-note"));
     const grid = node("div", "", "hire-grid staff-hire-grid");
     grid.setAttribute("data-part-time-grid", "");
     for (const person of people) grid.append(partTimeHireCard(person, business, hired.has(person.name)));
@@ -10705,9 +10732,12 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
   function partTimeHireCard(person, business, isHired) {
     const candidate = partTimeCandidate(person);
     const cost = namedRecruitmentCost(person.name);
+    /* 상점 '10상시 10인 세트'로 이미 소유한 아르바이트생 — 채용비 없이 [합류] (이미 채용됐으면 채용됨). */
+    const owned = !isHired && ownedSangsiMember(business, person.name);
     const affordable = business.cash >= cost;
-    const card = node("div", "", "hire-card staff-card" + (isHired ? " is-hired" : ""));
+    const card = node("div", "", "hire-card staff-card" + (isHired ? " is-hired" : "") + (owned ? " is-owned-pt" : ""));
     card.setAttribute("data-part-time-card", person.name);
+    if (owned) card.setAttribute("data-part-time-owned", "1");
 
     const top = node("div", "", "hire-top");
     const face = node("button", "", "hire-face staff-face");
@@ -10718,14 +10748,16 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     top.append(face);
 
     const actions = node("div", "", "hire-actions");
-    const mini = node("button", isHired ? "채용됨" : "채용 · " + formatWon(cost), "hire-mini");
+    const mini = node("button", isHired ? "채용됨" : owned ? "합류" : "채용 · " + formatWon(cost), "hire-mini");
     mini.type = "button";
     mini.disabled = isHired;
     mini.setAttribute("data-part-time-hire", person.name);
     mini.setAttribute("aria-label", isHired ? person.name + " 채용됨"
+      : owned ? person.name + " 합류 · 10상시 세트 소유라 채용비 없음"
       : person.name + " 아르바이트생 채용 · " + formatWon(cost) + (affordable ? "" : " · 현금 부족"));
     mini.addEventListener("click", () => {
       if (isHired) return;
+      if (owned) { joinOwnedPartTimer(candidate); return; }
       if (hireNamedStaff(candidate.name, candidate.sprite, candidate.lines).ok) return;
       if (getBusiness().cash < cost) update("현금이 부족합니다.");
     });
@@ -10840,6 +10872,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     const business = getBusiness();
     const hired = hiredStaffNames(business).has(candidate.name);
     const employedElsewhere = rivalEmployeeSpot(business, candidate.name);
+    /* 상점 '10상시 10인 세트'로 소유만 한 아르바이트생 — 채용비 없이 [합류](경쟁 매장에 있으면 데려온다). */
+    const ownedJoin = !hired && ownedSangsiMember(business, candidate.name);
     const baseCost = namedRecruitmentCost(candidate.name);
     const staffCost = employedElsewhere ? Math.round(baseCost * ECONOMY.scoutMultiplier) : baseCost;
     const affordable = business.cash >= staffCost;
@@ -10875,21 +10909,26 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       left.append(sd);
     }
 
-    const hire = button(hired ? "채용 완료" : employedElsewhere ? "스카우트 제의" : affordable ? "채용하기" : "현금 부족", () => {
+    const hire = button(hired ? "채용 완료" : ownedJoin ? "합류" : employedElsewhere ? "스카우트 제의" : affordable ? "채용하기" : "현금 부족", () => {
+      if (ownedJoin) {
+        if (joinOwnedPartTimer(candidate).ok) renderSimpleProfile(candidate);
+        return;
+      }
       if (employedElsewhere) { openScoutOffer(candidate, hire, "staff"); return; }
       if (hireNamedStaff(candidate.name, candidate.sprite, candidate.lines).ok) {
         renderSimpleProfile(candidate);
         return;
       }
       if (getBusiness().cash < namedRecruitmentCost(candidate.name)) update("현금이 부족합니다.");
-    }, hired || (!employedElsewhere && !affordable));
+    }, hired || (!ownedJoin && !employedElsewhere && !affordable));
     hire.classList.add("profile-hire");
     hire.setAttribute(employedElsewhere ? "data-staff-scout" : "data-hire", candidate.name);
     left.append(hire);
 
     const right = node("div", "", "profile-right");
     right.append(node("p", staffHiringText(candidate.bio || "소개가 아직 없습니다."), "profile-bio"));
-    right.append(node("p", employedElsewhere ? (employedElsewhere.rival.name || employedElsewhere.rival.faction) + " 소속 · 제의비 " + formatWon(staffCost)
+    right.append(node("p", ownedJoin ? "10상시 세트 소유 — 채용비 없이 [합류]할 수 있어요."
+      : employedElsewhere ? (employedElsewhere.rival.name || employedElsewhere.rival.faction) + " 소속 · 제의비 " + formatWon(staffCost)
       : "채용비 " + formatWon(baseCost) + " · 직원 채용 카드에서 바로 채용할 수 있습니다.", "profile-meta"));
     grid.append(left, right);
     profileContent.append(grid);
@@ -10918,6 +10957,11 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
   function shopOwns(business, sku) {
     if (sku.kind === "coin" || sku.kind === "diamond" || sku.kind === "energy" || sku.kind === "gold") return false;
     if (sku.kind === "ssr" && Array.isArray(sku.chars)) return sku.chars.every(name => ownedSsrCharacter(business, name));
+    /* 10상시 10인 세트 — 10명을 전부 소유했거나 이미 채용했으면 '보유 중' (이미 채용한 사람은 중복으로 세지 않는다). */
+    if (sku.kind === "part" && Array.isArray(sku.chars)) {
+      const hired = hiredStaffNames(business);
+      return sku.chars.length > 0 && sku.chars.every(name => ownedSangsiMember(business, name) || hired.has(name));
+    }
     if (sku.kind === "acc" && Array.isArray(sku.accIds)) return sku.accIds.every(id => iapOwns(business, id));
     return iapOwns(business, sku.id);
   }
@@ -11010,6 +11054,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       return;
     }
     if (sku.kind === "ssr" && Array.isArray(sku.chars)) sku.chars.forEach(name => add(SHOP_SSR_SKU_BY_CHAR[name]));
+    /* 10상시 10인 세트 — 10명 이름별로 소유를 남긴다(이미 채용한 사람도 소유 기록만 더한다 — namedStaff 에는 다시 넣지 않는다). */
+    if (sku.kind === "part" && Array.isArray(sku.chars)) sku.chars.forEach(name => { if (SHOP_SANGSI_SKU_BY_NAME[name]) add(SHOP_SANGSI_SKU_BY_NAME[name]); });
     if (sku.kind === "acc" && Array.isArray(sku.accIds)) sku.accIds.forEach(add);
     add(sku.id);
     if (sku.kind === "skin") iap.skins[sku.char] = sku.skin;
@@ -11021,6 +11067,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     }
     let note;
     if (sku.kind === "look") note = sku.name + " 해제 완료 — 옷장과 꾸미기 화면에서 바로 쓸 수 있어요";
+    else if (sku.kind === "part") note = sku.name + " 해제 완료 — 직원 채용 화면 아르바이트생 구역에서 [합류]를 누르면 합류해요";
     else if (sku.kind === "skin") note = sku.name + " 해제 완료 — 스킨을 입혔어요";
     else if (sku.kind === "acc") note = sku.name + " 해제 완료 — 직원 상세 창의 액세서리 칸에서 착용할 수 있어요";
     else if (sku.kind === "office") note = sku.name + " 설치 완료 — 사장실 책상 위에 놓였어요";
@@ -11054,6 +11101,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
         ? "SSR 점장 " + sku.chars.length + "인" : "SSR 점장 " + sku.name;
       return who + " 소유 — 점장 채용 화면에서 [합류]";
     }
+    if (sku.kind === "part") return "10상시 10인 소유 — 직원 채용 화면 아르바이트생 구역에서 [합류]";
     if (sku.kind === "skin") return sku.char + " 스킨 적용 — 그림이 바뀝니다";
     if (sku.kind === "look") return "외형 해제 — 옷장·꾸미기 화면에서 바로 쓸 수 있어요";
     if (sku.kind === "acc") return "해제 완료 — 직원 상세 창의 액세서리 칸에서 착용할 수 있어요";
@@ -11352,6 +11400,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       box.append(toggle);
     } else if (!compact) {
       if (sku.kind === "look") box.append(node("small", "옷장·꾸미기 화면에서 바로 쓸 수 있어요", "shop-test-note"));
+      else if (sku.kind === "part") box.append(node("small", "직원 채용 화면 아르바이트생 구역에서 [합류]로 채용비 없이 영입할 수 있어요", "shop-test-note"));
       else if (sku.kind === "acc") box.append(node("small", "직원 상세 창의 액세서리 칸에서 착용할 수 있어요", "shop-test-note"));
       else if (sku.kind === "office") box.append(node("small", "사장실 책상 위에 놓여 있어요", "shop-test-note"));
       else box.append(node("small", "점장 채용 화면에서 [합류]를 누르면 합류해요", "shop-test-note"));
@@ -11359,23 +11408,36 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     return box;
   }
 
-  /* 5개 큰 탭 — 기존 11개 분류를 묶는다.
+  /* 4개 큰 탭 — 2027-01-01 현민 님 개편 (#72869 · #72894 · #72899 · #72909).
+     · `캐릭터` + `명물` → `캐릭터·명물` (서브 칩: SSR 캐릭터 · 캐릭터 스킨 · 명물)
+     · `꾸미기` → `주인공 옷장` — 내 옷장과 이름을 이어, 시작 화면에서 잠겼던 주인공 유료 외형 팩
+       (의상·헤어·얼굴·피부·수염·메이크업·신발·올인원)과 꾸미기 상품을 이 탭에서 전부 산다.
      cats: [상품 category, 미니 필터 칩 이름] · null 이면 전체 상품 · 1개뿐이면 미니 필터 없음. */
   const SHOP_TABS = [
     {id: "전체", cats: null},
     {id: "재화", cats: [["다이아 충전", "다이아"], ["골드 충전", "골드"], ["에너지 충전", "에너지"], ["뽑기 코인", "뽑기 코인"]]},
-    {id: "캐릭터", cats: [["SSR 캐릭터", "SSR 캐릭터"], ["장수 스킨", "장수 스킨"]]},
-    {id: "꾸미기", cats: [["꾸미기", "꾸미기"], ["SD 액세서리", "SD 액세서리"], ["사무실 꾸미기", "사무실"], ["인테리어 소품", "인테리어"]]},
-    {id: "명물", cats: [["명물", "명물"]]},
+    {id: "캐릭터·명물", cats: [["SSR 캐릭터", "SSR 캐릭터"], ["캐릭터 스킨", "캐릭터 스킨"], ["명물", "명물"]]},
+    {id: "주인공 옷장", cats: [["꾸미기", "꾸미기"], ["SD 액세서리", "SD 액세서리"], ["사무실 꾸미기", "사무실"], ["인테리어 소품", "인테리어"]]},
   ];
   let shopCategory = "전체";      /* 지금 고른 큰 탭 */
   let shopSubCategory = "전체";   /* 그 탭 안의 미니 필터 (없으면 "전체") */
   /* 골드 충전 수량 상한 — shopBuy 의 qty 클램프와 카드·상세 스테퍼가 함께 쓴다. */
   const GOLD_QTY_MAX = 99;
-  /* 밖(상단 HUD 다이아·에너지 버튼)에서 예전 분류 이름으로 열어도 알맞은 탭·미니 필터로 연다. */
+  /* 밖(상단 HUD 다이아·골드·에너지 버튼)과 개편 전 이름으로 열어도 새 4탭의 알맞은 탭·미니 필터로 연다.
+     · HUD·energy.js 는 분류 이름("다이아 충전"·"골드 충전"·"에너지 충전")을 그대로 넘긴다 → 아래 cats 로 찾는다.
+     · 개편 전 탭 이름(캐릭터·꾸미기·명물)과 SKU 분류였던 "장수 스킨" 은 바로 새 탭으로 이어 준다. */
+  const SHOP_OLD_TAB_ALIAS = {
+    "캐릭터": {tab: "캐릭터·명물", sub: "전체"},
+    "명물": {tab: "캐릭터·명물", sub: "명물"},
+    "장수 스킨": {tab: "캐릭터·명물", sub: "캐릭터 스킨"},
+    "꾸미기": {tab: "주인공 옷장", sub: "전체"},
+    "주인공 스킨": {tab: "주인공 옷장", sub: "전체"},
+  };
   function shopPickTab(category) {
     const raw = typeof category === "string" ? category : "";
     if (SHOP_TABS.some(tab => tab.id === raw)) return {tab: raw, sub: "전체"};
+    const old = SHOP_OLD_TAB_ALIAS[raw];
+    if (old) return {tab: old.tab, sub: old.sub};
     for (const tab of SHOP_TABS) {
       if ((tab.cats || []).some(cat => cat[0] === raw)) return {tab: tab.id, sub: raw};
     }
@@ -11480,7 +11542,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       node("p", "보유 다이아 " + diamondBalance(business) + " ◆ · 에너지 " + window.SGBEnergy.state(business).value + "/150", "shop-diamond-balance"),
       node("p", SHOP_TEST_FREE_UNLOCK
         ? "테스트 기간 — 다이아 충전은 결제 없이, 상품은 다이아 차감"
-        : "다이아로 꾸미기·캐릭터·명물을 열 수 있어요", "shop-hero-note"),
+        : "다이아로 캐릭터·명물과 주인공 옷장을 열 수 있어요", "shop-hero-note"),
     );
     const filters = node("div", "", "shop-filters");
     filters.setAttribute("role", "group");
@@ -22786,6 +22848,36 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     refreshOpenPanel();
     guide("hire");
     return {ok: true, message: message, floor: floor};
+  }
+
+  /* ── 10상시 10인 세트 소유 아르바이트생 [합류] ─────────────────────────────
+     상점에서 산 10상시 10명은 채용비 없이 합류한다(현금 0원). 이미 채용돼 있으면
+     아무것도 하지 않는다 — 중복 영입 방지(namedStaff 에 같은 이름을 두 번 넣지 않는다). */
+  function joinOwnedPartTimer(candidate) {
+    const business = getBusiness();
+    if (!candidate || !candidate.name) return {ok: false, reason: "unknown"};
+    if (DRAW_ONLY_MANAGERS.has(candidate.name)) return {ok: false, reason: "drawOnly"};
+    if (isStoryHelperOnlyCharacter(candidate.name)) return {ok: false, reason: "storyOnly"};
+    if (isGuideOnlyCharacter(candidate.name)) return {ok: false, reason: "guideOnly"};
+    if (isStoryLockedCharacter(candidate.name)) return {ok: false, reason: "storyLocked"};
+    if (!ownedSangsiMember(business, candidate.name)) return {ok: false, reason: "notOwned"};
+    if (hiredStaffNames(business).has(candidate.name)) return {ok: false, reason: "hired"};
+    /* 경쟁 매장·남화 본사에서 일하고 있으면 그 자리를 다른 후보로 메우고 데려온다(스카우트와 같은 규칙, 비용 없음). */
+    const spot = rivalEmployeeSpot(business, candidate.name);
+    const employer = spot ? (spot.rival.name || spot.rival.faction) : "";
+    const taken = [...business.employees, ...hiredStaffNames(business)];
+    const successor = spot ? replaceRivalWorker(business, spot.rival, candidate.name, taken) : null;
+    const floor = addNamedStaff(business, candidate.name, candidate.sprite, candidate.lines);
+    if (spot) {
+      const nowTaken = [...business.employees, ...hiredStaffNames(business)];
+      fillRivalStaff(business.rivals, nowTaken);
+      fillNamhwaStaff(business, nowTaken);
+    }
+    message = candidate.name + " 합류 완료 · 10상시 세트 소유" + (floor ? " · " + floor + "층 배치" : " · 대기")
+      + (successor && successor.name ? " · " + employer + " " + successor.post + " → " + successor.name : "");
+    refreshOpenPanel();
+    guide("hire");
+    return {ok: true, floor: floor, message: message};
   }
 
   /* ── 스토리 합류 — 첫 매장 개업 직후 서하(첫 알바) · 노식(첫 점장) (2026-12-18 현민 님) ──
