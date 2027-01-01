@@ -2648,6 +2648,24 @@
     }
 
     /* 자리 선택 시트 — 팝업 위에 겹쳐 목록을 보여 주고, 누르면 바로 배치·해제된다. */
+    function addPickerActions(sheet, key) {
+      sheet.classList.add("int-assignment");
+      var head = node("div", "int-assignment-head");
+      var cancel = node("button", "int-picker-cancel", "닫기");
+      cancel.type = "button";
+      cancel.addEventListener("click", closePostPicker);
+      head.append(sheet.querySelector(".int-picker-title"), cancel);
+      sheet.prepend(head);
+
+      var draw = node("button", "int-assignment-draw", "직원 새로 뽑기");
+      draw.type = "button";
+      draw.addEventListener("click", function () {
+        closePostPicker();
+        goStaffPanel(key, level);
+      });
+      sheet.append(draw);
+    }
+
     function openPostPicker(role) {
       closePostPicker();
       var business = getBusiness();
@@ -2704,10 +2722,7 @@
       });
       sheet.append(list);
 
-      var cancel = node("button", "int-picker-cancel", "닫기");
-      cancel.type = "button";
-      cancel.addEventListener("click", closePostPicker);
-      sheet.append(cancel);
+      addPickerActions(sheet, "hire");
 
       pickerEl.append(sheet);
       pickerEl.addEventListener("click", function (event) {
@@ -2895,10 +2910,7 @@
       });
       if (!people.length) sheet.append(node("small", "int-picker-note", "직원 채용에서 직원 카드를 채용하면 여기서 배치할 수 있어요."));
       sheet.append(list);
-      var cancel = node("button", "int-picker-cancel", "닫기");
-      cancel.type = "button";
-      cancel.addEventListener("click", closePostPicker);
-      sheet.append(cancel);
+      addPickerActions(sheet, "staffHire");
       pickerEl.append(sheet);
       pickerEl.addEventListener("click", function (event) {
         if (event.target === pickerEl) closePostPicker();

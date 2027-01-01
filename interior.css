@@ -1974,3 +1974,18 @@
 }
 @keyframes intTierIn{ from{ opacity:.3; filter:saturate(1.3) brightness(1.25); } to{ opacity:1; filter:none; } }
 .int-stage.is-new-tier{ animation:intTierIn .55s ease-out; }
+
+/* 매장 점장·부점장·직원 배치 */
+.int-picker-sheet.int-assignment{ overflow:hidden; }
+.int-assignment-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.int-assignment-head .int-picker-cancel{ margin:0; padding:0 14px; min-height:32px; font-size:12px; }
+.int-assignment .int-picker-list{ overflow-y:auto; min-height:0; overscroll-behavior:contain; }
+.int-assignment .int-picker-row{ flex:none; }
+.int-assignment-draw{
+  align-self:center; flex:none; min-height:36px; padding:0 22px;
+  border:1px solid #174b94; border-radius:9px;
+  background:linear-gradient(#2875ce,#1755a4); color:white;
+  font:inherit; font-size:13px; font-weight:800; cursor:pointer;
+  box-shadow:0 2px 3px #17386530;
+}
+.int-assignment-draw:active{ background:#154788; }
