@@ -7322,7 +7322,12 @@
       if (done || locked) return;
       if(!started) {
         var begin=startQuest(quest.id,business);
-        if(!begin.ok) { if(api && api.notice) api.notice("에너지가 부족합니다 · 5개 필요"); return; }
+        if(!begin.ok) {
+          if(api && api.notice) api.notice("에너지가 부족합니다 · 5개 필요");
+          /* 2027-01-01 (#72458 · #72470) — 스토리 창 [시작 · ⚡5] 에너지 부족 팝업([에너지 충전] · [닫기] + 자동 충전 남은 시간). */
+          if(begin.reason==="energy" && window.SGBEnergy && typeof window.SGBEnergy.showEnergyShort==="function") window.SGBEnergy.showEnergyShort(business, 5);
+          return;
+        }
         if(typeof window.SGBQuestSave==="function") window.SGBQuestSave();
         /* 2027-01-01 — 프롤로그 [▶ 스토리 시작]: 스토리 창을 닫고 남화노선 첫 만남(계약 장면)을 연다. */
         if (quest.prologue === true) {

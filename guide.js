@@ -2307,7 +2307,12 @@
             event.preventDefault(); event.stopPropagation();
             var result=window.SGBQuestStory.startQuest(q.id,getBusiness());
             if(!result.ok){
-              if (result.reason === "energy") { window.SGBEnergy.notice(); startBtn.textContent="에너지 5개 필요"; }
+              if (result.reason === "energy") {
+                /* 2027-01-01 (#72458 · #72470) — 가이드 스토리 카드 [시작 · ⚡5] 에서도 같은 에너지 부족 팝업. */
+                if (window.SGBEnergy && typeof window.SGBEnergy.showEnergyShort === "function") window.SGBEnergy.showEnergyShort(getBusiness(), 5);
+                else window.SGBEnergy.notice();
+                startBtn.textContent="에너지 5개 필요";
+              }
               return;
             }
             /* 2026-12-30 (c2-1230) — 부드러운 '톡' 소리 + 짧은 진동([15]). 시각적 도장 찍힘은 없앴다. */

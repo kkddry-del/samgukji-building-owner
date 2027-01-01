@@ -1,0 +1,68 @@
+/* 2027-01-01 (#72458 · #72470 · #72483) — 에너지·다이아 부족 공용 팝업.
+   energy.js 의 showShortagePopup() 이 그리는 .sgb-short-* 카드 — 두 종류(에너지/다이아)가 같은 톤을 쓴다. */
+.sgb-short-backdrop{
+  position:fixed; inset:0; z-index:10020;
+  display:flex; align-items:center; justify-content:center; padding:18px;
+  background:rgba(15,10,5,.58);
+  -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
+  font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;
+}
+.sgb-short-pop{
+  position:relative; box-sizing:border-box;
+  width:min(304px, 88vw);
+  padding:20px 18px 16px;
+  border-radius:22px;
+  background:linear-gradient(180deg,#fffdf8 0%,#fff8ea 55%,#f9edd4 100%);
+  border:1.5px solid #d9b470;
+  box-shadow:0 22px 46px -18px rgba(20,12,4,.6), 0 0 0 3px rgba(255,255,255,.4);
+  color:#2b2114; text-align:center;
+  animation:sgbShortIn .18s ease-out both;
+}
+.sgb-short-pop:focus{ outline:none; }
+@keyframes sgbShortIn{from{opacity:0;transform:translateY(8px) scale(.97);}to{opacity:1;transform:none;}}
+@media (prefers-reduced-motion: reduce){ .sgb-short-pop{animation:none;} }
+.sgb-short-ico{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:42px; height:42px; border-radius:50%;
+  background:linear-gradient(180deg,#ffe9b0,#f3c65c);
+  border:1.5px solid #d2a04a; color:#7a4a08;
+  font-size:21px; line-height:1; font-weight:900;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75), 0 4px 10px -4px rgba(150,100,20,.55);
+}
+.sgb-short-pop.is-diamond .sgb-short-ico{
+  background:linear-gradient(180deg,#dff1fb,#9fd0ee);
+  border-color:#6fa9cc; color:#1d5b86;
+}
+.sgb-short-title{
+  margin:10px 0 0; font-size:17px; font-weight:800; letter-spacing:-.02em;
+  color:#2b2114; word-break:keep-all; line-height:1.35;
+}
+/* 보조 문구 — 작은 글씨에 차분한 틸블루(본문 갈색과 확연히 다른 색) */
+.sgb-short-sub{
+  display:inline-block; margin:9px 0 0; padding:4px 12px;
+  border-radius:999px; background:rgba(47,111,125,.10);
+  border:1px solid rgba(47,111,125,.26);
+  color:#2c6b7d; font-size:12px; font-weight:800; line-height:1.35;
+  word-break:keep-all; white-space:nowrap;
+}
+.sgb-short-timer{
+  margin:7px 0 0; color:#2c6b7d; font-size:11.5px; font-weight:700; line-height:1.4;
+  word-break:keep-all;
+}
+.sgb-short-actions{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:15px; }
+.sgb-short-btn{
+  box-sizing:border-box; width:100%; min-width:0; height:42px; border-radius:12px; cursor:pointer;
+  font-size:14px; font-weight:800; letter-spacing:-.02em; white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;
+}
+.sgb-short-btn.is-go{
+  border:0; color:#fff;
+  background:linear-gradient(180deg,#e9b659,#c98d2a);
+  box-shadow:0 8px 14px -6px rgba(190,135,40,.75), inset 0 1px 0 rgba(255,255,255,.45);
+}
+.sgb-short-btn.is-close{
+  border:1.5px solid #c5a165; color:#5b3d17;
+  background:linear-gradient(180deg,#fdf4df,#efdfb9);
+}
+.sgb-short-btn.is-go:active, .sgb-short-btn.is-close:active{ transform:translateY(1px); }
+.sgb-short-btn:focus-visible{ outline:3px solid #397bc6; outline-offset:2px; }

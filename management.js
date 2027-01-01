@@ -10881,6 +10881,17 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
      · 골드 충전(kind:"gold") = 다이아 결제 — 다이아를 빼고 보유 현금(business.cash)에 sku.gold 원을 더한다(반복 구매).
        qty(기본 1, 1~99 정수)를 주면 그 수량만큼 한 번에 사고, 차감·지급 모두 합계로 한다.
      (구글 플레이 빌링을 붙일 때는 충전 지급 자리만 결제 승인 뒤로 옮긴다.) */
+  /* 다이아 부족 — 공용 부족 팝업(에너지 부족 팝업과 같은 카드, 2027-01-01 #72483).
+     · 차감·지급은 하지 않고, 팝업의 [다이아 구매] 가 상점 > 재화 > 다이아 탭을 연다.
+     · 팝업을 닫아도 지금 보던 상점 화면·선택은 그대로 남는다(update 로 다시 그리지 않는다). */
+  function showDiamondShortage(business, need, balance) {
+    const have = balance === undefined ? diamondBalance(business) : balance;
+    if (window.SGBEnergy && typeof window.SGBEnergy.showDiamondShort === "function") {
+      window.SGBEnergy.showDiamondShort(business, need, have);
+      return;
+    }
+    update("다이아가 부족합니다 · " + Math.max(0, need - have) + " 다이아 모자라요");
+  }
   function shopBuy(sku, qty = 1) {
     const business = getBusiness();
     const iap = iapBag(business);
@@ -10901,7 +10912,11 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     }
     if (sku.kind === "energy") {
       const result=window.SGBEnergy.exchange(business,sku.energy,sku.price);
-      if(!result.ok) { update(result.reason==="cap"?"최대 에너지 150개를 넘길 수 없습니다.": "다이아가 부족합니다."); return; }
+      if(!result.ok) {
+        /* 다이아가 모자라 에너지 충전을 못 하면 다이아 부족 팝업([다이아 구매] · [닫기]). */
+        if(result.reason==="diamonds") { showDiamondShortage(business, sku.price); return; }
+        update(result.reason==="cap"?"최대 에너지 150개를 넘길 수 없습니다.": "다이아가 부족합니다."); return;
+      }
       update(sku.name+" 충전 · "+result.value+"/150");
       showShopBoughtPopup(sku, 1, {value: result.value});
       return;
@@ -10914,7 +10929,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       const totalGold = sku.gold * count;
       const balance = diamondBalance(business);
       if (balance < totalPrice) {
-        update("다이아가 부족합니다 · " + (totalPrice - balance) + " 다이아 모자라요");
+        showDiamondShortage(business, totalPrice, balance);
         return;
       }
       business.diamonds = balance - totalPrice;
@@ -10933,7 +10948,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     if (sku.kind !== "coin" && shopOwns(business, sku)) return;
     const balance = diamondBalance(business);
     if (balance < sku.price) {
-      update("다이아가 부족합니다 · " + (sku.price - balance) + " 다이아 모자라요");
+      showDiamondShortage(business, sku.price, balance);
       return;
     }
     business.diamonds = balance - sku.price;
@@ -21541,7 +21556,12 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     };
     const remainingActions = { claim: claimFromRemaining, storeAsk: storeAskReady, start: quest => {
       const result=qs.startQuest(quest.id,business);
-      if(!result.ok) { message=result.reason==="energy"?"에너지가 부족합니다 · 5개 필요":"퀘스트 조건을 확인해 주세요."; render(); return; }
+      if(!result.ok) {
+        message=result.reason==="energy"?"에너지가 부족합니다 · 5개 필요":"퀘스트 조건을 확인해 주세요."; render();
+        /* 2027-01-01 (#72458 · #72470) — 스토리 창 '남은 항목'의 [시작 · ⚡5] 에서도 같은 에너지 부족 팝업. */
+        if(result.reason==="energy" && window.SGBEnergy && typeof window.SGBEnergy.showEnergyShort==="function") window.SGBEnergy.showEnergyShort(business, 5);
+        return;
+      }
       /* 2027-01-01 — 1장 프롤로그 [▶ 스토리 시작]: 스토리 창을 닫고 남화노선 첫 만남(계약 장면)을 연다. */
       if (quest.prologue) {
         message = "스토리 시작";
