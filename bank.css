@@ -540,6 +540,16 @@
 #betaPanel.panel-bank .inv-buttons .beta-action:disabled,
 #betaPanel.panel-bank .inv-trade-foot .beta-action:disabled{ opacity: .45; filter: grayscale(.4); }
 .inv-chips{ justify-content: flex-start; align-items: center; }
+/* 2027-01-01 현민 님 (#73875) — 매수 빠른 수량 2차: 1줄 [+1주] [+10주] [+100주] …… [↺] / 2줄 [현금 10%] [현금 최대].
+   +버튼 셋은 같은 너비로 나란히, ↺ 는 첫 줄 맨 오른쪽 끝에 고정한다. 390px·360px에서 넘침 없이. */
+.inv-chips--buy{
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.inv-chip-row{ display: flex; align-items: center; gap: 4px; }
+.inv-chip-row .bank-chip{ flex: 1 1 0; min-width: 0; min-height: 34px; padding-left: 4px; padding-right: 4px; }
+.inv-chip-row .bank-chip--reset{ flex: 0 0 32px; width: 32px; min-width: 32px; padding-left: 0; padding-right: 0; }
 .inv-quick-buy{ display: inline-flex; align-items: center; gap: 4px; }
 .inv-quick-input{
   width: 52px; height: 28px; padding: 0 6px; border-radius: 8px;
