@@ -1965,7 +1965,8 @@
           id: "s8-1",
           title: "아버지의 밭",
           go: "garden",
-          desc: "아버지가 남긴 텃밭 2칸을 더 사고(칸당 3,000만) 대기 점장 2명으로 자동 농사를 켠다. 수락한 뒤 장수 점장을 2명 더 뽑는다.",
+          /* 2027-01-02 현민 님 — "매입 1개만 하자" "2개는 너무 돈이 많이 들어" → 텃밭 2칸 → 1칸(GARDEN_JOJO_NEED). */
+          desc: "아버지가 남긴 텃밭 1칸을 더 사고(칸당 3,000만) 대기 점장 2명으로 자동 농사를 켠다. 수락한 뒤 장수 점장을 2명 더 뽑는다.",
           cond: {kind: "gardenAuto"},
           more: [{kind: "managers", n: 2}],
           cash: 500000,
@@ -4952,11 +4953,14 @@
   }
 
   /* ── 조조 조력자 퀘스트(새 7장)의 텃밭 조건 (2026-12-19 → 2026-12-20 7장으로 이동) ──
-     ① 텃밭 2칸 추가 매입 — 매입(kind==="buy") 칸만 센다. 임대(보증금 20만)와 기본 매입가 칸은 세지 않는다.
-        기준점 story.gardenBase = 이 퀘스트가 처음 보이는 7장 시점의 매입 칸 수 — 그 뒤에 산 매입 칸 >= base+2.
+     ① 텃밭 1칸 추가 매입 — 매입(kind==="buy") 칸만 센다. 임대(보증금 20만)와 기본 매입가 칸은 세지 않는다.
+        기준점 story.gardenBase = 이 퀘스트가 처음 보이는 8장 시점의 매입 칸 수 — 그 뒤에 산 매입 칸 >= base+1.
+        (2027-01-02 현민 님 — 8장 1화 '아버지의 밭' "매입 1개만 하자" "2개는 너무 돈이 많이 들어" → 2칸에서 1칸으로 완화.)
+        칸 값(칸당 3,000만 원)도 조건을 채우는 1칸에만 붙는다(management.js jojoGardenPriceActive 가 need 를 읽는다).
      ② 대기 점장 2명 배치로 자동 농사 ON — gardenWorkers[0]·[1] 이 employees 이면서
         어느 매장의 점장·부점장도 아닌 사람(waiting()). 관리 화면의 readCrew 와 같은 규칙을
         window.SGBGarden.crewState(management.js 가 노출)로 읽는다. */
+  var GARDEN_JOJO_NEED = 1;
   function gardenSlotsOf(business) {
     try {
       if (typeof gardenBedSlots === "function") return gardenBedSlots(business) || [];
@@ -4992,7 +4996,7 @@
       base = buyCount;
       if (story && story.chapter >= 8) story.gardenBase = base;
     }
-    var need = 2;
+    var need = GARDEN_JOJO_NEED;
     var bought = Math.max(0, buyCount - base);
     var crew = crewStateOf(business);
     return {
@@ -6014,7 +6018,7 @@
          "스토리 퀘스트 중간에 노식 황보숭 둘 구입하는 퀘스트". */
       case "hired":
         return (cond.names || []).every(function (name) { return helperHired(business, name); });
-      /* 조조(7장) — 텃밭 2칸 추가 매입 + 대기 점장 2명(자동 농사 ON). */
+      /* 조조(8장) — 텃밭 1칸 추가 매입 + 대기 점장 2명(자동 농사 ON). */
       case "gardenAuto": {
         var gardenState = gardenJojoState(business);
         return gardenState.bedsOk && gardenState.autoOn;
@@ -7994,7 +7998,7 @@
       case "savings": return "예금 " + won(cond.n || 0) + " 만들기";
       case "stage": return "광장 공연 열기";
       case "hired": return (cond.names || []).join("·") + " 영입하기";
-      case "gardenAuto": return "텃밭 2칸 사고 자동 농사 켜기";
+      case "gardenAuto": return "텃밭 " + GARDEN_JOJO_NEED + "칸 사고 자동 농사 켜기";
       case "lotManager": return "확장 매장 점장 임명하기";
       case "lotBuildings": return "부지에 소형 건물 " + n + "채 짓기";
       case "gardenBeds": return "텃밭 " + n + "칸 확보하기";

@@ -48,8 +48,8 @@ const ECONOMY = {
      · gardenBedsMax     밭 자리 수(2열 × 4행 = 8칸)
      숫자를 바꾸면 화면 금액·정산이 이 한 곳을 따라간다. */
   gardenPlotBuy: 10_000_000,
-  /* 2026-12-19 — 조조 조력자 퀘스트(6장)의 '텃밭 2칸 추가 매입' 칸값.
-     조조의 조건을 채우는 칸(추가 매입 2칸)에만 이 값을 쓴다 — 기본 매입가 칸과 임대는 카운트하지 않는다. */
+  /* 2026-12-19 — 조조 조력자 퀘스트(8장 1화)의 '텃밭 추가 매입' 칸값(2027-01-02부터 1칸).
+     조조의 조건을 채우는 칸(추가 매입 1칸)에만 이 값을 쓴다 — 기본 매입가 칸·임대는 카운트하지 않는다. */
   gardenPlotBuyJojo: 30_000_000,
   gardenPlotDeposit: 200_000,
   gardenPlotRent: 30_000,
@@ -2597,7 +2597,7 @@ function clearGardenSlot(business, name) {
 }
 
 /* ── 조조 조력자 퀘스트(6장)의 텃밭 조건 (2026-12-19) ──────────────────
-   · 조건: ① 텃밭 2칸 추가 매입(기본 1,000만 칸·임대는 세지 않는다) ② 대기 점장 2명 배치로 자동 농사 ON.
+   · 조건: ① 텃밭 1칸 추가 매입(기본 1,000만 칸·임대는 세지 않는다) ② 대기 점장 2명 배치로 자동 농사 ON.
    · 조조는 6장에서 등장하고, 아직 합류하지 않은 동안에만 이 퀘스트의 칸값(칸당 3,000만 원)을 쓴다.
    · 기준점 story.gardenBase = 퀘스트가 처음 보일 때(6장) 이미 있던 매입 칸 수 — quest-story.js 가 저장한다. */
 function jojoGardenQuestActive(business) {
@@ -2610,7 +2610,7 @@ function jojoGardenQuestActive(business) {
 function gardenBuyCount(business) {
   return gardenBedSlots(business).filter(bed => bed && bed.owned && bed.kind === "buy").length;
 }
-/* 지금 사는 다음 한 칸이 조조 퀘스트의 '조건용 칸'인가 — 추가 매입 2칸을 채우기 전까지만 3,000만 원. */
+/* 지금 사는 다음 한 칸이 조조 퀘스트의 '조건용 칸'인가 — 추가 매입 조건(1칸)을 채우기 전까지만 3,000만 원. */
 function jojoGardenPriceActive(business) {
   if (!jojoGardenQuestActive(business)) return false;
   const state = window.SGBQuestStory && typeof window.SGBQuestStory.gardenJojoState === "function"
@@ -21477,8 +21477,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (!Number.isInteger(index) || !beds[index] || beds[index].owned) return {ok:false, reason:"full"};
       if (index < 0) return {ok: false, reason: "full"};
       const rent = kind === "rent";
-      /* 2026-12-19 — 조조 퀘스트를 채우는 추가 매입 2칸은 칸당 3,000만 원(ECONOMY.gardenPlotBuyJojo).
-         임대(보증금 20만)는 그대로이고 조조 조건에는 세지 않는다. 2칸을 채운 뒤·합류 뒤에는 기본 1,000만 원. */
+      /* 2026-12-19 — 조조 퀘스트를 채우는 추가 매입(2027-01-02부터 1칸)은 칸당 3,000만 원(ECONOMY.gardenPlotBuyJojo).
+         임대(보증금 20만)는 그대로이고 조조 조건에는 세지 않는다. 조건 칸을 채운 뒤·합류 뒤에는 기본 1,000만 원. */
       const jojoPrice = !rent && jojoGardenPriceActive(business);
       const cost = rent ? Number(ECONOMY.gardenPlotDeposit) || 0
         : Number(jojoPrice ? ECONOMY.gardenPlotBuyJojo : ECONOMY.gardenPlotBuy) || 0;

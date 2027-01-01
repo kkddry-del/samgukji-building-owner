@@ -1218,8 +1218,8 @@ window.SGBGarden = (() => {
     function openBuy(n) {
       buyBedN = n;
       buy.hidden = false;
-      /* 2026-12-19 — 조조 퀘스트를 채우는 추가 매입 2칸은 칸당 3,000만 원(api.costs() 가 알려 준다).
-         카드를 열 때마다 새로 읽어야 합류 뒤·2칸을 채운 뒤의 기본값(1,000만 원)으로 바로 돌아간다. */
+      /* 2026-12-19 — 조조 퀘스트를 채우는 추가 매입(2027-01-02부터 1칸)은 칸당 3,000만 원(api.costs() 가 알려 준다).
+         카드를 열 때마다 새로 읽어야 합류 뒤·조건 칸을 채운 뒤의 기본값(1,000만 원)으로 바로 돌아간다. */
       const costs = typeof api.costs === "function" ? api.costs() : costInfo;
       const cash = typeof api.readCash === "function" ? api.readCash() : 0;
       buyTitle.textContent = n + "번 밭 · 빈 터";
@@ -1237,9 +1237,10 @@ window.SGBGarden = (() => {
       buyRent.disabled = cash < costs.deposit;
       const shortNote = short ? "현금이 모자라요 — " + won(Math.min(costs.buy, costs.deposit) - cash) + " 더 필요해요" : "";
       if (costs.jojo) {
-        const remain = Math.max(0, (Number(costs.jojoNeed) || 0) - (Number(costs.jojoBought) || 0));
+        const need = Math.max(0, Number(costs.jojoNeed) || 0);
+        const remain = Math.max(0, need - (Number(costs.jojoBought) || 0));
         buyNote.textContent = (shortNote ? shortNote + " · " : "")
-          + "조조 합류 조건 · 텃밭 2칸 추가 매입 (" + remain + "칸 남음 · 칸당 " + won(costs.buy) + ")"
+          + "조조 합류 조건 · 텃밭 " + need + "칸 추가 매입 (" + remain + "칸 남음 · 칸당 " + won(costs.buy) + ")"
           + " · 임대한 밭은 세지 않아요";
       } else {
         buyNote.textContent = shortNote || "임대한 밭은 매달 임대료가 나가요. 임대료는 달마다 정산에서 빠져요.";
