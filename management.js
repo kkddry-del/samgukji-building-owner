@@ -7223,7 +7223,9 @@ const CHAR_SKINS = [
       · 3차-A 5종: 조운 · 마초 · 황충 · 감녕 · 손책(모두 남→여).
       · 3차-B 5종: 순욱 · 육손 · 강유 · 태사자 · 하후돈(모두 남→여).
       · 4차-A 5종: 가후 · 노숙 · 능통 · 등애 · 방통(모두 남→여).
-      · 4차-B 5종: 법정 · 마속 · 방덕 · 공손찬 · 고순(모두 남→여). */
+      · 4차-B 5종: 법정 · 마속 · 방덕 · 공손찬 · 고순(모두 남→여).
+      · 5차-A 5종: 간옹 · 감택 · 고옹 · 공융 · 곽사(모두 남→여).
+      · 5차-B 5종: 곽회 · 관평 · 관흥 · 기령 · 노식(모두 남→여). */
 const TS_SKINS = [
   {id: "ts_zhuge", char: "제갈량", name: "제갈량 · TS 에디션",
     desc: "반묶음 검은 머리와 둥근 안경은 그대로, 감청 정장을 멋지게 차려입은 청년 학사. 백우선의 차분한 카리스마를 날렵한 남성미로.",
@@ -7376,6 +7378,52 @@ const TS_SKINS = [
     desc: "검은 숏밥에 매서운 눈빛, 전술 조끼 차림의 여성 드론 라이트쇼 감독. 밤하늘 수백 대의 드론을 한 손에 지휘하는 카리스마는 그대로다.",
     price: 290, image: "assets/skins/고순-ts.webp",
     fullImage: "assets/skins/고순-ts-full.webp", sdImage: "assets/skins/고순-ts-sd.webp"},
+  /* 2027-01-02 5차-A 5종 (간옹·감택·고옹·공융·곽사) — 원본 모두 남성이라 여성 TS 로 반전.
+     레트로 아케이드 카페·무역 사무실·도자기 공방·출판사 서재·밤의 폐기물 야적장이라는 원본 배경과 복장·소품은 그대로 두고 성별만 바꿨다.
+     간옹·고옹은 전신 원본이 없어 초상+SD 를 참조해 TS 전신을 새로 그렸다. */
+  {id: "ts_jianyong", char: "간옹", name: "간옹 · TS 에디션",
+    desc: "복슬복슬한 밤갈색 곱슬머리와 환한 웃음, 노란 후드티에 목에 건 헤드폰. 레트로 아케이드 카페를 굴리는 활발한 여성 사장 — 누구와도 금세 친해지는 재주는 그대로다.",
+    price: 290, image: "assets/skins/간옹-ts.webp",
+    fullImage: "assets/skins/간옹-ts-full.webp", sdImage: "assets/skins/간옹-ts-sd.webp"},
+  {id: "ts_kanze", char: "감택", name: "감택 · TS 에디션",
+    desc: "윤기 나는 검은 웨이브 머리에 둥근 금테 안경, 짙은 청록 블레이저와 회색 머플러. 계약서 한 장으로 판을 뒤집는 여성 무역 중개업자 — 말로 상대를 눕히는 달변은 그대로다.",
+    price: 290, image: "assets/skins/감택-ts.webp",
+    fullImage: "assets/skins/감택-ts-full.webp", sdImage: "assets/skins/감택-ts-sd.webp"},
+  {id: "ts_guyong", char: "고옹", name: "고옹 · TS 에디션",
+    desc: "은발을 높이 틀어 올린 우아한 노년의 여성 도자기 명장. 흰 셔츠에 청회색 앞치마, 청자 다관을 두 손에 받쳐 든 모습 — 오십 년 흙과 불을 다룬 경륜은 그대로다.",
+    price: 290, image: "assets/skins/고옹-ts.webp",
+    fullImage: "assets/skins/고옹-ts-full.webp", sdImage: "assets/skins/고옹-ts-sd.webp"},
+  {id: "ts_kongrong", char: "공융", name: "공융 · TS 에디션",
+    desc: "검은 머리를 우아하게 올려붙인 서재의 여성 출판사 대표. 둥근 금테 안경에 갈색 트위드 재킷과 버건디 머플러, 책을 든 손 — 명문가의 품격과 입담은 그대로다.",
+    price: 290, image: "assets/skins/공융-ts.webp",
+    fullImage: "assets/skins/공융-ts-full.webp", sdImage: "assets/skins/공융-ts-sd.webp"},
+  {id: "ts_guosi", char: "곽사", name: "곽사 · TS 에디션",
+    desc: "헝클어진 검은 머리에 무거운 눈꺼풀, 창백한 얼굴의 여성 폐기물 처리업 사장. 어두운 갈색 롱코트에 블랙 셔츠, 양손을 주머니에 넣은 채 — 밤에만 움직이는 냉정함은 그대로다.",
+    price: 290, image: "assets/skins/곽사-ts.webp",
+    fullImage: "assets/skins/곽사-ts-full.webp", sdImage: "assets/skins/곽사-ts-sd.webp"},
+  /* 2027-01-02 5차-B 5종 (곽회·관평·관흥·기령·노식) — 원본 모두 남성이라 여성 TS 로 반전.
+     콜드체인 창고·칼국수 주방·스니커즈 편집숍·화덕 피자 페스티벌·인사 컨설팅이라는 원본 배경과 복장·소품은 그대로 두고 성별만 바꿨다.
+     곽회·관흥·기령은 전신 원본이 없어 TS 초상 기준으로 전신을 새로 그렸다. */
+  {id: "ts_guohui", char: "곽회", name: "곽회 · TS 에디션",
+    desc: "단정한 검은 머리 포니테일과 차분한 눈빛, 네이비 퀼팅 패딩 조끼에 회색 긴팔 셔츠. 태블릿을 든 새벽 콜드체인 물류센터 여성 센터장 — 영하 20도 창고를 지키는 꼼꼼함은 그대로다.",
+    price: 290, image: "assets/skins/곽회-ts.webp",
+    fullImage: "assets/skins/곽회-ts-full.webp", sdImage: "assets/skins/곽회-ts-sd.webp"},
+  {id: "ts_guanping", char: "관평", name: "관평 · TS 에디션",
+    desc: "높이 묶은 검은 포니테일에 환한 미소, 흰 셔츠 위 짙은 초록 앞치마. 칼국수 한 상을 든 여성 프랜차이즈 점장 — 무뚝뚝해 보여도 직원 챙길 건 다 챙긴다.",
+    price: 290, image: "assets/skins/관평-ts.webp",
+    fullImage: "assets/skins/관평-ts-full.webp", sdImage: "assets/skins/관평-ts-sd.webp"},
+  {id: "ts_guanxing", char: "관흥", name: "관흥 · TS 에디션",
+    desc: "살짝 기울인 베이지 야구 캡과 검은 포니테일, 베이지 바시티 재킷에 화려한 스니커즈. 한정판 스니커즈를 든 여성 편집숍 사장 — 동네에서 제일 가는 감각은 그대로다.",
+    price: 290, image: "assets/skins/관흥-ts.webp",
+    fullImage: "assets/skins/관흥-ts-full.webp", sdImage: "assets/skins/관흥-ts-sd.webp"},
+  {id: "ts_jiling", char: "기령", name: "기령 · TS 에디션",
+    desc: "헝클어진 흑발과 활짝 웃는 얼굴, 빨간 체크 셔츠에 가죽 장갑. 나무 피자 삽을 어깨에 멘 바비큐·화덕 페스티벌 여성 총괄 — 자신만만한 카리스마는 그대로다.",
+    price: 290, image: "assets/skins/기령-ts.webp",
+    fullImage: "assets/skins/기령-ts-full.webp", sdImage: "assets/skins/기령-ts-sd.webp"},
+  {id: "ts_luoshi", char: "노식", name: "노식 · TS 에디션",
+    desc: "우아하게 굽이치는 황금빛 갈색 웨이브 머리와 여유로운 미소, 보랏빛 핀스트라이프 정장에 금빛 넥타이. 팔짱 낀 전직 인사 컨설팅 여성 대표 — 사람을 보는 안목은 그대로다.",
+    price: 290, image: "assets/skins/노식-ts.webp",
+    fullImage: "assets/skins/노식-ts-full.webp", sdImage: "assets/skins/노식-ts-sd.webp"},
 ];
 /* ③-0 다이아 충전(원 결제 · 반복 구매) — 2026-12-19 현민 님 "다이아를 현금으로 살 수 있게".
       가격(원)·지급 다이아·보너스는 이 표(DIAMOND_PACKS) 한 곳에서 바꾼다. */
