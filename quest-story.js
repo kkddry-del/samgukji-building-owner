@@ -1142,7 +1142,8 @@
           id: "s5-5",
           title: "세금 관리비 각종 명세서... 머리아퍼",
           go: "office",
-          desc: "수락 후 사무실에서 ‘비서 배치’ 또는 ‘교체’를 누르고 ‘새 비서 뽑기’로 한 명을 채용한다.",
+          /* 2027-01-01 현민 님 — "비서를 채용한다로 해주고 이미 채용되 있으면 완료로 해줘". */
+          desc: "비서를 채용한다.",
           cond: {kind: "check", key: "secretaryHire"},
           cash: 500000,
           exp: 350
@@ -5424,6 +5425,11 @@
     var name = typeof sec === "string" ? sec : (sec && sec.name);
     return Boolean(name && String(name).trim());
   }
+  /* 2027-01-01 현민 님 — 5장 4화(s5-5) '비서를 채용한다.': 새 비서를 뽑은 기록(secretaryHire)이 없어도
+     이미 사무실에 비서가 앉아 있으면(business.secretary) 채용을 마친 것으로 본다. */
+  function secretaryHireDone(business) {
+    return checkDone(business, "secretaryHire") || secretaryAssigned(business);
+  }
   /* ── 2026-12-26 현민 님 — "모든 퀘스트는 퀘스트 수락 이후에 일어나는 일 기준"(재료 퀘스트 빼고) ──
      메인 퀘스트는 [수락](startQuest → energyState.started[id])한 순간의 누적값을 story.questBases[id]에
      기준선으로 남기고, 그 뒤에 늘어난 몫만 센다. 수락 전에는 행동형 조건을 완료(✓)로 보지 않는다.
@@ -5689,7 +5695,7 @@
       case "stocks": return namhwaShares(business) >= (cond.n || 1);
       case "stake": return stakeAtLeast(namhwaStake(business), cond.n || 1);
       case "stakeSteps": return stakeStepsDone(business, cond.steps);
-      case "check": return checkDone(business, cond.key);
+      case "check": return cond.key === "secretaryHire" ? secretaryHireDone(business) : checkDone(business, cond.key);
       case "interior": return interiorMax(business) >= (cond.n || 1);
       case "managerCount": return managerCount(business) >= (cond.n || 1);
       case "harvest": return harvestDone(business);
@@ -5897,6 +5903,12 @@
         /* 2026-12-31 — 프로필 보기 조건(s3-2 '하윤 만남')도 [수락] 뒤에 다시 열었을 때 인정한다. */
         if (preCond.kind === "profileView" && preCond.name && story.profileViews && story.profileViews[preCond.name] === true) delete story.profileViews[preCond.name];
       }
+      /* 2027-01-01 현민 님 — 5장 4화(s5-5) '비서를 채용한다.': [수락] 전에 이미 비서를 채용해 둔 상태면
+         수락 즉시 완료되도록 secretaryHire 확인을 다시 찍는다(위에서 지운 수락 전 확인 기록 뒤에). */
+      if (q.id === "s5-5" && secretaryAssigned(business)) {
+        if (!story.checks || typeof story.checks !== "object" || Array.isArray(story.checks)) story.checks = {};
+        story.checks.secretaryHire = true;
+      }
     }
     /* 2026-12-26 현민 님 — chapterDraw 조건(직원·점장 뽑기 N회)이 있는 퀘스트는 [수락] 순간의
        뽑기 누계를 기준선으로 남긴다 — 수락한 뒤에 뽑은 횟수만 센다. */
@@ -5967,7 +5979,7 @@
       }).join(" · ") + " · 현재 " + namhwaStake(business).toFixed(1) + "%"; break;
       case "debt": now = condOk(quest, business) ? "상환 완료" : "은행 대출 " + won(business && business.bank && business.bank.loan ? business.bank.loan.balance : DEBT) + " 남음"; break;
       case "returnMoney": now = story.moneyReturned ? "반환 완료" : "현금 " + won(quest.pay || SUPPORT) + " 필요"; break;
-      case "check": if (cond.key === "secretaryHire") { now = checkDone(business, cond.key) ? "비서 채용 완료" : "새 비서 채용 필요"; break; }
+      case "check": if (cond.key === "secretaryHire") { now = secretaryHireDone(business) ? "비서 채용 완료" : "비서 채용 필요"; break; }
         now = checkDone(business, cond.key) ? "확인 완료" : "화면에서 확인"; break;
       case "interior": now = "최고 " + interiorMax(business) + "단계"; break;
       case "managerCount": now = "지금 " + managerCount(business) + "곳"; break;
@@ -7834,7 +7846,7 @@
     notebookFound: "낡은 수첩 발견하기"
   };
   function condCheckItemLabel(key) {
-    if (key === "secretaryHire") return "사무실에서 새 비서 1명 뽑기";
+    if (key === "secretaryHire") return "사무실에서 비서 1명 채용하기";
     if (key === "alley") return "동네 상권 지도 확인하기";
     if (key === "market") return "남화 막걸리 본사 확인하기";
     if (key === "catalog") return "캐릭터 도감 확인하기";
