@@ -7175,6 +7175,36 @@ const CHAR_SKINS = [
     fullImage: "assets/skins/동탁-suit-B-full.webp",
     sdImage: "assets/skins/동탁-suit-B-sd.webp"},
 ];
+/* ②-1 성별 변경(TS) 스킨 — 2027-01-01 현민 님 (#72874 · #72883 · #72888 · #73670 · #73682 · #73691).
+      "캐릭마다 남자는 여자 여자는 남자 캐릭터 스킨" · "진짜 구매의욕 들게 예쁘게" ·
+      "캐릭터 스킨 옆에 성별 변경 스킨 버튼".
+      · 기존 캐릭터 디자인(헤어 컬러·눈매·분위기·의상·배경)은 유지하고 성별만 반전한
+        그림 교체형 스킨(image 초상 512×512 · fullImage 전신 512×768 · sdImage SD).
+      · 다른 스킨(색조 filter·그림 교체)과 별도 저장칸 iap.tsSkins[name] 에 켜짐/꺼짐을 둔다 —
+        [성별 변경] 버튼과 상점 [입히기]/[벗기기]가 원본 ↔ TS 를 즉시 오간다.
+      · 1차 5종: 제갈량(여→남) · 주유(남→여) · 여포(남→여) · 초선(여→남) · 동탁(남→여). */
+const TS_SKINS = [
+  {id: "ts_zhuge", char: "제갈량", name: "제갈량 · TS 에디션",
+    desc: "반묶음 검은 머리와 둥근 안경은 그대로, 감청 정장을 멋지게 차려입은 청년 학사. 백우선의 차분한 카리스마를 날렵한 남성미로.",
+    price: 290, image: "assets/skins/제갈량-ts.webp",
+    fullImage: "assets/skins/제갈량-ts-full.webp", sdImage: "assets/skins/제갈량-ts-sd.webp"},
+  {id: "ts_zhouyu", char: "주유", name: "주유 · TS 에디션",
+    desc: "적벽의 불길을 닮은 갈색 웨이브 머리의 여성 경영인. 감청 정장과 파란 넥타이, 주가 차트 앞 자신만만한 미소.",
+    price: 290, image: "assets/skins/주유-ts.webp",
+    fullImage: "assets/skins/주유-ts-full.webp", sdImage: "assets/skins/주유-ts-sd.webp"},
+  {id: "ts_lvbu", char: "여포", name: "여포 · TS 에디션",
+    desc: "붉은 머리끈으로 묶은 검은 포니테일과 금빛 넥타이. 회장실의 여왕 — 무쌍의 카리스마는 그대로다.",
+    price: 290, image: "assets/skins/여포-ts.webp",
+    fullImage: "assets/skins/여포-ts-full.webp", sdImage: "assets/skins/여포-ts-sd.webp"},
+  {id: "ts_choseon", char: "초선", name: "초선 · TS 에디션",
+    desc: "어깨까지 흐르는 갈색 웨이브 머리와 라벤더 실크 셔츠. 필라테스 스튜디오의 매끈한 청년으로.",
+    price: 290, image: "assets/skins/초선-ts.webp",
+    fullImage: "assets/skins/초선-ts-full.webp", sdImage: "assets/skins/초선-ts-sd.webp"},
+  {id: "ts_dongtak", char: "동탁", name: "동탁 · TS 에디션",
+    desc: "금테 두건과 선글라스, 자줏빛 꽃무늬 정장과 와인 한 잔. 설향그룹 이사의 호탕함은 그대로인 화려한 여성.",
+    price: 290, image: "assets/skins/동탁-ts.webp",
+    fullImage: "assets/skins/동탁-ts-full.webp", sdImage: "assets/skins/동탁-ts-sd.webp"},
+];
 /* ③-0 다이아 충전(원 결제 · 반복 구매) — 2026-12-19 현민 님 "다이아를 현금으로 살 수 있게".
       가격(원)·지급 다이아·보너스는 이 표(DIAMOND_PACKS) 한 곳에서 바꾼다. */
 const DIAMOND_PACKS = [
@@ -7274,6 +7304,8 @@ const SHOP_SKUS = [
     desc: "전 아이돌 그룹 '10상시' 10명(장양·조충·하운·곽승·손장·필람·율숭·단규·고망·장공)을 한 번에 소유합니다. 직원 채용 화면의 아르바이트생 구역에서 [합류]를 누르면 채용비 없이 합류합니다."},
   ...CHAR_SKINS.map(skin => ({id: skin.id, kind: "skin", cat: "캐릭터 스킨", name: skin.name,
     char: skin.char, skin: skin.id, price: skin.price, image: skin.image || portraitPath(skin.char), desc: skin.desc})),
+  ...TS_SKINS.map(skin => ({id: skin.id, kind: "skin", ts: true, cat: "성별 변경 스킨", name: skin.name,
+    char: skin.char, skin: skin.id, price: skin.price, image: skin.image, desc: skin.desc})),
   /* SD 액세서리 3종 + 3종 세트 — 표는 staff-accessories.js ACCESSORY_SLOTS 한 곳 (2026-12-19 유료화).
      같은 iap 저장칸(business.iap.purchases)·같은 상점 카드(#sgb-"acc")를 쓴다. */
   ...(window.SGBAccessories && typeof window.SGBAccessories.shopSkus === "function"
@@ -7297,6 +7329,8 @@ function iapBag(business) {
   if (!Array.isArray(iap.purchases)) iap.purchases = [];
   if (!iap.boughtAt || typeof iap.boughtAt !== "object" || Array.isArray(iap.boughtAt)) iap.boughtAt = {};
   if (!iap.skins || typeof iap.skins !== "object" || Array.isArray(iap.skins)) iap.skins = {};
+  /* 성별 변경(TS) 스킨 켜짐/꺼짐 — 이름별 불리언. 없으면 소유 시 켜짐으로 본다(tsSkinActive). */
+  if (!iap.tsSkins || typeof iap.tsSkins !== "object" || Array.isArray(iap.tsSkins)) iap.tsSkins = {};
   return iap;
 }
 /* 다이아 잔액 — 항상 0 이상 정수 (2026-12-19 상점 다이아 화폐). */
@@ -7332,6 +7366,46 @@ function charSkinOf(business, name) {
   if (!id) return null;
   return CHAR_SKINS.find(skin => skin.id === id && skin.char === name) || null;
 }
+/* 성별 변경(TS) 스킨 — 그 장수의 TS 스킨 정의 · 소유 여부 · 지금 켜져 있는지. */
+function tsSkinOf(name) {
+  return TS_SKINS.find(skin => skin.char === name) || null;
+}
+function ownedTsSkin(business, name) {
+  const skin = tsSkinOf(name);
+  return Boolean(skin && iapOwns(business, skin.id));
+}
+function tsSkinActive(business, name) {
+  const skin = tsSkinOf(name);
+  if (!skin || !iapOwns(business, skin.id)) return false;
+  const flag = business && business.iap && business.iap.tsSkins ? business.iap.tsSkins[name] : undefined;
+  return flag !== false;
+}
+/* TS 스킨 켜기/끄기 — 저장본 iap.tsSkins 에 남기고 그림 전체에 바로 건다. */
+function setTsSkinActive(business, name, on) {
+  const iap = iapBag(business);
+  if (on) iap.tsSkins[name] = true; else iap.tsSkins[name] = false;
+  applyCharSkinStyles(business);
+  return Boolean(on);
+}
+/* 그림 교체형 스킨(초상·전신·SD)의 content:url 규칙을 만든다 — CHAR_SKINS·TS_SKINS 공용. */
+function skinImageRules(skin) {
+  const rules = [];
+  const enc = encodeURIComponent(skin.char);
+  if (skin.image) {
+    const portraitSel = 'img[src$="/' + enc + '.webp"]:not([src*="/full/"]):not([src*="/sd/"]):not([src*="/items/"]):not([src*="/skins/"]), '
+      + 'img[src$="/' + skin.char + '.webp"]:not([src*="/full/"]):not([src*="/sd/"]):not([src*="/items/"]):not([src*="/skins/"])';
+    rules.push(portraitSel + " { content: url(\"" + skin.image + "\") !important; }");
+  }
+  if (skin.fullImage) {
+    rules.push('img[src*="/full/' + enc + '.webp"], img[src*="/full/' + skin.char + '.webp"]'
+      + " { content: url(\"" + skin.fullImage + "\") !important; }");
+  }
+  if (skin.sdImage) {
+    rules.push('img[src*="/sd/' + enc + '.webp"], img[src*="/sd/' + skin.char + '.webp"]'
+      + " { content: url(\"" + skin.sdImage + "\") !important; }");
+  }
+  return rules;
+}
 /* 적용 중인 장수 스킨을 그 인물 그림 전부에 입힌다 — src 에 이름이 든 <img> 를 고르는
    CSS 규칙 한 장을 만들어 붙인다(다른 파일을 고치지 않아도 모든 화면에 함께 걸린다). */
 function applyCharSkinStyles(business) {
@@ -7343,17 +7417,7 @@ function applyCharSkinStyles(business) {
     if (skin.image) {
       /* 그림 교체형 스킨 — 초상·전신·SD 각각의 파일로 바꿔 입힌다. */
       const nameVariants = 'img[src*="/' + enc + '.webp"], img[src*="/' + skin.char + '.webp"]';
-      const portraitSel = 'img[src$="/' + enc + '.webp"]:not([src*="/full/"]):not([src*="/sd/"]):not([src*="/items/"]):not([src*="/skins/"]), '
-        + 'img[src$="/' + skin.char + '.webp"]:not([src*="/full/"]):not([src*="/sd/"]):not([src*="/items/"]):not([src*="/skins/"])';
-      rules.push(portraitSel + " { content: url(\"" + skin.image + "\") !important; }");
-      if (skin.fullImage) {
-        rules.push('img[src*="/full/' + enc + '.webp"], img[src*="/full/' + skin.char + '.webp"]'
-          + " { content: url(\"" + skin.fullImage + "\") !important; }");
-      }
-      if (skin.sdImage) {
-        rules.push('img[src*="/sd/' + enc + '.webp"], img[src*="/sd/' + skin.char + '.webp"]'
-          + " { content: url(\"" + skin.sdImage + "\") !important; }");
-      }
+      rules.push(...skinImageRules(skin));
       if (skin.filter) rules.push(nameVariants + " { filter: " + skin.filter + " !important; }");
       continue;
     }
@@ -7362,6 +7426,12 @@ function applyCharSkinStyles(business) {
       for (const file of skin.extraImages) sel += ', img[src*="' + file + '"], img[src*="' + encodeURIComponent(file) + '"]';
     }
     if (skin.filter) rules.push(sel + " { filter: " + skin.filter + " !important; }");
+  }
+  /* 성별 변경(TS) 스킨 — 켜져 있으면 다른 그림 교체형 스킨(수트 등)보다 뒤에 규칙을 걸어 우선한다.
+     색조 filter 스킨은 위에서 src 기준으로 걸리므로 TS 그림 위에도 그대로 겹친다. */
+  for (const skin of TS_SKINS) {
+    if (!tsSkinActive(business, skin.char)) continue;
+    rules.push(...skinImageRules(skin));
   }
   let el = document.getElementById("sgb-char-skin-style");
   if (!el) {
@@ -7376,6 +7446,10 @@ window.SGBPaid = {
   owns: iapOwns,
   lookUnlocked: lookUnlocked,
   applySkins: applyCharSkinStyles,
+  tsSkinOf: tsSkinOf,
+  ownedTsSkin: ownedTsSkin,
+  tsSkinActive: tsSkinActive,
+  setTsSkinActive: setTsSkinActive,
   diamonds: diamondBalance,
   diamondPacks: DIAMOND_PACKS,
   coinSkus: SHOP_COIN_SKUS,
@@ -11180,7 +11254,10 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     if (sku.kind === "part" && Array.isArray(sku.chars)) sku.chars.forEach(name => { if (SHOP_SANGSI_SKU_BY_NAME[name]) add(SHOP_SANGSI_SKU_BY_NAME[name]); });
     if (sku.kind === "acc" && Array.isArray(sku.accIds)) sku.accIds.forEach(add);
     add(sku.id);
-    if (sku.kind === "skin") iap.skins[sku.char] = sku.skin;
+    if (sku.kind === "skin") {
+      if (sku.ts) iap.tsSkins[sku.char] = true;
+      else iap.skins[sku.char] = sku.skin;
+    }
     applyCharSkinStyles(business);
     if (sku.kind === "look" && typeof window.SGBRefreshLooks === "function") window.SGBRefreshLooks();
     /* 사장실 무대를 열어 둔 채 사장 명패를 샀으면 그 자리에서 다시 그린다 */
@@ -11190,7 +11267,9 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     let note;
     if (sku.kind === "look") note = sku.name + " 해제 완료 — 옷장·미용실과 캐릭터 생성 화면에서 바로 쓸 수 있어요";
     else if (sku.kind === "part") note = sku.name + " 해제 완료 — 직원 채용 화면 아르바이트생 구역에서 [합류]를 누르면 합류해요";
-    else if (sku.kind === "skin") note = sku.name + " 해제 완료 — 스킨을 입혔어요";
+    else if (sku.kind === "skin") note = sku.ts
+      ? sku.name + " 해제 완료 — 성별을 바꿔 입혔어요 · 상태창 [성별 변경]으로 원본과 오갈 수 있어요"
+      : sku.name + " 해제 완료 — 스킨을 입혔어요";
     else if (sku.kind === "acc") note = sku.name + " 해제 완료 — 직원 상세 창의 액세서리 칸에서 착용할 수 있어요";
     else if (sku.kind === "office") note = sku.name + " 설치 완료 — 사장실 책상 위에 놓였어요";
     else note = sku.name + " 해제 완료 — 점장 채용 화면에서 [합류]를 누르면 합류해요";
@@ -11224,7 +11303,9 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       return who + " 소유 — 점장 채용 화면에서 [합류]";
     }
     if (sku.kind === "part") return "10상시 10인 소유 — 직원 채용 화면 아르바이트생 구역에서 [합류]";
-    if (sku.kind === "skin") return sku.char + " 스킨 적용 — 그림이 바뀝니다";
+    if (sku.kind === "skin") return sku.ts
+      ? sku.char + " 성별 변경 스킨 적용 — 원본 ↔ TS 즉시 전환"
+      : sku.char + " 스킨 적용 — 그림이 바뀝니다";
     if (sku.kind === "look") return sku.lookItem
       ? (sku.genderLabel || "") + " " + sku.name + " 해제 — 옷장·미용실에서 바로 쓸 수 있어요"
       : "잠긴 외형 " + shopLookSkus().length + "종 해제 — 옷장·미용실과 캐릭터 생성 화면에서 바로 쓸 수 있어요";
@@ -11312,6 +11393,13 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
   function shopToggleSkin(sku) {
     const business = getBusiness();
     const iap = iapBag(business);
+    if (sku.ts) {
+      /* 성별 변경(TS) 스킨 — 별도 저장칸 iap.tsSkins[name] 을 켜고 끈다. */
+      const on = !tsSkinActive(business, sku.char);
+      setTsSkinActive(business, sku.char, on);
+      update(on ? sku.name + " 스킨을 입혔어요 — 성별이 바뀝니다" : sku.name + " 스킨을 벗겼어요 — 원본으로 돌아왔어요");
+      return;
+    }
     const active = charSkinOf(business, sku.char);
     if (active && active.id === sku.skin) {
       delete iap.skins[sku.char];
@@ -11513,7 +11601,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     box.append(node("span", "보유 중", "shop-owned"));
     if (sku.kind === "skin") {
       const active = charSkinOf(business, sku.char);
-      const on = Boolean(active && active.id === sku.skin);
+      const on = sku.ts ? tsSkinActive(business, sku.char) : Boolean(active && active.id === sku.skin);
       const toggle = button(compact ? (on ? "벗기기" : "입히기") : (on ? "스킨 벗기기" : "이 스킨 입히기"), () => shopToggleSkin(sku));
       toggle.classList.add("shop-skin-toggle");
       if (on) toggle.classList.add("is-on");
@@ -11543,7 +11631,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
   const SHOP_TABS = [
     {id: "전체", cats: null},
     {id: "재화", cats: [["다이아 충전", "다이아"], ["골드 충전", "골드"], ["에너지 충전", "에너지"], ["뽑기 코인", "뽑기 코인"]]},
-    {id: "캐릭터·명물", cats: [["SSR 캐릭터", "SSR 캐릭터"], ["캐릭터 스킨", "캐릭터 스킨"], ["명물", "명물"]]},
+    {id: "캐릭터·명물", cats: [["SSR 캐릭터", "SSR 캐릭터"], ["캐릭터 스킨", "캐릭터 스킨"], ["성별 변경 스킨", "성별 변경 스킨"], ["명물", "명물"]]},
     {id: "주인공 옷장", lookTab: true, cats: [["헤어", "헤어"], ["상의", "상의"], ["하의", "하의"], ["얼굴·피부", "얼굴·피부"],
       ["수염·메이크업", "수염·메이크업"], ["신발", "신발"], ["SD 액세서리", "SD 액세서리"], ["사무실 꾸미기", "사무실"], ["인테리어 소품", "인테리어"]]},
   ];
@@ -11559,6 +11647,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     "캐릭터": {tab: "캐릭터·명물", sub: "전체"},
     "명물": {tab: "캐릭터·명물", sub: "명물"},
     "장수 스킨": {tab: "캐릭터·명물", sub: "캐릭터 스킨"},
+    "성별 변경 스킨": {tab: "캐릭터·명물", sub: "성별 변경 스킨"},
     "꾸미기": {tab: "주인공 옷장", sub: "전체"},
     "주인공 스킨": {tab: "주인공 옷장", sub: "전체"},
   };
@@ -11656,7 +11745,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
         art.src = shopLookGender === "f" ? "assets/create/hero3d/hero-f.webp" : "assets/create/hero3d/hero-m.webp";
       }
       if (product.kind === "skin") {
-        const def = CHAR_SKINS.find(skin => skin.id === product.skin);
+        const def = CHAR_SKINS.find(skin => skin.id === product.skin) || TS_SKINS.find(skin => skin.id === product.skin);
         if (def) {
           if (def.image) art.src = def.image;
           if (def.filter) art.style.filter = def.filter;
@@ -19261,12 +19350,14 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const info = staffStatusInfo(business, statusTarget);
     if (!info) {
       hideStatusChangeButton();
+      hideStatusTsButton();
       title.textContent = "직원 상태창";
       body.append(node("p", "명단이나 매장에서 직원을 누르면 상태창이 열립니다.", "panel-status"));
       return;
     }
     title.textContent = info.label + " 상태창";
     syncStatusChangeButton(business, info);
+    syncStatusTsButton(business, info);
     const root = node("div", "", "sst-root" + (info.rank === "manager" ? " is-manager" : ""));
     /* 승급 등급을 창 전체에 표시한다 — 명패 테두리·오라·이름 옆 배지가 이 클래스를 본다 */
     root.classList.add(rankUpClass(info.grade));
@@ -20217,6 +20308,46 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
   let statusChangeBtn = null;
   function hideStatusChangeButton() {
     if (statusChangeBtn) statusChangeBtn.hidden = true;
+  }
+  /* 2027-01-01 현민 님 (#73682 · #73691) — 상태창 머리 [점장 변경] 옆의 작고 예쁜 슬림 [성별 변경] 버튼.
+     그 캐릭터의 TS 스킨(성별 변경 스킨)을 구매·소유했을 때만 보이고, 누를 때마다
+     원본 ↔ TS 에디션이 초상·SD·매장 안까지 바로 바뀐는다(iap.tsSkins[name] · applyCharSkinStyles). */
+  let statusTsBtn = null;
+  function hideStatusTsButton() {
+    if (statusTsBtn) statusTsBtn.hidden = true;
+  }
+  function syncStatusTsButton(business, info) {
+    const form = dialog.querySelector(".panel-head form");
+    if (!form) return;
+    if (!statusTsBtn) {
+      statusTsBtn = node("button", "", "sst-ts-toggle");
+      statusTsBtn.type = "button";
+      statusTsBtn.setAttribute("data-status-ts-toggle", "");
+      const ico = node("span", "⇄", "sst-ts-ico");
+      ico.setAttribute("aria-hidden", "true");
+      statusTsBtn.append(ico, node("span", "성별 변경", "sst-ts-label"));
+      statusTsBtn.addEventListener("click", () => {
+        const biz = getBusiness();
+        const current = staffStatusInfo(biz, statusTarget);
+        if (!current || !ownedTsSkin(biz, current.name)) return;
+        const on = !tsSkinActive(biz, current.name);
+        setTsSkinActive(biz, current.name, on);
+        if (typeof onChange === "function") onChange();
+        if (panel === "staff-status" && dialog.open) render();
+      });
+      /* [점장 변경] 바로 옆(오른쪽) — 점장 변경이 없으면 [닫기] 앞에 끼운다. */
+      const closeBtn = form.querySelector(".beta-action");
+      if (statusChangeBtn && statusChangeBtn.parentNode === form) statusChangeBtn.insertAdjacentElement("afterend", statusTsBtn);
+      else if (closeBtn) form.insertBefore(statusTsBtn, closeBtn); else form.append(statusTsBtn);
+    }
+    const name = info && info.name;
+    if (!name || !ownedTsSkin(business, name)) { statusTsBtn.hidden = true; return; }
+    const on = tsSkinActive(business, name);
+    statusTsBtn.hidden = false;
+    statusTsBtn.classList.toggle("is-on", on);
+    statusTsBtn.setAttribute("aria-pressed", String(on));
+    statusTsBtn.setAttribute("aria-label", name + " 성별 변경" + (on ? " · 지금 TS 에디션 · 누르면 원본" : " · 지금 원본 · 누르면 TS 에디션"));
+    statusTsBtn.title = on ? "지금 TS 에디션 · 누르면 원본으로" : "지금 원본 · 누르면 TS 에디션으로";
   }
   function statusPostChange(business, info) {
     if (!business || !info || !info.store) return null;
@@ -22785,7 +22916,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     stopRevenueLive();
     stopBankLive();
     title.textContent = (panel === "influencer" && eventBooking) ? "행사 섭외" : panelNames[panel];
-    if (panel !== "staff-status") hideStatusChangeButton();
+    if (panel !== "staff-status") { hideStatusChangeButton(); hideStatusTsButton(); }
     const showStaffRoster = panel === "staffHire";
     head.classList.toggle("panel-head--staff-hire", showStaffRoster);
     staffHireRoster.hidden = !showStaffRoster;
