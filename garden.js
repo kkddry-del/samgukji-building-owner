@@ -1732,6 +1732,11 @@ window.SGBGarden = (() => {
     header.append(make("h3", "", "텃밭 직원"), headerRight);
     const slots = make("div", "gd-slots"), selects = [];
     const optionsBox = make("div", "gd-options");
+    const candidates = make("div", "gd-candidates");
+    const draw = make("button", "gd-staff-draw", "직원 새로 뽑기");
+    draw.type = "button";
+    draw.addEventListener("click", () => window.SGBOpenPanel("staffHire"));
+    optionsBox.append(candidates, draw);
     const notice = make("p", "gd-crew-notice");
     const note = make("p", "gd-crew-note");
     let expanded = -1;
@@ -1843,7 +1848,7 @@ window.SGBGarden = (() => {
       BEDS.forEach(bed => paintNext(bed.n - 1));
       if (cardBed && !mission) renderCard(cardBed);
       optionsBox.hidden = expanded < 0;
-      optionsBox.replaceChildren();
+      candidates.replaceChildren();
       if (expanded >= 0) {
         const slot = expanded;
         const wantKind = slot < 2 ? "manager" : "staff";
@@ -1861,7 +1866,7 @@ window.SGBGarden = (() => {
             refreshCrew();
             selects[slot].focus({preventScroll: true});
           });
-          optionsBox.append(option);
+          candidates.append(option);
         }
       }
       selects.forEach((sel, i) => {
