@@ -52,8 +52,8 @@
 
   var NEVER = 13;                      /* 마지막 장 번호 */
   var SCHEMA = 2;                      /* 저장 형식 — 2026-12-20 12장 구조(이전 저장은 migrateLegacyStory) */
-  var DEBT = 30000000;                 /* 은행 대출 상환 3,000만 · 7장에서 갚는다 (2026-12-31 현민 님 #69938) */
-  var SUPPORT = 20000000;              /* 남화노선의 지원금 2,000만 · 11장에서 돌려준다 (2026-12-31 현민 님 #69938) */
+  var DEBT = 80000000;                 /* 은행 대출 상환 8,000만 · 7장에서 갚는다 (2027-01-01 현민 님 #72078) */
+  var SUPPORT = 50000000;              /* 남화노선의 지원금 5,000만 · 11장에서 돌려준다 (2027-01-01 현민 님 #72092) */
   var NAMHWA_STAKE = 18.5;             /* 최종 목표 — 남화 막걸리 지분 18.5% (2026-12-20 현민 님 "18.5%로 하자") */
   var BOARD_STAKE = 18.5;              /* 이사회가 열리는 최소 지분 — 15.5%에서는 열리지 않는다 */
   var STAKE_EPS = 1e-9;                /* 지분 비교 오차 — 18,500주/10만 주처럼 나눠 떨어지지 않는 값이 부동소수점 반올림으로 게이트를 못 넘지 않게 */
@@ -273,15 +273,15 @@
         },
         {
           id: "s1-1",
-          title: "3,000만 원, 빚에서 빛으로",
+          title: "1억 3,000만 원, 빚에서 빛으로",
           go: "bank",
-          desc: "은행에서 대출 승인받은 돈 3,000만 원을 찾는다.",
+          desc: "내 자본금 5,000만 원, 은행 대출 8,000만 원, 남화 지원금 5,000만 원 — 빚 1억 3,000만 원의 시작이다. 은행에서 승인받은 대출금 8,000만 원을 찾는다.",
           cond: {kind: "openingLoan"},
           cash: 200000,
           exp: 200,
           coin: {kind: "manager", n: 1}
         },
-        /* 2026-12-21 현민 님 — 1장 메인 순서(7개): 빚 5,000만 원의 시작 → 1호점의 불 → 새로 온 직원
+        /* 2026-12-21 현민 님 — 1장 메인 순서(7개): 빚 1억 3,000만 원의 시작 → 1호점의 불 → 새로 온 직원
            → 노식 점장 배치 → 직원 뽑기로 서하 → 서하 알바 배치 → 현수막 달기.
            ID(s1-1·s1-2·s1-3·s1-4)와 go 라우팅은 그대로 두고 배열 순서와 s1-2 제목만 바꿨다.
            2026-12-21 (story-1221c) — 기존 s1-5·s1-6·s1-7(텃밭·식자재·옆 부지)은 1장 7개 유지를
@@ -1661,7 +1661,7 @@
     {
       n: 7,
       /* 2027-01-01 현민 님 — 7~13장 새 시나리오 개편 초안(ch7-13-ev4-0101).
-         7장 「흥행의 시작」: 장사가 잘되며 흥행 → 빚(3,000만 원) 상환 → 다른 회사 주식 10주 → 매장 업그레이드.
+         7장 「흥행의 시작」: 장사가 잘되며 흥행 → 빚(8,000만 원) 상환 → 다른 회사 주식 10주 → 매장 업그레이드.
          기존 퀘스트 id·조건·보상은 그대로 두고 제목·설명만 새 흐름에 맞췄다.
          (s7-7 만 옛 '점장 뽑기 1회' → '남화 막걸리 주식 10주' cond {kind:"stocks", n:10} 으로 바꿨다.) */
       title: "흥행의 시작",
@@ -1675,7 +1675,7 @@
         lines: [
           {who: "황보숭", text: "사장님, 계산대 앞에 줄이 섰습니다."},
           {who: "노식", text: "흥행입니다. 이제 남은 건 빚을 갚는 일이죠."},
-          {who: "주인공", text: "은행 대출 3,000만 원, 흥행으로 번 돈으로 갚겠습니다."},
+          {who: "주인공", text: "은행 대출 8,000만 원, 흥행으로 번 돈으로 갚겠습니다."},
           {who: "황보숭", text: "남는 돈으로 다른 회사 주식도 조금 담아 두십시오."},
           {who: "노식", text: "매장도 한 단계 올릴 때가 됐군요."}
         ]
@@ -1686,12 +1686,12 @@
       quests: [
         {
           id: "s7-1",
-          title: "3,000만 원 상환",
+          title: "8,000만 원 상환",
           go: "bank",
-          desc: "흥행으로 번 돈으로 은행에서 대출받은 3,000만 원을 전액 상환한다.",
+          desc: "흥행으로 번 돈으로 은행에서 대출받은 8,000만 원을 전액 상환한다.",
           cond: {kind: "debt"},
           exp: 400,
-          pay: 30000000
+          pay: 80000000
         },
         {
           id: "s7-2",
@@ -2631,7 +2631,7 @@
           {who: "", text: "④ 남화노선 — '회사는 내가 지켰다.' 그는 그렇게 말하며 회장 자리에 앉았다."},
           {who: "", text: "⑤ 장각 — 하진의 장례식 날, 장각은 아무 말도 하지 않고 고개를 숙였다."},
           {who: "주인공", text: "…이제야 알았습니다. 아버지가 왜 그렇게 돌아가셨는지."},
-          {who: "조조", text: "지원금 2,000만 원부터 돌려주죠. 그 돈은 우리 편이 아니에요."}
+          {who: "조조", text: "지원금 5,000만 원부터 돌려주죠. 그 돈은 우리 편이 아니에요."}
         ]
       },
       clearReward: {
@@ -2640,13 +2640,13 @@
       quests: [
         {
           id: "s11-1",
-          title: "2,000만 원 반환",
+          title: "5,000만 원 반환",
           go: "bank",
-          desc: "남화노선이 준 지원금 2,000만 원을 돌려주고 선을 긋는다(현금 2,000만 원 필요). 영업 업종 4가지와 점장 뽑기 누적 5회도 채워야 한다.",
+          desc: "남화노선이 준 지원금 5,000만 원을 돌려주고 선을 긋는다(현금 5,000만 원 필요). 영업 업종 4가지와 점장 뽑기 누적 5회도 채워야 한다.",
           cond: {kind: "returnMoney"},
           more: [{kind: "shopKinds", n: 4}, {kind: "draw", target: "manager", n: 5}],
           exp: 800,
-          pay: 20000000,
+          pay: 50000000,
           say: "returnMoney",
           dark: true,
           goal: true,
@@ -2834,7 +2834,7 @@
               lines: [
                 {who: "조조", text: "예금에는 이자가 붙어요."},
                 {who: "주인공", text: "대출 이자는?"},
-                {who: "조조", text: "하루 0.8% 복리. 꽤 비싸죠."},
+                {who: "조조", text: "하루 1.5% 복리. 꽤 비싸죠."},
                 {who: "조조", text: "빚은 빨리 갚는 게 좋아요."}
               ]
             },
@@ -3934,7 +3934,7 @@
        이미 1장을 지나왔거나(2장 이상 · s1-* 완료) 남화노선 첫 계약 장면을 본 저장본은 s1-0 을 완료로 친다
        — 예전 저장본이 1장 8항목 중 맨 앞 s1-0 에서 막히지 않게.
        새 게임은 [▶ 스토리 시작] → 남화노선 첫 만남(seen.contract)을 보면 이 장면과 함께 s1-0 완료가 되어
-       기존처럼 1장 '1화 · 빚 5,000만 원의 시작' 카드로 이어진다. (장면을 보기 전에는 미완료 그대로) */
+       기존처럼 1장 '1화 · 빚 1억 3,000만 원의 시작' 카드로 이어진다. (장면을 보기 전에는 미완료 그대로) */
     if (story.cleared.indexOf("s1-0") < 0) {
       var guideSeenContract = Boolean(business && business.guide && business.guide.seen && business.guide.seen.contract === true);
       var clearedS1 = story.cleared.some(function (id) { return /^s1-/.test(id); });
@@ -4062,7 +4062,7 @@
     if (!story.openingSeen || typeof story.openingSeen !== "object" || Array.isArray(story.openingSeen)) story.openingSeen = {};
     if (!story.outroSeen || typeof story.outroSeen !== "object" || Array.isArray(story.outroSeen)) story.outroSeen = {};
     story.endingSeen = Boolean(story.endingSeen);
-    /* 2026-12-25 — 1장 '아버지의 유산' 장면 뒤 남화노선 아버님 부조금 2,000만 원 안내 창을 본 기록(1회). */
+    /* 2026-12-25 — 1장 '아버지의 유산' 장면 뒤 남화노선 아버님 부조금 5,000만 원 안내 창을 본 기록(1회). */
     story.namhwaSupportNotice = story.namhwaSupportNotice === true;
     story.schema = SCHEMA;
     story.debtPaid = Boolean(story.debtPaid);
@@ -5989,7 +5989,7 @@
       case "crafted": now = "수락 후 제작 " + postCount(business, qid, craftedCount(business), qb ? qb.crafted : 0) + "개"; break;
       case "equipped": now = "수락 후 장착 " + postCount(business, qid, equippedCount(business), qb ? qb.equipped : 0) + "개"; break;
       case "model": now = modelSigned(business) ? "계약 완료" : "광고 모델 미계약"; break;
-      case "openingLoan": now = openingLoanReceived(business) ? "대출금 3,000만 원 수령 완료" : "대출금 3,000만 원 수령 대기"; break;
+      case "openingLoan": now = openingLoanReceived(business) ? "대출금 8,000만 원 수령 완료" : "대출금 8,000만 원 수령 대기"; break;
       /* 2026-12-29 — '첫 점장 면접' 장면 삭제: 면접 장면 대신 노식 뽑기로 문구를 통일한다. */
       case "nosikInterview": now = condOkOne(cond, business, qid) ? "노식 뽑기 완료" :
         (story?.nosikCoinDraw ? "점장 뽑기 한 번 더" : "점장 코인으로 노식 뽑기"); break;
@@ -6801,7 +6801,7 @@
     });
   }
 
-  /* 돈을 내는 스토리 항목(7장 3,000만 원 상환 · 11장 2,000만 원 반환)의 자료 — 인물이 서서 직접 받는다.
+  /* 돈을 내는 스토리 항목(7장 8,000만 원 상환 · 11장 5,000만 원 반환)의 자료 — 인물이 서서 직접 받는다.
      2026-12-18 현민 님 "이동을 누르면 노선이 떠서 직접 반환할 수 있게". */
   function payQuestInfo(id, business) {
     var story = storyOf(business);
@@ -6825,14 +6825,20 @@
     }
     /* 2026-12-21 (#51369) — 메인 quests[] 순차 진행: 차례가 되지 않은 항목은 반환·상환도 잠김. */
     var payLocked = !questUnlocked(quest, business);
+    /* 7장 상환은 은행 대출 잔액을 연동해 갚는다(이미 일부 갚았으면 남은 잔액만큼). */
+    var need = quest.pay;
+    if (kind === "debt") {
+      var loanBal = Number(business && business.bank && business.bank.loan && business.bank.loan.balance) || 0;
+      if (loanBal > 0 && loanBal < need) need = loanBal;
+    }
     return {
-      id: quest.id, title: quest.title, pay: quest.pay, kind: kind,
-      cash: cash, canPay: cash >= quest.pay && extraOk && !payLocked, extraOk: extraOk, locked: payLocked,
-      label: won(quest.pay) + " " + (isReturn ? "반환" : "상환"),
+      id: quest.id, title: quest.title, pay: need, kind: kind,
+      cash: cash, canPay: cash >= need && extraOk && !payLocked, extraOk: extraOk, locked: payLocked,
+      label: won(need) + " " + (isReturn ? "반환" : "상환"),
       line: isReturn
         ? "이 돈이 어떤 마음으로 주신 돈인지 이제 알겠습니다. 그대로 돌려드리겠습니다."
-        : "제가 은행에서 대출받은 3,000만 원을 상환하겠습니다.",
-      note: "보유 현금 " + won(cash) + " · 필요 " + won(quest.pay) + (extraOk ? "" : " · 다른 조건 미충족"),
+        : "제가 은행에서 대출받은 8,000만 원을 상환하겠습니다.",
+      note: "보유 현금 " + won(cash) + " · 필요 " + won(need) + (extraOk ? "" : " · 다른 조건 미충족"),
       cleared: story.cleared.indexOf(quest.id) >= 0,
     };
   }
@@ -6944,7 +6950,7 @@
       || chapter > 1 || cleared.length > 0) {
       add({
         title: "은행 대출 승인 전화", art: "assets/guide/하은서.webp",
-        lines: [{who: "하태후", text: "안녕하세요. 지난번에 연락드렸던 성남중앙은행 하태후입니다. 건물 담보로 신청하신 대출 3,000만 원이 승인되어 연락드렸습니다. 저희 은행을 이용해 주셔서 감사합니다."}]
+        lines: [{who: "하태후", text: "안녕하세요. 지난번에 연락드렸던 성남중앙은행 하태후입니다. 건물 담보로 신청하신 대출 8,000만 원이 승인되어 연락드렸습니다. 저희 은행을 이용해 주셔서 감사합니다."}]
       }, {
         id: "bank-call",
         label: "은행 직원 통화 · 하태후 대출 승인 전화",
@@ -7121,7 +7127,7 @@
     if (!business) return null;
     var story = storyOf(business);
     var state = stateOf(business);
-    /* 반전 뒤(2,000만 원 반환)에는 은행 투자 칸의 '남화 막걸리 18.5%' 목표 문구를 켜 둔다. */
+    /* 반전 뒤(5,000만 원 반환)에는 은행 투자 칸의 '남화 막걸리 18.5%' 목표 문구를 켜 둔다. */
     if (story.moneyReturned && window.SGBInvest && typeof window.SGBInvest.setGoalVisible === "function") {
       window.SGBInvest.setGoalVisible(true);
     }
@@ -7352,7 +7358,7 @@
         if(api && api.refresh) api.refresh();
         return;
       }
-      /* 11장 2,000만 원 반환 — 버튼을 누르면 은행 화면이 아니라 남화노선이 이 자리에 서서 직접 받는다.
+      /* 11장 5,000만 원 반환 — 버튼을 누르면 은행 화면이 아니라 남화노선이 이 자리에 서서 직접 받는다.
          (2026-12-18 현민 님 "노선이 떠서 직접 반환할 수 있게") */
       if (quest.pay > 0 && quest.cond && quest.cond.kind === "returnMoney"
         && window.SGBGuide && typeof window.SGBGuide.payback === "function") {
@@ -7694,7 +7700,7 @@
         return postCount(business, questId, equippedCount(business), peBase ? peBase.equipped : 0) + "/" + (cond.n || 1);
       }
       case "model": return modelSigned(business) ? "1/1" : "0/1";
-      case "openingLoan": return openingLoanReceived(business) ? "3,000만 원 수령 완료" : "3,000만 원 수령 대기";
+      case "openingLoan": return openingLoanReceived(business) ? "8,000만 원 수령 완료" : "8,000만 원 수령 대기";
       case "nosikInterview": return condOkOne(cond, business, questId) ? "노식 뽑기 완료" : "노식 뽑기 대기";
       case "savings": return won(savingsBalance(business)) + "/" + won(cond.n || 0);
       case "stage": return stageHeld(business) ? "1/1" : "0/1";
@@ -7864,8 +7870,8 @@
       case "staffCount": return "직원·알바 " + n + "명 더 늘리기";
       case "revenue": return "누적 매출 " + won(cond.n || 0) + " 넘기기";
       case "lots": return "부지 " + n + "칸 사기";
-      case "debt": return "은행 대출 3,000만 원 상환하기";
-      case "returnMoney": return "지원금 2,000만 원 반환하기";
+      case "debt": return "은행 대출 8,000만 원 상환하기";
+      case "returnMoney": return "지원금 5,000만 원 반환하기";
       case "yupum": return "유품 " + n + "점 찾기";
       case "equip": return "유품 " + n + "점 장착하기";
       case "stocks": return "남화 막걸리 주식 사기";
@@ -7884,7 +7890,7 @@
       case "crafted": return "명물 " + n + "개 제작하기";
       case "equipped": return "명물 " + n + "개 장착하기";
       case "model": return "광고 모델 계약하기";
-      case "openingLoan": return "은행 대출금 3,000만 원 받기";
+      case "openingLoan": return "은행 대출금 8,000만 원 받기";
       case "nosikInterview": return "점장 코인으로 노식 뽑기";
       case "savings": return "예금 " + won(cond.n || 0) + " 만들기";
       case "stage": return "광장 공연 열기";

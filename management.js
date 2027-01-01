@@ -4,15 +4,19 @@ const ECONOMY = {
   /* 시작 현금 — 현민 님 2026-12-01: "시작금액 좀 올려줄래? 지금 이 금액으로 뭐 할 수 있는지
      아무것도 없어" → 5천만 원으로는 증축·업종 변경·인테리어까지 붙이면 금방 바닥나고,
      이어 "5억으로 해줘, 5억"으로 확정해 5억 원으로 올렸다.
-     2026-12-18 밤 현민 님이 다시 "시작금은 그대로" — 시작 현금은 5억 원 그대로 둔다.
-     2026-12-31 현민 님 (#69877) — 테스트용: "퀘스트보유금 5천에 1억 더해서 1억5천으로 테스트 금액 시작".
-     시작 현금 1억 5,000만 원 = 보유 현금 1억 2,000만 원(1억 5,000만 − 승인 대출금 3,000만) + 대출금 수령 3,000만 → 합 1억 5,000만 원.
+     2026-12-18 밤 현민 님이 다시 "시작금은 그대로" — 정식 시작 현금은 5억 원 그대로 둔다.
+     2027-01-01 현민 님 (#72114) — 테스트용 1억 원 (설정상 자기자본 5,000만 + 은행 대출 8,000만 + 남화 지원금 5,000만 = 1억 8,000만).
+     시작 현금 1억 원 = 보유 현금 2,000만 원(1억 − 승인 대출금 8,000만) + 대출금 수령 8,000만 → 합 1억 원.
      ※ 테스트용 임시값 — 정식 반영 때 500_000_000으로 되돌릴 것. */
-  cash: 150_000_000,
-  /* 시작 대출금 — 2026-12-31 현민 님 (#69938) "초기 대출금 3,000만".
-     이전(2026-12-18)에는 1억이었으나 3,000만 원으로 내린다.
-     새 게임은 은행에 3,000만 빚이 잡힌 채로 시작한다(이자·상한은 BANK가 굴린다). */
-  startLoan: 30_000_000,
+  cash: 100_000_000,
+  /* 주인공 자기자본(시작 자본금) — 2027-01-01 현민 님 (#72103) "시작 시 주인공 자기자본 5,000만 원 보유".
+     설정상 시작 자금 = 자기자본 5,000만 + 은행 대출 8,000만 + 남화 지원금 5,000만(설정 합계 1억 8,000만).
+     총 시작 빚 = 은행 대출 8,000만 + 남화 지원금 5,000만 = 1억 3,000만 원. */
+  startCapital: 50_000_000,
+  /* 시작 대출금 — 2027-01-01 현민 님 (#72078) "처음 대출 시작 금액을 8천까지 올리자 … 현재 최대 대출금까지 대출한 걸요".
+     초기 은행 대출 8,000만 원 = 새 게임 시작 시점의 대출 한도(맥시멈, BANK.loanLimitMin 8,000만 원).
+     새 게임은 은행에 8,000만 빚이 잡힌 채로 시작한다(이자·상한은 BANK가 굴린다). */
+  startLoan: 80_000_000,
   buildingValue: 320_000_000,
   hireCost: 500_000,
   scoutMultiplier: 1.5,
@@ -2457,7 +2461,7 @@ function newBusiness() {
        기본 0, 충전(원 결제)으로만 늘고 상점 [구매]에서 차감된다. */
     diamonds: 0,
     energyState: {value:150, at:Date.now(), started:{}},
-    /* 새 게임은 은행 대출 3,000만 원이 잡힌 채로 시작한다(2026-12-31 현민 님 "초기 대출금 3,000만").
+    /* 새 게임은 은행 대출 8,000만 원(= 시작 시점 대출 한도 맥시멈)이 잡힌 채로 시작한다(2027-01-01 현민 님 #72078).
        금액은 ECONOMY.startLoan 한 곳에서만 정한다. */
     bank: {
       openingLoanClaimed: false,
@@ -20820,7 +20824,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const available = room >= BANK.loanMin ? room : 0;
     bankShown = [savings, loan, limit].join("|");
 
-    /* 2026-12-24 현민 님 — 1장 첫 퀘스트(빚 5,000만 원의 시작) [수락]으로 열린 은행 화면 왼쪽 위에
+    /* 2026-12-24 현민 님 — 1장 첫 퀘스트(빚 1억 3,000만 원의 시작) [수락]으로 열린 은행 화면 왼쪽 위에
        은행원 하태후 가이드를 세우고, [대출금 받기] 버튼을 깜빡이게 해 시선을 모은다.
        대출금을 받으면(openingLoanClaimed === true) 가이드·깜빡임 모두 사라진다. */
     const openingLoanPending = bank.openingLoanClaimed === false;
@@ -21104,6 +21108,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       ? "게임 " + DUES_MONTH_DAYS + "일마다 원금 1/" + BANK.termMonths + "과 이자를 비서 정산에서 납부할 수 있습니다."
       : "건물 가치의 " + Math.round(BANK.loanLimitRatio * 100) + "%까지 빌릴 수 있습니다(최소 "
         + bankWonShort(BANK.loanLimitMin) + " · 최대 " + bankWonShort(BANK.loanLimitMax) + ")";
+    /* 2027-01-01 현민 님 (#72078) — "현재 최대 대출금까지 대출한 걸요": 한도까지 다 빌린 상태를 글로도 알린다. */
+    if (loan > 0 && available <= 0) {
+      lNote.textContent = "현재 대출 한도(" + bankWonShort(limit) + ")까지 모두 대출한 상태입니다. " + lNote.textContent;
+    }
     lNote.textContent += " · 이자는 게임 하루마다 복리로 계산됩니다.";
     loanCard.append(lNote);
     action(loanCard, "borrow", "빌릴 금액",
@@ -21371,7 +21379,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
      2026-12-21 (#51477) — 조건을 채우고 차례가 온 항목(quest.ready)은 메인 HUD 의 '(완료)' 와
      같은 판정으로 '완료 · 보상 받기' 버튼을 달아, 누르면 그 자리에서 바로 수령·다음 항목이 열린다.
      2026-12-22 현민 님 — 가이드 카드와 같은 말로: 아직 안 한 항목은 [수락](누르면 그 화면이 열린다),
-     조건을 채운 항목은 [완료](누를 때만 보상). 11장 2,000만 원 반환은 [반환] 그대로. */
+     조건을 채운 항목은 [완료](누를 때만 보상). 11장 5,000만 원 반환은 [반환] 그대로. */
   /* 2026-12-22 (#54480) — 남은 항목 안의 다중 조건 체크리스트(완료 줄은 ✓ + 취소선).
      2026-12-26 현민 님 — 지금 진행 중인(잠기지 않은) 퀘스트 카드의 미완료 조건 줄에만
      is-cond-pulse 를 붙여 그 줄만 은은하게 깜빡인다(완료 줄 · 잠긴 카드는 그대로). */
@@ -21429,7 +21437,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         });
         li.append(claimBtn);
       } else if (quest.go) {
-        /* 11장 2,000만 원 반환 — 은행 화면이 아니라 남화노선이 서서 직접 받는다(2026-12-18 현민 님). */
+        /* 11장 5,000만 원 반환 — 은행 화면이 아니라 남화노선이 서서 직접 받는다(2026-12-18 현민 님). */
         const isPayback = quest.pay > 0 && quest.kind === "returnMoney";
         const goBtn = node("button", "", "sm-remaining-go");
         goBtn.type = "button";
@@ -21480,7 +21488,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
        1장 장면도 안 봤으면, 장면 카드 대신 진행 목록(맨 위 프롤로그 + [▶ 스토리 시작])을 먼저 보여 준다. */
     const guideSeenContract = Boolean(business && business.guide && business.guide.seen && business.guide.seen.contract === true);
     const prologuePending = state.chapter === 1 && !seen && !guideSeenContract;
-    /* 2026-12-24 현민 님 — '빚 5,000만 원의 시작' 완료 뒤 1장 '1호점의 불'을 받을 차례(첫 미완료)가 되면
+    /* 2026-12-24 현민 님 — '빚 1억 3,000만 원의 시작' 완료 뒤 1장 '1호점의 불'을 받을 차례(첫 미완료)가 되면
        스토리 창에 남화노선 가이드를 띄우고 [수락] 버튼을 깜빡인다. [수락]을 누르면 사라진다. */
     const nextUnfinished = remaining[0] || null;
     const storeAskReady = Boolean(nextUnfinished && nextUnfinished.id === "s1-3" && !nextUnfinished.ready
@@ -21617,7 +21625,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     head.append(face, copy);
     wrap.append(head);
 
-    /* 2026-12-24 현민 님 — '빚 5,000만 원의 시작' 완료 뒤 남화노선 가이드 한 마디(은행원 좌측 가이드와 같은 톤의
+    /* 2026-12-24 현민 님 — '빚 1억 3,000만 원의 시작' 완료 뒤 남화노선 가이드 한 마디(은행원 좌측 가이드와 같은 톤의
        좌측 인물 + 말풍선). [수락]을 누르거나 1호점의 불을 이미 깼으면 사라진다. */
     if (storeAskReady) {
       const guide = node("div", "", "sm-guide");
@@ -23739,13 +23747,13 @@ const BANK = {
   dayMs: 60 * 60 * 1000,      /* 게임 하루 = 1시간 (DUES_DAY_MS와 같은 값) */
   savingsRate: 0.005,         /* 예금 — 하루 0.5% 복리 (게임 한 달 30일이면 약 +16%) */
   termMonths: 12,
-  loanRate: 0.008,            /* 대출 — 하루 0.8% 복리 (게임 한 달 30일이면 약 +27%) */
+  loanRate: 0.015,            /* 대출 — 하루 1.5% 복리 (게임 한 달 30일이면 약 +56%) — 2027-01-01 현민 님 "1.5프로로 하자" */
   /* 2026-12-25 현민 님 — "적은 금액은 맡겨 지지가 않아": 예금 맡기기·찾기 최소 금액을 100만 원 → 1원으로 */
   depositMin: 1,              /* 한 번에 맡기는 최소 금액 — 1원 */
   withdrawMin: 1,             /* 한 번에 찾는 최소 금액 — 1원 */
   loanMin: 1_000_000,         /* 한 번에 빌리는 최소 금액 — 100만 원 */
   loanLimitRatio: 0.1,        /* 대출 한도 = 건물 가치의 10% */
-  loanLimitMin: 30_000_000,   /* 한도 하한 — 3,000만 원 */
+  loanLimitMin: 80_000_000,   /* 한도 하한 — 8,000만 원 (새 게임 건물 가치 3억 2,000만 × 10% = 3,200만보다 커서 시작 한도가 8,000만 원 = 초기 대출 맥시멈) */
   loanLimitMax: 500_000_000,  /* 한도 상한 — 5억 원 */
   maxDaysPerSettle: 24,       /* 한 번에 굴리는 게임 일수 상한(저장본이 어긋났을 때의 안전장치) */
   keepLogs: 6,                /* 화면에 남기는 정산 기록 수 */
@@ -23838,7 +23846,7 @@ function settleBankDays(business, clock = null) {
   return out;
 }
 
-/* 대출 한도 — 건물 가치의 10%(최소 3,000만 · 최대 5억). */
+/* 대출 한도 — 건물 가치의 10%(최소 8,000만 · 최대 5억). */
 function bankLimit(business) {
   if (!business || !Array.isArray(business.lots)) return BANK.loanLimitMin;
   let worth = 0;
@@ -24032,9 +24040,9 @@ function bankRepayAll(business) {
   return bankRepay(business, 0, true);
 }
 
-/* 금액 표기 — 화면·알림이 같이 쓴다("1.5억원" · "3,000만원" · "500원").
-   2026-12-31 현민 님 (#69938) — 대출 3,000만 원처럼 1억 아래도 "30,000,000원"이 아니라
-   "3,000만원"으로 읽히게 1만 원 이상은 짧은 표기(shortWon)를 쓴다. */
+/* 금액 표기 — 화면·알림이 같이 쓴다("1.5억원" · "8,000만원" · "500원").
+   2026-12-31 현민 님 (#69938) — 대출 금액이 1억 아래도 "80,000,000원"이 아니라
+   "8,000만원"처럼 읽히게 1만 원 이상은 짧은 표기(shortWon)를 쓴다. */
 function bankWon(amount) {
   const value = Math.max(0, Math.round(Number(amount) || 0));
   if (value >= 10_000) return bankWonShort(value);
@@ -25036,7 +25044,7 @@ window.SGBShowStoryScene = SGBShowStoryScene;
 
 /* 2026-12-18 현민 님 — 새 게임을 시작하면 은행 직원(하태후)이 나와서
    "신청하신 대출이 승인됐습니다" 하고 알린다. 게임 시작한 번만 띄운다.
-   2026-12-31 현민 님 (#69938) — 대출금 1억 → 3,000만 원. 기본 문구도 "3,000만 원". */
+   2027-01-01 현민 님 (#72078) — 대출금 8,000만 원(시작 한도 맥시멈). 기본 문구도 "8,000만 원". */
 function SGBShowBankStartNotice(business, onClose, options) {
   if (!business) return null;
   const previous = document.getElementById("sgbBankStartBackdrop");
@@ -25069,11 +25077,11 @@ function SGBShowBankStartNotice(business, onClose, options) {
   name.textContent = "하태후";
   const line = document.createElement("p");
   line.className = "sgb-bank-start-line";
-  const noticeAmount = (options && options.noticeAmount) || "3,000만 원";
+  const noticeAmount = (options && options.noticeAmount) || "8,000만 원";
   line.textContent = "안녕하세요. 지난번에 연락드렸던 성남중앙은행 하태후입니다. 건물 담보로 신청하신 대출 " + noticeAmount + "이 승인되어 연락드렸습니다. 저희 은행을 이용해 주셔서 감사합니다.";
   const extra = document.createElement("p");
   extra.className = "sgb-bank-start-extra";
-  extra.textContent = "금리는 하루 0.8% 복리입니다. 은행 화면에서 언제든 상환하실 수 있습니다.";
+  extra.textContent = "현재 최대 대출 한도(" + noticeAmount + ")까지 모두 승인되었습니다. 금리는 하루 1.5% 복리이고, 은행 화면에서 언제든 상환하실 수 있습니다.";
   const ok = document.createElement("button");
   ok.type = "button";
   ok.className = "sgb-bank-start-btn";

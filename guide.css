@@ -297,7 +297,7 @@
 #guideDialog .gd-choice-btn:focus-visible { outline: 2px solid #8a5d12; outline-offset: 2px; }
 
 
-/* ---------- 돈을 내는 스토리 항목 (11장 2,000만 원 반환) — 인물이 서서 직접 받는 자리 ---------- */
+/* ---------- 돈을 내는 스토리 항목 (11장 5,000만 원 반환) — 인물이 서서 직접 받는 자리 ---------- */
 #guideDialog .gd-payback {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   width: 100%; margin-top: 10px; padding: 9px 10px;
@@ -989,7 +989,7 @@
 }
 #guideDialog.is-special-ssr .gd-id .gd-note{ color: #7a4b12; font-weight: 800; }
 
-/* 2026-12-29 (qpulse-1229) — 11장 s11-1 '2,000만 원 반환': 카드 [반환] · 확인창 [2,000만 원 반환] 버튼
+/* 2026-12-29 (qpulse-1229) — 11장 s11-1 '5,000만 원 반환': 카드 [반환] · 확인창 [5,000만 원 반환] 버튼
    원래 색은 그대로 두고 옅은 금빛 펄스만(transform 없음 → 클릭 영역 그대로). */
 #guideDialog .gd-quest-row .gd-quest-go.is-payback-pulse,
 #guideDialog .gd-payback-btn.is-payback-pulse { animation: sgbPaybackPulse 1.05s ease-in-out infinite; }
