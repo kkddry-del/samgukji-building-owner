@@ -7044,7 +7044,11 @@ function shortWon(amount) {
    · 구글 플레이 빌링을 붙일 때는 purchaseSku() 의 지급 자리만 결제 승인 뒤로 옮기면 된다.
    ═══════════════════════════════════════════════════════════════════════ */
 /* ① 꾸미기 팩 — 어느 외형 항목(GROUPS 의 key)을 여는지.
-      index.html applyLookLocks()가 잠금을 다시 켤 때 SGBPaid.lookUnlocked 로 이 표를 본다. */
+      index.html applyLookLocks()가 잠금을 다시 켤 때 SGBPaid.lookUnlocked 로 이 표를 본다.
+      2027-01-01 (#73614·#73626·#73638·#73656) — 묶음 팩 5종(의상·헤어·얼굴·수염·신발)은 판매를 멈추고
+      잠긴 외형을 하나하나 단품(look_<성별>_<카테고리>_<항목>)으로 바꿨다. 이 표는 이미 옛 팩을 산
+      저장본(business.iap.purchases)이 그 카테고리를 그대로 쓸 수 있게 남기는 옛 팩 대응표다.
+      `look_all`(겉모습 올인원 ◆790)은 지금도 판다 — 산 사람은 모든 외형이 열린다. */
 const SHOP_LOOK_PACKS = {
   look_outfit: ["top", "bottom"],
   look_hair: ["hair"],
@@ -7053,25 +7057,115 @@ const SHOP_LOOK_PACKS = {
   look_shoes: ["shoes"],
   look_all: ["hair", "face", "skin", "beard", "make", "top", "bottom", "shoes"],
 };
-/* ② 장수 스킨 — 새 그림 없이 CSS filter(색조·채도·명도)만으로 다른 버전을 만든다.
+/* ①-1 주인공 옷장 개별 단품 — 2027-01-01 현민 님 (#73614·#73626·#73638·#73656
+      "겉모습 올인원 빼고 다 각기 따로 구매하게 해줘").
+      · 무료 = 캐릭터 생성 화면(GROUPS_M · GROUPS_F) 각 카테고리 앞 3칸(index 0~2).
+      · 유료 = index >= 3 인 모든 항목을 성별·카테고리·항목마다 단품 SKU 하나씩 판다(남 45 · 여 40 = 85종).
+      · 피부(skin)는 남녀가 같은 id·같은 그림이라 한 단품(look_skin_<항목>)으로 남녀 공용 — 고유 79종.
+      · GROUPS 는 index.html 안(이 스크립트보다 늦게 실행)에 있어서 window.SGBLookGroups() 로 받아 둔다.
+      · 가격은 SHOP_LOOK_ITEM_PRICE 한 곳에서 바꾼다(단품 합계 = 올인원보다 비싸게 두어 올인원이 이득). */
+const SHOP_LOOK_FREE_SLOTS = 3;
+const SHOP_LOOK_ITEM_PRICE = 20;
+const SHOP_LOOK_CATS = {
+  hair:   {cat: "헤어",          desc: "헤어 스타일"},
+  face:   {cat: "얼굴·피부",     desc: "얼굴형"},
+  skin:   {cat: "얼굴·피부",     desc: "피부 톤", shared: true},
+  beard:  {cat: "수염·메이크업", desc: "수염"},
+  make:   {cat: "수염·메이크업", desc: "메이크업"},
+  top:    {cat: "상의",          desc: "상의"},
+  bottom: {cat: "하의",          desc: "하의"},
+  shoes:  {cat: "신발",          desc: "신발"},
+};
+function shopLookGroups() {
+  if (typeof window === "undefined" || typeof window.SGBLookGroups !== "function") return null;
+  try { return window.SGBLookGroups(); } catch (error) { return null; }
+}
+function shopLookItemSkuId(gender, groupKey, itemId) {
+  if (groupKey === "skin") return "look_skin_" + itemId;
+  return "look_" + (gender === "f" ? "f" : "m") + "_" + groupKey + "_" + itemId;
+}
+let shopLookSkuCache = null;
+function shopLookSkus() {
+  if (shopLookSkuCache) return shopLookSkuCache;
+  const groups = shopLookGroups();
+  if (!groups) return [];
+  const list = [];
+  const seen = new Set();
+  for (const gx of ["m", "f"]) {
+    for (const group of (groups[gx] || [])) {
+      const meta = SHOP_LOOK_CATS[group.key];
+      if (!meta) continue;
+      (group.items || []).forEach((item, index) => {
+        if (index < SHOP_LOOK_FREE_SLOTS) return;              /* 앞 3칸은 무료 */
+        const id = shopLookItemSkuId(gx, group.key, item.id);
+        if (seen.has(id)) return;                              /* 피부처럼 남녀 공용인 항목은 한 단품만 */
+        seen.add(id);
+        const shared = Boolean(meta.shared);
+        const who = shared ? "남녀 공용" : (gx === "f" ? "여자" : "남자");
+        list.push({
+          id, kind: "look", cat: meta.cat, name: item.name, price: SHOP_LOOK_ITEM_PRICE,
+          lookGroup: group.key, lookItem: item.id,
+          lookGender: shared ? "shared" : gx, lookShared: shared, genderLabel: who,
+          catLabel: meta.cat + " · " + who,
+          desc: who + " 주인공 " + meta.desc + " '" + item.name + "' 단품. 구매하면 캐릭터 생성 화면과 미용실·옷장에서 바로 쓸 수 있어요.",
+        });
+      });
+    }
+  }
+  shopLookSkuCache = list;
+  return list;
+}
+function shopAllSkus() {
+  return SHOP_SKUS.concat(shopLookSkus());
+}
+/* 겉모습 올인원 설명 — 단품 79종·합계는 만든 SKU 표에서 그때그때 센다. */
+function shopLookAllDesc() {
+  const items = shopLookSkus();
+  const male = items.filter(item => item.lookGender !== "f").length;
+  const female = items.filter(item => item.lookGender !== "m").length;
+  const total = items.reduce((sum, item) => sum + item.price, 0);
+  return "잠긴 외형 " + items.length + "종(남자 " + male + " · 여자 " + female + ")을 한 번에 엽니다. (단품 "
+    + SHOP_LOOK_ITEM_PRICE + "다이아 × " + items.length + "종 = " + total.toLocaleString("ko-KR") + "다이아)";
+}
+/* ② 장수 스킨 — ①색조형: 새 그림 없이 CSS filter(색조·채도·명도)만으로 다른 버전을 만들고,
+      ②그림 교체형: image(초상)·fullImage(전신)·sdImage(SD) 파일로 바꿔 입힌다.
       filter 는 그 장수 이름이 든 모든 <img> 에 걸린다 — 도감·채용·프로필·직원 목록·
-      매장 SD·동네 상권 3D·시장까지 src 에 이름이 들어가면 화면을 가리지 않는다(applyCharSkinStyles). */
+      매장 SD·동네 상권 3D·시장까지 src 에 이름이 들어가면 화면을 가리지 않는다(applyCharSkinStyles).
+      2027-01-01 현민 님 (#72940 · #72945 · #72950) — 옛 4종(백우선·화공·무쌍·무대)을 현대 공연/무대 의상
+      '공연 에디션' 5종(제갈량·주유·여포·초선·조조)으로 교체. 시제가 현대라 고전 무장이 아니라 삼국지 옛
+      무장 모티브(백우선·화공·방천화극·부채춤·옥새)를 살린 스테이지 의상으로 그렸다.
+      앞 4종은 id 를 그대로 둬 이미 산 기록·착용 중인 스킨이 끊기지 않게 한다. */
 const CHAR_SKINS = [
-  {id: "skin_zhuge_baekwoo", char: "제갈량", name: "제갈량 · 백우선 에디션",
-    desc: "학사 백우선의 서늘한 청백빛. 모사의 차분한 분위기로 물든다.",
-    price: 290, filter: "saturate(.6) hue-rotate(170deg) brightness(1.08) contrast(1.02)"},
-  {id: "skin_zhouyu_hwagong", char: "주유", name: "주유 · 화공 에디션",
-    desc: "적벽의 불길을 옮긴 붉은 노을빛. 화공의 열기를 입힌다.",
-    price: 290, filter: "saturate(1.5) hue-rotate(-42deg) contrast(1.08) brightness(1.02)"},
-  {id: "skin_lvbu_mussang", char: "여포", name: "여포 · 무쌍 에디션",
-    desc: "흑철과 먹빛의 무쌍. 어두운 갑빛으로 한층 날카롭게.",
-    price: 290, filter: "saturate(.42) contrast(1.3) brightness(.84)",
-    /* 상세 프로필 1/3 전신(assets/full/여포.webp)은 src에 "여포.webp"가 들어가 기본 선택자에 걸린다(2026-12-29).
-       예전 1/3 반신(여포-detail.webp)도 남겨 둔 파일이라 같이 물들게 둔다. */
-    extraImages: ["여포-detail.webp"]},
-  {id: "skin_choseon_mudae", char: "초선", name: "초선 · 무대 에디션",
-    desc: "무대 조명 아래 분홍빛으로 물든 초선. 한층 화사하게.",
-    price: 290, filter: "saturate(1.35) hue-rotate(-20deg) brightness(1.06) contrast(1.03)"},
+  {id: "skin_zhuge_baekwoo", char: "제갈량", name: "제갈량 · 공연 에디션",
+    desc: "무대 위 백우선을 든 백설빛 스타일리스트. 깃털 어깨 장식과 은빛 스테이지 코트로 와룡의 결을 살렸다.",
+    price: 290, filter: "",
+    image: "assets/skins/제갈량-stage.webp",
+    fullImage: "assets/skins/제갈량-stage-full.webp",
+    sdImage: "assets/skins/제갈량-stage-sd.webp"},
+  {id: "skin_zhouyu_hwagong", char: "주유", name: "주유 · 공연 에디션",
+    desc: "적벽의 불길을 무대 조명으로 바꾼 크림슨 스타. 금빛 화염 자수 예복과 지휘봉으로 열기를 이끈다.",
+    price: 290, filter: "",
+    image: "assets/skins/주유-stage.webp",
+    fullImage: "assets/skins/주유-stage-full.webp",
+    sdImage: "assets/skins/주유-stage-sd.webp"},
+  {id: "skin_lvbu_mussang", char: "여포", name: "여포 · 공연 에디션",
+    desc: "흑갑옷에 진홍 띠를 두른 무대의 패왕. 깃털 장식과 빛나는 방천화극으로 무쌍을 부른다.",
+    price: 290, filter: "",
+    image: "assets/skins/여포-stage.webp",
+    fullImage: "assets/skins/여포-stage-full.webp",
+    sdImage: "assets/skins/여포-stage-sd.webp"},
+  {id: "skin_choseon_mudae", char: "초선", name: "초선 · 공연 에디션",
+    desc: "달빛 아래 부채를 든 무대의 주인공. 연보랏빛 한복풍 스테이지 드레스로 화사함을 더했다.",
+    price: 290, filter: "",
+    image: "assets/skins/초선-stage.webp",
+    fullImage: "assets/skins/초선-stage-full.webp",
+    sdImage: "assets/skins/초선-stage-sd.webp"},
+  {id: "skin_jojo_stage", char: "조조", name: "조조 · 공연 에디션",
+    desc: "금룡 자수 예복에 옥새 브로치를 단 무대의 제왕. 금빛 마이크로 관객을 압도한다.",
+    price: 290, filter: "",
+    image: "assets/skins/조조-stage.webp",
+    fullImage: "assets/skins/조조-stage-full.webp",
+    sdImage: "assets/skins/조조-stage-sd.webp"},
   /* 2026-12-29 — 그림 교체형 스킨(첫 번째). filter 대신 image(초상)·fullImage(전신)·sdImage(SD) 파일로 바꿔 입힌다.
      적용 중이면 applyCharSkinStyles 가 그 사람 이름이 든 <img> 에 content:url(...) 규칙을 건다. */
   {id: "skin_dongtak_suit", char: "동탁", name: "동탁 · 수트 에디션",
@@ -7135,6 +7229,17 @@ function shopTenSangsiNames() {
     .map(person => person.name);
 }
 const SHOP_SANGSI_NAMES = shopTenSangsiNames();
+/* 10상시 10인 세트 상세 팝업 미리보기용 — 이름과 기존 SD·초상 그림 경로(part-time-characters.js 그대로). */
+function shopSangsiMembers(names) {
+  const pool = typeof PART_TIME_CHARACTERS !== "undefined" && Array.isArray(PART_TIME_CHARACTERS) ? PART_TIME_CHARACTERS
+    : (typeof window !== "undefined" && Array.isArray(window.PART_TIME_CHARACTERS) ? window.PART_TIME_CHARACTERS : []);
+  return (names || []).map(name => {
+    const person = pool.find(entry => entry && entry.name === name) || null;
+    return {name,
+      sdImage: (person && person.sdImage) || ("assets/sd-part-time/" + name + ".webp"),
+      portraitImage: (person && person.portraitImage) || ""};
+  });
+}
 const SHOP_SANGSI_SKU_BY_NAME = {};
 SHOP_SANGSI_NAMES.forEach((name, index) => { SHOP_SANGSI_SKU_BY_NAME[name] = "part_sangsi_" + (index + 1); });
 function ownedSangsiMember(business, name) {
@@ -7146,24 +7251,12 @@ const SHOP_SKUS = [
   ...GOLD_PACKS,
   ...[10,50,100].map(n=>({id:"energy_"+n,kind:"energy",cat:"에너지 충전",name:"에너지 "+n+"개",price:n/10,energy:n,desc:"다이아 "+n/10+"개로 에너지를 충전합니다. 최대 150개."})),
   ...SHOP_COIN_SKUS,
-  {id: "look_outfit", kind: "look", cat: "꾸미기", name: "의상 팩", price: 290,
-    image: "assets/create/hero3d/m/tn/top_robe.webp",
-    desc: "잠긴 상의·하의 27벌을 엽니다. (남 13벌 · 여 14벌)"},
-  {id: "look_hair", kind: "look", cat: "꾸미기", name: "헤어 팩", price: 190,
-    image: "assets/create/hero3d/hero-f-face.webp",
-    desc: "잠긴 헤어 스타일 14종을 엽니다. (남 6 · 여 8)"},
-  {id: "look_face", kind: "look", cat: "꾸미기", name: "얼굴·피부 팩", price: 190,
-    image: "assets/create/hero3d/hero-m-face.webp",
-    desc: "얼굴형 11종과 피부 톤 6종을 엽니다. (남 얼굴 6 · 여 얼굴 5 · 피부 6)"},
-  {id: "look_groom", kind: "look", cat: "꾸미기", name: "수염·메이크업 팩", price: 120,
-    image: "assets/create/hero3d/hero-f.webp", artPos: "center 0%",
-    desc: "수염 7종과 메이크업 3종을 엽니다."},
-  {id: "look_shoes", kind: "look", cat: "꾸미기", name: "신발 팩", price: 120,
-    image: "assets/create/hero3d/hero-m.webp", artPos: "center 100%",
-    desc: "잠긴 신발 11종을 엽니다. (남 7 · 여 4)"},
+  /* 2027-01-01 개별 단품 개편 — 옛 묶음 팩 5종(의상·헤어·얼굴·수염·신발)은 판매 목록에서 빼고,
+     잠긴 외형은 shopLookSkus() 가 만든 단품 카드로 하나하나 판다. 겉모습 올인원(look_all)만 남긴다. */
   {id: "look_all", kind: "look", cat: "꾸미기", name: "겉모습 올인원", price: 790,
     image: "assets/create/hero3d/hero-m.webp",
-    desc: "위 다섯 팩 전부 — 잠긴 외형 85종을 한 번에 엽니다. (단품 합계 910다이아)"},
+    /* 설명은 renderShop 이 shopLookAllDesc() 로 다시 채운다(단품 79종·합계는 창이 열릴 때 센다). */
+    desc: "잠긴 외형을 한 번에 엽니다."},
   {id: "ssr_zhuge", kind: "ssr", cat: "SSR 캐릭터", name: "제갈량", char: "제갈량", price: 490,
     image: portraitPath("제갈량"),
     desc: "SSR 점장 제갈량을 소유합니다. 점장 채용 화면에서 [합류]를 누르면 합류합니다."},
@@ -7214,12 +7307,16 @@ function iapOwns(business, skuId) {
   if (!skuId || !business || !business.iap || !Array.isArray(business.iap.purchases)) return false;
   return business.iap.purchases.includes(skuId);
 }
-/* 꾸미기 팩을 샀는가 — index.html 의 잠금 규칙이 묻는다. */
-function lookUnlocked(business, groupKey) {
+/* 꾸미기 외형 하나를 쓸 수 있는가 — index.html applyLookLocks 가 항목마다 묻는다.
+   · 옛 묶음 팩(또는 겉모습 올인원)을 샀으면 그 카테고리 전체가 열린다(저장본 호환).
+   · 이제는 외형 단품 하나(look_<성별>_<카테고리>_<항목> · 피부는 look_skin_<항목>)를 샀는지도 본다.
+   · 항목(itemId) 없이 부르면 옛 팩만 본다 — 예전 호출(groupKey 하나)과 같은 결과. */
+function lookUnlocked(business, groupKey, itemId, gender) {
   for (const [skuId, groups] of Object.entries(SHOP_LOOK_PACKS)) {
     if (groups.includes(groupKey) && iapOwns(business, skuId)) return true;
   }
-  return false;
+  if (!itemId) return false;
+  return iapOwns(business, shopLookItemSkuId(gender, groupKey, itemId));
 }
 /* 상점에서 산 SSR(제갈량·주유·여포)인가 — 아직 직원이 아니어도 ‘소유’로 본다. */
 function ownedSsrCharacter(business, name) {
@@ -7227,7 +7324,7 @@ function ownedSsrCharacter(business, name) {
   return Boolean(sku && iapOwns(business, sku));
 }
 function shopSkuOf(skuId) {
-  return SHOP_SKUS.find(sku => sku.id === skuId) || null;
+  return shopAllSkus().find(sku => sku.id === skuId) || null;
 }
 /* 지금 그 장수에게 적용 중인 스킨 한 줄(없으면 null). */
 function charSkinOf(business, name) {
@@ -7282,8 +7379,10 @@ window.SGBPaid = {
   diamonds: diamondBalance,
   diamondPacks: DIAMOND_PACKS,
   coinSkus: SHOP_COIN_SKUS,
-  skus: SHOP_SKUS,
   goldPacks: GOLD_PACKS,
+  /* 상점 기본 SKU(겉모습 올인원 포함) + 개별 외형 단품 79종 — 상점이 보여 주는 전체 SKU 목록 */
+  get skus() { return shopAllSkus(); },
+  lookSkus: shopLookSkus,
   sangsiNames: SHOP_SANGSI_NAMES,
   ownedPart: ownedSangsiMember,
 };
@@ -10976,6 +11075,16 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       return sku.chars.length > 0 && sku.chars.every(name => ownedSangsiMember(business, name) || hired.has(name));
     }
     if (sku.kind === "acc" && Array.isArray(sku.accIds)) return sku.accIds.every(id => iapOwns(business, id));
+    /* 개별 외형 단품 — 그 단품을 샀거나, 옛 묶음 팩·겉모습 올인원이 그 카테고리를 이미 열었으면 보유. */
+    if (sku.kind === "look" && sku.lookItem) {
+      return lookUnlocked(business, sku.lookGroup, sku.lookItem, sku.lookGender === "f" ? "f" : "m");
+    }
+    /* 겉모습 올인원 — 단품 79종을 전부 샀어도 다 가진 것으로 본다(이중 결제 방지). */
+    if (sku.kind === "look" && sku.id === "look_all") {
+      if (iapOwns(business, sku.id)) return true;
+      const lookItems = shopLookSkus();
+      return lookItems.length > 0 && lookItems.every(item => iapOwns(business, item.id));
+    }
     return iapOwns(business, sku.id);
   }
   /* [구매] — 2026-12-19 현민 님 "전체적으로 다 다이아 구매로 바꾼 다음에 다이아를 현금으로 살 수 있게".
@@ -11079,7 +11188,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       window.SGBInterior.refreshOffice();
     }
     let note;
-    if (sku.kind === "look") note = sku.name + " 해제 완료 — 옷장과 꾸미기 화면에서 바로 쓸 수 있어요";
+    if (sku.kind === "look") note = sku.name + " 해제 완료 — 옷장·미용실과 캐릭터 생성 화면에서 바로 쓸 수 있어요";
     else if (sku.kind === "part") note = sku.name + " 해제 완료 — 직원 채용 화면 아르바이트생 구역에서 [합류]를 누르면 합류해요";
     else if (sku.kind === "skin") note = sku.name + " 해제 완료 — 스킨을 입혔어요";
     else if (sku.kind === "acc") note = sku.name + " 해제 완료 — 직원 상세 창의 액세서리 칸에서 착용할 수 있어요";
@@ -11116,7 +11225,9 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     }
     if (sku.kind === "part") return "10상시 10인 소유 — 직원 채용 화면 아르바이트생 구역에서 [합류]";
     if (sku.kind === "skin") return sku.char + " 스킨 적용 — 그림이 바뀝니다";
-    if (sku.kind === "look") return "외형 해제 — 옷장·꾸미기 화면에서 바로 쓸 수 있어요";
+    if (sku.kind === "look") return sku.lookItem
+      ? (sku.genderLabel || "") + " " + sku.name + " 해제 — 옷장·미용실에서 바로 쓸 수 있어요"
+      : "잠긴 외형 " + shopLookSkus().length + "종 해제 — 옷장·미용실과 캐릭터 생성 화면에서 바로 쓸 수 있어요";
     if (sku.kind === "acc") return "해제 완료 — 직원 상세 창의 액세서리 칸에서 착용할 수 있어요";
     if (sku.kind === "office") return "설치 완료 — 사장실 책상 위에 놓였어요";
     return "";
@@ -11412,7 +11523,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       toggle.setAttribute("aria-label", sku.name + (on ? " 스킨 벗기기" : " 스킨 입히기"));
       box.append(toggle);
     } else if (!compact) {
-      if (sku.kind === "look") box.append(node("small", "옷장·꾸미기 화면에서 바로 쓸 수 있어요", "shop-test-note"));
+      if (sku.kind === "look") box.append(node("small", "옷장·미용실과 캐릭터 생성 화면에서 바로 쓸 수 있어요", "shop-test-note"));
       else if (sku.kind === "part") box.append(node("small", "직원 채용 화면 아르바이트생 구역에서 [합류]로 채용비 없이 영입할 수 있어요", "shop-test-note"));
       else if (sku.kind === "acc") box.append(node("small", "직원 상세 창의 액세서리 칸에서 착용할 수 있어요", "shop-test-note"));
       else if (sku.kind === "office") box.append(node("small", "사장실 책상 위에 놓여 있어요", "shop-test-note"));
@@ -11423,17 +11534,22 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
 
   /* 4개 큰 탭 — 2027-01-01 현민 님 개편 (#72869 · #72894 · #72899 · #72909).
      · `캐릭터` + `명물` → `캐릭터·명물` (서브 칩: SSR 캐릭터 · 캐릭터 스킨 · 명물)
-     · `꾸미기` → `주인공 옷장` — 내 옷장과 이름을 이어, 시작 화면에서 잠겼던 주인공 유료 외형 팩
-       (의상·헤어·얼굴·피부·수염·메이크업·신발·올인원)과 꾸미기 상품을 이 탭에서 전부 산다.
+     · `꾸미기` → `주인공 옷장` — 내 옷장과 이름을 이어, 시작 화면에서 잠겼던 주인공 유료 외형을
+       이 탭에서 전부 산다.
+     · 2027-01-01 (#73614·#73626·#73638·#73656) — 옷장 탭을 카테고리 서브 칩으로 다시 세웠다.
+       `전체 · 헤어 · 상의 · 하의 · 얼굴·피부 · 수염·메이크업 · 신발 · SD 액세서리 · 사무실 · 인테리어`
+       + 성별 토글(남자/여자)로 외형 단품을 줄 세고, `겉모습 올인원`은 둘 다에 공통으로 위에 고정한다.
      cats: [상품 category, 미니 필터 칩 이름] · null 이면 전체 상품 · 1개뿐이면 미니 필터 없음. */
   const SHOP_TABS = [
     {id: "전체", cats: null},
     {id: "재화", cats: [["다이아 충전", "다이아"], ["골드 충전", "골드"], ["에너지 충전", "에너지"], ["뽑기 코인", "뽑기 코인"]]},
     {id: "캐릭터·명물", cats: [["SSR 캐릭터", "SSR 캐릭터"], ["캐릭터 스킨", "캐릭터 스킨"], ["명물", "명물"]]},
-    {id: "주인공 옷장", cats: [["꾸미기", "꾸미기"], ["SD 액세서리", "SD 액세서리"], ["사무실 꾸미기", "사무실"], ["인테리어 소품", "인테리어"]]},
+    {id: "주인공 옷장", lookTab: true, cats: [["헤어", "헤어"], ["상의", "상의"], ["하의", "하의"], ["얼굴·피부", "얼굴·피부"],
+      ["수염·메이크업", "수염·메이크업"], ["신발", "신발"], ["SD 액세서리", "SD 액세서리"], ["사무실 꾸미기", "사무실"], ["인테리어 소품", "인테리어"]]},
   ];
   let shopCategory = "전체";      /* 지금 고른 큰 탭 */
   let shopSubCategory = "전체";   /* 그 탭 안의 미니 필터 (없으면 "전체") */
+  let shopLookGender = "";        /* 주인공 옷장 성별 토글 — "m" | "f" (처음엔 플레이어 성별로 맞춘다) */
   /* 골드 충전 수량 상한 — shopBuy 의 qty 클램프와 카드·상세 스테퍼가 함께 쓴다. */
   const GOLD_QTY_MAX = 99;
   /* 밖(상단 HUD 다이아·골드·에너지 버튼)과 개편 전 이름으로 열어도 새 4탭의 알맞은 탭·미니 필터로 연다.
@@ -11458,6 +11574,16 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
   }
   /* 상품 그림 노드 — 상점 카드·상세 팝업과, 2027-01-01 구매 완료 팝업(showShopBoughtPopup)이 같이 쓴다.
      원래 renderShop 안에 있던 것을 shopBuy 에서도 부를 수 있게 밖으로 꺼냈다. */
+  /* 개별 외형 단품 썸네일 — 캐릭터 생성 화면과 같은 3D 부품 크롭(charSVG)을 그대로 쓴다.
+     · 남자/여자 단품은 그 성별의 기본 차림에 이 항목만 바꿔 입힌다.
+     · 남녀 공용 피부(lookGender:"shared")는 지금 보고 있는 성별 토글의 얼굴로 그린다. */
+  function lookSkuCfg(product) {
+    const gx = product.lookGender === "f" ? "f" : product.lookGender === "m" ? "m"
+      : (shopLookGender === "f" ? "f" : "m");
+    const cfg = {gender: gx};
+    if (product.lookGroup && product.lookItem) cfg[product.lookGroup] = product.lookItem;
+    return cfg;
+  }
   function productArtNode(product) {
     let art;
     if (product.kind === "gold") {
@@ -11515,11 +11641,20 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
         if (product.retired) box.append(node("span", "🔒", "shop-acc-lock"));
       }
       art.append(box);
+    } else if (product.kind === "look" && product.lookItem && typeof options.charSVG === "function") {
+      /* 개별 외형 단품 — 옷장 카드·캐릭터 생성 화면과 같은 부품 크롭 그림 */
+      art = node("div", "", "shop-product-art shop-look-art look-" + (product.lookGroup || "") + (product.lookShared ? " is-shared" : ""));
+      art.setAttribute("aria-hidden", "true");
+      art.innerHTML = options.charSVG(lookSkuCfg(product), {crop: product.lookGroup});
     } else {
       art = node("img", "", "shop-product-art");
       art.src = product.image;
       art.alt = "";
       if (product.artPos) art.style.objectPosition = product.artPos;
+      if (product.kind === "look" && product.id === "look_all") {
+        /* 성별 토글에 맞춰 올인원 그림도 남자/여자 기본 모습으로 바꾼다 */
+        art.src = shopLookGender === "f" ? "assets/create/hero3d/hero-f.webp" : "assets/create/hero3d/hero-m.webp";
+      }
       if (product.kind === "skin") {
         const def = CHAR_SKINS.find(skin => skin.id === product.skin);
         if (def) {
@@ -11543,10 +11678,24 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     if (!activeTab.cats || activeTab.cats.length <= 1) shopSubCategory = "전체";
     else if (shopSubCategory !== "전체" && !activeTab.cats.some(cat => cat[0] === shopSubCategory)) shopSubCategory = "전체";
 
-    const products = [
-      ...SHOP_SKUS.map(sku => ({...sku, category: sku.cat})),
-      ...SHOP_SOON_PRODUCTS,
-    ];
+    const lookItems = shopLookSkus();
+    /* 주인공 옷장 성별 토글의 처음 값 — 플레이어 성별 */
+    if (shopLookGender !== "m" && shopLookGender !== "f") {
+      const player = options.getPlayer ? options.getPlayer() : null;
+      shopLookGender = player && player.char && player.char.gender === "f" ? "f" : "m";
+    }
+    /* 상품 목록 — 겉모습 올인원 바로 뒤에 개별 외형 단품 79종을 이어 붙인다. */
+    const products = [];
+    for (const sku of SHOP_SKUS) {
+      const product = {...sku, category: sku.cat,
+        desc: sku.id === "look_all" ? shopLookAllDesc() : sku.desc};
+      products.push(product);
+      if (product.id === "look_all") {
+        for (const look of lookItems) products.push({...look, category: look.cat});
+      }
+    }
+    products.push(...SHOP_SOON_PRODUCTS);
+    const lookTotal = lookItems.reduce((sum, item) => sum + item.price, 0);
 
     /* 상단 배너 — 2027-01-01 슬림 개편: 6줄 설명 → 1줄 안내, 상태 배지는 오른쪽 컴팩트 알약 */
     const hero = node("div", "", "shop-hero");
@@ -11560,18 +11709,29 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     const filters = node("div", "", "shop-filters");
     filters.setAttribute("role", "group");
     filters.setAttribute("aria-label", "상품 분류");
+    /* 2027-01-01 개별 단품 개편 — 주인공 옷장 탭 전용 [남자]/[여자] 성별 토글.
+       겉모습 올인원은 성별과 무관하게 위 고정 카드로 항상 보여 준다. */
+    const genderBar = node("div", "", "shop-genderbar");
+    genderBar.setAttribute("role", "group");
+    genderBar.setAttribute("aria-label", "주인공 성별");
     const subFilters = node("div", "", "shop-subfilters");
     subFilters.setAttribute("role", "group");
     subFilters.setAttribute("aria-label", "세부 분류");
+    const pinnedGrid = node("ul", "", "shop-products shop-products-pinned");
+    pinnedGrid.setAttribute("aria-label", "공통 상품");
+    pinnedGrid.hidden = true;
     const grid = node("ul", "", "shop-products");
     grid.setAttribute("aria-label", "상품 목록");
 
     /* 카드 한 장 — 4열 슬림 카드: 그림 + (탭하면 상세) 이름 + 가격·[구매]/보유 상태.
-       분류명·긴 설명·테스트 안내는 카드에서 빼고 상세 팝업에 둔다. */
-    function buildCard(product) {
-      const card = node("li", "", "shop-product" + (product.kind ? " is-paid kind-" + product.kind : ""));
+       분류명·긴 설명·테스트 안내는 카드에서 빼고 상세 팝업에 둔다.
+       opts.pinned — 성별·카테고리 공통으로 맨 위에 걸리는 가로 카드(겉모습 올인원). */
+    function buildCard(product, opts = {}) {
+      const card = node("li", "", "shop-product" + (product.kind ? " is-paid kind-" + product.kind : "") + (opts.pinned ? " is-pinned" : ""));
       card.setAttribute("data-shop-sku", product.kind ? product.id : "");
       card.setAttribute("data-shop-cat", product.category || "");
+      if (product.lookGender) card.setAttribute("data-shop-look-gender", product.lookGender);
+      if (product.lookGroup) card.setAttribute("data-shop-look-group", product.lookGroup);
       let skinGrade = 0;
       if (product.kind === "skin") {
         /* 상점 스킨 카드에도 진급 등급 색을 같은 규칙으로 입힌다 — 그 장수의 지금 등급. */
@@ -11587,6 +11747,14 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       const info = node("div", "", "shop-product-info");
       info.append(node("h4", product.name));
       if (skinGrade) info.append(node("span", product.char + " · " + rankUpLabel(skinGrade), "shop-rank-chip " + rankUpClass(skinGrade)));
+      /* 개별 외형 단품 — 이름 밑에 작은 성별 쩜(전체 탭에서도 남/여 구분이 되게) */
+      if (product.kind === "look" && product.lookItem) {
+        info.append(node("span", product.lookShared ? "공용" : product.genderLabel, "shop-look-gender"
+          + (product.lookShared ? " is-shared" : (product.lookGender === "f" ? " is-f" : " is-m"))));
+      }
+      if (opts.pinned) {
+        info.append(node("small", "잠긴 외형 " + lookItems.length + "종 · 단품 합계 " + lookTotal.toLocaleString("ko-KR") + "다이아", "shop-pinned-note"));
+      }
       main.append(productArtNode(product), info);
       main.addEventListener("click", () => openShopDetail(product, main));
       card.append(main);
@@ -11615,12 +11783,34 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       const artWrap = node("div", "", "shop-detail-art kind-" + (product.kind || "soon"));
       artWrap.append(productArtNode(product));
       card.append(closeBtn, artWrap,
-        node("span", product.category, "shop-detail-cat"),
+        node("span", product.catLabel || product.category, "shop-detail-cat"),
         node("h3", product.name, "shop-detail-name"),
         node("p", product.description || product.desc || "", "shop-detail-desc"));
       if (product.kind === "skin") {
         const grade = rankUpGradeOf(liveBusiness, product.char);
         card.append(node("span", product.char + " · " + rankUpLabel(grade), "shop-rank-chip shop-detail-rank " + rankUpClass(grade)));
+      }
+      if (product.kind === "part" && Array.isArray(product.chars) && product.chars.length) {
+        /* 2027-01-01 #73602 — 10상시 10인 세트 상세에 멤버 10명을 5열×2행 미니 그리드로 보여 준다. */
+        const members = shopSangsiMembers(product.chars);
+        const miniHead = node("div", "", "sangsi-mini-head");
+        miniHead.append(node("b", "10상시 멤버"), node("small", members.length + "명"));
+        const miniGrid = node("div", "", "sangsi-mini-grid");
+        miniGrid.setAttribute("role", "list");
+        miniGrid.setAttribute("aria-label", "10상시 멤버 " + members.length + "명");
+        for (const member of members) {
+          const cell = node("div", "", "sangsi-mini");
+          cell.setAttribute("role", "listitem");
+          cell.setAttribute("data-sangsi-member", member.name);
+          const miniArt = node("img", "", "sangsi-mini-art");
+          miniArt.src = member.sdImage || member.portraitImage;
+          miniArt.alt = member.name + " 캐릭터";
+          miniArt.decoding = "async";
+          miniArt.draggable = false;
+          cell.append(miniArt, node("b", member.name, "sangsi-mini-name"));
+          miniGrid.append(cell);
+        }
+        card.append(miniHead, miniGrid);
       }
       if (!product.kind) card.append(node("span", "출시 예정", "shop-product-status shop-detail-status"));
       else card.append(shopPaidBlock(liveBusiness, product, false, true));
@@ -11643,14 +11833,58 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     function visibleProducts() {
       if (shopCategory === "전체") return products;
       const cats = activeTab.cats || [];
-      if (shopSubCategory !== "전체") return products.filter(product => product.category === shopSubCategory);
-      return products.filter(product => cats.some(cat => cat[0] === product.category));
+      let list = products;
+      if (activeTab.lookTab) {
+        /* 주인공 옷장 탭 — 겉모습 올인원은 위 고정 카드로 빠지고(공통), 나머지는 성별 토글로 거른다.
+           피부처럼 남녀 공용(lookGender:"shared")인 단품·SD 액세서리·사무실·인테리어는 둘 다에 보인다. */
+        list = list.filter(product => !(product.kind === "look" && product.id === "look_all"));
+        list = list.filter(product => product.lookGender === undefined || product.lookGender === "shared" || product.lookGender === shopLookGender);
+        /* 카테고리 칩 순서(헤어·상의·하의·얼굴·피부·수염·메이크업·신발)로 줄 세운다 — 얼굴형 다음에 피부. */
+        const catOrder = ["헤어", "상의", "하의", "얼굴·피부", "수염·메이크업", "신발"];
+        const groupRank = {face: 0, skin: 1};
+        const rankOf = product => product.kind === "look" && product.lookItem
+          ? catOrder.indexOf(product.category) * 10 + (groupRank[product.lookGroup] || 0)
+          : 9999;
+        list = list.slice().sort((a, b) => rankOf(a) - rankOf(b));
+      }
+      if (shopSubCategory !== "전체") return list.filter(product => product.category === shopSubCategory);
+      return list.filter(product => cats.some(cat => cat[0] === product.category));
     }
     function paintGrid() {
       const visible = visibleProducts();
-      grid.replaceChildren(...visible.map(buildCard));
+      /* 겉모습 올인원 — 주인공 옷장 탭에서는 성별·카테고리와 무관하게 맨 위 가로 카드로 고정한다. */
+      const pinned = activeTab.lookTab ? products.find(product => product.kind === "look" && product.id === "look_all") : null;
+      pinnedGrid.hidden = !pinned;
+      pinnedGrid.replaceChildren(...(pinned ? [buildCard(pinned, {pinned: true})] : []));
+      grid.replaceChildren(...visible.map(product => buildCard(product)));
       grid.setAttribute("data-shop-count", String(visible.length));
       paintAllGoldQty();
+    }
+    /* 성별 토글 — 주인공 옷장 탭에서만 보인다. 숫자는 단품 수(남 45 = 남자 전용 39 + 피부 6 / 여 40). */
+    function paintGenderBar() {
+      genderBar.replaceChildren();
+      if (!activeTab.lookTab) { genderBar.hidden = true; return; }
+      genderBar.hidden = false;
+      const counts = {
+        m: lookItems.filter(item => item.lookGender !== "f").length,
+        f: lookItems.filter(item => item.lookGender !== "m").length,
+      };
+      genderBar.append(node("span", "성별", "shop-gender-label"));
+      for (const entry of [["m", "남자"], ["f", "여자"]]) {
+        const btn = node("button", "", "shop-gender-btn");
+        btn.type = "button";
+        btn.setAttribute("data-shop-gender", entry[0]);
+        btn.setAttribute("aria-pressed", String(shopLookGender === entry[0]));
+        btn.setAttribute("aria-label", "주인공 " + entry[1] + " 외형 보기 · " + counts[entry[0]] + "종");
+        btn.append(node("span", entry[1], "shop-gender-name"), node("b", String(counts[entry[0]]), "shop-gender-count"));
+        btn.addEventListener("click", () => {
+          if (shopLookGender === entry[0]) return;
+          shopLookGender = entry[0];
+          paintGenderBar();
+          paintGrid();
+        });
+        genderBar.append(btn);
+      }
     }
     function paintSubFilters() {
       const cats = activeTab.cats || [];
@@ -11676,6 +11910,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
         shopSubCategory = "전체";
         activeTab = tab;
         for (const other of tabButtons) other.setAttribute("aria-pressed", String(other === filter));
+        paintGenderBar();
         paintSubFilters();
         paintGrid();
       });
@@ -11684,9 +11919,10 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       tabButtons.push(filter);
       filters.append(filter);
     }
+    paintGenderBar();
     paintSubFilters();
     paintGrid();
-    body.append(hero, filters, subFilters, grid);
+    body.append(hero, filters, genderBar, subFilters, pinnedGrid, grid);
     /* 그리드를 패널에 붙인 뒤에 칠해야 카드의 골드 수량 UI 를 찾을 수 있다 */
     paintAllGoldQty();
   }
@@ -20221,10 +20457,20 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       return;
     }
     const styles = getStyles();
-    const catalog = {...CLOSET_ITEMS[owner.gender]};
+    /* 2027-01-01 — 예전에는 CLOSET_ITEMS 의 상의·하의를 잠금을 보지 않고 통째로 보여 줘
+       잠긴 옷도 입을 수 있었다. 이제는 getStyles 가 거른 항목(각 카테고리 앞 3칸 무료 + 산 단품·옛 팩·올인원,
+       그리고 지금 입고 있는 옷)만 남긴다. */
+    const ownedIds = {};
+    for (const g of styles) ownedIds[g.key] = new Set((g.items || []).map(item => item.id));
+    const catalog = {};
+    for (const key of ["top", "bottom"]) {
+      const list = (CLOSET_ITEMS[owner.gender][key] || []).filter(item => !ownedIds[key] || ownedIds[key].has(item.id));
+      catalog[key] = list.length ? list : (styles.find(g => g.key === key) || {items: []}).items;
+    }
     for (const g of styles) if (!catalog[g.key]) catalog[g.key] = g.items;
     const extra = styles.find(g => g.key === "accessory");
-    const salon = styles.filter(g => ["hair","face","beard","make"].includes(g.key));
+    /* 미용실 — 2027-01-01부터 피부·신발 탭도 연다(상점에서 산 피부 톤·신발을 옷장에서 바로 쓸 수 있게). */
+    const salon = styles.filter(g => ["hair","face","skin","beard","make","shoes"].includes(g.key));
     const wrap = node("div", "", "closet-root");
 
     const stage = node("div", "", "closet-stage");

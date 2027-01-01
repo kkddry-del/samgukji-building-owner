@@ -1162,7 +1162,7 @@ img,svg{display:block;}
 }
 
 </style>
-<link rel="stylesheet" href="beta.css?v=shop-tabs-0101">
+<link rel="stylesheet" href="beta.css?v=sangsi-stage-0101">
 <link rel="stylesheet" href="influencer-phone.css?v=1">
 <link rel="stylesheet" href="model-live.css?v=1225">
 <link rel="stylesheet" href="event-booking.css?v=batch-1223">
@@ -1192,7 +1192,7 @@ img,svg{display:block;}
 <link rel="stylesheet" href="busking.css?v=1218-night">
 <!-- 캐릭터 승급(직급 5단계: 알바·사원·대리·과장·사장) 등급별 모습 — 2026-12-15 -->
 <link rel="stylesheet" href="rankup.css?v=rankup-crop-0101">
-<link rel="stylesheet" href="shop-paid.css?v=shop-buy-fx-0101">
+<link rel="stylesheet" href="shop-paid.css?v=sangsi-stage-0101">
 <!-- 점장·직원 SD 액세서리(펫 6종 + 사원증 2종 + 커피·텀블러 6종, 기존 3종 잠금 · 머그컵 김) — SD 겹쳐 그리기 · 상태창 칸 · 유료 잠금 — 2026-12-27 -->
 <link rel="stylesheet" href="staff-accessories.css?v=badge-pos-0101">
 <!-- 메인 화면 수관의 작은 새(초록·분홍·빨강·파랑) — 앉기·날아가기·누르면 짹짹 — 2026-12-29 -->
@@ -1541,8 +1541,8 @@ img,svg{display:block;}
 #betaPanel .cm-side{min-width:0;padding:0}
 #betaPanel .cm-row{flex-wrap:wrap;gap:3px;font-size:11px}
 #betaPanel .salon-open,.salon-tabs button{background:#242322;color:#fff;min-height:38px;border:0;border-radius:7px;font-size:13px;padding:5px 8px;cursor:pointer}
-.salon-tabs{display:flex;gap:5px;padding:6px 0}
-.salon-tabs button{flex:1;background:#eee;color:#222}
+.salon-tabs{display:flex;flex-wrap:wrap;gap:5px;padding:6px 0}
+.salon-tabs button{flex:1 1 auto;min-width:0;padding-inline:6px;font-size:12px;white-space:nowrap;background:#eee;color:#222}
 .salon-tabs button[aria-pressed=true]{background:#222;color:#fff}
 #betaPanel .closet-collection .closet-mirror{display:block;padding:0;margin-bottom:5px}
 #betaPanel .closet-collection .look-room{height:clamp(110px,26dvh,210px);max-width:300px;margin:auto}
@@ -2663,7 +2663,7 @@ img,svg{display:block;}
 </style>
 <script src="scout-characters.js?v=scout-portrait-colors-1221"></script>
 <script src="energy.js?v=energy-short-0101"></script>
-<script src="management.js?v=ch78-bundle-0101"></script>
+<script src="management.js?v=sangsi-stage-0101"></script>
 <script src="guide.js?v=bundle-0101e"></script>
 <script src="story.js?v=loan80m-rate15-0101"></script>
 <!-- 메인 스토리 퀘스트 13장 · 메인 92 · 서브 39 · 서브서브 80 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
@@ -3339,22 +3339,26 @@ img,svg{display:block;}
   /* ── 유료 외형 잠금 스위치 (2026-12-19 현민 님 "테스트해 보게 일단 풀어 놔, 잠그지 말고") ──
      · TEST_ALL_LOOKS_OPEN = true  → 테스트 기간: 잠겨 있던 유료 외형(남 45 · 여 40종)까지 전부 열어 둔다.
      · false 로 바꾸면 다시 잠근다 — 각 종류 무료 3종(index < 3)만 열리고, 나머지는
-       상점에서 산 팩(business.iap.purchases)에 든 것만 열린다(window.SGBPaid.lookUnlocked).
-     ※ 상점 유료 콘텐츠·가격·SKU 표는 management.js 의 SHOP_SKUS 한 곳에 있다. */
+       상점에서 산 외형(옛 묶음 팩 · 겉모습 올인원 · 2027-01-01 개별 단품)에 든 것만 열린다(window.SGBPaid.lookUnlocked).
+     ※ 상점 유료 콘텐츠·가격·SKU 표는 management.js 의 SHOP_SKUS · shopLookSkus 한 곳에 있다. */
   var TEST_ALL_LOOKS_OPEN = true;
   /* SD 액세서리(staff-accessories.js)가 같은 스위치를 읽는 통로 — 이 스크립트는 함수 안이라 밖에서 직접 못 본다 (2026-12-19) */
   window.SGBTestLooksOpen = function(){ return Boolean(TEST_ALL_LOOKS_OPEN); };
+  /* 2027-01-01 — management.js(상점)가 이 외형 목록으로 개별 단품 SKU 를 만든다.
+     카테고리 key·항목 id·이름·순서만 그대로 넘긴다(잠금 상태는 applyLookLocks 가 계속 다시 칠한다). */
+  window.SGBLookGroups = function(){ return {m: GROUPS_M, f: GROUPS_F}; };
   var GROUPS_BY_GENDER = {m: GROUPS_M, f: GROUPS_F};
-  function lookOwned(groupKey){
+  /* 항목 하나만 샀어도 그 항목만 열린다 — 옛 팩·올인원은 카테고리 전체를 연다(lookUnlocked). */
+  function lookOwned(groupKey, itemId, gender){
     if (TEST_ALL_LOOKS_OPEN) return true;
     return !!(window.SGBPaid && typeof window.SGBPaid.lookUnlocked === "function"
-      && window.SGBPaid.lookUnlocked(state.business, groupKey));
+      && window.SGBPaid.lookUnlocked(state.business, groupKey, itemId, gender));
   }
   function applyLookLocks(){
     ["m", "f"].forEach(function(gx){
       GROUPS_BY_GENDER[gx].forEach(function(group){
         group.items.forEach(function(item, index){
-          item.locked = index >= 3 && !lookOwned(group.key);
+          item.locked = index >= 3 && !lookOwned(group.key, item.id, gx);
         });
       });
     });
@@ -5420,9 +5424,12 @@ img,svg{display:block;}
         if (interior && typeof interior.refreshPlayer === "function") interior.refreshPlayer();
         return true;
       }
-      if (!["top","bottom","accessory","face","hair","beard","make"].includes(group)) return false;
+      if (!["top","bottom","accessory","face","hair","beard","make","skin","shoes"].includes(group)) return false;
       const target = group === "accessory" ? {items:wardrobeExtras} : curGroups(state.char).find(g => g.key === group);
-      if (!target || !target.items.some(item => item.id === id)) return false;
+      const chosen = target ? target.items.find(item => item.id === id) : null;
+      if (!chosen) return false;
+      /* 잠긴 외형은 옷장에서 입을 수 없다(무료 앞 3칸·산 단품·옛 팩만 — TEST_ALL_LOOKS_OPEN 동안은 전부 열림). */
+      if (chosen.locked && state.char[group] !== id) return false;
       if (state.char[group] === id) return false;
       state.char[group] = id;
       /* 예전 저장 구조의 outfit(한 벌) 값도 상의와 함께 맞춰 둔다. */

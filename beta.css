@@ -2570,17 +2570,17 @@ img.le-grass{
 @media (max-width: 374px) {
   .shop-filters .beta-action { font-size: 11.5px; letter-spacing: -0.035em; }
 }
-.shop-subfilters { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0; }
+.shop-subfilters { display: flex; flex-wrap: wrap; gap: 3px 4px; margin: 6px 0 0; }
 .shop-subfilters[hidden] { display: none; }
 .shop-sub-btn {
-  min-height: 26px;
-  padding: 2px 8px;
+  min-height: 25px;
+  padding: 2px 6px;
   border: 1px solid #d8c9b4;
   border-radius: 999px;
   background: #fffdf8;
   color: #5b4a66;
   font-family: inherit;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
   line-height: 1.1;
   white-space: nowrap;

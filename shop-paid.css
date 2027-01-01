@@ -478,3 +478,109 @@
   .shop-done-ok { height: 38px; margin-top: 10px; }
   .shop-done-spark.s2, .shop-done-spark.s4, .shop-done-spark.s7 { display: none; }
 }
+
+/* =========================================================================
+   2027-01-01 상점 후속 개편 (#73602 · #73614 · #73626 · #73638 · #73656)
+   -------------------------------------------------------------------------
+   · 10상시 10인 세트 상세 팝업 — 5열×2행 멤버 미니 그리드(.sangsi-mini-*)
+   · 주인공 옷장 — 개별 외형 단품 카드(.shop-look-art) · 성별 토글(.shop-genderbar)
+   · 겉모습 올인원 고정 가로 카드(.shop-product.is-pinned)
+   ========================================================================= */
+
+/* ── 10상시 10인 세트 상세 — 멤버 10명 미니 그리드 ── */
+.sangsi-mini-head {
+  display: flex; align-items: baseline; justify-content: center; gap: 5px; margin-top: 2px;
+}
+.sangsi-mini-head b { font: 900 11.5px/1.2 var(--font-sans, system-ui); color: #4d345f; letter-spacing: -.01em; }
+.sangsi-mini-head small { font: 800 10px/1.2 var(--font-sans, system-ui); color: #8a7a5c; }
+.sangsi-mini-grid {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin-top: 1px;
+}
+.sangsi-mini {
+  display: flex; flex-direction: column; align-items: center; min-width: 0;
+  padding: 4px 2px 3px; border: 1px solid #e3d3b8; border-radius: 9px;
+  background: linear-gradient(180deg, #fffaf0, #f5e9d2);
+}
+.sangsi-mini-art {
+  display: block; width: 100%; height: 56px; object-fit: contain; object-position: center bottom;
+  filter: drop-shadow(0 1px 1px rgba(60, 40, 10, .24));
+}
+.sangsi-mini-name {
+  margin-top: 2px; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  font: 800 9.5px/1.2 var(--font-sans, system-ui); color: #2c2036; white-space: nowrap;
+}
+
+/* ── 주인공 옷장 — [남자]/[여자] 성별 토글 ── */
+.shop-genderbar { display: flex; align-items: center; gap: 5px; margin: 7px 0 0; }
+.shop-genderbar[hidden] { display: none; }
+.shop-gender-label {
+  flex: none; padding: 0 2px 0 2px;
+  font: 900 10px/1 var(--font-sans, system-ui); color: #6a4e7a; letter-spacing: .04em;
+}
+.shop-gender-btn {
+  flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-width: 0; min-height: 32px; padding: 3px 6px; border-radius: 10px;
+  border: 1px solid #d6c5af; background: #fffaf3; color: #43324f;
+  font: 800 12px/1.1 var(--font-sans, system-ui); cursor: pointer; touch-action: manipulation;
+}
+.shop-gender-btn b {
+  font-size: 10px; font-weight: 900; opacity: .68; font-variant-numeric: tabular-nums;
+}
+.shop-gender-btn[aria-pressed="true"] {
+  border-color: #4d345f; background: #4d345f; color: #fff;
+  box-shadow: 0 2px 4px rgba(52, 30, 70, .22);
+}
+.shop-gender-btn[aria-pressed="true"] b { opacity: .92; }
+
+/* ── 개별 외형 단품 — 캐릭터 생성 화면과 같은 3D 부품 크롭 썸네일 ── */
+.shop-product-art.shop-look-art {
+  position: relative; display: block; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 42%, #f7ead2 0%, #e3cfae 60%, #cbb58f 100%);
+}
+.shop-look-art > .cc-crop { position: absolute; inset: 0; }
+.shop-done-art > .shop-look-art { position: relative; overflow: hidden; background: radial-gradient(ellipse at 50% 42%, #fffaf0 0%, #f6e6c8 62%, #e8d2aa 100%); }
+.shop-look-gender {
+  align-self: flex-start; max-width: 100%; padding: 0 5px 1px; border-radius: 999px;
+  border: 1px solid #c9b79a; background: #f6efe0; color: #6b5a3d;
+  font: 900 8.5px/1.5 var(--font-sans, system-ui); white-space: nowrap;
+}
+.shop-look-gender.is-f { border-color: #d9a3b4; background: #fdeef3; color: #8a3152; }
+.shop-look-gender.is-shared { border-color: #a9c1a0; background: #eef5e8; color: #3f6434; }
+
+/* ── 겉모습 올인원 — 옷장 탭 맨 위 가로 고정 카드 (성별·카테고리 공통) ── */
+.shop-products-pinned { grid-template-columns: minmax(0, 1fr); gap: 0; margin: 8px 0 0; }
+.shop-products-pinned[hidden] { display: none; }
+.shop-product.is-pinned {
+  flex-direction: row; align-items: stretch;
+  border-color: #c9a55f; background: linear-gradient(180deg, #fffdf7, #fbf1dc);
+  box-shadow: 0 1px 3px rgba(90, 60, 20, .14);
+}
+.shop-product.is-pinned .shop-card-main {
+  flex: 1 1 auto; flex-direction: row; align-items: center; gap: 9px;
+  width: auto; min-width: 0; padding: 7px 4px 7px 8px;
+}
+.shop-product.is-pinned .shop-product-art {
+  flex: none; width: 52px; height: 52px; aspect-ratio: auto;
+  border: 1px solid #dccbb2; border-radius: 9px; object-position: center 2%;
+}
+.shop-product.is-pinned .shop-product-info { flex: 1 1 auto; justify-content: center; padding: 0; gap: 2px; }
+.shop-product.is-pinned .shop-product-info h4 { min-height: 0; font-size: 13px; -webkit-line-clamp: 1; }
+.shop-pinned-note { font: 700 9.5px/1.3 var(--font-sans, system-ui); color: #7a6644; word-break: keep-all; }
+.shop-product.is-pinned .shop-paid {
+  flex: none; width: 74px; margin: 0; padding: 0 6px 0 7px;
+  justify-content: center; border-top: 0; border-left: 1px dashed #e0d2ba;
+}
+/* ── 겉모습 올인원 [구매] 버튼 — 단품 노란 버튼과 구분되는 딥 퍼플/플럼 그라데이션 · 슬림 크기 ──
+     2027-01-01 현민 님 (#73995 "올인원 구매버튼 색 다르게 해주고 줄여줘")
+     · 단품(.shop-buy 노란색)과 확실히 다른 딥 퍼플 + 흰 글씨, 금빛 광택·그림자 살짝
+     · 가격(◆ 790) 아래에 아담하게(min-height 28px · min-width 58px · padding 5px 12px · 11.5px) */
+.shop-product.is-pinned .shop-paid .shop-buy {
+  flex: 0 0 auto; width: auto; min-width: 58px; min-height: 28px;
+  align-self: center; padding: 5px 12px; border-radius: 8px;
+  border: 1px solid #2d1e44;
+  color: #fff8ee; font-size: 11.5px; line-height: 1.1; letter-spacing: .01em;
+  background: linear-gradient(180deg, #4f3970 0%, #372652 100%);
+  box-shadow: 0 1px 0 rgba(255, 228, 168, .34) inset, 0 2px 4px rgba(45, 30, 68, .30);
+}
+.shop-product.is-pinned .shop-paid .shop-buy:hover { filter: brightness(1.1); }
+.shop-product.is-pinned .shop-paid .shop-buy:active { transform: translateY(1px); }
