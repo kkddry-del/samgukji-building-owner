@@ -13587,7 +13587,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
           slots.append(trigger);
           return;
         }
-        const price = Math.floor(ECONOMY.gardenPlotBuy * 70 / 100);
+        /* 2027-01-02 현민 님 — 밭 되팔기 70% → 75% (1,500만 × 75% = 1,125만). */
+        const price = Math.floor(ECONOMY.gardenPlotBuy * 75 / 100);
         const trigger = node("button", number + " · 소유", "owned");
         trigger.type = "button";
         trigger.append(node("span", "판매", "sale-label"));
@@ -13598,7 +13599,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
           const confirm = node("div", "", "farm-sale");
           const planted = Boolean(business.gardenPlots?.[index]?.crop);
           confirm.append(node("strong", label + " 부지를 판매할까요?"),
-            node("small", "받을 금액 " + formatWon(price) + " · 매입가의 70%"));
+            node("small", "받을 금액 " + formatWon(price) + " · 매입가의 75%"));
           if (planted) confirm.append(node("small", "판매하면 이 칸의 작물이 사라집니다. 보관하려면 먼저 수확하세요.", "sale-warning"));
           const cancel = button("취소", () => { confirm.remove(); trigger.focus(); });
           const sell = button("판매 확정", () => {
