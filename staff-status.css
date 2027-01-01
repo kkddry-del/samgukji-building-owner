@@ -518,10 +518,56 @@
   0%, 100% { box-shadow: none; }
   35% { box-shadow: 0 0 8px 3px rgba(255, 196, 64, .5); }
 }
-.sgf-flash { margin: 8px 0 0; padding: 7px 9px; border-radius: 9px; border: 1px solid rgba(28, 107, 63, .35); background: #eef8f1; color: #1c6b3f; font-size: 12px; font-weight: 800; line-height: 1.4; word-break: keep-all; }
+/* 2027-01-01 현민 님 — 먹인 결과 문구는 잠깐 반짝(shimmer/glow + 살짝 팝인) 떴다가 약 2.2초 뒤
+   부드럽게 접히며 사라진다(management.js 의 startFlashLife · FEED_FLASH_MS).
+   · 보이는 동안: .is-showing → 팝인(sgf-flash-pop) + 금빛 번쩍임(sgf-flash-glow) + 지나가는 빛줄기(::after)
+   · 사라질 때: .is-leaving → opacity 0 · max-height 0 으로 자리까지 접힘(transition) → 끝나면 hidden */
+.sgf-flash {
+  position: relative; overflow: hidden; box-sizing: border-box;
+  margin: 8px 0 0; padding: 7px 9px; border-radius: 9px; border: 1px solid rgba(28, 107, 63, .35);
+  background: #eef8f1; color: #1c6b3f; font-size: 12px; font-weight: 800; line-height: 1.4; word-break: keep-all;
+  max-height: 96px;
+  transition: max-height .32s ease-in, margin-top .32s ease-in, padding-top .32s ease-in, padding-bottom .32s ease-in,
+    border-top-width .32s ease-in, border-bottom-width .32s ease-in, opacity .28s ease-in, transform .32s ease-in;
+}
 .sgf-flash[hidden] { display: none; }
 .sgf-flash.is-warn { border-color: rgba(168, 36, 27, .35); background: #fff1ec; color: #a8241b; }
 .sgf-flash.is-up { border-color: rgba(183, 138, 60, .65); background: #fff5da; color: #6b4a12; }
+.sgf-flash.is-showing {
+  animation: sgf-flash-pop .4s cubic-bezier(.2, .9, .3, 1.3) both, sgf-flash-glow 1.1s ease-out .1s 2;
+}
+.sgf-flash.is-showing::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, .9) 44%, rgba(255, 246, 205, .8) 52%, transparent 78%);
+  transform: translateX(-120%);
+  animation: sgf-flash-sweep .95s ease-out .06s both;
+}
+@keyframes sgf-flash-pop {
+  0% { opacity: 0; transform: translateY(-4px) scale(.94); }
+  60% { opacity: 1; transform: translateY(0) scale(1.035); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes sgf-flash-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(240, 180, 60, 0); }
+  30% { box-shadow: 0 0 12px 3px rgba(255, 196, 64, .85), 0 0 0 3px rgba(255, 226, 140, .45); }
+}
+@keyframes sgf-flash-sweep {
+  0% { transform: translateX(-120%); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateX(120%); opacity: 0; }
+}
+.sgf-flash.is-leaving {
+  opacity: 0; transform: translateY(-3px) scale(.97);
+  max-height: 0; margin-top: 0; padding-top: 0; padding-bottom: 0;
+  border-top-width: 0; border-bottom-width: 0;
+  pointer-events: none; animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sgf-flash { transition-duration: .01s; }
+  .sgf-flash.is-showing { animation: none; }
+  .sgf-flash.is-showing::after { display: none; animation: none; }
+}
 
 /* ---------- 2026-12-26(2차) 선택한 작물 트레이 + [모두 먹기] (작물 목록 바로 위) ---------- */
 .sgf-tray {

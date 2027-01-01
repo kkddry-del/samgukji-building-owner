@@ -19141,6 +19141,16 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     let lastGain = null;         /* 방금 먹여 오른 수치 — 다음 선택 전까지 게이지 위에 보인다 */
     let expectedExp = 0;         /* 트레이에 담긴 것을 실제로 먹일 때 오르는 EXP (previewStaffFeedBatch) */
     let sparkTimer = 0;
+    /* 2027-01-01 현민 님 — "레벨업 작물 사용할때 나오는 문구 잠깐 나왔다가 반짝하는 효과 넣어주고 사라지게 …
+       계속 있으니까 레벨업할때 현재 레벨이랑 사용전 레벨이 같이 있어서 헷깔려"
+       결과 문구(.sgf-flash)는 2.2초 반짝 떴다가 0.34초 접히며 사라지고, 그 뒤 상단 수치(.sgf-lv-text)도
+       「사용 전 → 현재」를 지우고 현재 EXP 만 남긴다. 연달아 먹이면 타이머를 취소하고 처음부터 다시 반짝인다. */
+    const FEED_FLASH_MS = 2200;
+    const FEED_FLASH_OUT_MS = 340;
+    let flashTimer = 0;          /* 결과 문구가 사라지기 시작하는 타이머 */
+    let flashHideTimer = 0;      /* 접힘이 끝난 뒤 hidden 처리하는 타이머 */
+    let flashSeq = 0;            /* 연달아 먹일 때 이전 타이머 무시용 */
+    let lastFocusSel = null;     /* 사라질 때 refresh 로 초점을 돌려 줄 선택자 */
 
     function keyOf(entry) { return entry.group + ":" + entry.key; }
     function targetOf(key) {
@@ -19259,6 +19269,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     }
 
     function refresh(focusSel) {
+      if (focusSel) lastFocusSel = focusSel;
       const live = getBusiness();
       const info = staffStatusInfo(live, name);
       if (!info) { closeStaffFeedDialog(); return; }
@@ -19510,12 +19521,44 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       lastGain = null;
       refresh('[data-feed-' + (delta > 0 ? "plus" : "minus") + '="' + key + '"]');
     }
+    function clearFlashTimers() {
+      window.clearTimeout(flashTimer);
+      window.clearTimeout(flashHideTimer);
+      flashTimer = 0;
+      flashHideTimer = 0;
+    }
+    /* 결과 문구를 반짝 띄운 뒤 잠깐 보여 주고 접어서 숨긴다. 부를 때마다 처음부터 다시(연달아 먹이기). */
+    function startFlashLife() {
+      const seq = ++flashSeq;
+      clearFlashTimers();
+      flash.hidden = false;
+      flash.classList.remove("is-leaving", "is-showing");
+      flash.style.maxHeight = "";
+      void flash.offsetWidth;   /* 반짝임 애니메이션을 처음부터 다시 재생 */
+      flash.classList.add("is-showing");
+      flash.style.maxHeight = flash.offsetHeight + "px";
+      flashTimer = window.setTimeout(() => {
+        if (seq !== flashSeq) return;
+        flash.classList.remove("is-showing");
+        flash.classList.add("is-leaving");
+        flash.style.maxHeight = "0px";
+        /* 상단 수치도 「사용 전 → 현재」를 지우고 현재 Lv.·현재 EXP 만 남긴다. */
+        if (lastGain) { lastGain = null; refresh(lastFocusSel); }
+        flashHideTimer = window.setTimeout(() => {
+          if (seq !== flashSeq) return;
+          flash.hidden = true;
+          flash.classList.remove("is-leaving", "is-showing");
+          flash.style.maxHeight = "";
+        }, FEED_FLASH_OUT_MS);
+      }, FEED_FLASH_MS);
+    }
     function showResult(text, leveled) {
       flash.hidden = false;
       flash.classList.remove("is-warn");
       flash.classList.toggle("is-up", leveled);
       flash.textContent = text;
       message = text;
+      startFlashLife();
       if (leveled) { leveledInSheet = true; playLevelUpFx(); }
       onChange();
       const live = getBusiness();
@@ -19528,10 +19571,15 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (leveled && panel === "staff" && dialog.open && renderers[panel]) render();
     }
     function showWarn(text) {
+      /* 경고 문구는 결과 문구와 달리 남겨 둔다 — 걸려 있던 결과 숨김 타이머만 거둔다. */
+      clearFlashTimers();
+      flashSeq += 1;
       flash.hidden = false;
-      flash.classList.remove("is-up");
+      flash.classList.remove("is-up", "is-leaving", "is-showing");
+      flash.style.maxHeight = "";
       flash.classList.add("is-warn");
       flash.textContent = text;
+      if (lastGain) { lastGain = null; refresh(lastFocusSel); }
     }
     function rememberGain(result, live) {
       result.capTitle = rankUpLabel(rankUpGradeOf(live, name));
@@ -19587,6 +19635,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     });
     sheet.addEventListener("close", () => {
       window.clearTimeout(sparkTimer);
+      clearFlashTimers();
+      flashSeq += 1;
       if (staffFeedDialog && staffFeedDialog.sheet === sheet) staffFeedDialog = null;
       sheet.remove();
       if (leveledInSheet && dialog.open && (panel === "staff-status" || panel === "staff")) render();
