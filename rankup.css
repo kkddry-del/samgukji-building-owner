@@ -448,6 +448,21 @@
 }
 .st-rankupbox .ru-buy:hover { filter: brightness(1.03); }
 .st-rankupbox .ru-buy:active { transform: translateY(1px); }
+/* 2027-01-01 현민 님(#72261) — 진급 화면 「레벨」 줄(모자랄 때) 맨 오른쪽 [작물 레벨업].
+   [월급인상]·[재료 구입]보다 한눈에 띄는 연두 알약 버튼 — 누르면 그 직원의 작물 레벨 올리기 창이
+   진급 화면 위에 겹쳐 열리고, 레벨이 오르면 이 줄의 숫자와 ✓/✗가 바로 바뀐다. */
+.st-rankupbox .ru-feed {
+  flex: none; margin-left: 2px; padding: 3px 8px; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: 9.5px; font-weight: 900; line-height: 1.2; white-space: nowrap;
+  border: 1px solid #5f9636; color: #23430f;
+  background: linear-gradient(180deg, #eefbc9, #c4e78a);
+  box-shadow: 0 1px 0 #86ac4f, inset 0 1px 0 rgba(255, 255, 255, .7);
+}
+.st-rankupbox .ru-feed:hover { filter: brightness(1.03); }
+.st-rankupbox .ru-feed:active { transform: translateY(1px); box-shadow: none; }
+.st-rankupbox .ru-feed:focus-visible { outline: 2px solid #1c6f68; outline-offset: 2px; }
+/* [작물 레벨업]이 붙은 레벨 줄만 — 수치는 오른쪽으로 붙여 버튼과 나란히 세운다(기존 [재료 구입] 줄은 그대로). */
+.st-rankupbox .ru-req li.is-feedable .ru-right { margin-left: auto; }
 
 /* 바로 구입·인상하는 작은 창 — 진급 조건에서 열린다. */
 .ru-buy-dialog {

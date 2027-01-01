@@ -8692,8 +8692,23 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
          오른쪽 끝 [재료 구입]을 달고, 누르면 부족분을 바로 사는 작은 창이 뜬다. */
       if (action) { item.classList.add("is-buyable"); item.append(action); }
       list.append(item);
+      return item;
     };
-    row(plan.levelOk, "레벨", "Lv." + plan.level + " / Lv." + req.level);
+    /* 2027-01-01 현민 님(#72261): "진급 화면에서도 바로 레벨업 할수 있게 레벨칸 제일 우측에
+       작물로 레벨업 버튼 하나 만들자" — 레벨 조건이 모자랄 때(✗)만 레벨 줄 맨 오른쪽에
+       [작물 레벨업]을 달고, 누르면 그 직원의 작물·식자재 레벨 올리기 창을 이 진급 화면 위에
+       겹쳐 연다. 먹여서 레벨이 오르면 진급 패널을 다시 그려 Lv·조건이 바로 갱신되고,
+       레벨 조건을 채우면(✓) 버튼은 깔끔하게 사라진다. */
+    let feedBtn = null;
+    if (!plan.levelOk) {
+      feedBtn = node("button", "작물 레벨업", "ru-feed");
+      feedBtn.type = "button";
+      feedBtn.setAttribute("data-rank-feed", entry.name);
+      feedBtn.setAttribute("aria-label", entry.name + " 작물·식자재로 레벨 올리기 · Lv." + plan.level + " / Lv." + req.level);
+      feedBtn.addEventListener("click", () => openStaffFeedDialog(entry.name, feedBtn));
+    }
+    const levelRow = row(plan.levelOk, "레벨", "Lv." + plan.level + " / Lv." + req.level, "", feedBtn);
+    if (feedBtn) levelRow.classList.add("is-feedable");
     /* 월급인상 누적이 모자랄 때 그 줄 오른쪽 끝 [월급인상] — 누르면 바로 인상하는 창이 뜬다
        (2026-12-18 현민 님: "월급 인상 누적 모자라면 바로 창 띄워서 우측에 버튼 하나 만들어서"). */
     let raiseBtn = null;
@@ -19507,6 +19522,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (panel === "staff-status" && dialog.open && typeof statusLiveTick === "function") {
         try { statusLiveTick(live); } catch (error) { /* 다음 틱에 */ }
       }
+      /* 2027-01-01 — 직원 관리 [진급] 화면의 [작물 레벨업]으로 연 경우: 레벨이 오르면 그 뒤
+         진급 패널을 바로 다시 그려 「Lv.6 → Lv.7 / Lv.14」와 ✓/✗·[진급하기]가 즉시 갱신되게 한다.
+         (진급 화면은 스스로 주기 갱신을 하지 않으므로 여기서 한 번 그려 준다.) */
+      if (leveled && panel === "staff" && dialog.open && renderers[panel]) render();
     }
     function showWarn(text) {
       flash.hidden = false;
@@ -19570,8 +19589,11 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       window.clearTimeout(sparkTimer);
       if (staffFeedDialog && staffFeedDialog.sheet === sheet) staffFeedDialog = null;
       sheet.remove();
-      if (leveledInSheet && panel === "staff-status" && dialog.open) render();
-      const back = document.querySelector('[data-level-feed="' + name.replace(/"/g, "") + '"]');
+      if (leveledInSheet && dialog.open && (panel === "staff-status" || panel === "staff")) render();
+      /* 레벨을 올리지 않고 닫았으면 진급 화면의 [작물 레벨업] 버튼으로 초점을 돌려준다. */
+      const safeName = name.replace(/"/g, "");
+      const back = document.querySelector('[data-level-feed="' + safeName + '"]')
+        || document.querySelector('[data-rank-feed="' + safeName + '"]');
       if (back && back.isConnected) back.focus({preventScroll: true});
       else if (trigger && trigger.isConnected) trigger.focus({preventScroll: true});
     }, {once: true});
