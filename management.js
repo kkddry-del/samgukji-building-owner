@@ -7219,7 +7219,9 @@ const CHAR_SKINS = [
         [성별 변경] 버튼과 상점 [입히기]/[벗기기]가 원본 ↔ TS 를 즉시 오간다.
       · 1차 5종: 제갈량(여→남) · 주유(남→여) · 여포(남→여) · 초선(여→남) · 동탁(남→여).
       · 2차-A 5종: 조조 · 유비 · 관우 · 장비 · 손권(모두 남→여).
-      · 2차-B 5종: 사마의(남→여) · 곽가(남→여) · 대교(여→남) · 소교(여→남) · 견희(여→남). */
+      · 2차-B 5종: 사마의(남→여) · 곽가(남→여) · 대교(여→남) · 소교(여→남) · 견희(여→남).
+      · 3차-A 5종: 조운 · 마초 · 황충 · 감녕 · 손책(모두 남→여).
+      · 3차-B 5종: 순욱 · 육손 · 강유 · 태사자 · 하후돈(모두 남→여). */
 const TS_SKINS = [
   {id: "ts_zhuge", char: "제갈량", name: "제갈량 · TS 에디션",
     desc: "반묶음 검은 머리와 둥근 안경은 그대로, 감청 정장을 멋지게 차려입은 청년 학사. 백우선의 차분한 카리스마를 날렵한 남성미로.",
@@ -7283,6 +7285,50 @@ const TS_SKINS = [
     desc: "어깨까지 흐르는 갈색 웨이브 머리의 고혹적인 냉미남. 아이보리 수트를 차려입고 향수병을 든 우아한 분위기.",
     price: 290, image: "assets/skins/견희-ts.webp",
     fullImage: "assets/skins/견희-ts-full.webp", sdImage: "assets/skins/견희-ts-sd.webp"},
+  /* 2027-01-01 3차-A 5종 (조운·마초·황충·감녕·손책) — 원본 모두 남성이라 여성 TS 로 반전.
+     원본 그림(호텔 로비 경호·복싱 체육관·양궁장·요트 선착장·스타트업 사무실)과 직업·복장·소품은 그대로 두고 성별만 바꿨다. */
+  {id: "ts_zhaoyun", char: "조운", name: "조운 · TS 에디션",
+    desc: "단정한 검은 머리에 낮게 묶은 똥머리와 흰 블레이저, 이어피스와 무전기. 호텔 로비를 지키는 냉철한 여성 경호 팀장 — 맡은 현장은 절대 비우지 않는다.",
+    price: 290, image: "assets/skins/조운-ts.webp",
+    fullImage: "assets/skins/조운-ts-full.webp", sdImage: "assets/skins/조운-ts-sd.webp"},
+  {id: "ts_machao", char: "마초", name: "마초 · TS 에디션",
+    desc: "붉은 머리끈으로 높이 묶은 갈색 포니테일과 붉은 복싱 글러브. 링 위에서 누구에게도 지지 않는 열정적인 여성 복싱 관장.",
+    price: 290, image: "assets/skins/마초-ts.webp",
+    fullImage: "assets/skins/마초-ts-full.webp", sdImage: "assets/skins/마초-ts-sd.webp"},
+  {id: "ts_huangzhong", char: "황충", name: "황충 · TS 에디션",
+    desc: "은발을 우아하게 묶어 올린 노련한 여성 명사수. 네이비 폴로와 활을 든 모습 그대로, 나이를 잊은 집념은 흔들림 없다.",
+    price: 290, image: "assets/skins/황충-ts.webp",
+    fullImage: "assets/skins/황충-ts-full.webp", sdImage: "assets/skins/황충-ts-sd.webp"},
+  {id: "ts_ganning", char: "감녕", name: "감녕 · TS 에디션",
+    desc: "그을린 피부와 흰 선장 모자, 파란 폴로에 밧줄을 멘 쾌활한 여성 요트 투어 캡틴. 방울 소리 대신 밝은 웃음이 먼저 온다.",
+    price: 290, image: "assets/skins/감녕-ts.webp",
+    fullImage: "assets/skins/감녕-ts-full.webp", sdImage: "assets/skins/감녕-ts-sd.webp"},
+  {id: "ts_sunce", char: "손책", name: "손책 · TS 에디션",
+    desc: "삐죽 선 짧은 흑발과 오렌지 후드, 앞을 가리키는 당찬 미소. 스타트업 사무실에서 지점을 세 배로 늘린 여성 창업가.",
+    price: 290, image: "assets/skins/손책-ts.webp",
+    fullImage: "assets/skins/손책-ts-full.webp", sdImage: "assets/skins/손책-ts-sd.webp"},
+  /* 2027-01-01 3차-B 5종 (순욱·육손·강유·태사자·하후돈) — 원본 모두 남성이라 여성 TS 로 반전.
+     인사 컨설팅·데이터 분석·편의점·클레이사격장·자동차 정비소라는 원본 배경과 복장·소품은 그대로 두고 성별만 바꿨다. */
+  {id: "ts_sunyu", char: "순욱", name: "순욱 · TS 에디션",
+    desc: "둥근 금테 안경과 검은 클립보드를 든 냉철한 인사 전문가. 검은 머리를 단정히 묶은 올림머리와 회색 정장 — 사람을 보는 눈은 그대로다.",
+    price: 290, image: "assets/skins/순욱-ts.webp",
+    fullImage: "assets/skins/순욱-ts-full.webp", sdImage: "assets/skins/순욱-ts-sd.webp"},
+  {id: "ts_luxun", char: "육손", name: "육손 · TS 에디션",
+    desc: "물결치는 밤색 웨이브 머리의 데이터 분석가. 다크브라운 정장과 손목시계, 턱을 괸 자신만만한 미소 — 숫자를 꿰뚫는 눈은 그대로다.",
+    price: 290, image: "assets/skins/육손-ts.webp",
+    fullImage: "assets/skins/육손-ts-full.webp", sdImage: "assets/skins/육손-ts-sd.webp"},
+  {id: "ts_jiangwei", char: "강유", name: "강유 · TS 에디션",
+    desc: "검은 머리를 나직이 묶은 편의점 에이스. 하늘빛 셔츠에 사원증 목걸이, 태블릿을 든 다정한 미소 — 야간 근무 체질은 그대로다.",
+    price: 290, image: "assets/skins/강유-ts.webp",
+    fullImage: "assets/skins/강유-ts-full.webp", sdImage: "assets/skins/강유-ts-sd.webp"},
+  {id: "ts_taishici", char: "태사자", name: "태사자 · TS 에디션",
+    desc: "높이 묶은 흑발과 이마 위 고글, 오렌지빛 작업 조끼. 손에 쥔 클레이 원반처럼 명중률 하나는 그대로인 씩씩한 여성 관장.",
+    price: 290, image: "assets/skins/태사자-ts.webp",
+    fullImage: "assets/skins/태사자-ts-full.webp", sdImage: "assets/skins/태사자-ts-sd.webp"},
+  {id: "ts_xiahoudun", char: "하후돈", name: "하후돈 · TS 에디션",
+    desc: "노란 끈으로 묶은 야생적인 흑갈색 머리와 안대, 파란 정비복. 냉장고 소리만 들어도 수리비를 아는 카리스마 여성 정비사.",
+    price: 290, image: "assets/skins/하후돈-ts.webp",
+    fullImage: "assets/skins/하후돈-ts-full.webp", sdImage: "assets/skins/하후돈-ts-sd.webp"},
 ];
 /* ③-0 다이아 충전(원 결제 · 반복 구매) — 2026-12-19 현민 님 "다이아를 현금으로 살 수 있게".
       가격(원)·지급 다이아·보너스는 이 표(DIAMOND_PACKS) 한 곳에서 바꾼다. */
