@@ -7226,7 +7226,9 @@ const CHAR_SKINS = [
       · 4차-A 5종: 가후 · 노숙 · 능통 · 등애 · 방통(모두 남→여).
       · 4차-B 5종: 법정 · 마속 · 방덕 · 공손찬 · 고순(모두 남→여).
       · 5차-A 5종: 간옹 · 감택 · 고옹 · 공융 · 곽사(모두 남→여).
-      · 5차-B 5종: 곽회 · 관평 · 관흥 · 기령 · 노식(모두 남→여). */
+      · 5차-B 5종: 곽회 · 관평 · 관흥 · 기령 · 노식(모두 남→여).
+      · 6차-A 5종: 뇌동 · 동윤 · 마대 · 마등 · 마량(모두 남→여).
+      · 6차-B 5종: 만총 · 맹획 · 문빙 · 문추 · 미축(모두 남→여). */
 const TS_SKINS = [
   {id: "ts_zhuge", char: "제갈량", name: "제갈량 · TS 에디션",
     desc: "반묶음 검은 머리와 둥근 안경은 그대로, 감청 정장을 멋지게 차려입은 청년 학사. 백우선의 차분한 카리스마를 날렵한 남성미로.",
@@ -7424,7 +7426,53 @@ const TS_SKINS = [
   {id: "ts_luoshi", char: "노식", name: "노식 · TS 에디션",
     desc: "우아하게 굽이치는 황금빛 갈색 웨이브 머리와 여유로운 미소, 보랏빛 핀스트라이프 정장에 금빛 넥타이. 팔짱 낀 전직 인사 컨설팅 여성 대표 — 사람을 보는 안목은 그대로다.",
     price: 290, image: "assets/skins/노식-ts.webp",
-    fullImage: "assets/skins/노식-ts-full.webp", sdImage: "assets/skins/노식-ts-sd.webp"},
+    fullImage: "assets/skins/노식-ts-full.webp", sdImage: "assets/skins/노식-ts-sd.webp"},/* 2027-01-02 6차-A 5종 (뇌동·동윤·마대·마등·마량) — 원본 모두 남성이라 여성 TS 로 반전.
+     캠핑용품점·서버실·이삿짐 트럭·화물 야적장·무역 사무실이라는 원본 배경과 복장·소품은 그대로 두고 성별만 바꿨다.
+     동윤은 전신 원본이 없어 초상+SD 를 참조해 TS 전신을 새로 그렸다. */
+  {id: "ts_leitong", char: "뇌동", name: "뇌동 · TS 에디션",
+    desc: "짧게 깎은 흑발 크롭 헤어와 씩 웃는 웃음, 빨간 체크 플란넬 셔츠에 회색 티·갈색 캔버스 배낭. 험한 산길도 마다않는 여성 캠핑용품 사장 — 길 잃은 사람을 절대 두고 가지 않는 의리는 그대로다.",
+    price: 290, image: "assets/skins/뇌동-ts.webp",
+    fullImage: "assets/skins/뇌동-ts-full.webp", sdImage: "assets/skins/뇌동-ts-sd.webp"},
+  {id: "ts_dongyun", char: "동윤", name: "동윤 · TS 에디션",
+    desc: "어깨까지 내려오는 헝클어진 흑발과 짙은 남색 각테 안경, 검은 후드티. 작은 USB를 들어 보이며 옅게 웃는 여성 화이트해커 — 원칙을 목숨처럼 지키는 고집은 그대로다.",
+    price: 290, image: "assets/skins/동윤-ts.webp",
+    fullImage: "assets/skins/동윤-ts-full.webp", sdImage: "assets/skins/동윤-ts-sd.webp"},
+  {id: "ts_madai", char: "마대", name: "마대 · TS 에디션",
+    desc: "높이 묶은 검은 포니테일에 환한 미소, 파란 작업 셔츠와 흰 장갑으로 상자를 든 모습. 이삿짐 하나 잃지 않는 여성 이삿짐센터 사장 — 느긋해도 남의 물건엔 나사 하나까지 챙기는 꼼꼼함은 그대로다.",
+    price: 290, image: "assets/skins/마대-ts.webp",
+    fullImage: "assets/skins/마대-ts-full.webp", sdImage: "assets/skins/마대-ts-sd.webp"},
+  {id: "ts_mateng", char: "마등", name: "마등 · TS 에디션",
+    desc: "짧게 뻗친 흑발과 야무진 눈빛, 갈색 가죽 트러커 재킷에 짙은 회색 셔츠. 차 열쇠를 손에 든 여성 화물운송 사장 — 납품 시간은 꼭 지키는 의협심은 그대로다.",
+    price: 290, image: "assets/skins/마등-ts.webp",
+    fullImage: "assets/skins/마등-ts-full.webp", sdImage: "assets/skins/마등-ts-sd.webp"},
+  {id: "ts_maliang", char: "마량", name: "마량 · TS 에디션",
+    desc: "물결치는 밤갈색 웨이브 머리와 트레이드마크인 흰 눈썹, 베이지 정장 재킷에 흰 셔츠. 서류와 펜을 든 여성 무역회사 사장 — 어느 시장에서도 먼저 인사를 건네는 수더분함은 그대로다.",
+    price: 290, image: "assets/skins/마량-ts.webp",
+    fullImage: "assets/skins/마량-ts-full.webp", sdImage: "assets/skins/마량-ts-sd.webp"},
+/* 2027-01-02 6차-B 5종 (만총·맹획·문빙·문추·미축) — 원본 모두 남성이라 여성 TS 로 반전.
+     감정평가 서재·중장비 공사현장·석양 항만·복싱 체육관·엔젤투자 사무실이라는 원본 배경과 복장·소품은 그대로 두고 성별만 바꿨다.
+     문추·미축은 전신 원본이 없어 TS 초상 기준으로 전신을 새로 그렸다. */
+  {id: "ts_manchong", char: "만총", name: "만총 · TS 에디션",
+    desc: "단정하게 넘긴 흑발과 얇은 금테 안경, 깐깐한 눈빛. 검은 정장에 어두운 넥타이, 서류철을 팔에 낀 여성 감정평가사 — 숫자 앞에선 한 치도 양보하지 않는 냉정함은 그대로다.",
+    price: 290, image: "assets/skins/만총-ts.webp",
+    fullImage: "assets/skins/만총-ts-full.webp", sdImage: "assets/skins/만총-ts-sd.webp"},
+  {id: "ts_menghuo", char: "맹획", name: "맹획 · TS 에디션",
+    desc: "짙은 구릿빛 피부에 짧게 뻗친 흑발, 활짝 웃는 큰 입과 굵은 눈썹. 주황 안전조끼 안에 회색 셔츠, 왼팔을 덮은 검은 문신. 노란 안전모를 손에 쥔 중장비 임대업 여성 사장 — 일곱 번 넘어져도 다시 일어서는 근성은 그대로다.",
+    price: 290, image: "assets/skins/맹획-ts.webp",
+    fullImage: "assets/skins/맹획-ts-full.webp", sdImage: "assets/skins/맹획-ts-sd.webp"},
+  {id: "ts_wenping", char: "문빙", name: "문빙 · TS 에디션",
+    desc: "햇볕에 그을린 40대의 얼굴과 짧게 헝클어진 흑발, 무거운 눈빛. 짙은 네이비 후드 작업복에 회색 반사띠, 가슴에 쌍안경. 항만 하역업체를 이끄는 여성 사장 — 거친 현장을 배로 받아 낸 배포는 그대로다.",
+    price: 290, image: "assets/skins/문빙-ts.webp",
+    fullImage: "assets/skins/문빙-ts-full.webp", sdImage: "assets/skins/문빙-ts-sd.webp"},
+  {id: "ts_wenchou", char: "문추", name: "문추 · TS 에디션",
+    desc: "짧게 뻗친 흑발에 장난스러운 큰 웃음, 빨간 트랙 재킷과 바지. 손에 감은 흰 붕대와 어깨에 건 빨간 복싱 글러브. 복싱·격투기 클럽의 여성 헤드코치 — 링 위에서 호흡 한 번에 판을 뒤집는 실력은 그대로다.",
+    price: 290, image: "assets/skins/문추-ts.webp",
+    fullImage: "assets/skins/문추-ts-full.webp", sdImage: "assets/skins/문추-ts-sd.webp"},
+  {id: "ts_mizhu", char: "미축", name: "미축 · TS 에디션",
+    desc: "갈색 웨이브 머리에 환한 미소, 초록색 정장에 흰 셔츠·금빛 넥타이. 손에 든 반짝이는 금화. 크라우드펀딩·엔젤투자 하우스를 이끄는 여성 대표 — 돈은 대주되 장부는 한 푼도 틀리지 않는 원칙은 그대로다.",
+    price: 290, image: "assets/skins/미축-ts.webp",
+    fullImage: "assets/skins/미축-ts-full.webp", sdImage: "assets/skins/미축-ts-sd.webp"},
+
 ];
 /* ③-0 다이아 충전(원 결제 · 반복 구매) — 2026-12-19 현민 님 "다이아를 현금으로 살 수 있게".
       가격(원)·지급 다이아·보너스는 이 표(DIAMOND_PACKS) 한 곳에서 바꾼다. */
