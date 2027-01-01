@@ -1733,17 +1733,9 @@ window.SGBGarden = (() => {
     const slots = make("div", "gd-slots"), selects = [];
     const optionsBox = make("div", "gd-options");
     const candidates = make("div", "gd-candidates");
-    const draw = make("select", "gd-staff-draw");
-    draw.setAttribute("aria-label", "직원 또는 점장 뽑기");
-    const drawPrompt = make("option", "", "새로 뽑기");
-    drawPrompt.value = "";
-    drawPrompt.hidden = drawPrompt.disabled = drawPrompt.selected = true;
-    draw.append(drawPrompt, new Option("직원 뽑기", "staffHire"), new Option("점장 뽑기", "hire"));
-    draw.addEventListener("change", () => {
-      const key = draw.value;
-      draw.value = "";
-      if (key === "staffHire" || key === "hire") window.SGBOpenPanel(key);
-    });
+    const draw = make("button", "gd-staff-draw");
+    draw.type = "button";
+    draw.addEventListener("click", () => window.SGBOpenPanel(draw.value));
     optionsBox.append(candidates, draw);
     const notice = make("p", "gd-crew-notice");
     const note = make("p", "gd-crew-note");
@@ -1860,6 +1852,8 @@ window.SGBGarden = (() => {
       if (expanded >= 0) {
         const slot = expanded;
         const wantKind = slot < 2 ? "manager" : "staff";
+        draw.textContent = wantKind === "manager" ? "점장 새로 뽑기" : "직원 새로 뽑기";
+        draw.value = wantKind === "manager" ? "hire" : "staffHire";
         for (const p of [null, ...choices.filter(x => x.kind === wantKind && !assigned.includes(x.name))]) {
           const option = make("button", "gd-choice");
           option.type = "button";
