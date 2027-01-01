@@ -7217,7 +7217,9 @@ const CHAR_SKINS = [
         그림 교체형 스킨(image 초상 512×512 · fullImage 전신 512×768 · sdImage SD).
       · 다른 스킨(색조 filter·그림 교체)과 별도 저장칸 iap.tsSkins[name] 에 켜짐/꺼짐을 둔다 —
         [성별 변경] 버튼과 상점 [입히기]/[벗기기]가 원본 ↔ TS 를 즉시 오간다.
-      · 1차 5종: 제갈량(여→남) · 주유(남→여) · 여포(남→여) · 초선(여→남) · 동탁(남→여). */
+      · 1차 5종: 제갈량(여→남) · 주유(남→여) · 여포(남→여) · 초선(여→남) · 동탁(남→여).
+      · 2차-A 5종: 조조 · 유비 · 관우 · 장비 · 손권(모두 남→여).
+      · 2차-B 5종: 사마의(남→여) · 곽가(남→여) · 대교(여→남) · 소교(여→남) · 견희(여→남). */
 const TS_SKINS = [
   {id: "ts_zhuge", char: "제갈량", name: "제갈량 · TS 에디션",
     desc: "반묶음 검은 머리와 둥근 안경은 그대로, 감청 정장을 멋지게 차려입은 청년 학사. 백우선의 차분한 카리스마를 날렵한 남성미로.",
@@ -7239,6 +7241,48 @@ const TS_SKINS = [
     desc: "금테 두건과 선글라스, 자줏빛 꽃무늬 정장과 와인 한 잔. 설향그룹 이사의 호탕함은 그대로인 화려한 여성.",
     price: 290, image: "assets/skins/동탁-ts.webp",
     fullImage: "assets/skins/동탁-ts-full.webp", sdImage: "assets/skins/동탁-ts-sd.webp"},
+  /* 2027-01-01 2차 5종 (조조·유비·관우·장비·손권) — 원본 모두 남성이라 여성 TS 로 반전.
+     원본 그림(카페·신발 가게·국수 가게·정육점·PC방)과 옷·소품 정체성은 그대로 두고 성별만 바꿨다. */
+  {id: "ts_caocao", char: "조조", name: "조조 · TS 에디션",
+    desc: "물결치는 갈색 머리에 둥근 금테 안경, 네이비 셔츠와 갈색 가죽 앞치마. 테이크아웃 커피를 든 카페 사장 — 숫자를 꿰뚫는 지적인 미소는 그대로다.",
+    price: 290, image: "assets/skins/조조-ts.webp",
+    fullImage: "assets/skins/조조-ts-full.webp", sdImage: "assets/skins/조조-ts-sd.webp"},
+  {id: "ts_liubei", char: "유비", name: "유비 · TS 에디션",
+    desc: "가지런한 검은 단발과 부드러운 미소, 베이지 정장에 슈박스를 든 여성 리더. 한 사람도 놓치지 않는 따뜻한 신뢰감은 그대로다.",
+    price: 290, image: "assets/skins/유비-ts.webp",
+    fullImage: "assets/skins/유비-ts-full.webp", sdImage: "assets/skins/유비-ts-sd.webp"},
+  {id: "ts_guanyu", char: "관우", name: "관우 · TS 에디션",
+    desc: "어깨 아래로 흐르는 윤기 나는 흑발과 금빛 머리핀, 짙은 녹색 앞치마. 의리를 아는 카리스마 넘치는 미녀 임원 — 김이 오르는 국수를 양손에 들었다.",
+    price: 290, image: "assets/skins/관우-ts.webp",
+    fullImage: "assets/skins/관우-ts-full.webp", sdImage: "assets/skins/관우-ts-sd.webp"},
+  {id: "ts_zhangfei", char: "장비", name: "장비 · TS 에디션",
+    desc: "삐죽삐죽 묶어 올린 흑발과 굵은 눈썹, 환한 웃음. 흰 앞치마를 두르고 마블드 소고기 쟁반을 든 씩씩한 여성 에이스 — 힘 하나는 그대로다.",
+    price: 290, image: "assets/skins/장비-ts.webp",
+    fullImage: "assets/skins/장비-ts-full.webp", sdImage: "assets/skins/장비-ts-sd.webp"},
+  {id: "ts_sunquan", char: "손권", name: "손권 · TS 에디션",
+    desc: "바람에 넘긴 갈색 머리와 목에 건 헤드폰, 붉은빛 포인트의 남보라 점퍼. 네온빛 PC방에서 턱을 괸 당찬 여성 후계자.",
+    price: 290, image: "assets/skins/손권-ts.webp",
+    fullImage: "assets/skins/손권-ts-full.webp", sdImage: "assets/skins/손권-ts-sd.webp"},
+  {id: "ts_simayi", char: "사마의", name: "사마의 · TS 에디션",
+    desc: "길게 틀어 넘긴 검은 머리의 냉철한 여성 지략가. 감청 정장과 금빛 브로치, 팔짱 낀 채 도시를 굽어보는 우아한 카리스마.",
+    price: 290, image: "assets/skins/사마의-ts.webp",
+    fullImage: "assets/skins/사마의-ts-full.webp", sdImage: "assets/skins/사마의-ts-sd.webp"},
+  {id: "ts_guojia", char: "곽가", name: "곽가 · TS 에디션",
+    desc: "어깨까지 내려오는 헝클어진 검은 머리의 천재 여성 책사. 베이지 재킷과 블랙 후드, 스마트폰을 든 장난스러운 미소.",
+    price: 290, image: "assets/skins/곽가-ts.webp",
+    fullImage: "assets/skins/곽가-ts-full.webp", sdImage: "assets/skins/곽가-ts-sd.webp"},
+  {id: "ts_daqiao", char: "대교", name: "대교 · TS 에디션",
+    desc: "짧게 다듬은 밤색 머리의 다정한 꽃미남 원장. 흰 가운에 와인빛 넥타이, 손거울을 든 온화한 미소.",
+    price: 290, image: "assets/skins/대교-ts.webp",
+    fullImage: "assets/skins/대교-ts-full.webp", sdImage: "assets/skins/대교-ts-sd.webp"},
+  {id: "ts_xiaoqiao", char: "소교", name: "소교 · TS 에디션",
+    desc: "꽃머리핀과 분홍 앞치마가 어울리는 발랄한 미소년. 윙크하며 브러시를 든 상큼한 미용실 스타.",
+    price: 290, image: "assets/skins/소교-ts.webp",
+    fullImage: "assets/skins/소교-ts-full.webp", sdImage: "assets/skins/소교-ts-sd.webp"},
+  {id: "ts_zhenji", char: "견희", name: "견희 · TS 에디션",
+    desc: "어깨까지 흐르는 갈색 웨이브 머리의 고혹적인 냉미남. 아이보리 수트를 차려입고 향수병을 든 우아한 분위기.",
+    price: 290, image: "assets/skins/견희-ts.webp",
+    fullImage: "assets/skins/견희-ts-full.webp", sdImage: "assets/skins/견희-ts-sd.webp"},
 ];
 /* ③-0 다이아 충전(원 결제 · 반복 구매) — 2026-12-19 현민 님 "다이아를 현금으로 살 수 있게".
       가격(원)·지급 다이아·보너스는 이 표(DIAMOND_PACKS) 한 곳에서 바꾼다. */
