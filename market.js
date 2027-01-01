@@ -1057,6 +1057,49 @@
     qtyBox.appendChild(qtyStepper);
     qtyBox.appendChild(qtyMeta);
     itemBox.appendChild(qtyBox);
+    /* 2027-01-01 현민 님 — "채소 과일 개수 선택창 위에 내가 가진 작물 몇개인지 수량이랑 선택 그리고
+       같은 매장이면 판매할수 있게 판매버튼도 만들어줘": 개수 선택창(itemBox) 바로 위에
+       내 보유 작물 패널(작물 칩 · 선택 · 수량 스테퍼 · 전체 · 예상 금액 · [판매])을 둔다.
+       채소·과일 계열 좌판(item "veg")에서만 보이고, 작물 전담 좌판(crop)에서는 그 작물만 보여 준다. */
+    var cropPanel = make("div", "mkt-crops");
+    cropPanel.hidden = true;
+    cropPanel.setAttribute("role", "group");
+    cropPanel.setAttribute("aria-label", "내 보유 작물 판매");
+    var cropHead = make("div", "mkt-crops-head");
+    var cropTitle = make("span", "mkt-crops-title", "내 보유 작물");
+    var cropTotal = make("b", "mkt-crops-total", "총 0개");
+    cropHead.appendChild(cropTitle);
+    cropHead.appendChild(cropTotal);
+    var cropChips = make("div", "mkt-crops-chips");
+    var cropEmpty = make("p", "mkt-crops-empty", "보유 중인 작물이 없어요");
+    cropEmpty.hidden = true;
+    var cropPick = make("div", "mkt-crops-pick");
+    var cropPickName = make("b", "mkt-crops-pick-name", "");
+    var cropMinus = make("button", "mkt-crops-step mkt-crops-minus", "\u2212");
+    cropMinus.type = "button";
+    cropMinus.setAttribute("aria-label", "판매 수량 1개 빼기");
+    var cropQtyEl = make("b", "mkt-crops-qty", "1개");
+    cropQtyEl.setAttribute("aria-live", "polite");
+    var cropPlus = make("button", "mkt-crops-step mkt-crops-plus", "+");
+    cropPlus.type = "button";
+    cropPlus.setAttribute("aria-label", "판매 수량 1개 더하기");
+    var cropAll = make("button", "mkt-crops-all", "전체");
+    cropAll.type = "button";
+    var cropAmount = make("span", "mkt-crops-amount", "");
+    var cropSell = make("button", "mkt-crops-sell", "판매");
+    cropSell.type = "button";
+    cropPick.appendChild(cropPickName);
+    cropPick.appendChild(cropMinus);
+    cropPick.appendChild(cropQtyEl);
+    cropPick.appendChild(cropPlus);
+    cropPick.appendChild(cropAll);
+    cropPick.appendChild(cropAmount);
+    cropPick.appendChild(cropSell);
+    cropPanel.appendChild(cropHead);
+    cropPanel.appendChild(cropChips);
+    cropPanel.appendChild(cropEmpty);
+    cropPanel.appendChild(cropPick);
+    buyRow.appendChild(cropPanel);
     buyRow.appendChild(itemBox);
     /* 누적 가산 버튼 — 누를 때마다 qty 가 +1 / +10 / +50 (구매 안 됨, 오늘 매대 재고까지) */
     var packRow = make("div", "mkt-packs");
@@ -1337,7 +1380,7 @@
           out.push({shop: shop, x: shop.x * view.rimK, y: shop.y, side: "rim"});
         });
       } else {
-        var rimAll = rimShops.concat(WIDE_RIM);
+        var rimAll = rimShops.filter(function (s) { return !s.crop; }).concat(WIDE_RIM);
         var span = view.camW / 2 - 62;
         rimAll.forEach(function (shop, i) {
           var t = rimAll.length > 1 ? i / (rimAll.length - 1) : 0.5;
@@ -2122,7 +2165,10 @@
         var w = shopWidth(sp);
         node.el.style.width = w + "px";
         /* 좌·우 줄은 제자리에서 살짝만 돌려 통로 쪽을 바라보게 한다(천막 지붕이라 과한 회전은 어색하다) */
-        node.el.style.setProperty("--yaw", (sp.side === "left" ? -YAW : sp.side === "right" ? YAW : 0) + "deg");
+        var yaw = sp.side === "left" ? -YAW : sp.side === "right" ? YAW : 0;
+        /* 2027-01-01 — 작물 전담 좌판(rim)은 줄 사이 빈 흙에 앉으므로 양옆 줄처럼 통로 쪽으로 살짝 돌린다 */
+        if (sp.shop.crop && sp.side === "rim" && sp.x) yaw = sp.x < 0 ? -YAW : YAW;
+        node.el.style.setProperty("--yaw", yaw + "deg");
         place(node.el, sp.x, sp.y);
         node.el.style.zIndex = 100 + Math.round(sp.y / 4);
 
@@ -2370,6 +2416,12 @@
         ys = [sp.y + (sp.shop.counter ? STAND.counter : STAND.stall)];
       }
       var xs = [0, -24, 24, -40, 40];
+      if (sp.shop.crop) {
+        /* 2027-01-01 — 작물 전담 좌판은 폭이 좁아 바로 앞(y+26)이 막히면(가운데 매대 사이 자리)
+           옆으로 비켜 선다. artTop 은 디자인 좌표라 발밑 대상으로 쓰지 않고 좌판 바로 뒤만 본다. */
+        ys = [sp.y + 26, sp.y - 34];
+        xs = [0, -24, 24, -40, 40, -60, 60];
+      }
       for (var j = 0; j < ys.length; j += 1) {
         for (var i = 0; i < xs.length; i += 1) {
           var tx = clamp(sp.x + xs[i], WALK.minX, WALK.maxX);
@@ -2533,8 +2585,28 @@
 
     function refreshSheetNumbers() {
       if (!currentShop) return;
+      /* 2027-01-01 — 작물 전담 좌판(crop)은 INGREDIENTS 품목을 팔지 않는다. 품목 박스·개수 버튼·구매 버튼을 숨기고
+         자기 작물 판매 패널만 보여 준다. */
+      if (currentShop.crop) {
+        sheetShop.textContent = currentShop.name;
+        sheetMerchant.textContent = currentShop.merchant.name + " · " + currentShop.merchant.role;
+        sheetFace.src = currentShop.merchant.img;
+        if (vendorImg.getAttribute("src") !== currentShop.merchant.img) vendorImg.src = currentShop.merchant.img;
+        sheetDeal.hidden = true;
+        sheetHaggle.hidden = true;
+        itemBox.hidden = true;
+        packRow.hidden = true;
+        buyBtn.hidden = true;
+        footStock.textContent = "내 보유 총 " + unitsNow() + "개 · 보너스 +" + bonusNow().toFixed(1) + "%";
+        footCash.textContent = "현금 " + ctx.formatWon(business.cash);
+        refreshCropPanel();
+        return;
+      }
+      itemBox.hidden = false;
+      packRow.hidden = false;
+      buyBtn.hidden = false;
       var item = itemOf(currentShop);
-      if (!item) return;
+      if (!item) { refreshCropPanel(); return; }
       var deal = dealOf(currentShop);
       var haggled = haggledOf(currentShop);
       var baseUnit = deal ? deal.unit : item.unit;
@@ -2600,7 +2672,137 @@
         : item.name + " " + selectedQty + "개 구매 · " + ctx.formatWon(chosenCost));
       footStock.textContent = "내 보유 총 " + unitsNow() + "개 · 보너스 +" + bonusNow().toFixed(1) + "%";
       footCash.textContent = "현금 " + ctx.formatWon(business.cash);
+      refreshCropPanel();
     }
+
+    /* ── 내 보유 작물 패널 (2027-01-01 현민 님) ─────────────────────────────
+       · 작물 목록은 SGBGarden.crops(관리 화면이 ctx.crops 로 넘긴다) — 키·이름·다 자란 그림.
+       · 보유 수량은 business.gardenHarvest(수확 누계). 수확은 pantry.veg 도 같이 올리므로
+         판매(ctx.sellCrop → sellGardenCrop)는 둘을 같이 내려 총 재고·작물 수량이 어긋나지 않는다.
+       · 일반 채소·과일 좌판(item "veg")은 6종 전체, 작물 전담 좌판(crop)은 자기 작물만 보여 준다. */
+    var CROP_LIST = (typeof ctx.crops === "function" ? ctx.crops() : ctx.crops)
+      || (window.SGBGarden && window.SGBGarden.crops) || [];
+    var selectedCrop = "";
+    var cropQtySel = 1;
+    function cropDef(key) {
+      for (var i = 0; i < CROP_LIST.length; i += 1) if (CROP_LIST[i].key === key) return CROP_LIST[i];
+      return null;
+    }
+    function cropHeld(key) {
+      var h = business.gardenHarvest;
+      return Math.max(0, Math.floor(Number(h && h[key]) || 0));
+    }
+    function cropUnitOf(key) {
+      return Math.max(0, Math.round(Number(ctx.cropSellUnit ? ctx.cropSellUnit(key) : 0) || 0));
+    }
+    function refreshCropPanel() {
+      var shop = currentShop;
+      var own = shop && shop.crop ? shop.crop : "";
+      var regular = !!shop && !own && shop.item === "veg";
+      if (!own && !regular) { cropPanel.hidden = true; return; }
+      var list = own ? CROP_LIST.filter(function (c) { return c.key === own; }) : CROP_LIST;
+      if (!list.length) { cropPanel.hidden = true; return; }
+      cropPanel.hidden = false;
+      cropPanel.classList.toggle("is-own", !!own);
+      var total = 0;
+      list.forEach(function (c) { total += cropHeld(c.key); });
+      cropTotal.textContent = "총 " + total.toLocaleString("ko-KR") + "개";
+      if (own) {
+        selectedCrop = own;
+      } else if (!selectedCrop || !cropDef(selectedCrop) || cropHeld(selectedCrop) <= 0) {
+        var first = null;
+        for (var i = 0; i < CROP_LIST.length; i += 1) {
+          if (cropHeld(CROP_LIST[i].key) > 0) { first = CROP_LIST[i].key; break; }
+        }
+        if (first !== selectedCrop) { selectedCrop = first || ""; cropQtySel = 1; }
+      }
+      var none = total <= 0;
+      cropChips.hidden = none;
+      cropEmpty.hidden = !none;
+      cropChips.replaceChildren();
+      if (!none) {
+        list.forEach(function (c) {
+          var n = cropHeld(c.key);
+          var chip = make("button", "mkt-crop-chip");
+          chip.type = "button";
+          chip.dataset.crop = c.key;
+          var img = make("img", "mkt-crop-ico");
+          img.src = c.icon; img.alt = ""; img.draggable = false; img.decoding = "async";
+          chip.appendChild(img);
+          chip.appendChild(make("span", "mkt-crop-name", c.name));
+          chip.appendChild(make("b", "mkt-crop-count", "\u00d7" + n.toLocaleString("ko-KR")));
+          chip.classList.toggle("is-on", c.key === selectedCrop && n > 0);
+          chip.classList.toggle("is-zero", n <= 0);
+          chip.disabled = n <= 0;
+          chip.setAttribute("aria-pressed", c.key === selectedCrop && n > 0 ? "true" : "false");
+          chip.setAttribute("aria-label", c.name + " " + n + "개" + (n > 0 ? " · 판매 선택" : " · 없음"));
+          chip.addEventListener("click", function () {
+            if (!currentShop) return;
+            if (cropHeld(c.key) <= 0) return;
+            if (selectedCrop !== c.key) { selectedCrop = c.key; cropQtySel = 1; }
+            refreshCropPanel();
+          });
+          cropChips.appendChild(chip);
+        });
+      }
+      var sel = none ? null : cropDef(selectedCrop);
+      var have = sel ? cropHeld(sel.key) : 0;
+      if (!sel || have <= 0) { cropPick.hidden = true; cropAmount.textContent = ""; return; }
+      cropQtySel = Math.max(1, Math.min(have, Math.floor(Number(cropQtySel) || 1)));
+      var unit = cropUnitOf(sel.key);
+      var amount = unit * cropQtySel;
+      cropPick.hidden = false;
+      cropPickName.textContent = sel.name;
+      cropQtyEl.textContent = cropQtySel.toLocaleString("ko-KR") + "개";
+      cropMinus.disabled = cropQtySel <= 1;
+      cropPlus.disabled = cropQtySel >= have;
+      cropAll.disabled = cropQtySel >= have;
+      cropAmount.textContent = "+" + ctx.formatWon(amount);
+      cropSell.disabled = amount <= 0;
+      cropSell.setAttribute("aria-label", sel.name + " " + cropQtySel + "개 판매 · " + ctx.formatWon(amount));
+    }
+    cropChips.addEventListener("click", function (ev) { ev.stopPropagation(); });
+    cropMinus.addEventListener("click", function () {
+      if (!currentShop) return;
+      cropQtySel = Math.max(1, cropQtySel - 1);
+      refreshCropPanel();
+    });
+    cropPlus.addEventListener("click", function () {
+      if (!currentShop) return;
+      var have = cropHeld(selectedCrop);
+      if (have <= 0) return;
+      cropQtySel = Math.min(have, cropQtySel + 1);
+      refreshCropPanel();
+    });
+    cropAll.addEventListener("click", function () {
+      if (!currentShop) return;
+      var have = cropHeld(selectedCrop);
+      if (have <= 0) return;
+      cropQtySel = have;
+      refreshCropPanel();
+    });
+    cropSell.addEventListener("click", function () {
+      if (!currentShop || !ctx.sellCrop) return;
+      var key = currentShop.crop || selectedCrop;
+      var def = cropDef(key);
+      var have = cropHeld(key);
+      var qty = Math.min(Math.max(1, cropQtySel), have);
+      if (!def || qty <= 0) return;
+      var res = ctx.sellCrop(key, qty);
+      if (!res || !res.ok) {
+        sheetNote.classList.add("is-warn");
+        sheetNote.textContent = res && res.reason === "stock" ? "보유 수량이 모자라요." : "지금은 판매할 수 없어요.";
+        refreshSheetNumbers();
+        return;
+      }
+      sheetNote.classList.remove("is-warn");
+      sheetNote.textContent = def.name + " " + qty.toLocaleString("ko-KR") + "개 판매 · +" + ctx.formatWon(res.total);
+      playerEl.classList.add("is-happy");
+      setTimeout(function () { playerEl.classList.remove("is-happy"); }, 520);
+      cropQtySel = 1;
+      refreshSheetNumbers();
+      refreshHud();
+    });
 
 
     /* ── 말풍선 ───────────────────────────────────────────── */
@@ -2741,6 +2943,19 @@
     talkBtn.addEventListener("click", function () {
       if (!currentShop) return;
       var shop = currentShop;
+      /* 2027-01-01 — 작물 전담 좌판은 내 작물을 사 가는 곳이라 흥정(10% 할인)이 없다. 대사만 바꾼다. */
+      if (shop.crop) {
+        var cropLines = shop.merchant.lines;
+        var cropPool = cropLines.deal.concat(cropLines.chat, cropLines.greet);
+        var cropLine = pick(cropPool);
+        for (var cropTry = 0; cropTry < 8 && ("\u201c" + cropLine + "\u201d") === sheetLine.textContent; cropTry += 1) cropLine = pick(cropPool);
+        sheetLine.textContent = "\u201c" + cropLine + "\u201d";
+        sheetLine.classList.remove("is-talk");
+        void sheetLine.offsetWidth;
+        sheetLine.classList.add("is-talk");
+        refreshSheetNumbers();
+        return;
+      }
       var success = false;
       if (!haggledOf(shop) && Math.random() < HAGGLE_CHANCE) {
         var rec = dailyRecord();

@@ -2249,10 +2249,21 @@ function startingGardenHarvest() {
    · 숫자를 바꾸려면 이 한 표만 고친다. */
 const GARDEN_CROP_ORDER = ["lettuce", "chili", "cucumber", "tomato", "cabbage", "strawberry"];
 const GARDEN_CROP_NAMES = {lettuce: "상추", chili: "고추", cucumber: "오이", tomato: "토마토", cabbage: "배추", strawberry: "딸기"};
-const GARDEN_SEED_COST = {lettuce: 1_000, chili: 1_500, cucumber: 2_000, tomato: 3_000, cabbage: 4_500, strawberry: 6_000};
+/* 2027-01-01 현민 님 — "텃밭 씨앗 가격 1/5 인하": 상추 200 … 딸기 1,200원(예전 값의 정확히 1/5). */
+const GARDEN_SEED_COST = {lettuce: 200, chili: 300, cucumber: 400, tomato: 600, cabbage: 900, strawberry: 1_200};
 function gardenSeedCost(crop) {
   const cost = Number(GARDEN_SEED_COST[crop]);
   return Number.isFinite(cost) && cost > 0 ? cost : 0;
+}
+/* ── 텃밭 작물 판매 단가 (2027-01-01 현민 님) ──────────────────────────────
+   "시장에 내 재배 작물 6종을 각각 판매하는 전담 상인/좌판 6명 추가" · "판매 단가는 인하된 씨앗 가격보다
+   확실히 이득이 나도록" — 수확물 1개를 이 값에 산다(씨앗값의 약 2.2~2.5배).
+   시장에서 파는 '채소·과일' 1개 15,000원보다는 훨씬 낮아 되팔이 차익은 없다.
+   숫자를 바꾸려면 이 한 표만 고친다. */
+const GARDEN_CROP_SELL = {lettuce: 500, chili: 700, cucumber: 900, tomato: 1_400, cabbage: 2_000, strawberry: 2_800};
+function gardenCropSellUnit(crop) {
+  const unit = Number(GARDEN_CROP_SELL[crop]);
+  return Number.isFinite(unit) && unit > 0 ? unit : 0;
 }
 
 /* ── 텃밭 관리비 장부 — 이번 달에 심은 씨앗값 (현민 님 2026-12-26) ──────────────
@@ -15604,6 +15615,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         units: () => pantryUnits(business),
         bonus: () => Math.round(Math.min(PANTRY_BONUS_MAX, pantryUnits(business) * 0.001) * 1000) / 10,
         buy: buyIngredient,
+        /* 2027-01-01 — 텃밭 작물 판매: 작물 목록(SGBGarden.crops)·보유량·단가·판매를 시장에 넘긴다. */
+        crops: () => (window.SGBGarden && Array.isArray(window.SGBGarden.crops) ? window.SGBGarden.crops : []),
+        cropSellUnit: key => gardenCropSellUnit(key),
+        sellCrop: sellGardenCrop,
         /* 2026-12-25 현민 님 — 시장 흥정 성공처럼 산 것 없이 바뀌는 기록(오늘의 재고·흥정)도 바로 저장한다 */
         save: () => { try { onChange(); } catch (error) { /* 다음 저장에서 */ } },
         isOpen: () => dialog.open && panel === "ingredient",
@@ -15647,6 +15662,32 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     }
     onChange();
     return {ok: true, cost: cost, stock: pantry[item.key], units: pantryUnits(business)};
+  }
+
+  /* 텃밭 작물 판매 (2027-01-01 현민 님) — 시장의 채소·과일 좌판과 작물 전담 좌판이 부릅니다.
+     · business.gardenHarvest[빼기] — 수확 때 쌓인 작물별 보유량을 qty 만큼 줄인다.
+     · business.pantry.veg — 수확 때 gardenHarvest 와 같은 수만큼 같이 오른 공용 재고라서 같은 qty 만큼 줄인다
+       (그래서 '내 보유 총 N개'·매출 보너스와 작물 보유량이 어긋나지 않는다).
+     · 현금은 단가(GARDEN_CROP_SELL) × qty 만큼 늘고 onChange 로 저장·HUD 갱신. */
+  function sellGardenCrop(crop, qty) {
+    const business = getBusiness();
+    const unit = gardenCropSellUnit(crop);
+    if (!business || !unit) return {ok: false, reason: "crop"};
+    const n = Math.max(0, Math.floor(Number(qty) || 0));
+    if (!n) return {ok: false, reason: "qty"};
+    const harvest = business.gardenHarvest && typeof business.gardenHarvest === "object" ? business.gardenHarvest : {};
+    const have = Math.max(0, Math.floor(Number(harvest[crop]) || 0));
+    if (n > have) return {ok: false, reason: "stock", have: have};
+    const total = unit * n;
+    harvest[crop] = have - n;
+    if (harvest[crop] <= 0) delete harvest[crop];
+    business.gardenHarvest = harvest;
+    const pantry = pantryOf(business);
+    pantry.veg = Math.max(0, (Number(pantry.veg) || 0) - n);
+    business.cash = Math.round(Number(business.cash) || 0) + total;
+    onChange();
+    return {ok: true, crop: crop, qty: n, unit: unit, total: total, cash: business.cash,
+      left: have - n, stock: pantry.veg, units: pantryUnits(business)};
   }
 
   /* 예전 목록용 구매 — 같은 buyIngredient를 쓴다. */
@@ -20031,8 +20072,97 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     return {char: player.char, gender: player.char.gender === "f" ? "f" : "m"};
   }
 
-  // 옷장 전용. 정면과 같은 전신 파츠를 240 × 360 좌표에서 조합한다.
+  /* ── 옷장 뒷모습 (2027-01-01 개편) ─────────────────────────────────────────
+     현민 님 "그리고 옷별로 뒷모습 깨지는것 같아" —
+     예전에는 정면 상의 레이어를 그대로 깐 뒤 그 위에 단색 판(panel)을 덮어 뒷모습을
+     흉내 냈다. 그래서 ① 상의 등판이 색·명암이 다른 판으로 덮여 조끼처럼 보이고(셔츠
+     이음새), ② 정면에 든 손·소매가 뒤에서도 그대로 보이며, ③ 구두는 클립에 잘려
+     깍지처럼 남았다. 이제는 옷마다 실제 뒷모습 3D 레이어(assets/create/hero3d/m/back/
+     top_*.webp · bottom_*.webp)를 그대로 합성한다: 양말·뒤꿈치 구두 → 하의 → 상의
+     (소매·손·목 포함) → 뒤통수 머리(기존 스타일). 뒷모습 레이어가 없는 차림(여자
+     옷장 등)만 예전 합성으로 떨어진다. */
+  const BACK3D_V = "?v=back-0101";
+  const BACK3D = {
+    m: {
+      dir: "assets/create/hero3d/m/back/",
+      tops: ["suit", "shirt", "polo", "knit", "hoodie", "train", "varsity", "padding", "leather", "robe"],
+      bottoms: ["slacks", "chino", "jeans", "jogger", "train", "cargo", "check", "wide", "hanbok"],
+    },
+  };
+  const BACK_SHOE = {
+    derby: "#26221f", dress: "#181615", loafer: "#2a231e", boot: "#3b2a21", chelsea: "#3c2d25", hightop: "#27282c",
+    run: "#5e6e80", sneaker: "#e6e3db", sandal: "#7a553f", slipper: "#b08a56",
+    pumps: "#1d1b20", flats: "#d9c2a8", maryjane: "#2a2422", loafersock: "#2a2422", boots: "#392826",
+  };
+  const BACK_SKIN = { light: "#f0bd85", tan: "#d9a476", bronze: "#b88456", jade: "#f4cfae", ebony: "#7a5a45", porcelain: "#f6d8c4", olive: "#c9a06a", honey: "#d9a35e", cocoa: "#9a6f52" };
+  /* 하의별 발 중심(240×360 좌표) — 뒤모습 하의 레이어의 두 발목 끝자리에서 잰 값이라
+     신발·양말이 바지 밑단 밑에 딱 맞춰 선다. */
+  const BACK_FEET = {
+    slacks: [93.6, 133.1], chino: [90.4, 136.1], jeans: [92.6, 137.6], jogger: [90, 138.2], train: [92.2, 136.1],
+    cargo: [88.3, 135.6], check: [99.6, 140.4], wide: [95.2, 137.4], hanbok: [90.9, 137.8],
+  };
+
   function backView(c, front) {
+    const gx = c.gender === "f" ? "f" : "m";
+    const def = BACK3D[gx];
+    if (def && def.tops.includes(c.top) && def.bottoms.includes(c.bottom)) return backView3d(c, front, def);
+    return backViewLegacy(c, front);
+  }
+
+  /* 실제 뒷모습 레이어 합성 — 무대 640×960 좌표를 240×360(SVG)에 그대로 담는다. */
+  function backView3d(c, front, def) {
+    const part = key => {
+      const img = front.querySelector('[data-hero3d-layer="'+key+'"],[data-layer="'+key+'"]');
+      if (!img) return "";
+      const src = img.getAttribute("src").replace(/&/g,"&amp;").replace(/"/g,"&quot;");
+      return '<image width="240" height="360" href="'+src+'" style="filter:'+(img.style.filter || "none")+'"/>';
+    };
+    const long = ["straight","wave","halfup","fringe","long","curl"].includes(c.hair);
+    const bald = c.hair === "buzz";   /* 2026-12-31 스포츠 → 대머리: 정면이 민머리면 뒤통수도 피부로 */
+    const skinHex = BACK_SKIN[c.skin] || "#f0bd85";
+    const length = long ? 106 : bald ? 83 : 93;
+    const y = 49, w = 26;
+    const strands = Array.from({length:17},(_,i)=>{
+      const x = 120+(i-8)*2.5;
+      return `<path d="M${x} ${y-4}q${(i-8)*1.3} 17 ${(8-i)*.35} ${length-y-(long?2:Math.abs(i)*1.6)}" stroke="${i%3?"#fff":"#000"}" opacity="${i%3 ? .045 : .22}" fill="none"/>`;
+    }).join("");
+    const crown = `M${120-w} ${y}Q120 ${y-32} ${120+w} ${y}Q${120+w+2} ${length-4} ${long?147:129} ${length-3}Q120 ${length+2} ${long?93:111} ${length-3}Q${120-w-2} ${length-5} ${120-w} ${y}Z`;
+    const headBack = bald
+      ? `<path d="${crown}" fill="${skinHex}"/><path d="${crown}" fill="url(#scalp-shade)"/>`
+      : `<path d="${crown}" fill="url(#nape)"/>${strands}<g clip-path="url(#rear-crown)">${part("hair")}</g>`;
+    const shoeColor = BACK_SHOE[c.shoes] || "#24211f";
+    const lightShoe = ["sneaker","flats"].includes(c.shoes);
+    const soleColor = lightShoe ? "#d6d2ca" : "#0c0b0b";
+    const ankle = ["sandal","slipper"].includes(c.shoes) ? (BACK_SKIN[c.skin] || "#f0bd85") : "#d8d4cc";
+    /* 뒤꿈치에서 본 구두 두 짝 — 바닥 y=343, 발 중심은 하의별 BACK_FEET */
+    const feet = (BACK_FEET[c.bottom] || [93, 137]).map(cx =>
+      `<g transform="translate(${cx} 343)">
+        <path d="M-6 -34 L6 -34 L6 -12 Q0 -10 -6 -12 Z" fill="${ankle}"/>
+        <path d="M-6 -34 L-2 -34 L-2 -11 L-6 -12 Z" fill="#000" opacity=".12"/>
+        <ellipse cx="0" cy="-1.9" rx="13.2" ry="3.1" fill="${soleColor}"/>
+        <path d="M-12.4 -2.4 C-13.2 -5 -12.2 -7.2 -11.6 -9.6 L-10.4 -14 Q-8.8 -20.4 -4.2 -21 L4.2 -21 Q8.8 -20.4 10.4 -14 L11.6 -9.6 C12.2 -7.2 13.2 -5 12.4 -2.4 Q0 1.2 -12.4 -2.4 Z" fill="${shoeColor}"/>
+        <path d="M-8.2 -17.6 Q0 -19.4 8.2 -17.6 L9.4 -7.2 Q0 -4.8 -9.4 -7.2 Z" fill="#fff" opacity=".07"/>
+        <path d="M-9.4 -7.2 Q0 -4.8 9.4 -7.2" fill="none" stroke="#000" stroke-opacity=".2" stroke-width="1"/>
+        <path d="M-5.6 -20.2 Q0 -21.4 5.6 -20.2" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.6"/>
+      </g>`).join("");
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 360" aria-hidden="true">
+      <defs>
+        <radialGradient id="nape" cx=".37" cy=".2" r=".8"><stop stop-color="#392a24"/><stop offset=".46" stop-color="#281f21"/><stop offset="1" stop-color="#100d11"/></radialGradient>
+        <radialGradient id="scalp-shade" cx=".42" cy=".28" r=".78"><stop stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>
+        <clipPath id="rear-crown"><rect width="240" height="${y+3}"/></clipPath>
+      </defs>
+      <ellipse cx="120" cy="342" rx="50" ry="5" fill="#38220d" opacity=".21"/>
+      ${feet}
+      <image width="240" height="360" href="${def.dir}bottom_${c.bottom}.webp${BACK3D_V}"/>
+      <image width="240" height="360" href="${def.dir}top_${c.top}.webp${BACK3D_V}"/>
+      ${headBack}
+      ${["ponytail","braid"].includes(c.hair)?'<path d="M119 49Q144 62 128 127Q105 112 112 75Z" fill="url(#nape)"/>':""}
+      ${["twin","hightwin"].includes(c.hair)?'<path d="M98 44Q81 67 91 111M142 44Q159 67 149 111" fill="none" stroke="#251c1b" stroke-width="13"/>':""}
+    </svg>`;
+  }
+
+  // 예전 합성 뒷모습 — 뒷모습 레이어가 없는 차림(여자 옷장 등) 전용. 정면 파츠를 240 × 360 좌표에서 조합한다.
+  function backViewLegacy(c, front) {
     const f = c.gender === "f";
     const color = (f ? {
       blazer:"172545",blouse:"fff8eb",knit:"f3e9cd",vest:"e9d7ad",ribbon:"fff8ef",cropped:"e990a5",denim:"497da9",sweat:"bdbdc1",cardigan:"f6edd7",hoodie:"cf8fcd",trench:"c28750"
@@ -20102,22 +20232,47 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     tabs.setAttribute("aria-label", "종류별 전체 보기");
     let expanded = null;
     let sdaccBody = null;   /* 'SD 액세서리' 모달 — 열려 있을 때만 찬다 */
+    let pendingSwitch = null;   /* 하위 창에서 다른 탭을 누르면: 지금 창을 닫고 이어서 이 창을 연다 */
+    const tabButtons = {};
+    /* 2027-01-01 현민 님 — "악세사리 창에 들어가서도 위에 하의 상의 악세사리 버튼 유지 되게 해줘".
+       탭 4개는 메인·하위 창 어디서나 그대로 두고, 지금 보고 있는 탭만 골드로 표시한다. */
+    function markActiveTab(key) {
+      for (const [k, b] of Object.entries(tabButtons)) {
+        if (k === key) b.setAttribute("aria-current", "true");
+        else b.removeAttribute("aria-current");
+      }
+    }
+    function tabClick(key) {
+      if (!expanded) { openTab(key); return; }
+      if (expanded.tab === key) return;
+      pendingSwitch = () => openTab(key);
+      expanded.modal.close();
+    }
+    function openTab(key) {
+      if (key === "salon") { if (salon.length) openCollection(salon[0], true); return; }
+      if (key === "accessory") { openAccessory(); return; }
+      const tab = CLOSET_TABS.find(entry => entry.key === key);
+      if (tab) openCollection(tab);
+    }
     [...CLOSET_TABS, extra].forEach(tab => {
       const btn = node("button", tab.label, "closet-tab");
       btn.type = "button";
       btn.dataset.closetTab = tab.key;
       btn.setAttribute("aria-haspopup", "dialog");
-      btn.addEventListener("click", () => openCollection(tab));
+      btn.addEventListener("click", () => tabClick(tab.key));
       tabs.append(btn);
+      tabButtons[tab.key] = btn;
     });
-    /* 2026-12-27 현민 님 — 주인공도 펫·사원증을 달 수 있게: 'SD 액세서리' 탭(펫 6종 + 사원증 2종) */
+    /* 2027-01-01 현민 님 — "액세서리 + SD 액세서리 버튼 하나로 통합 … 미용실 버튼을 제일 오른쪽 끝으로 이동".
+       상단 탭은 상의 · 하의 · 액세서리 · 미용실 4개 한 줄이다. */
     {
-      const sdTab = node("button", "SD 액세서리", "closet-tab");
-      sdTab.type = "button";
-      sdTab.dataset.closetTab = "sdacc";
-      sdTab.setAttribute("aria-haspopup", "dialog");
-      sdTab.addEventListener("click", () => openSdAcc());
-      tabs.append(sdTab);
+      const salonTab = node("button", "미용실", "closet-tab salon-tab");
+      salonTab.type = "button";
+      salonTab.dataset.closetTab = "salon";
+      salonTab.setAttribute("aria-haspopup", "dialog");
+      salonTab.addEventListener("click", () => tabClick("salon"));
+      tabs.append(salonTab);
+      tabButtons.salon = salonTab;
     }
     const wearing = node("p", "", "closet-wearing");
     wearing.setAttribute("aria-live", "polite");
@@ -20144,10 +20299,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const mirrorArt = mirror.querySelector(".cm-art");
     const mirrorTop = mirror.querySelector(".cm-top");
     const mirrorBottom = mirror.querySelector(".cm-bottom");
-    const salonBtn = node("button","미용실","salon-open");
-    salonBtn.type = "button";
-    salonBtn.addEventListener("click", () => openCollection(salon[0], true));
-    mirror.querySelector(".cm-side").append(salonBtn);
+    /* 2027-01-01 — [미용실] 버튼은 상단 탭 맨 오른쪽으로 옮겼다. 거울 옆은 착용 상의·하의 요약만. */
     const back = mirror.querySelector(".look-back");
     wrap.append(mirror, head);
 
@@ -20172,14 +20324,14 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const paneTop = node("section", "", "closet-pane is-top");
     const paneHeadTop = node("div", "", "closet-pane-head");
     const topCount = node("small", "", "");
-    paneHeadTop.append(topCount);
+    paneHeadTop.append(node("b", "상의"), topCount);
     const gridTop = buildGrid("top");
     paneTop.append(paneHeadTop, gridTop);
 
     const paneBottom = node("section", "", "closet-pane is-bottom");
     const paneHeadBottom = node("div", "", "closet-pane-head");
     const bottomCount = node("small", "", "");
-    paneHeadBottom.append(bottomCount);
+    paneHeadBottom.append(node("b", "하의"), bottomCount);
     const gridBottom = buildGrid("bottom");
     paneBottom.append(paneHeadBottom, gridBottom);
 
@@ -20187,18 +20339,46 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     wrap.append(stage);
     body.append(wrap);
 
+    /* 2027-01-01 현민 님 — "닫기 왼쪽으로 뒤로가기 버튼 만들어주고".
+       하위 창 헤더: 제목 · 개수 · [← 뒤로][닫기] 나란히. 뒤로는 내 옷장 메인 뷰로 돌아온다. */
+    function collectionBar(title, countText) {
+      const bar = node("header", "", "collection-bar");
+      const count = node("small", countText || "");
+      const actions = node("div", "", "collection-actions");
+      const back = node("button", "← 뒤로", "collection-back");
+      back.type = "button";
+      back.setAttribute("aria-label", "뒤로 · 내 옷장 메인으로");
+      const close = node("button", "닫기", "collection-close");
+      close.type = "button";
+      actions.append(back, close);
+      bar.append(node("strong", title), count, actions);
+      return {bar, count, back, close};
+    }
+    /* 하위 창이 닫힐 때 공통 정리 — 창 안으로 옮겨 둔 거울·탭을 제자리로 돌리고,
+       탭 전환 예약이 있으면 이어서 그 창을 연다. */
+    function settleClosed(modal, after) {
+      expanded = null;
+      sdaccBody = null;
+      markActiveTab(null);
+      wrap.prepend(mirror);
+      wrap.insertBefore(head, stage);
+      modal.remove();
+      if (after) after();
+      const next = pendingSwitch;
+      pendingSwitch = null;
+      if (next) next();
+    }
+
     function openCollection(tab, beauty=false) {
       if (expanded) return;
       const modal = node("dialog", "", "closet-collection");
       const title = beauty ? "미용실" : tab.label + " 전체";
       modal.setAttribute("aria-label", title);
-      const bar = node("header", "", "collection-bar");
-      const close = node("button", "닫기", "collection-close");
-      close.type = "button";
+      const {bar, count, back, close} = collectionBar(title, "");
+      back.addEventListener("click", () => modal.close());
       close.addEventListener("click", () => modal.close());
-      const count = node("small");
-      bar.append(node("strong", title), count, close);
-      modal.append(bar, mirror);
+      /* 거울 아래에 상단 탭 4개를 그대로 두어, 어느 창에서도 다른 탭으로 한 번에 넘어간다. */
+      modal.append(bar, mirror, head);
       const filters = node("div","","salon-tabs");
       function show(entry) {
         const items = catalog[entry.key];
@@ -20207,7 +20387,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         grid.id += "-all";
         grid.replaceChildren(...items.map(item => cardOf(entry.key,item)));
         if (expanded) expanded.grid.remove();
-        expanded = {grid,key:entry.key};
+        expanded = {grid, key: entry.key, modal, tab: beauty ? "salon" : tab.key};
         modal.append(grid);
         for (const b of filters.children) b.setAttribute("aria-pressed", String(b.dataset.key === entry.key));
       }
@@ -20222,44 +20402,55 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         modal.append(filters);
       }
       show(tab);
+      markActiveTab(beauty ? "salon" : tab.key);
       modal.addEventListener("cancel", event => event.stopPropagation());
-      modal.addEventListener("close", () => {
-        expanded = null;
-        wrap.prepend(mirror);
-        modal.remove();
-      }, {once:true});
+      modal.addEventListener("close", () => settleClosed(modal), {once:true});
       wrap.append(modal);
       modal.showModal();
     }
 
-    /* ── SD 액세서리(펫 6종 · 사원증 2종 · 커피·텀블러 6종) 모달 — 2026-12-27 현민 님 ────────────
-       "옷장에서 주인공도 펫은 사용 가능할 수 있게끔 해 줘" "주인공이 사원증도 같이 달 수 있게"
-       "컵모양 여러개로 커피점 특색 낼수 있는걸로 3개정도 뽑아서 올려줘" "텀블러 종류로 2개만 해 주세요."
-       · 직원 상태창(SD 액세서리 칸)과 같은 SGBAccessories 의 잠금·구매·해제를 그대로 쓴다.
-       · 잠긴 항목은 [구매](테스트 기간 무료 해제) → 산 뒤 누르면 착용/해제.
-       · 펫은 한 마리, 사원증은 한 개, 컵은 한 잔 — 같은 걸 다시 누르면 해제, 다른 걸 누르면 교체.
-       · 저장은 state.char.pet · state.char.badge · state.char.drink (options.setCharPart). */
-    function openSdAcc() {
+    /* ── 액세서리 탭 하나로 통합 — 2027-01-01 현민 님 ─────────────────────────────────────────
+       "액세서리 + SD 액세서리 버튼 하나로 통합" — 한 창 안에서 위 섹션 '사장님 액세서리'
+       (안경·시계 등), 아래 섹션 'SD 액세서리'(펫 6종 · 사원증 2종 · 커피·텀블러 6종)를 이어 보여 준다.
+       · 사장님 액세서리는 예전처럼 옷장 카드(cardOf)로, SD 액세서리는 직원 상태창과 같은
+         SGBAccessories 의 잠금·구매·해제(paintSdAcc)를 그대로 쓴다. */
+    function openAccessory() {
+      if (expanded) return;
       const acc = window.SGBAccessories;
-      if (!acc || expanded) return;
-      const modal = node("dialog", "", "closet-collection sdacc-modal");
-      modal.setAttribute("aria-label", "SD 액세서리");
-      const bar = node("header", "", "collection-bar");
-      const close = node("button", "닫기", "collection-close");
-      close.type = "button";
+      const items = catalog.accessory || [];
+      const modal = node("dialog", "", "closet-collection closet-acc-view");
+      modal.setAttribute("aria-label", "액세서리");
+      const {bar, count, back, close} = collectionBar("액세서리", "");
+      count.textContent = items.length + "종 · SD " + (acc ? acc.PETS.length + acc.BADGES.length + acc.DRINKS.length : 0) + "종";
+      back.addEventListener("click", () => modal.close());
       close.addEventListener("click", () => modal.close());
-      bar.append(node("strong", "SD 액세서리"), node("small", "펫 6 · 사원증 2 · 커피 6"), close);
-      sdaccBody = node("div", "", "sdacc-body");
-      modal.append(bar, mirror, sdaccBody);
-      expanded = {grid: sdaccBody, key: "sdacc", custom: true};
+      modal.append(bar, mirror, head);
+      const scroll = node("div", "", "closet-acc-sections");
+      const ownerSec = node("section", "", "acc-sec");
+      ownerSec.setAttribute("data-acc-sec", "owner");
+      const ownerHead = node("div", "", "acc-sec-head");
+      ownerHead.append(node("b", "사장님 액세서리"), node("small", items.length + "종 · 누르면 바로 착용"));
+      const ownerGrid = buildGrid("accessory");
+      ownerGrid.id = "closetGrid-accessory-all";
+      ownerGrid.classList.add("acc-owner-grid");
+      ownerGrid.replaceChildren(...items.map(item => cardOf("accessory", item)));
+      ownerSec.append(ownerHead, ownerGrid);
+      scroll.append(ownerSec);
+      if (acc) {
+        const sdSec = node("section", "", "acc-sec");
+        sdSec.setAttribute("data-acc-sec", "sd");
+        const sdHead = node("div", "", "acc-sec-head");
+        sdHead.append(node("b", "SD 액세서리"), node("small", "펫 6 · 사원증 2 · 커피·텀블러 6"));
+        sdaccBody = node("div", "", "sdacc-body");
+        sdSec.append(sdHead, sdaccBody);
+        scroll.append(sdSec);
+      }
+      modal.append(scroll);
+      expanded = {grid: ownerGrid, key: "accessory", tab: "accessory", modal, sdBody: sdaccBody};
+      markActiveTab("accessory");
       paintSdAcc();
       modal.addEventListener("cancel", event => event.stopPropagation());
-      modal.addEventListener("close", () => {
-        expanded = null; sdaccBody = null;
-        wrap.prepend(mirror);
-        modal.remove();
-        paint();
-      }, {once:true});
+      modal.addEventListener("close", () => settleClosed(modal, () => paint()), {once:true});
       wrap.append(modal);
       modal.showModal();
     }
@@ -20456,13 +20647,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const bottoms = catalog.bottom || [];
       gridTop.replaceChildren(...tops.map(item => cardOf("top", item)));
       gridBottom.replaceChildren(...bottoms.map(item => cardOf("bottom", item)));
-      if (expanded && !expanded.custom) {
+      if (expanded && expanded.grid && expanded.key && catalog[expanded.key]) {
         const {grid, key} = expanded;
         grid.replaceChildren(...catalog[key].map(item => cardOf(key, item)));
       }
-      if (expanded && expanded.custom) paintSdAcc();
-      topCount.textContent = "상의  " + tops.length + "벌";
-      bottomCount.textContent = "하의  " + bottoms.length + "벌";
+      if (expanded && expanded.sdBody) paintSdAcc();
+      topCount.textContent = tops.length + "벌";
+      bottomCount.textContent = bottoms.length + "벌";
       const names = CLOSET_TABS.map(entry => {
         const found = (catalog[entry.key] || []).filter(item => item.id === owner.char[entry.key])[0];
         return found ? found.name : "";

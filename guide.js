@@ -3590,6 +3590,13 @@
         } catch (error) { /* 다음에 다시 */ }
         if (typeof window.SGBQuestSave === "function") { try { window.SGBQuestSave(); } catch (error) { /* 무시 */ } }
         else { save(); }
+        /* 2027-01-01 (estate-qdone-0101) — 부동산(s2-2 estateMoran) · 텃밭 재회(s2-3 jojoReunion)처럼
+           대화만으로 끝나는 퀘스트는 대화를 마친 그 자리에서 완료 처리하고 보상 팝업(완료 화면)을 띄운다.
+           부동산·지도(market) · 텃밭 관리(garden) 화면은 열지 않는다(메뉴로 직접 열 때는 그대로 열림). */
+        if (payload.completeAfter && window.SGBQuestStory
+          && typeof window.SGBQuestStory.completeBeatQuest === "function") {
+          try { if (window.SGBQuestStory.completeBeatQuest(payload.key, now)) return; } catch (error) { /* 아래 기존 흐름 */ }
+        }
         if (payload.redirect && typeof opts.openPanel === "function") {
           try { opts.openPanel(payload.redirect); } catch (error) { /* 무시 */ }
         } else if (typeof after === "function") {

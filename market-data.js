@@ -375,6 +375,92 @@ window.SGB_MARKET_DATA = {
         },
       },
     },
+
+    /* ── 텃밭 작물 전담 좌판 6곳 (2027-01-01 현민 님) ─────────────────────────
+       "시장에 내 재배 작물 6종(상추·고추·오이·토마토·배추·딸기)을 각각 판매하는 전담 상인/좌판 6명 추가"
+       · item 대신 crop 키를 가진다 — management.js INGREDIENTS 를 파는 좌판이 아니라
+         내 텃밭 작물을 사 가는 좌판이다(장보기 목록·오늘의 행사·흥정 대상에서 빠진다).
+       · side: rim — 세로 화면에서는 아래 x·y 자리에 그대로 서고, 기존 좌·우 줄 사이 빈 흙에
+         작게(w 46) 들어간다. 넓은 화면 채우기(rimAll)에서는 빠져 기존 배치를 그대로 둔다.
+       · 머리 그림은 assets/market/stall-crop-<-top.webp, 상인은 assets/market/vendors/vendor-<.webp. */
+    {
+      id: "crop-lettuce", side: "rim", crop: "lettuce",
+      name: "푸른 상추 좌판", short: "상추",
+      art: "assets/market/stall-crop-lettuce-top.webp", label: "상추", w: 46, x: -143, y: 422,
+      merchant: {
+        name: "이푸른", role: "상추 장수", img: "assets/market/vendors/vendor-lettuce.webp", at: 50, mh: .46,
+        lines: {
+          greet: ["어이구~ 어서 오소! 텃밭에서 딴 상추 있으면 여기서 다 사 드려요~", "싱싱한 상추는 이파리가 넓어야 제맛이지요~", "상추 사 드려요~ 텃밭 상추도 두텁게 쳐 드려요!"],
+          deal: ["상추 많이 가져오시면 값도 두툼하게 쳐 드릴게요~", "아침에 딴 상추가 제일 신선해요~"],
+          chat: ["상추는 씻어서 바로 먹어야 제맛이지요~", "텃밭 상추는 잎이 파랗게 펴진 게 좋아요~"],
+        },
+      },
+    },
+    {
+      id: "crop-chili", side: "rim", crop: "chili",
+      name: "태양 고추 좌판", short: "고추",
+      art: "assets/market/stall-crop-chili-top.webp", label: "고추", w: 46, x: -143, y: 643,
+      merchant: {
+        name: "강태양", role: "고추 장수", img: "assets/market/vendors/vendor-chili.webp", at: 50, mh: .46,
+        lines: {
+          greet: ["어이구~ 어서 오소! 매콤한 고추 여기서 다 사 드려요~", "텃밭 고추 잘 컸지요? 여기서 값 잘 쳐 드릴게요~", "어서 오소~ 오늘 고추 값 아주 좋아요!"],
+          deal: ["고추 많이 주시면 한 움큼 더 값 쳐 드려요~", "빨갛게 익은 고추가 제일 좋지요~"],
+          chat: ["고추는 꼭지가 싱싱해야 매운맛이 살아요~", "텃밭 고추는 햇볕을 많이 본 게 좋아요~"],
+        },
+      },
+    },
+    {
+      id: "crop-cucumber", side: "rim", crop: "cucumber",
+      name: "청아 오이 좌판", short: "오이",
+      art: "assets/market/stall-crop-cucumber-top.webp", label: "오이", w: 46, x: 143, y: 423,
+      merchant: {
+        name: "윤청아", role: "오이 장수", img: "assets/market/vendors/vendor-cucumber.webp", at: 50, mh: .46,
+        lines: {
+          greet: ["어서 오소~ 아삭한 오이 여기 있소!", "텃밭 오이 가져오셨어요? 여기서 사 드릴게요~", "어이구~ 오이 아주 싱싱하네! 한번 보소!"],
+          deal: ["오이 많이 주시면 값도 시원하게 쳐 드릴게요~", "싱싱한 오이는 가시가 살아 있어야 해요~"],
+          chat: ["오이는 손으로 톡톡 쳐 보면 아삭한 게 느껴져요~", "여름 오이는 물이 많아야 맛있지요~"],
+        },
+      },
+    },
+    {
+      id: "crop-tomato", side: "rim", crop: "tomato",
+      name: "다홍 토마토 좌판", short: "토마토",
+      art: "assets/market/stall-crop-tomato-top.webp", label: "토마토", w: 46, x: 143, y: 632,
+      merchant: {
+        name: "송다홍", role: "토마토 장수", img: "assets/market/vendors/vendor-tomato.webp", at: 50, mh: .46,
+        lines: {
+          greet: ["어이구~ 어서 오세요! 빨간 토마토 다 사 드려요~", "텃밭 토마토 있으시면 여기서 값 잘 쳐 드려요~", "어서 오세요~ 달콤한 토마토예요!"],
+          deal: ["토마토 많이 주시면 두툼하게 쳐 드릴게요~", "잘 익은 빨간 토마토가 제일 달아요~"],
+          chat: ["토마토는 꼭지가 파랗고 싱싱해야 좋아요~", "텃밭 토마토는 햇볕에 붉게 익어야 달아요~"],
+        },
+      },
+    },
+    {
+      id: "crop-cabbage", side: "rim", crop: "cabbage",
+      name: "포근 배추 좌판", short: "배추",
+      art: "assets/market/stall-crop-cabbage-top.webp", label: "배추", w: 46, x: 0, y: 512,
+      merchant: {
+        name: "정포근", role: "배추 장수", img: "assets/market/vendors/vendor-cabbage.webp", at: 50, mh: .46,
+        lines: {
+          greet: ["어이구~ 어서 오소! 속이 꽉 찬 배추를 사 드려요~", "텃밭 배추 가져오셨소? 여기서 두툼하게 쳐 드릴게요~", "어서 오소~ 겉잎이 파란 배추가 좋은 거예요!"],
+          deal: ["배추 많이 주시면 한 아름 값 더 쳐 드려요~", "김장 배추는 알이 꽉 차야 제맛이지요~"],
+          chat: ["배추는 들어 보면 묵직한 게 속이 꽉 찬 거예요~", "텃밭 배추는 속잎이 노랗게 뜨면 다 큰 거예요~"],
+        },
+      },
+    },
+    {
+      id: "crop-strawberry", side: "rim", crop: "strawberry",
+      name: "아리 딸기 좌판", short: "딸기",
+      art: "assets/market/stall-crop-strawberry-top.webp", label: "딸기", w: 46, x: 0, y: 737,
+      merchant: {
+        name: "서아리", role: "딸기 장수", img: "assets/market/vendors/vendor-strawberry.webp", at: 50, mh: .46,
+        lines: {
+          greet: ["어서 오세요~ 향긋한 딸기를 사 드려요!", "텃밭 딸기 있으시면 여기서 사 드릴게요~", "어이구~ 딸기 향이 참 좋네요! 한번 보세요~"],
+          deal: ["딸기 많이 주시면 값 두툼하게 쳐 드릴게요~", "알이 굵고 빨간 딸기가 최고예요~"],
+          chat: ["딸기는 향이 진해야 달아요~", "텃밭 딸기는 붉게 익을수록 달콤해요~"],
+        },
+      },
+    },
   ],
 
   /* ── 오늘의 특가 행사 ──────────────────────────────────────────────────

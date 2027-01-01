@@ -116,6 +116,10 @@
     estateMoran: {
       key: "estateMoran", chapter: 2, quest: "s2-2", trigger: "market",
       badge: "스토리 · 부동산", title: "정약용 (부동산 직원)", who: "부동산 직원",
+      /* 2027-01-01 (estate-qdone-0101) — 다산 부동산 대화를 끝까지 마치면 부동산·지도(market) 화면을
+         열지 않고, 그 자리에서 s2-2 를 완료 처리하고 보상 팝업(완료 화면)을 띄운다.
+         (부동산·지도 메뉴를 직접 누르는 일반 열기는 그대로 market 화면이 열린다) */
+      completeAfter: true,
       /* 2026-12-25 현민 님 — 대사를 다산 부동산(정약용) 대사로 바꾸고 두 창으로 나눴다.
          1번 창 [다음]: 직원 인사 → 주인공 인사 → 정약용이 이름을 알아본다(정체를 밝히기 전 두 줄은 '부동산 직원').
          2번 창 [닫기]: 아버님이 맡겨 둔 성남의 작은 땅 문서를 건넨다.
@@ -139,6 +143,10 @@
     jojoReunion: {
       key: "jojoReunion", chapter: 2, quest: "s2-3", trigger: "garden",
       badge: "스토리 · 텃밭", title: "텃밭에서의 만남", who: "조조",
+      /* 2027-01-01 (estate-qdone-0101) — 조조 재회 대화를 끝까지 마치면 텃밭 관리(garden) 화면을
+         열지 않고, 그 자리에서 s2-3 을 완료 처리하고 보상 팝업(완료 화면)을 띄운다.
+         (텃밭 관리 메뉴를 직접 누르는 일반 열기·s2-4 '조조의 합류'의 텃밭 이동은 그대로 garden) */
+      completeAfter: true,
       art: "assets/story/story-6-jojo-garden.webp?v=story-1220g",
       /* 2026-12-25 현민 님 — 한 창에 4줄이면 위쪽 조조 얼굴이 화면 밖으로 밀려 잘려서
          두 창(한 창에 2줄)으로 나눴다. {owner} 는 guide.js 가 주인공 이름으로 바꾼다. */
@@ -5083,9 +5091,67 @@
         lines: pages[0].lines,
         pages: pages,
         redirect: beat.redirect || "",
+        completeAfter: beat.completeAfter === true,
       };
     }
     return null;
+  }
+  /* 2027-01-01 (estate-qdone-0101) — completeAfter 비트(estateMoran→s2-2 · jojoReunion→s2-3)를
+     대화를 끝까지 마치면(guide.js playBeat 닫힘 콜백에서 noteBeat 직후) 부른다.
+     · 부동산·지도(market)·텃밭 관리(garden) 화면을 열지 않고, 스토리 창·가이드 카드의 [완료] 버튼과
+       같은 claim() 으로 그 자리에서 퀘스트를 완료 처리한다(현금·경험치 지급, 다음 항목 열림).
+     · 이어서 스토리 퀘스트 완료 팝업(SGBShowQuestPopup — '퀘스트를 완료했습니다!' + 보상)을 띄운다.
+     · 아직 [수락] 전이거나 이미 완료된 퀘스트라면 아무 일도 하지 않고 false 를 돌려준다. */
+  function completeBeatQuest(beatKey, business) {
+    var beat = BEATS[beatKey];
+    if (!beat || beat.completeAfter !== true || !business) return false;
+    var rows = allQuests();
+    var quest = null;
+    for (var i = 0; i < rows.length; i += 1) {
+      if (rows[i].quest.id === beat.quest) { quest = rows[i].quest; break; }
+    }
+    if (!quest) return false;
+    var story = storyOf(business);
+    if (!story || story.cleared.indexOf(quest.id) >= 0) return false;
+    if (!questStarted(quest.id, business)) return false;
+    if (!condOk(quest, business)) return false;
+    var result = claim(quest, business);
+    if (!result || !result.ok) return false;
+    var refresh = function () {
+      if (typeof window.SGBQuestRefresh === "function") window.SGBQuestRefresh();
+      else if (typeof window.SGBQuestSave === "function") window.SGBQuestSave();
+    };
+    var extra = "";
+    if (result.state && result.state.chapter === NEVER && quest.id === "s13-5") extra = "스토리 완결!";
+    else if (result.moved) extra = result.state.chapter + "장이 열렸습니다";
+    if (result.moved > 0 && result.unclaimedSubs > 0) {
+      extra += (extra ? " · " : "") + result.unclaimedChapter + "장 미션 " + result.unclaimedSubs
+        + "개를 아직 못 받았어요 (지난 숙제에서 받을 수 있어요)";
+    }
+    refresh();
+    if (typeof window.SGBShowQuestPopup === "function") {
+      window.SGBShowQuestPopup({
+        badge: "스토리 퀘스트",
+        title: quest.title,
+        rewards: result.told || "보상 지급 완료",
+        rewardItems: result.rewardItems || [],
+        extra: extra,
+        onClose: function () {
+          var notice = result.clearNotice;
+          if (notice && notice.show) {
+            showChapterClear(business, notice, refresh);
+            return;
+          }
+          var afterEndScene = function () {
+            if (showQuestFilm(quest.id, business, refresh)) return;
+            refresh();
+          };
+          if (playQuestEndScene(quest.id, business, afterEndScene)) return;
+          afterEndScene();
+        },
+      });
+    }
+    return true;
   }
   function gardenCrewProgress(business, cond) {
     cond = cond || {};
@@ -8457,6 +8523,7 @@
     BEATS: BEATS,
     noteBeat: noteBeat,
     pendingBeatFor: pendingBeatFor,
+    completeBeatQuest: completeBeatQuest,
     beatSeen: function (business, key) { return beatSeen(business, key); },
     gardenCrewProgress: gardenCrewProgress,
     floor2CrewState: floor2CrewState,

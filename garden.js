@@ -1978,5 +1978,7 @@ window.SGBGarden = (() => {
     };
   }
 
-  return {mount, growthOf, isCrop: key => ORDER.includes(key), maxBeds: MAX_BEDS * 2};
+  return {mount, growthOf, isCrop: key => ORDER.includes(key), maxBeds: MAX_BEDS * 2,
+    /* 2027-01-01 — 시장의 '내 보유 작물' 판매 패널이 읽는 작물 목록(키·이름·다 자란 그림). */
+    crops: ORDER.map(key => ({key, name: CROPS[key].name, icon: cropSrc(key, 3)}))};
 })();
