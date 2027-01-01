@@ -5276,6 +5276,21 @@
     }
     return count;
   }
+  /* 2027-01-01 (tax-sec-pulse-0101) — 세금 내역서를 열어 확인한 횟수.
+     5장 5화 '세금 정산서'의 「세금 내역서 확인하기」 조건(taxPaid)은 세금 정산(수동 정산·자동 납부)뿐
+     아니라 이렇게 비서 결재서(세금 줄)·세금 내역서·영수증을 확인한 것으로도 채워진다.
+     — 자동 이체로 이번 달 세금이 이미 빠져나간 뒤에 퀘스트를 수락해도(다시 정산할 세금이 없어도) 완료되게. */
+  function taxViewCount(business) {
+    var story = storyOf(business);
+    return Math.max(0, Math.floor(Number(story && story.taxViews) || 0));
+  }
+  /* 수락 뒤 새로 낸 세금 정산(수동·자동) + 수락 뒤 세금 내역서 확인 — 둘 중 하나만 채워도 1건으로 센다. */
+  function taxPaidProgress(business, questId) {
+    var base = questId ? questBaseOf(business, questId) : null;
+    var paid = postCount(business, questId, taxPaidCount(business), base ? base.tax : 0);
+    var viewed = postCount(business, questId, taxViewCount(business), base ? base.taxView : 0);
+    return paid + viewed;
+  }
   /* 행사 섭외로 가수를 초청했거나 광장 공연 캠페인을 연 기록 — 광장 행사 토글(eventActive)은 세지 않는다(stage 와 구분). */
   function bookingDone(business) {
     var stage = business && business.stageArtist;
@@ -5475,6 +5490,7 @@
       interview: interviewCountOf(business),
       hater: haterDoneCount(business),
       tax: taxPaidCount(business),
+      taxView: taxViewCount(business),
       stat: allocatedStatCount(business),
       crafted: craftedCount(business),
       equipped: equippedCount(business),
@@ -5749,8 +5765,8 @@
         return postCount(business, questId, allocatedStatCount(business), statBase ? statBase.stat : 0) >= (cond.n || 1);
       }
       case "taxPaid": {
-        var taxBase = questBaseOf(business, questId);
-        return postCount(business, questId, taxPaidCount(business), taxBase ? taxBase.tax : 0) >= (cond.n || 1);
+        /* 2027-01-01 (tax-sec-pulse-0101) — 수락 뒤 세금 정산(수동·자동 이체) 또는 세금 내역서 확인 */
+        return taxPaidProgress(business, questId) >= (cond.n || 1);
       }
       case "booking": return bookingDone(business);
       case "draw": {
@@ -5999,7 +6015,7 @@
       case "interview": now = "수락 후 응대 " + postCount(business, qid, interviewCountOf(business), qb ? qb.interview : 0) + "건"; break;
       case "hater": now = "수락 후 악플러 응대 " + postCount(business, qid, haterDoneCount(business), qb ? qb.hater : 0) + "건"; break;
       case "stat": now = "수락 후 배분 " + postCount(business, qid, allocatedStatCount(business), qb ? qb.stat : 0) + "포인트"; break;
-      case "taxPaid": now = "수락 후 세금 정산 " + postCount(business, qid, taxPaidCount(business), qb ? qb.tax : 0) + "건"; break;
+      case "taxPaid": now = "수락 후 세금 내역서 확인 " + taxPaidProgress(business, qid) + "건"; break;
       case "booking": now = bookingDone(business) ? "가수 초청 완료" : "행사 섭외 전"; break;
       case "draw": {
         var ctTarget = cond.target || "manager";
@@ -7705,8 +7721,8 @@
         return postCount(business, questId, allocatedStatCount(business), pstBase ? pstBase.stat : 0) + "/" + (cond.n || 1);
       }
       case "taxPaid": {
-        var ptxBase = questBaseOf(business, questId);
-        return postCount(business, questId, taxPaidCount(business), ptxBase ? ptxBase.tax : 0) + "/" + (cond.n || 1);
+        var ptxNeed = Math.max(1, Math.floor(Number(cond.n) || 1));
+        return Math.min(ptxNeed, taxPaidProgress(business, questId)) + "/" + ptxNeed;
       }
       case "booking": return bookingDone(business) ? "1/1" : "0/1";
       case "draw": {
@@ -7865,7 +7881,8 @@
       case "interview": return "전화 응대 " + n + "건 하기";
       case "hater": return "악플러 응대 " + n + "건 하기";
       case "stat": return "스탯 포인트 " + n + "개 배분하기";
-      case "taxPaid": return "세금 정산 " + n + "건 하기";
+      /* 2027-01-01 (tax-sec-pulse-0101) 현민 님 — "세금정산 1건 하기를 세금내역서 확인하기로 바꿔줘" */
+      case "taxPaid": return "세금 내역서 확인하기";
       case "booking": return "행사 섭외로 가수 초청하기";
       case "draw": return drawLabel(cond.target) + " " + n + "회 돌리기";
       case "chapterDraw": return drawLabel(cond.target) + " " + n + "회 돌리기";
@@ -8124,6 +8141,11 @@
       story.adCampaigns = Math.max(0, Math.floor(Number(story.adCampaigns) || 0)) + 1;
       return true;
     }
+    /* 2027-01-01 (tax-sec-pulse-0101) — 비서 결재서·세금 내역서·영수증을 열어 확인함(5장 5화 「세금 내역서 확인하기」). */
+    if (kind === "taxView") {
+      story.taxViews = Math.max(0, Math.floor(Number(story.taxViews) || 0)) + 1;
+      return true;
+    }
     /* 2026-12-22 — 행사(광장 행사 설치) 기록 훅 — 이번 장의 행사 횟수만 올린다(3장 s3-5).
        2026-12-27 — detail 로 행사 종류 id(oneplusone 등)를 받으면 종류별 횟수(chapterEventTypes)도 올린다(s4-1 '1+1 행사 열기'). */
     if (kind === "event") {
@@ -8195,7 +8217,9 @@
     "s12-3": "scout",
     "s4-2": "lots", "s4-3": "lots",
     "s4-1": "oneplusone", "s3-5": "event", "s9-1": "event",
-    "s3-3": "influencer", "s8-2": "influencer", "s5-3": "interview"
+    "s3-3": "influencer", "s8-2": "influencer", "s5-3": "interview",
+    /* 2027-01-01 (tax-sec-pulse-0101) — 5장 5화 '세금 정산서' [수락] → 사무실 + 비서 캐릭터 깜빡임·「누르세요」 */
+    "s5-4": "taxPaid"
   };
   var ACCEPT_FLOOR = { "s1-3": 1, "s2-5": 2, "s9-3": 3, "s12-6": 4, "s13-2": 5 };
   /* [수락]·[시작] 경로가 여는 {panel, options} — 9장 s9-2 는 행사 섭외(influencer event 모드)로 보낸다. */
@@ -8445,6 +8469,20 @@
     condOkOne: function (cond, business, questId) { return condOkOne(cond, business, questId); },
     /* 2026-12-27 — s2-1 '부점장 모집' 첫 줄 판정(점장 뽑기 코인 사용, [수락] 기준)을 interior.js 와 공유. */
     managerCoinUsed: function (business) { return managerCoinUsed(business); },
+    /* 2027-01-01 (tax-sec-pulse-0101) — 5장 5화 '세금 정산서'가 진행 중이고 「세금 내역서 확인하기」(taxPaid)
+       조건이 아직 남았는가 — 사무실 비서 캐릭터 깜빡임(interior.js) 판정. */
+    taxStatementPending: function (business) {
+      var rec = mainQuestRecord("s5-4");
+      if (!rec || !business) return false;
+      var story = storyOf(business);
+      if (!story || (Array.isArray(story.cleared) && story.cleared.indexOf("s5-4") >= 0)) return false;
+      if (!questStarted("s5-4", business)) return false;
+      var list = condList(rec.quest);
+      for (var ti = 0; ti < list.length; ti += 1) {
+        if (list[ti] && list[ti].kind === "taxPaid") return !condOkOne(list[ti], business, "s5-4");
+      }
+      return false;
+    },
     condOk: function (quest, business) { return condOk(quest, business); },
     /* 2026-12-26 — 5장 '반갑지 않은 손님' 공개 API */
     startScene: playQuestStartScene,

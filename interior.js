@@ -858,6 +858,12 @@
     var lastVisitor = "";
     /* 방금 옥상 사무실을 올렸는가 — 새 배경이 살짝 떠오르는 연출용(한 번 쓰고 끈다) */
     var justUpgraded = false;
+    /* 2027-01-01 (tax-sec-pulse-0101) — 5장 5화 '세금 정산서'의 「세금 내역서 확인하기」 조건 줄(또는 [수락])로
+       사무실에 들어왔을 때 비서 캐릭터 주위 깜빡임 + 머리 위 '누르세요' 꼬리표.
+       비서를 눌러 결재서(세금 내역서)를 열거나 조건이 채워지거나 사무실 창을 닫으면 끈다. */
+    var secretaryNudgeOn = false;
+    var secretaryNudgeActor = null;
+    var nextSecretaryNudgeCheck = 0;
     var pickerEl = null;
     var secretaryMore = {owned: 5, normal: 6, general: 6};  // 비서 피커에서 처음 보여 줄 후보 수
     /* 층 이동 엘리베이터 (2026-12-15) */
@@ -873,6 +879,9 @@
       closePostPicker();
       endTravel();
       actors = [];
+      /* 2027-01-01 (tax-sec-pulse-0101) — 사무실 창을 닫으면 비서 '누르세요' 깜빡임도 내린다. */
+      secretaryNudgeOn = false;
+      clearSecretaryNudge();
       if (stageEl) { stageEl = null; figuresEl = null; }
       /* 그냥 닫았으면 대기 상태를 지운다(패널로 가는 길이면 유지) */
       if (!goingToPanel) pendingFloor = 0;
@@ -913,16 +922,23 @@
     }
 
     /* ---------- 열기 ---------- */
-    function open(target) {
+    function open(target, options) {
       var business = getBusiness();
       if (!business) return;
       normalizeStaffModel(business);
       if (target === "office") {
         mode = "office";
         level = 0;
+        /* 2027-01-01 (tax-sec-pulse-0101) — 5장 5화 「세금 내역서 확인하기」 조건 줄로 들어오면(또는 [수락] 직후)
+           비서 캐릭터에 '누르세요' 깜빡임을 켠다. 조건이 이미 채워졌으면 켜지 않는다. */
+        clearSecretaryNudge();
+        secretaryNudgeOn = Boolean(options && options.section === "taxPaid") && taxStatementPending(business);
+        nextSecretaryNudgeCheck = 0;
       } else {
         mode = "floor";
         level = clamp(Number(target) || 1, 1, business.floors.length);
+        secretaryNudgeOn = false;
+        clearSecretaryNudge();
       }
       status = null;
       floorOwner = null;
@@ -3857,6 +3873,10 @@
         if (mode !== "office" || !dialog.open || readSecretary(getBusiness())?.name !== sec.name) return;
         event.stopPropagation();
         event.preventDefault();
+        /* 2027-01-01 (tax-sec-pulse-0101) — 비서를 눌러 결재서(세금 내역서)를 열면 '누르세요' 안내를 끄고,
+           세금 내역서를 확인한 것으로 기록한다(5장 5화 「세금 내역서 확인하기」 — 자동 이체여도 완료). */
+        clearSecretaryNudge();
+        noteTaxStatementViewed();
         const card = node("dialog", "secretary-sales ss-doc");
         card.setAttribute("aria-label", sec.name + " 비서 · 월간 지출 결재서");
         const header = node("div", "ss-heading");
@@ -3954,6 +3974,8 @@
         function openDetail(kind, label, from) {
           if (detailCard) { detailCard.close(); detailCard = null; }
           const b = getBusiness();
+          /* 2027-01-01 (tax-sec-pulse-0101) — 「세금·공과금 내역」을 펼쳐 봐도 세금 내역서 확인으로 기록. */
+          if (kind === "tax") { clearSecretaryNudge(); noteTaxStatementViewed(b); }
           const title = {management: "관리비 내역", garden: "텃밭 관리비 내역", tax: "세금·공과금 내역", wage: "월급 내역", ad: "광고료 내역"}[kind] || "내역";
           const sheet = node("dialog", "secretary-sales ss-detail");
           sheet.setAttribute("data-secretary-sales", "");
@@ -4163,6 +4185,8 @@
           ad.setAttribute("aria-label", "광고료 " + ad.textContent + " " + formatWon(m.ad));
           pay.setAttribute("aria-label", "월급 " + pay.textContent + " " + formatWon(m.pay));
           note.textContent = m.all > b.cash ? formatWon(m.all - b.cash) + " 부족" : "";
+          /* 2027-01-01 (tax-sec-pulse-0101) — 세금 정산이 끝났거나 조건이 채워지면 깜빡임·'누르세요'를 끈다. */
+          if (secretaryNudgeOn && !taxStatementPending(b)) clearSecretaryNudge();
         }
         refreshSales();
         document.body.append(card);
@@ -4186,6 +4210,48 @@
       });
     }
 
+    /* ---------- 2027-01-01 (tax-sec-pulse-0101) 비서 캐릭터 「누르세요」 깜빡임 ----------
+       5장 5화 '세금 정산서'의 「세금 내역서 확인하기」(taxPaid) 조건이 아직 남았는지 — quest-story.js 가 판정한다. */
+    function taxStatementPending(business) {
+      try {
+        return Boolean(business && window.SGBQuestStory && typeof window.SGBQuestStory.taxStatementPending === "function"
+          && window.SGBQuestStory.taxStatementPending(business));
+      } catch (e) { return false; }
+    }
+    /* 비서 결재서(월간 지출 결재서)나 세금 내역서(영수증)를 열어 확인함을 기록한다.
+       정산(수동·자동 이체)이 아닌 "확인"만으로도 조건이 채워지게 하는 기록이다. */
+    function noteTaxStatementViewed(businessArg) {
+      try {
+        var b = businessArg || getBusiness();
+        if (b && window.SGBQuestStory && typeof window.SGBQuestStory.note === "function"
+          && window.SGBQuestStory.note("taxView", b)) onChange();
+      } catch (e) { /* 기록 실패는 다음에 다시 */ }
+    }
+    function clearSecretaryNudge() {
+      secretaryNudgeOn = false;
+      var actor = secretaryNudgeActor;
+      secretaryNudgeActor = null;
+      if (!actor || !actor.el) return;
+      actor.el.classList.remove("is-sec-nudge");
+      actor.el.removeAttribute("data-qpulse");
+      var badge = actor.el.querySelector(".ia-nudge");
+      if (badge) badge.remove();
+    }
+    function applySecretaryNudge(actor) {
+      if (!actor || !actor.el) return;
+      if (secretaryNudgeActor && secretaryNudgeActor !== actor) clearSecretaryNudge();
+      secretaryNudgeOn = true;
+      secretaryNudgeActor = actor;
+      actor.el.classList.add("is-sec-nudge");
+      actor.el.setAttribute("data-qpulse", "tax-sec");
+      if (!actor.el.querySelector(".ia-nudge")) {
+        /* 머리 위 가운데 — 아주 작은 알약 꼬리표. 누르면 비서 클릭으로 이어진다(pointer-events: auto). */
+        var badge = node("span", "ia-nudge", "누르세요");
+        badge.setAttribute("aria-hidden", "true");
+        actor.el.append(badge);
+      }
+    }
+
     function spawnSecretary(sec) {
       if (!figuresEl || !sec) return null;
       var actor = addActor("secretary", OFFICE.secretaryZone, {
@@ -4201,6 +4267,8 @@
       actor.secretaryName = sec.name;
       markRank(actor.el, sec.name);
       bindSecretarySales(actor.el, sec);
+      /* 2027-01-01 (tax-sec-pulse-0101) — 「세금 내역서 확인하기」로 들어온 사무실이면 비서에게 깜빡임 + '누르세요' */
+      if (secretaryNudgeOn && taxStatementPending(getBusiness())) applySecretaryNudge(actor);
       actor.speed = rand(7.4, 9.2);
       actor.pauseRange = [2400, 5200];
       /* 문으로 들어와 테이블 앞 자리로 걸어간다 */
@@ -4235,8 +4303,16 @@
       {art: "hang-coat",       cls: "icr-c1"},
       {art: "hang-shirt-suit", cls: "icr-c2"}
     ];
+    /* 옥상 사무실 단계별 행거 그림 (2027-01-01 현민 님 — "싸구려 옷걸이 하나 만들어줘",
+       "여기는 옷 이동해주고 옥탑 보단 좋게").
+       1 옥탑방 = 싸구려 1단 간이 철제 파이프 행거 · 2 사무실 = 호두나무+매트블랙 모던 행거.
+       3 사장실은 예전 세로 코트 스탠드 그대로라 여기에 없다. */
+    var RACK_ART = {
+      1: "assets/interiors/props/rack-cheap.webp?v=rooftop-rack-0101",
+      2: "assets/interiors/props/rack-modern.webp?v=rooftop-rack-0101"
+    };
 
-    function buildClosetRack() {
+    function buildClosetRack(level) {
       var rack = node("button", "int-closet");
       rack.type = "button";
       rack.setAttribute("aria-label", "옷걸이 · 내 옷장 열기");
@@ -4251,6 +4327,18 @@
         node("i", "icr-hook icr-hook-1"), node("i", "icr-hook icr-hook-2"),
         node("i", "icr-hook icr-hook-3"));
       rack.append(frame);
+      /* 1·2단계는 CSS 스탠드(.icr-frame) 대신 행거 그림 한 장 — 옷은 그 위(가로 봉)에 건다 */
+      var rackArt = RACK_ART[level];
+      if (rackArt) {
+        var rackImg = document.createElement("img");
+        rackImg.className = "icr-rackart";
+        rackImg.src = rackArt;
+        rackImg.alt = "";
+        rackImg.draggable = false;
+        rackImg.decoding = "async";
+        rackImg.setAttribute("aria-hidden", "true");
+        rack.append(rackImg);
+      }
       RACK_CLOTHES.forEach(function (item) {
         var cloth = node("span", "icr-cloth " + item.cls);
         cloth.setAttribute("aria-hidden", "true");
@@ -4338,7 +4426,7 @@
          세로 코트 스탠드. 누르면 내 옷장 패널이 열린다.
          배경 그림은 건드리지 않고, 기둥·받침은 CSS로, 걸린 옷은 사장 생성 화면의
          옷 조각(assets/create/parts/cut/t/top_*.webp)을 그대로 잘라 쓴다. */
-      stage.append(buildClosetRack());
+      stage.append(buildClosetRack(officeNow.level));
 
       /* 사장 — 인터뷰 테이블 건너편 가운데에 앉아 있다 */
       var player = getPlayer();
@@ -5469,6 +5557,12 @@
       if (mode === "office" && now >= nextVisitorAt) {
         spawnVisitor();
         nextVisitorAt = now + rand(5200, 9400);
+      }
+      /* 2027-01-01 (tax-sec-pulse-0101) — 사무실을 열어 둔 채 세금 정산(내 프로필·자동 이체 등)이나
+         퀘스트 상태가 바뀌면 비서 '누르세요' 깜빡임을 바로 내린다. */
+      if (mode === "office" && secretaryNudgeOn && now >= nextSecretaryNudgeCheck) {
+        nextSecretaryNudgeCheck = now + 400;
+        if (!taxStatementPending(getBusiness()) || !questPulse("s5-4")) clearSecretaryNudge();
       }
       if (mode === "floor" && currentProfile?.reception && currentProfile !== SHOPS["광고회사"] && now >= nextAppointmentAt
           && !actors.some(function (actor) { return actor.mode === "appointment"; })) {

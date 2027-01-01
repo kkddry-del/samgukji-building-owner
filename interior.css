@@ -637,6 +637,57 @@
 .int-card.int-post.secretary{ background:#eef4ea; }
 .int-card.int-post.secretary .int-face{ border-color:#6f9a7a; }
 
+/* ---------- 2027-01-01 (tax-sec-pulse-0101) — 비서 캐릭터 「누르세요」 깜빡임 ----------
+   5장 5화 '세금 정산서'의 「세금 내역서 확인하기」 조건 줄(또는 [수락])로 사무실에 들어오면
+   비서 캐릭터 주위가 은은한 금빛으로 깜빡이고, 머리 바로 위에 아주 작은 '누르세요' 꼬리표가 붙는다.
+   · 깜빡임은 .ia-art img 의 filter(drop-shadow)만 바꿔 캐릭터 실루엣을 따라가고 레이아웃은 그대로다.
+   · 세로 390px에서도 읽히되 '진짜 조그맣게' — font-size 최대 9.5px · padding 1px 5px 알약. */
+@keyframes sgbSecNudgeGlow{
+  0%, 100%{ filter:drop-shadow(0 .18cqh .28cqh rgba(35,20,8,.30)) drop-shadow(0 0 0 rgba(255,224,138,0)) drop-shadow(0 0 0 rgba(255,196,80,0)); }
+  50%{ filter:drop-shadow(0 .18cqh .28cqh rgba(35,20,8,.30)) drop-shadow(0 0 .55cqh rgba(255,238,170,.98)) drop-shadow(0 0 1.5cqh rgba(255,190,70,.92)); }
+}
+@keyframes sgbSecNudgeFloat{
+  0%, 100%{ transform:translateX(-50%) translateY(0); }
+  50%{ transform:translateX(-50%) translateY(-12%); }
+}
+.int-stage.office .ia.secretary.is-sec-nudge .ia-art img{
+  animation:sgbSecNudgeGlow 1.05s ease-in-out infinite;
+}
+/* 머리 위 꼬리표가 있는 동안에는 비서 말풍선('전화 온 곳 메모해 뒀습니다.' 등)을 꼬리표 위로 살짝 올린다 */
+.int-stage.office .ia.secretary.is-sec-nudge .ia-bubble{ bottom:calc(100% + 18px); }
+.int-stage.office .ia.secretary .ia-nudge{
+  position:absolute; left:50%; bottom:calc(100% + 1px);
+  transform:translateX(-50%);
+  display:inline-flex; align-items:center; justify-content:center;
+  padding:1px 5px; border-radius:999px;
+  border:max(1px, .16cqw) solid rgba(150,100,22,.82);
+  background:linear-gradient(180deg, #fff7d2, #ffe08a);
+  color:#5a3d06;
+  font-size:clamp(7px, 2.35cqw, 9.5px); font-weight:900; line-height:1.25; letter-spacing:-.03em;
+  white-space:nowrap;
+  box-shadow:0 .18cqh .4cqh rgba(90,60,10,.28);
+  pointer-events:auto; cursor:pointer;
+  z-index:5;
+  animation:sgbSecNudgeFloat 1.05s ease-in-out infinite;
+}
+.int-stage.office .ia.secretary .ia-nudge::after{
+  content:""; position:absolute; left:50%; top:calc(100% - 1px);
+  width:.85cqw; height:.85cqw; margin-left:-.425cqw;
+  background:#ffe08a;
+  border-right:max(1px, .16cqw) solid rgba(150,100,22,.82);
+  border-bottom:max(1px, .16cqw) solid rgba(150,100,22,.82);
+  border-bottom-right-radius:.35cqw;
+  transform:rotate(45deg);
+  pointer-events:none;
+}
+@media (prefers-reduced-motion: reduce){
+  .int-stage.office .ia.secretary.is-sec-nudge .ia-art img{
+    animation:none;
+    filter:drop-shadow(0 .18cqh .28cqh rgba(35,20,8,.30)) drop-shadow(0 0 .55cqh rgba(255,224,138,.98)) drop-shadow(0 0 1.3cqh rgba(255,190,70,.9));
+  }
+  .int-stage.office .ia.secretary .ia-nudge{ animation:none; }
+}
+
 /* 비서 선택 시트 — 그룹 제목·비용 알약·더 보기 */
 .int-picker-group{ display:flex; flex-direction:column; gap:1px; margin-top:8px; }
 .int-picker-group b{ color:#4a3722; font-size:12.5px; font-weight:900; }
@@ -1540,6 +1591,75 @@
 .int-closet:focus-visible .icr-pole{ filter:brightness(1.16); }
 .int-closet:focus-visible{ outline:3px solid #ffe066; outline-offset:3px; border-radius:6px; }
 .int-closet:active{ transform:translateX(-50%) translateY(.3cqh); }
+
+/* =========================================================================
+   2027-01-01 현민 님 — 옥상 사무실 단계별 간이 행거 (1 옥탑방 · 2 사무실)
+   "저기 바닥에 있는 옷걸이 옷들좀 주인공 캐릭 기준 우측으로 옮겨주고
+    싸구려 옷걸이 하나 만들어줘" · "여기는 옷 이동해주고 옥탑 보단 좋게"
+   · 1단계 옥탑방: 싸구려 1단 간이 철제 파이프 행거(rack-cheap.webp, 291×640) —
+     살짝 삐뚤고 녹슨 크림색 파이프 두 A자 다리 + 가로 봉.
+   · 2단계 사무실: 깔끔한 모던 오피스 행거(rack-modern.webp, 300×640) —
+     호두나무 상단 봉 + 매트블랙 기둥 + 놋쇠 장식 + 낮은 호두나무 선반.
+   · 3단계 사장실은 예전 그대로 둔다(이 규칙은 data-office-level 1·2에만 적용).
+   · 2027-01-01 2차(현민 님 "옷걸이 둘다 주인공 뒤 주인공 중심 우측으로 옮겨줘" ·
+     "옷걸이가 너무 사무실 한복판에 있어서"): 1차에는 주인공 오른쪽 앞바닥(1단계 bottom 5% ·
+     2단계 오른쪽 끝 bottom 6.8%)에 폭 8% 안팎으로 컸다. 이번에는 둘 다 주인공(서 있는 자리
+     x 55%, 발밑 y 67%) 등 뒤 창문 아래 벽면 쪽으로 물러 세운다 — 주인공 중심에서 바로 우측,
+     1단계 left 67% · 2단계 left 65%, bottom 둘 다 35%(발밑 y 65%), 폭은 6.4%·6.3%로 살짝 줄여
+     (원근감) 옷걸이 봉이 주인공 머리 높이쯤에 오게 했다. 아래 기둥·발은 원탁 실루엣(레이어 725·735)과
+     주인공 뒤에 가리고, 옷 두 벌은 주인공 어깨·머리 오른쪽으로 또렷하게 드러난다.
+   · 레이어: .int-closet 은 z-index 1 그대로 — 인물(.int-figures .ia/.oa, z ≥ 100)과 테이블
+     실루엣(z 725·735)보다 뒤, 배경 그림보다는 앞이다.
+   · 행거 그림은 투명 WebP, 걸린 옷은 기존 코트·정장 SVG(icr-c1·icr-c2) 그대로 쓴다.
+     옷의 놋쇠 고리 구멍(코트 56.3%·7.46% / 정장 55.6%·9.09%)이 상단 봉(행거 높이의 2.1~2.3%
+     지점)에 걸리도록 top·left·width 를 행거 박스 기준 %로 맞췄다.
+     높이는 예전 cqh(이 무대에서 0으로 잡힘) 대신 aspect-ratio로 잡아 실제로 서게 한다.
+   ========================================================================= */
+.int-stage.office[data-office-level="1"] .int-closet,
+.int-stage.office[data-office-level="2"] .int-closet{
+  height:auto;
+  filter:drop-shadow(0 .22cqw .28cqw rgba(24,10,0,.32));
+}
+/* 1단계 옥탑방 — 싸구려 파이프 행거, 주인공 등 뒤 오른쪽 창문 아래 벽면 */
+.int-stage.office[data-office-level="1"] .int-closet{
+  left:67%; bottom:35%; width:6.4%; aspect-ratio:291 / 640;
+}
+/* 2단계 사무실 — 모던 오피스 행거, 주인공 등 뒤 오른쪽 창가 벽면 */
+.int-stage.office[data-office-level="2"] .int-closet{
+  left:65%; bottom:35%; width:6.3%; aspect-ratio:300 / 640;
+}
+/* 1·2단계에서는 CSS로 그린 세로 코트 스탠드(기둥·발·고리)를 숨기고 행거 그림을 쓴다 */
+.int-stage.office[data-office-level="1"] .icr-frame,
+.int-stage.office[data-office-level="2"] .icr-frame{ display:none; }
+.icr-rackart{
+  position:absolute; left:0; top:0; width:100%; height:100%;
+  display:block; z-index:1; pointer-events:none;
+  filter:saturate(1.02) contrast(1.03);
+}
+/* 바닥 그림자 — 행거 박스가 실제 높이를 가지므로 그 비율로 다시 잡는다 */
+.int-stage.office[data-office-level="1"] .icr-shadow,
+.int-stage.office[data-office-level="2"] .icr-shadow{
+  left:4%; right:4%; bottom:-1.4%; height:5%;
+  background:radial-gradient(50% 50% at 46% 50%, rgba(26,10,0,.5), rgba(26,10,0,0) 72%);
+  transform:skewX(8deg);
+}
+/* 걸린 옷 두 벌 — 각 행거의 가로 봉에 고리를 얹은 높이·자리 */
+.int-stage.office[data-office-level="1"] .icr-c1{ left:-15%; top:-2.2%; width:69.3%; transform-origin:50% 9%; transform:rotate(1.6deg); }
+.int-stage.office[data-office-level="1"] .icr-c2{ left:41.4%; top:-2.4%; width:62.4%; transform-origin:50% 9%; transform:rotate(-2deg); }
+.int-stage.office[data-office-level="2"] .icr-c1{ left:-10.4%; top:-2%; width:68%; transform-origin:50% 9%; transform:rotate(1.2deg); }
+.int-stage.office[data-office-level="2"] .icr-c2{ left:37.2%; top:-2.4%; width:62.7%; transform-origin:50% 9%; transform:rotate(-1.4deg); }
+/* 예전 세로 스탠드에 맞춘 옷 뒤 어두운 상자 모양 그림자(::before·::after)는 새 행거와 안 어울려서
+   끄고, 옷 가장자리를 따라 번지는 drop-shadow로 바꿨다 */
+.int-stage.office[data-office-level="1"] .icr-cloth::before,
+.int-stage.office[data-office-level="1"] .icr-cloth::after,
+.int-stage.office[data-office-level="2"] .icr-cloth::before,
+.int-stage.office[data-office-level="2"] .icr-cloth::after{ display:none; }
+.int-stage.office[data-office-level="1"] .icr-cloth,
+.int-stage.office[data-office-level="2"] .icr-cloth{
+  filter:drop-shadow(.2cqw .26cqw .22cqw rgba(20,8,0,.42));
+}
+.int-closet:hover .icr-rackart,
+.int-closet:focus-visible .icr-rackart{ filter:saturate(1.02) contrast(1.03) brightness(1.09); }
 
 /* =========================================================================
    2026-12-25 현민 님 — 매장(interior) 화면 추가/다듬기

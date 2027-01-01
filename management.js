@@ -16391,6 +16391,12 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       return;
     }
     renderTaxReceipt(business, record);
+    /* 2027-01-01 (tax-sec-pulse-0101) — 세금 영수증(세금 내역서)을 열어 확인한 것도
+       5장 5화 「세금 내역서 확인하기」 조건에 센다(자동 이체로 이미 낸 달도 완료되게). */
+    try {
+      if (window.SGBQuestStory && typeof window.SGBQuestStory.note === "function"
+        && window.SGBQuestStory.note("taxView", business)) onChange();
+    } catch (error) { /* 기록 실패는 다음에 다시 */ }
     taxModal.hidden = false;
     taxSheet.scrollTop = 0;
     taxClose.focus();
@@ -21859,10 +21865,12 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       return;
     }
     /* 2026-12-20 (#50188) — 스토리 퀘스트 b2-2 '사무실 비서 배치' 의 [이동]·[바로가기] —
-       사장실(건물주 사무실) 화면으로 바로 연다(비서 배치 카드는 그 화면 안에 있다). */
+       사장실(건물주 사무실) 화면으로 바로 연다(비서 배치 카드는 그 화면 안에 있다).
+       2027-01-01 (tax-sec-pulse-0101) — options 를 그대로 넘긴다: 5장 5화 「세금 내역서 확인하기」
+       조건 줄(section: "taxPaid")로 들어오면 사무실의 비서 캐릭터가 깜빡이며 머리 위 「누르세요」가 붙는다. */
     if (key === "office" && window.SGBInterior) {
       if (dialog && dialog.open) dialog.close();
-      window.SGBInterior.open("office");
+      window.SGBInterior.open("office", options);
       return;
     }
     /* 2026-12-21 (story-1221f) — 스토리 s1-8·s1-10 의 [이동] — 직원 관리 대신 1층 매장 내부를 연다.
