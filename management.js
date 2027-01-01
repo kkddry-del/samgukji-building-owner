@@ -22896,48 +22896,40 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
 
     /* 지난 이야기 — 2026-12-18 밤 현민 님 "완료한 이전 스토리도 다 볼 수 있게, 밑에 내리면".
        이미 지나온 장의 장면 전문을 아래로 내려 다시 읽는다. 장마다 접혀 있고 눌러서 펼친다.
-       2026-12-24 현민 님 — 옛 별도 다시보기 메뉴를 없애고 실사 동영상(은행 직원 통화·노식 점장
-       등장·서하 알바 등장·아버지의 유산·장각·하윤·건물의 부활·시즌 2 예고)을 이 '지난 이야기'
-       안에서 직접 골라 재생한다. 1장 진행 중처럼 지나온 장이 아직 없어도 영상이 있으면 연다.
+       2027-01-01 현민 님 — '지난 영상' 섹션(제목·목록 버튼·하단 재생 칸)은 통째로 뺐다.
        판정·보상에는 손대지 않는다 — presentation() 의 장면 줄만 그대로 읽는다. */
     const pastFrom = 1;
     const pastTo = screen === "done" ? state.chapter : state.chapter - 1;
-    const pastFilms = typeof qs.pastFilms === "function" ? qs.pastFilms(business) : [];
     const hasPastChapters = pastTo >= pastFrom;
-    if (hasPastChapters || pastFilms.length) {
+    if (hasPastChapters) {
       const pastHead = node("div", "", "sm-past-head");
-      const headParts = [];
-      if (hasPastChapters) headParts.push((pastTo - pastFrom + 1) + "장");
-      if (pastFilms.length) headParts.push("영상 " + pastFilms.length + "개");
       pastHead.append(node("b", "지난 이야기", "sm-past-heading"),
-        node("small", headParts.join(" · ") + (hasPastChapters ? " · 눌러서 펼치기" : " · 눌러서 재생"), "sm-past-head-sub"));
+        node("small", (pastTo - pastFrom + 1) + "장 · 눌러서 펼치기", "sm-past-head-sub"));
       wrap.append(pastHead);
-      if (hasPastChapters) {
-        const pastList = node("div", "", "sm-past-list");
-        for (let n = pastFrom; n <= pastTo; n += 1) {
-          const past = qs.presentation(n, business);
-          const item = document.createElement("details");
-          item.className = "sm-past-item";
-          item.setAttribute("data-story-past", String(n));
-          const summaryRow = document.createElement("summary");
-          summaryRow.className = "sm-past-item-summary";
-          summaryRow.append(node("span", n + "장", "sm-past-ch"),
-            node("b", past.title || "", "sm-past-title"),
-            node("small", past.guide || "", "sm-past-guide"));
-          const pastBody = node("div", "", "sm-past-body");
-          if (past.scene) {
-            pastBody.append(node("p", past.scene.title || past.title || "", "sm-past-scene-title"));
-            for (const line of (past.scene.lines || [])) pastBody.append(node("p", sceneLineText(line), "sm-past-line"));
-          } else {
-            // 일시 중단된 장면(2장 장각)은 null이다. 지난 이야기 목록과 새 장 진행을 막지 않는다.
-            pastBody.append(node("p", "이 장면은 현재 공개 준비 중입니다.", "sm-past-line"));
-          }
-          item.append(summaryRow, pastBody);
-          pastList.append(item);
+      const pastList = node("div", "", "sm-past-list");
+      for (let n = pastFrom; n <= pastTo; n += 1) {
+        const past = qs.presentation(n, business);
+        const item = document.createElement("details");
+        item.className = "sm-past-item";
+        item.setAttribute("data-story-past", String(n));
+        const summaryRow = document.createElement("summary");
+        summaryRow.className = "sm-past-item-summary";
+        summaryRow.append(node("span", n + "장", "sm-past-ch"),
+          node("b", past.title || "", "sm-past-title"),
+          node("small", past.guide || "", "sm-past-guide"));
+        const pastBody = node("div", "", "sm-past-body");
+        /* 2027-01-01 현민 님 — 대사 조각 대신 장별 2~3줄 요약(quest-story.js CHAPTER_RECAPS)으로 흐름을 보여 준다. */
+        const recap = typeof qs.chapterRecap === "function" ? qs.chapterRecap(n) : [];
+        if (recap.length) {
+          for (const line of recap) pastBody.append(node("p", line, "sm-past-line sm-past-recap-line"));
+        } else if (past.scene) {
+          pastBody.append(node("p", past.scene.title || past.title || "", "sm-past-scene-title"));
+          for (const line of (past.scene.lines || [])) pastBody.append(node("p", sceneLineText(line), "sm-past-line"));
         }
-        wrap.append(pastList);
+        item.append(summaryRow, pastBody);
+        pastList.append(item);
       }
-      if (pastFilms.length && typeof qs.mountPastStoryFilms === "function") qs.mountPastStoryFilms(wrap, business);
+      wrap.append(pastList);
     }
     body.append(wrap);
 

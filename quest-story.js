@@ -3507,6 +3507,81 @@
     }
   ];
 
+  /* 2027-01-01 현민 님 — 스토리 창 '지난 이야기'의 장별 요약(2~3줄).
+     대사 조각 대신 각 장의 흐름이 시간순으로 이어지게 정리한다.
+     스포일러 금지 원칙: 그 장에서 공개되는 내용까지만 담는다(뒷장의 반전은 뒷장에서). */
+  var CHAPTER_RECAPS = {
+    1: [
+      "아버지의 빈소에 찾아온 남화노선은 '아버지께 빚이 있다'며 부조금 5,000만 원을 맡기고, 하함은 계약서에 서명해 아버지의 건물을 물려받는다.",
+      "은행 대출 8,000만 원과 남화노선의 지원금 5,000만 원 — 빚 1억 3,000만 원과 함께 1호점의 문을 연다.",
+      "노식을 첫 점장으로, 서하를 알바로 맞아들여 첫 매출을 올린다."
+    ],
+    2: [
+      "부점장을 새로 뽑고, 부동산을 거쳐 텃밭에서 고등학교 동창 조조를 다시 만난다 — 아버지가 남긴 밭을 지키던 조조다.",
+      "텃밭을 임대해 자동 농사를 돌리고 2층 매장을 열어, 조조와 직원들을 앉힌다.",
+      "2층을 정리하던 조조가 낡은 수첩을 찾아낸다 — 아버지의 흔적이 담긴 첫 번째 증거다."
+    ],
+    3: [
+      "손님이 줄어든 가게를 살리려 서하가 인플루언서 하윤을 제안하고, 주인공은 하윤을 광고 모델로 섭외해 광고 협찬을 낸다.",
+      "앞마당 행사와 2층 직원 보강으로 매출이 다시 오르며 가게가 자리를 잡아간다.",
+      "잘되는 매장을 어둠 속에서 지켜보던 장각 — '제 애비를 똑 닮았어.'"
+    ],
+    4: [
+      "1+1 행사, 옆 부지 매입과 작은 가게, 3층 증축 — 가게가 흥하면서 건물을 한 층 더 올릴 준비를 마친다.",
+      "첫 예금과 명물 제작·장착으로 아버지의 낡은 수첩 조각을 모으기 시작한다.",
+      "노식이 수첩에 적힌 내용을 걱정스레 묻지만, 주인공은 '별 내용 아니다'라며 애써 덮는다."
+    ],
+    5: [
+      "시장에 장보러 갔다가 장량·장보 형제의 시비를 듣는다 — '그 회사 배신한 이사분 아드님?', '그 건물도 회사 팔아먹은 돈으로 올렸다지?'",
+      "서하가 '말조심해요!' 하고 나서자, 장량은 서하의 얼굴을 보고 무언가 눈을 의심한다.",
+      "월급 인상과 전화 응대, 세금 정산서와 비서 채용 — 바쁜 가게의 하루를 지나 예금 500만 원과 모던 인테리어로 매장을 키운다."
+    ],
+    6: [
+      "남화기업 장각 사장이 매장에 불쑥 찾아온다 — '아버님한테 얘기 많이 들었어요.' 겉은 인사지만 속내는 알 수 없다.",
+      "장각은 시장에서 슬쩍 '서하'를 찾고, 장보·장량 형제를 보내 매장·확장부지·텃밭마다 악플과 시비를 걸어온다.",
+      "남화 본사 1층 로비로 찾아가 따지지만, 위층 난간의 남화노선은 '하진이나 각이 이놈이나'라며 내려다본다."
+    ],
+    7: [
+      "아버지 밑에서 일했던 황보숭이 찾아와 — 아버지가 누명을 썼고, 남화노선을 믿지 말라고 경고한다.",
+      "흥행으로 번 돈으로 은행 대출 8,000만 원을 다 갚고, 황보숭은 합류해 밀담을 전한다 — 창업 당시 회장은 영제, 그 밑에 하진·남화노선·장각이 있었고, 영제가 하진에게 맡기려던 납품을 장각과 남화노선이 가로챘다고.",
+      "증거 2 창업 계약서를 복원하고, 텃밭과 명물, 남화 막걸리 주식으로 흥행을 이어간다."
+    ],
+    8: [
+      "황보숭이 장각 몰래 사무실에서 가져온 창업 계약서 — 회장은 영제, 부회장은 하진. 아버지가 다음 회장 자리에 오를 사람이었다.",
+      "충격받은 서하가 '아빠가… 아니, 장각님이 그럴 리 없어…'라고 실언하고 애써 덮는다.",
+      "아버지의 이름으로 — 아버지의 밭을 넓히고 광고 모델을 계약하며, 직원과 예금을 늘려 회사를 키운다."
+    ],
+    9: [
+      "서하가 찾아와 털어놓는다 — 장각이 자기 아버지다. 어머니 성을 따라 '서하'가 됐고, 아버지는 곁에 거의 없었다.",
+      "회사를 물려받은 게 아니라 빼앗은 것임을 안 서하는 '아버지한테 직접 물어보겠다'며 남화 본사로 떠난다.",
+      "서하가 없는 사이에도 장사는 돌아간다 — 광장 행사와 가수 초청, 세 번째 매장으로 회사를 키운다."
+    ],
+    10: [
+      "남화 본사 회장실 — 서하가 아버지 장각 맞은편에 앉아 '임시 주주총회 소집 청구' 서류를 밀어 놓는다.",
+      "한 마디도 없는 침묵 속에서, 장각은 조용히 펜을 들어 서명한다.",
+      "그날 저녁 황보숭이 노식·조조를 남화 본사로 데려가고, 조조가 선언한다 — '지분은 우리가 모읍니다.' 금고에서 찾은 고장 난 녹음기가 증거 3으로 수리된다."
+    ],
+    11: [
+      "스무 해 전 — 하진이 작은 막걸리 양조장을 열고, 옆에서 돕던 동업자가 남화노선, 하진이 데려온 젊은 사원이 장각이었다.",
+      "하진이 병상에 누운 사이 계약서의 서명과 지분이 조용히 바뀌었고, 남화노선은 '회사는 내가 지켰다'며 회장 자리에 앉았다. 장각은 장례식 날 아무 말 없이 고개만 숙였다.",
+      "진실을 안 주인공은 지원금 5,000만 원을 돌려주고 선을 긋는다 — 이제 남화 막걸리 주식을 사 모으며 흑화의 길로 들어선다."
+    ],
+    12: [
+      "조조가 녹음기를, 노식이 장각과 함께 20년 치 회계장부를 확보하며 증거 1·2·3·4가 모두 모인다.",
+      "주주총회를 앞두고 남화 막걸리 지분을 15.5%까지 끌어올리던 아침, 서하의 모습이 보이지 않는다.",
+      "책상 위에는 서하의 사직서 — '아버지의 잘못 앞에 제가 있을 수 없어서요.' 주인공은 주주총회가 끝나면 반드시 다시 만나러 가겠다고 다짐한다."
+    ],
+    13: [
+      "지분 18.5% 최대주주로 주주총회를 연 주인공은 증거 1 수첩, 2 계약서, 3 녹음기, 4 회계장부를 차례로 내놓는다. 장각이 장부를 넘기고, 남화노선은 '서류는 어쩔 수 없었네'라며 무너진다.",
+      "남화노선은 회장직 사임서에 서명하고 경찰서로 향한다. 임시 회장이 된 장각은 스무 해 전 하진에게 저지른 잘못을 모두 인정하고 열흘 만에 물러나며, 새 회장 자리에는 영제가 앉는다.",
+      "아버지의 이름을 되찾은 그때, 옆 가게 사장 초선이 찾아오고 — 남화유통을 노리는 동탁과 여포가 움직이기 시작한다. (시즌 2 예고)"
+    ]
+  };
+  function chapterRecap(n) {
+    var list = CHAPTER_RECAPS[Math.floor(Number(n) || 0)];
+    return Array.isArray(list) ? list.slice() : [];
+  }
+
   /* 장 번호·항목 성격을 항목마다 붙여 둔다 — claim 이 '지금 장의 항목인가'를 이 값으로 본다. */
   for (var ci = 0; ci < CHAPTERS.length; ci += 1) {
     for (var qi = 0; qi < CHAPTERS[ci].quests.length; qi += 1) {
@@ -7129,216 +7204,6 @@
     return employees.indexOf("남화노선") >= 0;
   }
 
-  /* Past films are read-only playback inside '지난 이야기' — they never trigger a story step.
-     2026-12-24 현민 님 — 옛 별도 다시보기 메뉴를 없애고 실사 동영상을 '지난 이야기' 안에서
-     직접 골라 재생한다. 자동 재생을 껐으므로(guide.js showFilm·2장 장각·은행 시작·s3-3)
-     해당 장면·퀘스트를 지나쳤으면 seen 플래그가 비어 있어도 목록에 뜨도록 판정을 넓힌다. */
-  function pastFilms(business) {
-    var guide = business && business.guide;
-    var seen = (guide && guide.seen) || {};
-    /* 2026-12-24 — SGBGuide.story 는 안내자 api(SGBGuide.active.story) 쪽에만 있어서
-       예전 코드(guides.openManager)가 늘 빈 값이었다. STORY 내보내기(STORY·story·active.story)를 모두 본다. */
-    var guides = (window.SGBGuide && (window.SGBGuide.STORY || window.SGBGuide.story
-      || (window.SGBGuide.active && window.SGBGuide.active.story))) || {};
-    var story = (business && business.story) || {};
-    var cleared = Array.isArray(story.cleared) ? story.cleared : [];
-    var chapter = Number(story.chapter) || 1;
-    var sceneShown = (story.sceneShown && typeof story.sceneShown === "object") ? story.sceneShown : {};
-    var filmsSeen = (story.filmsSeen && typeof story.filmsSeen === "object") ? story.filmsSeen : {};
-    var staff = Array.isArray(business && business.namedStaff) ? business.namedStaff : [];
-    var employees = Array.isArray(business && business.employees) ? business.employees : [];
-    var films = [];
-    function add(scene, extra) {
-      if (!scene) return;
-      var info = extra || {};
-      films.push({
-        id: info.id || "",
-        label: info.label || scene.title || "",
-        title: scene.title + (scene.chapter ? " · " + scene.chapter + "장 완료" : ""),
-        chapter: Number(info.chapter) || 0,
-        poster: info.poster || scene.art || "",
-        src: info.src || (scene.art || "").replace(/webp$/, "mp4"),
-        lines: scene.lines || [],
-        encoded: Boolean(info.encoded),
-        trailer: Boolean(info.trailer),
-      });
-    }
-    /* 시작 부분 은행 직원 통화 — 은행 안내를 닫았거나 계약 장면·1장 이후를 지났으면 목록에 남는다. */
-    if (seen.bankIntro === true || seen.contract === true || seen.contractPhone === true
-      || chapter > 1 || cleared.length > 0) {
-      add({
-        title: "은행 대출 승인 전화", art: "assets/guide/하은서.webp",
-        lines: [{who: "하태후", text: "안녕하세요. 지난번에 연락드렸던 성남중앙은행 하태후입니다. 건물 담보로 신청하신 대출 8,000만 원이 승인되어 연락드렸습니다. 저희 은행을 이용해 주셔서 감사합니다."}]
-      }, {
-        id: "bank-call",
-        label: "은행 직원 통화 · 하태후 대출 승인 전화",
-        src: "assets/story/films/bank-approval-call-ending.mp4.b64",
-        encoded: true,
-      });
-    }
-    /* 2026-12-29 현민 님 — 노식 '첫 점장 면접' 장면 삭제에 맞춰 '지난 이야기 → 지난 영상'의
-       노식(openManager · nosik-call) 영상 카드도 뺐다(진행 조건은 guide.seen.openManager 그대로). */
-    /* 1장 서하 알바 등장(첫 알바 지원) — 장면을 봤거나 s1-9·s1-10 클리어·서하 합류·2장 이후. */
-    if (seen.openSeoha === true || cleared.indexOf("s1-9") >= 0 || cleared.indexOf("s1-10") >= 0
-      || staff.some(function (person) { return person && person.name === "서하"; }) || chapter > 1) {
-      add(guides.openSeoha, {
-        id: "seoha-apply",
-        label: "서하 알바 등장 · 첫 알바 지원 (1장)",
-      });
-    }
-    /* 2026-12-21 — '아버지의 유산'(남화노선·주인공·노식) 완료 영상은 1장 완료(CHAPTERS[0].clearFilm)에 붙는다. */
-    if (chapterAllCleared(business, 1)) {
-      add(CHAPTERS[0].clearFilm, {
-        id: "legacy",
-        label: "아버지의 유산 · 남화노선·주인공·노식 (1장 완료)",
-      });
-    }
-    /* 2026-12-26 현민 님 — 장각 실사 영상(janggak-1222)은 6장 시작 장면('반갑지 않은 손님')의 정지 웹툰 그림과
-       별개로, 6장을 모두 마치면(chapterAllCleared(6) 또는 7장 이후) '지난 이야기 → 지난 영상'에서만 보인다.
-       6장 진행 중에는 실사 영상이 자동 재생·팝업·[영상 보기] 어디에도 나오지 않는다. */
-    if (chapterAllCleared(business, 6) || chapter > 6) {
-      add({
-        title: "6장 · 반갑지 않은 손님 — 장각",
-        art: "assets/story/films/janggak-1222.webp?v=ch13-1226",
-        lines: CHAPTERS[5].scene.lines,
-      }, {
-        id: "janggak",
-        label: "장각 등장 · 반갑지 않은 손님 (6장)",
-        src: janggakFilm,
-      });
-    }
-    /* 2026-12-22 — 3장 s3-3 '하윤 고용' 완료 영상(하윤 카페 광고 콘티 v2). */
-    if (QUEST_FILMS["s3-3"] && (cleared.indexOf("s3-3") >= 0 || filmsSeen["s3-3"] === true
-      || chapterAllCleared(business, 3))) {
-      var q38 = QUEST_FILMS["s3-3"];
-      add({ title: q38.title, art: q38.art, lines: q38.lines }, {
-        id: "hayun-cafe",
-        label: "하윤 카페 광고 콘티 · 하윤 고용 (3장)",
-      });
-    }
-    /* 2026-12-22 — 3장 완료 영상(건물의 부활). 파일이 아직 없어도 다시보기에서 폴백 문구와 대사가 보인다. */
-    if (chapterAllCleared(business, 3)) {
-      add(CHAPTERS[2].clearFilm, { id: "revival", label: "건물의 부활 (3장 완료)" });
-    }
-    /* 13장 완료 시즌 2 예고편 — 자동 재생은 그대로 두고(12-24 보고), 다시보기에는 지난 이야기에 넣는다. */
-    if (chapterAllCleared(business, NEVER)) {
-      films.push({ id: "season2", label: "시즌 2 예고편 · 2분 (13장 완료)", title: "시즌 2 예고편 · 2분", chapter: 13, poster: "", src: "", lines: [], trailer: true });
-    }
-    /* 2026-12-26 현민 님 — 6장 완료 영상(6-6 남화 본사 1층 로비 실사 3컷, 약 14.5초).
-       1·3장 clearFilm 과 같은 방식: 자동 재생·팝업 없이 6장을 모두 마치면(chapterAllCleared(6) 또는 7장 이후)
-       '지난 이야기 → 지난 영상'의 맨 끝에만 담긴다. 6-6 만 끝낸 때(lobbySeen)에는 아직 넣지 않는다. */
-    if (chapterAllCleared(business, 6) || chapter > 6) {
-      add(CHAPTERS[5].clearFilm, {
-        id: "namhwa-lobby",
-        label: "남화 본사 1층 로비 · 반갑지 않은 손님 (6장 완료)",
-        src: namhwaLobbyFilm,
-      });
-    }
-    return films;
-  }
-
-  /* 2026-12-24 현민 님 — '지난 이야기' 안에 붙는 지난 영상 목록(별도 다시보기 메뉴·창 없음).
-     버튼을 누르면 그 자리 아래에 재생기 카드가 열리고 [목록으로]를 누르면 재생을 멈추고 돌아온다.
-     스토리 창은 닫지 않는다. */
-  function mountPastStoryFilms(wrap, business) {
-    var films = pastFilms(business);
-    if (!films.length) return;
-    var box = el("div", "sm-past-films");
-    box.setAttribute("data-story-films", "1");
-    var head = el("div", "sm-past-films-head");
-    head.append(el("b", "", "지난 영상"), el("small", "", "눌러서 재생"));
-    var list = el("div", "sm-past-film-list");
-    var host = el("div", "sm-past-film-host");
-    var current = null;
-    var request = null;
-    var buttons = [];
-    function stop() {
-      if (request) { request.abort(); request = null; }
-      if (current) { current.pause(); current.removeAttribute("src"); current.load(); current = null; }
-    }
-    function clearPlaying() {
-      buttons.forEach(function (b) { b.classList.remove("is-playing"); });
-    }
-    films.forEach(function (film, index) {
-      var play = el("button", "sm-past-film-btn");
-      play.type = "button";
-      play.setAttribute("data-story-film", film.id || String(index));
-      play.textContent = film.label || film.title;
-      play.addEventListener("click", function () {
-        stop();
-        host.replaceChildren();
-        clearPlaying();
-        play.classList.add("is-playing");
-        if (film.trailer) {
-          showSeasonTwoTrailer(function () { clearPlaying(); }, function () {
-            clearPlaying();
-            host.replaceChildren(el("p", "sm-note sm-past-film-status", "예고편을 불러오지 못했어요. 다시 시도해 주세요."));
-          });
-          return;
-        }
-        var card = el("div", "sm-past-film-card");
-        card.setAttribute("data-story-film-card", film.id || String(index));
-        var title = el("p", "sm-past-film-title", film.title || film.label || "");
-        var player = current = el("video", "sm-past-film-player");
-        player.controls = true;
-        player.playsInline = true;
-        if (film.poster) player.poster = film.poster;
-        player.setAttribute("aria-label", film.title || film.label || "지난 영상");
-        var status = el("p", "sm-note sm-past-film-status");
-        status.setAttribute("role", "status");
-        var caption = el("details", "sm-past-item sm-past-film-lines");
-        caption.append(el("summary", "sm-past-item-summary", "대사 보기"));
-        (film.lines || []).forEach(function (line) {
-          caption.append(el("p", "sm-past-line", typeof line === "string" ? line : (line.who ? line.who + " — " : "") + line.text));
-        });
-        var back = el("button", "beta-action sm-past-film-back", "목록으로");
-        back.type = "button";
-        back.addEventListener("click", function () {
-          stop();
-          host.replaceChildren();
-          clearPlaying();
-          try { play.focus({preventScroll: true}); } catch (error) { /* 무시 */ }
-        });
-        var failed = false;
-        function fallback() {
-          if (current !== player) return;
-          failed = true;
-          status.textContent = "영상을 재생할 수 없어요. 아래에서 대사를 볼 수 있어요.";
-          caption.open = true;
-        }
-        function ready(src, autoplay) {
-          if (current !== player) return;
-          player.src = src;
-          if (autoplay) {
-            var pending = player.play();
-            if (pending) pending.catch(function () {
-              if (current === player && !failed) status.textContent = "재생 버튼을 누르면 영상이 시작돼요.";
-            });
-          } else if (!failed) status.textContent = "재생 버튼을 누르면 영상이 시작돼요.";
-        }
-        player.addEventListener("error", fallback);
-        card.append(title, player, status, caption, back);
-        host.append(card);
-        if (film.encoded) {
-          request = new AbortController();
-          status.textContent = "영상을 불러오는 중이에요.";
-          fetch(film.src, {signal: request.signal}).then(function (res) {
-            if (!res.ok) throw new Error("film");
-            return res.text();
-          }).then(function (payload) {
-            var data = payload.trim();
-            if (!/^[A-Za-z0-9+/]+={0,2}$/.test(data)) throw new Error("film");
-            ready("data:video/mp4;base64," + data, true);
-          }).catch(fallback);
-        } else ready(film.src, true);
-      });
-      buttons.push(play);
-      list.append(play);
-    });
-    box.append(head, list, host);
-    wrap.append(box);
-  }
-
   function mount(body, api, options) {
     var compact = Boolean(options && options.mode === "items");
     var business = api && typeof api.getBusiness === "function" ? api.getBusiness() : null;
@@ -8546,8 +8411,7 @@
     BOARD_STAKE: BOARD_STAKE,
     NAMHWA_STAKE: NAMHWA_STAKE,
     mount: mount,
-    pastFilms: pastFilms,
-    mountPastStoryFilms: mountPastStoryFilms,
+    chapterRecap: chapterRecap,
     state: stateOf,
     head: headLine,
     hudSummary: function (business) {
