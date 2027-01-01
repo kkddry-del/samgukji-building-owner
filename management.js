@@ -7134,7 +7134,9 @@ function shopLookAllDesc() {
       2027-01-01 현민 님 (#72940 · #72945 · #72950) — 옛 4종(백우선·화공·무쌍·무대)을 현대 공연/무대 의상
       '공연 에디션' 5종(제갈량·주유·여포·초선·조조)으로 교체. 시제가 현대라 고전 무장이 아니라 삼국지 옛
       무장 모티브(백우선·화공·방천화극·부채춤·옥새)를 살린 스테이지 의상으로 그렸다.
-      앞 4종은 id 를 그대로 둬 이미 산 기록·착용 중인 스킨이 끊기지 않게 한다. */
+      앞 4종은 id 를 그대로 둬 이미 산 기록·착용 중인 스킨이 끊기지 않게 한다.
+      2027-01-01 현민 님 (#74085) — 위 5종은 그대로 두고 '고전 공연 에디션' 5종(제갈량·주유·여포·초선·조조)을
+      추가했다. 정통 삼국지 고전 복장 + 전통 목조 극장 무대 배경이라 현대풍 공연 에디션과 확실히 구분된다. */
 const CHAR_SKINS = [
   {id: "skin_zhuge_baekwoo", char: "제갈량", name: "제갈량 · 공연 에디션",
     desc: "무대 위 백우선을 든 백설빛 스타일리스트. 깃털 어깨 장식과 은빛 스테이지 코트로 와룡의 결을 살렸다.",
@@ -7166,6 +7168,39 @@ const CHAR_SKINS = [
     image: "assets/skins/조조-stage.webp",
     fullImage: "assets/skins/조조-stage-full.webp",
     sdImage: "assets/skins/조조-stage-sd.webp"},
+  /* 2027-01-01 현민 님 (#74085) — '고전 공연 에디션' 5종 추가. 위 현대풍 공연 에디션 5종은 그대로 두고,
+     정통 삼국지 고전 복장(백학창의·명광갑·수화갑·한푸·승상 조복)을 입고 전통 목조 극장 무대(붉은 비단 커튼·
+     금빛 등불·목재 기둥·무대 스포트라이트)에 선 별도 스킨이다. id 는 skin_<이름>_classic, 가격 ◆290. */
+  {id: "skin_zhuge_classic", char: "제갈량", name: "제갈량 · 고전 공연",
+    desc: "정통 백학창의에 윤건을 얹고 진짜 백우선을 든 고전 공연의 군사. 한나라 군사 복식 그대로다.",
+    price: 290, filter: "",
+    image: "assets/skins/제갈량-classic.webp",
+    fullImage: "assets/skins/제갈량-classic-full.webp",
+    sdImage: "assets/skins/제갈량-classic-sd.webp"},
+  {id: "skin_zhouyu_classic", char: "주유", name: "주유 · 고전 공연",
+    desc: "붉은 금빛 비단 장포에 명광갑 어깨갑옷, 동관을 쓴 오나라의 도독. 호쾌한 미소로 무대를 누빈다.",
+    price: 290, filter: "",
+    image: "assets/skins/주유-classic.webp",
+    fullImage: "assets/skins/주유-classic-full.webp",
+    sdImage: "assets/skins/주유-classic-sd.webp"},
+  {id: "skin_lvbu_classic", char: "여포", name: "여포 · 고전 공연",
+    desc: "흑금 수화갑에 붉은 전포, 긴 꿩 깃털 자금관을 세운 고전 공연의 무신. 방천화극을 들어 올린다.",
+    price: 290, filter: "",
+    image: "assets/skins/여포-classic.webp",
+    fullImage: "assets/skins/여포-classic-full.webp",
+    sdImage: "assets/skins/여포-classic-sd.webp"},
+  {id: "skin_choseon_classic", char: "초선", name: "초선 · 고전 공연",
+    desc: "연분홍·비취빛 한나라 궁중 비단 치마저고리에 비녀와 긴 소매, 고전 부채를 든 무대의 주인공.",
+    price: 290, filter: "",
+    image: "assets/skins/초선-classic.webp",
+    fullImage: "assets/skins/초선-classic-full.webp",
+    sdImage: "assets/skins/초선-classic-sd.webp"},
+  {id: "skin_jojo_classic", char: "조조", name: "조조 · 고전 공연",
+    desc: "검정·금빛 위나라 승상 조복에 옥대를 두르고 상투 관모를 쓴 고전 공연의 패자. 보검 손잡이를 쥐었다.",
+    price: 290, filter: "",
+    image: "assets/skins/조조-classic.webp",
+    fullImage: "assets/skins/조조-classic-full.webp",
+    sdImage: "assets/skins/조조-classic-sd.webp"},
   /* 2026-12-29 — 그림 교체형 스킨(첫 번째). filter 대신 image(초상)·fullImage(전신)·sdImage(SD) 파일로 바꿔 입힌다.
      적용 중이면 applyCharSkinStyles 가 그 사람 이름이 든 <img> 에 content:url(...) 규칙을 건다. */
   {id: "skin_dongtak_suit", char: "동탁", name: "동탁 · 수트 에디션",
