@@ -1485,12 +1485,18 @@ img,svg{display:block;}
 .property-farm .farm-view.farm-bundang{background-position:center bottom}
 .property-farm strong{font-size:17px}
 .property-farm small{font-size:12px;line-height:1.45;color:#604c38}
-.property-farm .farm-slots{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-.farm-slots > button.owned{border:1px solid #89ad67;border-radius:9px;padding:4px 0;cursor:pointer;min-height:46px;font:800 11px/1.5 sans-serif}
+.property-farm .farm-slots{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;align-items:stretch}
+.farm-slots > button.owned,.farm-slots > button.leased{border-radius:9px;padding:4px 0;cursor:pointer;min-height:46px;font:800 11px/1.5 sans-serif;line-height:1.5;text-align:center}
+.farm-slots > button.owned{border:1px solid #89ad67}
+.farm-slots > button.leased{border:1px solid #7fb2d1}
 .farm-slots .sale-label{display:block;font-size:11px;text-decoration:underline}
-.property-farm .farm-sale{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:10px;border:1px solid #dba36c;border-radius:10px;background:#fff4df}
-.property-farm .farm-sale .sale-warning{color:#992e22;font-weight:800}
+.property-farm .farm-sale,.property-farm .farm-return{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:10px;border:1px solid #dba36c;border-radius:10px;background:#fff4df}
+.property-farm .farm-return{border-color:#8fb6cf;background:#eef7fc}
+.property-farm .farm-sale .sale-warning,.property-farm .farm-return .sale-warning{color:#992e22;font-weight:800}
+.property-farm .farm-return .return-refund{color:#8a3f19;font-weight:800}
+.property-farm .farm-return .return-crew{color:#1d4e72;font-weight:700}
 #betaPanel .property-farm .farm-sale .beta-action:last-child{background:#a33b29;border-color:#8c2d1d}
+#betaPanel .property-farm .farm-return .beta-action:last-child{background:linear-gradient(#2c78a4,#1c5276);border-color:#154362;color:#fff}
 .farm-slots > span{display:grid;align-items:center;background:#f1e5d2;color:#64492b;font:bold 11px/1.5 sans-serif;text-align:center;padding:5px 0;border-radius:7px;word-break:keep-all}
 .farm-slots .owned{background:#d9efbf;color:#265722}
 .farm-slots .leased{background:#d9edf9;color:#1d4e72}
@@ -2663,7 +2669,7 @@ img,svg{display:block;}
 </style>
 <script src="scout-characters.js?v=scout-portrait-colors-1221"></script>
 <script src="energy.js?v=energy-short-0101"></script>
-<script src="management.js?v=ts-skins-b4-all-0102"></script>
+<script src="management.js?v=farm-return-0102"></script>
 <script src="guide.js?v=bundle-0101e"></script>
 <script src="story.js?v=loan80m-rate15-0101"></script>
 <!-- 메인 스토리 퀘스트 13장 · 메인 92 · 서브 39 · 서브서브 80 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다

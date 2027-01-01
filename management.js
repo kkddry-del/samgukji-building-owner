@@ -13461,11 +13461,74 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       group.forEach((bed, i) => {
         const index = start + i;
         const number = (i + 1) + "번";
-        if (!bed.owned || bed.kind === "rent") {
-          slots.append(node("span", number + " · " + (bed.owned ? "임대" : "미계약"), bed.owned ? "leased" : ""));
+        if (!bed.owned) {
+          slots.append(node("span", number + " · 미계약", ""));
           return;
         }
         const label = title + " " + number;
+        if (bed.kind === "rent") {
+          /* 2027-01-02 현민 님 — "부동산에서 임대한 밭 미리 반납할 수 있는 버튼좀 만들어줘"
+             임대한 밭도 소유 밭의 [판매]처럼 [반납]을 달고, 누르면 확인 카드를 펼친 뒤
+             [반납 확정]을 한 번 더 눌러야 빈 터로 돌아간다(실수로 눌러 잃지 않게).
+             · 밭칸 임대는 기간 만료가 없고 매달 세금 정산의 '텃밭 임대료'로 나간다 —
+               반납하면 그 정산 줄에서 이 칸 몫이 빠진다.
+             · 기존 코드에 보증금·일할 환불 규칙이 없다 → 환불 없음(중도 반납)으로 처리하고
+               확인 카드에 환불되지 않는다고 적는다.
+             · 이 구역(성남 0~3 · 분당 4~7)에 남는 밭이 없으면 자동 농사 조를 대기로 푼다. */
+          const trigger = node("button", number + " · 임대", "leased");
+          trigger.type = "button";
+          trigger.append(node("span", "반납", "sale-label return-label"));
+          trigger.setAttribute("aria-label", label + " 임대 밭 반납");
+          trigger.addEventListener("click", () => {
+            if (!box.isConnected || getBusiness() !== business) return;
+            body.querySelectorAll(".farm-sale, .farm-return").forEach(el => el.remove());
+            const confirm = node("div", "", "farm-return");
+            const plot = business.gardenPlots?.[index];
+            const cropKey = plot && typeof plot === "object" && typeof plot.crop === "string" ? plot.crop : "";
+            const cropList = window.SGBGarden && Array.isArray(window.SGBGarden.crops) ? window.SGBGarden.crops : [];
+            const cropHit = cropKey ? cropList.find(c => c.key === cropKey) : null;
+            const crew = gardenWorkersOf(business).slice(start, start + GARDEN_TEAM_SIZE).filter(Boolean);
+            const teamLeft = group.filter((other, gi) => gi !== i && other.owned).length;
+            const releaseCrew = teamLeft === 0 && crew.length > 0;
+            const deposit = Number(bed.deposit) || 0;
+            confirm.append(
+              node("strong", label + " 임대 밭 반납"),
+              node("small", "반납하면 이 칸은 빈 터로 돌아가고, 세금 정산의 텃밭 임대료에서 이 칸 몫 "
+                + formatWon(ECONOMY.gardenPlotRent) + "이 더 이상 청구되지 않습니다."),
+              node("small", "남은 임대 기간은 환불되지 않습니다."
+                + (deposit > 0 ? " · 보증금 " + formatWon(deposit) + "도 돌려받지 않습니다." : ""), "return-refund"));
+            if (cropKey) confirm.append(node("small", "재배 중인 " + (cropHit ? cropHit.name + "가" : "작물이")
+              + " 사라집니다. 보관하려면 먼저 수확하세요.", "sale-warning"));
+            if (releaseCrew) confirm.append(node("small", title + "에 남는 밭이 없어 자동 농사 점장·직원("
+              + crew.join(", ") + ")이 대기로 돌아갑니다.", "return-crew"));
+            else if (crew.length) confirm.append(node("small", "자동 농사 점장·직원(" + crew.join(", ")
+              + ")은 남은 밭에서 그대로 일합니다.", "return-crew"));
+            const cancel = button("취소", () => { confirm.remove(); trigger.focus(); });
+            const giveBack = button("반납 확정", () => {
+              if (!confirm.isConnected || getBusiness() !== business) return;
+              const current = gardenBedSlots(business);
+              const selected = current[index];
+              if (!selected?.owned || selected.kind !== "rent" || selected.at !== bed.at) return render();
+              confirm.remove();
+              current[index] = {owned:false, kind:"", at:0, deposit:0};
+              business.gardenBeds = current;
+              if (Array.isArray(business.gardenPlots)) business.gardenPlots[index] = null;
+              if (Array.isArray(business.gardenSeeds)) business.gardenSeeds[index] = null;
+              if (!current.slice(start, start + GARDEN_TEAM_SIZE).some(b => b.owned)
+                && Array.isArray(business.gardenWorkers)) {
+                const limit = Math.min(business.gardenWorkers.length, start + GARDEN_TEAM_SIZE);
+                for (let slot = start; slot < limit; slot += 1) business.gardenWorkers[slot] = "";
+              }
+              update(label + " 임대 밭 반납 완료 · 빈 터로 돌아갔습니다");
+            });
+            confirm.append(cancel, giveBack);
+            slots.after(confirm);
+            cancel.focus({preventScroll:true});
+            confirm.scrollIntoView({block:"nearest"});
+          });
+          slots.append(trigger);
+          return;
+        }
         const price = Math.floor(ECONOMY.gardenPlotBuy * 70 / 100);
         const trigger = node("button", number + " · 소유", "owned");
         trigger.type = "button";
@@ -13473,7 +13536,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
         trigger.setAttribute("aria-label", label + " 소유 부지 판매");
         trigger.addEventListener("click", () => {
           if (!box.isConnected || getBusiness() !== business) return;
-          body.querySelector(".farm-sale")?.remove();
+          body.querySelectorAll(".farm-sale, .farm-return").forEach(el => el.remove());
           const confirm = node("div", "", "farm-sale");
           const planted = Boolean(business.gardenPlots?.[index]?.crop);
           confirm.append(node("strong", label + " 부지를 판매할까요?"),
