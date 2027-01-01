@@ -7221,7 +7221,9 @@ const CHAR_SKINS = [
       · 2차-A 5종: 조조 · 유비 · 관우 · 장비 · 손권(모두 남→여).
       · 2차-B 5종: 사마의(남→여) · 곽가(남→여) · 대교(여→남) · 소교(여→남) · 견희(여→남).
       · 3차-A 5종: 조운 · 마초 · 황충 · 감녕 · 손책(모두 남→여).
-      · 3차-B 5종: 순욱 · 육손 · 강유 · 태사자 · 하후돈(모두 남→여). */
+      · 3차-B 5종: 순욱 · 육손 · 강유 · 태사자 · 하후돈(모두 남→여).
+      · 4차-A 5종: 가후 · 노숙 · 능통 · 등애 · 방통(모두 남→여).
+      · 4차-B 5종: 법정 · 마속 · 방덕 · 공손찬 · 고순(모두 남→여). */
 const TS_SKINS = [
   {id: "ts_zhuge", char: "제갈량", name: "제갈량 · TS 에디션",
     desc: "반묶음 검은 머리와 둥근 안경은 그대로, 감청 정장을 멋지게 차려입은 청년 학사. 백우선의 차분한 카리스마를 날렵한 남성미로.",
@@ -7329,6 +7331,51 @@ const TS_SKINS = [
     desc: "노란 끈으로 묶은 야생적인 흑갈색 머리와 안대, 파란 정비복. 냉장고 소리만 들어도 수리비를 아는 카리스마 여성 정비사.",
     price: 290, image: "assets/skins/하후돈-ts.webp",
     fullImage: "assets/skins/하후돈-ts-full.webp", sdImage: "assets/skins/하후돈-ts-sd.webp"},
+  /* 2027-01-02 4차-A 5종 (가후·노숙·능통·등애·방통) — 원본 모두 남성이라 여성 TS 로 반전.
+     방탈출 카페·오피스·수영장·산악 드론·모형도시 사무실이라는 원본 배경과 복장·소품은 그대로 두고 성별만 바꿨다. */
+  {id: "ts_jiaxu", char: "가후", name: "가후 · TS 에디션",
+    desc: "검은 웨이브 머리에 얇은 사각 안경, 베이지 트렌치코트 안의 검은 터틀넥. 방탈출 카페를 설계하던 냉철한 여성 지략가 — 탈출구는 이미 세 개 준비해 두었다.",
+    price: 290, image: "assets/skins/가후-ts.webp",
+    fullImage: "assets/skins/가후-ts-full.webp", sdImage: "assets/skins/가후-ts-sd.webp"},
+  {id: "ts_lusu", char: "노숙", name: "노숙 · TS 에디션",
+    desc: "밝게 웃는 갈색 머리와 짙은 블레이저, 한 손엔 태블릿, 다른 손엔 커피. 오피스에서 팀을 이끄는 다정한 여성 벤처투자자.",
+    price: 290, image: "assets/skins/노숙-ts.webp",
+    fullImage: "assets/skins/노숙-ts-full.webp", sdImage: "assets/skins/노숙-ts-sd.webp"},
+  {id: "ts_lutong", char: "능통", name: "능통 · TS 에디션",
+    desc: "짧게 뻗친 흑발과 매서운 눈빛, 흰색·파랑 트랙 재킷에 호루라기. 수영장을 지키던 카리스마 여성 사장 — 이번엔 매출을 건져 올린다.",
+    price: 290, image: "assets/skins/능통-ts.webp",
+    fullImage: "assets/skins/능통-ts-full.webp", sdImage: "assets/skins/능통-ts-sd.webp"},
+  {id: "ts_dengai", char: "등애", name: "등애 · TS 에디션",
+    desc: "헝클어진 갈색 머리에 이마 위 고글, 올리브 밀리터리 재킷과 드론 조종기. 이 산도 재 보면 평지가 되는 여성 드론 측량 파일럿.",
+    price: 290, image: "assets/skins/등애-ts.webp",
+    fullImage: "assets/skins/등애-ts-full.webp", sdImage: "assets/skins/등애-ts-sd.webp"},
+  {id: "ts_pangtong", char: "방통", name: "방통 · TS 에디션",
+    desc: "헝클어진 흑발과 귀걸이, 회색 정장에 두루마리 도면. 상권 분석부터 첨부하는 여성 부동산 컨설팅 대표 — 사진은 맨 마지막에 본다.",
+    price: 290, image: "assets/skins/방통-ts.webp",
+    fullImage: "assets/skins/방통-ts-full.webp", sdImage: "assets/skins/방통-ts-sd.webp"},
+  /* 2027-01-02 4차-B 5종 (법정·마속·방덕·공손찬·고순) — 원본 모두 남성이라 여성 TS 로 반전.
+     법률 서재·쇼핑몰 창고·야시장 바이크 골목·약국·드론 라이트쇼라는 원본 배경과 복장·소품은 그대로 두고 성별만 바꿨다.
+     방덕·고순은 전신 원본이 없어 초상+SD 를 참조해 TS 전신을 새로 그렸다. */
+  {id: "ts_fazheng", char: "법정", name: "법정 · TS 에디션",
+    desc: "단정한 흑발 보브와 날카로운 눈빛, 검정 쓰리피스 정장에 와인빛 넥타이. 서류 가방을 든 우아한 여성 변호사 — 법정을 누비는 카리스마는 그대로다.",
+    price: 290, image: "assets/skins/법정-ts.webp",
+    fullImage: "assets/skins/법정-ts-full.webp", sdImage: "assets/skins/법정-ts-sd.webp"},
+  {id: "ts_mashu", char: "마속", name: "마속 · TS 에디션",
+    desc: "물결치는 흑발과 환한 웃음, 크림빛 블레이저에 검정 후드. 태블릿을 든 패기 넘치는 여성 쇼핑몰 대표 — 박스 더미 속에서도 반짝이는 아이디어는 그대로다.",
+    price: 290, image: "assets/skins/마속-ts.webp",
+    fullImage: "assets/skins/마속-ts-full.webp", sdImage: "assets/skins/마속-ts-sd.webp"},
+  {id: "ts_pangde", char: "방덕", name: "방덕 · TS 에디션",
+    desc: "짧게 뻗친 흑발과 도회적인 미소, 가죽 바이커 재킷에 헤드셋 마이크. 네온 골목을 누비는 여성 VIP 경호 팀장 — 거친 카리스마는 그대로다.",
+    price: 290, image: "assets/skins/방덕-ts.webp",
+    fullImage: "assets/skins/방덕-ts-full.webp", sdImage: "assets/skins/방덕-ts-sd.webp"},
+  {id: "ts_gongsunchang", char: "공손찬", name: "공손찬 · TS 에디션",
+    desc: "은회색 물결 머리에 따뜻한 미소, 흰 약사 가운에 갈색 약봉투. 골목 약국을 지키는 여성 약사 — 사람을 안심시키는 온기는 그대로다.",
+    price: 290, image: "assets/skins/공손찬-ts.webp",
+    fullImage: "assets/skins/공손찬-ts-full.webp", sdImage: "assets/skins/공손찬-ts-sd.webp"},
+  {id: "ts_gaoshun", char: "고순", name: "고순 · TS 에디션",
+    desc: "검은 숏밥에 매서운 눈빛, 전술 조끼 차림의 여성 드론 라이트쇼 감독. 밤하늘 수백 대의 드론을 한 손에 지휘하는 카리스마는 그대로다.",
+    price: 290, image: "assets/skins/고순-ts.webp",
+    fullImage: "assets/skins/고순-ts-full.webp", sdImage: "assets/skins/고순-ts-sd.webp"},
 ];
 /* ③-0 다이아 충전(원 결제 · 반복 구매) — 2026-12-19 현민 님 "다이아를 현금으로 살 수 있게".
       가격(원)·지급 다이아·보너스는 이 표(DIAMOND_PACKS) 한 곳에서 바꾼다. */
