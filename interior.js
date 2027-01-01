@@ -4136,6 +4136,15 @@
           refreshSales();
         });
         buttons.append(auto, all);
+        /* 2027-01-01 (bill-sec-btn-0101) 현민 님 — "자동납부 납부완료 버튼 위아래 크기 좀 줄여주고
+           그아래 비서 교체 버튼 하나 만들어줘". 결재서를 닫고 사무실의 기존 비서 선택 시트를 바로 연다. */
+        const swap = node("button", "ss-sec-swap", "비서 교체");
+        swap.type = "button";
+        swap.setAttribute("aria-label", "비서 교체 · 사무실 비서 선택 열기");
+        swap.addEventListener("click", () => {
+          card.close();
+          openSecretaryPicker();
+        });
         const bankPanel = node("section", "ss-bank");
         bankPanel.append(node("strong", "", "02   은행 거래 및 상환"));
         const bankRows = [
@@ -4154,7 +4163,7 @@
         bankPanel.append(bankHelp);
         body.append(bankPanel);
         const footer = node("footer", "doc-foot");
-        footer.append(autoStatus, buttons, note);
+        footer.append(autoStatus, buttons, note, swap);
         card.append(footer);
         function refreshSales() {
           const b = getBusiness();

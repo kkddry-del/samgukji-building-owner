@@ -1381,6 +1381,16 @@ img,svg{display:block;}
 .doc-foot{position:sticky;bottom:0;padding:9px 15px 12px;background:#faf6ea;border-top:1px solid #b4ac9c}
 .ss-doc .ss-payment-actions{grid-template-columns:2fr 3fr}
 .ss-doc .ss-payment-actions .ss-pay:last-child:enabled{background:#1c3e5b;color:#fff;border-color:#19364d;font-size:14px}
+/* 2027-01-01 (bill-sec-btn-0101) 현민 님 — "자동납부 납부완료 버튼 위아래 크기 좀 줄여주고 그아래 비서 교체 버튼 하나 만들어줘"
+   결재서 하단 버튼 46px → 36px 슬림, 초록 상태 줄도 조율하고 그 아래 풀폭 [비서 교체] 한 줄. */
+.ss-doc .ss-auto-status:not(:empty){margin:0 0 5px;padding:3px 6px;font-size:12px;line-height:1.3;border-radius:6px}
+.ss-doc .ss-payment-actions{gap:6px}
+.ss-doc .ss-payment-actions .ss-pay{min-height:36px;padding:2px 8px;font-size:12.5px;line-height:1.2;border-radius:5px}
+.ss-doc .ss-payment-actions .ss-pay:last-child:enabled{font-size:13px}
+.doc-foot{padding:7px 15px 10px}
+.ss-doc .ss-note{margin:4px 0 0}
+.ss-doc .ss-sec-swap{display:block;width:100%;min-height:34px;margin-top:6px;padding:4px 8px;border:1px solid #a9b7c2;border-radius:5px;background:#f6f9fa;color:#24445f;font:700 12.5px/1.25 sans-serif;cursor:pointer}
+.ss-doc .ss-sec-swap:active{background:#e6edf1}
 .ss-doc .ss-note{color:#a43727;font-weight:bold}
 @media(max-width:389px){
 .ss-doc .ss-heading{padding:9px 6px 9px 10px;gap:2px}
@@ -2524,7 +2534,7 @@ img,svg{display:block;}
 <!-- 메인 스토리 퀘스트 13장 · 메인 92 · 서브 39 · 서브서브 80 — 관리 화면(management.js) 뒤에 붙어 왼쪽 첫 버튼 '스토리'의 전용 창을 그린다
      (2026-12-17 현민 님 "스토리를 퀘스트 밖으로 따로 빼서 왼쪽 첫 번째에" — 퀘스트 창의 스토리 탭은 없앴다) -->
 <script src="quest-story.js?v=s5-4-sec-0101"></script>
-<script src="interior.js?v=picker-0101"></script>
+<script src="interior.js?v=bill-sec-btn-0101"></script>
 <script src="hud.js?v=ext-5f-1"></script>
 <script src="tower.js?v=construction-1215"></script>
 <script src="ambient.js?v=shop-redesign-0101"></script>
