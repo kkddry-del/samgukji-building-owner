@@ -19,10 +19,12 @@ function famousPanelShowTab(tab) {
 }
 
 /* 2026-12-29 (qpulse-1229) — 진행 중인 명물·증거(유품) 퀘스트 판정.
-   증거 1·2·3·4 → s2-7·s7-3·s10-1·s12-7 / 명물 제작 → s7-6·s9-5·s9-6·s10-7·s13-6 */
+   증거 1·2·3·4 → s2-7·s7-3·s10-1·s12-7 / 명물 제작 → s9-5·s9-6·s10-7·s13-6·s7-2
+   (2027-01-01 — s7-6 은 '분당 텃밭 1칸 매입'으로 바뀌어 명물 제작 펄스에서 빠졌다)
+   (2027-01-01 — s7-2 '황보숭의 합류'가 '명물 1개 새로 제작하기'로 바뀌어 명물 제작 펄스에 들어왔다) */
 const EVIDENCE_QUEST_BY_ID = {1: "s2-7", 2: "s7-3", 3: "s10-1", 4: "s12-7"};
 const EVIDENCE_QUEST_IDS = ["s2-7", "s7-3", "s10-1", "s12-7"];
-const CRAFTED_QUEST_IDS = ["s7-6", "s9-5", "s9-6", "s10-7", "s13-6"];
+const CRAFTED_QUEST_IDS = ["s9-5", "s9-6", "s10-7", "s13-6", "s7-2"];
 function famousQuestPulse(business, ids) {
   try {
     const qs = window.SGBQuestStory;

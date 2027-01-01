@@ -205,6 +205,8 @@ window.SGBGarden = (() => {
   const places = ["성남", "분당"];
   function mount(root, source) {
     let active = -1, dispose;
+    /* 2027-01-01 현민 님 — 7장 6화 '분당 텃밭 1칸 매입' [수락] 처럼 열 때 탭을 지정할 수 있다(source.region: 0 성남 · 1 분당). */
+    const initialRegion = Number(source && source.region) === 1 ? 1 : 0;
     const host = make("div", "gd-region");
     root.append(host);
     function visit(region) {
@@ -250,7 +252,7 @@ window.SGBGarden = (() => {
       };
       dispose = mountRegion(host, api, region, visit);
     }
-    visit(0);
+    visit(initialRegion);
     return () => { dispose?.(); host.remove(); };
   }
 
@@ -724,12 +726,13 @@ window.SGBGarden = (() => {
 
     /* ---------- 화면 조립 ---------- */
     const nav = make("div", "gd-land-nav");
-    places.forEach((place, i) => {
+    const navBtns = places.map((place, i) => {
       const btn = make("button", "", place);
       btn.type = "button";
       btn.setAttribute("aria-pressed", String(i === region));
       btn.addEventListener("click", () => visit(i));
       nav.append(btn);
+      return btn;
     });
     /* ---------- 텃밭 아래 8부지 한 줄 요약 (2026-12-18 현민 님) ----------
        성남 4칸 + 분당 4칸 = 8개 부지 전체를 한 줄로 작게 보여 주고,
@@ -857,10 +860,10 @@ window.SGBGarden = (() => {
     /* 2026-12-29 (qpulse-1229) — 진행 중인 텃밭 퀘스트(s2-4 앞 단계 · s7-4 · s8-1)의
        다음 행동(밭 매입·임대 / 작물 심기 / 점장·직원 배치) 하나에만 깜빡임을 켠다. */
     function gardenPulseState() {
-      const out = {buyPulse: false, buyKind: "", growPulse: false, managerPulse: false, staffPulse: false};
+      const out = {buyPulse: false, buyKind: "", growPulse: false, managerPulse: false, staffPulse: false, regionPulse: -1};
       const pq = id => (typeof api.questPulse === "function" && api.questPulse(id));
-      const s24 = pq("s2-4"), s74 = pq("s7-4"), s81 = pq("s8-1");
-      if (!s24 && !s74 && !s81) return out;
+      const s24 = pq("s2-4"), s74 = pq("s7-4"), s81 = pq("s8-1"), s76 = pq("s7-6");
+      if (!s24 && !s74 && !s81 && !s76) return out;
       if (s24) {
         const gc = typeof api.gardenCrewProgress === "function"
           ? api.gardenCrewProgress({grow: 2, rent: 2, managers: 2, staff: 1}) : null;
@@ -880,6 +883,15 @@ window.SGBGarden = (() => {
         if (gj) {
           if (gj.remaining > 0) { out.buyPulse = true; out.buyKind = "buy"; }
           else if (!gj.autoOn) out.managerPulse = true;
+        }
+      }
+      if (s76) {
+        /* 2027-01-01 현민 님 — 7장 6화 '분당 텃밭 1칸 매입': 분당 탭을 보고 있으면 빈 터 [+]·[매입]이,
+           성남 탭을 보고 있으면 분당 탭 버튼이 깜빡인다. */
+        if (region === 1) {
+          if (beds.some(b => !b.owned)) { out.buyPulse = true; if (!out.buyKind) out.buyKind = "buy"; }
+        } else {
+          out.regionPulse = 1;
         }
       }
       return out;
@@ -954,6 +966,8 @@ window.SGBGarden = (() => {
       const owned = beds.filter(b => b.owned).length;
       const rent = beds.filter(b => b.owned && b.kind === "rent").length;
       const gp = gardenPulseState();
+      /* 2027-01-01 — 7장 6화 '분당 텃밭 1칸 매입': 성남 탭을 보고 있으면 '분당' 탭 버튼이 깜빡인다. */
+      navBtns.forEach((btn, i) => btn.classList.toggle("is-qpulse", gp.regionPulse === i && i !== region));
       barCount.textContent = owned + "/" + MAX_BEDS + "칸"
         + (rent ? " · 임대 " + rent + "칸 매달 " + won(rent * costInfo.rent)
                 : " · 한 칸 " + won(costInfo.buy) + "부터");

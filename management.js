@@ -7643,6 +7643,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
   };
   let panel = "";
   let disposeGarden = null;
+  /* 2027-01-01 — 텃밭 관리 창을 열 때 먼저 볼 탭(0 성남 · 1 분당). 7장 6화 '분당 텃밭 1칸 매입' [수락] → open("garden", {region:1}). */
+  let openGardenRegion = 0;
   let faction = "전체";
   let characterName = "";
   let message = "";
@@ -17070,10 +17072,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     btn.type = "button";
     btn.setAttribute("data-action", view.action);
     btn.setAttribute("data-slot", String(slotIndex));
-    /* 2026-12-29 (qpulse-1229) — 7장 s7-5 '명물 두 가지 장착' 진행 중: 직원 상태창의 빈 명물 장착 칸 펄스. */
+    /* 2026-12-29 (qpulse-1229) — 직원 상태창의 빈 명물 장착 칸 펄스는 s7-5 '명물 두 가지 장착'용이었다.
+       2027-01-01 s7-5 가 '주식 10주 구입'으로 바뀌어 장착 칸 펄스는 걷어 냈다(펄스는 invest.js 매수 버튼으로). */
     if (view === staffRelicView) {
       btn.classList.add("staff-relic-slot");
-      if (!item && qpulse("s7-5")) btn.classList.add("is-qpulse");
     }
     btn.setAttribute("aria-expanded", String(open));
     const slotLabel = slotLimit > 1 ? " " + (slotIndex + 1) + "번째 칸" : "";
@@ -21076,6 +21078,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     disposeGarden = window.SGBGarden.mount(body, {
       /* 텃밭에도 뽑아 둔 비서가 같이 다닌다 — garden.js가 business.secretary를 읽는다 */
       business,
+      /* 2027-01-01 — [수락]으로 열 때 지정한 탭(0 성남 · 1 분당). 지정 없으면 성남. */
+      region: openGardenRegion,
       playerMarkup: player && options.charSVG ? options.charSVG(player.char, {frame: "full"}) : "",
       ...gardenActions(business),
     });
@@ -22715,6 +22719,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     stopStatusLive();
     stopBankLive();
     panel = key;
+    /* 2027-01-01 — 텃밭 관리 창은 options.region(0 성남 · 1 분당 · "분당" · "bundang")으로 탭을 지정해 열 수 있다.
+       7장 6화 '분당 텃밭 1칸 매입' [수락] → open("garden", {region:1}). 지정이 없으면 성남(0). */
+    if (key === "garden") {
+      const gardenRegionOption = options && options.region;
+      openGardenRegion = (gardenRegionOption === 1 || gardenRegionOption === "1"
+        || gardenRegionOption === "분당" || gardenRegionOption === "bundang") ? 1 : 0;
+    }
     if(key==="shop"){ const pickedTab=shopPickTab(options.category); shopCategory=pickedTab.tab; shopSubCategory=pickedTab.sub; }
     /* 27개 서브 미션의 '확인' 항목 — 그 화면을 열면 확인한 것으로 기록한다.
        2026-12-19 — 매출 관리(revenue) · 점장 채용(hire) · 명물 관리(myeongmul)를 더했다

@@ -47,12 +47,14 @@ DEFINED_CONDS = {
     "banish", "namhwaLobby", "expansion",
     # 2026-12-21~26 — 2·3장 새 흐름 추가분 (기존 판정은 quest-story.js 에 있으나 목록에 없던 것들)
     "managerCoin", "chapterSeen", "modelName", "chapterEvent", "viceFloor", "floorStaff",
+    # 2027-01-01 — 7장 5화 '주식 10주 구입'(매수 누계 기준선 차분) · 6화 '분당 텃밭 1칸 매입'(구역 매입 기준선 차분)
+    "stockBought", "gardenRegionBuy",
 }
 NEEDS_N = {
     "stores", "managers", "staff", "staffCount", "revenue", "lots", "yupum", "equip", "stocks",
     "stake", "interior", "managerCount", "crafted", "equipped", "savings", "gardenBeds", "floors",
     "shopKinds", "stockKinds", "raises", "rankUp", "interview", "hater", "stat", "taxPaid",
-    "lotBuildings", "draw", "chapterDraw", "buy", "scout",
+    "lotBuildings", "draw", "chapterDraw", "buy", "scout", "stockBought", "gardenRegionBuy",
 }
 
 # ── JS 리터럴 파서 (CHAPTERS 블록 전용: 객체·배열·문자열·숫자·true/false/null) ──

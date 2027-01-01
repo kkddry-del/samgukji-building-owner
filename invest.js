@@ -9,6 +9,7 @@
      · 완전 난수가 아니라 완만한 드리프트(종목별 추세) + 여러 겹의 물결(30분·6분·40초 주기)이다.
      · 저장 구조 — business.bank.invest = {
          holdings: {wi|chok|o|gon|namhwa: {shares, cost}},   보유 주수 · 매입 원가 합계
+         boughtShares,                                      매수한 주식 누적 주수(매도해도 줄지 않는다 — 7장 5화 '주식 10주 구입')
          realized,                                          실현 손익
          trades: [{at, id, side, shares, price}]            최근 체결 기록(8건)
        }
@@ -52,7 +53,8 @@
 
   /* 2026-12-29 (qpulse-1229) — 진행 중인 투자 퀘스트일 때만 [매수] 버튼·투자 카드를 깜빡인다.
      지분 퀘스트(s11-3·s12-1·s12-4·s13-1)는 남화 막걸리 종목 줄도 깜빡이고 그 종목을 열어 둔다. */
-  var INVEST_QUEST_IDS = ["s11-2", "s11-3", "s11-5", "s12-1", "s12-2", "s12-4", "s13-1", "s13-4"];
+  var INVEST_QUEST_IDS = ["s7-5", "s11-2", "s11-3", "s11-5", "s12-1", "s12-2", "s12-4", "s13-1", "s13-4"];
+  /* 2027-01-01 — s7-5 '주식 10주 구입'(종목 무관)도 여기 들어간다 — 투자 카드와 [매수] 버튼이 깜빡인다. */
   var STAKE_QUEST_IDS = ["s11-3", "s12-1", "s12-4", "s13-1"];
   function questPulseActive(business, ids) {
     try {
@@ -197,6 +199,9 @@
       held.cost = shares > 0 ? (cost > 0 ? cost : shares * stock.base) : 0;
     }
     if (!Number.isFinite(Number(inv.realized))) inv.realized = 0;
+    /* 2027-01-01 — 매수 누적 주수(매수할 때마다 buy() 가 올린다). 예전 저장본에는 없으므로 0으로 채운다. */
+    var bought = Math.floor(Number(inv.boughtShares) || 0);
+    inv.boughtShares = Number.isFinite(bought) && bought > 0 ? bought : 0;
     if (!Array.isArray(inv.trades)) inv.trades = [];
     return inv;
   }
@@ -226,6 +231,8 @@
     business.cash = cash - cost;
     held.shares += count;
     held.cost += cost;
+    /* 2027-01-01 — 종목 무관하게 새로 매수한 주식 주수 누계(매도해도 줄지 않는다 — 7장 5화 '주식 10주 구입'). */
+    inv.boughtShares = Math.max(0, Math.floor(Number(inv.boughtShares) || 0)) + count;
     pushTrade(inv, {at: Date.now(), id: id, side: "buy", shares: count, price: price});
     return {
       ok: true, id: id, name: stock.name, shares: count, price: price, amount: cost,

@@ -1724,9 +1724,11 @@
           id: "s7-2",
           title: "황보숭의 합류",
           go: "main",
-          desc: "메인 화면에서 남화그룹을 열고 황보숭의 초상화를 누른다. 아버지의 옛 직원이다. 명물도 한 사람에게 장착한다.",
+          /* 2027-01-01 현민 님 (#73377) — 조건을 '명물 1개 장착하기' → '명물 1개 새로 제작하기'로 바꿨다.
+             이미 가진 명물이 아니라 [수락] 뒤에 새로 만든 명물(제작 카운트 +1)만 인정한다(crafted 기준선 차분). */
+          desc: "메인 화면에서 남화그룹을 열고 황보숭의 초상화를 누른다. 아버지의 옛 직원이다. 명물도 1개 새로 제작한다.",
           cond: {kind: "namhwaHwang"},
-          more: [{kind: "equipped", n: 1}],
+          more: [{kind: "crafted", n: 1, label: "명물 1개 새로 제작하기"}],
           cash: 500000,
           exp: 400,
           coin: {kind: "staff", n: 1}
@@ -1754,19 +1756,25 @@
         },
         {
           id: "s7-5",
-          title: "명물 두 가지 장착",
-          go: "staff",
-          desc: "수락 후 명물 아이템 두 가지를 장착한다. 서로 다른 점장·직원에게 하나씩, 또는 SSR·사장 등급 장수 한 명에게 두 개를 장착해도 된다.",
-          cond: {kind: "equipped", n: 2},
+          /* 2027-01-01 현민 님 — 7장 5화를 '명물 두 가지 장착'에서 '주식 10주 구입'으로 개편.
+             [수락] 뒤 종목 무관하게 새로 매수한 주식이 총 10주 이상이면 완료(cond stockBought · 기준선 차분 after-before>=10).
+             [수락] → 은행 > 투자(주식) 섹션으로 이동(ACCEPT_SECTION s7-5: stocks, invest.js 매수 버튼 펄스). 보상은 그대로. */
+          title: "주식 10주 구입",
+          go: "bank",
+          desc: "은행 > 투자에서 아무 종목이나 주식 10주를 새로 매수한다.",
+          cond: {kind: "stockBought", n: 10},
           cash: 500000,
           exp: 400
         },
         {
           id: "s7-6",
-          title: "명물 세 번째 제작",
-          go: "myeongmul",
-          desc: "명물 아이템을 하나 더 제작해 세 가지를 갖춘다.",
-          cond: {kind: "crafted", n: 3},
+          /* 2027-01-01 현민 님 — 7장 6화를 '명물 세 번째 제작'에서 '분당 텃밭 1칸 매입'으로 개편.
+             [수락] 뒤 분당 텃밭(4~7번 칸)에 새로 매입한 밭이 1칸 이상이면 완료(cond gardenRegionBuy · 기준선 차분 after-before>=1).
+             [수락] → 텃밭 관리 > 분당 탭으로 이동(questAcceptRoute options.region=1). 보상은 그대로. */
+          title: "분당 텃밭 1칸 매입",
+          go: "garden",
+          desc: "텃밭 관리 > 분당에서 땅 1칸을 새로 매입한다.",
+          cond: {kind: "gardenRegionBuy", region: 1, n: 1},
           cash: 500000,
           exp: 400
         },
@@ -1921,14 +1929,32 @@
       scene: {
         title: "아버지의 이름으로",
         art: "assets/story/story-5-fathers-debt.webp?v=ch7-13-ev4-0101",
+        /* 2027-01-01 현민 님 — 8장 「아버지의 이름으로」 본 장면을 3컷으로 나누고 대사를 교체했다(notes/sgb-ch8-todo.md).
+           1컷 창업 계약서의 진실(황보숭·주인공·주인공) → 2컷 서하의 말실수(황보숭·서하·주인공·서하) → 3컷 빼앗긴 자리(황보숭·주인공).
+           그림은 세 컷 모두 8장 장면 그림 story-5-fathers-debt.webp 하나를 그대로 쓴다.
+           대사 속 {owner} 는 guide.js fillOwnerTokens · management.js fillStoryOwnerToken 이 플레이어(건물주) 이름으로 바꾼다.
+           pages 를 쓰므로 lines 는 1컷 사본(3장·7장과 같은 방식). */
+        pages: [
+          { button: "다음", lines: [
+            {who: "황보숭", text: "사무실에서 가져왔어요. 장각 사장 모르게요."},
+            {who: "주인공", text: "이건가요? 저희 아버님 이름이 들어간 창업 계약서… 회장님 이름 영제, 여기 있네요."},
+            {who: "주인공", text: "부회장… 하진?? 이게 무슨… 이상 남화노선, 장각, 그 외…"}
+          ]},
+          { button: "다음", lines: [
+            {who: "황보숭", text: "네, 초창기 회장님 설립 의도입니다. 현재는 남화회장이랑 장각 사장이 모든 걸 바꿔 놓았고요."},
+            {who: "서하", text: "아빠가… 아니, 장각님이 그럴 리 없어…"},
+            {who: "주인공", text: "아빠라니요? 서하 씨?"},
+            {who: "서하", text: "아니에요, 놀라서 잘못 나온 말이에요."}
+          ]},
+          { button: "계속", lines: [
+            {who: "황보숭", text: "이대로라면 다음 회장은 {owner}님 아버님이셨어야 해요."},
+            {who: "주인공", text: "……"}
+          ]}
+        ],
         lines: [
-          {who: "황보숭", text: "사장님, 복원한 창업 계약서입니다. 서명란을 보십시오."},
-          {who: "황보숭", text: "하진(何進). 사장님 아버지의 이름입니다."},
-          {who: "주인공", text: "아버지가 세운 회사를 남화노선이 가져갔다고요?"},
-          {who: "황보숭", text: "당시 장부를 손댄 건 남화노선 회장과, 장각 사장이었습니다."},
-          {who: "서하", text: "…장각이요? 아버지가…? 잠깐만요, 그게 무슨 소리예요."},
-          {who: "주인공", text: "서하 씨… 장각 사장이 서하 씨 아버지였군요."},
-          {who: "주인공", text: "남화노선. 아버지의 이름으로, 가만두지 않겠습니다."}
+          {who: "황보숭", text: "사무실에서 가져왔어요. 장각 사장 모르게요."},
+          {who: "주인공", text: "이건가요? 저희 아버님 이름이 들어간 창업 계약서… 회장님 이름 영제, 여기 있네요."},
+          {who: "주인공", text: "부회장… 하진?? 이게 무슨… 이상 남화노선, 장각, 그 외…"}
         ]
       },
       clearReward: {
@@ -4078,6 +4104,23 @@
         if (!accepted) delete story.achieved[id];
       }
     })();
+    /* 2027-01-01 현민 님 (#73377) — s7-2 '황보숭의 합류' 완료 조건이 '명물 1개 장착하기'에서
+       '수락 뒤 명물 1개 새로 제작하기'(제작 카운트 기준선 차분 after-before≥1)로 바뀌었다.
+       · [수락]했는데 기준선(questBases["s7-2"])이 없는 예전 저장본은 지금 제작 수를 기준선으로 잡아 둔다 —
+         이미 가진 명물이 아니라 수락 뒤 새로 만든 1개를 세기 위해서다.
+       · 아직 보상받지 않은 s7-2 에 예전 장착 기준으로 찍힌 달성 래치가 남아 있으면 지워 — 새 조건을 채워야 [완료]가 된다. */
+    (function () {
+      if (story.cleared.indexOf("s7-2") >= 0) return;
+      var s72Started = Boolean(business && business.energyState && business.energyState.started && business.energyState.started["s7-2"] === true);
+      if (!s72Started) return;
+      if (!story.questBases["s7-2"] || typeof story.questBases["s7-2"] !== "object") {
+        story.questBases["s7-2"] = { crafted: Array.isArray(business && business.craftedFamous) ? business.craftedFamous.length : 0 };
+      }
+      var s72Base = story.questBases["s7-2"];
+      var s72Now = Array.isArray(business && business.craftedFamous) ? business.craftedFamous.length : 0;
+      var s72Before = Math.max(0, Math.floor(Number(s72Base.crafted) || 0));
+      if (story.achieved["s7-2"] === true && (!story.namhwaHwangFound || s72Now - s72Before < 1)) delete story.achieved["s7-2"];
+    })();
     /* 2026-12-22 — 장별 행사(광장 행사 설치) 횟수(이번 장에 들어온 뒤의 것만) — 3장 s3-5 '앞마당 행사'.
        management.js 의 행사 설치 버튼이 note("event", business, 행사종류) 로 올린다. */
     if (!story.chapterEvents || typeof story.chapterEvents !== "object" || Array.isArray(story.chapterEvents)) story.chapterEvents = {};
@@ -4477,7 +4520,50 @@
   /* 2026-12-24 현민 님 — s1-9 '직원 이라쓰고 가족이라 읽는다' [완료] 뒤(보상 팝업 닫힘) 서하 첫 인사.
      가이드 대사창(LINES.seohaGreet)을 바로 띄우고 닫히면 onDone 으로 화면을 새로 그린다. */
   var QUEST_LINES = { "s1-9": "seohaGreet" };
+  /* 2027-01-01 현민 님 (#73450) — s7-2 '황보숭의 합류' [완료] 뒤(보상 팝업이 닫히면) 2컷 밀담 대화.
+     기존 미니 스토리 대화창(guide.showMiniStory → gd-story: 삽화 + {who, text} 말풍선 + pages 별 버튼)을
+     그대로 재사용한다. 대사는 현민 님이 직접 쓴 문장 그대로, 그림은 assets/story/ch7-2-secret-0101b.webp
+     (남화기업 건물 뒤편, 검은 외제 세단 옆에서 둘이 조용히 밀담하는 16:9 일러스트 — 2027-01-01 #73523 표정 수정판:
+     주인공은 눈 크게 뜬 놀란 표정, 황보숭은 비밀을 속삭이는 듯한 진지·은밀한 표정).
+     버튼은 1컷 '다음' → 2컷 '계속'. */
+  var QUEST_MINI_STORIES = {
+    "s7-2": {
+      badge: "스토리 대사",
+      who: "황보숭",
+      title: "남화기업 건물 뒤, 한적한 골목",
+      kicker: "스토리 · 황보숭",
+      art: "assets/story/ch7-2-secret-0101b.webp?v=ch7-2-secret-0101b",
+      pages: [
+        {
+          button: "다음",
+          lines: [
+            { who: "황보숭", text: "기업 내부에서 계약서 하나를 발견했어요. 창업 당시 전 회장이셨던 영제님과 그 당시 직원들…" },
+            { who: "주인공", text: "우리 아버님도 계셨겠네요?" },
+            { who: "황보숭", text: "맞아요. 남화, 장각, 아버님인 하진 이사님까지." }
+          ]
+        },
+        {
+          button: "계속",
+          lines: [
+            { who: "황보숭", text: "당시 영제님은 해외 업체 납품 품목들 모두를 당시 하진 과장에게 위임하려 했어요." },
+            { who: "주인공", text: "그건 몰랐어요." },
+            { who: "황보숭", text: "그걸 장각이랑 남화 둘이 가로챈 거죠. 자신들이 맡겠다고… (전 이만 자리를 오래 비울 수가 없네요.) 또 봐요, 몸 조심하고." }
+          ]
+        }
+      ]
+    }
+  };
   function showQuestFilm(id, business, onDone) {
+    var miniStory = id && QUEST_MINI_STORIES[id];
+    if (miniStory) {
+      var miniDone = function () { if (typeof onDone === "function") onDone(); };
+      if (window.SGBGuide && typeof window.SGBGuide.showMiniStory === "function") {
+        var miniShown = false;
+        try { miniShown = window.SGBGuide.showMiniStory(Object.assign({ kind: "beat" }, miniStory), miniDone); } catch (error) { miniShown = false; }
+        if (miniShown) return true;
+      }
+      return false;
+    }
     var lineKey = id && QUEST_LINES[id];
     if (lineKey) {
       var lineGuide = window.SGBGuide && window.SGBGuide.active;
@@ -5218,6 +5304,19 @@
     }
     return gardenSlotsOf(business).filter(function (bed) { return bed && bed.owned; }).length;
   }
+  /* 2027-01-01 현민 님 — 7장 6화 '분당 텃밭 1칸 매입': 텃밭 구역(0 성남 · 1 분당 = 4~7번 칸)에서
+     매입(kind "buy")한 밭 칸 수. 임대(rent)·무료(free) 칸은 매입이 아니므로 세지 않는다(조조 합류 조건과 같은 기준). */
+  function gardenRegionBuyCount(business, region) {
+    var want = Number(region) === 0 ? 0 : 1;
+    var slots = gardenSlotsOf(business);
+    var start = want * 4;
+    var count = 0;
+    for (var i = start; i < start + 4 && i < slots.length; i += 1) {
+      var bed = slots[i];
+      if (bed && bed.owned && bed.kind === "buy") count += 1;
+    }
+    return count;
+  }
   function floorCount(business) { return floorsOf(business).length; }
   function shopKindsCount(business) {
     var floors = floorsOf(business);
@@ -5236,6 +5335,15 @@
     var invest = bank && bank.invest;
     var holdings = invest && invest.holdings;
     return holdings && typeof holdings === "object" && !Array.isArray(holdings) ? holdings : {};
+  }
+  /* 2027-01-01 현민 님 — 7장 5화 '주식 10주 구입': 은행 > 투자(주식)에서 종목 무관하게 새로 매수한 주식의 누적 주수.
+     invest.js buy() 가 매수 때마다 business.bank.invest.boughtShares 를 올린다(보유 주수 holdings 는 매도하면 줄어
+     '새로 매수한 주수'를 셀 수 없어 따로 누계를 둔다). 기록이 없는 예전 저장본은 0. */
+  function stockBoughtShares(business) {
+    var bank = business && business.bank;
+    var invest = bank && bank.invest;
+    var n = Math.floor(Number(invest && invest.boughtShares) || 0);
+    return n > 0 ? n : 0;
   }
   function stockKindsCount(business) {
     if (window.SGBInvest && typeof window.SGBInvest.state === "function") {
@@ -5589,6 +5697,9 @@
       stat: allocatedStatCount(business),
       crafted: craftedCount(business),
       equipped: equippedCount(business),
+      /* 2027-01-01 — 7장 5화 '주식 10주 구입' · 6화 '분당 텃밭 1칸 매입' 기준선(수락 뒤 늘어난 몫만 센다). */
+      stockBought: stockBoughtShares(business),
+      gardenBuy: [gardenRegionBuyCount(business, 0), gardenRegionBuyCount(business, 1)],
       event: Math.max(0, Math.floor(Number(story.chapterEvents && story.chapterEvents[chapterKey]) || 0)),
       eventTypes: (function () {
         var out = {};
@@ -5720,7 +5831,9 @@
     var story = storyOf(business);
     if (story && quest.id && isAchieved(story, quest.id)) {
       /* 2026-12-26 — 메인 퀘스트의 달성 래치는 [수락]한 뒤에만 인정한다(수락 전 옛 래치는 무시). */
-      if (!isMainQuestId(quest.id) || questStarted(quest.id, business)) return true;
+      /* 2027-01-01 — s7-2 는 조건을 '수락 뒤 새로 제작'으로 바꿨다. 예전 장착 기준으로 찍힌 달성 래치가 남아 있어도
+         여기서 바로 완료로 보지 않고 아래 새 조건(crafted 기준선 차분)을 다시 통과해야 한다. */
+      if ((!isMainQuestId(quest.id) || questStarted(quest.id, business)) && quest.id !== "s7-2") return true;
     }
     var list = condList(quest);
     if (!list.length) return false;
@@ -5792,6 +5905,18 @@
       case "equipped": {
         var equippedBase = questBaseOf(business, questId);
         return postCount(business, questId, equippedCount(business), equippedBase ? equippedBase.equipped : 0) >= (cond.n || 1);
+      }
+      /* 2027-01-01 현민 님 — 7장 5화 '주식 10주 구입': [수락] 뒤 종목 무관하게 새로 매수한 주식 주수(기준선 차분). */
+      case "stockBought": {
+        var stockBase = questBaseOf(business, questId);
+        return postCount(business, questId, stockBoughtShares(business), stockBase ? stockBase.stockBought : 0) >= (cond.n || 1);
+      }
+      /* 2027-01-01 현민 님 — 7장 6화 '분당 텃밭 1칸 매입': [수락] 뒤 그 구역(0 성남 · 1 분당)에 새로 매입한 밭 칸 수(기준선 차분). */
+      case "gardenRegionBuy": {
+        var grbRegion = Number(cond.region) === 0 ? 0 : 1;
+        var grbBase = questBaseOf(business, questId);
+        var grbBefore = grbBase && Array.isArray(grbBase.gardenBuy) ? (Number(grbBase.gardenBuy[grbRegion]) || 0) : 0;
+        return postCount(business, questId, gardenRegionBuyCount(business, grbRegion), grbBefore) >= (cond.n || 1);
       }
       case "model": return modelSigned(business);
       case "openingLoan": return openingLoanReceived(business);
@@ -6024,11 +6149,12 @@
   }
 
   function questDescription(quest, business, done) {
+    /* 2027-01-01 현민 님 — 7장 5화 '주식 10주 구입' 진행률 n/10주. */
     if (!quest || quest.id !== "s7-5") return quest ? quest.desc : "";
-    var need = quest.cond.n || 2;
+    var need = quest.cond.n || 10;
     var base = questBaseOf(business, quest.id);
-    var count = done ? need : Math.min(need, postCount(business, quest.id, equippedCount(business), base ? base.equipped : 0));
-    return quest.desc + " · 새로 장착한 인원 (" + count + "/" + need + ")";
+    var count = done ? need : Math.min(need, postCount(business, quest.id, stockBoughtShares(business), base ? base.stockBought : 0));
+    return quest.desc + " · 새로 매수한 주식 (" + count + "/" + need + "주)";
   }
   function conditionText(quest, business) {
     var list = condList(quest);
@@ -6073,6 +6199,13 @@
         : "완성 " + evidenceDoneCount(business) + "/3"; break;
       case "crafted": now = "수락 후 제작 " + postCount(business, qid, craftedCount(business), qb ? qb.crafted : 0) + "개"; break;
       case "equipped": now = "수락 후 장착 " + postCount(business, qid, equippedCount(business), qb ? qb.equipped : 0) + "개"; break;
+      case "stockBought": now = "수락 후 매수 " + postCount(business, qid, stockBoughtShares(business), qb ? qb.stockBought : 0) + "/" + (cond.n || 1) + "주"; break;
+      case "gardenRegionBuy": {
+        var ctGardenRegion = Number(cond.region) === 0 ? 0 : 1;
+        var ctGardenBefore = qb && Array.isArray(qb.gardenBuy) ? (Number(qb.gardenBuy[ctGardenRegion]) || 0) : 0;
+        now = "수락 후 " + (ctGardenRegion === 0 ? "성남" : "분당") + " 매입 " + postCount(business, qid, gardenRegionBuyCount(business, ctGardenRegion), ctGardenBefore) + "/" + (cond.n || 1) + "칸";
+        break;
+      }
       case "model": now = modelSigned(business) ? "계약 완료" : "광고 모델 미계약"; break;
       case "openingLoan": now = openingLoanReceived(business) ? "대출금 8,000만 원 수령 완료" : "대출금 8,000만 원 수령 대기"; break;
       /* 2026-12-29 — '첫 점장 면접' 장면 삭제: 면접 장면 대신 노식 뽑기로 문구를 통일한다. */
@@ -7784,6 +7917,19 @@
         var peBase = questBaseOf(business, questId);
         return postCount(business, questId, equippedCount(business), peBase ? peBase.equipped : 0) + "/" + (cond.n || 1);
       }
+      /* 2027-01-01 — 7장 5화 '주식 10주 구입'(n/10주) · 6화 '분당 텃밭 1칸 매입'(n/1칸) */
+      case "stockBought": {
+        var psbBase = questBaseOf(business, questId);
+        var psbNeed = Math.max(1, Math.floor(Number(cond.n) || 1));
+        return Math.min(psbNeed, postCount(business, questId, stockBoughtShares(business), psbBase ? psbBase.stockBought : 0)) + "/" + psbNeed + "주";
+      }
+      case "gardenRegionBuy": {
+        var pgbRegion = Number(cond.region) === 0 ? 0 : 1;
+        var pgbBase = questBaseOf(business, questId);
+        var pgbBefore = pgbBase && Array.isArray(pgbBase.gardenBuy) ? (Number(pgbBase.gardenBuy[pgbRegion]) || 0) : 0;
+        var pgbNeed = Math.max(1, Math.floor(Number(cond.n) || 1));
+        return Math.min(pgbNeed, postCount(business, questId, gardenRegionBuyCount(business, pgbRegion), pgbBefore)) + "/" + pgbNeed + "칸";
+      }
       case "model": return modelSigned(business) ? "1/1" : "0/1";
       case "openingLoan": return openingLoanReceived(business) ? "8,000만 원 수령 완료" : "8,000만 원 수령 대기";
       case "nosikInterview": return condOkOne(cond, business, questId) ? "노식 뽑기 완료" : "노식 뽑기 대기";
@@ -7972,8 +8118,11 @@
         if (cond.id === 3) return "고장 난 녹음기(증거 3) 수리하기";
         if (cond.id === 4) return "회계장부(증거 4) 확보하기";
         return "증거 " + n + "개 완성하기";
-      case "crafted": return "명물 " + n + "개 제작하기";
+      /* 2027-01-01 — s7-2 '명물 1개 새로 제작하기'처럼 조건별 문구를 따로 줄 수 있게 cond.label 을 먼저 읽는다. */
+      case "crafted": return cond.label || ("명물 " + n + "개 제작하기");
       case "equipped": return "명물 " + n + "개 장착하기";
+      case "stockBought": return "주식 " + n + "주 새로 매수하기";
+      case "gardenRegionBuy": return (Number(cond.region) === 0 ? "성남" : "분당") + " 텃밭 " + n + "칸 매입하기";
       case "model": return "광고 모델 계약하기";
       case "openingLoan": return "은행 대출금 8,000만 원 받기";
       case "nosikInterview": return "점장 코인으로 노식 뽑기";
@@ -8072,6 +8221,9 @@
       case "adCampaign": return {panel: "influencer", adInquiry: "하윤"};
       case "returnMoney": return {panel: "quest-payback", questId: id};
       case "booking": return {panel: "influencer", mode: "event"};
+      /* 2027-01-01 — 7장 5화 '주식 10주 구입'(은행 > 투자 카드) · 6화 '분당 텃밭 1칸 매입'(텃밭 관리 > 분당 탭) */
+      case "stockBought": return {panel: "bank", section: "stocks"};
+      case "gardenRegionBuy": return {panel: "garden", region: Number(cond.region) === 0 ? 0 : 1};
     }
     var panel = CONDITION_PANELS[cond.kind];
     return panel ? {panel: panel, section: cond.kind} : null;
@@ -8081,10 +8233,10 @@
     yupum: "myeongmul", equip: "owner-profile", stat: "owner-profile", taxPaid: "office",
     managers: "hire", managerCoin: "hire", hired: "hire", scout: "hire", vice: "floor1",
     raises: "staff", managerCount: "staff", assignedAll: "staff", staffCount: "staffHire",
-    gardenAuto: "garden", gardenBeds: "garden", revenue: "revenue", stage: "event", model: "influencer",
+    gardenAuto: "garden", gardenBeds: "garden", gardenRegionBuy: "garden", revenue: "revenue", stage: "event", model: "influencer",
     floors: "bld", stores: "bld", shopKinds: "bld", interior: "bld", lotBuildings: "market", lotManager: "leftLot",
     namhwaHwang: "main", debt: "bank", savings: "bank", stocks: "bank", stake: "bank", stakeSteps: "bank",
-    board: "bank", stockKinds: "bank"
+    board: "bank", stockKinds: "bank", stockBought: "bank"
   };
 
   function bindConditionText(li, item, navigate) {
@@ -8321,11 +8473,12 @@
     "s4-7": "savings", "s5-6": "savings", "s8-4": "savings", "s9-7": "savings",
     "s10-6": "savings", "s12-7": "savings", "s13-7": "savings",
     "s7-1": "debt",
+    "s7-5": "stocks",
     "s7-7": "stocks", "s11-2": "stocks", "s11-3": "stocks", "s11-5": "stocks",
     "s12-1": "stocks", "s12-2": "stocks", "s12-4": "stocks", "s13-1": "stocks", "s13-4": "stocks",
     "s4-6": "stat", "s10-2": "yupum",
     "s2-7": "evidence", "s7-3": "evidence", "s10-1": "evidence", "s12-7": "evidence",
-    "s7-6": "crafted", "s9-5": "crafted", "s9-6": "crafted", "s10-7": "crafted", "s13-6": "crafted",
+    "s9-5": "crafted", "s9-6": "crafted", "s10-7": "crafted", "s13-6": "crafted",
     "s12-3": "scout",
     "s4-2": "lots", "s4-3": "lots",
     "s4-1": "oneplusone", "s3-5": "event", "s9-1": "event",
@@ -8349,6 +8502,8 @@
     try { panel = questGo(q, business) || ""; } catch (error) { panel = q.go || ""; }
     var options = null;
     if (q.id === "s9-2") { panel = "influencer"; options = {mode: "event"}; }
+    /* 2027-01-01 현민 님 — 7장 6화 '분당 텃밭 1칸 매입' [수락]: 텃밭 관리 화면을 분당 탭(region 1)으로 연다. */
+    if (q.id === "s7-6") options = Object.assign({}, options || {}, {region: 1});
     if (ACCEPT_FLOOR[q.id]) options = Object.assign({}, options || {}, {floor: ACCEPT_FLOOR[q.id]});
     else if (ACCEPT_SECTION[q.id]) options = Object.assign({}, options || {}, {section: ACCEPT_SECTION[q.id]});
     if ((q.id === "s5-1" || q.id === "s6-1") && business) {
