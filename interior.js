@@ -434,6 +434,22 @@
      z 가 테이블 실루엣 레이어(tableBase 73 → 735)보다 높아야 테이블 앞판이 명패를 덜 가린다. */
   var OFFICE_NAMEPLATE = {sku: "office_nameplate", image: "assets/accessories/office-nameplate.webp?v=front-1227",
     x: 55, y: 59.0, w: 6, z: 742};
+  /* 옥상 사무실 책상 위 주인공 커피 — 2027-01-01 현민 님.
+     상점 커피·텀블러 6종 중 주인공이 지금 들고 있는 한 잔(주인공 옷장 SD 액세서리 drink 값 ·
+     state.char.drink)을 옥탑방·사무실·사장실 3단계 모두 책상 상판 위, 주인공(x 55%) 중심
+     오른쪽 곁에 작게 놓는다.
+     2027-01-02 현민 님 "더 가까이 더 작게" — scale 0.42 → 0.29(선형 31% 축소, 넓이 48% 축소)로
+     아담하게 줄이고, 컵 왼쪽 끝을 사장 명패 오른끝 57.89%에 0.4% 간격(58.3%)까지 바짝 붙였다.
+     컵 아래끝도 61.5% → 60.6%로 살짝 올려 명패·주인공 오른팔 바로 곁(명패와 나란한 높이)에
+     앉힌다. 높이는 SD 손에 쥔 비율(heightPct 14.5~16.5) × 0.29 → 책상 위 4.2~4.8%
+     (무대 3:2 — 가로 % = 세로 % × 가로세로비 × 2/3).
+     사장 명패(51.97~57.89%)·주인공(z 670)과 겹치지 않게 z 는 테이블 실루엣(725~735)·명패(742)보다 위. */
+  var OFFICE_COFFEE = {
+    left: 58.3,     /* 컵 그림 왼쪽 끝(무대 가로 %) — 사장 명패 오른끝 57.89% 바로 오른쪽, 주인공 팔 곁 */
+    bottom: 60.6,   /* 컵 밑동이 닿는 책상 상판 위 자리(무대 세로 % · 아래끝) */
+    scale: 0.29,    /* SD 손 높이(heightPct) × 0.29 → 책상 위 4.2~4.8% (더 작게) */
+    z: 743
+  };
   var OFFICE_LINES = [
     "오늘 매출 괜찮겠는데~",
     "새로 2층에 뭐 차릴까?",
@@ -4427,6 +4443,59 @@
       return list.indexOf(OFFICE_NAMEPLATE.sku) >= 0;
     }
 
+    /* ── 옥상 사무실 책상 위 주인공 커피 (2027-01-01 현민 님) ──────────────
+       기존 주인공 착용 시스템(state.char.drink)을 그대로 따른다 — 여러 잔을 샀어도
+       지금 들고 있는 한 잔만 보인다. 미착용("")이거나 잠긴(미보유) 컵이면 놓지 않는다. */
+    function officeCoffeeSlot(business, player) {
+      var cfg = player && player.char ? player.char : null;
+      var item = cfg && typeof cfg.drink === "string" ? cfg.drink : "";
+      if (!item) return null;
+      var acc = window.SGBAccessories || null;
+      var slot = acc && typeof acc.drinkOf === "function" ? acc.drinkOf(item) : null;
+      if (!slot) return null;
+      var unlocked = acc && typeof acc.isUnlocked === "function"
+        ? acc.isUnlocked(business, slot.item)
+        : (typeof iapOwns === "function" ? iapOwns(business, slot.sku) : true);
+      return unlocked ? slot : null;
+    }
+
+    function buildOfficeCoffee(slot) {
+      var el = node("div", "int-office-coffee");
+      el.setAttribute("aria-hidden", "true");
+      el.setAttribute("data-office-coffee", slot.item);
+      var h = (Number(slot.heightPct) || 15.5) * OFFICE_COFFEE.scale;
+      var ar = Number(slot.aspect) || 0.5;
+      var w = h * ar * (2 / 3);
+      el.style.left = (OFFICE_COFFEE.left + w / 2).toFixed(2) + "%";
+      el.style.bottom = (100 - OFFICE_COFFEE.bottom).toFixed(2) + "%";
+      el.style.height = h.toFixed(2) + "%";
+      el.style.width = w.toFixed(2) + "%";
+      el.style.zIndex = String(OFFICE_COFFEE.z);
+      var img = document.createElement("img");
+      img.src = slot.image;
+      img.alt = "";
+      img.draggable = false;
+      img.decoding = "async";
+      el.append(img);
+      if (slot.steam) {
+        /* 뚜껑 없는 머그컵만 — 위로 옅은 김 */
+        var steam = node("span", "int-coffee-steam");
+        steam.append(document.createElement("i"), document.createElement("i"), document.createElement("i"));
+        el.append(steam);
+      }
+      return el;
+    }
+
+    /* 책상 위 커피를 지금 주인공 착용값으로 다시 그린다 — 옷장에서 컵을 바꾸거나 내려놓으면
+       사무실을 다시 열지 않아도 그 자리에서 바뀐다. */
+    function syncOfficeCoffee(business, player) {
+      if (!figuresEl) return;
+      var old = figuresEl.querySelectorAll(".int-office-coffee");
+      for (var i = 0; i < old.length; i += 1) old[i].remove();
+      var slot = officeCoffeeSlot(business, player);
+      if (slot) figuresEl.append(buildOfficeCoffee(slot));
+    }
+
     function buildOffice(business) {
       var officeArt = officeTierArtOf(business);
       var officeNow = officeStageNow(business);
@@ -4499,6 +4568,9 @@
       boss.el.classList.add("idle");
       if (!figure.is3d) boss.el.classList.add("seated");
       actors.push(boss);
+
+      /* 책상 위 주인공 커피 — 주인공이 커피·텀블러를 들고 있으면 사장 명패 오른쪽 곁에 한 잔 (2027-01-01) */
+      syncOfficeCoffee(business, player);
 
       /* 비서 — 배치되어 있으면 층 점장이 있든 없든 늘 사무실에 출근해 있다 */
       spawnSecretary(readSecretary(business));
@@ -5694,6 +5766,8 @@
         a.y = a.ty = tableSeat ? tableSeat.y : (is3d ? (seat.y3d != null ? seat.y3d : seat.y) : seat.y);
         placeActor(a, true);
       });
+      /* 옷장에서 커피·텀블러를 바꾸거나 내려놓으면 책상 위 한 잔도 그 자리에서 바뀐다(2027-01-01) */
+      if (mode === "office" && stageEl && stageEl.classList.contains("office")) syncOfficeCoffee(getBusiness(), player);
     }
 
     /* 2026-12-26 현민 님 — 점장·부점장·직원 상태창의 [점장 변경]·[부점장 변경]·[직원 변경]이
