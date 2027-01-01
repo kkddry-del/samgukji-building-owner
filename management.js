@@ -20817,6 +20817,33 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       return element;
     };
 
+    /* 2027-01-01 현민 님 (#72529) — "10만원 누를 때마다 돈 10만원씩 올라가게" : 빠른 금액 버튼은
+       고정값을 덮어쓰지 않고 지금 입력값에 더한다. 한도·잔액(max)을 넘지 않게 맞춘다.
+       한도가 없으면(max <= 0) 0원으로 둔다 — 한도 밖 금액이 입력 칸에 남지 않게. */
+    const addChip = (key, label, add, max, disabled = false) => {
+      const element = chip(label, () => {
+        const current = Math.max(0, Math.round(Number(bankDraft[key]) || 0));
+        const cap = Math.max(0, Math.round(Number(max) || 0));
+        bankDraft[key] = cap > 0 ? Math.max(0, Math.min(current + add, cap)) : 0;
+        render();
+      }, disabled);
+      element.setAttribute("aria-label", label + " 원 더하기");
+      element.setAttribute("title", label + " 원 더하기");
+      element.setAttribute("data-bank-add", key);
+      return element;
+    };
+
+    /* 2027-01-01 현민 님 (#72529) — 빠른 금액 버튼 줄 맨 오른쪽 ↺ : 누르면 그 입력 칸을 0원으로 되돌린다. */
+    const resetChip = key => {
+      const element = chip("", () => { bankDraft[key] = 0; render(); });
+      element.classList.add("bank-chip--reset");
+      element.setAttribute("aria-label", "금액 초기화");
+      element.setAttribute("title", "초기화");
+      element.setAttribute("data-bank-reset", key);
+      element.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 9.5A8 8 0 1 1 5 16.5"/><path d="M4.5 4.5v5h5"/></svg>';
+      return element;
+    };
+
     const action = (parent, key, fieldLabel, primary, chips) => {
       const wrap = node("div", "", "bank-action");
       const line = node("div", "", "bank-line");
@@ -20871,11 +20898,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     action(savingsCard, "deposit", "맡길 금액", depositBtn,
       [
         /* 2026-12-25 현민 님 — "은행 1000만 왼쪽에 100만 10만도 만들어줘": 빠른 금액 버튼을 10만·100만·1,000만·1억·전액 으로 */
-        chip("10만", () => { bankDraft.deposit = 100_000; render(); }),
-        chip("100만", () => { bankDraft.deposit = 1_000_000; render(); }),
-        chip("1,000만", () => { bankDraft.deposit = 10_000_000; render(); }),
-        chip("1억", () => { bankDraft.deposit = 100_000_000; render(); }),
+        /* 2027-01-01 현민 님 (#72529) — 누를 때마다 더해지고(보유 현금을 넘지 않게), 맨 오른쪽 ↺로 0원 초기화 */
+        addChip("deposit", "10만", 100_000, cash, cash <= 0),
+        addChip("deposit", "100만", 1_000_000, cash, cash <= 0),
+        addChip("deposit", "1,000만", 10_000_000, cash, cash <= 0),
+        addChip("deposit", "1억", 100_000_000, cash, cash <= 0),
         chip("전액", () => { bankDraft.deposit = Math.max(0, getBusiness().cash); render(); }),
+        resetChip("deposit"),
       ]);
     action(savingsCard, "withdraw", "찾을 금액",
       button("찾기", () => {
@@ -20887,9 +20916,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         refreshOpenPanel();
       }),
       [
-        chip("10만", () => { bankDraft.withdraw = 100_000; render(); }, savings < 100_000),
-        chip("100만", () => { bankDraft.withdraw = 1_000_000; render(); }, savings < 1_000_000),
-        chip("1,000만", () => { bankDraft.withdraw = 10_000_000; render(); }, savings < 10_000_000),
+        addChip("withdraw", "10만", 100_000, savings, savings <= 0),
+        addChip("withdraw", "100만", 1_000_000, savings, savings <= 0),
+        addChip("withdraw", "1,000만", 10_000_000, savings, savings <= 0),
         chip("전액 해지", () => {
           let result; window.SGBEnergy.runAction(getBusiness(),"bank",()=>{result=bankWithdrawAll(getBusiness());},onChange); if(!result)return;
           message = result.ok
@@ -20897,6 +20926,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
             : bankReasonText(result, "savings");
           refreshOpenPanel();
         }, savings <= 0),
+        resetChip("withdraw"),
       ]);
     savingsCard.append(node("p", "받은 이자는 그대로 남습니다. 아직 차지 않은 하루의 이자는 붙지 않습니다.", "bank-note"));
 
@@ -20945,8 +20975,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         refreshOpenPanel();
       }),
       [
-        chip("1,000만", () => { bankDraft.borrow = 10_000_000; render(); }, available < 10_000_000),
+        addChip("borrow", "1,000만", 10_000_000, available, available <= 0),
         chip("한도까지", () => { bankDraft.borrow = Math.max(0, available); render(); }, available <= 0),
+        resetChip("borrow"),
       ]);
     const repayBtn = button("갚기", () => {
       const result = bankRepay(getBusiness(), bankDraft.repay);
@@ -20969,7 +21000,15 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (result.ok) questSync(getBusiness());
     }, loan <= 0);
     if (debtPulse && loan > 0) repayAllChip.classList.add("is-qpulse");
-    action(loanCard, "repay", "갚을 금액", repayBtn, [repayAllChip]);
+    /* 2027-01-01 현민 님 (#72529) — 갚을 금액도 같은 빠른 금액(누적) + ↺ 줄. 대출 잔액과 보유 현금 중 작은 값까지. */
+    const repayMax = Math.min(Math.max(0, loan), cash);
+    action(loanCard, "repay", "갚을 금액", repayBtn, [
+      addChip("repay", "10만", 100_000, repayMax, repayMax <= 0),
+      addChip("repay", "100만", 1_000_000, repayMax, repayMax <= 0),
+      addChip("repay", "1,000만", 10_000_000, repayMax, repayMax <= 0),
+      repayAllChip,
+      resetChip("repay"),
+    ]);
     if (savingsPulse) savingsCard.classList.add("is-quest-card");
     if (debtPulse && loan > 0) loanCard.classList.add("is-quest-card");
     body.append(savingsCard, loanCard);
