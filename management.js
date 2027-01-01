@@ -20539,7 +20539,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
 
   /* 2026-12-26 현민 님 — 상태창 머리의 [점장 변경]·[부점장 변경]·[직원 변경].
      매장에 배치된 사람의 상태창에서만, 그 자리에 맞는 버튼 하나를 머리(닫기 옆)에 작게 띄운다.
-     누르면 그 층 매장의 기존 자리 선택 시트(interior.js 의 점장·부점장 선택 · 직원 배치)를 연다. */
+     누르면 그 층 매장의 기존 자리 선택 시트(interior.js 의 점장·부점장 선택 · 직원 배치)를 연다.
+     2027-01-02부터 점장 상태창의 [점장 변경] 버튼은 뺐다 — 매장 안에서도 점장을 바꿀 수 있기 때문. */
   let statusChangeBtn = null;
   function hideStatusChangeButton() {
     if (statusChangeBtn) statusChangeBtn.hidden = true;
@@ -20570,9 +20571,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         if (typeof onChange === "function") onChange();
         if (panel === "staff-status" && dialog.open) render();
       });
-      /* [점장 변경] 바로 옆(오른쪽) — 점장 변경이 없으면 [닫기] 앞에 끼운다. */
+      /* [점장 변경] 바로 옆(오른쪽) — 점장 변경이 없거나(점장은 2027-01-02부터 머리 버튼 없음) 숨겨져 있으면 [닫기] 앞에 끼운다. */
       const closeBtn = form.querySelector(".beta-action");
-      if (statusChangeBtn && statusChangeBtn.parentNode === form) statusChangeBtn.insertAdjacentElement("afterend", statusTsBtn);
+      if (statusChangeBtn && statusChangeBtn.parentNode === form && !statusChangeBtn.hidden) statusChangeBtn.insertAdjacentElement("afterend", statusTsBtn);
       else if (closeBtn) form.insertBefore(statusTsBtn, closeBtn); else form.append(statusTsBtn);
     }
     const name = info && info.name;
@@ -20591,7 +20592,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const index = floors.indexOf(store);
     if (index < 0 || !store.shop) return null;
     const floor = index + 1;
-    if (store.manager === info.name) return {kind: "manager", floor: floor, label: "점장 변경"};
+    /* 2027-01-02 현민 님 — "여기 점장변경 버튼이 따로 필요한건 아니지? 이미 매장에서도 가능한데".
+       점장 상태창 머리의 [점장 변경] 버튼은 없앤다(매장 안 자리 선택 시트의 점장 교체는 그대로).
+       [부점장 변경]·[직원 변경] 버튼은 그대로 둔다. */
+    if (store.manager === info.name) return null;
     if (viceManagerOf(store) === info.name) return {kind: "vice", floor: floor, label: "부점장 변경"};
     const named = namedStaffList(business).find(person => person && person.name === info.name);
     if (named && Number(named.floor) === floor) return {kind: "staff", floor: floor, label: "직원 변경"};
