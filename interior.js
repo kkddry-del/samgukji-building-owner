@@ -3048,6 +3048,12 @@
       totalRow.append(node("span", "", "현재 예상 매출"),
         node("strong", "", formatWon(total) + " / " + interval));
       box.append(totalRow);
+      /* 2027-01-01 — 점장 사원증을 단 사람이 배치된 매장은 매출 +1% 로 계산된다는 안내 */
+      var accSales = typeof badgeSalesBonus === "function" ? badgeSalesBonus(business, store) : 0;
+      if (accSales > 0) {
+        box.append(node("small", "int-badge-bonus",
+          "사원증 보너스 +" + (Math.round(accSales * 1000) / 10) + "% 포함 · 점장 사원증을 벗기면 바로 빠집니다"));
+      }
       box.append(node("small", "int-income-hint", office
         ? "직원 수 × 1명당 매출 · 점장과 부점장은 수익 인원에서 제외 · 광고/인테리어 보너스 별도 적용"
         : "구경 손님 중 약 20%가 매회 결제 · 인기도에 따라 실제 수익 변동 · 보너스 별도 적용"));
@@ -5186,6 +5192,8 @@
             business.staffCount = (Number(staffTotalOf(business)) || 0) + 1;
           }
         }
+        /* 2027-01-01 — 새로 채용한 비서도 자동 사원증(장수 비서 → 점장 사원증 · 일반인 비서 → 일반 사원증) */
+        if (window.SGBAccessories && typeof window.SGBAccessories.autoBadge === "function") window.SGBAccessories.autoBadge(business, cand.name);
       }
       // 순서 변경 후에도 저장용 ID는 s5-5로 유지한다. 첫 채용 성공 때만 인사한다.
       var greet = !cand.owned && window.SGBEnergy?.started(business, "s5-5")

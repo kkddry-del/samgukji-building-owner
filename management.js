@@ -819,7 +819,7 @@ function lotStaffMultiplier(business, lot) {
   if (!business || !lot) return 1;
   const morale = staffMoraleBonus(business, lot);
   const level = staffLevelSalesBonus(business, lot);
-  return (1 + morale) * (1 + level) * bondSalesMultiplier(business, lot);
+  return (1 + morale) * (1 + level) * bondSalesMultiplier(business, lot) * (1 + badgeSalesBonus(business, lot));
 }
 
 /* 소형 건물의 '사람 없이' 정산 수익 — 인력 보너스만 뺀 값(인력 보너스 % 표시용). */
@@ -2434,7 +2434,10 @@ function questClaim(b, task, day) {
   const [id,,,,kind,n] = task;
   (daily ? q.taken : q.claimed)[id] = true;
   if (kind === "mentor") {
-    if (!b.employees.includes("남화노선")) b.employees.push("남화노선");
+    if (!b.employees.includes("남화노선")) {
+      b.employees.push("남화노선");
+      if (window.SGBAccessories && typeof window.SGBAccessories.autoBadge === "function") window.SGBAccessories.autoBadge(b, "남화노선");
+    }
   } else if (kind === "story") {
     /* 메인 퀘스트 보상으로 스토리 캐릭터 해금 — n 은 characters.js 의 이름("장보" 등).
        해금하면 기존 채용 화면에 서고, 채용비를 내면 합류한다(새 화면 없음).
@@ -3215,8 +3218,35 @@ function storeSalesAmount(business, store) {
     * storyIntruderMultiplier(business, store)
     /* 일하는 사람의 레벨도 매출에 조금씩 보탠다 — 아래 staffLevelSalesBonus 참고 */
     * (1 + staffLevelSalesBonus(business, store))
+    /* 2027-01-01 — 점장 사원증을 단 사람이 배치된 매장은 매출 +1% (badgeSalesBonus) */
+    * (1 + badgeSalesBonus(business, store))
     /* 주인공 전역 스탯 '장사 수완' — 모든 매장 매출 +0.4%/레벨(2026-12-19). 스탯이 없으면 ×1 */
     * (1 + Math.max(0, playerStatEffect(business, "sales"))));
+}
+
+/* ── 사원증 매출 효과 (2027-01-01 현민 님) ────────────────────────────────
+   "점장 사원증: 착용 캐릭터가 배치된 매장 매출 +1%" — 해제하면 바로 빠지고 다시 달면 바로 붙는다.
+   한 매장에 배치된 사람(점장·부점장·직원·알바·부지 직원) 중 점장 사원증(manager_id)을 단 사람 수 × 1%. */
+function badgeSalesBonus(business, store) {
+  const acc = window.SGBAccessories;
+  if (!business || !store || !acc || typeof acc.badgeSalesBonusOf !== "function") return 0;
+  const names = new Set();
+  if (store.manager) names.add(store.manager);
+  const vice = viceManagerOf(store);
+  if (vice) names.add(vice);
+  const floors = Array.isArray(business.floors) ? business.floors : [];
+  const floorIndex = floors.indexOf(store);
+  if (floorIndex >= 0 && typeof staffOnFloor === "function") {
+    for (const person of staffOnFloor(business, floorIndex + 1)) if (person && person.name) names.add(person.name);
+  }
+  const lots = Array.isArray(business.lots) ? business.lots : [];
+  const lotIndex = lots.indexOf(store);
+  if (lotIndex >= 0 && typeof staffOnLot === "function") {
+    for (const person of staffOnLot(business, lotIndex)) if (person && person.name) names.add(person.name);
+  }
+  let bonus = 0;
+  for (const name of names) bonus += Math.max(0, Number(acc.badgeSalesBonusOf(business, name)) || 0);
+  return bonus;
 }
 
 /* ── 직원 레벨 — 매장에 나와 일하는 사람만 자란다 (현민 님 2026-12-13) ────────
@@ -5948,6 +5978,11 @@ function rankUpParticle(word, withBatchim, withoutBatchim) {
    · 기본값으로 이미 대리 이상이어도(장수·점장 자리) 저장본에 남긴다 — 나중에 자리에서
      내려가도 등급이 사원으로 떨어지지 않게. */
 function rankUpEnsurePostGrade(business, name, post) {
+  /* 2027-01-01 — 점장 자리에 오르면 자동 사원증도 점장 사원증으로 따라 바꾼다.
+     (사용자가 직접 벗긴 사람·직접 고른 사원증은 SGBAccessories.autoBadge 가 건드리지 않는다) */
+  if (post === "manager" && business && name && window.SGBAccessories && typeof window.SGBAccessories.autoBadge === "function") {
+    try { window.SGBAccessories.autoBadge(business, name); } catch (error) { /* 무시 */ }
+  }
   const need = Math.max(0, Math.floor(Number(RANK_POST_MIN_GRADE[post]) || 0));
   if (!business || !name || !need) return {changed: false, grade: rankUpGradeOf(business, name)};
   const table = business.rankGrades && typeof business.rankGrades === "object" ? business.rankGrades : null;
@@ -8010,6 +8045,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     if (!ownedSsrCharacter(business, name)) return false;
     if (business.employees.includes(name)) return false;
     business.employees.push(name);
+    /* 2027-01-01 — 점장 합류 → 점장 사원증 자동 착용 */
+    if (window.SGBAccessories && typeof window.SGBAccessories.autoBadge === "function") window.SGBAccessories.autoBadge(business, name);
     message = name + " 합류 완료 — 직원 관리에서 매장에 배치할 수 있어요";
     onChange();
     render();
@@ -8274,6 +8311,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
         const target = hirePendingPost;
         business.cash -= recruitmentCost(person, "manager");
         business.employees.push(person.name);
+        /* 2027-01-01 — 점장 채용 → 점장 사원증 자동 착용 (자리까지 앉히면 진급 처리로 한 번 더 맞춘다) */
+        if (window.SGBAccessories && typeof window.SGBAccessories.autoBadge === "function") window.SGBAccessories.autoBadge(business, person.name);
         const placed = placeHiredAt(person.name, target);
         hirePendingPost = null;
         onChange();
@@ -10339,6 +10378,10 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       current.cash -= cost;
       if (managers){
         current.employees.push(...selected.map(person => person.name));
+        /* 2027-01-01 — 점장 뽑기 합류 → 점장 사원증 자동 착용 */
+        if (window.SGBAccessories && typeof window.SGBAccessories.autoBadge === "function") {
+          for (const person of selected) window.SGBAccessories.autoBadge(current, person.name);
+        }
         if (storyNosik) {
           current.story.nosikCoinDraw = true;
           // Some older saves had already assigned him to a rival.
@@ -14668,7 +14711,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         bar.append(grown);
       }
       const number = node("b", value ? String(value) : "-", "profile-stat-value");
-      number.setAttribute("aria-label", label + " " + (value ? value + "점" : "미정") + (add ? " · 명물 +" + add : ""));
+      number.setAttribute("aria-label", label + " " + (value ? value + "점" : "미정")
+        + (add ? " · 보너스 +" + add : "") + (add && value ? " · 합계 " + Math.min(100, value + add) + "점" : ""));
       line.append(node("span", label, "profile-stat-label"), bar, number);
       if (extra) line.append(node("span", add ? "+" + add : "", "profile-stat-bonus"));
       list.append(line);
@@ -14690,6 +14734,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     }
     business.cash -= recruitmentCost(person, "manager");
     business.employees.push(person.name);
+    /* 2027-01-01 — 점장 채용 → 점장 사원증 자동 착용 */
+    if (window.SGBAccessories && typeof window.SGBAccessories.autoBadge === "function") window.SGBAccessories.autoBadge(business, person.name);
     message = person.name + " 채용 완료";
     if (person.name === "노식") ensureWonsuHireReward(business);
     onChange();
@@ -18623,14 +18669,15 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       const names = [pet && pet.label + " 펫 동행", badge && badge.label, drink && drink.label].filter(Boolean);
       if (names.length) {
         notice.textContent = names.join(" · ") + " 착용 중"
-          + (drink ? (drink.steam ? " — 머그컵 위로 김이 피어오릅니다" : " — 컵이 SD 손을 가립니다")
-            : " — 알바 전용 콘셉트, 전 캐릭터가 달 수 있습니다");
+          + (badge ? (badge.item === "manager_id" ? " — 배치된 매장 매출 +1% 적용 중" : " — 성실 +1 적용 중")
+            : drink ? (drink.steam ? " — 머그컵 위로 김이 피어오릅니다" : " — 컵이 SD 손을 가립니다")
+              : " — 알바 전용 콘셉트, 전 캐릭터가 달 수 있습니다");
       } else if (!acc.isUnlocked(business, "pet") && !acc.isUnlocked(business, "badge") && !acc.isUnlocked(business, "drink")) {
         notice.textContent = "유료 액세서리입니다 · [구매] 후 칸을 누르면 펫·사원증·컵을 착용할 수 있습니다";
       } else if (!acc.canDrink(info.name)) {
         notice.textContent = "펫을 누르면 바로 동행합니다 · 사원증을 누르면 가슴에 달려요 (손이 안 보이는 캐릭터라 컵은 들 수 없습니다)";
       } else {
-        notice.textContent = "펫·사원증·컵을 누르면 바로 착용합니다 · 펫 + 사원증 + 컵 3종 동시 착용";
+        notice.textContent = "펫·사원증·컵을 누르면 바로 착용합니다 · 일반 사원증 성실 +1 / 점장 사원증 매출 +1% · 펫 + 사원증 + 컵 3종 동시 착용";
       }
     };
 
@@ -18755,9 +18802,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         btn.setAttribute("data-badge-slot", badge.item);
         btn.setAttribute("data-badge-name", badge.name);
         btn.setAttribute("aria-pressed", String(active));
-        btn.setAttribute("aria-label", info.name + " " + badge.name + " · 알바 전용 · "
+        btn.setAttribute("aria-label", info.name + " " + badge.name + " · " + badge.effectText + " · 알바 전용 · "
           + (active ? "착용 중 · 눌러서 해제" : "가슴에 달기"));
-        btn.title = badge.name + (active ? " · 착용 중 (누르면 해제)" : " · 알바 전용 · 전 캐릭터 착용 가능");
+        btn.title = badge.name + " · " + badge.effectText + (active ? " · 착용 중 (누르면 해제)" : " · 알바 전용 · 전 캐릭터 착용 가능");
         const thumb = node("span", "", "acc-badge-thumb");
         const tImg = document.createElement("img");
         tImg.src = badge.image;
@@ -18765,7 +18812,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         tImg.decoding = "async";
         thumb.append(tImg);
         const textBox = node("span", "", "acc-badge-text");
-        const stateText = active ? "착용 중 · 알바 전용" : "알바 전용";
+        /* 사원증 카드에 효과를 함께 적는다 — 일반 사원증 성실 +1 · 점장 사원증 매출 +1% */
+        const stateText = active ? "착용 중 · " + badge.effectText : "알바 전용 · " + badge.effectText;
         textBox.append(node("b", badge.label, "acc-badge-label"),
           node("small", stateText, "acc-badge-state"));
         btn.append(thumb, textBox, node("span", active ? "✓" : "", "acc-pet-slot-check"));
@@ -18776,6 +18824,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           buildBadges();
           paintNotice();
           onChange();
+          /* 2027-01-01 — 사원증 효과(성실 +1 · 매출 +1%)가 붙거나 빠지면 능력치·보너스 줄·안내를 바로 다시 그린다 */
+          if (panel === "staff-status" && dialog.open) render();
         });
         badgeRow.append(btn);
       }
@@ -18985,9 +19035,14 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const drawStats = level => {
       const equippedItems = famousEquippedItems(business, info.name);
       const bonus = withFamousStats(staffLevelStatBonus(level), equippedItems, info.name);
+      /* 2027-01-01 — 일반 사원증을 달면 성실 +1 (사원증을 빼면 바로 사라진다) */
+      const accMod = window.SGBAccessories && typeof window.SGBAccessories.badgeDiligenceBonus === "function"
+        ? window.SGBAccessories.badgeDiligenceBonus(business, info.name) : 0;
+      if (accMod > 0) bonus.diligence = (bonus.diligence || 0) + accMod;
       const headRow = node("div", "", "sst-card-head");
       headRow.append(node("b", "능력치"));
-      headRow.append(node("small", statBandText(info.gradeRank) + " · 레벨 +" + (staffLevelStatBonus(level).diligence || 0)));
+      headRow.append(node("small", statBandText(info.gradeRank) + " · 레벨 +" + (staffLevelStatBonus(level).diligence || 0)
+        + (accMod > 0 ? " · 사원증 성실 +" + accMod : "")));
       statsCard.replaceChildren(headRow, statBars({stats: baseStats}, bonus));
       for (const item of equippedItems) statsCard.append(bondLine(node, item, info.name));
     };
@@ -19022,10 +19077,15 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       salaryRow.append(details, raiseBtn);
     }
     row("근무지", info.storeLabel || "미배치", info.working ? "일하는 중" : "배치 대기", info.working ? "good" : "normal");
-    const salesBonus = info.working && info.store ? staffLevelSalesBonus(business, info.store) : 0;
+    const levelSalesBonus = info.working && info.store ? staffLevelSalesBonus(business, info.store) : 0;
+    /* 2027-01-01 — 점장 사원증을 단 사람이 배치된 매장은 매출 +1% (레벨 보너스에 함께 표시) */
+    const badgeSales = info.store && typeof badgeSalesBonus === "function" ? badgeSalesBonus(business, info.store) : 0;
+    const salesBonus = levelSalesBonus + badgeSales;
     const bonusText = (1 + salesBonus).toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
+    const badgePct = Math.round(badgeSales * 1000) / 10;
     row("레벨 보너스", salesBonus > 0 ? "매출 ×" + bonusText + " 기여" : "아직 없음",
-      "Lv.1 대비 · 매장 매출에 반영", salesBonus > 0 ? "good" : "normal");
+      "Lv.1 대비" + (badgePct > 0 ? " · 사원증 매출 +" + badgePct + "%" : "") + " · 매장 매출에 반영",
+      salesBonus > 0 ? "good" : "normal");
     statusCard.append(rows);
     stage.append(statusCard);
     root.append(stage);
@@ -20246,10 +20306,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         btn.type = "button";
         btn.setAttribute("data-sdacc-badge", slot.item);
         btn.setAttribute("aria-pressed", String(active));
-        btn.setAttribute("aria-label", slot.name + " · " + (active ? "착용 중 · 눌러서 해제" : "가슴에 달기"));
+        btn.setAttribute("aria-label", slot.name + " · " + slot.effectText + " · " + (active ? "착용 중 · 눌러서 해제" : "가슴에 달기"));
         const text = node("span", "", "acc-badge-text");
         text.append(node("b", slot.name, "acc-badge-label"),
-          node("small", active ? "착용 중 · 알바 전용" : "알바 전용", "acc-badge-state"));
+          node("small", active ? "착용 중 · " + slot.effectText : "알바 전용 · " + slot.effectText, "acc-badge-state"));
         btn.append(thumb, text, node("span", active ? "✓" : "", "acc-pet-slot-check"));
         btn.addEventListener("click", () => sdAccPick("badge", active ? "" : slot.item));
         badgeGrid.append(btn);
@@ -22705,6 +22765,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       }
     }
     list.push({name: name, sprite: sprite || "", floor: floor, lines: Array.isArray(lines) ? lines.slice(0, 4) : []});
+    /* 2027-01-01 — 알바·직원 채용 → 일반 사원증 자동 착용 */
+    if (window.SGBAccessories && typeof window.SGBAccessories.autoBadge === "function") window.SGBAccessories.autoBadge(business, name);
     return floor;
   }
 
@@ -22756,6 +22818,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         const spot = rivalPostOf(business, name);
         if (spot) replaceRivalWorker(business, spot.rival, name, employees);
       }
+      /* 2027-01-01 — 스토리 첫 점장 합류 → 점장 사원증 자동 착용 */
+      if (window.SGBAccessories && typeof window.SGBAccessories.autoBadge === "function") window.SGBAccessories.autoBadge(business, name);
       /* 첫 점장 자리 — 점장이 아직 없는 첫 번째 영업 매장에 앉힌다. place:false 면 앉히지 않는다. */
       let placed = "";
       if (autoPlace) {
@@ -22861,6 +22925,8 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     if (business.cash < recruitmentCost(person, "manager")) return {ok: false, reason: "cash"};
     business.cash -= recruitmentCost(person, "manager");
     business.employees.push(name);
+    /* 2027-01-01 — 점장 채용 → 점장 사원증 자동 착용 */
+    if (window.SGBAccessories && typeof window.SGBAccessories.autoBadge === "function") window.SGBAccessories.autoBadge(business, name);
     /* 매장 줄 [채용]으로 들어와 있으면 그 자리에 바로 앉힌다. */
     const placed = placeHiredAt(name, hirePendingPost);
     hirePendingPost = null;
@@ -22896,6 +22962,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     const employer = rival.name;
     business.cash -= cost;
     business.employees.push(name);
+    if (window.SGBAccessories && typeof window.SGBAccessories.autoBadge === "function") window.SGBAccessories.autoBadge(business, name);
     const successor = replaceRivalWorker(business, rival, name, business.employees);
     const placed = placeHiredAt(name, hirePendingPost);
     hirePendingPost = null;
@@ -23464,10 +23531,16 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     },
     /* 직급 구간에 앉힌 기본 능력치 — 매장 안 점장·부점장 이름줄도 이 숫자를 쓴다. */
     stats: function (name, rank) {
-      const info = staffStatusInfo(getBusiness(), name);
+      const business = getBusiness();
+      const info = staffStatusInfo(business, name);
       const person = info?.person || null;
-      return withFamousStats(gradeStatsOf(name, rank || info?.gradeRank || "staff", person,
-        rankUpGradeOf(getBusiness(), name)), famousEquippedItems(getBusiness(), name), name);
+      const stats = withFamousStats(gradeStatsOf(name, rank || info?.gradeRank || "staff", person,
+        rankUpGradeOf(business, name)), famousEquippedItems(business, name), name);
+      /* 2027-01-01 — 일반 사원증 성실 +1 포함 */
+      const accMod = window.SGBAccessories && typeof window.SGBAccessories.badgeDiligenceBonus === "function"
+        ? window.SGBAccessories.badgeDiligenceBonus(business, name) : 0;
+      if (accMod > 0) stats.diligence = (stats.diligence || 0) + accMod;
+      return stats;
     },
     /* 점검용 — 카드 등급 경계표와 계산 결과 (도감·직원 카드·프로필이 같은 표를 본다). */
     cardGrade: function (name) { return name ? staffCardGradeOf(getBusiness(), name) : ""; },

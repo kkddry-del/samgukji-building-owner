@@ -107,27 +107,31 @@
 }
 
 /* =========================================================================
-   사원증 2종 — SD 가슴 앞(목에서 내려온 사원증)
-   · 가로 50% 가운데 · top 52% · 높이 23% → 줄 끝이 목·깃 아래에 걸리고
-     카드가 가슴 가운데(58~76%)에 앉는다 (2026-12-27 가슴 높이 보정)
-   · 머리가 작고 몸이 늘씬한 SD 는 레이어에 --acc-badge-top · --acc-badge-height 를
-     따로 받아 그 값으로 그린다(staff-accessories.js BADGE_FIT)
+   사원증 2종 — SD 목·가슴 윗부분 정중앙(목에서 내려온 사원증)
+   · 2027-01-01 현민 님 — 캐릭터마다 머리·목·몸통이 달라 공통 좌표로는 제각각이었다.
+     staff-accessories.js BADGE_ANCHORS 가 캐릭터별로 레이어에 네 값을 준다:
+       --acc-badge-left   (카드 가운데 x % — 몸통 정중앙)
+       --acc-badge-top    (사원증 그림 윗끝 y % — 턱 바로 아래)
+       --acc-badge-height (사원증 그림 높이 %)
+       --acc-badge-shift  (카드가 그림 안에서 왼쪽으로 치우친 만큼 당기는 비율 — 카드 가운데를 left 에 맞춤)
+     앵커가 없는 이름은 예전 기본값(left 50% · top 52% · 높이 23% · shift -50%)으로 그린다.
+   · z-index 2 — SD 그림(레이어 바깥 z 2) 위에 얹혀 팔·클립보드·앞머리·소품에 묻히지 않는다(컵 z 3 아래).
    · 펫(.acc-pet, 왼쪽 74%)과 같은 레이어에 함께 있어도 서로 겹치지 않는다
    ========================================================================= */
 .acc-layer > .acc-badge {
-  position: absolute; left: 50%; top: var(--acc-badge-top, 52%); height: var(--acc-badge-height, 23%);
+  position: absolute; left: var(--acc-badge-left, 50%); top: var(--acc-badge-top, 52%); height: var(--acc-badge-height, 23%);
   display: block; width: auto; max-width: none;
   margin: 0; padding: 0; border: 0; border-radius: 0; background: none;
-  object-fit: contain; pointer-events: none; z-index: 1;
-  transform: translateX(-50%) rotate(0deg);
-  transform-origin: 62% 4%;
+  object-fit: contain; pointer-events: none; z-index: 2;
+  transform: translateX(var(--acc-badge-shift, -50%)) rotate(0deg);
+  transform-origin: 70% 3%;
   filter: drop-shadow(0 1px 1.4px rgba(40, 24, 8, .32));
   animation: acc-badge-sway 3.2s ease-in-out infinite;
   -webkit-user-drag: none; user-select: none;
 }
 @keyframes acc-badge-sway {
-  0%, 100% { transform: translateX(-50%) rotate(-1.6deg); }
-  50% { transform: translateX(-50%) rotate(1.8deg); }
+  0%, 100% { transform: translateX(var(--acc-badge-shift, -50%)) rotate(-1.6deg); }
+  50% { transform: translateX(var(--acc-badge-shift, -50%)) rotate(1.8deg); }
 }
 @media (prefers-reduced-motion: reduce) {
   .acc-layer > .acc-pet,
