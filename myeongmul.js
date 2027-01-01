@@ -1150,6 +1150,33 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
   const craftEnergy = window.SGBEnergy.actionCost(business, "myeongmul");
   const list = node("ul", "", "famous-list");
   const panelItems = typeof FAMOUS_PANEL_ITEMS !== "undefined" ? FAMOUS_PANEL_ITEMS : FAMOUS_ITEMS;
+  /* 2027-01-01 현민 님(#71540) — "장착 명물 제일 위칸은 가지고 있는 장수의 장착가능한 명물을 제일 위로".
+     점장 명물만 아래 우선순위로 안정 정렬한다(같은 순위 안에서는 기존 순서 그대로, 스토리 증거·알바 전용·직원 전용은 그대로).
+       1) 보유 장수의 장착 중 명물  (0순위)
+       2) 보유 장수의 보유(제작 완료) 미장착 명물
+       3) 보유 장수의 미제작 명물
+       4) 미보유 장수 명물  (제작 완료가 미제작보다 위, 장착 중이면 그 안에서 맨 앞)
+     보유 장수 = business.employees 에 있거나(전용캐릭 : 보유 표시와 같은 기준) 그 명물을 본인이 장착 중인 장수. */
+  function sortFamousManagerItems(items) {
+    const isManagerItem = item => item && item.story !== "evidence"
+      && !(typeof famousOwnerTypeOf === "function" && famousOwnerTypeOf(item));
+    const slots = [];
+    items.forEach((item, index) => { if (isManagerItem(item)) slots.push(index); });
+    const ranked = slots.map((index, order) => {
+      const item = items[index];
+      const wearer = famousWearerOf(business, item.id);
+      const equipped = Boolean(wearer);
+      const owned = business.employees?.includes(item.owner) === true || wearer === item.owner;
+      const crafted = business.craftedFamous.includes(item.id) || equipped;
+      const rank = (owned ? 0 : 4) + (crafted ? 0 : 2) + (equipped ? 0 : 1);
+      return {index, order, rank, item};
+    });
+    ranked.sort((a, b) => (a.rank - b.rank) || (a.order - b.order));
+    const out = items.slice();
+    slots.forEach((index, i) => { out[index] = ranked[i].item; });
+    return out;
+  }
+  const sortedPanelItems = sortFamousManagerItems(panelItems);
   const makeDivider = (kind, label) => {
     const div = node("li", "", "famous-section-divider");
     div.setAttribute("data-divider-kind", kind);
@@ -1160,7 +1187,7 @@ function renderFamousPanel({business, body, node, openProfile, onCraft, onEviden
   let addedManagerDiv = false;
   let addedPartTimeDiv = false;
   let addedStaffDiv = false;
-  for (const item of panelItems) {
+  for (const item of sortedPanelItems) {
     if (item && item.story === "evidence") {
       if (!addedStoryDiv) { list.append(makeDivider("story", "스토리 명물")); addedStoryDiv = true; }
       list.append(evidenceRow(item));
