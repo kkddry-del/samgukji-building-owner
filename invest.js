@@ -622,21 +622,21 @@
           return element;
         }
 
-        /* 2027-01-01 현민 님 (#73875) — 매수 빠른 수량 2차 수정.
-           [+1주] · [+10주] · [+100주] 는 누를 때마다 지금 수량에 그만큼 더하고(보유 현금으로
-           살 수 있는 최대 주수에서 멈춤), [현금 10%] · [현금 최대] 는 그대로,
-           [↺] 초기화는 첫 줄 맨 오른쪽 끝에 둔다. ↺ 는 은행 화면의 .bank-chip--reset 그대로. */
+        /* 2027-01-01 현민 님 (#73875 → #74008·#74023) — 매수·매도 빠른 수량을 한 줄 6칸으로 압축.
+           매수 [+1] [+10] [+100] [10%] [최대] [↺] / 매도 [+1] [+10] [+100] [10%] [전량] [↺].
+           [+N] 은 누를 때마다 지금 수량에 그만큼 더하고(매수: 현금으로 살 수 있는 최대 주수,
+           매도: 보유 주수에서 멈춤). ↺ 는 은행 화면의 .bank-chip--reset 그대로. */
         function resetChip() {
           var element = chip("", function () { chipStep = 0; return 0; });
           element.classList.add("bank-chip--reset");
-          element.setAttribute("aria-label", "수량 초기화");
-          element.setAttribute("title", "초기화");
+          element.setAttribute("aria-label", "수량 리셋");
+          element.setAttribute("title", "수량 리셋");
           element.setAttribute("data-inv-reset", side);
           element.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 9.5A8 8 0 1 1 5 16.5"/><path d="M4.5 4.5v5h5"/></svg>';
           return element;
         }
 
-        /* 지금 시세로 현금으로 살 수 있는 최대 주수 — 1·10·100주 더하기가 여기서 멈춘다. */
+        /* 지금 시세로 현금으로 살 수 있는 최대 주수 — 매수 [+N] 더하기가 여기서 멈춘다. */
         function buyMaxNow() {
           var live = state(ctx.getBusiness());
           var now = price;
@@ -647,11 +647,21 @@
           }
           return now > 0 ? Math.max(0, Math.floor(cashOf() / now)) : 0;
         }
-        /* +1주·+10주·+100주 — 누를 때마다 지금 수량에 그만큼 더한다(1 → 11 → 111주…).
-           현금 한도(최대 주수)를 넘으면 최대에서 멈추고, 직접 입력했을 때와 같이
-           10% 칩의 단계(chipStep)도 그 수량에 맞춘다. */
+        /* 지금 보유한 주수 — 매도 [+N] 더하기가 여기서 멈춘다. */
+        function heldNow() {
+          var live = state(ctx.getBusiness());
+          if (live && live.rows) {
+            for (var i = 0; i < live.rows.length; i += 1) {
+              if (live.rows[i].id === row.id) return Math.max(0, Math.floor(Number(live.rows[i].shares) || 0));
+            }
+          }
+          return Math.max(0, Math.floor(Number(row.shares) || 0));
+        }
+        /* [+1]·[+10]·[+100] — 누를 때마다 지금 수량에 그만큼 더한다(1 → 11 → 111주…).
+           한도(매수: 현금 최대 주수, 매도: 보유 주수)를 넘으면 한도에서 멈추고, 직접 입력했을 때와
+           같이 10% 칩의 단계(chipStep)도 그 수량에 맞춘다. */
         function stepAdd(amount) {
-          var max = buyMaxNow();
+          var max = isBuy ? buyMaxNow() : heldNow();
           if (max <= 0) { chipStep = 0; return 0; }
           var have = Math.max(0, Math.floor(Number(input.value) || 0));
           var next = Math.min(max, have + amount);
@@ -659,10 +669,10 @@
           return next;
         }
         function addChip(amount) {
-          var element = chip("+" + amount + "주", function () { return stepAdd(amount); }, current.cash < price);
+          var element = chip("+" + amount, function () { return stepAdd(amount); }, isBuy ? current.cash < price : row.shares <= 0);
           element.classList.add("inv-add");
-          element.setAttribute("aria-label", amount + "주 더하기");
-          element.setAttribute("title", amount + "주 더하기");
+          element.setAttribute("aria-label", "+" + amount + "주");
+          element.setAttribute("title", "+" + amount + "주");
           element.setAttribute("data-inv-add", side);
           element.setAttribute("data-inv-step", String(amount));
           return element;
@@ -692,28 +702,27 @@
            10 → 20 → … → 100%, 100%에서 한 번 더 누르면 100% 유지. */
         var chipStep = 0;
         function stepTen() {
-          var max = isBuy ? Math.max(0, Math.floor(cashOf() / price)) : Math.max(0, Math.floor(Number(row.shares) || 0));
+          var max = isBuy ? Math.max(0, Math.floor(cashOf() / price)) : heldNow();
           if (max <= 0) { chipStep = 0; return 0; }
           if (chipStep < 10) chipStep += 1;
           return Math.min(max, Math.floor(max * chipStep / 10));
         }
-        if (isBuy) {
-          /* 1줄 [+1주] [+10주] [+100주] …… [↺] / 2줄 [현금 10%] [현금 최대] — 390px·360px에서 넘침 없이. */
-          chips.classList.add("inv-chips--buy");
-          var addRow = el("div", "inv-chip-row inv-chip-row--add");
-          addRow.append(addChip(1), addChip(10), addChip(100), resetChip());
-          var cashRow = el("div", "inv-chip-row inv-chip-row--cash");
-          cashRow.append(
-            chip("현금 10%", stepTen, current.cash < price),
-            chip("현금 최대", function () { chipStep = 10; return cashOf() / price; }, current.cash < price)
-          );
-          chips.append(addRow, cashRow);
-        } else {
-          chips.append(
-            chip("보유 10%", stepTen, row.shares < 10),
-            chip("보유 전량", function () { chipStep = 10; return row.shares; }, row.shares <= 0)
-          );
-        }
+        /* 한 줄 6칸 — 매수 [+1] [+10] [+100] [10%] [최대] [↺] / 매도 [+1] [+10] [+100] [10%] [전량] [↺].
+           390px·360px에서 줄바꿈·넘침 없이 한 줄에 다 들어간다. */
+        chips.classList.add("inv-chips--quick");
+        var pctChip = chip("10%", stepTen, isBuy ? current.cash < price : row.shares < 10);
+        pctChip.setAttribute("aria-label", isBuy ? "현금 10%" : "보유 10%");
+        pctChip.setAttribute("title", isBuy ? "현금 10%" : "보유 10%");
+        pctChip.setAttribute("data-inv-pct", side);
+        var maxChip = chip(isBuy ? "최대" : "전량",
+          isBuy
+            ? function () { chipStep = 10; return cashOf() / price; }
+            : function () { chipStep = 10; return heldNow(); },
+          isBuy ? current.cash < price : row.shares <= 0);
+        maxChip.setAttribute("aria-label", isBuy ? "현금 최대" : "보유 전량");
+        maxChip.setAttribute("title", isBuy ? "현금 최대" : "보유 전량");
+        maxChip.setAttribute("data-inv-max", side);
+        chips.append(addChip(1), addChip(10), addChip(100), pctChip, maxChip, resetChip());
 
         paintOrder();
         return box;
