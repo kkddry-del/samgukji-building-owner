@@ -7728,6 +7728,14 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
   dialog.addEventListener("close", () => { if (dialog.open) return; clearInterval(plazaTick); });
   /* Esc는 열린 팝업 하나만 닫는다 — 스카우트 제의 → 프로필 → 패널 순서. */
   dialog.addEventListener("cancel", event => {
+    /* 2027-01-01 — 상점 구매 완료 팝업이 떠 있으면 Esc 는 그 팝업만 닫는다(상점 창은 남는다). */
+    const shopDone = dialog.querySelector(".shop-done-layer");
+    if (shopDone) {
+      event.preventDefault();
+      const shopDoneOk = shopDone.querySelector(".shop-done-ok");
+      if (shopDoneOk) shopDoneOk.click(); else shopDone.remove();
+      return;
+    }
     /* 2026-12-25 현민 님 — 텃밭 '점장 없음' 확인 팝업이 떠 있으면 Esc 는 그 팝업만 닫는다. */
     if (dialog.querySelector(".gd-nomgr-backdrop")) {
       event.preventDefault();
@@ -7766,6 +7774,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     staffRankupPulse = null;
     closeStaffFeedDialog();
     dialog.querySelectorAll(".gd-nomgr-backdrop").forEach(el => el.remove());
+    /* 2027-01-01 — 상점 구매 완료 팝업도 상점 창과 함께 정리한다. */
+    dialog.querySelectorAll(".shop-done-layer").forEach(el => el.remove());
     if (disposeGarden) { disposeGarden(); disposeGarden = null; }
     /* 2026-12-24 — '지난 이야기' 안 재생기 영상을 창을 닫을 때 멈춘다. */
     dialog.querySelectorAll("video").forEach(v => { try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {} });
@@ -10886,12 +10896,15 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       if (!iap.purchases.includes(sku.id)) iap.purchases.push(sku.id);
       iap.boughtAt[sku.id] = now;
       update(sku.name + " 충전 — 보유 " + business.diamonds + " 다이아");
+      showShopBoughtPopup(sku, 1, {diamonds: sku.diamonds, bonus: sku.bonus});
       return;
     }
     if (sku.kind === "energy") {
       const result=window.SGBEnergy.exchange(business,sku.energy,sku.price);
       if(!result.ok) { update(result.reason==="cap"?"최대 에너지 150개를 넘길 수 없습니다.": "다이아가 부족합니다."); return; }
-      update(sku.name+" 충전 · "+result.value+"/150"); return;
+      update(sku.name+" 충전 · "+result.value+"/150");
+      showShopBoughtPopup(sku, 1, {value: result.value});
+      return;
     }
     if (sku.kind === "gold") {
       /* 골드 충전 — 다이아를 내고 보유 현금(business.cash)을 sku.gold × count 만큼 더한다.
@@ -10914,6 +10927,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       update(count > 1
         ? "골드 " + goldAmountLabel(sku.gold) + " ×" + count + "개 충전 (+" + goldAmountLabel(totalGold) + " 원) — 보유 현금 " + formatWon(business.cash)
         : sku.name + " 충전 — 보유 현금 " + formatWon(business.cash));
+      showShopBoughtPopup(sku, count, {totalGold});
       return;
     }
     if (sku.kind !== "coin" && shopOwns(business, sku)) return;
@@ -10930,6 +10944,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       business.drawCoins[sku.coinKind] = questCoins(business, sku.coinKind) + sku.coins;
       add(sku.id);
       update(sku.name + " 지급 — 보유 " + questCoins(business, sku.coinKind) + "개");
+      showShopBoughtPopup(sku, 1, {coins: questCoins(business, sku.coinKind)});
       return;
     }
     if (sku.kind === "ssr" && Array.isArray(sku.chars)) sku.chars.forEach(name => add(SHOP_SSR_SKU_BY_CHAR[name]));
@@ -10949,6 +10964,115 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     else if (sku.kind === "office") note = sku.name + " 설치 완료 — 사장실 책상 위에 놓였어요";
     else note = sku.name + " 해제 완료 — 점장 채용 화면에서 [합류]를 누르면 합류해요";
     update(note);
+    showShopBoughtPopup(sku, 1, {});
+  }
+  /* 2027-01-01 현민 님(#72501·#72504) — 상점 구매 완료 반짝 임팩트 팝업.
+     shopBuy 가 지급을 마치고 기존 상단 한 줄 상태 문구(update)까지 부른 뒤 이 함수를 부른다.
+     · 황금빛 후광(.shop-done-halo)·회전 빛살(.shop-done-rays) 위로 카드가 살짝 스케일 팝인하고,
+       반짝이 별 7개(.shop-done-spark)가 각자 다른 박자로 반짝인다(prefers-reduced-motion 에서는 정지).
+     · 그림은 상점 카드와 같은 productArtNode(sku)를 크게 재사용한다 — 입체 금화/금화 자루/골드바,
+       에너지 번개 동전, 다이아, 뽑기 코인, 캐릭터 초상, 스킨, 액세서리, 꾸미기, 사무실 명패.
+     · 상단 배지 "✓ 구매 완료" · 제목 = 상품명(다중 구매면 " ×N" + 그림 위 ×N 배지) · 요약 = 지급 내용 · [확인].
+     · [확인]·바깥 클릭·Esc 로만 닫힌다(Esc 는 이 팝업만 닫고 상점 창은 남는다 — dialog cancel 가드).
+     · CSS 는 shop-paid.css 「2027-01-01 구매 완료 반짝 임팩트 팝업」 블록. */
+  function shopBoughtSummary(sku, count, info) {
+    info = info || {};
+    const qty = Math.max(1, Math.floor(Number(count) || 1));
+    if (sku.kind === "energy") return "에너지 +" + sku.energy + " → " + info.value + "/150";
+    if (sku.kind === "gold") return "보유 현금 +" + goldAmountLabel(sku.gold * qty) + " 원";
+    if (sku.kind === "diamond") {
+      return "보유 다이아 +" + sku.diamonds + "◆" + (sku.bonus ? " · 보너스 +" + sku.bonus + " 포함" : "");
+    }
+    if (sku.kind === "coin") {
+      const label = sku.coinKind === "staff" ? "직원 뽑기 코인" : "점장 뽑기 코인";
+      return label + " +" + sku.coins + "개 → 보유 " + info.coins + "개";
+    }
+    if (sku.kind === "ssr") {
+      const who = Array.isArray(sku.chars) && sku.chars.length
+        ? "SSR 점장 " + sku.chars.length + "인" : "SSR 점장 " + sku.name;
+      return who + " 소유 — 점장 채용 화면에서 [합류]";
+    }
+    if (sku.kind === "skin") return sku.char + " 스킨 적용 — 그림이 바뀝니다";
+    if (sku.kind === "look") return "외형 해제 — 옷장·꾸미기 화면에서 바로 쓸 수 있어요";
+    if (sku.kind === "acc") return "해제 완료 — 직원 상세 창의 액세서리 칸에서 착용할 수 있어요";
+    if (sku.kind === "office") return "설치 완료 — 사장실 책상 위에 놓였어요";
+    return "";
+  }
+  function showShopBoughtPopup(sku, count, info) {
+    if (!sku || typeof document === "undefined") return null;
+    const qty = Math.max(1, Math.floor(Number(count) || 1));
+    document.querySelectorAll(".shop-done-layer").forEach(el => el.remove());
+    const layer = node("div", "", "shop-done-layer");
+    layer.setAttribute("role", "dialog");
+    layer.setAttribute("aria-modal", "true");
+    layer.setAttribute("aria-label", "구매 완료");
+    layer.setAttribute("data-shop-done", sku.id || "");
+    const halo = node("div", "", "shop-done-halo");
+    halo.setAttribute("aria-hidden", "true");
+    const rays = node("div", "", "shop-done-rays");
+    rays.setAttribute("aria-hidden", "true");
+
+    const card = node("div", "", "shop-done-card kind-" + (sku.kind || ""));
+    const sparks = node("span", "", "shop-done-sparks");
+    sparks.setAttribute("aria-hidden", "true");
+    const star = '<svg viewBox="0 0 24 24"><path d="M12 1.4c.7 5.4 2.5 7.8 8.8 10.1-6.3 2.3-8.1 4.7-8.8 10.1-.7-5.4-2.5-7.8-8.8-10.1 6.3-2.3 8.1-4.7 8.8-10.1z" fill="currentColor"/></svg>';
+    for (let i = 1; i <= 7; i += 1) {
+      const spark = node("i", "", "shop-done-spark s" + i);
+      spark.innerHTML = star;
+      sparks.append(spark);
+    }
+
+    const badge = node("span", "✓ 구매 완료", "shop-done-badge");
+
+    const art = node("div", "", "shop-done-art kind-" + (sku.kind || ""));
+    const artNode = productArtNode(sku);
+    /* 상점 카드 전용 수량 배지(data-gold-badge)는 이 팝업에서 쓰지 않는다 — 다중 구매 ×N 배지가 대신한다. */
+    artNode.querySelectorAll("[data-gold-badge]").forEach(el => el.remove());
+    art.append(artNode);
+    if (qty > 1) {
+      const qtyBadge = node("b", "×" + qty, "shop-done-qty");
+      qtyBadge.setAttribute("aria-label", qty + "개 구매");
+      art.append(qtyBadge);
+    }
+
+    const name = node("h3", sku.name + (qty > 1 ? " ×" + qty : ""), "shop-done-name");
+    const summary = node("p", shopBoughtSummary(sku, qty, info), "shop-done-sum");
+    const ok = node("button", "확인", "shop-done-ok");
+    ok.type = "button";
+    ok.setAttribute("data-shop-done-ok", "");
+    ok.setAttribute("aria-label", "구매 완료 확인");
+
+    card.append(sparks, badge, art, name, summary, ok);
+    layer.append(halo, rays, card);
+
+    let closed = false;
+    const onKey = event => {
+      if (!layer.isConnected) { document.removeEventListener("keydown", onKey, true); return; }
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    };
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      document.removeEventListener("keydown", onKey, true);
+      layer.remove();
+      const back = dialog.querySelector(".panel-head form .beta-action");
+      if (dialog.open && back && document.body.contains(back)) {
+        try { back.focus({preventScroll: true}); } catch (error) { /* 포커스 실패는 무시 */ }
+      }
+    };
+    ok.addEventListener("click", close);
+    layer.addEventListener("click", event => { if (event.target === layer) close(); });
+    document.addEventListener("keydown", onKey, true);
+
+    /* 열린 모달 dialog(상점 패널) 안에 붙여야 inert 바깥으로 밀리지 않는다 — SGBShowQuestPopup 과 같은 방식. */
+    const openDialogs = document.querySelectorAll("dialog[open]");
+    const host = openDialogs.length ? openDialogs[openDialogs.length - 1] : document.body;
+    host.append(layer);
+    try { ok.focus({preventScroll: true}); } catch (error) { /* 무시 */ }
+    return layer;
   }
   /* 산 스킨을 입히거나 벗긴다 — 저장본 iap.skins 에 남고 그림 전체에 바로 걸린다. */
   function shopToggleSkin(sku) {
@@ -11195,6 +11319,81 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     }
     return {tab: "전체", sub: "전체"};
   }
+  /* 상품 그림 노드 — 상점 카드·상세 팝업과, 2027-01-01 구매 완료 팝업(showShopBoughtPopup)이 같이 쓴다.
+     원래 renderShop 안에 있던 것을 shopBuy 에서도 부를 수 있게 밖으로 꺼냈다. */
+  function productArtNode(product) {
+    let art;
+    if (product.kind === "gold") {
+      /* 골드 충전 — 2027-01-01 현민 님 "골드 그림좀 조금만 현실감 있게": 단색 CSS 동전(₩) 대신
+         입체 금화 일러스트(assets/shop/gold-*.webp)를 쓴다. 금액이 클수록 쌓인 규모가 커진다
+         (1,000만 = 금화 더미 · 3,300만 = 금화 자루+스택 · 1억 2,000만 = 골드바+금화 산). */
+      art = node("div", "", "shop-product-art shop-coin-art is-gold");
+      art.setAttribute("aria-hidden", "true");
+      const goldImg = node("img", "", "shop-gold-img");
+      goldImg.src = GOLD_ART[product.id] || GOLD_ART.gold_10m;
+      goldImg.alt = "";
+      goldImg.decoding = "async";
+      goldImg.draggable = false;
+      art.append(goldImg);
+      if (product.bonus) art.append(node("b", "+" + goldAmountLabel(product.bonus), "shop-coin-bonus"));
+      const qtyBadge = node("b", "×1", "shop-gold-qty");
+      qtyBadge.setAttribute("data-gold-badge", product.id);
+      qtyBadge.hidden = true;
+      art.append(qtyBadge);
+    } else if (product.kind === "diamond" || product.kind === "coin" || product.kind === "energy") {
+      /* 다이아 충전 · 뽑기 코인 · 에너지 카드 — 새 그림 없이 CSS 로 그리는 동전·다이아 모양(shop-paid.css) */
+      art = node("div", "", "shop-product-art shop-coin-art" + (product.kind === "diamond" ? " is-diamond" : product.kind === "energy" ? " is-energy" : " is-coin is-" + product.coinKind));
+      art.setAttribute("aria-hidden", "true");
+      art.append(node("span", product.kind === "diamond" ? "◆" : product.kind === "energy" ? "⚡" : "●", "shop-coin-glyph"));
+      if (product.kind === "coin" && product.coins > 1) art.append(node("b", "×" + product.coins, "shop-coin-count"));
+      if (product.kind === "diamond" && product.bonus) art.append(node("b", "+" + product.bonus, "shop-coin-bonus"));
+    } else if (product.kind === "acc") {
+      /* SD 액세서리 카드 — 2026-12-27 개편:
+         · 펫(고양이·강아지) = assets/pets 그림 그대로
+         · 기존 3종·세트 = 판매 중지(retired) — 흐린 모양 + 자물쇠 */
+      art = node("div", "", "shop-product-art shop-acc-art"
+        + (product.accBundle ? " is-bundle" : "")
+        + (product.accSpecies ? " is-pet" : "")
+        + (product.accBadge ? " is-badge" : "")
+        + (product.accDrink ? " is-drink" : "")
+        + (product.retired ? " is-retired" : ""));
+      art.setAttribute("aria-hidden", "true");
+      const box = node("span", "", "shop-acc-box");
+      /* 2026-12-27 커피·텀블러 6종 추가 — 카드 그림에 컵 webp 를 그대로 쓴다. */
+      const accPreviewSrc = (product.accSpecies && product.petImage)
+        ? product.petImage : ((product.accBadge && product.badgeImage) ? product.badgeImage
+          : ((product.accDrink && product.drinkImage) ? product.drinkImage : ""));
+      if (accPreviewSrc) {
+        const petImg = document.createElement("img");
+        petImg.className = "shop-acc-pet-img";
+        petImg.src = accPreviewSrc;
+        petImg.alt = "";
+        petImg.decoding = "async";
+        box.append(petImg);
+      } else {
+        const shapes = product.accBundle
+          ? (window.SGBAccessories ? window.SGBAccessories.SLOTS.map(slot => slot.shape) : [])
+          : [product.accShape];
+        for (const shape of shapes) box.append(node("i", "", "acc acc-" + shape));
+        if (product.retired) box.append(node("span", "🔒", "shop-acc-lock"));
+      }
+      art.append(box);
+    } else {
+      art = node("img", "", "shop-product-art");
+      art.src = product.image;
+      art.alt = "";
+      if (product.artPos) art.style.objectPosition = product.artPos;
+      if (product.kind === "skin") {
+        const def = CHAR_SKINS.find(skin => skin.id === product.skin);
+        if (def) {
+          if (def.image) art.src = def.image;
+          if (def.filter) art.style.filter = def.filter;
+        }
+      }
+    }
+    return art;
+  }
+
   function renderShop() {
     const business = getBusiness();
     iapBag(business);
@@ -11229,79 +11428,6 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     subFilters.setAttribute("aria-label", "세부 분류");
     const grid = node("ul", "", "shop-products");
     grid.setAttribute("aria-label", "상품 목록");
-
-    function productArtNode(product) {
-      let art;
-      if (product.kind === "gold") {
-        /* 골드 충전 — 2027-01-01 현민 님 "골드 그림좀 조금만 현실감 있게": 단색 CSS 동전(₩) 대신
-           입체 금화 일러스트(assets/shop/gold-*.webp)를 쓴다. 금액이 클수록 쌓인 규모가 커진다
-           (1,000만 = 금화 더미 · 3,300만 = 금화 자루+스택 · 1억 2,000만 = 골드바+금화 산). */
-        art = node("div", "", "shop-product-art shop-coin-art is-gold");
-        art.setAttribute("aria-hidden", "true");
-        const goldImg = node("img", "", "shop-gold-img");
-        goldImg.src = GOLD_ART[product.id] || GOLD_ART.gold_10m;
-        goldImg.alt = "";
-        goldImg.decoding = "async";
-        goldImg.draggable = false;
-        art.append(goldImg);
-        if (product.bonus) art.append(node("b", "+" + goldAmountLabel(product.bonus), "shop-coin-bonus"));
-        const qtyBadge = node("b", "×1", "shop-gold-qty");
-        qtyBadge.setAttribute("data-gold-badge", product.id);
-        qtyBadge.hidden = true;
-        art.append(qtyBadge);
-      } else if (product.kind === "diamond" || product.kind === "coin" || product.kind === "energy") {
-        /* 다이아 충전 · 뽑기 코인 · 에너지 카드 — 새 그림 없이 CSS 로 그리는 동전·다이아 모양(shop-paid.css) */
-        art = node("div", "", "shop-product-art shop-coin-art" + (product.kind === "diamond" ? " is-diamond" : product.kind === "energy" ? " is-energy" : " is-coin is-" + product.coinKind));
-        art.setAttribute("aria-hidden", "true");
-        art.append(node("span", product.kind === "diamond" ? "◆" : product.kind === "energy" ? "⚡" : "●", "shop-coin-glyph"));
-        if (product.kind === "coin" && product.coins > 1) art.append(node("b", "×" + product.coins, "shop-coin-count"));
-        if (product.kind === "diamond" && product.bonus) art.append(node("b", "+" + product.bonus, "shop-coin-bonus"));
-      } else if (product.kind === "acc") {
-        /* SD 액세서리 카드 — 2026-12-27 개편:
-           · 펫(고양이·강아지) = assets/pets 그림 그대로
-           · 기존 3종·세트 = 판매 중지(retired) — 흐린 모양 + 자물쇠 */
-        art = node("div", "", "shop-product-art shop-acc-art"
-          + (product.accBundle ? " is-bundle" : "")
-          + (product.accSpecies ? " is-pet" : "")
-          + (product.accBadge ? " is-badge" : "")
-          + (product.accDrink ? " is-drink" : "")
-          + (product.retired ? " is-retired" : ""));
-        art.setAttribute("aria-hidden", "true");
-        const box = node("span", "", "shop-acc-box");
-        /* 2026-12-27 커피·텀블러 6종 추가 — 카드 그림에 컵 webp 를 그대로 쓴다. */
-        const accPreviewSrc = (product.accSpecies && product.petImage)
-          ? product.petImage : ((product.accBadge && product.badgeImage) ? product.badgeImage
-            : ((product.accDrink && product.drinkImage) ? product.drinkImage : ""));
-        if (accPreviewSrc) {
-          const petImg = document.createElement("img");
-          petImg.className = "shop-acc-pet-img";
-          petImg.src = accPreviewSrc;
-          petImg.alt = "";
-          petImg.decoding = "async";
-          box.append(petImg);
-        } else {
-          const shapes = product.accBundle
-            ? (window.SGBAccessories ? window.SGBAccessories.SLOTS.map(slot => slot.shape) : [])
-            : [product.accShape];
-          for (const shape of shapes) box.append(node("i", "", "acc acc-" + shape));
-          if (product.retired) box.append(node("span", "🔒", "shop-acc-lock"));
-        }
-        art.append(box);
-      } else {
-        art = node("img", "", "shop-product-art");
-        art.src = product.image;
-        art.alt = "";
-        if (product.artPos) art.style.objectPosition = product.artPos;
-        if (product.kind === "skin") {
-          const def = CHAR_SKINS.find(skin => skin.id === product.skin);
-          if (def) {
-            if (def.image) art.src = def.image;
-            if (def.filter) art.style.filter = def.filter;
-          }
-        }
-      }
-      return art;
-    }
 
     /* 카드 한 장 — 4열 슬림 카드: 그림 + (탭하면 상세) 이름 + 가격·[구매]/보유 상태.
        분류명·긴 설명·테스트 안내는 카드에서 빼고 상세 팝업에 둔다. */
