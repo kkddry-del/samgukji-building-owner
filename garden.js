@@ -1219,7 +1219,7 @@ window.SGBGarden = (() => {
       buyBedN = n;
       buy.hidden = false;
       /* 2026-12-19 — 조조 퀘스트를 채우는 추가 매입(2027-01-02부터 1칸)은 칸당 3,000만 원(api.costs() 가 알려 준다).
-         카드를 열 때마다 새로 읽어야 합류 뒤·조건 칸을 채운 뒤의 기본값(1,000만 원)으로 바로 돌아간다. */
+         카드를 열 때마다 새로 읽어야 합류 뒤·조건 칸을 채운 뒤의 기본값(1,500만 원)으로 바로 돌아간다. */
       const costs = typeof api.costs === "function" ? api.costs() : costInfo;
       const cash = typeof api.readCash === "function" ? api.readCash() : 0;
       buyTitle.textContent = n + "번 밭 · 빈 터";

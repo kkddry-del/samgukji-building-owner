@@ -41,13 +41,14 @@ const ECONOMY = {
   revenuePerManager: 5_000,
   /* ── 텃밭 밭 칸 (현민 님 2026-12-16) ──────────────────────────
      "밭 하나는 미리 갖고 시작" · "누르면 매입이나 임대… 하면 그때부터 밭이 생기는 걸로"
-     · gardenPlotBuy     매입 — 한 칸을 영구히 산다 (2026-12-18 현민 님 "매입 1,000만 원으로 가자")
+     · gardenPlotBuy     매입 — 한 칸을 영구히 산다 (2026-12-18 현민 님 "매입 1,000만 원으로 가자"
+       → 2027-01-02 현민 님 "1500으로 올리자" → 1,500만 원)
         전에는 50만이었는데 임대(보증금 20만)와 차이가 거의 안 나서 20배로 올렸다.
      · gardenPlotDeposit 임대 — 계약할 때 내는 보증금 (그대로 20만)
      · gardenPlotRent    임대 — 매달 정산에서 빠지는 임대료(임대한 칸 수만큼)
      · gardenBedsMax     밭 자리 수(2열 × 4행 = 8칸)
      숫자를 바꾸면 화면 금액·정산이 이 한 곳을 따라간다. */
-  gardenPlotBuy: 10_000_000,
+  gardenPlotBuy: 15_000_000,
   /* 2026-12-19 — 조조 조력자 퀘스트(8장 1화)의 '텃밭 추가 매입' 칸값(2027-01-02부터 1칸).
      조조의 조건을 채우는 칸(추가 매입 1칸)에만 이 값을 쓴다 — 기본 매입가 칸·임대는 카운트하지 않는다. */
   gardenPlotBuyJojo: 30_000_000,
@@ -2597,7 +2598,7 @@ function clearGardenSlot(business, name) {
 }
 
 /* ── 조조 조력자 퀘스트(6장)의 텃밭 조건 (2026-12-19) ──────────────────
-   · 조건: ① 텃밭 1칸 추가 매입(기본 1,000만 칸·임대는 세지 않는다) ② 대기 점장 2명 배치로 자동 농사 ON.
+   · 조건: ① 텃밭 1칸 추가 매입(기본 1,500만 칸·임대는 세지 않는다) ② 대기 점장 2명 배치로 자동 농사 ON.
    · 조조는 6장에서 등장하고, 아직 합류하지 않은 동안에만 이 퀘스트의 칸값(칸당 3,000만 원)을 쓴다.
    · 기준점 story.gardenBase = 퀘스트가 처음 보일 때(6장) 이미 있던 매입 칸 수 — quest-story.js 가 저장한다. */
 function jojoGardenQuestActive(business) {
@@ -13520,8 +13521,9 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
              [반납 확정]을 한 번 더 눌러야 빈 터로 돌아간다(실수로 눌러 잃지 않게).
              · 밭칸 임대는 기간 만료가 없고 매달 세금 정산의 '텃밭 임대료'로 나간다 —
                반납하면 그 정산 줄에서 이 칸 몫이 빠진다.
-             · 기존 코드에 보증금·일할 환불 규칙이 없다 → 환불 없음(중도 반납)으로 처리하고
-               확인 카드에 환불되지 않는다고 적는다.
+             · 2027-01-02 현민 님 "임대한 밭 반납하면 보증금 돌려받아?" → "돌려 받은걸로 하자":
+               반납 확정 때 그 칸에 맡겨 둔 보증금(계약 때 낸 deposit, 없으면 ECONOMY.gardenPlotDeposit)을
+               현금으로 돌려준다. 남은 임대 기간의 임대료는 환불하지 않는다.
              · 이 구역(성남 0~3 · 분당 4~7)에 남는 밭이 없으면 자동 농사 조를 대기로 푼다. */
           const trigger = node("button", number + " · 임대", "leased");
           trigger.type = "button";
@@ -13538,13 +13540,16 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
             const crew = gardenWorkersOf(business).slice(start, start + GARDEN_TEAM_SIZE).filter(Boolean);
             const teamLeft = group.filter((other, gi) => gi !== i && other.owned).length;
             const releaseCrew = teamLeft === 0 && crew.length > 0;
-            const deposit = Number(bed.deposit) || 0;
+            /* 확인 카드와 반납 확정이 같은 몫을 보도록 — 예전 저장본에 deposit 이 비어 있으면
+               지금의 보증금 상수(ECONOMY.gardenPlotDeposit)를 쓴다. */
+            const deposit = Math.max(0, Number(bed.deposit) || 0)
+              || Math.max(0, Number(ECONOMY.gardenPlotDeposit) || 0);
             confirm.append(
               node("strong", label + " 임대 밭 반납"),
               node("small", "반납하면 이 칸은 빈 터로 돌아가고, 세금 정산의 텃밭 임대료에서 이 칸 몫 "
                 + formatWon(ECONOMY.gardenPlotRent) + "이 더 이상 청구되지 않습니다."),
               node("small", "남은 임대 기간은 환불되지 않습니다."
-                + (deposit > 0 ? " · 보증금 " + formatWon(deposit) + "도 돌려받지 않습니다." : ""), "return-refund"));
+                + (deposit > 0 ? " · 보증금 " + formatWon(deposit) + "은 돌려받습니다." : ""), "return-refund"));
             if (cropKey) confirm.append(node("small", "재배 중인 " + (cropHit ? cropHit.name + "가" : "작물이")
               + " 사라집니다. 보관하려면 먼저 수확하세요.", "sale-warning"));
             if (releaseCrew) confirm.append(node("small", title + "에 남는 밭이 없어 자동 농사 점장·직원("
@@ -13558,6 +13563,10 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
               const selected = current[index];
               if (!selected?.owned || selected.kind !== "rent" || selected.at !== bed.at) return render();
               confirm.remove();
+              /* 보증금 반환 — 그 칸에 맡겨 둔 보증금(deposit)을 현금으로 돌려준다. 예전 저장본에
+                 deposit 이 비어 있으면 지금의 보증금 상수(ECONOMY.gardenPlotDeposit)를 쓴다. */
+              const refund = Math.max(0, Number(selected.deposit) || 0)
+                || Math.max(0, Number(ECONOMY.gardenPlotDeposit) || 0);
               current[index] = {owned:false, kind:"", at:0, deposit:0};
               business.gardenBeds = current;
               if (Array.isArray(business.gardenPlots)) business.gardenPlots[index] = null;
@@ -13567,7 +13576,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
                 const limit = Math.min(business.gardenWorkers.length, start + GARDEN_TEAM_SIZE);
                 for (let slot = start; slot < limit; slot += 1) business.gardenWorkers[slot] = "";
               }
-              update(label + " 임대 밭 반납 완료 · 빈 터로 돌아갔습니다");
+              if (refund > 0) business.cash = (Number(business.cash) || 0) + refund;
+              update(label + " 임대 밭 반납 완료 · " + (refund > 0 ? "보증금 " + formatWon(refund) + " 반환 · " : "") + "빈 터로 돌아갔습니다");
             });
             confirm.append(cancel, giveBack);
             slots.after(confirm);
@@ -21593,7 +21603,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
       if (index < 0) return {ok: false, reason: "full"};
       const rent = kind === "rent";
       /* 2026-12-19 — 조조 퀘스트를 채우는 추가 매입(2027-01-02부터 1칸)은 칸당 3,000만 원(ECONOMY.gardenPlotBuyJojo).
-         임대(보증금 20만)는 그대로이고 조조 조건에는 세지 않는다. 조건 칸을 채운 뒤·합류 뒤에는 기본 1,000만 원. */
+         임대(보증금 20만)는 그대로이고 조조 조건에는 세지 않는다. 조건 칸을 채운 뒤·합류 뒤에는 기본 1,500만 원. */
       const jojoPrice = !rent && jojoGardenPriceActive(business);
       const cost = rent ? Number(ECONOMY.gardenPlotDeposit) || 0
         : Number(jojoPrice ? ECONOMY.gardenPlotBuyJojo : ECONOMY.gardenPlotBuy) || 0;
