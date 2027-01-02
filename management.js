@@ -17049,9 +17049,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         name: person.name,
         photo: "assets/blogger/hayun.webp",
         messages: [
-          {sent: "하윤 님, 매장을 800곳이나 다니셨다면서요? 우리 가게에 오시면 뭘 먼저 보실 거예요?"},
-          "저는 손님들이 제일 많이 찾는 메뉴부터 먹어 봐요 😊",
-          "그런데 제가 더 궁금한 건 따로 있어요. 사장님이 제일 자신 있는 메뉴는 뭐예요? 👀"
+          {sent: "안녕하세요, 하윤 씨 맞으시죠? 방송 잘 보고 있어요. 팬입니다!"},
+          {sent: "다름이 아니라 이번에 새로 입점한 저희 매장을 홍보할 모델을 뽑고 있는데, 혹시 관심 있으신가 해서요."},
+          {sent: "연락 기다리겠습니다."}
         ],
         button: "하윤 프로필 보기",
         onClose: showProfile
@@ -26178,7 +26178,8 @@ function SGBShowInstaDM(opts) {
   });
   const stamp = document.createElement("div");
   stamp.className = "sgb-insta-dm-stamp";
-  stamp.textContent = "방금 전 · 모두 읽음";
+  stamp.textContent = messages.length && messages.every(msg => msg && typeof msg.sent === "string")
+        ? "방금 전 · 전송됨" : "방금 전 · 모두 읽음";
   thread.append(stamp);
   /* 입력줄 모양 장식 + [답장하기 · 계속] */
   const compose = document.createElement("div");
