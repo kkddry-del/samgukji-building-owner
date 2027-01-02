@@ -922,6 +922,16 @@
         {
           id: "s4-2",
           title: "옆 부지 매입",
+          startScene: {
+            badge: "스토리 · 4장", title: "2층 커피 매장 · 경매에 나온 옆 땅",
+            art: "assets/story/ch4-lot-cafe-0102.webp",
+            lines: [
+              {who: "노식", text: "아까워. 돈만 있었어도…"},
+              {who: "주인공", text: "거긴 저희 아버님도 눈여겨본 땅인데요."},
+              {who: "조조", text: "우리 건물 옆 부지면 정말 알짜 땅인데."},
+              {who: "노식", text: "그러게. 그 땅이 이렇게 싼 가격에 경매에 나온다고? 아깝다, 아까워…"}
+            ],
+          },
           go: "market",
           desc: "부동산에서 건물 옆 부지를 한 칸 산다(3,000만 원).",
           cond: {kind: "lots", n: 1},
@@ -3925,6 +3935,7 @@
              장면 모달(SGBShowStoryScene)이 배경·테두리 없이 대사 위에 얹는다. */
           scenes: [{
             title: scene.title || "",
+            art: scene.art || "",
             lines: scene.lines,
             bust: Array.isArray(scene.bust) ? scene.bust.slice() : []
           }],
@@ -6852,7 +6863,7 @@
           special: q.special === true,
           /* 2026-12-26 — [수락]으로 퀘스트를 시작할 때 한 번 보여 줄 시작 장면(5장) 과 이미 본 기록 */
           startScene: q.startScene && Array.isArray(q.startScene.lines) && q.startScene.lines.length
-            ? { title: q.startScene.title || q.title, badge: q.startScene.badge || "", lines: q.startScene.lines.slice(),
+            ? { title: q.startScene.title || q.title, badge: q.startScene.badge || "", art: q.startScene.art || "", lines: q.startScene.lines.slice(),
                 bust: Array.isArray(q.startScene.bust) ? q.startScene.bust.slice() : [] }
             : null,
           startSceneSeen: Boolean(story && story.startScenes && story.startScenes[q.id] === true),
@@ -7479,7 +7490,9 @@
           }, 260);
           return;
         }
-        if(api && api.refresh) api.refresh();
+        var refresh = function () { if (api && api.refresh) api.refresh(); };
+        if (quest.id === "s4-2" && playQuestStartScene(quest.id, business, refresh)) return;
+        refresh();
         return;
       }
       /* 11장 3,000만 원 반환 — 버튼을 누르면 은행 화면이 아니라 남화노선이 이 자리에 서서 직접 받는다.
@@ -7511,7 +7524,9 @@
            s9-2 는 행사 섭외(influencer event 모드)로 보낸다. */
         var route = questAcceptRoute(quest.id, business);
         var dest = route.panel || questGo(quest, business);
-        if (api && typeof api.open === "function" && dest) api.open(dest, route.options || undefined);
+        var go = function () { if (api && typeof api.open === "function" && dest) api.open(dest, route.options || undefined); };
+        if (quest.id === "s4-2" && playQuestStartScene(quest.id, business, go)) return;
+        go();
         return;
       }
       var result = claim(quest, business);

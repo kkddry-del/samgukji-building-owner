@@ -22938,7 +22938,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
           /* 2026-12-29 — [수락] 경로에도 section 옵션을 넘기고 s9-2 는 행사 섭외로 보낸다. */
           const acceptRoute = window.SGBQuestStory && typeof window.SGBQuestStory.questAcceptRoute === "function"
             ? window.SGBQuestStory.questAcceptRoute(quest.id, getBusiness()) : null;
-          open((acceptRoute && acceptRoute.panel) || quest.go, (acceptRoute && acceptRoute.options) || undefined);
+          const go = () => open((acceptRoute && acceptRoute.panel) || quest.go, (acceptRoute && acceptRoute.options) || undefined);
+          // 이미 시작한 저장본도 수락 시 누락된 카페 장면을 한 번 재생한다.
+          if (quest.id === "s4-2" && window.SGBQuestStory.startScene(quest.id, getBusiness(), go)) return;
+          go();
         });
         li.append(goBtn);
       }
