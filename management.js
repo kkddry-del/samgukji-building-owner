@@ -7273,7 +7273,9 @@ const CHAR_SKINS = [
       · 6차-A 5종: 뇌동 · 동윤 · 마대 · 마등 · 마량(모두 남→여).
       · 6차-B 5종: 만총 · 맹획 · 문빙 · 문추 · 미축(모두 남→여).
       · 7차-A 5종: 반장 · 비의 · 서성 · 서황 · 손건(모두 남→여).
-      · 7차-B 5종: 손견 · 손환 · 순유 · 악진 · 안량(모두 남→여). */
+      · 7차-B 5종: 손견 · 손환 · 순유 · 악진 · 안량(모두 남→여).
+      · 8차-A 5종: 엄안 · 여몽 · 왕윤 · 왕평 · 요화(모두 남→여).
+      · 8차-B 5종: 우금 · 원소 · 원술 · 위연 · 유장(모두 남→여). */
 const TS_SKINS = [
   {id: "ts_zhuge", char: "제갈량", name: "제갈량 · TS 에디션",
     desc: "반묶음 검은 머리와 둥근 안경은 그대로, 감청 정장을 멋지게 차려입은 청년 학사. 백우선의 차분한 카리스마를 날렵한 남성미로.",
@@ -7563,6 +7565,51 @@ const TS_SKINS = [
     desc: "붉은 반다나로 묶어 올린 갈색 삐죽머리와 환한 웃음, 검은 앞치마에 검은 티셔츠. 불이 붙은 뒤집개를 든 채 푸드트럭 앞에 선 여성 수제버거 셰프 — 첫 주문은 자기가 나서겠다는 패기는 그대로다.",
     price: 290, image: "assets/skins/안량-ts.webp",
     fullImage: "assets/skins/안량-ts-full.webp", sdImage: "assets/skins/안량-ts-sd.webp"},
+  /* 2027-01-02 8차-A 5종 (엄안·여몽·왕윤·왕평·요화) — 원본 모두 남성이라 여성 TS 로 반전.
+     호텔 로비·스터디카페·서재·물류센터·밤거리라는 원본 배경과 복장·소품은 그대로 두고 성별만 바꿨다. */
+  {id: "ts_yanyan", char: "엄안", name: "엄안 · TS 에디션",
+    desc: "단정한 흰 머리 번에 진주 귀걸이, 온화한 미소. 남색 호텔 경비 정장에 흰 셔츠·검은 넥타이·은빛 배지를 달고 두 팔을 단단히 포갠 노련한 여성 경비팀장 — 호텔 로비에서 삼십 년을 지켜 온 눈썰미는 그대로다.",
+    price: 290, image: "assets/skins/엄안-ts.webp",
+    fullImage: "assets/skins/엄안-ts-full.webp", sdImage: "assets/skins/엄안-ts-sd.webp"},
+  {id: "ts_lvmeng", char: "여몽", name: "여몽 · TS 에디션",
+    desc: "턱선까지 오는 검은 보브 단발과 옆으로 넘긴 앞머리, 초롱초롱한 갈색 눈. 흰 셔츠 위 남색 브이넥 카디건 차림으로 펼친 책을 든 다정한 여성 스터디카페 사장 — 공부할 자리를 팔다가 제일 오래 앉아 있었던 경험은 그대로다.",
+    price: 290, image: "assets/skins/여몽-ts.webp",
+    fullImage: "assets/skins/여몽-ts-full.webp", sdImage: "assets/skins/여몽-ts-sd.webp"},
+  {id: "ts_wangyun", char: "왕윤", name: "왕윤 · TS 에디션",
+    desc: "어깨 아래로 물결치는 우아한 은발 웨이브와 진주 귀걸이, 여유로운 미소. 짙은 남색 하이칼라 코트에 회색 셔츠를 입고 두루마리 문서를 든 노련한 여성 광고대행사 고문 — 한 줄의 카피로 두 회사를 부르는 감각은 그대로다.",
+    price: 290, image: "assets/skins/왕윤-ts.webp",
+    fullImage: "assets/skins/왕윤-ts-full.webp", sdImage: "assets/skins/왕윤-ts-sd.webp"},
+  {id: "ts_wangping", char: "왕평", name: "왕평 · TS 에디션",
+    desc: "깔끔하게 묶어 올린 흑발과 차분한 눈매, 단단한 미소. 회색 작업 셔츠 위 노란 안전조끼 끈을 두르고 노란 안전모를 옆구리에 낀 여성 물류센터 현장소장 — 설명서를 줄이고 상자에 화살표를 그려 오배송을 줄이는 꼼꼼함은 그대로다.",
+    price: 290, image: "assets/skins/왕평-ts.webp",
+    fullImage: "assets/skins/왕평-ts-full.webp", sdImage: "assets/skins/왕평-ts-sd.webp"},
+  {id: "ts_liaohua", char: "요화", name: "요화 · TS 에디션",
+    desc: "뒤로 넘긴 은회색 웨이브 머리와 진주 귀걸이, 다정한 눈웃음. 검은 가죽 재킷에 흰 셔츠를 입고 손에 차 키를 든 중년 여성 대리운전 업체 사장 — 막차가 끊길 때부터 바빠지는 밤을 누구보다 잘 아는 베테랑은 그대로다.",
+    price: 290, image: "assets/skins/요화-ts.webp",
+    fullImage: "assets/skins/요화-ts-full.webp", sdImage: "assets/skins/요화-ts-sd.webp"},
+  /* 2027-01-02 8차-B 5종 (우금·원소·원술·위연·유장) — 원본 모두 남성이라 여성 TS 로 반전.
+     경비용역 사무실 로비·백화점 입점 매장·호텔 로비·배달대행 사무실 앞 밤거리·지역 신문사 사무실이라는
+     원본 배경과 복장·소품은 그대로 두고 성별만 바꿨다. */
+  {id: "ts_yujin", char: "우금", name: "우금 · TS 에디션",
+    desc: "깔끔하게 넘긴 은발 숏헤어와 매서운 눈매, 귀에 낀 블랙 이어폰. 짙은 남색 경비복에 흰 셔츠·남색 넥타이와 금빛 방패 배지를 단 베테랑 여성 경비용역 사장 — 출근부가 자기보다 늦게 오는 날은 없다.",
+    price: 290, image: "assets/skins/우금-ts.webp",
+    fullImage: "assets/skins/우금-ts-full.webp", sdImage: "assets/skins/우금-ts-sd.webp"},
+  {id: "ts_yuanshao", char: "원소", name: "원소 · TS 에디션",
+    desc: "윤기 흐르는 짙은 갈색 긴 웨이브 머리에 당당한 미소, 손에 쥔 카드 단말기. 크림빛 더블 코트에 버건디 터틀넥을 받쳐 입은 우아한 여성 백화점 입점 총괄 — 간판 하나만 잘 들여도 골목이 달라진다는 안목은 그대로다.",
+    price: 290, image: "assets/skins/원소-ts.webp",
+    fullImage: "assets/skins/원소-ts-full.webp", sdImage: "assets/skins/원소-ts-sd.webp"},
+  {id: "ts_yuanshu", char: "원술", name: "원술 · TS 에디션",
+    desc: "풍성한 밤갈색 곱슬 펌에 검은 선글라스, 금 목걸이를 여러 겹 건 화려한 여성. 보랏빛 퍼 칼라 코트에 검은 셔츠·금 버클 벨트를 두르고 스마트폰을 든 옛 건물주 집안의 딸 — 이번에는 관리비 고지서를 보내는 쪽이 되고 싶어 한다.",
+    price: 290, image: "assets/skins/원술-ts.webp",
+    fullImage: "assets/skins/원술-ts-full.webp", sdImage: "assets/skins/원술-ts-sd.webp"},
+  {id: "ts_weiyan", char: "위연", name: "위연 · TS 에디션",
+    desc: "삐죽삐죽한 검은 머리에 매서운 눈매, 검은 전술 재킷과 백팩 멘 끈. 스마트폰을 쥔 채 밤거리에 선 여성 배달대행 업체 사장 — 지름길을 아는 촉은 그대로지만, 이번엔 출발 전에 말하겠다고 다짐한다.",
+    price: 290, image: "assets/skins/위연-ts.webp",
+    fullImage: "assets/skins/위연-ts-full.webp", sdImage: "assets/skins/위연-ts-sd.webp"},
+  {id: "ts_liuzhang", char: "유장", name: "유장 · TS 에디션",
+    desc: "단정하게 묶어 넘긴 짙은 갈색 머리와 다정한 눈웃음, 작은 진주 귀걸이. 갈색 니트 조끼에 크림 셔츠를 받쳐 입고 돌돌 만 신문을 안은 여성 지역 신문사 사장 — 동네 소식은 제일 빠르지만 자기 가게 인수 소식만은 빼고다.",
+    price: 290, image: "assets/skins/유장-ts.webp",
+    fullImage: "assets/skins/유장-ts-full.webp", sdImage: "assets/skins/유장-ts-sd.webp"},
 
 ];
 /* ③-0 다이아 충전(원 결제 · 반복 구매) — 2026-12-19 현민 님 "다이아를 현금으로 살 수 있게".
