@@ -10123,7 +10123,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     });
     managerSelect.classList.add("post-select");
     /* 2026-12-29 (qpulse-1229) — 10장 s10-3 · 11장 s11-7 (점장 배치 수) 진행 중: 빈 매장의 점장 드롭다운 펄스. */
-    if (!store.manager && qpulseAny(["s10-3", "s11-7"])) managerSelect.classList.add("is-qpulse");
+    if (!store.manager && (qpulseAny(["s10-3", "s11-7"]) || (level === 2 && qpulse("s3-6")))) managerSelect.classList.add("is-qpulse");
     const managerPair = node("div", "", "post-pair");
     managerPair.append(node("span", "점장", "post-caption"), managerSelect);
     head.append(managerPair);
@@ -10141,8 +10141,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     });
     if (viceSelect) {
       viceSelect.classList.add("post-select", "vice-select");
-      /* 2027-01-02 — 3장 s3-6 '1층 부점장 배치' 진행 중: 1층 빈 부점장 드롭다운만 펄스. */
-      if (!viceManagerOf(store) && level === 1 && qpulse("s3-6")) viceSelect.classList.add("is-qpulse");
+
       const vicePair = node("div", "", "post-pair");
       vicePair.append(node("span", "부점장", "post-caption"), viceSelect);
       head.append(vicePair);
@@ -10207,7 +10206,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
         step.setAttribute("aria-label", label + " 배치 " + title + (add ? " 늘리기" : " 줄이기"));
         step.disabled = add ? !free || (!next && !anonymous) : !count;
         /* 2026-12-29 (qpulse-1229) — 3장 s3-7 '2층 직원 1명 더' 진행 중: 2층 직원 + 버튼 펄스. */
-        if (add && !part && level === 2 && count < 2 && qpulse("s3-7")) step.classList.add("is-qpulse");
+        if (add && !part && level === 2 && ((count < 2 && qpulse("s3-7")) || (count < 1 && qpulse("s3-6")))) step.classList.add("is-qpulse");
         step.addEventListener("click", () => {
           const person = add ? next : (part && extra > 0 ? null : assigned.at(-1));
           if (person) {
