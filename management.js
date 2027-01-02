@@ -963,24 +963,24 @@ function normalizeLotStaff(business) {
 /* ── 라이벌 건물 ─────────────────────────────────────────────
    건물 슬롯(이름·자산·매출)은 고정이고, 그 건물에서 일할 사람만 게임을 새로 시작할 때마다
    그 세력 장수(CHARACTERS 중 role이 있는 사람) 가운데서 뽑는다.
-   · 촉 Shu 빌딩 3억9천만 / 1,200만 · 위 Wei 타워 4억5천만 / 1,500만
-   · 오 Wu 센터 4억1천만 / 1,300만 · 군웅 세 채 3억5천만·3억3,500만·3억6,500만
+   · 촉 성도 빌딩 3억9천만 / 1,200만 · 위 낙양 타워 4억5천만 / 1,500만
+   · 오 건업 센터 4억1천만 / 1,300만 · 군웅 세 채 업성 빌딩·장안 타워·형주 센터 3억5천만·3억3,500만·3억6,500만
    위·촉·오·군웅은 각각 4명씩(모두 16명)이 일한다 — 건물이 한 채인 세력은
    건물주 1명 + 점장 3명, 군웅은 건물 세 채에 건물주 3명 + 점장 1명이다.
    그 16명만 점장 채용에서 빠져 '다른 건물 소속 사장'로 스카우트 제의를 받고,
    나머지 장수(90 - 16 = 74명)는 그대로 채용할 수 있다. 회차는 newBusiness()가 새로 시작한다. */
 const RIVAL_SLOTS = [
-  {key: "shu", faction: "촉", name: "Shu 빌딩", value: 390_000_000, sales: 12_000_000, landmark: true},
-  {key: "wei", faction: "위", name: "Wei 타워", value: 450_000_000, sales: 15_000_000, landmark: true},
-  {key: "wu", faction: "오", name: "Wu 센터", value: 410_000_000, sales: 13_000_000, landmark: true},
-  {key: "warlord", faction: "군웅", name: "", suffix: "빌딩", value: 350_000_000, sales: 9_000_000, landmark: true},
-  {key: "warlord2", faction: "군웅", name: "", suffix: "타워", value: 335_000_000, sales: 8_000_000, landmark: false},
-  {key: "warlord3", faction: "군웅", name: "", suffix: "센터", value: 365_000_000, sales: 10_000_000, landmark: false},
+  {key: "shu", faction: "촉", name: "성도 빌딩", value: 390_000_000, sales: 12_000_000, landmark: true},
+  {key: "wei", faction: "위", name: "낙양 타워", value: 450_000_000, sales: 15_000_000, landmark: true},
+  {key: "wu", faction: "오", name: "건업 센터", value: 410_000_000, sales: 13_000_000, landmark: true},
+  {key: "warlord", faction: "군웅", name: "업성 빌딩", value: 350_000_000, sales: 9_000_000, landmark: true},
+  {key: "warlord2", faction: "군웅", name: "장안 타워", value: 335_000_000, sales: 8_000_000, landmark: false},
+  {key: "warlord3", faction: "군웅", name: "형주 센터", value: 365_000_000, sales: 10_000_000, landmark: false},
 ];
 
 /* ── 부동산 매물 5채 — 구매 가격표 · 조건 (2026-12-22 현민 님 저녁 통화) ─────────────
    현민 님: "여기 보면 위촉 5건물 있잖아. 이거를 구매할 수 있게 바꿔 줘."
-   · 대상 — 지도에 크게 서는 다섯 건물: 위 Wei 타워 · 촉 Shu 빌딩 · 오 Wu 센터 · 군웅 빌딩 · 남화 막걸리 본사.
+   · 대상 — 지도에 크게 서는 다섯 건물: 위 낙양 타워 · 촉 성도 빌딩 · 오 건업 센터 · 군웅 업성 빌딩 · 남화 막걸리 본사.
      (군웅의 작은 건물 warlord2·warlord3 는 대상 밖이다.)
    · 구매 조건 — 그 건물의 주식을 20% 이상 보유(1종목 100,000주 중 20,000주).
      지분율은 은행 투자(invest.js SGBInvest.state → rows[].stake)에서 그대로 읽는다.
@@ -1006,13 +1006,13 @@ const ESTATE_PRICE_RATES = {
   goodwill: 0.05,    // 권리금 — 상권 영업권·시설 5%
 };
 const ESTATE_TARGETS = [
-  {key: "wei",     stockId: "wi",     faction: "위",   name: "Wei 타워", value: 450_000_000, sales: 15_000_000,
+  {key: "wei",     stockId: "wi",     faction: "위",   name: "낙양 타워", value: 450_000_000, sales: 15_000_000,
    intro: "{name}는 홍대 한복판의 대형 빌딩이에요. 매출도 덩치도 으뜸인 자리죠!"},
-  {key: "shu",     stockId: "chok",   faction: "촉",   name: "Shu 빌딩", value: 390_000_000, sales: 12_000_000,
+  {key: "shu",     stockId: "chok",   faction: "촉",   name: "성도 빌딩", value: 390_000_000, sales: 12_000_000,
    intro: "{name}은 연남 숲길가의 성장형 빌딩이에요. 촉의 야무진 감각이 살아 있죠."},
-  {key: "wu",      stockId: "o",      faction: "오",   name: "Wu 센터", value: 410_000_000, sales: 13_000_000,
+  {key: "wu",      stockId: "o",      faction: "오",   name: "건업 센터", value: 410_000_000, sales: 13_000_000,
    intro: "{name}는 상수 작업실 골목의 알짜 빌딩이에요. 회전도 빠르고 쓸모가 많죠."},
-  {key: "warlord", stockId: "gon",    faction: "군웅", name: "군웅 빌딩", value: 350_000_000, sales: 9_000_000,
+  {key: "warlord", stockId: "gon",    faction: "군웅", name: "업성 빌딩", value: 350_000_000, sales: 9_000_000,
    intro: "{name}은 합정 먹자골목의 노련한 빌딩이에요. 오래 볼수록 값이 나오는 자리죠."},
   {key: "namhwa",  stockId: "namhwa", faction: "남화 막걸리", name: "남화 막걸리 본사", value: 2_000_000_000, sales: 16_000_000,
    intro: "{name}는 합정의 큰어른 같은 건물이에요. 덩치값도 다섯 곳 중 단연 으뜸이죠.", storyBuilding: true},
@@ -1125,22 +1125,15 @@ function namhwaManagerNames(business) {
   return rivalStaffNames(namhwaEntry(business));
 }
 
-/* 군웅 건물 이름 — 뽑힌 주인 이름을 로마자로 옮겨 붙인다(여포 → Lu 타워). 표에 없는
-   이름은 슬롯의 기본 이름을 쓴다. 촉·위·오는 슬롯 이름(Shu 빌딩 등)을 그대로 쓴다. */
-const RIVAL_ROMAN = {
-  여포: "Lu", 원술: "Won", 초선: "Cho", 동탁: "Dong", 노식: "No", 황보숭: "Hwang",
-  장각: "Jang", 유표: "Yu", 장로: "Jang", 마등: "Ma", 화웅: "Hwa", 진궁: "Jin",
-  맹획: "Maeng", 축융부인: "Chuk", 한복: "Han",
-  공융: "Kong", 유장: "Yujang", 왕윤: "Wang", 이각: "Lee", 곽사: "Kwak", 채모: "Chae",
-  안량: "An", 문추: "Mun", 고순: "Ko", 장수: "Jangsu", 한수: "Hansu", 기령: "Ki",
-};
-const RIVAL_DEFAULT_NAMES = {warlord: "Warlord 빌딩", warlord2: "Hero 타워", warlord3: "Legend 센터"};
+/* 건물 이름 — 2027-01-02 현민 님: 여섯 채 모두 삼국지 주요 지역명으로 고정한다.
+   · 위 낙양 타워 · 촉 성도 빌딩 · 오 건업 센터
+   · 군웅 세 채 업성 빌딩(warlord) · 장안 타워(warlord2) · 형주 센터(warlord3)
+   주인이 스카우트돼 바뀌어도 건물 이름은 그대로다(예전에는 군웅 건물을 주인 이름을 딴
+   Lu 타워·Dong 빌딩 같은 이름으로 지었다). 내부 key·faction·stockId 는 그대로다. */
+const RIVAL_DEFAULT_BUILDING_NAME = "업성 빌딩";
 
-function rivalBuildingName(slot, owner) {
-  if (slot.name) return slot.name;
-  const roman = RIVAL_ROMAN[owner];
-  if (roman) return roman + " " + slot.suffix;
-  return RIVAL_DEFAULT_NAMES[slot.key] || "군웅 빌딩";
+function rivalBuildingName(slot) {
+  return (slot && slot.name) || RIVAL_DEFAULT_BUILDING_NAME;
 }
 
 /* 첫 점장 스토리 조력자(노식) — 경쟁 건물·남화 본사 점장/건물주 자리에 영원히 들어가지 않는다.
@@ -1481,9 +1474,9 @@ function replaceRivalWorker(business, rival, name, takenNames) {
     const next = rivalRecruitPool(rival.faction, taken)[0] || "";
     if (!next) return {name: "", post: ""};
     rival.owner = next;
-    /* 군웅 건물은 주인 이름으로 건물 이름이 바뀐다(Lu 타워·Dong 빌딩) — 새 주인에 맞춰 다시 짓는다. */
+    /* 건물 이름은 지역명으로 고정이다 — 주인이 새로 뽑혀도 슬롯의 건물 이름으로 다시 맞춰 둔다. */
     const slot = RIVAL_SLOTS.find(entry => entry.key === rival.key) || null;
-    if (slot) rival.name = rivalBuildingName(slot, next);
+    if (slot) rival.name = rivalBuildingName(slot);
     return {name: next, post: RIVAL_OWNER_POST};
   }
   if (rivalStaffNames(rival).includes(name)) {
@@ -7643,7 +7636,65 @@ function ownedSangsiMember(business, name) {
   const skuId = SHOP_SANGSI_SKU_BY_NAME[name];
   return Boolean(skuId && iapOwns(business, skuId));
 }
+/* ③-2 명물 141종 낱개 판매 (2027-01-02 현민 님 확정 — “명물 141종 개별 판매”, 묶음 세트 없음).
+      · 데이터 출처는 items.js 의 FAMOUS_ITEMS 하나다. 여기에 이름·그림을 복사하지 않고 그대로 매핑한다.
+      · 가격은 이 표(FAMOUS_SHOP_PRICE) 한 곳에서 바꾼다 — 일반 30 · 희귀 80 · 전설 190 다이아.
+      · 보유 판정과 지급은 명물 관리와 같은 저장소(business.craftedFamous)를 쓴다.
+        → 상점에서 사면 명물 관리·직원 장착 목록에 바로 보이고, 게임 안에서 얻은 명물은 상점에서 ‘보유 중’으로 보인다.
+      · sku.id = "famous_" + 명물 id — iap.purchases 의 구매 기록에도 남는다. */
+const FAMOUS_SHOP_PRICE = {"일반": 30, "희귀": 80, "전설": 190};
+const FAMOUS_SHOP_GRADES = ["일반", "희귀", "전설"];
+const FAMOUS_SHOP_SKU_PREFIX = "famous_";
+function famousShopSkuId(itemId) { return FAMOUS_SHOP_SKU_PREFIX + itemId; }
+/* 명물이 이미 내 것인가 — 명물 관리(제작·보관함·장착)와 같은 저장소(business.craftedFamous)를 본다.
+   장착 중인데 craftedFamous 에 없는 예전 저장본도 보유로 본다(normalizeFamousItems 와 같은 기준). */
+function famousShopOwned(business, itemId) {
+  if (!business || !itemId) return false;
+  const crafted = Array.isArray(business.craftedFamous) ? business.craftedFamous : [];
+  if (crafted.includes(itemId)) return true;
+  const slots = business.famousItems && typeof business.famousItems === "object" ? Object.values(business.famousItems) : [];
+  return slots.some(ids => Array.isArray(ids) ? ids.includes(itemId) : ids === itemId);
+}
+/* 상점에서 산 명물을 보유 목록에 넣는다 — 명물 관리·장착·명물 상자·퀘스트가 모두 이 배열을 본다. */
+function grantFamousFromShop(business, itemId) {
+  if (!business || !itemId || !famousItemOf(itemId)) return false;
+  if (!Array.isArray(business.craftedFamous)) {
+    business.craftedFamous = [...new Set(Object.values(business.famousItems || {}).flat().filter(id => famousItemOf(id)))];
+  }
+  if (!business.craftedFamous.includes(itemId)) business.craftedFamous.push(itemId);
+  return true;
+}
+/* 카드에 쓰는 짧은 한 줄 — 주인(또는 알바/직원 전용) · 장착 효과. 예) “조조 · 케미 +4 · 평판 +3” */
+function famousShopLine(item) {
+  if (!item) return "";
+  const typeLabel = typeof famousOwnerTypeLabel === "function" ? famousOwnerTypeLabel(item) : "";
+  const who = typeLabel || item.owner || "";
+  /* 4열 슬림 카드 한 줄에 들어가게 긴 능력치 이름만 짧게 — “직원과의 케미” → “케미”. */
+  const bonus = (typeof famousBonusText === "function" ? famousBonusText(item) : "")
+    .replace(/직원과의 케미/g, "케미");
+  return [who, bonus].filter(Boolean).join(" · ");
+}
+/* 141종을 상점 SKU 모양으로 매핑 — 일반 59 · 희귀 58 · 전설 24 (스토리 등급은 팔지 않는다). */
+function famousShopSkus() {
+  const items = typeof FAMOUS_ITEMS !== "undefined" && Array.isArray(FAMOUS_ITEMS) ? FAMOUS_ITEMS : [];
+  return items.filter(item => item && FAMOUS_SHOP_GRADES.includes(item.grade)).map(item => {
+    const ownerLabel = (typeof famousOwnerTypeLabel === "function" && famousOwnerTypeLabel(item)) || (item.owner + "의 명물");
+    const effect = typeof famousBonusText === "function" ? famousBonusText(item) : "";
+    const bond = typeof bondText === "function" ? bondText(item, "") : "";
+    return {
+      id: famousShopSkuId(item.id), kind: "famous", cat: "명물", grade: item.grade,
+      famousId: item.id, owner: item.owner,
+      catLabel: "명물 · " + item.grade,
+      name: item.name, price: FAMOUS_SHOP_PRICE[item.grade] || 0,
+      image: famousItemImage(item),
+      famousLine: famousShopLine(item),
+      desc: [ownerLabel, item.desc, effect ? "장착 효과 " + effect : "", bond,
+        "구매하면 명물 관리에서 바로 장착할 수 있어요."].filter(Boolean).join(" · "),
+    };
+  });
+}
 const SHOP_SKUS = [
+  ...famousShopSkus(),
   ...DIAMOND_PACKS,
   ...GOLD_PACKS,
   ...[10,50,100].map(n=>({id:"energy_"+n,kind:"energy",cat:"에너지 충전",name:"에너지 "+n+"개",price:n/10,energy:n,desc:"다이아 "+n/10+"개로 에너지를 충전합니다. 최대 150개."})),
@@ -8938,7 +8989,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       card.append(top, meta);
     }
     /* 스카우트 카드에만 — 지금 어느 건물에서 어떤 자리로 일하는지 한 줄로 붙인다
-       (예: `Wei 타워 · 건물주`, `Shu 빌딩 · 점장`). */
+       (예: `낙양 타워 · 건물주`, `성도 빌딩 · 점장`). */
     if (scout) {
       const employer = options.employer || "경쟁 건물";
       const post = options.post || "";
@@ -11516,6 +11567,10 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       return sku.chars.length > 0 && sku.chars.every(name => ownedSangsiMember(business, name) || hired.has(name));
     }
     if (sku.kind === "acc" && Array.isArray(sku.accIds)) return sku.accIds.every(id => iapOwns(business, id));
+    /* 명물 141종 — 상점에서 산 것이든 게임 안(명물 제작·상자·스토리)에서 얻은 것이든
+       business.craftedFamous 에 있으면 보유. 그래야 상점 구매가 명물 관리·장착 목록에 바로 반영되고
+       이미 가진 명물은 중복 구매가 막힌다. */
+    if (sku.kind === "famous") return famousShopOwned(business, sku.famousId);
     /* 개별 외형 단품 — 그 단품을 샀거나, 옛 묶음 팩·겉모습 올인원이 그 카테고리를 이미 열었으면 보유. */
     if (sku.kind === "look" && sku.lookItem) {
       return lookUnlocked(business, sku.lookGroup, sku.lookItem, sku.lookGender === "f" ? "f" : "m");
@@ -11621,6 +11676,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     if (sku.kind === "part" && Array.isArray(sku.chars)) sku.chars.forEach(name => { if (SHOP_SANGSI_SKU_BY_NAME[name]) add(SHOP_SANGSI_SKU_BY_NAME[name]); });
     if (sku.kind === "acc" && Array.isArray(sku.accIds)) sku.accIds.forEach(add);
     add(sku.id);
+    if (sku.kind === "famous") grantFamousFromShop(business, sku.famousId);
     if (sku.kind === "skin") {
       if (sku.ts) iap.tsSkins[sku.char] = true;
       else iap.skins[sku.char] = sku.skin;
@@ -11639,6 +11695,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       : sku.name + " 해제 완료 — 스킨을 입혔어요";
     else if (sku.kind === "acc") note = sku.name + " 해제 완료 — 직원 상세 창의 액세서리 칸에서 착용할 수 있어요";
     else if (sku.kind === "office") note = sku.name + " 설치 완료 — 사장실 책상 위에 놓였어요";
+    else if (sku.kind === "famous") note = sku.name + " 획득 완료 — 명물 관리에서 장착할 수 있어요";
     else note = sku.name + " 해제 완료 — 점장 채용 화면에서 [합류]를 누르면 합류해요";
     update(note);
     showShopBoughtPopup(sku, 1, {});
@@ -11678,6 +11735,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       : "잠긴 외형 " + shopLookSkus().length + "종 해제 — 옷장·미용실과 캐릭터 생성 화면에서 바로 쓸 수 있어요";
     if (sku.kind === "acc") return "해제 완료 — 직원 상세 창의 액세서리 칸에서 착용할 수 있어요";
     if (sku.kind === "office") return "설치 완료 — 사장실 책상 위에 놓였어요";
+    if (sku.kind === "famous") return (sku.grade ? sku.grade + " 명물" : "명물") + " 보유 — 명물 관리에서 장착할 수 있어요";
     return "";
   }
   function showShopBoughtPopup(sku, count, info) {
@@ -11982,45 +12040,50 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       else if (sku.kind === "part") box.append(node("small", "직원 채용 화면 아르바이트생 구역에서 [합류]로 채용비 없이 영입할 수 있어요", "shop-test-note"));
       else if (sku.kind === "acc") box.append(node("small", "직원 상세 창의 액세서리 칸에서 착용할 수 있어요", "shop-test-note"));
       else if (sku.kind === "office") box.append(node("small", "사장실 책상 위에 놓여 있어요", "shop-test-note"));
+      else if (sku.kind === "famous") box.append(node("small", "명물 관리에서 장착할 수 있어요", "shop-test-note"));
       else box.append(node("small", "점장 채용 화면에서 [합류]를 누르면 합류해요", "shop-test-note"));
     }
     return box;
   }
 
-  /* 4개 큰 탭 — 2027-01-01 현민 님 개편 (#72869 · #72894 · #72899 · #72909).
-     · `캐릭터` + `명물` → `캐릭터·명물` (서브 칩: SSR 캐릭터 · 캐릭터 스킨 · 명물)
-     · `꾸미기` → `주인공 옷장` — 내 옷장과 이름을 이어, 시작 화면에서 잠겼던 주인공 유료 외형을
-       이 탭에서 전부 산다.
+  /* 4개 큰 탭 — 2027-01-02 08:52 현민 님 확정: `전체` 탭을 없애고 4탭으로.
+     · `재화` (기본 활성 탭) — 다이아 충전 · 골드 충전 · 에너지 충전 · 뽑기 코인
+     · `캐릭터` — SSR 캐릭터 · 캐릭터 스킨 · 성별 변경 스킨(55종)
+     · `명물` (2027-01-02 08:49 확정) — items.js `FAMOUS_ITEMS` 141종을 다이아로 낱개 판매.
+       서브 칩: 전체 · 일반 · 희귀 · 전설 (등급 필터 — cats 값이 상품 category 가 아니라 grade 다)
+     · `주인공 옷장` — 성별 토글(남자 파랑/여자 분홍) + 5×2 골드 세부 칩 그리드
      · 2027-01-01 (#73614·#73626·#73638·#73656) — 옷장 탭을 카테고리 서브 칩으로 다시 세웠다.
        + 성별 토글(남자/여자)로 외형 단품을 줄 세고, `겉모습 올인원`은 둘 다에 공통으로 위에 고정한다.
      · 2027-01-02 08:08 — 세부 칩을 5칸×2줄 균등 그리드로 반듯하게 다시 세웠다(shop-paid.css `.is-look-tab`).
        1행(옷 기본): `전체 · 헤어 · 상의 · 하의 · 신발`
        2행(꾸미기·공간): `얼굴·피부 · 수염/메이크업 · 액세서리 · 사무실 · 인테리어`
        (`수염·메이크업` 칩은 성별 토글에 따라 남자는 `수염`, 여자는 `메이크업`으로 이름이 바뀐다 — 값은 그대로)
-     cats: [상품 category, 미니 필터 칩 이름] · null 이면 전체 상품 · 1개뿐이면 미니 필터 없음. */
+     cats: [상품 category(또는 famousTab 이면 등급), 미니 필터 칩 이름] · null 이면 전체 상품 · 1개 이하면 미니 필터 없음. */
+  const SHOP_DEFAULT_TAB = "재화";
   const SHOP_TABS = [
-    {id: "전체", cats: null},
     {id: "재화", cats: [["다이아 충전", "다이아"], ["골드 충전", "골드"], ["에너지 충전", "에너지"], ["뽑기 코인", "뽑기 코인"]]},
-    {id: "캐릭터·명물", cats: [["SSR 캐릭터", "SSR 캐릭터"], ["캐릭터 스킨", "캐릭터 스킨"], ["성별 변경 스킨", "성별 변경 스킨"], ["명물", "명물"]]},
+    {id: "캐릭터", cats: [["SSR 캐릭터", "SSR 캐릭터"], ["캐릭터 스킨", "캐릭터 스킨"], ["성별 변경 스킨", "성별 변경 스킨"]]},
+    {id: "명물", famousTab: true, cats: [["일반", "일반"], ["희귀", "희귀"], ["전설", "전설"]]},
     {id: "주인공 옷장", lookTab: true, cats: [["헤어", "헤어"], ["상의", "상의"], ["하의", "하의"], ["신발", "신발"],
       ["얼굴·피부", "얼굴·피부"], ["수염·메이크업", "수염"], ["SD 액세서리", "액세서리"], ["사무실 꾸미기", "사무실"], ["인테리어 소품", "인테리어"]]},
   ];
   /* 주인공 옷장 세부 칩 중 성별 토글에 따라 이름이 바뀌는 항목 — 남자는 `수염`, 여자는 `메이크업`.
      칩 값(data-shop-sub)은 상품 분류(`수염·메이크업`) 그대로라 필터는 성별과 관계없이 같다. */
   const SHOP_LOOK_GENDER_LABELS = {"수염·메이크업": {m: "수염", f: "메이크업"}};
-  let shopCategory = "전체";      /* 지금 고른 큰 탭 */
+  let shopCategory = SHOP_DEFAULT_TAB;      /* 지금 고른 큰 탭 — 상점을 처음 열면 재화 */
   let shopSubCategory = "전체";   /* 그 탭 안의 미니 필터 (없으면 "전체") */
   let shopLookGender = "";        /* 주인공 옷장 성별 토글 — "m" | "f" (처음엔 플레이어 성별로 맞춘다) */
   /* 골드 충전 수량 상한 — shopBuy 의 qty 클램프와 카드·상세 스테퍼가 함께 쓴다. */
   const GOLD_QTY_MAX = 99;
   /* 밖(상단 HUD 다이아·골드·에너지 버튼)과 개편 전 이름으로 열어도 새 4탭의 알맞은 탭·미니 필터로 연다.
      · HUD·energy.js 는 분류 이름("다이아 충전"·"골드 충전"·"에너지 충전")을 그대로 넘긴다 → 아래 cats 로 찾는다.
-     · 개편 전 탭 이름(캐릭터·꾸미기·명물)과 SKU 분류였던 "장수 스킨" 은 바로 새 탭으로 이어 준다. */
+     · 개편 전 탭 이름(캐릭터·명물·꾸미기)과 SKU 분류였던 "장수 스킨" 은 바로 새 탭으로 이어 준다.
+       (지금 `명물`·`캐릭터` 는 탭 이름 그대로라 위 SHOP_TABS 에서 먼저 잡힌다.)
+     · 없앤 `전체` 탭과 빈 값은 기본 탭(재화)으로 연다. */
   const SHOP_OLD_TAB_ALIAS = {
-    "캐릭터": {tab: "캐릭터·명물", sub: "전체"},
-    "명물": {tab: "캐릭터·명물", sub: "명물"},
-    "장수 스킨": {tab: "캐릭터·명물", sub: "캐릭터 스킨"},
-    "성별 변경 스킨": {tab: "캐릭터·명물", sub: "성별 변경 스킨"},
+    "전체": {tab: SHOP_DEFAULT_TAB, sub: "전체"},
+    "캐릭터·명물": {tab: "캐릭터", sub: "전체"},
+    "장수 스킨": {tab: "캐릭터", sub: "캐릭터 스킨"},
     "꾸미기": {tab: "주인공 옷장", sub: "전체"},
     "주인공 스킨": {tab: "주인공 옷장", sub: "전체"},
   };
@@ -12032,7 +12095,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     for (const tab of SHOP_TABS) {
       if ((tab.cats || []).some(cat => cat[0] === raw)) return {tab: tab.id, sub: raw};
     }
-    return {tab: "전체", sub: "전체"};
+    return {tab: SHOP_DEFAULT_TAB, sub: "전체"};
   }
   /* 상품 그림 노드 — 상점 카드·상세 팝업과, 2027-01-01 구매 완료 팝업(showShopBoughtPopup)이 같이 쓴다.
      원래 renderShop 안에 있던 것을 shopBuy 에서도 부를 수 있게 밖으로 꺼냈다. */
@@ -12135,7 +12198,7 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     /* 상세 팝업이 떠 있던 채로 다시 그리면 닫는다(구매 후 render() 등). */
     dialog.querySelectorAll(":scope > .shop-detail-layer").forEach(layer => layer.remove());
     dialog.classList.remove("has-shop-detail");
-    if (!SHOP_TABS.some(tab => tab.id === shopCategory)) { shopCategory = "전체"; shopSubCategory = "전체"; }
+    if (!SHOP_TABS.some(tab => tab.id === shopCategory)) { shopCategory = SHOP_DEFAULT_TAB; shopSubCategory = "전체"; }
     let activeTab = SHOP_TABS.find(tab => tab.id === shopCategory) || SHOP_TABS[0];
     if (!activeTab.cats || activeTab.cats.length <= 1) shopSubCategory = "전체";
     else if (shopSubCategory !== "전체" && !activeTab.cats.some(cat => cat[0] === shopSubCategory)) shopSubCategory = "전체";
@@ -12189,9 +12252,11 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
        분류명·긴 설명·테스트 안내는 카드에서 빼고 상세 팝업에 둔다.
        opts.pinned — 성별·카테고리 공통으로 맨 위에 걸리는 가로 카드(겉모습 올인원). */
     function buildCard(product, opts = {}) {
-      const card = node("li", "", "shop-product" + (product.kind ? " is-paid kind-" + product.kind : "") + (opts.pinned ? " is-pinned" : ""));
+      const card = node("li", "", "shop-product" + (product.kind ? " is-paid kind-" + product.kind : "") + (opts.pinned ? " is-pinned" : "")
+        + (product.kind === "famous" ? " is-famous is-grade-" + famousGradeClass(product.grade) : ""));
       card.setAttribute("data-shop-sku", product.kind ? product.id : "");
       card.setAttribute("data-shop-cat", product.category || "");
+      if (product.kind === "famous") card.setAttribute("data-shop-grade", product.grade || "");
       if (product.lookGender) card.setAttribute("data-shop-look-gender", product.lookGender);
       if (product.lookGroup) card.setAttribute("data-shop-look-group", product.lookGroup);
       let skinGrade = 0;
@@ -12207,7 +12272,18 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       main.setAttribute("data-shop-open", product.kind ? product.id : (product.name || ""));
       main.setAttribute("aria-label", (product.name || "상품") + " 상세 보기");
       const info = node("div", "", "shop-product-info");
-      info.append(node("h4", product.name));
+      const nameEl = node("h4", product.name);
+      if (product.kind === "famous") nameEl.title = product.name;   /* 좁은 카드에서 이름이 잘려도 title 로 전문을 남긴다 */
+      info.append(nameEl);
+      /* 명물 카드 — 등급 칩(일반/희귀/전설 색 구분) + 주인·장착 효과 짧은 한 줄 */
+      if (product.kind === "famous") {
+        info.append(node("em", product.grade, "item-grade shop-famous-chip g-" + famousGradeClass(product.grade)));
+        if (product.famousLine) {
+          const line = node("small", product.famousLine, "shop-famous-line");
+          line.title = product.famousLine;
+          info.append(line);
+        }
+      }
       if (skinGrade) info.append(node("span", product.char + " · " + rankUpLabel(skinGrade), "shop-rank-chip " + rankUpClass(skinGrade)));
       /* 개별 외형 단품 — 이름 밑에 작은 성별 쩜(전체 탭에서도 남/여 구분이 되게) */
       if (product.kind === "look" && product.lookItem) {
@@ -12246,8 +12322,11 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
       artWrap.append(productArtNode(product));
       card.append(closeBtn, artWrap,
         node("span", product.catLabel || product.category, "shop-detail-cat"),
-        node("h3", product.name, "shop-detail-name"),
-        node("p", product.description || product.desc || "", "shop-detail-desc"));
+        node("h3", product.name, "shop-detail-name"));
+      if (product.kind === "famous") {
+        card.append(node("em", product.grade + " 명물", "item-grade shop-detail-grade g-" + famousGradeClass(product.grade)));
+      }
+      card.append(node("p", product.description || product.desc || "", "shop-detail-desc"));
       if (product.kind === "skin") {
         const grade = rankUpGradeOf(liveBusiness, product.char);
         card.append(node("span", product.char + " · " + rankUpLabel(grade), "shop-rank-chip shop-detail-rank " + rankUpClass(grade)));
@@ -12293,9 +12372,14 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     }
 
     function visibleProducts() {
-      if (shopCategory === "전체") return products;
       const cats = activeTab.cats || [];
       let list = products;
+      if (activeTab.famousTab) {
+        /* 명물 탭 — 명물 141종만. 전체(필터 없음)는 등급 순(일반 → 희귀 → 전설)으로 정리해 보여 준다. */
+        const gradeOrder = {일반: 0, 희귀: 1, 전설: 2};
+        list = list.filter(product => product.kind === "famous")
+          .slice().sort((a, b) => (gradeOrder[a.grade] || 0) - (gradeOrder[b.grade] || 0));
+      }
       if (activeTab.lookTab) {
         /* 주인공 옷장 탭 — 겉모습 올인원은 위 고정 카드로 빠지고(공통), 나머지는 성별 토글로 거른다.
            피부처럼 남녀 공용(lookGender:"shared")인 단품·SD 액세서리·사무실·인테리어는 둘 다에 보인다. */
@@ -12309,8 +12393,10 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
           : 9999;
         list = list.slice().sort((a, b) => rankOf(a) - rankOf(b));
       }
-      if (shopSubCategory !== "전체") return list.filter(product => product.category === shopSubCategory);
-      return list.filter(product => cats.some(cat => cat[0] === product.category));
+      /* 명물 탭의 서브 칩 값은 상품 category("명물")가 아니라 등급(일반/희귀/전설)이다. */
+      const subValueOf = product => activeTab.famousTab ? (product.grade || "") : product.category;
+      if (shopSubCategory !== "전체") return list.filter(product => subValueOf(product) === shopSubCategory);
+      return list.filter(product => cats.some(cat => cat[0] === subValueOf(product)));
     }
     function paintGrid() {
       const visible = visibleProducts();
@@ -15349,16 +15435,10 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     }
     body.append(roster);
 
-    // 순위표에서만 세력 이름을 사용한다. 기존 저장 데이터와 스카우트 정보는 유지한다.
+    // 순위표도 건물 이름은 지역명(낙양 타워·성도 빌딩·건업 센터·업성 빌딩·장안 타워·형주 센터)을 그대로 쓴다.
     const namhwaValue = 2_000_000_000;
-    const rankNames = {
-      wei: "위 건물", shu: "촉 건물", wu: "오 건물",
-      warlord: "군웅 건물 1호", warlord2: "군웅 건물 2호", warlord3: "군웅 건물 3호",
-    };
     const entries = [{...namhwa, owner: "남화노선", value: namhwaValue, assets: namhwaValue, sales: 16_000_000},
-      player, ...board.map(rival => ({
-      ...rankEntry(rival), name: rankNames[rival.key] || rival.faction + " 건물",
-    }))]
+      player, ...board.map(rival => rankEntry(rival))]
       .sort((a, b) => b.assets - a.assets);
     body.append(node("h3", "총자산 순위", "panel-section-title"));
     body.append(node("p", "라이벌 건물 가치와 매출은 게임 내 예시 수치입니다.", "market-hint"));
