@@ -17043,7 +17043,19 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     avatarButton.append(avatar(person.name));
     avatarButton.addEventListener("click", event => {
       event.stopPropagation();
-      openInfluencerPortrait(person, {trigger: avatarButton});
+      const showProfile = () => openInfluencerPortrait(person, {trigger: avatarButton});
+      if (eventBooking || person.name !== "하윤") return showProfile();
+      SGBShowInstaDM({
+        name: person.name,
+        photo: "assets/blogger/hayun.webp",
+        messages: [
+          {sent: "하윤 님, 매장을 800곳이나 다니셨다면서요? 우리 가게에 오시면 뭘 먼저 보실 거예요?"},
+          "저는 손님들이 제일 많이 찾는 메뉴부터 먹어 봐요 😊",
+          "그런데 제가 더 궁금한 건 따로 있어요. 사장님이 제일 자신 있는 메뉴는 뭐예요? 👀"
+        ],
+        button: "하윤 프로필 보기",
+        onClose: showProfile
+      });
     });
     /* 2026-12-31 — 3장 s3-2 '하윤 만남' 진행 중: 하윤 프로필(큰 초상) 버튼 펄스. */
     if (person.name === "하윤" && qpulse("s3-2")) avatarButton.classList.add("is-qpulse");
@@ -26153,8 +26165,15 @@ function SGBShowInstaDM(opts) {
     }
     const bubble = document.createElement("p");
     bubble.className = "sgb-insta-dm-bubble";
-    bubble.textContent = String(text || "");
-    row.append(mini, bubble);
+    if (text && typeof text.sent === "string") {
+      row.style.justifyContent = "flex-end";
+      bubble.style.cssText = "background:linear-gradient(125deg,#7246de,#ae31b2);color:white;border-radius:16px 16px 4px 16px";
+      bubble.textContent = text.sent;
+      row.append(bubble);
+    } else {
+      bubble.textContent = String(text || "");
+      row.append(mini, bubble);
+    }
     thread.append(row);
   });
   const stamp = document.createElement("div");
@@ -26178,6 +26197,12 @@ function SGBShowInstaDM(opts) {
   btn.setAttribute("data-insta-dm-continue", "1");
   btn.textContent = opts.button || "답장하기 · 계속";
   btn.addEventListener("click", finish);
+  if (messages.some(message => message && typeof message.sent === "string")) {
+    phone.style.cssText = "display:flex;flex-direction:column;max-height:100%";
+    thread.style.cssText = "overflow-y:auto;min-height:0;overscroll-behavior:contain";
+    btn.style.flexShrink = "0";
+    backdrop.addEventListener("click", event => event.stopPropagation());
+  }
   phone.append(status, head, thread, compose, btn);
   backdrop.append(phone);
   backdrop.addEventListener("keydown", function (event) {
