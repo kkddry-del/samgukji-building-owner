@@ -2658,9 +2658,9 @@
       postButton.type = "button";
       /* 2026-12-29 (qpulse-1229) — 1장 s1-8 [점장 배치] · 2장 s2-6 [점장 배치]/[변경] 진행 중이면 펄스. */
       var hintManager = !isVice ? managerHintName(business, level, store) : "";
-      if (hintManager) {
+      if (hintManager || (!isVice && level === 2 && !store.manager && questPulse("s3-6"))) {
         postButton.classList.add("is-qpulse");
-        postButton.setAttribute("data-quest-manager-hint", hintManager);
+        if (hintManager) postButton.setAttribute("data-quest-manager-hint", hintManager);
         window.requestAnimationFrame(function () {
           if (postButton.isConnected) postButton.scrollIntoView({ block: "center" });
         });
@@ -2848,7 +2848,10 @@
       /* 2026-12-29 현민 님 — 1장 s1-10 '서하를 알바 자리에 앉히기' 진행 중: 1층 매장의 [직원 배치]가 깜빡인다. */
       if (level === 1 && seohaPartQuestActive(business)) open.classList.add("is-seoha-hint");
       /* 2026-12-29 (qpulse-1229) — 2장 s2-6 진행 중 2층에 직원이 1명도 없으면 [직원 배치]도 깜빡인다. */
-      if (level === 2 && questPulse("s2-6") && floor2StaffPending(business, store)) {
+      var staffOnFloor2 = Math.max(Math.max(0, Math.floor(Number(store.staffAssigned) || 0)),
+        (Array.isArray(business.namedStaff) ? business.namedStaff : []).filter(function (person) { return person && Number(person.floor) === 2; }).length);
+      if (level === 2 && ((questPulse("s2-6") && floor2StaffPending(business, store))
+        || (questPulse("s3-6") && Boolean(store.manager) && staffOnFloor2 < 1))) {
         open.classList.add("is-qpulse");
         window.requestAnimationFrame(function () {
           if (open.isConnected) open.scrollIntoView({ block: "center" });
