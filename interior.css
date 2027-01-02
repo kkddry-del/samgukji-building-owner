@@ -2043,3 +2043,9 @@
   box-shadow:0 2px 3px #17386530;
 }
 .int-assignment-draw:active{ background:#154788; }
+
+/* 3장 7화: 방문한 주인공의 메뉴에서 회식비 지급 버튼 안내. */
+.int-owner-menu .int-owner-btn.bonus.is-dining-pulse { animation:intVisitPulse 1.05s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .int-owner-menu .int-owner-btn.bonus.is-dining-pulse { animation:none; outline:2.5px solid #b6842d; outline-offset:2px; }
+}
