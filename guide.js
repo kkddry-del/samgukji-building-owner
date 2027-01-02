@@ -1983,6 +1983,24 @@
       for (var pqi = 0; pqi < preQuests.length; pqi += 1) {
         if (!preQuests[pqi].cleared) { preNext = preQuests[pqi]; break; }
       }
+      // 4장 2화 수락 카드 직전, 1+1 행사에서 옆 부지 매입으로 이어지는 한 장면.
+      if (preNext && preNext.id === "s4-2" && !preNext.started && !preNext.locked) {
+        var lotBiz = getBusiness();
+        if (lotBiz && !guideStateOf(lotBiz).seen.lotForSale) {
+          mark("lotForSale");
+          storyNext = {kind: "chapter", chapter: pres.n, review: review};
+          if (playStory([{
+            char: "노식", badge: "스토리 · 4장", title: "옆 땅에 붙은 팻말",
+            lines: [
+              {who: "노식", text: "오늘 1+1 행사 줄이 옆 공터까지 이어졌어요. 그런데 거기 새로 붙은 팻말 보셨어요?"},
+              {who: "주인공", text: "아까 줄 정리하다 봤어요. 저 땅을 판다면서요? 저기 작은 가게 하나 내면 딱 좋겠던데요."},
+              {who: "노식", text: "그럴 줄 알고 물어봤죠. 한 칸에 3,000만 원이래요. 같이 부동산에 가 보실래요?"}
+            ],
+            button: "다음"
+          }], info)) return;
+          storyNext = null;
+        }
+      }
       if (preNext && preNext.id === "s1-9") {
         var preBiz = getBusiness();
         var preSeen = preBiz ? guideStateOf(preBiz).seen : null;
@@ -2823,7 +2841,7 @@
         var showChapterCard = function () {
           var now = getBusiness();
           var cardPres = chapterPresentation(next.chapter, now) || pres;
-          renderQuest(cardPres, infoForName(cardPres.guide || GUIDE_NAME));
+          renderQuest(cardPres, infoForName(cardPres.guide || GUIDE_NAME), next.review);
         };
         /* 2026-12-25 현민 님 — 1장 '아버지의 유산' 장면([계속]) 직후, 남화노선의 아버님 부조금 3,000만 원
            안내 창을 1회 띄운 뒤 [확인]을 누르면 1장 스토리 퀘스트 카드로 이어진다.
