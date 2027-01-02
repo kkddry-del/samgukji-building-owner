@@ -699,7 +699,7 @@
       /* 2026-12-22 현민 님 확정 — 3장(건물의 부활) 새 흐름 7단계(id s3-1~s3-7 유지):
          1 장사 부진(3장 진입 장면) → 2 하윤 만남(광고모델 섭외 창에서 하윤 프로필 보기 · 2026-12-31 변경)
          → 3 하윤 고용(광고 모델 계약) → 4 광고 모델 문의(광고 문의 → 광고 협찬 1회 · 2026-12-31 기존 '직원 1명 더 뽑기'에서 변경)
-         → 5 앞마당 행사(행사·이벤트 → 광장 행사 설치) → 6 1층 부점장 배치
+         → 5 앞마당 행사(행사·이벤트 → 광장 행사 설치) → 6 2층 점장·직원 배치
          → 7 2층 직원 1명 더(2층 직원 +2명, 이번 장 직원 뽑기 1회).
          기존 3장 흐름(두 번째 불 · 셋이 된 가게 · 텃밭 수확 · 첫 명물 · 상점 · 광고모델 · 인터뷰)은 폐기.
          서브 b3-1~b3-3 은 그대로 둔다. */
@@ -776,10 +776,11 @@
         },
         {
           id: "s3-6",
-          title: "1층 부점장 배치",
-          go: "staff",
-          desc: "1층 매장의 부점장 자리에 점장을 배치한다.",
-          cond: {kind: "viceFloor", floor: 1},
+          title: "2층 점장·직원 배치",
+          go: "floor2",
+          desc: "2층 매장에 점장 1명과 직원 1명을 배치한다.",
+          cond: {kind: "floorManager", floor: 2},
+          more: [{kind: "floorStaff", floor: 2, n: 1}],
           cash: 300000,
           exp: 200,
           coin: {kind: "staff", n: 1}
@@ -4113,6 +4114,11 @@
     if (!story.achieved || typeof story.achieved !== "object" || Array.isArray(story.achieved)) story.achieved = {};
     story.cleared.forEach(function (id) { story.achieved[id] = true; });
     story.subs.forEach(function (id) { story.achieved[id] = true; });
+    /* 3장 6화의 기존 부점장 조건으로 달성된 미수령 기록만 한 번 재판정한다. */
+    if (story.s36FloorCrew20270102 !== true) {
+      if (story.cleared.indexOf("s3-6") < 0) delete story.achieved["s3-6"];
+      story.s36FloorCrew20270102 = true;
+    }
     /* 2026-12-31 — s3-2 '하윤 만남' 완료 조건이 '섭외 화면 열기(대화 비트)'에서 '하윤 프로필 보기'로 바뀌었다.
        아직 보상받지 않은(cleared 에 없는) s3-2 에 예전 조건으로 찍힌 달성 래치가 남아 있으면 지운다 —
        이제 하윤 프로필을 열어야 [완료]가 된다. (프로필을 이미 열었으면 달성 래치도 그대로 유효) */
@@ -5123,6 +5129,13 @@
     if (employees.length && employees.indexOf(vice) < 0) return "";
     return vice;
   }
+  function floorManagerName(business, floorNo) {
+    var floor = floorsOf(business)[Math.max(0, Math.floor(Number(floorNo) || 1) - 1)];
+    if (!floor || !floor.shop || floor.building) return "";
+    var manager = typeof floor.manager === "string" ? floor.manager : "";
+    var employees = Array.isArray(business && business.employees) ? business.employees : [];
+    return manager && (!employees.length || employees.indexOf(manager) >= 0) ? manager : "";
+  }
   function floorStaffCount(business, floorNo) {
     var floors = floorsOf(business);
     var idx = Math.max(0, Math.floor(Number(floorNo) || 1) - 1);
@@ -6131,6 +6144,7 @@
       case "modelName": return modelNamed(business, cond.name || "");
       case "chapterEvent": return chapterEventProgressOf(business, cond, questId) >= (cond.n || 1);
       case "viceFloor": return Boolean(floorViceName(business, cond.floor));
+      case "floorManager": return Boolean(floorManagerName(business, cond.floor));
       case "floorStaff": return floorStaffCount(business, cond.floor) >= (cond.n || 1);
       /* 2026-12-26 — 5장 '반갑지 않은 손님': 장보·장량 퇴치(banish) · 남화 본사 1층 로비(namhwaLobby) · 1층 더 증축(expansion) */
       case "banish": {
@@ -6421,6 +6435,11 @@
       case "viceFloor": {
         var fvName = floorViceName(business, cond.floor);
         now = fvName ? (cond.floor || 1) + "층 부점장 " + fvName + " 배치 완료" : (cond.floor || 1) + "층 부점장 미배치";
+        break;
+      }
+      case "floorManager": {
+        var fmName = floorManagerName(business, cond.floor);
+        now = (cond.floor || 1) + "층 점장 " + (fmName ? fmName + " 배치 완료" : "미배치");
         break;
       }
       case "floorStaff": now = (cond.floor || 1) + "층 직원 " + Math.min(floorStaffCount(business, cond.floor), cond.n || 1) + "/" + (cond.n || 1) + "명"; break;
@@ -7909,6 +7928,7 @@
       case "modelName": return modelNamed(business, cond.name || "") ? "1/1" : "0/1";
       case "chapterEvent": return Math.min(chapterEventProgressOf(business, cond, questId), cond.n || 1) + "/" + (cond.n || 1);
       case "viceFloor": return floorViceName(business, cond.floor) ? "1/1" : "0/1";
+      case "floorManager": return floorManagerName(business, cond.floor) ? "1/1" : "0/1";
       case "floorStaff": return Math.min(floorStaffCount(business, cond.floor), cond.n || 1) + "/" + (cond.n || 1);
       /* 2026-12-26 — 5장 '반갑지 않은 손님' */
       case "banish": {
@@ -8045,6 +8065,7 @@
       case "modelName": return (cond.name || "광고 모델") + " 계약하기";
       case "chapterEvent": return chapterEventCondText(cond) + " " + n + "회 열기";
       case "viceFloor": return (cond.floor || 1) + "층 부점장 배치하기";
+      case "floorManager": return (cond.floor || 1) + "층 점장 1명 배치하기";
       case "floorStaff": return (cond.floor || 1) + "층 직원 " + n + "명 배치하기";
       /* 2026-12-26 — 5장 '반갑지 않은 손님' */
       case "banish": return (Array.isArray(cond.who) && cond.who.length ? cond.who.join(" · ") : "침입자") + " 퇴치하기";
@@ -8082,7 +8103,7 @@
     switch (cond.kind) {
       case "draw": case "chapterDraw": return {panel: cond.target === "staff" ? "staffHire" : "hire"};
       case "check": return {panel: cond.key === "secretaryHire" ? "office" : cond.key === "wages" ? "owner-profile" : cond.key};
-      case "viceFloor": case "floorStaff": return {panel: "floor" + cond.floor};
+      case "viceFloor": case "floorManager": case "floorStaff": return {panel: "floor" + cond.floor};
       case "haveItems": return {panel: "ingredient", marketItem: cond.items?.[0]?.key};
       case "beat": return {panel: cond.key === "notebookFound" ? "myeongmul" : "floor2"};
       /* 2026-12-31 — 3장 s3-2 '하윤 만남' · s3-4 '광고 모델 문의' */
