@@ -7033,6 +7033,9 @@ function payStoreBonus(business, store) {
   try {
     if (window.SGBQuestStory && typeof window.SGBQuestStory.noteBeat === "function") {
       window.SGBQuestStory.noteBeat("diningTreat", business);
+      /* 지급이 성공한 실제 매장만 3장 7화 층별 조건에 기록한다. */
+      var paidFloor = Array.isArray(business.floors) ? business.floors.indexOf(store) + 1 : 0;
+      if (typeof window.SGBQuestStory.recordDiningPayment === "function") window.SGBQuestStory.recordDiningPayment(business, paidFloor);
     }
   } catch (error) { /* 기록은 다음 지급에서 다시 */ }
   return "paid";
@@ -10205,8 +10208,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
         step.type = "button";
         step.setAttribute("aria-label", label + " 배치 " + title + (add ? " 늘리기" : " 줄이기"));
         step.disabled = add ? !free || (!next && !anonymous) : !count;
-        /* 2026-12-29 (qpulse-1229) — 3장 s3-7 '2층 직원 1명 더' 진행 중: 2층 직원 + 버튼 펄스. */
-        if (add && !part && level === 2 && ((count < 2 && qpulse("s3-7")) || (count < 1 && qpulse("s3-6")))) step.classList.add("is-qpulse");
+        /* 3장 6화 직원 조건만 직원 + 버튼을 안내한다. */
+        if (add && !part && level === 2 && count < 1 && qpulse("s3-6")) step.classList.add("is-qpulse");
         step.addEventListener("click", () => {
           const person = add ? next : (part && extra > 0 ? null : assigned.at(-1));
           if (person) {
