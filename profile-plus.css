@@ -2494,7 +2494,7 @@
 .ev-shortage.is-short { background: #ffe9e0; color: #94301b; border: 1px solid #dba38e; }
 .ev-shortage.is-shake { animation: ev-shake .34s; }
 @keyframes ev-shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-3px)} 75%{transform:translateX(3px)} }
-.ev-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
+.ev-actions { display: flex; justify-content: center; margin-top: 8px; }
 #betaPanel .ev-craft { min-width: 116px; min-height: 44px; padding: 6px 16px; border-radius: 12px; font-size: 14px; font-weight: 900; border: 1px solid #1c6f68; background: linear-gradient(#3fb5aa,#22867d); color: #fffdf3; box-shadow: 0 2px 0 #155e57; }
 #betaPanel .ev-craft:active { transform: translateY(1px); }
 #betaPanel .ev-craft:disabled { background: linear-gradient(#cfc7b5,#b5ab96); border-color: #9c917b; color: #6d6555; box-shadow: none; opacity: 1; }
