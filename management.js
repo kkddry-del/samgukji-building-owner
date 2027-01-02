@@ -7278,7 +7278,9 @@ const CHAR_SKINS = [
       · 5차-A 5종: 간옹 · 감택 · 고옹 · 공융 · 곽사(모두 남→여).
       · 5차-B 5종: 곽회 · 관평 · 관흥 · 기령 · 노식(모두 남→여).
       · 6차-A 5종: 뇌동 · 동윤 · 마대 · 마등 · 마량(모두 남→여).
-      · 6차-B 5종: 만총 · 맹획 · 문빙 · 문추 · 미축(모두 남→여). */
+      · 6차-B 5종: 만총 · 맹획 · 문빙 · 문추 · 미축(모두 남→여).
+      · 7차-A 5종: 반장 · 비의 · 서성 · 서황 · 손건(모두 남→여).
+      · 7차-B 5종: 손견 · 손환 · 순유 · 악진 · 안량(모두 남→여). */
 const TS_SKINS = [
   {id: "ts_zhuge", char: "제갈량", name: "제갈량 · TS 에디션",
     desc: "반묶음 검은 머리와 둥근 안경은 그대로, 감청 정장을 멋지게 차려입은 청년 학사. 백우선의 차분한 카리스마를 날렵한 남성미로.",
@@ -7522,6 +7524,52 @@ const TS_SKINS = [
     desc: "갈색 웨이브 머리에 환한 미소, 초록색 정장에 흰 셔츠·금빛 넥타이. 손에 든 반짝이는 금화. 크라우드펀딩·엔젤투자 하우스를 이끄는 여성 대표 — 돈은 대주되 장부는 한 푼도 틀리지 않는 원칙은 그대로다.",
     price: 290, image: "assets/skins/미축-ts.webp",
     fullImage: "assets/skins/미축-ts-full.webp", sdImage: "assets/skins/미축-ts-sd.webp"},
+  /* 2027-01-02 7차-A 5종 (반장·비의·서성·서황·손건) — 원본 모두 남성이라 여성 TS 로 반전.
+     경매 창고·스페셜티 커피 로스터리·방범설비 작업장·셀프창고 복도·법무 서재라는 원본 배경과 복장·소품은 그대로 두고 성별만 바꿨다.
+     비의·손건은 전신 원본이 없어 TS 초상 기준으로 전신을 새로 그렸다. */
+  {id: "ts_panzhang", char: "반장", name: "반장 · TS 에디션",
+    desc: "어깨까지 흩날리는 볼륨 있는 흑발 웨이브와 짙은 눈썹, 자신만만한 미소. 검은 가죽 바이커 재킷에 검은 셔츠·금목걸이, 손에 든 경매 망치. 빚쟁이 물건도 척 찾아내는 여성 경매 대행업 사장 — 돈 앞에서 눈이 뒤집힌다는 평은 그대로다.",
+    price: 290, image: "assets/skins/반장-ts.webp",
+    fullImage: "assets/skins/반장-ts-full.webp", sdImage: "assets/skins/반장-ts-sd.webp"},
+  {id: "ts_feiyi", char: "비의", name: "비의 · TS 에디션",
+    desc: "어깨 아래로 물결치는 밤갈색 긴 웨이브 머리에 둥근 금테 안경, 다정한 미소. 흰 셔츠에 파란 데님 앞치마를 두르고 핸드드립 커피를 내리는 여성 로스터리 대표 — 사장과 직원 사이에서 균형을 맞추는 감각은 그대로다.",
+    price: 290, image: "assets/skins/비의-ts.webp",
+    fullImage: "assets/skins/비의-ts-full.webp", sdImage: "assets/skins/비의-ts-sd.webp"},
+  {id: "ts_xusheng", char: "서성", name: "서성 · TS 에디션",
+    desc: "높이 묶은 검은 머리와 옆으로 넘긴 앞머리, 작은 링 귀걸이. 올리브색 작업 셔츠에 공구 벨트·가죽 장갑을 낀 채 잔뜩 찌푸린 여성 방범설비 업체 사장 — 자기 구역을 지키는 일에는 협상이 없다.",
+    price: 290, image: "assets/skins/서성-ts.webp",
+    fullImage: "assets/skins/서성-ts-full.webp", sdImage: "assets/skins/서성-ts-sd.webp"},
+  {id: "ts_xuhuang", char: "서황", name: "서황 · TS 에디션",
+    desc: "짧게 다듬은 흑발 픽시 컷에 작은 귀걸이, 해맑은 웃음. 남색 작업 셔츠 위 회색 티에 카고 바지·황토색 작업화, 손에 쥔 열쇠 꾸러미. 셀프창고 복도를 군대식으로 정리하는 여성 사장 — 맡은 일은 끝까지 해내는 규율은 그대로다.",
+    price: 290, image: "assets/skins/서황-ts.webp",
+    fullImage: "assets/skins/서황-ts-full.webp", sdImage: "assets/skins/서황-ts-sd.webp"},
+  {id: "ts_sunqian", char: "손건", name: "손건 · TS 에디션",
+    desc: "단정하게 묶은 갈색 낮은 포니테일과 둥근 호박테 안경, 작고 진중한 미소. 남색 정장에 흰 셔츠·버건디 넥타이, 계약서가 뜬 태블릿을 든 여성 계약변호사 — 말솜씨로 위기를 넘기지만 큰일 앞에서는 잔뜩 겁을 먹는 버릇은 그대로다.",
+    price: 290, image: "assets/skins/손건-ts.webp",
+    fullImage: "assets/skins/손건-ts-full.webp", sdImage: "assets/skins/손건-ts-sd.webp"},
+/* 2027-01-02 7차-B 5종 (손견·손환·순유·악진·안량) — 원본 모두 남성이라 여성 TS 로 반전.
+     호텔 로비·호텔 프론트 데스크·세무 사무실·물류 창고·푸드트럭이라는 원본 배경과 복장·소품은 그대로 두고 성별만 바꿨다.
+     안량은 전신 원본이 없어 TS 초상 기준으로 6등신 전신을 새로 그렸다. */
+  {id: "ts_sunjian", char: "손견", name: "손견 · TS 에디션",
+    desc: "윤기 흐르는 검은 웨이브 단발과 여유로운 미소, 검은 정장에 흰 셔츠·남색 넥타이와 금빛 라펠 핀. 손에 황금 열쇠를 든 우아한 중년 여성 호텔 사장 — 만실인 날에도 단골이 묵을 방은 찾아내는 노련함은 그대로다.",
+    price: 290, image: "assets/skins/손견-ts.webp",
+    fullImage: "assets/skins/손견-ts-full.webp", sdImage: "assets/skins/손견-ts-sd.webp"},
+  {id: "ts_sunhuan", char: "손환", name: "손환 · TS 에디션",
+    desc: "풍성하게 올려 넘긴 흑발과 초롱초롱한 갈색 눈망울, 앙증맞은 미소. 흰 셔츠에 검은 조끼·검정 넥타이, 금빛 명찰을 단 귀여운 여성 프론트 매니저 — 체크아웃하는 손님께 다음 체크인 날짜를 받아 두는 센스는 그대로다.",
+    price: 290, image: "assets/skins/손환-ts.webp",
+    fullImage: "assets/skins/손환-ts-full.webp", sdImage: "assets/skins/손환-ts-sd.webp"},
+  {id: "ts_xunyou", char: "순유", name: "순유 · TS 에디션",
+    desc: "가지런한 검은 보브 단발에 둥근 안경, 차분한 미소. 회색 니트 조끼에 흰 셔츠·검정 넥타이를 매고 베이지 서류철을 안은 여성 세무사 — 희망 연봉이 세전인지 캐묻는 꼼꼼함은 그대로다.",
+    price: 290, image: "assets/skins/순유-ts.webp",
+    fullImage: "assets/skins/순유-ts-full.webp", sdImage: "assets/skins/순유-ts-sd.webp"},
+  {id: "ts_yuejin", char: "악진", name: "악진 · TS 에디션",
+    desc: "짧게 깎은 흑발 스포츠머리에 이마의 작은 흉터, 활짝 웃는 큰 입과 금빛 링 귀걸이. 남색 누빔 조끼에 회색 긴팔 셔츠, 장갑 낀 손에 클립보드를 든 다부진 여성 인력공급 사장 — 내일부터 몇 명이 필요하든 척척 셈해 내는 배포는 그대로다.",
+    price: 290, image: "assets/skins/악진-ts.webp",
+    fullImage: "assets/skins/악진-ts-full.webp", sdImage: "assets/skins/악진-ts-sd.webp"},
+  {id: "ts_yanliang", char: "안량", name: "안량 · TS 에디션",
+    desc: "붉은 반다나로 묶어 올린 갈색 삐죽머리와 환한 웃음, 검은 앞치마에 검은 티셔츠. 불이 붙은 뒤집개를 든 채 푸드트럭 앞에 선 여성 수제버거 셰프 — 첫 주문은 자기가 나서겠다는 패기는 그대로다.",
+    price: 290, image: "assets/skins/안량-ts.webp",
+    fullImage: "assets/skins/안량-ts-full.webp", sdImage: "assets/skins/안량-ts-sd.webp"},
 
 ];
 /* ③-0 다이아 충전(원 결제 · 반복 구매) — 2026-12-19 현민 님 "다이아를 현금으로 살 수 있게".
