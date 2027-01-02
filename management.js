@@ -19687,13 +19687,13 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     row.append(side);
     section.append(row);
 
-    /* 2026-12-27 추가 — 사원증 2종(알바 전용 콘셉트 · 전 캐릭터 착용) — 펫 6종 아래 한 줄.
+    /* 2026-12-27 추가 — 사원증 2종(직책별 콘셉트 · 전 캐릭터 착용) — 펫 6종 아래 한 줄.
        한 사람에 한 개: 같은 사원증을 다시 누르면 해제, 다른 사원증을 누르면 교체. */
     const badgeBox = node("div", "", "sst-acc-badges");
     const badgeHead = node("div", "", "sst-acc-badges-head");
-    badgeHead.append(node("b", "사원증 2종", "sst-acc-badges-title"),
-      node("span", "알바 전용", "sst-acc-concept"),
-      node("small", "전 캐릭터 착용", "sst-acc-badges-note"));
+    badgeHead.append(node("b", "신분증", "sst-acc-badges-title"),
+      node("span", "직책별", "sst-acc-concept"),
+      node("small", "점장·부점장 / 직원·알바", "sst-acc-badges-note"));
     const badgeRow = node("div", "", "sst-acc-badge-row");
     badgeBox.append(badgeHead, badgeRow);
     section.append(badgeBox);
@@ -19741,7 +19741,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         notice.textContent = names.join(" · ") + " 착용 중"
           + (badge ? (badge.item === "manager_id" ? " — 배치된 매장 매출 +1% 적용 중" : " — 성실 +1 적용 중")
             : drink ? (drink.steam ? " — 머그컵 위로 김이 피어오릅니다" : " — 컵이 SD 손을 가립니다")
-              : " — 알바 전용 콘셉트, 전 캐릭터가 달 수 있습니다");
+              : " — 배치 직책에 맞춰 착용합니다");
       } else if (!acc.isUnlocked(business, "pet") && !acc.isUnlocked(business, "badge") && !acc.isUnlocked(business, "drink")) {
         notice.textContent = "유료 액세서리입니다 · [구매] 후 칸을 누르면 펫·사원증·컵을 착용할 수 있습니다";
       } else if (!acc.canDrink(info.name)) {
@@ -19828,7 +19828,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
     function buildBadges() {
       badgeRow.replaceChildren();
       const wornBadge = acc.stateOf(business, info.name).badge || "";
+      const assigned = acc.assignedBadge?.(business, info.name);
       for (const badge of acc.BADGES) {
+        if (assigned && assigned !== badge.item) continue;
         const unlocked = acc.isUnlocked(business, badge.item);
         const active = wornBadge === badge.item;
         if (!unlocked) {
@@ -19872,9 +19874,9 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         btn.setAttribute("data-badge-slot", badge.item);
         btn.setAttribute("data-badge-name", badge.name);
         btn.setAttribute("aria-pressed", String(active));
-        btn.setAttribute("aria-label", info.name + " " + badge.name + " · " + badge.effectText + " · 알바 전용 · "
+        btn.setAttribute("aria-label", info.name + " " + badge.name + " · " + badge.effectText + " · "
           + (active ? "착용 중 · 눌러서 해제" : "가슴에 달기"));
-        btn.title = badge.name + " · " + badge.effectText + (active ? " · 착용 중 (누르면 해제)" : " · 알바 전용 · 전 캐릭터 착용 가능");
+        btn.title = badge.name + " · " + badge.effectText + (active ? " · 착용 중 (누르면 해제)" : " · 착용 가능");
         const thumb = node("span", "", "acc-badge-thumb");
         const tImg = document.createElement("img");
         tImg.src = badge.image;
@@ -19883,7 +19885,7 @@ ${Array.from({length:8},(_,i)=>'<path d="M25 '+(29+i*5)+'l21 5 13-7" stroke="#16
         thumb.append(tImg);
         const textBox = node("span", "", "acc-badge-text");
         /* 사원증 카드에 효과를 함께 적는다 — 일반 사원증 성실 +1 · 점장 사원증 매출 +1% */
-        const stateText = active ? "착용 중 · " + badge.effectText : "알바 전용 · " + badge.effectText;
+        const stateText = active ? "착용 중 · " + badge.effectText : "" + badge.effectText;
         textBox.append(node("b", badge.label, "acc-badge-label"),
           node("small", stateText, "acc-badge-state"));
         btn.append(thumb, textBox, node("span", active ? "✓" : "", "acc-pet-slot-check"));
