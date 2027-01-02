@@ -3637,23 +3637,56 @@
         if (actor.spendFloat === el) actor.spendFloat = null;
       }, 1800);
     }
+    var DINING_THANKS = [
+      "잘 먹겠습니다!", "맛있게 먹고 올게요!", "덕분에 오늘 저녁이 기대돼요!",
+      "다 같이 맛있는 거 먹고 올게요!", "저희 챙겨 주셔서 감사해요!",
+      "덕분에 힘이 나요!", "오늘 회식 정말 기대돼요!", "다 같이 즐겁게 다녀올게요!"
+    ];
     function diningArrived(actor, now) {
       if (!actor) return;
       if (floorManager) actor.el.classList.toggle("flip", floorManager.x < actor.x);
-      showVisitLine(actor, DINING_LINE, now, 3200);
-      showOwnerSpendFloat(actor, ECONOMY.visitBonus);
+      var crew = actors.filter(function (a) {
+        return !a.leaving && ["manager", "vice", "staff"].includes(a.kind);
+      });
+      var advance = actor.advanceDiningFloor;
+      actor.advanceDiningFloor = false;
       actor.phase = "dined";
-      actor.nextVisitBeat = now + 3200;
-      if (actor.advanceDiningFloor) {
-        actor.advanceDiningFloor = false;
-        window.setTimeout(function () {
+      var lines = DINING_THANKS.slice();
+      var round = actor.diningRound = {};
+      var intro = crew.length ? 2400 : 3200;
+      showVisitLine(actor, DINING_LINE, now, intro);
+      showOwnerSpendFloat(actor, ECONOMY.visitBonus);
+      actor.nextVisitBeat = now + intro + Math.ceil(crew.length / 3) * 2700;
+      // 한 번에 세 명씩 인사하고, 마지막 말풍선이 끝난 뒤에만 다음 층으로 이동한다.
+      function respond() {
+        if (!dialog.open || mode !== "floor" || floorOwner !== actor || actor.leaving || actor.diningRound !== round) return;
+        var group = crew.splice(0, 3).filter(function (a) { return actors.includes(a) && !a.leaving; });
+        if (group.length) {
+          var time = performance.now();
+          actors.forEach(function (a) {
+            a.bubble.classList.remove("show");
+            a.nextBubble = Math.max(a.nextBubble || 0, time + 2700);
+          });
+          group.forEach(function (a) {
+            if (!lines.length) lines = DINING_THANKS.slice();
+            var suffix = lines.splice(Math.floor(Math.random() * lines.length), 1)[0];
+            showVisitLine(a, "감사합니다, 사장님! " + suffix, time, 2700);
+            a.thanksUntil = a.bubbleUntil;
+          });
+          actor.nextVisitBeat = time + 2700 * (1 + Math.ceil(crew.length / 3));
+          window.setTimeout(respond, 2700);
+        } else if (crew.length) {
+          respond();
+        } else {
           var api = window.SGBQuestStory;
-          if (dialog.open && mode === "floor" && level === 1 && floorOwner === actor && !actor.leaving
-            && api && typeof api.diningQuestPending === "function" && api.diningQuestPending(getBusiness(), 2)) open(2);
-        }, 3200);
+          if (advance && level === 1 && api && typeof api.diningQuestPending === "function"
+            && api.diningQuestPending(getBusiness(), 2)) open(2);
+        }
       }
+      window.setTimeout(respond, intro);
     }
     function walkToManagerForDining(actor) {
+      actor.diningRound = null;
       var target = actor.stops && actor.stops.counter ? actor.stops.counter : null;
       if (!target || Math.hypot(actor.x - target.x, actor.y - target.y) < 2.4) {
         if (target) { actor.x = target.x; actor.y = target.y; placeActor(actor, true); }
@@ -5591,6 +5624,7 @@
     }
 
     function stepActor(actor, dt, now) {
+      if (actor.thanksUntil > now) return;
       if (actor.kind === "floorOwner") { stepFloorOwner(actor, dt, now); return; }
       if (actor.kind === "floorSecretary") { stepFloorSecretary(actor, dt, now); return; }
       if (floorOwner?.companion === actor) {
