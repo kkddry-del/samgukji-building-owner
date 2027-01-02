@@ -10141,8 +10141,8 @@ function createManagement({openLot, getBusiness, getBuildingName, onChange, rend
     });
     if (viceSelect) {
       viceSelect.classList.add("post-select", "vice-select");
-      /* 2026-12-29 (qpulse-1229) — 3장 s3-6 '2층 부점장 배치' 진행 중: 1·2층 빈 부점장 드롭다운 펄스. */
-      if (!viceManagerOf(store) && (level === 1 || level === 2) && qpulse("s3-6")) viceSelect.classList.add("is-qpulse");
+      /* 2027-01-02 — 3장 s3-6 '1층 부점장 배치' 진행 중: 1층 빈 부점장 드롭다운만 펄스. */
+      if (!viceManagerOf(store) && level === 1 && qpulse("s3-6")) viceSelect.classList.add("is-qpulse");
       const vicePair = node("div", "", "post-pair");
       vicePair.append(node("span", "부점장", "post-caption"), viceSelect);
       head.append(vicePair);
