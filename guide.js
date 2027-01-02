@@ -2016,16 +2016,16 @@
       // 이전 시안을 본 저장본도 아직 수락 전이라면 수정된 장면을 한 번 볼 수 있다.
       if (preNext && preNext.id === "s4-2" && !preNext.started && !preNext.locked) {
         var lotBiz = getBusiness();
-        if (lotBiz && !guideStateOf(lotBiz).seen.lotForSaleCafe) {
-          mark("lotForSaleCafe");
+        if (lotBiz && !guideStateOf(lotBiz).seen.lotForSaleCafeV2) {
+          mark("lotForSaleCafeV2");
           storyNext = {kind: "chapter", chapter: pres.n, review: review};
           if (playStory([{
             char: "노식", badge: "스토리 · 4장", title: "2층 커피 매장 · 경매에 나온 옆 땅",
             art: "assets/interiors/cafe.webp", cafeCast: true,
             lines: [
-              {who: "노식", text: "너무 아까워. 돈만 있었어도…"},
-              {who: "주인공", text: "다 주인이 있는 거예요."},
-              {who: "조조", text: "옆 부지면 정말 알짜 땅인데."},
+              {who: "노식", text: "아까워. 돈만 있었어도…"},
+              {who: "주인공", text: "거긴 저희 아버님도 눈여겨본 땅인데요."},
+              {who: "조조", text: "우리 건물 옆 부지면 정말 알짜 땅인데."},
               {who: "노식", text: "그러게. 그 땅이 이렇게 싼 가격에 경매에 나온다고? 아깝다, 아까워…"}
             ],
             button: "다음"
