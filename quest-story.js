@@ -700,7 +700,7 @@
          1 장사 부진(3장 진입 장면) → 2 하윤 만남(광고모델 섭외 창에서 하윤 프로필 보기 · 2026-12-31 변경)
          → 3 하윤 고용(광고 모델 계약) → 4 광고 모델 문의(광고 문의 → 광고 협찬 1회 · 2026-12-31 기존 '직원 1명 더 뽑기'에서 변경)
          → 5 앞마당 행사(행사·이벤트 → 광장 행사 설치) → 6 2층 점장·직원 배치
-         → 7 2층 직원 1명 더(2층 직원 +2명, 이번 장 직원 뽑기 1회).
+         → 7 직원들과 함께하는 회식(1층·2층 영업점 방문 후 각각 회식비 지급).
          기존 3장 흐름(두 번째 불 · 셋이 된 가게 · 텃밭 수확 · 첫 명물 · 상점 · 광고모델 · 인터뷰)은 폐기.
          서브 b3-1~b3-3 은 그대로 둔다. */
       quests: [
@@ -787,11 +787,11 @@
         },
         {
           id: "s3-7",
-          title: "2층 직원 1명 더",
-          go: "staff",
-          desc: "2층에도 직원 한 명을 더 뽑아 배치한다.",
-          cond: {kind: "floorStaff", floor: 2, n: 2},
-          more: [{kind: "chapterDraw", target: "staff", n: 1}],
+          title: "직원들과 함께하는 회식",
+          go: "floor1",
+          desc: "1층과 2층 영업점을 각각 방문해 직원들에게 회식비를 지급한다.",
+          cond: {kind: "beat", key: "diningFloor1", label: "1층 회식비 지급 전", doneText: "1층 회식비 지급 완료"},
+          more: [{kind: "beat", key: "diningFloor2", label: "2층 회식비 지급 전", doneText: "2층 회식비 지급 완료"}],
           cash: 300000,
           exp: 200
         }
@@ -4119,6 +4119,11 @@
       if (story.cleared.indexOf("s3-6") < 0) delete story.achieved["s3-6"];
       story.s36FloorCrew20270102 = true;
     }
+    /* 3장 7화 개편: 예전 직원 배치로 찍힌 미수령 달성 래치만 한 번 제거한다. */
+    if (story.s37Dining20270102 !== true) {
+      if (story.cleared.indexOf("s3-7") < 0) delete story.achieved["s3-7"];
+      story.s37Dining20270102 = true;
+    }
     /* 2026-12-31 — s3-2 '하윤 만남' 완료 조건이 '섭외 화면 열기(대화 비트)'에서 '하윤 프로필 보기'로 바뀌었다.
        아직 보상받지 않은(cleared 에 없는) s3-2 에 예전 조건으로 찍힌 달성 래치가 남아 있으면 지운다 —
        이제 하윤 프로필을 열어야 [완료]가 된다. (프로필을 이미 열었으면 달성 래치도 그대로 유효) */
@@ -5076,6 +5081,7 @@
     return Number(crew.waitingStaff) > 0 ? "garden" : "staffHire";
   }
   function questGo(q, business) {
+    if (q && q.id === "s3-7") return business && beatSeen(business, "diningFloor1") && !beatSeen(business, "diningFloor2") ? "floor2" : "floor1";
     if (q && q.id === "s7-2") return storyOf(business)?.namhwaHwangFound ? "myeongmul" : "main";
     /* 첫 월급 인상은 점장 모집이 남아 있으면 뽑기부터 안내한다. */
     if (q && (q.id === "s5-2" || q.id === "s6-2") && condList(q).some(function (cond) {
@@ -5214,6 +5220,19 @@
     var story = storyOf(business);
     return Boolean(story && story.beats && story.beatDone && key
       && story.beats[key] === true && story.beatDone[key] === true);
+  }
+  /* 회식비는 수락한 3장 7화에서 실제 지급한 층별로만 기록한다. */
+  function diningQuestPending(business, floor) {
+    floor = Number(floor);
+    if (floor !== 1 && floor !== 2) return false;
+    var story = storyOf(business);
+    if (!story || Number(story.chapter) !== 3 || story.cleared.indexOf("s3-7") >= 0) return false;
+    var q = chapterOf(3).quests.find(function (quest) { return quest.id === "s3-7"; });
+    return Boolean(q && questUnlocked(q, business) && questStarted(q.id, business) && !beatSeen(business, "diningFloor" + floor));
+  }
+  function recordDiningPayment(business, floor) {
+    if (!diningQuestPending(business, floor)) return false;
+    return noteBeat("diningFloor" + Number(floor), business);
   }
   function noteBeat(key, businessArg) {
     var business = businessArg || null;
@@ -7968,6 +7987,8 @@
   }
   var BEAT_ITEM_LABELS = {
     diningTreat: "매장 내에 직접 내방한 이후, 직원들에게 회식비 지급",
+    diningFloor1: "1층 방문 후 회식비 지급",
+    diningFloor2: "2층 방문 후 회식비 지급",
     notebookFound: "낡은 수첩 발견하기"
   };
   function condCheckItemLabel(key) {
@@ -8105,7 +8126,7 @@
       case "check": return {panel: cond.key === "secretaryHire" ? "office" : cond.key === "wages" ? "owner-profile" : cond.key};
       case "viceFloor": case "floorManager": case "floorStaff": return {panel: "floor" + cond.floor};
       case "haveItems": return {panel: "ingredient", marketItem: cond.items?.[0]?.key};
-      case "beat": return {panel: cond.key === "notebookFound" ? "myeongmul" : "floor2"};
+      case "beat": return {panel: cond.key === "notebookFound" ? "myeongmul" : cond.key === "diningFloor1" ? "floor1" : "floor2"};
       /* 2026-12-31 — 3장 s3-2 '하윤 만남' · s3-4 '광고 모델 문의' */
       case "profileView": return {panel: "influencer"};
       case "adCampaign": return {panel: "influencer", adInquiry: "하윤"};
@@ -8566,6 +8587,8 @@
     /* 2026-12-21 — 2장 7단계 새 흐름: 1회 대화 비트 · 부점장 · 텃밭 자동화 팀 · 2층 조조+직원 */
     BEATS: BEATS,
     noteBeat: noteBeat,
+    diningQuestPending: diningQuestPending,
+    recordDiningPayment: recordDiningPayment,
     pendingBeatFor: pendingBeatFor,
     completeBeatQuest: completeBeatQuest,
     beatSeen: function (business, key) { return beatSeen(business, key); },
