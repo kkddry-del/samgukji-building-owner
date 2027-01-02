@@ -774,28 +774,6 @@
     img.decoding = "async";
     return img;
   }
-  /* ── 끈(lanyard) — 2027-01-02 현민 님 요청 ─────────────────────────────
-     허용 목록(LANYARD_TOP) 캐릭터만 카드 위에 짧은 V자 끈을 그린다. 나머지는 예전 그대로.
-     값 = 카드 윗끝 y(%) — 턱·수염 아래로 내린 위치. 사원증 파랑 · 점장증 빨강. */
-  const LANYARD_TOP = {"서하": 52, "조조": 52, "노식": 55.5, "남화노선": 52};
-  function buildLanyard(x, y, item) {
-    const NS = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("class", "acc-lanyard");
-    svg.setAttribute("viewBox", "0 0 100 100");
-    svg.setAttribute("preserveAspectRatio", "none");
-    svg.setAttribute("aria-hidden", "true");
-    const f = v => v.toFixed(2);
-    const path = document.createElementNS(NS, "path");
-    path.setAttribute("d", "M" + f(x - 7) + " " + f(y - 3) + " Q" + f(x - 2) + " " + f(y + 1.5) + " " + f(x) + " " + f(y) + " Q" + f(x + 2) + " " + f(y + 1.5) + " " + f(x + 7) + " " + f(y - 3));
-    path.setAttribute("fill", "none");
-    path.setAttribute("stroke", item === "manager_id" ? "#b3262f" : "#2f5fb3");
-    path.setAttribute("stroke-width", "2.4");
-    path.setAttribute("stroke-linecap", "round");
-    path.setAttribute("vector-effect", "non-scaling-stroke");
-    svg.append(path);
-    return svg;
-  }
   /* 펫 그림 — 캐릭터 옆에 서서 종별 애니메이션으로 움직인다(목줄·고리 없음). */
   function buildPet(pet) {
     const wrap = document.createElement("span");
@@ -879,12 +857,6 @@
       /* 사원증 그림마다 카드가 그림 안에서 치우쳐 있어(줄 고리는 오른쪽) 그만큼 왼쪽으로 당겨
          카드 가운데를 기준점 x 에 맞춘다. */
       layer.style.setProperty("--acc-badge-shift", "-" + (Number(badge.cardCenterX) || 50) + "%");
-      /* 끈 — 허용 목록 캐릭터만 (카드 윗끝을 턱 아래로 내리고 V자 끈을 카드 위에 붙인다) */
-      const lanyardTop = anchor && Object.prototype.hasOwnProperty.call(LANYARD_TOP, name) ? Math.max(anchor.y, LANYARD_TOP[name]) : null;
-      if (lanyardTop != null) {
-        layer.style.setProperty("--acc-badge-top", lanyardTop + "%");
-        layer.prepend(buildLanyard(anchor.x, lanyardTop, badge.item));
-      }
     }
     if (drink) {
       layer.setAttribute("data-acc-drink", drink.item);
