@@ -1,0 +1,54 @@
+/* 첫 로딩 화면 (게임을 열 때 한 번만). 배경은 승인된 loading-bg.jpg, 진행 막대·문구는 boot-loader.js 가 그린다.
+   --bl-bg 는 boot-loader.js 가 채운다. */
+#bootLoader{
+  position:fixed; inset:0; z-index:99999;
+  background:#1d3a52 var(--bl-bg, none) 30% top / cover no-repeat;
+  font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  color:#fff8e6; transition:opacity .45s ease;
+}
+#bootLoader.is-done{opacity:0; pointer-events:none;}
+#bootLoader.is-gone{display:none;}
+#bootLoader .bl-shade{
+  position:absolute; inset:0;
+  background:linear-gradient(180deg,rgba(10,20,35,0) 55%,rgba(10,18,30,.78) 100%);
+}
+#bootLoader .bl-panel{
+  position:absolute; left:0; right:0; bottom:0;
+  padding:0 22px calc(26px + env(safe-area-inset-bottom));
+  text-align:center;
+}
+#bootLoader .bl-caption{
+  margin:0 0 14px; min-height:44px; font-size:16px; line-height:1.45; font-weight:700;
+  text-shadow:0 2px 6px rgba(0,0,0,.7); transition:opacity .3s ease;
+}
+#bootLoader .bl-caption.fade{opacity:0;}
+#bootLoader .bl-bar{
+  position:relative; height:18px; border-radius:999px; overflow:hidden;
+  background:rgba(20,14,6,.7); border:2px solid #c9a24a;
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.6), 0 0 10px rgba(255,200,80,.25);
+}
+#bootLoader .bl-fill{
+  height:100%; width:0%; border-radius:999px;
+  background:linear-gradient(90deg,#9c6b1d,#f4cf5c 55%,#fff0a8);
+  box-shadow:0 0 8px rgba(255,220,120,.7); transition:width .35s ease;
+}
+#bootLoader .bl-pct{
+  margin:8px 0 0; font-size:15px; font-weight:800; letter-spacing:.04em;
+  font-variant-numeric:tabular-nums; text-shadow:0 2px 6px rgba(0,0,0,.8);
+}
+#bootLoader .bl-snd{
+  position:absolute; top:calc(12px + env(safe-area-inset-top)); right:12px;
+  width:42px; height:42px; border-radius:50%; cursor:pointer; padding:0;
+  border:1px solid rgba(255,230,160,.6); background:rgba(20,14,6,.55); color:#fff8e6; font-size:18px;
+}
+#bootLoader .bl-retry{
+  display:none; margin:14px auto 0; min-width:150px; min-height:44px; padding:0 18px;
+  border-radius:12px; border:0; cursor:pointer;
+  background:linear-gradient(180deg,#d8453b,#b3261e); color:#fffaf0;
+  font-size:15px; font-weight:700; font-family:inherit; box-shadow:0 3px 0 #821810;
+}
+#bootLoader.is-failed .bl-retry{display:inline-block;}
+#bootLoader.is-failed .bl-fill{background:#b3261e;}
+@media (prefers-reduced-motion: reduce){
+  #bootLoader, #bootLoader .bl-fill, #bootLoader .bl-caption{transition:none !important;}
+}
