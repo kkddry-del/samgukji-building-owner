@@ -596,3 +596,6 @@ img[hidden] + .acc-layer { display: none !important; }
   #betaPanel .sdacc-grid .acc-badge-thumb { width: 30px; height: 44px; }
   #betaPanel .sdacc-grid .acc-drink-thumb { width: 40px; height: 44px; }
 }
+
+/* 끈(lanyard) — 사원증·점장증 허용 목록 캐릭터만 (2027-01-02). 카드 그림 앞에 그려진다. */
+.acc-layer > svg.acc-lanyard { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
