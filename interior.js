@@ -588,7 +588,16 @@
     }
     /* 2026-12-25 현민 님 — 2장 s2-6 '2층에 조조·직원 배치'에서 '직원들에게 회식비 지급하기'만 미완료인가.
        이 상태의 2층 매장에서만 [영업점 내방] 버튼이 깜빡이고, 사장 캐릭터 위 '회식비 지급' 안내가 나온다. */
+    /* 퀘스트 조건이 개편되면 삭제된 조건의 안내도 자동으로 비활성화한다. */
+    function floor2QuestConditions() {
+      var api = window.SGBQuestStory;
+      if (!api || !Array.isArray(api.CHAPTERS) || typeof api.condList !== "function") return [];
+      var chapter = api.CHAPTERS.find(function (ch) { return ch.n === 2; });
+      var quest = chapter && chapter.quests.find(function (q) { return q.id === "s2-6"; });
+      return quest ? api.condList(quest) : [];
+    }
     function diningTreatOnlyPending(business) {
+      if (!floor2QuestConditions().some(function (cond) { return cond.kind === "beat" && cond.key === "diningTreat"; })) return false;
       if (!business || Number(level) !== 2) return false;
       var story = business.story;
       if (!story || Number(story.chapter) !== 2) return false;
@@ -641,11 +650,12 @@
     }
     /* 2장 s2-6 — 2층에 일하는 직원 1명 이상 조건이 아직 안 찼는가. */
     function floor2StaffPending(business, store) {
-      if (!store || store.building) return false;
+      var crew = floor2QuestConditions().find(function (cond) { return cond.kind === "floor2Crew"; });
+      if (!crew || crew.staff === 0 || !store || store.building) return false;
       var assigned = Math.max(0, Math.floor(Number(store.staffAssigned) || 0));
       var named = Array.isArray(business.namedStaff) ? business.namedStaff : [];
       var on2 = named.filter(function (person) { return person && Number(person.floor) === 2; }).length;
-      return Math.max(assigned, on2) < 1;
+      return Math.max(assigned, on2) < (Math.max(1, Math.floor(Number(crew.staff) || 1)));
     }
     /* 2026-12-29 현민 님 — 1장 s1-10 '서하를 알바 자리에 앉히기'가 [수락]되어 진행 중(미완료)이고
        서하가 아직 어느 매장에도(1층 알바 자리에) 배치되지 않았는가.
