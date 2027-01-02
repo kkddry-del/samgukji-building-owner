@@ -25860,6 +25860,10 @@ function SGBShowQuestPopup(opts) {
   const c2Parsed = isQuestWin ? SGBQuestWinParseText(opts.rewards, rewardItems) : null;
   const c2ExtraTiles = c2Parsed ? c2Parsed.tiles : [];
   const c2TileCount = rewardItems.length + c2ExtraTiles.length;
+  /* 조조 합류 완료창만 프로필 사진과 가운데 보상 카드를 표시한다. */
+  const jojoReward = isQuestWin && opts.title === "조조의 합류"
+    ? rewardItems.find(item => item.type === "character" && item.name === "조조") : null;
+  let jojoRewardCard = null;
   const useC2Tiles = Boolean(isQuestWin && c2TileCount > 0);
   const c2Unparsed = c2Parsed ? c2Parsed.unparsed : [];
   if (useC2Tiles) pop.classList.add("has-c2-tiles");
@@ -25945,11 +25949,15 @@ function SGBShowQuestPopup(opts) {
       }
       card.append(art, copy);
       if (heroItem) card.append(SGBBuildHeroTileSparks());
+      if (item === jojoReward) jojoRewardCard = card;
       showcase.append(card);
     });
     if (useC2Tiles) {
       c2ExtraTiles.forEach(function (spec) { showcase.append(SGBBuildQuestWinTile(spec)); });
       showcase.classList.add("c2q-tiles");
+    }
+    if (jojoRewardCard && showcase.children.length === 3) {
+      showcase.insertBefore(jojoRewardCard, showcase.children[2]);
     }
     pop.append(showcase);
   }
@@ -26007,7 +26015,33 @@ function SGBShowQuestPopup(opts) {
     pop.append(ok);
   }
   if (titleActions) titleActions.append(ok);
-  backdrop.append(pop);
+  if (jojoReward) {
+    /* 사진과 팝업을 한 세로 묶음으로 중앙 정렬하며 짧은 화면에서도 넘치지 않게 한다. */
+    const group = document.createElement("div");
+    group.className = "sgb-jojo-reward-group";
+    Object.assign(group.style, {
+      position: "relative", display: "flex", flexDirection: "column",
+      alignItems: "center", gap: "8px", width: "100%", maxHeight: "100%",
+      overflowY: "auto", overscrollBehavior: "contain", padding: "8px 0"
+    });
+    const portrait = document.createElement("img");
+    portrait.className = "sgb-jojo-reward-portrait";
+    portrait.src = "assets/full/" + encodeURIComponent("조조") + ".webp";
+    portrait.alt = "조조 프로필 사진";
+    portrait.addEventListener("error", () => { portrait.src = jojoReward.img; }, {once: true});
+    Object.assign(portrait.style, {
+      display: "block", width: "auto", height: "min(26dvh, 180px)",
+      maxWidth: "76vw", objectFit: "contain", borderRadius: "14px",
+      border: "2px solid #d7a94f", boxShadow: "0 0 24px rgba(255,206,110,.7)",
+      flexShrink: "0"
+    });
+    pop.style.flexShrink = "0";
+    group.append(portrait, pop);
+    group.addEventListener("click", e => { if (e.target === group) dismiss(); });
+    backdrop.append(group);
+  } else {
+    backdrop.append(pop);
+  }
   /* 열려 있는 모달 대화상자(패널·가이드)는 바깥 요소를 inert 로 만든다 — 가장 위에 열린 대화상자 안에 넣어야
      팝업의 [확인] 버튼을 누를 수 있다. 없으면 body 에 붙인다. */
   const openDialogs = document.querySelectorAll("dialog[open]");
