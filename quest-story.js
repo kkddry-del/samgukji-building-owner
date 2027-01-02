@@ -461,7 +461,7 @@
       /* 2026-12-21 — 2장 7단계 새 흐름(현민 님 확정):
          1 부점장 모집 → 2 부동산(부동산 직원 '성남 모란' 대화 → 텃밭으로 이동) → 3 텃밭에서의 만남(조조 재회)
          → 4 조조의 합류(재배 2곳 + 임대 2곳 + 텃밭 점장·직원 배치 자동화) → 5 2층 개업(직원 뽑기권 1장)
-         → 6 2층에 조조·직원 배치(+매장 회식비 지급) → 7 낡은 수첩 발견(증거 1 복원 + 유품 장착). */
+         → 6 2층 개업 및 점장 조조 임명 → 7 낡은 수첩 발견(증거 1 복원 + 유품 장착). */
       /* 2026-12-26 현민 님 — "2장 넘어갈때 넘어간다는 2장으로 전환된다는 화면이 안떠".
          2장도 다른 장(3장~12장)과 같은 챕터 타이틀 카드(guide.js showChapterTitleCard · sgb-chapter-intro:
          '제 2장 / 첫 개업 / 첫 매장, 장각이 찾아온다.')로 시작한다.
@@ -534,11 +534,10 @@
         },
         {
           id: "s2-6",
-          title: "2층에 조조·직원 배치",
+          title: "2층 점장 조조 임명",
           go: "floor2",
-          desc: "직원 뽑기권으로 직원을 채용해 2층에 1명 이상 배치하고, 2층 점장 자리에 조조를 앉힌다. 매장에 방문해 직원들에게 회식비를 지급한다.",
-          cond: {kind: "floor2Crew", name: "조조", staff: 1},
-          more: [{kind: "beat", key: "diningTreat", label: "회식비 지급 전", doneText: "회식비 지급 완료"}],
+          desc: "2층 매장을 개업하고 2층 점장 자리에 조조를 앉힌다.",
+          cond: {kind: "floor2Crew", name: "조조", staff: 0},
           cash: 400000,
           exp: 300,
           memo: "완료 보상 수령 직후 장각 '첫 개업' 장면이 1회 나온다(sceneAt s2-7)"
@@ -5018,7 +5017,7 @@
      · vice        s2-1: 매장 부점장 자리(floors[].viceManager)에 사람이 앉았는가.
      · beat        s2-2·s2-3·s2-6·s2-7: 1회 대화 장면(또는 회식비 지급) 기록 story.beats[key].
      · gardenCrew  s2-4: 재배 2곳 + 임대 2곳 + 대기 점장 2명(자동 농사) 조에 직원 1명 이상.
-     · floor2Crew  s2-6: 2층 점장 자리가 조조 + 2층 직원 1명 이상. */
+     · floor2Crew  s2-6: 2층 개업 및 점장 조조 임명(직원 배치 조건 없음). */
   function viceManagerName(business) {
     var floors = floorsOf(business);
     var employees = Array.isArray(business && business.employees) ? business.employees : [];
@@ -5358,7 +5357,7 @@
     var named = Array.isArray(business && business.namedStaff) ? business.namedStaff : [];
     var namedOn2 = named.filter(function (person) { return person && Number(person.floor) === 2; }).length;
     staff = Math.max(staff, namedOn2);
-    var needStaff = Math.max(1, Math.floor(Number(cond.staff) || 1));
+    var needStaff = cond.staff === 0 ? 0 : Math.max(1, Math.floor(Number(cond.staff) || 1));
     return {open: open, manager: manager, want: want, jojo: manager === want, staff: staff, needStaff: needStaff,
       ok: open && manager === want && staff >= needStaff};
   }
@@ -6401,7 +6400,7 @@
         var f2Now = floor2CrewState(business, cond);
         now = f2Now.open
           ? "2층 점장 " + (f2Now.jojo ? f2Now.want + " ✓" : (f2Now.manager || "미배치"))
-            + " · 2층 직원 " + Math.min(f2Now.staff, f2Now.needStaff) + "/" + f2Now.needStaff + "명"
+            + (f2Now.needStaff > 0 ? " · 2층 직원 " + Math.min(f2Now.staff, f2Now.needStaff) + "/" + f2Now.needStaff + "명" : "")
           : "2층 미개업";
         break;
       }
@@ -7904,7 +7903,7 @@
       }
       case "floor2Crew": {
         var f2Prog = floor2CrewState(business, cond);
-        return (f2Prog.jojo ? "조조 ✓" : "점장 —") + " · 직원 " + Math.min(f2Prog.staff, f2Prog.needStaff) + "/" + f2Prog.needStaff;
+        return (f2Prog.jojo ? "조조 ✓" : "점장 —") + (f2Prog.needStaff > 0 ? " · 직원 " + Math.min(f2Prog.staff, f2Prog.needStaff) + "/" + f2Prog.needStaff : "");
       }
       /* 2026-12-22 — 3장 새 흐름 */
       case "chapterSeen": return sceneSeen(business, cond.n || 1) ? "1/1" : "0/1";
@@ -8071,12 +8070,13 @@
   }
   function floor2CrewItems(cond, business, forceDone) {
     var f2 = floor2CrewState(business, cond);
-    return [
+    var items = [
       { label: "2층 개업하기", done: forceDone || f2.open, progress: "" },
-      { label: "2층 점장 자리에 " + f2.want + " 앉히기", done: forceDone || (f2.open && f2.jojo), progress: "" },
-      { label: "2층에 일하는 직원 " + f2.needStaff + "명 이상 두기", done: forceDone || (f2.open && f2.staff >= f2.needStaff),
-        progress: Math.min(f2.staff, f2.needStaff) + "/" + f2.needStaff },
+      { label: "2층 점장 자리에 " + f2.want + " 앉히기", done: forceDone || (f2.open && f2.jojo), progress: "" }
     ];
+    if (f2.needStaff > 0) items.push({ label: "2층에 일하는 직원 " + f2.needStaff + "명 이상 두기", done: forceDone || (f2.open && f2.staff >= f2.needStaff),
+        progress: Math.min(f2.staff, f2.needStaff) + "/" + f2.needStaff });
+    return items;
   }
   // 조건 문구는 표시용으로만 쓰고 이동할 곳은 조건 종류로 정한다.
   function conditionRoute(cond, id) {
