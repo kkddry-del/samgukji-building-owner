@@ -2021,7 +2021,7 @@
           storyNext = {kind: "chapter", chapter: pres.n, review: review};
           if (playStory([{
             char: "노식", badge: "스토리 · 4장", title: "2층 커피 매장 · 경매에 나온 옆 땅",
-            art: "assets/interiors/cafe.webp", cafeCast: true,
+            art: "assets/story/ch4-lot-cafe-0102.webp",
             lines: [
               {who: "노식", text: "아까워. 돈만 있었어도…"},
               {who: "주인공", text: "거긴 저희 아버님도 눈여겨본 땅인데요."},
