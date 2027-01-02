@@ -1591,11 +1591,40 @@
       storyTitleEl.textContent = scene.title || "";
       /* 2026-12-19 — 장면 그림: 경로가 있는 장만 제목 위에 16:9 로 띄우고, 없으면 숨긴다. */
       if (storyArtWrap && storyArtEl) {
+        // 카페 장면 한 컷: 실제 매장 배경 위에 기존 SD와 플레이어 아바타를 올린다.
+        var oldCafeCast = storyArtWrap.querySelector(".gd-cafe-cast");
+        if (oldCafeCast) oldCafeCast.remove();
+        storyArtWrap.style.position = "";
         delete storyArtEl.dataset.broken;
         if (scene && scene.art) {
           storyArtEl.src = scene.art;
           storyArtEl.alt = (scene.title || "") + " 장면 그림";
           storyArtWrap.hidden = false;
+          if (scene.cafeCast) {
+            storyArtWrap.style.position = "relative";
+            var cast = document.createElement("div");
+            cast.className = "gd-cafe-cast";
+            cast.setAttribute("role", "img");
+            cast.setAttribute("aria-label", "2층 커피 매장에서 노식, 주인공, 조조가 대화하는 모습");
+            cast.style.cssText = "position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;gap:4%;padding:0 4% 5%;pointer-events:none;";
+            ["노식", "주인공", "조조"].forEach(function (name) {
+              var actor = document.createElement("div");
+              actor.className = "gd-cafe-actor";
+              actor.style.cssText = "position:relative;width:24%;height:72%;display:flex;align-items:flex-end;justify-content:center;filter:drop-shadow(0 3px 4px rgba(40,22,8,.55));";
+              if (name === "주인공" && typeof opts.getProtagonistFigureHtml === "function") {
+                actor.innerHTML = opts.getProtagonistFigureHtml();
+                if (actor.firstElementChild) actor.firstElementChild.style.cssText += ";width:100%;height:100%;max-width:100%;max-height:100%;";
+              } else if (name !== "주인공") {
+                var sd = document.createElement("img");
+                sd.src = "assets/sd/" + encodeURIComponent(name) + ".webp";
+                sd.alt = name;
+                sd.style.cssText = "width:100%;height:100%;object-fit:contain;object-position:center bottom;";
+                actor.append(sd);
+              }
+              cast.append(actor);
+            });
+            storyArtWrap.append(cast);
+          }
         } else {
           storyArtWrap.hidden = true;
           storyArtEl.removeAttribute("src");
@@ -1983,18 +2012,21 @@
       for (var pqi = 0; pqi < preQuests.length; pqi += 1) {
         if (!preQuests[pqi].cleared) { preNext = preQuests[pqi]; break; }
       }
-      // 4장 2화 수락 카드 직전, 1+1 행사에서 옆 부지 매입으로 이어지는 한 장면.
+      // 4장 2화 수락 직전, 2층 커피 매장에서 노식·주인공·조조가 경매 소식을 나눈다.
+      // 이전 시안을 본 저장본도 아직 수락 전이라면 수정된 장면을 한 번 볼 수 있다.
       if (preNext && preNext.id === "s4-2" && !preNext.started && !preNext.locked) {
         var lotBiz = getBusiness();
-        if (lotBiz && !guideStateOf(lotBiz).seen.lotForSale) {
-          mark("lotForSale");
+        if (lotBiz && !guideStateOf(lotBiz).seen.lotForSaleCafe) {
+          mark("lotForSaleCafe");
           storyNext = {kind: "chapter", chapter: pres.n, review: review};
           if (playStory([{
-            char: "노식", badge: "스토리 · 4장", title: "옆 땅에 붙은 팻말",
+            char: "노식", badge: "스토리 · 4장", title: "2층 커피 매장 · 경매에 나온 옆 땅",
+            art: "assets/interiors/cafe.webp", cafeCast: true,
             lines: [
-              {who: "노식", text: "오늘 1+1 행사 줄이 옆 공터까지 이어졌어요. 그런데 거기 새로 붙은 팻말 보셨어요?"},
-              {who: "주인공", text: "아까 줄 정리하다 봤어요. 저 땅을 판다면서요? 저기 작은 가게 하나 내면 딱 좋겠던데요."},
-              {who: "노식", text: "그럴 줄 알고 물어봤죠. 한 칸에 3,000만 원이래요. 같이 부동산에 가 보실래요?"}
+              {who: "노식", text: "너무 아까워. 돈만 있었어도…"},
+              {who: "주인공", text: "다 주인이 있는 거예요."},
+              {who: "조조", text: "옆 부지면 정말 알짜 땅인데."},
+              {who: "노식", text: "그러게. 그 땅이 이렇게 싼 가격에 경매에 나온다고? 아깝다, 아까워…"}
             ],
             button: "다음"
           }], info)) return;

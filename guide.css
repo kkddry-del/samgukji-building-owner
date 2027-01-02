@@ -371,7 +371,7 @@
   border: 1px solid rgba(247, 219, 152, .58); background: #2a1e12;
 }
 #guideDialog .gd-story-art[hidden] { display: none; }
-#guideDialog .gd-story-art img {
+#guideDialog .gd-story-art > img {
   display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%;
 }
 /* 2027-01-01 현민 님 (#70750 "그림 배경이랑 창배경의 톤이 너무 달라") — 장면 그림(16:9)이 얹히는
