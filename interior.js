@@ -597,6 +597,8 @@
       return quest ? api.condList(quest) : [];
     }
     function diningTreatOnlyPending(business) {
+      if (window.SGBQuestStory && typeof window.SGBQuestStory.diningQuestPending === "function"
+        && window.SGBQuestStory.diningQuestPending(business, level)) return true;
       if (!floor2QuestConditions().some(function (cond) { return cond.kind === "beat" && cond.key === "diningTreat"; })) return false;
       if (!business || Number(level) !== 2) return false;
       var story = business.story;
@@ -3192,6 +3194,7 @@
       actor.menu.hidden = !show;
       actor.action.setAttribute("aria-expanded", String(show));
       if (show) placeOwnerMenu(actor);
+      if (typeof actor.syncDiningGuide === "function") actor.syncDiningGuide();
     }
 
     /* 사무실 복귀 — 인사 한마디 뒤 입구로 걸어 나가 사라지고,
@@ -3243,11 +3246,16 @@
         if (!actor || actor.leaving) return;
         var business = getBusiness();
         var store = business.floors[level - 1];
+        var diningApi = window.SGBQuestStory;
+        var firstQuestPayment = level === 1 && diningApi && typeof diningApi.diningQuestPending === "function"
+          && diningApi.diningQuestPending(business, 1);
         var result; window.SGBEnergy.runAction(business,["staff","floor"+level],()=>{result=payStoreBonus(business,store);},onChange); if(!result)return;
         var message = result === "paid" ? level + "층 근무팀에 " + formatWon(ECONOMY.visitBonus) + " 보너스를 지급했어요."
           : result === "cash" ? "보너스를 지급할 현금이 부족해요." : "이 층에 배치된 직원이 없어요.";
         cardsEl.querySelector(".int-visit-note").textContent = message;
         if (result === "paid") {
+          actor.advanceDiningFloor = Boolean(firstQuestPayment && !diningApi.diningQuestPending(business, 1)
+            && diningApi.diningQuestPending(business, 2));
           clearDiningGuide();
           setOwnerMenu(actor, false);
           onChange();
@@ -3284,30 +3292,36 @@
       action.addEventListener("click", function () {
         var actor = floorOwner;
         if (!actor || actor.leaving) return;
-        /* 2026-12-25 현민 님 — '회식비 지급' 안내는 한 번 누르면(캐릭터 탭) 바로 사라진다. */
-        clearDiningGuide();
+        /* 주인공을 누르면 캐릭터 안내 대신 회식비 지급 버튼이 빛난다. */
         setOwnerMenu(actor, actor.menu.hidden);
       });
 
       figure.el.append(action, menu);
-      /* 2026-12-25 현민 님 — s2-6 '회식비 지급'만 미완료인 2층 방문에서만 사장 캐릭터 주위가 깜빡이고
-         머리 위에 [▼ 회식비 지급] 안내 문구를 띄운다(버튼 아님 · 누르면 사라짐). */
-      var diningGuideOn = diningTreatOnlyPending(getBusiness());
+      /* 회식비가 미완료이면 캐릭터 → 메뉴 버튼 순서로 안내한다. 메뉴를 닫으면 캐릭터 안내가 돌아온다. */
       var diningGuide = null;
-      if (diningGuideOn) {
+      var clearDiningGuide = function () {
+        figure.el.classList.remove("is-dining-guide");
+        bonus.classList.remove("is-dining-pulse");
+        if (diningGuide && diningGuide.parentNode) diningGuide.parentNode.removeChild(diningGuide);
+        diningGuide = null;
+      };
+      var syncDiningGuide = function () {
+        clearDiningGuide();
+        if (!diningTreatOnlyPending(getBusiness())) return;
+        if (!menu.hidden) {
+          bonus.classList.add("is-dining-pulse");
+          return;
+        }
         figure.el.classList.add("is-dining-guide");
         diningGuide = node("span", "int-dining-guide", "회식비 지급");
         diningGuide.setAttribute("aria-hidden", "true");
         figure.el.append(diningGuide);
-      }
-      var clearDiningGuide = function () {
-        figure.el.classList.remove("is-dining-guide");
-        if (diningGuide && diningGuide.parentNode) diningGuide.parentNode.removeChild(diningGuide);
-        diningGuide = null;
       };
+      syncDiningGuide();
       figuresEl.append(figure.el);
       floorOwner = {
         kind: "floorOwner", el: figure.el, bubble: figure.bubble, action: action, menu: menu, base: 36,
+        syncDiningGuide: syncDiningGuide,
         x: start.x, y: start.y, tx: start.x, ty: start.y, stops: stops,
         state: "pause", phase: "tour-break", speed: 23, lift: 1000, pauseRange: [0, 0],
         nextVisitBeat: performance.now() + 900, nextConversation: {staff: 0, guest: 0},
@@ -3630,6 +3644,14 @@
       showOwnerSpendFloat(actor, ECONOMY.visitBonus);
       actor.phase = "dined";
       actor.nextVisitBeat = now + 3200;
+      if (actor.advanceDiningFloor) {
+        actor.advanceDiningFloor = false;
+        window.setTimeout(function () {
+          var api = window.SGBQuestStory;
+          if (dialog.open && mode === "floor" && level === 1 && floorOwner === actor && !actor.leaving
+            && api && typeof api.diningQuestPending === "function" && api.diningQuestPending(getBusiness(), 2)) open(2);
+        }, 3200);
+      }
     }
     function walkToManagerForDining(actor) {
       var target = actor.stops && actor.stops.counter ? actor.stops.counter : null;
@@ -3681,7 +3703,10 @@
           /* 사장이 나가면 비서도 따라 나간다 */
           if (floorSecretary) { fadeOutActor(floorSecretary); floorSecretary = null; }
           var button = cardsEl.querySelector(".int-floor-actions .primary");
-          if (button) button.disabled = false;
+          if (button) {
+            button.disabled = false;
+            button.classList.toggle("is-visit-pulse", diningTreatOnlyPending(getBusiness()));
+          }
           return;
         }
         if (actor.phase === "tap-move") {
