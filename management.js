@@ -2237,14 +2237,13 @@ function startingGardenHarvest() {
 /* ── 텃밭 씨앗값 (현민 님 2026-12-26) ──────────────────────────────────────
    "텃밭에서 재배할 때 있잖아. 그 재배 품종마다 가격이 좀 나가게 해줄래? 씨를 뿌릴 때마다."
    · 씨를 뿌릴 때마다(직접 심기 plantPlot · 자동 이어 심기 autoPlant · 수확 뒤 이어 심기) 작물마다 이 값을 현금에서 뗀다.
-   · 재배 시간·수확량에 맞춰 차등 — 상추(6분·1개) 1,000원 … 딸기(24분·2개) 6,000원.
-     시장 '채소·과일' 1개 값 15,000원(2026-12-31 ×5 전에는 3,000원)과 견주어 수확물 값(1~2개)보다 조금 낮게 잡았다.
+   · 재배 시간·수확량에 맞춰 상추(6분·1개) 20원부터 딸기(24분·2개) 750원까지 차등 적용한다.
    · 낸 돈은 business.gardenCostLedger[월].seed 에 '텃밭 관리비'로 쌓인다(비서 월간 지출 결재서).
    · 숫자를 바꾸려면 이 한 표만 고친다. */
 const GARDEN_CROP_ORDER = ["lettuce", "chili", "cucumber", "tomato", "cabbage", "strawberry"];
 const GARDEN_CROP_NAMES = {lettuce: "상추", chili: "고추", cucumber: "오이", tomato: "토마토", cabbage: "배추", strawberry: "딸기"};
-/* 2027-01-01 현민 님 — "텃밭 씨앗 가격 1/5 인하": 상추 200 … 딸기 1,200원(예전 값의 정확히 1/5). */
-const GARDEN_SEED_COST = {lettuce: 200, chili: 300, cucumber: 400, tomato: 600, cabbage: 900, strawberry: 1_200};
+/* 기존 200~1,200원 구간을 20~750원으로 비례 조정하고 10원 단위로 반올림한다. */
+const GARDEN_SEED_COST = {lettuce: 20, chili: 90, cucumber: 170, tomato: 310, cabbage: 530, strawberry: 750};
 function gardenSeedCost(crop) {
   const cost = Number(GARDEN_SEED_COST[crop]);
   return Number.isFinite(cost) && cost > 0 ? cost : 0;
@@ -2258,8 +2257,8 @@ function gardenSeedCost(crop) {
      오이 12분·1개, 토마토 15분·2개, 배추 18분·2개, 딸기 24분·2개) 순으로 비율을 달리했다.
        상추 40% → 6,000 · 고추 50% → 7,500 · 오이 60% → 9,000 ·
        토마토 65% → 9,800 · 배추 75% → 11,300 · 딸기 90% → 13,500
-   · 씨앗값(2027-01-01 1/5 인하: 200·300·400·600·900·1,200)보다 훨씬 큰 값이라 모든 작물이
-     씨앗값 대비 크게 이득이다(상추 30배 … 딸기 11.25배) — 씨앗값 인하 취지와 어긋나지 않는다.
+   · 씨앗값(20·90·170·310·530·750원)보다 훨씬 큰 값이라 모든 작물이
+     씨앗값 대비 크게 이득이다(개당 판매가 기준 상추 300배, 딸기 18배) — 씨앗값 인하 취지와 어긋나지 않는다.
    · 시장 '채소·과일' 1개 15,000원보다는 낮아 시장 채소를 사서 되파는 차익은 없다.
    숫자를 바꾸려면 이 한 표만 고친다. */
 const GARDEN_CROP_SELL = {lettuce: 6_000, chili: 7_500, cucumber: 9_000, tomato: 9_800, cabbage: 11_300, strawberry: 13_500};
